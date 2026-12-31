@@ -1397,17 +1397,17 @@ public final class CivTests {
         check("a level 2 start is a town", city(2, RivalTrait.DEVOUT).size() == dev.primordia.core.civ.CitySize.TOWN);
         check("a level 4 start is a city", city(4, RivalTrait.DEVOUT).size() == dev.primordia.core.civ.CitySize.CITY);
         check("houses make room: 8 + 4 each", city(1, RivalTrait.DEVOUT).housing() == 16);
-        check("strength 2 + citizens/4 + buildings/3, and 6 guards in a village", city(1, RivalTrait.MERCHANT).strength() == 6
-                && city(1, RivalTrait.MERCHANT).guards(0) == 6);
-        check("downed guards return on their day", city(1, RivalTrait.MERCHANT).withHurt(3, 10, 5).guards(9) == 3
-                && city(1, RivalTrait.MERCHANT).withHurt(3, 10, 5).guards(10) == 6);
-        check("a garrison has room for twice what it keeps, a Merchant city's", java.util.stream.IntStream.rangeClosed(1, 5).map(l -> city(l, RivalTrait.MERCHANT).guardsAtMost()).boxed().toList().equals(java.util.List.of(12, 24, 40, 64, 90)));
-        check("and by itself it fills half of that, less or more by its ways", java.util.stream.IntStream.rangeClosed(1, 5).map(l -> city(l, RivalTrait.MERCHANT).resting()).boxed().toList().equals(java.util.List.of(6, 12, 20, 32, 45))
-                && city(5, RivalTrait.MERCHANT).roster().size() == 45 && city(3, RivalTrait.MARTIAL).resting() == 32 && city(3, RivalTrait.DEVOUT).resting() == 10 && city(3, RivalTrait.BUILDER).resting() == 34 && city(3, RivalTrait.HERMIT).resting() == 16);
+        check("strength 2 + citizens/4 + buildings/3, and 5 guards in a village", city(1, RivalTrait.MERCHANT).strength() == 6
+                && city(1, RivalTrait.MERCHANT).guards(0) == 5);
+        check("downed guards return on their day", city(1, RivalTrait.MERCHANT).withHurt(3, 10, 5).guards(9) == 2
+                && city(1, RivalTrait.MERCHANT).withHurt(3, 10, 5).guards(10) == 5);
+        check("a garrison has room for twice what it keeps, a Merchant city's", java.util.stream.IntStream.rangeClosed(1, 5).map(l -> city(l, RivalTrait.MERCHANT).guardsAtMost()).boxed().toList().equals(java.util.List.of(10, 16, 26, 28, 42)));
+        check("and by itself it fills half of that, less or more by its ways", java.util.stream.IntStream.rangeClosed(1, 5).map(l -> city(l, RivalTrait.MERCHANT).resting()).boxed().toList().equals(java.util.List.of(5, 8, 13, 14, 21))
+                && city(5, RivalTrait.MERCHANT).roster().size() == 21 && city(3, RivalTrait.MARTIAL).resting() == 21 && city(3, RivalTrait.DEVOUT).resting() == 7 && city(3, RivalTrait.BUILDER).resting() == 22 && city(3, RivalTrait.HERMIT).resting() == 10);
         defenders();
-        check("a garrison from before is as full as it was, at its new size", few(8, 4).regarrisoned().roster().size() == 13 // 8 of 10
-                && few(4, 4).regarrisoned().roster().size() == 6 && few(0, 4).regarrisoned().roster().size() == 0
-                && few(8, 4).regarrisoned().roster().garrison().size() == 2);
+        check("a garrison from before is as full as it was, at its new size", few(8, 4).regarrisoned().roster().size() == 8 // nobody leaves by it
+                && few(4, 4).regarrisoned().roster().size() == 4 && few(0, 4).regarrisoned().roster().size() == 0
+                && few(8, 4).regarrisoned().roster().garrison().size() == 1);
         check("the next building follows the build order", RivalCityRules.nextBuilding(java.util.List.of(TownBuilding.HOUSE)).orElseThrow() == TownBuilding.GRANARY
                 && RivalCityRules.nextBuilding(java.util.List.of()).orElseThrow() == TownBuilding.HOUSE);
 
@@ -1930,7 +1930,7 @@ public final class CivTests {
                 .withProgress("trade", "deliveries", 2).withProgress("trade", "lastDelivery", 5);
         var standing = RivalCityRules.standing(RivalTrait.MARTIAL, true);
         var card = AtlasView.card(c, s, 0, 0, -13, false, java.util.Map.of("minecraft:sand", "Sand"), CitySheet.of(c, 0).lines());
-        check("the card shows the city's sheet: " + card, card.contains("Food: 3 days") && card.contains("Garrison: 10 guards in 2 squads") && card.contains("Militia: 5 citizens"));
+        check("the card shows the city's sheet: " + card, card.contains("Food: 3 days") && card.contains("Garrison: 8 guards in 1 squad") && card.contains("Militia: 4 citizens"));
         check("the card names the trait and what it means", card.get(0).startsWith("Martial: Respects strength"));
         check("distance and direction", card.stream().anyMatch(l -> l.equals("500 blocks east of your Hall")));
         var feeling = AtlasView.feeling(-13, 7, standing);
@@ -1958,7 +1958,7 @@ public final class CivTests {
         check("the sheet counts the guards and militia a siege does", sheet.garrison() == c.guards(0) && sheet.hurt() == 0
                 && sheet.militia() == dev.primordia.core.civ.war.GuardRules.militia(c.guards(0)));
         var beaten = CitySheet.of(c.withHurt(4, 10, 5).beaten(5), 6);
-        check("guards laid up are told apart", beaten.garrison() == c.guards(0) - 4 && beaten.hurt() == 4 && beaten.lines().contains("Garrison: " + beaten.garrison() + " guards in 4 squads, 4 hurt"));
+        check("guards laid up are told apart", beaten.garrison() == c.guards(0) - 4 && beaten.hurt() == 4 && beaten.lines().contains("Garrison: " + beaten.garrison() + " guards in 2 squads, 4 hurt"));
         check("a beaten city's Order is lower, and it is the mood preaching reads", beaten.order() < sheet.order()
                 && sheet.order() == Math.round(dev.primordia.core.civ.vehicle.PreachRules.mood(c, 0)));
         var empty = CitySheet.of(c.withStock(Stockpile.EMPTY), 0);
@@ -2114,6 +2114,12 @@ public final class CivTests {
         check("Influence by the Mood", WayIn.influence(0) == WayIn.OPEN && WayIn.influence(2) == WayIn.OPEN && WayIn.influence(3) == WayIn.HALF && WayIn.influence(4) == WayIn.SHUT);
         check("Trade by the Standing", WayIn.trade(20) == WayIn.OPEN && WayIn.trade(19) == WayIn.HALF && WayIn.trade(0) == WayIn.HALF && WayIn.trade(-1) == WayIn.SHUT);
 
+        // What a new city reads by its level, all of it counted: the balance's 6, 12, 20, 32 and 45 for a middling one.
+        java.util.function.Function<RivalTrait, List<Integer>> read = t -> java.util.stream.IntStream.rangeClosed(1, 5).mapToObj(l -> city(l, t))
+                .map(x -> CityDefence.of(x.guards(0), x.citizens(), x.count(TownBuilding.WATCHTOWER), 0, 0, 0, dev.primordia.core.civ.rival.RivalCityLayout.Wall.of(x.size())).sum()).toList();
+        check("a Merchant city's Defenders: " + read.apply(RivalTrait.MERCHANT), read.apply(RivalTrait.MERCHANT).equals(List.of(6, 12, 19, 33, 45)));
+        check("a Martial one has more and a Devout one fewer", read.apply(RivalTrait.MARTIAL).equals(List.of(9, 19, 30, 47, 67)) && read.apply(RivalTrait.DEVOUT).equals(List.of(4, 7, 11, 22, 28)));
+
         // An old world's garrison comes down to its new size, some at each dawn, and never where it isn't its own to thin.
         RivalCity old = city(5, RivalTrait.MERCHANT);
         old = old.withGarrison(List.of(dev.primordia.core.civ.war.Squad.levies(java.util.UUID.randomUUID(), 100, old.species(), new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.CITY, old.id()))));
@@ -2123,8 +2129,8 @@ public final class CivTests {
             c = c.withGarrison(Garrisons.dawn(c, 1, true, List.of(), t -> List.of()));
             sizes.add(c.roster().size());
         }
-        check("a quarter of those over it leave at a dawn: " + sizes, sizes.get(0) == 86 && sizes.get(1) == 75 && sizes.get(19) == 45);
-        check("several dawns at once are the same as one by one", old.withGarrison(Garrisons.dawn(old, 2, true, List.of(), t -> List.of())).roster().size() == 75);
+        check("a quarter of those over it leave at a dawn: " + sizes, sizes.get(0) == 80 && sizes.get(1) == 65 && sizes.get(19) == 21);
+        check("several dawns at once are the same as one by one", old.withGarrison(Garrisons.dawn(old, 2, true, List.of(), t -> List.of())).roster().size() == 65);
         check("a city somebody holds, or one besieged, keeps them all", old.withGarrison(Garrisons.dawn(old, 5, false, List.of(), t -> List.of())).roster().size() == 100);
     }
 
@@ -2151,8 +2157,8 @@ public final class CivTests {
         check("no squad is larger than eight or empty, and each has its own id", small);
         RivalCity village = city(1, RivalTrait.MERCHANT), town = city(2, RivalTrait.MERCHANT), big = city(4, RivalTrait.MERCHANT), martial = city(1, RivalTrait.MARTIAL);
         var L = dev.primordia.core.civ.war.Squad.Rank.LEVY; var G = dev.primordia.core.civ.war.Squad.Rank.GUARD; var V = dev.primordia.core.civ.war.Squad.Rank.VETERAN;
-        check("ranks by size, a Martial city one better", ranks(village).equals(all(L, 1)) && ranks(town).equals(all(G, 2)) && ranks(big).equals(best(V, G))
-                && ranks(martial).equals(all(G, 2)));
+        check("ranks by size, a Martial city one better", ranks(village).equals(all(L, 1)) && ranks(town).equals(all(G, 1)) && ranks(big).equals(best(V, G))
+                && ranks(martial).equals(all(G, 1)));
         var own = big.roster().garrison().get(0);
         check("a squad is of the city's species and from it", own.species().equals(big.species()) && own.home().equals(new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.CITY, big.id())));
         RivalCity room = village.grown(4, 40, big.buildings(), village.stock());
@@ -2188,7 +2194,7 @@ public final class CivTests {
         int raw = big.roster().garrison().get(last).size(); // the least trained are hurt first, and then the others
         check("what it learnt is kept through a defeat", after.get(0).xp() == 500 && after.stream().skip(1).mapToInt(x -> x.fit(8)).sum() == big.roster().size() - own.size() - 3 && after.get(0).fit(8) == own.size()
                 && after.get(0).fit(9) == own.size() && after.get(last).fit(9) == raw);
-        check("a Martial city's are better, and raising them twice changes nothing", ranks(town.withTrait(RivalTrait.MARTIAL).mustered()).equals(all(V, 3))
+        check("a Martial city's are better, and raising them twice changes nothing", ranks(town.withTrait(RivalTrait.MARTIAL).mustered()).equals(all(V, 2))
                 && veteran.mustered().equals(veteran) && grown.mustered().equals(grown));
         var moved = big.withSpecies(java.util.UUID.randomUUID());
         check("a city given its own people has guards of them", moved.roster().garrison().stream().allMatch(s -> s.species().equals(moved.species())) && moved.roster().voices().equals(big.roster().voices()));
@@ -2202,9 +2208,9 @@ public final class CivTests {
         return java.util.Collections.nCopies(squads, rank);
     }
 
-    /** Four squads, of which the first two are the best. */
+    /** Two squads, of which the first is the best. */
     private static List<dev.primordia.core.civ.war.Squad.Rank> best(dev.primordia.core.civ.war.Squad.Rank first, dev.primordia.core.civ.war.Squad.Rank others) {
-        return java.util.stream.Stream.concat(all(first, 2).stream(), all(others, 2).stream()).toList();
+        return java.util.stream.Stream.concat(all(first, 1).stream(), all(others, 1).stream()).toList();
     }
 
     /** A city with no more than so many troops. */

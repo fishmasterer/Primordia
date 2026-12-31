@@ -1159,7 +1159,7 @@ public final class SiegeGameTests {
             helper.assertTrue(Sieges.forTestsFood(f.server, f.city) == food, "Carts got in");
             for (int i = 0; i < food; i++) Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), true);
             helper.assertTrue(Sieges.forTestsFood(f.server, f.city) == 0 && Sieges.on(f.server, f.city).isPresent(), "It has eaten the last it had");
-            int guards = guards(f), out = guards / 10;
+            int guards = guards(f), out = dev.primordia.core.civ.war.BlockadeRules.fallOut(guards);
             Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), true);
             helper.assertTrue(Sieges.on(f.server, f.city).isPresent() && guards(f) == guards - out, "The weakest fall out first: " + guards(f) + " of " + guards);
             for (int i = 0; i < 3; i++) Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), true);

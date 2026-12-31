@@ -24,7 +24,7 @@ public final class PatrolRules {
     public record Size(int most, int least, int full) {}
 
     /** The Civilization stage, and the full map of a conquest. */
-    public static final Size STAGE = new Size(2, 8, 12), CONQUEST = new Size(15, 15, 25);
+    public static final Size STAGE = new Size(2, 5, 8), CONQUEST = new Size(15, 8, 12);
 
     /** How many go out: more of them the less safe their city is, from 0 to 100. */
     public static int troops(Size size, double safety) {
@@ -32,9 +32,9 @@ public final class PatrolRules {
         return (int) Math.round(size.least + need * (size.full - size.least));
     }
 
-    /** How many a garrison can do without: whoever is well beyond three quarters of what it is by itself. */
+    /** How many a garrison can do without: whoever is beyond half of what it is by itself. */
     public static int spares(int fit, int resting) {
-        return Math.max(0, fit - (3 * resting + 3) / 4);
+        return Math.max(0, fit - (resting + 1) / 2);
     }
 
     public static double range(double gap) {
