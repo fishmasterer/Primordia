@@ -328,7 +328,9 @@ public final class Jumps {
     static void firstLanding(ServerPlayer p, String id, Planet planet) {
         Voyage.Data d = Voyage.Data.get(p.server);
         if (d.drives(p.getUUID()).contains(PlanetRules.landedMark(id))) return;
+        boolean first = d.drives(p.getUUID()).stream().noneMatch(PlanetRules::isLanding);
         d.addDrive(p.getUUID(), PlanetRules.landedMark(id));
+        if (first) VoyageMoments.landed(p, id, planet);
         dev.primordia.neoforge.progress.Progression.giveDna(p, PlanetRules.firstLandingDna(planet), "first landing");
         PlanetRules.earnedDrive(d.drives(p.getUUID()), Planets.all()).ifPresent(drive -> {
             d.addDrive(p.getUUID(), drive);

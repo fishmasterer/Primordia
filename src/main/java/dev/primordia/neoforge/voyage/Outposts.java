@@ -224,6 +224,7 @@ public final class Outposts {
             if (p.server.getPlayerList().getPlayer(u) instanceof ServerPlayer q)
                 NeoForge.EVENT_BUS.post(new dev.primordia.api.event.DeedEvent(q, dev.primordia.api.event.DeedEvent.COLONY_FOUNDED, o.planet()));
         if (first) Notify.chatAll(p.server, RivalCities.members(p.server, t), Notify.Tone.NEWS, "voyage.outpost.hauler");
+        VoyageMoments.founded(p, t, o, planet.getValue().name(), first);
         return Optional.empty();
     }
 

@@ -1,0 +1,98 @@
+package dev.primordia.neoforge.voyage;
+
+import dev.primordia.core.civ.Anthem;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.moment.VoyageBeats.Kind;
+import dev.primordia.core.voyage.Outpost;
+import dev.primordia.core.voyage.Planet;
+import dev.primordia.core.voyage.TerraRules;
+import dev.primordia.core.voyage.Vents;
+import dev.primordia.neoforge.civ.Anthems;
+import dev.primordia.neoforge.civ.rival.CityMoments;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.network.VoyageMomentPayload;
+import dev.primordia.neoforge.util.ServerScoped;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Tells players who are there of the space stage's big moments (docs/space-moments.md), as {@link CityMoments} does of a town's. It only
+ * looks on: what it tells of is done and saved, and nothing a player does with a scene changes that.
+ */
+public final class VoyageMoments {
+    private VoyageMoments() {}
+
+    /** How near a member has to be to a new colony to see it founded. */
+    public static final double NEAR = 96;
+
+    /** What was sent to whom, for tests: memory only. */
+    private static final ServerScoped<List<Map.Entry<UUID, VoyageMomentPayload>>> SENT = ServerScoped.of(ArrayList::new);
+
+    /** A player has come down on the first planet of their life. */
+    static void landed(ServerPlayer p, String planetId, Planet planet) {
+        Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
+        boolean home = planet.starRole() == dev.primordia.core.galaxy.Star.Role.HOME;
+        send(p, true, new VoyageMomentPayload(Kind.LANDING.ordinal(), true, p.blockPosition(), planet.name(), 0, home, t.map(Town::id).orElse(p.getUUID()), ""));
+    }
+
+    /** A town has founded a colony. Its founder sees the whole of it the first time, others who are near the ring and the card. */
+    static void founded(ServerPlayer founder, Town t, Outpost o, String planet, boolean first) {
+        MinecraftServer server = founder.server;
+        boolean vent = Vents.reaches(Climates.vents(server, o.planet()), o.x(), o.z());
+        for (ServerPlayer p : there(server, t, o.dim())) {
+            boolean own = p.getUUID().equals(founder.getUUID());
+            if (!own && o.distanceSq(p.getX(), p.getZ()) > NEAR * NEAR) continue;
+            send(p, own && first, new VoyageMomentPayload(Kind.COLONY.ordinal(), own && first, at(o), planet, 0, vent, t.id(), tune(server, t)));
+        }
+    }
+
+    /** A planet has risen. Each member of a town with a colony there who stands on it is told once, of their nearest colony. */
+    static void rose(MinecraftServer server, String planetId, TerraRules.Stage now) {
+        Planet planet = Planets.get(planetId).orElse(null);
+        if (planet == null) return;
+        List<Outpost> all = Climates.colonies(server, planetId);
+        for (UUID town : all.stream().map(Outpost::town).distinct().toList()) {
+            List<Outpost> ours = all.stream().filter(o -> o.town().equals(town)).toList();
+            Town t = Outposts.town(server, ours.get(0)).orElse(null);
+            if (t == null) continue;
+            boolean living = now == TerraRules.Stage.LIVING;
+            boolean first = living && Voyage.Data.get(server).outposts(town).values().stream().noneMatch(o -> !o.planet().equals(planetId) && Climates.stage(server, o.planet()) == TerraRules.Stage.LIVING);
+            for (ServerPlayer p : there(server, t, ours.get(0).dim())) {
+                Outpost near = ours.stream().min(Comparator.comparingDouble(o -> o.distanceSq(p.getX(), p.getZ()))).orElseThrow();
+                send(p, living, new VoyageMomentPayload(Kind.LIFE.ordinal(), first, at(near), planet.name(), now.ordinal(), planet.hazards().contains("no_air"), town, tune(server, t)));
+            }
+        }
+    }
+
+    // ---- who is there -------------------------------------------------------------------------------------------
+
+    private static List<ServerPlayer> there(MinecraftServer server, Town t, String dim) {
+        return RivalCities.members(server, t).stream().map(server.getPlayerList()::getPlayer)
+                .filter(p -> p != null && p.isAlive() && !p.isSpectator() && Voyage.dim(p.serverLevel()).equals(dim)).toList();
+    }
+
+    /** @param camera whether it may take their view, so that nothing hurts them while it does */
+    private static void send(ServerPlayer p, boolean camera, VoyageMomentPayload m) {
+        if (camera) CityMoments.offer(p, m.what().length);
+        SENT.get().add(Map.entry(p.getUUID(), m));
+        if (SENT.get().size() > 64) SENT.get().remove(0);
+        Net.send(p, m);
+    }
+
+    private static BlockPos at(Outpost o) { return new BlockPos(o.x(), o.y(), o.z()); }
+
+    private static String tune(MinecraftServer server, Town t) { return Anthems.on() ? Anthems.of(server, t.id()).map(Anthem::encode).orElse("") : ""; }
+
+    public static List<VoyageMomentPayload> forTestsSent(ServerPlayer p) {
+        return SENT.get().stream().filter(e -> e.getKey().equals(p.getUUID())).map(Map.Entry::getValue).toList();
+    }
+}
