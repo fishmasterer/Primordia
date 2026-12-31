@@ -302,12 +302,23 @@ kinds there are and names one that is missing. On a prize being boarded nobody r
 Two to six of a player's own creatures crew the ship (`CrewWork`, pure; `Berths`; `AboardBodies`): one to a bunk, up to 2, 4 or 6 by the
 ship's class. They never fly, trade or explore, and a player at a station always takes the place of the creature there.
 
-**The screen** (`ShipmatesScreen`, opened at the Ship's Nest in the Quarters) is the ship's own rooms with small words over them and no
+**The box at a ship** (`ShipBox`, Sky asked for it on 31 Dec 2026). Who comes aboard is chosen on the Nest's own Creatures tab (`CreaturesScreen`, `docs/nest.md`),
+with "Aboard" in the place of "Living here". It opens from the Ship's Nest, from the Ship Display of any ship, and with a Bone Whistle used on a landed ship from outside.
+
+- "Bring aboard" needs a free bunk. Every ship can put the party into the box and let them out again where it lands, so companions travel on a ship without Quarters too.
+- From inside, the party beside the landed ship (16 blocks) is listed as well, so nobody has to be walked in. Walking in with them works as before.
+- Whoever has the Crew right may use it, for their own creatures. A friend's stand aboard with them and can't be moved from here.
+- Nobody comes out of the box in a fight (`NestTravels.fights`), because a ship goes everywhere and a Nest doesn't. Going in is always allowed. Inside, one too big for the
+  doorways stays in the box. Nobody is let go into the wild from a ship.
+- The tab names a place by a block position. A ship's is its plot at a height no world has. The server works out from that and the player whether they are inside or beside it.
+- `ShipmateGameTests.theBoxAtAShipLosesAndDoublesNobody` moves them every way.
+
+**The crew's screen** (`ShipmatesScreen`, "Crew" beside the box while inside) is the ship's own rooms with small words over them and no
 panel. Sky picked it from drawings (27 Dec 2026). It uses the Totem's camera (`CampView`, `docs/tribe-screens.md`).
 
 | Page | What it looks at | What is there to do |
 | --- | --- | --- |
-| Crew | everyone at the longest table, or where the floor is widest | pick one, see it work, send it home, bring one aboard |
+| Crew | everyone at the longest table, or where the floor is widest | pick one, see it work, send it home, turn to the box |
 | Each of the six jobs | whoever does it, where it is done; what the ship lacks if it can't be done | choose one, or another |
 | Choosing | the four best for the job of the rest of the crew and of your own ashore step up; Others brings the next four | pick one. The words say what becomes of whoever had the job (`CrewWork.change`): they trade, it rests, or it goes home for the bunk |
 

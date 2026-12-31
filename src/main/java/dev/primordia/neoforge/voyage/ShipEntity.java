@@ -751,6 +751,7 @@ public class ShipEntity extends LivingEntity implements Decked {
             Notify.bar(sp, Notify.Tone.NOTE, "voyage.ship.being_built");
             return InteractionResult.CONSUME;
         }
+        if (whistled(sp)) return InteractionResult.CONSUME;
         if (player.isSecondaryUseActive()) {
             if (Hangars.mayHold(sp, this)) Holds.open(sp, this, null);
             else if (Hangars.openFor(sp, this)) return InteractionResult.CONSUME;
@@ -759,6 +760,11 @@ public class ShipEntity extends LivingEntity implements Decked {
         }
         board(sp);
         return InteractionResult.CONSUME;
+    }
+
+    /** A Bone Whistle used on the ship opens the box, to choose who comes along. */
+    private boolean whistled(ServerPlayer p) {
+        return !p.isSecondaryUseActive() && p.getMainHandItem().is(dev.primordia.neoforge.Primordia.BONE_WHISTLE.get()) && ShipBox.open(p, this);
     }
 
     /** Whether a player who clicked the ship here was looking at its bay door. */
@@ -771,7 +777,7 @@ public class ShipEntity extends LivingEntity implements Decked {
     }
 
     InteractionResult useDoor(Player player) {
-        if (player instanceof ServerPlayer p) Interiors.door(p, this);
+        if (player instanceof ServerPlayer p && !whistled(p)) Interiors.door(p, this);
         return level().isClientSide ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
     }
 

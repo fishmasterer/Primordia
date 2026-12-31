@@ -46,8 +46,20 @@ public final class CreatureMoves {
     /** {@code p}'s pack nearby, who lives at {@code nest}, and {@code p}'s storage. */
     public static List<Row> rows(ServerPlayer p, NestBlockEntity nest) {
         List<Row> rows = new ArrayList<>();
-        for (CreatureEntity c : pack(p)) rows.add(row(OpenCreaturesPayload.PACK, c).hero(dev.primordia.neoforge.civ.hero.Heroes.of(c).isPresent()));
+        for (CreatureEntity c : pack(p)) rows.add(packRow(c));
         rows.addAll(nestRows(p, nest));
+        rows.addAll(boxRows(p));
+        return rows;
+    }
+
+    /** One of a player's pack, as a row. */
+    public static Row packRow(CreatureEntity c) {
+        return row(OpenCreaturesPayload.PACK, c).hero(dev.primordia.neoforge.civ.hero.Heroes.of(c).isPresent());
+    }
+
+    /** {@code p}'s storage, with those who recover there. */
+    public static List<Row> boxRows(ServerPlayer p) {
+        List<Row> rows = new ArrayList<>();
         CreatureStorage.get(p.server).nameUnnamed(p.getUUID());
         for (CompoundTag t : CreatureStorage.get(p.server).of(p.getUUID())) rows.add(row(p, OpenCreaturesPayload.STORAGE, t));
         for (var r : CreatureStorage.get(p.server).recovering(p.getUUID()))
@@ -121,8 +133,12 @@ public final class CreatureMoves {
     }
 
     private static boolean inPack(ServerPlayer p, CreatureEntity c) {
-        return c.isAlive() && c.isTame() && c.groupOwner().isEmpty() && c.isOwnedBy(p) && c.order().inPack() && !WhoRests.waits(c)
-                && c.distanceToSqr(p) <= PACK_RANGE * PACK_RANGE;
+        return ofPack(p, c) && c.distanceToSqr(p) <= PACK_RANGE * PACK_RANGE;
+    }
+
+    /** Whether one is of {@code p}'s pack, however far off, in another world too: {@code isOwnedBy} only knows players of its own. */
+    public static boolean ofPack(ServerPlayer p, CreatureEntity c) {
+        return c.isAlive() && c.isTame() && c.groupOwner().isEmpty() && p.getUUID().equals(c.getOwnerUUID()) && c.order().inPack() && !WhoRests.waits(c);
     }
 
     static Row row(int place, CreatureEntity c) {
@@ -140,7 +156,7 @@ public final class CreatureMoves {
     }
 
     /** A saved creature of {@code p}'s, with its Might. */
-    private static Row row(ServerPlayer p, int place, CompoundTag t) {
+    public static Row row(ServerPlayer p, int place, CompoundTag t) {
         Row r = row(place, t);
         var s = CreatureRecord.summary(t);
         var bond = new dev.primordia.core.companion.Bond();
@@ -161,6 +177,10 @@ public final class CreatureMoves {
 
     /** A move from the Creatures tab. Refusals are told on the action bar; the tab is sent again either way. */
     public static void move(ServerPlayer p, BlockPos pos, UUID id, int from, int to, @Nullable UUID rests) {
+        if (dev.primordia.neoforge.voyage.ShipBox.is(pos)) {
+            if (from != to) dev.primordia.neoforge.voyage.ShipBox.move(p, pos.getX(), id, to, rests);
+            return;
+        }
         if (from == to || p.distanceToSqr(pos.getCenter()) > USE_RANGE * USE_RANGE && !dev.primordia.neoforge.civ.HallDoors.covers(p, pos)) return;
         if (!(p.level().getBlockEntity(pos) instanceof NestBlockEntity nest) || !nest.mayUse(p)) return;
         if (to == OpenCreaturesPayload.SEEN) { // it knows that itself

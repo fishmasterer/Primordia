@@ -118,7 +118,7 @@ public final class ShipClient {
     /** Who crews the ship they are in: an open screen shows the change. */
     public static void shipmates(dev.primordia.neoforge.voyage.VoyagePayloads.Shipmates msg) {
         if (Minecraft.getInstance().screen instanceof ShipmatesScreen open) open.refresh(msg.tag());
-        else Minecraft.getInstance().setScreen(new ShipmatesScreen(msg.tag()));
+        else if (msg.tag().contains("Rooms")) Minecraft.getInstance().setScreen(new ShipmatesScreen(msg.tag())); // else it answers a screen that has closed
     }
 
     /** The ship's stove: a screen opens, or an open one hears what was cooked. */
