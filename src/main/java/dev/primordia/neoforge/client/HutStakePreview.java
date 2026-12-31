@@ -52,6 +52,7 @@ public final class HutStakePreview {
         renderWaiting(e, mc);
         if (PlannerView.on() || YardView.on()) return; // the player isn't looking at a block
         ItemStack held = mc.player.getMainHandItem();
+        if (!(held.getItem() instanceof dev.primordia.neoforge.civ.TownBlueprintItem)) TieLines.after(e);
         if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
         List<BlockPos> cells;
         Blueprint ghostBp;
@@ -151,13 +152,17 @@ public final class HutStakePreview {
         label(e, mc, Vec3.atBottomCenterOf(origin).add(0, (bp.map(Blueprint::sizeY).orElse(3)) + 0.8, 0),
                 ok ? kind.displayName + ": " + kind.materials + " materials" + (kind.money() > 0 ? ", " + dev.primordia.neoforge.client.ui.Tidepool.money(kind.money()) : "")
                         : built.isPresent() ? stands(built.get(), kind) : "Past your town's edge", ok ? 0xFFFFE7A3 : 0xFFFF8060);
-        if (!ok) return;
+        if (!ok) {
+            if (built.isPresent()) TieLines.after(e); // just placed, and the next blueprint is in hand
+            return;
+        }
         var placed = plan.placed();
         double y = (bp.map(Blueprint::sizeY).orElse(3)) + 0.5;
         String district = dev.primordia.core.civ.TownEffects.districtFor(placed, plot.get().quarter(), kind).map(d -> d.displayName + " district"
                 + (site.ward() ? ", fills the ward" : "")).orElse("");
         if (!district.isEmpty()) label(e, mc, Vec3.atBottomCenterOf(origin).add(0, y, 0), district, 0xFFD8D0B8);
         var stands = site.ward() ? site.plot().ward().orElse(List.of(site.plot())) : List.of(site.plot());
+        if (!colony) TieLines.point(e, mc, plan.hall(), placed, stands, kind, plan.rings(), ground.getY());
         for (var link : dev.primordia.core.civ.TownEffects.links(placed, stands, kind, plan.rings())) {
             y -= 0.3;
             List<String> gives = new java.util.ArrayList<>();
@@ -320,13 +325,15 @@ public final class HutStakePreview {
 
     // ---- floating text ---------------------------------------------------------------------------------------------
 
-    private static void label(RenderLevelStageEvent e, Minecraft mc, Vec3 at, String text, int colour) {
+    static void label(RenderLevelStageEvent e, Minecraft mc, Vec3 at, String text, int colour) { label(e, mc, at, text, colour, 0.025f); }
+
+    static void label(RenderLevelStageEvent e, Minecraft mc, Vec3 at, String text, int colour, float size) {
         Vec3 cam = e.getCamera().getPosition();
         PoseStack pose = e.getPoseStack();
         pose.pushPose();
         pose.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
         pose.mulPose(e.getCamera().rotation());
-        pose.scale(0.025f, -0.025f, 0.025f);
+        pose.scale(size, -size, size);
         var font = mc.font;
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         float x = -font.width(text) / 2f;
