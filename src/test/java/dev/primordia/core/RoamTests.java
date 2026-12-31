@@ -76,9 +76,9 @@ final class RoamTests {
     private static void townPatrols() {
         var stage = PatrolRules.STAGE;
         check("an unsafe city sends a larger patrol", PatrolRules.troops(stage, 0) == stage.full() && PatrolRules.troops(stage, 100) == stage.least() && PatrolRules.troops(stage, 30) > PatrolRules.troops(stage, 80));
-        check("a garrison keeps three quarters of what it is by itself", PatrolRules.spares(70, 70) == 17 && PatrolRules.spares(100, 100) == 25 && PatrolRules.spares(50, 70) == 0);
+        check("a garrison keeps half of what it is by itself, so a level 4 city can send one", PatrolRules.spares(14, 14) == 7 && PatrolRules.spares(21, 21) == 10 && PatrolRules.spares(7, 14) == 0 && PatrolRules.spares(14, 14) >= PatrolRules.STAGE.least());
         check("a patrol stays near its city", PatrolRules.range(100) == PatrolRules.NEAR && PatrolRules.range(500) == 250 && PatrolRules.range(3000) == PatrolRules.FAR);
-        check("a patrol goes home after its days, or worn down", !PatrolRules.home(1, 10, 10, stage) && PatrolRules.home(PatrolRules.DAYS, 10, 10, stage) && PatrolRules.home(0, 3, 3, stage) && PatrolRules.home(0, 9, 6, stage));
+        check("a patrol goes home after its days, or worn down", !PatrolRules.home(1, 10, 10, stage) && PatrolRules.home(PatrolRules.DAYS, 10, 10, stage) && PatrolRules.home(0, 2, 2, stage) && PatrolRules.home(0, 9, 6, stage));
         check("a patrol goes somewhere else next, if it can", PatrolRules.next(List.of(HOME, SISTER), HOME, 0) == 1 && PatrolRules.next(List.of(HOME, SISTER, BAND), SISTER, 0.99) == 2 && PatrolRules.next(List.of(HOME), HOME, 0.5) == 0);
     }
 

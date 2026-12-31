@@ -32,7 +32,7 @@
       "snow_golems_most": 3,
       "palisade": 1.33,
       "stone": 1.67,
-      "garrison": [6, 12, 20, 32, 45],
+      "garrison": [5, 8, 13, 14, 21],
       "traits": {"martial": 1.6, "devout": 0.5, "merchant": 1, "builder": 1.7, "hermit": 0.8},
       "leave": 0.25,
       "vehicle": 5,

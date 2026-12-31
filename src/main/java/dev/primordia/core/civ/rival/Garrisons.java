@@ -37,8 +37,8 @@ public final class Garrisons {
         return c.lastDefeatDay() < 0 ? days : (int) Math.max(0, Math.min(days, c.lastDay() - c.lastDefeatDay() - SHAKEN));
     }
 
-    /** So many of a city's eights are its best: 16 troops. */
-    static final int BEST = 2;
+    /** So many of a city's eights are its best: 8 troops, about half of a level 4 city's. */
+    static final int BEST = 1;
 
     /** The rank a city of this level trains its {@code nth} eight to: Levies in a village, Guards from level 2, the {@link #BEST} first Veterans from level 4; a Martial city is one better, but only one of level 5 has Elites. */
     public static Squad.Rank rank(int level, RivalTrait trait, int nth) {

@@ -62,7 +62,7 @@ public record CityDefence(int soldiers, int citizens, int towers, int engines, i
      */
     public record Weights(double citizen, double tower, double engine, double iron, double snow, int ironMost, int snowMost, double palisade, double stone, List<Integer> garrison, Map<RivalTrait, Double> traits, double leave,
                           double vehicle, double open, double half, int mood, int halfMood, int standing, int halfStanding) {
-        public static final Weights USUAL = new Weights(0.05, 4, 8, 4, 1, 3, 3, 1.33, 1.67, List.of(6, 12, 20, 32, 45),
+        public static final Weights USUAL = new Weights(0.05, 4, 8, 4, 1, 3, 3, 1.33, 1.67, List.of(5, 8, 13, 14, 21),
                 Map.of(RivalTrait.MARTIAL, 1.6, RivalTrait.DEVOUT, 0.5, RivalTrait.MERCHANT, 1.0, RivalTrait.BUILDER, 1.7, RivalTrait.HERMIT, 0.8), 0.25, 5, 2, 1.5, 2, 3, 20, 0);
 
         public Weights {

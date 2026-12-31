@@ -31,7 +31,7 @@ public record CitySheet(double foodDays, int order, int garrison, int hurt, int 
     /** Online days a visit's numbers are remembered. */
     public static final int SEEN_DAYS = 3;
     /** Garrisons from these sizes on read as fair and as strong: a town's, and a city's. */
-    public static final int FAIR = 12, STRONG = 32;
+    public static final int FAIR = 8, STRONG = 14;
     /** A store that lasts longer than this is not counted further. */
     static final int MOST_DAYS = 99;
 

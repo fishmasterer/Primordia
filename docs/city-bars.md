@@ -84,4 +84,5 @@ brought in the most, or of the newest gain in the log, or Trade. Held cities kee
 - **Ways in** (`WayIn`, read through `WaysIn.of(server, city, town)`): Force is open to an army of 2 times the Defenders and half open from
   1.5; Influence is open at a Mood of 0 to 2 pips and half open at 3; Trade is open from a Standing of 20 and half open from 0. An army is
   the town's soldiers wherever they are, and 5 for each war vehicle built from a saved design.
-- The numbers are `bars.defenders` in `civ_tuning.json`, all ours.
+- The numbers are `bars.defenders` in `civ_tuning.json`, all ours. The garrisons (5, 8, 13, 14, 21) are set so that
+  a new Merchant city reads 6, 12, 19, 33 and 45 Defenders by its level, with its citizens, tower and wall: set them from that, not by themselves.
