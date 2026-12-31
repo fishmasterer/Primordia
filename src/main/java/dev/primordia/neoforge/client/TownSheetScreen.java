@@ -457,7 +457,7 @@ public final class TownSheetScreen extends PlaceScreen {
         if (row.kind() == Kind.LOYALTY && own()) {
             var m = hall().mood();
             String unrest = m.unrest().isEmpty() ? "" : Tidepool.tr("town.mood." + m.unrest(), Tidepool.tr("town.mood.want." + m.cause()));
-            note = !unrest.isEmpty() ? unrest : m.partying() ? Tidepool.tr("town.mood.partying") : Tidepool.tr("town.mood.pay", m.pay()) + ". " + note;
+            note = !unrest.isEmpty() ? unrest : m.partying() ? Tidepool.tr("town.mood.partying") : m.pay() == 100 ? note : Tidepool.tr("town.mood.pay", m.pay()) + ". " + note;
         }
         if (!note.isEmpty()) note(bits, note);
     }

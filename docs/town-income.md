@@ -41,8 +41,8 @@ A datapack's `town_goods` that still says `wealth` is read as 50 credits a point
 
 **Staff.** A Works needs 5 citizens (7 and 10 when raised). With fewer, all Works earn the share that is staffed.
 
-**Mood.** The town's mood raises or lowers what the Works and held cities pay, between half and double. A street party
-doubles the Works' pay only.
+**Mood.** The mood by itself changes nothing here. A riot halves the day's pay while the mood is under 50, and a street party or
+festival doubles it while the mood is over 50, except what held cities pay.
 
 **Days.** Everything daily is paid at dawn of a day a member was on. An offline town earns nothing and loses nothing.
 

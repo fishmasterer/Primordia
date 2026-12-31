@@ -483,8 +483,9 @@ public final class CaptainGameTests {
         helper.assertTrue(Heroes.raise(at.p, kin.getUUID()) && Duties.give(at.p, kin.getUUID(), Duty.of(Duty.Kind.GOVERN, town).asked()), "One who lives in the town governs that");
         helper.assertTrue(Heroes.governorOf(server, at.town, town).orElseThrow().id().equals(kin.getUUID()) && !kin.isRemoved(), "and stays in it");
 
+        int lone = dev.primordia.neoforge.civ.Moods.rows(server, at.town).stream().filter(r -> r.source() == dev.primordia.core.civ.mood.TownMood.Source.LEISURE).findFirst().orElseThrow().value() - Heroes.loyalty(server, at.town, town);
         Heroes.forTestsPut(server, Heroes.get(server, kin.getUUID()).orElseThrow().withSkill(Skill.PROVIDING, 300));
-        helper.assertTrue(dev.primordia.neoforge.civ.Moods.rows(server, at.town).stream().filter(r -> r.source() == dev.primordia.core.civ.mood.TownMood.Source.GOVERNOR).anyMatch(r -> r.value() == 2), "The town is happier");
+        helper.assertTrue(dev.primordia.neoforge.civ.Moods.rows(server, at.town).stream().filter(r -> r.source() == dev.primordia.core.civ.mood.TownMood.Source.LEISURE).anyMatch(r -> r.value() == lone + 2), "The town is happier");
         data.put(data.standing(city.id(), town, 0).released(0));
         helper.assertTrue(Heroes.governorOf(server, at.town, city.id()).isEmpty() && Heroes.loyalty(server, at.town, city.id()) == 0, "A lost city has none");
         Heroes.forTestsStep(at.p);

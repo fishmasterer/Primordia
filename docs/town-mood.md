@@ -9,23 +9,21 @@ Mood is not Cheer. Cheer is money the bell spends; mood is never spent. A festiv
 
 ## What makes it
 
-Every line is on the sheet under Loyalty, with a tooltip. The target is 50 plus all lines; at each dawn of a day a member was
-on, the mood moves a fifth of the way to it.
+Spore's six sources, of equal weight. Each line is on the sheet under Loyalty, with a tooltip. The target is 50, plus every
+happy point, less every unhappy one (`TownMood.target`); at each dawn of a day a member was on, the mood moves a fifth of the
+way to it. `TownMood.pips` turns a mood into the card's faces, -5 to 5, one for every 10 away from 50: the only place that does.
 
-| Line | Gives |
+| Line | Gives, -20 to +20 each |
 | --- | --- |
-| Building links | 3 for each point, -20 to +20 |
-| Food | none -15, under a day -8, 3 days or more +8 |
-| Homes | -3 for each citizen without a bed, +2 for each spare one, +1 for every 4 citizens past 14 while all have a bed, -20 to +20. Six sleep at the camp without minding |
-| Work | -2 for each idle citizen (a finished Works takes on 5 of them), -3 while something is planned and nobody builds, -10 at most |
-| Entertainment | One needed for every 10 citizens (past 40 citizens, here and for lamps, each counts half). Playhouses, Temples, Drum Circles and one Crier: +5 each, or -5 for each missing, -20 to +20 |
-| Lamps and decorations | Each finished Fountain, Statue, Garden or Bone Arch, a World Garden as five, and block tags `primordia:civic/*` within 24 blocks of the Hall. One needed for every 5 citizens, then +1 each, 5 of a kind, +20 at most |
-| Safety | A town wall +3, a raid beaten +5 for 2 days, a raid lost -10 for 3 days |
-| Festivals | +2 a star for 3 days |
-| Street party | +5 for 2 days |
-| Anthem | +2 for a town with a tune of its own (`docs/anthem.md`) |
-| Governor | +1 to +5 by the hero who governs it (`docs/heroes.md`). The line is there only while one does |
-| Builders' feast | +1 for each idle builder while the town's standing work is Feast, +5 at most |
+| Building links | 3 for each point |
+| Food | none -20, under a day -8, 3 days or more +8, and +4 for each day past 3 |
+| Homes | -3 for each citizen without a bed, +2 for each spare one, +1 for every 4 citizens past 14 while all have a bed. Six sleep at the camp without minding |
+| Entertainment | One needed for every 10 citizens (past 40 citizens, here and for lamps, each counts half). Playhouses, Temples, Drum Circles and one Crier: +5 each, or -5 for each missing. A tune of the town's own adds 2 (`docs/anthem.md`), and a hero who governs it 1 to 5 (`docs/heroes.md`) |
+| Lamps and decorations | Each finished Fountain, Statue, Garden or Bone Arch, a World Garden as five, and block tags `primordia:civic/*` within 24 blocks of the Hall. One needed for every 5 citizens, then +1 each, 5 of a kind. Never below 0 |
+| Parties | A street party +5 for 2 days, a festival +2 a star for 3 days (10 at most), and +1 for each idle builder while the town's standing work is Feast, 5 at most. Never below 0 |
+
+Until December 2026 there were twelve lines. Idle citizens, walls, golems and raids no longer move a town's mood; a lost raid still
+keeps newcomers away for 2 days. A rival city still has a Safety line of its own (`TownMood.forCity`).
 
 Links carry money too: a Market by a House, and a Workshop by a Market, earn 50 credits a day each; a Temple by a
 Workshop is one unhappy point. Spore's own are the Works by a House (money: `docs/town-income.md`),
@@ -51,17 +49,17 @@ flowers standing on its plot aren't counted a second time. Houses are unhappy in
 
 ## What it does
 
-| Mood | Word | Daily money | Work speed |
-| --- | --- | --- | --- |
-| 80 and up | Joyful | x1.2 | x1.1 |
-| 50 | Content | x1 | x1 |
-| 35 | Restless | x0.9 | x0.95 |
-| 20 | Weary | x0.75 | x0.85 |
-| below 20 | Angry | x0.5 | x0.75 |
+| Mood | Word | Work speed |
+| --- | --- | --- |
+| 80 and up | Joyful | x1.1 |
+| 50 | Content | x1 |
+| 35 | Restless | x0.95 |
+| 20 | Weary | x0.85 |
+| below 20 | Angry | x0.75 |
 
-Daily money is what the Town Chests take in for treasure, the links' money and what held cities pay. On the day of a street
-party or festival it is **doubled** while the mood is over 50. During a riot it is **halved** while the mood is under
-50. A joyful town has 2 more pull on rival cities, a riot takes 5.
+The mood by itself changes no money. As in Spore, only two things do. On the day of a street party or festival the daily money is
+**doubled** while the mood is over 50, and during a riot it is **halved** while the mood is under 50. Daily money is what the Town
+Chests take in for treasure, the links' money and what held cities pay (a party doesn't double that). A joyful town has 2 more pull on rival cities, a riot takes 5.
 
 ## Protests and riots
 
@@ -78,9 +76,9 @@ parties and make promises. The server setting `townMoods` turns all of it off.
 ## Numbers
 
 All in `data/primordia/civ_tuning.json`, section `mood`, read through `MoodValue`. A data pack may replace the file.
-From Spore: neutral 50, the doubling and halving, a party's +5, the equal 20 that links, homes, entertainment and
-civic objects may give, 10 citizens to an entertainment building, 5 to a civic object and 5 jobs in a Works, a fifth
+From Spore: neutral 50, the doubling and halving, a party's +5, the equal 20 that each of the six
+sources may give, 10 citizens to an entertainment building, 5 to a civic object and 5 jobs in a Works, a fifth
 of citizens protesting. That the three new links give 1 each is ours. The rest are ours.
 
 `TownMood.sway` (how easily a city's people are swayed, by its mood) is what preaching asks (`docs/preaching.md`), with
-`TownMood.forCity` for a rival city's mood. `TownMood.forColony` is ready for a later step and used nowhere yet.
+`TownMood.forCity` for a rival city's mood.
