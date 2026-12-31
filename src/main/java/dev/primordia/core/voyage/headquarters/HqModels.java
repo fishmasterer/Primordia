@@ -30,6 +30,7 @@ public final class HqModels {
 
     // A model takes its kind's place with a line here: MODELS.put(HqKind.TRADER, new Entry(TraderStation::plan, 2));
     static {
+        MODELS.put(HqKind.TRADER, new Entry(dev.primordia.core.voyage.headquarters.station.PortStation::plan, 2));
         for (HqKind k : HqKind.values()) MODELS.putIfAbsent(k, new Entry(k.form == HqKind.Form.STATION ? HqStandIn::station : HqStandIn::city, STAND_IN));
     }
 

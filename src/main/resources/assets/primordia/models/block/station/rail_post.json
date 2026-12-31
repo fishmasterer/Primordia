@@ -1,0 +1,127 @@
+{
+  "textures": {
+    "t": "primordia:block/station/rib_end",
+    "c": "primordia:block/station/trim_end",
+    "particle": "primordia:block/station/trim"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        0,
+        7
+      ],
+      "to": [
+        9,
+        12,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#t",
+          "uv": [
+            4,
+            2,
+            6,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#t",
+          "uv": [
+            4,
+            2,
+            6,
+            14
+          ]
+        },
+        "west": {
+          "texture": "#t",
+          "uv": [
+            4,
+            2,
+            6,
+            14
+          ]
+        },
+        "east": {
+          "texture": "#t",
+          "uv": [
+            4,
+            2,
+            6,
+            14
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.5,
+        12,
+        6.5
+      ],
+      "to": [
+        9.5,
+        14.5,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#c",
+          "uv": [
+            2,
+            2,
+            5,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#c",
+          "uv": [
+            2,
+            2,
+            5,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#c",
+          "uv": [
+            2,
+            2,
+            5,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#c",
+          "uv": [
+            2,
+            2,
+            5,
+            5
+          ]
+        },
+        "up": {
+          "texture": "#c",
+          "uv": [
+            2,
+            2,
+            5,
+            5
+          ]
+        },
+        "down": {
+          "texture": "#c",
+          "uv": [
+            2,
+            2,
+            5,
+            5
+          ]
+        }
+      }
+    }
+  ]
+}
