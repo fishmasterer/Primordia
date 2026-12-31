@@ -24,7 +24,7 @@ final class MobPieces {
     static final String WITHER = P + "wither_heads", BLAZE = P + "blaze_rods", MUSHROOMS = P + "mooshroom_caps", SPIKES = P + "guardian_spikes", FUSE = P + "creeper_fuse";
     private static final java.util.Set<String> ON_HIDE = java.util.Set.of(WITHER, BLAZE, MUSHROOMS, SPIKES, FUSE);
 
-    static boolean is(String id) { return ON_HIDE.contains(PartTiers.baseOf(id)); }
+    static boolean is(String id) { return ON_HIDE.contains(PartTiers.baseOf(id)) || BeastPieces.is(id); }
 
     private static String id(PartPlacement p) { return PartTiers.baseOf(p.partId()); }
 
@@ -40,6 +40,7 @@ final class MobPieces {
     static List<Mount> draw(CreatureLook look, List<OrientedBox> out, PartArt art, PartPlacement p, Hide hide, Frame middle, Mood m, double fit, Vec3 stretch, long seed) {
         double off = (seed & 0xFFFF) / 65536.0;
         Vec3 size = stretch.scale(LocomotionLook.size(p.scale()) * fit);
+        if (BeastPieces.is(p.partId())) return BeastPieces.draw(look, out, art, p, hide, middle, m, size, off);
         List<Mount> held = new ArrayList<>();
         switch (id(p)) {
             case BLAZE -> rods(look, out, art, p, hide, middle, m, size, off, held);
