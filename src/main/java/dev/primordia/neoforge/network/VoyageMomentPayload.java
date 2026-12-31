@@ -36,6 +36,15 @@ public record VoyageMomentPayload(int kind, boolean first, BlockPos at, String p
 
     public VoyageBeats.Kind what() { return VoyageBeats.Kind.values()[Math.clamp(kind, 0, VoyageBeats.Kind.values().length - 1)]; }
 
+    /** Whether it may take the player's view. If not, its ring and its card come over play. */
+    public boolean takesView() {
+        return switch (what()) {
+            case LANDING -> true;
+            case COLONY -> first;
+            case LIFE -> level == dev.primordia.core.voyage.TerraRules.Stage.LIVING.ordinal();
+        };
+    }
+
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }
 }

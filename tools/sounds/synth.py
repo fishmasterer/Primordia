@@ -536,6 +536,8 @@ def render():
     S.update(grants.render())
     import moments  # Civilization's big moments
     S.update(moments.render())
+    import voyage_moments  # the space stage's
+    S.update(voyage_moments.render())
     return S
 
 

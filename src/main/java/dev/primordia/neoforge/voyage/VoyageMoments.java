@@ -41,7 +41,7 @@ public final class VoyageMoments {
     static void landed(ServerPlayer p, String planetId, Planet planet) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         boolean home = planet.starRole() == dev.primordia.core.galaxy.Star.Role.HOME;
-        send(p, true, new VoyageMomentPayload(Kind.LANDING.ordinal(), true, p.blockPosition(), planet.name(), 0, home, t.map(Town::id).orElse(p.getUUID()), ""));
+        send(p, new VoyageMomentPayload(Kind.LANDING.ordinal(), true, p.blockPosition(), planet.name(), 0, home, t.map(Town::id).orElse(p.getUUID()), ""));
     }
 
     /** A town has founded a colony. Its founder sees the whole of it the first time, others who are near the ring and the card. */
@@ -51,7 +51,7 @@ public final class VoyageMoments {
         for (ServerPlayer p : there(server, t, o.dim())) {
             boolean own = p.getUUID().equals(founder.getUUID());
             if (!own && o.distanceSq(p.getX(), p.getZ()) > NEAR * NEAR) continue;
-            send(p, own && first, new VoyageMomentPayload(Kind.COLONY.ordinal(), own && first, at(o), planet, 0, vent, t.id(), tune(server, t)));
+            send(p, new VoyageMomentPayload(Kind.COLONY.ordinal(), own && first, at(o), planet, 0, vent, t.id(), tune(server, t)));
         }
     }
 
@@ -68,7 +68,7 @@ public final class VoyageMoments {
             boolean first = living && Voyage.Data.get(server).outposts(town).values().stream().noneMatch(o -> !o.planet().equals(planetId) && Climates.stage(server, o.planet()) == TerraRules.Stage.LIVING);
             for (ServerPlayer p : there(server, t, ours.get(0).dim())) {
                 Outpost near = ours.stream().min(Comparator.comparingDouble(o -> o.distanceSq(p.getX(), p.getZ()))).orElseThrow();
-                send(p, living, new VoyageMomentPayload(Kind.LIFE.ordinal(), first, at(near), planet.name(), now.ordinal(), planet.hazards().contains("no_air"), town, tune(server, t)));
+                send(p, new VoyageMomentPayload(Kind.LIFE.ordinal(), first, at(near), planet.name(), now.ordinal(), planet.hazards().contains("no_air"), town, tune(server, t)));
             }
         }
     }
@@ -80,9 +80,9 @@ public final class VoyageMoments {
                 .filter(p -> p != null && p.isAlive() && !p.isSpectator() && Voyage.dim(p.serverLevel()).equals(dim)).toList();
     }
 
-    /** @param camera whether it may take their view, so that nothing hurts them while it does */
-    private static void send(ServerPlayer p, boolean camera, VoyageMomentPayload m) {
-        if (camera) CityMoments.offer(p, m.what().length);
+    /** Nothing hurts them while it has their view. */
+    private static void send(ServerPlayer p, VoyageMomentPayload m) {
+        if (m.takesView()) CityMoments.offer(p, m.what().length);
         SENT.get().add(Map.entry(p.getUUID(), m));
         if (SENT.get().size() > 64) SENT.get().remove(0);
         Net.send(p, m);

@@ -127,6 +127,15 @@ public final class MomentTests {
             LightRing r = k.ring(0, 64, 0, first);
             check(k + "'s ring runs inside its scene", r.starts() >= from && r.over(k.length) && r.lasts() >= 1.5 && r.passed(k.far - 1, 0, k.length));
         }
+        LightRing dark = new LightRing(0, 64, 0, 50, 1, 3, LightRing.Light.GLOAM.inward());
+        boolean closes = true;
+        double was = 50;
+        for (double t = 1; t < 5; t += 0.05) {
+            closes &= dark.radius(t) <= was + 1e-9;
+            was = dark.radius(t);
+        }
+        check("the Gloam's ring alone runs inward, from its edge to its middle", closes && was < 0.001 && !dark.passed(0, 1, 1.5) && dark.passed(49.9, 0, 2) && dark.passed(0, 1, 9)
+                && java.util.Arrays.stream(LightRing.Light.values()).filter(LightRing.Light::inward).count() == 1);
         check("a level short of Living runs a ring of 48 or 96 blocks", VoyageBeats.risesFar(0) == 0 && VoyageBeats.risesFar(1) == 48 && VoyageBeats.risesFar(2) == 96);
     }
 
