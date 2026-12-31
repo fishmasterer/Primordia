@@ -98,7 +98,7 @@ public final class StagedMoments {
     // ---- what was seen --------------------------------------------------------------------------------------------
 
     /** Whether this is the first of a kind in this world, for this player; from now on it isn't. */
-    private static boolean first(String what) {
+    static boolean first(String what) {
         String entry = Staged.entry(world(), what);
         List<String> seen = List.copyOf(PrimordiaClientConfig.MOMENTS_SEEN.get()), now = Staged.with(seen, entry);
         if (now == seen) return false;

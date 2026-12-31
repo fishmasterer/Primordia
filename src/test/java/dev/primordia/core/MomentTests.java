@@ -1,5 +1,7 @@
 package dev.primordia.core;
 
+import dev.primordia.core.anim.CityPoses;
+import dev.primordia.core.moment.CityBeats;
 import dev.primordia.core.moment.Cut;
 import dev.primordia.core.anim.GrantPoses;
 import dev.primordia.core.fx.GrantFx;
@@ -42,6 +44,7 @@ public final class MomentTests {
         giantOnLand();
         grants();
         ring();
+        cities();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -59,6 +62,57 @@ public final class MomentTests {
         check("a ring runs out and never back", on && Math.abs(was - 45) < 0.001);
         check("its light and what it has passed go with it", fine && !r.passed(10, -5, 0.9) && !r.passed(50, -5, 1.2) && r.passed(500, -5, 9) && r.strength(0.9) == 0 && r.strength(9) == 0);
         check("every way has a light of its own", java.util.Arrays.stream(dev.primordia.core.civ.rival.Bar.values()).map(LightRing.Light::of).distinct().count() == 3);
+    }
+
+    /** A city changes hands: its pictures, its crowds and its light, for each way of winning it. */
+    private static void cities() {
+        var open = new CityBeats.Ground() {
+            @Override
+            public double top(double x, double z) { return 1; }
+
+            @Override
+            public boolean clear(double[] a, double[] b) { return true; }
+        };
+        var shut = new CityBeats.Ground() { // a cave, or a square built full
+            @Override
+            public double top(double x, double z) { return Double.NaN; }
+
+            @Override
+            public boolean clear(double[] a, double[] b) { return false; }
+        };
+        var stall = new CityBeats.Ground() { // a stall east of where the view would stand first
+            @Override
+            public double top(double x, double z) { return 1; }
+
+            @Override
+            public boolean clear(double[] a, double[] b) { return !(a[0] > 0 && b[0] > 7); }
+        };
+        check("the view steps aside for a stall", CityBeats.eyes(open).near()[0] == 0.8 && CityBeats.eyes(stall).near()[0] < 0 && CityBeats.eyes(stall).above() != null);
+        check("a square with no room has a view all the same", CityBeats.eyes(shut).near() != null && CityBeats.eyes(shut).above() == null);
+        for (var way : new LightRing.Light[]{LightRing.Light.FORCE, LightRing.Light.INFLUENCE, LightRing.Light.TRADE}) {
+            for (double from : new double[]{0, CityBeats.SHORT_FROM}) for (var g : new CityBeats.Ground[]{open, shut}) {
+                var eyes = CityBeats.eyes(g);
+                boolean fine = true;
+                for (double t = from; t <= CityBeats.LENGTH; t += 0.05) {
+                    var v = CityBeats.view(way, new double[]{100, 64, -20}, eyes, t, from);
+                    fine &= Double.isFinite(v.x() + v.y() + v.z() + v.yaw() + v.pitch()) && v.fov() > 30 && v.fov() < 90 && Math.hypot(v.x() - 100, v.z() + 20) < 90;
+                }
+                check(way + " has a picture at every moment, from " + from, fine);
+                check(way + " comes out of the dark and goes back", CityBeats.view(way, new double[3], eyes, from, from).black() > 0.99 && CityBeats.view(way, new double[3], eyes, CityBeats.LENGTH, from).black() > 0.99);
+                var r = CityBeats.ring(way, 0, 0, 0, 70, from);
+                check(way + "'s light is out before the end, and its card can be read", r.over(CityBeats.LENGTH - 0.3) && CityBeats.card(way, from) < CityBeats.LENGTH - 1.5);
+            }
+            for (boolean ours : new boolean[]{true, false}) {
+                var crowd = CityBeats.crowd(way, ours, 24, 5, open);
+                boolean apart = true;
+                for (var a : crowd) for (var b : crowd) apart &= a == b || Math.hypot(a.x() - b.x(), a.z() - b.z()) >= 1.7;
+                check(way + "'s crowd stands apart, and the same each time", crowd.size() >= (ours ? 4 : 10) && apart && crowd.equals(CityBeats.crowd(way, ours, 24, 5, open)));
+                check("nobody stands where nobody can", CityBeats.crowd(way, ours, 24, 5, shut).isEmpty());
+            }
+            boolean poses = true;
+            for (double t = 0; t <= CityBeats.LENGTH; t += 0.1) poses &= CityPoses.hero(way, t) != null && CityPoses.ours(way, 1, t) != null && CityPoses.theirs(way, 1, 0.5, t) != null;
+            check(way + "'s people have a pose at every moment", poses);
+        }
     }
 
     /** An apex's move becomes a player's: a place for it in each of the four arenas, whatever the seed, and a picture for every moment. */

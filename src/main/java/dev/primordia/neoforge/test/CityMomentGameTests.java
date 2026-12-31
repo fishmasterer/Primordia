@@ -1,0 +1,133 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownStyle;
+import dev.primordia.core.civ.rival.HeldKind;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.rival.CityMoments;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.RivalCityWorld;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.UUID;
+
+/** Who is shown that a city changed hands, and that nothing hurts them while they watch (docs/city-moments.md). */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class CityMomentGameTests {
+    private CityMomentGameTests() {}
+
+    private record Field(GameTestHelper helper, ServerPlayer p, Town town, RivalCity city) {
+        static Field of(GameTestHelper helper, int offset) {
+            RivalCity c = RivalCityGameTests.city(helper, offset);
+            var level = helper.getLevel();
+            RivalCityWorld.lay(level, c);
+            c = RivalCityData.get(level.getServer()).get(c.id()).orElseThrow();
+            helper.assertTrue(c.placed(), "The city stands");
+            ServerPlayer p = TestPlayers.survival(helper);
+            TestPlayers.ready(p);
+            Town t = new Town(UUID.randomUUID(), p.getUUID(), "Watchton", new Town.Hall(level.dimension().location().toString(), c.x() + 900, c.y(), c.z()), TownStyle.MERCANTILE, 14, 0);
+            TownSavedData.get(level.getServer()).put(t);
+            Field f = new Field(helper, p, t, c);
+            f.stands(10);
+            return f;
+        }
+
+        void stands(int off) { p.moveTo(city.x() + off + 0.5, city.y() + 1, city.z() + 0.5); }
+
+        boolean wins(RivalCity c, HeldKind kind) { return RivalCities.join(p.server, c.id(), town.id(), kind, 80); }
+
+        boolean hurt() {
+            p.invulnerableTime = 0;
+            float was = p.getHealth();
+            p.hurt(p.damageSources().generic(), 1);
+            boolean hurt = p.getHealth() < was;
+            p.setHealth(p.getMaxHealth());
+            return hurt;
+        }
+
+        void over() {
+            CityMoments.watches(p, false);
+            RivalCityWorld.forget(p.server, city.id());
+            TownSavedData.get(p.server).remove(town.id());
+        }
+    }
+
+    @GameTest(template = "floor", batch = "city_moment_near", timeoutTicks = 200)
+    public static void oneWhoIsThereSeesTheirCityWon(GameTestHelper helper) {
+        Field f = Field.of(helper, 61_000);
+        CityMoments.watches(f.p, true);
+        helper.assertTrue(!CityMoments.safe(f.p) && f.hurt(), "Saying one watches is not enough: there must be something to see");
+        helper.assertTrue(f.wins(f.city, HeldKind.OCCUPIED), "Won");
+        helper.assertTrue(RivalCityData.get(f.p.server).existing(f.city.id(), f.town.id()).filter(s -> s.holds()).isPresent() && !CityMoments.forTestsOffered(f.p),
+                "The city is theirs before anything is shown");
+        helper.runAfterDelay(3, () -> {
+            try {
+                helper.assertTrue(CityMoments.forTestsOffered(f.p) && !CityMoments.safe(f.p) && f.hurt(), "It is shown, and until it begins they are in the world as ever");
+                CityMoments.watches(f.p, true);
+                helper.assertTrue(CityMoments.safe(f.p) && !f.hurt(), "Nothing hurts one who watches");
+                CityMoments.watches(f.p, false);
+                helper.assertTrue(!CityMoments.safe(f.p) && f.hurt(), "Over");
+                CityMoments.watches(f.p, true);
+                helper.assertTrue(!CityMoments.safe(f.p) && f.hurt(), "And once only");
+            } finally {
+                f.over();
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "city_moment_far", timeoutTicks = 200)
+    public static void oneWhoIsAwayIsLeftAlone(GameTestHelper helper) {
+        Field f = Field.of(helper, 62_000);
+        f.stands((int) CityMoments.NEAR + 20);
+        helper.assertTrue(f.wins(f.city, HeldKind.PARTNER), "Won from afar");
+        helper.runAfterDelay(3, () -> {
+            try {
+                helper.assertTrue(!CityMoments.forTestsOffered(f.p), "No scene of a place they aren't at");
+            } finally {
+                f.over();
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "city_moment_joined", timeoutTicks = 200)
+    public static void aCityThatComesAlongHasNoScene(GameTestHelper helper) {
+        Field f = Field.of(helper, 63_000);
+        helper.assertTrue(f.wins(f.city, HeldKind.JOINED), "It came along");
+        helper.runAfterDelay(3, () -> {
+            try {
+                helper.assertTrue(!CityMoments.forTestsOffered(f.p), "Nobody won it, so there is nothing to see");
+            } finally {
+                f.over();
+            }
+            helper.succeed();
+        });
+    }
+
+    /** What a last act does: several in one tick. The player is in one of them, and sees that one. */
+    @GameTest(template = "floor", batch = "city_moment_many", timeoutTicks = 200)
+    public static void citiesThatJoinAtOnceMakeOneScene(GameTestHelper helper) {
+        Field f = Field.of(helper, 64_000);
+        RivalCity other = RivalCityGameTests.city(helper, 64_600);
+        int before = CityMoments.forTestsScenes();
+        helper.assertTrue(f.wins(other, HeldKind.KINDRED) && f.wins(f.city, HeldKind.KINDRED), "Both won");
+        helper.runAfterDelay(3, () -> {
+            try {
+                helper.assertTrue(CityMoments.forTestsOffered(f.p) && CityMoments.forTestsScenes() == before + 1, "One scene, not two");
+            } finally {
+                RivalCityWorld.forget(f.p.server, other.id());
+                f.over();
+            }
+            helper.succeed();
+        });
+    }
+}

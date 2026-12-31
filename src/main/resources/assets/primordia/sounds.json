@@ -9385,6 +9385,15 @@
       }
     ]
   },
+  "city.seal": {
+    "subtitle": "subtitles.primordia.city.seal",
+    "sounds": [
+      {
+        "name": "primordia:city/seal",
+        "weight": 12
+      }
+    ]
+  },
   "city.ring.force": {
     "subtitle": "subtitles.primordia.city.ring.force",
     "sounds": [

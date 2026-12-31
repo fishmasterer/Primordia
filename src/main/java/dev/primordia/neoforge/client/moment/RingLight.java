@@ -45,8 +45,12 @@ public final class RingLight {
     public static void told(RingPayload m) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || m.light() < 0 || m.light() >= LightRing.Light.values().length) return;
-        LightRing.Light light = LightRing.Light.values()[m.light()];
-        running.add(new Running(mc.level, new LightRing(m.x(), m.y(), m.z(), m.far(), 0, m.seconds()), light, m.trail(), mc.level.getGameTime()));
+        run(mc.level, new LightRing(m.x(), m.y(), m.z(), m.far(), 0, m.seconds()), LightRing.Light.values()[m.light()], m.trail());
+    }
+
+    /** Starts one round a player who keeps the controls. */
+    static void run(ClientLevel level, LightRing ring, LightRing.Light light, int trail) {
+        running.add(new Running(level, ring, light, trail, level.getGameTime()));
         sound(light, 0.9f);
     }
 
