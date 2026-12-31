@@ -150,7 +150,7 @@ public final class CrossingTests {
                     }
                 }
         check("there are always the same four lines", four);
-        check("and words for all they can say: " + said, worded && said.size() == 20);
+        check("and words for all they can say: " + said, worded && said.size() == 21);
 
         var served = CrossingRules.board(Rift.FITTED, 0, 25, some, Set.of(1, 0), List.of(), ship(60, ShipClass.A, false), Gloam.PEACE, WAR).lines().get(0);
         check("a Depot on the way is told apart from a colony, and one at the Kiln is no stop: " + served, served.says().equals("stations.some_depots") && served.args().subList(0, 2).equals(List.of("1", "0")));

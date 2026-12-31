@@ -311,7 +311,7 @@ public final class CrossingRules {
         List<String> args = !heavy && (rift == VoyageGuide.Rift.FAR || rift == VoyageGuide.Rift.AT_WAR) ? List.of("" + need, "" + Math.min(charted, need)) : List.of();
         List<Line> lines = new ArrayList<>();
         lines.add(stations(trip, depots));
-        lines.add(Line.of(Id.FLEET, allies.size() >= STRONG_FLEET, allies.isEmpty() ? "none" : allies.size() == 1 ? "one" : "some",
+        lines.add(Line.of(Id.FLEET, allies.size() >= STRONG_FLEET, allies.isEmpty() ? gloam == Gloam.PEACE ? "home" : "none" : allies.size() == 1 ? "one" : "some",
                 allies.isEmpty() ? new Object[0] : allies.size() == 1 ? new Object[]{allies.get(0)} : new Object[]{allies.size(), String.join(", ", allies)}));
         lines.add(ship(ship, gloam == Gloam.WAR, foes.step()));
         lines.add(switch (gloam) {

@@ -499,11 +499,12 @@ public final class EmpireGameTests {
             helper.assertTrue(board.contains("Woken") && board.getList("Woken", net.minecraft.nbt.Tag.TAG_COMPOUND).isEmpty() && board.getInt("Left") == dev.primordia.core.voyage.Kindling.CHARGES, "None woken, every use left: " + board);
             dev.primordia.neoforge.voyage.Kiln.forTestsForget(server);
 
-            stand(p, town, gloam, 0, Stance.NEUTRAL);
             stand(p, town, ally, 80, Stance.ALLIED);
-            EmpireShips.forTestsSecond(p);
             board = crossing(p, body);
-            helper.assertTrue(says(board).get(1).equals("fleet.one") && says(board).get(3).equals("gloam.peace") && board.getString("Odds").equals("calm"), "A friend, and peace: " + board);
+            helper.assertTrue(says(board).get(1).equals("fleet.one") && says(board).get(3).startsWith("gloam.war"), "A friend, and war: " + board);
+            stand(p, town, gloam, 0, Stance.NEUTRAL);
+            board = crossing(p, body);
+            helper.assertTrue(says(board).get(1).equals("fleet.home") && says(board).get(3).equals("gloam.peace") && board.getString("Odds").equals("calm"), "At peace the friend stays at home: " + board);
             helper.succeed();
         } finally {
             dev.primordia.neoforge.voyage.Kiln.forTestsForget(server);

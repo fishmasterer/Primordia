@@ -10,6 +10,7 @@ import dev.primordia.neoforge.client.GalaxyMapScreen.Dot;
 import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.FinePress;
 import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.voyage.GloamPeace;
 import dev.primordia.neoforge.voyage.VoyagePayloads;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -168,9 +169,9 @@ final class CrossingPage {
                 Dot d = map.crossing.contains("Station") ? map.stars.get(map.crossing.getInt("Station")) : null;
                 yield d == null ? new Raise(tr("do.stations.none"), "", null) : new Raise(tr("do.stations", GalaxyPage.name(d)), tr("go", GalaxyPage.name(d)), () -> map.closer(d));
             }
-            case FLEET -> fleet();
+            case FLEET -> l.says().endsWith(".home") ? new Raise("", "", null) : fleet(); // at peace with the Gloam nobody comes, and nobody new allies
             case SHIP -> yard(l.says().endsWith(".crippled") ? "mend" : "ship");
-            case GLOAM -> new Raise(tr("do.gloam"), "", null);
+            case GLOAM -> new Raise(tr("do.gloam"), tr("hail_gloam"), () -> PacketDistributor.sendToServer(new VoyagePayloads.EnvoyAct(GloamPeace.PLACE, "open", "")));
         };
     }
 
