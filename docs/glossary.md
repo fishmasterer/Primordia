@@ -407,6 +407,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Treaty | What a pact leaves between your town and a rival city: neither raids the other and it sends no relief against you, until one is broken | truce |
 | Alliance | Two rival civilizations that fear the same or another strong neighbour and stand together. Each is the other's ally, and goes to war for it when it is attacked | pact, treaty |
 | Offer (from a city) | What a rival city asks of your town by itself: a pact against its enemy, or that you stop trading with it. You accept, refuse or bargain | proposal, quest |
+| Offer (for a city) | One of five sums your town names to buy a whole city, once Trade there is full. The city never tells its price | bid, purchase |
 | Enemy (of a city) | The city another is set against, by its nemesis or a pact. Fighting it pleases the other | rival (that is any city no town holds) |
 | Paid raid | A raid your town pays a rival city to make on a weaker one at dawn | mercenaries, hire |
 | Grand act | One of twelve things a town can call, four for each route: three given by how its people played earlier stages, and a last act | super weapon, power (that is a ship's) |
