@@ -468,7 +468,8 @@ public class SiegeCampScreen extends WordsScreen {
             case "assault" -> {
                 String how = !msg.refusal().isEmpty() ? msg.refusal() : !s.walled() ? "open" : s.walls() <= 0 ? "breach" : s.gate() <= 0 ? "gate_down" : s.gate() <= 40 ? "gate_nearly" : "ready";
                 yield List.of(new Said(Tidepool.tr("siege.assault.how") + " " + String.join(" ", s.force()), WHITE),
-                        new Said(Tidepool.tr("siege.storm." + how, time(Math.max(0, msg.onFoot() - gone()))), msg.refusal().isEmpty() ? SOFT : BAD));
+                        new Said(Tidepool.tr("siege.storm." + how, time(Math.max(0, msg.onFoot() - gone()))), msg.refusal().isEmpty() ? SOFT : BAD),
+                        new Said(Tidepool.tr("siege.storm.banner"), SOFT));
             }
             case "send" -> {
                 boolean nobody = s.sent() == SiegeCamp.State.NOBODY;

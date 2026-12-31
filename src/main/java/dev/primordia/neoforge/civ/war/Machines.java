@@ -27,6 +27,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -126,6 +127,13 @@ public final class Machines {
         return BOARDED.get().get(v.getUUID()) instanceof Boarded b && !b.on.isEmpty();
     }
 
+    /** A vehicle that carried a squad is knocked out in a siege: whoever rode beside its crew is thrown off, a little the worse for it. */
+    public static void thrown(ServerLevel level, VehicleEntity v) {
+        if (Sieges.nights().isEmpty() || !Carriers.carries(v)) return;
+        for (Entity e : List.copyOf(v.getPassengers())) if (e instanceof CreatureEntity c && !c.isDowned() && Sieges.nights().values().stream().anyMatch(n -> n.stormers.has(c)))
+            c.setHealth(Math.max(1, c.getHealth() - c.getMaxHealth() * (float) MachineTuning.now().thrown()));
+    }
+
     // ---- cover -------------------------------------------------------------------------------------------------------
 
     /**
@@ -164,7 +172,7 @@ public final class Machines {
     // ---- every tick --------------------------------------------------------------------------------------------------
 
     private static void tick(MinecraftServer server) {
-        if (Sieges.nights().isEmpty()) {
+        if (Sieges.nights().isEmpty() && raided.get().isEmpty()) {
             if (!BOARDED.get().isEmpty() || !TASKS.get().isEmpty()) clear();
             return;
         }
@@ -239,12 +247,29 @@ public final class Machines {
         for (var e : List.copyOf(BOARDED.get().entrySet())) if (e.getValue().city.equals(s.city) && !(level.getEntity(e.getKey()) instanceof VehicleEntity)) leave(level, e.getKey());
     }
 
+    private static final ServerScoped<java.util.Set<UUID>> raided = ServerScoped.of(java.util.HashSet::new); // memory-only: a raid ends with the world
+
+    /** One second of a raid on a town: the raiders do to its crewed war vehicles what a city's guards do to them before its walls. */
+    static void raid(ServerLevel level, Town t, List<CreatureEntity> raiders, List<LivingEntity> own, AABB about, long now) {
+        raided.get().add(t.id());
+        Predicate<LivingEntity> onFoot = a -> a.isAlive() && !a.isPassenger() && !(a instanceof CreatureEntity c && (c.isDowned() || boards(c)));
+        List<CreatureEntity> may = raiders.stream().filter(c -> onFoot.test(c) && !(c.getTarget() != null && c.inStrikeReach(c.getTarget(), 1))).toList();
+        for (VehicleEntity v : level.getEntitiesOfClass(VehicleEntity.class, about, v -> t.id().equals(v.town()) && v.isVehicle() && MachineRules.machine(v.design())))
+            board(level, t.id(), v, may, beside(v, own, onFoot), List.of(), null, null, t, now, () -> raiders);
+        for (var e : List.copyOf(BOARDED.get().entrySet())) if (e.getValue().city.equals(t.id()) && (!(level.getEntity(e.getKey()) instanceof VehicleEntity v) || v.knockedOut())) leave(level, e.getKey());
+    }
+
+    static void raidOver(ServerLevel level, UUID town) {
+        raided.get().remove(town);
+        for (var e : List.copyOf(BOARDED.get().entrySet())) if (e.getValue().city.equals(town)) leave(level, e.getKey());
+    }
+
     private static int beside(VehicleEntity v, List<? extends LivingEntity> own, Predicate<LivingEntity> onFoot) {
         double range = MachineTuning.now().escortRange() + v.getBbWidth() / 2;
         return (int) own.stream().filter(a -> onFoot.test(a) && a.distanceTo(v) <= range).count();
     }
 
-    private static void board(ServerLevel level, UUID city, VehicleEntity v, List<CreatureEntity> may, int beside, List<LivingEntity> players, Sieges.Geo g, Sieges.Night n, Town t, long now,
+    private static void board(ServerLevel level, UUID city, VehicleEntity v, List<CreatureEntity> may, int beside, List<LivingEntity> players, @Nullable Sieges.Geo g, @Nullable Sieges.Night n, Town t, long now,
                               java.util.function.Supplier<List<CreatureEntity>> side) {
         Boarded b = BOARDED.get().get(v.getUUID());
         if (v.knockedOut() || MachineRules.escorted(beside) || may.isEmpty() && b == null && players.isEmpty()) {
@@ -259,7 +284,7 @@ public final class Machines {
             TASKS.get().remove(id);
         }
         // The nearest go for it, as many as there is room for on it.
-        boolean outside = g.walled() && !Ways.inside(g, v.position());
+        boolean outside = g != null && g.walled() && !Ways.inside(g, v.position());
         List<CreatureEntity> near = may.stream().filter(c -> !busy(c) && c.distanceTo(v) <= MachineTuning.now().boardFrom()).sorted(Comparator.comparingDouble(c -> c.distanceToSqr(v))).toList();
         for (int i = 0, room = MachineRules.climbOn(beside, b.by.size()); i < room && i < near.size(); i++) {
             CreatureEntity c = near.get(i);
@@ -298,14 +323,14 @@ public final class Machines {
     }
 
     /** One second of those on it: its crew first, one after the other, and then the vehicle itself. */
-    private static void work(ServerLevel level, VehicleEntity v, Boarded b, List<LivingEntity> on, Sieges.Night n) {
+    private static void work(ServerLevel level, VehicleEntity v, Boarded b, List<LivingEntity> on, @Nullable Sieges.Night n) {
         LivingEntity by = on.get(b.work % on.size());
         List<LivingEntity> crew = v.getPassengers().stream().filter(e -> e instanceof LivingEntity l && l.isAlive() && !(l instanceof CreatureEntity c && c.isDowned())).map(e -> (LivingEntity) e).toList();
         by.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
         if (!crew.isEmpty()) {
             LivingEntity who = crew.getFirst();
             // Citizens who only drive it are no soldiers: they get off and run.
-            if (who instanceof CreatureEntity c && v.sortie() == null && !n.attackers.contains(c.getUUID())) {
+            if (n != null && who instanceof CreatureEntity c && v.sortie() == null && !n.attackers.contains(c.getUUID())) {
                 c.stopRiding();
                 c.runFrom(by);
                 return;
@@ -383,6 +408,11 @@ public final class Machines {
     }
 
     // ---- for tests ---------------------------------------------------------------------------------------------------
+
+    /** A leader has the machines go. */
+    public static void forTestsGo(UUID city, net.minecraft.server.level.ServerPlayer p) {
+        Storm.order(p, dev.primordia.neoforge.network.FieldOrderPayload.of(dev.primordia.core.field.FieldCommand.Say.MACHINES_GO, dev.primordia.core.field.FieldCommand.MACHINES));
+    }
 
     /** One who took cover gets up now. */
     public static void forTestsUp(CreatureEntity c) {

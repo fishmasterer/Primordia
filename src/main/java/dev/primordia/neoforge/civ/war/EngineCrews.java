@@ -26,7 +26,8 @@ import java.util.UUID;
 /**
  * The besiegers' troops who work their engines in an assault (docs/sieges.md, "Crews"): four to a ram or a siege tower, one of whom drives it at
  * its gate or its wall while the others walk behind, and two to a catapult or a bolt thrower. When the driver falls the next takes over. A
- * player who takes the driver's seat has it. One second at a time.
+ * player who takes the driver's seat has it. Once those on foot hold a gate, rams and bolt throwers roll in through it, a ram to the Hall's doors;
+ * and one that is told to pull back goes to its plot in the camp. One second at a time.
  */
 final class EngineCrews {
     /** Who works a ram or a tower, and who one that shoots. */
@@ -55,6 +56,11 @@ final class EngineCrews {
     /** Whose turn it is on which engine, and where one who walks with it goes. */
     private final Map<UUID, UUID> crew = new HashMap<>();
     private final Map<UUID, Vec3> walks = new HashMap<>();
+    /** The gates that those on foot hold or have held, by which crews go in. */
+    private final Set<SiegeRules.Gate> held = java.util.EnumSet.noneOf(SiegeRules.Gate.class);
+    /** How far inside its gate one that rolls in is on its way to the square, how near the Hall's doors a bolt thrower stops, and how near a plot one that pulls back is home. */
+    private static final int THROUGH = 6, COVERS = 14;
+    private static final double HOME = 5;
     /** Engines given up on, and how near each has come and for how long it has not come nearer. */
     private final Set<UUID> stuck = new HashSet<>();
     private boolean brings;
@@ -90,23 +96,26 @@ final class EngineCrews {
     /**
      * @param free troops who may be called to an engine, the least trained first
      * @param go   whether they may set out: while they form up they only get to their places
+     * @param told what their leader told the machines
      */
-    void tick(ServerLevel level, Sieges.Siege s, Sieges.Geo g, List<CreatureEntity> free, boolean go) {
+    void tick(ServerLevel level, Sieges.Siege s, Sieges.Geo g, Sieges.Night n, List<CreatureEntity> free, List<? extends net.minecraft.world.entity.LivingEntity> foot, boolean go, StormOrders.Machine told) {
         walks.clear();
         brings = false;
         Set<UUID> all = new HashSet<>();
         List<SiegeRules.Gate> towers = new ArrayList<>();
+        hold(level, s, g, n, foot);
         for (UUID id : List.copyOf(s.party)) {
             if (!(level.getEntity(id) instanceof VehicleEntity v) || v.knockedOut() || stuck.contains(id) || !g.walled()) continue;
             boolean pushed = v.stats().ram() || v.stats().siegeTower(), shoots = !pushed && (v.stats().catapult() || v.stats().boltThrower());
             if (!pushed && !shoots) continue;
             boolean docked = v.stats().siegeTower() && g.line().towerDocks(v.getX() - g.x() - 0.5, v.getZ() - g.z() - 0.5).isPresent();
-            SiegeRules.Gate gate = v.stats().siegeTower() ? side(g, v, towers) : gate(s, g, v);
-            if (docked || pushed && (gate == null || s.breach2 != null)) { // its work is done, or two gaps in the wall are enough
+            SiegeRules.Gate gate = v.stats().siegeTower() ? side(g, v, towers) : gate(s, g, v), in = docked || v.stats().siegeTower() || v.stats().catapult() ? null : way(s, g, v);
+            boolean home = told == StormOrders.Machine.BACK && !docked, rolls = !home && go && in != null;
+            if (!home && !rolls && (docked || pushed && (gate == null || s.breach2 != null))) { // its work is done, or two gaps in the wall are enough
                 v.driveAt(null);
                 continue;
             }
-            if (v.stats().siegeTower()) towers.add(gate);
+            if (v.stats().siegeTower() && gate != null) towers.add(gate);
             all.add(id);
             List<CreatureEntity> own = new ArrayList<>(level.getEntitiesOfClass(CreatureEntity.class, g.area().inflate(SiegeRules.BANNER_RANGE), c -> id.equals(crew.get(c.getUUID())) && c.isAlive() && !c.isDowned()));
             int want = pushed ? PUSH + Math.min(ESCORT, (int) (free.size() * ESCORTS)) : Math.min(SHOOT, v.stats().seats());
@@ -132,7 +141,21 @@ final class EngineCrews {
                 Vec3 back = Vec3.directionFromRotation(0, v.getYRot()).scale(-(v.getBbWidth() / 2 + 1.5 + i / 2 * 1.5));
                 walks.put(c.getUUID(), v.position().add(back).add(-back.z * 0.3 * (i % 2 == 0 ? 1 : -1), 0, back.x * 0.3 * (i % 2 == 0 ? 1 : -1)));
             }
-            if (shoots || driver == null || driver instanceof Player) continue;
+            if (driver == null || driver instanceof Player || shoots && !home && !rolls) {
+                if (shoots && driver instanceof CreatureEntity) v.driveAt(null);
+                continue;
+            }
+            if (home) {
+                Vec3 plot = SiegeCamp.plotFor(level, s, v);
+                double left = Sieges.flat(v.position(), plot);
+                go(v, left <= HOME ? null : round(level, v, plot, plot, held(v)), left, own.size(), true);
+                if (left <= HOME) come.remove(v.getUUID());
+                continue;
+            }
+            if (rolls) {
+                roll(level, g, n, v, in, own.size());
+                continue;
+            }
             drive(level, s, g, v, gate, go, own.size());
         }
         // An engine that is gone, done or driven by nobody any more lets its crew go.
@@ -142,8 +165,80 @@ final class EngineCrews {
         }
     }
 
+    /** The gates whose way in is held by those on foot, by which crews drive in from then on. */
+    private void hold(ServerLevel level, Sieges.Siege s, Sieges.Geo g, Sieges.Night n, List<? extends net.minecraft.world.entity.LivingEntity> foot) {
+        if (!g.walled() || n.fight == null || !n.spawned) return;
+        List<CreatureEntity> guards = CityGuards.standing(level, n);
+        int standing = guards.size() + n.reserves.left(), inside = (int) foot.stream().filter(a -> !a.isPassenger() && Ways.inside(g, a.position())).count();
+        for (SiegeRules.Gate gate : g.gates()) {
+            if (!s.open(gate) || held.contains(gate)) continue;
+            Vec3 at = g.face(gate, 0);
+            int here = (int) foot.stream().filter(a -> !a.isPassenger() && Sieges.flat(a.position(), at) <= GATEWAY).count(), about = (int) guards.stream().filter(c -> Sieges.flat(c.position(), at) <= GATEWAY + THROUGH).count();
+            if (dev.primordia.core.civ.war.MachineRules.held(inside, here, about, standing)) held.add(gate);
+        }
+    }
+
+    boolean holds() {
+        return !held.isEmpty();
+    }
+
+    /** How near the middle of a gate somebody is in the gateway. */
+    private static final double GATEWAY = 9;
+
+    /** The held gate one goes in by, or null: the nearest. Where a second wall is still shut nobody drives in. */
+    private SiegeRules.Gate way(Sieges.Siege s, Sieges.Geo g, VehicleEntity v) {
+        Sieges.Night n = Sieges.nights().get(s.city);
+        if (held.isEmpty() || g.oneGate() && n != null && !Sieges.anyOpen(n.innerOpen)) return null;
+        return held.stream().min(Comparator.comparingDouble(x -> Sieges.flat(v.position(), g.face(x, 2)))).orElse(null);
+    }
+
+    /** For how long one has not come nearer to where it goes. */
+    private double held(VehicleEntity v) {
+        double[] been = come.get(v.getUUID());
+        return been == null ? 0 : been[1];
+    }
+
+    /** One second of the way through a held gate and on to the Hall: a ram to its doors, and one that shoots to where it covers them. */
+    private void roll(ServerLevel level, Sieges.Geo g, Sieges.Night n, VehicleEntity v, SiegeRules.Gate gate, int crew) {
+        Vec3 door = n.fight != null && n.fight.doors != null ? n.fight.doors.step : Vec3.atBottomCenterOf(g.stand()), line = g.face(gate, LINES_UP), in = g.face(gate, -THROUGH);
+        boolean inside = g.out(v.getX() - g.x() - 0.5, v.getZ() - g.z() - 0.5) < -THROUGH + 1;
+        double left = Sieges.flat(v.position(), door), off = gate.dx == 0 ? Math.abs(v.getX() - line.x) : Math.abs(v.getZ() - line.z);
+        if (left <= (v.stats().ram() ? v.getBbWidth() / 2 + 1.5 : COVERS)) {
+            come.remove(v.getUUID());
+            go(v, null, left, crew, false);
+            return;
+        }
+        Vec3 to = inside ? round(level, v, door, door, ROUND + held(v)) : off <= OFF_LINE || Sieges.flat(v.position(), in) < LINES_UP * 0.6 ? in : round(level, v, line, line, held(v));
+        go(v, to, left + (inside ? 0 : 1000), crew, false);
+    }
+
+    /** Has it drive on, and gives it up when it has not come nearer for too long. */
+    private void go(VehicleEntity v, Vec3 to, double left, int crew, boolean back) {
+        double[] been = come.computeIfAbsent(v.getUUID(), k -> new double[]{Double.MAX_VALUE, 0});
+        if (back != backs.contains(v.getUUID())) { // it goes somewhere else now
+            if (back) backs.add(v.getUUID()); else backs.remove(v.getUUID());
+            been[0] = Double.MAX_VALUE;
+            been[1] = 0;
+            round.remove(v.getUUID());
+        }
+        if (been[0] < 1000 && left > 1000) been[0] = Double.MAX_VALUE;
+        v.crewed(crew >= MOVE_HEAVY, crew >= MOVE_HEAVY ? Math.min(LIFT_MOST, 1 + (int) been[1] / LIFTS) : 1);
+        v.driveAt(to);
+        if (to == null) return;
+        if (left < been[0] - CLOSER) {
+            been[0] = left;
+            been[1] = 0;
+        } else if ((been[1] += SiegeRules.SECOND) >= STUCK_MOST) {
+            stuck.add(v.getUUID());
+            v.driveAt(null);
+        }
+    }
+
+    private final Set<UUID> backs = new HashSet<>();
+
     /** One second of the way to a gate or a wall: round the city if it must, onto the line before it, and then straight at it. */
     private void drive(ServerLevel level, Sieges.Siege s, Sieges.Geo g, VehicleEntity v, SiegeRules.Gate gate, boolean go, int crew) {
+        if (backs.remove(v.getUUID())) come.remove(v.getUUID());
         double[] been = come.computeIfAbsent(v.getUUID(), k -> new double[]{Double.MAX_VALUE, 0});
         v.crewed(crew >= MOVE_HEAVY, crew >= MOVE_HEAVY ? Math.min(LIFT_MOST, 1 + (int) been[1] / LIFTS) : 1);
         if (!go) {
@@ -253,5 +348,7 @@ final class EngineCrews {
         crew.clear();
         walks.clear();
         round.clear();
+        backs.clear();
+        held.clear();
     }
 }

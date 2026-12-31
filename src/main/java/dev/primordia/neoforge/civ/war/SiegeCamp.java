@@ -463,6 +463,34 @@ public final class SiegeCamp {
         return CityGuards.ground(level, new net.minecraft.world.phys.Vec3(at[0], 0, at[2]));
     }
 
+    /** The plot a vehicle goes back to: the nearest on which no other stands. */
+    static net.minecraft.world.phys.Vec3 plotFor(ServerLevel level, Sieges.Siege s, VehicleEntity v) {
+        net.minecraft.world.phys.Vec3 best = null;
+        for (int i = 0; i < Sieges.places(level.getServer(), s); i++) {
+            BlockPos at = spot(level, s, i);
+            if (level.getEntitiesOfClass(VehicleEntity.class, new net.minecraft.world.phys.AABB(at).inflate(2), x -> x != v).isEmpty()) {
+                var mid = net.minecraft.world.phys.Vec3.atBottomCenterOf(at);
+                if (best == null || Sieges.flat(mid, v.position()) < Sieges.flat(best, v.position())) best = mid;
+            }
+        }
+        return best == null ? net.minecraft.world.phys.Vec3.atBottomCenterOf(s.banner) : best;
+    }
+
+    /** One second in the camp: a vehicle of the party that stands on a plot, and isn't knocked out, is mended there. */
+    static void mend(ServerLevel level, Sieges.Siege s) {
+        for (UUID id : s.party) {
+            if (!(level.getEntity(id) instanceof VehicleEntity v) || v.knockedOut() || v.getHealth() >= v.getMaxHealth()) continue;
+            for (int i = 0; i < Sieges.places(level.getServer(), s); i++)
+                if (Sieges.flat(net.minecraft.world.phys.Vec3.atBottomCenterOf(spot(level, s, i)), v.position()) <= ON_PLOT) {
+                    v.setHealth(Math.min(v.getMaxHealth(), v.getHealth() + v.getMaxHealth() / dev.primordia.core.civ.war.MachineTuning.now().plotMends()));
+                    break;
+                }
+        }
+    }
+
+    /** How near its middle a vehicle stands on a plot. */
+    private static final double ON_PLOT = 6;
+
     private static void frame(ServerLevel level, Sieges.Siege s, Build b, BlockPos at, int step) {
         double[] dir = RivalCityData.get(level.getServer()).get(s.city).map(c -> CampGround.dir(middle(s.banner), middle(gate(level, s, c)))).orElse(new double[]{0, 1});
         CampFrames.show(level, s.city, b.plot(), at, step, b.design() == null ? CampWork.LADDERS : b.work(), new double[]{-dir[0], -dir[1]}); // that way is from the gate to the camp

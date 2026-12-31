@@ -1009,6 +1009,12 @@ public final class Sieges {
                 tell(server, t, Notify.text("civ.sieges.war_banner_before_down", name).withStyle(ChatFormatting.RED));
             });
             Optional<TownWars.War> war = s.fighting() ? war(server, s) : Optional.empty();
+            // What lies knocked out at the wall is left there with nobody to tow it.
+            if (level instanceof ServerLevel l) {
+                List<dev.primordia.neoforge.civ.vehicle.VehicleEntity> left = s.party.stream().map(l::getEntity).filter(dev.primordia.neoforge.civ.vehicle.VehicleEntity.class::isInstance)
+                        .map(dev.primordia.neoforge.civ.vehicle.VehicleEntity.class::cast).filter(dev.primordia.neoforge.civ.vehicle.VehicleEntity::knockedOut).toList();
+                left.forEach(v -> dev.primordia.neoforge.civ.vehicle.KnockOuts.lost(l, v));
+            }
             after(server, s);
             end(server, s);
             war.ifPresent(w -> RivalCityData.get(server).get(s.city).ifPresent(c -> beatenOff(server, w, c)));
@@ -2137,6 +2143,14 @@ public final class Sieges {
         Data.get(server).on(city).ifPresent(s -> java.util.Arrays.fill(s.open, false));
         Night n = nights.get().get(city);
         if (n != null) java.util.Arrays.fill(n.winch, 0);
+    }
+
+    /** A gate goes down now. */
+    public static void forTestsOpenGate(ServerLevel level, UUID city, SiegeRules.Gate gate) {
+        Siege s = on(level.getServer(), city).orElseThrow();
+        RivalCity c = RivalCityData.get(level.getServer()).get(city).orElseThrow();
+        s.gates[gate.ordinal()] = 1;
+        openGate(level, s, c, TownSavedData.get(level.getServer()).get(s.town).orElseThrow(), Geo.of(level.getServer(), c), gate);
     }
 
     public static boolean forTestsOpen(MinecraftServer server, UUID city, SiegeRules.Gate gate) {

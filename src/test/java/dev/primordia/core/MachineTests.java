@@ -59,6 +59,9 @@ final class MachineTests {
         check("a camp's ram falls short at stone only, and not with plates, a machine that pins or a breach", MachineRules.fallsShort(true, false, 0, false) && !MachineRules.fallsShort(false, false, 0, false)
                 && !MachineRules.fallsShort(true, true, 0, false) && !MachineRules.fallsShort(true, false, 1, false) && !MachineRules.fallsShort(true, false, 0, true));
 
+        check("eight inside and four in the gateway hold it while fewer than four guards are about", MachineRules.held(8, 4, 3, 20) && !MachineRules.held(7, 4, 3, 20) && !MachineRules.held(8, 3, 3, 20) && !MachineRules.held(8, 4, 4, 20));
+        check("with the last guard gone whoever is inside holds it", MachineRules.held(1, 0, 0, 0) && !MachineRules.held(0, 0, 0, 0));
+
         double lost = 0;
         int blows = 0;
         for (; lost < 1; blows++) lost = MachineRules.struckDoors(lost, 20);

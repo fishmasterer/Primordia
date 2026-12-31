@@ -532,6 +532,7 @@ public final class TownRaids {
             ours.get().add(e.getUUID());
             if (!level.addFreshEntity(e)) { ours.get().remove(e.getUUID()); continue; }
             e.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
+            e.goalSelector.addGoal(OnFootGoal.FIRST, new OnFootGoal(e));
             r.raiders.add(e);
         }
     }
@@ -565,8 +566,11 @@ public final class TownRaids {
         Town town = t.get();
         Vec3 square = Vec3.atBottomCenterOf(hall(town));
         boolean raiderIn = false;
+        AABB about = squareBox(town).inflate(48, 16, 48);
+        Machines.raid(level.get(), town, alive, defenders(server, level.get(), town, about), about, dev.primordia.neoforge.clock.WorldClock.now(server));
         for (CreatureEntity c : alive) {
             raiderIn |= inSquare(town, c);
+            if (Machines.busy(c)) continue;
             if (c.getTarget() == null || !c.getTarget().isAlive() || !foe(server, town, c.getTarget())) {
                 Optional<LivingEntity> target = nearestDefender(server, level.get(), town, c);
                 c.setTarget(target.orElse(null));
@@ -647,6 +651,7 @@ public final class TownRaids {
     static void end(MinecraftServer server, Raid r, Outcome outcome) {
         active.get().remove(r.town);
         r.bar.removeAllPlayers();
+        TownSavedData.get(server).get(r.town).flatMap(t -> level(server, t)).ifPresent(l -> Machines.raidOver(l, r.town));
         TownSavedData.get(server).get(r.town).ifPresent(t -> finish(server, t, r, outcome));
         for (CreatureEntity c : r.raiders) {
             ours.get().remove(c.getUUID());

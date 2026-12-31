@@ -1590,7 +1590,7 @@ public final class SiegeGameTests {
                 new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, f.town.id()));
     }
 
-    private static void party(Field f, int n) {
+    static void party(Field f, int n) {
         var squad = soldiers(f, n, Presets.ALL.get("starter").apply(UUID.randomUUID()));
         Armies.forTestsPut(f.server, new dev.primordia.core.civ.war.Party(UUID.randomUUID(), f.town.id(), dev.primordia.core.civ.war.Party.Leader.player(f.p.getUUID()), new dev.primordia.core.civ.war.Roster(List.of(squad)),
                 dev.primordia.core.civ.war.Party.State.MARCH, f.level.dimension().location().toString(), f.p.getX(), f.p.getZ(), 100, 0, 0, dev.primordia.core.civ.war.Captives.NONE));
@@ -1878,7 +1878,10 @@ public final class SiegeGameTests {
             helper.assertTrue(up.get(0).isDowned() || up.get(0).isRemoved(), "Nobody gets up again");
             f.down();
             f.night();
-            helper.assertTrue(Sieges.on(f.server, f.city).isEmpty() && RivalCities.holder(f.server, f.city).equals(java.util.Optional.of(f.town.id())), "The last one down, the city is the town's, with no bell to hold");
+            helper.assertTrue(Storm.forTestsDoors(f.city).isPresent() && f.siege().fighting(), "The last one down, the Hall's doors are left");
+            Storm.forTestsDoorstep(f.level, f.city, true);
+            f.night();
+            helper.assertTrue(Sieges.on(f.server, f.city).isEmpty() && RivalCities.holder(f.server, f.city).equals(java.util.Optional.of(f.town.id())), "With them broken the city is the town's, with no bell to hold");
             f.done();
             helper.succeed();
         });
@@ -1932,6 +1935,9 @@ public final class SiegeGameTests {
         int ran = Storm.forTestsRan(f.city)[0];
         helper.assertTrue(ran >= 8, "They have got to the hall: " + ran);
         f.down();
+        f.night();
+        helper.assertTrue(!Storm.forTestsHall(f.city) && Storm.forTestsDoors(f.city).isPresent(), "The Hall's doors come first");
+        Storm.forTestsDoorstep(f.level, f.city, true);
         f.night();
         helper.assertTrue(Storm.forTestsHall(f.city) && f.siege().phase() == SiegeRules.Phase.CAPTAIN, "The walls are won, and the hall is next: " + f.siege().phase());
         for (int i = 0; i < 11; i++) f.night();

@@ -113,6 +113,7 @@ final class Stormers {
     /** What each party's leader told its troops, who works the engines, and the most there have been of each sort, how they held, and their places. */
     private final Map<UUID, StormOrders> told = new LinkedHashMap<>();
     private final EngineCrews crews = new EngineCrews();
+    private final Carriers riders = new Carriers();
     private final Map<String, Integer> peaks = new LinkedHashMap<>();
     private final Map<String, GroupMood> moods = new LinkedHashMap<>();
     private final Map<Body, Vec3> places = new LinkedHashMap<>();
@@ -165,7 +166,7 @@ final class Stormers {
 
     /** Those of them on foot whom nothing keeps from climbing on a vehicle: they work no engine and are on no ladder. */
     List<CreatureEntity> free() {
-        return bodies.values().stream().filter(b -> b.runs < 0 && b.ladder == null && !crews.has(b.creature.getUUID()) && !b.creature.isPassenger() && (carriers == null || !carriers.has(b.creature))).map(Body::creature).toList();
+        return bodies.values().stream().filter(b -> b.runs < 0 && b.ladder == null && !crews.has(b.creature.getUUID()) && !riders.has(b.creature.getUUID()) && !b.creature.isPassenger() && (carriers == null || !carriers.has(b.creature))).map(Body::creature).toList();
     }
 
     /** How many have run and are back with their party's record. */
@@ -239,32 +240,49 @@ final class Stormers {
         List<CreatureEntity> foes = CityGuards.standing(level, n);
         List<Ways.Way> use = take(ways, began);
         most = Math.max(most, use.size());
-        crews.tick(level, s, g, bodies.values().stream().filter(b -> b.runs < 0 && b.ladder == null && (carriers == null || !carriers.has(b.creature)) && orders(b).of(b.sort) == null && (!g.walled() || !Ways.inside(g, b.creature.position())))
-                .sorted(Comparator.comparingInt(b -> b.stack.rank().tier())).map(Body::creature).toList(), !fight.forming());
+        StormOrders lead = machinesTold(level, attackers);
+        List<CreatureEntity> free = bodies.values().stream().filter(b -> b.runs < 0 && b.ladder == null && (carriers == null || !carriers.has(b.creature)) && !Machines.busy(b.creature) && orders(b).of(b.sort) == null)
+                .sorted(Comparator.comparingInt(b -> b.stack.rank().tier())).map(Body::creature).toList();
+        List<CreatureEntity> outside = free.stream().filter(c -> !g.walled() || !Ways.inside(g, c.position())).toList();
+        List<LivingEntity> foot = new ArrayList<>(attackers);
+        foot.addAll(fighting());
+        crews.tick(level, s, g, n, (crews.holds() ? free : outside).stream().filter(c -> !riders.has(c.getUUID())).toList(), foot, !fight.forming(), lead.machines());
+        riders.tick(level, s, g, outside.stream().filter(c -> !crews.has(c.getUUID())).toList(), !fight.forming(), in, lead);
         if (!fight.forming()) in |= !g.walled() || AssaultLanes.goIn(ways.arrived, ways.opened, ways.coming || crews.brings());
         forms = fight.forming();
         stands(level, s, g, forms);
         if (gaveUp(level, g, n, use, foes) && fight.away() >= Assault.LEADERLESS) runAll();
-        ServerPlayer lead = attackers.stream().filter(ServerPlayer.class::isInstance).map(ServerPlayer.class::cast).findFirst().orElse(null);
-        ladders(level, s, g, use, lead);
+        ServerPlayer player = attackers.stream().filter(ServerPlayer.class::isInstance).map(ServerPlayer.class::cast).findFirst().orElse(null);
+        ladders(level, s, g, use, player);
         for (Body b : List.copyOf(bodies.values())) {
             if (b.runs >= 0) {
                 run(b, s);
                 continue;
             }
             if (Machines.busy(b.creature)) continue; // out of a vehicle's way, or on to one
-            if (crews.has(b.creature.getUUID())) {
-                Vec3 to = crews.walks(b.creature.getUUID());
+            boolean rides = riders.has(b.creature.getUUID());
+            if (rides || crews.has(b.creature.getUUID())) {
+                Vec3 to = rides ? riders.walks(b.creature.getUUID()) : crews.walks(b.creature.getUUID());
                 if (to != null) {
                     aim(b.creature, foes, IN_THE_WAY);
                     if (b.creature.getTarget() == null) go(b.creature, to, 1.5);
                 }
-            } else if (b.ladder == null && (carriers == null || !carriers.has(b.creature))) order(b, lead, s, g, foes, use, ways);
+            } else if (b.ladder == null && (carriers == null || !carriers.has(b.creature))) {
+                // With the walls won all of them make for the Hall's doors.
+                if (foes.isEmpty() && fight.doors != null && fight.doors.struck()) go(b.creature, spread(b.creature, fight.doors.step), 2);
+                else order(b, player, s, g, foes, use, ways);
+            }
         }
         for (Body b : bodies.values()) {
             attackers.add(b.creature);
             n.attackers.add(b.creature.getUUID());
         }
+    }
+
+    /** What the machines were told: by the leader of the first party that said anything of them. */
+    private StormOrders machinesTold(ServerLevel level, List<LivingEntity> attackers) {
+        for (UUID party : parties.keySet()) if (told.get(party) instanceof StormOrders o && (o.machines() != StormOrders.Machine.OWN_CALL || o.unload())) return o;
+        return new StormOrders();
     }
 
     /** Some of them carry the camp's ladders to the wall, more the more they are, and those that fell again. One crew sets out a second. */
@@ -278,7 +296,7 @@ final class Stormers {
         SiegeLadders.loose(s.city).stream().filter(l -> l.phase == SiegeLadders.Phase.RISES).forEach(there::add);
         carriers.places().stream().filter(l -> !there.contains(l)).forEach(there::add);
         if (there.size() >= Math.min(LADDERS, 1 + bodies.size() / PER_LADDER)) return;
-        List<CreatureEntity> free = bodies.values().stream().filter(b -> b.runs < 0 && b.ladder == null && !carriers.has(b.creature) && !crews.has(b.creature.getUUID()) && carries(b) && b.creature.getTarget() == null && !b.creature.isDowned() && !Ways.inside(g, b.creature.position()))
+        List<CreatureEntity> free = bodies.values().stream().filter(b -> b.runs < 0 && b.ladder == null && !carriers.has(b.creature) && !crews.has(b.creature.getUUID()) && !riders.has(b.creature.getUUID()) && carries(b) && b.creature.getTarget() == null && !b.creature.isDowned() && !Ways.inside(g, b.creature.position()))
                 .map(Body::creature).toList();
         if (free.size() < LadderCrews.LEAST) return;
         Vec3 from = free.getFirst().position();
@@ -313,6 +331,7 @@ final class Stormers {
     private void runs(Body b) {
         b.runs = 0;
         crews.leaves(b.creature);
+        riders.leaves(b.creature);
     }
 
     /** All of them turn back. */
@@ -376,6 +395,7 @@ final class Stormers {
     /** Everybody in the world is a record again, for the hall: those who ran are still out of it. */
     void putAway() {
         if (level != null) crews.clear(level);
+        if (level != null) riders.clear(level);
         if (level != null && carriers != null) carriers.clear(level);
         for (Body b : bodies.values()) {
             if (b.runs >= 0) away.merge(b.stack.id(), 1, Integer::sum);
@@ -511,7 +531,11 @@ final class Stormers {
     void order(ServerPlayer p, FieldOrderPayload o, Sieges.Siege s, Sieges.Geo g, Sieges.Night n) {
         Party party = Armies.of(p).orElseThrow();
         StormOrders orders = told.computeIfAbsent(party.id(), k -> new StormOrders());
-        if (!orders.hears(p.serverLevel().getGameTime())) return;
+        if (!orders.hears(p.serverLevel().getGameTime()) || orders.machines(o.say())) return;
+        if ((o.groups() & FieldCommand.MACHINES) != 0 && o.say() == FieldCommand.Say.OWN_CALL) {
+            orders.machinesOwnCall();
+            return;
+        }
         List<StormOrders.Sort> to = sorts(sorts(party.id())).stream().filter(x -> (o.groups() & 1 << x.sort().ordinal()) != 0).toList();
         if (to.isEmpty()) return;
         if (o.say() == FieldCommand.Say.RETREAT) {
@@ -738,6 +762,7 @@ final class Stormers {
         if (b == null || level == null) return;
         if (carriers != null) carriers.release(c);
         crews.leaves(c);
+        riders.leaves(c);
         Armies.fell(level.getServer(), b.party, b.stack.id(), killed);
         Entity by = blow == null ? null : blow.getEntity();
         falls.add(new Fall(c.getUUID(), by == null ? null : by.getUUID(), blow != null && blow.getDirectEntity() != by));
@@ -768,6 +793,7 @@ final class Stormers {
         if (carriers != null) carriers.clear(level);
         carriers = null;
         crews.clear(level);
+        riders.clear(level);
         for (Body b : bodies.values()) down.add(b.creature);
         bodies.clear();
         for (CreatureEntity c : down) {

@@ -1,11 +1,18 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.vehicle.VehiclePart;
+import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.vehicle.BoltThrowers;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.vehicle.KnockOuts;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
+import dev.primordia.neoforge.civ.vehicle.WreckEntity;
 import dev.primordia.neoforge.civ.war.Machines;
 import dev.primordia.neoforge.civ.war.Sieges;
+import dev.primordia.neoforge.civ.war.Storm;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.gametest.framework.GameTest;
@@ -106,6 +113,116 @@ public final class MachineGameTests {
                 f.done();
                 helper.succeed();
             });
+        });
+    }
+
+    /** The siege goes on, a second of it each second. */
+    private static void seconds(GameTestHelper helper, SiegeGameTests.Field f) {
+        helper.onEachTick(() -> {
+            if (helper.getTick() > 10 && helper.getTick() % 20 == 0 && Sieges.on(f.server(), f.city()).filter(Sieges.Siege::fighting).isPresent()) f.night();
+        });
+    }
+
+    private static int force(SiegeGameTests.Field f) {
+        return RivalCityData.get(f.server()).race(f.city()).at(Bar.FORCE, f.town().id()) / 100;
+    }
+
+    /** A ram that got to the Hall early does nothing there, and once the walls are won it breaks the doors, which is the last of the town's Force. */
+    @GameTest(template = "floor", batch = "siege_doors", timeoutTicks = 300)
+    public static void theHallsDoorsFallOnlyOnceTheWallsAreWon(GameTestHelper helper) {
+        SiegeGameTests.Field f = SiegeGameTests.Field.of(helper, 56200);
+        helper.runAfterDelay(5, () -> {
+            open(f, 24);
+            Vec3 step = Storm.forTestsDoorstep(f.level(), f.city(), false);
+            VehicleEntity ram = f.vehicle(BlockPos.containing(step), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.RAM);
+            ram.setInvulnerable(true);
+            helper.assertTrue(Sieges.inParty(f.level(), ram), "It belongs to the siege");
+            f.p().startRiding(ram, true);
+            for (int i = 0; i < 4; i++) f.night();
+            helper.assertTrue(Storm.forTestsDoors(f.city()).isEmpty() && f.siege().fighting(), "Its defenders still hold");
+            f.down();
+            f.night();
+            int left = Storm.forTestsDoors(f.city()).orElse(-1);
+            helper.assertTrue(left == 400 && force(f) == 60, "The walls are won and the doors whole: " + left + ", Force " + force(f));
+            for (int i = 0; i < 20; i++) f.night();
+            left = Storm.forTestsDoors(f.city()).orElse(-1);
+            helper.assertTrue(left == 200 && force(f) >= 75 && force(f) <= 80, "Ten blows of a ram are half of them: " + left + ", Force " + force(f));
+            f.timeUp();
+            helper.assertTrue(force(f) == 0, "Called off, it falls back: " + force(f));
+            ram.discard();
+            f.done();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "siege_carrier", timeoutTicks = 1600)
+    public static void aPlatedWagonSetsASquadDownAtTheWall(GameTestHelper helper) {
+        SiegeGameTests.Field f = SiegeGameTests.Field.of(helper, 56600);
+        seconds(helper, f);
+        helper.runAfterDelay(5, () -> {
+            VehicleEntity wagon = f.vehicle(f.before(34), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.IRON_PLATING);
+            wagon.setInvulnerable(true);
+            helper.assertTrue(Sieges.inParty(f.level(), wagon), "It belongs to the siege");
+            f.p().setInvulnerable(true);
+            f.p().moveTo(f.before(24).getX() + 8.5, f.before(24).getY(), f.before(24).getZ() + 0.5);
+            SiegeGameTests.party(f, 24);
+            f.night();
+            Machines.forTestsGo(f.city(), f.p());
+            int[] most = new int[1];
+            double[] near = {100};
+            helper.succeedWhen(() -> {
+                int aboard = wagon.getPassengers().size();
+                most[0] = Math.max(most[0], aboard);
+                near[0] = Math.min(near[0], Math.abs(wagon.getZ() - f.before(0).getZ()));
+                helper.assertTrue(most[0] >= 3 && aboard == 0 && near[0] < 12, "A squad gets in, rides up and gets out: " + most[0] + " were aboard, " + aboard + " are, " + near[0] + " off, at " + wagon.position() + ", troops " + Sieges.forTestsStormers(f.city()).size() + ", seats " + wagon.stats().seats());
+                wagon.discard();
+                f.done();
+            });
+        });
+    }
+
+    /** The gate is down and nobody defends the city any more: the ram's crew drives it in and beats the Hall's doors down. */
+    @GameTest(template = "floor", batch = "siege_rolls_in", timeoutTicks = 2400)
+    public static void aRamRollsInOnceTheGateIsHeld(GameTestHelper helper) {
+        SiegeGameTests.Field f = SiegeGameTests.Field.of(helper, 57000);
+        seconds(helper, f);
+        helper.runAfterDelay(5, () -> {
+            VehicleEntity ram = f.vehicle(f.before(24), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.RAM);
+            ram.setInvulnerable(true);
+            helper.assertTrue(Sieges.inParty(f.level(), ram), "It belongs to the siege");
+            f.p().setInvulnerable(true);
+            f.p().moveTo(f.before(24).getX() + 8.5, f.before(24).getY(), f.before(24).getZ() + 0.5);
+            SiegeGameTests.party(f, 24);
+            f.night();
+            f.night();
+            Vec3 step = Storm.forTestsDoorstep(f.level(), f.city(), false);
+            Sieges.forTestsOpenGate(f.level(), f.city(), SiegeRules.Gate.NORTH);
+            f.down();
+            boolean[] came = new boolean[1];
+            helper.succeedWhen(() -> {
+                came[0] |= ram.getZ() > f.before(0).getZ() + 8; // those on foot may be through the doors before it is there
+                boolean fell = RivalCities.holder(f.server(), f.city()).equals(java.util.Optional.of(f.town().id()));
+                helper.assertTrue(came[0] && fell, "It drives in: " + came[0] + " at " + ram.position() + " to " + step + ", doors " + Storm.forTestsDoors(f.city()) + ", taken " + fell + ", defenders " + Sieges.forTestsDefenders(f.level(), f.city()).size() + " and " + Storm.forTestsReserve(f.city()) + ", troops " + Sieges.forTestsStormers(f.city()).size() + ", crew " + ram.getPassengers().size());
+                ram.discard();
+                f.done();
+            });
+        });
+    }
+
+    @GameTest(template = "floor", batch = "siege_banner_falls", timeoutTicks = 200)
+    public static void aFallenBannerLeavesWhatIsKnockedOut(GameTestHelper helper) {
+        SiegeGameTests.Field f = SiegeGameTests.Field.of(helper, 57400);
+        helper.runAfterDelay(5, () -> {
+            open(f, 24);
+            VehicleEntity ram = f.vehicle(f.before(6), VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.RAM), whole = f.vehicle(f.before(9), VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.RAM);
+            helper.assertTrue(Sieges.inParty(f.level(), ram) && Sieges.inParty(f.level(), whole), "Both belong to the siege");
+            KnockOuts.forTestsKnockOut(ram);
+            Sieges.bannerDown(f.server(), f.level(), f.banner());
+            helper.assertTrue(ram.isRemoved() && !whole.isRemoved(), "What lay knocked out is lost and the other is not");
+            helper.assertTrue(!f.level().getEntitiesOfClass(WreckEntity.class, new net.minecraft.world.phys.AABB(f.before(6)).inflate(6)).isEmpty() || !f.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(f.before(6)).inflate(6)).isEmpty(), "Its parts lie there");
+            whole.discard();
+            f.done();
+            helper.succeed();
         });
     }
 }

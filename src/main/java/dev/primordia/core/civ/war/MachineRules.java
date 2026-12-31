@@ -101,6 +101,12 @@ public final class MachineRules {
         return VehicleRules.warVehicle(d);
     }
 
+    /** Whether those on foot hold a way in, so that crews drive through it: so many of them inside and in the gateway, and few guards about. With no guard left anywhere, whoever is inside does. */
+    public static boolean held(int inside, int atGate, int guards, int standing) {
+        MachineTuning t = MachineTuning.now();
+        return standing == 0 ? inside > 0 : inside >= t.heldInside() && atGate >= t.heldGate() && guards < t.heldGuards();
+    }
+
     // ---- the Hall --------------------------------------------------------------------------------------------------
 
     /** How much of the doors is gone after a blow, 0 to 1. */
@@ -112,6 +118,9 @@ public final class MachineRules {
     public static int doorsLeft(double lost) {
         return (int) Math.ceil(MachineTuning.now().hallDoors() * (1 - lost) - 1e-9);
     }
+
+    /** The most who strike at the doors with their own blows at once: as many as stand abreast before them. */
+    public static final int ABREAST = 8;
 
     /** Where Force stands in a storm: the beaten defenders are the first part of it and the Hall's doors the rest. */
     public static int force(double beaten, double doors) {
