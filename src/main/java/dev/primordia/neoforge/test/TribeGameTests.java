@@ -755,6 +755,7 @@ public final class TribeGameTests {
         Primordia.TOTEM.get().setPlacedBy(level, far, level.getBlockState(far), p, bag);
         helper.assertTrue(raised.getItem(3).is(net.minecraft.world.item.Items.OAK_LOG) && raised.getItem(3).getCount() == 7, "The stores came in the bag");
         helper.assertFalse(dev.primordia.neoforge.tribe.TribeMove.underway(server, id), "Settled");
+        helper.assertTrue(dev.primordia.neoforge.tribe.CampLeveller.forTestsAgreed(raised), "The kin level the new camp without being asked");
         helper.succeedWhen(() -> {
             var plans = works.of(TribeSavedData.get(server).get(id).orElseThrow()).huts();
             helper.assertTrue(plans.size() == 1 && !plans.get(0).order().equals(o.id()), "The hut is set out again: " + plans + ", at its place " + dev.primordia.neoforge.tribe.TribeHuts.trouble(level, bp, ground, 0, c -> Claims.ownerAt(server, level.dimension(), c).isPresent())

@@ -78,7 +78,7 @@ public class CampScreen extends SceneScreen implements Slides {
     private static String hut = HutKind.DEN.id();
     private static final Map<String, Integer> STYLE = new HashMap<>();
     private int turns;
-    private boolean renaming, disbanding, moving, howTo;
+    private boolean renaming, disbanding, moving, levelling, howTo;
     @Nullable private EditBox name;
 
     CampScreen(OpenTotemPayload totem, Page page) {
@@ -100,7 +100,7 @@ public class CampScreen extends SceneScreen implements Slides {
     void show(Page to) {
         page = to;
         near = false;
-        renaming = disbanding = moving = false;
+        renaming = disbanding = moving = levelling = false;
         rebuildWidgets();
     }
 
@@ -691,7 +691,10 @@ public class CampScreen extends SceneScreen implements Slides {
             }));
             return;
         }
-        if (moving) { // says what comes and what stays, then asks once more
+        if (levelling && totem.levels()) { // whether kin may level the camp: what they do is in the words below
+            end(1, FinePress.word(Tidepool.tr("town.reshape.no"), () -> { levelling = false; send(TotemActionPayload.LEVEL_CAMP, "no"); }),
+                    FinePress.gold(Tidepool.tr("town.reshape.yes"), () -> { levelling = false; send(TotemActionPayload.LEVEL_CAMP, "yes"); }));
+        } else if (moving) { // says what comes and what stays, then asks once more
             end(1, FinePress.word(tr("cancel"), () -> { moving = false; rebuildWidgets(); }), FinePress.gold(tr("move_confirm"), () -> send(TotemActionPayload.MOVE_CAMP, "")));
             return;
         }
@@ -705,6 +708,7 @@ public class CampScreen extends SceneScreen implements Slides {
         List<FinePress> high = new ArrayList<>();
         if (totem.chief() && ClientContest.open() != null) high.add(FinePress.word(Tidepool.tr("contest.title"), () -> minecraft.setScreen(new ContestScreen(totem.pos(), this))));
         high.add(FinePress.word(Tidepool.tr("trophies.title"), () -> minecraft.setScreen(new TrophiesScreen(this))));
+        if (totem.levels()) high.add(tip(FinePress.word(tr("level"), () -> { levelling = true; rebuildWidgets(); }), Component.literal(tr("level_tip"))));
         if (totem.chief() && !TownTabs.on()) high.add(FinePress.word(Tidepool.tr("tribe.rename"), () -> { renaming = true; rebuildWidgets(); }));
         if (totem.chief() && !TownTabs.on()) high.add(tip(FinePress.word(tr("move"), this::askToMove), Component.literal(tr("move_tip"))));
         end(1, low);
@@ -935,7 +939,9 @@ public class CampScreen extends SceneScreen implements Slides {
         line(f, tr("since", totem.foundedDay() + 1, String.format(Locale.ROOT, "%.1f", totem.show() / 10.0)), EDGE, y, w * 0.55, SOFT);
         poleLines(f);
         if (renaming) return;
-        if (moving) {
+        if (levelling && totem.levels()) {
+            facts(f, tr("level_says"), WHITE, tr("level_stays"), SOFT);
+        } else if (moving) {
             facts(f, tr("move_comes"), WHITE, tr("move_stays"), SOFT);
             return;
         }
