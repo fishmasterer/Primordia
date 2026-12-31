@@ -459,6 +459,16 @@ public final class TownGameTests {
         dawn.accept(true);
         step.run();
         helper.assertTrue(CivLessons.done(p, CivLesson.HOLD), "Over, and so is the lesson");
+
+        // Then goods that go without them, and a boat where there is water.
+        helper.assertTrue(CivLessons.open(p, CivLesson.ROUTE) && says.get().startsWith("Open a trade route with Gatewick"), "A route: " + says.get());
+        CivLessons.carried(p.server, data.get(tribe.id()).orElseThrow(), at);
+        helper.assertTrue(CivLessons.done(p, CivLesson.ROUTE) && Prompts.met(p, "routes"), "A crew's load ends it");
+        helper.assertTrue(CivLessons.open(p).filter(l -> l != CivLesson.SAIL).isEmpty(), "Only a shore comes next: " + CivLessons.open(p));
+        CivLessons.landed(p, data.get(tribe.id()).orElseThrow(), CivLesson.LANDING - 1);
+        helper.assertTrue(!CivLessons.done(p, CivLesson.SAIL), "Back at the same shore is no landing");
+        CivLessons.landed(p, data.get(tribe.id()).orElseThrow(), CivLesson.LANDING);
+        helper.assertTrue(CivLessons.done(p, CivLesson.SAIL), "Another shore is");
         dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(p.server, neighbour.id());
         dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(p.server, won.id());
         rivals.forgetTown(tribe.id());

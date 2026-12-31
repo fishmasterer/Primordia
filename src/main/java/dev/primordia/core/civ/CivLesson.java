@@ -27,7 +27,11 @@ public enum CivLesson {
     /** The ruler who comes because of it, heard to the end. */
     RULER("ruler_visit"),
     /** What that ruler then tries at the city, answered or not. */
-    HOLD("holding_city");
+    HOLD("holding_city"),
+    /** Goods that a crew brings to a city, or from post to post, with no player along. */
+    ROUTE("routes"),
+    /** A boat built by the water, and a first landing with it. Passed over while the town has no shore. */
+    SAIL("boats");
 
     /** Blocks a player drives before a vehicle is theirs. */
     public static final int DRIVE = 32;
@@ -35,6 +39,13 @@ public enum CivLesson {
     public static final int AT_SPRING = 12;
     /** This near the middle of a won city the tracker says what to do there, and further off the way to it. */
     public static final int AT_CITY = 64;
+
+    /** This near the water the tracker says to put the Vehicle Workshop there. */
+    public static final int AT_SHORE = 24;
+    /** Blocks from where a player went aboard to where they step ashore, for it to be a landing somewhere else. */
+    public static final int LANDING = 64;
+    /** Blocks between two loading posts, for a run between them to be a route. */
+    public static final int ROUTE_LONG = 64;
 
     /** Its Journal page. */
     public final String page;
@@ -87,16 +98,34 @@ public enum CivLesson {
      */
     public record Move(String who, String city, Bar way, boolean announced, boolean over, boolean hero) {}
 
+    /** The nearest water on the town's land that is deep enough for a boat. */
+    public record Shore(int distance, String direction) {}
+
+    /**
+     * What the town can reach beyond its own land.
+     *
+     * @param to    the city to send goods to: one with an open trade route, else one the town won
+     * @param open  a trade route to it is open
+     * @param boats boats the town has or is building
+     */
+    public record Reach(Optional<String> to, boolean open, Optional<Shore> shore, int boats) {
+        public static final Reach NONE = new Reach(Optional.empty(), false, Optional.empty(), 0);
+    }
+
     /**
      * What there is once a city is won.
      *
      * @param knows the town held a city before any of this came in, so no ruler comes and no first move
      */
-    public record Nation(Optional<Won> won, Optional<Visit> visit, Optional<Move> move, boolean knows) {
+    public record Nation(Optional<Won> won, Optional<Visit> visit, Optional<Move> move, boolean knows, Reach reach) {
         public static final Nation NONE = new Nation(Optional.empty(), Optional.empty(), Optional.empty());
 
         public Nation(Optional<Won> won, Optional<Visit> visit, Optional<Move> move) {
             this(won, visit, move, false);
+        }
+
+        public Nation(Optional<Won> won, Optional<Visit> visit, Optional<Move> move, boolean knows) {
+            this(won, visit, move, knows, Reach.NONE);
         }
     }
 
@@ -141,13 +170,15 @@ public enum CivLesson {
             case GOVERN -> f.nation.won.isPresent();
             case RULER -> f.nation.visit.isPresent();
             case HOLD -> f.nation.move.isPresent();
+            case ROUTE -> f.nation.reach.to.isPresent();
+            case SAIL -> f.nation.reach.shore.isPresent() || f.nation.reach.boats > 0;
         };
     }
 
-    /** Whether what the town and the player have done finishes it. A load brought home is told by whoever brings it. */
+    /** Whether what the town and the player have done finishes it. A load brought home, a crew's delivery and a landing are told when they happen. */
     public boolean finished(Facts f) {
         return switch (this) {
-            case WELLSPRING -> false;
+            case WELLSPRING, ROUTE, SAIL -> false;
             case TOWN -> f.works == Site.READY && f.paid;
             case VEHICLE -> f.driven >= DRIVE;
             case CITY -> f.flag;
@@ -166,12 +197,14 @@ public enum CivLesson {
             case CITY -> f.flag;
             case GOVERN -> finished(f);
             case RULER, HOLD -> f.nation.knows || finished(f);
+            case ROUTE -> f.nation.knows && f.nation.reach.open;
+            case SAIL -> f.nation.reach.boats > 0;
         };
     }
 
-    /** The one open now: the first that isn't {@code done}, if its moment has come. Only a wellspring that isn't there is passed over. */
+    /** The one open now: the first that isn't {@code done}, if its moment has come. Only a wellspring or a shore that isn't there is passed over. */
     public static Optional<CivLesson> open(Facts f, Predicate<CivLesson> done) {
-        return Arrays.stream(values()).filter(l -> !done.test(l) && !(l == WELLSPRING && !l.moment(f))).findFirst().filter(l -> l.moment(f));
+        return Arrays.stream(values()).filter(l -> !done.test(l) && !((l == WELLSPRING || l == SAIL) && !l.moment(f))).findFirst().filter(l -> l.moment(f));
     }
 
     /** The next thing to do for it, in one line. Hungry citizens go ahead of any of them. */
@@ -202,6 +235,12 @@ public enum CivLesson {
                 yield goal("Hear " + v.ruler + " out: " + v.distance + " blocks " + v.direction);
             }
             case HOLD -> goal(hold(f.nation.move.orElseThrow()));
+            case ROUTE -> {
+                String to = f.nation.reach.to.orElseThrow();
+                yield goal(f.nation.reach.open ? "Send a crew to " + to + ": use the Bone Whistle on a loaded Trade cart" : "Open a trade route with " + to + " at its market");
+            }
+            case SAIL -> goal(f.nation.reach.boats > 0 ? "Sail your boat to another shore and step off" : f.nation.reach.shore.map(s -> s.distance <= AT_SHORE
+                    ? "Put a Vehicle Workshop here with its pad on the water, and build a boat" : "Build a boat by the water: " + s.distance + " blocks " + s.direction).orElseThrow());
         };
     }
 
