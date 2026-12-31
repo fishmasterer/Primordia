@@ -1257,12 +1257,15 @@ public final class RoamGameTests {
         var meat = Presets.ALL.get("hexapod").apply(p.getUUID());
         Land at = land(helper, p, AWAY, 0, meat);
         BlockPos here = helper.absolutePos(new BlockPos(2, 0, 2)).offset(16, 0, 0); // open ground beside the test's own box
-        var rabbit = helper.spawn(net.minecraft.world.entity.EntityType.RABBIT, new BlockPos(21, 0, 2));
+        // The look itself happens on the test's own floor: the open ground beside it belongs to whichever test is laid out next door, whose walls or animals can come between them.
+        var rabbit = helper.spawn(net.minecraft.world.entity.EntityType.RABBIT, new BlockPos(5, 2, 3));
         rabbit.setNoAi(true);
+        BlockPos spot = rabbit.blockPosition().below().west(4);
+        helper.assertTrue(level.getBlockState(spot).isSolid() && level.getBlockState(rabbit.blockPosition().below()).isSolid() && level.getBlockState(rabbit.blockPosition()).isAir(), "Both stand on the test's floor");
         try {
             CreatureEntity wild = dev.primordia.neoforge.Primordia.CREATURE.get().create(level);
             wild.setGenome(meat);
-            Armies.set(level, wild, here.below());
+            Armies.set(level, wild, spot);
             level.addFreshEntity(wild);
             helper.assertTrue(goesFor(wild, rabbit), "A wild one of their kind hunts it");
             wild.discard();
@@ -1277,14 +1280,14 @@ public final class RoamGameTests {
                 CreatureEntity leader = Roamers.bearer(r.id()).orElseThrow();
                 helper.assertTrue(all.size() > 1 && all.contains(leader), "A leader and those behind: " + all.size());
                 for (CreatureEntity c : all) {
-                    Armies.set(level, c, here.below());
+                    Armies.set(level, c, spot);
                     helper.assertTrue(c.diet().eatsMeat() && !goesFor(c, rabbit), (c == leader ? "The leader" : "A soldier") + " of " + (r.lord() ? "a lord's party" : "robbers") + " leaves it alone");
                 }
                 Roamers.forTestsForget(at.server, Set.of(at.a.id(), at.b.id()));
             }
             // A city's army and a player's are made of the same.
             CreatureEntity soldier = Armies.fighter(level, UUID.randomUUID(), troop, meat, 0).orElseThrow();
-            Armies.set(level, soldier, here.below());
+            Armies.set(level, soldier, spot);
             level.addFreshEntity(soldier);
             helper.assertTrue(!goesFor(soldier, rabbit), "So does an army's soldier");
             soldier.discard();
