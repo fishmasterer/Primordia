@@ -414,6 +414,41 @@ public final class CreatureLook {
         this.alien = body != null && !dev.primordia.core.part.HomeBodies.isHome(body) && !body.contains(":kit_apex_");
     }
 
+    /**
+     * The shape of the same creature with its parts put elsewhere, for the editor to try a place, a size or a turn on: {@code g} has this
+     * one's body and parts, in the same order. Its paint is this one's, so only the boxes are to be used, and it costs next to nothing.
+     *
+     * @param moved the one part that is not where it was, the only one to be drawn on the body (eyes with the mouth, which they look for), or -1 for all of them
+     */
+    public CreatureLook tried(Genome g, int moved) {
+        CreatureLook to = new CreatureLook(g, pieces, atlas, glow, pupilRow, seed, headRaisePx, anyGlow, sea);
+        to.only = moved;
+        to.sheetAt.putAll(sheetAt);
+        to.arts.putAll(arts);
+        to.anyGlowParts = anyGlowParts;
+        to.kit = kit;
+        to.troop = troop;
+        to.joined = joined;
+        to.shrunk.addAll(shrunk);
+        to.lift = lift;
+        return to;
+    }
+
+    /** The one part drawn on the body, or -1 for every one ({@link #tried}). */
+    private int only = -1;
+
+    /** The same body in the same pose, whose boxes a tried look takes as they are, or null. */
+    private Mesh known;
+
+    /** As {@link #tried}, for one pose only: {@code body} is what this look drew in it. */
+    public CreatureLook tried(Genome g, int moved, Mesh body) {
+        CreatureLook to = tried(g, moved);
+        if (kit != null) to.known = body;
+        return to;
+    }
+
+    boolean leftOut(int part) { return only >= 0 && part != only; }
+
     public Img atlas() { return atlas; }
 
     /** Full-bright layer, premultiplied, same size as the atlas; black where nothing glows. */
@@ -1081,8 +1116,14 @@ public final class CreatureLook {
                 groups.clear();
                 while (groups.size() < posedAt.get()[1]) groups.add(null);
             }
+            if (known != null) {
+                out.addAll(known.boxes().subList(0, known.bodyBoxes()));
+                headFrom = known.headFrom();
+                headTo = known.headTo();
+            }
             for (Sculpted s : sculpted) {
                 groupAt.put(s.group(), s.at());
+                if (known != null) continue;
                 if (s.group().equals("head")) headFrom = headTo = out.size();
                 if (!kit.has(s.group())) continue;
                 double[] own = kit.reach(s.group());
@@ -1140,6 +1181,7 @@ public final class CreatureLook {
             if (art == null || def == null) continue;
             if ((kit == null || mouthAt != null) && i == mouth && !mouthModel) {
                 mouthModel = true;
+                if (leftOut(i) && !parts.get(placements.get(only).partId()).map(d -> d.slot().is(PartSlot.EYES)).orElse(false)) { drawn.add(i); continue; }
                 // The jaw hangs just under the head like a chin, leaving room for low, friendly eyes.
                 Vec3 mo = mouthAt == null ? null : mouthAt.pivot().scale(kit.headSize());
                 Frame socket = new Frame(mo == null ? headFrame.at(0, -head.h / 2.0 + (sea ? 0 : MOUTH_UP), -head.d / 2.0) : headFrame.at(mo.x(), mo.y(), mo.z()), hRight, hy, hz);
@@ -1191,6 +1233,7 @@ public final class CreatureLook {
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (art == null || def == null) continue;
             if (def.slot().is(PartSlot.EYES)) {
+                if (leftOut(i)) { drawn.add(i); continue; }
                 Quirks.Eye expr = face.downed() ? Quirks.Eye.CLOSED
                         : life.hurt() > 0.4 || life.rest() > 0.7 || life.stunned() > 0.5 ? Quirks.Eye.CLOSED
                         : attack > 0 || life.windup() > 0.3 || fights ? Quirks.Eye.ANGRY
@@ -1362,6 +1405,7 @@ public final class CreatureLook {
                 drawn.add(i);
                 continue;
             }
+            if (leftOut(i)) { drawn.add(i); continue; }
             if (TroopParts.onMouth(p.partId())) { // on a sculpted head whose mouth is its own: at the front of it, moving with its bite
                 Vec3 nose = kit == null ? new Vec3(0, -head.h / 2.0, -head.d / 2.0) : new Vec3(0, -2, kit.reach("head")[0] + 3).scale(kit.headSize());
                 double jaw = Math.max(0.7 * (threat ? biteCurve(attack) : 0), 0.3 * cheer + 0.95 * yawn) + Math.max(0, fight.get(FightPose.Ch.JAW));
@@ -1452,6 +1496,7 @@ public final class CreatureLook {
             GeoModel.Bone at = kit == null ? null : kit.art().geo().bone(armPairs == 0 ? "at_arm" : "at_arm" + armPairs).orElse(null);
             Frame on = at == null ? null : groupAt.get(kit.groupOf(at));
             armPairs++;
+            if (leftOut(i)) { drawn.add(i); continue; }
             double right = Math.sin(Math.toRadians(p.angleDeg())) >= 0 ? 1 : -1;
             List<Mount> held = new ArrayList<>();
             for (int k = 0; k < p.instances(); k++) {
@@ -1495,6 +1540,7 @@ public final class CreatureLook {
         int nth = 0;
         for (CreatureRig.LegPose leg : pose.legs()) {
             int idx = leg.leg().index();
+            if (only >= 0 && (idx >= legOwners.size() || legOwners.get(idx) != only)) { nth++; continue; }
             PartPlacement lp = idx < legParts.size() ? legParts.get(idx) : null;
             String id = lp == null ? null : lp.partId();
             PartArt art = id == null ? null : arts.get(id);
