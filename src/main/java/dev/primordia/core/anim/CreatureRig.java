@@ -50,6 +50,8 @@ public final class CreatureRig {
     private final boolean winged;
     /** Whether this is a wild longneck, whose neck stands up by its whole bend (see {@link #neckRaise}). */
     private final boolean longNeck;
+    /** The neck its body holds the head on, or null ({@link Neck}). */
+    private final Neck neck;
 
     /** How far out from its hip a foot stands, as a share of the leg's reach. */
     static final double SPLAY = 0.3, SCULPTED_SPLAY = 0.1;
@@ -67,6 +69,7 @@ public final class CreatureRig {
     public CreatureRig(Genome genome, PartLookup parts) {
         this.genome = genome;
         this.longNeck = dev.primordia.core.wild.WildDesigns.longNecked(genome);
+        this.neck = Neck.of(genome);
         this.apex = dev.primordia.core.look.ApexLook.of(genome) != null;
         // An apex's wings are for show: it leaps on its legs.
         this.winged = !apex && genome.parts().stream().anyMatch(p -> parts.get(p.partId()).map(d -> d.slot().is(dev.primordia.core.part.PartSlot.WING)).orElse(false));
@@ -117,9 +120,22 @@ public final class CreatureRig {
 
     public boolean longNeck() { return longNeck; }
 
+    /** The neck its body holds the head on, or null if the head sits where the spine ends. */
+    public Neck neck() { return neck; }
+
+    /** A spine point as if the head sat at the spine's end: what a body's size, hitbox and eyes go by. A wild longneck's always went by its raised head. */
+    public Vec3 bodyPoint(double s) { return longNeck ? spinePoint(s) : spinePoint(s).sub(neckRaise(s)); }
+
+    /** How long the neck is, in blocks: by how long the body is and how thick, for a barrel needs more neck to clear its shoulders. A wild longneck's goes by its length alone. */
+    public double neckLength() {
+        return longNeck || neck == null ? NECK_LENGTH * genome.spineLength() : neck.length() * (0.5 * genome.spineLength() + 1.5 * genome.maxRadius());
+    }
+
     /** How steeply a long neck climbs at rest, radians: its plan's whole bend, where other spines turn a quarter of theirs. */
     public double neckHeading() {
-        return Math.toRadians(Math.max(-90, Math.min(90, pitchAt(genome.segments(), NECK_TO))));
+        if (longNeck || neck == null) return Math.toRadians(Math.max(-90, Math.min(90, pitchAt(genome.segments(), NECK_TO))));
+        double back = heading(pitchAt(genome.segments(), NECK_FROM));
+        return Math.toRadians(Math.max(-60, Math.min(85, back + neck.lift() * Math.max(0, 1 - Math.abs(back) / 90))));
     }
 
     /**
@@ -127,8 +143,8 @@ public final class CreatureRig {
      * they were; only the neck and the head on it move. Nothing for any other body.
      */
     private Vec3 neckRaise(double s) {
-        if (!longNeck || s <= NECK_FROM) return Vec3.ZERO;
-        double at = Math.min(s, NECK_TO), run = (at - NECK_FROM) / (NECK_TO - NECK_FROM) * NECK_LENGTH * genome.spineLength();
+        if (neck == null || s <= NECK_FROM) return Vec3.ZERO;
+        double at = Math.min(s, NECK_TO), run = (at - NECK_FROM) / (NECK_TO - NECK_FROM) * neckLength();
         Vec3 plain = spinePoint(genome, bodyHeight, at).sub(spinePoint(genome, bodyHeight, NECK_FROM));
         double h = neckHeading();
         return new Vec3(0, Math.sin(h) * run, Math.cos(h) * run).sub(plain);
@@ -136,9 +152,9 @@ public final class CreatureRig {
 
     /** Where the head is at rest, in the body's own frame; {@code level}: with a long neck held out level, as in a charge. */
     public Vec3 headPoint(boolean level) {
-        if (!longNeck || !level) return spinePoint(1);
+        if (neck == null || !level) return spinePoint(1);
         Vec3 head = spinePoint(1).sub(spinePoint(NECK_TO));
-        return spinePoint(NECK_FROM).add(new Vec3(0, 0, NECK_LENGTH * genome.spineLength())).add(head);
+        return spinePoint(NECK_FROM).add(new Vec3(0, 0, neckLength())).add(head);
     }
 
     /** {@link #neckPose(Pose, Motion, double, double, boolean)} for what rides the head beside the body's own mesh: a held item, a crest. */
@@ -153,7 +169,7 @@ public final class CreatureRig {
      * @param eat how far the head is down to eat, 0..1
      */
     public Pose neckPose(Pose pose, Motion motion, double attack, double eat, boolean downed) {
-        if (!longNeck) return pose;
+        if (neck == null) return pose;
         List<Vec3> spine = pose.spine();
         int from = (int) Math.round(NECK_FROM * (spine.size() - 1)), to = (int) Math.round(NECK_TO * (spine.size() - 1));
         Vec3 root = spine.get(from), run = spine.get(to).sub(root);
@@ -190,7 +206,7 @@ public final class CreatureRig {
     /** The highest point of the resting spine and the body round it, in blocks above the ground. */
     public double top() {
         double top = bodyHeight + genome.maxRadius();
-        return longNeck ? Math.max(top, spinePoint(1).y() + radiusAt(1)) : top;
+        return neck != null ? Math.max(top, spinePoint(1).y() + radiusAt(1)) : top;
     }
 
     /** The highest any point of the resting spine and the body round it reaches, bends and all, in blocks above the ground. */

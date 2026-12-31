@@ -1,6 +1,7 @@
 package dev.primordia.core.look;
 
 import dev.primordia.core.anim.BodyMesher;
+import dev.primordia.core.anim.Neck;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.FightPose;
 import dev.primordia.core.anim.OrientedBox;
@@ -701,6 +702,8 @@ public final class CreatureLook {
     }
 
     private double lift;
+    /** How far the head and its mouth reach ahead of the head's middle, and how far under it (below 0), in blocks. */
+    private double muzzle, chin;
 
     /**
      * How much higher than its spine alone asks for this body stands, so that all of it shows: heads, tails and parts underneath
@@ -713,8 +716,14 @@ public final class CreatureLook {
         CreatureRig.Motion rest = new CreatureRig.Motion(0, 0, 0, 0);
         BodyMesher.Built all = BodyMesher.built(genome, parts, rig, rig.pose(rest, CreatureRig.FLAT), rest, 0, this, FaceInput.NONE);
         double low = Double.MAX_VALUE;
+        Frame head = all.mesh().head();
         for (int i = 0; i < all.boxes().size(); i++) {
             int of = i < all.owners().size() ? all.owners().get(i) : -1;
+            if (i >= all.mesh().headFrom() && i < all.mesh().headTo() || of >= 0 && of < genome.parts().size() && onHead(genome.parts().get(of), parts)) for (int c = 0; c < 8; c++) {
+                Vec3 at = all.boxes().get(i).corner(c).sub(head.o());
+                muzzle = Math.max(muzzle, at.dot(head.z()));
+                chin = Math.min(chin, at.dot(head.y()));
+            }
             // Feet are on the ground already.
             if (of >= 0 && of < genome.parts().size() && parts.get(genome.parts().get(of).partId()).filter(d -> d.slot().is(PartSlot.LEG)).isPresent()) continue;
             OrientedBox b = all.boxes().get(i);
@@ -998,12 +1007,12 @@ public final class CreatureLook {
         // Work: a peck or chop in time with the body's dip.
         double chop = Math.pow(Math.max(0, Math.sin(2 * Math.PI * 1.1 * t)), 2) * life.work();
         // From here on the neck and what rides it are placed along the posed neck; the body behind it is untouched.
-        BodyMesher.Spine spine = rig.longNeck() ? new BodyMesher.Spine(rig.neckPose(pose, motion, attack, eatDip, face.downed()).spine()) : body;
+        BodyMesher.Spine spine = rig.neck() != null ? new BodyMesher.Spine(rig.neckPose(pose, motion, attack, eatDip, face.downed()).spine()) : body;
         // A flinch tosses the head up and aside; celebrating holds it high, bobbing; resting lays it down.
         double hurtToss = life.hurt() * Math.sin(Math.PI * Math.min(1, life.hurt() * 1.2));
         double cheer = life.celebrate() * (0.25 + 0.12 * Math.sin(2 * Math.PI * 1.8 * t));
         double pitch = clamp(face.lookPitch(), -0.5, 0.5) * (1 - eatDip) * (1 - life.rest()) + 0.35 * sniff + (face.downed() ? 0.3 : 0)
-                + 0.7 * eatDip + 0.5 * chop - 0.55 * hurtToss - cheer + 0.4 * life.rest()
+                + 0.7 * (rig.neck() == null ? eatDip : eatDip * eatDip) + 0.5 * chop - 0.55 * hurtToss - cheer + 0.4 * life.rest()
                 // Idle acts: a yawn tips the head back, a stretch and a look-around lift it, a scratch leans it in.
                 - 0.6 * yawn - 0.25 * stretch - 0.15 * lookAround - 0.1 * sit + 0.15 * scratch
                 // Asleep the head nods a little with each slow breath.
@@ -1028,6 +1037,14 @@ public final class CreatureLook {
                 + 0.8 * Math.sin(2 * Math.PI * life.actT()) * lookAround + 0.45 * sleepSide * scratch
                 + 0.3 * life.stunned() * Math.sin(2 * Math.PI * 1.2 * t) // dazed: the head wobbles
                 + fight.get(FightPose.Ch.YAW);
+        double neckTurn = 0, neckNod = 0;
+        if (rig.neck() != null && !face.downed()) {
+            // The neck goes first and the head follows it round: most of a turn and part of a nod are the neck's own.
+            double first = yaw + 0.8 * (Math.sin(2 * Math.PI * (life.actT() + 0.05)) - Math.sin(2 * Math.PI * life.actT())) * lookAround;
+            neckTurn = 0.55 * first;
+            neckNod = 0.4 * clamp(face.lookPitch(), -0.5, 0.5) * (1 - eatDip) * (1 - life.rest());
+            spine = swung(spine, neckTurn, neckNod);
+        }
         Vec3 hz = BodyMesher.rotate(fwd, Vec3.UP, yaw); // positive turns toward +x, the right
         Vec3 hRight = hz.upAcross().cross(hz).normalize(); // world up x forward, even when the neck points straight up
         hz = BodyMesher.rotate(hz, hRight, pitch).normalize(); // positive pitch looks down
@@ -1039,6 +1056,10 @@ public final class CreatureLook {
         double reachDown = (0.8 * eatDip + 0.4 * life.rest()) * headRaisePx * PX + 2 * PX * eatDip;
         Vec3 neckTop = spine.pointAt(neck.s1).add(Vec3.UP.scale(headRaisePx * PX * 0.6 + breathe - reachDown));
         Vec3 headCentre = neckTop.add(hz.scale((head.d / 2.0 - 1) * PX)).add(hy.scale(headRaisePx * PX * 0.4));
+        if (rig.neck() != null && eatDip > 0) { // however long its neck and its muzzle, it eats off the ground, not from under it
+            double under = eatDip * Math.max(0, -(headCentre.y() + hy.y() * chin + Math.min(0, hz.y() * muzzle)));
+            headCentre = headCentre.add(Vec3.UP.scale(under));
+        }
         Frame headFrame = new Frame(headCentre, hRight, hy, hz);
         Vec3 headBack = headCentre.sub(hz.scale((head.d / 2.0 - 1) * PX));
         boolean threat = attack > 0 && !face.downed();
@@ -1088,7 +1109,9 @@ public final class CreatureLook {
                 double[] own = kit.reach(s.group());
                 double longer = own[1] > own[0] ? Math.max(1, s.reach() / ((own[1] - own[0]) * kit.size() * PX)) : 1;
                 Vec3 st = kit.scale(s.group(), longer);
+                int cut = out.size();
                 pose(out, kit.art(), s.at(), bp, 0, 0, b -> kit.has(b.name()) && kit.art().geo().under(b, s.group()) && !(fight.get(FightPose.Ch.BARE) > 0 && ApexParts.shell(kit.art(), b)), st);
+                if (s.group().equals("neck") && rig.neck() != null) curve(out, cut, s.at(), s.reach(), rig.neck(), rig.neckLength(), longer, neckTurn);
                 if (s.group().equals("head")) headTo = out.size();
                 DressPainter.Region r = DressPainter.region(s.group());
                 if (groups != null) while (groups.size() < out.size()) groups.add(r);
@@ -2172,6 +2195,62 @@ public final class CreatureLook {
     }
 
     /** The frame a spine piece is drawn on: at its middle, its forward along the spine and its up square to that. */
+    /** The spine with its neck turned aside and dipped from the shoulders, and the head carried along. */
+    private static BodyMesher.Spine swung(BodyMesher.Spine spine, double turn, double nod) {
+        List<Vec3> pts = new ArrayList<>();
+        for (int i = 0; i <= 8; i++) pts.add(spine.pointAt(i / 8.0));
+        Vec3 root = pts.get(6), run = pts.get(7).sub(root), side = Vec3.UP.cross(run.flatDir()).normalize();
+        Vec3 moved = BodyMesher.rotate(BodyMesher.rotate(run, side, nod), Vec3.UP, turn).sub(run);
+        for (int i = 7; i <= 8; i++) pts.set(i, pts.get(i).add(moved));
+        return new BodyMesher.Spine(pts);
+    }
+
+    /** About how long each length of a bent neck is, in blocks, and how far two of them reach into each other. */
+    private static final double NECK_LENGTH = 0.3, NECK_JOIN = 0.6 * PX;
+
+    /**
+     * Bends a drawn neck: every box from {@code first} on is cut at the same few places and each length turned as one, along a
+     * curve that leaves the shoulders steeper than it meets the head and leans into a turn, thick at the root and slimmer behind the head.
+     */
+    private static void curve(List<OrientedBox> out, int first, Frame at, double reach, Neck neck, double length, double longer, double turn) {
+        List<OrientedBox> straight = new ArrayList<>(out.subList(first, out.size()));
+        out.subList(first, out.size()).clear();
+        // Only what runs the whole neck is drawn out with it: the shoulders' own swelling stays at the shoulders, and a cheek ruff by the cheeks.
+        for (int i = 0; i < straight.size(); i++) {
+            OrientedBox b = straight.get(i);
+            double here = b.center().sub(at.o()).dot(at.z()), half = b.hz() * Math.abs(b.az().dot(at.z()));
+            if (2 * half > 0.7 * reach) continue;
+            double end = here < 0 ? -reach / 2 : reach / 2, to = end + (here - end) / longer;
+            straight.set(i, new OrientedBox(b.center().add(at.z().scale(to - here)), b.ax(), b.ay(), b.az(), b.hx(), b.hy(), b.hz() / longer, b.paint(), b.skin()));
+        }
+        double up = Math.toRadians(neck.bow()), aside = -0.5 * turn;
+        int n = Math.max(2, Math.min(5, (int) Math.round(length / NECK_LENGTH)));
+        for (int k = 0; k < n; k++) {
+            double t = (k + 0.5) / n, thick = neck.root() + (neck.tip() - neck.root()) * k / (n - 1), rise = up * (1 - 2 * t), lean = aside * (1 - 2 * t);
+            Vec3 mid = at.o().add(at.z().scale(reach * (t - 0.5)));
+            Vec3 on = mid.add(at.y().scale(reach * up * (t - t * t))).add(at.x().scale(reach * aside * (t - t * t)));
+            java.util.function.UnaryOperator<Vec3> bend = v -> BodyMesher.rotate(BodyMesher.rotate(v, at.x(), -rise), at.y(), lean);
+            for (OrientedBox b : straight) {
+                double along = b.az().dot(at.z()), here = b.center().sub(at.o()).dot(at.z());
+                double lo = -1, hi = 1;
+                if (Math.abs(along) < 0.7 || b.hz() < 1e-6) { // a frill across the neck stays whole, on the length it stands on
+                    int own = (int) clamp(Math.floor((here / reach + 0.5) * n), 0, n - 1);
+                    if (own != k) continue;
+                } else {
+                    double join = Math.min(NECK_JOIN, reach / n * 0.3);
+                    if (k > 0) lo = Math.max(-1, ((k / (double) n - 0.5) * reach - join - here) / (b.hz() * along));
+                    if (k < n - 1) hi = Math.min(1, (((k + 1) / (double) n - 0.5) * reach + join - here) / (b.hz() * along));
+                    if ((hi - lo) * b.hz() < 0.2 * PX) continue;
+                }
+                Vec3 c = b.center().add(b.az().scale(b.hz() * (lo + hi) / 2)).sub(mid);
+                double x = c.dot(at.x()) * thick, y = c.dot(at.y()) * thick, z = c.dot(at.z());
+                Vec3 o = on.add(bend.apply(at.x().scale(x).add(at.y().scale(y)).add(at.z().scale(z))));
+                out.add(new OrientedBox(o, bend.apply(b.ax()), bend.apply(b.ay()), bend.apply(b.az()), b.hx() * thick, b.hy() * thick,
+                        b.hz() * (hi - lo) / 2, b.paint(), b.skin() == null ? null : b.skin().slice(lo, hi)));
+            }
+        }
+    }
+
     private static Frame pieceFrame(Vec3 from, Vec3 to) {
         Vec3 dz = to.sub(from);
         double len = dz.length();
