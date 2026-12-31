@@ -5,7 +5,6 @@ import dev.primordia.core.civ.TownStyle;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RoadParties;
-import dev.primordia.core.faction.Side;
 import dev.primordia.core.tribe.Contracts;
 import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.core.tribe.Tribe;
@@ -13,6 +12,7 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.EarlyCities;
+import dev.primordia.neoforge.civ.rival.Opinions;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalRoads;
@@ -20,7 +20,6 @@ import dev.primordia.neoforge.civ.rival.TribeContracts;
 import dev.primordia.neoforge.civ.travel.Waystations;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
-import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.tribe.EarlyHunters;
 import dev.primordia.neoforge.tribe.RivalSavedData;
@@ -134,9 +133,10 @@ public final class TribeContractGameTests {
                 TribeContracts.founded(p, town);
                 helper.assertTrue(Money.fund(server, town.id()) == fund + Contracts.CREDITS, "once");
                 RivalCityData.get(server).addToAtlas(town.id(), city);
+                RivalCityData.get(server).put(c.at(c.x(), 79, c.z())); // it stands: nobody is met on bare ground
                 p.moveTo(c.x(), 80, c.z());
                 RivalCities.meet(p);
-                helper.assertTrue(Relations.saved(server, Side.town(town.id()), Side.city(city)).meter() == 5, "and the city thinks better of it from the start");
+                helper.assertTrue(Opinions.of(server, city, town.id()) == 5, "and the city thinks better of it from the start");
             } finally {
                 RivalCityData.get(server).forgetTown(town.id());
                 TownSavedData.get(server).remove(town.id());
