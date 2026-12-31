@@ -627,6 +627,13 @@ tasks.register('moneyTests', JavaExec) {
     mainClass = 'dev.primordia.core.MoneyTests'
 }
 tasks.named('check') { dependsOn 'moneyTests' }
+tasks.register('headquartersTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free empire headquarters tests: every model has what the rules need, and where stations stand.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.HeadquartersTests'
+}
+tasks.named('check') { dependsOn 'headquartersTests' }
 tasks.register('terrainTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free planet terrain stamp tests. -PterrainPictures also draws the stamps to build/planet-maps/.'

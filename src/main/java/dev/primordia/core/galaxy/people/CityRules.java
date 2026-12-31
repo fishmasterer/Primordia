@@ -80,7 +80,12 @@ public final class CityRules {
      * @param look a number of the empire's own, so all its cities are alike
      */
     public static Optional<Cities> settled(PlanetRecipe planet, long seed, long look, int want, boolean grown) {
-        List<PlanetCharacter.Place> places = dev.primordia.core.galaxy.PeoplePlaces.settlements(planet, seed, want);
+        return settled(planet, seed, look, want, grown, List.of());
+    }
+
+    /** As above, with the place of the first of them already chosen: a capital's. */
+    public static Optional<Cities> settled(PlanetRecipe planet, long seed, long look, int want, boolean grown, List<PlanetCharacter.Place> first) {
+        List<PlanetCharacter.Place> places = dev.primordia.core.galaxy.PeoplePlaces.settlements(planet, seed, want, first);
         if (places.isEmpty()) return Optional.empty();
         Cities made = found(planet.id().dimension(), seed, places);
         Random r = new Random(look);

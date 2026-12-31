@@ -683,7 +683,7 @@ public final class RivalCityWorld {
      *
      * @param trees where a tree that stood on it may be followed and felled
      */
-    static void taper(ServerLevel level, Ground c, int y, int x, int z, double d, int width, java.util.function.BiPredicate<Integer, Integer> trees) {
+    public static void taper(ServerLevel level, Ground c, int y, int x, int z, double d, int width, java.util.function.BiPredicate<Integer, Integer> trees) {
         if (!c.mine().test(x, z)) return;
         int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
         BlockState s = level.getBlockState(new BlockPos(x, top, z));
@@ -830,7 +830,7 @@ public final class RivalCityWorld {
     }
 
     /** As above, only what lies {@code north} to {@code south} of the middle. */
-    static void stampRows(ServerLevel level, Ground c, dev.primordia.core.civ.CityBuilder.Plan plan, int from, int to, int north, int south) {
+    public static void stampRows(ServerLevel level, Ground c, dev.primordia.core.civ.CityBuilder.Plan plan, int from, int to, int north, int south) {
         int h = plan.half;
         List<Object[]> up = new ArrayList<>();
         plan.forEach(from - h, to - h, (x, y, z, b) -> {
