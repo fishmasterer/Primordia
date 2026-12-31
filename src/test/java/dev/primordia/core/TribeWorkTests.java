@@ -17,6 +17,8 @@ import dev.primordia.core.tribe.TribeGiantRules;
 import dev.primordia.core.tribe.TribeLifeRules;
 import dev.primordia.core.tribe.TribeOrder;
 import dev.primordia.core.tribe.DrumRules;
+import dev.primordia.core.tribe.RaidWays;
+import dev.primordia.core.tribe.RivalKind;
 import dev.primordia.core.tribe.RivalRaidRules;
 import dev.primordia.core.tribe.TribeTactics;
 import dev.primordia.core.tribe.TribeWork;
@@ -67,6 +69,13 @@ public final class TribeWorkTests {
     static void drums() {
         check("a drum by the Totem keeps the line before the Totem, one at the gate stands outside it, none stands far out",
                 DrumRules.out(3) == DrumRules.NEAR && DrumRules.out(10) == 12 && DrumRules.out(40) == DrumRules.FAR);
+        check("a raid that has all fallen hasn't slipped past", !DrumRules.slipped(new double[0], new double[0], 12));
+        check("only the third raid turns, by an eighth to a quarter, and the proud never do", RaidWays.turn(RivalKind.HUNGRY, 1, 0.9) == 0 && RaidWays.turn(RivalKind.PROUD, 9, 0.9) == 0
+                && Math.abs(RaidWays.turn(RivalKind.WARLIKE, 2, 0.5) - Math.PI / 4) < 1e-9 && Math.abs(RaidWays.turn(RivalKind.WARLIKE, 2, 0) + Math.PI / 2) < 1e-9);
+        check("beaten at a drum twice, then once another way, then from the start", RaidWays.beaten(0, true, false) == 1 && RaidWays.beaten(1, true, false) == 2 && RaidWays.beaten(2, true, true) == 0
+                && RaidWays.beaten(1, false, false) == 0);
+        check("the hungry hold most, the proud never", TribeTactics.raid(false, 4, true, 0.7, RaidWays.holds(RivalKind.HUNGRY)) == TribeTactics.Raid.HOLD
+                && TribeTactics.raid(false, 4, true, 0, RaidWays.holds(RivalKind.PROUD)) == TribeTactics.Raid.CHARGE);
         check("a drum calls everyone until it is set, then 3, 5 or 8, and round again", DrumRules.crew(0) == 0 && DrumRules.crew(1) == 3 && DrumRules.crew(3) == 8 && DrumRules.crew(DrumRules.SETTINGS) == 0);
         check("raiders before the line keep it there", !DrumRules.slipped(new double[] {20, 25}, new double[] {8, 13}, 12));
         check("one who struggles with the line hasn't slipped past it", !DrumRules.slipped(new double[] {10}, new double[] {3}, 12));
