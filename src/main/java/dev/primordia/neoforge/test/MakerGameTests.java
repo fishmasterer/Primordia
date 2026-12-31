@@ -698,7 +698,8 @@ public class MakerGameTests {
     public static void aPrizesCrewAnswerWhoeverFightsThem(GameTestHelper helper) {
         ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
         var server = y.level.getServer();
-        ServerPlayer p = y.p;
+        ServerPlayer p = TestPlayers.survival(helper);
+        dev.primordia.neoforge.stage.Stages.enter(p, dev.primordia.core.stage.Stage.VOYAGE);
         Runnable end = () -> {
             dev.primordia.neoforge.voyage.Boarding.forTestsEndAll(server);
             y.cleanUp();
@@ -724,7 +725,7 @@ public class MakerGameTests {
             p.invulnerableTime = 0;
             PrizeCrew.forTestsTicks(plot, 15);
             float scalded = p.getHealth();
-            helper.assertTrue(scalded < p.getMaxHealth() && scalded >= p.getMaxHealth() - CrewPlan.STEAM_HURTS, "Then it bursts: " + scalded);
+            helper.assertTrue(scalded < p.getMaxHealth() && scalded >= p.getMaxHealth() - CrewPlan.STEAM_HURTS, "Then it bursts: " + scalded + " of " + p.getMaxHealth());
 
             var bulwark = PrizeCrew.forTestsCrew(plot, CrewPlan.Job.BULWARK).getFirst();
             var post = PrizeCrew.forTestsPosts(plot, CrewPlan.Job.BULWARK).getFirst();

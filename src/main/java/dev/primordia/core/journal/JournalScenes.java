@@ -789,6 +789,11 @@ public final class JournalScenes {
                     step("Build it with your Town Blueprint.", "Paid from your town's stockpile.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("Goods come home every dawn.", "To the chests by your Launch Pad.", item("primordia:outpost_kit", Spot.LEFT), item("minecraft:quartz", Spot.ABOVE_MID), item("minecraft:chest", Spot.RIGHT)),
                     step("Park your ship to carry more.", "It charges there for free.", kin(Spot.LEFT), item("primordia:launch_pad", Spot.MID), item("minecraft:chest", Spot.ABOVE_RIGHT)))),
+            new Scene("colony_soldiers", List.of(
+                    step("Use the Outpost block.", "Open Soldiers and send some.", you(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), kin(Spot.RIGHT)),
+                    step("They are there at dawn.", "Up to 12 at one colony.", kin(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), kin(Spot.RIGHT)),
+                    step("Use food on the block.", "If it runs out, spice pays.", you(Spot.LEFT), item("minecraft:bread", Spot.ABOVE_LEFT), item("primordia:outpost_kit", Spot.MID), kin(Spot.RIGHT)),
+                    step("They fight when raiders come.", "You need not be there.", kin(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("terraforming", List.of(
                     step("Stand climate devices by your colony.", "Within 48 blocks of it.", you(Spot.LEFT), item("primordia:air_pump", Spot.MID), item("primordia:outpost_kit", Spot.RIGHT)),
                     step("The gauges move every dawn.", "Bring all three close to 50.", item("primordia:heater", Spot.LEFT), item("minecraft:dirt", Spot.MID), item("minecraft:grass_block", Spot.RIGHT)),

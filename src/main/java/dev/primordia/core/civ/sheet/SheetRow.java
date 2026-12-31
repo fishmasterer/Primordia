@@ -14,9 +14,8 @@ public record SheetRow(Kind kind, double value, double change, double heading, L
     public static final double NOWHERE = -1;
 
     public enum Kind {
-        PEOPLE, FOOD, LOYALTY, SECURITY, MILITIA,
-        /** What stands between a town and whoever comes to take it, in place of the two before it, which only a city has. */
-        DEFENDERS;
+        PEOPLE, FOOD, LOYALTY, /** What stands between a town or city and whoever comes to take it. */
+                DEFENDERS;
 
         public String id() {
             return name().toLowerCase(java.util.Locale.ROOT);
