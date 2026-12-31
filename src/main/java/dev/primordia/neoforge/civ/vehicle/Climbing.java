@@ -87,9 +87,14 @@ final class Climbing {
         return null;
     }
 
-    /** Ground, and none that somebody laid: terracotta is ground only in the badlands. */
+    /** Whether this is another planet, whose ground is of more kinds of blocks and whose trees nobody grew. */
+    static boolean planet(Level level) {
+        return dev.primordia.core.galaxy.PlanetId.ofDimension(level.dimension().location().toString()).isPresent();
+    }
+
+    /** Ground, and none that somebody laid: terracotta is ground only in the badlands and on planets. */
     static boolean bank(Level level, BlockPos at, BlockState b) {
-        return b.is(BANKS) || b.is(BlockTags.TERRACOTTA) && level.getBiome(at).is(BiomeTags.IS_BADLANDS);
+        return b.is(BANKS) || dev.primordia.neoforge.voyage.Sculpting.ground(b) && planet(level) || b.is(BlockTags.TERRACOTTA) && level.getBiome(at).is(BiomeTags.IS_BADLANDS);
     }
 
     /** The wheels scrape at the wall and the driver reads why: or it would look like a fault that it goes up a bank as high. */
@@ -148,9 +153,13 @@ final class Climbing {
 
     // ---- leaves -----------------------------------------------------------------------------------------------
 
-    /** Whether a vehicle on land drives through this: the leaves of a wild tree. Those that somebody placed are a hedge, and stop it. */
-    static boolean parts(BlockState b) {
-        return b.getBlock() instanceof LeavesBlock && !b.getValue(LeavesBlock.PERSISTENT);
+    /**
+     * Whether a vehicle on land drives through this: the leaves of a wild tree. Those that somebody placed are a hedge, and stop it.
+     *
+     * @param all whether placed leaves count as wild too: on a planet its own trees have them, so there a hedge is one only on the land of others
+     */
+    static boolean parts(BlockState b, boolean all) {
+        return b.getBlock() instanceof LeavesBlock && (all || !b.getValue(LeavesBlock.PERSISTENT));
     }
 
     /** The wild leaves it is in, or null. */
@@ -159,7 +168,7 @@ final class Climbing {
         AABB in = v.getBoundingBox().deflate(0.05);
         for (BlockPos at : BlockPos.betweenClosed(BlockPos.containing(in.minX, in.minY, in.minZ), BlockPos.containing(in.maxX, in.maxY, in.maxZ))) {
             BlockState b = v.level().getBlockState(at);
-            if (parts(b)) return b;
+            if (v.parts(b)) return b;
         }
         return null;
     }

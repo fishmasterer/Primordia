@@ -601,8 +601,11 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     /** Whether it drives through this block: wild leaves, for one on land. */
     public boolean parts(net.minecraft.world.level.block.state.BlockState b) {
-        return rolls() && Climbing.parts(b);
+        return rolls() && Climbing.parts(b, planet && entityData.get(DATA_WILD));
     }
+
+    /** Whether it is on another planet. */
+    private final boolean planet = Climbing.planet(level());
 
     /** Whether it goes on land, on wheels or legs, and never flies. */
     private boolean rolls() {

@@ -459,6 +459,30 @@ public final class PlanetToolGameTests {
         helper.assertTrue(got.equals(java.util.Optional.ofNullable(why)), what + ": " + got);
     }
 
+    /** A planet's own trees have placed leaves, so that they don't wither: a vehicle drives through them all the same, but not on the land of others. */
+    @GameTest(template = "floor", batch = "planet_leaves_vehicle", timeoutTicks = 100, skyAccess = true)
+    public static void aVehicleDrivesThroughAPlanetsLeaves(GameTestHelper helper) {
+        Over o = new Over(helper, "leaves", 54, GROUND);
+        ServerLevel level = o.level;
+        dev.primordia.neoforge.civ.vehicle.VehicleEntity v = null;
+        try {
+            BlockPos at = new BlockPos(X, 101, Z);
+            land(level, X - 12, X + 12, 12, x -> 100);
+            var d = dev.primordia.core.civ.vehicle.VehicleDesign.framed(dev.primordia.core.civ.vehicle.VehicleStarter.CART_STARTER.layout(dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT));
+            v = dev.primordia.neoforge.civ.vehicle.Vehicles.spawn(level, at, d, o.rig.town.id(), 0);
+            var leaf = Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+            var to = net.minecraft.world.phys.shapes.CollisionContext.of(v);
+            helper.assertTrue(!leaf.getCollisionShape(level, at, to).isEmpty(), "A hedge until the server has said whose land it is");
+            for (int i = 0; i < 10; i++) v.tick();
+            helper.assertTrue(leaf.getCollisionShape(level, at, to).isEmpty(), "It drives through them");
+            helper.assertTrue(!leaf.getCollisionShape(level, at, net.minecraft.world.phys.shapes.CollisionContext.of(o.rig.p)).isEmpty(), "Nobody else does");
+        } finally {
+            if (v != null) v.discard();
+            o.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /** What somebody built, claimed or settled, and what the world was made with, no ship may shape. */
     @GameTest(template = "floor", batch = "planet_tools_refusals", timeoutTicks = 100, skyAccess = true)
     public static void theShaperLeavesWhatIsntItsToMove(GameTestHelper helper) {

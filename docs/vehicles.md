@@ -228,7 +228,8 @@ heights are read from the part's own boxes, so a new seat in a datapack needs no
   wheels counts, and a vehicle over 1.6 times the weight it pulls climbs no more than a step. It goes up bit by bit (`Climbing`), 2 to 3 blocks a second.
 - **Wild ground only.** Banks are the blocks of the tag `wheels_climb`, not on the land of anyone but its keeper and not on a siege's ground (`Climbing.wild`; the server says, as only it knows whose land it is). So a
   wall of two that somebody built stops every vehicle, as before. Its wheels scrape at it and the driver reads why.
-- **Leaves.** It drives through the leaves of wild trees, slower, and nothing breaks (`VehicleLeavesMixin`). Leaves that somebody placed are a hedge and stop it, and trunks stop it.
+- **Leaves.** It drives through the leaves of wild trees, slower, and nothing breaks (`VehicleLeavesMixin`). Leaves that somebody placed are a hedge and stop it, and trunks stop it. A planet's own trees
+  have placed leaves too, so there it drives through all leaves but on the land of others.
 - **Gaps.** A vehicle is held by either side of a gap: by its box, or a long one by its first and last wheels (`Terrain.reach`). Speed carries it further, a heavy one less (`Terrain.leap`). On the land of others it
   gets over no more than its box is wide, so a moat holds. A wider gap it falls into.
 - **Trees.** A heavy vehicle over 3.5 blocks a second snaps a tree of up to 7 logs (`Works.snap`), by the saw's rules for what is a tree and where it may be felled. A bigger one takes a saw.
