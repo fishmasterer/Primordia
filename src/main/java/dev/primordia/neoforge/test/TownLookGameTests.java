@@ -1294,16 +1294,15 @@ public final class TownLookGameTests {
             act(at, "ward", "paint arms fill SOUTH_EAST 2 0");
             helper.assertTrue(dev.primordia.neoforge.civ.TownWards.of(at.server(), id).at(arms).orElseThrow().named() && signs(at, arms) == 1, "The same ward in other hands keeps it");
 
-            // The show: from dusk for a minute, for whoever is there at its end.
+            // The show: from dusk for a minute, and nothing is left lying at its end.
             long dusk = (was / 24_000 + 1) * 24_000 + dev.primordia.core.job.DayRoutine.DUSK_FROM;
             at.leader.moveTo(at.hall.getX() + fun.wardMin()[0] + 14.5, at.hall.getY() + 1, at.hall.getZ() + fun.wardMin()[1] + 7.5);
             at.server().overworld().setDayTime(dusk + 20);
             dev.primordia.neoforge.civ.TownWards.tick(at.server());
-            helper.assertTrue(cheer(at) == 0, "It has only begun");
             at.server().overworld().setDayTime(dusk + dev.primordia.neoforge.civ.WardLife.SHOW_TICKS);
             dev.primordia.neoforge.civ.TownWards.tick(at.server());
             dev.primordia.neoforge.civ.TownWards.tick(at.server());
-            helper.assertTrue(cheer(at) == dev.primordia.core.civ.WardPlan.SHOW, "Cheer once at its end: " + cheer(at));
+            helper.assertTrue(cheer(at) == 0, "Its thanks are only to be seen: " + cheer(at));
 
             at.leader.moveTo(at.hall.getX() + 0.5, at.hall.getY() + 5, at.hall.getZ() + 0.5); // the planner is used at the Hall
             act(at, "ward", "paint craft mine SOUTH_EAST 2 0");
