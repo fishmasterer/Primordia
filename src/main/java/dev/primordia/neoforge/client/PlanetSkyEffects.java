@@ -17,6 +17,7 @@ import dev.primordia.core.galaxy.PlanetHeavens;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.SkyBall;
 import dev.primordia.core.galaxy.SkyPixels;
+import dev.primordia.neoforge.client.ground.PackSky;
 import dev.primordia.neoforge.worldgen.PlanetSkyMsg;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -115,11 +116,32 @@ final class PlanetSkyEffects extends DimensionSpecialEffects.OverworldEffects {
         PlanetSkyClient.Shown shown = PlanetSkyClient.shown(level);
         if (shown == null) return false;
         LevelRenderer lr = Minecraft.getInstance().levelRenderer;
-        setupFog.run();
-        if (foggy) return true;
         FogType fluid = camera.getFluidInCamera();
-        if (fluid == FogType.POWDER_SNOW || fluid == FogType.LAVA || blinded(camera)) return true;
+        boolean unseen = fluid == FogType.POWDER_SNOW || fluid == FogType.LAVA || blinded(camera);
+        if (PackSky.on()) {
+            // The air, its clouds and the sun are the pack's, as its light comes from that sun. Without air there is nothing of the pack's to keep.
+            Matrix4f turned = new Matrix4f(view);
+            if (!unseen && lr.skyBuffer != null && lr.starBuffer != null && lr.darkBuffer != null)
+                PackSky.paint(air ? PackSky.Over.SKY : PackSky.Over.ALL, () -> paint(shown, level, ticks, partial, turned, camera, projection, setupFog, true));
+            return false;
+        }
+        setupFog.run();
+        if (foggy || unseen) return true;
         if (lr.skyBuffer == null || lr.starBuffer == null || lr.darkBuffer == null) return false;
+        paint(shown, level, ticks, partial, view, camera, projection, setupFog, false);
+        return true;
+    }
+
+    /**
+     * Draws the sky.
+     *
+     * @param pack whether it goes beside a shader pack's ({@link PackSky}): then with air only what the pack has none of, and all that
+     *             follows the sun leans as the pack's sun does
+     */
+    private void paint(PlanetSkyClient.Shown shown, ClientLevel level, int ticks, float partial, Matrix4f view, Camera camera, Matrix4f projection, Runnable setupFog, boolean pack) {
+        LevelRenderer lr = Minecraft.getInstance().levelRenderer;
+        boolean whole = !pack || !air;
+        setupFog.run();
         PoseStack pose = new PoseStack();
         pose.mulPose(view);
         Vec3 colour = level.getSkyColor(camera.getPosition(), partial);
@@ -127,21 +149,26 @@ final class PlanetSkyEffects extends DimensionSpecialEffects.OverworldEffects {
         Tesselator tesselator = Tesselator.getInstance();
         RenderSystem.depthMask(false);
         RenderSystem.setShaderColor((float) colour.x, (float) colour.y, (float) colour.z, 1);
+        if (pack) RenderSystem.setShader(GameRenderer::getPositionShader);
         ShaderInstance shader = RenderSystem.getShader();
-        lr.skyBuffer.bind();
-        lr.skyBuffer.drawWithShader(pose.last().pose(), projection, shader);
-        VertexBuffer.unbind();
+        if (whole) {
+            lr.skyBuffer.bind();
+            lr.skyBuffer.drawWithShader(pose.last().pose(), projection, shader);
+            VertexBuffer.unbind();
+        }
         RenderSystem.enableBlend();
         float turn = level.getTimeOfDay(partial);
         float[] sunrise = getSunriseColor(turn, partial);
-        if (sunrise != null) sunrise(tesselator, pose, level, partial, sunrise);
+        if (sunrise != null && whole) sunrise(tesselator, pose, level, partial, sunrise);
 
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
         float clear = 1 - level.getRainLevel(partial);
-        Matrix4f at = pose.last().pose();
+        // What lies still in the sky, and what goes round with the sun.
+        Matrix4f still = pose.last().pose(), lean = pack ? new Matrix4f().rotateY(-Mth.HALF_PI).rotateZ(PackSky.lean() * Mth.DEG_TO_RAD).rotateY(Mth.HALF_PI) : new Matrix4f();
+        Matrix4f at = new Matrix4f(still).mul(lean);
 
         float stars = level.getStarBrightness(partial) * clear;
-        if (stars > 0) {
+        if (stars > 0 && whole) {
             pose.pushPose();
             pose.mulPose(Axis.YP.rotationDegrees(-90));
             pose.mulPose(Axis.XP.rotationDegrees(turn * 360));
@@ -154,15 +181,17 @@ final class PlanetSkyEffects extends DimensionSpecialEffects.OverworldEffects {
             pose.popPose();
         }
         RenderSystem.setShaderColor(1, 1, 1, 1);
-        if (stars > 0.2f && PlanetWeatherClient.aurora(level)) aurora(tesselator, pose.last().pose(), ticks + partial, Math.min(1, (stars - 0.2f) * 2));
+        if (whole && stars > 0.2f && PlanetWeatherClient.aurora(level)) aurora(tesselator, pose.last().pose(), ticks + partial, Math.min(1, (stars - 0.2f) * 2));
 
         // The suns over the stars, then what hangs there, nearest last: the giant, the moons, the ring.
-        RenderSystem.defaultBlendFunc();
+        if (pack) RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA); // how solid it is counts too
+        else RenderSystem.defaultBlendFunc();
         float day = Mth.clamp((level.getSkyDarken(partial) - 0.2f) / 0.8f, 0, 1);
         int plain = Mth.color((float) colour.x, (float) colour.y, (float) colour.z) & 0xFFFFFF;
         List<SkyPixels.SunDisc> discs = new ArrayList<>();
         for (SkyPixels.SunAt sun : shown.suns()) {
             double[] where = sun.at(turn);
+            if (!whole && sun == shown.suns().get(0)) continue; // the pack's own
             discs.add(sun.disc(turn));
             cells(tesselator, at, where, SkyPixels.pathFrame(where, 0), SkyPixels.CELL, SkyPixels.sunPicture(sun.look(), sun.cells()), clear);
         }
@@ -170,21 +199,22 @@ final class PlanetSkyEffects extends DimensionSpecialEffects.OverworldEffects {
         if (m == null) {
             // The game's moon: always opposite the sun, its phase by the day, so it is lit from where a sun would be for that.
             double phase = level.getMoonPhase() / 8.0;
-            if (level.dimension().location().toString().equals(SkyBall.HOME_FROM)) SkyBalls.draw(tesselator, at, SkyBall.home(), SkyBall.HOME_SUN, day, plain, discs, clear);
-            else SkyBalls.draw(tesselator, at, SkyBall.moon(0, HOME_MOON, turn + 0.5, 0), PlanetHeavens.onPath(turn + phase, 0), day, plain, discs, clear);
+            if (level.dimension().location().toString().equals(SkyBall.HOME_FROM)) SkyBalls.draw(tesselator, still, SkyBall.home(), leant(lean, SkyBall.HOME_SUN), day, plain, discs, clear);
+            else if (whole) SkyBalls.draw(tesselator, at, SkyBall.moon(0, HOME_MOON, turn + 0.5, 0), PlanetHeavens.onPath(turn + phase, 0), day, plain, discs, clear);
         } else {
+            List<SkyPixels.SunDisc> before = discs.stream().map(d -> new SkyPixels.SunDisc(leant(lean, d.at()), d.reach())).toList(); // as they stand before what lies still
             PlanetCharacter.Sky sky = m.heavens();
             double[] toSun = PlanetHeavens.onPath(turn, 0);
             double days = m.days(level.getGameTime());
             Vec3 here = PlanetSkyClient.standing(level, camera.getPosition());
-            sky.giant().ifPresent(g -> SkyBalls.draw(tesselator, at, SkyBall.giant(g, m.seed(), here.x, here.y, here.z), toSun, day, plain, discs, clear));
+            sky.giant().ifPresent(g -> SkyBalls.draw(tesselator, still, SkyBall.giant(g, m.seed(), here.x, here.y, here.z), leant(lean, toSun), day, plain, before, clear));
             for (int i = 0; i < sky.moons().size(); i++) {
                 PlanetCharacter.Moon moon = sky.moons().get(i);
                 double round = PlanetHeavens.moonTurn(turn, PlanetHeavens.orbit(i, moon, days));
                 SkyBalls.draw(tesselator, at, SkyBall.moon(i, moon, round, PlanetHeavens.tilt(i, moon)), toSun, day, plain, discs, clear);
             }
             if (sky.ring().kind() != PlanetCharacter.RingKind.NONE) {
-                ring(tesselator, at, sky.ring(), PlanetHeavens.latitude(here.z, PlanetRecipe.EDGE), day, clear);
+                ring(tesselator, still, sky.ring(), PlanetHeavens.latitude(here.z, PlanetRecipe.EDGE), day, clear);
             }
         }
 
@@ -192,7 +222,7 @@ final class PlanetSkyEffects extends DimensionSpecialEffects.OverworldEffects {
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShaderColor(0, 0, 0, 1);
         double below = Minecraft.getInstance().player == null ? 1 : Minecraft.getInstance().player.getEyePosition(partial).y - level.getLevelData().getHorizonHeight(level);
-        if (below < 0) {
+        if (below < 0 && whole) {
             pose.pushPose();
             pose.translate(0, 12, 0);
             lr.darkBuffer.bind();
@@ -202,7 +232,11 @@ final class PlanetSkyEffects extends DimensionSpecialEffects.OverworldEffects {
         }
         RenderSystem.setShaderColor(1, 1, 1, 1);
         RenderSystem.depthMask(true);
-        return true;
+    }
+
+    private static double[] leant(Matrix4f lean, double[] way) {
+        Vector3f v = lean.transformDirection(new Vector3f((float) way[0], (float) way[1], (float) way[2]));
+        return new double[]{v.x, v.y, v.z};
     }
 
     /** The fall inside the planet's storm cells ({@link PlanetWeatherClient}): its biomes never rain, so the game draws none. */

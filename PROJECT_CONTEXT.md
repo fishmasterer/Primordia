@@ -66,6 +66,8 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
   beach, seen through a lens (`core/diorama/Country`, `NestBed`, drawn by `WideGround`); `dark(true)` makes it a dark shape. Give `draw` a
   view that looks down 7 to 15 degrees. `-Pshots=scenes` pictures them all.
 - Controllers, splitscreen and what a new screen needs for them: `docs/controllers.md`.
+- Shader packs (Iris): what is drawn differently with one on, and how to look at it: `docs/shader-packs.md`. Anything new in a sky goes through `PackSky`.
+- Shader packs (Iris): what is drawn differently with one on, and how to look at it: `docs/shader-packs.md`. Anything new in a sky goes through `PackSky`.
 - The creature editor's mouse has its own check: `-Pshots=drag` drags and resizes parts with the game's own mouse input on a plain and a sculpted
   body and logs what each did. What a drag does is `core/editor/PartDrag`, tested on every home body (`EditorDragTests`): new art or a new
   body has to keep each part's boxes its own, and Size, Shape and a drag showing on screen.

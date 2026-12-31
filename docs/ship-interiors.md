@@ -447,13 +447,15 @@ turn a slow, dim red until all power is back.
     doorway, keeping speed and look, and their companions follow. The client already holds the chunks, so nothing is waited for.
     Riders and passengers of something are not taken through; they are told to get off first. A step straight back
     waits half a second, as each step is a change of world; a doorway that won't take someone says so to their client at once.
-  - **The plain door.** `shipDoors` in the client's config: `AUTO` (see-through, and plain when Iris or Oculus is installed),
+  - **The plain door.** `shipDoors` in the client's config: `AUTO` (see-through, also with a shader pack on),
     `SEE_THROUGH`, `SIMPLE`. Plain shows the door shut; walking into it takes you through with the dark screen. If drawing
     ever fails, the view turns itself off for the session and says so in the log.
   - **The same light on both sides.** Blocks, people and things over there are lit by a light map of their own
     (`DoorView.lightmap`, `DoorLightMixin`), worked out as the game does for whoever stands there: the rooms by `RideSky.lamps`,
     the land by its own world's effects. Change how the rooms are lit in `RideSky.lamps` and both follow. Whoever comes in is
     told what is outside at once (`Rides.tell`), so the first picture has the right day.
+  - **With a shader pack on** the other side is drawn into a picture of its own in the game's own colours, and laid into the doorway after
+    the pack is done (`DoorView.beside`, `PackPicture`). `docs/shader-packs.md` says how and why.
   - **Behind the doorway is only the ship.** The other side fills the whole picture only for an eye right in the doorway or for
     someone who walked through and waits (`ShipDoor.fills`). Anyone else behind it stands on the roof and sees the roof.
   - **Left out for now.** Your own body is not seen through the doorway in third person; other ships and the ship's own hull

@@ -206,6 +206,8 @@ public final class RoomDress {
             }
             for (RoomTrim.Part p : on.parts) if (type == null || type == (RoomTrim.LEAFY.contains(p.model()) ? RenderType.cutout() : RenderType.solid())) out.addAll(parts.of(p, on.lamps(s, p), side));
             if (solid && side == null && on.niche != null) out.addAll(globes(on.niche));
+            // A lamp's own light is not what falls on its block (Interiors.LampBlock), so the game takes that to be in the ceiling's shade as any plate is.
+            if (side == null && s.getBlock() instanceof Interiors.LampBlock) out.replaceAll(RoomDress::unshaded);
             if (solid && side == null) for (TrophyClient.Seen t : on.trophies) out.addAll(trophy(t, on.rooms.getOrDefault(RoomView.way(t.hung().side()), Zone.HALL), on.lamps(RoomView.way(t.hung().side()))));
             return out;
         }
@@ -338,6 +340,11 @@ public final class RoomDress {
             v[at + 2] = Float.floatToRawIntBits((Float.intBitsToFloat(v[at + 2]) - 0.5f) * size + 0.5f + (float) Lamps.OFF_Z);
         }
         return new BakedQuad(v, q.getTintIndex(), q.getDirection(), q.getSprite(), q.isShade(), q.hasAmbientOcclusion());
+    }
+
+    /** A face that the blocks round it don't darken at its corners. */
+    private static BakedQuad unshaded(BakedQuad q) {
+        return !q.hasAmbientOcclusion() ? q : new BakedQuad(q.getVertices(), q.getTintIndex(), q.getDirection(), q.getSprite(), q.isShade(), false);
     }
 
     /** A face in the colours of a room: what shines in its light's, the rest washed with it. */

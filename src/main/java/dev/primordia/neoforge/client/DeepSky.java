@@ -21,6 +21,7 @@ import dev.primordia.core.galaxy.deep.DeepScene;
 import dev.primordia.core.galaxy.deep.Pen;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.client.ground.PackSky;
 import dev.primordia.neoforge.voyage.Planets;
 import net.minecraft.Util;
 import net.minecraft.client.Camera;
@@ -66,7 +67,10 @@ final class DeepSky extends DimensionSpecialEffects {
     @Override
     public boolean renderSky(ClientLevel level, int ticks, float partial, Matrix4f view, Camera camera, Matrix4f projection, boolean foggy, Runnable setupFog) {
         Vec3 at = camera.getPosition();
-        draw(view, at.x, at.y, at.z, (ticks + partial) / 20.0, Minecraft.getInstance().options.getEffectiveRenderDistance() * 16 - 24);
+        Matrix4f turned = new Matrix4f(view);
+        Runnable draw = () -> draw(turned, at.x, at.y, at.z, (ticks + partial) / 20.0, Minecraft.getInstance().options.getEffectiveRenderDistance() * 16 - 24);
+        if (PackSky.on()) PackSky.paint(PackSky.Over.ALL, draw);
+        else draw.run();
         return true;
     }
 
