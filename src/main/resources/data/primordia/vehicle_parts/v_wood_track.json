@@ -1,13 +1,13 @@
 {
   "kind": "structure",
   "name": "Plank track",
-  "description": "Carries 45 weight. Up to 7 speed on roads and 4.6 on rough ground.",
+  "description": "Carries 45 weight. Up to 7 speed on roads and 4.6 on rough ground. Climbs banks 2 blocks high.",
   "mass": 6,
   "cost": {"#minecraft:planks": 8, "minecraft:iron_ingot": 2},
   "join": ["left"],
   "size": [1, 1, 2],
   "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "4A3524", "glow": "FFB040"},
-  "vehicle": {"group": "wheels", "hull": 5, "carry": 45, "top": 5, "rough": 0.7, "ways": "ahead", "soft": true, "on": ["land", "air"], "is": "wheels"},
+  "vehicle": {"group": "wheels", "hull": 5, "carry": 45, "climb": 2, "top": 5, "rough": 0.7, "ways": "ahead", "soft": true, "on": ["land", "air"], "is": "wheels"},
   "boxes": [
     [3.6, 1.61, 2.61, 8.8, 8.39, 9.39, "trim", {"do": "spin", "on": "speed", "axis": "x", "at": [6, 5, 6.0], "from": 0, "to": 40}],
     [3.58, 1.61, 2.61, 8.82, 8.39, 9.39, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [6, 5, 6.0], "from": 90.0, "to": 90.0}, {"do": "spin", "on": "speed", "axis": "x", "at": [6, 5, 6.0], "from": 0, "to": 40}],

@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.rival;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.Doors;
+import dev.primordia.core.civ.rival.MoveTuning;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.WayIn;
 import dev.primordia.neoforge.civ.TownSavedData;
@@ -24,6 +25,24 @@ public final class WaysIn {
         Map<Bar, WayIn> out = new EnumMap<>(Bar.class);
         for (Bar b : Bar.values()) out.put(b, WayIn.SHUT);
         doors(server, city, town).ifPresent(d -> out.replaceAll((b, w) -> d.way(b)));
+        return out;
+    }
+
+    /**
+     * How open a place a town holds is to a rival city that would win it, by the same sums: a city, or a player's first town.
+     *
+     * @param sends the strength it can send there
+     */
+    public static Map<Bar, WayIn> toRival(MinecraftServer server, UUID target, UUID from, double sends) {
+        Map<Bar, WayIn> out = new EnumMap<>(Bar.class);
+        for (Bar b : Bar.values()) out.put(b, WayIn.SHUT);
+        RivalCity c = RivalCityData.get(server).get(from).orElse(null);
+        Town t = TownSavedData.get(server).get(target).or(() -> RivalActs.holder(server, target)).orElse(null);
+        if (c == null || t == null) return out;
+        int standing = RivalCities.relation(server, c, t);
+        out.put(Bar.FORCE, MoveTuning.now().force(sends, RivalMoves.defenders(server, target), standing));
+        out.put(Bar.SWAY, WayIn.influence(RivalMoves.lit(server, target)));
+        out.put(Bar.TRADE, WayIn.trade(standing));
         return out;
     }
 

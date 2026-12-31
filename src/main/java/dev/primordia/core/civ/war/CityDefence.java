@@ -20,21 +20,25 @@ import java.util.Map;
  * @param towers   finished Watchtowers
  * @param engines  Guard Posts with an engine on them. What a rival city has on its walls comes with the wall and isn't counted again
  * @param iron     iron golems, and snow golems after them
+ * @param heroes   soldiers that the heroes who guard it count for
  * @param machines war vehicles at home with a crew aboard: they stand before the wall, so it adds nothing to them ({@link MachineRules#atHome})
  */
-public record CityDefence(int soldiers, int citizens, int towers, int engines, int iron, int snow, Wall wall, int machines) {
+public record CityDefence(int soldiers, int citizens, int towers, int engines, int iron, int snow, int heroes, Wall wall, int machines) {
     public static CityDefence of(int soldiers, int citizens, int towers, int engines, int iron, int snow, Wall wall) {
         return of(soldiers, citizens, towers, engines, iron, snow, wall, 0);
     }
 
     public static CityDefence of(int soldiers, int citizens, int towers, int engines, int iron, int snow, Wall wall, int machines) {
-        return new CityDefence(Math.max(0, soldiers), Math.max(0, citizens), Math.max(0, towers), Math.max(0, engines), Math.max(0, iron), Math.max(0, snow), wall, Math.max(0, machines));
+        return new CityDefence(Math.max(0, soldiers), Math.max(0, citizens), Math.max(0, towers), Math.max(0, engines), Math.max(0, iron), Math.max(0, snow), 0, wall, Math.max(0, machines));
     }
+
+    /** The same with heroes who guard it and count for so many soldiers ({@link dev.primordia.core.civ.hero.HeroErrand#KEEP}). */
+    public CityDefence with(int heroes) { return new CityDefence(soldiers, citizens, towers, engines, iron, snow, Math.max(0, heroes), wall, machines); }
 
     /** Its Defenders. */
     public int sum() {
         Weights w = now();
-        double all = soldiers + citizens * w.citizen + towers * w.tower + engines * w.engine + Math.min(iron, w.ironMost) * w.iron + Math.min(snow, w.snowMost) * w.snow;
+        double all = soldiers + heroes + citizens * w.citizen + towers * w.tower + engines * w.engine + Math.min(iron, w.ironMost) * w.iron + Math.min(snow, w.snowMost) * w.snow;
         return (int) Math.round(all * switch (wall) {
             case NONE -> 1;
             case PALISADE -> w.palisade;

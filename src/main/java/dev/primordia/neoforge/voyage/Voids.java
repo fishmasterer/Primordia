@@ -450,6 +450,7 @@ public final class Voids {
             charging = 0;
             sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 40, 1.2, 0.6, 1.2, 0.3);
             sl.playSound(null, blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 1.2f, 0.7f);
+            if (by != null) StarWars.ship(by, empire, dev.primordia.core.voyage.StarMemory.SPARED);
             offerTerms(sl, by, "voyage.adrift.now");
             return true;
         }
@@ -502,6 +503,7 @@ public final class Voids {
                 ColonyThreats.dropCase(sl, position(), stack(e.getKey(), 1).getItem(), AdriftRules.handed(e.getValue()), town);
             if (carry > 0 && carryItem != null) ColonyThreats.dropCase(sl, position(), carryItem, AdriftRules.handed(carry), caseTown);
             carry = 0;
+            if (!adrift()) StarWars.ship(p, empire, dev.primordia.core.voyage.StarMemory.SPARED); // one adrift was counted when it stopped
             gaveUp = true; // nothing more to drop, and it fights no more
             prey = null;
             quarry = null;
@@ -1011,6 +1013,7 @@ public final class Voids {
                 ServerPlayer by = source.getEntity() instanceof ServerPlayer sp ? sp : null;
                 if (duty == Duty.TRADE && !corsair()) EmpireFleets.merchantLost(this);
                 if (by != null) {
+                    if (!corsair()) StarWars.ship(by, empire, (adrift() || gaveUp ? -dev.primordia.core.voyage.StarMemory.SPARED : 0) + dev.primordia.core.voyage.StarMemory.SUNK);
                     if (corsair()) downed(by);
                     else EmpireFleets.downed(this, by);
                     dropMoney(sl, this, kind, step(), by);

@@ -3,6 +3,8 @@ package dev.primordia.neoforge.civ.war;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.rival.RivalCityLayout;
+import dev.primordia.core.civ.vehicle.FrameStats;
+import dev.primordia.core.civ.vehicle.FleetRules;
 import dev.primordia.core.civ.war.CityDefence;
 import dev.primordia.core.civ.war.ForceDoor;
 import dev.primordia.core.civ.war.MachineRules;
@@ -78,7 +80,7 @@ public final class Defences {
         return RivalCityData.get(server).get(id).map(c -> {
             Optional<UUID> holder = RivalCities.holder(server, id);
             Seen s = holder.isEmpty() ? new Seen(0, 0, 0, 0, true, 0) : seen(server, id, holder.get(), new Claimant(Claimant.CITY, id), c.dim(), new BlockPos(c.x(), c.y(), c.z()), () -> true);
-            return CityDefence.of(c.guards(WorldClock.day(server)), c.citizens(), c.count(TownBuilding.WATCHTOWER), s.engines, s.iron, s.snow, RivalCityWorld.wall(server, c));
+            return CityDefence.of(c.guards(WorldClock.day(server)), c.citizens(), c.count(TownBuilding.WATCHTOWER), s.engines, s.iron, s.snow, RivalCityWorld.wall(server, c)).with(holder.map(t -> dev.primordia.neoforge.civ.hero.Heroes.guarding(server, t, id)).orElse(0));
         });
     }
 
@@ -92,11 +94,17 @@ public final class Defences {
     public static ForceDoor against(MinecraftServer server, Town t, UUID city) {
         long day = Garrisons.day(server, t.id());
         int soldiers = Garrisons.guards(server, t.id()) + Armies.all(server).stream().filter(p -> p.town().equals(t.id())).mapToInt(p -> p.roster().fit(day)).sum();
+        return new ForceDoor(soldiers, count(server, t, MachineRules::machine), ofCity(server, city), RivalCityData.get(server).get(city).map(c -> RivalCityWorld.wall(server, c)).orElse(RivalCityLayout.Wall.NONE));
+    }
+
+    /** How many vehicles a town has that are made for this. */
+    public static int vehicles(MinecraftServer server, Town t, FrameStats.Purpose purpose) { return count(server, t, d -> FleetRules.purpose(d) == purpose); }
+
+    private static int count(MinecraftServer server, Town t, java.util.function.Predicate<dev.primordia.core.civ.vehicle.VehicleDesign> which) {
         VehicleSavedData fleet = VehicleSavedData.get(server);
         List<UUID> members = RivalCities.members(server, t);
-        int war = fleet.built(t.id()).entrySet().stream().filter(e -> members.stream().map(m -> fleet.design(m, t.id(), e.getKey())).flatMap(Optional::stream).findFirst()
-                .flatMap(f -> f.entry().design()).filter(MachineRules::machine).isPresent()).mapToInt(Map.Entry::getValue).sum();
-        return new ForceDoor(soldiers, war, ofCity(server, city), RivalCityData.get(server).get(city).map(c -> RivalCityWorld.wall(server, c)).orElse(RivalCityLayout.Wall.NONE));
+        return fleet.built(t.id()).entrySet().stream().filter(e -> members.stream().map(m -> fleet.design(m, t.id(), e.getKey())).flatMap(Optional::stream).findFirst()
+                .flatMap(f -> f.entry().design()).filter(which).isPresent()).mapToInt(Map.Entry::getValue).sum();
     }
 
     /** What stands at a place that is {@code town}'s, as it was last seen: nothing is loaded for it. */

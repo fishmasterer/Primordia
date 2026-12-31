@@ -79,7 +79,7 @@ public final class Breeding {
         for (int i = 0; i < clutch; i++) {
             var child = Inheritance.breed(ga, gb, PartDataLoader.INSTANCE,
                     new java.util.SplittableRandom(a.getRandom().nextLong()), courted.mutationChance());
-            ItemStack egg = EggBlockEntity.stackFor(new EggData(child.genome(), parents, child.mutations(), born));
+            ItemStack egg = EggBlockEntity.stackFor(new EggData(child.genome(), parents, child.mutations(), born, LandGifts.lines(a.getPersistentData(), b.getPersistentData())));
             eggs.add(egg);
             a.spawnAtLocation(egg.copy());
         }

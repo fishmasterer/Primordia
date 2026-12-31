@@ -254,10 +254,10 @@ public final class Garrisons {
         return of(server, town).roster().fit(day(server, town)) + (int) TribeSavedData.get(server).get(town).stream().flatMap(t -> t.members().stream()).filter(m -> m.role().equals(Roles.GUARD)).count();
     }
 
-    /** The troops who were citizens of this town once, at home and on the march. They still count for how big it is. */
+    /** The troops who were citizens of this town once, at home, on the march and at its colonies. They still count for how big it is. */
     public static int ownTroops(MinecraftServer server, UUID town) {
         Claimant home = new Claimant(Claimant.SETTLEMENT, town);
-        return java.util.stream.Stream.concat(of(server, town).roster().stacks().stream(), Armies.all(server).stream().filter(p -> p.town().equals(town)).flatMap(p -> p.roster().stacks().stream()))
+        return java.util.stream.Stream.concat(of(server, town).roster().stacks().stream(), java.util.stream.Stream.concat(Armies.all(server).stream().filter(p -> p.town().equals(town)).flatMap(p -> p.roster().stacks().stream()), ColonyPosts.stacks(server, town)))
                 .filter(s -> s.home().equals(home)).mapToInt(Squad::size).sum();
     }
 
@@ -481,6 +481,7 @@ public final class Garrisons {
         Set<UUID> used = new HashSet<>();
         d.towns.values().forEach(g -> java.util.stream.Stream.of(g.roster(), g.jail().all()).forEach(r -> r.stacks().forEach(s -> used.add(s.species()))));
         Armies.all(server).forEach(p -> java.util.stream.Stream.of(p.roster(), p.captives().all()).forEach(r -> r.stacks().forEach(s -> used.add(s.species()))));
+        ColonyPosts.stacks(server).forEach(s -> used.add(s.species()));
         if (d.looks.keySet().retainAll(used)) d.setDirty();
     }
 
@@ -749,6 +750,7 @@ public final class Garrisons {
 
     public static void forget(MinecraftServer server, UUID town) {
         Armies.forgetTown(server, town);
+        ColonyPosts.forget(server, town);
         Payroll.forget(town);
         Muster.forget(server, town);
         Data d = Data.get(server);

@@ -739,6 +739,8 @@ public final class TownRaids {
             }
         }
         if (r.army) RivalArmies.raided(server, r.city, killed, outcome == Outcome.DEFENDED || outcome == Outcome.HELD_AWAY ? t : null, outcome != Outcome.HELD_AWAY && outcome != Outcome.LOST_AWAY);
+        if (r.lord == null && !r.army && r.city != null && outcome != Outcome.CALLED_OFF)
+            dev.primordia.neoforge.civ.rival.RivalMoves.raidOver(server, t, r.city, outcome == Outcome.LOST || outcome == Outcome.LOST_AWAY);
         if (r.lord != null) {
             // A lord's raid leaves the city's own raids as they were planned, but not on the same day.
             boolean took = outcome == Outcome.LOST || outcome == Outcome.LOST_AWAY;

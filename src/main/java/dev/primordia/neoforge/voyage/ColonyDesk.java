@@ -9,6 +9,7 @@ import dev.primordia.core.voyage.SpiceRules;
 import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.core.voyage.Vents;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.war.ColonyPosts;
 import dev.primordia.neoforge.network.Net;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
@@ -61,7 +62,7 @@ public final class ColonyDesk {
         Net.send(p, new Show(screen(p, now)));
     }
 
-    /** {@code collect} takes the spice, {@code sell} sets the post the route sells to (none for ""), {@code link} points the cargo link ("" for nowhere), {@code turret} buys an Uber Turret, {@code train} the colonists' next training, {@code home} goes home, {@code tint} colours the sky and water, {@code sanctuary} makes the planet the town's sanctuary and {@code sanctuary_end} gives it up. */
+    /** {@code collect} takes the spice, {@code sell} sets the post the route sells to (none for ""), {@code link} points the cargo link ("" for nowhere), {@code turret} buys an Uber Turret, {@code train} the colonists' next training, {@code home} goes home, {@code tint} colours the sky and water, {@code sanctuary} makes the planet the town's sanctuary and {@code sanctuary_end} gives it up, {@code post} and {@code recall} move soldiers (a stack's id, a colon and how many). */
     public static boolean act(ServerPlayer p, BlockPos pos, String act, String arg) {
         Optional<Outpost> found = Outposts.at(p.server, Voyage.dim(p.level()), pos);
         if (found.isEmpty() || !Outposts.friend(p, found.get()) || p.distanceToSqr(pos.getCenter()) > Voyage.REACH * Voyage.REACH * 2) return false;
@@ -90,6 +91,17 @@ public final class ColonyDesk {
             case "turret" -> {
                 if (!UberTurrets.buy(p, o)) return false;
             }
+            case "post", "recall" -> {
+                String[] who = arg.split(":", 2);
+                try {
+                    java.util.UUID stack = java.util.UUID.fromString(who[0]);
+                    int n = who.length == 2 ? Integer.parseInt(who[1]) : 1;
+                    boolean fighting = ColonyThreats.waiting(o);
+                    if (!(act.equals("post") ? ColonyPosts.post(p, o, stack, n, fighting) : ColonyPosts.recall(p, o, stack, n, fighting))) return false;
+                } catch (IllegalArgumentException e) {
+                    return false; // not one of the screen's own
+                }
+            }
             case "home" -> {
                 return Outposts.home(p);
             }
@@ -106,6 +118,7 @@ public final class ColonyDesk {
         CompoundTag t = screen(p.server, o);
         Sanctuaries.screen(p, o).ifPresent(s -> t.put("Sanctuary", s));
         Outposts.town(p.server, o).ifPresent(town -> t.put("Governor", dev.primordia.neoforge.civ.TownSheets.governor(p, town, ColonyGovernors.place(o), true)));
+        t.put("Soldiers", ColonyPosts.screen(p, o, Climates.world(p.server, o.planet()).rows()));
         return t;
     }
 

@@ -248,7 +248,7 @@ public final class Atlas {
     }
 
     /** Who leads which way of winning a city. */
-    static List<AtlasRace.Lead> leads(net.minecraft.server.MinecraftServer server, UUID city, Town t) {
+    public static List<AtlasRace.Lead> leads(net.minecraft.server.MinecraftServer server, UUID city, Town t) {
         List<AtlasRace.Lead> out = new ArrayList<>();
         RivalCityData.get(server).race(city).leads().forEach((bar, l) -> Races.name(server, l.who()).ifPresent(name ->
                 out.add(new AtlasRace.Lead(bar, l.points(), name, colour(server, l.who()), l.who().equals(t.id())))));

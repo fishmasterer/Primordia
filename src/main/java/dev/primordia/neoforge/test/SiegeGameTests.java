@@ -76,6 +76,9 @@ public final class SiegeGameTests {
 
     /** A town, and a walled rival town it besieges, its record placed on open ground far off the test grid. */
     record Field(MinecraftServer server, ServerLevel level, ServerPlayer p, Town town, UUID city, BlockPos centre, BlockPos banner) {
+        /** How many cities have stood at each distance so far. */
+        private static final java.util.Map<Integer, Integer> USED = new java.util.HashMap<>();
+
         static Field of(GameTestHelper helper, int away) {
             ServerPlayer p = TestPlayers.mock(helper);
             p.setGameMode(GameType.SURVIVAL);
@@ -89,7 +92,9 @@ public final class SiegeGameTests {
             TownSavedData.get(server).put(t);
             var data = RivalCityData.get(server);
             UUID city = RivalCities.ensureRing(server, t).get(0);
-            BlockPos centre = helper.absolutePos(new BlockPos(3, 1, 3)).offset(away, 0, 0);
+            // A test that is run again to see how often it fails (gameTestRepeat) gets ground of its own, not the roofs of the city before.
+            int again = USED.merge(away, 1, Integer::sum) - 1;
+            BlockPos centre = helper.absolutePos(new BlockPos(3, 1, 3)).offset(away, 0, again * 400);
             RivalCity c = TownGameTests.withTrait(data.get(city).orElseThrow(), RivalTrait.MERCHANT)
                     .grown(2, 24, List.of(TownBuilding.HOUSE, TownBuilding.MARKET, TownBuilding.WORKSHOP), Stockpile.EMPTY).mustered()
                     .at(centre.getX(), centre.getY(), centre.getZ());
@@ -2419,11 +2424,13 @@ public final class SiegeGameTests {
         });
     }
 
-    /** Troops bring a siege tower to the wall beside a gate and go over it, and a leader who points at a way in sends them there. */
+    /** Troops bring a siege tower to the wall beside a gate, and a leader who points at a way in sends them there: they go in over it. */
     @GameTest(template = "floor", batch = "siege_tower_crew", timeoutTicks = 1500)
     public static void troopsWorkTheTower(GameTestHelper helper) {
         Field f = Field.of(helper, 49400);
         VehicleEntity[] towers = new VehicleEntity[1];
+        int[] docked = {-1};
+        java.util.function.ToLongFunction<List<CreatureEntity>> over = with -> with.stream().filter(e -> e.getZ() > f.centre.getZ() - RING).count();
         onceBuilt(helper, f, t -> {
             if (t == 0) {
                 at(f, f.before(24));
@@ -2431,24 +2438,32 @@ public final class SiegeGameTests {
                 towers[0] = f.vehicle(f.before(22).offset(9, 0, 0), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.SIEGE_TOWER);
                 helper.assertTrue(Sieges.inParty(f.level, towers[0]), "It belongs to the siege");
                 f.night();
+                return;
             }
-            if (t > 0 && t % 20 == 0 && t <= 680) {
+            VehicleEntity tower = towers[0];
+            var with = Sieges.forTestsStormers(f.city);
+            if (docked[0] < 0) {
+                if (Sieges.forTestsLine(f.server, f.city).towerDocks(tower.getX() - f.centre.getX() - 0.5, tower.getZ() - f.centre.getZ() - 0.5).isEmpty()) {
+                    helper.assertTrue(t < 500, "It stands at the wall: " + tower.position().subtract(Vec3.atLowerCornerOf(f.before(0))));
+                } else {
+                    docked[0] = t;
+                    helper.assertTrue(over.applyAsLong(with) == 0, "Nobody is in before it stands there");
+                    order(f, dev.primordia.core.field.FieldCommand.Say.GO, tower.blockPosition());
+                }
+            }
+            if (t % 20 == 0) {
                 if (f.siege().fighting()) f.night();
                 unhurt(f);
             }
-            if (t == 500) {
-                VehicleEntity tower = towers[0];
-                helper.assertTrue(Sieges.forTestsLine(f.server, f.city).towerDocks(tower.getX() - f.centre.getX() - 0.5, tower.getZ() - f.centre.getZ() - 0.5).isPresent(), "It stands at the wall: " + tower.blockPosition().subtract(f.before(0)));
-                order(f, dev.primordia.core.field.FieldCommand.Say.GO, tower.blockPosition());
+            if (docked[0] < 0) return;
+            // Looked at as they come over: once in they open the gate, and go out by it again after whoever still stands outside.
+            if (over.applyAsLong(with) < 3) {
+                helper.assertTrue(t < docked[0] + 200, "They go in over it: " + with.stream().map(e -> e.blockPosition().subtract(f.before(0)).toShortString()).toList());
+                return;
             }
-            if (t == 700) {
-                int ring = f.centre.getZ() - RING;
-                var with = Sieges.forTestsStormers(f.city);
-                helper.assertTrue(with.stream().filter(e -> e.getZ() > ring).count() >= 3, "They go in over it: " + with.stream().map(e -> e.blockPosition().subtract(f.before(0)).toShortString()).toList());
-                towers[0].discard();
-                f.done();
-                helper.succeed();
-            }
+            tower.discard();
+            f.done();
+            helper.succeed();
         });
     }
 

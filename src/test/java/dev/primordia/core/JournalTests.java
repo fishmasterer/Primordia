@@ -842,45 +842,80 @@ public final class JournalTests {
         }
     }
 
-    /** The Voyage road: one thing at a time early on, the team's progress counts, and it ends at the Kiln. */
+    private static dev.primordia.core.voyage.VoyageGuide.State pilot(int drive, int landed, int outposts, int met, int charted, dev.primordia.core.voyage.VoyageGuide.Rift rift,
+                                                                     dev.primordia.core.voyage.Beats.Beat beat, dev.primordia.core.voyage.Beats.Now now) {
+        return new dev.primordia.core.voyage.VoyageGuide.State(true, true, false, drive, landed, 0, outposts, met, 0, 0, charted, charted, rift, 0, 1, beat, now, false);
+    }
+
+    /** The Voyage road: the goal of the town's beat is pinned, the steps under it are for that goal, and it ends with the Gloam's worlds woken. */
     static void voyageGuideLeadsToTheKiln() {
-        var none = new dev.primordia.core.voyage.VoyageGuide.State(false, false, false, 1, 0, 0, 0, 0, 0, 0, 0, 0, dev.primordia.core.voyage.VoyageGuide.Rift.FAR, 0, 1, false);
+        var far = dev.primordia.core.voyage.VoyageGuide.Rift.FAR;
+        var fitted = dev.primordia.core.voyage.VoyageGuide.Rift.FITTED;
+        var nothing = dev.primordia.core.voyage.Beats.Now.NOTHING;
+        var colony = dev.primordia.core.voyage.Beats.Beat.COLONY;
+        var neighbours = dev.primordia.core.voyage.Beats.Beat.NEIGHBOURS;
+        var empire = dev.primordia.core.voyage.Beats.Beat.EMPIRE;
+        var crossing = dev.primordia.core.voyage.Beats.Beat.CROSSING;
+        var none = new dev.primordia.core.voyage.VoyageGuide.State(false, false, false, 1, 0, 0, 0, 0, 0, 0, 0, 0, far, 0, 1, colony, nothing, false);
         check("no pad: one step, no pinned line", dev.primordia.core.voyage.VoyageGuide.steps(none).size() == 1
                 && dev.primordia.core.voyage.VoyageGuide.steps(none).get(0).text().contains("Launch Pad")
                 && dev.primordia.core.voyage.VoyageGuide.stageGoal(none).isEmpty());
-        var pad = new dev.primordia.core.voyage.VoyageGuide.State(true, false, false, 1, 0, 0, 0, 0, 0, 0, 0, 0, dev.primordia.core.voyage.VoyageGuide.Rift.FAR, 0, 1, false);
+        var pad = new dev.primordia.core.voyage.VoyageGuide.State(true, false, false, 1, 0, 0, 0, 0, 0, 0, 0, 0, far, 0, 1, colony, nothing, false);
         check("pad: make the ship, alone", dev.primordia.core.voyage.VoyageGuide.steps(pad).size() == 1
                 && dev.primordia.core.voyage.VoyageGuide.steps(pad).get(0).text().startsWith("Make your ship"));
-        check("pinned line: the Kiln", dev.primordia.core.voyage.VoyageGuide.stageGoal(pad).orElseThrow().text().contains("reach the Kiln"));
-        var fresh = new dev.primordia.core.voyage.VoyageGuide.State(true, true, false, 1, 0, 0, 0, 0, 0, 0, 0, 0, dev.primordia.core.voyage.VoyageGuide.Rift.FAR, 0, 1, false);
-        var steps = dev.primordia.core.voyage.VoyageGuide.steps(fresh);
-        check("a new pilot: land first, at most three steps", steps.size() == dev.primordia.core.voyage.VoyageGuide.MAX_STEPS
-                && steps.get(0).text().startsWith("Land on a planet"));
-        check("no outpost step before landing", steps.stream().noneMatch(g -> g.text().contains("Outpost Kit")));
-        check("it says to craft the lens first, and how", steps.get(1).text().startsWith("Craft a Survey Lens"));
-        check("with a lens in the bag: survey", dev.primordia.core.voyage.VoyageGuide.steps(new dev.primordia.core.voyage.VoyageGuide.State(true, true, true, 1, 0, 0, 0, 0, 0, 0, 0, 0, dev.primordia.core.voyage.VoyageGuide.Rift.FAR, 0, 1, false)).get(1).text().startsWith("Survey"));
-        check("a first drive is sent to the envoy on Hush, never to a star", steps.get(2).text().contains("Trade Post on Hush") && !steps.get(2).text().contains("map"));
-        var short1 = new dev.primordia.core.voyage.VoyageGuide.State(true, true, true, 1, 1, 1, 1, 1, 1, 1, 0, 0, dev.primordia.core.voyage.VoyageGuide.Rift.FAR, 0, 1, false);
-        check("no warp before a drive that can", dev.primordia.core.voyage.VoyageGuide.steps(short1).get(0).text().startsWith("Fit a Far drive"));
-        var able = new dev.primordia.core.voyage.VoyageGuide.State(true, true, true, 2, 1, 1, 1, 1, 1, 1, 0, 0, dev.primordia.core.voyage.VoyageGuide.Rift.FAR, 0, 1, false);
-        check("then the warp", dev.primordia.core.voyage.VoyageGuide.steps(able).get(0).text().startsWith("Warp to a dim star"));
-        var landed = new dev.primordia.core.voyage.VoyageGuide.State(true, true, false, 1, 1, 1, 0, 0, 0, 0, 0, 0, dev.primordia.core.voyage.VoyageGuide.Rift.FAR, 0, 1, false);
-        check("landed and surveyed: the outpost is next", dev.primordia.core.voyage.VoyageGuide.steps(landed).get(0).text().contains("Outpost Kit"));
-        var met = new dev.primordia.core.voyage.VoyageGuide.State(true, true, false, 1, 1, 1, 1, 1, 1, 0, 1, 1, dev.primordia.core.voyage.VoyageGuide.Rift.FAR, 0, 1, false);
-        var metSteps = dev.primordia.core.voyage.VoyageGuide.steps(met);
-        check("met an empire: a job, then the drive for the Kiln", metSteps.get(0).text().startsWith("Do a job") && metSteps.get(1).text().startsWith("Earn a Rift drive") && metSteps.get(1).need() == 25);
-        var shunned = dev.primordia.core.voyage.VoyageGuide.steps(new dev.primordia.core.voyage.VoyageGuide.State(true, true, false, 2, 3, 9, 1, 2, 4, 1, 30, 30, dev.primordia.core.voyage.VoyageGuide.Rift.AT_WAR, 0, 1, false)).get(0);
+        check("pinned line: the first goal", dev.primordia.core.voyage.VoyageGuide.stageGoal(pad).orElseThrow().text().startsWith("Goal 1 of 5: sell"));
+
+        var fresh = dev.primordia.core.voyage.VoyageGuide.steps(pilot(1, 0, 0, 0, 0, far, colony, nothing));
+        check("a new pilot: land first", fresh.get(0).text().startsWith("Land on a planet"));
+        check("no outpost step before landing", fresh.stream().noneMatch(g -> g.text().contains("Outpost Kit")));
+        check("a first drive is sent to the envoy on Hush, never to a star", fresh.get(1).text().contains("Trade Post on Hush") && !fresh.get(1).text().contains("map"));
+        check("landed: the outpost is next", dev.primordia.core.voyage.VoyageGuide.steps(pilot(1, 1, 0, 0, 0, far, colony, nothing)).get(0).text().contains("Outpost Kit"));
+        check("a colony and an empire: sell the spice, alone", dev.primordia.core.voyage.VoyageGuide.steps(pilot(1, 1, 1, 1, 0, far, colony, nothing)).size() == 1);
+
+        var some = new dev.primordia.core.voyage.Beats.Now(true, false, 7, dev.primordia.core.voyage.TerraRules.Stage.SHELTERED, 1, java.util.Set.of(), "", "", false, 0, false);
+        var second = dev.primordia.core.voyage.VoyageGuide.steps(pilot(1, 1, 1, 1, 0, far, neighbours, some));
+        check("second goal: a friend, a Settled world, and the drive to go further", second.get(0).text().startsWith("Get an empire to Friendly") && second.get(0).have() == 7
+                && second.get(1).text().contains("Settled") && second.get(1).have() == 1 && second.get(1).need() == 2 && second.get(2).text().startsWith("Fit a Far drive"));
+        check("then the warp", dev.primordia.core.voyage.VoyageGuide.steps(pilot(2, 1, 1, 1, 0, far, neighbours, some)).get(2).text().startsWith("Warp to a dim star"));
+
+        var third = new dev.primordia.core.voyage.Beats.Now(true, true, 40, dev.primordia.core.voyage.TerraRules.Stage.SETTLED, 2, java.util.Set.of(), "Scald", "the Vashti", false, 0, false);
+        var stars = pilot(2, 3, 2, 2, 5, far, empire, third);
+        check("third goal: how many stars, and the nearest ones first", dev.primordia.core.voyage.VoyageGuide.stageGoal(stars).orElseThrow().have() == 2
+                && dev.primordia.core.voyage.VoyageGuide.steps(stars).get(0).text().startsWith("Raise Scald to Sheltered") && dev.primordia.core.voyage.VoyageGuide.steps(stars).get(1).text().contains("the Vashti"));
+        var early = dev.primordia.core.voyage.VoyageGuide.steps(pilot(4, 3, 2, 2, 0, fitted, empire, third));
+        check("the drive is the only lock: with it fitted, the Kiln is a step in any beat", early.size() == dev.primordia.core.voyage.VoyageGuide.MAX_STEPS && early.get(2).text().startsWith("Rekindle the Kiln"));
+
+        var drive = dev.primordia.core.voyage.VoyageGuide.steps(pilot(2, 3, 2, 2, 5, far, crossing, third));
+        check("last goal: the drive for the Kiln", drive.size() == 1 && drive.get(0).text().startsWith("Earn a Rift drive") && drive.get(0).need() == 25);
+        var shunned = dev.primordia.core.voyage.VoyageGuide.steps(pilot(2, 3, 2, 2, 30, dev.primordia.core.voyage.VoyageGuide.Rift.AT_WAR, crossing, third)).get(0);
         check("at war with every empire: peace, or the stars", shunned.text().contains("make peace") && shunned.have() == 30 && shunned.need() == 100);
-        var marks = new dev.primordia.core.voyage.VoyageGuide.State(true, true, false, 1, 3, 9, 1, 2, 4, 1, 3, 3, dev.primordia.core.voyage.VoyageGuide.Rift.FITTED, 0, 1, false);
-        check("the Rift drive fitted: the Kiln", dev.primordia.core.voyage.VoyageGuide.steps(marks).get(0).text().contains("Kiln")
-                && dev.primordia.core.voyage.VoyageGuide.stageGoal(marks).orElseThrow().text().contains("rekindle it"));
-        var done = new dev.primordia.core.voyage.VoyageGuide.State(true, true, false, 1, 3, 9, 1, 2, 4, 1, 3, 3, dev.primordia.core.voyage.VoyageGuide.Rift.FITTED, 0, 1, true);
+        var ready = pilot(4, 3, 2, 2, 30, fitted, crossing, third);
+        check("the Rift drive fitted: the Kiln", dev.primordia.core.voyage.VoyageGuide.steps(ready).get(0).text().contains("Kiln")
+                && dev.primordia.core.voyage.VoyageGuide.stageGoal(ready).orElseThrow().text().contains("rekindle it"));
+        var waking = dev.primordia.core.voyage.Beats.Beat.WAKING;
+        var short5 = new dev.primordia.core.voyage.Beats.Now(true, true, 40, dev.primordia.core.voyage.TerraRules.Stage.SETTLED, 2, java.util.Set.of(), "", "", true, 3, true);
+        var last = dev.primordia.core.voyage.VoyageGuide.steps(pilot(4, 3, 2, 2, 30, fitted, waking, nothing));
+        check("the Kiln lit: use the Kindling, and no way back to the Kiln", last.size() == 1 && last.get(0).text().contains("use the Kindling"));
+        check("no charges: raise one there, since those count", dev.primordia.core.voyage.VoyageGuide.steps(pilot(4, 3, 2, 2, 30, fitted, waking, short5)).get(0).text().contains("to Living"));
+        for (var beat : dev.primordia.core.voyage.Beats.Beat.values())
+            for (var now : java.util.List.of(nothing, some, third)) {
+                if (dev.primordia.core.voyage.Beats.reached(now, beat) != beat) continue;
+                for (int charted : new int[]{0, 5}) {
+                    var s = pilot(1, 1, 1, 1, charted, far, beat, now);
+                    var lines = dev.primordia.core.voyage.VoyageGuide.steps(s);
+                    check("beat " + beat + " has one to three steps", !lines.isEmpty() && lines.size() <= dev.primordia.core.voyage.VoyageGuide.MAX_STEPS);
+                    check("no side activity on the tracker", lines.stream().noneMatch(g -> g.text().contains("Survey") || g.text().contains("Waymark") || g.text().contains("relic")));
+                    check("they fit the tracker", lines.stream().allMatch(g -> g.text().length() <= 100) && dev.primordia.core.voyage.VoyageGuide.stageGoal(s).orElseThrow().text().length() <= 80);
+                }
+            }
+
+        var done = new dev.primordia.core.voyage.VoyageGuide.State(true, true, false, 1, 3, 9, 1, 2, 4, 1, 3, 3, fitted, 0, 1, crossing, third, true);
         var sick = dev.primordia.core.voyage.VoyageGuide.sickStep(new dev.primordia.core.voyage.VoyageGuide.Sick("Hush", 2, 6, 1));
         check("a sick planet says what, how far and how long", sick.text().startsWith("Cure Hush") && sick.text().contains("1 day left")
                 && sick.have() == 2 && sick.need() == 6);
-        check("the Kiln lit: no goal, but the galaxy stays open", dev.primordia.core.voyage.VoyageGuide.stageGoal(done).isEmpty()
+        check("the stage finished: no goal, but the galaxy stays open", dev.primordia.core.voyage.VoyageGuide.stageGoal(done).isEmpty()
                 && dev.primordia.core.voyage.VoyageGuide.steps(done).stream().anyMatch(g -> g.text().contains("pilot rank 2")));
-        var gifted = new dev.primordia.core.voyage.VoyageGuide.State(true, true, false, 5, 3, 9, 1, 2, 4, 1, 3, 3, dev.primordia.core.voyage.VoyageGuide.Rift.FITTED, 40, 10, true);
+        var gifted = new dev.primordia.core.voyage.VoyageGuide.State(true, true, false, 5, 3, 9, 1, 2, 4, 1, 3, 3, fitted, 40, 10, crossing, third, true);
         var after = dev.primordia.core.voyage.VoyageGuide.steps(gifted);
         check("with the Kindling: worlds to wake, and nothing already had", after.size() == 1 && after.get(0).text().contains("Kindling") && after.get(0).have() == 2 && after.get(0).need() == 42);
     }
