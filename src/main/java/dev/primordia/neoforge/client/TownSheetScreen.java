@@ -220,6 +220,17 @@ public final class TownSheetScreen extends PlaceScreen {
         }
     }
 
+    /** How many vehicles there are of each kind, and may be: "3 of 12 on land". */
+    private List<String> kinds() {
+        CompoundTag all = loop().getCompound("Kinds");
+        List<String> out = new ArrayList<>();
+        for (var d : dev.primordia.core.civ.vehicle.FleetRules.KINDS) {
+            int[] n = all.getIntArray(d.name());
+            if (n.length == 2) out.add(Tidepool.tr("loop.kind." + d.name().toLowerCase(Locale.ROOT), n[1] < 0 ? Tidepool.number(n[0]) : Tidepool.tr("sheet.of", n[0], n[1])));
+        }
+        return out;
+    }
+
     /** What to do next about a step, and the way to it, in gold. */
     private void advise(LoopStep s, List<Bit> bits, List<FinePress> acts) {
         CompoundTag l = loop();
@@ -233,6 +244,7 @@ public final class TownSheetScreen extends PlaceScreen {
                 main(acts, "loop.go.plan", () -> TownTabs.go(HallDoors.PLANNER));
             }
             case BUILD -> {
+                for (String kind : kinds()) bits.add(bits.size() - 1, new Bit(kind, WHITE, "", 0, List.of(), false));
                 acts.add(FinePress.plaque(Tidepool.tr("loop.go.work"), () -> pick(WORK)));
                 if (say.equals("build.yard")) main(acts, "loop.go.plan", () -> TownTabs.go(HallDoors.PLANNER));
                 else main(acts, "loop.go.vehicles", () -> TownTabs.go(HallDoors.VEHICLES));
@@ -265,7 +277,7 @@ public final class TownSheetScreen extends PlaceScreen {
         return switch (s) {
             case SPICE -> l.getInt("Springs") == 0 ? none : new String[]{Tidepool.tr("loop.tag.spice", l.getInt("Springs")), Tidepool.tr("sheet.at_dawn", signed(l.getInt("SpringPays")))};
             case INCOME -> l.getInt("Works") == 0 ? none : new String[]{Tidepool.tr("loop.tag.works", l.getInt("Works")), Tidepool.tr("sheet.at_dawn", signed(l.getInt("WorksPay")))};
-            case BUILD -> l.getInt("Vehicles") == 0 ? none : new String[]{Tidepool.tr("loop.tag.vehicles", l.getInt("Vehicles")), l.getInt("Room") < 0 ? "" : Tidepool.tr("loop.tag.room", l.getInt("Room"))};
+            case BUILD -> l.getInt("Vehicles") == 0 ? none : new String[]{Tidepool.tr("loop.tag.vehicles", l.getInt("Vehicles")), kinds().isEmpty() ? "" : kinds().getFirst()};
             case CITIES -> l.getString("City").isEmpty() || l.getString("SayCITIES").equals("cities.all") ? none : new String[]{l.getString("City"), Tidepool.tr("loop.tag." + l.getString("SayCITIES"))};
         };
     }

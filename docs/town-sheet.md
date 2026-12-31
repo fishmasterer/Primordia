@@ -63,7 +63,7 @@ it. The screen opens on the step that needs the player most (`LoopStep.next`): W
 city held and one more, and then cities. The two lines under the cards say what to do about the chosen step, and its gold button, or a second click on
 the card, goes there. `Loop` in the sheet carries all of it (`TownSheets.loop`). Works and the Workshop have the step's numbers over them; the city to work on,
 as the stage's goal picks it, hangs at the back of the picture. A city nobody has met shows its name and never its place. Mood shows five pips, 3 of them
-at 50 (`TownMood.lit`). An announced raid, a riot and somebody else who leads a bar at a city the town holds (from 20 of 100) stand in red at the top left. What is being built is under Build, and the war map under Cities.
+at 50 (`TownMood.lit`). An announced raid, a riot and somebody else who leads a bar at a city the town holds (from 20 of 100) stand in red at the top left. Vehicles are counted on land, at sea and in the air apart (`Vehicles.limits`). What is being built is under Build, and the war map under Cities.
 
 ## Goods
 

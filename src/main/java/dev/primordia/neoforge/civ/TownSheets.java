@@ -337,18 +337,26 @@ public final class TownSheets {
         int works = (int) data.buildings(t.id()).stream().filter(b -> b.kind() == TownBuilding.WORKS && b.done()).count();
         List<Cause> money = money(server, t);
         double day = money.stream().mapToDouble(Cause::n).sum(), made = money.stream().filter(m -> m.key().equals("works")).mapToDouble(Cause::n).sum();
-        var fleet = Vehicles.fleet(server, t.id());
+        // Kinds it may have none of, such as what flies before it can build that, are left out.
+        CompoundTag kinds = new CompoundTag();
+        int have = 0, room = 0;
+        for (var k : Vehicles.limits(server, t.id()).entrySet()) if (k.getValue().most() != 0 || k.getValue().have() > 0) {
+            kinds.putIntArray(k.getKey().name(), new int[]{k.getValue().have(), k.getValue().most()});
+            have += k.getValue().have();
+            room = room < 0 || k.getValue().most() < 0 ? -1 : room + k.getValue().most();
+        }
         var count = Spire.count(server, t);
         var target = Towns.workOn(server, t);
         boolean met = target.flatMap(x -> RivalCityData.get(server).existing(x.id(), t.id())).map(s -> s.met()).orElse(false);
         LoopStep.Facts f = new LoopStep.Facts(springs, known, works, day, data.buildings(t.id()).stream().anyMatch(b -> b.kind() == TownBuilding.WORKSHOP && b.done()),
-                fleet.vehicles(), fleet.most(), count.banners(), count.need(), target.isPresent(), met, "look");
+                have, room, count.banners(), count.need(), target.isPresent(), met, "look");
         c.putInt("Springs", springs);
         c.putInt("SpringPays", pays);
         c.putInt("Works", works);
         c.putInt("WorksPay", (int) made);
         c.putInt("Vehicles", f.vehicles());
         c.putInt("Room", f.room());
+        c.put("Kinds", kinds);
         c.putInt("Held", f.held());
         c.putInt("Cities", f.cities());
         c.putString("Next", LoopStep.next(f).name());

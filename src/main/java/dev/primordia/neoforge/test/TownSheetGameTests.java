@@ -96,6 +96,7 @@ public final class TownSheetGameTests {
         helper.assertTrue(loop.getString("Next").equals("INCOME") && loop.getString("SayINCOME").equals("income.works"), "A town without Works is told to build them: " + loop);
         helper.assertTrue(loop.getInt("Springs") == 0 && loop.getInt("Vehicles") == 0 && loop.getInt("Held") == 0 && loop.getInt("Room") != 0, "It holds nothing yet: " + loop);
         helper.assertTrue(loop.getString("SayBUILD").equals("build.yard"), "Vehicles need a Workshop: " + loop);
+        helper.assertTrue(loop.getCompound("Kinds").getIntArray("LAND").length == 2 && !loop.getCompound("Kinds").contains("AIR"), "Each kind of vehicle has its own room, and none that can't be built is named: " + loop);
         helper.assertTrue(!loop.contains("Raid"), "Nobody comes for it: " + loop);
         helper.assertTrue(!loop.contains("CityAt") || !loop.getString("SayCITIES").equals("cities.meet"), "Where a city is stays unknown until somebody has met it: " + loop);
         helper.succeed();
