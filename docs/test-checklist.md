@@ -37,7 +37,7 @@ One of a Nest raid goes for an egg, and you can catch it, go after the egg or fo
 
 ### Apex moves
 
-Three more apexes teach a move: Goldenreap, the Rootcrown Hart and the Sunmane Sovereign.
+More apexes teach a move: those of the plains, the forest, the savanna, the desert, the snow and the jungle.
 
 **Set it up:** You with a tribe and every helpful move, and seeds, saplings and bone meal.
 
@@ -47,8 +47,12 @@ Three more apexes teach a move: Goldenreap, the Rootcrown Hart and the Sunmane S
   - **Should happen:** The whole tree comes down as logs and a sapling stands there.
 - [ ] Pick Pride Call near some animals, tap ` and walk.
   - **Should happen:** They follow you for 45 seconds.
-- [ ] Press Fighting moves, then try Scythe, Toss and Grass Fire on monsters.
-  - **Should happen:** Scythe cuts all in front, Toss throws one up, and Grass Fire burns a line and no block.
+- [ ] Pick Clamp, look at a chest with something in it and tap `. Walk, then tap ` again.
+  - **Should happen:** You carry it over your head, and it stands there with all that was in it.
+- [ ] Pick Snow Ramp and look at a ledge or over a gap. Then pick Vine and look up at a cliff.
+  - **Should happen:** You can walk up the snow and climb the vine. The snow is gone after a minute.
+- [ ] Press Fighting moves, then try each on monsters.
+  - **Should happen:** Each does what the ring says of it, and none breaks a block.
 
 ### Ambush at a drum
 
