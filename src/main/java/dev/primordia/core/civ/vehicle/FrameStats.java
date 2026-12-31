@@ -148,7 +148,7 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
         return switch (g) {
             case ROAD, RAIL -> speed;
             case AIR -> domain == Domain.AIR ? airSpeed : offRoad();
-            case ROUGH -> offRoad() * rough;
+            case ROUGH -> offRoad() * (domain == Domain.LAND ? VehicleRules.offRoad(rough) : rough);
             case OPEN_SEA, RIVER -> domain != Domain.AIR ? offRoad() * 0.25 : floats > 0 ? speed : Math.max(1, speed * 0.25);
         };
     }

@@ -18,6 +18,7 @@ import dev.primordia.core.civ.sheet.StandingWork;
 import dev.primordia.core.civ.sheet.TownSheet;
 import dev.primordia.core.civ.Wellsprings;
 import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.civ.rival.WayIn;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.vehicle.VehicleRules;
@@ -37,9 +38,11 @@ import dev.primordia.neoforge.civ.rival.CitySheets;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.Races;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.WaysIn;
 import dev.primordia.neoforge.civ.rival.WellspringWorld;
 import dev.primordia.neoforge.civ.vehicle.VehicleSavedData;
 import dev.primordia.neoforge.civ.vehicle.Vehicles;
+import dev.primordia.neoforge.civ.war.Defences;
 import dev.primordia.neoforge.civ.war.Garrisons;
 import dev.primordia.neoforge.civ.war.Payroll;
 import dev.primordia.neoforge.civ.war.GuardPosts;
@@ -224,7 +227,7 @@ public final class TownSheets {
         }
     }
 
-    /** The five rows of a town. Public for tests. */
+    /** The four rows of a town. Public for tests. */
     public static List<SheetTags.Shown> rows(MinecraftServer server, Town t) {
         Tribe tribe = TribeSavedData.get(server).get(t.id()).orElse(null);
         if (tribe == null) return List.of();
@@ -246,15 +249,8 @@ public final class TownSheets {
 
         if (Moods.enabled()) out.add(new SheetTags.Shown(SheetRules.loyalty(loyalty, then, Moods.rows(server, t)), 100, "loyalty." + band.id(), 0, "loyalty", 0));
 
-        Guards g = guards(server, t);
-        SheetRow security = SheetRules.security(security(server, t), g.posted(), g.others(), tribe.population());
-        int needed = Security.needed(tribe.population());
-        out.add(new SheetTags.Shown(security, 100, g.posted() >= needed ? "security.enough" : "security.few", needed - g.posted(), "security",
-                (int) Math.round(100 * (1 - Security.losses(security.value())))));
-
-        int free = (int) tribe.members().stream().filter(m -> m.kin() && !m.role().equals(Roles.GUARD)).count();
-        SheetRow militia = SheetRules.militia(tribe.population(), Math.max(0, tribe.population() + (int) people.change()), free, loyalty, then, gives(server, t, StandingWork.DRILL));
-        out.add(new SheetTags.Shown(militia, tribe.population(), "militia.arms", 0, "militia", 0));
+        Defences.town(server, t.id()).ifPresent(d -> out.add(new SheetTags.Shown(SheetRules.defenders(d), 0,
+                Defences.holds(server, t.id()).map(h -> h ? "defenders.hold" : "defenders.fall").orElse("defenders.quiet"), 0, "defenders", 0)));
         return out;
     }
 
@@ -306,10 +302,9 @@ public final class TownSheets {
         site(server, t, TownBuilding.GRANARY).or(() -> site(server, t, TownBuilding.MARKET)).ifPresent(p -> c.putLong(SheetRow.Kind.FOOD.name(), p.asLong()));
         BlockPos hall = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
         GuardPosts.Data.get(server).of(t.id()).stream().filter(p -> p.dim().equals(t.hall().dim())).map(GuardPosts.Post::pos).min(Comparator.comparingDouble(p -> p.distSqr(hall)))
-                .or(() -> site(server, t, TownBuilding.WATCHTOWER)).ifPresent(p -> c.putLong(SheetRow.Kind.SECURITY.name(), p.asLong()));
+                .or(() -> site(server, t, TownBuilding.WATCHTOWER)).or(() -> site(server, t, TownBuilding.BARRACKS)).ifPresent(p -> c.putLong(SheetRow.Kind.DEFENDERS.name(), p.asLong()));
         site(server, t, TownBuilding.WORKS).ifPresent(p -> c.putLong(LoopStep.INCOME.name(), p.asLong()));
         site(server, t, TownBuilding.WORKSHOP).ifPresent(p -> c.putLong(LoopStep.BUILD.name(), p.asLong()));
-        site(server, t, TownBuilding.BARRACKS).ifPresent(p -> c.putLong(SheetRow.Kind.MILITIA.name(), p.asLong()));
         return c;
     }
 
@@ -348,8 +343,9 @@ public final class TownSheets {
         var count = Spire.count(server, t);
         var target = Towns.workOn(server, t);
         boolean met = target.flatMap(x -> RivalCityData.get(server).existing(x.id(), t.id())).map(s -> s.met()).orElse(false);
+        Map<Bar, WayIn> ways = met ? WaysIn.of(server, target.get().id(), t.id()) : Map.of();
         LoopStep.Facts f = new LoopStep.Facts(springs, known, works, day, data.buildings(t.id()).stream().anyMatch(b -> b.kind() == TownBuilding.WORKSHOP && b.done()),
-                have, room, count.banners(), count.need(), target.isPresent(), met, "look");
+                have, room, count.banners(), count.need(), target.isPresent(), met, way(ways));
         c.putInt("Springs", springs);
         c.putInt("SpringPays", pays);
         c.putInt("Works", works);
@@ -367,15 +363,26 @@ public final class TownSheets {
             c.putString("CityId", x.id().toString());
             c.putLong("CityAt", new BlockPos(x.x(), x.y(), x.z()).asLong());
             c.putString("CityDim", x.dim());
+            CompoundTag doors = new CompoundTag();
+            ways.forEach((b, w) -> doors.putString(low(b), low(w)));
+            c.put("Ways", doors);
         });
         TownRaids.due(server, t).ifPresent(r -> c.putString("Raid", r));
         threat(server, t).ifPresent(r -> {
             c.putString("Rival", r.who());
-            c.putString("RivalBar", r.bar().name().toLowerCase(java.util.Locale.ROOT));
+            c.putString("RivalBar", low(r.bar()));
             c.putString("RivalAt", r.city());
         });
         return c;
     }
+
+    /** The most open way into a city as {@link LoopStep.Facts} names it, Force before Influence before Trade among equals. */
+    private static String way(Map<Bar, WayIn> ways) {
+        for (WayIn w : List.of(WayIn.OPEN, WayIn.HALF)) for (Bar b : List.of(Bar.FORCE, Bar.SWAY, Bar.TRADE)) if (ways.get(b) == w) return low(b) + "." + low(w);
+        return LoopStep.NO_WAY;
+    }
+
+    private static String low(Enum<?> e) { return e.name().toLowerCase(java.util.Locale.ROOT); }
 
     /** Points of 100 from which somebody else's lead at a city the town holds is worth a warning. */
     private static final int THREAT = 20;

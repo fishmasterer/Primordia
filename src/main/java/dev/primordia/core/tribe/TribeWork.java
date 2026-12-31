@@ -95,6 +95,11 @@ public record TribeWork(UUID tribe, Map<String, Integer> targets, TribeOrder ord
         return new TribeWork(tribe, targets, order, huts, startTool, auto, l, pins, jobOrder, gear);
     }
 
+    /** Lets the members find their own work: Auto on, and no job held at a number. */
+    public TribeWork letChoose() {
+        return auto && locked.isEmpty() ? this : withAuto(true).withLocked(Set.of());
+    }
+
     public TribeWork withAuto(boolean on) {
         return new TribeWork(tribe, targets, order, huts, startTool, on, locked, pins, jobOrder, gear);
     }

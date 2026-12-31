@@ -21,6 +21,11 @@ public final class VehicleTuning {
     public static final int HEAVY = 30;
     /** Degrees a second a vehicle turns. */
     public static final int TURN_LIGHT = 80, TURN_HEAVY = 50, TURN_BALLOON = 30, TURN_PLANE = 45;
+    /**
+     * The share of its speed the worst wheel keeps off the road, what its road bonus is not counted in: a part's own share is of the rest. So all
+     * but the slowest tracks beat walking (4.3), and a road is still about half as fast again. Not for a plane, which needs a road to take off.
+     */
+    public static final double OFF_ROAD = 0.75;
     /** The most speed a propeller gives under a gas bag, and a plane on floats on the water. */
     public static final int BALLOON_TOP = 6, FLOATS_TOP = 8;
     /** The speed on the ground or water a plane needs to take off. */
