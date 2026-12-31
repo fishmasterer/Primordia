@@ -724,11 +724,22 @@ public final class Voids {
             return !ShipPowers.calm(this) && !gaveUp && !adrift() && (pilot.getUUID().equals(prey) || ship.getUUID().equals(quarry));
         }
 
+        /** Whether it is an interceptor still in the fight: neither stopped, beaten, leaving nor gone. */
+        boolean intercepting() {
+            return duty == Duty.INTERCEPT && !corsair() && isAlive() && !isRemoved() && !enginesOut() && !adrift() && !gaveUp && !leaving() && !boarded();
+        }
+
         /** Once a second for an empire's ship: the nearest ship it has a quarrel with, a pilot's or one of their fleet. */
         private void acquire(ServerLevel sl) {
             prey = null;
             quarry = null;
             if (duty == Duty.TRADE) return;
+            // Each allied ship takes one interceptor on itself; the rest go for the pilots.
+            EmpireShips.AllyShip taker = EmpireShips.takes(this, sl);
+            if (taker != null) {
+                quarry = taker.getUUID();
+                return;
+            }
             double best = VoidRules.CORSAIR_LEASH;
             for (ServerPlayer p : sl.players()) {
                 if (p.gameMode.isCreative() || p.isSpectator() || !(p.getVehicle() instanceof ShipEntity s) || s.getControllingPassenger() != p || !hostileTo(p)) continue;
@@ -737,6 +748,7 @@ public final class Voids {
                     prey = p.getUUID();
                     quarry = null;
                 }
+                if (duty == Duty.INTERCEPT && prey != null) continue;
                 for (EmpireShips.AllyShip a : sl.getEntitiesOfClass(EmpireShips.AllyShip.class, getBoundingBox().inflate(best), a -> a.isAlive() && p.getUUID().equals(a.pilot)))
                     if (distanceTo(a) < best) {
                         best = distanceTo(a);

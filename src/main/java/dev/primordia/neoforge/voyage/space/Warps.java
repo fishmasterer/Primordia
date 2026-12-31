@@ -22,6 +22,8 @@ import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.voyage.AddOns;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Jumps;
+import dev.primordia.core.voyage.fight.StopRules;
+import dev.primordia.neoforge.voyage.GloamStops;
 import dev.primordia.neoforge.voyage.Planets;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.ShipTools;
@@ -68,6 +70,8 @@ public final class Warps {
     private static final ServerScoped<java.util.Set<UUID>> windDown = ServerScoped.of(java.util.HashSet::new); // memory-only: a tick
     /** The stars still to come on each pilot's plotted route, after the one being warped to. */
     private static final ServerScoped<Map<UUID, List<Integer>>> routes = ServerScoped.perPlayer(HashMap::new); // memory-only: picked again on the map
+    /** Pilots whose drive an interceptor holds back now. */
+    private static final ServerScoped<java.util.Set<UUID>> slowed = ServerScoped.perPlayer(java.util.HashSet::new); // memory-only: while a drive spools
     private static final ServerScoped<java.util.Set<UUID>> testKeys = ServerScoped.of(java.util.HashSet::new); // memory-only: pilots a test gave a key
 
     static void register() {}
@@ -189,6 +193,7 @@ public final class Warps {
     /** Starts the drive spooling for a warp to a star, or one of its bodies. */
     private static boolean start(ServerPlayer p, ShipEntity ship, Star to, String body) {
         int wait = spool(ship);
+        slowed.get().remove(p.getUUID());
         warps.get().put(p.getUUID(), new Warp(ship.getUUID(), to.address(), body, p.server.getTickCount() + wait, wait, 0));
         Grounds.Hook.current.prepare(p.server, to.address());
         Globes.prepare(p.server, to.address());
@@ -269,15 +274,34 @@ public final class Warps {
                 });
                 continue;
             }
+            Warp on = w.spooling() ? heldBack(p, ship.get(), w) : w;
             // The drive's charge for everyone who sees the ship: its rings, hum and the pull on the screen.
-            ship.get().setSpool(w.spooling() ? 1 - Math.max(0, w.at() - server.getTickCount()) / (float) Math.max(1, w.of()) : 1);
-            if (server.getTickCount() < w.at()) continue;
-            if (w.spooling()) spooled(p, ship.get(), w);
+            ship.get().setSpool(on.spooling() ? 1 - Math.max(0, on.at() - server.getTickCount()) / (float) Math.max(1, on.of()) : 1);
+            if (server.getTickCount() < on.at()) continue;
+            if (on.spooling()) spooled(p, ship.get(), on);
             else {
                 warps.get().remove(e.getKey());
-                finish(p, ship.get(), w);
+                finish(p, ship.get(), on);
             }
         }
+    }
+
+    /** Near one of the Gloam's interceptors, in their space, a drive charges at a fifth of its speed ({@link StopRules}). */
+    private static Warp heldBack(ServerPlayer p, ShipEntity ship, Warp w) {
+        int now = p.server.getTickCount();
+        boolean held = now < w.at() && GloamStops.holdsBack(p, ship), was = slowed.get().contains(p.getUUID());
+        if (held && StopRules.held(now)) {
+            w = new Warp(w.ship(), w.star(), w.body(), w.at() + 1, w.of(), 0);
+            warps.get().put(p.getUUID(), w);
+        }
+        if (held == was) return w;
+        if (held) slowed.get().add(p.getUUID());
+        else slowed.get().remove(p.getUUID());
+        if (now < w.at()) {
+            tell(ship, StopRules.left(w.at() - now, held), Galaxies.galaxy(p.server).star(w.star()).map(s -> known(p, s)).orElse(""));
+            Notify.bar(p, held ? Notify.Tone.DANGER : Notify.Tone.NEWS, held ? "voyage.stop.slow" : "voyage.stop.free");
+        }
+        return w;
     }
 
     /** The drive is charged: unless something changed, the ship is off, and the trip takes its time by distance. */

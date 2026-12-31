@@ -342,14 +342,15 @@ public final class ShipTools {
         if (rec.isEmpty()) return;
         int had = rec.get().hundredths(), full = rec.get().full();
         boolean port = had < full && atPort(level, ship);
-        boolean day = had < full && level.dimensionType().hasSkyLight() && level.isDay() && level.canSeeSky(BlockPos.containing(ship.position()).above(2));
+        boolean dry = had < full && !port && GloamStops.dry(ship); // nothing comes back by itself in the Gloam's space at war
+        boolean day = had < full && !dry && level.dimensionType().hasSkyLight() && level.isDay() && level.canSeeSky(BlockPos.containing(ship.position()).above(2));
         // Anything spent since last second (a tool, a hop) starts the quiet spell again.
         if (ship.energyWas >= 0 && had < ship.energyWas) ship.spentAt = ship.tickCount;
         boolean charge = ship.owner() != null && Deeds.holds(level.getServer(), ship.owner(), dev.primordia.core.voyage.StagePower.GENTLE_GENERALIST);
         int now = BeltRules.recharge(had, full, port, day, ship.tickCount / 20, charge ? dev.primordia.core.voyage.StagePower.CHARGE_TIMES : 1);
         // Spore's energy comes back by itself: after a quiet spell the reactor fills the tank, twice as fast with a Star
         // scoop up high (parts-and-flight.md 2.2).
-        if (now < full && StarTravel.quiet((ship.tickCount - ship.spentAt) / 20)) {
+        if (now < full && !dry && StarTravel.quiet((ship.tickCount - ship.spentAt) / 20)) {
             boolean high = ship.design().has(ShipPart.FUEL_SCOOP) && (ship.getY() >= dev.primordia.core.voyage.ShipRules.SCOOP_ALTITUDE
                     || dev.primordia.neoforge.voyage.space.Deep.is(level));
             now = Math.min(full, now + StarTravel.recharge(ship.stats().powerMade(), high) * (charge ? dev.primordia.core.voyage.StagePower.CHARGE_TIMES : 1));

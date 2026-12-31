@@ -18,6 +18,7 @@ import dev.primordia.core.voyage.fight.FleetRules;
 import dev.primordia.core.voyage.fight.ShipKind;
 import dev.primordia.core.voyage.fight.SpacingRules;
 import dev.primordia.core.voyage.fight.StarWar;
+import dev.primordia.core.voyage.fight.StopRules;
 import dev.primordia.core.voyage.ship.ShipClass;
 
 import java.util.List;
@@ -40,6 +41,7 @@ public final class ShipFightTests {
         targets();
         raidMix();
         placeStrength();
+        stops();
         flyingPack();
         towersAndCases();
         strength();
@@ -358,6 +360,20 @@ public final class ShipFightTests {
         check("a starter that goes there is outmatched", FightModel.fight(pair, ShipClass.A, 2, 1, alone).hullLeft() < 0.4);
         check("three of the Gloam's beat a class B ship that comes alone, and not the best there is", FightModel.fight(three, ShipClass.B, PlaceStrength.GLOAM, 2, alone).hullLeft() == 0 && FightModel.fight(three, ShipClass.C, PlaceStrength.GLOAM, 2, crew).hullLeft() > 0.4);
         check("with two allies that take one each, the last is any ship's to beat", java.util.Arrays.stream(ShipClass.values()).allMatch(c -> FightModel.fight(three.subList(0, 1), c, PlaceStrength.GLOAM, 1, alone).hullLeft() > 0.3));
+    }
+
+    /** The Crossing's stops. */
+    static void stops() {
+        check("three rise for one pilot, and one more for each friend, to five", StopRules.rise(1) == 3 && StopRules.rise(2) == 4 && StopRules.rise(3) == 5 && StopRules.rise(9) == StopRules.MOST);
+        long ran = java.util.stream.LongStream.range(0, 800).filter(t -> !StopRules.held(t)).count();
+        check("a plain drive takes 40 seconds near an interceptor", ran == 160 && StopRules.left(160, true) == 800 && StopRules.left(160, false) == 160);
+        check("each ally takes one", StopRules.faced(3, 2) == 1 && StopRules.faced(3, 5) == 0);
+        // Running: nobody shoots back for 40 seconds.
+        double shot = 3 * FightModel.perSecond(NpcShips.of(ShipKind.INTERCEPTOR)) * 40;
+        for (ShipClass c : ShipClass.values()) {
+            double left = FightModel.fight(new double[]{40}, new double[]{shot / 40}, FightModel.playerHull(c), dev.primordia.core.voyage.ship.Combat.capacity(FightModel.PLAYER_WARD, FightModel.playerHull(c))).hull() / FightModel.playerHull(c);
+            check("running from three leaves a plain class " + c + " " + left + " of its hull", c == ShipClass.A ? left < 0.2 : c == ShipClass.B ? left < 0.6 : left < 0.8);
+        }
     }
 
     static void flyingPack() {

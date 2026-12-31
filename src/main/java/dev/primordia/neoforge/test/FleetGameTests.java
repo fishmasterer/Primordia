@@ -15,6 +15,8 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.voyage.Deeds;
 import dev.primordia.neoforge.voyage.EmpireFleets;
+import dev.primordia.neoforge.voyage.EmpireShips;
+import dev.primordia.neoforge.voyage.GloamStops;
 import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.Empires;
 import dev.primordia.neoforge.voyage.Galaxies;
@@ -109,6 +111,65 @@ public final class FleetGameTests {
                 stand(r, empire, 0, Stance.NEUTRAL);
                 EmpireFleets.forTestsSecond(r.p);
                 helper.assertTrue(EmpireFleets.forTestsFlight(r.p).isEmpty() && flight.stream().allMatch(CorsairEntity::isRemoved), "Peace sends them home");
+            } finally {
+                clean.run();
+            }
+        }).thenSucceed();
+    }
+
+    /** A stop on the way to the Kiln: interceptors hold the drive back and the tank stays as it is, an ally takes one, and beaten they stay away until dawn. */
+    @GameTest(template = "floor", batch = "fleet_stop", timeoutTicks = PATIENCE, skyAccess = true)
+    public static void aStopOfTheCrossing(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel deep = Deep.level(server);
+        String gloam = Empires.core().orElseThrow().getKey(), friend = empire(server);
+        var g = Galaxies.galaxy(server);
+        Star star = g.stars().stream().filter(s -> g.gloam(s) && s.role() == Star.Role.NONE).findFirst().orElseThrow();
+        double[] in = Deep.layout(server, star).arrival(1, 0);
+        BlockPos at = BlockPos.containing(in[0], in[1], in[2]);
+        var r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        boolean had = deep.getForcedChunks().contains(ChunkPos.asLong(at));
+        deep.setChunkForced(at.getX() >> 4, at.getZ() >> 4, true);
+        r.p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        Runnable clean = () -> {
+            EmpireFleets.forTestsClear();
+            GloamStops.forTestsClear();
+            EmpireShips.forTestsHome(r.p);
+            r.cleanUp();
+            Empires.forTestsForget(server, r.town.id(), r.p.getUUID());
+            if (!had) deep.setChunkForced(at.getX() >> 4, at.getZ() >> 4, false);
+        };
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ready(deep, at), "Waiting for the place to load")).thenExecute(() -> {
+            try {
+                r.flyTo(deep, at);
+                EmpireFleets.forTestsClear();
+                GloamStops.forTestsClear();
+                stand(r, gloam, -80, Stance.WAR);
+                stand(r, friend, 80, Stance.ALLIED);
+                EmpireShips.forTestsSecond(r.p);
+                var ally = EmpireShips.forTestsFlying(r.p, friend).orElseThrow();
+                EmpireFleets.forTestsSecond(r.p);
+                List<CorsairEntity> flight = EmpireFleets.forTestsFlight(r.p);
+                helper.assertTrue(flight.size() == FleetRules.INTERCEPTORS && flight.stream().allMatch(c -> c.step() == dev.primordia.core.voyage.fight.PlaceStrength.GLOAM), "Three rise, as strong as they always are: " + flight.size());
+                // Only the chunk the pilot is in is loaded here.
+                for (CorsairEntity c : flight) c.setPos(r.ship.position().add(20, 5, 0));
+                flight.forEach(Voids::forTestsSecond);
+                helper.assertTrue(flight.stream().filter(c -> Voids.forTestsTarget(c) == ally).count() == 1 && flight.stream().filter(c -> Voids.forTestsTarget(c) == r.ship).count() == 2, "The ally takes one, and two go for the pilot: " + flight.stream().map(c -> (Voids.forTestsTarget(c) == ally ? "ally" : Voids.forTestsTarget(c) == r.ship ? "pilot" : String.valueOf(Voids.forTestsTarget(c))) + " " + (int) c.distanceTo(ally) + " " + (int) c.distanceTo(r.ship)).toList());
+                CorsairEntity its = flight.stream().filter(c -> Voids.forTestsTarget(c) == ally).findFirst().orElseThrow();
+                helper.assertTrue(EmpireShips.forTestsFights(ally, its), "And fights the one it took");
+                helper.assertTrue(GloamStops.holdsBack(r.p, r.ship), "They hold its drive back");
+
+                flight.get(0).discard();
+                Voids.forTestsEmptyShield(flight.get(1));
+                Voids.forTestsWearEngines(flight.get(1));
+                EmpireFleets.forTestsSecond(r.p);
+                helper.assertTrue(GloamStops.holdsBack(r.p, r.ship) && !GloamStops.forTestsIsClear(r.p), "One left still does");
+                flight.get(2).discard();
+                EmpireFleets.forTestsSecond(r.p);
+                helper.assertTrue(!GloamStops.holdsBack(r.p, r.ship) && GloamStops.forTestsIsClear(r.p), "All beaten or stopped, the way is free and the stop clear");
+                EmpireFleets.forTestsClear();
+                EmpireFleets.forTestsSecond(r.p);
+                helper.assertTrue(EmpireFleets.forTestsFlight(r.p).isEmpty(), "Nobody rises on the next visit");
             } finally {
                 clean.run();
             }
