@@ -141,11 +141,11 @@ def leg_hopper():
 
 
 def leg_prowler():
-    """A great cat's leg: a deep haunch, a lean shank, and one big round paw: three plump toes, each a single shape, with short claws."""
+    """A great cat's leg: a deep haunch, a lean shank, and a neat low paw: three toes, each a single shape, with short claws."""
     s = leg("leg_prowler", dyed(limb("fur", 47, 0.6, joined=True), lambda c: low(c) or c.tag == "skin" and abs(c.n[1]) < 0.5 and fl(c.y + c.z * 0.5) % 7 in (0, 1) and c.n[0] > 0.5 and c.z > -1 + hash2(fl(c.y + c.z * 0.5) // 7, 47) * 3, D), (5, 10, 8), (3, 12, 3)); n = s.knee
     hip(s, 6, 9); s.box("ik_lower", (-2, n - 3, -1.4), (4, 5, 4))
-    s.box("ik_foot", (-2, 0, -2), (4, 6, 4), "foot"); s.box("ik_foot", (-3.5, 0.04, -3.6), (7, 4, 7), "foot")
-    for x, a, z in ((-2.6, 8, -3), (0, 0, -3.4), (2.6, -8, -2.98)): run(s, (x, 0.05 + 0.004 * a, z), a, [(3, 4, 3), (1, 1, 2, 0, 0, "horn")])
+    s.box("ik_foot", (-2, 0, -1.8), (4, 5, 4), "foot"); s.box("ik_foot", (-2.5, 0.04, -4), (5, 3, 6), "foot")
+    for x, a, z in ((-1.75, 6, -3.4), (0, 0, -3.8), (1.75, -6, -3.38)): run(s, (x, 0.05 + 0.004 * a, z), a, [(2, 3, 2), (1, 1, 2, 0, 0, "horn")])
     leg_done(s, 1.0); grain("leg_prowler")
 
 
