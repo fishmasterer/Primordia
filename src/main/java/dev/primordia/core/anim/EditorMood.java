@@ -132,8 +132,8 @@ public final class EditorMood {
                 act, act == Personality.Act.NONE ? 0 : Math.min(1, actAt / act.seconds), actBlend, seed);
     }
 
-    /** How a creature can be asked to hold itself for a picture. */
-    public enum Posed { STAND, STRIDE, CHEER, REAR, REST }
+    /** How a creature can be asked to hold itself for a picture. It doesn't hold still while it dances ({@link Dance}). */
+    public enum Posed { STAND, STRIDE, CHEER, REAR, REST, DANCE }
 
     /** The life layer of a held pose: no grazing or other idles of its own, which would move it out of the pose. */
     public static Life posed(Posed p, long seed) {

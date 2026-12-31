@@ -256,7 +256,7 @@ public final class Empires {
         return Optional.empty();
     }
 
-    static long seed(MinecraftServer server) {
+    public static long seed(MinecraftServer server) {
         return server.overworld().getSeed();
     }
 

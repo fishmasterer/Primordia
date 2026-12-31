@@ -17,7 +17,7 @@ import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.VoyageGuide;
 import dev.primordia.core.voyage.fight.FleetRules;
-import dev.primordia.core.voyage.fight.RankScale;
+import dev.primordia.core.voyage.fight.PlaceStrength;
 import dev.primordia.core.voyage.ship.Combat;
 import dev.primordia.core.voyage.ship.CrewWork;
 import dev.primordia.core.voyage.ship.ShipStats;
@@ -124,7 +124,7 @@ public final class CrossingBoard {
         List<Star> stops = way.stream().flatMap(a -> g.star(a).stream()).toList();
         boolean border = stops.stream().anyMatch(s -> EmpireLand.bordersGloam(g, s));
         return new CrossingRules.Foes(border ? EmpireRules.GLOAM_RAID : 0, (int) stops.stream().filter(g::gloam).count(), Deep.on() ? FleetRules.INTERCEPTORS : 0,
-                EmpireRules.GLOAM_PARTY, RankScale.step(Deeds.rank(p)));
+                EmpireRules.GLOAM_PARTY, PlaceStrength.GLOAM);
     }
 
     /** The ship as a dock would send it out: whole, unless it is crippled. */

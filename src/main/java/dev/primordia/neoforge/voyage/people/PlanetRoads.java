@@ -153,6 +153,8 @@ public final class PlanetRoads {
         int range = war ? SEES : g == null ? CityRules.SHOW : CityRules.HIDE;
         boolean near = level.players().stream().anyMatch(pl -> !pl.isSpectator() && Math.hypot(pl.getX() - at.x(), pl.getZ() - at.z()) <= range);
         if (!near || !level.isPositionEntityTicking(BlockPos.containing(at.x(), 64, at.z())) ) return null;
+        var capital = Capitals.on(p.planet());
+        if (capital != null && capital.holds(at.x(), at.z())) return null; // the road ends at its wall
         if (g != null) return g; // at water it looks for a way round, until it can be over there unseen
         if (wet(level, at.x(), at.z())) return null;
         g = new Group();
