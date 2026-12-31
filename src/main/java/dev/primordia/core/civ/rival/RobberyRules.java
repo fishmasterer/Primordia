@@ -26,8 +26,6 @@ public final class RobberyRules {
     public static final int RED = 3;
     /** Materials a Waystation costs. */
     public static final int WAYSTATION_COST = 20;
-    /** Cheer each member near a cleared ambush gets. */
-    public static final int CHEER = 3;
 
     /** The chance a marked route is robbed today, by its grade. */
     public static double chance(TradeRoute.Grade grade) {

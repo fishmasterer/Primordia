@@ -694,11 +694,7 @@ public final class TownBuildings {
                     if (Crews.has(server, t.id(), Specialty.MASONS)) TownStores.refund(server, t.id(), (long) (b.kind().materials * Specialty.LEFT_OVER), 0);
                     Crews.built(server, t.id(), b.plot().key());
                     if (level != null) TownClearing.round(level, t, b, o.get().y(), data.buildings(t.id()));
-                    if (b.kind().civic()) continue; // it costs next to nothing, so it drops no Cheer
-                    // Cheer for the members who are there to see it (cheer-design.md).
-                    int mood = dev.primordia.core.civ.TownEffects.cheer(data.buildings(t.id()), Towns.size(server, t).rings, TownWards.of(server, t.id()));
-                    if (level != null) Cheer.dropForMembers(level, t, new BlockPos(o.get().x(), o.get().y(), o.get().z()),
-                            dev.primordia.core.civ.CheerRules.building(mood), dev.primordia.core.civ.CheerRules.REACH);
+                    if (level != null && !b.kind().civic()) Cheer.thanks(level, new BlockPos(o.get().x(), o.get().y(), o.get().z()), 6);
                 }
             }
         }

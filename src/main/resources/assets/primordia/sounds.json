@@ -9385,6 +9385,33 @@
       }
     ]
   },
+  "city.ring.force": {
+    "subtitle": "subtitles.primordia.city.ring.force",
+    "sounds": [
+      {
+        "name": "primordia:city/ring_force",
+        "weight": 12
+      }
+    ]
+  },
+  "city.ring.influence": {
+    "subtitle": "subtitles.primordia.city.ring.influence",
+    "sounds": [
+      {
+        "name": "primordia:city/ring_influence",
+        "weight": 12
+      }
+    ]
+  },
+  "city.ring.trade": {
+    "subtitle": "subtitles.primordia.city.ring.trade",
+    "sounds": [
+      {
+        "name": "primordia:city/ring_trade",
+        "weight": 12
+      }
+    ]
+  },
   "apex.ravager.idle": {
     "subtitle": "subtitles.primordia.apex.ravager.idle",
     "sounds": [

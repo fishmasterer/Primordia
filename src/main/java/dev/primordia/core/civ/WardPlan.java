@@ -74,8 +74,8 @@ public record WardPlan(Map<CityPlan.Plot, Ward> wards, int reserve, boolean own)
 
     /** Only this many complete wards of one purpose give their help: the ones nearest the Hall. */
     public static final int COUNTED = 2;
-    /** What a complete ward gives: guard posts, Cheer for watching the show, and days between market days. */
-    public static final int POSTS = 2, SHOW = 2, MARKET_DAYS = 3;
+    /** What a complete ward gives: guard posts, and days between market days. */
+    public static final int POSTS = 2, MARKET_DAYS = 3;
 
     public WardPlan {
         wards = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(wards));

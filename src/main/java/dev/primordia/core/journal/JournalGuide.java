@@ -94,7 +94,7 @@ public final class JournalGuide {
                     "Why does a gatehouse or its roof look cut in half? It isn't finished. Citizens raise the wall a few columns at a time, gates first, and only while you are near. Stay close for a few minutes and it fills in.",
                     "Why is nobody building? Use the Hall and look at Needs you. The town may be short of materials, money or builders, or something of yours may stand in the way: they never break what you built.",
                     "How do I get materials? Put logs, stone or iron in a Town Chest. A chest takes only so much in each 20 minutes played, so a second trip later beats one big load.",
-                    "How do I get money? Put a Works beside Houses, open a trade route from a Market, and win cities, which pay every day. See Money and Cheer.",
+                    "How do I get money? Put a Works beside Houses, open a trade route from a Market, and win cities, which pay every day. See Money.",
                     "Why does nobody move in? You need a House with room, food in the store and citizens who aren't Weary or Angry. After a lost raid it takes 2 days.",
                     "What is the point of it all? Win every rival city on your Atlas, then raise the Unity Spire. See Winning a city.")),
             new Page("ask_rivals", "Raids and rivals", List.of(
@@ -110,7 +110,7 @@ public final class JournalGuide {
                     "Will I die in a battle? No, and you keep your items. If you fall you wake behind your line and can still give orders. Your troops can be lost for good, though.",
                     "Can I give my troops weapons? Only to learn from, which uses the weapon up. They fight with their own bodies. Better troops have stronger parts: see Better troops. Guards can wear a helmet and chestplate.",
                     "What if I don't know how to command? Do nothing: your captains lead their groups themselves. Or press [key:orders] once to call everyone to you.",
-                    "Are my companions troops? No. Companions and kin have names and follow you. Troops fight for a wage and are counted in stacks. A companion can lead your garrison.")),
+                    "Are my companions troops? No. Companions and kin have names and follow you. Troops are counted in stacks. A companion can lead your garrison.")),
             new Page("ask_space", "Ships and planets", List.of(
                     "How do I get a ship? Finish the Unity Spire, or win by alliance, and a star falls beside it. Craft a Launch Pad from its Star Core and use it. See Launch Pad and your ship.",
                     "How do I leave my world? Climb to y 320, above the clouds. You come out in space, and the strip at the top points to each planet.",
@@ -247,7 +247,7 @@ public final class JournalGuide {
                     "Traders come along with crates on their backs when you trade. Builders with nothing to build carry what lies about. A Watch Post sees raids sooner. A Mender's Hut opens the Healer. A creature from your Nest keeps its job.",
                     "The Work page shows what each job does, what it brought in today and who holds it. Kin choose their own; press - or + to fix a count, Let kin choose to hand it back. Click a kin to give it the job, or sneak-use the Bone Whistle on it.",
                     "The tribe keeps a day: a meal at dawn, a break at midday, the fire at dusk, and sleep at night, in a Den's beds if there are some. Work late on the order wheel keeps them at work until midnight, once.",
-                    "In a town the Hall's Work page sets whole crews (see Crews), and each tool on a job board keeps one citizen at that job. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer.")),
+                    "In a town the Hall's Work page sets whole crews (see Crews), and each tool on a job board keeps one citizen at that job. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who entertains the town.")),
             new Page("huts", "Huts", List.of(
                     "Pick a hut on the Totem's Huts page and click the ground where it should stand. It takes some food, and less if there are logs and stone in the Totem's stores or a chest beside it. A crafted Hut Stake does the same on foot.",
                     "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA.",
@@ -308,7 +308,7 @@ public final class JournalGuide {
             new Page("civ_start", "Your first days as a town", List.of(
                     "The goal of the Civilization stage is to win every rival city on your Atlas. The grey line at the top of your screen counts them, and the gold line under it is your next step.",
                     "Start at home. Place a Town Chest and fill it with logs and stone: they become materials. Then carry 16 logs to the Town Hall and ring its bell for level 1.",
-                    "Next, take a House Blueprint at the Town Hall and use it on a plot between the streets. Your builders raise it from the town's stores, and a finished building makes your citizens drop Cheer.",
+                    "Next, take a House Blueprint at the Town Hall and use it on a plot between the streets. Your builders raise it from the town's stores, and your citizens thank you when it stands.",
                     "When the town can feed itself, use your Atlas and walk to the nearest rival city to meet it. The Winning a city page has the steps from there.",
                     "Firsts pay your creature DNA: each of the first ten cities won, the first lord beaten, and the first battle won on each kind of land.")),
             new Page("goods", "Materials and money", List.of(
@@ -318,12 +318,12 @@ public final class JournalGuide {
                     "Materials and money pay for buildings and for ringing the bell to level up.",
                     "To move a building, sneak and use the Town Blueprint on it, twice, then place it on another plot for nothing, or sneak and use it on the Hall to sell it. A building that loses a quarter of its blocks stops counting until builders repair it.",
                     "Buildings are used too: citizens sleep in the Houses' beds and mend overnight, the dawn meal is eaten at the Granary, a Watchtower shoots at raiders and monsters further than a Watch Post, a Playhouse entertains, and a Works makes money.")),
-            new Page("wealth", "Money and Cheer", List.of(
+            new Page("wealth", "Money", List.of(
                     "Your town has one money, [money], kept in its fund. It starts with 1,000. A Works earns 400 a day for each House beside it and for the Hall, as long as citizens staff it, and each city you hold pays up to 2,000.",
                     "Crates you deliver on a trade route pay too, and a city won by trade sends caravans every day. A Claim Post on a river crossing or a coast pays a little. A Town Chest takes an emerald for 50, gold for 25 and a diamond for 100.",
                     "A chest takes 50 [money] per citizen in each 20 minutes played. A party doubles that in a happy town and a riot halves it in an unhappy one. Vehicles and Claim Posts cost 50 a day each.",
-                    "Cheer is your citizens' thanks. It drops as glowing hearts when you are there: a building finishes, a raid is beaten off, a crate is handed over, a festival earns stars, or a Crier plays near you.",
-                    "Walk over the hearts within 5 minutes to bank them. From level 2 the bell needs Cheer as well as goods. At the Town Hall, hover the Cheer line under the bell, or a good on the Goods page, to see where it comes from.",
+                    "Raising the town's level costs [money] too: 500 for level 2, then 1,500, 4,000 and 8,000. The fund pays, or your own purse when the fund holds too little.",
+                    "Most of it comes from what you do yourself: bring goods home from wellsprings, carry crates to cities and do what a city asks. Those pay as soon as you arrive, without waiting for dawn.",
                     "Towns lists every city and town you have met. Use the Hall, press Your town, then Towns. There you invite a city to your next festival, open a trade route and set a held city's governor.")),
             new Page("crews", "Crews", List.of(
                     "A town is run in crews, not one citizen at a time. On the Work page each job has 0 to 4 blocks. The more blocks a job has, the more of the town works at it, and the crews grow as the town grows.",
@@ -334,7 +334,7 @@ public final class JournalGuide {
                     "Try this: give your builders one more block, then pick a befriended creature as their leader. Friends near you wear a name tag with the medal of their job.")),
             new Page("crew_goals", "Crew goals", List.of(
                     "One crew a day can have a goal. Open the Hall's Work page, pick a crew and press More, then Set the goal. It asks for about as much as the crew brought in yesterday, so set it early in the day.",
-                    "Met by dusk, the town gains 1 Cheer and the crew works a tenth better the next day. Missed, nothing is lost. A goal for builders is to finish a building.",
+                    "Met by dusk, the crew works a tenth better the next day. Missed, nothing is lost. A goal for builders is to finish a building.",
                     "After ten goals met under a leader, a crew picks one of two specialities and keeps it for good. Read both first. Hunters may become Trappers, who let their catch go.",
                     "Try this: give your gatherers a leader, and a goal each morning. Guards, healers, traders, scouts, criers and street diggers have no goals.")),
             new Page("mood", "Your citizens' mood", List.of(
@@ -395,7 +395,7 @@ public final class JournalGuide {
             new Page("scenes", "Scenes in a town", List.of(
                     "Walk through a town and look at its people. Those with nothing to do act out small scenes, and what they act tells you how the place is doing: a ring game, an argument, a queue at an empty stall.",
                     "Scenes go by the mood, the hour, what the city is known for and what has just happened there: a festival, a raid, a new banner. Some are meant for you. A city that likes you greets you, and one that doesn't turns its back.",
-                    "Use someone in a scene to read what it is about. Stand in a circle for three seconds to join in. A joyful one in your own town gives you 1 cheer, once a day.",
+                    "Use someone in a scene to read what it is about. Stand in a circle for three seconds to join in. Its people look round and show you how they feel.",
                     "To have one where you like, craft a Scene Stand from a lectern, a painting and a lantern and place it on your town's land. Use it to choose the scene, sneak and use it to choose the hour. Citizens play it once a day.",
                     "They react too. When a building burns, two run over to put it out. They search ruins, and when a city is taken by force some of its people give themselves up in the square.")),
             new Page("cities", "Rival cities", List.of(
@@ -534,7 +534,7 @@ public final class JournalGuide {
                     "Force: plant a War Banner by day within 64 blocks of the city's gate, build engines there and sound the assault. A city taken so is wrecked but for its Hall, and its people rebuild a building a day.",
                     "Mind its face too, from Hostile to Allied. Hover it to see why it feels that way. A Hostile city's bar stops at half until gifts and deliveries mend it.")),
             new Page("festivals", "Festivals and visitors", List.of(
-                    "Influence makes cities come to you. Each Temple pulls at the cities round your town every day. Districts, buildings and Cheer make the pull stronger, and a grander rival close by makes it weaker.",
+                    "Influence makes cities come to you. Each Temple pulls at the cities round your town every day. Districts, buildings and good neighbours make the pull stronger, and a grander rival close by makes it weaker.",
                     "Visitors from cities you have met walk in while you are near the Hall. One that passes a Granary or Market and sees a Temple goes home impressed. Greet it with a display its kind likes and it counts double.",
                     "For a festival you need a Temple, 120 food and 500 [money]. Invite up to two cities with the Hall's Towns button. Then at dusk use the lectern in the Temple and choose a Feast or a Song.",
                     "A Feast wants many kinds of food in a chest by the lectern: 4 for one star, 7 for three. In a Song the crowd asks for Call, Dance, Flare or Glow, and you answer with the same.",
@@ -696,9 +696,9 @@ public final class JournalGuide {
                     "On the day of a raid the city's army walks to your town, to be there by dusk. Meet and beat it on the way and there is no raid: see Meeting an army.",
                     "Raiders want your square, by the Hall. If they hold it alone for 2 minutes they carry off a fifth of your goods and food, and some money. Security halves that at best. Last until dawn or beat them all to win. No raid can take your town.")),
             new Page("squads", "Your troops", List.of(
-                    "Troops fight for a wage. They aren't citizens, don't work and need no House. They are counted in stacks: 12 Sand Levies are one row. Companions and kin have names and are never troops.",
-                    "The troops at home are your garrison: 50 for each level of a Barracks. At your Hall, press [key:party] and Recruit a citizen to make one a troop for free, one a day for every 7 citizens. Hire others abroad: see Recruiting.",
-                    "Your town's fund pays them each dawn, and every 20 of them eat one food a day from its store. Unpaid, a garrison loses 5 or more a day. Hungry, some fall ill each day.",
+                    "Your tribe's fighters are your first soldiers, in the fighter body you shaped. Soldiers eat in place of wages. They aren't citizens and don't work. They count in stacks: 12 Sand Levies are one row. Companions and heroes are never troops.",
+                    "The troops at home are your garrison: 6 at the Hall, and 50 more for each level of a Barracks. Press [key:party] there and Recruit a citizen to make one a soldier for free. Each House can send 4 in all. Hire others abroad: see Recruiting.",
+                    "At home the first 6 eat nothing, and each other eats 3 food a day from the town's store. On the road they eat twice that. Hungry, they are slower, then stay home, and from the third day some fall ill. Nobody leaves for it.",
                     "The garrison stands at your Guard Posts and by the Barracks. While somebody is in town you see 8 to 16 of them, and up to 24 during a raid. As one falls, another takes its place. Some citizens take up arms too: your militia.",
                     "A companion who lives in your town can lead the garrison, which makes it learn faster. On the Party screen, Choose a companion to drill them picks one.",
                     "Try this: build a Barracks, recruit a citizen, then place a Guard Post. To take troops out into the world, see Your party.")),
@@ -718,7 +718,7 @@ public final class JournalGuide {
                     "Try this: give a hero eight troops and have them guard your town while you travel.")),
             new Page("recruits", "Recruiting", List.of(
                     "Hire troops from other peoples. In a city or village speak to its governor, or to the chief of a tribe, and choose Recruits. Your town's fund pays, and whoever you hire joins your party at once with food for 3 days.",
-                    "A city has four people who offer troops, a village two, a tribe one. Each has up to three. Click one twice and they walk over to you, or press Take all. Look at the fund and the wages at the top, then press Hire.",
+                    "A city has four people who offer troops, a village two, a tribe one. Each has up to three. Click one twice and they walk over to you, or press Take all. Look at the fund and what they eat at the top, then press Hire.",
                     "The first place is open to anyone but an enemy. The second needs a standing of 10 and the third 30, and the best troops wait there. Trade, gifts and missions raise it.",
                     "Each of them finds one new recruit at dawn. Whoever isn't hired gets better: a tier every 3 days, up to III, or IV in a city where a ruler sits.",
                     "A place that came over to you in peace asks half. A village or tribe you beat can be made to give everyone it has for nothing, once a day, but thinks less of you for it.",
@@ -727,13 +727,13 @@ public final class JournalGuide {
                     "A stack earns experience from every blow it lands, won or lost, from drill at the Barracks and from weapons you give it. Drill teaches Levies the most, and nothing above tier III. Click a stack at home or in camp, then its +.",
                     "A troop's number is its tier, from I to VI. The name over them on the Party screen says how many are ready. Click them, then the button that says what they become. The town's fund pays.",
                     "Two arrows mean two ways to go. You can send some of a stack one way and the rest the other. Every land has troops of its own, and a species' body decides which line it starts on.",
-                    "A grey arrow says on hover what is missing: a level 3 Barracks from tier IV, a body part you haven't found, or money. Wages rise with each tier.",
+                    "A grey arrow says on hover what is missing: a level 3 Barracks from tier IV, a body part you haven't found, or money.",
                     "Many who fall die, won or lost: 9 in 10 of tier I, 6 in 10 of tier VI, half that in a party with a healer in town. The others are hurt, a red drop. 15 mend each day at home and 5 on the road.")),
             new Page("march", "Your party", List.of(
                     "Press [key:party] near your Hall. Your garrison is on the left and your party on the right. The arrow on a row moves one troop across, Shift moves 5 and Ctrl moves all. Press Done to set out.",
                     "A party holds 30 troops, 25 more for each level of your town above the first, and 20 more with a Marshal. You may take more, but morale falls and a quarter of those too many leave each day. Your companions come along and don't count.",
                     "A banner bearer walks behind you for all of them, with up to 8 more outside cities and towns. The number on the flag is how many march. They are as fast as the slowest troop, and don't follow you through a portal or to space.",
-                    "They pack food for 3 days from the town's store as they leave, and every 20 of them eat one a day. Wages still come from the town's fund.",
+                    "They pack food for 3 days from the town's store as they leave, and each eats as much a day as a citizen does.",
                     "Morale goes from 0 to 100. A win raises it a little. A loss, hunger, no pay or too many troops lower it. The higher it is, the longer they stand in a battle. Under 10, some leave each day. Point at it to see why.",
                     "Away from home the Party screen, or [key:orders], tells them to follow you, camp or go home. Strike a tribe's camp with them near and they join in. If you leave the game they wait 5 minutes, then go home by themselves.")),
             new Page("party_goods", "What your party carries", List.of(
@@ -765,7 +765,7 @@ public final class JournalGuide {
                     "Win a fight with your party, and the foes knocked out are caught. You choose who comes along. They follow no orders and fight for nobody. Nobody with a name is ever taken: companions, kin, governors and chiefs always get away.",
                     "Your troops guard them: one captive for every 2 troops. Those beyond that get away at dawn. If your party is beaten, all of them go free.",
                     "Press [key:party] and choose Captives to see them. The Jail is on the left while you are near your Hall. A Barracks raised to level 2 has one, with room for 16. Raiders your town beats off are put there too.",
-                    "Captives eat as troops do, one food a day for every 20, but earn no wage. Each dawn some offer to join you: about 4 in 10 of tier I, and hardly any of the best. Click the gold + on their row to take them in as troops, for free.",
+                    "Captives eat as troops do. Each dawn some offer to join you: about 4 in 10 of tier I, and hardly any of the best. Click the gold + on their row to take them in as troops, for free.",
                     "Any city or village buys captives. Speak to its governor with them beside you. It pays a quarter of what recruiting them costs. The money goes to your town's fund. A city can only spend so much a day.")),
             new Page("won_field", "A won field", List.of(
                     "Win a battle, then hold F while you hold [key:orders] to look over the field. You see your captives, the spoils and what it cost. After a small fight this comes by itself.",
@@ -819,7 +819,7 @@ public final class JournalGuide {
             new Page("city_taken", "A city you took", List.of(
                     "When you take a city you say what becomes of it. Mercy takes nothing. Pillage takes a fifth of its goods and its market keeper's money, but costs loyalty. Devastate takes twice as much, costs more, and the city drops a level.",
                     "Open the Party screen there with [key:party] to see its garrison. On that day you can make its beaten troops captives or let them go. Whoever you leave guards the city for you, and your own troops can stay too.",
-                    "Your town's fund pays them. Set a wage limit there, and once the city has a governor it hires one troop a dawn from each of its voices, as long as the wages stay within it.",
+                    "The city feeds them. Set a limit there, and once the city has a governor it hires one troop a dawn from each of its voices, as long as the garrison stays within it.",
                     "With loyalty under 50 the city pays less, and under 25 nothing. Then it rebels about one day in four, unless one troop for every 6 citizens guards it or you are there. Troops don't make it any more loyal.",
                     "Try this: before you leave a city you have just taken, look at how many troops it needs to stay quiet, and move that many in.")),
             new Page("conquest", "Conquer the world", List.of(

@@ -361,7 +361,7 @@ public final class Towns {
         var count = Spire.count(server, t);
         return Optional.of(new dev.primordia.core.civ.CivGuide.State(steps, count.banners(), count.need(), Spire.built(server, t),
                 Spire.raised(server, town), buildings, temple, dev.primordia.core.civ.TownLevel.next(t.level()),
-                dev.primordia.neoforge.money.Money.fund(server, town), Cheer.banked(server, town), cities));
+                dev.primordia.neoforge.money.Money.fund(server, town), cities));
     }
 
     /** The "Ready to found" lines on the screen, each met or not. */
@@ -584,7 +584,7 @@ public final class Towns {
         int items = dev.primordia.core.civ.TownLevel.next(town.level())
                 .map(c -> countItem(p, c.item())).orElse(0);
         return new dev.primordia.core.civ.TownLevel.Have(items, ledger.amount(dev.primordia.core.sim.Resource.MATERIALS),
-                dev.primordia.neoforge.money.Money.reach(p, town.id()), Cheer.banked(p.server, town.id()));
+                dev.primordia.neoforge.money.Money.reach(p, town.id()));
     }
 
     /** Whether a stack is the bell's item: an item id, or {@code #namespace:tag} for any item in that tag. */
@@ -718,7 +718,6 @@ public final class Towns {
         p.getInventory().clearOrCountMatchingItems(matcher(c.item()), c.itemCount(), p.inventoryMenu.getCraftSlots());
         TownSavedData data = TownSavedData.get(p.server);
         TownStores.spend(p, town.id(), c.materials(), c.money(), dev.primordia.core.money.MoneyRules.TOWN_LEVEL);
-        Cheer.spend(p.server, town.id(), c.cheer());
         var before = size(p.server, town);
         Town raised = town.withLevel(c.level());
         data.put(raised);

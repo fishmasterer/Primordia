@@ -208,9 +208,9 @@ public final class SceneGameTests {
         });
     }
 
-    /** A member who stands in a joyful circle for three seconds is given one cheer, once a day. */
+    /** A member who stands in a joyful circle for three seconds has joined it, and is given nothing to carry off. */
     @GameTest(template = "floor", batch = "scene_join", timeoutTicks = 900)
-    public static void joiningACircleCheersTheTownOnceADay(GameTestHelper helper) {
+    public static void joiningACircleLeavesNothingOnTheGround(GameTestHelper helper) {
         Place w = place(helper, "Joinhold");
         w.p.moveTo(w.at.getX() + 0.5, w.at.getY(), w.at.getZ() + 0.5);
         int[] runs = {0};
@@ -221,7 +221,7 @@ public final class SceneGameTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(runs[0] == 2 && TownScenes.playing(w.town.id()).isEmpty(), "Two scenes, one after the other: " + runs[0]);
             int cheer = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(w.at).inflate(12), e -> e.getItem().is(Cheer.CHEER.get())).stream().mapToInt(e -> e.getItem().getCount()).sum();
-            helper.assertTrue(cheer == 1, "One cheer: " + cheer);
+            helper.assertTrue(cheer == 0, "Hearts to be seen, and nothing dropped: " + cheer);
             w.done(helper);
         });
     }

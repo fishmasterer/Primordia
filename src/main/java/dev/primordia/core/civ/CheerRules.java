@@ -1,32 +1,25 @@
 package dev.primordia.core.civ;
 
 /**
- * Cheer (research 9.2; cheer-design.md): what citizens drop when you help them in person, and what ringing the bell
- * spends ({@link TownLevel}). Invented starting values for the CivEconomySim, not playtested.
+ * Cheer was a second currency until December 2026: citizens dropped it when you helped them, and ringing the bell spent
+ * it. A town has one money now, as in Spore. What is left here is what an old world's Cheer is worth, and the thanks
+ * citizens still show.
  */
 public final class CheerRules {
     private CheerRules() {}
 
-    /** A drop fades after 5 minutes on the ground. */
-    public static final int FADE_TICKS = 5 * 60 * 20;
-    /** Members this close to a finished building, a defended square or a festival stage share in the drop. */
-    public static final int REACH = 48;
-    /** Per member present: a finished building, a raid beaten off at home, a crate handed over, a festival star. */
-    public static final int BUILDING = 3, RAID = 5, DELIVERY = 1, PER_STAR = 2;
+    /** What one old Cheer is worth, once, in the town's fund. */
+    public static final int MONEY = 70;
+    /** What each town level asked in Cheer while it was spent, level 1 first. */
+    private static final int[] ASKED = {0, 10, 25, 45, 70};
 
-    /**
-     * The Crier (job system step 7): while it plays in the square, each member within {@link #CRIER_REACH} gets
-     * {@link #CRIER} Cheer every {@link #CRIER_TICKS}, once per town however many criers play.
-     */
-    public static final int CRIER = 1, CRIER_REACH = 16, CRIER_TICKS = 2_400;
+    /** The Crier: while it plays in the square, members this near are thanked every so many ticks, once per town however many play. */
+    public static final int CRIER_REACH = 16, CRIER_TICKS = 2_400;
 
-    /** A finished building's drop: one more where the town's mood (its building links) is good. */
-    public static int building(int mood) {
-        return BUILDING + (mood > 0 ? 1 : 0);
-    }
-
-    /** A festival's drop: two per star, none for a festival without stars. */
-    public static int festival(int stars) {
-        return Math.max(0, stars) * PER_STAR;
+    /** What a town's old Cheer pays: only as much as its levels to come would still have asked for. */
+    public static int worth(long banked, int level) {
+        long asked = 0;
+        for (int l = Math.max(0, level); l < ASKED.length; l++) asked += ASKED[l];
+        return CivTuning.money(Math.max(0, Math.min(banked, asked)) * MONEY);
     }
 }

@@ -994,7 +994,7 @@ public final class CivTests {
         var far = new dev.primordia.core.civ.CivGuide.City("Elvale", RivalTrait.HERMIT, false, false, Bar.TRADE, 0, 100, false, false, false, 420, "north");
         var near = new dev.primordia.core.civ.CivGuide.City("Ashford", RivalTrait.MERCHANT, false, false, Bar.TRADE, 0, 100, false, false, false, 330, "east");
         java.util.function.BiFunction<dev.primordia.core.civ.TownSteps.State, List<dev.primordia.core.civ.CivGuide.City>, dev.primordia.core.civ.CivGuide.State> at =
-                (town, cities) -> new dev.primordia.core.civ.CivGuide.State(town, 0, cities.size(), false, false, 0, false, lvl2, 0, 0, cities);
+                (town, cities) -> new dev.primordia.core.civ.CivGuide.State(town, 0, cities.size(), false, false, 0, false, lvl2, 0, cities);
 
         var pinned = dev.primordia.core.civ.CivGuide.stageGoal(at.apply(fresh, List.of(far, near))).orElseThrow();
         check("the pinned line names the goal and counts the cities", pinned.text().startsWith("Goal: win every rival city") && pinned.text().endsWith("(0/2)") && pinned.need() == 2);
@@ -1009,31 +1009,31 @@ public final class CivTests {
         check("goal lines fit two HUD lines", next.stream().allMatch(g -> g.text().length() <= 80) && pinned.text().length() <= 80);
 
         var met = new dev.primordia.core.civ.CivGuide.City("Elvale", RivalTrait.HERMIT, true, false, Bar.TRADE, 0, 100, false, false, false, 420, "north");
-        var builtUp = new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 450, 0, List.of(met, near));
+        var builtUp = new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 450, List.of(met, near));
         var win = dev.primordia.core.civ.CivGuide.steps(builtUp);
         check("a met city comes before an unmet one, with one named way in", win.get(0).text().equals("Win Elvale with festivals: first build a Temple from the Town Hall"));
-        check("with money in, level 2 waits for cheer", win.get(1).text().startsWith("Level 2 needs cheer") && win.get(1).need() == 10);
+        check("450 is not enough money for level 2, which asks 500", win.get(1).text().startsWith("Level 2 needs money") && win.get(1).have() == 450 && win.get(1).need() == 500);
         check("a Merchant city is won by trade, a Martial one by force",
                 dev.primordia.core.civ.CivGuide.firstMove(RivalTrait.MERCHANT, false).startsWith("by trade") && dev.primordia.core.civ.CivGuide.firstMove(RivalTrait.MARTIAL, true).startsWith("by force")
                         && dev.primordia.core.civ.CivGuide.firstMove(RivalTrait.DEVOUT, true).contains("invite"));
 
         var going = new dev.primordia.core.civ.CivGuide.City("Ashford", RivalTrait.MERCHANT, true, false, Bar.TRADE, 35, 100, true, false, false, 330, "east");
-        var prog = dev.primordia.core.civ.CivGuide.city(new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 450, 0, List.of(met, going))).orElseThrow();
+        var prog = dev.primordia.core.civ.CivGuide.city(new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 450, List.of(met, going))).orElseThrow();
         check("the city furthest along is the one to work on, with its fullest bar", prog.text().startsWith("Win Ashford: trade 35 of 100") && prog.have() == 35 && prog.need() == 100);
 
         var held = new dev.primordia.core.civ.CivGuide.City("Ashford", RivalTrait.MERCHANT, true, true, Bar.TRADE, 100, 100, true, false, false, 330, "east");
-        var all = new dev.primordia.core.civ.CivGuide.State(rung, 1, 1, false, false, 3, true, lvl2, 450, 0, List.of(held));
+        var all = new dev.primordia.core.civ.CivGuide.State(rung, 1, 1, false, false, 3, true, lvl2, 450, List.of(held));
         check("every city won: build the Spire", dev.primordia.core.civ.CivGuide.steps(all).get(0).text().startsWith("Build the Unity Spire")
                 && dev.primordia.core.civ.CivGuide.stageGoal(all).orElseThrow().text().startsWith("Goal: raise the last banner"));
-        var done = new dev.primordia.core.civ.CivGuide.State(rung, 1, 1, true, true, 3, true, lvl2, 450, 0, List.of(held));
+        var done = new dev.primordia.core.civ.CivGuide.State(rung, 1, 1, true, true, 3, true, lvl2, 450, List.of(held));
         check("the last banner raised: nothing pinned, no steps", dev.primordia.core.civ.CivGuide.stageGoal(done).isEmpty() && dev.primordia.core.civ.CivGuide.steps(done).isEmpty());
 
         check("no hints before level 1", dev.primordia.core.civ.CivGuide.hints(at.apply(fresh, List.of(far))).isEmpty());
         check("level 1: build, and where money comes from",
                 dev.primordia.core.civ.CivGuide.hints(at.apply(rung, List.of(far))).equals(List.of(dev.primordia.core.civ.CivGuide.Hint.BUILD, dev.primordia.core.civ.CivGuide.Hint.MONEY)));
-        var hints = dev.primordia.core.civ.CivGuide.hints(new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 450, 0, List.of(met, going)));
-        check("a first building explains cheer, a met city the three ways, a gain loyalty", hints.equals(List.of(dev.primordia.core.civ.CivGuide.Hint.BUILD, dev.primordia.core.civ.CivGuide.Hint.MONEY,
-                dev.primordia.core.civ.CivGuide.Hint.CHEER, dev.primordia.core.civ.CivGuide.Hint.WAYS, dev.primordia.core.civ.CivGuide.Hint.LOYALTY)));
+        var hints = dev.primordia.core.civ.CivGuide.hints(new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 450, List.of(met, going)));
+        check("a met city explains the three ways, a gain loyalty", hints.equals(List.of(dev.primordia.core.civ.CivGuide.Hint.BUILD, dev.primordia.core.civ.CivGuide.Hint.MONEY,
+                dev.primordia.core.civ.CivGuide.Hint.WAYS, dev.primordia.core.civ.CivGuide.Hint.LOYALTY)));
         String lang;
         try {
             lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
@@ -1078,15 +1078,12 @@ public final class CivTests {
         check("short of materials, it doesn't", !dev.primordia.core.civ.TownLevel.canRing(0, poor)
                 && dev.primordia.core.civ.TownLevel.needs(0, poor).stream().filter(n -> !n.met()).count() == 1);
         check("no money line where a level costs none", dev.primordia.core.civ.TownLevel.needs(0, enough).size() == 2);
-        check("from level 2 the bell also spends cheer", dev.primordia.core.civ.TownLevel.costOf(1).get().cheer() == 0
-                && dev.primordia.core.civ.TownLevel.costOf(2).get().cheer() > 0
-                && !dev.primordia.core.civ.TownLevel.canRing(1, new dev.primordia.core.civ.TownLevel.Have(16, 999, 999, 0))
-                && dev.primordia.core.civ.TownLevel.canRing(1, new dev.primordia.core.civ.TownLevel.Have(16, 999, 999, 999))
-                && dev.primordia.core.civ.TownLevel.needs(1, new dev.primordia.core.civ.TownLevel.Have(16, 999, 999, 3)).stream()
-                        .anyMatch(n -> !n.met() && n.label().contains("cheer (3)")));
-        check("cheer: a finished building, more with good links; stars for a festival",
-                dev.primordia.core.civ.CheerRules.building(0) == 3 && dev.primordia.core.civ.CheerRules.building(2) == 4
-                        && dev.primordia.core.civ.CheerRules.festival(3) == 6 && dev.primordia.core.civ.CheerRules.festival(0) == 0);
+        int[] asks = {0, 500, 1500, 4000, 8000};
+        for (int l = 1; l <= 5; l++) check("level " + l + " costs " + asks[l - 1] + " money", dev.primordia.core.civ.TownLevel.costOf(l).get().money() == asks[l - 1]);
+        check("a rival city's own levels cost it what they did", dev.primordia.core.civ.TownLevel.cityMoney(2) == 250 && dev.primordia.core.civ.TownLevel.cityMoney(5) == 1500);
+        check("old Cheer is 70 money each", dev.primordia.core.civ.CheerRules.worth(7, 1) == 490);
+        check("but only what the levels to come would have asked", dev.primordia.core.civ.CheerRules.worth(999, 0) == 10_500 && dev.primordia.core.civ.CheerRules.worth(999, 1) == 10_500
+                && dev.primordia.core.civ.CheerRules.worth(999, 3) == 115 * 70 && dev.primordia.core.civ.CheerRules.worth(999, 4) == 4_900 && dev.primordia.core.civ.CheerRules.worth(999, 5) == 0);
         check("the top level can't ring", !dev.primordia.core.civ.TownLevel.canRing(5, enough) && dev.primordia.core.civ.TownLevel.needs(5, enough).isEmpty());
         check("item names read well", dev.primordia.core.civ.TownLevel.itemName("#minecraft:logs").equals("logs")
                 && dev.primordia.core.civ.TownLevel.itemName("minecraft:copper_ingot").equals("copper ingots")

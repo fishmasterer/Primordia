@@ -139,7 +139,7 @@ public final class CivHints {
             case WAR_MAP -> net.minecraft.world.item.Items.IRON_SWORD;
             case TOWNSFOLK -> net.minecraft.world.item.Items.WHITE_BED;
             case PLANNER, WARDS -> TownBuildings.TOWN_BLUEPRINT.get();
-            case CREW_GOALS -> Cheer.CHEER.get();
+            case CREW_GOALS -> net.minecraft.world.item.Items.CLOCK;
             case SQUADS -> net.minecraft.world.item.Items.SHIELD;
             case MARCH -> net.minecraft.world.item.Items.RED_BANNER;
             case MEETING -> net.minecraft.world.item.Items.GOAT_HORN;
@@ -155,7 +155,6 @@ public final class CivHints {
         return switch (h) {
             case BUILD -> TownBuildings.TOWN_BLUEPRINT.get();
             case MONEY -> net.minecraft.world.item.Items.EMERALD;
-            case CHEER -> Cheer.CHEER.get();
             case EXPLORE, WAYS, LOYALTY -> dev.primordia.neoforge.civ.rival.Atlas.stack().getItem();
             case WON -> net.minecraft.world.item.Items.WHITE_BANNER;
             case SPIRE -> Spire.SPIRE_STONE_ITEM.get();

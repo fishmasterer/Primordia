@@ -174,7 +174,7 @@ public final class WardLife {
 
     // ---- the show ----------------------------------------------------------------------------------------------------------
 
-    /** Leisure wards put on a show as dusk falls; whoever is there at the end gets Cheer. */
+    /** Leisure wards put on a show as dusk falls; its people thank whoever watched. */
     private static void show(MinecraftServer server, Town t) {
         int time = DayRoutine.time(WorldClock.dayTime(server)), into = time - DayRoutine.DUSK_FROM;
         long day = WorldClock.day(server) + 1; // from 1, so that its negative is another number
@@ -192,7 +192,7 @@ public final class WardLife {
             level.sendParticles(ParticleTypes.NOTE, p.getX() + 0.5, p.getY() + 2, p.getZ() + 0.5, 12, 3, 1, 3, 1);
             level.playSound(null, p, PrimordiaSounds.FESTIVAL_CHIME.get(), SoundSource.BLOCKS, 1.2f, starts ? 1f : 1.2f);
             if (starts) Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, "civ.wards.show", name(key, WardPlan.Purpose.LEISURE));
-            if (ends) Cheer.dropForMembers(level, t, p, WardPlan.SHOW, WATCH);
+            if (ends) Cheer.thankMembers(level, t, p, 4, WATCH);
         }
     }
 }
