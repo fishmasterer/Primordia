@@ -66,12 +66,16 @@ public final class HeadquartersTests {
         check("a place that is missing is named", new HqPlan(q.form(), q.blocks(), q.spots(), q.places().stream().filter(r -> r.place() != HqPlace.YARD).toList(), q.air()).problems().contains("needs one box for YARD"));
     }
 
-    /** What is drawn of the Trader's station from far off, and what moves on it. */
+    /** What is drawn of each station from far off, what moves on it, and what stands on what. */
     static void far() {
-        HqPlan p = HqModels.plan(HqKind.TRADER, new HqModels.Dress("red", 7));
+        for (HqKind k : HqKind.values()) if (k.form == HqKind.Form.STATION) far(k);
+    }
+
+    private static void far(HqKind k) {
+        HqPlan p = HqModels.plan(k, new HqModels.Dress("red", 7));
         var far = FarStation.of(p, 5, 11, b -> b.contains("lamp") ? 0xFFFFFF | FarStation.LIT : b.equals("minecraft:air") ? FarStation.NOTHING : 0x808080);
         int faces = far.values().stream().mapToInt(List::size).sum();
-        check("a phone can draw it: " + faces + " faces", faces > 2000 && faces < 40000);
+        check("a phone can draw " + k + ": " + faces + " faces", faces > 2000 && faces < 40000);
         boolean in = far.entrySet().stream().allMatch(e -> e.getValue().stream().allMatch(f -> {
             double x = (f.at()[0] + f.at()[6]) / 2 + 5, z = (f.at()[2] + f.at()[8]) / 2 + 11;
             return x >= e.getKey().x() * 16 && x <= e.getKey().x() * 16 + 16 && z >= e.getKey().z() * 16 && z <= e.getKey().z() * 16 + 16;
@@ -80,12 +84,21 @@ public final class HeadquartersTests {
         HqPlan.Spot leader = p.all(HqPlan.Use.LEADER).findFirst().orElseThrow();
         check("nothing of its rooms is drawn", far.values().stream().flatMap(List::stream).noneMatch(f ->
                 Math.abs(f.at()[0] - leader.x()) < 4 && Math.abs(f.at()[1] - leader.y() - 2) < 4 && Math.abs(f.at()[2] - leader.z()) < 4));
-        var parts = StationMoves.of(HqKind.TRADER, p);
+        var parts = StationMoves.of(k, p);
         check("four guns turn on it", parts.stream().filter(m -> m.id().startsWith("gun/")).count() == 4);
         // A rail knows its neighbours: laid a block at a time, only half of them would.
         boolean[] bare = {false};
         p.blocks().forEach((x, y, z, b) -> bare[0] |= b.equals("primordia:station_railing"));
         check("every rail is joined", !bare[0]);
+        // What has nothing under it falls off as an item the moment it is laid, and then the station isn't what was planned.
+        List<String> loose = new java.util.ArrayList<>();
+        p.blocks().forEach((x, y, z, b) -> {
+            String under = p.blocks().get(x, y - 1, z);
+            boolean none = under == null || under.equals("minecraft:air");
+            if (b.matches(".*(tulip|daisy|bluet|:fern|short_grass|azalea).*") && !b.contains("potted") && !b.contains("leaves") && (none || !under.matches(".*(moss_block|dirt|grass_block).*"))
+                    || b.matches(".*(_carpet|candle|pressure_plate|potted_|:cake|_powder|anvil).*") && none || b.equals("minecraft:lantern") && none) loose.add(b + " at " + x + " " + y + " " + z);
+        });
+        check(k + " has nothing loose: " + loose, loose.isEmpty());
     }
 
     /** Every empire of a few galaxies has somewhere to put a station, whatever kind it is. */

@@ -1,12 +1,9 @@
 package dev.primordia.core.voyage.headquarters.station;
 
-import dev.primordia.core.civ.CityBuilder;
-import dev.primordia.core.voyage.headquarters.HqKind;
 import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlace;
 import dev.primordia.core.voyage.headquarters.HqPlan;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -17,57 +14,22 @@ import java.util.List;
  * <p>East is where players dock. From there one straight way leads west, over the trading floor, to the Seat, with the great round
  * window behind it. Heights are counted from the main way's floor: one stands at 0 on it.
  */
-public final class PortStation {
-    static final String S = "primordia:station_";
-    static final String HULL = S + "hull", RIB = S + "rib[axis=y]", RIBX = S + "rib[axis=x]", RIBZ = S + "rib[axis=z]", TRIM = S + "trim", BAND = S + "band",
-            STRIP = S + "strip[upright=false]", POST = S + "strip[upright=true]", COOL = S + "strip_cool[upright=true]", LAMP = S + "lamp", GLASS = S + "glass", DECK = S + "deck",
-            DARK = S + "deck_dark", GLOWX = S + "deck_lit[axis=x]", GLOWZ = S + "deck_lit[axis=z]", PANEL = S + "panel", SKIRT = S + "skirting",
-            TRUSS = S + "truss", GRATE = S + "grate", PRICES = S + "prices", RAIL = S + "railing";
-    static final String LANTERN = "minecraft:lantern[hanging=true]", CHAIN = "minecraft:chain[axis=y]";
-
+public final class PortStation extends Kit {
     /** The hub's outer wall, the two docks' middles, and their size from the middle. */
     static final int HUB = 24, DOCK = 66, ACROSS = 20, ALONG = 42;
     /** How far below the main way the empire's own dock hangs. */
     static final int LOW = -10;
 
-    public final Canvas c = new Canvas(-108, -76, -96, 108, 92, 96);
-    public final List<Spot> spots = new ArrayList<>();
-
-    /** The dye of the empire's cloth. */
-    final String dye;
-
     private PortStation(String dye) {
-        this.dye = dye;
+        super(dye);
     }
 
     /** The Port as the rules want it. */
     public static HqPlan plan(HqModels.Dress dress) {
         PortStation p = make(dress.colour());
-        CityBuilder.Plan blocks = new CityBuilder.Plan(108);
-        p.c.each(blocks::set);
-        List<HqPlan.Spot> spots = new ArrayList<>();
-        // The two by the leader come first: the rules look for them there.
-        for (Spot s : p.spots.stream().sorted(java.util.Comparator.comparing(s -> !s.id().startsWith("guard/seat"))).toList()) {
-            HqPlan.Use use = switch (s.kind()) {
-                case "berth" -> HqPlan.Use.BERTH;
-                case "waiting" -> HqPlan.Use.WAITING;
-                case "leader" -> HqPlan.Use.LEADER;
-                case "keeper", "dockmaster" -> HqPlan.Use.KEEPER;
-                case "guard" -> HqPlan.Use.GUARD;
-                case "courtier", "person" -> HqPlan.Use.PERSON;
-                case "envoy" -> HqPlan.Use.ENVOY;
-                case "board" -> HqPlan.Use.BOARD;
-                case "gun" -> HqPlan.Use.GUN;
-                case "embassy" -> HqPlan.Use.EMBASSY;
-                case "banner" -> HqPlan.Use.BANNER;
-                case "flag" -> HqPlan.Use.FLAG;
-                default -> throw new IllegalStateException("no use for " + s.id());
-            };
-            spots.add(new HqPlan.Spot(use, s.x(), s.y(), s.z(), s.yaw()));
-        }
         HqPlan.Box seat = new HqPlan.Box(-48, 4, -13, -25, 24, 13), dock = new HqPlan.Box(52, 0, -48, 91, 12, 48), exchange = new HqPlan.Box(-10, 0, 25, 10, 12, 56),
                 row = new HqPlan.Box(-10, 0, -56, 10, 12, -25), yard = new HqPlan.Box(27, 0, -28, 47, 8, -8), own = new HqPlan.Box(-24, -7, -22, 24, 20, 22);
-        return new HqPlan(HqKind.Form.STATION, blocks, spots, List.of(new HqPlan.Room(HqPlace.SEAT, seat), new HqPlan.Room(HqPlace.DOCK, dock), new HqPlan.Room(HqPlace.EXCHANGE, exchange),
+        return p.plan(List.of(new HqPlan.Room(HqPlace.SEAT, seat), new HqPlan.Room(HqPlace.DOCK, dock), new HqPlan.Room(HqPlace.EXCHANGE, exchange),
                 new HqPlan.Room(HqPlace.YARD, yard), new HqPlan.Room(HqPlace.ROW, row), new HqPlan.Room(HqPlace.OWN, own)),
                 List.of(seat, dock, exchange, row, yard, own, new HqPlan.Box(-24, 0, -24, 24, 34, 24), // the hub, with its dome
                         new HqPlan.Box(25, 0, -8, 51, 8, 8), new HqPlan.Box(27, 0, 8, 47, 14, 28), new HqPlan.Box(27, 9, -28, 47, 14, -8), // the main way, the guests' pod and the Yard's roof
@@ -94,29 +56,6 @@ public final class PortStation {
         new PortRooms(p).furnish();
         p.joinRails();
         return p;
-    }
-
-    /** Joins each rail to what stands beside it. In a world, blocks laid one after another only do that by half. */
-    private void joinRails() {
-        List<int[]> rails = new ArrayList<>();
-        c.each((x, y, z, b) -> { if (b.equals(RAIL)) rails.add(new int[]{x, y, z}); });
-        for (int[] r : rails)
-            c.set(r[0], r[1], r[2], RAIL + "[east=" + joins(r[0] + 1, r[1], r[2]) + ",north=" + joins(r[0], r[1], r[2] - 1) + ",south=" + joins(r[0], r[1], r[2] + 1) + ",west=" + joins(r[0] - 1, r[1], r[2]) + "]");
-    }
-
-    private boolean joins(int x, int y, int z) {
-        return c.get(x, y, z).startsWith(S); // other rails, and the whole blocks all the rest are
-    }
-
-    /** Marks the middle of a block. */
-    void spot(String id, double x, double y, double z, float yaw) {
-        spots.add(new Spot(id, Math.floor(x) + 0.5, y, Math.floor(z) + 0.5, yaw));
-    }
-
-    /** Whether an angle is on one of {@code n} ribs, each {@code wide} degrees. */
-    static boolean rib(double angle, int n, double wide) {
-        double step = 360.0 / n, off = (angle + step / 2) % step - step / 2;
-        return Math.abs(off) <= wide / 2;
     }
 
     // ---- the hub and what hangs under it ----------------------------------------------------------------------
@@ -270,26 +209,6 @@ public final class PortStation {
             }
         }
         arm(cx + 19 * out, f - 4, 0, out, 0, 19);
-    }
-
-    /** A gate a ship docks at, and the sleeve that meets its collar. {@code dx} and {@code dz}: which way is out. */
-    private void berth(String id, int x, int f, int z, int dx, int dz) {
-        for (int d = 0; d <= 7; d++) for (int w = -4; w <= 4; w++) for (int y = -2; y <= 6; y++) {
-            int px = x + dx * d + dz * w, pz = z + dz * d + dx * w, aw = Math.abs(w);
-            boolean corner = aw == 4 && (y == 6 || y == -2);
-            if (corner || d >= 5 && (aw > 3 || y > 5)) continue;
-            boolean room = y >= 0 && y <= 4 && aw <= 2, wall = d >= 5;
-            if (d >= 6 && !(aw <= 2 && y >= -1 && y <= 4)) { if (d == 7) continue; }
-            String b = room ? Canvas.AIR : y == -1 && aw <= 2 ? aw == 2 ? (dx != 0 ? GLOWX : GLOWZ) : DARK
-                    : d == 0 || d == 4 ? TRIM : aw == 4 && y >= 1 && y <= 3 ? d == 2 ? LAMP : HULL : y == 6 ? aw <= 1 ? TRIM : HULL : d >= 5 ? RIB : aw == 3 ? PANEL : HULL;
-            if (wall && y >= 0 && y <= 4 && d == 7) b = (w == 0 || w == 1) && y <= 2 ? Canvas.AIR : TRIM; // the doorway itself, two wide as a ship's is
-            c.set(px, y + f, pz, b);
-        }
-        float yaw = dx > 0 ? 270 : dx < 0 ? 90 : dz > 0 ? 0 : 180;
-        // The middle of its sill, on the outer face.
-        spots.add(new Spot(id, x + 0.5 + dx * 7.5 + dz * 0.5, f, z + 0.5 + dz * 7.5 + dx * 0.5, yaw));
-        // Two clamps that close on the ship.
-        for (int s = -1; s <= 1; s += 2) c.line(x + dx * 5 + dz * 5 * s, f + 2, z + dz * 5 + dx * 5 * s, x + dx * 10 + dz * 4 * s, f + 2, z + dz * 10 + dx * 4 * s, 0.75, t -> t > 0.8 ? LAMP : t > 0.65 ? TRIM : RIB);
     }
 
     private void arm(int x, int y, int z, int dx, int dz, int len) {
@@ -480,14 +399,5 @@ public final class PortStation {
         gun("gun/3", 0, 14, -52);
         gun("gun/4", 0, 14, 52);
         spot("flag", 0, 92, 0, 270);
-    }
-
-    /** A dark turret on a brass foot; every one is the same, so that who has seen one knows the rest. */
-    private void gun(String id, int x, int y, int z) {
-        c.disc(x, z, 4, 4, y - 1, TRIM);
-        c.disc(x, z, 3, 3, y, RIB);
-        c.disc(x, z, 3, 3, y + 1, RIB);
-        c.disc(x, z, 4, 4, y + 2, TRIM);
-        spot(id, x, y + 2, z, x > 0 ? 270 : x < 0 ? 90 : z > 0 ? 0 : 180);
     }
 }

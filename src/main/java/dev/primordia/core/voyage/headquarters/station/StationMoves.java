@@ -31,13 +31,19 @@ public final class StationMoves {
         }
     }
 
-    private static final int BRASS = 0xCE9050, PALE = 0xE8E2D6, DARK = 0x4C4E58, AMBER = 0xFFE4A8, GOLD = 0xF0C64A, GUN = 0x2E3038, EMBER = 0xFF5A36;
+    private static final int BRASS = 0xCE9050, PALE = 0xE8E2D6, DARK = 0x4C4E58, AMBER = 0xFFE4A8, GOLD = 0xF0C64A, GUN = 0x2E3038, EMBER = 0xFF5A36, COLD = 0xBFE4FF, YELLOW = 0xE8B020, BLACK = 0x26282E, COPPER = 0xBD6B4C, WHITE = 0xF2EEE6;
 
     /** What moves on a plan's station. */
     public static List<Part> of(HqKind kind, HqPlan plan) {
         List<Spot> guns = new ArrayList<>();
         plan.all(HqPlan.Use.GUN).forEach(g -> guns.add(new Spot("gun/" + (guns.size() + 1), g.x(), g.y(), g.z(), g.yaw())));
-        return kind == HqKind.TRADER ? port(guns) : List.of();
+        return switch (kind) {
+            case TRADER -> port(guns);
+            case SCHOLAR -> lens(guns);
+            case BUILDER -> works(guns);
+            case ENVOY -> round(guns);
+            default -> List.of();
+        };
     }
 
     /** The Port's: the ring of weights round the pillar, the needle on the pivot, two dishes and the four guns. */
@@ -72,6 +78,11 @@ public final class StationMoves {
             dish.add(new Box(-0.5, -3, -0.8, 0.5, 2, -0.2, DARK, false));
             out.add(new Part("dish", 0.5 + 6 * s, 74, 0.5, 'y', 40, 60, dish));
         }
+        guns(out, spots);
+        return out;
+    }
+
+    private static void guns(List<Part> out, List<Spot> spots) {
         for (Spot g : spots) if (g.kind().equals("gun")) {
             List<Box> barrel = new ArrayList<>();
             for (int s = -1; s <= 1; s += 2) {
@@ -87,6 +98,119 @@ public final class StationMoves {
             barrel.add(new Box(-3.7, 0.8, -4.1, 3.7, 1.3, 3.1, EMBER, true));
             barrel.add(new Box(-0.6, 5.2, -1.2, 0.6, 6, 0, EMBER, true));
             out.add(new Part(g.id(), g.x(), g.y() + 1, g.z(), 'y', 35, 90, turned(barrel, g.yaw())));
+        }
+    }
+
+    /** A ball of boxes, near enough round at any distance. */
+    private static void ball(List<Box> out, double x, double y, double z, double r, int rgb, boolean lit) {
+        out.add(new Box(x - r, y - r * 0.55, z - r * 0.55, x + r, y + r * 0.55, z + r * 0.55, rgb, lit));
+        out.add(new Box(x - r * 0.55, y - r, z - r * 0.55, x + r * 0.55, y + r, z + r * 0.55, rgb, lit));
+        out.add(new Box(x - r * 0.55, y - r * 0.55, z - r, x + r * 0.55, y + r * 0.55, z + r, rgb, lit));
+        out.add(new Box(x - r * 0.8, y - r * 0.8, z - r * 0.8, x + r * 0.8, y + r * 0.8, z + r * 0.8, rgb, lit));
+    }
+
+    /** The Lens's: a globe over the way through the books with five worlds that go round it, each at its own pace, and the lights round the eye. */
+    public static List<Part> lens(List<Spot> spots) {
+        List<Part> out = new ArrayList<>();
+        double y = 16.5;
+        List<Box> sun = new ArrayList<>();
+        ball(sun, 0, 0, 0, 1.5, AMBER, true);
+        for (int i = 0; i < 24; i++) {
+            double a = 2 * Math.PI * i / 24;
+            sun.add(new Box(Math.cos(a) * 3 - 0.4, -0.15, Math.sin(a) * 3 - 0.4, Math.cos(a) * 3 + 0.4, 0.15, Math.sin(a) * 3 + 0.4, BRASS, false));
+            sun.add(new Box(Math.cos(a) * 2.3 - 0.35, Math.sin(a) * 2.3 - 0.35, -0.15, Math.cos(a) * 2.3 + 0.35, Math.sin(a) * 2.3 + 0.35, 0.15, GOLD, false));
+        }
+        out.add(new Part("globe", 46.5, y, 0.5, 'y', 5, 0, sun));
+        int[] rgb = {0xC97B4A, 0x5E9FD0, 0x7FB069, 0xD8C07A, 0x9C86C8};
+        double[] far = {3.7, 4.6, 5.4, 6.1, 6.9}, big = {0.35, 0.5, 0.45, 0.6, 0.5};
+        for (int i = 0; i < 5; i++) {
+            List<Box> world = new ArrayList<>();
+            ball(world, far[i], 0, 0, big[i], rgb[i], false);
+            world.add(new Box(2, -0.08 - 0.12 * i, -0.08, far[i], 0.08 - 0.12 * i, 0.08, BRASS, false));
+            if (i == 3) world.add(new Box(far[i] - 1, -0.06, -1, far[i] + 1, 0.06, 1, PALE, false));
+            out.add(new Part("world", 46.5, y, 0.5, 'y', 24.0 / (i + 1), 0, world));
+        }
+        List<Box> lights = new ArrayList<>();
+        for (int i = 0; i < 36; i++) {
+            double a = 2 * Math.PI * i / 36, u = Math.cos(a) * 45, w = Math.sin(a) * 45;
+            boolean lit = i % 3 == 0;
+            lights.add(new Box(-0.6, u - 1.2, w - 1.2, 0.6, u + 1.2, w + 1.2, lit ? COLD : DARK, lit));
+        }
+        out.add(new Part("lights", EYE_X, 8.5, 0.5, 'x', 1.5, 0, lights));
+        guns(out, spots);
+        return out;
+    }
+
+    /** Where the lights go round the eye, just in front of its rim. */
+    private static final double EYE_X = -35.5;
+
+    /** The Works': three cranes that swing with a plate on the hook, and the furnace they'll fly by one day. */
+    public static List<Part> works(List<Spot> spots) {
+        List<Part> out = new ArrayList<>();
+        double[] turn = {30, 40, 35}, swing = {70, 95, 55};
+        float[] yaw = {270, 0, 0};
+        int[] line = {14, 10, 18};
+        for (int i = 0; i < WorksStation.CRANES.length; i++) {
+            int[] at = WorksStation.CRANES[i];
+            List<Box> jib = new ArrayList<>();
+            int far = 26;
+            for (int s = -1; s <= 1; s += 2) jib.add(new Box(s - 0.25, 0, -10, s + 0.25, 0.5, far, YELLOW, false));
+            jib.add(new Box(-0.25, 2.2, -8, 0.25, 2.7, far - 2, YELLOW, false));
+            for (int k = -9; k < far; k += 3) {
+                jib.add(new Box(-1, 0.1, k - 0.15, 1, 0.4, k + 0.15, BLACK, false));
+                jib.add(new Box(-0.15, 0.4, k - 0.15, 0.15, 2.3, k + 0.15, YELLOW, false));
+            }
+            jib.add(new Box(-1.8, -1.5, -11, 1.8, 1.8, -7, BLACK, false));
+            jib.add(new Box(-0.4, 0, -0.4, 0.4, 6, 0.4, YELLOW, false));
+            jib.add(new Box(-0.5, 6, -0.5, 0.5, 6.8, 0.5, EMBER, true));
+            jib.add(new Box(-0.4, 0.5, far - 0.6, 0.4, 1.2, far + 0.2, EMBER, true));
+            double hook = far - 5;
+            jib.add(new Box(-1.3, -0.5, hook - 1, 1.3, 0, hook + 1, BLACK, false));
+            jib.add(new Box(-0.1, -line[i], hook - 0.1, 0.1, -0.5, hook + 0.1, BLACK, false));
+            jib.add(new Box(-3, -line[i] - 0.6, hook - 2, 3, -line[i], hook + 2, i == 1 ? COPPER : PALE, false));
+            out.add(new Part("crane", at[0] + 0.5, at[1] + 6, at[2] + 0.5, 'y', turn[i], swing[i], turned(jib, yaw[i])));
+        }
+        List<Box> heart = new ArrayList<>();
+        ball(heart, 0, 0, 0, 1.6, EMBER, true);
+        for (int i = 0; i < 8; i++) {
+            double a = Math.PI * i / 4;
+            heart.add(new Box(Math.cos(a) * 2.6 - 0.3, -1.4, Math.sin(a) * 2.6 - 0.3, Math.cos(a) * 2.6 + 0.3, 1.4, Math.sin(a) * 2.6 + 0.3, i % 2 == 0 ? AMBER : COPPER, i % 2 == 0));
+        }
+        out.add(new Part("heart", -3.5, 10.5, 0.5, 'y', 45, 0, heart));
+        guns(out, spots);
+        return out;
+    }
+
+    /** The Round's: eight small lamps of eight colours that go round one light over the table, and a hoop round the light on each side. */
+    public static List<Part> round(List<Spot> spots) {
+        List<Part> out = new ArrayList<>();
+        List<Box> ring = new ArrayList<>();
+        int[] rgb = {0xF07613, 0xA12722, 0x158991, 0x70B919, 0xBD44B3, 0x3AAFD9, 0xF8C627, 0x792AAC};
+        ball(ring, 0, 0, 0, 1.4, AMBER, true);
+        for (int i = 0; i < 8; i++) {
+            double a = Math.PI * i / 4 + Math.PI / 8;
+            ball(ring, Math.cos(a) * 5, 0, Math.sin(a) * 5, 0.7, rgb[i], true);
+        }
+        out.add(new Part("lamps", 0.5, 13, 0.5, 'y', 9, 0, ring));
+        for (int s = -1; s <= 1; s += 2) {
+            List<Box> hoop = new ArrayList<>();
+            for (int i = 0; i < 48; i++) {
+                double a = 2 * Math.PI * i / 48, u = Math.cos(a) * 10, w = Math.sin(a) * 10;
+                hoop.add(new Box(u - 0.75, w - 0.75, -0.5, u + 0.75, w + 0.75, 0.5, i % 6 == 0 ? GOLD : PALE, i % 6 == 0));
+            }
+            out.add(new Part("hoop", 0.5, s > 0 ? 33 : -26, 0.5, 'y', 12 * s, 0, hoop));
+        }
+        // The guns, asleep: a white cap with a gold rim.
+        for (Spot g : spots) if (g.kind().equals("gun")) {
+            List<Box> cap = new ArrayList<>();
+            for (int i = 0; i < 4; i++) {
+                double r = 3.6 * Math.sqrt(1 - Math.pow(i / 4.2, 2));
+                cap.add(new Box(-r, i * 0.9, -r * 0.5, r, i * 0.9 + 0.9, r * 0.5, WHITE, false));
+                cap.add(new Box(-r * 0.5, i * 0.9, -r, r * 0.5, i * 0.9 + 0.9, r, WHITE, false));
+                cap.add(new Box(-r * 0.8, i * 0.9, -r * 0.8, r * 0.8, i * 0.9 + 0.9, r * 0.8, WHITE, false));
+            }
+            cap.add(new Box(-0.5, 3.6, -0.5, 0.5, 4.4, 0.5, GOLD, false));
+            out.add(new Part(g.id(), g.x(), g.y() + 1, g.z(), 'y', 0, 0, cap));
         }
         return out;
     }
