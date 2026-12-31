@@ -348,11 +348,18 @@ public final class JournalGameTests {
             p.awardStat(net.minecraft.stats.Stats.WALK_ONE_CM, 12_000);
             p.awardStat(net.minecraft.stats.Stats.BLOCK_MINED.get(net.minecraft.world.level.block.Blocks.STONE), 3);
             helper.assertTrue(n(p, Stat.ON_FOOT) >= 12_000 && n(p, Stat.BLOCKS_DUG) == 3, "What Minecraft counts");
+            var storage = dev.primordia.neoforge.nest.CreatureStorage.get(p.server);
+            long about = n(p, Stat.COMPANIONS);
+            storage.add(p.getUUID(), new net.minecraft.nbt.CompoundTag(), true);
+            storage.add(p.getUUID(), new net.minecraft.nbt.CompoundTag(), true);
+            helper.assertTrue(n(p, Stat.COMPANIONS) == about + 2, "Companions in storage count too: " + n(p, Stat.COMPANIONS));
             var page = stats(p);
             var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
             SyncStatsPayload.STREAM_CODEC.encode(buf, new SyncStatsPayload(page));
             helper.assertTrue(SyncStatsPayload.STREAM_CODEC.decode(buf).stats().equals(page) && buf.readableBytes() == 0, "It arrives whole");
         } finally {
+            var stored = dev.primordia.neoforge.nest.CreatureStorage.get(p.server);
+            while (stored.size(p.getUUID()) > 0) stored.take(p.getUUID(), stored.newest(p.getUUID()));
             Deeds.forTestsForget(p.server, p.getUUID(), p.getUUID());
         }
         helper.succeed();
