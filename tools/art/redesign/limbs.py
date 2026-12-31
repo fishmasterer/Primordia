@@ -253,45 +253,4 @@ def wing_stub():
 
 # ------------------------------------------------------------------------------------------------ fins
 
-def fin_dorsal():
-    """A sail: five real spines of stepped height with a scalloped membrane hung between them."""
-    p = Part("fin_dorsal")
-    p.bone("fin")
-    p.bone("fin_tip", parent="fin", pivot=(0, 5, 0))
-    rays = [(-7, 6), (-4, 10), (-0.5, 12), (3, 10), (6, 6)]                     # (z, height)
-
-    def web(a, b, na, nb):
-        z = a - 7.5
-        lo = max((r for r in rays if r[0] <= z + 0.5), key=lambda r: r[0], default=rays[0])
-        hi = min((r for r in rays if r[0] >= z + 0.5), key=lambda r: r[0], default=rays[-1])
-        t = 0 if hi[0] == lo[0] else (z + 0.5 - lo[0]) / (hi[0] - lo[0])
-        top = lo[1] + (hi[1] - lo[1]) * t - 2.2 * math.sin(math.pi * t) - 1
-        if b > top or z < -7.5 or z > 6.5:
-            return None
-        return (LIGHT if b > top - 1 else MID if b > 1 else SHADOW, ACCENT)
-    p.box("fin", [0, 0, -8], [0, 12, 15], pl(web))
-    p.box("fin", [-1, -1, -8], [2, 2, 15], sh(BASE))
-    for z, h in rays:
-        p.box("fin", [-0.5, 0, z], [1, h - 2, 1], sh(DETAIL), rotation=[12 if z > 0 else -4, 0, 0], pivot=[0, 0, z + 0.5])
-        p.box("fin_tip" if h > 8 else "fin", [-0.5, h - 2.5, z], [1, 3, 1], horn(), rotation=[12 if z > 0 else -4, 0, 0],
-              pivot=[0, 0, z + 0.5])
-    finish(p, "FIN", 0.6, "tail", 0.5, 0, False, min_w=64)
-
-
-def fin_side():
-    """A side fin: a short arm and a rayed blade with a notched trailing edge."""
-    p = Part("fin_side")
-    p.bone("fin")
-
-    def blade(a, b, na, nb):
-        edge = 3 + a * 0.6 - (1 if a % 3 == 2 else 0)
-        if b >= edge or a + b < 1:
-            return None
-        return (LIGHT, DETAIL) if a % 3 == 0 and b > 0 else (MID if b else SHADOW, ACCENT)
-    p.box("fin", [-1, 0, -1], [2, 3, 2], sh(BASE))
-    p.box("fin", [-0.5, 2, -0.5], [1, 7, 1], sh(BASE), rotation=[30, 0, 0], pivot=[0, 2, 0])
-    p.box("fin", [0, 2, 0], [0, 9, 8], pl(lambda a, b, na, nb: blade(b, a, nb, na)), rotation=[30, 0, 0], pivot=[0, 2, 0])
-    finish(p, "FIN", 0.4, "tail", 0.6, 95, True)
-
-
-ALL = [arm_claw, arm_pincer, arm_scythe, wing_membrane, wing_feather, wing_stub, fin_dorsal, fin_side]
+ALL = [arm_claw, arm_pincer, arm_scythe, wing_membrane, wing_feather, wing_stub]
