@@ -301,16 +301,22 @@ public final class ShipClient {
             int overlay = OverlayTexture.NO_OVERLAY;
             boolean whole = s.work() == null;
             if (whole) glowLevel = s.wear.lamps(partial);
+            // With a shader pack on: its lamps glow, and each part of its hull has the light of where it is.
+            boolean pack = dev.primordia.neoforge.client.ground.ShaderPack.on() && DoorView.litBy() == 0;
+            glowing = pack && !dev.primordia.neoforge.client.ground.ShaderPack.shadowPass();
             // The ship being built in a dark yard is lit as in the Shipyard, whatever the hour.
             int lit = WalkClient.lit(s) ? LightTexture.FULL_BRIGHT : light;
             if (HelmClient.inside(s)) ShipCockpit.draw(s, Minecraft.getInstance().getCameraEntity(), partial, pose, buffers, lit, overlay, paint);
             else if (s.work() == null) {
+                if (pack && lit == light) round = HullLight.of(s, s.laid().faces(), pose, light);
                 draw(s.laid(), s.design(), pose, buffers, lit, overlay, paint, s.gear(partial), s.ramp(partial));
+                round = null;
                 WalkClient.drawPlan(s, pose, buffers);
             }
             else DryDockArm.draw(s, partial, pose, buffers, light, overlay, paint);
             now = ShipAnim.Moment.STILL;
             glowLevel = 1;
+            glowing = false;
             if (whole) HurtLooks.draw(s, HelmClient.inside(s) ? ShipCockpit.drawn(s) : s.laid(), partial, pose, buffers);
             pose.popPose();
             // One of the two draws the sleeve between them; a ship that is boarded isn't docked itself, so its boarders' does.
@@ -439,10 +445,21 @@ public final class ShipClient {
             draw(ShipMesh.model(l), l, pose, buffers, light, overlay, paint, gear, ramp);
         }
 
+        /** Whether a ship's lamps are to be given to the shader pack as things that shine, and the light round the ship being drawn, or null. Render thread only. */
+        private static boolean glowing;
+        private static HullLight.Round round;
+        /** The faces of a model that shine. */
+        private static final java.util.Map<ShipMesh.Model, java.util.List<ShipMesh.Face>> LAMPS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
         /** As above, with a model that isn't all of the ship. */
         static void draw(ShipMesh.Model m, ShipLayout l, PoseStack pose, MultiBufferSource buffers, int light, int overlay, int paint, float gear, float ramp) {
             Coats coats = Coats.of(l, paint);
             if (!m.faces().isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(modules())), pose, m.faces(), ModuleSkin.current().sheet(), light, overlay, coats, gear, ramp, 0xFF, tall(l));
+            // Once more as a spider's eyes are drawn: that is how packs know what shines.
+            if (glowing) {
+                java.util.List<ShipMesh.Face> lamps = LAMPS.computeIfAbsent(m, k -> k.faces().stream().filter(f -> f.box().mat().lit() && f.box().mat() != ShipMesh.Mat.FLAME).toList());
+                if (!lamps.isEmpty()) quads(buffers.getBuffer(RenderType.eyes(modules())), pose, lamps, ModuleSkin.current().sheet(), light, overlay, coats, gear, ramp, 0xFF, tall(l));
+            }
             if (!m.tools().isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(PARTS)), pose, m.tools(), ShipMesh.partsSheet(), light, overlay, coats, 0, 0, 0xFF, tall(l));
         }
 
@@ -492,7 +509,10 @@ public final class ShipClient {
             ShipAnim.Moment at = now;
             java.util.List<ShipMesh.Face> flames = null;
             float[] c = new float[3], n = new float[3];
+            int[] each = round != null && round.faces() == faces ? round.light() : null;
+            int i = -1;
             for (ShipMesh.Face f : faces) {
+                i++;
                 ShipMesh.Mat m = f.box().mat();
                 java.util.List<ShipAnim.Motion> moving = f.motions();
                 if (m == ShipMesh.Mat.FLAME) {
@@ -520,7 +540,7 @@ public final class ShipClient {
                     System.arraycopy(f.corners()[k], 0, c, 0, 3);
                     if (!moving.isEmpty()) at.place(moving, c, tall);
                     vc.addVertex(last, c[0] / 16f, (c[1] + up) / 16f, c[2] / 16f).setColor(f.open() == null ? argb : alpha << 24 | Coats.dim(rgb, f.open()[k])).setUv(uv[k][0] / aw, uv[k][1] / ah)
-                            .setOverlay(overlay).setLight(lit).setNormal(last, n[0], n[1], n[2]);
+                            .setOverlay(overlay).setLight(each == null || m.lit() ? lit : each[i * 4 + k]).setNormal(last, n[0], n[1], n[2]);
                 }
             }
             if (flames != null && Minecraft.getInstance().renderBuffers() != null) ShipPlumes.draw(flames, at, last.pose());
