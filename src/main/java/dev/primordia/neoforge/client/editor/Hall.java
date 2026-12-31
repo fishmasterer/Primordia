@@ -84,6 +84,8 @@ public final class Hall {
     private List<Solid> lying = List.of();
     private List<Thing> gives = List.of(), gets = List.of();
     private boolean laid;
+    /** How many piles of coins lie across the whole table in place of the scales and what each side gives. */
+    private int piles;
     private double tip, lean;
     private long last;
     private Sitter left, right;
@@ -185,6 +187,34 @@ public final class Hall {
         laid = false;
     }
 
+    /**
+     * The piles of a table where a sum is offered: where each stands along it, and its stacks as {right, back, how many coins}. Each is
+     * larger than the one before.
+     */
+    private static final double[] PILES = {-20.5, -12.5, -3.5, 6.5, 18};
+    private static final double[][][] STACKS = {
+            {{-1.4, 0, 3}, {1.7, 1, 1}},
+            {{-1.5, 0.6, 3}, {1.5, 0, 5}, {0.2, 3.2, 2}},
+            {{-1.5, 0, 6}, {1.5, 0.4, 5}, {-1.2, -3, 8}, {1.9, 3.3, 3}},
+            {{-2.8, 0.6, 5}, {0.2, 0, 7}, {3.1, 0.8, 6}, {-1.4, -3.1, 11}, {1.6, -3.3, 10}, {-0.6, 3.4, 3}},
+            {{-3.4, 1, 9}, {-0.4, 0.2, 8}, {2.6, 0.7, 11}, {-4.4, -2.4, 17}, {-1.4, -3, 13}, {1.7, -2.9, 14}, {4.6, -2, 12}, {0.6, 3.5, 4}}};
+
+    /** Lays {@code n} piles across the table, from small to large. */
+    public void offers(int n) {
+        n = Math.clamp(n, 0, PILES.length);
+        if (n == piles) return;
+        piles = n;
+        room = null;
+    }
+
+    /** On a screen of this size: the table's edge before a pile {x, y}, how high the pile stands over that, and half its width. */
+    public static double[] pile(double w, double h, int i) {
+        double x = PILES[Math.clamp(i, 0, PILES.length - 1)], high = 0;
+        for (double[] s : STACKS[Math.clamp(i, 0, PILES.length - 1)]) high = Math.max(high, s[2]);
+        double[] at = at(w, h, x, 13, DEEP), top = at(w, h, x, TOP + high * 0.8, -3), side = at(w, h, x + 5, 13, DEEP);
+        return new double[]{at[0], at[1], at[1] - top[1], side[0] - at[0]};
+    }
+
     // ---- drawing --------------------------------------------------------------------------------------------------------
 
     private static Matrix4f lens(double aspect) {
@@ -244,7 +274,7 @@ public final class Hall {
         BufferBuilder out = EditorStage.begin();
         for (Corner c : room) put(out, view, c);
         for (Corner c : table) put(out, view, c);
-        for (Corner c : scales()) put(out, view, c);
+        if (piles == 0) for (Corner c : scales()) put(out, view, c);
         EditorStage.end(out);
         if (one != null) creature(view, a, one);
         if (two != null) creature(view, b, two);
@@ -486,8 +516,10 @@ public final class Hall {
         }
         solid(-LONG, 13, -DEEP, LONG * 2, 2, DEEP * 2);
         for (int x : new int[]{-22, 18}) for (int z : new int[]{-8, 4}) solid(x, 0, z, 4, 11, 4);
-        solid(-0.6, 15, -0.6, 1.2, 14, 1.2);
-        solid(-3, 15, -3, 6, 1, 6);
+        if (piles == 0) {
+            solid(-0.6, 15, -0.6, 1.2, 14, 1.2);
+            solid(-3, 15, -3, 6, 1, 6);
+        }
 
         Maker m = new Maker();
         m.shaded = true;
@@ -553,6 +585,7 @@ public final class Hall {
                 thing(m, things.get(i), x, z, under);
             }
         }
+        for (int i = 0; i < piles; i++) for (double[] s : STACKS[i]) stack(m, PILES[i] + s[0], s[1], (int) s[2], i, under);
         lying = under;
         m.shaded = true;
         m.piece = 2;
@@ -566,14 +599,7 @@ public final class Hall {
             case COINS -> {
                 double[][] at = {{0, 0}, {3.1, 0.6}, {-2.9, 1.1}, {0.8, 3}, {3.6, 3.4}, {-2.2, -2.6}};
                 int[] high = {5, 3, 4, 2, 1, 2};
-                Stuff gold = plain(GOLD), edge = plain(0xFFCF9A38);
-                for (int i = 0; i < t.many() * 2; i++) {
-                    for (int j = 0; j < high[i]; j++) {
-                        double off = ((i * 7 + j * 5) % 5 - 2) * 0.09;
-                        m.box(x + at[i][0] - 1.3 + off, TOP + j * 0.8, z + at[i][1] - 1.3 - off, 2.6, 0.72, 2.6, j % 2 == 0 ? gold : edge);
-                    }
-                    under.add(new Solid(x + at[i][0] - 1.3, TOP, z + at[i][1] - 1.3, x + at[i][0] + 1.3, TOP + high[i] * 0.8, z + at[i][1] + 1.3));
-                }
+                for (int i = 0; i < t.many() * 2; i++) stack(m, x + at[i][0], z + at[i][1], high[i], i, under);
             }
             case GOODS -> {
                 Stuff crate = block("barrel_side", "barrel_top");
@@ -602,6 +628,16 @@ public final class Hall {
                 m.box(x + 1.6, TOP + 0.2, z + 1.4, 2.2, 0.6, 2.2, plain(RED));
             }
         }
+    }
+
+    /** Coins on top of each other, none quite over the one below. */
+    private static void stack(Maker m, double x, double z, int high, int seed, List<Solid> under) {
+        Stuff gold = plain(GOLD), edge = plain(0xFFCF9A38);
+        for (int j = 0; j < high; j++) {
+            double off = ((seed * 7 + j * 5) % 5 - 2) * 0.09;
+            m.box(x - 1.3 + off, TOP + j * 0.8, z - 1.3 - off, 2.6, 0.72, 2.6, j % 2 == 0 ? gold : edge);
+        }
+        under.add(new Solid(x - 1.3, TOP, z - 1.3, x + 1.3, TOP + high * 0.8, z + 1.3));
     }
 
     private static void sheet(Maker m, double x, double z) {

@@ -2602,7 +2602,7 @@ public final class DevShots {
                 int[] some = {31, 4, 6, 1, 12, 1, 2, 1, 0, 0, 2, 3, 0, 44, 3, 0, 5, 0, 1, 0, 2, 0, 7, 13};
                 for (int i = 0; i < some.length; i++) counts.set(i, some[i]);
                 ShipClient.deedPage(new dev.primordia.core.journal.DeedPage("scholar",
-                        java.util.List.of(path, dev.primordia.core.lineage.Path.PEACEFUL, path, path), true, 24, counts));
+                        java.util.List.of(path, dev.primordia.core.lineage.Path.PEACEFUL, path, path), true, 24, counts, java.util.List.of()));
                 var snap = dev.primordia.core.journal.JournalPages.snapshot(dev.primordia.core.journal.Journal.EMPTY, 900, java.util.Map.of(), java.util.List.of(), java.util.Set.of())
                         .withStage(dev.primordia.core.stage.Stage.VOYAGE, dev.primordia.core.journal.JournalPages.YouCard.NONE);
                 mc.setScreen(new JournalScreen(snap));

@@ -1,5 +1,8 @@
 package dev.primordia.neoforge.debug;
 
+import dev.primordia.core.journal.JournalExtras;
+import dev.primordia.core.progress.StageBadges;
+import dev.primordia.neoforge.data.Journals;
 import dev.primordia.core.home.HomeFinds;
 import dev.primordia.core.progress.DnaRewards;
 import dev.primordia.core.stage.Stage;
@@ -126,6 +129,7 @@ final class EarlyTests {
                 return "You have three eggs, a bell, a chest and wool";
             }));
             case "nest_raid" -> then(nest(p), () -> TestTools.raid(p, "nest"));
+            case "stage_badges" -> then(creature(p, 1), () -> badges(p, 1));
             case "found_tribe" -> Stages.leadsTribe(p) ? NO + "you lead a tribe already. Use Start as a new player" : SkipToTribe.run(p) == 1 ? "You are ready to found a tribe, and carry what it takes" : NO + "the Creature stage could not be finished here";
             case "kin" -> then(tribe(p), () -> kin(p));
             case "camp_ground" -> then(tribe(p), () -> {
@@ -176,6 +180,20 @@ final class EarlyTests {
         if (StageSkip.run(p, Stage.TIDE_POOL) == 0) return NO + "there is no room for a pool here";
         Evolution.set(p, Evolution.get(p).addDna(100));
         return "You are a Spawnling in a pool";
+    }
+
+    /** Three badges brought to their next tier, or to this many short of it. */
+    static String badges(ServerPlayer p, int short_) {
+        for (String tally : new String[]{JournalExtras.POOL_HUNTS, JournalExtras.FOSSILS, JournalExtras.RAIDS_HELD}) {
+            var badge = StageBadges.get(switch (tally) {
+                case JournalExtras.POOL_HUNTS -> StageBadges.POOL_HUNTS;
+                case JournalExtras.FOSSILS -> StageBadges.FOSSILS_DUG;
+                default -> StageBadges.NEST_RAIDS;
+            }).orElseThrow();
+            int now = Journals.get(p).extras().tally(tally);
+            for (int want = badge.next(now) - short_; now < want; now++) Journals.tally(p, tally);
+        }
+        return short_ > 0 ? "You are one short of three badges" : "Three badges reach their next tier in a few seconds";
     }
 
     /** Three wild creatures of one kind beside a player, in the open if there is any near. */

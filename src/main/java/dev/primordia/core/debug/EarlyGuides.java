@@ -17,7 +17,7 @@ final class EarlyGuides {
     private EarlyGuides() {}
 
     private static final String BODY = "Your creature", NEST = "Nest and pack";
-    private static final String NEXT = "0.42.0";
+    private static final String NEXT = "0.42.0", KEPT_UP = "0.46.0";
 
     private static final Shortcut DNA = new Shortcut("1,000 DNA", "dna add 1000", "DNA to spend in the editor");
 
@@ -173,6 +173,13 @@ final class EarlyGuides {
                             step("Watch the creatures that live there.", "The guards among them fight the raiders."),
                             step("Beat the raiders.", "A message says the raid is over and what was lost.")),
                     List.of(new Shortcut("Another raid", "test raid nest", "A raid on your nearest Nest"), HEAL, GOD, CLEAR)),
+
+            new Guide("stage_badges", "Badges before Space", NEST, KEPT_UP, "Your first stages have badges of their own.",
+                    "A grown creature that is one short of three badges.",
+                    List.of(step("Open your Journal, then Badges under Story.", "Each badge shows how far you are, how it is earned and what its three tiers pay."),
+                            step("Press Earn three.", "One message says three badge tiers were earned, and your DNA goes up."),
+                            step("Open Badges again.", "Small hunter, Bone digger and Nest guard have one more tier.")),
+                    List.of(new Shortcut("Earn three", "test badges", "The last bit of three badges"))),
 
             new Guide("found_tribe", "Founding a tribe", TestGuides.TRIBE, NEXT, "The step from one creature to a people.",
                     "The Creature stage done, DNA to found with, a Nest and a Totem to place. Only without a tribe.",

@@ -62,6 +62,9 @@ import java.util.UUID;
  * their client that is never the world they are in, and when they walk through, the server sees it from where they are and
  * takes them there. Nothing of it is saved, and a watch ends the tick its door is no longer open.
  *
+ * <p>A docked ship's hatch is such a doorway too ({@link Pass}): from the rooms of one ship into another's, or onto the floor of a
+ * berth. Both sides of it may lie in the one world that holds all rooms, so not every walk through a doorway changes worlds.
+ *
  * <p>Design and its review: {@code docs/ship-interiors.md}, "The doorway".
  */
 public final class Doorways {
@@ -80,14 +83,56 @@ public final class Doorways {
     private static final double PRESSED = 1.34;
     private static final DoorPayloads.Ask USUAL = new DoorPayloads.Ask(true, 2, true);
 
-    /** Set by this game's own client: whether the door of the rooms it is in lets it through. A server never reads it. */
-    public static volatile boolean clientOpen;
+    /** What stands open before a player: neither, the bay door of the rooms they are in, or their hatch. */
+    public static final int NOTHING = 0, DOOR = 1, HATCH = 2;
+    /** Set by this game's own client: what of the rooms it is in lets it through. A server never reads it. */
+    public static volatile int clientOpen;
+    /** What is open in the rooms being built by {@link #meshing}, which alone sets and reads it. */
+    public static volatile int farOpen;
     /** Set by this game's own client: the thread that builds what is seen through a doorway, to which no door is in the way. */
     public static volatile Thread meshing;
 
-    /** Whether the door of a ship's rooms is drawn open where this is asked: on this game's own client, also by the threads that draw chunks. */
-    public static boolean drawnOpen() {
-        return clientOpen || Thread.currentThread() == meshing;
+    /** What kind of doorway a block is of. */
+    private static int kind(net.minecraft.world.level.block.state.BlockState s) {
+        return s.is(Interiors.DOOR.get()) ? DOOR : s.is(Interiors.HATCH.get()) ? HATCH : NOTHING;
+    }
+
+    /** Whether a block is of the door or hatch that stands open to this game's own client. */
+    public static boolean openHere(net.minecraft.world.level.block.state.BlockState s) {
+        return clientOpen != NOTHING && clientOpen == kind(s);
+    }
+
+    /** Whether a door or hatch of a ship's rooms is drawn open where this is asked: on this game's own client, also by the threads that draw chunks. */
+    public static boolean drawnOpen(net.minecraft.world.level.block.state.BlockState s) {
+        return Thread.currentThread() == meshing ? farOpen == kind(s) : openHere(s);
+    }
+
+    /** Takes someone who walked through to where that put them, with all that goes with it. */
+    public interface Step {
+        void go(ServerPlayer p, double[] to, float yaw);
+    }
+
+    /**
+     * An open way that isn't a landed ship's bay door: a docked ship's hatch, the door of a ship that is boarded, or a berth. It is
+     * always walked outward: {@code there} is turned about, so that out of here is into there.
+     *
+     * @param key       what it belongs to: a watch ends when that changes
+     * @param far       the world it leads to, and {@code plot} the rooms there, or 0 for none
+     * @param ship      the ship seen from outside on the other side or this, or 0
+     * @param hereOpen  what stands open on this side, {@link #DOOR}, {@link #HATCH} or {@link #NOTHING}; {@code farOpen} on the other
+     */
+    public record Pass(Object key, ShipDoor.Frame here, ShipDoor.Frame there, ResourceKey<Level> far, int plot, int ship, int hereOpen, int farOpen, Step step) {
+        boolean same(Pass o) {
+            return key.equals(o.key) && here.equals(o.here) && there.equals(o.there) && far == o.far && plot == o.plot;
+        }
+    }
+
+    /** The open way by a player, if there is one, and nothing stands in it. */
+    private static Optional<Pass> pass(ServerPlayer p) {
+        return Boarding.pass(p).or(() -> Docking.pass(p)).filter(x -> {
+            ServerLevel far = p.server.getLevel(x.far);
+            return far != null && (x.hereOpen == NOTHING || clear(p.level(), x.here, -1.7, -1.02)) && (x.farOpen == NOTHING || clear(far, x.there, 1.02, 1.7));
+        });
     }
 
     /** A player at a doorway. */
@@ -96,6 +141,8 @@ public final class Doorways {
         UUID ship;
         /** Whether they are in the rooms, looking out. */
         boolean inside, fade;
+        /** The open way it is, or null for a landed ship's bay door. */
+        @Nullable Pass pass;
         ShipDoor.Frame here, there;
         ResourceKey<Level> near, far;
         DoorPayloads.Ask ask;
@@ -177,9 +224,10 @@ public final class Doorways {
 
     /** Whether a block of the door in a ship's rooms lets this player through just now. */
     public static boolean passable(Player player, BlockPos pos) {
-        if (player.level().isClientSide) return clientOpen;
+        var state = player.level().getBlockState(pos);
+        if (player.level().isClientSide) return openHere(state);
         Watch w = watches.get().get(player.getUUID());
-        return w != null && w.inside && !w.fade && w.plot == Rooms.plotAt(pos.getX(), pos.getZ());
+        return w != null && w.inside && !w.fade && kind(state) == (w.pass == null ? DOOR : w.pass.hereOpen) && w.plot == Rooms.plotAt(pos.getX(), pos.getZ());
     }
 
     /** Whether someone stands in the passage through an open door, where no room is. */
@@ -227,6 +275,7 @@ public final class Doorways {
         if (!p.isAlive() || p.isSpectator() || p.level().dimension() != w.near || server.getLevel(w.far) == null) return false;
         if (!w.ask.equals(asks.get().getOrDefault(p.getUUID(), USUAL))) return false;
         if (w.here.apart(p.getX(), p.getY(), p.getZ()) > ShipDoor.FAR) return false;
+        if (w.pass != null) return look ? pass(p).filter(w.pass::same).isPresent() : Boarding.pass(p).or(() -> Docking.pass(p)).filter(w.pass::same).isPresent();
         ShipEntity ship = ship(server, w);
         // Whether something has come to stand in the doorway is looked at only now and then: it reads blocks on both sides.
         return ship != null && (look ? state(server, ship, w.plot) : Interiors.doorState(ship)).open() && (w.inside || Interiors.refusal(p, ship).isEmpty());
@@ -274,6 +323,8 @@ public final class Doorways {
     @Nullable
     private static Watch consider(MinecraftServer server, ServerPlayer p) {
         if (!p.isAlive() || p.isSpectator() || p.isSleeping()) return null;
+        Pass way = pass(p).orElse(null);
+        if (way != null && way.here.apart(p.getX(), p.getY(), p.getZ()) <= ShipDoor.NEAR) return start(server, p, way);
         if (Interiors.is(p.level())) {
             int plot = Interiors.plotOf(p);
             if (plot <= 0 || dev.primordia.core.voyage.fight.BoardRules.hostilePlot(plot)) return null;
@@ -318,7 +369,6 @@ public final class Doorways {
 
     private static Watch start(MinecraftServer server, ServerPlayer p, ShipEntity ship, int plot, boolean inside, Frames f) {
         Watch w = new Watch();
-        w.view = ++counts.get()[0];
         w.ship = ship.getUUID();
         w.shipId = ship.getId();
         w.plot = plot;
@@ -327,29 +377,51 @@ public final class Doorways {
         w.there = inside ? f.hull : f.wall;
         w.near = p.level().dimension();
         w.far = inside ? ship.level().dimension() : Interiors.KEY;
-        w.ask = asks.get().getOrDefault(p.getUUID(), USUAL);
-        w.fade = !w.ask.see();
-        ServerLevel far = server.getLevel(w.far);
-        watches.get().put(p.getUUID(), w);
-        Net.send(p, new DoorPayloads.View(w.view, inside, w.here, w.there, w.far.location(), far.dimensionTypeRegistration().unwrapKey().orElseThrow().location(),
-                BiomeManager.obfuscateSeed(far.getSeed()), ship.getId(), w.fade));
+        begin(server, p, w, inside ? DOOR : NOTHING, inside ? NOTHING : DOOR);
         if (!w.fade) queue(server, w, ship);
         keep(server, w);
         return w;
     }
 
+    private static Watch start(MinecraftServer server, ServerPlayer p, Pass way) {
+        Watch w = new Watch();
+        w.pass = way;
+        w.shipId = way.ship;
+        w.plot = Interiors.plotOf(p);
+        w.inside = true;
+        w.here = way.here;
+        w.there = way.there;
+        w.near = p.level().dimension();
+        w.far = way.far;
+        begin(server, p, w, way.hereOpen, way.farOpen);
+        if (!w.fade) queue(server, w, null);
+        keep(server, w);
+        return w;
+    }
+
+    private static void begin(MinecraftServer server, ServerPlayer p, Watch w, int hereOpen, int farOpen) {
+        w.view = ++counts.get()[0];
+        w.ask = asks.get().getOrDefault(p.getUUID(), USUAL);
+        w.fade = !w.ask.see();
+        ServerLevel far = server.getLevel(w.far);
+        watches.get().put(p.getUUID(), w);
+        Net.send(p, new DoorPayloads.View(w.view, w.inside, w.here, w.there, w.far.location(), far.dimensionTypeRegistration().unwrapKey().orElseThrow().location(),
+                BiomeManager.obfuscateSeed(far.getSeed()), w.shipId, w.fade, hereOpen, farOpen));
+    }
+
     /** Which chunks of the far side to send, the nearest to what the doorway looks at first. */
-    private static void queue(MinecraftServer server, Watch w, ShipEntity ship) {
+    private static void queue(MinecraftServer server, Watch w, @Nullable ShipEntity ship) {
         List<ChunkPos> all = new ArrayList<>();
         double[] ahead = w.there.at(w.inside ? 12 : -4, 0, 0);
-        if (w.inside) {
+        if (w.pass != null && w.pass.plot != 0) all.addAll(Interiors.chunksOf(server, w.pass.plot));
+        else if (w.inside) {
             // All round the ship for two chunks, and as far again the way the door faces: what is behind the ship is behind the doorway.
             ChunkPos by = new ChunkPos(BlockPos.containing(w.there.x(), w.there.y(), w.there.z())), on = further(w);
             for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
                 ChunkPos c = new ChunkPos(by.x + x, by.z + z);
                 if (c.getChessboardDistance(by) <= Math.min(2, w.ask.chunks()) || w.ask.chunks() > 2 && c.getChessboardDistance(by) <= w.ask.chunks() && c.getChessboardDistance(on) <= 2) all.add(c);
             }
-        } else ShipTools.record(ship).ifPresent(r -> all.addAll(Interiors.chunksOf(w.plot, r.design())));
+        } else if (ship != null) ShipTools.record(ship).ifPresent(r -> all.addAll(Interiors.chunksOf(w.plot, r.design())));
         all.sort(Comparator.comparingDouble(c -> c.getMiddleBlockPosition(0).distToCenterSqr(ahead[0], 0, ahead[2])));
         w.queue.addAll(all);
     }
@@ -365,7 +437,7 @@ public final class Doorways {
         ServerLevel far = server.getLevel(w.far);
         if (far == null || w.fade) return;
         Jumps.hold(far, BlockPos.containing(w.there.x(), w.there.y(), w.there.z()));
-        if (w.inside && w.ask.chunks() > 2) Jumps.hold(far, further(w).getMiddleBlockPosition((int) w.there.y()));
+        if (w.inside && w.ask.chunks() > 2 && (w.pass == null || w.pass.plot == 0)) Jumps.hold(far, further(w).getMiddleBlockPosition((int) w.there.y()));
     }
 
     private static <T extends Packet<?>> byte[] bytes(ServerPlayer p, StreamCodec<? super RegistryFriendlyByteBuf, T> codec, T packet) {
@@ -504,6 +576,7 @@ public final class Doorways {
             w.owed = true;
             return false;
         }
+        if (w.pass != null) return through(server, p, w, at, now);
         ShipEntity ship = ship(server, w);
         if (ship == null || !state(server, ship, w.plot).open()) return stays(p, w);
         stepped.get().put(p.getUUID(), now);
@@ -528,6 +601,45 @@ public final class Doorways {
         here(server, p);
         if (back != null) back.last = null;
         return true;
+    }
+
+    /** Takes a watcher through an open way that isn't a landed ship's door. Whether they went. */
+    private static boolean through(MinecraftServer server, ServerPlayer p, Watch w, double[] at, int now) {
+        Pass way = pass(p).filter(w.pass::same).orElse(null);
+        ServerLevel far = server.getLevel(w.far);
+        if (way == null || far == null) return stays(p, w);
+        stepped.get().put(p.getUUID(), now);
+        watches.get().remove(p.getUUID());
+        List<CreatureEntity> pack = Boarding.crossing(p, way.plot, companions(p));
+        double[] to = w.here.lands(w.there, at[0], at[1], at[2]);
+        float yaw = w.here.yaw(w.there, p.getYRot());
+        Vec3 by = vec(w.there.at(1.5, 0, 0));
+        java.util.function.Consumer<Pass> go = open -> {
+            open.step.go(p, to, yaw);
+            for (CreatureEntity c : pack) if (c.isAlive() && !c.isRemoved()) CompanionRecall.bring(c, far, BlockPos.containing(by));
+        };
+        if (w.fade) {
+            Net.send(p, new DoorPayloads.Shut(w.view));
+            // Set down clear of the door's own blocks, which are solid with the screen dark.
+            to[0] = by.x;
+            to[1] = by.y;
+            to[2] = by.z;
+            Rides.through(p, Optional.empty(), () -> {
+                // It may have shut while the screen went dark.
+                if (p.level().dimension() == w.near && Interiors.plotOf(p) == w.plot) pass(p).filter(way::same).ifPresent(go);
+            });
+            return true;
+        }
+        Net.send(p, new DoorPayloads.Go(++counts.get()[1], w.view, w.far.location()));
+        go.accept(way);
+        Watch back = consider(server, p);
+        here(server, p);
+        if (back != null) back.last = null;
+        return true;
+    }
+
+    private static Vec3 vec(double[] a) {
+        return new Vec3(a[0], a[1], a[2]);
     }
 
     /** Tells a watcher who walked into their doorway that it won't take them, so that nothing holds them there. Always false. */

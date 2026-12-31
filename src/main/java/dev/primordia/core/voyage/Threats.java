@@ -87,6 +87,14 @@ public final class Threats {
         return stage == TerraRules.Stage.LIVING ? Kind.BLIGHT : kind;
     }
 
+    /**
+     * Whether it comes at all: raiders always do, but land whose food rows are full keeps well, by the same rule as a planet's sickness
+     * ({@link Sickness#keepsWell}). With one row or none it comes as often as ever, with two half as often, with three never.
+     */
+    public static boolean comes(Kind kind, TerraRules.Stage stage, long seed, String planet, long day, int rows) {
+        return at(kind, stage) != Kind.BLIGHT || !Sickness.keepsWell(seed, planet, day, rows);
+    }
+
     /** How many come when it is a fight. */
     public static int party(TerraRules.Stage stage) {
         return 3 + stage.ordinal();

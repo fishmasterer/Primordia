@@ -192,7 +192,7 @@ public class InteriorGameTests {
         var here = again(dev.primordia.neoforge.voyage.DoorPayloads.Here.STREAM_CODEC, new dev.primordia.neoforge.voyage.DoorPayloads.Here(a, 4));
         helper.assertTrue(here.state() == 4 && here.door().x() == a.x() && here.door().y() == a.y() && here.door().z() == a.z() && Math.abs(here.door().ox() - a.ox()) < 1e-6 && Math.abs(here.door().oz() - a.oz()) < 1e-6
                 && Math.abs(Math.hypot(here.door().ox(), here.door().oz()) - 1) < 1e-12, "Where a door is");
-        var view = again(dev.primordia.neoforge.voyage.DoorPayloads.View.STREAM_CODEC, new dev.primordia.neoforge.voyage.DoorPayloads.View(7, true, a, b, loc, loc, -99L, 12345, true));
+        var view = again(dev.primordia.neoforge.voyage.DoorPayloads.View.STREAM_CODEC, new dev.primordia.neoforge.voyage.DoorPayloads.View(7, true, a, b, loc, loc, -99L, 12345, true, 2, 1));
         helper.assertTrue(view.view() == 7 && view.inside() && view.there().z() == b.z() && view.far().equals(loc) && view.kind().equals(loc) && view.seed() == -99L && view.ship() == 12345 && view.fade(), "A view");
         helper.assertTrue(again(dev.primordia.neoforge.voyage.DoorPayloads.Shut.STREAM_CODEC, new dev.primordia.neoforge.voyage.DoorPayloads.Shut(300)).view() == 300, "Its end");
         helper.assertTrue(again(dev.primordia.neoforge.voyage.DoorPayloads.Stay.STREAM_CODEC, new dev.primordia.neoforge.voyage.DoorPayloads.Stay(301)).view() == 301, "A doorway that won't take them");
@@ -659,6 +659,118 @@ public class InteriorGameTests {
             helper.assertTrue(w.a.docked() == 0 && inside(p, own), "Undocked with a guest aboard: they are back in their own");
             Interiors.forTestsUse(p, Rooms.Piece.HATCH);
             helper.assertTrue(inside(p, own), "The hatch is shut");
+        } finally {
+            w.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** Walks a player through the doorway they stand by. */
+    static void walk(GameTestHelper helper, ServerPlayer p, String what) {
+        var server = p.server;
+        Doorways.forTestsRested(p);
+        Doorways.forTestsTick(server);
+        ShipDoor.Frame door = Doorways.forTestsDoor(p).orElse(null), far = Doorways.forTestsFar(p).orElse(null);
+        helper.assertTrue(door != null && far != null, "A doorway is open to them: " + what);
+        double[] before = door.at(-0.3, 0.2, 0.1), past = door.at(0.2, 0.2, 0.1);
+        p.moveTo(before[0], before[1], before[2], 0, 0);
+        Doorways.forTestsTick(server);
+        p.moveTo(past[0], past[1], past[2], 0, 0);
+        Doorways.forTestsTick(server);
+        helper.assertTrue(off(p, far.at(0.2, 0.2, 0.1)) < 0.01, "Walked to the same place in the doorway over there: " + what + ", off by " + off(p, far.at(0.2, 0.2, 0.1)));
+    }
+
+    /** The ship that asked is drawn in until the collars meet, and then the two hatches are one open doorway. */
+    @GameTest(template = "floor", batch = "inside_dock_hatch", timeoutTicks = 100, skyAccess = true)
+    public static void dockedShipsMeetAndTheirHatchesAreOneDoorway(GameTestHelper helper) {
+        Pair w = new Pair(helper);
+        ServerPlayer p = w.p, friend = w.friend;
+        var server = p.server;
+        try {
+            w.befriend(helper);
+            w.a.setPos(w.a.position().add(0, 24, 0));
+            w.b.setPos(w.b.position().add(0, 24, 0));
+            Vec3 still = w.b.position(), moves = w.a.position();
+            Docking.dock(friend, w.b, w.a);
+            Docking.forTestsPull(w.a, w.b);
+            helper.assertTrue(w.a.docked() == w.b.getId(), "Docked");
+            helper.assertTrue(Interiors.enter(p, w.a), "Inside");
+            int own = record(p).plot(), over = record(friend).plot();
+            Interiors.toHatchForTests(p, own);
+            Doorways.forTestsTick(server);
+            helper.assertTrue(Doorways.forTestsDoor(p).isEmpty(), "The hatch is shut while the ship is drawn in");
+            Docking.forTestsArrive(server);
+            helper.assertTrue(w.b.position().equals(still) && !w.a.position().equals(moves), "The one that asked came to the other");
+            double apart = w.a.collar().orElseThrow()[0].distanceTo(w.b.collar().orElseThrow()[0]);
+            helper.assertTrue(apart < 2.5, "Their collars meet: " + apart);
+            walk(helper, p, "into the friend's ship");
+            helper.assertTrue(inside(p, over), "In the friend's ship");
+            walk(helper, p, "back");
+            helper.assertTrue(inside(p, own), "In their own again");
+            walk(helper, p, "over again");
+            Docking.press(friend);
+            helper.assertTrue(w.a.docked() == 0 && inside(p, own), "Undocked with them over there: back in their own");
+            Doorways.forTestsTick(server);
+            helper.assertTrue(Doorways.forTestsDoor(p).isEmpty(), "And the hatch is shut");
+            // Once they are no friends any more, the hatch shows and lets through nothing.
+            w.a.setOnGround(true);
+            w.b.setOnGround(true);
+            Docking.dock(friend, w.b, w.a);
+            helper.assertTrue(w.a.docked() != 0, "Docked again");
+            Docking.forTestsArrive(server);
+            Doorways.forTestsTick(server);
+            helper.assertTrue(Doorways.forTestsDoor(p).isPresent(), "Open to a friend");
+            dev.primordia.neoforge.team.Teams.leave(p);
+            dev.primordia.neoforge.team.Teams.leave(friend);
+            Doorways.forTestsTick(server);
+            helper.assertTrue(Doorways.forTestsDoor(p).isEmpty(), "Shut to a stranger");
+        } finally {
+            w.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** A station's berth is docked to like a ship, and its doorway leads to and from the ship's rooms in another world. */
+    @GameTest(template = "floor", batch = "inside_dock_berth", timeoutTicks = 100, skyAccess = true)
+    public static void aBerthIsDockedToLikeAShip(GameTestHelper helper) {
+        Pair w = new Pair(helper);
+        ServerPlayer p = w.p;
+        var server = p.server;
+        try {
+            w.b.discard();
+            w.a.setPos(w.a.position().add(0, 24, 0));
+            Vec3 by = w.a.position().add(10, 0, 0);
+            boolean[] shut = {false};
+            // The station's wall stands right behind its doorway, higher and wider than the ship.
+            for (BlockPos b : BlockPos.betweenClosed(BlockPos.containing(by).offset(1, -6, -12), BlockPos.containing(by).offset(1, 8, 12)))
+                if (b.getY() < by.y - 0.5 || b.getY() > by.y + 3 || Math.abs(b.getZ() + 0.5 - by.z) > 1.6) w.y.level.setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState());
+            ShipDoor.Frame door = new ShipDoor.Frame(by.x, by.y, by.z, -1, 0);
+            Docking.Berth berth = new Docking.Berth() {
+                @Override public String id() { return "test:1"; }
+                @Override public net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> level() { return w.y.level.dimension(); }
+                @Override public ShipDoor.Frame doorway() { return door; }
+                @Override public java.util.Optional<String> refusal(ServerPlayer q) { return shut[0] ? java.util.Optional.of("voyage.dock.not_friends") : java.util.Optional.empty(); }
+            };
+            shut[0] = true;
+            helper.assertTrue(Docking.dockAt(p, berth).isPresent() && !Docking.taken(berth), "Not where they may not");
+            shut[0] = false;
+            var no = Docking.dockAt(p, berth);
+            helper.assertTrue(no.isEmpty() && Docking.taken(berth) && w.a.docked() != 0, "Docked at the berth: " + no.orElse(""));
+            Docking.forTestsArrive(server);
+            Docking.forTestsSecond(server);
+            Vec3 collar = w.a.collar().orElseThrow()[0];
+            helper.assertTrue(collar.distanceTo(new Vec3(by.x, by.y + ShipDoor.HIGH / 2, by.z)) < 1 && w.a.docked() != 0, "Its collar is at the doorway: " + collar);
+            helper.assertTrue(Interiors.enter(p, w.a), "Inside");
+            int own = record(p).plot();
+            Interiors.toHatchForTests(p, own);
+            walk(helper, p, "into the station");
+            helper.assertTrue(p.level() == w.y.level, "In the station's world");
+            walk(helper, p, "back aboard");
+            helper.assertTrue(inside(p, own), "In the ship again");
+            Docking.apart(w.a);
+            Doorways.forTestsTick(server);
+            for (BlockPos b : BlockPos.betweenClosed(BlockPos.containing(by).offset(1, -6, -12), BlockPos.containing(by).offset(1, 8, 12))) w.y.level.removeBlock(b, false);
+            helper.assertTrue(!Docking.taken(berth) && w.a.docked() == 0 && Doorways.forTestsDoor(p).isEmpty(), "Away again, and the hatch shut");
         } finally {
             w.cleanUp();
         }
