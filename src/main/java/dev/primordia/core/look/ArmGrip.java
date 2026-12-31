@@ -20,19 +20,21 @@ public final class ArmGrip {
      * How the bones of a hand are turned, to add to how they were drawn.
      *
      * @param grip    0 open to 1 shut, as the arm swings
+     * @param rest    what it is when there is no blow
      * @param attack  how far through a blow, 0 to 1; 0 for none
      * @param time    seconds, a different start for each hand
      * @param still   1 standing, 0 walking
      * @param full    1 with something in this hand: it does nothing of its own then
      * @param haft    1 with its fingers round a handle, which {@link Fist} closes in place of the grip
      */
-    static Map<String, Vec3> pose(PartAnim anim, double grip, double attack, double time, double still, double full, double haft) {
+    static Map<String, Vec3> pose(PartAnim anim, double grip, double rest, double attack, double time, double still, double full, double haft) {
         Map<String, Vec3> pose = new HashMap<>();
         PartAnim.Clip close = anim.clip("grip"), strike = anim.clip("strike"), idle = anim.clip("idle");
+        double ends = attack <= 0 ? 1 : Math.max(0, Math.max(1 - attack / LET_GO, 1 - (1 - attack) / LET_GO)); // how near a blow is to its start or its end
         double blow = attack > 0 && strike != null ? 1 - full : 0;
         if (blow > 0) CreatureLook.add(pose, strike.sampleFraction(attack), blow * (1 - haft));
-        if (blow < 1 && close != null) CreatureLook.add(pose, close.sampleFraction(grip), (1 - blow) * (1 - haft));
-        if (idle != null) CreatureLook.add(pose, idle.sample(time), (1 - full) * still * (attack <= 0 ? 1 : Math.max(0, Math.max(1 - attack / LET_GO, 1 - (1 - attack) / LET_GO))));
+        if (close != null) CreatureLook.add(pose, close.sampleFraction(blow > 0 ? rest : grip), Math.max(1 - blow, ends) * (1 - haft));
+        if (idle != null) CreatureLook.add(pose, idle.sample(time), (1 - full) * still * ends);
         return pose;
     }
 

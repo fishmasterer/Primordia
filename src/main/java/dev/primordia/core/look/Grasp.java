@@ -86,7 +86,9 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
         Vec3 shoulder = sculpted ? mount.drawn() : spine.pointAt(seg).add(radial.scale(rig.radiusAt(seg) - 1.5 * PX)).add(p.offset());
         if (mount != null && !sculpted) shoulder = mount.drawn().sub(radial.scale(1.5 * PX)).add(p.offset());
         BodyMesher.ArmJoints j = BodyMesher.armJoints(shoulder, fwd, radial, def.reach() * p.reachScale(), motion, attack, side, p.shape().bend());
-        Vec3 along = j.foreDir(), palm = BodyMesher.rotate(along, j.lateral(), -Math.PI / 2);
+        ArmStance.Held held = ArmStance.carried(p.partId(), j, radial, p.shape().bend(), motion, attack, side);
+        j = held.joints();
+        Vec3 along = held.handDir(), palm = BodyMesher.rotate(along, held.handLateral(), -Math.PI / 2);
         Vec3 out = palm.cross(along).normalize();
         if (out.dot(radial) < 0) out = out.scale(-1);
         double haft = motion == null ? 0 : motion.life().fight(side == 0 ? FightPose.Ch.HAFT : FightPose.Ch.HAFT_LEFT), at = fist[0], off = fist[1];

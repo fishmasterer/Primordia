@@ -44,6 +44,13 @@ public record ArmStance(double shoulder, double elbow, double wide, double in, d
 
     private static double mix(double a, double b, double k) { return a + (b - a) * k; }
 
+    /** The joints of an arm as it is carried in this motion, from how it hangs. {@link Grasp} finds what is in the hand by the same. */
+    static Held carried(String partId, BodyMesher.ArmJoints j, Vec3 radial, double bend, dev.primordia.core.anim.CreatureRig.Motion motion, double attack, int side) {
+        FightPose f = motion == null ? FightPose.NONE : motion.life().fight();
+        double full = f.get(side == 0 ? FightPose.Ch.GRIP : FightPose.Ch.GRIP_LEFT);
+        return of(partId, Math.max(f.get(FightPose.Ch.ROUSED), f.get(FightPose.Ch.ON))).at(j, radial, bend, shown(attack, f, full));
+    }
+
     /** How much of the stance shows: none with something in the hand ({@code full} 1), and none at the full reach of a blow. */
     static double shown(double attack, FightPose fight, double full) {
         double busy = Math.abs(fight.get(FightPose.Ch.ARMS)) + Math.abs(fight.get(FightPose.Ch.ELBOW));

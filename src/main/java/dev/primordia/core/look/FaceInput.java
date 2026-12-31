@@ -7,37 +7,31 @@ package dev.primordia.core.look;
  *
  * @param watch what it may look at, seen from where its body stands (x to its right, y up, z ahead, in blocks), or null: it only looks
  *              about. Its eyes follow that while it is before the face and close ({@link LivingEye}).
- * @param ready   0 at peace to 1 roused, with its arms up ({@link ArmStance})
  */
-public record FaceInput(double lookYaw, double lookPitch, long seed, boolean downed, boolean happy, Quirks.Eye eyes, boolean dark, dev.primordia.core.anim.Vec3 watch, double ready) {
+public record FaceInput(double lookYaw, double lookPitch, long seed, boolean downed, boolean happy, Quirks.Eye eyes, boolean dark, dev.primordia.core.anim.Vec3 watch) {
     public static final FaceInput NONE = new FaceInput(0, 0, 0, false, false);
 
     /** A face whose eyes show what the body is doing. */
     public FaceInput(double lookYaw, double lookPitch, long seed, boolean downed, boolean happy) {
-        this(lookYaw, lookPitch, seed, downed, happy, null, false, null, 0);
+        this(lookYaw, lookPitch, seed, downed, happy, null, false, null);
     }
 
     public FaceInput(double lookYaw, double lookPitch, long seed, boolean downed, boolean happy, Quirks.Eye eyes) {
-        this(lookYaw, lookPitch, seed, downed, happy, eyes, false, null, 0);
+        this(lookYaw, lookPitch, seed, downed, happy, eyes, false, null);
     }
 
     /** The same face in the dark, or in the light. */
     public FaceInput inDark(boolean dark) {
-        return new FaceInput(lookYaw, lookPitch, seed, downed, happy, eyes, dark, watch, ready);
+        return new FaceInput(lookYaw, lookPitch, seed, downed, happy, eyes, dark, watch);
     }
 
     /** The same face with its eyes held in one expression between blinks (a speaker's mood), or null for none. */
     public FaceInput withEyes(Quirks.Eye eyes) {
-        return new FaceInput(lookYaw, lookPitch, seed, downed, happy, eyes, dark, watch, ready);
+        return new FaceInput(lookYaw, lookPitch, seed, downed, happy, eyes, dark, watch);
     }
 
     /** The same face, with something near that its eyes may look at. */
     public FaceInput watching(dev.primordia.core.anim.Vec3 watch) {
-        return new FaceInput(lookYaw, lookPitch, seed, downed, happy, eyes, dark, watch, ready);
-    }
-
-    /** The same creature as roused as this, 0 to 1. */
-    public FaceInput ready(double ready) {
-        return ready == this.ready ? this : new FaceInput(lookYaw, lookPitch, seed, downed, happy, eyes, dark, watch, ready);
+        return new FaceInput(lookYaw, lookPitch, seed, downed, happy, eyes, dark, watch);
     }
 }

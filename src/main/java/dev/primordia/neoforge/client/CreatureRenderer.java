@@ -613,7 +613,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             case SHY, ASIDE -> dev.primordia.core.look.Quirks.Eye.HALF;
             default -> null;
         };
-        return new dev.primordia.core.look.FaceInput(yaw, pitch, seed, downed, false, eyes).inDark(dev.primordia.neoforge.client.ground.Grounding.dark(l)).ready(l instanceof CreatureEntity c ? c.roused(pt) : 0);
+        return new dev.primordia.core.look.FaceInput(yaw, pitch, seed, downed, false, eyes).inDark(dev.primordia.neoforge.client.ground.Grounding.dark(l));
     }
 
     /**

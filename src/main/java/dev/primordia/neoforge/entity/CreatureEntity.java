@@ -3988,7 +3988,9 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Client only: everything the rig needs besides leg phase, interpolated for this frame. */
     public CreatureRig.Motion motion(float partialTick) {
-        return animator.motion(partialTick);
+        CreatureRig.Motion m = animator.motion(partialTick);
+        double up = roused(partialTick);
+        return up <= 0 ? m : m.withLife(m.life().fighting(m.life().fight().with(dev.primordia.core.anim.FightPose.Ch.ROUSED, up), m.life().kit()));
     }
 
     public double stepOffset(float partialTick) {

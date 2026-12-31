@@ -183,7 +183,7 @@ def arm_pincer():
     s = arm("arm_pincer", limb("smooth", 77, 0.2), (5, 6, 5), (5, 6, 5)); w = s.wrist; sh = shell(D, 77)
     s.box("ik_upper_plus", (-3, -4, -3), (6, 5, 6), mat=shell(B, 3)); s.box("ik_lower_plus", (-3, w + 0.6, -3), (6, 4, 6), mat=shell(B, 4))
     s.box("hand", (-2.5, w - 1.6, -2.5), (5, 3, 5), mat=shell(D, 5, 0.8))
-    s.box("hand", (-3, w - 7.4, -4.2), (6, 7, 9), mat=sh); s.box("hand", (-3.7, w - 6.6, -3), (7.4, 5, 6.6), mat=sh)
+    s.box("hand", (-3, w - 7.4, -4.2), (6, 7, 9), mat=sh); s.box("hand", (-4, w - 6.6, -3.1), (8, 5, 7), mat=sh)
     finger(s, "grip_0", (0, w - 6.4, 2.6), [(4, 5, 4, -34, sh), (4, 4, 4, 34, sh), (4, 3, 3, 34, black(1.4, 3)), (2, 2, 2, 24, black(3, 4))])
     finger(s, "grip_1", (0, w - 6.8, -2.2), [(3, 4, 3, 24, sh), (4, 3, 3, -28, sh), (3, 2, 2, -30, black(1.4, 3.4))])
     tooth = lambda c: ramp(BONE, 0.4 + (c.n[1] < 0))

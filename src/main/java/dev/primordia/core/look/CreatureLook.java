@@ -1467,7 +1467,7 @@ public final class CreatureLook {
                     mount = new Mount(Hold.SOCKET, rest, side, kit.size(), shifted(rest, p.offset(), side, kit.size()));
                 }
                 held.add(mount);
-                arm(out, art, spine, rig, p, def, angle, k, motion, swing, on == null ? null : mount.drawn(), face.ready());
+                arm(out, art, spine, rig, p, def, angle, k, motion, swing, on == null ? null : mount.drawn());
             }
             mounts.put(i, held);
             own(owners, out, i);
@@ -1934,7 +1934,7 @@ public final class CreatureLook {
      * gives its own shoulder ({@code sculptedShoulder}); otherwise the arm joins the side of the chest box.
      */
     private void arm(List<OrientedBox> out, PartArt art, BodyMesher.Spine spine, CreatureRig rig, PartPlacement p, PartDefinition def,
-                     double angleDeg, int side, CreatureRig.Motion motion, double attack, Vec3 sculptedShoulder, double ready) {
+                     double angleDeg, int side, CreatureRig.Motion motion, double attack, Vec3 sculptedShoulder) {
         double seg = clamp(p.seg(), 0, 1);
         Vec3 fwd = spine.tangentAt(seg);
         Vec3 radial = BodyMesher.radialDir(fwd, angleDeg);
@@ -1944,8 +1944,7 @@ public final class CreatureLook {
         Vec3 shoulder = sculptedShoulder != null ? sculptedShoulder : shoulderAt.o().sub(radial.scale(1.5 * PX)).add(p.offset());
         BodyMesher.ArmJoints j = BodyMesher.armJoints(shoulder, fwd, radial, reach, motion, attack, side, p.shape().bend());
         double full = motion == null ? 0 : motion.life().fight(side == 0 ? FightPose.Ch.GRIP : FightPose.Ch.GRIP_LEFT); // something is in this hand
-        ArmStance.Held held = ArmStance.of(art.partId(), Math.max(ready, motion == null ? 0 : motion.life().fight().get(FightPose.Ch.ON))).at(j, radial, p.shape().bend(),
-                ArmStance.shown(attack, motion == null ? FightPose.NONE : motion.life().fight(), full));
+        ArmStance.Held held = ArmStance.carried(art.partId(), j, radial, p.shape().bend(), motion, attack, side);
         Vec3 hangs = j.lateral();
         j = held.joints();
         int[] at = sheetOrWarn(this, art.partId());
@@ -1965,13 +1964,13 @@ public final class CreatureLook {
         if (x.dot(radial) < 0) x = x.scale(-1);
         double haft = motion == null ? 0 : motion.life().fight(side == 0 ? FightPose.Ch.HAFT : FightPose.Ch.HAFT_LEFT);
         if (haft != 0) {
-            x = Grasp.thumbUp(x, j.foreDir(), radial, haft);
-            z = Grasp.thumbUp(z, j.foreDir(), radial, haft);
+            x = Grasp.thumbUp(x, held.handDir(), radial, haft);
+            z = Grasp.thumbUp(z, held.handDir(), radial, haft);
         }
         // The hand bone's pivot lands on the wrist.
         Vec3 hp = hand.pivot();
         Vec3 o = j.wrist().sub(x.scale(hp.x() * PX)).sub(y.scale(hp.y() * PX)).add(z.scale(hp.z() * PX));
-        Map<String, Vec3> pose = ArmGrip.pose(art.anim(), j.angles().grip(), attack, (motion == null ? 0 : motion.timeSeconds()) + ArmGrip.start(seed, side),
+        Map<String, Vec3> pose = ArmGrip.pose(art.anim(), j.angles().grip(), 0.25, attack, (motion == null ? 0 : motion.timeSeconds()) + ArmGrip.start(seed, side),
                 motion == null ? 1 : 1 - motion.moving(), full, Math.abs(haft));
         if (haft != 0) add(pose, Grasp.fist(this, art).bends(), Math.abs(haft));
         posePart(out, art, new Frame(o, x, y, z), pose, b -> art.geo().under(b, "hand"));
