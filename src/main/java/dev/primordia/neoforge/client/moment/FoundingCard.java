@@ -70,7 +70,7 @@ public final class FoundingCard {
 
     static void draw(GuiGraphics g, double t) {
         var font = Minecraft.getInstance().font;
-        int w = g.guiWidth(), room = w - 48, high = TOP + LINES.size() * ROW + 6;
+        int w = g.guiWidth(), room = w - 48, row = g.guiHeight() < 300 ? 14 : ROW, high = TOP + LINES.size() * row + 6; // closer on a phone, clear of the words over the hotbar
         double out = 1 - Ease.soft(SHOWN - 0.6, SHOWN - 0.1, t), k = Ease.soft(0, 0.35, t) * out;
         if (k < 0.03) return;
         Component title = Tidepool.title(Tidepool.fitTitle(font, Tidepool.tr("founding.title"), room));
@@ -82,8 +82,12 @@ public final class FoundingCard {
         for (int i = 0; i < says.size(); i++) {
             double line = Ease.soft(0.3 + i * EACH, 0.6 + i * EACH, t) * out;
             if (line < 0.03) continue;
-            g.renderItem(picture(i), x + 12, y + TOP + i * ROW);
-            g.drawString(font, says.get(i), x + 34, y + TOP + 4 + i * ROW, alpha(line) | 0xF1EBDD);
+            g.pose().pushPose();
+            g.pose().translate(x + 12, y + TOP + i * row, 0);
+            g.pose().scale(row / (float) ROW, row / (float) ROW, 1);
+            g.renderItem(picture(i), 0, 0);
+            g.pose().popPose();
+            g.drawString(font, says.get(i), x + 34, y + TOP + (row - 10) / 2 + i * row, alpha(line) | 0xF1EBDD);
         }
     }
 

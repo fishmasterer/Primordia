@@ -835,6 +835,7 @@ public final class MomentTests {
         check("it waits for a befriending, and there is nothing to read then", !Turn.FOUNDING.may(founding) && Turn.BEFRIENDING.has(founding) && !Turn.reading(founding));
         var after = java.util.EnumSet.of(Turn.MOMENT, Turn.FOUNDING, Turn.SHIP_KEYS);
         check("the card after a scene goes before the founding's, and that before a ship's keys", Turn.MOMENT.has(after) && !Turn.FOUNDING.has(after) && !Turn.SHIP_KEYS.has(after));
+        check("a large title goes before the recap and the founding card", !Turn.FOUNDING.may(java.util.EnumSet.of(Turn.TITLE)) && !Turn.RECAP.may(java.util.EnumSet.of(Turn.TITLE)));
         check("nothing is read under an open screen", !Turn.reading(java.util.EnumSet.of(Turn.SCREEN, Turn.RECAP)));
     }
 

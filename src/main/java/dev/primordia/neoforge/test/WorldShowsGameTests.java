@@ -54,7 +54,12 @@ public final class WorldShowsGameTests {
         var curious = FirstNeighbours.place(p);
         if (curious.isPresent()) {
             CreatureEntity c = curious.get();
-            p.setData(dev.primordia.neoforge.Primordia.FORM, dev.primordia.neoforge.form.Forms.get(p).withStage(dev.primordia.core.stage.Stage.CIVILIZATION));
+            Social.setStance(p, true);
+            Social.greet(p, c);
+            helper.assertTrue(c.impress().isWith(p), "Setup: a befriending is open");
+            helper.assertTrue(dev.primordia.neoforge.stage.Stages.enter(p, dev.primordia.core.stage.Stage.TRIBE), "Setup: into the Tribe stage");
+            helper.assertFalse(Social.inStance(p), "The social stance is put away");
+            c.impress().tick(c);
             c.moveTo(p.getX() + 2, p.getY(), p.getZ());
             FirstNeighbours.tickCuriousForTest(p.server);
             helper.assertTrue(!c.impress().active() && !Social.inStance(p), "Nothing opens by itself");

@@ -40,6 +40,7 @@ public final class Turns {
         if (Hud.covered(mc)) out.add(Turn.SCREEN);
         if (RhythmClient.active()) out.add(Turn.SONG);
         if (ClientState.hud.impressId() >= 0 || Befriending.shows()) out.add(Turn.BEFRIENDING);
+        if (mc.gui.titleTime > 0) out.add(Turn.TITLE);
         if (RecapCard.showing()) out.add(Turn.RECAP);
         if (MomentCard.up()) out.add(Turn.MOMENT);
         if (FoundingCard.wants()) out.add(Turn.FOUNDING);

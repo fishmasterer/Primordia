@@ -217,7 +217,7 @@ bars over the scene, drawn at two dots per GUI pixel. The pack column and the Cr
 ### The top middle
 
 One thing at a time has the top middle of the screen, and the rest wait with all of their time left. `core/moment/Turn` has the order: a staged scene, an open
-screen, a song, a befriending, the recap of a stage, the card after a scene, the founding card, a ship's keys. `client/Turns` knows who wants it. Anything new that
+screen, a song, a befriending, a large title, the recap of a stage, the card after a scene, the founding card, a ship's keys. `client/Turns` knows who wants it. Anything new that
 shows there gets a place in `Turn`, asks `Turns.may` before it draws or counts its time, and starts at `Hud.cardTop()`.
 
 - **Boss bars and dangers never wait.** They have the top, and what has its turn goes under them.
@@ -225,6 +225,8 @@ shows there gets a place in `Turn`, asks `Turns.may` before it draws or counts i
   and the goals also step aside for a card.
 - **A talk that somebody else begins** (`Turns.talk`) waits until the player has closed what they have open, and a line says who waits. The answer to a
   press in a talk, on the map or in the party's screen opens at once.
+- Words over the hotbar (a prompt, what a mood means) go above the action bar's line (`Hud.overLine`).
+- Founding a tribe or a town puts the social stance away, as in that stance any wild creature near by begins a befriending.
 - Naming a new friend waits up to a minute for a scene, a fight or a screen to be over.
 
 ## Vanilla menus (and other mods' menus)

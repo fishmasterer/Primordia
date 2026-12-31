@@ -14,6 +14,8 @@ public enum Turn {
     SONG,
     /** The player's own doing, and it runs on whether they look or not. */
     BEFRIENDING,
+    /** Large words across the middle, such as a new goal. Their time runs whatever we do. */
+    TITLE,
     RECAP,
     /** The small card a scene ends on. */
     MOMENT,

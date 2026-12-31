@@ -74,6 +74,7 @@ public final class Hud {
         @SubscribeEvent
         public static void frameStart(RenderGuiEvent.Pre e) {
             bossBottom = goalsBottom = 0;
+            lineTop = Integer.MAX_VALUE;
             packShown = false;
         }
 
@@ -98,6 +99,12 @@ public final class Hud {
             bossBottom = Math.max(bossBottom, own >= 0 ? own : e.getY() + e.getIncrement());
         }
     }
+
+    /** Where the action bar's words begin this frame: what hangs over the hotbar stays above them. */
+    private static int lineTop = Integer.MAX_VALUE;
+
+    /** Where a line of words over the hotbar goes that would be at {@code y}: higher while the action bar has something to say there. */
+    static int overLine(int y) { return Math.min(y, lineTop - 13); }
 
     /** The widest the action bar's line may be before it is told in several. */
     private static final int LINE_MOST = 300;
@@ -135,12 +142,13 @@ public final class Hud {
             middle = Math.min(middle, Toasts.sideLeft() - 10 - wide / 2);
             low = chat.clear(own, middle - wide / 2.0);
         }
+        lineTop = low - 9 - (lines.size() - 1) * 10;
         if (lines.size() == 1 && low == own && middle == g.guiWidth() / 2) return false;
         float left = gui.overlayMessageTime - partial;
         int alpha = Math.min(255, (int) (left * 255 / 20));
         if (alpha <= 8) return true;
         int ink = gui.animateOverlayMessageColor ? net.minecraft.util.Mth.hsvToArgb(left / 50, 0.7f, 0.6f, alpha) : alpha << 24 | 0xFFFFFF;
-        int y = low - 9 - (lines.size() - 1) * 10;
+        int y = lineTop;
         for (var line : lines) {
             g.drawString(mc.font, line, middle - mc.font.width(line) / 2, y, ink, true);
             y += 10;
@@ -245,7 +253,7 @@ public final class Hud {
             for (Component c : promptText.toFlatList()) bits.add(c);
             double wide = 0;
             for (int pass = 0; pass < 2; pass++) {
-                double x = f.w / 2 - wide / 2, y = f.h - 86 / f.unit;
+                double x = f.w / 2 - wide / 2, y = overLine(h - 86) / f.unit;
                 boolean after = false;
                 for (Component c : bits) {
                     if (c.getContents() instanceof net.minecraft.network.chat.contents.KeybindContents) {

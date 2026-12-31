@@ -257,7 +257,7 @@ public final class Befriending {
         }
         int a = (int) (255 * alpha);
         if (a < 8) return;
-        Tidepool.centred(g, font, text, w / 2, h - 99, a << 24 | Tidepool.TEXT & 0xFFFFFF, true);
+        Tidepool.centred(g, font, text, w / 2, Hud.overLine(h - 99), a << 24 | Tidepool.TEXT & 0xFFFFFF, true);
     }
 
     /** Its name, large, as it comes to you. */
