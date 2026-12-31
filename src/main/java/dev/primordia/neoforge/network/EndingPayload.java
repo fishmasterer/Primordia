@@ -24,7 +24,7 @@ import java.util.UUID;
  * @param dye    the town's
  * @param tune   its anthem, or ""
  * @param heroes what its members who are there look like, the one who ended the stage first
- * @param cities where the others lie, each in the colour it flies now
+ * @param cities where the others lie
  * @param rulers who stand with it in a union
  */
 public record EndingPayload(int how, String ending, String act, int light, int x, int y, int z, boolean spire, String town, String dye, int rgb, UUID townId, String tune,
@@ -32,8 +32,7 @@ public record EndingPayload(int how, String ending, String act, int light, int x
     public static final int SCENE = 0, CITY = 1, FAR = 2, CARD = 3;
     public static final int HEROES = 8, CITIES = 64, RULERS = 8;
 
-    /** @param dye what its banners are in */
-    public record City(int x, int z, String dye, int rgb) {}
+    public record City(int x, int z) {}
 
     /** @param cities how many the ruler answers for; @param dress what it wears */
     public record Ruler(Genome genome, String dye, int rgb, int dress, int cities) {
@@ -72,8 +71,6 @@ public record EndingPayload(int how, String ending, String act, int light, int x
         b.writeCollection(m.cities, (o, c) -> {
             o.writeInt(c.x);
             o.writeInt(c.z);
-            o.writeUtf(c.dye);
-            o.writeInt(c.rgb);
         });
         b.writeCollection(m.rulers, Ruler::write);
         b.writeOptional(m.here, (o, h) -> {
@@ -84,7 +81,7 @@ public record EndingPayload(int how, String ending, String act, int light, int x
             o.writeUtf(h.was);
         });
     }, b -> new EndingPayload(b.readVarInt(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readInt(), b.readInt(), b.readInt(), b.readBoolean(), b.readUtf(), b.readUtf(), b.readInt(), b.readUUID(), b.readUtf(),
-            b.readList(o -> BODY.decode(o)), b.readList(o -> new City(o.readInt(), o.readInt(), o.readUtf(), o.readInt())),
+            b.readList(o -> BODY.decode(o)), b.readList(o -> new City(o.readInt(), o.readInt())),
             b.readList(Ruler::read),
             b.readOptional(o -> new Here(o.readInt(), o.readInt(), o.readInt(), o.readFloat(), o.readUtf()))));
 

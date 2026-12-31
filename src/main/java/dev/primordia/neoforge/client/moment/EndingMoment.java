@@ -68,6 +68,7 @@ public final class EndingMoment implements Moment {
     /** What one who is elsewhere sees, and when it began. */
     private static EndingPayload away;
     private static long awayFrom;
+    private static boolean ran;
 
     private final ClientLevel level;
     private final EndingPayload m;
@@ -101,6 +102,7 @@ public final class EndingMoment implements Moment {
         }
         away = m;
         awayFrom = mc.level.getGameTime();
+        ran = false;
         flat(PrimordiaSounds.SPIRE_BELL.get(), 0.5f, 0.7f);
         m.here().ifPresent(h -> BannerTurn.hold(mc.level, new BlockPos(h.x(), h.y(), h.z()), h.far(), h.was(), m.dye()));
     }
@@ -179,9 +181,12 @@ public final class EndingMoment implements Moment {
         EndingPayload m = away;
         if (m.here().isPresent() && m.light() >= 0) {
             EndingPayload.Here h = m.here().get();
-            if (t >= 3 && t < 3.05) CityMoment.runs(mc.level, new BlockPos(h.x(), h.y(), h.z()), h.far(), LightRing.Light.values()[m.light()]);
+            if (t >= 3 && !ran) {
+                ran = true;
+                CityMoment.runs(mc.level, new BlockPos(h.x(), h.y(), h.z()), h.far(), LightRing.Light.values()[m.light()]);
+            }
         }
-        if (t < FAR && mc.level.dimension() == mc.player.level().dimension()) return;
+        if (t < FAR) return;
         away = null;
         plain(m);
     }

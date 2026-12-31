@@ -63,7 +63,12 @@ public final class EndingChoice {
         return true;
     }
 
-    static EndingChoicePayload view(ServerPlayer p, Town t) {
+    /** The screen for a town of any size, for pictures of it. */
+    public static void forShots(ServerPlayer p, Town t) { Net.send(p, view(p, t)); }
+
+    public static EndingChoicePayload forTestsView(ServerPlayer p, Town t) { return view(p, t); }
+
+    private static EndingChoicePayload view(ServerPlayer p, Town t) {
         MinecraftServer server = p.server;
         BlockPos foot = Spire.foot(server, t);
         List<Spire.Banner> banners = Spire.banners(server, t);

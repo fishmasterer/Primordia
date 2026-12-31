@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ;
 import dev.primordia.core.civ.Anthem;
 import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.Ending;
+import dev.primordia.core.civ.SpireRules;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.act.GrandAct;
 import dev.primordia.core.civ.rival.CityStanding;
@@ -134,21 +135,10 @@ public final class Endings {
                 t.name(), dye, rgb(dye), t.id(), tune, List.of(), List.of(), List.of(), Optional.empty()));
     }
 
-    /** Every city on the town's Atlas that lies on this world: its own in its colour, and an ally's in the ally's. */
+    /** Every city on the town's Atlas that lies on this world and stands with it. */
     private static List<EndingPayload.City> cities(MinecraftServer server, Town t, ServerLevel level) {
-        String own = TownLooks.now(server, t).colour();
-        List<EndingPayload.City> out = new ArrayList<>();
-        for (Spire.Banner b : Spire.banners(server, t)) {
-            RivalCity c = RivalCityData.get(server).get(b.city()).orElse(null);
-            if (c == null || !c.dim().equals(level.dimension().location().toString()) || out.size() == EndingPayload.CITIES) continue;
-            String dye = switch (b.hook()) {
-                case OWN -> own;
-                case ALLIED, TAKEN -> holder(server, c.id()).map(h -> TownLooks.now(server, h).colour()).orElseGet(() -> CityKit.nearestColour(Civilizations.colour(server, c)));
-                default -> "";
-            };
-            if (!dye.isEmpty()) out.add(new EndingPayload.City(c.x(), c.z(), dye, rgb(dye)));
-        }
-        return out;
+        return Spire.banners(server, t).stream().filter(b -> b.hook() == SpireRules.Hook.OWN || b.hook() == SpireRules.Hook.ALLIED).map(b -> RivalCityData.get(server).get(b.city())).flatMap(Optional::stream)
+                .filter(c -> c.dim().equals(level.dimension().location().toString())).limit(EndingPayload.CITIES).map(c -> new EndingPayload.City(c.x(), c.z())).toList();
     }
 
     private static Optional<Town> holder(MinecraftServer server, UUID city) {
@@ -178,6 +168,21 @@ public final class Endings {
         int colour = Civilizations.colour(server, c);
         String dye = CityKit.nearestColour(colour);
         return SpeciesRegistry.get(server).find(c.species()).map(s -> new EndingPayload.Ruler(s.body(), dye, rgb(dye), Dress.pack(Dress.Job.RULER, colour, Civilizations.look(server, id)), cities));
+    }
+
+    /** Shows a town's leader at its Hall how an ending looks, and changes nothing. */
+    public static void forShots(ServerPlayer p, Town t, String way) {
+        BlockPos foot = Spire.foot(p.server, t);
+        p.teleportTo(foot.getX() + 0.5, foot.getY(), foot.getZ() + 12.5);
+        Optional<GrandAct> act = GrandAct.byId(way);
+        List<UUID> some = Spire.banners(p.server, t).stream().map(Spire.Banner::city).toList();
+        List<Genome> heroes = Forms.genome(p).stream().toList();
+        List<EndingPayload.City> cities = some.stream().map(id -> RivalCityData.get(p.server).get(id)).flatMap(Optional::stream).map(c -> new EndingPayload.City(c.x(), c.z())).toList();
+        EndingPayload m = card(p.server, t, act.isPresent() ? Ending.LAST_ACT : Ending.byId(way).orElseThrow()).as(EndingPayload.SCENE, foot, Spire.built(p.server, t), heroes, cities,
+                way.equals(Ending.UNION.id) ? rulers(p.server, t, some) : List.of(), Optional.empty()).payload();
+        CityMoments.offer(p, TAKES);
+        Net.send(p, new EndingPayload(m.how(), m.ending(), act.map(a -> a.id).orElse(""), act.map(a -> LightRing.Light.of(a.route).ordinal()).orElse(-1), m.x(), m.y(), m.z(), m.spire(), m.town(), m.dye(), m.rgb(), m.townId(), m.tune(),
+                m.heroes(), m.cities(), m.rulers(), m.here()));
     }
 
     private static int rgb(String dye) {

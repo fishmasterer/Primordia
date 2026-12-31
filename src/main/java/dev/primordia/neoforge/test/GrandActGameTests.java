@@ -15,6 +15,7 @@ import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.lineage.LineageRules;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.EndingChoice;
 import dev.primordia.neoforge.civ.Endings;
 import dev.primordia.neoforge.civ.Spire;
 import dev.primordia.neoforge.civ.TownSavedData;
@@ -346,6 +347,12 @@ public final class GrandActGameTests {
             spire(p, t, 5_000);
             win(server, t, HeldKind.KINDRED, HeldKind.KINDRED, HeldKind.KINDRED, HeldKind.KINDRED, HeldKind.KINDRED, HeldKind.KINDRED);
             helper.assertFalse(GrandActs.forTestsCall(p, t, GrandAct.GREAT_CHORUS, null), "Too poor");
+            dev.primordia.neoforge.network.EndingChoicePayload v = EndingChoice.forTestsView(p, t);
+            helper.assertTrue(EndingChoice.open(server, t) && v.held() == 7 && v.all() == 8 && v.left().size() == 1 && v.act().equals("great_chorus") && v.price() == 12_000 && v.no().isEmpty() && !v.united() && v.aim().isEmpty(),
+                    "Seven of eight, and the way most were won by: " + v);
+            EndingChoice.press(p, "aim:last_act");
+            helper.assertTrue(EndingChoice.aim(server, t).equals(java.util.Optional.of(Ending.LAST_ACT)) && !Spire.raised(server, t.id())
+                    && dev.primordia.neoforge.civ.Towns.goals(server, t.id()).get(0).need() == 12_000, "Working toward one only sets the goal line: " + dev.primordia.neoforge.civ.Towns.goals(server, t.id()));
             Money.earnFund(server, t.id(), 10_000, TEST_MONEY);
             RivalActs.Data.get(server).forTestsAbsorb(UUID.randomUUID(), f.city());
             helper.assertTrue(RivalActs.absorbedAway(server, f.city(), t.id()), "A city from outside the Atlas took it in");

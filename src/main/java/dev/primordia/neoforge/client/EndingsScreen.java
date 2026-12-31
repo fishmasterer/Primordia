@@ -120,7 +120,7 @@ public final class EndingsScreen extends PlaceScreen {
 
     private CampShots.Shot shot(double[] d) {
         // The three of them fill the width of a wide window and of a phone's alike.
-        double far = Math.clamp(11 / Math.max(0.9, Math.tan(Math.toRadians(29)) * width / Math.max(1.0, height)), 9.5, 17);
+        double far = Math.clamp(12.5 / Math.max(0.9, Math.tan(Math.toRadians(29)) * width / Math.max(1.0, height)), 10, 19);
         Vec3 eye = spot(d, 0, 4.5 + far, 3.6), at = spot(d, 0, 0, 1.6);
         return new CampShots.Shot(new double[]{eye.x, eye.y, eye.z}, new double[]{at.x, at.y, at.z}, 58);
     }

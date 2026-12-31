@@ -684,6 +684,8 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.CityMoment.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.EndingPayload.TYPE, dev.primordia.neoforge.network.EndingPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.EndingMoment.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.FallingStarPayload.TYPE, dev.primordia.neoforge.network.FallingStarPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.FallingStar.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.EndingChoicePayload.TYPE, dev.primordia.neoforge.network.EndingChoicePayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.EndingsScreen.told(msg)));
         r.playToServer(dev.primordia.neoforge.network.EndingChoicePayload.Press.TYPE, dev.primordia.neoforge.network.EndingChoicePayload.Press.STREAM_CODEC,

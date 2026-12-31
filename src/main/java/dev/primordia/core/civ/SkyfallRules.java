@@ -19,6 +19,8 @@ public final class SkyfallRules {
     public static final int DELAY_TICKS = 400;
     /** The streak across the sky lasts this long. */
     public static final int FALL_TICKS = 60;
+    /** Before that it crosses the whole sky, and its sound a second before it. */
+    public static final int CROSS_TICKS = 80;
     /** Mobs this close to the landing are knocked back. Nobody is hurt. */
     public static final int SHOCK = 8;
 
