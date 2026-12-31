@@ -295,7 +295,7 @@ public final class Rooms {
         Map<Spot, RoomKind> kinds = new HashMap<>();
         for (Cell c : cells.values()) if (c.room != null) kinds.put(c.at(0, 0, 0), c.room);
         Entry hatch = null;
-        for (Cell c : cells.values()) if (c.kind == ModuleKind.COLLAR && c.heart && hatch == null) hatch = way(out, c, c.module.open().filter(o -> o.y == 0).orElse(Side.RIGHT), Piece.HATCH, 2);
+        for (Cell c : cells.values()) if (c.kind == ModuleKind.COLLAR && c.heart && hatch == null) hatch = way(out, c, c.module.open().filter(o -> o.y == 0).orElse(Side.RIGHT), Piece.HATCH, DOOR_HIGH);
         return new Shell(Map.copyOf(out), Map.copyOf(facing), entry, hatch, cells.size(), new Posts(helm, List.copyOf(beside), console), Map.copyOf(looks(cells, out, facing)), Map.copyOf(kinds));
     }
 
@@ -580,7 +580,7 @@ public final class Rooms {
         };
     }
 
-    /** Puts a way out, two wide and two high, in a wall of a room. Returns where someone who comes in by it stands. */
+    /** Puts a way out, two wide, in a wall of a room. Returns where someone who comes in by it stands. */
     private static Entry way(Map<Spot, Piece> out, Cell c, Side s, Piece piece, int high) {
         for (int along = 2; along <= 3; along++) for (int up = 1; up <= high; up++) out.put(c.by(s, 0, along, up), piece);
         Spot a = c.by(s, 1, 2, 1), b = c.by(s, 1, 3, 1);

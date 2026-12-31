@@ -244,6 +244,9 @@ public final class MindGameTests {
             helper.assertTrue(Empires.act(p, Talks.CALL + caller, "answer", "", true), "Answered");
             var m = dev.primordia.neoforge.voyage.Standing.forTestsMemories(server, town.id(), caller);
             helper.assertTrue(m.containsKey("won_trade") && m.get("won_trade").value() == 12, "It has heard how: " + m);
+            var greet = dev.primordia.neoforge.voyage.VoyageMoments.forTestsSent(p).stream().filter(x -> x.what() == dev.primordia.core.moment.VoyageBeats.Kind.GREET).toList();
+            helper.assertTrue(greet.size() == 1 && greet.get(0).level() == dev.primordia.core.moment.GreetBeats.Heard.TRADE.ordinal()
+                    && greet.get(0).extra().getInt("Stand") == dev.primordia.core.moment.GreetBeats.Stand.FULL.ordinal() && !greet.get(0).extra().getString("Theirs").isEmpty(), "And its ships greet the town, once, as a friend of traders: " + greet.size());
             helper.assertTrue(Empires.screen(p, Talks.CALL + caller).getCompound("Talk").getString("Say").equals("first_won_trade"), "And says so first");
             Empires.act(p, Talks.CALL + caller, "tone_plain", "", true);
             helper.assertTrue(Empires.screen(p, Talks.CALL + caller).getCompound("Talk").getString("Say").equals("greet"), "Once");

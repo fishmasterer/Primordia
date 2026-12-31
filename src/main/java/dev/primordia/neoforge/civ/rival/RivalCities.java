@@ -179,6 +179,7 @@ public final class RivalCities {
         dev.primordia.core.civ.rival.Rings rings = data.rings();
         int hx = town.hall().x(), hz = town.hall().z();
         long today = WorldClock.day(server);
+        boolean first = data.stageAtlas(town.id()).isEmpty(); // a town that has its cities keeps them as they were dealt
         for (int b = 0; b < quota.length; b++) {
             RivalCityRules.Band band = rings.bands().get(b);
             List<UUID> mine = data.stageAtlas(town.id());
@@ -218,6 +219,7 @@ public final class RivalCities {
                 Optional<Site> site = planned.or(() -> site(server, level, town, seed, band, at).map(xz -> new Site(xz, dev.primordia.core.civ.rival.CityGround.SQUARE)));
                 if (site.isEmpty()) continue;
                 RivalCity c = create(level, seed, site.get().xz(), band.level(), today).on(site.get().ground());
+                if (first && b == 0) c = c.dealt(dev.primordia.core.civ.rival.DealRules.trait(seed, data.stageAtlas(town.id()).stream().map(data::get).flatMap(Optional::stream).map(RivalCity::trait).toList()));
                 data.put(c);
                 if (BigCities.on() && !c.ground().planned()) data.settle(c.id());
                 big = BigCities.LOOKS;
@@ -537,7 +539,7 @@ public final class RivalCities {
     private static void cityDawn(MinecraftServer server, RivalCity c, long today) {
         RivalCityData data = RivalCityData.get(server);
         boolean shutIn = dev.primordia.neoforge.civ.war.Sieges.shutIn(server, c.id());
-        RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) || EarlyCities.asleep(server, c.id()) ? c.withLastDay(today) : dev.primordia.neoforge.civ.war.CityTroops.dawn(server, RivalCityRules.catchUp(c, today, shutIn, dev.primordia.neoforge.tribe.Villages.share(server, c.id()), Markets.fed(server, c), Safety.of(server, c)), today - c.lastDay());
+        RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) || EarlyCities.asleep(server, c.id()) ? c.withLastDay(today) : dev.primordia.neoforge.civ.war.CityTroops.dawn(server, RivalCityRules.catchUp(c, today, shutIn, dev.primordia.neoforge.tribe.Villages.share(server, c.id()), Markets.fed(server, c), Safety.of(server, c), RivalActs.mostLevel(server, c)), today - c.lastDay());
         if (today - next.wantsDay() >= RivalCityRules.WANTS_ROTATE) {
             List<String> local = landGoods(server, c);
             long seed = c.id().getMostSignificantBits();

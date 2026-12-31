@@ -374,6 +374,23 @@
     "rest_days": 3,
     "thanks": 3
   },
+  "heroes": {
+    "errand_days": 3,
+    "errand_pay_a_day": 100,
+    "first_out_from_cities": 2,
+    "second_out_from_cities": 4,
+    "third_out_from_cities": 6,
+    "trade_crates": 4,
+    "trade_crates_able": 6,
+    "trade_crates_best": 8,
+    "perform_share": 0.5,
+    "perform_share_able": 0.6,
+    "perform_share_best": 0.75,
+    "guard_defenders": 3,
+    "guard_defenders_able": 5,
+    "guard_defenders_best": 8,
+    "cold_city_cut_short": 0.1667
+  },
   "rivals": {
     "per_city": 2,
     "per_spring": 0.5,
@@ -399,7 +416,16 @@
     "major_hawk": 0.5,
     "major_preacher": 0.5,
     "large_hawk": 0.3334,
-    "large_preacher": 0.3333
+    "large_preacher": 0.3333,
+    "grow_least": 3,
+    "grow_ahead": 1,
+    "grow_from": 2,
+    "grow_until": 6,
+    "grow_others": 4,
+    "peer_from": 4,
+    "rise_first": 0,
+    "rise": 1,
+    "rise_last": 2
   },
   "sieges": {
     "gate_palisade": 200,

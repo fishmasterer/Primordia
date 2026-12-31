@@ -2,8 +2,10 @@ package dev.primordia.core;
 
 import dev.primordia.core.civ.hero.CaptainRules;
 import dev.primordia.core.civ.hero.Duty;
+import dev.primordia.core.civ.hero.ErrandTuning;
 import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.hero.HeroBook;
+import dev.primordia.core.civ.hero.HeroErrand;
 import dev.primordia.core.civ.hero.HeroHeart;
 import dev.primordia.core.civ.hero.HeroHeart.Temper;
 import dev.primordia.core.civ.hero.HeroRules;
@@ -43,6 +45,7 @@ final class HeroTests {
     private static final UUID PLAYER = new UUID(7, 1);
 
     static void run() {
+        errands();
         sheets();
         points();
         scouting();
@@ -454,5 +457,24 @@ final class HeroTests {
         check("one of your own who has had enough helps with nothing, a hired one until they go", !h.helps() && h.withPay(20, 0).helps() && hero(1).helps());
         Hero proud = hero(1).with(new HeroHeart(Temper.KIND, HeroHeart.PROUD, java.util.Optional.empty(), -1, -1, -1, -1, false, true));
         check("a proud one learns faster", HeroRules.learnt(proud, Skill.TRADING, 500, 1, 1).value(Skill.TRADING) > HeroRules.learnt(hero(1), Skill.TRADING, 500, 1, 1).value(Skill.TRADING));
+    }
+
+    /** Heroes who are sent to a city ({@link HeroErrand}). */
+    private static void errands() {
+        check("a hero brings 4 crates, 6 at skill 100 and 8 at 300", HeroErrand.TRADE.worth(0) == 4 && HeroErrand.TRADE.worth(100) == 6 && HeroErrand.TRADE.worth(300) == 8 && HeroErrand.TRADE.worth(200) == 7);
+        check("nobody plays as well as you do yourself", HeroErrand.PERFORM.worth(300) < 1 && HeroErrand.PERFORM.worth(50) == 0.55);
+        check("a fighter guards better", HeroErrand.KEEP.worth(0) == 3 && HeroErrand.KEEP.worth(300) == 8);
+        check("one is out from 2 cities, two from 4 and three from 6", HeroErrand.most(1) == 0 && HeroErrand.most(2) == 1 && HeroErrand.most(3) == 1 && HeroErrand.most(4) == 2 && HeroErrand.most(6) == 3 && HeroErrand.most(30) == 3);
+        check("only where the town is disliked does it go wrong", !HeroErrand.cutShort(0, 0) && HeroErrand.cutShort(-1, 0.16) && !HeroErrand.cutShort(-1, 0.17));
+        UUID city = new UUID(4, 4);
+        boolean all = true;
+        for (HeroErrand e : HeroErrand.values()) {
+            Duty d = Duty.errand(e, city, 3);
+            all &= d.errand().equals(java.util.Optional.of(e)) && !d.kind().leads() && Duty.asked(d.asked()).equals(java.util.Optional.of(Duty.errand(e, city, 0)));
+        }
+        check("a screen asks for each by its city", all && Duty.NONE.errand().isEmpty() && Duty.of(Duty.Kind.GOVERN, city).errand().isEmpty());
+        List<String> problems = new ArrayList<>();
+        ErrandTuning t = ErrandTuning.read(java.util.Map.of("errand_days", 5.0, "nonsense", 1.0), problems);
+        check("the file's numbers are used, and others are named", t.days() == 5 && t.pay() == ErrandTuning.USUAL.pay() && problems.size() == 1);
     }
 }

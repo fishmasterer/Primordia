@@ -336,7 +336,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Mark; Aimed fire | The ship your pilot has picked out, and stepping the aim to one of its systems to knock pips out instead of breaking the hull | lock, target |
 | Fighter, Bomber, Raider | The kinds of Corsair ship, after Spore's raids: fighters hunt ships, bombers hit buildings, raiders steal spice | drone, thief |
 | Inside (of a ship); Room | The place behind the bay door that players furnish and that travels with the ship: a room for each cockpit, cabin, hold and so on. `docs/ship-interiors.md` | interior, cabin (that is a module) |
-| Ship door | The bay door, hatch or helm you go through between a ship and its rooms. An open bay door is a doorway you see and walk through; elsewhere the screen goes dark for a moment | loading, teleport, portal |
+| Ship door | The bay door, hatch or helm you go through between a ship and its rooms. An open bay door, or the hatch of a docked ship, is a doorway you see and walk through; elsewhere the screen goes dark for a moment | loading, teleport, portal |
 | Docking collar; Hatch; Dock | The module that joins two ships, the way through it, and joining them. Not the dry dock, which builds ships | airlock, port |
 | Shipmate; Off duty | A creature of yours that crews a ship: engineer, gunner, loader, cook, lookout or medic, or without a job | NPC crew, sailor, worker |
 | Crew (of a ship) | Who else may fly or rebuild your ship, and the screen that sets it | permissions, access list |
@@ -487,6 +487,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Heart (of the galaxy) | The inner half of the Gloam's space, round the Kiln. Only a level 4 drive or better goes further in | core |
 | Spice | One of seven trade goods, one grown on each planet (Moonsalt, Brinepearl, Emberpepper, Frostclove, Glowmace, Skyanise, Dustroot); sold by the lot of 4 (names are placeholders) | resource, cargo |
 | Add-on | A block that makes one room of a ship better wherever it stands aboard: the Spice Rack, Cold Box and Stock Pot are the Galley's | upgrade, module (that is a part of a ship) |
+| Headquarters; Station | The one place an empire is led from, at its home star: a city on its home world, or a station, real blocks in space beside it | capital (that is a Civilization word), base, seat |
 | Trade Post | The pavilion near a planet's landing zone where an empire's envoy buys and sells spice | market, shop, station |
 | Empire | One of about 25 rival spacefaring peoples. The nearest four (the Vashti Exchange, the Korrund Ascendancy, the Lumen Choir, the Tessellate) run Trade Posts; each holds stars and has a standing with your town (names are placeholders) | faction, alien race |
 | Envoy | The empire's person at a Trade Post; you trade, give gifts and ask for alliance, war or peace through them | ambassador, trader, merchant |
@@ -534,7 +535,8 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Chief's power | One of the two powers a tribe's chief has from the order wheel, once a day each, until the tribe is a town: Ripening Rain, Sea's Bounty or Pit Snare by what they ate in the Tide Pool; Sky Blossoms, Wild Kin or Ember Pots by how they played the Creature stage (names are placeholders; `docs/powers.md`) | gift (a gift is given to a rival), spell |
 | Stage power | A small power each earlier stage leaves, always on, by the path taken in it: twelve in all, four held (`docs/powers.md`) | perk, trait |
 | Deed | One thing done in Voyage that counts toward a badge. Also the Journal's shelf, under Space, for philosophy, rank and badges | |
-| Badge; tier | A count of one kind of deed, with three tiers; each tier pays DNA once and is worth its number in points | achievement, medal |
+| Badge; tier | A count of one kind of deed, with three tiers; each tier pays DNA once. In Voyage a tier is also worth its number in points. The stages before it have badges too, under Story in the Journal, with no points (`docs/badges.md`) | achievement, medal |
+| Feat | Something hard done once, kept as a hidden advancement. It pays nothing | challenge, trophy |
 | Rank | 1 to 10, from badge points; opens better ship tools (names are placeholders) | level, reputation |
 | Road | A trade route's line paved in ordinary blocks by the Earthworks crew | highway, path (a path is the dirt block) |
 | Earthworks | The job-board job (the shovel) whose citizens pave roads and do the Shaper's Hall's orders | road crew, diggers |

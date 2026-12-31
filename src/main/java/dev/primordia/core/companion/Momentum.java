@@ -12,11 +12,8 @@ import dev.primordia.core.anim.GaitPlanner;
 public final class Momentum {
     /** The share of its speed Minecraft's player keeps from one tick to the next on plain ground, and in the air. */
     public static final double PLAIN = 0.6 * 0.91, AIR = 0.91;
-    /** What the heaviest body keeps, what a body without legs keeps at least, and what a gallop adds. */
-    public static final double HEAVIEST = 0.82, SLITHERS = 0.76, GALLOPS = 0.08, MOST = 0.86;
-    /** How much faster than a sprint a full gallop is, how long a straight sprint takes to become one, and how long it lasts, ticks. */
-    public static final double GALLOP = 0.12;
-    public static final int BUILDS = 40, LASTS = 160;
+    /** What a body without legs keeps at least, what a gallop adds, and the most of all; {@link MoveTuning} has the rest. */
+    static final double SLITHERS = 0.76, GALLOPS = 0.08, MOST = 0.86;
     /** So long after a blow, given or taken, it moves as sharply as ever, ticks. */
     public static final int FIGHT = 40;
 
@@ -31,7 +28,7 @@ public final class Momentum {
          * @param length spine length and {@code girth} greatest radius, blocks as it is drawn
          */
         public static Body of(GaitPlanner.GaitPlan plan, double length, double girth) {
-            double heavy = heavy(length, girth), keep = PLAIN + (HEAVIEST - PLAIN) * heavy;
+            double heavy = heavy(length, girth), keep = PLAIN + Math.max(0, MoveTuning.now().heaviest() - PLAIN) * heavy;
             return switch (plan.gait()) {
                 case CRAWL -> new Body(Math.max(SLITHERS, keep), false);
                 case TROT -> new Body(keep, true);
@@ -80,10 +77,11 @@ public final class Momentum {
         if (t.ground) builds(body, t, ux * gx + uz * gz, speed, goal);
         else if (fight > 0) stops();
         if (!t.ground) return new double[]{vx, vz};
-        if (on) top = goal * (1 + GALLOP * gallop);
+        double faster = 1 + MoveTuning.now().gallop() * gallop;
+        if (on) top = goal * faster;
         // Thrown, dashing or sliding on ice, it moves as Minecraft has it.
         if (t.sharp || fight > 0 || t.slick > PLAIN + 0.01 || speed > top * 1.3 + 0.02) return new double[]{vx, vz};
-        double keep = Math.min(MOST, body.keep + GALLOPS * gallop), faster = 1 + GALLOP * gallop;
+        double keep = Math.min(MOST, body.keep + GALLOPS * gallop);
         return new double[]{ux * keep + gx * faster * (1 - keep) - t.ax, uz * keep + gz * faster * (1 - keep) - t.az};
     }
 
@@ -99,8 +97,9 @@ public final class Momentum {
         }
         straight++;
         if (gallop > 0.5) ran++;
-        boolean winded = ran > LASTS;
-        gallop = Math.max(0, Math.min(1, gallop + (winded ? -0.02 : straight > BUILDS / 2 ? 2.0 / BUILDS : 0)));
+        boolean winded = ran > MoveTuning.now().gallopLasts();
+        double builds = Math.max(2, MoveTuning.now().gallopBuilds());
+        gallop = Math.max(0, Math.min(1, gallop + (winded ? -0.02 : straight > builds / 2 ? 2 / builds : 0)));
     }
 
     private void stops() {

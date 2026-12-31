@@ -48,7 +48,7 @@ public final class DoorLintel {
     public static void baked(ModelEvent.ModifyBakingResult e) {
         BakedModel lintel = e.getModels().get(LINTEL);
         if (lintel == null) return;
-        for (BlockState s : Interiors.DOOR.get().getStateDefinition().getPossibleStates())
+        for (var door : List.of(Interiors.DOOR.get(), Interiors.HATCH.get())) for (BlockState s : door.getStateDefinition().getPossibleStates())
             e.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(s), (k, m) -> new Door(m, lintel));
     }
 
@@ -63,7 +63,7 @@ public final class DoorLintel {
         @Override
         public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState s, ModelData data) {
             ModelData own = super.getModelData(level, pos, s, data);
-            return Doorways.drawnOpen() ? own.derive().with(TOP, !level.getBlockState(pos.above()).is(s.getBlock())).build() : own;
+            return Doorways.drawnOpen(s) ? own.derive().with(TOP, !level.getBlockState(pos.above()).is(s.getBlock())).build() : own;
         }
 
         @Override

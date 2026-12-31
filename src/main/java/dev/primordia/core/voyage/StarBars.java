@@ -17,6 +17,14 @@ public final class StarBars {
     /** Whether a way is open to a town now. Half open says what would open it. */
     public enum Door { OPEN, HALF, SHUT }
 
+    /** The way a star's card opens on: the bar furthest along, and of equal ones the door most open, then the first. */
+    public static int leading(int[] bars, Door[] doors) {
+        int best = 0;
+        for (int i = 1; i < bars.length; i++)
+            if (bars[i] > bars[best] || bars[i] == bars[best] && doors[i].ordinal() < doors[best].ordinal()) best = i;
+        return best;
+    }
+
     // ---- Trade -------------------------------------------------------------------------------------------------
 
     /** What one lot sold by hand adds, over the stars a town holds and this many more: Civilization's sum. */

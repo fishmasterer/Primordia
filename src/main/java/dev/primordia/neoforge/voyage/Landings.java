@@ -237,6 +237,19 @@ public final class Landings {
         into.put(r.id().dimension(), t);
     }
 
+    /** What a star's worlds look like from above, by their number there, with their seeds. A star whose worlds aren't worked out yet has none here. */
+    static CompoundTag balls(MinecraftServer server, Star star) {
+        CompoundTag out = new CompoundTag();
+        for (PlanetRecipe r : prepare(server, star.address()).getNow(List.of())) {
+            CompoundTag t = new CompoundTag();
+            PlanetRecipe now = RuntimePlanets.recipe(server, r.id().dimension()).orElse(r);
+            t.putIntArray("Look", dev.primordia.core.galaxy.deep.BallLooks.of(now, Landings::colour).pack());
+            t.putLong("Seed", dev.primordia.core.galaxy.StarSystem.ball(star, r.id().index()));
+            out.put("" + r.id().index(), t);
+        }
+        return out;
+    }
+
     static CompoundTag read(PlanetRecipe r, double cover) {
         CompoundTag t = new CompoundTag();
         t.putString("Name", r.name());

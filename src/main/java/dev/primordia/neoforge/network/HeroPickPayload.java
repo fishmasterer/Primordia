@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.network;
 
+import dev.primordia.core.civ.rival.AtlasRace;
+import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.data.GenomeCodecs;
@@ -23,8 +25,23 @@ import java.util.UUID;
  * @param under  a line under the title
  * @param who    everybody the rows are about
  * @param yard   what they stand before, or nothing for round the player, and {@code colour} the town's colour
+ * @param city   where whoever is chosen goes, if they are sent to a city: then there is a row for each hero and each way
+ * @param home   the soldiers they could take along, where they could set out with a party from home
  */
-public record HeroPickPayload(boolean talk, Component title, Component under, List<Row> rows, List<Who> who, Optional<PartyPayload.Yard> yard, int colour) implements CustomPacketPayload {
+public record HeroPickPayload(boolean talk, Component title, Component under, List<Row> rows, List<Who> who, Optional<PartyPayload.Yard> yard, int colour, Optional<City> city, Optional<Home> home) implements CustomPacketPayload {
+    public HeroPickPayload(boolean talk, Component title, Component under, List<Row> rows, List<Who> who, Optional<PartyPayload.Yard> yard, int colour) {
+        this(talk, title, under, rows, who, yard, colour, Optional.empty(), Optional.empty());
+    }
+
+    /** Soldiers a hero could take along from home: how many are {@code there}, the {@code most} they may lead, the town's food, and what they look like. */
+    public record Home(int there, int most, int food, List<Genome> bodies) {}
+
+    /** What can be done at a city, by the group of its rows, and a line about each. */
+    public record Way(String group, Component under) {}
+
+    /** A city somebody is sent to: the ways there are, and who leads which bar there. */
+    public record City(List<Way> ways, List<AtlasRace.Lead> leads) {}
+
     /**
      * @param hero  whom it is about
      * @param duty  what to ask for with {@code DUTY}, or {@link #PLACE}
@@ -40,6 +57,10 @@ public record HeroPickPayload(boolean talk, Component title, Component under, Li
 
     /** The row that asks for a spot on the map. */
     public static final String PLACE = "place";
+    /** To lead a party; with soldiers from home it is this, how many of them and what else is asked for, each after a colon. */
+    public static final String LEAD = "lead";
+    /** A row that asks who goes to a city, before the city's id. */
+    public static final String SEND = "send:";
 
     public static final Type<HeroPickPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "hero_pick"));
     private static final StreamCodec<ByteBuf, Optional<Genome>> BODY = ByteBufCodecs.optional(ByteBufCodecs.fromCodec(GenomeCodecs.GENOME));
@@ -66,10 +87,31 @@ public record HeroPickPayload(boolean talk, Component title, Component under, Li
         });
         b.writeOptional(m.yard, (o, y) -> o.writeBlockPos(y.middle()).writeBlockPos(y.door()));
         b.writeInt(m.colour);
+        b.writeOptional(m.city, (o, c) -> {
+            o.writeCollection(c.ways, (q, x) -> {
+                q.writeUtf(x.group);
+                TEXT.encode(b, x.under);
+            });
+            o.writeCollection(c.leads, (q, l) -> {
+                q.writeEnum(l.bar());
+                q.writeVarInt(l.points());
+                q.writeUtf(l.who());
+                q.writeInt(l.colour());
+                q.writeBoolean(l.yours());
+            });
+        });
+        b.writeOptional(m.home, (o, h) -> {
+            o.writeVarInt(h.there);
+            o.writeVarInt(h.most);
+            o.writeVarInt(h.food);
+            o.writeCollection(h.bodies, (q, g) -> BODY.encode(q, Optional.of(g)));
+        });
     }, b -> new HeroPickPayload(b.readBoolean(), TEXT.decode(b), TEXT.decode(b),
             b.readList(o -> new Row(o.readUUID(), o.readUtf(HeroActionPayload.TEXT), o.readUtf(), TEXT.decode(b), TEXT.decode(b), TEXT.decode(b), o.readBoolean(), o.readBoolean())),
             b.readList(o -> new Who(o.readUUID(), o.readUtf(), BODY.decode(o), o.readBoolean())),
-            b.readOptional(o -> new PartyPayload.Yard(o.readBlockPos(), o.readBlockPos())), b.readInt()));
+            b.readOptional(o -> new PartyPayload.Yard(o.readBlockPos(), o.readBlockPos())), b.readInt(),
+            b.readOptional(o -> new City(o.readList(q -> new Way(q.readUtf(), TEXT.decode(b))), o.readList(q -> new AtlasRace.Lead(q.readEnum(Bar.class), q.readVarInt(), q.readUtf(), q.readInt(), q.readBoolean())))),
+            b.readOptional(o -> new Home(o.readVarInt(), o.readVarInt(), o.readVarInt(), o.readList(q -> BODY.decode(q).orElseThrow())))));
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }

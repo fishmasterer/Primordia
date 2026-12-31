@@ -240,7 +240,7 @@ public final class Atlas {
     // ---- the race for the cities ------------------------------------------------------------------------------------
 
     /** The colour of whoever leads somewhere or holds a city, by the id they do it by ({@link Races#nation}). */
-    private static int colour(net.minecraft.server.MinecraftServer server, UUID who) {
+    static int colour(net.minecraft.server.MinecraftServer server, UUID who) {
         Optional<Town> town = TownSavedData.get(server).get(who);
         if (town.isPresent()) return colour(server, town.get());
         for (var c : Civilizations.all(server)) if (c.id().equals(who)) return c.colour() & 0xFFFFFF;
@@ -248,7 +248,7 @@ public final class Atlas {
     }
 
     /** Who leads which way of winning a city. */
-    static List<AtlasRace.Lead> leads(net.minecraft.server.MinecraftServer server, UUID city, Town t) {
+    public static List<AtlasRace.Lead> leads(net.minecraft.server.MinecraftServer server, UUID city, Town t) {
         List<AtlasRace.Lead> out = new ArrayList<>();
         RivalCityData.get(server).race(city).leads().forEach((bar, l) -> Races.name(server, l.who()).ifPresent(name ->
                 out.add(new AtlasRace.Lead(bar, l.points(), name, colour(server, l.who()), l.who().equals(t.id())))));

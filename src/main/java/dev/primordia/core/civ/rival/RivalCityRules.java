@@ -239,7 +239,12 @@ public final class RivalCityRules {
 
     /** Stockpile share of the next level, with the item share paid as materials. */
     public static Optional<Map<Resource, Long>> levelCost(RivalCity c) {
-        if (c.level() >= levelCap(c)) return Optional.empty();
+        return levelCost(c, TownLevel.MAX);
+    }
+
+    /** @param most the highest level its world lets it reach now ({@link RivalGrowth#level}) */
+    public static Optional<Map<Resource, Long>> levelCost(RivalCity c, int most) {
+        if (c.level() >= Math.min(most, levelCap(c))) return Optional.empty();
         return TownLevel.next(c.level()).map(cost -> Map.of(
                 Resource.MATERIALS, (long) cost.materials() + (long) cost.itemCount() * ITEM_AS_MATERIALS,
                 Resource.WEALTH, goods(TownLevel.cityMoney(cost.level()))));
@@ -271,6 +276,11 @@ public final class RivalCityRules {
 
     /** @param safety how safe it is ({@link CitySafety}): an unsafe city earns less, and nobody moves to a lawless one */
     public static Step day(RivalCity c, long today, boolean shutIn, double tribes, double market, double safety) {
+        return day(c, today, shutIn, tribes, market, safety, TownLevel.MAX);
+    }
+
+    /** @param most the highest level its world lets it reach now ({@link RivalGrowth#level}) */
+    public static Step day(RivalCity c, long today, boolean shutIn, double tribes, double market, double safety, int most) {
         if (c.castle()) return castleDay(c, today, shutIn, tribes);
         Stockpile s = c.stock();
         double earns = CitySafety.income(safety);
@@ -284,7 +294,7 @@ public final class RivalCityRules {
         }
         if (c.lastDefeatDay() >= 0 && today - c.lastDefeatDay() <= RECENT_DEFEAT && c.guardBonus() < RECOVERY_GUARDS * 2)
             return new Step(fed.withGuardBonus(c.guardBonus() + RECOVERY_GUARDS), Action.RECOVER);
-        Optional<Map<Resource, Long>> lvl = levelCost(fed);
+        Optional<Map<Resource, Long>> lvl = levelCost(fed, most);
         if (lvl.isPresent() && fed.stock().has(lvl.get()) && c.trait() != RivalTrait.BUILDER)
             return new Step(fed.grown(c.level() + 1, c.citizens(), c.buildings(), fed.stock().take(lvl.get()).orElseThrow()), Action.LEVEL_UP);
         Optional<TownBuilding> next = nextBuilding(c.buildings());
@@ -339,11 +349,15 @@ public final class RivalCityRules {
     }
 
     public static RivalCity catchUp(RivalCity c, long today, boolean shutIn, double tribes, double market, double safety) {
+        return catchUp(c, today, shutIn, tribes, market, safety, TownLevel.MAX);
+    }
+
+    public static RivalCity catchUp(RivalCity c, long today, boolean shutIn, double tribes, double market, double safety, int most) {
         long behind = today - c.lastDay();
         if (behind <= 0) return c;
         int days = (int) Math.min(behind, MAX_CATCH_UP_DAYS);
         RivalCity cur = c;
-        for (int i = days - 1; i >= 0; i--) cur = day(cur, today - i, shutIn, tribes, market, safety).city();
+        for (int i = days - 1; i >= 0; i--) cur = day(cur, today - i, shutIn, tribes, market, safety, most).city();
         return cur.withLastDay(today);
     }
 
