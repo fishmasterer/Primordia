@@ -23,8 +23,6 @@ public final class EmpireRules {
     public static final int ALLY_GIFT_LOTS = 4;
     /** Your meter with an empire when you ally with its enemy, or your ally goes to war with it. */
     public static final int ALLY_OF_ENEMY = -15;
-    /** Your meter with every other empire when you ally with the Gloam. Their alliances with you end. */
-    public static final int GLOAM_ALLY = -40;
     /** How close a player must be to a post's envoy to deal with it. */
     public static final int REACH = 8;
     /** A post wakes (is built, its envoy steps out) when a player comes this close. */
@@ -104,8 +102,8 @@ public final class EmpireRules {
     public static final int PACT_MIN = 20;
     public static final double PACT_PAYS = 1.1;
     /** Lots sold along a pact before the empire will sell a star, and what it asks: this and this much for each planet there. */
-    public static final int LOTS_FOR_STAR = 30, STAR_PRICE = 4_800, STAR_PER_PLANET = 800;
-    /** An embassy's price, and what it adds to the meter each dawn. */
+    public static final int LOTS_FOR_STAR = 30, STAR_PRICE = 12_000, STAR_PER_PLANET = 2_000;
+    /** An embassy's price, about one job's pay, and what it adds to the meter each dawn. It doesn't follow {@link #SPOREBUCKS}. */
     public static final int EMBASSY_PRICE = 1_600, EMBASSY_A_DAY = 1;
     /** Days between one demand and the next, the lots of spice a met one brings, and what each answer does to the meter. */
     public static final int DEMAND_DAYS = 7, DEMAND_LOTS = 2, DEMAND_MET = -15, DEMAND_REFUSED = -10;
@@ -126,10 +124,10 @@ public final class EmpireRules {
     }
 
     /** Credits for a Monolith: a few good loads of spice. */
-    public static final int MONOLITH_PRICE = 12_000;
+    public static final int MONOLITH_PRICE = 30_000;
 
-    /** How many of Spore's sporebucks one of our credits stands for: its Embassy cost 500,000 and ours {@link #EMBASSY_PRICE}. */
-    public static final double SPOREBUCKS = 500_000.0 / EMBASSY_PRICE;
+    /** How many of Spore's sporebucks one of our credits stands for: 125, so that dear things cost a grown home a few days' income. */
+    public static final double SPOREBUCKS = 1 / SpaceTuning.PRICE;
 
     /** Our price for something Spore sold for this many sporebucks: the same for every tool and thing bought since. */
     public static int fromSpore(int sporebucks) {

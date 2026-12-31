@@ -390,7 +390,7 @@ public final class ColonyGameTests {
             for (BlockPos b : BlockPos.betweenClosed(core.offset(-32, -1, -32), core.offset(32, -1, 32))) level.setBlock(b, Blocks.DIRT.defaultBlockState(), 18);
             level.setBlockAndUpdate(core, Outposts.OUTPOST.get().defaultBlockState());
             p.teleportTo(level, core.getX() + 1.5, core.getY(), core.getZ() + 0.5, 0, 0);
-            helper.assertTrue(!ColonyDesk.act(p, core, "build", "watchtower"), "Nothing is built that can't be paid for");
+            helper.assertTrue(!ColonyDesk.act(p, core, "raise", "watchtower"), "Nothing is built that can't be paid for");
             helper.assertTrue(Voyage.Data.get(server).outposts(town.id()).get(o.key()).buildings().isEmpty(), "nor planned");
             towns.putLedger(town.id(), towns.ledger(town.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 400, 0));
             dev.primordia.neoforge.money.Money.earn(p, 5000, dev.primordia.core.money.MoneyRules.BUILDING);
@@ -403,8 +403,8 @@ public final class ColonyGameTests {
                 if (all.getCompound(i).getString("Kind").equals("watchtower")) tower = all.getCompound(i);
             }
             helper.assertTrue(tower.getBoolean("Affords") && tower.getInt("Defence") == page.getInt("Defence") + 1, "A Watchtower adds 1 defence: " + tower);
-            helper.assertTrue(!ColonyDesk.act(p, core, "build", "nothing"), "Only what is on the page can be built");
-            helper.assertTrue(ColonyDesk.act(p, core, "build", "watchtower"), "It is built from the page");
+            helper.assertTrue(!ColonyDesk.act(p, core, "raise", "nothing"), "Only what is on the page can be built");
+            helper.assertTrue(ColonyDesk.act(p, core, "raise", "watchtower"), "It is built from the page");
             Outpost now = Voyage.Data.get(server).outposts(town.id()).get(o.key());
             helper.assertTrue(now.buildings().size() == 1 && now.buildings().get(0).kind() == dev.primordia.core.civ.TownBuilding.WATCHTOWER, "One Watchtower is planned: " + now.buildings());
             var order = dev.primordia.neoforge.work.WorkData.get(server).board().get(now.buildings().get(0).order()).orElseThrow();

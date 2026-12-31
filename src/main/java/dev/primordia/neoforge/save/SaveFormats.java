@@ -229,6 +229,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_contracts} (TribeContracts.Data): each tribe's contract, and what each player's tribe has earned by them. */
+    public static final Migrations<CompoundTag> CONTRACTS = Versioned.nbt("contracts")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_meeting_stones} (MeetingStones.Data): where each tribe of the sea and the caves comes to trade. */
     public static final Migrations<CompoundTag> MEETING_STONES = Versioned.nbt("meeting_stones")
             .step(0, Versioned.introduced())
@@ -554,6 +559,18 @@ public final class SaveFormats {
                 }
                 return tag;
             })
+            // v3 (dearer drives): the drives alliances give take more of them now, and whoever had one so keeps it.
+            .step(2, tag -> {
+                CompoundTag all = tag.getCompound("Players");
+                for (String id : all.getAllKeys()) {
+                    CompoundTag t = all.getCompound(id);
+                    int allies = t.getCompound("Subjects").getList("alliance", net.minecraft.nbt.Tag.TAG_STRING).size();
+                    var kept = new net.minecraft.nbt.ListTag();
+                    for (String drive : dev.primordia.core.voyage.DriveLicences.oldGifts(allies)) kept.add(net.minecraft.nbt.StringTag.valueOf(drive));
+                    if (!kept.isEmpty()) t.put("Drives", kept);
+                }
+                return tag;
+            })
             .build();
 
     /** World data {@code primordia_voyage} (Voyage): each town's Launch Pad and each player's ship record. */
@@ -839,6 +856,9 @@ public final class SaveFormats {
     /** World data {@code primordia_spire} (Spire). */
     public static final Migrations<CompoundTag> SPIRE = Versioned.nbt("spire")
             .step(0, Versioned.introduced())
+            // Version 2: how each stage ended, and which members were away. A town that finished before has neither, which is how
+            // Endings knows it: whether it used a last act tells which ending it was, and that is kept in another file.
+            .step(1, d -> d)
             .build();
 
     /** World data {@code primordia_towns} (TownSavedData). */
@@ -2036,6 +2056,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_colony_posts} (ColonyPosts): the soldiers each town has at its colonies, those on the way, and their food. */
     public static final Migrations<CompoundTag> COLONY_POSTS = Versioned.nbt("colony_posts")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_colony_vehicles} (ColonyVehicles): what each colony's Works builds, and the vehicles built there with what they haul. */
+    public static final Migrations<CompoundTag> COLONY_VEHICLES = Versioned.nbt("colony_vehicles")
             .step(0, Versioned.introduced())
             .build();
 

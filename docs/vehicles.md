@@ -187,7 +187,10 @@ blocks: nothing is placed for it but by a town's builders. Vehicles are built, c
 
 - **Placing one.** Holding a Workshop shows the outline, with what is in the way in red (`client/PadPreview`). The pad has to be clear and
   level, give or take a block. On the town's own land it may be rough: the builders fell trees, dig, fill up to 3 deep and lay
-  dirt path, a few blocks at a time (`Pads.clearNext`). They never touch what somebody built.
+  dirt path, a few blocks at a time (`Pads.clearNext`). A field or a garden of the citizens is cleared like the land itself, its water
+  too. They never touch what somebody built.
+- **On a ward.** The citizens plant nothing in a ward that a pad reaches into, or where builders are at work on anybody's plan
+  (`TownGardenLayer`).
 - **Over water** it is a slip: it takes boats and what flies, not what rolls.
 - **Going up.** A build shows on the pad in four stages of a quarter each: frame, what moves it, its job, paint (`VehicleStages`). The
   server sends the stage; `client/WorkshopRenderer` draws the vehicle so far, the corner posts and the crane arm.

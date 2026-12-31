@@ -93,6 +93,7 @@ public final class Challenges {
         apex.calm(ArenaRules.READY);
         if (!a.place(apex)) throw new IllegalStateException("The apex could not be put in");
         a.apex = apex;
+        if (a.test) apex.addTag(dev.primordia.neoforge.debug.TestTools.TAG); // so that cleaning up ends it
         if (a.befriending) a.trial = new Trial(a, a.step().trial);
     }
 
@@ -140,6 +141,10 @@ public final class Challenges {
                 Notify.event(p, "creature", "progress.arena.no_part");
                 continue;
             }
+            if (a.test) { // they see what it is like to win, and that is all
+                fresh.add(p);
+                continue;
+            }
             if (!Crowns.hunts(p).dealt().contains(a.challenge.land().name())) {
                 Goals.apexDealt(p, a.apex, Goals.DEFEATED);
                 if (Crowns.hunts(p).defeated().contains(a.challenge.land().name())) fresh.add(p);
@@ -182,6 +187,7 @@ public final class Challenges {
             apex.setTarget(null);
             apex.calm(ArenaRules.WON);
         }
+        if (a.test) return; // it was never at a lair
         List<ServerPlayer> there = a.players();
         String who = there.stream().map(p -> p.getGameProfile().getName()).collect(Collectors.joining(", "));
         if (who.isEmpty()) return;

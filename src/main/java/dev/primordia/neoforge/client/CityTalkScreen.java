@@ -51,6 +51,9 @@ public class CityTalkScreen extends WordsScreen {
         this.talk = talk;
     }
 
+    /** Whether the talk on the screen is with them. */
+    static boolean with(int entity) { return Minecraft.getInstance().screen instanceof CityTalkScreen s && s.talk.entity() == entity; }
+
     /** Opens the talk, or refreshes it in place after a button. */
     public static void open(CityTalkPayload msg) {
         Minecraft mc = Minecraft.getInstance();

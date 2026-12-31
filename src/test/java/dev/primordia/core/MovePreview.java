@@ -88,7 +88,7 @@ public final class MovePreview {
                 boolean stands = now.at.y() <= 0;
                 speed = t < 8 ? 0 : sneaks ? 0 : stands ? speed + ((t > 88 ? 0 : 0.28) - speed) * 0.4 : went * 0.91;
                 var does = pounce.tick(dev.primordia.core.companion.Pounce.Body.of(rig[0].plan(), 1.6, 0.4),
-                        new dev.primordia.core.companion.Pounce.Tick(true, stands, sneaks, t == 53 || t == 117, true, t < 88, went, 0, 0, 0, false));
+                        new dev.primordia.core.companion.Pounce.Tick(true, stands, sneaks, t == 53 || t == 117, true, t < 88, now.at.x(), now.at.z(), 0, 0, false));
                 if (does != null) {
                     speed = does.z();
                     if (does.leaps()) up = does.up();

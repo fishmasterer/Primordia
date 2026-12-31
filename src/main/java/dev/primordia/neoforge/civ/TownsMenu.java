@@ -54,7 +54,7 @@ public final class TownsMenu {
     private TownsMenu() {}
 
     /** Button ids, as {@link #act} takes them. */
-    public static final String INVITE = "invite", UNINVITE = "uninvite", FOCUS = "focus", MODE = "mode", ACTS = "acts", UNITE = "unite", CONQUEST = "conquest",
+    public static final String INVITE = "invite", UNINVITE = "uninvite", FOCUS = "focus", MODE = "mode", ACTS = "acts", UNITE = "unite", ENDING = "ending", CONQUEST = "conquest",
             WAYS = "ways", WAYS_BACK = "ways_back", KEEP = "keep_look", SHEET = "sheet",
             TRADE = "trade", ALLY = "ally", UNALLY = "unally", DENOUNCE = "denounce", WITHDRAW = "withdraw",
             WAR = "war", WAR_CITY = "war_city", SIEGE = "siege", PEACE = "peace";
@@ -100,6 +100,8 @@ public final class TownsMenu {
 
         if (dev.primordia.neoforge.civ.act.GrandActs.enabled())
             header.add(new Action(ACTS + ":list", "Grand acts", "What your town can call on a rival city, or on itself, at any time. Shown in your chat.", true));
+
+        if (EndingChoice.open(server, t)) header.add(new Action(ENDING + ":show", Notify.text("civ.ending.button").getString(), Notify.text("civ.ending.button_tip").getString(), true));
 
         if (Union.offered(server, t)) {
             boolean lead = t.leader().equals(p.getUUID());
@@ -309,6 +311,7 @@ public final class TownsMenu {
             open(p, "");
             return done;
         }
+        if (action.equals(ENDING)) return EndingChoice.open(p);
         if (action.equals(UNITE)) {
             done = Union.press(p);
             if (!done) open(p, "");

@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "along_x=false,along_z=false": {
+   "model": "primordia:block/capital/festival/paving_0"
+  },
+  "along_x=true,along_z=false": {
+   "model": "primordia:block/capital/festival/paving_1"
+  },
+  "along_x=false,along_z=true": {
+   "model": "primordia:block/capital/festival/paving_2"
+  },
+  "along_x=true,along_z=true": {
+   "model": "primordia:block/capital/festival/paving_3"
+  }
+ }
+}

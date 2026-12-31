@@ -158,6 +158,12 @@ public final class EmpireCities {
         return Side.parse(team).filter(s -> s.is(Side.TOWN)).map(s -> UUID.fromString(s.id())).orElse(null);
     }
 
+    /** Whether a white flag is up over a city. */
+    static boolean flagged(PlanetPeople p, City c) {
+        StarWar.Siege s = sieges.get().get(PlanetCities.key(p, c));
+        return s != null && !s.flag().isEmpty();
+    }
+
     /** Whether the engine on a corner stands now. */
     static boolean stands(PlanetLevel level, PlanetPeople p, City c, int corner) {
         StarWar.Siege s = sieges.get().get(PlanetCities.key(p, c));

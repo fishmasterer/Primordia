@@ -360,6 +360,7 @@ public final class Galaxies {
         nation.put("Worlds", worlds);
         if (own.length > 1) nation.putIntArray("Routes", new int[]{own[0], own[own.length - 1]});
         t.put("Nation", nation);
+        t.put("Crossing", CrossingBoard.dev(g, g.star(t.getCompound("Galaxy").getInt("At")).orElse(g.home())));
         CompoundTag scan = new CompoundTag();
         for (var r : dev.primordia.core.galaxy.StarPlanets.roll(g, last)) {
             CompoundTag read = Landings.read(r, 0.4);

@@ -4,6 +4,7 @@
 
 - **Out among the stars** (`client/GalaxyPage`): the whole window is the map, in the Atlas's style (`AtlasMarks`). Top left, the squares of your stars and the empires you have met. Top right, what presses and who is
   about: calls, colonies under threat, teammates, hunts, and Empires and news. Bottom, two lines on the picked star, what to light (`core/galaxy/MapLight`), Crossing, and Come closer.
+- **The Crossing board** (`client/CrossingPage`, docs/crossing.md): opened by the word Crossing, in the page's place.
 - **Beside a star**: the side panel, with the buttons that fly there and hail. `GalaxyMapScreen.closer` is the one way in: whatever shows a star from near opens there.
 
 Rules:

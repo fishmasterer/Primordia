@@ -19,7 +19,8 @@ sun moves at all.
 | Raids and blights | `Threats` | `ColonyThreats` |
 | Soldiers posted there | `PostRules` | `civ/war/ColonyPosts`, `PostHints` |
 | The colony's page, and what to build | `ColonyAdvice` | `ColonyDesk`, `ColonyBuilds`, `client/ColonySceneScreen`, `client/ColonyBuildScreen` |
-| Its planet, cargo, soldiers, colours, sanctuary | | `client/ColonyScreen` |
+| Vehicles built there | `HaulRules` | `civ/vehicle/ColonyVehicles`, `PostHints` |
+| Its planet, cargo, soldiers, vehicles, colours, sanctuary | | `client/ColonyScreen` |
 
 ## Levels
 
@@ -175,6 +176,15 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   - The first dawn there is something to guard (a raid came once, or the planet is Sheltered) and somebody to send, whoever may send them
     gets a toast, a new Journal page and a tracker line (`PostHints`).
   - Saved in `primordia_colony_posts`, by town and colony.
+- **Vehicles.** The Vehicles tab builds a saved design, the player's own or the town's, at a colony with a finished Works (`HaulRules`,
+  `ColonyVehicles`). Whoever may build for the town orders one at a time, ready at the next online dawn; it is stood before the Works once the colony is loaded.
+  - It costs its items and its money as at home. The items come from the player's pockets and the containers within 8 blocks of the Outpost block. Land vehicles only.
+  - It is the town's like any other and counts toward the same limits (`Vehicles.limits`), but is never towed to another world.
+  - One with a hold hauls: each 9 slots bring 1 a dawn, 1 at least and 3 at most. **Spice** comes from a vent no Works reaches, one vent to a hauler,
+    into the colony's store; **minerals** are the planet's own, into the chests there. Four at most are busy.
+    All the spice hauled in a dawn is at most half of what the colony makes itself (`Outposts.spiceADawn`, rounded down), and never over 8. The numbers are ours and not play-tested.
+  - The haul is worked out at dawn, loaded or not. The vehicle isn't seen to drive for it. A knocked-out one, or one whose town is offline, brings nothing.
+  - Saved in `primordia_colony_vehicles`, by town and colony.
 - Any member of the town may collect the spice or set the route, whether or not they have finished Civilization. Only
   founding needs that, and only the leader or a steward places buildings.
 - Raids and blights are rolled once a dawn for the whole town: a chance of 1 in 8 for each of its colonies, counting 3 at most, then a calm
@@ -234,10 +244,10 @@ block's screen on a Living planet.
 ## Uber Turret
 
 Spore's: bought, placed on your own planet, and nothing that raids it gets past (`neoforge/voyage/UberTurrets`). It is sold
-on the Planet tab of the Outpost block's screen for 2,400 credits, stands within 48 blocks of the Outpost, one a colony, and
+on the Planet tab of the Outpost block's screen for 6,000 credits, stands within 48 blocks of the Outpost, one a colony, and
 fires every 2 seconds, for 40, at the nearest raider, Corsair or enemy empire's ship within 96 blocks. A raid nobody answers takes
 nothing from a colony that has one. The range, damage and rate are ours; the price is Spore's 750,000 at the rate of
-`EmpireRules.SPOREBUCKS` (its Embassy cost 500,000 and ours costs 1,600).
+`EmpireRules.SPOREBUCKS`, 125 of its coins a credit.
 
 For many players: it fires at players' ships only while their town is at war with its own and the server allows PvP, and
 only then may they break it, five times slower. It never fires at players while nobody of its town is on. It holds a beam on

@@ -254,6 +254,7 @@ public final class Outposts {
         if (level != null) for (UUID c : o.colonists()) if (level.getEntity(c) != null) level.getEntity(c).discard();
         d.removeOutpost(o.town(), o.key());
         dev.primordia.neoforge.civ.war.ColonyPosts.colonyGone(server, o);
+        dev.primordia.neoforge.civ.vehicle.ColonyVehicles.colonyGone(server, o, level);
         ColonyMoods.forget(server, o);
         dev.primordia.neoforge.civ.hero.Heroes.colonyGone(server, ColonyGovernors.place(o), o.dim(), o.x(), o.z());
         Climates.World w = d.climates.get(o.planet());
@@ -505,6 +506,7 @@ public final class Outposts {
             if (level != null && level.isLoaded(pos(o))) {
                 PlanetNests.prune(level, o);
                 CargoLinks.tick(level, o);
+                dev.primordia.neoforge.civ.vehicle.ColonyVehicles.tick(level, o);
                 o = current(server, o);
             }
             if (level != null && level.isLoaded(pos(o)) && o.colonists().size() < ColonyRules.colonists(o, dev.primordia.neoforge.voyage.people.PlanetPeoples.friends(server, o.dim(), o.town()))) {
@@ -590,9 +592,15 @@ public final class Outposts {
         // The spice of the days gone by is written down at the rate they had, before anything about the colony changes.
         // Its soldiers eat before the route sells: spice buys what the land doesn't grow them.
         List<UUID> members = town(server, o).map(t -> RivalCities.members(server, t)).orElse(List.of());
+        boolean online = Climates.anyOnline(server, members);
         int stored = Empires.stored(server, o.town(), o.key());
+        // Its haulers come in first: spice to the store, minerals to the chests by the Outpost block.
+        var haul = dev.primordia.neoforge.civ.vehicle.ColonyVehicles.dawn(server, o, name, Climates.vents(server, o.planet()), mineral.isPresent(), spiceADawn(server, o), online);
+        stored = Math.max(stored, Math.min(ColonyRules.spiceRoom(o), stored + haul.spice()));
+        int in = Math.min(haul.minerals(), dev.primordia.core.voyage.CargoLink.ARRIVALS - dev.primordia.core.voyage.CargoLink.count(CargoLinks.of(server, o).in()));
+        if (in > 0) d.putCargo(o.town(), o.key(), CargoLinks.of(server, o).arrive(Map.of(Minerals.set(mineral.get()).piece().getId().toString(), in)));
         Empires.setStored(server, o, stored - dev.primordia.neoforge.civ.war.ColonyPosts.dawn(server, o, name, Climates.world(server, o.planet()).rows(), stored,
-                Climates.anyOnline(server, members)));
+                online));
         ColonyMoods.dawn(server, o);
         PostHints.dawn(server, o, members);
         if (day.sent() > 0) town(server, o).ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS,

@@ -67,13 +67,14 @@ public final class Hud {
     private static int goalsBottom;
 
     /** Where a card at the top of the screen starts: under the boss bars. */
-    static int cardTop() { return Math.max(3, Math.max(bossBottom, Toasts.dangerBottom()) + 2); }
+    public static int cardTop() { return Math.max(3, Math.max(bossBottom, Toasts.dangerBottom()) + 2); }
 
     @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
     public static final class Events {
         @SubscribeEvent
         public static void frameStart(RenderGuiEvent.Pre e) {
             bossBottom = goalsBottom = 0;
+            lineTop = Integer.MAX_VALUE;
             packShown = false;
         }
 
@@ -98,6 +99,12 @@ public final class Hud {
             bossBottom = Math.max(bossBottom, own >= 0 ? own : e.getY() + e.getIncrement());
         }
     }
+
+    /** Where the action bar's words begin this frame: what hangs over the hotbar stays above them. */
+    private static int lineTop = Integer.MAX_VALUE;
+
+    /** Where a line of words over the hotbar goes that would be at {@code y}: higher while the action bar has something to say there. */
+    static int overLine(int y) { return Math.min(y, lineTop - 13); }
 
     /** The widest the action bar's line may be before it is told in several. */
     private static final int LINE_MOST = 300;
@@ -135,12 +142,13 @@ public final class Hud {
             middle = Math.min(middle, Toasts.sideLeft() - 10 - wide / 2);
             low = chat.clear(own, middle - wide / 2.0);
         }
+        lineTop = low - 9 - (lines.size() - 1) * 10;
         if (lines.size() == 1 && low == own && middle == g.guiWidth() / 2) return false;
         float left = gui.overlayMessageTime - partial;
         int alpha = Math.min(255, (int) (left * 255 / 20));
         if (alpha <= 8) return true;
         int ink = gui.animateOverlayMessageColor ? net.minecraft.util.Mth.hsvToArgb(left / 50, 0.7f, 0.6f, alpha) : alpha << 24 | 0xFFFFFF;
-        int y = low - 9 - (lines.size() - 1) * 10;
+        int y = lineTop;
         for (var line : lines) {
             g.drawString(mc.font, line, middle - mc.font.width(line) / 2, y, ink, true);
             y += 10;
@@ -168,17 +176,18 @@ public final class Hud {
         }
         if (ClientState.hud.impressId() < 0) bossBottom = CompassHud.render(g, font, mc, bossBottom); // what hangs from the top hangs under the strip
         calling(g, font, mc, w);
-        int under = roster(g, font, mc);
-        try (Fine f = Fine.open(g)) {
+        boolean whole = Turns.wholeWidth(w); // a card has the middle and, on a small screen, the sides
+        int under = whole ? 0 : roster(g, font, mc);
+        if (!whole) try (Fine f = Fine.open(g)) {
             if (CivCorner.row(f, cornerFree(f, mc), under / f.unit + (packShown ? 0 : 3))) under += (int) Math.ceil((PACK_STEP + 2) * f.unit);
         }
-        if (!RhythmClient.active()) tribe(g, font, mc, under); // a song has the top of the screen to itself
+        if (!whole && !RhythmClient.active()) tribe(g, font, mc, under); // a song has the top of the screen to itself
         dnaBar(g, mc);
         strip(g, mc);
         diet(g, mc, w, h);
         Befriending.render(g, font, mc, w, h, bossBottom);
         watchInstincts();
-        goals(g, w, h);
+        if (!whole) goals(g, w, h);
         prompt(g, font, mc, w, h);
     }
 
@@ -204,7 +213,7 @@ public final class Hud {
 
     private static String promptId = "";
     private static net.minecraft.network.chat.Component promptText = net.minecraft.network.chat.Component.empty();
-    private static long promptShown = -1;
+    private static long promptShown = -1, promptSeen;
 
     /** A prompt from the server, or (empty text) the prompt {@code id} coming down because it was done. */
     static void prompt(String id, net.minecraft.network.chat.Component text) {
@@ -226,7 +235,11 @@ public final class Hud {
     /** The one fixed spot above the hotbar, over the action-bar line, fading in and out. */
     private static void prompt(GuiGraphics g, Font font, Minecraft mc, int w, int h) {
         if (promptShown < 0 || mc.level == null || Toasts.levelShows()) return;
-        long age = mc.level.getGameTime() - promptShown;
+        long time = mc.level.getGameTime();
+        if (Turns.has(dev.primordia.core.moment.Turn.FOUNDING)) promptShown += Math.max(0, time - Math.max(promptSeen, promptShown)); // the card reaches down here on a small screen
+        promptSeen = time;
+        if (Turns.has(dev.primordia.core.moment.Turn.FOUNDING)) return;
+        long age = time - promptShown;
         int life = dev.primordia.core.journal.InstinctPrompts.SHOW_TICKS;
         if (age < 0 || age >= life) { promptShown = -1; return; }
         float alpha = Math.min(1f, Math.min(age, life - age) / 8f);
@@ -241,7 +254,7 @@ public final class Hud {
             for (Component c : promptText.toFlatList()) bits.add(c);
             double wide = 0;
             for (int pass = 0; pass < 2; pass++) {
-                double x = f.w / 2 - wide / 2, y = f.h - 86 / f.unit;
+                double x = f.w / 2 - wide / 2, y = overLine(h - 86) / f.unit;
                 boolean after = false;
                 for (Component c : bits) {
                     if (c.getContents() instanceof net.minecraft.network.chat.contents.KeybindContents) {

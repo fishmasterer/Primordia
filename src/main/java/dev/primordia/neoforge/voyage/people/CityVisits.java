@@ -364,6 +364,12 @@ public final class CityVisits {
         Cities all = cities(pl.server, planet);
         if (all == null) return;
         City c = all.cities().get(found.get().index());
+        // An empire's leader at its headquarters.
+        var home = roleOf(m).equals(CHIEF) ? Capitals.here(pl).filter(h -> c.index() == 0) : Optional.<dev.primordia.neoforge.voyage.headquarters.HqVisits.Here>empty();
+        if (home.isPresent()) {
+            dev.primordia.neoforge.voyage.headquarters.HqVisits.leader(pl, home.get());
+            return;
+        }
         switch (roleOf(m)) {
             case CHIEF -> chief(pl, m, planet, all, c);
             case KEEPER -> keeper(pl, m, planet, c);

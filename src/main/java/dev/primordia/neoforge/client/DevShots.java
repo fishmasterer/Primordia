@@ -48,7 +48,7 @@ public final class DevShots {
     static final boolean GALAXY = "galaxy".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=star}: the card for a star, each way and at both sizes ({@link StarShots}). */
     static final boolean STAR = "star".equals(System.getProperty("primordia.shots"));
-    /** {@code -Pshots=colony}: Hush from the same spot at each level, then both tabs of a colony's screen there. */
+    /** {@code -Pshots=colony}: Hush from the same spot at each level, then every tab of a colony's screen there; also a part of the release ones. */
     static final boolean COLONY = "colony".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=deeds}: the journal's Deeds tab, the philosophy's recap card and the map's line, from the title screen. */
     static final boolean DEEDS = "deeds".equals(System.getProperty("primordia.shots"));
@@ -468,6 +468,7 @@ public final class DevShots {
                 case 16 -> { if (JournalShots.run(mc, tick)) releaseNext(mc); }
                 case 14 -> { if (PoolShots.run(mc, tick)) releaseNext(mc); }
                 case 18 -> { if (FirstSpaceShots.run(mc)) releaseNext(mc); }
+                case 19 -> colony(mc, c);
                 case 11 -> {
                     if (!ReleaseShots.shooting(mc, c, tick)) break;
                     if (System.getenv("SHOT_NEW") != null) mc.stop(); // SHOT_NEW=1: what is new, and nothing else
@@ -946,7 +947,7 @@ public final class DevShots {
 
     private static int releasePart;
     /** The release scene's parts in the order they run: the Tide Pool, the Journal, the vehicles, ranged parts, the working rooms, the boss fights and the chief raid first, as the most wanted. */
-    private static final int[] RELEASE_ORDER = {14, 16, 12, 17, 11, 10, 7, 0, 1, 18, 2, 3, 4, 5, 6, 13, 9, 15, 8};
+    private static final int[] RELEASE_ORDER = {14, 16, 12, 17, 11, 10, 7, 0, 1, 18, 19, 2, 3, 4, 5, 6, 13, 9, 15, 8};
 
     /** The end of a scene that is also a part of the release one. */
     private static void done(Minecraft mc) {
@@ -2376,6 +2377,9 @@ public final class DevShots {
         }
     }
 
+    /** How far the player saw before the colony pictures. */
+    private static int colonyFar;
+
     static void colony(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
         final String hush = "primordia:hush";
         var server = mc.getSingleplayerServer();
@@ -2390,6 +2394,7 @@ public final class DevShots {
         switch (tick) {
             case 20 -> {
                 mc.options.hideGui = true;
+                colonyFar = mc.options.renderDistance().get();
                 mc.options.renderDistance().set(8);
                 c.sendCommand("gamemode spectator");
                 c.sendCommand("execute in primordia:hush run time set 6000");
@@ -2451,7 +2456,17 @@ public final class DevShots {
             case 960 -> shot(mc, "colony-screen-sanctuary");
             case 965 -> { if (mc.screen instanceof ColonyScreen s) s.showCargo(); }
             case 990 -> shot(mc, "colony-screen-cargo");
-            case 1000 -> mc.stop();
+            case 1000 -> { // all as it was, and home: the release parts after this one want the open world
+                mc.setScreen(null);
+                mc.options.renderDistance().set(colonyFar);
+                server.execute(() -> {
+                    dev.primordia.neoforge.voyage.Outposts.forTestsForget(server, town);
+                    dev.primordia.neoforge.voyage.Climates.forTestsForget(server, hush);
+                });
+                c.sendCommand("execute in minecraft:overworld run tp @s 0.5 -60 0.5");
+                c.sendCommand("gamemode creative");
+            }
+            case 1100 -> done(mc);
             default -> {}
         }
     }
@@ -2555,6 +2570,8 @@ public final class DevShots {
             case 465 -> shot(mc, "empires-1-territory");
             case 466 -> { if (mc.screen instanceof GalaxyMapScreen s) { s.devShow(false, 2, 70); s.devEmpires(3); } }
             case 490 -> shot(mc, "empires-2-list");
+            case 491 -> { if (mc.screen instanceof GalaxyMapScreen s) s.devCrossing(); }
+            case 494 -> shot(mc, "galaxy-9-crossing");
             case 495 -> mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("scholar"), null));
             case 510 -> shot(mc, "empires-3-hail-trade");
 
@@ -2582,8 +2599,25 @@ public final class DevShots {
             }
             case 610 -> shot(mc, "empires-11-talk-ask");
             case 615 -> { if (!StarShots.run(mc)) tick--; } // the card for a star, all of it
-            case 616 -> mc.setScreen(new TitleScreen());
-            case 630 -> {
+            // War or peace with the Gloam, in a wide window and in the smallest.
+            case 616 -> {
+                mc.options.guiScale().set(2);
+                mc.resizeDisplay();
+                mc.setScreen(new WarPeaceScreen(dev.primordia.neoforge.voyage.GloamPeace.devScreen(false), null, null));
+            }
+            case 625 -> shot(mc, "peace-1-war-wide");
+            case 626 -> mc.setScreen(new WarPeaceScreen(dev.primordia.neoforge.voyage.GloamPeace.devScreen(true), null, null));
+            case 632 -> shot(mc, "peace-2-peace-wide");
+            case 633 -> {
+                mc.options.guiScale().set(4);
+                mc.resizeDisplay();
+                mc.setScreen(new WarPeaceScreen(dev.primordia.neoforge.voyage.GloamPeace.devScreen(false), null, null));
+            }
+            case 640 -> shot(mc, "peace-3-war-small");
+            case 641 -> mc.setScreen(new WarPeaceScreen(dev.primordia.neoforge.voyage.GloamPeace.devScreen(true), null, null));
+            case 647 -> shot(mc, "peace-4-peace-small");
+            case 650 -> mc.setScreen(new TitleScreen());
+            case 665 -> {
                 if (!RELEASE) {
                     mc.stop();
                     return;

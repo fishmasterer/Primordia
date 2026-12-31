@@ -18,6 +18,7 @@ import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.Empires;
+import dev.primordia.neoforge.voyage.GloamPeace;
 import dev.primordia.neoforge.voyage.Standing;
 import dev.primordia.neoforge.voyage.StarFollow;
 import dev.primordia.neoforge.voyage.Talks;
@@ -490,6 +491,38 @@ public final class DealGameTests {
         } finally {
             forget(p, town, id);
             EmpireRealms.forTestsLand(server).keySet().retainAll(before.keySet());
+        }
+        helper.succeed();
+    }
+
+    /** The Gloam have one price for peace: spice given first brings it down, the town fund may pay it, and a new war starts it afresh. */
+    @GameTest(template = "floor", batch = "voyage_deals", timeoutTicks = 100)
+    public static void peaceWithTheGloamIsCheaperForSpiceGiven(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town town = town(helper, p, "Gloamford");
+        var server = p.server;
+        var g = dev.primordia.neoforge.voyage.Galaxies.galaxy(server);
+        String id = Empires.core().orElseThrow().getKey(), home = EmpireLand.STAR + g.stars().stream().filter(g::gloam).findFirst().orElseThrow().address();
+        var spice = dev.primordia.core.voyage.Spice.EMBERPEPPER;
+        try {
+            stand(p, town, id, -40, Stance.WAR);
+            helper.assertTrue(GloamPeace.forTestsPrice(server, town.id()) == Deals.GLOAM_PEACE, "One price, whole at first");
+            for (int i = 0; i < 2; i++) {
+                TestCargo.load(p, Empires.item(spice), dev.primordia.core.voyage.SpiceRules.LOT);
+                helper.assertTrue(Empires.act(p, home, "gift", spice.id, false), "They take spice in a war");
+            }
+            int price = Deals.GLOAM_PEACE - 2 * Deals.GLOAM_LOT;
+            helper.assertTrue(GloamPeace.forTestsPrice(server, town.id()) == price && !Empires.screen(p, home).contains("PeaceOffers"), "Two lots less");
+            purse(p, price - 1);
+            helper.assertTrue(!Empires.act(p, home, "peace", "0", false) && stance(p, town, id) == Stance.WAR && Money.balance(p) == price - 1, "Not for less, and nothing is kept");
+            Money.earnFund(server, town.id(), price, "test");
+            int fund = Money.fund(server, town.id());
+            helper.assertTrue(Empires.act(p, home, "peace", "0", false) && stance(p, town, id) == Stance.NEUTRAL, "Peace is bought");
+            helper.assertTrue(Money.fund(server, town.id()) == fund - price && Money.balance(p) >= price - 1, "By the town fund: " + Money.fund(server, town.id()) + " of " + fund + ", purse " + Money.balance(p) + " of " + (price - 1));
+            stand(p, town, id, -40, Stance.WAR);
+            helper.assertTrue(GloamPeace.forTestsPrice(server, town.id()) == Deals.GLOAM_PEACE, "The next war starts afresh");
+        } finally {
+            forget(p, town, id);
         }
         helper.succeed();
     }

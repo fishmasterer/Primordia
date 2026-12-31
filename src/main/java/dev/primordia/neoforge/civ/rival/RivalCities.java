@@ -69,6 +69,7 @@ public final class RivalCities {
         });
         Markets.register();
         WorldClock.every(200, RivalCities::ensureRings);
+        WorldClock.every(1, RivalCities::searchOn);
         WorldClock.every(1, Castles::look);
         Conquest.register();
         WorldClock.everyPlayer(100, RivalCities::meet);
@@ -142,10 +143,15 @@ public final class RivalCities {
         long now = server.overworld().getGameTime();
         for (ServerPlayer p : server.getPlayerList().getPlayers())
             if (Stage.order(Stages.holdings(p).furthest()) >= Stage.order(Stage.CIVILIZATION)) Roles.Data.get(server).grew(p.getUUID());
+        if (search.get().get() != null) return; // what comes next deals with whole rings
         for (Town t : TownSavedData.get(server).all()) {
             if (now >= ringAfter.get().getOrDefault(t.id(), 0L)) {
-                long there = ensureRing(server, t).stream().filter(id -> !FreeCities.is(server, id)).count();
-                if (there < RivalCityRules.count(grown(server, t))) ringAfter.get().put(t.id(), now + 24_000);
+                RingSearch s = new RingSearch(t.id(), RivalCityData.get(server).stageAtlas(t.id()).isEmpty());
+                if (!search(server, t, s)) {
+                    search.get().set(s);
+                    return;
+                }
+                searched(server, t);
             }
             WellspringWorld.ensure(server, t);
         }
@@ -154,6 +160,35 @@ public final class RivalCities {
         Civilizations.ensure(server);
         FarCities.ensure(server);
         for (Town t : TownSavedData.get(server).all()) Castles.ensure(server, t);
+    }
+
+    /** The search that waits for land to be read, if any. */
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.concurrent.atomic.AtomicReference<RingSearch>> search =
+            dev.primordia.neoforge.util.ServerScoped.of(java.util.concurrent.atomic.AtomicReference::new); // memory-only: a restart looks at the same spots again
+
+    /** Goes on with the search as soon as its land is read, and with the rest of {@link #ensureRings} once the ring stands. */
+    private static void searchOn(MinecraftServer server) {
+        RingSearch s = search.get().get();
+        if (s == null || !s.land.ready()) return;
+        Optional<Town> t = TownSavedData.get(server).get(s.town);
+        if (t.isPresent() && enabled()) {
+            if (!search(server, t.get(), s)) return;
+            searched(server, t.get());
+        }
+        search.get().set(null);
+        ensureRings(server);
+    }
+
+    /** A ring that came out short isn't tried again for a day. */
+    private static void searched(MinecraftServer server, Town t) {
+        long there = RivalCityData.get(server).atlas(t.id()).stream().filter(id -> !FreeCities.is(server, id)).count();
+        if (there < RivalCityRules.count(grown(server, t))) ringAfter.get().put(t.id(), server.overworld().getGameTime() + 24_000);
+    }
+
+    /** A town's ring as the game fills it: true once it is done (tests). */
+    public static java.util.function.BooleanSupplier forTestsSearch(MinecraftServer server, Town town) {
+        RingSearch s = new RingSearch(town.id(), RivalCityData.get(server).stageAtlas(town.id()).isEmpty());
+        return () -> s.land.ready() && search(server, town, s);
     }
 
     public static int forTestsGrown(MinecraftServer server, Town t) { return grown(server, t); }
@@ -166,21 +201,40 @@ public final class RivalCities {
 
     /**
      * Fills a town's Atlas band by band: cities already in a band join it nearest first, and only the band's
-     * shortfall is generated. The Atlas only grows (a member leaving never removes a city).
+     * shortfall is generated. The Atlas only grows (a member leaving never removes a city). The server waits for all of
+     * it, which takes seconds for a new town: the game itself does it a spot at a time ({@link RingSearch}).
      */
     public static List<UUID> ensureRing(MinecraftServer server, Town town) {
+        RingSearch s = search.get().get();
+        if (s == null || !s.town.equals(town.id())) s = new RingSearch(town.id(), RivalCityData.get(server).stageAtlas(town.id()).isEmpty());
+        s.land.wait = true;
+        search(server, town, s);
+        s.land.wait = false;
+        return RivalCityData.get(server).atlas(town.id());
+    }
+
+    /** Fills a ring from where the search is, as far as its land is read. True once it is done. */
+    private static boolean search(MinecraftServer server, Town town, RingSearch s) {
+        try {
+            fill(server, town, s);
+            return true;
+        } catch (dev.primordia.neoforge.util.LandReads.NotYet e) {
+            return false;
+        }
+    }
+
+    private static void fill(MinecraftServer server, Town town, RingSearch s) {
         BigCities.begin(server);
         RivalCityData data = RivalCityData.get(server);
         Optional<ServerLevel> lvl = level(server, town.hall().dim());
-        if (lvl.isEmpty()) return data.atlas(town.id());
+        if (lvl.isEmpty()) return;
         ServerLevel level = lvl.get();
         int want = RivalCityRules.count(grown(server, town));
         int[] quota = RivalCityRules.quota(want);
         dev.primordia.core.civ.rival.Rings rings = data.rings();
         int hx = town.hall().x(), hz = town.hall().z();
         long today = WorldClock.day(server);
-        boolean first = data.stageAtlas(town.id()).isEmpty(); // a town that has its cities keeps them as they were dealt
-        for (int b = 0; b < quota.length; b++) {
+        for (int b = s.band; b < quota.length; b++) {
             RivalCityRules.Band band = rings.bands().get(b);
             List<UUID> mine = data.stageAtlas(town.id());
             int have = 0;
@@ -205,7 +259,9 @@ public final class RivalCities {
                 have++;
             }
             // Generate the shortfall.
-            for (int k = 0, big = BigCities.LOOKS; have < quota[b] && k < (BigCities.on() ? 48 + quota[b] * BigCities.LOOKS : 48); k++) {
+            boolean goesOn = b == s.band;
+            for (int k = goesOn ? s.spot : 0, big = goesOn ? s.big : BigCities.LOOKS; have < quota[b] && k < (BigCities.on() ? 48 + quota[b] * BigCities.LOOKS : 48); k++) {
+                s.at(b, k, big);
                 int at = k;
                 long seed = level.getSeed() ^ town.id().getMostSignificantBits() * 31 + b * 1_000_003L + k * 0x9E3779B97F4A7C15L;
                 Optional<RivalCity> made = data.get(idOf(seed));
@@ -213,13 +269,14 @@ public final class RivalCities {
                     if (data.atlas(town.id()).contains(made.get().id()) && EarlyCities.band(server, made.get(), hx, hz).filter(band::equals).isEmpty()) have++;
                     continue;
                 }
-                Optional<Site> planned = BigCities.on() && big-- > 0 ? bigSite(server, level, town, seed, band, k) : Optional.empty();
+                Optional<Site> planned = BigCities.on() && big-- > 0 ? bigSite(server, level, town, seed, band, k, s) : Optional.empty();
                 // While there are looks left a spot that only takes the square city is passed over for the next.
                 if (planned.isEmpty() && BigCities.on() && big > 0) continue;
-                Optional<Site> site = planned.or(() -> site(server, level, town, seed, band, at).map(xz -> new Site(xz, dev.primordia.core.civ.rival.CityGround.SQUARE)));
+                Optional<Site> site = planned.or(() -> site(server, level, town, seed, band, at, s).map(xz -> new Site(xz, dev.primordia.core.civ.rival.CityGround.SQUARE)));
                 if (site.isEmpty()) continue;
                 RivalCity c = create(level, seed, site.get().xz(), band.level(), today).on(site.get().ground());
-                if (first && b == 0) c = c.dealt(dev.primordia.core.civ.rival.DealRules.trait(seed, data.stageAtlas(town.id()).stream().map(data::get).flatMap(Optional::stream).map(RivalCity::trait).toList()));
+                if (s.first && b == 0) c = c.dealt( // a town that has its cities keeps them as they were dealt
+                        dev.primordia.core.civ.rival.DealRules.trait(seed, data.stageAtlas(town.id()).stream().map(data::get).flatMap(Optional::stream).map(RivalCity::trait).toList()));
                 data.put(c);
                 if (BigCities.on() && !c.ground().planned()) data.settle(c.id());
                 big = BigCities.LOOKS;
@@ -227,43 +284,59 @@ public final class RivalCities {
                 have++;
             }
         }
-        return data.atlas(town.id());
     }
 
     /** Where a new city goes, and the plan it is laid on there. */
     record Site(int[] xz, dev.primordia.core.civ.rival.CityGround ground) {}
 
     /** The first spot near the k-th candidate in a band that there is room round for a city on a plan, and its plan; empty if its land takes none. */
-    private static Optional<Site> bigSite(MinecraftServer server, ServerLevel level, Town town, long seed, RivalCityRules.Band band, int k) {
+    private static Optional<Site> bigSite(MinecraftServer server, ServerLevel level, Town town, long seed, RivalCityRules.Band band, int k, RingSearch s) {
         int[] first = RivalCityRules.candidate(seed, band, k, town.hall().x(), town.hall().z());
         for (int n = 0; n < 8; n++) {
             int[] xz = n == 0 ? first : RivalCityRules.resite(first, n);
             double d = Math.hypot(xz[0] - town.hall().x(), xz[1] - town.hall().z());
             if (!band.has(d) || !BigCities.roomy(server, level, town.hall().dim(), xz[0], xz[1], null, List.of())) continue;
-            return BigCities.plan(server, level, town.hall().dim(), xz[0], xz[1], seed, null, List.of()).map(g -> new Site(xz, g));
+            return BigCities.plan(server, level, town.hall().dim(), xz[0], xz[1], seed, s).map(g -> new Site(xz, g));
         }
         return Optional.empty();
     }
 
     /** A site for the k-th candidate in a band, or a nearby one within the resite range; empty if none fits. */
-    static Optional<int[]> site(MinecraftServer server, ServerLevel level, Town town, long seed, RivalCityRules.Band band, int k) {
+    static Optional<int[]> site(MinecraftServer server, ServerLevel level, Town town, long seed, RivalCityRules.Band band, int k, RingSearch s) {
         int[] first = RivalCityRules.candidate(seed, band, k, town.hall().x(), town.hall().z());
         for (int n = 0; n < 8; n++) {
             int[] xz = n == 0 ? first : RivalCityRules.resite(first, n);
             // A re-pick stays in its band, so distance keeps meaning difficulty.
             double d = Math.hypot(xz[0] - town.hall().x(), xz[1] - town.hall().z());
             if (!band.has(d)) continue;
-            if (fits(server, level, town.hall().dim(), xz[0], xz[1])) return Optional.of(CoastRules.prefers(seed) ? byTheSea(server, level, town, band, xz) : xz);
+            if (fits(level, town.hall().dim(), xz[0], xz[1], s)) return Optional.of(CoastRules.prefers(seed) ? byTheSea(level, town, band, xz, s) : xz);
         }
         return Optional.empty();
     }
 
     /** A site by the sea near {@code first} that fits as well, or {@code first} if there is none. */
-    private static int[] byTheSea(MinecraftServer server, ServerLevel level, Town town, RivalCityRules.Band band, int[] first) {
-        var from = level.getChunkSource();
-        return CoastRules.site(first, land(from.getGenerator(), from.randomState(), level), (x, z) ->
-                band.has(Math.hypot(x - town.hall().x(), z - town.hall().z()))
-                        && fits(server, level, town.hall().dim(), x, z)).orElse(first);
+    private static int[] byTheSea(ServerLevel level, Town town, RivalCityRules.Band band, int[] first, RingSearch s) {
+        CoastRules.Land land = land(level);
+        List<int[]> shores = s.land.ask(List.of("shores", first[0], first[1]), List.of(), () -> {
+            List<int[]> all = new ArrayList<>();
+            CoastRules.site(first, land, (x, z) -> {
+                all.add(new int[] {x, z});
+                return false;
+            });
+            return all;
+        });
+        for (int[] at : shores)
+            if (band.has(Math.hypot(at[0] - town.hall().x(), at[1] - town.hall().z())) && fits(level, town.hall().dim(), at[0], at[1], s)) return at;
+        return first;
+    }
+
+    /** As {@link #fits(MinecraftServer, ServerLevel, String, int, int)}, with the land read by a search. */
+    private static boolean fits(ServerLevel level, String dim, int x, int z, RingSearch s) {
+        int half = dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint();
+        if (!apart(level.getServer(), dim, x, z, null, half, List.of()) || waterBiome(level, x, z)
+                || !unclaimed(level.getServer(), RivalCityWorld.chunks(dim, x, z, half), null) || nearVillage(level, x, z, VILLAGE_BUFFER)) return false;
+        CoastRules.Land land = land(level);
+        return s.land.ask(List.of("dry", x, z), false, () -> DryLand.city(land, x, z, half, DryLand.NEW_SHARE));
     }
 
     /** Blocks between the first looks for the surface, how far it lies over where the noise turns solid, and the density from which the game takes a column for solid ({@code NoiseChunk}). */
@@ -398,11 +471,7 @@ public final class RivalCities {
 
     /** Whether a vanilla village starts within {@code reach} blocks (by structure placement; no ground is made). */
     static boolean nearVillage(ServerLevel level, int x, int z, int reach) {
-        if (!EarlyCities.villageMayStart(level, x, z, reach)) return false; // most places by far, and the full look takes a tenth of a second
-        BlockPos at = new BlockPos(x, 64, z);
-        // The reach is counted in the grid's cells (34 chunks), not chunks: this one and those round it hold any village so near.
-        BlockPos v = level.findNearestMapStructure(net.minecraft.tags.StructureTags.VILLAGE, at, 1, false);
-        return v != null && Math.hypot(v.getX() - x, v.getZ() - z) < reach;
+        return EarlyCities.villageStarts(level, x, z, reach);
     }
 
     static UUID idOf(long seed) {
@@ -790,6 +859,7 @@ public final class RivalCities {
         long online = TownSavedData.get(server).onlineDays(town);
         CityStanding s = data.standing(city, town, online);
         if (hundredths > 0 && !s.holds() && Races.leadsAnAlly(server, c, source.bar, town, true)) return 0;
+        if (hundredths > 0 && !s.holds() && source.bar == Bar.TRADE && dev.primordia.neoforge.civ.act.GrandActs.paidOff(server, city, town)) return 0; // another town's Fat Purse
         // Courting a city another town holds: each bar stops at the challenge cap (rival multiplayer design, step 6).
         int most = !s.holds() && Contest.courtingHeld(server, city, town) ? dev.primordia.core.civ.rival.ContestRules.CHALLENGE_CAP : RivalCityRules.JOIN;
         RivalCityRules.Applied a = RivalCityRules.add(s, data.race(city), hundredths, source, relation(server, c, t), most,

@@ -38,6 +38,8 @@ Every challenge is fought in an arena of its own, made for it and gone afterward
 - **The ground** changes only through `Arena.change`. Block and fluid ticks are never scheduled, so water and sand stay where they are put. Only `Arena.place` brings in creatures and falling blocks.
 - **At most 4** challenges at once (`apexArenas` in the server config).
 
+A fight from the Test menu (`TestFights`, `Arena.test`) uses the same arena, and counts for nothing ([test tools](test-tools.md#fights-in-the-apexes-arenas)).
+
 ## At the lair
 
 The apex of a lair in the Overworld is a presence (`CreatureEntity.presence`): it can be found and walked up to, but it harms nobody, and nothing hurts, moves or calms it. So it never has to come back. The Nether's and the planets' apexes fight where they are, as before. Nobody builds or breaks blocks in the ring round one. Whoever is in a pit or a tunnel under its floor can still dig, so nobody is shut in, and claimed land there keeps its owner's rules.

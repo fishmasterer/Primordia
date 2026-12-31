@@ -1679,6 +1679,8 @@ public final class RoamGameTests {
             Roamers.forTestsPut(at.server, at.get(band).at(at.get(patrol).x() + 4, at.get(patrol).z()));
             ticks(at, 1);
             helper.assertTrue(!at.out(band) && at.out(patrol), "Robbers in its land are scattered: " + (at.out(patrol) ? at.get(patrol) : "no patrol"));
+            // The fight may cost it enough troops to send it home by itself, which isn't what the rest asks: whole again.
+            Roamers.forTestsPut(at.server, at.get(patrol).with(patrol.roster()));
             Roamer far = Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 1200, at.a.z());
             ticks(at, 20);
             helper.assertTrue(at.out(far) && at.a.distanceTo((int) at.get(patrol).x(), (int) at.get(patrol).z()) <= PatrolRules.FAR + PartyWits.SEES, "It stays in the land of its city: " + at.get(patrol));
@@ -2061,6 +2063,9 @@ public final class RoamGameTests {
             var home = lord.roster().stacks().get(0).home();
             // Enough of them that a costly win leaves more than a lord keeps (LordSiegeRules.leaves): with 60, one win in forty left the castle nobody.
             Roamers.forTestsPut(server, lord.with(new Roster(List.of(new Squad(UUID.randomUUID(), Squad.Rank.VETERAN, java.util.Optional.empty(), 240, List.of(), at.a.species(), home, 0, 0)))));
+            // Their city has far too many at home to be raided or besieged. With few there it could be the better prey, by how far apart the cities of all the other tests lie.
+            Squad host = Squad.trained(UUID.randomUUID(), Squad.Rank.VETERAN, java.util.Optional.empty(), 2000, at.b.species(), at.b.roster().garrison().getFirst().home());
+            data.put(data.get(at.b.id()).orElseThrow().withRoster(new dev.primordia.core.civ.rival.CityRoster(List.of(host), at.b.roster().voices(), java.util.Optional.empty())));
             for (int i = 0; i < 20 && LordSieges.on(server, id).isEmpty(); i++) Roamers.forTestsLook(server);
             var camp = LordSieges.on(server, id).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("No siege: " + at.get(lord).purpose()));
             LordSieges.forTestsCamp(server, new LordSieges.Camp(id, at.a.id(), camp.plan(), camp.plan().size() + 1, 0, 48000, 1));

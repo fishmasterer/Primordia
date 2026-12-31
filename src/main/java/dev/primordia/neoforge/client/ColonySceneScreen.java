@@ -141,6 +141,7 @@ public final class ColonySceneScreen extends ColonyViewScreen {
     void buttons() {
         List<FinePress> row = new ArrayList<>();
         if (data.contains("Soldiers")) row.add(page("soldiers", ColonyScreen.SOLDIERS));
+        if (data.contains("Vehicles")) row.add(page("vehicles", ColonyScreen.VEHICLES));
         row.add(page("goods", ColonyScreen.CARGO));
         if (choosesGovernor() || !governor().getString("Name").isEmpty()) row.add(FinePress.word(tr("governor"), () -> press(GOVERNOR)).on(() -> picked.equals(GOVERNOR)));
         if (data.contains("Tint")) row.add(page("colours", ColonyScreen.COLOURS));
@@ -171,7 +172,7 @@ public final class ColonySceneScreen extends ColonyViewScreen {
             case "world" -> does = FinePress.gold(tr("see_world"), () -> go(ColonyScreen.PLANET));
             case "quiet" -> {
                 int dna = training().nextColonistDna(), price = data.getInt("Turret");
-                does = FinePress.gold(tr(data.getInt("Defence") < ColonyAdvice.QUIET_AT ? "tower" : "choose"), () -> send(data.getInt("Defence") < ColonyAdvice.QUIET_AT ? "build" : "plan", TownBuilding.WATCHTOWER.id));
+                does = FinePress.gold(tr(data.getInt("Defence") < ColonyAdvice.QUIET_AT ? "tower" : "choose"), () -> send(data.getInt("Defence") < ColonyAdvice.QUIET_AT ? "raise" : "plan", TownBuilding.WATCHTOWER.id));
                 does.active = free() > 0;
                 if (dna >= 0) {
                     FinePress train = tip(FinePress.word(Tidepool.tr("voyage.colony.train", Tidepool.number(dna)), () -> send("train", "")).colour(WHITE), Component.literal(trains()));

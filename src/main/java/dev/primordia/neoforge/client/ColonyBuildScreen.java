@@ -101,7 +101,7 @@ public final class ColonyBuildScreen extends ColonyViewScreen {
         List<FinePress> row = new ArrayList<>();
         for (String id : ids()) row.add(FinePress.word(tr("name." + id), () -> press(id)).on(() -> picked.equals(id)));
         words(row, w - EDGE - leave.wide() - 13);
-        FinePress build = FinePress.gold(tr("build.go", tr("name." + picked)), () -> send("build", picked));
+        FinePress build = FinePress.gold(tr("build.go", tr("name." + picked)), () -> send("raise", picked));
         build.active = c.contains("Origin") && c.getBoolean("Affords") && free() > 0;
         addRenderableWidget(build).at(w - EDGE - build.wide(), factsY() + 7);
         room[0] = room[1] = w - EDGE - build.wide() - 12;

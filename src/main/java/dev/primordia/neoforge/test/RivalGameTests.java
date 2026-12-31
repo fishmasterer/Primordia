@@ -54,6 +54,15 @@ public final class RivalGameTests {
         helper.assertTrue(d >= 150 && d <= 400, "camp 150 to 400 blocks away, was " + d);
         helper.assertTrue(Rivals.board(server, big.id()).total() == 5 && Rivals.board(server, big.id()).needed() == 5
                 && Rivals.board(server, big.id()).won() == 0, "board 0 of 5 needed, 5 nearby");
+        // The game itself never waits for the land to be read, and finds the same places.
+        Rivals.forget(server, big.id());
+        var appearing = Rivals.forTestsAppearing(server, big);
+        int turns = 1;
+        for (long limit = System.nanoTime() + 60_000_000_000L; !appearing.getAsBoolean(); turns++) {
+            helper.assertTrue(System.nanoTime() < limit, "The search comes to an end");
+            java.util.concurrent.locks.LockSupport.parkNanos(200_000);
+        }
+        helper.assertTrue(turns > 1 && Rivals.of(server, big.id()).stream().map(r -> r.name() + r.camp()).toList().equals(all.stream().map(r -> r.name() + r.camp()).toList()), "The same five in " + turns + " turns");
         helper.succeed();
     }
 

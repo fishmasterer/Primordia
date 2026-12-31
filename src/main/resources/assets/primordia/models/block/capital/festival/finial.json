@@ -1,0 +1,6 @@
+{
+ "parent": "primordia:block/capital/shape_finial",
+ "textures": {
+  "side": "primordia:block/capital/festival/finial"
+ }
+}

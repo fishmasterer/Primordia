@@ -1,7 +1,10 @@
 package dev.primordia.neoforge.client.moment;
 
 import dev.primordia.core.moment.Ease;
+import dev.primordia.core.moment.Turn;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.client.Hud;
+import dev.primordia.neoforge.client.Turns;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -27,7 +30,7 @@ public record MomentCard(String kick, String name, String line, int colour) {
     private static MomentCard up;
     private static double seconds;
 
-    static boolean up() { return up != null; }
+    public static boolean up() { return up != null; }
 
     /** Puts it up over play for five seconds. A later one takes its place. */
     public static void show(MomentCard c) {
@@ -37,17 +40,17 @@ public record MomentCard(String kick, String name, String line, int colour) {
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post e) {
-        if (up == null || Minecraft.getInstance().isPaused() || MomentPlayer.holding()) return; // it waits until it can be read
+        if (up == null || Minecraft.getInstance().isPaused() || !Turns.may(Turn.MOMENT)) return; // it waits until it can be read
         seconds += 0.05;
         if (seconds >= SHOWN || Minecraft.getInstance().level == null) up = null;
     }
 
     @SubscribeEvent
     public static void over(RenderGuiEvent.Post e) {
-        if (up == null || MomentPlayer.holding() || Minecraft.getInstance().options.hideGui) return;
+        if (up == null || !Turns.may(Turn.MOMENT) || Minecraft.getInstance().options.hideGui) return;
         GuiGraphics g = e.getGuiGraphics();
         double t = seconds + e.getPartialTick().getGameTimeDeltaPartialTick(false) / 20, k = Ease.soft(0, 0.35, t) * (1 - Ease.soft(SHOWN - 0.5, SHOWN - 0.1, t));
-        up.at(g, g.guiHeight() / 5 - (int) Math.round(8 * (1 - Ease.out(0, 0.35, t))), k);
+        up.at(g, Math.max(g.guiHeight() / 5, Hud.cardTop()) - (int) Math.round(8 * (1 - Ease.out(0, 0.35, t))), k);
     }
 
     /** Over a moment's lower bar, from the second it comes to the end of the moment. */
