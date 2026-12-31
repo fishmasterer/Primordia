@@ -243,6 +243,94 @@ public final class DeepGameTests {
                 .thenExecute(c::cleanUp).thenSucceed();
     }
 
+    /** A colony's Depot fills and mends a ship that holds still over its planet, once a dawn, for spice, and never with an enemy near. */
+    @GameTest(template = "floor", batch = "deep_depot", timeoutTicks = 60000)
+    public static void aDepotServesAShipFromOrbit(GameTestHelper helper) {
+        Crew c = new Crew(helper);
+        ServerPlayer p = c.p;
+        var server = p.server;
+        ServerLevel deep = Deep.level(server);
+        String id = "primordia:the_end";
+        SystemLayout l = Deep.layout(server, Galaxies.galaxy(server).home());
+        SystemLayout.Body ours = l.body(SystemLayout.HOME).orElseThrow(), other = l.body(id).orElseThrow();
+        double[] over = l.above(ours, SystemLayout.up(0, 0, SystemLayout.HOME_HALF));
+        double x = other.x() + other.air() + 30;
+        var plot = dev.primordia.core.civ.CityPlan.plots(dev.primordia.core.voyage.ColonyRules.RINGS).get(0);
+        java.util.function.Supplier<dev.primordia.core.voyage.Outpost> colony = () -> Voyage.Data.get(server).outposts(c.town.id()).get(id);
+        java.util.function.Supplier<dev.primordia.core.voyage.DepotRules.State> state = () -> dev.primordia.neoforge.voyage.Depots.state(server, colony.get());
+        step(c, () -> {
+            Voyage.Data.get(server).putOutpost(dev.primordia.core.voyage.Outpost.found(c.town.id(), id, "minecraft:the_end", 0, 100, 0, 1));
+            c.after.add(() -> {
+                dev.primordia.neoforge.voyage.Outposts.forTestsForget(server, c.town.id());
+                dev.primordia.neoforge.voyage.Climates.forTestsForget(server, id);
+            });
+            dev.primordia.neoforge.voyage.Climates.forTestsLevel(server, id, 0);
+            check(helper, !dev.primordia.neoforge.voyage.Depots.forTestsMayPlan(p, colony.get()), "Not on a Barren world");
+            dev.primordia.neoforge.voyage.Climates.forTestsLevel(server, id, 1);
+            check(helper, dev.primordia.neoforge.voyage.Depots.forTestsMayPlan(p, colony.get()), "A Sheltered one has room for it");
+            dev.primordia.neoforge.voyage.Outposts.add(server, colony.get(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.DEPOT, plot, java.util.UUID.randomUUID(), true));
+            check(helper, !dev.primordia.neoforge.voyage.Depots.forTestsMayPlan(p, colony.get()), "One a colony");
+            check(helper, state.get() == dev.primordia.core.voyage.DepotRules.State.OPEN, "It opens at once: " + state.get());
+            dev.primordia.neoforge.voyage.Empires.forTestsStored(server, colony.get(), 3);
+            dev.primordia.neoforge.voyage.Depots.forTestsDawn(server, colony.get());
+            check(helper, dev.primordia.neoforge.voyage.Empires.stored(server, c.town.id(), id) == 1 && state.get() == dev.primordia.core.voyage.DepotRules.State.OPEN, "2 spice a dawn");
+            dev.primordia.neoforge.voyage.Depots.forTestsDawn(server, colony.get());
+            check(helper, dev.primordia.neoforge.voyage.Empires.stored(server, c.town.id(), id) == 1 && state.get() == dev.primordia.core.voyage.DepotRules.State.EMPTY, "Too little closes it and takes nothing");
+            dev.primordia.neoforge.voyage.Empires.forTestsStored(server, colony.get(), 8);
+            dev.primordia.neoforge.voyage.Depots.forTestsToggle(p, colony.get());
+            dev.primordia.neoforge.voyage.Depots.forTestsDawn(server, colony.get());
+            check(helper, dev.primordia.neoforge.voyage.Empires.stored(server, c.town.id(), id) == 8 && state.get() == dev.primordia.core.voyage.DepotRules.State.OFF, "Switched off, it burns nothing");
+            dev.primordia.neoforge.voyage.Depots.forTestsToggle(p, colony.get());
+            dev.primordia.neoforge.voyage.Depots.forTestsDawn(server, colony.get());
+            check(helper, state.get() == dev.primordia.core.voyage.DepotRules.State.OPEN, "Fed again, it opens");
+            int home = Galaxies.galaxy(server).home().address();
+            check(helper, dev.primordia.neoforge.voyage.Depots.atStar(server, home, c.town.id()).isPresent() && dev.primordia.neoforge.voyage.Depots.atStar(server, home, java.util.UUID.randomUUID()).isEmpty(), "Its star has one, for its town alone");
+            c.hold(deep, over[0], over[2]);
+            c.hold(deep, x, other.z());
+            c.fly(c.pad.getX() + 0.5, 215, c.pad.getZ() + 0.5);
+        }).run();
+        var foe = new Entity[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> check(helper, Crew.ready(deep, over[0], over[2]) && Crew.ready(deep, x, other.z()), "Waiting for the way to load"))
+                .thenExecute(step(c, () -> c.fly(c.pad.getX() + 0.5, DeepRules.LEAVE + 1, c.pad.getZ() + 0.5)))
+                .thenWaitUntil(() -> check(helper, p.level() == deep && c.seated(), "Waiting for the ship to come out in the Deep"))
+                .thenExecute(step(c, () -> {
+                    c.fly(x, other.y(), other.z());
+                    var s = c.ship();
+                    Runnable low = () -> {
+                        var v = Voyage.Data.get(server);
+                        v.putShip(v.ship(p.getUUID()).orElseThrow().withFuel(1));
+                        s.setHealth(s.getMaxHealth() / 4);
+                    };
+                    Runnable wait = () -> { for (int i = 0; i < 6; i++) dev.primordia.neoforge.voyage.Depots.forTestsSecond(deep, s); };
+                    java.util.function.BooleanSupplier full = () -> s.getHealth() == s.getMaxHealth() && Voyage.Data.get(server).ship(p.getUUID()).orElseThrow().fuel() == s.stats().tank();
+                    foe[0] = dev.primordia.neoforge.voyage.Voids.forTestsCorsair(deep, s.blockPosition().offset(0, 0, 30));
+                    c.after.add(foe[0]::discard);
+                    low.run();
+                    wait.run();
+                    check(helper, !full.getAsBoolean(), "Not with a Corsair near");
+                    foe[0].discard();
+                    dev.primordia.neoforge.voyage.Depots.forTestsShut(server, colony.get());
+                    wait.run();
+                    check(helper, !full.getAsBoolean() && state.get() == dev.primordia.core.voyage.DepotRules.State.SHUT, "Nor on the day a raid shut it");
+                    dev.primordia.neoforge.voyage.Outposts.forTestsForget(server, c.town.id()); // its books go with the colony
+                    Voyage.Data.get(server).putOutpost(dev.primordia.core.voyage.Outpost.found(c.town.id(), id, "minecraft:the_end", 0, 100, 0, 1)
+                            .add(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.DEPOT, plot, java.util.UUID.randomUUID(), true)));
+                    check(helper, state.get() == dev.primordia.core.voyage.DepotRules.State.OPEN, "A new one starts afresh: " + state.get());
+                    dev.primordia.neoforge.voyage.Depots.forTestsSecond(deep, s);
+                    check(helper, !full.getAsBoolean(), "Not in passing");
+                    wait.run();
+                    check(helper, full.getAsBoolean(), "Holding still, it is filled and whole");
+                    low.run();
+                    wait.run();
+                    check(helper, !full.getAsBoolean(), "Once a dawn");
+                    dev.primordia.neoforge.voyage.Depots.forTestsNewDay(server, p.getUUID());
+                    wait.run();
+                    check(helper, full.getAsBoolean(), "And again the next");
+                }))
+                .thenExecute(c::cleanUp).thenSucceed();
+    }
+
     /** Home and the story's planets are looked over from their own worlds for their globes, away from the server's thread. */
     @GameTest(template = "floor", batch = "deep_globes", timeoutTicks = 60000)
     public static void homeAndTheStorysPlanetsShowTheirRealLand(GameTestHelper helper) {

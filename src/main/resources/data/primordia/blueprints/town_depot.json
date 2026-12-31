@@ -1,0 +1,16 @@
+{
+  "name": "Depot",
+  "palette": {
+    "C": "minecraft:smooth_stone", "X": "minecraft:cut_copper", "T": "minecraft:waxed_copper_block", "G": "minecraft:orange_stained_glass",
+    "B": "minecraft:barrel[facing=up]", "R": "minecraft:lightning_rod[facing=up]",
+    "S": "minecraft:smooth_stone_slab[type=bottom]", "N": "minecraft:lantern[hanging=false]", ".": "minecraft:air"
+  },
+  "layers": [
+    ["CCCCC", "CXXXC", "CXXXC", "CXXXC", "CCCCC"],
+    ["N...N", ".TGT.", "BG.GB", ".TGT.", "N...N"],
+    [".....", ".TGT.", ".G.G.", ".TGT.", "....."],
+    [".....", ".TGT.", ".G.G.", ".TGT.", "....."],
+    [".....", ".SXS.", ".XTX.", ".SXS.", "....."],
+    [".....", ".....", "..R..", ".....", "....."]
+  ]
+}
