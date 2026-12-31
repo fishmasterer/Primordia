@@ -22,6 +22,10 @@ public final class GenomeEdits {
     private static final Map<String, double[]> HOME = Map.ofEntries(
             Map.entry("detail_horns", new double[]{0.9, 38, 1, 0}),
             Map.entry("horns_ram", new double[]{0.87, 80, 1, -80}),
+            Map.entry("horns_goat", new double[]{0.9, 32, 1, 0}),
+            Map.entry("warden_horns", new double[]{0.89, 62, 1, 0}),
+            Map.entry("axolotl_gills", new double[]{0.86, 84, 1, 0}),
+            Map.entry("warden_chest", new double[]{0.78, 180, 0, 0}),
             Map.entry("detail_antlers", new double[]{0.9, 36, 1, 0}),
             Map.entry("horn_single", new double[]{0.98, 0, 0, 0}),
             Map.entry("snout_barb", new double[]{0.98, 0, 0, 0}),
