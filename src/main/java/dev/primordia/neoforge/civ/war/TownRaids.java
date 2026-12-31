@@ -188,6 +188,8 @@ public final class TownRaids {
         boolean retake;
         final List<CreatureEntity> raiders = new ArrayList<>();
         public double meter;
+        /** Whether a member of the town struck a raider with their own hands. */
+        boolean fought;
         final ServerBossEvent bar;
 
         Raid(UUID town, UUID city, String name, int count, boolean army) {
@@ -210,6 +212,11 @@ public final class TownRaids {
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             // A raider saved with its chunk outlives its raid: it never comes back.
             if (!e.getLevel().isClientSide() && isRaider(e.getEntity()) && !ours.get().contains(e.getEntity().getUUID())) e.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post e) -> {
+            if (!(e.getSource().getEntity() instanceof ServerPlayer p) || e.getNewDamage() <= 0 || !isRaider(e.getEntity())) return;
+            for (Raid r : active.get().values()) if (!r.fought && r.raiders.contains(e.getEntity()))
+                r.fought = TownSavedData.get(p.server).get(r.town).filter(t -> RivalCities.members(p.server, t).contains(p.getUUID())).isPresent();
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> stopping(e.getServer()));
     }
@@ -699,6 +706,11 @@ public final class TownRaids {
                         ResourceLocation.parse(t.hall().dim())));
                 if (home != null) dev.primordia.neoforge.civ.Cheer.thankMembers(home, t, new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()), 8, TownRaidRules.PRESENT);
                 Sieges.tell(server, t, Notify.text("civ.town_raids.beat_off_raid_from", t.name(), r.name).withStyle(ChatFormatting.GREEN));
+                if (r.fought) { // raiders carry nothing, so this is all a beaten raid brings
+                    int money = dev.primordia.core.civ.TownIncome.raidBeaten(dev.primordia.neoforge.civ.TownSheets.beforeWages(server, t));
+                    Money.earnFund(server, t.id(), money, MoneyRules.LOOT);
+                    Sieges.tell(server, t, Notify.text("civ.town_raids.beaten_pays", Money.text(money)).withStyle(ChatFormatting.GREEN));
+                }
                 // Players from other towns who stood in the defence: their towns and yours grow closer (rival-multiplayer step 2).
                 java.util.Set<UUID> helpers = new java.util.LinkedHashSet<>();
                 BlockPos hallPos = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());

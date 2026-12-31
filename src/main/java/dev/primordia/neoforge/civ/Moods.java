@@ -21,6 +21,7 @@ import dev.primordia.core.tribe.HutPlan;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.core.tribe.TribeRules;
+import dev.primordia.core.moment.SquareShow;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -28,6 +29,7 @@ import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.OpenTownHallPayload;
+import dev.primordia.neoforge.network.SquarePayload;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.tribe.TribeRoles;
 import dev.primordia.neoforge.tribe.TribeSavedData;
@@ -83,6 +85,9 @@ public final class Moods {
     private record Square(DayRoutine.Doing doing, Set<UUID> who, long until) {}
 
     private static final ServerScoped<Map<UUID, Square>> SQUARES = ServerScoped.of(() -> new HashMap<>()); // memory-only: protesters are picked again within 5 seconds from the saved mood; a party in progress ends early, its effect is saved
+
+    /** What is shown in each square now, so that its end can be told. */
+    private static final ServerScoped<Map<UUID, SquareShow.Kind>> SHOWN = ServerScoped.of(() -> new HashMap<>()); // memory-only: worked out again from who is in the square
 
     public static void register() {
         WorldClock.every(TICK, Moods::tick);
@@ -219,7 +224,10 @@ public final class Moods {
         int worksPay = (int) Math.round(hero * dev.primordia.core.civ.TownIncome.paid(works, enabled() ? s.pay(online - 1, false) : 1));
         if (!dev.primordia.neoforge.civ.war.HeldTowns.income(server, t.id(), worksPay)) Money.earnFund(server, t.id(), worksPay, MoneyRules.WORKS);
         if (!enabled()) return;
+        double pays = s.pay(online - 1, false);
+        if (pays != 1) level(server, t).ifPresent(level -> SquarePayload.show(level, hall(t), pays > 1 ? SquareShow.Kind.COINS : SquareShow.Kind.CHEST));
         SQUARES.get().remove(t.id());
+        show(server, t);
         MoodState.Dawn d = s.dawn(needs(server, t, scan(server, t, s.civic())), online, Arrivals.comfortable(server, t.id()));
         data.putMood(t.id(), d.state());
         TownMood.Band was = s.band(), now = d.state().band();
@@ -277,8 +285,31 @@ public final class Moods {
         for (Town t : TownSavedData.get(server).all()) tick(server, t);
     }
 
+    /** What a town's square shows now (docs/town-mood.md, "In the square"). */
+    public static SquareShow.Kind showing(MinecraftServer server, UUID town) {
+        Square s = SQUARES.get().get(town);
+        if (s == null || s.who().isEmpty()) return SquareShow.Kind.NONE;
+        return s.doing() == DayRoutine.Doing.PARTY ? SquareShow.Kind.PARTY : of(server, town).unrest().kind() == MoodState.Kind.RIOT ? SquareShow.Kind.RIOT : SquareShow.Kind.PROTEST;
+    }
+
+    /** Tells those near the square what it shows, and once that it is over. */
+    private static void show(MinecraftServer server, Town t) {
+        SquareShow.Kind now = showing(server, t.id()), was = now == SquareShow.Kind.NONE ? SHOWN.get().remove(t.id()) : SHOWN.get().put(t.id(), now);
+        if (now == SquareShow.Kind.NONE && was == null) return;
+        level(server, t).ifPresent(level -> {
+            SquarePayload.show(level, hall(t), now);
+            if (now == SquareShow.Kind.RIOT) level.playSound(null, hall(t), PrimordiaSounds.SIEGE_DRUM.get(), SoundSource.NEUTRAL, 0.6f, 0.8f);
+            if (now == SquareShow.Kind.PARTY) level.playSound(null, hall(t), PrimordiaSounds.FESTIVAL_BASS.get(), SoundSource.BLOCKS, 0.6f, 1);
+        });
+    }
+
     /** Picks who stands in the square, sees whether what they want was put right, and shows how citizens feel. Public for tests. */
     public static void tick(MinecraftServer server, Town t) {
+        gather(server, t);
+        show(server, t);
+    }
+
+    private static void gather(MinecraftServer server, Town t) {
         Map<UUID, Square> squares = SQUARES.get();
         Square old = squares.get(t.id());
         long now = server.overworld().getGameTime();
@@ -382,6 +413,7 @@ public final class Moods {
         if (next.isEmpty()) return refuse(p, "no_protest");
         data.putMood(t.id(), next.get());
         SQUARES.get().remove(t.id());
+        show(p.server, t);
         tell(p.server, t, "promised", p.getGameProfile().getName(), want(next.get().promise().orElseThrow().source()), MoodValue.PROMISE_DAYS.whole());
         return true;
     }
@@ -413,6 +445,8 @@ public final class Moods {
                 guests.add(m.id());
         SQUARES.get().put(t.id(), new Square(DayRoutine.Doing.PARTY, Set.copyOf(guests), server.overworld().getGameTime() + MoodValue.PARTY_TICKS.whole()));
         level.get().playSound(null, hall(t), PrimordiaSounds.TOWN_BELL.get(), SoundSource.BLOCKS, 1.5f, 1.3f);
+        show(server, t);
+        Anthems.play(server, t.id());
         tell(server, t, "party", p.getGameProfile().getName(), t.name());
         return true;
     }

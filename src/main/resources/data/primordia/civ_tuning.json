@@ -117,7 +117,9 @@
     "mark_up": 0.06,
     "good": 50,
     "pay_least": 0.5,
-    "pay_most": 2
+    "pay_most": 2,
+    "raid_share": 0.1,
+    "raid_least": 100
   },
   "market": {
     "keep": 3,
