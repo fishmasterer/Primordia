@@ -50,6 +50,11 @@ public abstract class Capital {
         };
     }
 
+    /** A piece of a banner: its rod, its middle or the fringe at its end. {@code axis} is the way it hangs along. */
+    static String banner(String dye, String axis, String part) {
+        return "primordia:capital_banner[axis=" + axis + ",dye=" + dye + ",part=" + part + "]";
+    }
+
     boolean attacked() {
         return state == State.ATTACKED;
     }

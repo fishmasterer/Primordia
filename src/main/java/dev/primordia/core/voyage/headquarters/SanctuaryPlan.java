@@ -7,6 +7,7 @@ import dev.primordia.core.voyage.headquarters.HqPlan.Use;
 import dev.primordia.core.voyage.headquarters.Mason.Mix;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -23,17 +24,16 @@ public final class SanctuaryPlan extends Capital {
     /** The middle of the Seat and of the Shrine. */
     private static final int SEAT = -56, SHX = -44, SHZ = -6;
 
-    private static final String LIGHT = "sea_lantern", LAMP = "soul_lantern", GOLD = "gold_block", BLUE = "primordia:rimeglass_block", GLASS = "light_blue_stained_glass";
+    private static final String LIGHT = "sea_lantern", LAMP = "soul_lantern", GOLD = "gold_block", BLUE = "primordia:rimeglass_block", GLASS = "light_blue_stained_glass", INLAY = "prismarine_bricks";
     private static final Mix WALL = (x, y, z) -> {
         double r = Mason.chance(x, y, z, 21);
-        return r < .62 ? "calcite" : r < .9 ? "smooth_quartz" : "polished_diorite";
+        return "calcite";
     };
     private static final Mix SMOOTH = (x, y, z) -> "smooth_quartz";
     private static final Mix PILLAR = (x, y, z) -> "quartz_pillar";
     private static final Mix ROOF = (x, y, z) -> Mason.chance(x / 2, y, z / 2, 22) < .75 ? BLUE : "primordia:rimeglass_bricks";
     private static final Mix PAVE = (x, y, z) -> {
-        double r = Mason.chance(x, 0, z, 23);
-        return r < .5 ? "polished_diorite" : r < .8 ? "polished_andesite" : "smooth_stone";
+        return "smooth_stone";
     };
     private static final Mix FOOT = (x, y, z) -> y % 6 == 5 ? "quartz_bricks" : Mason.chance(x, y, z, 24) < .75 ? "calcite" : "diorite";
 
@@ -65,7 +65,8 @@ public final class SanctuaryPlan extends Capital {
         k.guns();
         k.stair();
         k.field();
-        k.alarm(LIGHT, LAMP);
+        k.dress();
+        k.alarm("sanctuary_lamp", LAMP);
         return new HqPlan(HqKind.Form.CITY, k.m.p, k.spots, List.of(
                 new Room(HqPlace.DOCK, new Box(-HALF, 1, FRONT + 1, HALF, 40, FIELD)),
                 new Room(HqPlace.SEAT, new Box(-14, L3 + 1, -71, 14, L3 + 23, -39)),
@@ -75,11 +76,22 @@ public final class SanctuaryPlan extends Capital {
                 new Room(HqPlace.OWN, new Box(-62, L2 + 1, -24, -26, L2 + 36, 12))), List.of());
     }
 
+    /** Out of the common blocks it is drawn in and into its own. */
+    private void dress() {
+        Livery.dress(m, "sanctuary", Map.ofEntries(
+                Map.entry("calcite", "wall"), Map.entry("diorite", "wall"), Map.entry("smooth_quartz", "smooth"), Map.entry("white_concrete", "smooth"), Map.entry("smooth_stone", "paving"),
+                Map.entry("polished_diorite", "floor"), Map.entry("polished_andesite", "paving"), Map.entry(INLAY, "floor[inlay=true]"),
+                Map.entry("quartz_bricks", "band"), Map.entry("chiseled_quartz_block", "band"), Map.entry("quartz_pillar", "column"), Map.entry(GOLD, "trim"),
+                Map.entry(BLUE, "roof"), Map.entry("primordia:rimeglass_bricks", "roof"), Map.entry("smooth_quartz_stairs", "steps"), Map.entry(LIGHT, "lamp"), Map.entry(GLASS, "window")));
+    }
+
     /** The Seat by itself on a low step, for a world where the old city stays: counted from the middle of its own floor, whose ground is y 0. */
     public static CityBuilder.Plan seatAlone(HqModels.Dress dress, String other, State state) {
         SanctuaryPlan k = new SanctuaryPlan(dress, other, state, Set.of());
         k.m.ring(0, SEAT, 0, 26, 0, 0, PAVE);
         k.seat(0);
+        k.dress();
+        k.alarm("sanctuary_lamp", LAMP);
         return k.m.p;
     }
 
@@ -138,7 +150,7 @@ public final class SanctuaryPlan extends Capital {
                 int a = Math.abs(x);
                 if (z <= FOOT_Z) for (int h = y + 1; h <= Math.max(L3 + 1, y + 6); h++) m.set(x, h, z, "air");
                 if (y > 0) m.set(x, y - 1, z, "calcite");
-                m.set(x, y, z, a == 0 ? LIGHT : a == 1 ? BLUE : step ? "smooth_quartz_stairs[facing=north]" : a == 8 || a == 2 ? "quartz_bricks" : (x + z) % 2 == 0 ? "smooth_quartz" : "polished_diorite");
+                m.set(x, y, z, a == 0 ? LIGHT : a == 1 ? INLAY : step ? "smooth_quartz_stairs[facing=north]" : a == 8 || a == 2 ? "quartz_bricks" : (x + z) % 2 == 0 ? "smooth_quartz" : "polished_diorite");
             }
             if (z > FOOT_Z || z < S3 - 5) continue;
             // Beside it, a low wall where the stair is the higher, and the terrace's own face where that is.
@@ -304,7 +316,7 @@ public final class SanctuaryPlan extends Capital {
                 if (a <= 4 && h <= in) m.set(x, y0 + h, z, "air");
                 else if (h <= out && z <= SEAT + 20) m.set(x, y0 + h, z, z == SEAT + 20 && (a == 5 || h > in && h <= in + 1.3) ? GOLD : a == 6 ? "quartz_pillar" : "smooth_quartz");
             }
-            m.set(x, y0, z, a <= 1 ? a == 0 ? LIGHT : BLUE : "polished_diorite");
+            m.set(x, y0, z, a <= 1 ? a == 0 ? LIGHT : INLAY : "polished_diorite");
         }
         for (int side : new int[] {-1, 1}) hanging(side * 9, y0 + 14, SEAT + 18, 1, 10, side);
         spot(Use.GUARD, -5, y0 + 1, SEAT + 26, 0);
@@ -321,13 +333,13 @@ public final class SanctuaryPlan extends Capital {
 
     /** A cloth with a ring and a spire on it. */
     private void hanging(int x, int top, int z, int half, int long_, int i) {
-        String c = cloth(i) + "_wool", mark = c.startsWith("white") ? "light_gray_wool" : "white_wool";
+        String c = cloth(i), mark = c.equals("white") ? "light_gray" : "white";
         for (int a = -half; a <= half; a++) {
-            m.set(x + a, top + 1, z, GOLD);
+            m.set(x + a, top + 1, z, banner(c, "x", "rod"));
             for (int d = 0; d < long_; d++) {
                 if (half > 1 && d >= long_ - half && Math.abs(a) > long_ - 1 - d) continue; // it ends in a point
                 double r = Math.hypot(a, d - half - 1);
-                m.set(x + a, top - d, z, half > 1 && (Math.abs(r - half + .3) < .6 || a == 0 && d > 1 && d < long_ - 3) || half == 1 && a == 0 && d > 1 && d < long_ - 2 ? mark : c);
+                m.set(x + a, top - d, z, banner(half > 1 && (Math.abs(r - half + .3) < .6 || a == 0 && d > 1 && d < long_ - 3) || half == 1 && a == 0 && d > 1 && d < long_ - 2 ? mark : c, "x", d == long_ - 1 || half > 1 && d + 1 >= long_ - half && Math.abs(a) > long_ - 2 - d ? "end" : "middle"));
             }
         }
     }
@@ -337,7 +349,7 @@ public final class SanctuaryPlan extends Capital {
         for (int x = -14; x <= 14; x++) for (int z = -14; z <= 14; z++) {
             double d = Math.hypot(x, z);
             if (d > 14.4) continue;
-            m.set(x, y0, SEAT + z, x == 0 && z > -6 ? LIGHT : Math.abs(x) == 1 && z > -6 ? BLUE : Math.abs(d - 9) < .5 ? LIGHT : Math.abs(d - 9) < 1.4 ? "quartz_bricks" : (x + z) % 2 == 0 ? "smooth_quartz" : "polished_diorite");
+            m.set(x, y0, SEAT + z, x == 0 && z > -6 ? LIGHT : Math.abs(x) == 1 && z > -6 ? INLAY : Math.abs(d - 9) < .5 ? LIGHT : Math.abs(d - 9) < 1.4 ? "quartz_bricks" : (x + z) % 2 == 0 ? "smooth_quartz" : "polished_diorite");
         }
         // Slim piers between the windows meet overhead.
         for (int k = 0; k < 12; k++) {
@@ -419,7 +431,7 @@ public final class SanctuaryPlan extends Capital {
             for (int h = 1; h <= 9; h++) if (a <= 2 && h <= in) m.set(SHX + x, y0 + h, SHZ + z, "air");
             else if (x >= 13 && x <= 18 && h <= 5 + arch(3.5, 2, a)) m.set(SHX + x, y0 + h, SHZ + z, x == 18 ? GOLD : "smooth_quartz");
         }
-        for (int x = SHX + 19; x <= -9; x++) for (int z = -2; z <= 2; z++) m.set(x, y0, SHZ + z, z == 0 ? BLUE : "smooth_quartz");
+        for (int x = SHX + 19; x <= -9; x++) for (int z = -2; z <= 2; z++) m.set(x, y0, SHZ + z, z == 0 ? INLAY : "smooth_quartz");
         // The well: light in the floor, under glass, inside a low rim; and over it lamps let down on chains, each by its own length.
         for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
             double d = Math.hypot(x, z);
@@ -613,8 +625,8 @@ public final class SanctuaryPlan extends Capital {
         }
         if (storeys == 1) for (int y = 5; y <= 12; y++) h.set(mid, y, d - 2, "chain");
         for (int y = 2; y <= 4; y++) {
-            h.set(1, y, -1, left + "_wool");
-            h.set(w - 1, y, -1, right + "_wool");
+            h.set(1, y, -1, banner(left, h.door.equals("south") || h.door.equals("north") ? "x" : "z", y == 2 ? "end" : "middle"));
+            h.set(w - 1, y, -1, banner(right, h.door.equals("south") || h.door.equals("north") ? "x" : "z", y == 2 ? "end" : "middle"));
         }
         h.set(mid - 2, 1, -1, "chiseled_quartz_block");
         h.set(mid + 2, 1, -1, "chiseled_quartz_block");
@@ -672,7 +684,7 @@ public final class SanctuaryPlan extends Capital {
             for (int x = cx - 13; x <= cx + 13; x++) for (int z = S1 + 3; z <= FRONT; z++) {
                 double r = Math.hypot(x - cx, z - 64);
                 int a = Math.abs(x - cx);
-                m.set(x, 0, z, a == 13 ? Math.floorMod(z, 6) == 0 ? LIGHT : "quartz_bricks" : r > 10 && r < 11.4 ? BLUE : r > 8.8 && r <= 10 ? "smooth_quartz" : (x + z) % 2 == 0 ? "polished_diorite" : "polished_andesite");
+                m.set(x, 0, z, a == 13 ? Math.floorMod(z, 6) == 0 ? LIGHT : "quartz_bricks" : r > 10 && r < 11.4 ? INLAY : r > 8.8 && r <= 10 ? "smooth_quartz" : (x + z) % 2 == 0 ? "polished_diorite" : "polished_andesite");
             }
             // Thin white ribs stand along both sides and lean over the ship, and never meet.
             for (int side : new int[] {-1, 1}) for (int z = 52; z <= 78; z += 13) for (int h = 1; h <= 13; h++) {
@@ -754,7 +766,7 @@ public final class SanctuaryPlan extends Capital {
             for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
                 int d = Math.min(Math.min(x - x0, x1 - x), Math.min(z - z0, z1 - z));
                 double r = Math.hypot(x - cx + .5, z - cz);
-                String b = d == 0 ? "quartz_bricks" : r > 11 && r < 13 ? "white_concrete" : r > 9 && r < 10 ? BLUE : Math.abs(x - cx) < 1 && (z - cz > 13 || cz - z > 13) && d > 3 ? "white_concrete" : null;
+                String b = d == 0 ? "quartz_bricks" : r > 11 && r < 13 ? "white_concrete" : r > 9 && r < 10 ? INLAY : Math.abs(x - cx) < 1 && (z - cz > 13 || cz - z > 13) && d > 3 ? "white_concrete" : null;
                 if (b != null) m.set(x, 0, z, b);
             }
             for (int z = z0; z <= z1; z += 12) for (int x : new int[] {x0, x1}) m.set(x, 0, z, LIGHT);
@@ -772,8 +784,7 @@ public final class SanctuaryPlan extends Capital {
             for (int y = 2; y <= 11; y++) m.set(x, y, z, "quartz_pillar");
             m.set(x, 12, z, LIGHT);
             m.set(x, 13, z, "end_rod[facing=up]");
-            for (int y = 4; y <= 10; y++) m.set(x + side, y, z, cloth(z / 13) + "_wool");
-            m.set(x + side, 11, z, GOLD);
+            for (int y = 4; y <= 11; y++) m.set(x + side, y, z, banner(cloth(z / 13), "x", y == 11 ? "rod" : y == 4 ? "end" : "middle"));
         }
         m.box(9, 1, 83, 11, 1, 83, "smooth_quartz");
         m.set(9, 2, 83, LAMP);
