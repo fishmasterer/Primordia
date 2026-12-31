@@ -140,6 +140,7 @@ final class EarlyTests {
             case "stage_badges" -> then(creature(p, 1), () -> badges(p, 1));
             case "found_tribe" -> Stages.leadsTribe(p) ? NO + "you lead a tribe already. Use Start as a new player" : SkipToTribe.run(p) == 1 ? "You are ready to found a tribe, and carry what it takes" : NO + "the Creature stage could not be finished here";
             case "kin" -> then(tribe(p), () -> kin(p));
+            case "drum_posts" -> then(tribe(p), () -> drums(p, 1));
             case "camp_ground" -> then(tribe(p), () -> {
                 Tribe t = Tribes.ledBy(p).orElseThrow();
                 if (Towns.ledBy(p).isPresent()) return NO + "your tribe is a town, and levels its ground as one. Use Start as a new player";
@@ -339,6 +340,15 @@ final class EarlyTests {
         BlockPos g = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at);
         p.stopRiding();
         p.teleportTo(level, g.getX() + 0.5, g.getY(), g.getZ() + 0.5, p.getYRot(), 0);
+    }
+
+    private static String drums(ServerPlayer p, int n) {
+        if (Towns.ledBy(p).isPresent()) return NO + "your tribe is a town, which has its own bell. Use Start as a new player";
+        String had = kin(p);
+        give(p, dev.primordia.neoforge.tribe.TribeTools.ALARM_DRUM_ITEM.get(), n);
+        give(p, Items.LEVER, n);
+        give(p, Items.REDSTONE_LAMP, n);
+        return had + (n == 1 ? ". You have a drum, a lever and a lamp" : ". You have " + n + " drums, levers and lamps");
     }
 
     private static String kin(ServerPlayer p) {
