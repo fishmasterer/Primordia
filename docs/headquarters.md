@@ -118,6 +118,48 @@ in `primordia_headquarters`.
 - **Who is in a station** (`HqPeople`): each at their spot while a player is within 56 blocks, never saved. The keepers of the
   Exchange and the Yard deal as an envoy does. The Row has an envoy of each written empire the host isn't at war with, as far as its doors go.
 
+## Commissions
+
+`core/voyage/headquarters/CommissionRules`, `neoforge/voyage/Commissions`. They are the empires' chains of jobs
+(`data/primordia/job_chains`, docs/empires-and-spice.md), given and paid by the leader in person.
+
+- An empire with a headquarters at its home star, or with one to come, no longer starts a chain on its board. Its leader gives one
+  from 20 Standing or with a pact, once the envoy's favours are done. One at a time for a town, and 3 days' rest after a failure.
+- The steps are ordinary jobs on the empire's board. The first takes the place of a job nobody has begun; each next one comes at
+  once when the last is handed in, if one of its kind can be asked.
+- After the last step the leader owes the town (`Owed` in `primordia_headquarters`) and pays when spoken to. If the empire loses
+  its home first, the town is paid where it is.
+- Each one paid is counted (`Commissions`: how many, then the bars Trade, Force and Influence) and adds 25 to the bar that most of
+  its steps fit. The bars do nothing yet: winning a headquarters will read them.
+- Those done come round again after the others. A chain that was under way in an older world goes on as it was.
+- An empire with no headquarters to go to offers and pays its chains by its board, as before.
+
+## What each place does
+
+- **Exchange** (`ExchangeRules`, `neoforge/voyage/HqMarket`): buys all seven spices every day out of the ship's hold, at plain
+  worth, and tires of one as a post does (kept in `Empires.Data.glut` under `exchange|<empire>`). The ship may stand anywhere at the
+  headquarters. A city's market keeper has the city's own goods too, and the
+  blocks it is built of (`CapitalBlocks.goods`), 16 for 100.
+- **A Trader's Floor** (their own place): the whole hold at the best price any post of that empire pays today, never under the Exchange's,
+  once in 3 days for a town (`Used` in `primordia_headquarters`), with the same tiring.
+- **The place only its kind has** (`OwnRules`, `neoforge/voyage/OwnPlaces`), from 40 Standing. Once in 3 days for a town, or once for
+  good at the Council and the Shrine. The day is kept in `Used`:
+  | Kind | Place | Does |
+  | --- | --- | --- |
+  | Builder | Foundry | the licence of one of the Gloam's modules, for twice what a yard asks for its class |
+  | Scholar | Archive | charts every star on the way the player's ship would take to the Kiln, but for the Kiln's own: 1,600 |
+  | Envoy | Council | ends one of the town's wars for half of `Deals.peacePrice`; never the Gloam's |
+  | Warlike | War Hall | one of their ships flies with a player for 3 days, as an ally's does (`Hired`): 1,600 |
+  | Devout | Shrine | another empire forgets the worst thing it holds against the town: free |
+  | Warden | Garden | 8 each of a small plant, a bush and a tree, the plants of a food row: 800 |
+  | Minstrel | Stage | the player's engineer or gunner works at 3 pips from then on (`Trained`): 1,600 |
+- **Yard**: licences and ships of class C are sold only here, while the empire has a headquarters. Other yards of theirs say so.
+- **Envoys' Row** (`neoforge/voyage/EnvoysRow`): a word with an envoy is the town's first meeting with their empire. The Row's keeper
+  opens an ally's Embassy for 1,600, no badge asked. It has no building, like those of older worlds; the town's envoy stands in it.
+- **The war table**: an ally may ask the leader who the empire is at war with and where its freighters are. War fleets come on it
+  when they fly between stars.
+- **An ally's ship** at a berth, or on a city's ground, is filled and mended free, as at a post of theirs (`ShipTools.postAt`). Others pay a post's price.
+
 ## The Trader's station, the Port
 
 `core/voyage/headquarters/station`. A merchant's balance: `PortStation` builds the hub, beam, docks and halls on a `Canvas`,

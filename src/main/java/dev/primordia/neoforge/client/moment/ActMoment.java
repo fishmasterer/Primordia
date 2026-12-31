@@ -86,6 +86,8 @@ public final class ActMoment {
         final GrandAct act;
         final double from;
         final Map<Long, Double> tops = new HashMap<>();
+        /** Where the player stood as it began. What happens at one gate is shown at the one nearest to there, and stays at it. */
+        final Vec3 me = Minecraft.getInstance().player.position();
         double[][] spots;
         /** How far each dove has flown off, and what is here of the city's own guards. */
         final double[] flown = new double[ActFx.ON_ROOFS + ActFx.ON_SQUARE];
@@ -106,8 +108,7 @@ public final class ActMoment {
         }
 
         void spots(ActPayload m) { spots = m.spots().stream().map(s -> java.util.Arrays.stream(s).asDoubleStream().toArray()).toArray(double[][]::new);
-            Vec3 me = Minecraft.getInstance().player.position();
-            if (act == GrandAct.BROKEN_GATES) java.util.Arrays.sort(spots, java.util.Comparator.comparingDouble(s -> Math.hypot(m.x() + s[0] - me.x, m.z() + s[1] - me.z))); // most of it is where one looks
+            if (act != GrandAct.STONEFALL) ActFx.nearest(spots, me.x - m.x(), me.z - m.z());
         }
 
         double at(float partial) { return (world.getGameTime() + partial) / 20.0 - from; }

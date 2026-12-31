@@ -111,6 +111,7 @@ and from what it leans to, and `core/fx/GateFx` draws it.
 
 - `civ/rival/CityFronts` tells players within 112 blocks every three seconds, and `client/moment/GateScenes` draws it. **Nothing is placed in
   the world**, so nothing can be stolen or is left behind. One can walk through all of it.
+- A village or a town whose great gate looks at a hillside or water has it before another gate, one with level ground.
 - It keeps to level, dry ground within 14 blocks of the gate. What has no ground to stand on is left out.
 - At most 12 people are out, and 6 on a phone or with minimal particles. By night only a Raider has anyone out.
 - A city that changes its mind changes what stands there at the next dawn.

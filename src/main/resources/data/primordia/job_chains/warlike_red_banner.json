@@ -1,0 +1,20 @@
+{
+  "title": "The Red Banner",
+  "temperament": "warlike",
+  "steps": [
+    {
+      "kind": "escort",
+      "text": "You fly with my ship today. I want to see how you hold your place."
+    },
+    {
+      "kind": "corsairs",
+      "text": "You held it. Now hunt."
+    },
+    {
+      "kind": "strike",
+      "text": "Take my anger to their post, and leave it there."
+    }
+  ],
+  "money": 4500,
+  "standing": 10
+}

@@ -10,11 +10,14 @@ import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.voyage.headquarters.FestivalPlan;
 import dev.primordia.core.voyage.headquarters.GrovePlan;
 import dev.primordia.core.voyage.headquarters.CapitalSites;
+import dev.primordia.core.voyage.headquarters.CommissionRules;
+import dev.primordia.core.voyage.headquarters.ExchangeRules;
 import dev.primordia.core.voyage.headquarters.HqKind;
 import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlan;
 import dev.primordia.core.voyage.headquarters.HqPlace;
 import dev.primordia.core.voyage.headquarters.HqSites;
+import dev.primordia.core.voyage.headquarters.OwnRules;
 import dev.primordia.core.voyage.headquarters.KeepPlan;
 import dev.primordia.core.voyage.headquarters.Livery;
 import dev.primordia.core.voyage.headquarters.SanctuaryPlan;
@@ -43,6 +46,8 @@ public final class HeadquartersTests {
         sites();
         turned();
         doors();
+        commissions();
+        exchange();
         capitals();
         System.out.println("Headquarters tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -255,6 +260,40 @@ public final class HeadquartersTests {
         check("two places are open below 0, five from there and all from 40", open.apply(-100) == 2 && open.apply(-1) == 2 && open.apply(0) == 5 && open.apply(39) == 5 && open.apply(40) == 6);
         for (var p : dev.primordia.core.voyage.headquarters.HqPlace.values())
             check("war and alliance at " + p, !dev.primordia.core.voyage.headquarters.HqRules.open(p, 100, dev.primordia.core.faction.Stance.WAR) && dev.primordia.core.voyage.headquarters.HqRules.open(p, 0, dev.primordia.core.faction.Stance.ALLIED));
+    }
+
+    /** Which commission comes next, which bar it fills, and how long a leader waits after a failure. */
+    private static void commissions() {
+        java.util.function.BiFunction<String, List<dev.primordia.core.voyage.EmpireJob.Kind>, dev.primordia.core.voyage.JobChain> chain = (t, kinds) -> new dev.primordia.core.voyage.JobChain("T", t,
+                kinds.stream().map(k -> new dev.primordia.core.voyage.JobChain.Step(k, "x")).toList(), 1, 1);
+        var fight = List.of(dev.primordia.core.voyage.EmpireJob.Kind.ESCORT, dev.primordia.core.voyage.EmpireJob.Kind.CORSAIRS, dev.primordia.core.voyage.EmpireJob.Kind.STRIKE);
+        check("a warlike empire respects a fight", CommissionRules.bar(chain.apply("warlike", fight)) == CommissionRules.Bar.FORCE);
+        check("anyone else is grateful for it", CommissionRules.bar(chain.apply("trader", fight)) == CommissionRules.Bar.INFLUENCE);
+        check("hauling is trade", CommissionRules.bar(chain.apply("trader", List.of(dev.primordia.core.voyage.EmpireJob.Kind.ESCORT, dev.primordia.core.voyage.EmpireJob.Kind.DELIVER, dev.primordia.core.voyage.EmpireJob.Kind.CORSAIRS))) == CommissionRules.Bar.TRADE);
+        var all = java.util.Map.of("a", chain.apply("trader", fight), "b", chain.apply("trader", fight), "c", chain.apply("devout", fight));
+        var done = new dev.primordia.core.voyage.JobChain.State(3, 0, true);
+        check("only their own, the first first", CommissionRules.next(all, "trader", java.util.Map.of(), 0).equals(List.of("a", "b")));
+        check("one done goes to the end", CommissionRules.next(all, "trader", java.util.Map.of("a", done), 2).equals(List.of("b", "a")));
+        check("with all done they go round", !CommissionRules.next(all, "trader", java.util.Map.of("a", done, "b", done), 2).equals(CommissionRules.next(all, "trader", java.util.Map.of("a", done, "b", done), 3)));
+        var failed = dev.primordia.core.voyage.JobChain.State.NEW.failed(10);
+        check("three days after a failure", CommissionRules.rest(java.util.Map.of("a", failed), all, "trader", 11) == 2 && CommissionRules.rest(java.util.Map.of("a", failed), all, "trader", 13) == 0
+                && CommissionRules.rest(java.util.Map.of(), all, "trader", 0) == 0);
+    }
+
+    /** The Exchange pays plain worth and tires as a post does; the Floor pays the best post's price, once in three days. */
+    private static void exchange() {
+        var salt = dev.primordia.core.voyage.Spice.MOONSALT;
+        check("the first lot at its worth", ExchangeRules.pays(salt.base, 0) == salt.base);
+        check("the next at less", ExchangeRules.pays(salt.base, 0, 2) < 2 * salt.base && ExchangeRules.pays(salt.base, 0, 2) == ExchangeRules.pays(salt.base, 0) + ExchangeRules.pays(salt.base, 1));
+        check("a post's good day pays more", ExchangeRules.floor(salt, 3 * salt.base) == 3 * salt.base && ExchangeRules.floor(salt, 0) == salt.base);
+        check("an own place rests three days", OwnRules.rest(HqKind.TRADER, -1, 5) == 0 && OwnRules.rest(HqKind.TRADER, 5, 5) == 3 && OwnRules.rest(HqKind.TRADER, 5, 8) == 0);
+        check("a Council and a Shrine do it once", OwnRules.rest(HqKind.ENVOY, 5, 500) == -1 && OwnRules.rest(HqKind.DEVOUT, -1, 5) == 0);
+        var sizes = dev.primordia.core.voyage.FoodWeb.Size.values();
+        java.util.Set<String> plants = new java.util.HashSet<>();
+        for (var set : OwnRules.SETS) for (int i = 0; i < sizes.length; i++) {
+            var plant = dev.primordia.core.voyage.FoodWeb.plant(set.get(i)).orElse(null);
+            check("a set has a small plant, a bush and a tree, all its own: " + set.get(i), plant != null && plant.size() == sizes[i] && plants.add(plant.species()));
+        }
     }
 
     private static void check(String what, boolean ok) {

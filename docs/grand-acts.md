@@ -66,9 +66,9 @@ the client shows it (`ActMoment`), the seconds are in `core/moment/ActBeats` and
 | Stonefall | The sky reddens and 14 burning stones fall, on the buildings that come down first | Smoke over what fell, until the next dawn |
 | Broken Gates | All gates shake, then burst at once | Dust at the gates for a day |
 | Quiet Day | One bell and a soft ring; people lie down where it passes; doves come | The doves, by day and not in rain. Run at one and it flies off |
-| Good Word | Four lines of notes go through the streets, people look up and nod | Warm windows, and a line of notes every 20 seconds |
+| Good Word | Four lines of notes go in at the gate nearest to whoever looks and through the streets, people look up and nod | Warm windows, and a line of notes every 20 seconds |
 | Dead Calm | The wind runs once round the wall and stops; it goes quiet and grey | Motes that hang in the air and straight smoke |
-| Fat Purse | Four purses drop before the great gate | Three guards sit there counting, and sleep there by night |
+| Fat Purse | Four purses drop before the gate nearest to whoever looks | Three guards sit there counting, and sleep there by night |
 | Dark Sky | A black cloud closes over the city like a lid, with lightning | The cloud, and a flash every 15 seconds |
 | Golden Week | Beams of gold light, falling coins, five wagons roll in | Bunting and stalls on the square for a day |
 

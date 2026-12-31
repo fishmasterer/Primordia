@@ -1,0 +1,20 @@
+{
+  "title": "The Seed Ship",
+  "temperament": "warden",
+  "steps": [
+    {
+      "kind": "escort",
+      "text": "That ship is full of seeds. If it is lost, a forest is lost. Stay with it."
+    },
+    {
+      "kind": "bring",
+      "text": "One seed was missing. Find it and plant it there."
+    },
+    {
+      "kind": "survey",
+      "text": "Now sit still and count what comes."
+    }
+  ],
+  "money": 4500,
+  "standing": 11
+}
