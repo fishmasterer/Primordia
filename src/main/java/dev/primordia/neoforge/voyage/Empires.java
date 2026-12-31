@@ -479,6 +479,27 @@ public final class Empires {
         d.setDirty();
     }
 
+    /** Tests: a mission done for an empire; the Influence bar, read and set (0 to 100); a dawn of being allies; a dawn of trade. */
+    public static void forTestsMission(MinecraftServer server, UUID town, String empireId) {
+        EmpireDeals.mission(server, town, empireId);
+    }
+
+    public static double forTestsInfluence(MinecraftServer server, UUID town, String empireId) {
+        return StarInfluence.value(server, town, empireId);
+    }
+
+    public static void forTestsInfluence(MinecraftServer server, UUID town, String empireId, double value) {
+        StarInfluence.put(server, town, empireId, value);
+    }
+
+    public static void forTestsAllyDawn(MinecraftServer server, UUID town, String empireId) {
+        StarInfluence.dawn(server, town, EmpireRealms.realms(server).get(empireId));
+    }
+
+    public static void forTestsTradeDawn(MinecraftServer server) {
+        EmpireDeals.dawn(server);
+    }
+
     // ---- the Trade Post ---------------------------------------------------------------------------------------
 
     static String key(Object a, Object b) {
@@ -658,6 +679,7 @@ public final class Empires {
                 p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8f, 1.1f);
                 Notify.bar(p, Notify.Tone.NEWS, "voyage.empire.sold", sold * SpiceRules.LOT, Component.translatable(item(s).getDescriptionId()), Money.text(paid));
                 Standing.feel(server, town.id(), empireId, EmpireDeeds.TRADE_DONE, 1, p);
+                EmpireDeals.sold(server, town.id(), empireId, e, s.id, sold);
                 NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.SPICE_SOLD, s.id, sold));
                 NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.TRADE_POST, planetId));
                 if (d.firstSales.computeIfAbsent(p.getUUID(), k -> new LinkedHashSet<>()).add(s.id))
@@ -879,6 +901,7 @@ public final class Empires {
         CompoundTag list = new CompoundTag();
         Map<String, Integer> holds = new java.util.HashMap<>();
         EmpireRealms.land(server).values().forEach(h -> holds.merge(h, 1, Integer::sum));
+        var known = Galaxies.known(p);
         for (String id : EmpireRealms.knownTo(p)) {
             CompoundTag e = EmpireRealms.describe(get(id).orElseThrow(), holds.getOrDefault(id, 0));
             boolean met = town != null && Relations.ledger(server).known(Side.town(town), Empire.side(id));
@@ -887,9 +910,11 @@ public final class Empires {
             e.putInt("Meter", get(id).filter(Empire::core).isPresent() && !met ? RelationRules.MIN : r.meter());
             e.putString("Stance", (get(id).filter(Empire::core).isPresent() && !met ? Stance.WAR : r.stance()).name());
             if (met) e.putString("Quirk", EmpireMinds.means(server, id).quirk().id);
+            if (met) StarCards.empire(server, known, town, id, e);
             list.put(id, e);
         }
         t.put("Empires", list);
+        StarCards.rest(p, t);
         CompoundTag posts = new CompoundTag();
         owners(server).forEach(posts::putString);
         t.put("Posts", posts);

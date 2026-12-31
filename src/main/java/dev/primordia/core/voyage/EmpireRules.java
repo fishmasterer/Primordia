@@ -107,8 +107,6 @@ public final class EmpireRules {
     public static final int EMBASSY_PRICE = 1_600, EMBASSY_A_DAY = 1;
     /** Days between one demand and the next, the lots of spice a met one brings, and what each answer does to the meter. */
     public static final int DEMAND_DAYS = 7, DEMAND_LOTS = 2, DEMAND_MET = -15, DEMAND_REFUSED = -10;
-    /** Days an alliance lasts before the ally may give a border star, once. */
-    public static final int GIFT_STAR_DAYS = 10;
     /** Raiders in a Gloam raid on a pilot at a star by their border. */
     public static final int GLOAM_RAID = 2;
 

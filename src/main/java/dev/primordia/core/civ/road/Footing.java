@@ -19,6 +19,20 @@ public final class Footing {
 
         /** Whether that ground is water or lava. */
         boolean wet(int x, int z);
+
+        /** The highest step up that whoever goes there takes, and whether it is ground to climb where that is more than a block. */
+        default int up() {
+            return STEEP;
+        }
+
+        default boolean bank(int x, int z) {
+            return true;
+        }
+
+        /** Whether one goes from ground this high to the column at (x, z), which is {@code h} high. */
+        default boolean goes(int from, int h, int x, int z) {
+            return Math.abs(h - from) <= STEEP && h - from <= up() && (h - from <= 1 || bank(x, z));
+        }
     }
 
     /** A column. */
@@ -144,7 +158,7 @@ public final class Footing {
         for (double go = 0; go <= far; go++) {
             int cx = (int) Math.floor(x + (tx - x) * go / Math.max(1, far)), cz = (int) Math.floor(z + (tz - z) * go / Math.max(1, far)), h = g.y(cx, cz);
             if (h == Ground.UNKNOWN) return true;
-            if (last != Ground.UNKNOWN && Math.abs(h - last) > STEEP || g.wet(cx, cz)) return false;
+            if (last != Ground.UNKNOWN && !g.goes(last, h, cx, cz) || g.wet(cx, cz)) return false;
             last = h;
         }
         return true;
