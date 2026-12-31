@@ -5945,7 +5945,7 @@
   "primordia.ui.atlas.nation.early": "Your Watchtower saw it early",
   "primordia.ui.atlas.nation.talk": "Talk to %s",
   "primordia.ui.atlas.nation.talk.short": "Talk",
-  "primordia.ui.atlas.nation.go": "Go to %s",
+  "primordia.ui.atlas.nation.send": "Help %s",
   "primordia.ui.atlas.siege": "Siege",
   "primordia.ui.atlas.war.due": "Due",
   "primordia.ui.atlas.war.by": "by %s",
