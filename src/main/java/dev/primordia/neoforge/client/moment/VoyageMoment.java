@@ -60,7 +60,10 @@ public final class VoyageMoment implements Moment {
     /** Each kind's scene. A new one is put in here. */
     private static final Map<VoyageBeats.Kind, Maker> SCENES = new EnumMap<>(VoyageBeats.Kind.class);
 
-    static { SCENES.put(VoyageBeats.Kind.STAR, StarScene::make); }
+    static {
+        SCENES.put(VoyageBeats.Kind.STAR, StarScene::make);
+        SCENES.put(VoyageBeats.Kind.KILN, KilnScene::make);
+    }
 
     private static VoyageMoment now;
     private static VoyageMomentPayload waiting;
@@ -105,6 +108,10 @@ public final class VoyageMoment implements Moment {
             Greeting.told(m);
             return;
         }
+        if (m.what() == VoyageBeats.Kind.KILN && !m.fact()) {
+            KilnFlare.told();
+            return;
+        }
         if (!m.takesView() || !SCENES.containsKey(m.what())) {
             plain(mc, m);
             return;
@@ -113,6 +120,14 @@ public final class VoyageMoment implements Moment {
         waiting = m;
         waited = 0;
     }
+
+    /** What comes after it, as the forge's voice does after its fires: at once where none waits or plays, else when that one is over and its card has been read. */
+    public static void then(Runnable r) {
+        if (waiting == null && now == null && !MomentCard.up()) r.run();
+        else next = r;
+    }
+
+    private static Runnable next;
 
     static LightRing.Light light(VoyageBeats.Kind kind) { return kind == VoyageBeats.Kind.LIFE ? LightRing.Light.LIFE : LightRing.Light.GOLD; }
 
@@ -136,6 +151,10 @@ public final class VoyageMoment implements Moment {
                 kick = I18n.get(k + "star." + way);
                 line = I18n.get(k + "star." + way + ".line", m.planet());
                 return new MomentCard(kick, m.planet(), line, StarScene.way(m).mid);
+            }
+            case KILN -> {
+                kick = I18n.get(k + "kiln");
+                line = I18n.get(k + "kiln.line");
             }
             case CEDED -> {
                 int stars = m.extra().getInt("Stars");
@@ -163,6 +182,7 @@ public final class VoyageMoment implements Moment {
             sound(PrimordiaSounds.VOYAGE_RING_GOLD.get(), 0.9f);
             anthem(m);
         }
+        if (kind == VoyageBeats.Kind.KILN) sound(PrimordiaSounds.VOYAGE_KILN_COLUMN.get(), 0.9f);
         if (kind == VoyageBeats.Kind.STAR) sound(StarScene.sound(StarScene.way(m)), 0.8f);
         MomentCard.show(card(m));
     }
@@ -208,9 +228,15 @@ public final class VoyageMoment implements Moment {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) {
             waiting = null;
+            next = null;
             return;
         }
         if (mc.isPaused()) return;
+        if (next != null && waiting == null && now == null && !MomentCard.up() && mc.screen == null) {
+            Runnable r = next;
+            next = null;
+            r.run();
+        }
         if (mc.player.hurtTime > 0 || mc.player.tickCount < lastHurt) lastHurt = mc.player.hurtTime > 0 ? mc.player.tickCount : -CALM;
         if (waiting == null) return;
         if (MomentPlayer.length() == Opening.Length.OFF || ++waited > WAITS) {

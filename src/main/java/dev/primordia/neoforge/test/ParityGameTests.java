@@ -87,6 +87,10 @@ public final class ParityGameTests {
             PlanetLife.forTestsUseWaymark(p, level, at);
             helper.assertTrue(PlanetLife.kilnLit(p) && PlanetLife.kilnBurns(server), "The Kiln is rekindled");
             helper.assertTrue(Kiln.forTestsHeard(p) == 1, "The forge speaks once: " + Kiln.forTestsHeard(p));
+            var seen = kilnMoments(p);
+            helper.assertTrue(seen.size() == 1 && seen.get(0).fact() && seen.get(0).level() == 0 && seen.get(0).planet().equals("Cinderholt") && seen.get(0).at().equals(at)
+                    && seen.get(0).extra().getIntArray("Trip").length >= 4 && seen.get(0).extra().getDouble("Radius") > 0, "Its scene, where the fires were cold: " + seen);
+            helper.assertTrue(Kiln.forTestsReloaded(server).getList("Lit", net.minecraft.nbt.Tag.TAG_STRING).size() == 1, "What it is of is saved");
             var speech = Kiln.forTestsSpeech(p);
             helper.assertTrue(speech.get(0).args().contains("Cinderholt"), "It names the town: " + speech.get(0));
             helper.assertTrue(speech.stream().anyMatch(l -> l.key().equals("gloam.broke")), "It knows the town broke the Gloam: " + speech);
@@ -101,6 +105,7 @@ public final class ParityGameTests {
             // Heard again at the hearth, and the gift isn't given twice.
             PlanetLife.forTestsUseWaymark(p, level, at);
             helper.assertTrue(Kiln.forTestsHeard(p) == 2 && Kiln.forTestsLeft(p) == Kindling.CHARGES, "Heard again, nothing more given");
+            helper.assertTrue(kilnMoments(p).size() == 1, "And its scene comes once a town");
             helper.succeed();
         } finally {
             level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
@@ -108,6 +113,10 @@ public final class ParityGameTests {
             Empires.forTestsForget(server, town.id(), p.getUUID());
             Kiln.forTestsForget(server);
         }
+    }
+
+    private static List<dev.primordia.neoforge.network.VoyageMomentPayload> kilnMoments(ServerPlayer p) {
+        return dev.primordia.neoforge.voyage.VoyageMoments.forTestsSent(p).stream().filter(m -> m.what() == dev.primordia.core.moment.VoyageBeats.Kind.KILN).toList();
     }
 
     /**
@@ -142,6 +151,8 @@ public final class ParityGameTests {
             helper.assertTrue(Empires.postEmpire(server, star, mine.id()).equals(Optional.of(gloam)), "The Gloam hold their stars");
             PlanetLife.forTestsUseWaymark(p, level, at);
             helper.assertTrue(PlanetLife.kilnLit(p) && PlanetLife.kilnBurns(server), "Lit");
+            var far = kilnMoments(q);
+            helper.assertTrue(kilnMoments(p).size() == 1 && far.size() == 1 && !far.get(0).fact() && !far.get(0).takesView() && far.get(0).extra().isEmpty(), "The first time ever, everyone else has only a star flare in their sky: " + far);
             helper.assertTrue(Empires.postEmpire(server, star, mine.id()).isEmpty(), "Their stars are free to the town that lit it");
 
             // Another town still has the Gloam to deal with.
@@ -164,6 +175,8 @@ public final class ParityGameTests {
             Empires.forTestsStep(server);
             Kiln.forTestsUse(p, 2);
             PlanetLife.forTestsUseWaymark(p, level, at);
+            helper.assertTrue(kilnMoments(p).size() == 2 && kilnMoments(p).get(1).level() == 1 && kilnMoments(p).get(1).takesView() && kilnMoments(p).get(1).planet().equals("Newhearth"), "The new town has its own scene, where the fires burnt before: " + kilnMoments(p));
+            helper.assertTrue(kilnMoments(q).size() == 1, "Nobody outside it is told again");
             helper.assertTrue(PlanetLife.kilnLit(p) && !PlanetLife.kilnLit(q), "Lit for the new town, and still not for the other");
             helper.assertTrue(p.getInventory().countItem(Voyage.STARSEED.get()) == 1 && Kiln.forTestsLeft(p) == Kindling.CHARGES - 2, "Nothing is given twice: " + Kiln.forTestsLeft(p));
             helper.assertTrue(Kiln.forTestsLitBy(server).map(s -> s.startsWith("Cinderholt|")).orElse(false), "The map keeps who was first");

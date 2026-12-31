@@ -256,7 +256,7 @@ public final class Kiln {
     /**
      * The hearth has just been rekindled by this player. The first lighting on the server is written down for the map; their
      * town is let past the Gloam;
-     * the first of their team is given the Kindling (every member may fit it); and the forge speaks.
+     * and the first of their team is given the Kindling (every member may fit it). The forge speaks next ({@link #speak}).
      */
     static void rekindled(ServerPlayer p) {
         Voyage.Data d = Voyage.Data.get(p.server);
@@ -268,7 +268,6 @@ public final class Kiln {
         if (lit(p)) Notify.chat(p, Notify.Tone.NEWS, "voyage.kindling.given", Kindling.CHARGES);
         d.setDirty();
         hand(p);
-        speak(p);
     }
 
     /** Someone who lit it before lights it for the town they are in now. They have their Kindling already, but for one who lit it before there was any. */
@@ -297,18 +296,21 @@ public final class Kiln {
         Notify.chat(p, Notify.Tone.NEWS, "voyage.kindling.fitted");
     }
 
+    /** Whether a player's town has its peace with the Gloam. They start at war with everyone they meet: met, and not at war, is a peace made or an alliance. */
+    static boolean peace(ServerPlayer p) {
+        var core = Empires.core();
+        Optional<Town> town = Voyage.town(p);
+        return core.isPresent() && town.isPresent() && dev.primordia.neoforge.faction.Relations.ledger(p.server).known(
+                dev.primordia.core.faction.Side.town(town.get().id()), dev.primordia.core.voyage.Empire.side(core.get().getKey()))
+                && Empires.relation(p.server, town.get().id(), core.get().getKey()).stance() != Stance.WAR;
+    }
+
     /** What the forge says to this player now. */
     static List<Kindling.Line> speech(ServerPlayer p) {
         Philosophy philosophy = Deeds.philosophy(p).orElse(Philosophy.WANDERER);
         int worlds = Deeds.count(p, dev.primordia.api.event.DeedEvent.WORLD_LIVING);
         Kindling.Gloam gloam = Kindling.Gloam.NEITHER;
-        var core = Empires.core();
-        Optional<Town> town = Voyage.town(p);
-        // The Gloam start at war with everyone they meet: met, and not at war, is a peace made or an alliance.
-        if (core.isPresent() && town.isPresent() && dev.primordia.neoforge.faction.Relations.ledger(p.server).known(
-                dev.primordia.core.faction.Side.town(town.get().id()), dev.primordia.core.voyage.Empire.side(core.get().getKey()))
-                && Empires.relation(p.server, town.get().id(), core.get().getKey()).stance() != Stance.WAR)
-            gloam = Kindling.Gloam.PEACE;
+        if (peace(p)) gloam = Kindling.Gloam.PEACE;
         else if (Deeds.count(p, dev.primordia.api.event.DeedEvent.GLOAM_BEATEN) > 0) gloam = Kindling.Gloam.BROKE;
         return Kindling.speech(teamName(p), philosophy, worlds, gloam, RelicHunt.kilnLines(p));
     }

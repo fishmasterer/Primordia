@@ -182,6 +182,62 @@ public final class VoyageMoments {
             send(p, new VoyageMomentPayload(Kind.GREET.ordinal(), false, p.blockPosition(), e.name(), heard.ordinal(), Deep.is(p.level()), town, tune, extra));
     }
 
+    /** Stars of a player's map that the galaxy from above is sent with at most, and ships of each side. */
+    private static final int STARS = 260;
+
+    /**
+     * A town has lit the Kiln, or a player with none. Who is at the hearth sees it; the town's others, and the first time ever everyone, see a star
+     * flare in their sky with the line they are told.
+     *
+     * @param burnt whether its fires burnt before, for another town
+     */
+    static void kilnLit(ServerPlayer by, BlockPos hearth, boolean burnt, boolean everyone) {
+        MinecraftServer server = by.server;
+        Optional<Town> town = Voyage.town(by);
+        java.util.Set<UUID> ours = town.map(t -> java.util.Set.copyOf(RivalCities.members(server, t))).orElse(java.util.Set.of(by.getUUID()));
+        List<ServerPlayer> there = server.getPlayerList().getPlayers().stream().filter(p -> p == by || ours.contains(p.getUUID()) && p.isAlive() && !p.isSpectator() && p.level() == by.level() && p.distanceTo(by) < NEAR)
+                .sorted(Comparator.comparing(p -> p != by)).toList();
+        CompoundTag extra = new CompoundTag();
+        var galaxy = Galaxies.galaxy(server).core();
+        extra.putDouble("Radius", galaxy.radius());
+        extra.putDouble("Extent", Galaxies.galaxy(server).extent());
+        extra.putIntArray("Trip", packed(CrossingBoard.came(by)));
+        extra.putString("Dye", town.filter(t -> PrimordiaConfig.get(PrimordiaConfig.TOWN_LOOKS)).map(t -> TownLooks.now(server, t).colour()).orElse("cyan"));
+        ListTag allies = new ListTag(), ships = new ListTag(), gloam = new ListTag();
+        there.stream().flatMap(p -> EmpireShips.lent(p).stream()).distinct().limit(dev.primordia.core.moment.KilnBeats.ALLIES.size()).forEach(id -> {
+            tag(EmpireRealms.body(server.overworld(), id)).ifPresent(allies::add);
+            if (ships.size() < dev.primordia.core.moment.KilnBeats.SHIPS.length) flagship(server, id).ifPresent(ships::add);
+        });
+        // Where there is peace the Gloam look on from far off.
+        if (Kiln.peace(by)) Empires.core().flatMap(e -> flagship(server, e.getKey())).ifPresent(gloam::add);
+        extra.put("Allies", allies);
+        extra.put("Ships", ships);
+        extra.put("Gloam", gloam);
+        String name = town.map(Town::name).orElse(by.getName().getString()), tune = town.map(t -> tune(server, t)).orElse("");
+        UUID id = town.map(Town::id).orElse(by.getUUID());
+        for (ServerPlayer p : there) {
+            CompoundTag own = extra.copy();
+            List<Star> known = Galaxies.known(p).keySet().stream().sorted().flatMap(a -> galaxy.star(a).stream()).toList();
+            int step = Math.max(1, (known.size() + STARS - 1) / STARS);
+            own.putIntArray("Stars", packed(java.util.stream.IntStream.range(0, known.size()).filter(i -> i % step == 0).mapToObj(known::get).toList()));
+            // Whoever lit it has their hand on the hearth, whoever watches.
+            ListTag heroes = new ListTag();
+            there.stream().map(Forms::genome).flatMap(Optional::stream).limit(4).forEach(g -> tag(g).ifPresent(heroes::add));
+            own.put("Heroes", heroes);
+            own.putFloat("Side", (float) Math.toDegrees(Math.atan2(by.getX() - hearth.getX() - 0.5, by.getZ() - hearth.getZ() - 0.5)));
+            send(p, new VoyageMomentPayload(Kind.KILN.ordinal(), true, hearth, name, burnt ? 1 : 0, true, id, tune, own));
+        }
+        for (ServerPlayer p : server.getPlayerList().getPlayers())
+            if (!there.contains(p) && (everyone || ours.contains(p.getUUID()))) send(p, new VoyageMomentPayload(Kind.KILN.ordinal(), false, p.blockPosition(), name, 0, false, id, ""));
+    }
+
+    private static Optional<Tag> flagship(MinecraftServer server, String empireId) {
+        return Empires.get(empireId).map(e -> EmpireYards.offers(server, empireId, e)).filter(y -> !y.isEmpty()).map(y -> net.minecraft.nbt.StringTag.valueOf(y.get(y.size() - 1).encode()));
+    }
+
+    /** Places in the galaxy, x and y by turns, in sixteenths. */
+    private static int[] packed(List<Star> stars) { return stars.stream().flatMapToInt(s -> java.util.stream.IntStream.of((int) Math.round(s.x() * 16), (int) Math.round(s.y() * 16))).toArray(); }
+
     /** Development only: the scene of an empire's star, as if it was won where this player is. */
     public static void forShotsStar(ServerPlayer p, Light way) {
         UUID town = Voyage.town(p).map(Town::id).orElseThrow();
@@ -189,6 +245,13 @@ public final class VoyageMoments {
         shots = true;
         starWon(p.server, town, id, EmpireRealms.realms(p.server).get(id).home(), way == Light.TRADE ? "bought" : way == Light.FORCE ? "won" : "given");
         shots = false;
+    }
+
+    /** Development only: the forge where this player stands, and its lighting. */
+    public static void forShotsKiln(ServerPlayer p, boolean burnt) {
+        BlockPos at = p.blockPosition().offset(0, 1, -3);
+        PlanetLife.buildForge(p.serverLevel(), at, true);
+        kilnLit(p, at, burnt, false);
     }
 
     private static boolean shots;
