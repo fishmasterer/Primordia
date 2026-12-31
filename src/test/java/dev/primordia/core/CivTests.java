@@ -2202,6 +2202,27 @@ public final class CivTests {
                 && doors.best() == Bar.SWAY && doors.needed(true) == 30 && doors.needed(false) == 40);
         check("of two that are as open the one that needs no more than going there is named", new dev.primordia.core.civ.rival.Doors(20, 40, 20, 90).best() == Bar.FORCE);
 
+        // A rival's moves on what a town holds, as the balance of rivals has them.
+        var moves = dev.primordia.core.civ.rival.MoveTuning.now();
+        check("the moves in the file are the usual ones", moves.equals(dev.primordia.core.civ.rival.MoveTuning.USUAL));
+        check("Force is open to a rival from twice the Defenders and half open from as many", moves.force(40, 20, -1) == WayIn.OPEN && moves.force(20, 20, -1) == WayIn.HALF && moves.force(19, 20, -1) == WayIn.SHUT);
+        check("and shut to one that thinks no ill of the town", moves.force(400, 20, 0) == WayIn.SHUT);
+        java.util.function.BiFunction<Integer, Integer, Integer> visits = (vehicles, pips) -> {
+            // One day in three, until the bar is full; 0 if it never is within a month.
+            double mood = pips * 20;
+            int bar = 0;
+            for (int day = 1; day <= 30; day++) {
+                if (day % 3 == 1) bar += moves.visit(vehicles, mood, 30);
+                if (bar >= dev.primordia.core.civ.rival.CityRace.FULL) return day;
+                bar = Math.max(0, bar - moves.drift(mood, 30));
+            }
+            return 0;
+        };
+        check("three vehicles take a city at no pips in 4 days, at 1 in 7 to 10, and never at 2: " + visits.apply(3, 0) + ", " + visits.apply(3, 1) + ", " + visits.apply(3, 2),
+                visits.apply(3, 0) == 4 && visits.apply(3, 1) >= 7 && visits.apply(3, 1) <= 10 && visits.apply(3, 2) == 0);
+        check("nobody listens at 4 pips", moves.visit(4, 80, 30) == 0);
+        check("four deliveries a day are 24 at no Standing, more at 60, none under 0", moves.trade(4, 0) == 2400 && moves.trade(4, 60) == 3840 && moves.trade(4, -1) == 0);
+
         // What a new city reads by its level, all of it counted: the balance's 6, 12, 20, 32 and 45 for a middling one.
         java.util.function.Function<RivalTrait, List<Integer>> read = t -> java.util.stream.IntStream.rangeClosed(1, 5).mapToObj(l -> city(l, t))
                 .map(x -> CityDefence.of(x.guards(0), x.citizens(), x.count(TownBuilding.WATCHTOWER), 0, 0, 0, dev.primordia.core.civ.rival.RivalCityLayout.Wall.of(x.size())).sum()).toList();

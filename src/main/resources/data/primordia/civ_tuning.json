@@ -43,6 +43,7 @@
       "standing_open": 20,
       "standing_half": 0
     },
+    "moves": {"raid_from": 1, "raid_force": 30, "force_falls": 40, "delivery": 6, "visit_minutes": 20, "visit_share": 0.5, "after": 50, "refused_loyalty": -20, "refused_standing": -10, "sells_itself_under": 25},
     "crowd": {
       "wins": [2, 1.6, 1.25, 1, 0.5, 0.2],
       "hostile": [0, 0, 0.05, 0.15, 0.4, 0.7],

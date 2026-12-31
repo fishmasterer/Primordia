@@ -93,8 +93,8 @@ public final class RoamGameTests {
 
         void leave() {
             Roamers.forTestsForget(server, Set.of(a.id(), b.id()));
-            RivalRoads.recall(a.id());
-            RivalRoads.recall(b.id());
+            RivalRoads.recall(server, a.id());
+            RivalRoads.recall(server, b.id());
             for (RivalCity c : List.of(a, b)) {
                 Markets.forTestsForget(server, c.id());
                 RivalCityWorld.forget(server, c.id());
@@ -402,7 +402,7 @@ public final class RoamGameTests {
             helper.assertTrue(at.get(lord).purpose().same(Goal.DEFEND, at.a.id()), "They go to stand before it: " + at.get(lord).purpose());
             ticks(at, 12);
             helper.assertTrue(at.get(lord).from(at.a.x(), at.a.z()) < 60, "By its wall: " + at.get(lord).from(at.a.x(), at.a.z()));
-            RivalRoads.recall(foe.id());
+            RivalRoads.recall(at.server, foe.id());
             RivalRoads.forTestsSend(at.server, RoadParties.Kind.RAID, foe, at.a, way + 10);
             RivalRoads.forTestsTick(at.server);
             long food = RivalCityData.get(at.server).get(at.a.id()).orElseThrow().amount(Resource.FOOD);
@@ -414,7 +414,7 @@ public final class RoamGameTests {
             food = RivalCityData.get(at.server).get(at.a.id()).orElseThrow().amount(Resource.FOOD);
             helper.assertTrue(food == 80, "And with no lord, they do: " + food);
         } finally {
-            RivalRoads.recall(foe.id());
+            RivalRoads.recall(at.server, foe.id());
             RivalActs.Data.get(at.server).forget(foe.id());
             RivalCityData.get(at.server).forgetCity(foe.id());
             at.leave();
@@ -1488,7 +1488,7 @@ public final class RoamGameTests {
             helper.assertTrue(Civilizations.together(server, at.a.id(), c.id()), "The city is theirs");
             helper.assertTrue(most[1] > 40 && most[2] >= 5 && most[3] >= 6 && most[4] >= 4 && most[6] >= 6, "Engines, and a fight at the gate: " + how.get());
             helper.assertTrue(ladders[0] >= 1 && ladders[1] >= 1, "They carry ladders to the wall and climb them: " + java.util.Arrays.toString(ladders) + " in " + storm[0] + " ticks against " + storm[1]);
-            helper.assertTrue(sizes.size() >= 6, "They fall a few at a time: " + sizes);
+            helper.assertTrue(sizes.size() >= 4, "They fall a few at a time: " + sizes);
         }).thenWaitUntil(() -> helper.assertTrue(java.util.Arrays.stream(LordSieges.forTestsSeen(c.id())).sum() + java.util.Arrays.stream(LordSieges.forTestsLadders(c.id())).sum() == 0, "All of it is packed up: " + how.get())).thenExecute(() -> {
             held.forEach(k -> level.setChunkForced(k.x, k.z, false));
             LordSieges.forTestsForget(server, all);

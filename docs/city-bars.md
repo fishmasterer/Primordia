@@ -15,7 +15,7 @@ rival civilization. Whoever has the city never leads there: what they do only pu
 lead is told, and its card names who else leads what.
 
 - `CityStanding.bars` is only a view of the race: the town's number where it leads, else 0. `RivalCityData.setRace` is the one place that changes it.
-- A town's deeds go through `RivalCities.addLoyalty` or, for preaching, `RivalCities.preached`. A rival nation's go through `Races.push`, and what it leads stops at 75.
+- A town's deeds go through `RivalCities.addLoyalty` or, for preaching, `RivalCities.preached`. A rival nation's go through `Races.push`, and what it leads stops at 75 at a city nobody's town holds; its moves on what a town holds go through `RivalMoves.act` and can fill a bar.
 - When a city changes hands, the race for it begins again.
 - At dawn a lead is dropped if its nation is gone or has the city by now.
 
@@ -97,3 +97,22 @@ brought in the most, or of the newest gain in the log, or Trade. Held cities kee
 | Merchant | x1 | 3 to 4 | 30 | Trade |
 | Builder | x1.7 | 3 to 4 | 5 | Trade |
 | Hermit | x0.8 | 3 to 4 | -30 | Force |
+
+## What rivals do with them to you
+
+Rival nations win a town's cities by the same three bars (`RivalMoves`, rules and numbers in `core/civ/rival/MoveTuning`, `bars.moves` in the tuning; all ours, from the
+balance of rivals). Who moves, where and when is the rivals' own choice (`docs/rivals-act.md`); `WaysIn.toRival` says how open a place is to them.
+
+| Way | What comes | It fails | What it does |
+| --- | --- | --- | --- |
+| Force | a raid, then a storm | a raid with fewer than the place's Defenders, a storm with fewer than twice as many | a raid carries off a fifth of the stock and puts Force at 30, a storm takes the city |
+| Influence | stage vehicles that stay a day | from 4 pips of Mood, or with a Temple of the town's in reach | fills by the same sums as a town's preachers, at half strength |
+| Trade | a day's deliveries in one cart | while Standing is under 0 | 6 a delivery, more the better they think of the town |
+
+- **By road**: all three drive there and can be stopped, which their city holds against whoever did it. Parties aren't saved: a restart calls them off.
+- **Each dawn** a rival's Force falls by 40 and its Influence by what drifts back in a day. What the town does there pulls them down as well.
+- **A full Trade bar is an offer** at the next dawn, for what the city is worth. Sell, and the fund is paid. Refuse, or say nothing until the dawn after, and the bar
+  falls to 50, the city loses 20 loyalty and Standing falls by 10. A city under 25 loyalty sells itself, and the town is still paid.
+- **The first town is never taken.** A full bar there goes back to 50. A raid on it is fought on its square as before.
+- Nothing moves while none of the town's people are on.
+- `CityEvent.RivalMove` tells how a move that was under way ended.
