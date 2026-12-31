@@ -152,9 +152,14 @@ public final class ErrandTests {
                 && !ErrandRules.room(b.start(act(Errand.Kind.ENVOY, "a", 1, 4)), "a") && ErrandRules.room(b.start(act(Errand.Kind.ENVOY, "a", 1, 4)), "c"));
         check("one that isn't a freighter leaves no post short, and none landed", b.lose(1).shorts().isEmpty() && b.land(1).landed().isEmpty());
         ErrandBook once = b.lose(1), twice = once.start(act(Errand.Kind.SETTLERS, "a", 1, 2)).lose(2);
-        check("settlers fly alone until two were lost", once.ships(act(Errand.Kind.SETTLERS, "a", 1, 2)) == 1 && twice.ships(act(Errand.Kind.SETTLERS, "a", 1, 2)) == 3
-                && twice.ships(act(Errand.Kind.SETTLERS, "a", 1, 5)) == 1 && twice.ships(act(Errand.Kind.SETTLERS, "c", 1, 2)) == 1);
-        check("and alone again once some got there", twice.start(act(Errand.Kind.SETTLERS, "a", 1, 2)).land(3).losses().isEmpty());
+        check("settlers fly alone until two were lost, wherever they were bound", once.ships(act(Errand.Kind.SETTLERS, "a", 1, 2)) == 1 && twice.ships(act(Errand.Kind.SETTLERS, "a", 1, 2)) == 3
+                && twice.ships(act(Errand.Kind.SETTLERS, "a", 1, 5)) == 3 && twice.ships(act(Errand.Kind.BUILDERS, "a", 1, 2)) == 1 && twice.ships(act(Errand.Kind.SETTLERS, "c", 1, 2)) == 1);
+        check("and alone again once some got there", twice.done("a", Errand.Kind.SETTLERS).losses().isEmpty() && twice.done("a", Errand.Kind.BUILDERS).equals(twice));
+        ErrandBook full = ErrandBook.EMPTY;
+        for (int i = 0; i < ErrandRules.MOST; i++) full = full.start(trip(0, i, 100 + i, false));
+        check("a server full of freighters still has ships for what empires do", ErrandRules.full(full) && ErrandRules.room(full, "a"));
+        for (int i = 0; i < ErrandRules.MOST_ACTS; i++) full = full.start(act(Errand.Kind.BUILDERS, "e" + i, i, 100 + i));
+        check("up to a number", !ErrandRules.room(full, "a"));
         check("a fleet is three, a patrol two, an envoy one", b.ships(act(Errand.Kind.FLEET, "a", 1, 2)) == 3 && b.ships(act(Errand.Kind.PATROL, "a", 1, 2)) == 2 && b.ships(act(Errand.Kind.ENVOY, "a", 1, 2)) == 1);
         Random r = new Random(3);
         int met = 0, fleet = 0;

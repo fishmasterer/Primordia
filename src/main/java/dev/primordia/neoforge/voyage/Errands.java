@@ -73,6 +73,7 @@ public final class Errands {
 
     public static final class Data extends WorldStore<ErrandBook> {
         public static final String NAME = "primordia_errands";
+        private static final Codec<Errand.Kind> TRIP_KIND = WorldCodecs.byId(Errand.Kind::byId, k -> k.id, "errand kind"); // a trip of a kind nobody knows is left out, not made a freighter
         private static final Codec<Errand> ERRAND = RecordCodecBuilder.create(i -> i.group(
                 Codec.LONG.fieldOf("Id").forGetter(Errand::id),
                 Codec.STRING.fieldOf("Empire").forGetter(Errand::empire),
@@ -83,7 +84,7 @@ public final class Errands {
                 Codec.LONG.fieldOf("Leaves").forGetter(Errand::leaves),
                 WorldCodecs.flag("Trouble").forGetter(Errand::trouble),
                 WorldCodecs.unless(Codec.LONG, "Waited", 0L).forGetter(Errand::waited),
-                WorldCodecs.unless(Codec.STRING.xmap(k -> Errand.Kind.byId(k).orElse(Errand.Kind.FREIGHT), k -> k.id), "Kind", Errand.Kind.FREIGHT).forGetter(Errand::kind),
+                TRIP_KIND.optionalFieldOf("Kind", Errand.Kind.FREIGHT).forGetter(Errand::kind),
                 WorldCodecs.unless(Codec.STRING, "Other", "").forGetter(Errand::other)
         ).apply(i, Errand::new));
         private static final Codec<ErrandBook.Landed> LANDED = RecordCodecBuilder.create(i -> i.group(
@@ -98,14 +99,14 @@ public final class Errands {
         ).apply(i, ErrandBook.Short::new));
         private static final Codec<ErrandBook.Loss> LOSS = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("Empire").forGetter(ErrandBook.Loss::empire),
-                Codec.INT.fieldOf("Star").forGetter(ErrandBook.Loss::star),
+                TRIP_KIND.fieldOf("Kind").forGetter(ErrandBook.Loss::kind),
                 Codec.INT.fieldOf("Times").forGetter(ErrandBook.Loss::times)
         ).apply(i, ErrandBook.Loss::new));
         private static final Codec<ErrandBook.Word> WORD = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("Town").forGetter(ErrandBook.Word::town),
                 Codec.STRING.fieldOf("Empire").forGetter(ErrandBook.Word::empire),
                 Codec.INT.fieldOf("Captain").forGetter(ErrandBook.Word::captain),
-                Codec.STRING.xmap(k -> Captains.Deed.byId(k).orElse(Captains.Deed.TRADED), k -> k.id).fieldOf("Deed").forGetter(ErrandBook.Word::deed)
+                WorldCodecs.byId(Captains.Deed::byId, k -> k.id, "captain's memory").fieldOf("Deed").forGetter(ErrandBook.Word::deed)
         ).apply(i, ErrandBook.Word::new));
         static final Codec<ErrandBook> CODEC = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.field(Codec.LONG, "Clock", 0L).forGetter(ErrandBook::clock),
@@ -253,12 +254,21 @@ public final class Errands {
         Star to = Galaxies.galaxy(server).star(c.star()).orElse(null);
         Star from = to == null || !ErrandRules.room(b, empire) || planets(server, to).isEmpty() ? null : from(server, empire, to).orElse(null);
         if (from == null) return false;
+        if (b.losses(empire, kind) >= ErrandRules.LOST_BEFORE_SURE) {
+            done(server, empire, kind);
+            return false;
+        }
         java.util.Random r = new java.util.Random(server.overworld().getRandom().nextLong());
         Errand e = Errand.of(kind, empire, from.address(), to.address(), kind == Errand.Kind.FLEET || kind == Errand.Kind.ENVOY ? c.target() : "",
                 b.clock() + r.nextInt((int) ErrandRules.LOOK), false);
         Errand set = ErrandRules.troubled(b, e, r) ? Errand.of(kind, empire, e.from(), e.to(), e.other(), e.leaves(), true) : e;
         Data.get(server).update(x -> x.start(set));
         return true;
+    }
+
+    /** An empire did what it sent a ship of this kind for, so it begins its count of lost ones again. */
+    static void done(MinecraftServer server, String empire, Errand.Kind kind) {
+        Data.get(server).update(b -> b.done(empire, kind));
     }
 
     /** Where an empire's ships set out for a star from: its home if that is in reach, else its nearest star. */
@@ -277,7 +287,7 @@ public final class Errands {
             String empire = EmpireRealms.land(server).get(star);
             Star at = Galaxies.galaxy(server).star(star).orElse(null);
             ErrandBook b = book(server);
-            if (at == null || empire == null || Empires.get(empire).map(Empire::core).orElse(true) || b.out().size() >= ErrandRules.MOST || planets(server, at).isEmpty()
+            if (at == null || empire == null || Empires.get(empire).map(Empire::core).orElse(true) || ErrandRules.full(b) || planets(server, at).isEmpty()
                     || b.out().stream().anyMatch(e -> e.kind() == Errand.Kind.PATROL && e.empire().equals(empire))) continue;
             Star next = EmpireLand.of(EmpireRealms.land(server), empire).stream().map(Galaxies.galaxy(server)::star).flatMap(Optional::stream)
                     .filter(s -> s.address() != star && !planets(server, s).isEmpty()).min(Comparator.comparingDouble((Star s) -> s.distance(at)).thenComparingInt(Star::address)).orElse(null);
@@ -344,7 +354,10 @@ public final class Errands {
                 Errand now = e.calm().later(Math.min(0, clock - ErrandRules.LEG - e.leaves()));
                 if (clock - e.leaves() < ErrandRules.LEG) d.update(b -> b.change(e.id(), x -> now));
                 else land(server, e);
-                lives.get().remove(e.id());
+                v.trouble = false; // what was beaten of those beside it stays beaten
+                v.raiders.clear();
+                v.wings.forEach(EmpireFleets::leave);
+                v.wings.clear();
                 return;
             }
         }
@@ -761,7 +774,7 @@ public final class Errands {
         if (server.getWorldData().getDifficulty() != Difficulty.PEACEFUL)
             b.out().stream().filter(e -> !e.empire().equals(empire) && !flown.contains(e.id()) && ErrandRules.stoppable(e, b.clock()) && EmpireRealms.realms(server).containsKey(e.empire())
                     && (e.other().equals(empire) || e.kind() == Errand.Kind.SETTLERS && Empires.between(server, empire, e.empire()) == Stance.WAR)
-                    && Relations.get(server, Side.town(town), Empire.side(e.empire())).stance() != Stance.ALLIED).findFirst()
+                    && Relations.get(server, Side.town(town), Empire.side(e.empire())).stance() != Stance.ALLIED && !hired(server, town, e)).findFirst()
                     .ifPresent(e -> out.add(new EmpireJob(EmpireJob.Kind.HINDER, ErrandRules.target(e.to(), e.id()), 1, ErrandRules.HINDER_PAY, ErrandRules.JOB_STANDING)
                             .withChain("", why(server, EmpireJob.Kind.HINDER, e, e.to()))));
         if (!waits) b.out().stream().filter(e -> e.empire().equals(empire) && free(server, e) && !against(server, town, e)).findFirst()
@@ -772,6 +785,12 @@ public final class Errands {
     /** Whether a trip can be promised an escort: on its way out, whole, with something aboard, and with nobody yet. */
     private static boolean free(MinecraftServer server, Errand e) {
         return ErrandRules.joinable(e, book(server).clock()) && (e.freight() ? e.lots() > 0 : e.kind().act) && !troubled(e) && !Escorts.trips(server).contains(e.id()) && !promises(server).contains(e.id());
+    }
+
+    /** Whether somebody pays a town to stop a trip already: it is paid for once. */
+    private static boolean hired(MinecraftServer server, UUID town, Errand e) {
+        return EmpireRealms.Data.get(server).boards.entrySet().stream().anyMatch(x -> x.getKey().startsWith(town.toString()) && x.getValue().open.stream()
+                .anyMatch(j -> j.kind() == EmpireJob.Kind.HINDER && ErrandRules.trip(j.target()).filter(id -> id == e.id()).isPresent()));
     }
 
     /** Whether a trip goes against a friend of a town's. */
@@ -850,6 +869,10 @@ public final class Errands {
     static void seenIn(MinecraftServer server, UUID town, long id) {
         book(server).errand(id).ifPresent(e -> {
             remember(server, town, e, Captains.Deed.HELPED);
+            if ((e.kind() == Errand.Kind.SETTLERS || e.kind() == Errand.Kind.BUILDERS) && aground(server, e.to())) { // there, but it waits to land until nobody is underfoot
+                Data.get(server).update(b -> b.change(id, x -> x.calm().later(b.clock() + 20 - x.lands())));
+                return;
+            }
             if (e.kind() == Errand.Kind.FLEET && Relations.ledger(server).known(Side.town(town), Empire.side(e.other()))) Standing.feel(server, town, e.other(), EmpireDeeds.SIDED_AGAINST);
             land(server, e);
         });
@@ -878,7 +901,7 @@ public final class Errands {
         for (Errand e : d.get().out()) {
             Place at = place(server, e, clock).orElse(null);
             Star there = at == null ? null : Galaxies.galaxy(server).star(at.star).orElse(null);
-            if (there == null || e.kind().armed() || at.star == here.address() || here.distance(there) > reach || troubled(e) || Escorts.trips(server).contains(e.id())) continue;
+            if (there == null || !e.freight() && (!e.trouble() || !ErrandRules.alone(d.get(), e)) || at.star == here.address() || here.distance(there) > reach || troubled(e) || Escorts.trips(server).contains(e.id())) continue;
             if (lives.get().containsKey(e.id()) || !pilots(server, at.star).isEmpty() || !answers(p, ship, town.id(), e, true)) continue;
             calledOn.get().put(p.getUUID(), today);
             Live v = new Live();

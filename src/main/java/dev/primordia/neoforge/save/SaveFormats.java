@@ -1356,6 +1356,7 @@ public final class SaveFormats {
     /** World data {@code primordia_errands} (Errands): the empires' freighters under way, and the posts that ran short. */
     public static final Migrations<CompoundTag> ERRANDS = Versioned.nbt("errands")
             .step(0, Versioned.introduced())
+            .step(1, tag -> tag) // trips of other kinds than freight, losses and captains: nothing to change, but an older build says it can't read them
             .build();
 
     /** World data {@code primordia_robbery} (Robbery). */

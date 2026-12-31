@@ -222,7 +222,9 @@ public final class EmpireMinds {
             case ENVOY -> w.realms.containsKey(e.other()) && w.stance(e.empire(), e.other()) != dev.primordia.core.faction.Stance.WAR ? EmpireMind.Act.ALLY : null;
             case FREIGHT, PATROL -> null;
         };
-        if (act != null) done(server, EmpireTurns.apply(w, e.empire(), new EmpireMind.Choice(act, e.to(), e.other().isEmpty() ? e.empire() : e.other(), 0), WorldClock.day(server)));
+        if (act == null) return;
+        Errands.done(server, e.empire(), e.kind());
+        done(server, EmpireTurns.apply(w, e.empire(), new EmpireMind.Choice(act, e.to(), e.other().isEmpty() ? e.empire() : e.other(), 0), WorldClock.day(server)));
     }
 
     /** What acts did is saved, shown on the worlds they changed, and told. */

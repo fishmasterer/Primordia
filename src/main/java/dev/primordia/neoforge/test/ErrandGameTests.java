@@ -385,7 +385,12 @@ public final class ErrandGameTests {
             ErrandBook third = Errands.forTestsBook(server);
             helper.assertTrue(third.ships(third.out().get(0)) == 1 + ErrandRules.GUARDS && !third.out().get(0).trouble(), "The third time two that fight fly with it");
             helper.assertTrue(Errands.forTestsReload(server).get().equals(third), "And what was lost is saved");
+            ErrandBook lost = third.lose(third.out().get(0).id());
+            Errands.forTestsSet(server, lost);
+            helper.assertTrue(!Errands.forTestsCarries(server, THEM, settle) && Errands.forTestsBook(server).losses().isEmpty(), "With three lost the next is done with no ship to stop, and they begin again");
+            Errands.forTestsSet(server, third);
             arrive(server);
+            helper.assertTrue(Errands.forTestsBook(server).losses().isEmpty(), "One that made it ends the count");
             helper.assertTrue(THEM.equals(EmpireRealms.forTestsLand(server).get(star)) && EmpireMinds.forTestsWorld(server).raw(star), "They land, and it is theirs, a raw colony");
 
             Errands.forTestsCarries(server, THEM, new EmpireMind.Choice(EmpireMind.Act.DEVELOP, star, THEM, 1));
@@ -485,7 +490,7 @@ public final class ErrandGameTests {
                 dev.primordia.neoforge.voyage.Voids.forTestsSecond(c);
             }
             ShipHails.forTestsAct(s.r.p, c, "turn_back");
-            helper.assertTrue(c.isAlive() && !s.flying() && Errands.forTestsBook(s.server).losses(s.empire, s.to.address()) == 1, "Beaten, they do, and the star stays free");
+            helper.assertTrue(c.isAlive() && !s.flying() && Errands.forTestsBook(s.server).losses(s.empire, Errand.Kind.SETTLERS) == 1, "Beaten, they do, and the star stays free");
             ErrandBook after = Errands.forTestsBook(s.server);
             helper.assertTrue(Errands.forTestsReload(s.server).get().equals(after) && !after.words().isEmpty(), "It is saved: " + after.words());
             c.discard(); // it would jump away in a while

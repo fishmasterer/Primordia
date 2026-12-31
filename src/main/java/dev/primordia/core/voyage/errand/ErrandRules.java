@@ -20,7 +20,7 @@ public final class ErrandRules {
     public static final long LEG = 6000, BETWEEN = 2400, TRIP = 2 * LEG + BETWEEN;
     /** The lots of spice one carries. */
     public static final int LOTS = 4;
-    /** The most freighters an empire has under way, and the most trips of every kind a server has. */
+    /** The most freighters an empire has under way, and the most trips a server has that aren't acts of a turn. */
     public static final int EACH = 3, MOST = 24;
     /** Ticks between two looks at whether another trip should start, and the longest one waits before it leaves. */
     public static final long LOOK = 1200, WAIT = 2400;
@@ -50,10 +50,15 @@ public final class ErrandRules {
     /** One look in this many ({@link #LOOK}) may bring a pilot a call from another star, if they have had none that day. */
     public static final int CALLS = 4;
 
-    /** The most of its turns' acts an empire has under way at a time. */
-    public static final int ACTS = 2;
-    /** Settlers for a star that were lost this often bring this many ships that fight. */
+    /** The most of its turns' acts an empire has under way at a time, and a server. */
+    public static final int ACTS = 2, MOST_ACTS = 12;
+    /** Once an empire lost this many ships of a kind in a row, the next brings this many that fight. */
     public static final int LOST_BEFORE_GUARDS = 2, GUARDS = 2;
+    /**
+     * Once it lost this many, it does the thing with no ship to stop, and begins again: one in four always gets done, so no town
+     * keeps an empire small for ever by lying in wait.
+     */
+    public static final int LOST_BEFORE_SURE = 3;
     /** One look in this many brings a patrol out where a pilot is in an empire's space. */
     public static final int PATROLS = 6;
     /** What stopping an enemy's settlers or its war fleet pays. */
@@ -63,7 +68,17 @@ public final class ErrandRules {
 
     /** Whether an empire has a ship to spare for an act of its turn. */
     public static boolean room(ErrandBook b, String empire) {
-        return b.out().size() < MOST && b.out().stream().filter(e -> e.kind().act && e.empire().equals(empire)).count() < ACTS;
+        return b.out().stream().filter(e -> e.kind().act).count() < MOST_ACTS && b.out().stream().filter(e -> e.kind().act && e.empire().equals(empire)).count() < ACTS;
+    }
+
+    /** Whether a server has as many freighters and patrols out as it may. */
+    public static boolean full(ErrandBook b) {
+        return b.out().stream().filter(e -> !e.kind().act).count() >= MOST;
+    }
+
+    /** Whether a ship may be found by raiders, or call for help: never one with others that fight beside it. */
+    public static boolean alone(ErrandBook b, Errand e) {
+        return !e.kind().armed() && b.ships(e) == 1;
     }
 
     /** Whether an empire's ships are on their way to do this very thing. */
@@ -73,7 +88,7 @@ public final class ErrandRules {
 
     /** Whether an act of an empire's meets raiders on its way, as one freighter in {@link #TROUBLE} does: not those who fight. */
     public static boolean troubled(ErrandBook b, Errand e, Random r) {
-        return !e.kind().armed() && b.ships(e) == 1 && r.nextInt(TROUBLE) == 0;
+        return alone(b, e) && r.nextInt(TROUBLE) == 0;
     }
 
     /** Whether a patrol is at a star now, so Corsairs find nobody there. */
@@ -181,14 +196,14 @@ public final class ErrandRules {
      * @param trade whether two empires trade with each other
      */
     public static Optional<Errand> next(ErrandBook book, Collection<Stop> stops, Set<Integer> here, double reach, BiPredicate<String, String> trade, Random r) {
-        if (book.out().size() >= MOST) return Optional.empty();
+        if (full(book)) return Optional.empty();
         List<Stop> from = new ArrayList<>(), to = new ArrayList<>();
         for (Stop s : stops) {
             if (!s.sells().isEmpty() && book.out().stream().filter(e -> e.freight() && e.empire().equals(s.empire())).count() < EACH) from.add(s);
             if (book.out().stream().noneMatch(e -> e.freight() && e.to() == s.star()) && book.landed().stream().noneMatch(l -> l.star() == s.star() && book.clock() - l.at() < REST)) to.add(s);
         }
         Set<Integer> empty = new java.util.HashSet<>(here);
-        for (Errand e : book.out()) for (long ahead = 0; ahead <= LOOK; ahead += LOOK) leg(e, book.clock() + ahead).ifPresent(l -> empty.remove(l.star()));
+        for (Errand e : book.out()) if (e.freight()) for (long ahead = 0; ahead <= LOOK; ahead += LOOK) leg(e, book.clock() + ahead).ifPresent(l -> empty.remove(l.star()));
         List<Stop[]> leaving = new ArrayList<>(), coming = new ArrayList<>(), far = new ArrayList<>();
         for (Stop a : from)
             for (Stop b : to)

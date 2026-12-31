@@ -12,7 +12,7 @@ import java.util.function.UnaryOperator;
  * @param next   the next errand's number
  * @param landed where a load landed lately, and when
  * @param shorts posts that lost a load lately: short of it still, or only too soon to run short again
- * @param losses stars an empire's settlers never reached, and how often: after two the next don't fly alone
+ * @param losses how many ships of a kind in a row an empire has lost on its turns' acts, whatever star they were for
  * @param words  the last thing each town did to each captain it met
  */
 public record ErrandBook(long clock, long next, List<Errand> out, List<Landed> landed, List<Short> shorts, List<Loss> losses, List<Word> words) {
@@ -22,7 +22,7 @@ public record ErrandBook(long clock, long next, List<Errand> out, List<Landed> l
         this(clock, next, out, landed, shorts, List.of(), List.of());
     }
 
-    public record Loss(String empire, int star, int times) {}
+    public record Loss(String empire, Errand.Kind kind, int times) {}
 
     /** @param captain which of the empire's ({@link Captains#of}) */
     public record Word(String town, String empire, int captain, Captains.Deed deed) {}
@@ -73,32 +73,37 @@ public record ErrandBook(long clock, long next, List<Errand> out, List<Landed> l
         return with(out.stream().filter(e -> e.id() != id).toList(), landed, shorts);
     }
 
-    /** It came in: a post is short of that spice no more, if it brought any; settlers who made it fly alone again next time. */
+    /** It came in: a post is short of that spice no more, if it brought any. */
     public ErrandBook land(long id) {
         Errand e = errand(id).orElse(null);
         if (e == null) return this;
-        if (!e.freight()) return e.kind() == Errand.Kind.SETTLERS ? drop(id).settlersLost(e, 0) : drop(id);
+        if (!e.freight()) return drop(id);
         List<Landed> l = new ArrayList<>(landed);
         l.add(new Landed(e.to(), clock));
         ErrandBook b = drop(id).with(drop(id).out, l, shorts);
         return e.lots() > 0 ? b.filled(e.to(), e.spice()) : b;
     }
 
-    private ErrandBook settlersLost(Errand e, int times) {
+    /** An empire did what it set out to do: its next ship of that kind flies alone again. */
+    public ErrandBook done(String empire, Errand.Kind kind) {
+        return losses(empire, kind) == 0 ? this : lost(empire, kind, 0);
+    }
+
+    private ErrandBook lost(String empire, Errand.Kind kind, int times) {
         List<Loss> l = new ArrayList<>(losses);
-        l.removeIf(x -> x.empire().equals(e.empire()) && x.star() == e.to());
-        if (times > 0) l.add(new Loss(e.empire(), e.to(), times));
+        l.removeIf(x -> x.empire().equals(empire) && x.kind() == kind);
+        if (times > 0) l.add(new Loss(empire, kind, times));
         return new ErrandBook(clock, next, out, landed, shorts, l, words);
     }
 
-    /** How often this empire's settlers for a star have been lost. */
-    public int losses(String empire, int star) {
-        return losses.stream().filter(x -> x.empire().equals(empire) && x.star() == star).mapToInt(Loss::times).findFirst().orElse(0);
+    /** How many of an empire's ships of a kind were lost since one did what it set out to do. */
+    public int losses(String empire, Errand.Kind kind) {
+        return losses.stream().filter(x -> x.empire().equals(empire) && x.kind() == kind).mapToInt(Loss::times).findFirst().orElse(0);
     }
 
-    /** How many ships fly a trip: settlers who were lost twice bring two that fight. */
+    /** How many ships fly a trip: with two lost before it, one that can't fight brings two that can. */
     public int ships(Errand e) {
-        return e.kind().ships + (e.kind() == Errand.Kind.SETTLERS && losses(e.empire(), e.to()) >= ErrandRules.LOST_BEFORE_GUARDS ? ErrandRules.GUARDS : 0);
+        return e.kind().ships + (e.kind().guarded() && losses(e.empire(), e.kind()) >= ErrandRules.LOST_BEFORE_GUARDS ? ErrandRules.GUARDS : 0);
     }
 
     /** A captain remembers what a town did, over whatever it did before. */
@@ -118,8 +123,7 @@ public record ErrandBook(long clock, long next, List<Errand> out, List<Landed> l
         Errand e = errand(id).orElse(null);
         if (e == null) return this;
         ErrandBook b = drop(id);
-        if (e.kind() == Errand.Kind.SETTLERS) return b.settlersLost(e, losses(e.empire(), e.to()) + 1);
-        if (!e.freight()) return b;
+        if (!e.freight()) return e.kind().guarded() ? b.lost(e.empire(), e.kind(), losses(e.empire(), e.kind()) + 1) : b;
         if (shorts.stream().anyMatch(s -> s.star() == e.to())) return b;
         List<Short> s = new ArrayList<>(shorts);
         s.add(new Short(e.to(), e.spice(), clock, true));

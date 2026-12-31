@@ -173,7 +173,7 @@ public final class ShipHails {
 
         List<CityTalkPayload.Action> out = new ArrayList<>();
         if (!foe) {
-            if (x != null && x.freight()) {
+            if (x != null && x.freight() && Spice.byId(x.spice()).isPresent()) {
                 int price = price(server, town, x);
                 String no = x.lots() <= 0 ? "empty" : !EmpireRules.trades(r.stance()) ? "no_trade" : Cargo.shipOf(p).filter(s -> Cargo.fits(s, item(x), SpiceRules.LOT)).isEmpty() ? "no_room"
                         : Money.balance(p) < price ? "no_money" : "";
@@ -229,11 +229,11 @@ public final class ShipHails {
         Errand x = Errands.of(c).orElse(null);
         boolean foe = EmpireFleets.hostile(p.server, town.id(), c.empire()) || Errands.fights(c, town.id());
         switch (act) {
-            case "buy" -> { if (x != null && x.freight() && !foe) open(p, c, buy(p, town, c, x)); }
+            case "buy" -> { if (x != null && x.freight() && Spice.byId(x.spice()).isPresent() && !foe) open(p, c, buy(p, town, c, x)); }
             case "bound" -> {
                 if (x == null || foe) return;
                 Talks.tell(p.server, town.id(), x.to());
-                open(p, c, x.freight() ? bound(p, town, x) : Notify.text("voyage.ship_hail.bound_other", Errands.star(p.server, x.to())));
+                open(p, c, x.freight() && Spice.byId(x.spice()).isPresent() ? bound(p, town, x) : Notify.text("voyage.ship_hail.bound_other", Errands.star(p.server, x.to())));
             }
             case "escort" -> { if (x != null && !foe) open(p, c, Notify.text(Errands.escort(p, town.id(), x) ? "voyage.ship_hail.escort_yes" : "voyage.ship_hail.escort_no")); }
             case "news" -> { if (!foe) open(p, c, news(p, c)); }

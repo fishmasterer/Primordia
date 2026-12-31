@@ -1009,7 +1009,10 @@ public final class Voids {
             int was = knockedPips();
             boolean hit = fight(source, amount);
             if (hit && source.getEntity() instanceof ServerPlayer by) {
-                if (!corsair()) EmpireFleets.struck(this, by);
+                if (!corsair()) {
+                    EmpireFleets.struck(this, by);
+                    Voyage.town(by).ifPresent(t -> Errands.struck(this, t.id())); // words alone don't count
+                }
                 lastBy = by.getUUID();
                 int now = knockedPips();
                 if (now > was) claim.hit(team(by), now - was, level().getGameTime()); // the claim counts system damage

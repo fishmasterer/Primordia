@@ -43,6 +43,11 @@ public record Errand(long id, String empire, int from, int to, String spice, int
             this.ships = ships;
         }
 
+        /** Whether it is an act whose ship can't fight, so others are sent with it once some were lost. */
+        public boolean guarded() {
+            return act && !armed();
+        }
+
         /** Whether its ships are armed. Raiders leave those alone, and nobody shakes them down. */
         public boolean armed() {
             return this == FLEET || this == PATROL;
