@@ -185,8 +185,8 @@ public final class FleetGameTests {
         var r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
         for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) level.setChunkForced((OVER.getX() >> 4) + x, (OVER.getZ() >> 4) + z, true);
         r.p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-        Deeds.forTestsRank(r.p, dev.primordia.core.voyage.Ranks.MAX);
         Runnable clean = () -> {
+            EmpireFleets.forTestsGuardsLeast = 0;
             EmpireFleets.forTestsClear();
             r.cleanUp();
             Empires.owners(server).remove(id);
@@ -198,9 +198,10 @@ public final class FleetGameTests {
                 r.flyTo(level, OVER);
                 Empires.owners(server).put(id, "primordia:vashti");
                 stand(r, "primordia:vashti", 0, Stance.NEUTRAL);
+                EmpireFleets.forTestsGuardsLeast = 4;
                 EmpireFleets.forTestsSecond(r.p);
                 List<CorsairEntity> guards = EmpireFleets.forTestsGuards(r.p);
-                helper.assertTrue(guards.size() == 4, "Four circle it for an old captain: " + guards.size());
+                helper.assertTrue(guards.size() == 4, "Four circle it: " + guards.size());
                 for (CorsairEntity c : guards) c.setPos(guards.get(0).position()); // the worst clump there can be
                 EmpireFleets.forTestsSecond(r.p);
                 for (int t = 0; t < 400; t++) for (CorsairEntity c : guards) c.travel(net.minecraft.world.phys.Vec3.ZERO);

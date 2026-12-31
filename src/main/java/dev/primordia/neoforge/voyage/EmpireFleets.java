@@ -391,7 +391,7 @@ public final class EmpireFleets {
         }
         if (g.ships.isEmpty()) g.middle = middle(p, level);
         if (p.position().distanceTo(g.middle.add(0, p.getY() - g.middle.y, 0)) > NEAR) return;
-        int want = PlaceStrength.guards(Voids.strength(level, g.middle, empireId)) - g.lost - g.ships.size();
+        int want = Math.max(forTestsGuardsLeast, PlaceStrength.guards(Voids.strength(level, g.middle, empireId))) - g.lost - g.ships.size();
         want = FleetRules.room(want, about(level, g.middle));
         int all = g.ships.size() + want;
         for (int i = 0; i < want; i++) {
@@ -502,6 +502,9 @@ public final class EmpireFleets {
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------
+
+    /** At least this many ships circle a planet, for a test of how a crowd of them flies. */
+    public static int forTestsGuardsLeast = 0;
 
     public static void forTestsSecond(ServerPlayer p) {
         second(p);
