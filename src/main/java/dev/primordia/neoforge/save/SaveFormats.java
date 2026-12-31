@@ -559,6 +559,18 @@ public final class SaveFormats {
                 }
                 return tag;
             })
+            // v3 (dearer drives): the drives alliances give take more of them now, and whoever had one so keeps it.
+            .step(2, tag -> {
+                CompoundTag all = tag.getCompound("Players");
+                for (String id : all.getAllKeys()) {
+                    CompoundTag t = all.getCompound(id);
+                    int allies = t.getCompound("Subjects").getList("alliance", net.minecraft.nbt.Tag.TAG_STRING).size();
+                    var kept = new net.minecraft.nbt.ListTag();
+                    for (String drive : dev.primordia.core.voyage.DriveLicences.oldGifts(allies)) kept.add(net.minecraft.nbt.StringTag.valueOf(drive));
+                    if (!kept.isEmpty()) t.put("Drives", kept);
+                }
+                return tag;
+            })
             .build();
 
     /** World data {@code primordia_voyage} (Voyage): each town's Launch Pad and each player's ship record. */

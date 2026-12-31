@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "primordia:block/station/deck_lit",
+    "up": "primordia:block/station/deck_lit",
+    "down": "primordia:block/station/deck_dark",
+    "north": "primordia:block/station/deck_dark",
+    "south": "primordia:block/station/deck_dark",
+    "east": "primordia:block/station/deck_dark",
+    "west": "primordia:block/station/deck_dark"
+  }
+}

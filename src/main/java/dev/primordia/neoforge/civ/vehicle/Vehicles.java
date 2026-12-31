@@ -265,6 +265,20 @@ public final class Vehicles {
         PacketDistributor.sendToPlayer(p, view(p, pos));
     }
 
+    /** The builders are done with a pad: a Workshop screen that is open at it hears so, and what is in the way still. None opens for it. */
+    static void cleared(ServerLevel level, BlockPos pos) {
+        String says = Pads.blocked(level, pos, null).orElseGet(() -> Notify.text("civ.vehicles.pad.cleared")).getString();
+        for (ServerPlayer p : level.players())
+            if ((p.distanceToSqr(pos.getCenter()) <= REACH * REACH || dev.primordia.neoforge.civ.Planner.reaches(p, pos)) && refusal(p, pos).isEmpty()) {
+                WorkshopPayloads.Open news = view(p, pos, says);
+                dev.primordia.neoforge.network.Net.send(p, news);
+                if (forTestsCleared != null) forTestsCleared.accept(p, news);
+            }
+    }
+
+    /** Hears what {@link #cleared} tells whom: a made-up player's game is sent nothing of the mod's. */
+    @Nullable public static java.util.function.BiConsumer<ServerPlayer, WorkshopPayloads.Open> forTestsCleared;
+
     /** Whether a town builds what flies: only one that holds enough cities, its own counted, where the server lets anyone. */
     public static int air(MinecraftServer server, @Nullable UUID town) {
         if (!dev.primordia.neoforge.PrimordiaConfig.CIV_AIR.get()) return WorkshopPayloads.Open.AIR_OFF;
