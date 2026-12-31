@@ -909,6 +909,14 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         for (int i = 0; i < goods.size(); i++) {
             poseStack.pushPose();
             poseStack.translate((i % 2 == 0 ? -1 : 1) * (r + size * 0.45), pose.bodyHeight() - size * 0.35, (i < 2 ? 0.1 : -1) * size * 1.05);
+            if (!dev.primordia.core.tribe.TribeMarket.GOODS.contains(goods.get(i))) { // carried loose on its back, such as an egg it stole
+                poseStack.translate(r + size * 0.45, size * 1.05, -0.1 * size * 1.05);
+                poseStack.scale((float) size * 1.6f, (float) size * 1.6f, (float) size * 1.6f);
+                mc.getItemRenderer().renderStatic(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(goods.get(i)))),
+                        net.minecraft.world.item.ItemDisplayContext.FIXED, light, none, poseStack, buffers, mc.level, 0);
+                poseStack.popPose();
+                continue;
+            }
             poseStack.pushPose();
             poseStack.scale((float) size, (float) size, (float) size);
             poseStack.translate(-0.5, 0, -0.5);

@@ -64,7 +64,7 @@ public final class ColonyDesk {
         Net.send(p, new Show(screen(p, now)));
     }
 
-    /** {@code collect} takes the spice, {@code sell} sets the post the route sells to (none for ""), {@code link} points the cargo link ("" for nowhere), {@code turret} buys an Uber Turret, {@code swap} turns an old colony's Works ("x,z" of its plot) into a House, {@code train} the colonists' next training, {@code home} goes home, {@code tint} colours the sky and water, {@code sanctuary} makes the planet the town's sanctuary and {@code sanctuary_end} gives it up, {@code post} and {@code recall} move soldiers (a stack's id, a colon and how many), {@code build} builds a saved vehicle design and {@code haul} sends a hauler for the other thing. */
+    /** {@code collect} takes the spice, {@code sell} sets the post the route sells to (none for ""), {@code sell_also} the second one a Market allows, {@code link} points the cargo link ("" for nowhere), {@code turret} buys an Uber Turret, {@code plan} shows what could be built, {@code raise} builds a kind on its best plot, {@code swap} turns an old colony's Works ("x,z" of its plot) into a House, {@code train} the colonists' next training, {@code home} goes home, {@code tint} colours the sky and water, {@code sanctuary} makes the planet the town's sanctuary and {@code sanctuary_end} gives it up, {@code post} and {@code recall} move soldiers (a stack's id, a colon and how many), {@code build} builds a saved vehicle design and {@code haul} sends a hauler for the other thing. */
     public static boolean act(ServerPlayer p, BlockPos pos, String act, String arg) {
         Optional<Outpost> found = Outposts.at(p.server, Voyage.dim(p.level()), pos);
         if (found.isEmpty() || !Outposts.friend(p, found.get()) || p.distanceToSqr(pos.getCenter()) > Voyage.REACH * Voyage.REACH * 2) return false;
@@ -73,7 +73,13 @@ public final class ColonyDesk {
             case "collect" -> Empires.collect(p, o);
             case "sell" -> {
                 if (!arg.isEmpty() && Empires.postEmpire(p.server, arg, o.town()).isEmpty()) return false;
-                Voyage.Data.get(p.server).putOutpost(o.withSells(arg));
+                // With no first post, the second is the first.
+                Voyage.Data.get(p.server).putOutpost(arg.isEmpty() ? o.withSells(o.also()) : o.withSells(arg));
+            }
+            case "sell_also" -> {
+                if (!o.has(dev.primordia.core.civ.TownBuilding.MARKET) || o.sells().isEmpty() || arg.equals(o.sells())) return false;
+                if (!arg.isEmpty() && Empires.postEmpire(p.server, arg, o.town()).isEmpty()) return false;
+                Voyage.Data.get(p.server).putOutpost(o.withAlso(arg));
             }
             case "link" -> {
                 if (!CargoLinks.link(p.server, o, arg)) return false;
@@ -106,6 +112,16 @@ public final class ColonyDesk {
             }
             case "food" -> {
                 if (!ColonyPosts.feed(p, o)) return false;
+            }
+            case "plan" -> {
+                CompoundTag t = screen(p, o);
+                ColonyBuilds.screen(p, o, t);
+                Net.send(p, new Show(t));
+                return true;
+            }
+            case "raise" -> {
+                if (!ColonyBuilds.build(p, o, arg)) return false;
+                o = Outposts.current(p.server, o);
             }
             case "build", "haul" -> {
                 try {
@@ -141,7 +157,6 @@ public final class ColonyDesk {
         Sanctuaries.screen(p, o).ifPresent(s -> t.put("Sanctuary", s));
         Outposts.town(p.server, o).ifPresent(town -> t.put("Governor", dev.primordia.neoforge.civ.TownSheets.governor(p, town, ColonyGovernors.place(o), true)));
         t.put("Vehicles", ColonyVehicles.screen(p, o, Climates.vents(p.server, o.planet()), Minerals.dug(p.server, o.dim()).isPresent(), Outposts.spiceInPeace(p.server, o), stores(p, o)));
-        t.putInt("Defence", ColonyThreats.turrets(p.server, o));
         t.put("Soldiers", ColonyPosts.screen(p, o, Climates.world(p.server, o.planet()).rows()));
         return t;
     }
@@ -163,7 +178,9 @@ public final class ColonyDesk {
         t.putInt("Resting", w.climate.resting());
         var rows = FoodWeb.rows(w.lands.values());
         t.putInt("Filled", w.rows());
-        t.putBoolean("Slipping", w.climate.slipping(w.rows()));
+        boolean steady = Climates.steady(server, o.planet());
+        t.putBoolean("Slipping", !steady && w.climate.slipping(w.rows()));
+        t.putBoolean("Steady", steady);
         ListTag rl = new ListTag();
         for (FoodWeb.Row r : rows) {
             CompoundTag e = new CompoundTag();
@@ -182,8 +199,12 @@ public final class ColonyDesk {
 
         t.putInt("Turret", UberTurrets.of(server, o).isPresent() ? 0 : dev.primordia.core.voyage.EmpireRules.UBER_TURRET);
         t.putBoolean("Awake", Climates.awake(server, o));
-        t.putInt("Colonies", Climates.colonies(server, o.planet()).size());
+        boolean home = Climates.homeStar(o.planet());
+        t.putInt("Colonies", dev.primordia.core.voyage.HomeStar.sharing(Climates.colonies(server, o.planet()), o.town(), home).size());
+        t.putBoolean("HomeStar", home);
         ColonyMoods.screen(server, o, t);
+        t.putInt("Defence", ColonyThreats.turrets(server, o));
+        t.putBoolean("Raid", ColonyThreats.waiting(o));
         t.putInt("Lots", ColonyRules.made(o, stage, Climates.flooded(server, o), ColonyMoods.of(server, o)));
         t.putInt("Waiting", o.waiting());
         t.putInt("Store", ColonyRules.store(o));
@@ -210,13 +231,15 @@ public final class ColonyDesk {
                 CompoundTag e = new CompoundTag();
                 e.putString("Planet", planet);
                 e.putString("Name", Climates.name(planet));
-                int pays = Empires.pays(server, o.town(), planet, s);
-                e.putInt("Pays", pays == 0 ? 0 : SpiceRules.byRoute(pays));
+                e.putInt("Flies", Empires.pays(server, o.town(), planet, s));
+                e.putInt("Pays", Empires.routePays(server, o.town(), planet, s));
                 posts.add(e);
             }
             t.put("Posts", posts);
         });
         t.putString("Sells", o.sells());
+        t.putBoolean("TwoPosts", o.has(dev.primordia.core.civ.TownBuilding.MARKET));
+        t.putString("SellsToo", o.buyers().size() > 1 ? o.also() : "");
         // A Living planet's colours, and why they can't be changed now, if they can't.
         var no = Tinting.refusal(server, o).orElse(null);
         if (no != PlanetTint.Refusal.NOT_LIVING) {

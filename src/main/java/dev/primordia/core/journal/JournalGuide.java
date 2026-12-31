@@ -363,12 +363,12 @@ public final class JournalGuide {
                     "After ten goals met under a leader, a crew picks one of two specialities and keeps it for good. Read both first. Hunters may become Trappers, who let their catch go.",
                     "Try this: give your gatherers a leader, and a goal each morning. Guards, healers, traders, scouts, criers and street diggers have no goals.")),
             new Page("mood", "Your citizens' mood", List.of(
-                    "Your citizens' mood is Loyalty on the town sheet, from 0 to 100. Click it to see all that moves it. Each dawn after one of you was on, it goes a fifth of the way to where life in your town puts it.",
+                    "Mood on the town sheet says how your citizens feel, from 0 to 100. Click it to see all that moves it. Each dawn after one of you was on, it goes a fifth of the way to where life in your town puts it.",
                     "Six things make it: food in store, a bed for everyone, a Playhouse or Temple for every 10 citizens, a Fountain, Statue or Garden for every 5, parties, and what stands beside what. Works earn money but sour it.",
                     "From 80 your town is Joyful and works faster. Under 50 it works slower, and below 20 it is Angry and works a quarter slower. What it earns stays the same until there is a party or a riot.",
                     "Left Angry for a day, or Weary for three, some citizens stop work and stand round the Hall with signs from noon to dusk. Use one to hear what they want. The leader can sneak-use one to promise it, but must keep it within 2 days.",
                     "After three days of protest the town riots, and its money is halved until the second dusk.",
-                    "A street party costs 20 food and 1,500 [money], once every 3 days. Click Loyalty on the town sheet to hold one, or set a cake down by the Hall. It lifts the mood, sends protesters home and doubles that day's money while the mood is over 50.")),
+                    "A street party costs 20 food and 1,500 [money], once every 3 days. Click Mood on the town sheet to hold one, or set a cake down by the Hall. It lifts the mood, sends protesters home and doubles that day's money while the mood is over 50.")),
             new Page("townsfolk", "Newcomers", List.of(
                     "People come to live in your empty Houses by themselves. One comes each dawn, one more for every 10 empty places, and two more to a Joyful town. They walk in by the south avenue.",
                     "Nobody comes while the food store is empty, while the town is Weary or Angry, or for 2 days after a lost raid. If the store stays empty for 2 days, one citizen leaves each day until there is food.",
@@ -561,7 +561,7 @@ public final class JournalGuide {
                     "Mind its face too, from Hostile to Allied. Hover it to see why it feels that way. A Hostile city's bar stops at half until gifts and deliveries mend it.")),
             new Page("held_cities", "Cities you hold", List.of(
                     "A city you won is yours to run. Open Your town and use the arrows by its name to go to each place you hold. Each has its own income, Mood and Defenders.",
-                    "Use its Hall to lay it out. Pick a building, then click a ward. The city pays for it from its own stores, and its people build it.",
+                    "Use its Hall to lay it out. Pick a building, then click a ward. The city pays for it from its own stores, and its people build it. A ward in ruins takes nothing until they have put it up again.",
                     "Or let a hero govern. Click the governor at the top of its page and pick one of your heroes. They walk to its Hall and stay there. They add loyalty and income by their Providing skill.",
                     "A governor can place buildings for you too. Until you place something or tell a governor to build, nothing new goes up there.",
                     "Each dawn a held city sends goods and [money] to your town. One won by Trade pays more. One in ruins pays less until it is rebuilt.",
@@ -1059,8 +1059,8 @@ public final class JournalGuide {
                     "Place buildings on its plots with your Town Blueprint: 4 at first, then 6, 12 and 20 as the planet's level rises. A Workshop near a spice vent makes spice, more beside a House. A Temple lifts the mood, more beside Houses.",
                     "Every dawn it sends goods to the chests by your Launch Pad. At the Outpost block, collect spice or pick a Trade Post to sell to. Raiders come while one of you is online: fly in and fight, or let two Watchtowers stop them.",
                     "DNA trains your colonists, at the Outpost block. The first training makes them 15% stronger, and they fight when a blight comes. The second makes it 30%, and they guard a colony nobody comes to as well as one more Watchtower.",
-                    "A building you raise by hand on a free plot counts here too, as at home, and your town's own designs can be built. One of your heroes can govern the colony, chosen under its plots at the Outpost block: their Providing brings more spice.",
-                    "The Outpost block's Cargo tab sends goods to another colony or home each dawn. Barrels within 8 blocks of the Outpost send, chests there receive.")),
+                    "A building you raise by hand on a free plot counts here too, as at home, and your town's own designs can be built. One of your heroes can govern the colony, chosen under Governor at the Outpost block: their Providing brings more spice.",
+                    "Send goods, at the Outpost block, sends them to another colony or home each dawn. Barrels within 8 blocks of the Outpost send, chests there receive. At your home star each town has its own room for colonies, 96 blocks from another town's.")),
             new Page("colony_soldiers", "Soldiers at a colony", List.of(
                     "Your garrison's soldiers can guard a colony. Use its Outpost block, open Soldiers and send some from home: up to 12 to one colony. They set out at once and are there at the next dawn. Whoever may lead your troops sends them.",
                     "While they are away they aren't in your garrison, so your town is weaker by as many. Send them home the same way: they are back at the next dawn. If a colony is gone, its soldiers are in your garrison again.",
@@ -1111,7 +1111,7 @@ public final class JournalGuide {
                     "Break the world an empire lives on and it loses that star. Empires that know your town and hold a star nearby never forget it, and Wardens least of all. Only the Gloam are pleased.")),
             new Page("empires", "Spice and Trade Posts", List.of(
                     "Every planet grows a spice. Your colony gathers it each dawn: collect it at the Outpost block and sell it at a Trade Post, the pavilion near a landing zone, by the lot of 4. Only your best colony at each star pays in full, others half.",
-                    "Each post buys three spices, never its own, and refuses the rest. Which three, and what each pays, changes every day, and prices drop as you sell. The first sale of each spice pays DNA.",
+                    "Each post buys three spices, never its own, and refuses the rest. Which three, and what each pays, changes every day, and prices drop as you sell. With a Market, your route sells at the better of two. The first sale of each spice pays DNA.",
                     "Many empires share the galaxy, each with its own temper and stars. Gifts of spice raise your standing with one. Talk to its envoy, or hail it from the galaxy map, for trade, jobs and treaties.",
                     "Freighters carry spice between empires' stars. In space, fly up to one and press [key:hail] to buy from it, ask where it is bound or hear news. Where a load lands the price drops. Where one is lost, the post pays more.",
                     "Raiders may find a freighter while you are at its star. Beat them and its empire thinks better of you. You can rob one too, once it is alone and badly hurt, but its empire won't forget it.",
@@ -1129,7 +1129,7 @@ public final class JournalGuide {
                     "Jobs belong to your town, so the whole team works on them. When one is done, go back to whoever gave it and hand it in for [money] and their good will. Teammates who flew with you are paid the same.",
                     "Empires also ask you to raise one of their planets to Living, cure a sick one, bring a creature, plant or spice to one of their worlds, or escort their ship. Lose the ship and you can try again the next day.",
                     "They ask you to defend a post, beat a garrison, mend a food web, thin a species, cheer an unhappy post, or take spice round three ports. With two pilots on, some jobs take two ships.",
-                    "Some empires tell a story in jobs: one step at a time, with a reward at the end. Fail a step and the chain ends; it can be taken up again 10 days later.")),
+                    "Some empires tell a story in jobs: one step at a time, with a reward at the end. Fail a step and the chain ends; it can be taken up again 10 days later. Your home town's jobs always include one your first drive can do.")),
             new Page("diplomacy", "Pacts, alliances and war", List.of(
                     "At standing 20 an empire signs a trade pact: its posts pay a tenth more. Your town holds 1 to 6, by rank. Your first alliance or the top Stargazer badge opens the Embassy for 1,600 [money]: stand it by their post for 1 a day, up to 50.",
                     "From 40 you can ask to ally, once a day; they may say no. Days as allies, missions and help in their wars fill a bar, and full, they give you a border star. An ally sends you a ship too. Your fleet holds one, and up to 5 with top badges.",
@@ -1251,6 +1251,13 @@ public final class JournalGuide {
                     "Last third: work it hears within 8 blocks gives it a head start in that Nest job. A bell calls a Guard, chests a Hauler, crops or a composter a Gatherer, and building a Builder.",
                     "Arrows and kills call a Hunter, note blocks and horns a Scout, and eating a Healer. The loudest wins, so wool between them keeps other work out. Redstone can ring a bell for you.",
                     "Take the same part two generations in a row and it stays in the family. A comparator beside an egg gives 5, 10 or 15 for its three thirds, so pistons can swap snow for a fire in time.")),
+            new Page("egg_thieves", "Egg thieves", List.of(
+                    "Raiders that come for your Nest's food want eggs too. From the second raid on, one of them may go for an egg you set down within 20 blocks of the Nest. It takes the one nearest to it.",
+                    "The thief glows and is slower than you are when you run. Beat it, or win it over, and it drops the egg. Set the egg down again and it goes on from where it was.",
+                    "If it gets away, it sets the egg down some way off, and a message says where. The egg goes on growing there for at least five minutes, and takes up what it lies among.",
+                    "Go after it: drive them off and it hatches for you, or break it and carry it home, as far along as it is. If one of them is still by it when it hatches, they raise the young one as a wild creature.",
+                    "A thief can't take what it can't get to, so walls and shut doors keep an egg safe. A Turtle Egg or Sniffer Egg nearer to where they come from is taken instead, and yours is left alone.",
+                    "The signal of a comparator beside an egg goes out as the egg is taken. Let that shut a door on the thief: one that can't get out sets the egg down after a minute.")),
             new Page("remains", "Remains", List.of(
                     "A creature you bring down leaves remains. Look at its head, middle or rear and right-click to take that part. Sneak and right-click to feed on it.",
                     "A part from a clean kill, or from an alpha or bigger, goes into that species' body outline in your journal. Creatures you befriend teach you their parts too.",
@@ -1327,7 +1334,7 @@ public final class JournalGuide {
                     new Group("pack", "pack", "pack_fight", "creature_care", "team"),
                     new Group("body", "skills", "levels", "elements", "sea", "caves", "abilities", "style", "stealth"),
                     new Group("fight", "fighting", "made_weapons", "evade", "bosses", "downed", "apex"),
-                    new Group("home", "migration", "eggs", "hatchery", "remains", "handy"),
+                    new Group("home", "migration", "eggs", "hatchery", "egg_thieves", "remains", "handy"),
                     new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether")),
             new Chapter("tribe",
                     new Group("kin", "tribe", "kin", "jobs", "outfits"),

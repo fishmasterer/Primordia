@@ -24,9 +24,10 @@ import java.util.UUID;
  * @param founded   the world day it was founded; 0 for one from before days were kept. The oldest stay awake
  * @param sells     the planet whose Trade Post its route sells spice to, or "" to keep the spice
  * @param threat    the last world day something struck it
+ * @param also      the second planet its route may sell at, or "". It counts while the colony has a Market
  */
 public record Outpost(UUID town, String planet, String dim, int x, int y, int z, List<TownBuilding.Placed> buildings,
-                      List<UUID> colonists, int waiting, long day, int number, long founded, String sells, long threat) {
+                      List<UUID> colonists, int waiting, long day, int number, long founded, String sells, long threat, String also) {
     public Outpost {
         buildings = List.copyOf(buildings);
         colonists = List.copyOf(colonists);
@@ -35,7 +36,7 @@ public record Outpost(UUID town, String planet, String dim, int x, int y, int z,
     }
 
     public static Outpost found(UUID town, String planet, String dim, int x, int y, int z, long day) {
-        return new Outpost(town, planet, dim, x, y, z, List.of(), List.of(), 0, day, 1, day, "", 0);
+        return new Outpost(town, planet, dim, x, y, z, List.of(), List.of(), 0, day, 1, day, "", 0, "");
     }
 
     /** What its town's records call it: the planet's id for the first there, then {@code <planet>#2} and on. */
@@ -59,7 +60,7 @@ public record Outpost(UUID town, String planet, String dim, int x, int y, int z,
     }
 
     public Outpost withBuildings(List<TownBuilding.Placed> b) {
-        return new Outpost(town, planet, dim, x, y, z, b, colonists, waiting, day, number, founded, sells, threat);
+        return new Outpost(town, planet, dim, x, y, z, b, colonists, waiting, day, number, founded, sells, threat, also);
     }
 
     public Outpost add(TownBuilding.Placed b) {
@@ -69,23 +70,36 @@ public record Outpost(UUID town, String planet, String dim, int x, int y, int z,
     }
 
     public Outpost withColonists(List<UUID> c) {
-        return new Outpost(town, planet, dim, x, y, z, buildings, c, waiting, day, number, founded, sells, threat);
+        return new Outpost(town, planet, dim, x, y, z, buildings, c, waiting, day, number, founded, sells, threat, also);
     }
 
     public Outpost worked(int waitingNow, long today) {
-        return new Outpost(town, planet, dim, x, y, z, buildings, colonists, waitingNow, today, number, founded, sells, threat);
+        return new Outpost(town, planet, dim, x, y, z, buildings, colonists, waitingNow, today, number, founded, sells, threat, also);
     }
 
     public Outpost withNumber(int n) {
-        return new Outpost(town, planet, dim, x, y, z, buildings, colonists, waiting, day, n, founded, sells, threat);
+        return new Outpost(town, planet, dim, x, y, z, buildings, colonists, waiting, day, n, founded, sells, threat, also);
     }
 
     public Outpost withSells(String post) {
-        return new Outpost(town, planet, dim, x, y, z, buildings, colonists, waiting, day, number, founded, post, threat);
+        return new Outpost(town, planet, dim, x, y, z, buildings, colonists, waiting, day, number, founded, post, threat, also.equals(post) ? "" : also);
+    }
+
+    /** With its second post, which is never the same as the first. */
+    public Outpost withAlso(String post) {
+        return new Outpost(town, planet, dim, x, y, z, buildings, colonists, waiting, day, number, founded, sells, threat, post.equals(sells) ? "" : post);
+    }
+
+    /** The posts its route may sell at: one, or two once a Market stands. It sells at the one that pays more that dawn. */
+    public List<String> buyers() {
+        List<String> out = new ArrayList<>(2);
+        if (!sells.isEmpty()) out.add(sells);
+        if (!also.isEmpty() && has(TownBuilding.MARKET)) out.add(also);
+        return out;
     }
 
     public Outpost struck(long today) {
-        return new Outpost(town, planet, dim, x, y, z, buildings, colonists, waiting, day, number, founded, sells, today);
+        return new Outpost(town, planet, dim, x, y, z, buildings, colonists, waiting, day, number, founded, sells, today, also);
     }
 
     public double distanceSq(double px, double pz) {

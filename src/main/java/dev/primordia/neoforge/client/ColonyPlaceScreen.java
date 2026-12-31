@@ -23,7 +23,7 @@ import java.util.UUID;
 
 /**
  * What the pages of a colony that are a line-up before its Outpost block share (docs/colonies.md): the ground they stand on, the colony's
- * data as {@link ColonyDesk} sent it, and the way back to {@link ColonyScreen}. Every button sends one act, and the colony comes back anew.
+ * data as {@link ColonyDesk} sent it, and the way back to {@link ColonySceneScreen}. Every button sends one act, and the colony comes back anew.
  */
 abstract class ColonyPlaceScreen extends TroopYardScreen {
     CompoundTag data;
@@ -79,7 +79,7 @@ abstract class ColonyPlaceScreen extends TroopYardScreen {
 
     FinePress leaves() { return FinePress.word(Tidepool.tr("talk.leave"), this::back).colour(WHITE); }
 
-    private void back() { minecraft.setScreen(new ColonyScreen(data)); }
+    private void back() { minecraft.setScreen(new ColonySceneScreen(data)); }
 
     /** The key to leave goes back to the colony; a blow puts the player back in their own eyes. */
     @Override

@@ -82,6 +82,10 @@ public final class TalkTests {
             check("a relic's button shows its label: " + label + " " + width(label), width(label) <= (HailLayout.RIGHT_W - 4) / 2 - 6);
         }
         check("the pointer to an offer fits its line", width(say.apply("ui.voyage.talk.point", none)) <= HailLayout.RIGHT_W);
+        for (String tone : List.of("warm", "proud", "plain")) {
+            String line = say.apply("ui.voyage.talk.tone." + tone + "_line", none);
+            check("what the first words do is told whole: " + line + " " + width(line), width(line) <= HailLayout.RIGHT_W);
+        }
         for (var s : dev.primordia.core.voyage.Spice.values())
             check(s.id + " fits its column", width(s.id) <= HailLayout.HOLD_X - HailLayout.NAME_X - 4);
         en.forEach((k, v) -> {
@@ -94,7 +98,7 @@ public final class TalkTests {
             }
         });
         String longest = say.apply("msg.voyage.ship_hail.bound", new Object[]{"Kelinis Minor", "Emberpepper", credits});
-        check("a ship's longest answer and two notes stand over six buttons", (width(longest) + HailLayout.SHIP_RIGHT_W * 11 / 10) / HailLayout.SHIP_RIGHT_W + 2 <= HailLayout.shipLines(6));
+        check("a ship's longest answer and three notes stand over six buttons", (width(longest) + HailLayout.SHIP_RIGHT_W * 11 / 10) / HailLayout.SHIP_RIGHT_W + 3 <= HailLayout.shipLines(6));
     }
 
     @SuppressWarnings("unchecked")

@@ -14,7 +14,7 @@ anthem, the town's look and a new blueprint are on the town sheet.
   the finished building see-through, with a line to each neighbour that matters: gold for good, red for bad. Click to order it. A leader or a steward
   may; any member may look.
 - **In the town** it places the same buildings, at the same prices, as the Town Blueprint. The builders raise them.
-- What the people want is under Loyalty on the town sheet.
+- What the people want is under Mood on the town sheet.
 - Click a building of the town's for a small menu beside it (`civ/TownChanges`). **Raise** costs what the blueprint costs. **Move** and **Turn**
   are free, but the builders put it up again, and it counts for nothing until then; it keeps its level and its hand-built shape.
   **Take down** asks once and pays back what the Hall gives for a packed building, or the whole price of one still going up.

@@ -50,7 +50,7 @@ public final class ColonyRules {
     public static Optional<String> effect(TownBuilding kind) {
         return Optional.ofNullable(switch (kind) {
             case HOUSE -> "+1 lot a day, and 2 more colonists for each of the first 10";
-            case MARKET -> "The route home carries 2 more lots a day, for up to 3 Markets";
+            case MARKET -> "The spice route may name two posts and sells at the better one. The route home carries 2 more lots a day, for up to 3 Markets";
             case GRANARY -> "Stores 32 lots instead of 8 while the route catches up";
             case WORKSHOP -> "The colony's Works: makes spice within 48 blocks of a spice vent, more on better land and beside a House, with 5 colonists to run it. Opens the Shipyard here";
             case TEMPLE -> "The colony's Hall: lifts its mood, more for each House beside it and less for each Works";
@@ -171,13 +171,21 @@ public final class ColonyRules {
     }
 
     /** Why an outpost can't be founded here, checked in this order. */
-    public enum Refusal { NO_TOWN, NO_TOOLS, NOT_A_PLANET, FULL, TOO_CLOSE, PEOPLE }
+    public enum Refusal {
+        NO_TOWN, NO_TOOLS, NOT_A_PLANET, FULL, TOO_CLOSE, PEOPLE,
+        /** At the home star ({@link HomeStar}): the town has as many colonies here as the level gives it, */
+        TOWN_FULL,
+        /** the spot is too near a colony, */
+        TOWN_TOO_CLOSE,
+        /** or every spot is. */
+        NO_GROUND
+    }
 
     /**
      * @param inTown    the player belongs to a town
      * @param tools     they have Voyage's tools (their own Civilization is done)
      * @param planet    they stand on a planet, not at home
-     * @param full      the planet holds as many colonies as its level allows, counting every team's
+     * @param full      the planet holds as many colonies as its level allows, counting every team's; for the home star see {@link HomeStar#refusal}
      * @param nearestSq the squared distance to the nearest colony here, or a negative number for none
      */
     public static Optional<Refusal> refusal(boolean inTown, boolean tools, boolean planet, boolean full, double nearestSq) {

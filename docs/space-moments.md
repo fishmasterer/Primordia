@@ -36,6 +36,21 @@ town won, with crossed beams, ribbons of its own anthem or a lane of lamps. At 3
 their shields are up. `client/moment/Greeting` only draws them, so they take no part in a fight. It waits up to 90 seconds for the hail to end. Over a
 planet one ship crosses the sky. A town that won no way, or had met the empire before, gets none.
 
+## What each shows
+
+- **First landing** (`LandingScene`): the ship settles on four lines of light and dust goes up, then they step out. The ship has landed already and is only
+  drawn higher. The dust falls in clean arcs where there is no air (`core/fx/VoyageFx`). On Hush home hangs in the sky (`SkyBall.home`), always in the same place, and
+  the card says so. Anywhere else the card says "Nobody from home has stood here."
+- **First colony** (`ColonyScene`): the kit, a gold line up from it, and the vent in violet if the colony stands on one. From above, the ring and the first four
+  plots in lines, and colonists who run to them. With no vent the card says "No vent here: it will only gather."
+- **A living world** (`LifeScene`): the white ring from above, then the ground. The people and creatures in it are really there. Chunks near a colony turn first
+  (`TerraChunks.refresh`), but in their own time, so the grass may come after the ring. A planet without air keeps its black sky: its clock stands at
+  midnight, so a blue one would need its light and its creatures' day changed too.
+- **Dull sound** (`client/ThinAir`): on a planet without air the world's sounds are dull until it is Living. Music, buttons and a scene's own sounds aren't.
+
+Where no way round gives a clear view, or no ship is near, there is no scene: the card and the ring come over play. Nobody who comes to a
+world after it came to life is shown it.
+
 ## A town lights the Kiln
 
 `core/moment/KilnBeats` has its times and places: a hand on the hearth, the eight fires from 4 seconds, the column at 5.7, and from 8 the galaxy from

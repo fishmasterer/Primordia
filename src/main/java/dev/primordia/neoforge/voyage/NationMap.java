@@ -48,10 +48,10 @@ final class NationMap {
         Map<Integer, TerraRules.Stage> worlds = new TreeMap<>();
         Set<Long> routes = new TreeSet<>();
         for (Outpost o : Voyage.Data.get(p.server).outposts(town.id()).values()) {
-            Optional<Integer> star = star(p, o.planet(), known), sells = o.sells().isEmpty() ? Optional.empty() : star(p, o.sells(), known);
+            Optional<Integer> star = star(p, o.planet(), known);
             if (star.isEmpty()) continue;
             worlds.merge(star.get(), Climates.stage(p.server, o.planet()), (a, b) -> a.compareTo(b) >= 0 ? a : b);
-            if (sells.isPresent() && !sells.get().equals(star.get())) routes.add((long) star.get() << 32 | sells.get());
+            for (String post : o.buyers()) star(p, post, known).filter(s -> !s.equals(star.get())).ifPresent(s -> routes.add((long) star.get() << 32 | s));
         }
         CompoundTag best = new CompoundTag();
         worlds.forEach((star, stage) -> best.putString("" + star, stage.name().toLowerCase(java.util.Locale.ROOT)));

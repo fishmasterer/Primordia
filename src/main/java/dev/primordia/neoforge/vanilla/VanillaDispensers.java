@@ -102,7 +102,7 @@ public final class VanillaDispensers {
         ServerPlayer keeper = keeper(level, pos);
         if (keeper == null) return false;
         level.setBlock(pos, state, 3);
-        if (level.getBlockEntity(pos) instanceof EggBlockEntity egg) egg.start(data, keeper);
+        if (level.getBlockEntity(pos) instanceof EggBlockEntity egg) egg.setDown(stack, data, keeper);
         level.playSound(null, pos, PrimordiaSounds.EGG_LAY.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
         stack.shrink(1);
         return true;
