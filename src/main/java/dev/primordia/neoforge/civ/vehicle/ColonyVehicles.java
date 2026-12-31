@@ -545,6 +545,8 @@ public final class ColonyVehicles {
             CompoundTag c = new CompoundTag();
             c.putUUID("Id", e.id());
             c.putString("Name", d.name());
+            c.putString("Design", d.encode());
+            c.putBoolean("Armed", VehicleRules.armed(d));
             c.putInt("Brings", HaulRules.brings(VehicleRules.holdSlots(VehicleRules.stats(d).cargo())));
             c.putInt("Price", FleetRules.price(d, best));
             ListTag cost = new ListTag();
@@ -567,10 +569,17 @@ public final class ColonyVehicles {
             c.putUUID("Id", id);
             c.putString("Name", fleet.get(id));
             c.putString("Job", b.job().name());
+            c.putBoolean("Armed", b.armed());
+            VehicleEntity v = Vehicles.find(p.server, o.town(), id);
+            if (v != null) {
+                c.putString("Design", v.design().encode());
+                c.putBoolean("Down", v.knockedOut());
+            }
             c.putInt("Brings", HaulRules.brings(b.slots()));
             here.add(c);
         });
         t.put("Here", here);
+        t.putInt("Money", Money.reach(p, o.town()));
         HaulRules.Haul h = haul(p.server, o, vents, mineral, made);
         t.putInt("Spice", h.spice());
         t.putInt("Minerals", h.minerals());

@@ -113,6 +113,9 @@ public final class ColonyDesk {
                     return false; // not one of the screen's own
                 }
             }
+            case "food" -> {
+                if (!ColonyPosts.feed(p, o)) return false;
+            }
             case "plan" -> {
                 CompoundTag t = screen(p, o);
                 ColonyBuilds.screen(p, o, t);

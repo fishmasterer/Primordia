@@ -25,7 +25,8 @@ import java.util.List;
 /**
  * A colony, opened at its Outpost block (picture 3, docs/colonies.md): the colony as it stands, with a few words over what matters in it. The four boxes
  * are the round a colony goes in, and it opens on the one that needs the player most ({@link ColonyAdvice}). The gold button does what the two lines are
- * about. Its planet, cargo, soldiers, colours and sanctuary are pages of {@link ColonyScreen}.
+ * about. Its planet, cargo, colours and sanctuary are pages of {@link ColonyScreen}; its soldiers and vehicles are
+ * line-ups of their own ({@link ColonyPlaceScreen}).
  */
 public final class ColonySceneScreen extends ColonyViewScreen {
     private static final String MOOD = "mood", GOVERNOR = "governor", PLOT = "plot:";
@@ -140,8 +141,8 @@ public final class ColonySceneScreen extends ColonyViewScreen {
     @Override
     void buttons() {
         List<FinePress> row = new ArrayList<>();
-        if (data.contains("Soldiers")) row.add(page("soldiers", ColonyScreen.SOLDIERS));
-        if (data.contains("Vehicles")) row.add(page("vehicles", ColonyScreen.VEHICLES));
+        if (data.contains("Soldiers")) row.add(FinePress.word(tr("soldiers"), () -> ColonySoldiersScreen.open(data)));
+        if (data.contains("Vehicles")) row.add(FinePress.word(tr("vehicles"), () -> ColonyVehiclesScreen.open(data)));
         row.add(page("goods", ColonyScreen.CARGO));
         if (choosesGovernor() || !governor().getString("Name").isEmpty()) row.add(FinePress.word(tr("governor"), () -> press(GOVERNOR)).on(() -> picked.equals(GOVERNOR)));
         if (data.contains("Tint")) row.add(page("colours", ColonyScreen.COLOURS));

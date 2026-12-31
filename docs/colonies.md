@@ -20,7 +20,8 @@ sun moves at all.
 | Soldiers posted there | `PostRules` | `civ/war/ColonyPosts`, `PostHints` |
 | The colony's page, and what to build | `ColonyAdvice` | `ColonyDesk`, `ColonyBuilds`, `client/ColonySceneScreen`, `client/ColonyBuildScreen` |
 | Vehicles built there | `HaulRules` | `civ/vehicle/ColonyVehicles`, `PostHints` |
-| Its planet, cargo, soldiers, vehicles, colours, sanctuary | | `client/ColonyScreen` |
+| Its planet, cargo, colours, sanctuary | | `client/ColonyScreen` |
+| Its soldiers, its vehicles | | `client/ColonySoldiersScreen`, `client/ColonyVehiclesScreen` |
 | What is said once, when it first matters | | `ColonyLessons` |
 | Depots | `DepotRules` | `Depots` |
 
@@ -173,13 +174,14 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   - Saved in `primordia_voyage` under `CargoLinks`, by town and colony; older saves have none.
 - **A star just won by war** makes half for 3 days, or all of it as soon as 4 soldiers are posted at the town's colonies there
   (`StarWar.unrest`, `StarWars.unrest`). It halves the spice of its colonies and what its spared cities pay the town fund.
-- **Soldiers.** The Soldiers tab of the Outpost block's screen sends soldiers of the town's garrison to the colony, 12 at most with those on
+- **Soldiers.** The Soldiers page of the Outpost block's screen (`ColonySoldiersScreen`) sends soldiers of the town's garrison to the colony, 12 at most with those on
   their way (`PostRules`, `ColonyPosts`). Whoever may plant the War Banner gives the order, and not while there is trouble at the colony, an
   alarm at home or a garrison too hungry to march. They leave the garrison at once, are there at the next dawn, and come home the same way.
   - They are the same stacks as at home: they are in one place at a time, still count as the town's own (`Garrisons.ownTroops`), and learn,
     heal and fall by the garrison's rules. If the colony goes, all of them are in the garrison again; if the town goes, they go too.
   - They eat 3 food each a dawn, from the colony and never from the town: its food store (64, or 256 with a Granary), 6 for each filled row,
-    then spice from its store, 1 for 6 food, before the route sells any. Food used on the Outpost block goes into the store. With too little of
+    then spice from its store, 1 for 6 food, before the route sells any. Food used on the Outpost block goes into the store, and so does what
+    "Hand in food" takes from the bag: the first plain food, never a rare one or one with an effect. With too little of
     both the spice stays and they go hungry as a garrison does: slower, and from the third dawn some ill. None leave.
   - In a raid nobody answers, each 4 strength (a tier II soldier is 1) counts as one more Turret, and who falls follows from their strength.
     With somebody there they stand by the Outpost block, never saved: they shoot at the nearest ship within 32 blocks for a share of a
@@ -188,7 +190,7 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   - The first dawn there is something to guard (a raid came once, or the planet is Sheltered) and somebody to send, whoever may send them
     gets a toast, a new Journal page and a tracker line (`PostHints`).
   - Saved in `primordia_colony_posts`, by town and colony.
-- **Vehicles.** The Vehicles tab builds a saved design, the player's own or the town's, at a colony with a finished Works (`HaulRules`,
+- **Vehicles.** The Vehicles page (`ColonyVehiclesScreen`) builds a saved design, the player's own or the town's, at a colony with a finished Works (`HaulRules`,
   `ColonyVehicles`). Whoever may build for the town orders one at a time, ready at the next online dawn; it is stood before the Works once the colony is loaded.
   - It costs its items and its money as at home. The items come from the player's pockets and the containers within 8 blocks of the Outpost block. Land vehicles only.
   - It is the town's like any other and counts toward the same limits (`Vehicles.limits`), but is never towed to another world.
@@ -203,6 +205,9 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
     somebody there, a colonist drives each at the nearest foe within 64 blocks of the Outpost block, taking a hauler's driver if nobody is free. One with a bolt thrower or
     catapult hits as hard as a Turret, every other second, within 40 blocks. Nothing here goes by the numbers of a siege, and it is not play-tested.
   - Saved in `primordia_colony_vehicles`, by town and colony.
+- **Their two pages** (`ColonyPlaceScreen`) are line-ups before the Outpost block, like the Barracks' own. The posted soldiers stand by kind, with their food in barrels and
+  a box each with - and +; held down, all of a kind go. The designs stand three at a time, with what building one changes under them, and "Here" shows those already there.
+  Both say **Defence**: what `ColonyThreats.turrets` counts for a raid nobody answers. With 2 (`Threats.HOLDS`) nothing is lost. A click picks, a second one does the gold button.
 - Any member of the town may collect the spice or set the route, whether or not they have finished Civilization. Only
   founding needs that, and only the leader or a steward places buildings.
 - Raids and blights are rolled once a dawn for the whole town: a chance of 1 in 8 for each of its colonies, counting 3 at most, then a calm

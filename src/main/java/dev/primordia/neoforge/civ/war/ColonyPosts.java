@@ -251,6 +251,18 @@ public final class ColonyPosts {
         return true;
     }
 
+    /** Whether "Hand in food" may take it from a bag by itself: plain food, nothing rare, and nothing that does more than feed. */
+    public static boolean handsIn(ItemStack s) {
+        var food = s.get(net.minecraft.core.component.DataComponents.FOOD);
+        return Tribes.foodValue(s) > 0 && s.getRarity() == net.minecraft.world.item.Rarity.COMMON && (food == null || food.effects().isEmpty());
+    }
+
+    /** The first plain food in a player's own bag goes to the colony's soldiers. */
+    public static boolean feed(ServerPlayer p, Outpost o) {
+        for (ItemStack s : p.getInventory().items) if (handsIn(s)) return feed(p, o, s);
+        return false;
+    }
+
     // ---- a new day --------------------------------------------------------------------------------------------------
 
     /**
@@ -478,9 +490,10 @@ public final class ColonyPosts {
         long day = Garrisons.day(server, o.town());
         Post post = of(server, o);
         CompoundTag t = new CompoundTag();
-        t.put("Here", rows(post.here(), day));
-        t.put("Coming", rows(post.coming(), day));
-        t.put("Garrison", rows(Garrisons.of(server, o.town()).roster(), day));
+        t.put("Here", rows(server, post.here(), day));
+        t.put("Coming", rows(server, post.coming(), day));
+        t.put("Garrison", rows(server, Garrisons.of(server, o.town()).roster(), day));
+        TownSavedData.get(server).get(o.town()).ifPresent(x -> t.putInt("Colour", Garrisons.colour(server, x)));
         t.putInt("Leaving", post.leaving().size());
         t.putInt("Turrets", turrets(server, o));
         t.putInt("Food", post.food());
@@ -492,7 +505,7 @@ public final class ColonyPosts {
         return t;
     }
 
-    private static ListTag rows(Roster r, long day) {
+    private static ListTag rows(MinecraftServer server, Roster r, long day) {
         ListTag l = new ListTag();
         for (Squad s : r.stacks()) {
             CompoundTag t = new CompoundTag();
@@ -501,6 +514,7 @@ public final class ColonyPosts {
             t.putInt("Tier", s.rank().tier());
             t.putInt("N", s.size());
             t.putInt("Hurt", s.size() - s.fit(day));
+            Garrisons.look(server, s).flatMap(b -> dev.primordia.neoforge.data.GenomeCodecs.GENOME.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, b).result()).ifPresent(b -> t.put("Body", b));
             l.add(t);
         }
         return l;

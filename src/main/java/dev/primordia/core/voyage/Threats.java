@@ -17,6 +17,8 @@ public final class Threats {
     public static final int ONE_IN = 8;
     /** Colonies past this many bring no more threats: a town is raided at most as often as one with this many. */
     public static final int COUNTED = 3;
+    /** Turrets, or what counts as them, with which a colony loses nothing to a threat that nobody answers. */
+    public static final int HOLDS = 2;
     /** Whole days a town is left alone after a threat, or after a planet in its reach fell sick. */
     public static final int CALM = 1;
     /** Days after its last trouble before an empire at war with a town raids one of its colonies. */
@@ -77,7 +79,7 @@ public final class Threats {
      * @param full the server plays for full stakes: the whole store is at risk
      */
     public static int loss(int stored, int turrets, boolean full, int rank) {
-        if (turrets >= 2) return 0;
+        if (turrets >= HOLDS) return 0;
         int most = full ? stored : Math.min(stored, Math.max(1, (int) (stored * dev.primordia.core.voyage.fight.RankScale.taken(rank))));
         return turrets == 1 ? most / 2 : most;
     }
