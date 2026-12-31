@@ -33,6 +33,100 @@ Fight any of the twelve apexes in its own arena, alone, with companions or with 
 - [ ] Go down in that fight, with the other player near.
   - **Should happen:** They can help you up, even if you aren't on one team.
 
+### Eggs and the land
+
+What stands round an egg in its first third gives the hatchling one part.
+
+**Set it up:** Three eggs, snow and water to put round them, and the four parts found that the land can give.
+
+- [ ] Set an egg down and put four snow blocks round it. Use it with an empty hand.
+  - **Should happen:** It says the cold is giving it fur, and snowflakes rise from it.
+- [ ] Pour a bucket of water by the egg, and use it again.
+  - **Should happen:** It says that water and cold cancel out. Take the water away again.
+- [ ] Press Hurry the egg three times.
+  - **Should happen:** It cracks twice and hatches. The hatchling has fur, and a message says the cold gave it.
+- [ ] Set another down in a closed, dark hole, and hurry it.
+  - **Should happen:** The hatchling has glowing eyes.
+- [ ] Press Lightning by a third, new egg.
+  - **Should happen:** Sparks fly, and it says it took a spark gland.
+
+### Eggs and warmth
+
+In its second third, fire or cold round an egg shapes the hatchling's build.
+
+**Set it up:** Three eggs, snow, and a campfire to put beside them.
+
+- [ ] Set an egg down and press Hurry the egg once. Put a lit campfire beside it, and use it with an empty hand.
+  - **Should happen:** It cracks. It says the fire is making it slimmer.
+- [ ] Press Hurry the egg twice.
+  - **Should happen:** It hatches, and a message says it is slimmer: quicker, but frailer.
+- [ ] Do the same with a new egg, but put four snow blocks round it instead.
+  - **Should happen:** It says the cold slows it down, with more minutes left. The hatchling is bulkier.
+- [ ] Hurry a third egg once, then put both the campfire and the snow by it.
+  - **Should happen:** It says that fire and cold cancel out.
+
+### Eggs and work
+
+In its last third, the work an egg hears gives the hatchling a head start in a Nest job.
+
+**Set it up:** Three eggs, a bell, a chest and wool.
+
+- [ ] Set an egg down and press Hurry the egg twice. Put the bell close by and ring it every two seconds, ten times.
+  - **Should happen:** A note rises from the egg each time it counts.
+- [ ] Use the egg with an empty hand.
+  - **Should happen:** It says it hears enough to become a Guard.
+- [ ] Press Hurry the egg.
+  - **Should happen:** It hatches, and a message says it has 5 of the 10 days that make it Seasoned.
+- [ ] With a second egg, open and close the chest as often as you ring the bell.
+  - **Should happen:** It says it hears too many kinds of work to choose one.
+- [ ] With a third, put wool between it and the bell, then ring.
+  - **Should happen:** No notes rise.
+
+### Eggs, redstone and family
+
+A comparator reads an egg's thirds, and a part taken two generations in a row stays in the family.
+
+**Set it up:** Three eggs that had a furry parent, snow, a comparator and lamps.
+
+- [ ] Hold an egg and read its tooltip.
+  - **Should happen:** It says a parent took fur as an egg, and that it stays in the family if taken again.
+- [ ] Set it down with four snow blocks round it. Put a comparator beside it, pointing away, and a line of redstone and lamps behind.
+  - **Should happen:** The redstone reaches 5 blocks.
+- [ ] Press Hurry the egg, twice.
+  - **Should happen:** At each crack the redstone reaches further: 10 blocks, then 15.
+- [ ] Press Hurry the egg again.
+  - **Should happen:** It hatches with fur, and a message says that it can pass it on.
+
+### Drum posts
+
+Redstone at an Alarm Drum calls your tribe to that drum.
+
+**Set it up:** Four kin, who grow up in a minute, a drum, a lever and a lamp.
+
+- [ ] Put an Alarm Drum ten blocks from your Totem and a lever beside it. Give the order Work and flip the lever.
+  - **Should happen:** The drum booms. Kin near by and your guards line up before it, facing out.
+- [ ] Wait 15 seconds, then flip the lever off and on.
+  - **Should happen:** They went back to work, and a message said the drum called them for nobody. The lever does nothing yet.
+- [ ] Press Raid on you and flip the lever off and on.
+  - **Should happen:** Everyone takes a weapon and stands by that drum. A lamp beside it is lit.
+- [ ] Stay by the Totem until the raiders come from another side, or pass the line.
+  - **Should happen:** Your tribe runs back before the Totem.
+
+### Several drums
+
+Each Alarm Drum can call a few of your tribe, so several ways in are watched at once.
+
+**Set it up:** Four kin, who grow up in a minute, two drums and two levers.
+
+- [ ] Put two Alarm Drums ten blocks from your Totem, on opposite sides, each with a lever. Sneak and use one with an empty hand.
+  - **Should happen:** It says this drum now calls 3 of your tribe.
+- [ ] Give the order Work and flip that drum's lever.
+  - **Should happen:** Three come, guards first. The others go on working.
+- [ ] Set the second drum to 3 too. Press Raid on you, then flip both levers off and on.
+  - **Should happen:** Three stand at the first drum, and whoever is left at the second.
+- [ ] Watch as the raiders come.
+  - **Should happen:** Those on the far side run back before the Totem.
+
 ## 0.46.0
 
 ### Every time
@@ -136,70 +230,6 @@ The box shows your creatures whole, and friends grow parts you pick.
 - [ ] Press A wild alpha.
   - **Should happen:** It is darker than its kind with gold markings and one big part, stands proud, and has a gold crown by its name.
 
-### Eggs and the land
-
-What stands round an egg in its first third gives the hatchling one part.
-
-**Set it up:** Three eggs, snow and water to put round them, and the four parts found that the land can give.
-
-- [ ] Set an egg down and put four snow blocks round it. Use it with an empty hand.
-  - **Should happen:** It says the cold is giving it fur, and snowflakes rise from it.
-- [ ] Pour a bucket of water by the egg, and use it again.
-  - **Should happen:** It says that water and cold cancel out. Take the water away again.
-- [ ] Press Hurry the egg three times.
-  - **Should happen:** It cracks twice and hatches. The hatchling has fur, and a message says the cold gave it.
-- [ ] Set another down in a closed, dark hole, and hurry it.
-  - **Should happen:** The hatchling has glowing eyes.
-- [ ] Press Lightning by a third, new egg.
-  - **Should happen:** Sparks fly, and it says it took a spark gland.
-
-### Eggs and warmth
-
-In its second third, fire or cold round an egg shapes the hatchling's build.
-
-**Set it up:** Three eggs, snow, and a campfire to put beside them.
-
-- [ ] Set an egg down and press Hurry the egg once. Put a lit campfire beside it, and use it with an empty hand.
-  - **Should happen:** It cracks. It says the fire is making it slimmer.
-- [ ] Press Hurry the egg twice.
-  - **Should happen:** It hatches, and a message says it is slimmer: quicker, but frailer.
-- [ ] Do the same with a new egg, but put four snow blocks round it instead.
-  - **Should happen:** It says the cold slows it down, with more minutes left. The hatchling is bulkier.
-- [ ] Hurry a third egg once, then put both the campfire and the snow by it.
-  - **Should happen:** It says that fire and cold cancel out.
-
-### Eggs and work
-
-In its last third, the work an egg hears gives the hatchling a head start in a Nest job.
-
-**Set it up:** Three eggs, a bell, a chest and wool.
-
-- [ ] Set an egg down and press Hurry the egg twice. Put the bell close by and ring it every two seconds, ten times.
-  - **Should happen:** A note rises from the egg each time it counts.
-- [ ] Use the egg with an empty hand.
-  - **Should happen:** It says it hears enough to become a Guard.
-- [ ] Press Hurry the egg.
-  - **Should happen:** It hatches, and a message says it has 5 of the 10 days that make it Seasoned.
-- [ ] With a second egg, open and close the chest as often as you ring the bell.
-  - **Should happen:** It says it hears too many kinds of work to choose one.
-- [ ] With a third, put wool between it and the bell, then ring.
-  - **Should happen:** No notes rise.
-
-### Eggs, redstone and family
-
-A comparator reads an egg's thirds, and a part taken two generations in a row stays in the family.
-
-**Set it up:** Three eggs that had a furry parent, snow, a comparator and lamps.
-
-- [ ] Hold an egg and read its tooltip.
-  - **Should happen:** It says a parent took fur as an egg, and that it stays in the family if taken again.
-- [ ] Set it down with four snow blocks round it. Put a comparator beside it, pointing away, and a line of redstone and lamps behind.
-  - **Should happen:** The redstone reaches 5 blocks.
-- [ ] Press Hurry the egg, twice.
-  - **Should happen:** At each crack the redstone reaches further: 10 blocks, then 15.
-- [ ] Press Hurry the egg again.
-  - **Should happen:** It hatches with fur, and a message says that it can pass it on.
-
 ### Badges before Space
 
 Your first stages have badges of their own.
@@ -227,6 +257,23 @@ Kin fill the holes and cut the bumps of their camp, and the ground under its hut
   - **Should happen:** They leave your hole alone.
 - [ ] Place a hut on a slope and press Finish builds.
   - **Should happen:** They fill the gaps under it, then even out the ground round it.
+
+### Tribe contracts
+
+Rival cities hire your tribe before it has a town: walk a cart, clear a lair, hold a waystation or raid.
+
+**Set it up:** Your tribe by its Totem, with more kin and full food, and no town yet.
+
+- [ ] Press Lair and wait by the Totem. Use the messenger who walks up.
+  - **Should happen:** It says what the work is and what it pays.
+- [ ] Take the contract and follow the map.
+  - **Should happen:** A pack waits there. Beat it for food, an axe and Standing with that city's people.
+- [ ] Press Escort, take it, and walk within 32 blocks of the cart.
+  - **Should happen:** Robbers come once. The pay comes when the cart arrives.
+- [ ] Press Waystation, take it, go there and press Night.
+  - **Should happen:** Robbers come twice. Hold it until morning for the pay.
+- [ ] Press Raid and use the messenger.
+  - **Should happen:** It names one of your rival tribes to conquer, and a veteran joins you for it.
 
 ### Soldiers eat in place of pay
 

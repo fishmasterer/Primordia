@@ -76,6 +76,7 @@ def lightstrip(core, edge, name):
 lightstrip(AMBER2, AMBER, 'strip')
 lightstrip((236, 250, 255), (150, 214, 240), 'strip_cool')
 p = base(DARK, 3, 12); put(p, 2, 14, 2, 14, AMBER); put(p, 4, 12, 4, 12, AMBER2); add(p, 0, 1, 0, 16, 16); save(p, 'lamp')
+p = base(DARK, 3, 12); put(p, 1, 15, 1, 15, (214, 40, 26)); put(p, 3, 13, 3, 13, (255, 74, 50)); put(p, 6, 10, 6, 10, (255, 170, 140)); add(p, 0, 1, 0, 16, 16); save(p, 'alarm')
 # ---- glass -----------------------------------------------------------------------------------------------------
 p = np.zeros((16, 16, 4), int); p[:] = (255, 226, 168, 26)
 for i in range(4, 9): p[12 - i, i, 3] = 70; p[13 - i, i, 3] = 50
@@ -159,7 +160,7 @@ for n in ('strip', 'strip_cool'):
     js(f'{M}/{n}_up.json', {'parent': 'minecraft:block/block', 'textures': {'s': B + n, 'end': B + 'rib_end', 'particle': B + n}, 'elements': [{'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': {
         **{d: {'texture': '#s', 'rotation': 90, 'cullface': d} for d in ('north', 'south', 'west', 'east')}, **{d: {'texture': '#end', 'cullface': d} for d in ('up', 'down')}}}]})
     state(n, {'upright=false': {'model': B + n}, 'upright=true': {'model': B + n + '_up'}})
-every('lamp', 'lamp'); state('lamp', {'': {'model': B + 'lamp'}})
+for n in ('lamp', 'alarm'): every(n, n); state(n, {'': {'model': B + n}})
 js(f'{M}/glass.json', {'parent': 'minecraft:block/cube_all', 'render_type': 'minecraft:translucent', 'textures': {'all': B + 'glass'}}); state('glass', {'': {'model': B + 'glass'}})
 for n in ('deck', 'deck_dark'): every(n, n); state(n, {'': {'model': B + n}})
 cube('deck_lit', up='deck_lit', down='deck_dark', north='deck_dark', south='deck_dark', east='deck_dark', west='deck_dark')
