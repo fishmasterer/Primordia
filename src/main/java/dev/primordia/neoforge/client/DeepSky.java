@@ -70,6 +70,11 @@ final class DeepSky extends DimensionSpecialEffects {
         return true;
     }
 
+    @Override
+    public void adjustLightmapColors(ClientLevel level, float partial, float skyDarken, float blockLight, float skyLight, int block, int sky, org.joml.Vector3f colours) {
+        StationView.light(level, block, colours);
+    }
+
     private static final DeepScene SCENE = new DeepScene(Util.backgroundExecutor());
     private static final Brush BRUSH = new Brush();
     private static final int[] COLOURS = java.util.Arrays.stream(Star.Kind.values()).mapToInt(GalaxyMapScreen::colour).toArray();
@@ -92,6 +97,8 @@ final class DeepSky extends DimensionSpecialEffects {
         BRUSH.begin(view);
         SCENE.draw(BRUSH, new DeepScene.Eye(x, y, z, seconds, new double[]{-view.m02(), -view.m12(), -view.m22()}, speed(x, y, z), blocks, bend, new double[]{way.x, way.y, way.z}, bend > 0 && ShipFeel.boosting()),
                 new DeepScene.Place(s, DeepClient.kind(), DeepClient.pair(), DeepClient.sky(), COLOURS, DeepClient::look, DeepSky::heavens), DeepClient.aim());
+        BRUSH.fresh();
+        StationView.behind(view, x, y, z, seconds, blocks > 0);
         double warp = DeepClient.warping();
         if (warp > 0) streaks(BRUSH.glows(), view, warp, seconds);
         BRUSH.end();

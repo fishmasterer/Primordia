@@ -1,0 +1,26 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "primordia:block/station/hull_0",
+        "weight": 22
+      },
+      {
+        "model": "primordia:block/station/hull_1",
+        "weight": 4
+      },
+      {
+        "model": "primordia:block/station/hull_2",
+        "weight": 4
+      },
+      {
+        "model": "primordia:block/station/hull_3",
+        "weight": 2
+      },
+      {
+        "model": "primordia:block/station/hull_4",
+        "weight": 1
+      }
+    ]
+  }
+}

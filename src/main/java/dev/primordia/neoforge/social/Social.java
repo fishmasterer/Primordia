@@ -107,7 +107,7 @@ public final class Social {
             return false;
         }
         // One of somebody's people says so, or its chief speaks, and you don't take up the social stance for it.
-        if (Belongs.toSomebody(c)) {
+        if (Belongs.barred(p, c)) {
             if (c.aboard() == null) Belongs.refuse(p, c, true);
             return false;
         }
