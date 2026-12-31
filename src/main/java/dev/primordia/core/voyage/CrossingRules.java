@@ -72,7 +72,7 @@ public final class CrossingRules {
      * The stars with a Depot that would serve the ship on this trip; none if one has served it since dawn.
      *
      * @param own  the town's own, where the ship may also land
-     * @param lent an ally's, where only the Depot fills it
+     * @param lent an ally's, town or empire, where the ship can count on nothing else
      */
     public record Depots(Collection<Integer> own, Collection<Integer> lent) {
         public static final Depots NONE = new Depots(List.of(), List.of());

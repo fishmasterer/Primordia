@@ -330,6 +330,42 @@ public final class DeepGameTests {
                     dev.primordia.neoforge.voyage.Depots.forTestsNewDay(server, p.getUUID());
                     wait.run();
                     check(helper, full.getAsBoolean(), "And again the next");
+                    // The colony gone, the star an empire's: it serves as an ally with the town's Embassy, and only then.
+                    dev.primordia.neoforge.voyage.Outposts.forTestsForget(server, c.town.id());
+                    dev.primordia.neoforge.voyage.Depots.forTestsNewDay(server, p.getUUID());
+                    var embassies = dev.primordia.neoforge.voyage.EmpireRealms.Data.get(server);
+                    String ally = dev.primordia.neoforge.voyage.Empires.all().keySet().stream().filter(e -> dev.primordia.neoforge.voyage.Empires.core().filter(core -> core.getKey().equals(e)).isEmpty()).sorted().findFirst().orElseThrow();
+                    int at = Galaxies.galaxy(server).home().address();
+                    java.util.function.Consumer<dev.primordia.core.faction.Stance> stand = to -> dev.primordia.neoforge.faction.Relations.restore(server, dev.primordia.core.faction.Side.town(c.town.id()),
+                            dev.primordia.core.voyage.Empire.side(ally), new dev.primordia.core.faction.Relation(60, to, dev.primordia.neoforge.clock.WorldClock.now(server), 0, 0));
+                    java.util.function.BooleanSupplier counted = () -> dev.primordia.neoforge.voyage.CrossingBoard.forTestsDepots(p).lent().contains(at);
+                    String had = embassies.forTestsLand().put(at, ally);
+                    try {
+                        stand.accept(dev.primordia.core.faction.Stance.ALLIED);
+                        low.run();
+                        wait.run();
+                        check(helper, !full.getAsBoolean() && !counted.getAsBoolean(), "An ally does nothing without an Embassy");
+                        dev.primordia.neoforge.voyage.EmpireRealms.forTestsEmbassy(server, c.town.id(), ally);
+                        stand.accept(dev.primordia.core.faction.Stance.NEUTRAL);
+                        wait.run();
+                        check(helper, !full.getAsBoolean() && !counted.getAsBoolean(), "Nor an Embassy without the alliance");
+                        stand.accept(dev.primordia.core.faction.Stance.ALLIED);
+                        check(helper, counted.getAsBoolean(), "With both, the Crossing board counts on it");
+                        foe[0] = dev.primordia.neoforge.voyage.Voids.forTestsCorsair(deep, s.blockPosition().offset(0, 0, Math.floorMod(s.getBlockZ(), 16) < 8 ? 8 : -8));
+                        c.after.add(foe[0]::discard);
+                        wait.run();
+                        check(helper, !full.getAsBoolean(), "Not with a Corsair near an ally's planet");
+                        foe[0].discard();
+                        wait.run();
+                        check(helper, full.getAsBoolean() && !counted.getAsBoolean(), "The ally fills and mends it, and that was today's");
+                        low.run();
+                        wait.run();
+                        check(helper, !full.getAsBoolean(), "Once a dawn at an ally's too");
+                    } finally {
+                        if (had == null) embassies.forTestsLand().remove(at);
+                        else embassies.forTestsLand().put(at, had);
+                        embassies.forTestsNoEmbassy(c.town.id(), ally);
+                    }
                 }))
                 .thenExecute(c::cleanUp).thenSucceed();
     }

@@ -432,7 +432,7 @@ final class CrossingPage {
         return !lines.isEmpty() && lines.get(picked).id() == CrossingRules.Id.STATIONS && !lines.get(picked).strong() && map.crossing.contains("Station") ? map.stars.get(map.crossing.getInt("Station")) : null;
     }
 
-    /** Whether this is the stop where a Depot serves the ship. */
+    /** Whether this is the stop where a Depot or an ally with your Embassy serves the ship. */
     private boolean depot(Dot d) {
         return map.crossing.contains("Depot") && map.crossing.getInt("Depot") == d.address();
     }
@@ -451,7 +451,7 @@ final class CrossingPage {
             if (p == null) continue;
             boolean kiln = d.role().equals(Star.Role.CENTRE.id), here = d.address() == map.at, yours = map.yours(d);
             if (!kiln && !here && !yours && !waking() && !depot(d) && d != station && d != hot) continue;
-            String under = kiln && !here ? warps == 0 ? "" : tr(narrow() ? "jumps" : "jumps_away", warps) : here ? Tidepool.tr("voyage.map.here") : waking() ? "" : depot(d) ? tr("depot") : yours ? tr("refuel") : d == station ? tr("no_colony") : "";
+            String under = kiln && !here ? warps == 0 ? "" : tr(narrow() ? "jumps" : "jumps_away", warps) : here ? Tidepool.tr("voyage.map.here") : waking() ? "" : depot(d) ? tr(map.crossing.getBoolean("Embassy") ? "embassy" : "depot") : yours ? tr("refuel") : d == station ? tr("no_colony") : "";
             marks.tag(font, p[0], p[1] - (kiln ? 11 : here ? 15 : 6), GalaxyPage.name(d), kiln ? WHITE : GOLD, under, SOFT, null, d, true);
         }
         if (hot != null && !all.contains(hot)) {

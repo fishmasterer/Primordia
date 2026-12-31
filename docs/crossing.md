@@ -17,7 +17,7 @@ It says only what the game does today. When a rule of the trip changes (allies t
 - At war nothing but a colony of your own fills a tank at the Gloam's stars. The way is worked out so that the tank is filled before the border; if it still runs dry there, Way stations says so.
 - With a weaker drive the way is worked out as for a plain level 4 one.
 - A colony counts because a ship that lands there is refuelled. A post of a friendly empire is not counted.
-- One Depot on the way counts (`Trip.depot`), because Depots serve a ship once a dawn: an ally's if there is one, since at the town's own the ship can land instead. None counts once the ship has been served today, or at the Gloam's stars while they fight you, since no Depot serves with enemies near. It is tagged "Depot. Fills and mends"; other colonies say "Land to refuel".
+- One Depot on the way counts (`Trip.depot`), because Depots serve a ship once a dawn: an ally's if there is one, since at the town's own the ship can land instead. None counts once the ship has been served today, or at the Gloam's stars while they fight you, since no Depot serves with enemies near. An allied empire with the town's Embassy counts like an ally's Depot at every star it holds that has a planet (`Depots.embassy`). It is tagged "Depot. Fills and mends", or "Ally. Fills and mends"; other colonies say "Land to refuel".
 - Only the stops on the player's own map are sent (`Route`). The number of warps is always the whole way.
 
 ## The page

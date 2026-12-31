@@ -47,7 +47,7 @@ import java.util.TreeSet;
 public final class CrossingBoard {
     private CrossingBoard() {}
 
-    /** For the map: {@code Drive} and its {@code DriveArgs}, {@code Open}, {@code Warps}, {@code Odds}, the stops the map shows as {@code Route}, the stop whose {@code Depot} serves the ship, {@code Station} where a colony would help, the ships of {@code Allies} beside yours, how many wait at {@code Each} stop, the Gloam's worlds once the Kiln is lit ({@link Kiln#chart}), and {@code Lines} of {@code Id}, {@code Strong}, {@code Says} and {@code Args}. {@code kilnLit}: the Gloam have left the way for this player. */
+    /** For the map: {@code Drive} and its {@code DriveArgs}, {@code Open}, {@code Warps}, {@code Odds}, the stops the map shows as {@code Route}, the stop whose {@code Depot} serves the ship ({@code Embassy}: it is an allied empire that does), {@code Station} where a colony would help, the ships of {@code Allies} beside yours, how many wait at {@code Each} stop, the Gloam's worlds once the Kiln is lit ({@link Kiln#chart}), and {@code Lines} of {@code Id}, {@code Strong}, {@code Says} and {@code Args}. {@code kilnLit}: the Gloam have left the way for this player. */
     static CompoundTag chart(ServerPlayer p, ShipEntity ship, ShipRecord r, boolean kilnLit) {
         Optional<CrossingRules.Trip> trip = trip(p, r);
         CrossingRules.Board b = of(p, ship, r, kilnLit, trip);
@@ -67,7 +67,10 @@ public final class CrossingBoard {
         t.put("Allies", allies);
         Kiln.chart(p, t);
         t.putIntArray("Route", trip.map(CrossingRules.Trip::stars).orElse(List.of()).stream().filter(shown::contains).toList());
-        trip.map(CrossingRules.Trip::depot).filter(shown::contains).ifPresent(a -> t.putInt("Depot", a));
+        trip.map(CrossingRules.Trip::depot).filter(shown::contains).ifPresent(a -> {
+            t.putInt("Depot", a);
+            t.putBoolean("Embassy", Voyage.town(p).filter(town -> Depots.atStar(p.server, a, town.id()).isEmpty()).isPresent());
+        });
         return t;
     }
 
@@ -162,7 +165,7 @@ public final class CrossingBoard {
         return out;
     }
 
-    /** The stars where a Depot of the town, or of an allied one, would serve this ship if it came there today. */
+    /** The stars where a Depot of the town or of an allied one, or an allied empire with the town's Embassy, would serve this ship if it came there today. */
     private static CrossingRules.Depots depots(ServerPlayer p, ShipRecord r, Town town, Set<Integer> colonies) {
         if (town == null || !Deep.on() || Depots.served(p.server, r.owner())) return CrossingRules.Depots.NONE;
         Set<Integer> own = new TreeSet<>(), lent = new TreeSet<>(), stars = new TreeSet<>();
@@ -171,6 +174,9 @@ public final class CrossingBoard {
             if (o.town().equals(town.id())) own.add(a);
             else if (!colonies.contains(a)) lent.add(a);
         });
+        Galaxy g = Galaxies.galaxy(p.server);
+        for (int a : EmpireRealms.land(p.server).keySet()) if (!own.contains(a) && !colonies.contains(a) && Depots.embassy(p.server, a, town.id()).isPresent()
+                && g.star(a).filter(s -> Deep.layout(p.server, s).bodies().stream().anyMatch(dev.primordia.core.galaxy.SystemLayout.Body::planet)).isPresent()) lent.add(a);
         return new CrossingRules.Depots(own, lent);
     }
 
