@@ -161,34 +161,62 @@ public final class FightModel {
      * too). So a crewed ship is held only against another counted the same way.
      */
     public static Outcome fight(List<NpcShip> party, ShipClass playerClass, int step, int guns, Crew crew) {
+        double whole = playerHull(playerClass);
+        double[] down = new double[party.size()], fire = new double[party.size()], refill = new double[party.size()];
+        double hits = 0;
+        for (int i = down.length - 1; i >= 0; i--) {
+            NpcShip s = party.get(i);
+            down[i] = secondsToDown(s, step, guns) / (crew == null ? 1 : crew.fire(guns));
+            fire[i] = perSecond(s);
+            hits += s.accuracy() * 20 / s.fireTicks();
+            refill[i] = crew == null ? 0 : crew.refill(hits);
+        }
+        After a = fight(down, fire, refill, whole, Combat.capacity(PLAYER_WARD, playerHull(playerClass)));
+        return new Outcome(a.seconds(), a.breaks(), a.hull() / whole);
+    }
+
+    /** How a fight leaves any ship: seconds under fire, times it broke away, and its hull. */
+    public record After(double seconds, int breaks, double hull) {}
+
+    /**
+     * One fight for any ship, whatever brings the foes down.
+     *
+     * @param down seconds until each foe is down, once those before it are
+     * @param fire what each deals a second while it flies
+     * @param hull the ship's hull when it begins
+     * @param full what its shield's pool holds, 0 with none
+     */
+    public static After fight(double[] down, double[] fire, double hull, double full) {
+        return fight(down, fire, new double[down.length], hull, full);
+    }
+
+    /** @param refill the share of the pool that comes back a second, while each foe is the one under fire */
+    private static After fight(double[] down, double[] fire, double[] refill, double hull, double full) {
         Combat.Kind k = Combat.kind(ShipPart.PULSE_CANNON); // AI ships fire pulses (VoidRules' Corsair pulse)
-        double full = Combat.capacity(PLAYER_WARD, playerHull(playerClass)), hull = playerHull(playerClass), pool = full, clock = 0, dt = 0.05;
+        double pool = full, clock = 0, dt = 0.05;
         int breaks = 0;
-        for (int i = 0; i < party.size(); i++) {
-            double t = secondsToDown(party.get(i), step, guns) / (crew == null ? 1 : crew.fire(guns)), perSecond = 0, hits = 0;
-            for (int j = i; j < party.size(); j++) {
-                perSecond += perSecond(party.get(j));
-                hits += party.get(j).accuracy() * 20 / party.get(j).fireTicks();
-            }
+        for (int i = 0; i < down.length; i++) {
+            double t = down[i], perSecond = 0;
+            for (int j = i; j < down.length; j++) perSecond += fire[j];
             for (double x = 0; x < t - 1e-9; ) {
                 double step2 = Math.min(dt, t - x);
                 x += step2;
                 clock += step2;
-                if (crew != null) pool = Math.min(full, pool + full * crew.refill(hits) * step2);
+                pool = Math.min(full, pool + full * refill[i] * step2);
                 double onPool = perSecond * step2 * k.vsShield;
                 if (onPool <= pool) pool -= onPool;
                 else {
                     hull -= (onPool - pool) / k.vsShield * k.vsHull;
                     pool = 0;
                 }
-                boolean over = i == party.size() - 1 && x >= t - 1e-9;
+                boolean over = i == down.length - 1 && x >= t - 1e-9;
                 if (!over && clock >= BREAK_EVERY * (breaks + 1)) {
                     breaks++;
                     pool = full;
                 }
             }
         }
-        return new Outcome(clock, breaks, Math.max(0, hull) / playerHull(playerClass));
+        return new After(clock, breaks, Math.max(0, hull));
     }
 
     /** A band's fight, with the kinds' data. */
