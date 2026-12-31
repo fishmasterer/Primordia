@@ -11,6 +11,7 @@ import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownRoles;
+import dev.primordia.core.civ.vehicle.FleetTuning;
 import dev.primordia.core.civ.Wellsprings;
 import dev.primordia.core.civ.act.GrandAct;
 import dev.primordia.core.civ.mood.TownMood;
@@ -247,11 +248,13 @@ public final class CivLessons {
         if (works == Site.READY && !beside(all, Towns.size(server, t).rings, true)) works = Site.ALONE;
         var extras = Journals.get(p).extras();
         int since = extras.tally(WORKS_DAY);
+        Site yard = stands(all, TownBuilding.WORKSHOP);
+        long price = CivTuning.money(FleetTuning.now().price().land()) + (yard == Site.NONE ? CivTuning.money(TownBuilding.WORKSHOP.money()) : 0);
         VehicleSavedData fleet = VehicleSavedData.get(server);
         Optional<CivGuide.City> city = CivGuide.target(guide.cities()).filter(CivGuide.City::met);
         Optional<Bar> way = city.flatMap(c -> Towns.workOn(server, t)).flatMap(c -> picked(p, c.id()));
         return new CivLesson.Facts(guide.town(), spring(p, t), held(server, t).size(), (int) all.stream().filter(b -> b.done() && b.kind() == TownBuilding.HOUSE).count(), works,
-                since > 0 && data.onlineDays(t.id()) >= since, stands(all, TownBuilding.WORKSHOP), Money.fund(server, t.id()) >= CivTuning.money(TownBuilding.WORKSHOP.money()),
+                since > 0 && data.onlineDays(t.id()) >= since, yard, Money.fund(server, t.id()) >= price,
                 fleet.count(t.id(), false) + fleet.count(t.id(), true), extras.tally(DRIVEN), city, flag(server, t), RivalCityData.get(server).held(t.id()),
                 Journals.get(p).hasLearned(CivLesson.CITY.walk()), way);
     }

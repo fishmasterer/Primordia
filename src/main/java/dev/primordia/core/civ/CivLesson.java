@@ -65,7 +65,7 @@ public enum CivLesson {
      * @param houses   finished Houses
      * @param paid     a dawn has paid since the Works stood beside a House
      * @param yard     the Workshop
-     * @param afford   the fund holds what a Workshop costs
+     * @param afford   the fund holds a land vehicle's price, and a Workshop's too while none stands or is being raised
      * @param vehicles vehicles the town has or is building
      * @param driven   blocks this player has driven
      * @param city     the met city to work on
@@ -127,7 +127,7 @@ public enum CivLesson {
                         : goal("Put a Works beside a House, or two: take its Blueprint at the Hall");
             }
             case VEHICLE -> f.vehicles > 0 ? new Goal("Drive your vehicle", Math.min(DRIVE, f.driven), DRIVE)
-                    : f.yard == Site.READY ? goal("Build a vehicle at the Workshop")
+                    : f.yard == Site.READY ? goal(f.afford ? "Build a vehicle at the Workshop" : "Save up for a vehicle: your Works pays at dawn")
                     : f.yard == Site.RAISING ? goal("Your builders are raising the Workshop") : goal("Build a Workshop: take its Blueprint at the Town Hall");
             case CITY -> city(f, f.city.orElseThrow());
         };

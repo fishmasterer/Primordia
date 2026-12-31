@@ -92,7 +92,7 @@ Journal keeps the same words on `town_carried`. Then `CivLesson` takes the playe
 | --- | --- | --- |
 | `WELLSPRING` | the town is founded (passed over where there is no wellspring to have) | a first load is home, by vehicle or in the arms |
 | `TOWN` | after that; the first chest and the bell are its first lines | a dawn has paid a Works that stands beside a House |
-| `VEHICLE` | the fund could pay for a Workshop | the player has driven 32 blocks |
+| `VEHICLE` | the fund could pay for a Workshop and a first land vehicle | the player has driven 32 blocks |
 | `CITY` | a rival city is met | the town leads a bar there |
 
 Rules for a lesson, and for anything added to one:
