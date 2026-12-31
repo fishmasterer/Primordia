@@ -30,6 +30,8 @@ public final class GrovePlan extends Capital {
         double r = Mason.chance(x, y, z, 43), big = Mason.chance(x >> 2, y >> 2, z >> 2, 44);
         return (big < .3 ? r < .8 ? "azalea_leaves" : "flowering_azalea_leaves" : r < .86 ? "oak_leaves" : "azalea_leaves") + "[persistent=true]";
     };
+    /** What they have trained to grow as a cage: paler than any tree of the wood. */
+    private static final Mix BOUGH = (x, y, z) -> Mason.chance(x, y / 3, z, 65) < .75 ? "birch_wood" : "stripped_birch_wood";
     private static final Mix EARTH = (x, y, z) -> {
         double big = Mason.chance(x >> 2, 0, z >> 2, 45), r = Mason.chance(x, 0, z, 46);
         return big < .3 ? r < .7 ? "moss_block" : "grass_block" : big > .85 && r < .6 ? "podzol" : r < .92 ? "grass_block" : "moss_block";
@@ -74,7 +76,7 @@ public final class GrovePlan extends Capital {
                 new Room(HqPlace.EXCHANGE, new Box(-52, 1, 14, -10, 14, 45)),
                 new Room(HqPlace.YARD, new Box(18, 1, 48, 43, 15, FRONT)),
                 new Room(HqPlace.ROW, new Box(9, 1, 14, 73, 14, 45)),
-                new Room(HqPlace.OWN, new Box(GX - 22, 1, GZ - 22, GX + 22, 27, GZ + 22))), List.of());
+                new Room(HqPlace.OWN, new Box(GX - 22, 1, GZ - 22, GX + 22, 36, GZ + 22))), List.of());
     }
 
     /** The Seat by itself, for a world where the old city stays: the great tree, whose floor is one above the ground at y 0. */
@@ -144,16 +146,24 @@ public final class GrovePlan extends Capital {
     private void ground() {
         // Its edge is ragged, as a wood's is.
         for (int x = -EDGE; x <= EDGE; x++) for (int z = -EDGE; z <= FIELD; z++) {
-            int over = Math.max(Math.abs(x), -z) - HALF;
-            if (over <= 0 || z < FRONT && over < 3 + 5 * Mason.chance(x >> 2, 0, z >> 2, 62)) m.set(x, 0, z, EARTH);
+            double in = inside(x, z);
+            // Past it the grass goes on in patches, and fewer of them the farther out.
+            if (z > FRONT ? Math.abs(x) <= HALF : in > 0 || Mason.chance(x >> 1, 0, z >> 1, 62) * .7 + Mason.chance(x, 0, z, 63) * .3 < .62 + in / 26) m.set(x, 0, z, EARTH);
         }
+    }
+
+    /** How far within the edge of the wood a place is; below 0 it is outside. The edge winds in and out, and has no corners. */
+    private static double inside(int x, int z) {
+        double back = Math.min(0, z), d = Math.pow(Math.pow(x, 4) + Math.pow(back, 4), .25), t = z >= 0 ? z : x < 0 ? -(back + x) * .8 : back - x;
+        return 83 + 4 * Math.sin(t * .13 + 1) + 3 * Math.sin(t * .31 + (x < 0 ? 2 : 0)) - d;
     }
 
     /** The rise under the great tree: it slopes to the ground on every side, and a flight of roots goes up the front of it. */
     private void rise() {
-        for (int x = -40; x <= 40; x++) for (int z = -HALF; z <= -16; z++) {
+        for (int x = -40; x <= 40; x++) for (int z = -EDGE; z <= -16; z++) {
             double d = Math.hypot(x, z - SEAT) + 2 * Math.sin(x * .3) * Math.cos(z * .23);
             int h = (int) Math.round(RISE * Math.max(0, Math.min(1, (39 - d) / 14)));
+            h = Math.min(h, (int) Math.round((z + EDGE) * .62 + Math.sin(x * .4))); // it runs out at the back as well
             for (int y = 1; y <= h; y++) m.set(x, y, z, y == h ? EARTH.at(x, y, z) : y == h - 1 ? "dirt" : "rooted_dirt");
         }
         for (int i = 0; i < RISE; i++) for (int x = -7; x <= 7; x++) {
@@ -392,17 +402,24 @@ public final class GrovePlan extends Capital {
             double way = i % 2 == 0 ? 1 : -1, a0 = Math.toRadians(i / 2 * 30);
             for (double t = 0; t <= 1; t += .004) {
                 double el = t * Math.PI / 2, a = a0 + way * t * Math.toRadians(75), r = 21.4 * Math.cos(el);
-                int x = GX + (int) Math.round(Math.cos(a) * r), y = (int) Math.round(Math.sin(el) * 24) + 1, z = GZ + (int) Math.round(Math.sin(a) * r);
+                int x = GX + (int) Math.round(Math.cos(a) * r), y = (int) Math.round(Math.sin(el) * 32) + 1, z = GZ + (int) Math.round(Math.sin(a) * r);
                 if (y < 8 && (Math.abs(z - GZ) < 4 && x > GX || Math.abs(x - GX) < 3)) continue;
-                m.set(x, y, z, BARK);
-                if (t < .5) m.set(x, y + 1, z, BARK);
+                m.set(x, y, z, BOUGH);
+                if (t < .5) m.set(x, y + 1, z, BOUGH);
             }
         }
-        for (int y : new int[] {9, 17}) {
-            double r = 21.4 * Math.cos(Math.asin((y - 1) / 24.0));
+        for (int y : new int[] {11, 21}) {
+            double r = 21.4 * Math.cos(Math.asin((y - 1) / 32.0));
             m.ring(GX, GZ, r - .7, r + .6, y, y, (a, b, c) -> TRIM);
         }
-        m.ring(GX, GZ, 0, 3, 25, 25, (a, b, c) -> TRIM);
+        m.ring(GX, GZ, 0, 3, 33, 33, BOUGH);
+        // The boughs are in blossom where they cross, most of all at the top: this is seen from the air before anything but the tree.
+        for (int i = 0; i < 30; i++) {
+            double h = i < 10 ? 32.5 : i < 20 ? 27 : 21, r = 21.4 * Math.cos(Math.asin(Math.min(1, (h - 1) / 32.0))) + (i < 10 ? 2.5 : 0), a = i * Math.PI / 5 + (i < 20 ? 0 : .3);
+            ball(GX + Math.cos(a) * r, h, GZ + Math.sin(a) * r, 2.6, 1.7, 2.6, (x, y, z, far) -> {
+                if (m.empty(x, y, z) && Mason.chance(x, y, z, 64) < .8) m.set(x, y, z, won() ? "dead_brain_coral_block" : "cherry_leaves[persistent=true]");
+            });
+        }
         for (int i = 0; i < 26; i++) {
             double a = i * 2.4;
             int x = GX + (int) Math.round(Math.cos(a) * 20.5), z = GZ + (int) Math.round(Math.sin(a) * 20.5);
@@ -573,7 +590,7 @@ public final class GrovePlan extends Capital {
             limb(new double[] {x, 0, z}, new double[] {x + 1, high * .5, z}, new double[] {x, high, z}, 1.3, 1, (px, py, pz) -> "mushroom_stem");
             double r = 5.4;
             ball(x, high, z, r, 3.4, r, (px, py, pz, far) -> {
-                if (py >= high && far > .62) m.set(px, py, pz, Mason.chance(px, py, pz, 55) < .1 ? "mushroom_stem" : "red_mushroom_block");
+                if (py >= high && far > .62) m.set(px, py, pz, Mason.chance(px, py, pz, 55) < .1 ? "mushroom_stem" : "brown_mushroom_block");
             });
             for (int k = 0; k < 4; k++) m.set(x + (k == 0 ? 2 : k == 1 ? -2 : 0), high - 1, z + (k == 2 ? 2 : k == 3 ? -2 : 0), LIGHT);
             for (int k = 0; k < 8; k++) {
@@ -741,9 +758,14 @@ public final class GrovePlan extends Capital {
     private void forest() {
         for (int gx = -84; gx <= 84; gx += 5) for (int gz = -84; gz <= 80; gz += 5) {
             int x = Math.clamp(gx + (int) (Mason.chance(gx, 1, gz, 56) * 5) - 2, -84, 84), z = gz + (int) (Mason.chance(gx, 2, gz, 56) * 5) - 2;
-            double edge = Math.max(Math.abs(x) / 80.0, -z / 80.0);
-            if (Math.abs(x) < 14 && z > -34 || Mason.chance(gx, 3, gz, 56) > (edge > .84 ? 1 : .6) || !free(x, z, edge > .84 ? 1 : 2)) continue;
-            tree(x, z, (edge > .84 ? 12 : 8) + (int) (Mason.chance(gx, 4, gz, 56) * 6), edge > .84 ? 5 : 3.8);
+            double in = inside(x, z), dice = Mason.chance(gx, 3, gz, 56), size = Mason.chance(gx, 4, gz, 56);
+            if (Math.abs(x) < 14 && z > -34) continue;
+            // High in the wood, lower toward its edge, and only bushes past it.
+            if (in < 3) {
+                if (dice < .55 + in / 24 && free(x, z, 0)) crown(x, 1.6, z, 1.6 + size, 1.6 + size * .6);
+            } else if (in < 12) {
+                if (dice < .9 && free(x, z, 1)) tree(x, z, 5 + (int) (in * .45 + size * 4), 2.8 + size * 1.4);
+            } else if (dice < (in < 22 ? .85 : .6) && free(x, z, in < 22 ? 1 : 2)) tree(x, z, (in < 22 ? 11 : 8) + (int) (size * 7), in < 22 ? 4 + size * 1.6 : 3.8);
         }
         for (int x = -EDGE; x <= EDGE; x++) for (int z = -EDGE; z <= FIELD; z++) {
             if (!free(x, z, 0)) continue;
@@ -769,7 +791,7 @@ public final class GrovePlan extends Capital {
     /** Four thorns: each a bud of old copper on a stalk as high as the trees. */
     private void guns() {
         for (int i = 0; i < 4; i++) {
-            int side = i % 2 == 0 ? -1 : 1, x = side * (i < 2 ? 70 : 68), z = i < 2 ? 40 : -66, y = 28;
+            int side = i % 2 == 0 ? -1 : 1, x = side * (i < 2 ? 70 : 68), z = i < 2 ? 40 : -63, y = 28;
             limb(new double[] {x, 0, z}, new double[] {x + side * 3, 14, z}, new double[] {x, y, z}, 3.4, 2.4, BARK);
             for (int k = 0; k < 6; k++) {
                 double a = k * Math.PI / 3, c = Math.cos(a), s = Math.sin(a);
@@ -784,15 +806,21 @@ public final class GrovePlan extends Capital {
 
     private void thorn(int x, int y, int z, int dir, boolean out) {
         for (int d = -7; d <= (out ? 6 : 20); d++) {
-            double r = d < 6 ? 3.7 * Math.sqrt(Math.max(.05, 1 - Math.pow((d + 1) / 7.4, 2))) : d < 17 ? 1.5 : 1.5 + (d - 16) * .5;
+            double r = d < 6 ? 3.7 * Math.sqrt(Math.max(.05, 1 - Math.pow((d + 1) / 7.4, 2))) : d < 14 ? 2.1 : 2.1 + (d - 13) * .42;
             int by = y + 6 + (out ? -Math.max(0, d) / 2 : (int) Math.round(d * .42));
-            for (int a = -4; a <= 4; a++) for (int b = -4; b <= 4; b++) {
+            for (int a = -5; a <= 5; a++) for (int b = -5; b <= 5; b++) {
                 double e = Math.hypot(a, b);
-                if (e > r + .2 || d >= 17 && e < r - 1 && d != 19) continue;
+                if (e > r + .2 || d >= 15 && e < r - 1.1 && d != 17) continue;
                 if (out && Mason.chance(x + a, by + b, z + d, 59) < .22) continue;
                 boolean seam = Math.abs(a) == Math.abs(b) && d < 6;
-                m.set(x + a, by + b, z + dir * d, out ? Mason.chance(a, b, d, 60) < .5 ? "coal_block" : "black_concrete" : d == 6 || d == 12 ? "waxed_weathered_copper" : seam ? "waxed_weathered_copper" : d > 16 && e < r - 1 ? LIGHT : e > r - 1 && d > -3 && d < 3 && b == 0 ? LIGHT : d < 6 ? PLATE : COPPER);
+                m.set(x + a, by + b, z + dir * d, out ? Mason.chance(a, b, d, 60) < .5 ? "coal_block" : "black_concrete" : d == 6 || d == 12 ? "waxed_weathered_copper" : seam ? "waxed_weathered_copper" : d == 17 && e < r - 1.1 ? LIGHT : d == 20 ? "bone_block" : e > r - 1 && d > -3 && d < 3 && b == 0 ? LIGHT : d < 6 ? PLATE : COPPER);
             }
+        }
+        // Round the throat stand four thorns, as long as a man, that point where it does.
+        if (!out) for (int d = 21; d <= 23; d++) for (int a : new int[] {-1, 1}) for (int b : new int[] {-1, 1}) {
+            int w = d < 23 ? 3 : 2, by = y + 6 + (int) Math.round(d * .42);
+            m.set(x + a * w, by + b * w, z + dir * d, "bone_block");
+            if (d == 21) m.set(x + a * (w + 1), by + b * w, z + dir * d, "bone_block");
         }
         // One light on its back, by which the four can be counted at night.
         if (!out) m.box(x - 1, y + 9, z - dir * 3, x + 1, y + 10, z - dir * 2, LIGHT);

@@ -37,8 +37,8 @@ an open flower west of the stair with a shaft of light standing in it that is se
 ## The Grove
 
 `GrovePlan`: the capital of a warden empire. The Seat is a room inside a great hollow tree, lit through the split in its bark.
-Its own place is the Garden, a round cage of boughs west of the way with beds from several worlds. The Exchange is a ring of
-red mushrooms round a pool, the ships wait under the first trees of the forest, and the edge is ragged, as a wood's is. Green
+Its own place is the Garden, a tall cage of pale boughs in blossom west of the way, with beds from several worlds. The Exchange
+is a ring of mushrooms round a pool, the ships wait under the first trees of the forest, and the edge is ragged, as a wood's is. Green
 light, and green belongs to this empire alone.
 
 ## The Festival

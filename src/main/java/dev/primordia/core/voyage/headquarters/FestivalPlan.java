@@ -19,7 +19,7 @@ import java.util.Set;
  */
 public final class FestivalPlan extends Capital {
     /** The rise the Seat stands on, and the middles of the Seat and of the Stage. */
-    private static final int RISE = 5, SEAT = -57, STAGE = -6;
+    private static final int RISE = 5, SEAT = -57, STAGE = -6, RIM = 25;
 
     private static final String LIGHT = "ochre_froglight", TRIM = "waxed_cut_copper", COPPER = "waxed_copper_block", GLASS = "yellow_stained_glass";
     /** The paints they use, and never two alike side by side. */
@@ -234,8 +234,12 @@ public final class FestivalPlan extends Capital {
             } else {
                 // Its outside is an arcade with painted panels in it.
                 double off = Math.abs((a % 11.25) - 5.625);
-                for (int y = 1; y <= 15; y++) {
+                for (int y = 1; y <= RIM; y++) {
                     boolean pier = off > 4.2, open = !pier && (y < 5 || y == 5 && off < 2.8);
+                    if (y > 14) { // a gallery of cloth on posts goes round the top, and shows over the tents
+                        m.set(x, y, STAGE + z, y >= RIM - 1 ? y == RIM && off < 2.8 ? "air" : TRIM : pier ? "smooth_sandstone" : y > 17 && d > 28.9 ? y == 18 && off < 1.4 ? "air" : (int) (a / 5.625) % 2 == 0 ? cloth((int) (a / 11.25)) + "_wool" : "white_wool" : "air");
+                        continue;
+                    }
                     m.set(x, y, STAGE + z, y == 15 ? off < 2.8 ? "air" : TRIM : y == 14 || y == 6 ? "cut_sandstone" : open && d > 28.9 ? "air" : open ? STONE.at(x, y, z) : pier ? "smooth_sandstone" : y > 7 && y < 13 && d > 28.9 ? y == 10 && off < 1 ? light : paint((int) (a / 11.25)) : STONE.at(x, y, z));
                 }
             }
@@ -318,9 +322,9 @@ public final class FestivalPlan extends Capital {
             double half = t < .72 ? .6 + d * .118 : (.6 + .72 * len * .118) * Math.sqrt(Math.max(0, 1 - Math.pow((t - .72) / .28, 2)));
             if (Math.abs(off) > half) continue;
             double eye = Math.hypot(off, d - len * .76);
-            String c = k % 2 == 0 ? cloth(k / 2) : PAINT[k / 2 % 2 == 0 ? 1 : 0];
+            String c = cloth(k / 2);
             boolean edge = Math.abs(off) > half - 1.1;
-            String b = eye < 1.7 ? won() ? other + "_stained_glass" : LIGHT : eye < 2.9 ? "blue_concrete" : eye < 4 ? COPPER : edge ? TRIM : Math.abs(off) < .6 ? COPPER : (int) (d + Math.abs(off) * 1.2) % 6 < 2 ? "white_concrete" : c + "_concrete";
+            String b = eye < 1.7 ? won() ? other + "_stained_glass" : LIGHT : eye < 2.9 ? "blue_concrete" : eye < 4 ? COPPER : edge ? TRIM : Math.abs(off) < .6 ? COPPER : (int) (d + Math.abs(off) * 1.2) % 6 < 2 ? k % 2 == 0 ? "white_concrete" : "yellow_concrete" : c + "_concrete";
             m.set(x, y0 + h, z0, b);
             m.set(x, y0 + h, z0 - 1, eye < 1.7 ? LIGHT : edge ? TRIM : "smooth_red_sandstone");
         }
@@ -607,9 +611,9 @@ public final class FestivalPlan extends Capital {
                 boolean rim = Math.abs(x - cx) == 13 || z == 50;
                 m.set(x, 0, z, rim ? Math.floorMod(x + z, 5) == 0 ? LIGHT : TRIM : (int) (d / 3) % 2 == 0 ? "smooth_red_sandstone" : "smooth_sandstone");
                 double e = Math.max(Math.abs(x - cx) / 13.6, Math.abs(z - cz) / 15.6), away = Math.min(Math.abs(x - cx) / 13.6, Math.abs(z - cz) / 15.6);
-                double y = 13 + 10 * Math.pow(1 - e, 1.7) - 1.6 * e * (1 - away), below = 13 + 10 * Math.pow(Math.max(0, 1 - e - 1 / 14.0), 1.7) - 1.6;
+                double top = n % 3 == 0 ? 4 : 9, y = 13 + top * Math.pow(1 - e, 1.7) - 1.6 * e * (1 - away), below = 13 + top * Math.pow(Math.max(0, 1 - e - 1 / 14.0), 1.7) - 1.6;
                 double turn = Math.toDegrees(Math.atan2((z - cz) / 15.0, (x - cx) / 13.0)) + 720;
-                String c = (int) (turn / 15) % 2 == 0 ? n % 2 == 0 ? cloth(n / 2) + "_wool" : PAINT[n] + "_wool" : "white_wool";
+                String c = (int) (turn / 15) % 2 == 0 ? n % 3 == 0 ? cloth(n / 3) + "_wool" : (n == 1 ? "yellow" : "cyan") + "_wool" : "white_wool";
                 for (int h = (int) Math.min(Math.round(y), Math.round(below) + 1); h <= Math.round(y); h++) m.set(x, h, z, c);
                 if ((Math.abs(x - cx) == 13 || z == 50 || z == FRONT) && Math.floorMod(x + z, 3) != 0) m.set(x, (int) Math.round(y) - 1, z, c);
                 if (attacked() && z == FRONT) for (int h = 1; h < Math.round(y); h++) m.set(x, h, z, h % 5 == 4 ? TRIM : c); // the curtain falls
@@ -618,8 +622,9 @@ public final class FestivalPlan extends Capital {
                 for (int y = 1; y <= 15; y++) m.set(cx + dx, y, z, y % 6 < 3 ? "stripped_acacia_log" : "white_terracotta");
                 m.set(cx + dx, 16, z, COPPER);
             }
-            for (int y = 24; y <= 29; y++) m.set(cx, y, cz, y < 26 ? COPPER : y < 29 ? "stripped_acacia_log" : "lightning_rod");
-            for (int d = 1; d <= 4; d++) for (int y = 0; y < 4 - d / 2; y++) m.set(cx + d, 28 - y - d / 3, cz, cloth(n) + "_wool");
+            int up = n % 3 == 0 ? 18 : 23;
+            for (int y = up; y <= up + 5; y++) m.set(cx, y, cz, y < up + 2 ? COPPER : y < up + 5 ? "stripped_acacia_log" : "lightning_rod");
+            for (int d = 1; d <= 4; d++) for (int y = 0; y < 4 - d / 2; y++) m.set(cx + d, up + 4 - y - d / 3, cz, cloth(n) + "_wool");
             for (int[] l : new int[][] {{-6, 58}, {6, 58}, {-6, 72}, {6, 72}}) m.set(cx + l[0], 14, l[1], LIGHT);
             if (n == 3) {
                 yard(cx);
@@ -661,16 +666,16 @@ public final class FestivalPlan extends Capital {
     /** An arch of lamps over the way in, with a sun at the top of it. */
     private void gate() {
         for (int x = -15; x <= 15; x++) for (int y = 1; y <= 32; y++) for (int z = 78; z <= 79; z++) {
-            double d = y < 12 ? Math.abs(x) : Math.hypot(x, y - 12), a = Math.toDegrees(Math.atan2(y - 12, x));
-            if (d > 10.2 && d < 13.4) m.set(x, y, z, d > 12.4 || d < 11 ? COPPER : z == 79 && ((int) (y < 12 ? y : a / 5) & 1) == 0 ? LIGHT : (y < 12 ? y / 4 : (int) (a / 20)) % 2 == 0 ? "magenta_terracotta" : "yellow_terracotta");
-            double s = Math.hypot(x, y - 25), t = Math.toDegrees(Math.atan2(y - 25, x)) + 720;
+            double d = y < 5 ? Math.abs(x) : Math.hypot(x, y - 5), a = Math.toDegrees(Math.atan2(y - 5, x));
+            if (d > 10.2 && d < 13.4) m.set(x, y, z, d > 12.4 || d < 11 ? COPPER : z == 79 && ((int) (y < 5 ? y : a / 5) & 1) == 0 ? LIGHT : (y < 5 ? y / 4 : (int) (a / 20)) % 2 == 0 ? "magenta_terracotta" : "yellow_terracotta");
+            double s = 1.3 * Math.hypot(x, y - 18), t = Math.toDegrees(Math.atan2(y - 18, x)) + 720;
             if (s < 6.6 && s < 3.6 + 3 * (1 - Math.abs(t % 45 - 22.5) / 22.5) * 1.1) m.set(x, y, z, s < 2.4 ? LIGHT : s < 3.4 ? COPPER : "orange_concrete");
         }
         for (int side : new int[] {-1, 1}) {
-            hanging(side * 14, 13, 80, 1, 10, side);
+            hanging(side * 15, 9, 80, 1, 7, side);
             spot(Use.GUARD, side * 8, 1, FRONT + 4, 0);
         }
-        if (attacked()) for (int x = -10; x <= 10; x++) for (int y = 1; y <= 12 + Math.sqrt(104 - x * x); y++) m.set(x, y, 78, y % 6 == 5 ? TRIM : x / 2 % 2 == 0 ? cloth(0) + "_wool" : "white_wool");
+        if (attacked()) for (int x = -10; x <= 10; x++) for (int y = 1; y <= 5 + Math.sqrt(104 - x * x); y++) m.set(x, y, 78, y % 6 == 5 ? TRIM : x / 2 % 2 == 0 ? cloth(0) + "_wool" : "white_wool");
     }
 
     private void field() {
@@ -690,7 +695,7 @@ public final class FestivalPlan extends Capital {
             m.set(cx + 7, 1, 82, "barrel[facing=south]");
             m.set(cx - 6, 1, 82, "water_cauldron[level=3]");
         }
-        for (int side : new int[] {-1, 1}) for (int z = 88; z <= 140; z += 13) pennant(side * 8, 1, z, 11, z % 2 == 0 ? cloth(z / 26) : PAINT[z % 4]);
+        for (int side : new int[] {-1, 1}) for (int z = 88; z <= 140; z += 13) pennant(side * 8, 1, z, 11, cloth(z / 13));
         for (int z = 88; z <= 140; z += 26) line(new double[] {-8, 11, z}, new double[] {8, 11, z}, 2);
         m.box(9, 1, 83, 11, 1, 83, "acacia_planks");
         m.set(9, 2, 83, LIGHT);
