@@ -245,7 +245,8 @@ public final class WildSpawnGameTests {
         for (int i = 0; i < n; i++) {
             CreatureEntity c = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(1 + i, 2, 1));
             c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()));
-            c.setWildMark(new WildMark(id, "test", Niche.Context.LAND, helper.getLevel().getGameTime(), Niche.Rhythm.DIURNAL));
+            // Of a cave: a land herd walks out of a camp or city, and other tests leave some standing near their spots.
+            c.setWildMark(new WildMark(id, "test", Niche.Context.CAVE, helper.getLevel().getGameTime(), Niche.Rhythm.DIURNAL));
             c.setHealth(c.getMaxHealth());
             out.add(c);
         }
