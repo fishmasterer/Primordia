@@ -130,7 +130,7 @@ public final class DeathMotion {
                     beat(80, KEEL, 74, HEAD, 0.12, JAW, 0.15),
                     beat(92, KEEL, 78, HEAD, 0.2, JAW, 0.1))),
             // Its legs give on one side and then the other. It throws up both scythes, drives them into the ground and hangs on them, shaking, until
-            // one slips; it goes over onto its back, kicks at the sky, and folds up as dead insects do.
+            // one slips; it comes down on its side, kicks, and folds up its arms and legs.
             "mantis", new Death(112, 66, 96, clip(ALIVE,
                     beat(4, LEAN, 0.18, REACH, -0.12, HEAD, -0.35, JAW, 0.8, ARMS, 1.7, WIDE, 1),
                     beat(12, SINK, 0.3, KEEL, -15, HEAD, 0.35, JAW, 0.2, ARMS, 0.7, SWAY, -0.4, ELBOW, -0.4),
@@ -143,15 +143,15 @@ public final class DeathMotion {
                     beat(46, LEAN, -0.16, SINK, 0.17, REACH, 0.18, HEAD, 0.18, JAW, 0.5, ARMS, 0.7, KEEL, -3),
                     beat(49, LEAN, -0.12, SINK, 0.12, REACH, 0.16, HEAD, 0.1, JAW, 0.6, ARMS, 0.75, KEEL, 3),
                     beat(54, LEAN, -0.3, SINK, 0.36, REACH, 0.2, HEAD, 0.5, JAW, 0.3, ARMS, 0.7, SWAY, 0.9, WIDE, 0.5, KEEL, 26),
-                    beat(60, HOP, 0.18, KEEL, 100, HEAD, -0.2, JAW, 0.7, ARMS, 1.3, WIDE, 1.2, FEET, 0.8, KICK, 0.4),
-                    beat(66, KEEL, 184, HEAD, -0.1, JAW, 0.6, ARMS, 1.5, WIDE, 1.5, FEET, 1, KICK, 0.9),
-                    beat(70, HOP, 0.06, KEEL, 168, HEAD, 0.1, JAW, 0.5, ARMS, 1.2, WIDE, 0.7, FEET, 0.2, KICK, 0.2),
-                    beat(74, KEEL, 176, HEAD, 0, JAW, 0.6, ARMS, 1.6, WIDE, 1.2, FEET, 1, KICK, 0.9),
-                    beat(79, KEEL, 172, HEAD, 0.15, JAW, 0.4, ARMS, 1.2, WIDE, 0.6, ELBOW, 0.4, FEET, 0.2, KICK, 0.3, FOLD, 0.3),
-                    beat(84, KEEL, 175, HEAD, 0.05, JAW, 0.5, ARMS, 1.4, WIDE, 0.8, ELBOW, 0.2, FEET, 0.7, KICK, 0.7, FOLD, 0.2),
-                    beat(94, KEEL, 173, HEAD, 0.35, JAW, 0.2, ARMS, 1.1, WIDE, -0.1, ELBOW, 1, FOLD, 0.8),
-                    beat(98, KEEL, 173, HEAD, 0.3, JAW, 0.25, ARMS, 1.15, WIDE, 0, ELBOW, 0.9, FOLD, 0.68),
-                    beat(106, KEEL, 173, HEAD, 0.45, JAW, 0.15, ARMS, 1, WIDE, -0.25, ELBOW, 1.3, FOLD, 1)))));
+                    beat(60, HOP, 0.1, KEEL, 60, HEAD, -0.2, JAW, 0.7, ARMS, 1.3, WIDE, 1.2, FEET, 0.8, KICK, 0.4),
+                    beat(66, KEEL, 90, HEAD, -0.1, JAW, 0.6, ARMS, 1.5, WIDE, 1.5, FEET, 1, KICK, 0.9),
+                    beat(70, KEEL, 76, HEAD, 0.1, JAW, 0.5, ARMS, 1.2, WIDE, 0.7, FEET, 0.2, KICK, 0.2),
+                    beat(74, KEEL, 84, HEAD, 0, JAW, 0.6, ARMS, 1.6, WIDE, 1.2, FEET, 1, KICK, 0.9),
+                    beat(79, KEEL, 80, HEAD, 0.15, JAW, 0.4, ARMS, 1.2, WIDE, 0.6, ELBOW, 0.4, FEET, 0.2, KICK, 0.3, FOLD, 0.3),
+                    beat(84, KEEL, 82, HEAD, 0.05, JAW, 0.5, ARMS, 1.4, WIDE, 0.8, ELBOW, 0.2, FEET, 0.7, KICK, 0.7, FOLD, 0.2),
+                    beat(94, KEEL, 82, HEAD, 0.35, JAW, 0.2, ARMS, 1.1, WIDE, -0.1, ELBOW, 1, FOLD, 0.8),
+                    beat(98, KEEL, 82, HEAD, 0.3, JAW, 0.25, ARMS, 1.15, WIDE, 0, ELBOW, 0.9, FOLD, 0.68),
+                    beat(106, KEEL, 82, HEAD, 0.45, JAW, 0.15, ARMS, 1, WIDE, -0.25, ELBOW, 1.3, FOLD, 1)))));
 
     static {
         // It cuts at the air once more, the fire in it climbs out of its ribs, and with nothing left to hold it up it folds onto its face.

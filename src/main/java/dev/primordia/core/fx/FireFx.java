@@ -12,7 +12,7 @@ final class FireFx {
     static final int HAND_TICKS = 26, RING_TICKS = 40, LINE_STAYS = 26, SPARK_TICKS = 18;
 
     /** One tongue of it, its foot on the ground: glowing blocks that rise, get smaller and go from its hottest colour to its darkest. {@code own} from 0 to 1 sets it apart from the rest. */
-    private static void flame(FxPen pen, double x, double y, double z, double high, double own, double age) {
+    static void flame(FxPen pen, double x, double y, double z, double high, double own, double age) {
         if (high < 0.08) return;
         int n = Math.max(3, Math.min(6, (int) Math.round(high * 3.5)));
         double foot = 0.16 + 0.17 * Math.min(1.6, high), run = (age * 0.16 + own * 5) % 1;
@@ -58,10 +58,16 @@ final class FireFx {
 
     /** A hand comes up out of the ground and shuts on whoever stands there. */
     static void hand(FxPen pen, double x, double y, double z, double r, double age, int seed) {
-        double up = Math.min(ease(age / 3), (HAND_TICKS - age) / 8), h = r * 2.6, shut = ease((age - 2.5) / 4), way = seed * 1.3, fx = Math.sin(way), fz = Math.cos(way), sx = Math.cos(way), sz = -Math.sin(way);
+        double up = Math.min(ease(age / 3), (HAND_TICKS - age) / 8);
         for (int i = 0; i < 8; i++) flame(pen, x + Math.sin(i * 0.785) * r, y, z + Math.cos(i * 0.785) * r, 0.9 * up, i * 0.618 % 1, age);
         bitsFly(pen, x, y, z, r * 0.8, age, seed);
+        fingers(pen, x, y, z, r, up, ease((age - 2.5) / 4), seed * 1.3, age);
+    }
+
+    /** The hand itself, {@code up} from 0 in the ground to 1, and {@code shut} from 0 to 1. {@code way}: where its palm looks, radians from +z towards +x. */
+    static void fingers(FxPen pen, double x, double y, double z, double r, double up, double shut, double way, double age) {
         if (up <= 0) return;
+        double h = r * 2.6, fx = Math.sin(way), fz = Math.cos(way), sx = Math.cos(way), sz = -Math.sin(way);
         double bx = x - fx * 0.30 * h, bz = z - fz * 0.30 * h, low = y - (1 - up) * h * 1.1, lean = 0.12 + 0.2 * shut;
         pen.box(pen.dye.tone(2), bx, low + 0.14 * h, bz, 0.24 * h, 0.34 * h, 0.15 * h, way, 0, 3, 1, true);
         pen.box(pen.dye.tone(1), bx + fx * 0.03 * h, low + 0.42 * h, bz + fz * 0.03 * h, 0.56 * h, 0.30 * h, 0.15 * h, way, lean, 5, 1, true);

@@ -9385,6 +9385,186 @@
       }
     ]
   },
+  "grant.mantis.friend": {
+    "subtitle": "subtitles.primordia.grant.mantis.friend",
+    "sounds": [
+      {
+        "name": "primordia:grant/mantis_friend",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.mantis.beaten": {
+    "subtitle": "subtitles.primordia.grant.mantis.beaten",
+    "sounds": [
+      {
+        "name": "primordia:grant/mantis_beaten",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.hart.friend": {
+    "subtitle": "subtitles.primordia.grant.hart.friend",
+    "sounds": [
+      {
+        "name": "primordia:grant/hart_friend",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.hart.beaten": {
+    "subtitle": "subtitles.primordia.grant.hart.beaten",
+    "sounds": [
+      {
+        "name": "primordia:grant/hart_beaten",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.sun.friend": {
+    "subtitle": "subtitles.primordia.grant.sun.friend",
+    "sounds": [
+      {
+        "name": "primordia:grant/sun_friend",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.sun.beaten": {
+    "subtitle": "subtitles.primordia.grant.sun.beaten",
+    "sounds": [
+      {
+        "name": "primordia:grant/sun_beaten",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.dune.friend": {
+    "subtitle": "subtitles.primordia.grant.dune.friend",
+    "sounds": [
+      {
+        "name": "primordia:grant/dune_friend",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.dune.beaten": {
+    "subtitle": "subtitles.primordia.grant.dune.beaten",
+    "sounds": [
+      {
+        "name": "primordia:grant/dune_beaten",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.colossus.friend": {
+    "subtitle": "subtitles.primordia.grant.colossus.friend",
+    "sounds": [
+      {
+        "name": "primordia:grant/colossus_friend",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.colossus.beaten": {
+    "subtitle": "subtitles.primordia.grant.colossus.beaten",
+    "sounds": [
+      {
+        "name": "primordia:grant/colossus_beaten",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.stalker.friend": {
+    "subtitle": "subtitles.primordia.grant.stalker.friend",
+    "sounds": [
+      {
+        "name": "primordia:grant/stalker_friend",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.stalker.beaten": {
+    "subtitle": "subtitles.primordia.grant.stalker.beaten",
+    "sounds": [
+      {
+        "name": "primordia:grant/stalker_beaten",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.bellow.friend": {
+    "subtitle": "subtitles.primordia.grant.bellow.friend",
+    "sounds": [
+      {
+        "name": "primordia:grant/bellow_friend",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.bellow.beaten": {
+    "subtitle": "subtitles.primordia.grant.bellow.beaten",
+    "sounds": [
+      {
+        "name": "primordia:grant/bellow_beaten",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.elder.friend": {
+    "subtitle": "subtitles.primordia.grant.elder.friend",
+    "sounds": [
+      {
+        "name": "primordia:grant/elder_friend",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.elder.beaten": {
+    "subtitle": "subtitles.primordia.grant.elder.beaten",
+    "sounds": [
+      {
+        "name": "primordia:grant/elder_beaten",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.ribwalker.friend": {
+    "subtitle": "subtitles.primordia.grant.ribwalker.friend",
+    "sounds": [
+      {
+        "name": "primordia:grant/ribwalker_friend",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.ribwalker.beaten": {
+    "subtitle": "subtitles.primordia.grant.ribwalker.beaten",
+    "sounds": [
+      {
+        "name": "primordia:grant/ribwalker_beaten",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
   "city.anthem_breaks": {
     "subtitle": "subtitles.primordia.city.anthem_breaks",
     "sounds": [
