@@ -140,6 +140,7 @@ public final class WellspringGameTests {
         helper.assertTrue(no.isEmpty(), "It is sent to work it: " + no.map(Component::getString).orElse(""));
         if (!Errands.forTestsAt(v).equals("well there")) Errands.forTestsStep(level, v, true);
         helper.assertTrue(Errands.forTestsAt(v).equals("well there"), "It is there: " + Errands.forTestsAt(v));
+        p.moveTo(p.getX() + 40, p.getY(), p.getZ(), 0, 0); // standing by, they would load an armful of it themselves
         long before = dev.primordia.neoforge.money.Money.fund(server, t.id());
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(Errands.forTestsAt(v).equals("haul"), "It takes all there is and goes home: " + Errands.forTestsAt(v) + ", "
                 + now(helper, s).store() + " left")).thenExecute(() -> {
@@ -549,7 +550,8 @@ public final class WellspringGameTests {
         ServerPlayer p = TestPlayers.mock(helper);
         var server = p.server;
         Town t = town(helper, p, "Wheelby", 400);
-        var s = spring(helper);
+        BlockPos low = helper.absolutePos(new BlockPos(4, 1, 4));
+        var s = WellspringWorld.forTestsAdd(server, helper.getLevel().dimension().location().toString(), low.getX(), low.getZ(), Wellsprings.Kind.STONE); // gold lies in a cave
         var w = WellspringTuning.now();
         java.util.function.IntConsumer stand = n -> {
             for (int i = 0; i < n; i++) dev.primordia.neoforge.civ.vehicle.WellspringHaul.onFoot(p);
