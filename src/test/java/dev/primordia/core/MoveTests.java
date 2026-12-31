@@ -5,6 +5,7 @@ import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.RigAnimator;
 import dev.primordia.core.companion.JumpGrace;
 import dev.primordia.core.companion.JumpGrace.Does;
+import dev.primordia.core.companion.Momentum;
 
 /** How a body carries itself on its feet, on a ladder and at the water's surface, and which jumps are forgiven. */
 public final class MoveTests {
@@ -89,6 +90,7 @@ public final class MoveTests {
         flow();
         for (int who : new int[]{0, 5, 7, 11, 21, 31, 41, 51, 61, 77, 93}) runs(who);
         grace();
+        momentum();
         if (failures > 0) throw new AssertionError(failures + " failed");
         System.out.println("All movement tests passed");
     }
@@ -156,6 +158,90 @@ public final class MoveTests {
         check(of + ": no part of the back twitches (" + most + " of its size from one quarter tick to the next)", most < 0.025);
         check(of + ": planted feet stay put (" + slid + " of its speed)", slid < (who == 51 ? 0.65 : 0.5)); // 51 is long and heavy on stubs of legs
         check(of + ": and out of the ground (" + deep + ")", deep < 0.03);
+    }
+
+    /** A made-up player: Minecraft's own step on plain ground round {@link Momentum}. */
+    private static final class Runner {
+        final Momentum m = new Momentum();
+        final Momentum.Body body;
+        double vx, vz, ux, uz, x, z;
+
+        Runner(Momentum.Body body) { this.body = body; }
+
+        /** @param speed the speed its legs would hold, blocks a tick, towards {@code way} degrees */
+        double go(double speed, double way, boolean sprints, boolean blow) {
+            double a = speed * (1 - Momentum.PLAIN), ax = a * Math.sin(Math.toRadians(way)), az = a * Math.cos(Math.toRadians(way));
+            double[] v = m.tick(body, vx, vz, new Momentum.Tick(ax, az, true, Momentum.PLAIN, sprints, false, blow));
+            ux = v[0] + ax;
+            uz = v[1] + az;
+            x += ux;
+            z += uz;
+            vx = ux * Momentum.PLAIN;
+            vz = uz * Momentum.PLAIN;
+            return Math.hypot(ux, uz);
+        }
+
+        /** Ticks until it has nine tenths of a speed from standing. */
+        int starts(double speed) {
+            int t = 1;
+            while (go(speed, 0, false, false) < 0.9 * speed) t++;
+            return t;
+        }
+
+        /** Blocks it runs on once told to stop. */
+        double stops() {
+            double from = z;
+            for (int i = 0; i < 60; i++) go(0, 0, false, false);
+            return z - from;
+        }
+    }
+
+    private static Momentum.Body body(int who) {
+        var g = RealParts.species(who, who / 10 % 10, 0);
+        return Momentum.Body.of(new CreatureRig(g, RealParts.PARTS).plan(), g.spineLength(), g.maxRadius());
+    }
+
+    private static void momentum() {
+        double walk = 0.216, sprint = 0.28;
+        var four = new Momentum.Body(0.7, true);
+        var plain = new Runner(Momentum.Body.PLAYER);
+        check("a light body moves just as Minecraft's player", plain.starts(walk) == 4 && Math.abs(plain.stops() - walk * 1.2) < 0.05);
+        var giant = new Runner(new Momentum.Body(Momentum.HEAVIEST, false));
+        int slow = giant.starts(walk);
+        double on = giant.stops();
+        check("a giant takes half a second to its speed (" + slow + " ticks) and a stride or two to stop (" + on + " blocks)", slow >= 9 && slow <= 14 && on > 0.7 && on < 1.4);
+        for (int i = 0; i < 100; i++) giant.go(walk, 0, false, false);
+        check("and walks no slower and no faster than any other", Math.abs(giant.go(walk, 0, false, false) - walk) < 1e-3);
+
+        var r = new Runner(four);
+        for (int i = 0; i < 15; i++) r.go(sprint, 0, true, false);
+        check("a short sprint is only a sprint", r.m.gallop() == 0 && r.go(sprint, 0, true, false) < sprint * 1.001);
+        for (int i = 0; i < 40; i++) r.go(sprint, 0, true, false);
+        double gallop = r.go(sprint, 0, true, false);
+        check("a long straight one is a gallop (" + gallop / sprint + ")", r.m.gallop() > 0.99 && gallop > 1.1 * sprint && gallop < 1.13 * sprint);
+        double most = 0, least = 1;
+        for (int i = 0; i < 30; i++) {
+            double ox = r.ux, oz = r.uz;
+            r.go(sprint, 90, true, false);
+            most = Math.max(most, Math.hypot(r.ux - ox, r.uz - oz));
+            least = Math.min(least, r.m.gallop());
+        }
+        check("a sharp turn costs the gallop and swings wide without a jerk (" + most / sprint + ", " + least + " of it left)", least < 0.7 && most < 0.5 * sprint);
+        for (int i = 0; i < 60; i++) r.go(sprint, 90, true, false);
+        r.go(sprint, 90, true, true);
+        check("a blow ends it at once", r.m.gallop() == 0);
+        check("and in a fight it turns as sharply as ever", r.go(sprint, -90, true, false) < 0.12 && r.go(sprint, -90, true, false) > 0.1);
+        r = new Runner(four);
+        for (int i = 0; i < 400; i++) r.go(sprint, 0, true, false);
+        check("nobody gallops for ever", r.m.gallop() < 0.01);
+
+        double low = 1, high = 0;
+        for (int who = 0; who < 100; who++) {
+            double keep = body(who).keep();
+            low = Math.min(low, keep);
+            high = Math.max(high, keep);
+        }
+        check("bodies differ (" + low + " to " + high + ")", low < 0.6 && high > 0.7 && high <= Momentum.HEAVIEST);
     }
 
     private static void grace() {
