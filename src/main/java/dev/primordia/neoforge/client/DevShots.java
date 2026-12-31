@@ -534,6 +534,10 @@ public final class DevShots {
             if (JobBodyShots.done || JobBodyShots.run(mc, tick)) mc.stop();
             return;
         }
+        if (NoClipFilm.ON) {
+            if (tick > 60) NoClipFilm.ready = true;
+            return;
+        }
         if (EDITOR && !EditorShots.done) {
             if (EditorShots.run(mc, tick)) tick = 0;
             return;

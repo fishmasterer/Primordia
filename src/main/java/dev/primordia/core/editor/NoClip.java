@@ -30,7 +30,7 @@ public final class NoClip {
     /** The grid on which other clear spots round the mouse are looked for, and how far off, in blocks. */
     private static final double GRID = 1.5 * PX, FAR = 1.6;
     /** The most places looked at in one go, for each of the two ways of looking; what is left is for the next frame. */
-    private static final int SLIDES = 24, HOPS = 14;
+    private final int slides, hops;
 
     private final Genome g;
     private final PartLookup parts;
@@ -63,6 +63,9 @@ public final class NoClip {
         this.slot = parts.get(now.partId()).map(PartDefinition::slot).orElse(null);
         this.leg = slot != null && slot.is(PartSlot.LEG);
         this.arm = slot != null && slot.is(PartSlot.ARM);
+        boolean slow = leg || arm || slot != null && slot.is(PartSlot.WING); // many boxes, or looked at in each moment of a stride
+        this.slides = slow ? 10 : 24;
+        this.hops = slow ? 7 : 14;
         for (int k = 0; k < rest.length; k++) {
             poses[k] = rig.pose(motion(k), CreatureRig.FLAT, look.lift());
             rest[k] = Clearance.scene(g, parts, rig, look, motion(k));
@@ -201,6 +204,8 @@ public final class NoClip {
     private double atX, atY, askedX = Double.NaN, askedY;
     /** Whether spots on the grid are clear, as far as that has been looked at. */
     private final Map<Long, Boolean> grid = new HashMap<>();
+    /** The spots of the grid that are clear with hardly any room round them. */
+    private final java.util.Set<Long> gaps = new java.util.HashSet<>();
     private boolean more;
     /** The last move left the part short of the mouse. */
     private boolean held;
@@ -261,6 +266,7 @@ public final class NoClip {
         // Past the middle of what is in the way there may be room on its other side.
         double left = far(now, here);
         double[] over = left < 3 * PX ? null : hop(x, y, here, 0.7 * left, spot);
+        if (over == null && left >= 3 * PX && waited < REST) more = true; // looked at more closely once the mouse rests
         if (over != null) {
             atX = over[0];
             atY = over[1];
@@ -282,7 +288,7 @@ public final class NoClip {
             if (Math.abs(seg - wish.seg()) >= Math.abs(now.seg() - wish.seg())) break search;
             Boolean known = grid.get(at + way * far);
             if (known == null) {
-                if (looked - from >= HOPS / 2) {
+                if (looked - from >= hops) {
                     more = true;
                     return now;
                 }
@@ -307,7 +313,7 @@ public final class NoClip {
         double step = Math.hypot(x - atX, y - atY);
         int from = looked;
         while (step >= FINE) {
-            if (looked - from >= SLIDES) {
+            if (looked - from >= slides) {
                 more = true;
                 return;
             }
@@ -340,22 +346,55 @@ public final class NoClip {
             if (Math.hypot(i * GRID - x, j * GRID - y) < off) order.add(new long[]{i, j});
         order.sort(java.util.Comparator.comparingDouble(q -> Math.hypot(q[0] * GRID - x, q[1] * GRID - y)));
         int from = looked;
+        double[] tight = null;
         for (long[] q : order) {
             long key = q[0] << 32 ^ q[1] & 0xFFFFFFFFL;
             Boolean known = grid.get(key);
-            if (known != null && !known) continue;
+            if (known != null && !known && !(tight == null && gaps.contains(key))) continue;
             PartPlacement p = spot.at(q[0] * GRID, q[1] * GRID);
             if (far(p, wish) >= within) continue;
-            if (known == null && looked - from >= HOPS) {
+            if (known == null && looked - from >= hops) {
                 more = true;
                 return null;
             }
-            boolean clear = clear(p) && roomy(q[0] * GRID, q[1] * GRID, spot);
-            grid.put(key, clear);
-            if (clear) return new double[]{q[0] * GRID, q[1] * GRID};
+            boolean clear = clear(p), roomy = clear && roomy(q[0] * GRID, q[1] * GRID, spot);
+            grid.put(key, roomy);
+            if (roomy) return new double[]{q[0] * GRID, q[1] * GRID};
+            if (!clear) continue;
+            gaps.add(key);
+            if (tight == null) tight = new double[]{q[0] * GRID, q[1] * GRID};
+        }
+        // A gap it only just fits in will do, once the mouse rests.
+        if (tight != null && waited < REST) more = true;
+        return waited < REST ? null : tight != null ? tight : comb(x, y, wish, within, off, spot);
+    }
+
+    /** With the mouse at rest and nothing on the grid, the narrow gaps between its spots. */
+    private double[] comb(double x, double y, PartPlacement wish, double within, double off, Spot spot) {
+        double step = GRID / 2;
+        long cx = Math.round(x / step), cy = Math.round(y / step);
+        int reach = (int) Math.ceil(off / step), from = looked;
+        List<long[]> order = new ArrayList<>();
+        for (long i = cx - reach; i <= cx + reach; i++) for (long j = cy - reach; j <= cy + reach; j++)
+            if (((i | j) & 1) != 0 && Math.hypot(i * step - x, j * step - y) < off) order.add(new long[]{i, j});
+        order.sort(java.util.Comparator.comparingDouble(q -> Math.hypot(q[0] * step - x, q[1] * step - y)));
+        for (long[] q : order) {
+            long key = q[0] << 32 ^ q[1] & 0xFFFFFFFFL;
+            if (shut.contains(key)) continue;
+            PartPlacement p = spot.at(q[0] * step, q[1] * step);
+            if (far(p, wish) >= within) continue;
+            if (looked - from >= hops) {
+                more = true;
+                return null;
+            }
+            if (clear(p)) return new double[]{q[0] * step, q[1] * step};
+            shut.add(key);
         }
         return null;
     }
+
+    /** The spots between those of the grid that aren't clear. */
+    private final java.util.Set<Long> shut = new java.util.HashSet<>();
 
     // ---- sizing, turning and sliders -----------------------------------------------------------------------------------
 
