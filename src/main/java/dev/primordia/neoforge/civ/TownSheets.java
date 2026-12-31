@@ -17,6 +17,8 @@ import dev.primordia.core.civ.sheet.SheetRules;
 import dev.primordia.core.civ.sheet.StandingWork;
 import dev.primordia.core.civ.sheet.TownSheet;
 import dev.primordia.core.civ.Wellsprings;
+import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.claim.Claimant;
@@ -33,6 +35,7 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.rival.CitySheets;
 import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.Races;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.WellspringWorld;
 import dev.primordia.neoforge.civ.vehicle.VehicleSavedData;
@@ -358,7 +361,27 @@ public final class TownSheets {
             c.putString("CityDim", x.dim());
         });
         TownRaids.due(server, t).ifPresent(r -> c.putString("Raid", r));
+        threat(server, t).ifPresent(r -> {
+            c.putString("Rival", r.who());
+            c.putString("RivalBar", r.bar().name().toLowerCase(java.util.Locale.ROOT));
+            c.putString("RivalAt", r.city());
+        });
         return c;
+    }
+
+    /** Points of 100 from which somebody else's lead at a city the town holds is worth a warning. */
+    private static final int THREAT = 20;
+
+    private record Threat(String who, Bar bar, String city, int points) {}
+
+    /** Who is closest to taking a city this town holds, and by which way. */
+    private static Optional<Threat> threat(MinecraftServer server, Town t) {
+        RivalCityData data = RivalCityData.get(server);
+        List<Threat> all = new ArrayList<>();
+        for (UUID id : data.citiesOf(t.id())) if (data.existing(id, t.id()).map(CityStanding::holds).orElse(false)) data.get(id).ifPresent(c -> data.race(id).leads().forEach((bar, lead) -> {
+            if (lead.points() >= THREAT && !lead.who().equals(t.id())) Races.name(server, lead.who()).ifPresent(n -> all.add(new Threat(n, bar, c.name(), lead.points())));
+        }));
+        return all.stream().max(java.util.Comparator.comparingInt(Threat::points));
     }
 
     /** Everything the sheet of the player's own town shows. Public for tests. */

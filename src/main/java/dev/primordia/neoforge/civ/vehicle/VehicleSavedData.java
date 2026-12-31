@@ -1,8 +1,10 @@
 package dev.primordia.neoforge.civ.vehicle;
 
 import dev.primordia.core.civ.vehicle.DesignEntry;
+import dev.primordia.core.civ.vehicle.FleetRules;
 import dev.primordia.core.civ.vehicle.VehicleBook;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
+import dev.primordia.core.civ.vehicle.VehiclePart.Domain;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -59,8 +61,13 @@ public final class VehicleSavedData extends SavedData {
 
     /** The town's vehicles that harvest, which have a limit of their own. */
     private final Map<UUID, Set<UUID>> harvesters = new HashMap<>();
-    /** What a town's Workshops are building, by where the Workshop is: whether it is for harvesting. */
-    private final Map<UUID, Map<GlobalPos, Boolean>> builds = new LinkedHashMap<>();
+    /** The vehicles that go on water or in the air. All others are land vehicles. */
+    private final Map<UUID, Domain> domains = new HashMap<>();
+    /** What a town's Workshops are building, by where the Workshop is. */
+    private final Map<UUID, Map<GlobalPos, Job>> builds = new LinkedHashMap<>();
+
+    /** What is being built: whether it is for harvesting, and what it goes on. */
+    private record Job(boolean harvests, Domain domain) {}
 
     /** Where each vehicle is that a crew is out with, so that it can be loaded and go on. */
     private final Map<UUID, GlobalPos> out = new LinkedHashMap<>();
@@ -273,6 +280,7 @@ public final class VehicleSavedData extends SavedData {
         if (f != null && f.remove(vehicle) != null) setDirty();
         Set<UUID> h = harvesters.get(town);
         if (h != null && h.remove(vehicle)) setDirty();
+        if (domains.remove(vehicle) != null) setDirty();
         setOut(vehicle, null);
         if (seen.remove(vehicle) != null) setDirty();
         setTow(vehicle, null);
@@ -317,14 +325,22 @@ public final class VehicleSavedData extends SavedData {
         setDirty();
     }
 
-    public void startBuild(UUID town, GlobalPos workshop, boolean harvests) {
-        builds.computeIfAbsent(town, k -> new LinkedHashMap<>()).put(workshop, harvests);
+    /** Notes whether one of the town's vehicles goes on land, on water or in the air. */
+    public void setDomain(UUID town, UUID vehicle, Domain domain) {
+        if (!fleets.getOrDefault(town, Map.of()).containsKey(vehicle) || domains.getOrDefault(vehicle, Domain.LAND) == domain) return;
+        if (domain == Domain.LAND) domains.remove(vehicle);
+        else domains.put(vehicle, domain);
+        setDirty();
+    }
+
+    public void startBuild(UUID town, GlobalPos workshop, boolean harvests, Domain domain) {
+        builds.computeIfAbsent(town, k -> new LinkedHashMap<>()).put(workshop, new Job(harvests, domain));
         setDirty();
     }
 
     /** The Workshop there is done, or gone. */
     public void endBuild(GlobalPos workshop) {
-        for (Map<GlobalPos, Boolean> b : builds.values()) if (b.remove(workshop) != null) setDirty();
+        for (Map<GlobalPos, Job> b : builds.values()) if (b.remove(workshop) != null) setDirty();
     }
 
     /** Every vehicle out on an errand, and where it is. */
@@ -337,10 +353,25 @@ public final class VehicleSavedData extends SavedData {
         if (!java.util.Objects.equals(at == null ? out.remove(vehicle) : out.put(vehicle, at), at)) setDirty();
     }
 
-    /** How many vehicles of this kind the town has, those being built at its Workshops with them. */
+    /** How many vehicles the town has that harvest, or that don't, those being built at its Workshops with them. */
     public int count(UUID town, boolean harvesting) {
         int all = fleets.getOrDefault(town, Map.of()).size(), h = harvesters.getOrDefault(town, Set.of()).size();
-        return (harvesting ? h : all - h) + (int) builds.getOrDefault(town, Map.of()).values().stream().filter(b -> b == harvesting).count();
+        return (harvesting ? h : all - h) + (int) builds.getOrDefault(town, Map.of()).values().stream().filter(b -> b.harvests() == harvesting).count();
+    }
+
+    /** How many the town has that go on land, on water or in the air and don't harvest, those being built with them. */
+    public int count(UUID town, Domain domain) {
+        Set<UUID> h = harvesters.getOrDefault(town, Set.of());
+        return (int) (fleets.getOrDefault(town, Map.of()).keySet().stream().filter(v -> !h.contains(v) && domains.getOrDefault(v, Domain.LAND) == domain).count()
+                + builds.getOrDefault(town, Map.of()).values().stream().filter(b -> !b.harvests() && b.domain() == domain).count());
+    }
+
+    private static String id(Domain d) {
+        return d.name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private static Optional<Domain> domain(CompoundTag e) {
+        return FleetRules.KINDS.stream().filter(d -> id(d).equals(e.getString("Domain"))).findFirst();
     }
 
     @Override
@@ -365,6 +396,7 @@ public final class VehicleSavedData extends SavedData {
                 if (craft.design() != null) e.putUUID("Design", craft.design());
                 if (craft.adopt()) e.putBoolean("Adopt", true);
                 e.putBoolean("Harvests", harvesters.getOrDefault(id, Set.of()).contains(v));
+                e.putString("Domain", id(domains.getOrDefault(v, Domain.LAND)));
                 if (out.containsKey(v)) e.put("Out", pos(out.get(v)));
                 if (seen.containsKey(v)) e.put("Seen", pos(seen.get(v)));
                 if (tows.containsKey(v)) {
@@ -376,9 +408,10 @@ public final class VehicleSavedData extends SavedData {
             });
             c.put("Fleet", f);
             ListTag w = new ListTag();
-            builds.getOrDefault(id, Map.of()).forEach((at, harvests) -> {
+            builds.getOrDefault(id, Map.of()).forEach((at, job) -> {
                 CompoundTag e = pos(at);
-                e.putBoolean("Harvests", harvests);
+                e.putBoolean("Harvests", job.harvests());
+                e.putString("Domain", id(job.domain()));
                 w.add(e);
             });
             c.put("Builds", w);
@@ -403,6 +436,16 @@ public final class VehicleSavedData extends SavedData {
         posts.forEach((at, post) -> stand.add(post.save(at)));
         tag.put("Posts", stand);
         return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.VEHICLES);
+    }
+
+    /** Takes what vehicles go on from the saved designs they were built from. One with none counts as a land vehicle until it is loaded and shows its own. */
+    private void guessDomains(Set<UUID> vehicles) {
+        Map<UUID, DesignEntry> all = new HashMap<>();
+        for (var book : List.of(garages, shelves)) for (List<DesignEntry> l : book.values()) for (DesignEntry e : l) all.put(e.id(), e);
+        for (Map<UUID, Craft> f : fleets.values()) f.forEach((v, craft) -> {
+            if (vehicles.contains(v) && craft.design() != null) Optional.ofNullable(all.get(craft.design())).flatMap(DesignEntry::design).map(FleetRules::domain)
+                    .filter(on -> on != Domain.LAND).ifPresent(on -> domains.put(v, on));
+        });
     }
 
     private static ListTag designs(List<DesignEntry> all) {
@@ -450,6 +493,7 @@ public final class VehicleSavedData extends SavedData {
     public static VehicleSavedData load(CompoundTag saved, HolderLookup.Provider registries) {
         CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.VEHICLES);
         VehicleSavedData d = new VehicleSavedData();
+        Set<UUID> unknown = new HashSet<>(); // those saved before what they go on was
         for (Tag t : tag.getList("Towns", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
             if (!c.hasUUID("Town")) continue;
@@ -466,11 +510,14 @@ public final class VehicleSavedData extends SavedData {
                 pos(v.getCompound("Seen")).ifPresent(at -> d.seen.put(v.getUUID("Id"), at));
                 pos(v.getCompound("Tow")).ifPresent(at -> d.tows.put(v.getUUID("Id"), new Tows.Tow(at, v.getCompound("Tow").getLong("At"))));
                 if (v.getBoolean("Harvests")) d.harvesters.computeIfAbsent(id, k -> new HashSet<>()).add(v.getUUID("Id"));
+                domain(v).ifPresentOrElse(on -> {
+                    if (on != Domain.LAND) d.domains.put(v.getUUID("Id"), on);
+                }, () -> unknown.add(v.getUUID("Id")));
             }
             if (!f.isEmpty()) d.fleets.put(id, f);
             for (Tag e : c.getList("Builds", Tag.TAG_COMPOUND)) {
                 CompoundTag b2 = (CompoundTag) e;
-                pos(b2).ifPresent(at -> d.builds.computeIfAbsent(id, k -> new LinkedHashMap<>()).put(at, b2.getBoolean("Harvests")));
+                pos(b2).ifPresent(at -> d.builds.computeIfAbsent(id, k -> new LinkedHashMap<>()).put(at, new Job(b2.getBoolean("Harvests"), domain(b2).orElse(Domain.LAND))));
             }
             List<LostVehicle> gone = c.getList("Lost", Tag.TAG_COMPOUND).stream().flatMap(e -> LostVehicle.load((CompoundTag) e).stream()).toList();
             if (!gone.isEmpty()) d.lost.put(id, gone);
@@ -484,6 +531,7 @@ public final class VehicleSavedData extends SavedData {
             List<DesignEntry> all = designs(c.getList("Designs", Tag.TAG_COMPOUND));
             if (c.hasUUID("Player") && !all.isEmpty()) d.garages.put(c.getUUID("Player"), all);
         }
+        if (!unknown.isEmpty()) d.guessDomains(unknown);
         return d;
     }
 }

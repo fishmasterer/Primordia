@@ -22,9 +22,11 @@ import java.util.Map;
  * @param good        what each good fetched from a wellspring also brings
  * @param payLeast    the least the town's mood makes of a day's money
  * @param payMost     and the most
+ * @param raidShare   what a beaten raid brings the town that fought it off, as a share of what a dawn brings it; ours
+ * @param raidLeast   and the least it brings
  */
-public record IncomeTuning(double start, double worksLink, double cityLevel, double partner, double merchant, double trade, double crate, double markUp, double good, double payLeast, double payMost) {
-    public static final IncomeTuning USUAL = new IncomeTuning(1000, 400, 400, 1.5, 1.25, 1.25, 100, 0.06, 50, 0.5, 2);
+public record IncomeTuning(double start, double worksLink, double cityLevel, double partner, double merchant, double trade, double crate, double markUp, double good, double payLeast, double payMost, double raidShare, double raidLeast) {
+    public static final IncomeTuning USUAL = new IncomeTuning(1000, 400, 400, 1.5, 1.25, 1.25, 100, 0.06, 50, 0.5, 2, 0.1, 100);
     private static volatile IncomeTuning now = USUAL;
 
     public IncomeTuning {
@@ -38,7 +40,7 @@ public record IncomeTuning(double start, double worksLink, double cityLevel, dou
         IncomeTuning t = new IncomeTuning(of(left, "start", u.start), of(left, "works_link", u.worksLink), of(left, "city_level", u.cityLevel),
                 of(left, "partner", u.partner), of(left, "merchant", u.merchant), of(left, "trade", u.trade),
                 of(left, "crate", u.crate), of(left, "mark_up", u.markUp), of(left, "good", u.good),
-                of(left, "pay_least", u.payLeast), of(left, "pay_most", u.payMost));
+                of(left, "pay_least", u.payLeast), of(left, "pay_most", u.payMost), of(left, "raid_share", u.raidShare), of(left, "raid_least", u.raidLeast));
         for (String id : left.keySet()) problems.add("unknown income number " + id);
         return t;
     }

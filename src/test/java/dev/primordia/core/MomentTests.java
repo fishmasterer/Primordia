@@ -15,6 +15,7 @@ import dev.primordia.core.moment.Sleep;
 import dev.primordia.core.moment.SleepShell;
 import dev.primordia.core.moment.SleepStage;
 import dev.primordia.core.moment.Spots;
+import dev.primordia.core.moment.SquareShow;
 import dev.primordia.core.moment.Staged;
 import dev.primordia.core.moment.View;
 
@@ -41,6 +42,7 @@ public final class MomentTests {
         staged();
         sleep();
         sleepShell();
+        square();
         giantOnLand();
         grants();
         ring();
@@ -465,6 +467,17 @@ public final class MomentTests {
         check("every cube knows its neighbours", nears);
         check("it falls open in every leaf, and something stays standing", left == (1 << SleepShell.LEAVES) - 1 && standing > 200);
         check("nothing has grown before the land closes, and everything before the winter", Sleep.grown(Sleep.CLOSES) == 0 && Sleep.grown(Sleep.WINTER + 0.3) == 1);
+    }
+
+    private static void square() {
+        int n = SquareShow.STRINGS * SquareShow.LANTERNS;
+        check("a string is tied at both ends and hangs in the middle", SquareShow.sag(0) == 0 && SquareShow.sag(1) == 0 && SquareShow.sag(0.5) == 1);
+        check("lanterns go up one after another", SquareShow.up(0, 0.3, -1) > 0 && SquareShow.up(5, 0.3, -1) == 0 && SquareShow.up(n - 1, 10, -1) == 1);
+        check("and come down one after another, all of them by the end", SquareShow.up(0, 60, 0.6) == 0 && SquareShow.up(n - 1, 60, 0.6) == 1 && SquareShow.over(n, 5) && SquareShow.up(n - 1, 60, 5) == 0 && !SquareShow.over(n, 1) && !SquareShow.over(n, -1));
+        boolean above = true;
+        for (int i = 0; i < SquareShow.COINS; i++) for (double t = 0; t < 6; t += 0.05) above &= SquareShow.coin(i, t)[1] >= -1e-9;
+        check("coins hop and never sink, and are gone before the scene is", above && SquareShow.coin(SquareShow.COINS - 1, SquareShow.Kind.COINS.seconds())[2] == 0);
+        check("a kind nobody knows is none", SquareShow.Kind.of(99) == SquareShow.Kind.NONE && SquareShow.Kind.of(-1) == SquareShow.Kind.NONE);
     }
 
     private static void check(String name, boolean ok) {
