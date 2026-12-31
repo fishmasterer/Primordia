@@ -6,6 +6,8 @@ import dev.primordia.core.anim.RigAnimator;
 import dev.primordia.core.companion.JumpGrace;
 import dev.primordia.core.companion.JumpGrace.Does;
 import dev.primordia.core.companion.Momentum;
+import dev.primordia.core.companion.MoveTuning;
+import dev.primordia.core.companion.Pounce;
 import dev.primordia.core.companion.Scramble;
 
 /** How a body carries itself on its feet, on a ladder and at the water's surface, and which jumps are forgiven. */
@@ -93,6 +95,7 @@ public final class MoveTests {
         grace();
         momentum();
         ledges();
+        pounces();
         if (failures > 0) throw new AssertionError(failures + " failed");
         System.out.println("All movement tests passed");
     }
@@ -213,7 +216,7 @@ public final class MoveTests {
         var four = new Momentum.Body(0.7, true);
         var plain = new Runner(Momentum.Body.PLAYER);
         check("a light body moves just as Minecraft's player", plain.starts(walk) == 4 && Math.abs(plain.stops() - walk * 1.2) < 0.05);
-        var giant = new Runner(new Momentum.Body(Momentum.HEAVIEST, false));
+        var giant = new Runner(new Momentum.Body(MoveTuning.USUAL.heaviest(), false));
         int slow = giant.starts(walk);
         double on = giant.stops();
         check("a giant takes half a second to its speed (" + slow + " ticks) and a stride or two to stop (" + on + " blocks)", slow >= 9 && slow <= 14 && on > 0.7 && on < 1.4);
@@ -248,7 +251,7 @@ public final class MoveTests {
             low = Math.min(low, keep);
             high = Math.max(high, keep);
         }
-        check("bodies differ (" + low + " to " + high + ")", low < 0.6 && high > 0.7 && high <= Momentum.HEAVIEST);
+        check("bodies differ (" + low + " to " + high + ")", low < 0.6 && high > 0.7 && high <= MoveTuning.USUAL.heaviest());
     }
 
     private static void ledges() {
@@ -279,6 +282,64 @@ public final class MoveTests {
         s.takes(2, 0.28, 0, 1, 0.28);
         for (int i = 0; i < 40; i++) s.tick(0.5, true);
         check("under something it can't pass it gives up", !s.on());
+    }
+
+    private static Pounce.Tick keys(boolean ground, boolean sneak, boolean jump, double speed, double look, boolean builds) {
+        return new Pounce.Tick(true, ground, sneak, jump, true, speed > 0.25, speed, 0, look, 0, builds);
+    }
+
+    private static void pounces() {
+        var legs = new Pounce.Body(MoveTuning.USUAL.slideKeep(), 1);
+        double[] far = new double[2];
+        for (int k = 0; k < 2; k++) {
+            var body = new Pounce.Body(k == 0 ? MoveTuning.USUAL.slideKeep() : MoveTuning.USUAL.slideBelly(), 1);
+            var p = new Pounce();
+            double v = 0.28;
+            p.tick(body, keys(true, false, false, v, 0, false));
+            for (int t = 0; t < 80; t++) {
+                var d = p.tick(body, keys(true, true, false, v, 0, false));
+                if (d == null) break;
+                v = Math.hypot(d.x(), d.z());
+                far[k] += v;
+            }
+            check("a slide comes to an end", !p.slides());
+        }
+        check("it slides a few blocks (" + far[0] + "), and without legs much further (" + far[1] + ")", far[0] > 2.5 && far[0] < 5 && far[1] > 1.5 * far[0]);
+
+        var p = new Pounce();
+        check("sneaking at a walk is only sneaking", p.tick(legs, keys(true, true, false, 0.2, 0, false)) == null);
+        p = new Pounce();
+        p.tick(legs, keys(true, false, false, 0.28, 0, false));
+        var d = p.tick(legs, keys(true, true, false, 0.28, 0, false));
+        for (int t = 0; t < 4; t++) d = p.tick(legs, keys(true, true, false, 0.28, Math.PI / 2, false));
+        double way = Math.toDegrees(Math.atan2(d.x(), d.z()));
+        check("it steers a little (" + way + ")", way > 10 && way < 25);
+        double v = Math.hypot(d.x(), d.z());
+        d = p.tick(legs, keys(true, true, true, v, Math.PI / 2, false));
+        double leap = Math.hypot(d.x(), d.z());
+        check("Jump out of a slide pounces with its speed and more (" + v + " to " + leap + ")", d.leaps() && leap > v + 0.2 && leap <= MoveTuning.USUAL.pounceMost() && !p.slides());
+        d = p.tick(legs, keys(false, false, true, leap, 0, false));
+        check("and the ground doesn't eat it", d != null && !d.leaps() && Math.abs(Math.hypot(d.x(), d.z()) - leap * 0.91) < 1e-9);
+        check("then it flies as any jump does", p.tick(legs, keys(false, false, true, leap, 0, false)) == null);
+        d = p.tick(legs, keys(true, true, false, 0.1, 0, false));
+        for (int t = 0; t < 8; t++) p.tick(legs, keys(true, true, false, 0, 0, false));
+        check("it can't pounce again at once", p.tick(legs, keys(true, true, true, 0, 0, false)) == null);
+        for (int t = 0; t < 20; t++) p.tick(legs, keys(true, true, false, 0, 0, false));
+        check("with a block in hand a crouch and a jump are what they were", p.tick(legs, keys(true, true, true, 0, 0, true)) == null);
+        p.tick(legs, keys(true, true, false, 0, 0, false));
+        d = p.tick(legs, keys(true, true, true, 0, 0, false));
+        check("out of a crouch it pounces", d != null && d.leaps() && d.z() > 0.5);
+        var problems = new java.util.ArrayList<String>();
+        var read = MoveTuning.read(java.util.Map.of("pounce", 0.6, "heaviest", 7.0, "nonsense", 1.0), problems);
+        check("the tuning file is read by name, within bounds", read.pounce() == 0.6 && read.heaviest() == 0.9 && read.gallop() == MoveTuning.USUAL.gallop() && problems.size() == 1);
+        try (var in = MoveTests.class.getResourceAsStream("/data/primordia/movement_tuning.json")) {
+            var numbers = new java.util.HashMap<String, Double>();
+            com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject().entrySet().forEach(e -> numbers.put(e.getKey(), e.getValue().getAsDouble()));
+            problems.clear();
+            check("and ours has every number as it is", MoveTuning.read(numbers, problems).equals(MoveTuning.USUAL) && problems.isEmpty() && numbers.size() == MoveTuning.class.getRecordComponents().length);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     private static void grace() {

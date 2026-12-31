@@ -23,6 +23,7 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue SMOOTH_STEPS;
     public static final ModConfigSpec.BooleanValue MOMENTUM;
     public static final ModConfigSpec.BooleanValue SCRAMBLE;
+    public static final ModConfigSpec.BooleanValue POUNCE;
     public static final ModConfigSpec.EnumValue<ShipDoors> SHIP_DOORS;
     public static final ModConfigSpec.BooleanValue STEER_BY_LOOKING;
     public static final ModConfigSpec.BooleanValue THROTTLE_STAYS;
@@ -112,6 +113,8 @@ public final class PrimordiaClientConfig {
                 .define("momentum", true);
         SCRAMBLE = b.comment("Sprint or jump at a ledge up to two blocks high and your body scrambles over it. Off: it stops at the wall, as in Minecraft.")
                 .define("scramble", true);
+        POUNCE = b.comment("Sneak while you sprint to slide, and jump out of a slide or a crouch to pounce. Off: Sneak and Jump do only what they do in Minecraft.")
+                .define("pounce", true);
         STEER_BY_LOOKING = b.comment("A ship you fly turns to where you look. Off: only the side keys turn it, and your view turns with it.")
                 .define("steerByLooking", true);
         THROTTLE_STAYS = b.comment("A ship's throttle stays where you put it. Off: the ship goes while you hold forward and stops when you let go.")

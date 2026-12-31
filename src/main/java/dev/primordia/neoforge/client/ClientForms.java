@@ -200,6 +200,9 @@ public final class ClientForms {
                 boolean climbs = p.onClimbable() && !p.onGround() && !p.isPassenger() && !p.getAbilities().flying;
                 boolean scrambles = !climbs && !glides && ScrambleFeel.goesUp(p);
                 f.animator.scrambles(scrambles);
+                double slides = glides ? 0 : PounceFeel.slides(p);
+                f.animator.slides(slides > 0);
+                if (slides > 0) PounceFeel.dust(p);
                 if (climbs) climb(p);
                 var kit = HandsClient.kit(p, f);
                 f.animator.fights(kit, kit != null, false, false);

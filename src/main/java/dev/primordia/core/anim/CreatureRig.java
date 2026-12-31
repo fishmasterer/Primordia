@@ -527,7 +527,7 @@ public final class CreatureRig {
         double flapBob = Math.max(0.05, FLAP_BOB * bodyHeight) * (-Math.sin(flap) * beat + (0.3 * Math.sin(2 * Math.PI * 0.35 * t) + 1.2 * m.soar().heave()) * hold);
         double bob = (walkBob + breathe) * (1 - m.airborne()) + floatBob + flapBob;
         // Legless bodies slither, and every body undulates while swimming, harder when it swims forward.
-        double waveAmp = WAVE * genome.spineLength() * Math.max(plan.legs().isEmpty() ? m.moving() : 0, m.swim() * (0.7 + 0.8 * m.moving())) * (1 + 0.6 * flow.run());
+        double waveAmp = WAVE * genome.spineLength() * Math.max(plan.legs().isEmpty() ? m.moving() : 0, m.swim() * (0.7 + 0.8 * m.moving())) * (1 + 0.6 * flow.run()) * (1 - 0.8 * flow.slide());
 
         double level = level(m);
         Vec3[] line = level > 1e-3 ? stretched(level) : null;
@@ -571,6 +571,11 @@ public final class CreatureRig {
             if (!apex) { // standing still the feet come in under the hips; an apex's stance is part of its sculpture
                 double walking = Math.min(1, 4 * m.moving());
                 step = new Vec3(step.x(), step.y() * walking, step.z() * (STANCE + (1 - STANCE) * walking));
+            }
+            if (flow.slide() > 0) { // down on its haunches: the front feet held out before it, one ahead of the other, and the hind ones drawn up under it
+                boolean front = leg.seg() > FRONT_LEG_SEG || n == 2;
+                double out = (front ? 0.62 : 0.34) + (i % 2 == 0 ? 0.12 : -0.12) + 0.02 * Math.sin(2 * Math.PI * 9 * t + 2 * i);
+                step = step.add(new Vec3(0, 0, out * leg.reach()).sub(step).scale(flow.slide()));
             }
             double fx = hip[i].x() + leg.side() * splay * leg.reach(), fz = hip[i].z() - braced + step.z();
             Vec3 grounded = onGround <= 0 ? Vec3.ZERO : new Vec3(fx, ground.at(fx, fz) + step.y(), fz);
@@ -645,7 +650,7 @@ public final class CreatureRig {
         // Sneaking and landing lower the body on bent legs (crawlers just flatten a little).
         // Resting lies down; a flinch ducks a little.
         // Tells: a pouncer sinks onto its haunches, a charger drops its shoulders; a spent body sags.
-        double squat = (flow.sink() + RUN_LOW * flow.run() * (1 - Math.min(1, Math.abs(fight.get(FightPose.Ch.ON)))) + SNEAK_DROP * m.crouch() + LAND_DROP * m.land() + REST_DROP * life.rest() + HURT_DROP * life.hurt()
+        double squat = (flow.sink() + SLIDE_LOW * flow.slide() + RUN_LOW * flow.run() * (1 - Math.min(1, Math.abs(fight.get(FightPose.Ch.ON)))) + SNEAK_DROP * m.crouch() + LAND_DROP * m.land() + REST_DROP * life.rest() + HURT_DROP * life.hurt()
                 + low(fight.get(FightPose.Ch.SINK)) * (1 - 1.5 * Math.max(0, clampTo(fight.get(FightPose.Ch.LEAN), 0.4))) // rearing up, it can't crouch as well
                 + TELL_CROUCH * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH) + 0.1 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) + SPENT_DROP * life.spent()
                 + 0.1 * life.windup(dev.primordia.core.companion.MoveRules.Pose.SWIPE) + 0.08 * life.windup(dev.primordia.core.companion.MoveRules.Pose.TAIL_HIGH)
@@ -862,7 +867,7 @@ public final class CreatureRig {
      * shake amount, all in rig units.
      */
     /** How much higher a running foot is lifted, of its reach, and how much lower a running body is held, of its height. */
-    static final double RUN_LIFT = 0.2, RUN_LOW = 0.05;
+    static final double SLIDE_LOW = 0.2, RUN_LIFT = 0.2, RUN_LOW = 0.05;
     /** How much higher a walking foot is lifted, of its reach, and how far a walking body rolls over the leg it stands on, radians. */
     static final double WALK_LIFT = 0.08, WALK_ROLL = 0.1;
 
@@ -889,7 +894,7 @@ public final class CreatureRig {
         /** @param at from -0.5 at the tail to 0.5 at the head */
         double y(double at, double len) {
             double tail = Math.max(0, Math.min(1, -2 * at)), head = Math.max(0, Math.min(1, 2 * at));
-            double walk = flow.walk() * on, y = len * 0.5 * tail * tail * flow.rise() * 0.5 + flow.nose() * at * len;
+            double walk = flow.walk() * on, y = len * 0.5 * tail * tail * flow.rise() * 0.5 + (flow.nose() + 0.16 * flow.slide()) * at * len;
             if (!legs || on <= 0) return y;
             // The tail swings wide and late; the head is held steadier than the shoulders.
             // In a walk on four legs the shoulders sink as the hips rise, for their feet come down between each other's.
@@ -924,7 +929,7 @@ public final class CreatureRig {
             case TROT -> 1 - m.flow().gallop();
             default -> 1;
         };
-        return new Stream(m.flow(), m.cyclePhase(), m.moving() * calm, duty, bodyHeight, twice, !plan.legs().isEmpty(), plan.legs().size() == 2, m.bend());
+        return new Stream(m.flow(), m.cyclePhase(), m.moving() * calm * (1 - m.flow().slide()), duty, bodyHeight, twice, !plan.legs().isEmpty(), plan.legs().size() == 2, m.bend());
     }
 
     record Extra(double slope, double sway, double back, double shake, double time, double fly, double glide, double flap, Stream stream) {

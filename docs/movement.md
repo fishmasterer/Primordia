@@ -1,6 +1,6 @@
 # Moving on foot, on ladders and in the water
 
-Gliding, and skidding on water at the end of one, has its own page (`gliding.md`). Only a gallop changes how fast a body goes, and nothing how high: the rest is look and feel, on each player's own game.
+Gliding, and skidding on water at the end of one, has its own page (`gliding.md`). A gallop, a slide and a pounce change how fast a body goes; the rest is look and feel, on each player's own game.
 
 - **Leaning** (`core/anim/Carriage`): a running body leans into turns, dips its nose as it sets off and sits back as it stops. `CreatureRig.lean` is
   turned about the ground by the renderer, and `CreatureRig.pose` puts the feet where they then stay on it. Companions and wild creatures do it too;
@@ -27,7 +27,13 @@ Gliding, and skidding on water at the end of one, has its own page (`gliding.md`
 - **Ledges** (`core/companion/Scramble`, `client/ScrambleFeel`): sprint or jump at a ledge up to two blocks high (less for a small body) and the body goes up its face
   and on, as fast as it came. Many legs are the quickest. Fences, walls, gates and bars still keep it in or out, sneaking or letting go stops it, and falling fast
   it can't hold on, so it is no way out of a fall. `scramble` in `primordia-client.toml` turns it off. Others see it from how the body rises, so nothing is sent.
+- **Slide and pounce** (`core/companion/Pounce`, `client/PounceFeel`): Sneak while sprinting drops the body into a slide of three or four blocks, about twice as far
+  without legs, that steers only a little and never leaves an edge. Jump out of it, or out of a crouch held a third of a second with forward down, pounces along
+  the ground; four legs go furthest and heavy bodies least far. It hurts nobody and dodges nothing, and a crouch with a block in hand stays a crouch. `pounce` in
+  `primordia-client.toml` turns both off. Others see a slide from a crouched body going faster than any can sneak, so nothing is sent.
+- **The numbers** of momentum, the slide and the pounce are in `data/primordia/movement_tuning.json` (`core/companion/MoveTuning` says what each is), read on
+  `/reload` and sent to every player.
 - **Jump** (`core/companion/JumpGrace`): pressed up to 4 ticks after walking off an edge or before landing, it still jumps. With wings or a Jump Pack only the
   first 2 ticks off an edge count, and a press before landing stays a wingbeat or the pack's. Not in creative, where a second press is for flying.
 
-`./gradlew moveTests` tests the rules; `./gradlew movePreview -Pout=/tmp/move.png` draws bodies on the move, and a folder makes a film; with `-Dledge=2` for its JVM they go over a ledge instead.
+`./gradlew moveTests` tests the rules; `./gradlew movePreview -Pout=/tmp/move.png` draws bodies on the move, and a folder makes a film; with `-Dledge=2` for its JVM they go over a ledge instead, and with `-Dpounce=true` they slide and pounce.

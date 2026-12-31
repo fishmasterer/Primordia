@@ -1,0 +1,18 @@
+{
+  "heaviest": 0.82,
+  "gallop": 0.12,
+  "gallop_builds": 40,
+  "gallop_lasts": 160,
+  "slide_push": 1.25,
+  "slide_most": 0.42,
+  "slide_keep": 0.93,
+  "slide_belly": 0.965,
+  "slide_turn": 5,
+  "slide_rest": 12,
+  "pounce": 0.55,
+  "pounce_lift": 0.42,
+  "pounce_adds": 0.25,
+  "pounce_most": 0.7,
+  "pounce_ready": 6,
+  "pounce_rest": 20
+}

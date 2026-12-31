@@ -35,6 +35,9 @@ public final class MovePreview {
     /** With -Dledge=2: they sprint at a ledge that high instead, and go over it ({@link dev.primordia.core.companion.Scramble}). */
     private static final double LEDGE = Double.parseDouble(System.getProperty("ledge", "0")), EDGE = 9;
 
+    /** With -Dpounce=true: they sprint, slide, pounce out of the slide, and pounce again out of a crouch ({@link dev.primordia.core.companion.Pounce}). */
+    private static final boolean POUNCE = Boolean.getBoolean("pounce");
+
     public static void main(String[] args) throws IOException {
         File to = new File(args.length > 0 ? args[0] : "move");
         boolean sheet = to.getName().endsWith(".png");
@@ -58,6 +61,8 @@ public final class MovePreview {
         Tick now = new Tick(Vec3.ZERO, 0, 0);
         double speed = 0, up = 0;
         var climb = new dev.primordia.core.companion.Scramble();
+        var pounce = new dev.primordia.core.companion.Pounce();
+        double went = 0;
         for (int t = 0; t < last; t++) {
             Tick was = now;
             speed += ((LEDGE > 0 ? t < 8 || t > 75 ? 0 : 0.28 : want(t)) - speed) * 0.45;
@@ -73,7 +78,19 @@ public final class MovePreview {
                 if (now.at.y() + up < LEDGE && now.at.z() < EDGE - 0.299) go = Math.min(go, EDGE - 0.3 - now.at.z());
                 floor = now.at.z() + go > EDGE - 0.299 ? LEDGE : 0;
             }
-            double yaw = now.yaw + (LEDGE > 0 ? 0 : turn(t)), r = Math.toRadians(yaw), y = Math.max(floor, now.at.y() + up);
+            boolean sneaks = POUNCE && (t >= 40 && t < 54 || t >= 100 && t < 118);
+            if (POUNCE) {
+                boolean stands = now.at.y() <= 0;
+                speed = t < 8 ? 0 : sneaks ? 0 : stands ? speed + ((t > 88 ? 0 : 0.28) - speed) * 0.4 : went * 0.91;
+                var does = pounce.tick(dev.primordia.core.companion.Pounce.Body.of(rig[0].plan(), 1.6, 0.4),
+                        new dev.primordia.core.companion.Pounce.Tick(true, stands, sneaks, t == 53 || t == 117, true, t < 88, went, 0, 0, 0, false));
+                if (does != null) {
+                    speed = does.z();
+                    if (does.leaps()) up = does.up();
+                }
+                went = go = speed;
+            }
+            double yaw = now.yaw + (LEDGE > 0 || POUNCE ? 0 : turn(t)), r = Math.toRadians(yaw), y = Math.max(floor, now.at.y() + up);
             boolean ground = y <= floor;
             up = ground ? 0 : (up - GRAVITY) * 0.98;
             Vec3 at = new Vec3(now.at.x() + Math.sin(r) * go, y, now.at.z() + Math.cos(r) * go);
@@ -81,7 +98,8 @@ public final class MovePreview {
             Vec3 by = at.sub(was.at);
             for (int i = 0; i < n; i++) {
                 a[i].scrambles(climb.on());
-                a[i].tick(rig[i].plan(), g[i].spineLength(), new RigAnimator.Move(by.x(), by.z(), by.y(), ground, LEDGE > 0 ? 0 : turn(t), scale[i], false, false, false, LEDGE > 0 ? by.z() : speed, climb.on()));
+                a[i].slides(pounce.slides());
+                a[i].tick(rig[i].plan(), g[i].spineLength(), new RigAnimator.Move(by.x(), by.z(), by.y(), ground, LEDGE > 0 || POUNCE ? 0 : turn(t), scale[i], false, sneaks, false, LEDGE > 0 ? by.z() : speed, climb.on()));
             }
             if (t < first || sheet && (t - first) % every != 0) continue;
             for (int k = 0; k < (sheet ? 1 : 3); k++) {
