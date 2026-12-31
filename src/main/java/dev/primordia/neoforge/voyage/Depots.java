@@ -136,8 +136,8 @@ public final class Depots {
         return Data.KIND.get(server).get().served().getOrDefault(owner, -1L) >= WorldClock.day(server);
     }
 
-    /** Who serves ships at a place: what the pilot is told by ({@code voyage.} and this), and its name. */
-    private record Host(String says, String name) {}
+    /** Who serves ships at a place: a Depot on a named world, or an allied empire. */
+    private record Host(boolean empire, String name) {}
 
     /** Who would serve a town's ship here: the town's own Depot, else an allied town's, else an allied empire with its Embassy. */
     private static Optional<Host> host(ServerLevel level, Vec3 at, UUID town) {
@@ -147,8 +147,8 @@ public final class Depots {
         if (b == null) return Optional.empty();
         return Voyage.Data.get(server).allOutposts().stream()
                 .filter(o -> o.planet().equals(b.id()) && state(server, o) == DepotRules.State.OPEN && serves(server, o, town))
-                .min(Comparator.comparing(o -> !o.town().equals(town))).map(o -> new Host("depot.", CargoLinks.name(o)))
-                .or(() -> embassy(server, star.address(), town).map(e -> new Host("depot.embassy.", e.name())));
+                .min(Comparator.comparing(o -> !o.town().equals(town))).map(o -> new Host(false, CargoLinks.name(o)))
+                .or(() -> embassy(server, star.address(), town).map(e -> new Host(true, e.name())));
     }
 
     /** The planet this place in space hangs over, near enough to be served from. */
@@ -186,16 +186,17 @@ public final class Depots {
         long today = WorldClock.day(server);
         DepotRules.Service does = DepotRules.service(tank || ship.crippled() || ship.getHealth() < ship.getMaxHealth(),
                 served(server, ship.owner()), enemies(level, ship, p), w.still);
-        String name = host.name(), says = "voyage." + host.says();
+        String name = host.name();
+        boolean ally = host.empire();
         if (does == DepotRules.Service.SERVE) {
             serve(server, ship, today);
             level.playSound(null, ship.blockPosition(), PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.PLAYERS, 0.7f, 1.2f);
-            Notify.bar(p, Notify.Tone.NEWS, says + "served", name);
+            Notify.bar(p, Notify.Tone.NEWS, ally ? "voyage.depot.embassy.served" : "voyage.depot.served", name);
             does = DepotRules.Service.SERVED_TODAY; // said already
         } else if (does != w.told) switch (does) {
-            case SERVED_TODAY -> Notify.bar(p, Notify.Tone.NOTE, says + "again", name);
-            case ENEMIES -> Notify.bar(p, Notify.Tone.DANGER, says + "enemies", name);
-            case HOLD_STILL -> Notify.bar(p, Notify.Tone.NOTE, says + "hold", name);
+            case SERVED_TODAY -> Notify.bar(p, Notify.Tone.NOTE, ally ? "voyage.depot.embassy.again" : "voyage.depot.again", name);
+            case ENEMIES -> Notify.bar(p, Notify.Tone.DANGER, ally ? "voyage.depot.embassy.enemies" : "voyage.depot.enemies", name);
+            case HOLD_STILL -> Notify.bar(p, Notify.Tone.NOTE, ally ? "voyage.depot.embassy.hold" : "voyage.depot.hold", name);
             default -> { }
         }
         w.told = does;
