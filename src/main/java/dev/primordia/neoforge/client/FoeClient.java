@@ -120,12 +120,12 @@ public final class FoeClient {
             out[s.ordinal()] = ship.knocked(s);
         }
         draw(g, name, there && !down ? Tidepool.tr("voyage.foe.far", (int) Math.round(far)) : "", near, down ? 0 : foe.shield(), foe.shieldMax(),
-                there && !down ? ship.getHealth() : 0, there ? ship.getMaxHealth() : 1, pips, out, foe.canDisable() ? aim : AimRules.Aim.HULL, foe.canDisable(), advice);
+                there && !down ? ship.getHealth() : 0, there ? ship.getMaxHealth() : 1, pips, out, foe.canDisable() ? aim : AimRules.Aim.HULL, foe.canDisable(), foe.strain(), advice);
     }
 
     /** The panel: a name and how far off, a bar each for the shield and the hull, the systems that can be aimed at, and the advice. */
     static void draw(GuiGraphics g, String name, String far, boolean near, float shield, float shieldMax, float hull, float hullMax,
-                     int[] pips, int[] out, AimRules.Aim aim, boolean systems, String advice) {
+                     int[] pips, int[] out, AimRules.Aim aim, boolean systems, float strain, String advice) {
         Font font = Tidepool.font();
         List<FormattedCharSequence> says = font.split(net.minecraft.network.chat.Component.literal(advice), WIDE - 8);
         int high = 15 + (shieldMax > 0 ? 15 : 0) + 15 + (systems ? 18 : 0) + says.size() * 10 + 3, x = g.guiWidth() - WIDE - 4, y = Math.max(4, g.guiHeight() - FLOOR - high);
@@ -149,6 +149,11 @@ public final class FoeClient {
                 boolean on = aims[i] == aim;
                 g.drawString(font, Tidepool.tr("voyage.power." + s.id()), cx + 1, at, on ? GOLD : lost >= n && n > 0 ? OUT : TEXT, true);
                 for (int k = 0; k < n; k++) g.fill(cx + 1 + k * w, at + 10, cx + k * w + w, at + 13, k >= n - lost ? OUT : GOLD);
+                // The engines wear out a pip at a time: the next one to go shows how far it is.
+                if (s == PowerSystem.ENGINES && lost < n && strain > 0) {
+                    int right = cx + (n - lost) * w;
+                    g.fill(right - Math.max(1, Math.round((w - 1) * Math.min(1, strain))), at + 10, right, at + 13, OUT);
+                }
                 if (on) g.renderOutline(cx - 1, at - 2, column - 1, 17, GOLD);
             }
             at += 18;

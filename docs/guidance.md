@@ -18,6 +18,7 @@ players have to learn.
 | Digging and rail prompts | `Prompts.helm`, `WellspringWorld.near` | A driver who could dig, a rail car off its rails, a town at a spice wellspring whose cave it has not reached. |
 | Space prompts | `core/journal/SpacePrompts` | What a new pilot is stuck on: taking off, climbing to space, picking a planet, warping, finding the Waymark. |
 | Hazard advice | `Planets.advise`, `voyage.hazard.how.*` | What covers a planet's worst hazard: in chat on landing, once for each kind, and on the galaxy map. |
+| Ship fights | `neoforge/voyage/FightLessons` | A first shield lost, a ship that gives up, the first Beam and lance, the first raid: one line on what to do, and one on what it did, each once. |
 | In-screen guides | `core/voyage/ship/FirstShip` and `client/ShipGuide` (Shipyard), the editor's ? card | Learn by doing, inside the screen. |
 | Glossary | `docs/glossary.md` and the journal's Search | Names. |
 

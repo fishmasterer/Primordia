@@ -291,6 +291,14 @@ EVENTS["CITY_LAMPS_BACK"] = ("city.lamps.back", "Lamps come back on", [("primord
 # A tribe becomes a city (tools/sounds/moments.py): the flame that leaps from the Totem to the Hall.
 EVENTS["CITY_FLAME_LEAP"] = ("city.flame_leap", "A flame leaps to the Hall", [("primordia:civ/flame_leap", 1, 1, 1)], {})
 
+# The space stage's big moments (tools/sounds/voyage_moments.py, core/moment/VoyageBeats.java).
+for _name, _text in {"touchdown": "A ship touches down", "new_ground": "First steps on new ground", "ring_gold": "Light runs out over the land", "life_front": "A world comes to life",
+                     "star_force": "Light runs through a star system", "star_influence": "Light runs through a star system", "star_trade": "Light runs through a star system",
+                     "meet_salute": "An empire salutes", "meet_shields": "An empire raises its shields", "meet_song": "An empire sings", "ring_dark": "Darkness closes in",
+                     "raider_pull": "A raider pulls at the light", "raider_falls": "A raider falls", "crossing_fleet": "A fleet gathers", "crossing_alone": "Silence between the stars",
+                     "kiln_pillars": "The Kiln's pillars wake", "kiln_column": "The Kiln is lit", "galaxy_light": "Light runs through the galaxy", "fifth_world": "A dark world wakes"}.items():
+    EVENTS[f"VOYAGE_{_name.upper()}"] = (f"voyage.moment.{_name}", _text, [(f"primordia:voyage/{_name}", 1, 1, 1)], {})
+
 # The apexes (tools/sounds/apexes.py): each its own voice, warnings and blows. core/voice/ApexVoice.java says when each is heard.
 APEXES = {"ravager": "Redcrag Ravager", "stalker": "Vinefang Stalker", "colossus": "Frostmane Colossus", "mire": "Miremother", "hart": "Rootcrown Hart", "mantis": "Goldenreap",
           "sun": "Sunmane Sovereign", "dune": "Dunesting Tyrant", "scree": "Screeback", "wreck": "Wreckback", "bellow": "Nightbellow", "ribwalker": "Ashen Ribwalker",

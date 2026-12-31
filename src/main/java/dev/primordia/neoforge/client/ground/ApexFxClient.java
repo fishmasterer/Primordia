@@ -207,7 +207,7 @@ public final class ApexFxClient {
         RenderSystem.setShaderFogEnd(fogEnds);
     }
 
-    private static boolean staged() { return GrantMoment.on() || dev.primordia.neoforge.client.moment.CityMoment.on(); }
+    private static boolean staged() { return GrantMoment.on() || dev.primordia.neoforge.client.moment.CityMoment.on() || dev.primordia.neoforge.client.moment.VoyageMoment.on(); }
 
     private static boolean inTheDark(Minecraft mc) { return mc.player != null && mc.player.hasEffect(MobEffects.DARKNESS); }
 
@@ -245,6 +245,10 @@ public final class ApexFxClient {
         if (dev.primordia.neoforge.client.moment.CityMoment.on()) {
             pen.light = dev.primordia.neoforge.client.moment.CityMoment.light();
             dev.primordia.neoforge.client.moment.CityMoment.props(pen, cam, partial);
+        }
+        if (dev.primordia.neoforge.client.moment.VoyageMoment.on()) {
+            pen.light = dev.primordia.neoforge.client.moment.VoyageMoment.light();
+            dev.primordia.neoforge.client.moment.VoyageMoment.props(pen, cam, partial);
         }
         return pen;
     }

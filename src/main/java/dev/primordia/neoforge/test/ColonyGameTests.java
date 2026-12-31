@@ -1,5 +1,8 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.neoforge.civ.rival.CityMoments;
+import dev.primordia.neoforge.voyage.VoyageMoments;
+import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.neoforge.voyage.ColonyGovernors;
 import dev.primordia.neoforge.voyage.ColonyDesk;
 import dev.primordia.neoforge.nest.CreatureStorage;
@@ -230,6 +233,40 @@ public final class ColonyGameTests {
             forget(server, recipe, o, away);
         }
         helper.succeed();
+    }
+
+    /** The space stage's moments go to who is there and nobody else, once each, and only when what they are of is done. */
+    @GameTest(template = "floor", batch = "voyage_moments", timeoutTicks = 200)
+    public static void whoIsThereIsToldOfAMoment(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe recipe = moon("moments", 48);
+        ServerLevel level = RuntimePlanets.make(server, recipe);
+        String id = recipe.id().dimension();
+        var p = TestPlayers.mock(helper);
+        var stranger = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        var town = HeroGameTests.town(helper, p, "Momentum");
+        Outpost o = colony(server, id, town.id(), 0, 1), theirs = colony(server, id, UUID.randomUUID(), 300, 2);
+        try {
+            Climates.forTestsSet(server, id, 50, 50, 1);
+            helper.assertTrue(VoyageMoments.forTestsSent(p).isEmpty(), "Not to a member who is at home");
+            p.teleportTo(level, 5, 100, 5, 0, 0);
+            stranger.teleportTo(level, 5, 100, 5, 0, 0);
+            Climates.forTestsSet(server, id, 50, 50, 3);
+            var sent = VoyageMoments.forTestsSent(p);
+            helper.assertTrue(Climates.stage(server, id) == TerraRules.Stage.LIVING && sent.size() == 1, "One, of a planet that is Living by then: " + sent);
+            helper.assertTrue(sent.get(0).first() && sent.get(0).level() == 3 && sent.get(0).at().getX() == o.x(), "The town's first, at its own colony: " + sent);
+            helper.assertTrue(CityMoments.forTestsOffered(p) && !CityMoments.forTestsOffered(stranger) && VoyageMoments.forTestsSent(stranger).isEmpty(), "Nobody outside the town");
+            CityMoments.watches(p, true);
+            helper.assertTrue(CityMoments.safe(p), "Nothing hurts one who watches");
+            CityMoments.watches(p, false);
+            Climates.forTestsSet(server, id, 50, 50, 3);
+            helper.assertTrue(VoyageMoments.forTestsSent(p).size() == 1, "Once");
+            helper.succeed();
+        } finally {
+            for (var q : List.of(p, stranger)) q.teleportTo(helper.getLevel(), q.getX(), 2, q.getZ(), 0, 0);
+            forget(server, recipe, o, theirs);
+        }
     }
 
     /**

@@ -100,7 +100,7 @@ public final class Deep {
     /** Someone with no ship they can reach is taken back to one, or home, after this many seconds. */
     private static final int ALONE = 60;
     /** How near a ship counts as in reach of someone outside, in blocks. */
-    private static final double REACH = 128;
+    private static final double REACH = 128, STATION_REACH = 320;
     /** The most other ships one player is told of. */
     static final int BLIPS = 32;
 
@@ -127,7 +127,7 @@ public final class Deep {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             // Loose things float where they are.
-            if (is(e.getLevel()) && (e.getEntity() instanceof ItemEntity || e.getEntity() instanceof ExperienceOrb)) e.getEntity().setNoGravity(true);
+            if (is(e.getLevel()) && !dev.primordia.neoforge.voyage.headquarters.Stations.air(e.getLevel(), e.getEntity().position()) && (e.getEntity() instanceof ItemEntity || e.getEntity() instanceof ExperienceOrb)) e.getEntity().setNoGravity(true);
         });
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && is(p.level())) died.get().add(p.getUUID());
@@ -560,6 +560,9 @@ public final class Deep {
         }
         boolean near = p.getVehicle() instanceof ShipEntity || Jumps.seating(p) || p.getAbilities().flying
                 || !p.level().getEntitiesOfClass(ShipEntity.class, p.getBoundingBox().inflate(REACH), s -> Jumps.mayBoard(p, s)).isEmpty();
+        // From one end of a station to the ships at the other.
+        near = near || dev.primordia.neoforge.voyage.headquarters.Stations.air(p.level(), p.position())
+                && !p.level().getEntitiesOfClass(ShipEntity.class, p.getBoundingBox().inflate(STATION_REACH), s -> Jumps.mayBoard(p, s)).isEmpty();
         if (near) alone.get().remove(p.getUUID());
         else if (alone.get().merge(p.getUUID(), 1, Integer::sum) >= ALONE) {
             alone.get().remove(p.getUUID());
@@ -738,6 +741,7 @@ public final class Deep {
             t.putDouble("BeltHalf", b.half());
             t.putDouble("BeltTall", b.tall());
         });
+        if (server != null) dev.primordia.neoforge.voyage.headquarters.Stations.seen(server, star.address()).ifPresent(s -> t.put("Station", s));
         // Two numbers a star: which way (a 65536th of a turn round, and up and down), and how bright and what kind.
         List<Integer> sky = new ArrayList<>();
         for (Star s : lights(g, star)) {
