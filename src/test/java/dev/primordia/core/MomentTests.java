@@ -871,6 +871,9 @@ public final class MomentTests {
             }
             check(a + " is seen, near its city, with at most 400 bits of light: " + top[0] / 6 + " solids, " + top[1], fine[0] && top[0] + top[1] > 0 && top[1] <= 400 && top[0] / 6 <= 800);
         }
+        double[][] four = {{0, 60, 0, 1}, {-60, 0, -1, 0}, {0, -60, 0, -1}, {60, 0, 1, 0}};
+        ActFx.nearest(four, 90, 10);
+        check("what happens at one gate happens at the one nearest to whoever looks, and the way out goes with it", four[0][0] == 60 && four[0][2] == 1 && four[3][0] == -60);
         check("the plate that turns a blow stands towards it", ActFx.plate(1, 0) == 10 && ActFx.plate(0, 1) != ActFx.plate(0, -1) && ActFx.plate(-1, -0.01) < 20);
     }
 
