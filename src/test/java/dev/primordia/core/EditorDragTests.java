@@ -289,10 +289,12 @@ final class EditorDragTests {
                 Vec3 from = new Vec3(0, 0.5, 0).add(right.scale(u)).add(up.scale(v)).sub(in.scale(20));
                 var box = EditorGeometry.raycast(from, in, s.drawn.boxes());
                 var hit = EditorGeometry.raycastSeen(from, in, s.drawn.boxes(), s.atlas);
-                if (box != null && PartDrag.ownerOf(box, s.drawn) >= 0) solid++;
+                boolean part = box != null && PartDrag.ownerOf(box, s.drawn) >= 0;
+                if (part) solid++;
                 if (hit == null) continue;
                 int owner = PartDrag.ownerOf(hit, s.drawn);
-                if (owner >= 0) { seen++; found.add(owner); }
+                if (owner >= 0) found.add(owner);
+                if (owner >= 0 && part) seen++; // a part seen through a gap in the coat over it is not one that takes too much
             }
         }
         for (String id : WORN) check(id + " can be pointed at", found.contains(s.find(id)));

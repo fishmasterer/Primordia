@@ -167,6 +167,26 @@ public final class Progression {
         return true;
     }
 
+    /**
+     * What a player learns from a creature that is now their friend, or whose species they have bonded with: its coat pattern, if it isn't
+     * one anybody may wear. False if there was nothing new to learn.
+     */
+    public static boolean learnPattern(ServerPlayer player, java.util.Optional<dev.primordia.core.genome.Genome> worn) {
+        if (worn.isEmpty() || worn.get().paint() == null || !dev.primordia.neoforge.form.Forms.isEvolved(player)) return false;
+        String pattern = worn.get().paint().pattern();
+        EvolutionData d = Evolution.get(player);
+        if (dev.primordia.core.genome.CoatPatterns.known(pattern, d.unlockedParts())) return false;
+        Evolution.set(player, d.unlock(dev.primordia.core.genome.CoatPatterns.unlockId(pattern)));
+        Notify.Toast.of("pattern_found").title("progress.toast.pattern_found")
+                .detail(Component.translatable("primordia.pattern.unlocked",
+                        Component.translatable("primordia.ui.editor.pattern." + dev.primordia.core.genome.CoatPatterns.kind(pattern)),
+                        Component.translatable("primordia.ui.journal.species.rarity." + dev.primordia.core.genome.CoatPatterns.tier(pattern).id())))
+                .icon(net.minecraft.world.item.Items.BRUSH)
+                .send(player);
+        player.serverLevel().playSound(null, player.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.6f, 1.2f);
+        return true;
+    }
+
     /** "primordia:mouth_crusher" → "Mouth crusher". */
     public static String prettyPart(String id) {
         String base = dev.primordia.core.part.PartTiers.baseOf(id);
