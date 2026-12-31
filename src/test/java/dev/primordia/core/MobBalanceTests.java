@@ -1,11 +1,15 @@
 package dev.primordia.core;
 
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.GenomeEdits;
+import dev.primordia.core.part.GenomeValidator;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartSlot;
 import dev.primordia.core.part.PartTiers;
 import dev.primordia.core.part.Stats;
 import dev.primordia.core.progress.MobParts;
 import dev.primordia.core.progress.UnlockRule;
+import dev.primordia.neoforge.entity.Presets;
 
 import java.util.HashSet;
 import java.util.List;
@@ -46,6 +50,16 @@ final class MobBalanceTests {
             for (PartDefinition m : mobs) if (loose(m) && stat != STATS.get(5) && stat.applyAsDouble(m.stats()) / m.complexity() > best + 1e-9) stacks += " " + m.id();
         }
         check("no mob's part is the best to stack for any stat:" + stacks, stacks.isEmpty());
+
+        // The in-game check of every part, here too, where it takes no server: a mob's part put on the starter body keeps it inside the size a body may be.
+        String big = "";
+        Genome body = Presets.ALL.get("starter").apply(new java.util.UUID(1, 2));
+        var all = new GenomeValidator.PlayerContext(RealParts.ALL.keySet(), 100_000);
+        for (PartDefinition m : RealParts.ALL.values()) if (m.unlock().type() == UnlockRule.Type.MOB) {
+            var wrong = GenomeValidator.validate(body, GenomeEdits.addPart(body, m), RealParts.PARTS, all);
+            if (!wrong.isEmpty()) big += " " + m.id() + " " + wrong;
+        }
+        check("every mob's part fits on the starter body:" + big, big.isEmpty());
 
         boolean own = true, gentle = true;
         for (PartDefinition m : mobs) {

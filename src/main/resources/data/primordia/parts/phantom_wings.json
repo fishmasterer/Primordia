@@ -4,7 +4,7 @@
  "socket": "side",
  "complexity": 19,
  "cost": 135,
- "reach": 0.8,
+ "reach": 0.75,
  "stats": {
   "speed": 0.02,
   "perception": 1,
