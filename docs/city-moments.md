@@ -145,3 +145,15 @@ Builder points at its city, a Hermit stands half turned away. One whose city can
 
 The release run (`-Pshots=release`) wins a city in each way, loses it, and wins two at once: `won-*` and `lost-*`. Before that it shows each kind of
 rival's gate, `front-*`, and what a rival does there, `rival-*`. It then ends the stage in each way: `ending-*`.
+
+## What each ending gives the Voyage
+
+The numbers are in `core/voyage/EndingGifts`, the world side in `neoforge/voyage/EndingGifts`, and what was given is kept with the ending (`Spire.Gifts`).
+
+| Ending | Gift |
+| --- | --- |
+| Every city | each city sends a lot (4) of what it sells to the Launch Pad each dawn |
+| A last act | the cities it took send half a lot, and after The Last March nothing until they are mended. Half of the pad's iron and obsidian comes back, once |
+| Union | an ally sends a quarter of a lot. The first empire the town meets is 20 warmer. An ally's ship comes along on each pilot's first 3 flights to another star |
+
+All cities together send 6 lots a dawn at most, and nothing once the pad's depot is full. In every ending a city won one by one sends a whole lot. A town that finished before the game kept how gets half a lot from each city and nothing else.

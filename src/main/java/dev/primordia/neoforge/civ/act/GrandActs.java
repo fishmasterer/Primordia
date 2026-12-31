@@ -884,6 +884,7 @@ public final class GrandActs {
             Money.earnFund(server, t.id(), back, MoneyRules.GRAND_ACT);
             tell(server, t, Notify.Tone.NOTE, "not_joined", cities.size() - joined.size(), Money.text(back));
         }
+        Spire.Data.get(server).gifts(t.id()).take(joined.stream().map(RivalCity::id).toList());
         boolean ends = Spire.count(server, t).full();
         if (!ends) Spire.Data.get(server).stone(t.id()).ifPresent(s -> {
             ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dim())));

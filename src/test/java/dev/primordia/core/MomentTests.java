@@ -17,6 +17,7 @@ import dev.primordia.core.moment.EndingBeats;
 import dev.primordia.core.moment.Cut;
 import dev.primordia.core.anim.GrantPoses;
 import dev.primordia.core.fx.GrantFx;
+import dev.primordia.core.voyage.EndingGifts;
 import dev.primordia.core.moment.FallenStone;
 import dev.primordia.core.moment.GrantBeats;
 import dev.primordia.core.moment.Founding;
@@ -459,6 +460,11 @@ public final class MomentTests {
         for (double t = 0; t <= EndingBeats.LENGTH; t += 0.1) poses &= dev.primordia.core.anim.EndingPoses.hero(t) != null && dev.primordia.core.anim.EndingPoses.town(2, t) != null && dev.primordia.core.anim.EndingPoses.ruler(1, 3, t) != null;
         for (dev.primordia.core.moment.LightRing.Light way : dev.primordia.core.moment.LightRing.Light.values()) for (double s = 0; s <= dev.primordia.core.anim.EndingPoses.GLAD; s += 0.25) poses &= dev.primordia.core.anim.EndingPoses.street(way, 1, s) != null;
         check("everyone has a pose at every moment", poses);
+        // What each gives the Voyage.
+        check("a city sends by how it came in", EndingGifts.items(false, true, false, false) == 4 && EndingGifts.items(false, true, true, false) == 2 && EndingGifts.items(false, true, true, true) == 0
+                && EndingGifts.items(false, false, false, false) == 1 && EndingGifts.items(true, true, false, false) == 2);
+        check("all of them send no more than fits", EndingGifts.fits(4, 22, 0, 256) == 2 && EndingGifts.fits(4, 24, 0, 256) == 0 && EndingGifts.fits(4, 0, 255, 256) == 1 && EndingGifts.fits(4, 0, 300, 256) == 0);
+        check("an ally comes along three times, and never on the way home", EndingGifts.along(Ending.UNION, 2, false) && !EndingGifts.along(Ending.UNION, 3, false) && !EndingGifts.along(Ending.UNION, 0, true) && !EndingGifts.along(Ending.LAST_ACT, 0, false));
         for (Ending e : Ending.values()) check(e + " is known by its id", Ending.byId(e.id).orElseThrow() == e);
     }
 

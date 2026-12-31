@@ -2,6 +2,7 @@ package dev.primordia.neoforge.voyage;
 
 import dev.primordia.core.lineage.Path;
 import dev.primordia.core.voyage.Empire;
+import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.StarMemory;
 import dev.primordia.core.voyage.talk.Say;
 import dev.primordia.core.voyage.talk.TalkRules;
@@ -23,14 +24,13 @@ final class FirstMeetings {
     /** The memory a player's town brings to a first meeting, by how they won Civilization. */
     static Optional<String> how(ServerPlayer p) {
         List<Path> paths = Deeds.paths(p); // Civilization's is the last
-        // How the stage ended is not kept yet: a union is told of here once it is.
-        return StarMemory.firstMeeting(paths.isEmpty() ? Path.NONE : paths.get(paths.size() - 1), false);
+        return StarMemory.firstMeeting(paths.isEmpty() ? Path.NONE : paths.get(paths.size() - 1), Voyage.town(p).filter(t -> EndingGifts.united(p.server, t.id())).isPresent());
     }
 
     /** What an empire says first to a town whose way it has heard of, while it still remembers it. */
     static Optional<Say> says(MinecraftServer server, UUID town, String empireId) {
         var b = EmpireRealms.Data.get(server).bonds.get(Empires.key(town, empireId));
-        return b == null ? Optional.empty() : b.memories.keySet().stream().map(k -> Say.byId("first_" + k)).flatMap(Optional::stream).findFirst();
+        return b == null ? Optional.empty() : b.memories.keySet().stream().map(k -> Say.byId("first_" + (k.equals(EmpireDeeds.UNION_ENDED) ? EmpireDeeds.WON_UNION : k))).flatMap(Optional::stream).findFirst();
     }
 
     /** Where an empire would start with a player's town if they met now. */
