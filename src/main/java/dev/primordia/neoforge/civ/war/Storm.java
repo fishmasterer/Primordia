@@ -211,6 +211,11 @@ public final class Storm {
             if (c == null || t == null) continue;
             Sieges.Geo g = Sieges.Geo.of(server, c);
             Vec3 hit = Vec3.atBottomCenterOf(at);
+            float scale = p.getAttackStrengthScale(0.5f);
+            if (n.fight != null && n.fight.doors != null && n.fight.doors.near(hit, HallDoors.BLOW) && n.fight.doors.blow(p.serverLevel(), p.getAttributeValue(Attributes.ATTACK_DAMAGE) * (0.2 + scale * scale * 0.8))) {
+                n.fight.stirs();
+                return true;
+            }
             for (SiegeRules.Gate gate : g.gates()) for (boolean inner : new boolean[]{false, true}) {
                 if (inner && !g.innerWall(c) || Sieges.flat(hit, inner ? g.innerFace(gate, 0) : g.face(gate, 0)) > dev.primordia.core.civ.CityGrid.AVENUE + 0.5) continue;
                 float strength = p.getAttackStrengthScale(0.5f);
@@ -224,15 +229,22 @@ public final class Storm {
     /** The shut gate a stone comes down at, or an engine still standing there takes it instead. */
     static void stone(ServerLevel level, Sieges.Siege s, RivalCity c, Town t, Sieges.Geo g, Sieges.Night n, BlockPos at) {
         if (!s.fighting() || !g.walled()) return;
+        if (n.fight != null && n.fight.doors != null && n.fight.doors.stone(level, at)) n.fight.stirs();
         for (SiegeRules.Gate gate : g.gates())
             if (Sieges.flat(Vec3.atBottomCenterOf(at), g.face(gate, 0)) <= STONE_ON_GATE) strike(level, s, c, t, g, n, gate, false, SiegeTuning.now().catapultBlow());
     }
 
     static final double STONE_ON_GATE = 2.5;
 
-    /** Where a catapult at an offset from the centre throws to hit the nearest gate still shut in its range. */
+    /** Where a catapult at an offset from the centre throws to hit the nearest gate still shut in its range, or the Hall's doors once the walls are won. */
     static Optional<int[]> gateAim(Sieges.Siege s, Sieges.Geo g, double dx, double dz, double range) {
         if (!s.fighting() || !g.walled()) return Optional.empty();
+        Sieges.Night n = Sieges.nights().get(s.city);
+        if (n != null && n.fight != null && n.fight.doors != null && n.fight.doors.struck() && !n.fight.doors.down()) {
+            Vec3 at = n.fight.doors.step;
+            int[] o = {(int) Math.floor(at.x) - g.x(), (int) Math.floor(at.z) - g.z()};
+            return Math.hypot(o[0] - dx, o[1] - dz) <= range ? Optional.of(o) : Optional.empty();
+        }
         return g.gates().stream().filter(x -> !s.open(x)).map(x -> g.line().face(x, 1))
                 .filter(o -> Math.hypot(o[0] - dx, o[1] - dz) <= range).min(java.util.Comparator.comparingDouble(o -> Math.hypot(o[0] - dx, o[1] - dz)));
     }
@@ -271,6 +283,8 @@ public final class Storm {
         if (a.retreats()) return new Bar("your troops pull back", 1);
         String stand = a.theirs + " of theirs and " + a.ours + " of yours still fight";
         if (a.inHall()) return new Bar(a.theirs == 0 ? "to the hall" : "in the hall: " + stand, a.theirs == 0 ? 1 : a.theirs / (double) dev.primordia.core.civ.war.AssaultEnd.HALL_DEFEND);
+        if (a.doors != null && a.doors.struck()) return new Bar("break the Hall's doors: " + dev.primordia.core.civ.war.MachineRules.doorsLeft(a.doors.lost()) + " of " + Math.round(dev.primordia.core.civ.war.MachineTuning.now().hallDoors()), 1 - a.doors.lost());
+        if (a.doors != null && a.doors.early()) return new Bar("the Hall: its defenders still hold. " + stand, 1 - s.meter);
         if (a.theirs == 0) return new Bar(g.walled() && !s.wayIn() ? "to the walls" : "into the city", 1);
         if (g.walled() && !s.wayIn()) return gate("gate", s.gates, g.wall() == RivalCityLayout.Wall.STONE, ", " + stand);
         return new Bar(stand, 1 - s.meter);
@@ -335,6 +349,28 @@ public final class Storm {
     public static int[] forTestsRan(UUID city) {
         Sieges.Night n = Sieges.nights().get(city);
         return n == null || n.fight == null ? new int[2] : new int[]{n.fight.ran(), n.stormers.ran()};
+    }
+
+    /** Whether an assault on this city has won the walls and the Hall's doors still stand. */
+    public static boolean atHallDoors(UUID city) {
+        Sieges.Night n = Sieges.nights().get(city);
+        return n != null && n.fight != null && n.fight.doors != null && n.fight.doors.struck() && !n.fight.doors.down();
+    }
+
+    /** Whether the walls are won and only the Hall's doors are left, and how much of them. */
+    public static java.util.OptionalInt forTestsDoors(UUID city) {
+        Sieges.Night n = Sieges.nights().get(city);
+        return n == null || n.fight == null || n.fight.doors == null || !n.fight.doors.struck() ? java.util.OptionalInt.empty() : java.util.OptionalInt.of(dev.primordia.core.civ.war.MachineRules.doorsLeft(n.fight.doors.lost()));
+    }
+
+    /** Where they are struck at, and with {@code broken} they are down at once. */
+    public static Vec3 forTestsDoorstep(ServerLevel level, UUID city, boolean broken) {
+        Sieges.Night n = Sieges.nights().get(city);
+        RivalCity c = RivalCityData.get(level.getServer()).get(city).orElseThrow();
+        if (n.fight == null) n.fight = new Assault();
+        if (n.fight.doors == null) n.fight.doors = new HallDoors(level, c, Sieges.Geo.of(level.getServer(), c));
+        if (broken) n.fight.doors.forTestsBreak();
+        return n.fight.doors.step;
     }
 
     /** Whether the walls are won and the hall is fought for, or will be in a moment. */

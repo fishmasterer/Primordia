@@ -151,7 +151,7 @@ public final class CrossingRules {
      * @param stops   how many of the stops are the Gloam's own stars, the Kiln's among them
      * @param each    how many interceptors rise at each of those
      * @param guards  how many stand round the hearth, on foot
-     * @param step    how tough their ships are ({@code RankScale.step})
+     * @param step    how tough their ships are ({@link dev.primordia.core.voyage.fight.PlaceStrength#GLOAM})
      */
     public record Foes(int raiders, int stops, int each, int guards, int step) {}
 

@@ -106,7 +106,7 @@ public final class Interiors {
             .sound(SoundType.GLASS).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false).isRedstoneConductor((s, l, p) -> false)));
     public static final DeferredBlock<Block> LADDER = Voyage.BLOCKS.register("ship_ladder", () -> new Rungs(shell().noCollission().noOcclusion()));
     public static final DeferredBlock<Block> CORE = Voyage.BLOCKS.register("ship_core", () -> new Block(shell().lightLevel(s -> 12)));
-    public static final DeferredBlock<PieceBlock> DOOR = Voyage.BLOCKS.register("ship_door", () -> new DoorBlock(shell().noOcclusion().isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)));
+    public static final DeferredBlock<PieceBlock> DOOR = Voyage.BLOCKS.register("ship_door", () -> new DoorBlock(Rooms.Piece.DOOR, shell().noOcclusion().isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)));
     public static final DeferredBlock<PieceBlock> DISPLAY = Voyage.BLOCKS.register("ship_display", () -> new DisplayBlock(shell().lightLevel(s -> 5)));
     public static final DeferredBlock<PieceBlock> HELM = Voyage.BLOCKS.register("ship_helm", () -> new PanelBlock(Rooms.Piece.HELM, shell().noOcclusion().lightLevel(s -> 5)));
     public static final DeferredBlock<PieceBlock> DASH = Voyage.BLOCKS.register("ship_dash", () -> new PanelBlock(Rooms.Piece.DASH, shell().noOcclusion().lightLevel(s -> 5)));
@@ -114,7 +114,7 @@ public final class Interiors {
     public static final DeferredBlock<PieceBlock> CONSOLE = Voyage.BLOCKS.register("ship_console", () -> new PanelBlock(Rooms.Piece.CONSOLE, shell().noOcclusion().lightLevel(s -> 5)));
     public static final DeferredBlock<PieceBlock> BAY = Voyage.BLOCKS.register("ship_bay", () -> new PieceBlock(Rooms.Piece.BAY, shell()));
 
-    public static final DeferredBlock<PieceBlock> HATCH = Voyage.BLOCKS.register("ship_hatch", () -> new PieceBlock(Rooms.Piece.HATCH, shell().lightLevel(s -> 5)));
+    public static final DeferredBlock<PieceBlock> HATCH = Voyage.BLOCKS.register("ship_hatch", () -> new DoorBlock(Rooms.Piece.HATCH, shell().lightLevel(s -> 5).noOcclusion().isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)));
     /** The rooms' pieces ({@link dev.primordia.core.voyage.ship.RoomKind}): each looks into its room from the back wall. */
     public static final DeferredBlock<PieceBlock> NEST = Voyage.BLOCKS.register("ship_nest", () -> new FurnitureBlock(Rooms.Piece.NEST, shell().noOcclusion().lightLevel(s -> 7), 1, 0, 2, 15, 14, 14));
     public static final DeferredBlock<PieceBlock> BUNK = Voyage.BLOCKS.register("ship_bunk", () -> new FurnitureBlock(Rooms.Piece.BUNK, shell().sound(SoundType.WOOL).noOcclusion(), 0, 0, 0, 16, 9, 16));
@@ -368,6 +368,7 @@ public final class Interiors {
             BlockState st = p.level().getBlockState(e.getPos());
             if (Boarding.hostile(plotOf(p))) { // aboard a prize no item is used on anything: no eggs, frames, stands or blocks
                 e.setUseItem(net.neoforged.neoforge.common.util.TriState.FALSE);
+                if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) PrizeCrew.force(p, e.getPos());
                 if (!isShell(st)) e.setCanceled(true);
                 return;
             }
@@ -611,6 +612,33 @@ public final class Interiors {
         Rides.tell(p, ship);
     }
 
+    /** Takes someone who walked through an open hatch to where that put them. */
+    static void walkTo(ServerPlayer p, ServerLevel level, double[] to, float yaw) {
+        p.teleportTo(level, to[0], to[1], to[2], net.minecraft.util.Mth.wrapDegrees(yaw), p.getXRot());
+        p.resetFallDistance();
+    }
+
+    /** The doorway of a plot's hatch, or null if its rooms have none. */
+    static dev.primordia.core.voyage.ShipDoor.Frame hatchFrame(MinecraftServer server, int plot) {
+        return frame(plot, shellOf(server, plot).hatch());
+    }
+
+    /** The doorway of a plot's bay door, or null if its rooms have none. */
+    static dev.primordia.core.voyage.ShipDoor.Frame doorFrame(MinecraftServer server, int plot) {
+        return frame(plot, shellOf(server, plot).entry());
+    }
+
+    private static dev.primordia.core.voyage.ShipDoor.Frame frame(int plot, Rooms.Entry in) {
+        if (in == null) return null;
+        Rooms.Corner c = Rooms.corner(plot);
+        return dev.primordia.core.voyage.ShipDoor.inWall(c.x() + in.x(), c.y() + in.y(), c.z() + in.z(), in.yaw());
+    }
+
+    /** Every chunk the rooms of a plot lie in. */
+    static List<ChunkPos> chunksOf(MinecraftServer server, int plot) {
+        return shellOf(server, plot).pieces().keySet().stream().map(s -> new ChunkPos(place(plot, s))).distinct().toList();
+    }
+
     /** Takes someone who walked out through the open doorway to where that put them by the ship. */
     static void stepOut(ServerPlayer p, ShipEntity ship, double[] to, float yaw) {
         waiting.get().remove(p.getUUID());
@@ -629,6 +657,10 @@ public final class Interiors {
 
     private static void toDoor(ServerPlayer p, int plot) {
         to(p, plot, shellOf(p.server, plot).entry(), 0);
+    }
+
+    public static void toHatchForTests(ServerPlayer p, int plot) {
+        toHatch(p, plot);
     }
 
     /** Puts someone in the collar room of a ship, inside its hatch, or by its door if it has none (any more). */
@@ -1224,7 +1256,11 @@ public final class Interiors {
         int plot = plotOf(p);
         if (Boarding.hostile(plot)) { // a prize's door leads back out; the rest of its pieces aren't ours (yet)
             if (piece == Rooms.Piece.DOOR || piece == Rooms.Piece.HATCH) Boarding.leave(p, plot);
-            else Notify.bar(p, Notify.Tone.NOTE, "voyage.board.not_ours");
+            else Notify.bar(p, Notify.Tone.NOTE, switch (piece) {
+                case HELM, DASH -> "voyage.crew.use_helm";
+                case CONSOLE -> "voyage.crew.use_engines";
+                default -> "voyage.board.not_ours";
+            });
             return;
         }
         if (piece == Rooms.Piece.HATCH && Boarding.throughHatch(p, plot)) return; // its collar is joined to a prize
@@ -1727,13 +1763,13 @@ public final class Interiors {
     }
 
     /**
-     * The door in the wall. While its ship's doorway stands open ({@link Doorways}) it is no wall to the players who see
+     * The door in the wall, and the hatch in the collar's. While its ship's doorway stands open ({@link Doorways}) it is no wall to the players who see
      * through it, and only its lintel is drawn for them ({@code client.DoorLintel}): nothing of that is a state of the block, so
      * nothing of it is saved.
      */
     public static class DoorBlock extends PieceBlock {
-        DoorBlock(Properties props) {
-            super(Rooms.Piece.DOOR, props);
+        DoorBlock(Rooms.Piece piece, Properties props) {
+            super(piece, props);
         }
 
         @Override

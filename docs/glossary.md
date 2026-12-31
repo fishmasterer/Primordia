@@ -230,6 +230,12 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Vehicle check | The list of what stops a vehicle from being built, with Fix, Add or Go beside each line | flight check (that is a ship's) |
 | Weight; Pull; Holds up | What a vehicle weighs, what its crew and engine move at full speed, and what its wheels, hull or wings keep up | mass, thrust, capacity |
 | Starter | A whole vehicle or ship to begin from | preset, template |
+| Pinned | Somebody on foot who keeps down in cover because a machine aims at them: nothing it throws reaches them, and they neither shoot nor hold the line | suppressed, stunned |
+| Boarded | A vehicle in a siege that enemies on foot have climbed on: they strike its crew and then wreck its wheels | hijacked, captured |
+| Escorted | A vehicle in a siege with at least 4 of its own on foot close beside it, which nobody boards | guarded, covered |
+| Machine | A war vehicle or siege engine in a siege, as orders and the city's card count it | war machine, unit |
+| Unload (order) | To have whoever rides a machine get out where it is | disembark, deploy |
+| The Hall's doors | What is left to break once a city's walls are won | keep gate, final gate |
 | Harbour | The water outside one gate of a walled city, with a chain across it in a siege | port, dock |
 | Balloon; Plane | The two vehicles of the air: one with a gas bag, which hovers, and one with wings, which needs a run to take off | airship, blimp, aircraft |
 | Sails set; Furled | How far a boat's sails are out, in 4 steps, and all of them taken in | throttle, gear, sail state |
@@ -330,13 +336,15 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Hulk | A beaten ship left adrift, to claim or strip | derelict (that is the event), wreck |
 | Salvage; Claim, Strip | What you do with a hulk: keep it as a ship, crippled until a pad mends it, or take it apart to learn a module | loot, dismantle |
 | Boarding; Prize | Going aboard an adrift AI ship, whose rooms are drawn in a hostile plot while it lasts; the ship being boarded | raid, capture |
+| Deckhand; Bulwark; Marksman; Engineer; Honour guard; Captain | The crew of a prize, by what each does in the fight | guard, mob, boss |
+| Prize; Strongbox | A ship taken by boarding, to sell, keep or strip; the captain's money, shared by those aboard at the end | loot ship |
 | Adrift; Terms | An AI ship with its engines out and its shield empty: it stops and waits, and will hand over its strongbox and half its cargo for passage | disabled, surrender |
 | Strike colours | An AI ship that is beaten stops fighting and will hear terms | surrender, yield |
 | Strongbox | The money a ship carries. Shot down, it sometimes breaks open and pays a third; taken whole, it pays all | loot box, chest |
 | Mark; Aimed fire | The ship your pilot has picked out, and stepping the aim to one of its systems to knock pips out instead of breaking the hull | lock, target |
 | Fighter, Bomber, Raider | The kinds of Corsair ship, after Spore's raids: fighters hunt ships, bombers hit buildings, raiders steal spice | drone, thief |
 | Inside (of a ship); Room | The place behind the bay door that players furnish and that travels with the ship: a room for each cockpit, cabin, hold and so on. `docs/ship-interiors.md` | interior, cabin (that is a module) |
-| Ship door | The bay door, hatch or helm you go through between a ship and its rooms. An open bay door is a doorway you see and walk through; elsewhere the screen goes dark for a moment | loading, teleport, portal |
+| Ship door | The bay door, hatch or helm you go through between a ship and its rooms. An open bay door, or the hatch of a docked ship, is a doorway you see and walk through; elsewhere the screen goes dark for a moment | loading, teleport, portal |
 | Docking collar; Hatch; Dock | The module that joins two ships, the way through it, and joining them. Not the dry dock, which builds ships | airlock, port |
 | Shipmate; Off duty | A creature of yours that crews a ship: engineer, gunner, loader, cook, lookout or medic, or without a job | NPC crew, sailor, worker |
 | Crew (of a ship) | Who else may fly or rebuild your ship, and the screen that sets it | permissions, access list |
@@ -402,7 +410,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Phase | A part of a giant's, apex's or city governor's fight, started by a roar that throws everyone back. Code and docs only | stage (that is a game stage), form |
 | Champion | A rival chief or governor who has been struck: it fights as a boss, in its camp or by its bell. One you befriend, trade with or have won is never one | captain, mini-boss, elite |
 | Last stand | A besieged city's governor by its bell, with two honour guards, once the square is taken | final phase, boss room |
-| Yield | What a city's governor does at a quarter of its health: it stops fighting, and nobody dies | surrender, die |
+| Yield | What a city's governor does at a quarter of its health, and a prize's captain and beaten crew: they stop fighting, and nobody dies | surrender, die |
 | Pact (with a city) | A rival city and your town standing together against a third city: it pays your fund and goes to war | alliance (that is between towns, tribes and empires) |
 | Treaty | What a pact leaves between your town and a rival city: neither raids the other and it sends no relief against you, until one is broken | truce |
 | Alliance | Two rival civilizations that fear the same or another strong neighbour and stand together. Each is the other's ally, and goes to war for it when it is attacked | pact, treaty |
@@ -487,6 +495,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Heart (of the galaxy) | The inner half of the Gloam's space, round the Kiln. Only a level 4 drive or better goes further in | core |
 | Spice | One of seven trade goods, one grown on each planet (Moonsalt, Brinepearl, Emberpepper, Frostclove, Glowmace, Skyanise, Dustroot); sold by the lot of 4 (names are placeholders) | resource, cargo |
 | Add-on | A block that makes one room of a ship better wherever it stands aboard: the Spice Rack, Cold Box and Stock Pot are the Galley's | upgrade, module (that is a part of a ship) |
+| Headquarters; Station | The one place an empire is led from, at its home star: a city on its home world, or a station, real blocks in space beside it | capital (that is a Civilization word), base, seat |
 | Trade Post | The pavilion near a planet's landing zone where an empire's envoy buys and sells spice | market, shop, station |
 | Empire | One of about 25 rival spacefaring peoples. The nearest four (the Vashti Exchange, the Korrund Ascendancy, the Lumen Choir, the Tessellate) run Trade Posts; each holds stars and has a standing with your town (names are placeholders) | faction, alien race |
 | Envoy | The empire's person at a Trade Post; you trade, give gifts and ask for alliance, war or peace through them | ambassador, trader, merchant |
@@ -534,7 +543,8 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Chief's power | One of the two powers a tribe's chief has from the order wheel, once a day each, until the tribe is a town: Ripening Rain, Sea's Bounty or Pit Snare by what they ate in the Tide Pool; Sky Blossoms, Wild Kin or Ember Pots by how they played the Creature stage (names are placeholders; `docs/powers.md`) | gift (a gift is given to a rival), spell |
 | Stage power | A small power each earlier stage leaves, always on, by the path taken in it: twelve in all, four held (`docs/powers.md`) | perk, trait |
 | Deed | One thing done in Voyage that counts toward a badge. Also the Journal's shelf, under Space, for philosophy, rank and badges | |
-| Badge; tier | A count of one kind of deed, with three tiers; each tier pays DNA once and is worth its number in points | achievement, medal |
+| Badge; tier | A count of one kind of deed, with three tiers; each tier pays DNA once. In Voyage a tier is also worth its number in points. The stages before it have badges too, under Story in the Journal, with no points (`docs/badges.md`) | achievement, medal |
+| Feat | Something hard done once, kept as a hidden advancement. It pays nothing | challenge, trophy |
 | Rank | 1 to 10, from badge points; opens better ship tools (names are placeholders) | level, reputation |
 | Road | A trade route's line paved in ordinary blocks by the Earthworks crew | highway, path (a path is the dirt block) |
 | Earthworks | The job-board job (the shovel) whose citizens pave roads and do the Shaper's Hall's orders | road crew, diggers |

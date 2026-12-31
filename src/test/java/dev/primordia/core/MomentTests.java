@@ -2,7 +2,17 @@ package dev.primordia.core;
 
 import dev.primordia.core.civ.Ending;
 import dev.primordia.core.anim.CityPoses;
+import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.civ.rival.CityFront;
+import dev.primordia.core.civ.rival.RivalAims;
+import dev.primordia.core.civ.rival.RivalShow;
+import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.fx.GateFx;
 import dev.primordia.core.moment.CityBeats;
+import dev.primordia.core.moment.GreetBeats;
+import dev.primordia.core.moment.KilnBeats;
+import dev.primordia.core.moment.StarBeats;
+import dev.primordia.core.moment.WakeBeats;
 import dev.primordia.core.moment.EndingBeats;
 import dev.primordia.core.moment.Cut;
 import dev.primordia.core.anim.GrantPoses;
@@ -11,6 +21,7 @@ import dev.primordia.core.moment.FallenStone;
 import dev.primordia.core.moment.GrantBeats;
 import dev.primordia.core.moment.Founding;
 import dev.primordia.core.moment.LightRing;
+import dev.primordia.core.moment.VoyageBeats;
 import dev.primordia.core.moment.Logo;
 import dev.primordia.core.moment.Opening;
 import dev.primordia.core.moment.Place;
@@ -54,9 +65,89 @@ public final class MomentTests {
         ring();
         founding();
         cities();
+        fronts();
+        shows();
+        stars();
+        greetings();
+        kiln();
+        wakes();
+        voyage();
         endings();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** What stands before each kind of rival's gate. */
+    private static void fronts() {
+        var kinds = new java.util.HashSet<CityFront.Kind>();
+        for (RivalTrait t : RivalTrait.values()) for (var l : RivalAims.Leaning.values()) kinds.add(CityFront.of(t, java.util.Optional.of(l)));
+        check("every kind of front is some rival's", kinds.size() == CityFront.Kind.values().length);
+        check("a Hermit and a Builder are that whatever they lean to", CityFront.of(RivalTrait.HERMIT, java.util.Optional.empty()) == CityFront.Kind.HERMIT
+                && CityFront.of(RivalTrait.BUILDER, java.util.Optional.of(RivalAims.Leaning.HAWK)) == CityFront.Kind.BUILDER && CityFront.of(RivalTrait.MERCHANT, java.util.Optional.of(RivalAims.Leaning.HAWK)) == CityFront.Kind.RAIDER);
+        for (var k : CityFront.Kind.values()) {
+            var day = CityFront.people(k, false, false);
+            check(k + ": few enough people, all near the gate, and the road clear", day.size() <= CityFront.MOST && CityFront.people(k, false, true).size() <= CityFront.MOST / 2
+                    && day.stream().allMatch(s -> s.z() > 0 && s.z() <= CityFront.DEEP) && day.stream().map(CityFront.Stand::nth).distinct().count() == day.size());
+            check(k + ": by night only a Raider has anyone out", CityFront.people(k, true, false).isEmpty() == (k != CityFront.Kind.RAIDER));
+            int[] sides = {0};
+            double[] far = {0, 0};
+            var pen = new dev.primordia.core.fx.FxPen() {
+                @Override
+                protected void side(String block, float[] p, float u0, float v0, float u1, float v1, int argb, boolean bright) {
+                    sides[0]++;
+                    for (int i = 0; i < 4; i++) {
+                        far[0] = Math.max(far[0], p[3 * i]);
+                        far[1] = Math.min(far[1], p[3 * i]);
+                    }
+                }
+            };
+            new GateFx(pen, 0, 0, 0, 1, 0, (x, z) -> 0, 3).front(k, null, "red"); // a gate to the east
+            check(k + ": its things stand outside whichever way the gate looks, and not too many", sides[0] > 100 && sides[0] < 6000 && far[0] <= CityFront.DEEP && far[1] > -1.5);
+            sides[0] = 0;
+            new GateFx(pen, 0, 0, 0, 0, 1, (x, z) -> Double.NaN, 3).front(k, CityFront.Kind.PREACHER, "red");
+            check(k + ": nothing hangs in the air where there is no ground", sides[0] == 0);
+        }
+    }
+
+    /** A rival's move, its scorn, and a neighbour that digs in. */
+    private static void shows() {
+        var flat = RivalShow.spots((x, z) -> 0);
+        check("a square has room for all a rival brings, apart and off the bell", flat.size() == RivalShow.PIECES && flat.stream().allMatch(a -> Math.hypot(a[0], a[1]) > 4 && flat.stream().allMatch(b -> a == b || Math.hypot(a[0] - b[0], a[1] - b[1]) >= 5)));
+        check("a full square has none", RivalShow.spots((x, z) -> Double.NaN).isEmpty());
+        check("each quarter won back takes a piece", RivalShow.pieces(1) == 4 && RivalShow.pieces(0.76) == 4 && RivalShow.pieces(0.75) == 3 && RivalShow.pieces(0.5) == 2 && RivalShow.pieces(0.01) == 1 && RivalShow.pieces(0) == 0);
+        boolean calm = true, few = true, own = true, ends = true;
+        double fastest = 0;
+        for (var w : RivalShow.What.values()) for (var way : Bar.values()) for (var kind : CityFront.Kind.values()) for (int amount = 0; amount <= 5; amount++) for (boolean night : new boolean[]{false, true}) {
+            java.util.Map<Integer, RivalShow.Actor> was = new java.util.HashMap<>();
+            for (double t = 0; t < (w.seconds > 0 ? w.seconds : 3); t += 0.05) {
+                var all = RivalShow.people(w, way, kind, amount, night, false, flat, t);
+                few &= all.size() <= CityFront.MOST && RivalShow.people(w, way, kind, amount, night, true, flat, t).size() <= CityFront.MOST / 2;
+                own &= all.stream().map(RivalShow.Actor::nth).distinct().count() == all.size();
+                for (var a : all) {
+                    var b = was.put(a.nth(), a);
+                    if (b != null) fastest = Math.max(fastest, Math.hypot(a.x() - b.x(), a.z() - b.z()) / 0.05);
+                    calm &= Double.isFinite(a.x() + a.z() + a.turn());
+                }
+            }
+            ends &= amount > 0 || w != RivalShow.What.LEADING || RivalShow.people(w, way, kind, 0, night, false, flat, 1).isEmpty();
+        }
+        check("few enough people in every show, each with a number of its own", few && own);
+        check("nobody jumps from place to place: " + fastest, calm && fastest < 7);
+        check("nothing settled, nobody there", ends);
+        check("a ring that lies still stays faint", java.util.stream.IntStream.range(0, 100).mapToDouble(i -> RivalShow.breath(i * 0.1)).allMatch(k -> k >= 0.249 && k <= 0.451));
+        var thrown = RivalShow.people(RivalShow.What.NEMESIS, Bar.FORCE, CityFront.Kind.RAIDER, 0, false, true, flat, RivalShow.ROARS);
+        boolean smooth = true, apart = true;
+        for (var kind : CityFront.Kind.values()) for (boolean angry : new boolean[]{false, true}) {
+            var was = dev.primordia.core.anim.GatePoses.rules(kind, angry, 0);
+            for (double t = 0.05; t < 8; t += 0.05) {
+                var now = dev.primordia.core.anim.GatePoses.rules(kind, angry, t);
+                for (var c : dev.primordia.core.anim.FightPose.Ch.values()) smooth &= Math.abs(now.get(c) - was.get(c)) < (c == dev.primordia.core.anim.FightPose.Ch.SPIN ? 13 : 0.25);
+                was = now;
+            }
+            for (var other : CityFront.Kind.values()) apart &= other == kind || !java.util.Arrays.equals(was.of(), dev.primordia.core.anim.GatePoses.rules(other, angry, 7.95).of());
+        }
+        check("every kind of ruler bears itself in its own way, and none of them jerks", smooth && apart);
+        check("a ruler is there with half the crowd too", thrown.stream().anyMatch(RivalShow.Actor::ruler));
     }
 
     /** The ring of light: it leaves from its middle, gets to the end, and never goes back over what it has passed. */
@@ -114,6 +205,156 @@ public final class MomentTests {
         LightRing ring = new LightRing(0, 64, 0, Founding.RING, Founding.LANDS, 2.6);
         check("a line is drawn once the ring has passed, and all are before the card", Founding.drawn(ring, new double[]{5, 1, 5, 5, 4, 5}, 0, 1, 0, Founding.LANDS) == 0
                 && Founding.drawn(ring, new double[]{10, 14, -18, 10, 14, -10}, 0, 1, 0, Founding.CARD) == 1);
+    }
+
+    /** The space stage's moments keep to their times, whole or short. */
+    static void voyage() {
+        for (var k : VoyageBeats.Kind.values()) for (boolean first : new boolean[]{true, false}) {
+            double from = k.from(first), card = k.cardAt(first);
+            check(k + " leaves time to read its card", from >= 0 && card >= from && k.length - card >= 1.4);
+            if (k.turns < 0) continue;
+            LightRing r = k.ring(0, 64, 0, first);
+            check(k + "'s ring runs inside its scene", r.starts() >= from && r.over(k.length) && r.lasts() >= 1.5 && r.passed(k.far - 1, 0, k.length));
+        }
+        LightRing dark = new LightRing(0, 64, 0, 50, 1, 3, LightRing.Light.GLOAM.inward());
+        boolean closes = true;
+        double was = 50;
+        for (double t = 1; t < 5; t += 0.05) {
+            closes &= dark.radius(t) <= was + 1e-9;
+            was = dark.radius(t);
+        }
+        check("the Gloam's ring alone runs inward, from its edge to its middle", closes && was < 0.001 && !dark.passed(0, 1, 1.5) && dark.passed(49.9, 0, 2) && dark.passed(0, 1, 9)
+                && java.util.Arrays.stream(LightRing.Light.values()).filter(LightRing.Light::inward).count() == 1);
+        check("a level short of Living runs a ring of 48 or 96 blocks", VoyageBeats.risesFar(0) == 0 && VoyageBeats.risesFar(1) == 48 && VoyageBeats.risesFar(2) == 96);
+    }
+
+    /** A star is won: its worlds apart, the ring over each before the card is read, the ships few enough, and people who stand clear of each other. */
+    private static void stars() {
+        var r = new java.util.Random(4);
+        boolean apart = true, lit = true, inside = true, few = true, steady = true;
+        for (int n = 0; n < 300; n++) {
+            int[] giants = new int[r.nextInt(3)], worlds = new int[r.nextInt(7)];
+            for (int i = 0; i < giants.length; i++) giants[i] = 3 + 3 * i | r.nextInt(16) << 4 | r.nextInt(360) << 8;
+            for (int i = 0; i < worlds.length; i++) {
+                boolean moon = giants.length > 0 && r.nextInt(3) == 0;
+                worlds[i] = i + 1 | (moon ? 1 + r.nextInt(giants.length) : 0) << 4 | (moon ? 1 : 0) << 7 | r.nextInt(360) << 8;
+            }
+            int[] gone = worlds.length > 2 ? new int[]{1} : new int[0];
+            var bodies = StarBeats.bodies(worlds, giants, gone);
+            few &= bodies.size() == worlds.length + giants.length - gone.length && bodies.stream().noneMatch(b -> gone.length > 0 && b.world() == 1);
+            for (var a : bodies) for (var b : bodies) if (a != b && a.orbit() != b.orbit()) apart &= a.orbit() < 1 || b.orbit() < 1 || Math.abs(a.orbit() - b.orbit()) > 0.2;
+            for (boolean whole : new boolean[]{true, false}) for (var b : bodies) {
+                double at = b.passed(StarBeats.ring(whole));
+                lit &= at >= StarBeats.ring(whole).starts() && at + 0.5 < VoyageBeats.Kind.STAR.length - 0.4;
+                inside &= Math.hypot(b.x(), b.y()) + b.size() * 0.3 < StarBeats.FAR + 0.2;
+            }
+            double[] on = StarBeats.looks(bodies, 5), next = StarBeats.looks(bodies, 5.05);
+            steady &= Math.abs(Math.hypot(on[0], on[1]) - 1) < 1e-9 && Math.hypot(on[0] - next[0], on[1] - next[1]) < 0.01;
+        }
+        check("a star's worlds each have an orbit, but for those that are broken", few && apart);
+        check("the ring lights each of them before its card goes", lit && inside);
+        check("the view over it turns slowly", steady);
+        check("its ring is over before its scene is", StarBeats.ring(true).over(7.7) && StarBeats.ring(false).over(7.7) && StarBeats.SHORT_SETS_OUT >= VoyageBeats.Kind.STAR.from(false));
+        check("a tall window stands further off", StarBeats.off(0.5, 6) > StarBeats.off(1.8, 6) && StarBeats.off(1.8, 6) < 7.5);
+        for (var way : new LightRing.Light[]{LightRing.Light.FORCE, LightRing.Light.INFLUENCE, LightRing.Light.TRADE}) {
+            boolean ok = true, both = false;
+            for (double s = -0.5; s <= 4; s += 0.05) {
+                var all = StarBeats.ships(way, s, false, true);
+                both |= all.stream().anyMatch(x -> x.ours()) && all.stream().anyMatch(x -> !x.ours());
+                ok &= !all.isEmpty() && all.size() <= 12 && StarBeats.ships(way, s, true, true).size() <= 6 && StarBeats.ships(way, s, false, false).stream().allMatch(x -> x.ours())
+                        && all.stream().allMatch(x -> Math.hypot(x.toRight(), x.toAway()) > 1e-6 && x.away() > -4 && Math.hypot(x.right(), x.away()) > 0.9);
+                for (var a : all) for (var b : all) ok &= a == b || Math.hypot(a.right() - b.right(), a.away() - b.away()) > 0.25;
+            }
+            check(way + "'s ships are few enough, apart and clear of the sun", ok && both);
+            var people = new java.util.ArrayList<>(StarBeats.theirs(way, false));
+            people.addAll(StarBeats.ours(way, false));
+            people.add(StarBeats.hero(way));
+            boolean stand = true, view = true;
+            for (var a : people) for (var b : people) stand &= a == b || Math.hypot(a.x() - b.x(), a.z() - b.z()) > 1;
+            for (double t = 0; t <= StarBeats.OVER; t += 0.1) for (var a : people) view &= StarBeats.eye(way, t)[0][2] - a.z() > 2.5;
+            check(way + "'s people stand apart, and none in the view's way", stand && view && StarBeats.theirs(way, true).size() < StarBeats.theirs(way, false).size());
+        }
+    }
+
+    /** The Kiln is lit: cold until each fire's second, everyone apart and out of the view's way, and the light past every star before the card is read. */
+    private static void kiln() {
+        double end = VoyageBeats.Kind.KILN.length;
+        boolean cold = true, sinks = true, smooth = true;
+        for (int i = 0; i < 8; i++) {
+            cold &= KilnBeats.cold(i, false, 0) && KilnBeats.cold(i, false, KilnBeats.lights(i) - 0.01) && !KilnBeats.cold(i, false, KilnBeats.lights(i)) && KilnBeats.fire(i, false, KilnBeats.FIRES - 0.01) == 0;
+            sinks &= KilnBeats.fire(i, true, 0) == 1 && KilnBeats.fire(i, true, 3) < 0.2 && !KilnBeats.cold(i, true, 0) && KilnBeats.cold(i, true, 3) && KilnBeats.fire(i, true, KilnBeats.lights(i) + 0.4) > 1.3;
+            for (boolean burnt : new boolean[]{false, true}) smooth &= Math.abs(KilnBeats.fire(i, burnt, KilnBeats.ABOVE) - 1) < 1e-9;
+        }
+        check("the Kiln's fires stay cold until each one's second", cold);
+        check("fires that burnt before sink under the hand and leap up again", sinks);
+        check("and all burn as they will for good before the view leaves them", smooth && KilnBeats.lights(7) < KilnBeats.LEANS && KilnBeats.column(KilnBeats.LEANS + 0.5) == 1);
+        var people = new java.util.ArrayList<>(KilnBeats.OURS);
+        people.addAll(KilnBeats.ALLIES);
+        people.add(KilnBeats.HERO);
+        boolean stand = true, view = true, faces = true;
+        for (var a : people) {
+            for (var b : people) stand &= a == b || Math.hypot(a.x() - b.x(), a.z() - b.z()) > 1.8;
+            for (int[] c : KilnBeats.CAPS) stand &= Math.hypot(a.x() - c[0], a.z() - c[2]) > 1.8;
+            stand &= Math.max(Math.abs(a.x()), Math.abs(a.z())) > 1.7;
+            double yaw = Math.toRadians(a.yaw()), away = Math.hypot(a.x(), a.z());
+            faces &= Math.abs(-Math.sin(yaw) * away + a.x()) < 1e-9 && Math.abs(Math.cos(yaw) * away + a.z()) < 1e-9;
+            for (double t = 0; t < KilnBeats.FIRES - 0.3; t += 0.1) view &= KilnBeats.eye(t)[0][2] - a.z() > 3;
+        }
+        check("whoever is at the Kiln stands clear of the others, the pillars and the plinth, and looks at the hearth", stand && faces);
+        check("and none stands in the view's way", view);
+        for (double radius : new double[]{40, 120}) {
+            LightRing ring = KilnBeats.galaxy(radius);
+            boolean right = ring.starts() >= KilnBeats.ABOVE && ring.over(end - 1.4);
+            for (double away = 0; away < ring.far(); away += radius / 50) right &= Math.abs(ring.radius(KilnBeats.reaches(ring, away)) - away) < 1e-6;
+            check("the light comes to each star as it passes, and to all of them", right && ring.far() > radius);
+        }
+        check("few enough ships hang there", KilnBeats.SHIPS.length + KilnBeats.GLOAM.length <= 12);
+    }
+
+    /** The fifth of the Gloam's worlds wakes: the light goes all the way round before the card comes, and nothing in the picture covers anything else. */
+    private static void wakes() {
+        VoyageBeats.Kind kind = VoyageBeats.Kind.WOKEN;
+        boolean on = WakeBeats.front(0) == 0 && Math.abs(WakeBeats.front(WakeBeats.ROUND) - Math.PI) < 1e-9;
+        for (double t = 0; t < kind.length; t += 0.05) on &= WakeBeats.front(t + 0.05) >= WakeBeats.front(t) && (WakeBeats.edge(t) < 0.02 || WakeBeats.front(t) > 0);
+        check("the light runs round the planet once the beam has struck, all the way before the card", on && WakeBeats.along(WakeBeats.STRUCK) == 1 && WakeBeats.ROUND < kind.card);
+        check("its own light is up in time, whole or short", WakeBeats.own(true, kind.card) == 1 && WakeBeats.own(false, kind.from(false)) == 0 && WakeBeats.own(false, kind.length - 1) == 1);
+        double[][] flat = new double[WakeBeats.ROW.length + 1][];
+        flat[0] = new double[]{WakeBeats.RIGHT / WakeBeats.OFF, WakeBeats.UP / WakeBeats.OFF, 1 / WakeBeats.OFF};
+        for (int i = 0; i < WakeBeats.ROW.length; i++) {
+            double[] r = WakeBeats.ROW[i];
+            double far = WakeBeats.OFF + r[2];
+            flat[i + 1] = new double[]{r[0] / far, r[1] / far, r[3] / far};
+        }
+        boolean apart = WakeBeats.ROW.length == dev.primordia.core.voyage.Kindling.WAKE - 1, shown = true;
+        for (double[] a : flat) {
+            shown &= Math.abs(a[0]) + a[2] < 0.55 && a[1] + a[2] < 0.37; // of the lens, 1.2 times the window's height, less the bar over it
+            for (double[] b : flat) apart &= a == b || Math.hypot(a[0] - b[0], a[1] - b[1]) > a[2] + b[2] + 0.01;
+        }
+        check("every world is in the picture, each clear of the others", apart && shown);
+        check("the beam strikes the side that is seen", WakeBeats.STRIKES[2] < -0.5);
+    }
+
+    /** An empire's ships come to look: where the table of moments puts them, apart, and never on top of the pilot. */
+    private static void greetings() {
+        check("how they stand is what the memory is worth", GreetBeats.Stand.of(12) == GreetBeats.Stand.FULL && GreetBeats.Stand.of(6) == GreetBeats.Stand.COMES && GreetBeats.Stand.of(3) == GreetBeats.Stand.COMES
+                && GreetBeats.Stand.of(0) == GreetBeats.Stand.WAITS && GreetBeats.Stand.of(-3) == GreetBeats.Stand.SIDE && GreetBeats.Stand.of(-6) == GreetBeats.Stand.SIDE && GreetBeats.Stand.of(-12) == GreetBeats.Stand.WARY);
+        for (var stand : GreetBeats.Stand.values()) for (var heard : GreetBeats.Heard.values()) {
+            boolean ok = true, open = true;
+            var was = GreetBeats.ships(stand, heard, 0, false);
+            for (double t = 0; t <= GreetBeats.LENGTH; t += 0.05) {
+                var all = GreetBeats.ships(stand, heard, t, false);
+                ok &= all.size() == was.size() && all.size() <= 12 && GreetBeats.ships(stand, heard, t, true).size() <= 6 && GreetBeats.ships(stand, heard, t, true).size() >= 2;
+                for (int i = 0; i < all.size(); i++) {
+                    var a = all.get(i);
+                    ok &= Math.hypot(a.right(), a.ahead()) >= 20 && Math.hypot(a.right() - was.get(i).right(), a.ahead() - was.get(i).ahead()) < 7;
+                    for (var b : all) ok &= a == b || Math.hypot(a.right() - b.right(), a.ahead() - b.ahead()) > 9;
+                }
+                if (stand == GreetBeats.Stand.FULL && heard == GreetBeats.Heard.TRADE) open &= all.stream().allMatch(s -> Math.abs(s.right()) > 8);
+                was = all;
+            }
+            check(stand + " after " + heard + ": they come and go without jumps, apart and clear of the pilot", ok && open);
+        }
+        check("their light is out before they leave", GreetBeats.light(GreetBeats.LEAVE) == 0 && GreetBeats.light(0) == 0 && GreetBeats.light(6) > 0.99);
     }
 
     /** A city changes hands: its pictures, its crowds and its light, for each way of winning it. */

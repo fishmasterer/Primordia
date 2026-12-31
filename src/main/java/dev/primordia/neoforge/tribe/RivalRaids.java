@@ -172,7 +172,7 @@ public final class RivalRaids {
             rolled.get().put(t.id(), today);
             if (!RivalRaidRules.eligible(enabled, true, dist, today, data.lastRaidDay(t.id()))) continue;
             // Nether rivals never raid through a portal (Nether design: raids go one way in the first version).
-            Optional<RivalTribe> raider = RivalRaidRules.raider(data.of(t.id()).stream().filter(r -> !r.nether() && LowTribes.comes(chief.serverLevel(), t, r)).toList(),
+            Optional<RivalTribe> raider = RivalRaidRules.raider(data.of(t.id()).stream().filter(r -> !r.nether() && !EarlyDeeds.atPeace(server, r.id()) && LowTribes.comes(chief.serverLevel(), t, r)).toList(),
                     r -> Rivals.meter(server, r));
             if (raider.isEmpty() || !RivalRaidRules.rolls(chief.getRandom().nextDouble(), raider.get().personality().raidChanceScale(), level().chance(nightly))) continue;
             start(server, t, raider.get(), RivalRaidRules.WARNING_TICKS * (scouted(server, t) ? dev.primordia.core.nest.NestScouting.WARNING : 1));

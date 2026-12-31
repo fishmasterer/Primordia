@@ -128,6 +128,19 @@ public final class SettledGameTests {
         helper.succeed();
     }
 
+    /** A city that an earlier test left standing by this one's arena is gone before the test begins, and one of its own batch stays. */
+    @GameTest(template = "floor", batch = "settled_left")
+    public static void aCityLeftByAnEarlierTestIsGone(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(NEST);
+        inCity(helper, () -> {
+            helper.assertTrue(Settled.at(level, at), "Setup: a city stands here");
+            ArenaIsolation.wrap(h -> h.assertTrue(Settled.at(level, at), "One of its own batch is left alone"), "settled_left").accept(helper);
+            ArenaIsolation.wrap(h -> h.assertFalse(Settled.at(level, at), "One an earlier batch left is gone"), "settled_left_next").accept(helper);
+        });
+        helper.succeed();
+    }
+
     /** One that crosses a city is left be; one that stays goes when nobody is by. What is kept, and what lives below, stays. */
     @GameTest(template = "floor", batch = "settled_stay")
     public static void oneThatStaysInACityGoesUnseen(GameTestHelper helper) {

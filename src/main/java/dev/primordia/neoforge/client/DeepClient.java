@@ -91,6 +91,9 @@ public final class DeepClient {
 
     // ---- what the server sent ---------------------------------------------------------------------------------
 
+    /** The empire's station here, as the server says it: {@code Empire}, {@code Kind}, {@code Colour} and where its middle is. */
+    @javax.annotation.Nullable private static CompoundTag station;
+
     public static void system(CompoundTag t) {
         airs.clear();
         heavens.clear();
@@ -99,6 +102,7 @@ public final class DeepClient {
         grounds.clear();
         cities.clear();
         ships = new int[0];
+        station = t.contains("Station") ? t.getCompound("Station") : null;
         if (t.isEmpty()) {
             layout = null;
             sky = new int[0];
@@ -252,6 +256,7 @@ public final class DeepClient {
         steady(p);
         if (!Deep.is(p.level()) || p.isPassenger() || p.isSpectator() || p.getAbilities().flying || mc.isPaused()) return;
         // Outside the ship: the walking keys push you about as in any fall, jump and sneak push you up and down.
+        if (p.getGravity() > 0) return; // in a station's air one walks
         Vec3 v = p.getDeltaMovement();
         double up = mc.screen != null ? 0 : (p.input.jumping ? DeepRules.THRUST : 0) - (p.input.shiftKeyDown ? DeepRules.THRUST : 0);
         double[] next = Deep.steer(p.level(), p.position(), new double[]{v.x, (v.y + up) * DeepRules.DRIFT, v.z}, 1);
@@ -350,6 +355,10 @@ public final class DeepClient {
         for (SystemLayout.Body b : layout.bodies())
             marks.add(new Mark(turn(b.x() - x, b.z() - z, yaw), Math.max(0, b.distance(x, y, z) - b.radius()), title(b), DeepSky.paint(b).land(),
                     b.id().equals(course) && !course.isEmpty(), !b.planet(), false));
+        if (station != null) {
+            double sx = station.getInt("X") - x, sy = station.getInt("Y") - y, sz = station.getInt("Z") - z;
+            marks.add(new Mark(turn(sx, sz, yaw), Math.sqrt(sx * sx + sy * sy + sz * sz), Tidepool.tr("voyage.deep.station", station.getString("Empire")), station.getInt("Colour"), false, false, false));
+        }
         if (Util.getMillis() - shipsAt < 2000) for (int i = 0; i + 3 < ships.length; i += 4)
             marks.add(new Mark(turn(ships[i] - x, ships[i + 2] - z, yaw), Math.sqrt(Mth.square(ships[i] - x) + Mth.square(ships[i + 1] - y) + Mth.square(ships[i + 2] - z)),
                     Tidepool.tr(switch (ships[i + 3]) {

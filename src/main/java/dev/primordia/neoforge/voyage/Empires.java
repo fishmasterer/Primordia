@@ -256,7 +256,7 @@ public final class Empires {
         return Optional.empty();
     }
 
-    static long seed(MinecraftServer server) {
+    public static long seed(MinecraftServer server) {
         return server.overworld().getSeed();
     }
 
@@ -601,6 +601,7 @@ public final class Empires {
     public static boolean act(ServerPlayer p, String planetId, String act, String arg, boolean reach) {
         MinecraftServer server = p.server;
         Town town = Voyage.town(p).orElse(null);
+        if (act.equals("follow")) return StarFollow.follow(p, planetId, arg); // from the star's card, wherever the ship is
         if (Talks.remote(planetId)) return Talks.remoteAct(p, planetId, act, arg);
         if (planetId.equals(Jobs.TOWN)) {
             if (town == null) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_town"); return false; }
@@ -664,7 +665,7 @@ public final class Empires {
                 p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8f, 1.1f);
                 Notify.bar(p, Notify.Tone.NEWS, "voyage.empire.sold", sold * SpiceRules.LOT, Component.translatable(item(s).getDescriptionId()), Money.text(paid));
                 Standing.feel(server, town.id(), empireId, EmpireDeeds.TRADE_DONE, 1, p);
-                EmpireDeals.sold(server, town.id(), empireId, e, s.id, sold);
+                EmpireDeals.sold(p, town.id(), empireId, e, s.id, sold);
                 NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.SPICE_SOLD, s.id, sold));
                 NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.TRADE_POST, planetId));
                 if (d.firstSales.computeIfAbsent(p.getUUID(), k -> new LinkedHashSet<>()).add(s.id))

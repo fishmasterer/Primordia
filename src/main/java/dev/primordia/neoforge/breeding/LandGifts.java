@@ -28,6 +28,8 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 /** The world's side of {@link LandGift}: what stands round an egg, lightning, and what a hatchling remembers of it. */
 public final class LandGifts {
@@ -103,6 +105,16 @@ public final class LandGifts {
         for (String id : was) ids.add(StringTag.valueOf(id));
         t.put("Was", ids);
         creature.put(KEY, t);
+    }
+
+    /** What the land gave a creature that its young are not born with. */
+    static Optional<LandGift> gift(CompoundTag creature) {
+        return LandGift.byId(creature.getCompound(KEY).getString("Gift"));
+    }
+
+    /** What a pair's young may make their own: what either parent took. */
+    static List<String> lines(CompoundTag a, CompoundTag b) {
+        return Stream.of(gift(a), gift(b)).flatMap(Optional::stream).map(g -> g.id).distinct().toList();
     }
 
     /** The body without what its egg took from the place it lay. */
