@@ -317,6 +317,12 @@ public final class CityPlanning {
                 c.level(), TownStores.affords(p, t.id(), kind.materials, kind.money()));
     }
 
+    /** Whether some ward takes a building from this player now, whatever it costs. */
+    public static boolean builds(ServerPlayer p, Town t, RivalCity c) {
+        for (int ward = 0; ward < CityPlans.WARDS; ward++) if (refusal(p, t, c, ward, TownBuilding.HOUSE).filter(r -> r != CityPlans.Refusal.COST).isEmpty()) return true;
+        return false;
+    }
+
     /** Puts a building in a ward, materials from the town's stockpile and money from its fund. Returns what to tell the player. */
     public static Component place(ServerPlayer p, UUID city, int ward, TownBuilding kind) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());

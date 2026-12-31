@@ -561,7 +561,7 @@ public final class JournalGuide {
                     "Mind its face too, from Hostile to Allied. Hover it to see why it feels that way. A Hostile city's bar stops at half until gifts and deliveries mend it.")),
             new Page("held_cities", "Cities you hold", List.of(
                     "A city you won is yours to run. Open Your town and use the arrows by its name to go to each place you hold. Each has its own income, Mood and Defenders.",
-                    "Use its Hall to lay it out. Pick a building, then click a ward. The city pays for it from its own stores, and its people build it.",
+                    "Use its Hall to lay it out. Pick a building, then click a ward. The city pays for it from its own stores, and its people build it. A ward in ruins takes nothing until they have put it up again.",
                     "Or let a hero govern. Click the governor at the top of its page and pick one of your heroes. They walk to its Hall and stay there. They add loyalty and income by their Providing skill.",
                     "A governor can place buildings for you too. Until you place something or tell a governor to build, nothing new goes up there.",
                     "Each dawn a held city sends goods and [money] to your town. One won by Trade pays more. One in ruins pays less until it is rebuilt.",

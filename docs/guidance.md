@@ -131,8 +131,8 @@ The same rules, with what a won city brings. `CivLesson.Nation` holds what they 
 
 | Lesson | Opens | Is done |
 | --- | --- | --- |
-| `GOVERN` | the town holds a city it won | a building is placed there, or a hero governs it |
-| `RULER` | the nearest ruler comes because of it | the talk has ended, whatever was chosen |
+| `GOVERN` | the town holds a city it won. While all its wards lie in ruins its line names only the hero (`CityPlanning.builds`) | a building is placed there, or a hero governs it |
+| `RULER` | the nearest ruler comes because of it. While none could (`RivalPlans.awaited`), it and `HOLD` are passed over and open later | the talk has ended, whatever was chosen |
 | `HOLD` | that ruler's first move on the city is announced | their flag is off the bar, or the city changed hands |
 | `ROUTE` | `HOLD` is done | a crew or a hero sent to trade sold goods at a city, or a crew emptied it at a loading post 64 blocks or more from the one that filled it, with no player along |
 | `SAIL` | the town has a shore or a boat (else it is passed over) | a player stepped ashore 64 blocks or more from where they went aboard |

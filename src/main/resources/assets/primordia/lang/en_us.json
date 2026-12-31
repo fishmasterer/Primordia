@@ -7099,7 +7099,7 @@
   "primordia.msg.civ.lessons.vehicle": "It goes where you drive it. The Journal's Vehicles page has the rest.",
   "primordia.ui.journal.guide.held_cities.title": "Cities you hold",
   "primordia.ui.journal.guide.held_cities.0": "A city you won is yours to run. Open Your town and use the arrows by its name to go to each place you hold. Each has its own income, Mood and Defenders.",
-  "primordia.ui.journal.guide.held_cities.1": "Use its Hall to lay it out. Pick a building, then click a ward. The city pays for it from its own stores, and its people build it.",
+  "primordia.ui.journal.guide.held_cities.1": "Use its Hall to lay it out. Pick a building, then click a ward. The city pays for it from its own stores, and its people build it. A ward in ruins takes nothing until they have put it up again.",
   "primordia.ui.journal.guide.held_cities.2": "Or let a hero govern. Click the governor at the top of its page and pick one of your heroes. They walk to its Hall and stay there. They add loyalty and income by their Providing skill.",
   "primordia.ui.journal.guide.held_cities.3": "A governor can place buildings for you too. Until you place something or tell a governor to build, nothing new goes up there.",
   "primordia.ui.journal.guide.held_cities.4": "Each dawn a held city sends goods and [money] to your town. One won by Trade pays more. One in ruins pays less until it is rebuilt.",

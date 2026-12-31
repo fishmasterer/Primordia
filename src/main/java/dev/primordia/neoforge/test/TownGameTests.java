@@ -431,12 +431,22 @@ public final class TownGameTests {
         rivals.put(rivals.standing(won.id(), tribe.id(), 0).won(new dev.primordia.core.civ.rival.CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.PARTNER, 0, false, true), 60));
         helper.assertTrue(CivLessons.open(p, CivLesson.GOVERN) && says.get().startsWith("Gatewick builds nothing by itself"), "The way to it: " + says.get());
         p.moveTo(at.getX(), at.getY(), at.getZ(), 0, 0);
-        helper.assertTrue(says.get().startsWith("Use Gatewick's Hall"), "And what to do there: " + says.get());
+        helper.assertTrue(says.get().startsWith("Gatewick can't build yet"), "A village has no wards, so a hero is all it takes: " + says.get());
+        var grown = won;
+        for (var b : List.of(dev.primordia.core.civ.TownBuilding.WORKS, dev.primordia.core.civ.TownBuilding.BARRACKS, dev.primordia.core.civ.TownBuilding.PLAYHOUSE, dev.primordia.core.civ.TownBuilding.MARKET)) grown = grown.withBuilding(b, grown.stock());
+        rivals.put(grown);
+        helper.assertTrue(says.get().startsWith("Use Gatewick's Hall: place a building"), "And what to do in one with wards: " + says.get() + ", " + grown.size());
+        dev.primordia.neoforge.civ.rival.CityLooks.forTestsRuins(p.server, won.id());
+        helper.assertTrue(says.get().startsWith("Gatewick can't build yet"), "Only what it takes while it lies in ruins: " + says.get());
+        dev.primordia.neoforge.civ.rival.CityLooks.forTestsOld(p.server, won.id());
+        helper.assertTrue(says.get().startsWith("Use Gatewick's Hall"), "And both once it is put up again: " + says.get());
+        rivals.put(won);
         step.run();
         helper.assertTrue(!CivLessons.done(p, CivLesson.GOVERN) && !CivLessons.townDone(p.server, tribe.id(), CivLesson.GOVERN) && CivLessons.busy(p.server, tribe.id()), "Holding it is not running it");
 
         // Then its neighbour's ruler comes, and what they said they do.
         Journals.update(p, j -> j.learn(CivLesson.GOVERN.mark()));
+        helper.assertTrue(CivLessons.open(p, CivLesson.ROUTE), "Nobody could come, so the next goes ahead: " + CivLessons.open(p));
         var neighbour = new dev.primordia.core.civ.rival.RivalCity(UUID.randomUUID(), "Oldmoor", UUID.randomUUID(), 0, dev.primordia.core.civ.rival.RivalTrait.MERCHANT, won.dim(),
                 at.getX() + 200, at.getY(), at.getZ(), 2, 2, 24, List.of(dev.primordia.core.civ.TownBuilding.HOUSE), dev.primordia.core.sim.Stockpile.EMPTY, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
         rivals.put(neighbour);
