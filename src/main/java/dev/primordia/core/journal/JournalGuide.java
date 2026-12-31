@@ -539,6 +539,25 @@ public final class JournalGuide {
                     "Influence: build a Temple, sneak-use the city's Hall to invite it, then hold a Feast or a Song at your Temple's lectern at dusk. Devout cities like a Song. Builder and Hermit cities like a Feast.",
                     "Force: plant a War Banner by day within 64 blocks of the city's gate, build engines there and sound the assault. A city taken so is wrecked but for its Hall, and its people rebuild a building a day.",
                     "Mind its face too, from Hostile to Allied. Hover it to see why it feels that way. A Hostile city's bar stops at half until gifts and deliveries mend it.")),
+            new Page("held_cities", "Cities you hold", List.of(
+                    "A city you won is yours to run. Open Your town and use the arrows by its name to go to each place you hold. Each has its own income, Mood and Defenders.",
+                    "Use its Hall to lay it out. Pick a building, then click a ward. The city pays for it from its own stores, and its people build it.",
+                    "Or let a hero govern. Click the governor at the top of its page and pick one of your heroes. They walk to its Hall and stay there. They add loyalty and income by their Providing skill.",
+                    "A governor can place buildings for you too. Until you place something or tell a governor to build, nothing new goes up there.",
+                    "Each dawn a held city sends goods and [money] to your town. One won by Trade pays more. One in ruins pays less until it is rebuilt.",
+                    "Try this: use the Hall of the first city you win and place one building.")),
+            new Page("ruler_visit", "When a ruler comes to you", List.of(
+                    "Win a city and its neighbours take notice. After you have seen to your first one, the nearest ruler comes to speak with you, or sends for you.",
+                    "The face over a ruler shows what they think of your whole nation, from Hostile to Allied. Hover it for the reasons, the largest first: how near you are, how many cities you hold and how you won them.",
+                    "What they say is a warning. It names the city you won and the way they mean to take it: Force, Influence or Trade.",
+                    "Answer as you like. A gift raises your standing with them, but you never have to give one. Walking away is an answer too.",
+                    "Try this: hear the ruler out, then hover the face to see what weighs the most.")),
+            new Page("holding_city", "Holding a city", List.of(
+                    "The three ways work on your cities too. A rival can buy one, win its people over or attack it. Your Atlas shows who is coming and by which way, a day ahead.",
+                    "Trade: deliver what the city's market wants, more than they do. Influence: raise its Mood with a Playhouse or a party. Force: post soldiers there, so that it has more Defenders.",
+                    "Any one answer to the way they use pushes their bar back. Once their flag is off it, the city holds.",
+                    "If you lose the city, its bars start where they stood, so it is easier to win back than it was to win.",
+                    "Try this: when a rival leads a bar on your city, look at the city on your Atlas to see what each answer needs.")),
             new Page("festivals", "Festivals and visitors", List.of(
                     "Influence makes cities come to you. Each Temple pulls at the cities round your town every day. Districts, buildings and good neighbours make the pull stronger, and a grander rival close by makes it weaker.",
                     "Visitors from cities you have met walk in while you are near the Hall. One that passes a Granary or Market and sees a Temple goes home impressed. Greet it with a display its kind likes and it counts double.",
@@ -1242,6 +1261,7 @@ public final class JournalGuide {
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
                     new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "farm_vehicles", "road_vehicles", "wellsprings", "spice_cave"),
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "city_tribes", "civilizations", "low_cities", "charters"),
+                    new Group("held", "held_cities", "ruler_visit", "holding_city"),
                     new Group("chiefs", "dealings", "trade_agreements", "buy_city", "asks", "road_help", "deserters", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "party_goods", "orders", "war_map"),
                     new Group("battles", "meeting", "battles", "battle_defences", "battle_orders", "captives", "won_field", "colosseum", "hideouts"),

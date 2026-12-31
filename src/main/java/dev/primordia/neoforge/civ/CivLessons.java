@@ -17,6 +17,8 @@ import dev.primordia.core.civ.act.GrandAct;
 import dev.primordia.core.civ.mood.TownMood;
 import dev.primordia.core.civ.rival.AtlasView;
 import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.journal.InstinctPrompts;
@@ -26,7 +28,9 @@ import dev.primordia.core.stage.Stage;
 import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.act.GrandActs;
+import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.rival.Atlas;
+import dev.primordia.neoforge.civ.rival.CityPlanning;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.TradeRoutes;
@@ -91,10 +95,27 @@ public final class CivLessons {
         return over(p) ? Optional.empty() : town(p).flatMap(t -> CivLesson.open(facts(p, t), l -> done(p, l)));
     }
 
-    /** Whether the player has done them all, so that nothing needs working out. */
+    /** Whether there is nothing to work out: the player has done them all, or those of the first city while the town holds none. */
     private static boolean over(ServerPlayer p) {
-        for (CivLesson l : CivLesson.values()) if (!done(p, l)) return false;
+        for (CivLesson l : CivLesson.values()) {
+            if (done(p, l)) continue;
+            return l == CivLesson.GOVERN && town(p).filter(t -> RivalCityData.get(p.server).held(t.id()) > 0).isEmpty();
+        }
         return true;
+    }
+
+    /** Whether anybody of a town who is here now has done a lesson: what a rival waits for before it brings in the next. */
+    public static boolean townDone(MinecraftServer server, UUID town, CivLesson lesson) {
+        return here(server, town).stream().anyMatch(p -> done(p, lesson));
+    }
+
+    /** Whether anybody of a town who is here now is at a lesson. */
+    public static boolean busy(MinecraftServer server, UUID town) {
+        return here(server, town).stream().anyMatch(p -> open(p).isPresent());
+    }
+
+    private static List<ServerPlayer> here(MinecraftServer server, UUID town) {
+        return TownSavedData.get(server).get(town).map(t -> RivalCities.members(server, t).stream().map(server.getPlayerList()::getPlayer).filter(java.util.Objects::nonNull).toList()).orElse(List.of());
     }
 
     /** Whether a player has done a lesson, or their town had what it is about before. */
@@ -241,6 +262,27 @@ public final class CivLessons {
         return data.held(t.id()) > 0 || data.atlas(t.id()).stream().anyMatch(c -> data.race(c).bars(t.id()).most() > 0);
     }
 
+    /** What there is once a city is won: the newest city the town won itself, until one was seen to. */
+    private static CivLesson.Nation nation(ServerPlayer p, Town t) {
+        return new CivLesson.Nation(won(p.server, t).map(c -> {
+            int dx = c.x() - p.getBlockX(), dz = c.z() - p.getBlockZ();
+            return new CivLesson.Won(c.name(), (int) Math.round(Math.hypot(dx, dz)), AtlasView.direction(dx, dz), seenTo(p.server, t, c));
+        }), Optional.empty(), Optional.empty()); // the ruler's visit and the first move come with the rivals' own work
+    }
+
+    /** Whether a held city was given a building or a governor. Public for tests. */
+    public static boolean seenTo(MinecraftServer server, Town t, RivalCity c) {
+        return Heroes.governorOf(server, t, c.id()).isPresent() || !CityPlanning.placed(server, c.id()).isEmpty();
+    }
+
+    /** The city to see to: one that was seen to already, else the one won last. A city the town founded itself is no part of this. */
+    private static Optional<RivalCity> won(MinecraftServer server, Town t) {
+        RivalCityData data = RivalCityData.get(server);
+        return data.atlas(t.id()).stream().filter(id -> data.existing(id, t.id()).flatMap(CityStanding::held).filter(h -> h.kind() != HeldKind.CHARTERED).isPresent())
+                .map(data::get).flatMap(Optional::stream)
+                .max(java.util.Comparator.<RivalCity, Boolean>comparing(c -> seenTo(server, t, c)).thenComparing(c -> data.existing(c.id(), t.id()).flatMap(CityStanding::held).orElseThrow().since()));
+    }
+
     /** The nearest of the tribes round the city to work on that the town can still win over. */
     private static Optional<RivalTribe> doorstep(MinecraftServer server, Town t) {
         return Towns.workOn(server, t).flatMap(c -> Pledges.next(server, c.id(), t));
@@ -264,7 +306,7 @@ public final class CivLessons {
                 since > 0 && data.onlineDays(t.id()) >= since, yard, Money.fund(server, t.id()) >= price,
                 fleet.count(t.id(), false) + fleet.count(t.id(), true), extras.tally(DRIVEN), city, flag(server, t), RivalCityData.get(server).held(t.id()),
                 Journals.get(p).hasLearned(CivLesson.CITY.walk()), way,
-                way.flatMap(w -> doorstep(server, t)).map(RivalTribe::name));
+                way.flatMap(w -> doorstep(server, t)).map(RivalTribe::name), nation(p, t));
     }
 
     // ---- each second ----------------------------------------------------------------------------------------------------
@@ -305,16 +347,17 @@ public final class CivLessons {
 
     /** The first look at a player's town: whatever it has already is ticked off without a word. */
     private static void begin(ServerPlayer p) {
-        if (Journals.get(p).hasLearned(CivLesson.BEGUN)) return;
+        if (Journals.get(p).hasLearned(CivLesson.BEGUN_NATION)) return;
+        boolean first = !Journals.get(p).hasLearned(CivLesson.BEGUN);
         Town t = town(p).orElseThrow();
         CivLesson.Facts f = facts(p, t);
         // Whoever has met the town's systems before has nothing to be shown. A friend who has just joined meets each page as they come to it.
         boolean old = t.leader().equals(p.getUUID()) || CivTopics.pages().stream().anyMatch(page -> Journals.get(p).hasLearned("page:" + page));
         Journals.update(p, j -> {
-            var out = j.learn(CivLesson.BEGUN);
-            for (CivLesson l : CivLesson.values()) if (l.had(f)) {
+            var out = j.learn(CivLesson.BEGUN).learn(CivLesson.BEGUN_NATION);
+            for (CivLesson l : CivLesson.values()) if ((first || !l.first()) && l.had(f)) {
                 out = out.learn(l.mark());
-                if (old) out = out.learn("page:" + l.page).learn(l.walk());
+                if (old || l == CivLesson.RULER || l == CivLesson.HOLD) out = out.learn("page:" + l.page).learn(l.walk());
             }
             return out;
         });
@@ -322,7 +365,7 @@ public final class CivLessons {
 
     private static void finish(ServerPlayer p, CivLesson l, net.minecraft.network.chat.Component says) {
         Journals.update(p, j -> j.learn(l.mark()).learn("page:" + l.page).withExtras(j.extras().markUnread(CivTopics.key(l.page))));
-        if (l != CivLesson.CITY) CivHints.queue(p, Notify.text("civ.lessons." + l.id() + ".title"), icon(l), says); // its toast came at its start
+        if (l != CivLesson.CITY && l != CivLesson.HOLD) CivHints.queue(p, Notify.text("civ.lessons." + l.id() + ".title"), icon(l), says); // the city's came at its start, and a rival's move has messages of its own
     }
 
     private static ItemLike icon(CivLesson l) {
@@ -330,7 +373,8 @@ public final class CivLessons {
             case WELLSPRING -> ClaimPosts.CLAIM_POST_ITEM.get();
             case TOWN -> Primordia.TOWN_HALL_ITEM.get();
             case VEHICLE -> net.minecraft.world.item.Items.SADDLE;
-            case CITY -> Atlas.stack().getItem();
+            case CITY, RULER, HOLD -> Atlas.stack().getItem();
+            case GOVERN -> Primordia.TOWN_HALL_ITEM.get();
         };
     }
 
@@ -348,6 +392,8 @@ public final class CivLessons {
     /** A page of something they stand at for the first time. The two with a screen come with its walk. */
     private static void touch(ServerPlayer p) {
         if (late(p, CivLesson.WELLSPRING) && WellspringWorld.at(p.server, p.level().dimension().location().toString(), p.getBlockX(), p.getBlockZ()).isPresent()) meet(p, CivLesson.WELLSPRING);
+        else if (late(p, CivLesson.GOVERN) && RivalCityData.get(p.server).held(town(p).orElseThrow().id()) > 0 && won(p.server, town(p).orElseThrow())
+                .filter(c -> c.dim().equals(p.level().dimension().location().toString()) && Math.hypot(c.x() - p.getX(), c.z() - p.getZ()) <= CivLesson.AT_CITY).isPresent()) meet(p, CivLesson.GOVERN);
         else if (late(p, CivLesson.VEHICLE) && p.getVehicle() instanceof VehicleEntity) meet(p, CivLesson.VEHICLE);
     }
 
@@ -374,6 +420,7 @@ public final class CivLessons {
             if (f.spring().get().haul() == Haul.HOME) return Optional.of(LessonPayload.light(t.name(), t.hall().dim(), t.hall().x(), t.hall().z()));
             return site(p.server, t).map(s -> LessonPayload.light(s.kind().displayName, s.dim(), s.x(), s.z()));
         }
+        if (l == CivLesson.GOVERN) return won(p.server, t).map(c -> LessonPayload.light(c.name(), c.dim(), c.x(), c.z()));
         if (l == CivLesson.CITY && f.picked().isPresent()) {
             Optional<RivalTribe> near = f.city().filter(c -> !c.started()).flatMap(c -> doorstep(p.server, t));
             if (near.isPresent()) return near.map(r -> LessonPayload.light(r.name(), r.camp().dim(), r.camp().x(), r.camp().z()));

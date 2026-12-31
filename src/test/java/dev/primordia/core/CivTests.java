@@ -1091,7 +1091,7 @@ public final class CivTests {
         check("a Works beside a House is done at the dawn it pays", !T.finished(town.apply(ready, 1)) && T.finished(yard.apply(none, new int[]{0, 0})));
         check("a vehicle once it is driven", !V.finished(yard.apply(ready, new int[]{1, CivLesson.DRIVE - 1})) && V.finished(yard.apply(ready, new int[]{1, CivLesson.DRIVE})));
         var ahead = new CivLesson.Facts(fresh, java.util.Optional.empty(), 0, 0, none, false, none, false, 0, 0, java.util.Optional.empty(), true, 1, false, java.util.Optional.empty());
-        check("a town that holds a city has had them all", java.util.Arrays.stream(CivLesson.values()).allMatch(l -> l.had(ahead)));
+        check("a town that holds a city has had them all", java.util.Arrays.stream(CivLesson.values()).filter(CivLesson::first).allMatch(l -> l.had(ahead)));
         check("a new one has had none", java.util.Arrays.stream(CivLesson.values()).noneMatch(l -> l.had(spring.apply(fresh, far.apply(CivLesson.Haul.CLAIM)))));
 
         var lines = new java.util.ArrayList<String>();
@@ -1120,9 +1120,33 @@ public final class CivTests {
         check("a city's card first", says.apply(C, city.apply(null)).startsWith("See how to win Elvale"));
         for (Bar b : Bar.values()) check("then the first move of the way picked: " + b, says.apply(C, city.apply(b)).equals("Win Elvale " + CivGuide.firstMove(b)));
         for (Bar b : Bar.values()) check("the tribe on its doorstep goes first: " + b, says.apply(C, new CivLesson.Facts(rung, java.util.Optional.empty(), 1, 1, ready, true, ready, true, 1, 32,
-                java.util.Optional.of(elvale), false, 0, true, java.util.Optional.of(b), java.util.Optional.of("Reedfolk"))).contains("the Reedfolk"));
+                java.util.Optional.of(elvale), false, 0, true, java.util.Optional.of(b), java.util.Optional.of("Reedfolk"), CivLesson.Nation.NONE)).contains("the Reedfolk"));
         check("and its bar once it has begun", says.apply(C, new CivLesson.Facts(rung, java.util.Optional.empty(), 1, 1, ready, true, ready, true, 1, 32, java.util.Optional.of(going), false, 0, false,
                 java.util.Optional.of(Bar.TRADE))).startsWith("Win Elvale: trade 35 of 100"));
+
+        // Once a city is won: see to it, hear its neighbour, hold it.
+        var G = CivLesson.GOVERN; var R = CivLesson.RULER; var H = CivLesson.HOLD;
+        java.util.function.Function<CivLesson.Nation, CivLesson.Facts> nation = n -> new CivLesson.Facts(rung, java.util.Optional.empty(), 1, 1, ready, true, ready, true, 1, 32, java.util.Optional.empty(), true, 1,
+                true, java.util.Optional.empty(), java.util.Optional.empty(), n);
+        java.util.function.BiFunction<Integer, Boolean, CivLesson.Nation> won = (d, governed) -> new CivLesson.Nation(java.util.Optional.of(new CivLesson.Won("Aurmark", d, "south-east", governed)),
+                java.util.Optional.empty(), java.util.Optional.empty());
+        java.util.function.Function<Boolean, CivLesson.Nation> visit = heard -> new CivLesson.Nation(won.apply(10, true).won(), java.util.Optional.of(new CivLesson.Visit("Marrowen of Kessia", 1240, "south-east", heard)), java.util.Optional.empty());
+        java.util.function.Function<CivLesson.Move, CivLesson.Nation> move = m -> new CivLesson.Nation(won.apply(10, true).won(), visit.apply(true).visit(), java.util.Optional.of(m));
+        check("nothing after the first city until one is won", CivLesson.open(nation.apply(CivLesson.Nation.NONE), done::contains).isEmpty());
+        check("then seeing to it", CivLesson.open(nation.apply(won.apply(10, false)), done::contains).orElseThrow() == G && !G.finished(nation.apply(won.apply(10, false))) && G.finished(nation.apply(won.apply(10, true))));
+        check("holding a city says nothing of having run it", !G.had(nation.apply(won.apply(10, false))) && !R.had(nation.apply(won.apply(10, true))));
+        done.add(G);
+        check("then the ruler, once they come", CivLesson.open(nation.apply(won.apply(10, true)), done::contains).isEmpty() && CivLesson.open(nation.apply(visit.apply(false)), done::contains).orElseThrow() == R
+                && !R.finished(nation.apply(visit.apply(false))) && R.finished(nation.apply(visit.apply(true))));
+        done.add(R);
+        var first = new CivLesson.Move("Kessia", "Aurmark", Bar.TRADE, true, false, true);
+        check("then their move, until it is over", CivLesson.open(nation.apply(move.apply(first)), done::contains).orElseThrow() == H && !H.finished(nation.apply(move.apply(first)))
+                && H.finished(nation.apply(move.apply(new CivLesson.Move("Kessia", "Aurmark", Bar.TRADE, false, true, true)))));
+        check("at its Hall what to do, and far off the way there", says.apply(G, nation.apply(won.apply(10, false))).startsWith("Use Aurmark's Hall") && says.apply(G, nation.apply(won.apply(1240, false))).endsWith("1240 blocks south-east"));
+        check("the ruler's name and the way", says.apply(R, nation.apply(visit.apply(false))).startsWith("Hear Marrowen of Kessia out"));
+        check("a move is announced", says.apply(H, nation.apply(move.apply(first))).contains("Atlas"));
+        for (Bar b : Bar.values()) for (boolean hero : new boolean[]{true, false})
+            check("each way has its answer, and a hero only where one can go: " + b, says.apply(H, nation.apply(move.apply(new CivLesson.Move("Kessia", "Aurmark", b, false, false, hero)))).contains("hero") == hero);
 
         for (var n : List.of(new CivGuide.Now(true, false, false, "", ""), new CivGuide.Now(false, true, false, "", ""))) lines.add(CivGuide.urgent(n).orElseThrow().text());
         var small = CivGuide.small(new CivGuide.Now(false, false, true, "250", "Elvale"));

@@ -61,6 +61,7 @@ are short, so they are one plain list: `new Group("", ...)`.
 | Town | Building (`build`) | Districts, plans, wards, town looks |
 | Town | Roads and spice (`roads`) | Roads, vehicles, spice and its caves |
 | Town | Rival cities (`cities`) | What a city is, winning and keeping one |
+| Town | Cities you hold (`held`) | Running a won city, its neighbours, holding it |
 | Town | Dealing with chiefs (`chiefs`) | Talks, requests, demands, favours |
 | Town | Guards and troops (`troops`) | Guards, recruiting, better troops, your party |
 | Town | Battles (`battles`) | Meeting an army, fighting, orders, captives |
@@ -107,6 +108,18 @@ Rules for a lesson, and for anything added to one:
 - A friend who joins a town that is past a lesson meets its page the first time they come to what it is about.
 
 What needs one line for a while but no lesson (a raid, falling Mood, Quiet Day, a Fair) goes in `CivGuide.Now`.
+
+## The second city
+
+The same rules, with what a won city brings. `CivLesson.Nation` holds what they read.
+
+| Lesson | Opens | Is done |
+| --- | --- | --- |
+| `GOVERN` | the town holds a city it won | a building is placed there, or a hero governs it |
+| `RULER` | the nearest ruler comes because of it | the talk has ended, whatever was chosen |
+| `HOLD` | that ruler's first move on the city is announced | their flag is off the bar, or the city changed hands |
+
+Rivals time their first visit and first move by `CivLessons.townDone`. `HOLD` has no toast: a move against a city has messages of its own.
 
 ## One system at a time
 

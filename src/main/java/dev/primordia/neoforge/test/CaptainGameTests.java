@@ -463,11 +463,13 @@ public final class CaptainGameTests {
         for (RivalCity c : List.of(city, free)) data.addToAtlas(town, c.id());
         data.put(data.standing(city.id(), town, 0).won(new CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.PARTNER, 0, false, true), 60));
         helper.assertTrue(data.existing(city.id(), town).filter(CityStanding::holds).isPresent(), "The town holds a city");
+        helper.assertTrue(!dev.primordia.neoforge.civ.CivLessons.seenTo(server, at.town, city), "Nobody has seen to it");
         String there = Duty.of(Duty.Kind.GOVERN, city.id()).asked();
         helper.assertTrue(!Duties.give(at.p, at.id(), Duty.of(Duty.Kind.GOVERN, free.id()).asked()), "Not a city that isn't theirs");
         helper.assertTrue(!Duties.give(at.p, at.id(), Duty.of(Duty.Kind.GOVERN, town).asked()), "nor the town, unless they live in it");
         helper.assertTrue(Heroes.loyalty(server, at.town, city.id()) == 0 && Heroes.income(server, at.town, city.id()) == 0, "Nothing before");
         helper.assertTrue(Duties.give(at.p, at.id(), there) && Heroes.governorOf(server, at.town, city.id()).orElseThrow().id().equals(at.id()), "They govern it");
+        helper.assertTrue(dev.primordia.neoforge.civ.CivLessons.seenTo(server, at.town, city), "So it was seen to");
         var told = dev.primordia.neoforge.civ.hero.HeroDesk.view(at.p, at.id()).orElseThrow().story();
         helper.assertTrue(told.stream().anyMatch(d -> d.kind() == dev.primordia.core.tribe.KinStory.Kind.GOVERNED && d.about().equals(city.name()))
                 && told.stream().anyMatch(d -> d.kind() == dev.primordia.core.tribe.KinStory.Kind.BECAME_HERO), "and their page tells of it: " + told);
