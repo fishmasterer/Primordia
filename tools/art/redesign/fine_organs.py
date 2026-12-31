@@ -97,11 +97,21 @@ def hide(up, across, i, c): return (c.tone + 0.3 * (1 - up), B)
 
 
 def acid_sac():
-    """A cluster of blisters, no two alike, where acid gathers under the skin, and a small puckered pore beside them."""
+    """A pouch that sags toward the tail: narrow in front, broad and heavy behind, the hide over it worn so thin that the acid shows through."""
     s = Soft("acid_sac")
-    for i, (x, z, r, h, lean) in enumerate(((0.6, 1.1, 2.4, 2.2, (8, 20, -6)), (-2, -1, 1.7, 1.6, (-6, 50, 12)), (1.5, -2.1, 1.4, 1.3, (-10, 10, -10)))):
-        f = s.bone(f"fill{i}", "socket", pivot=(x, -1, z), rot=lean); blister(s, f, (x, 0, z), r, h, under(ACID, r, 0.6, seed=i + 1))
-    b = s.bone("spout0", "socket", pivot=(-0.5, 0, -3.2)); pore(s, b, (-0.5, 0, -3.2), 1.1, 0.8, ACID, n=8)
+
+    def skin(c):
+        """Worn thin in one long uneven patch that widens toward the heavy end, crossed by two folds of hide; the acid lies deepest behind."""
+        z = math.floor(c.z) + 0.5; x = math.floor(c.x) + 0.5; n = hash2(int(x + 20), int(z + 20), 5)
+        half = 0.4 + 0.42 * (z + 3.5) + (n - 0.5) * 1.3
+        if c.n[1] < 0.5 and (c.n[1] < -0.5 or c.y < 0.4 or abs(c.n[0]) < 0.5 and z < 4): half = -9
+        inside = half - abs(x + 0.4)
+        if z > 5.2 or inside < 0: return (c.tone + (-0.8 if -1 < inside else 0) + (0.6 if z < -2 and int(z + 20.5) % 2 else 0), B)
+        if int(z * 1.0 + x * 0.6 + 40) % 4 == 0: return (1.0, B)
+        return ("lit", ACID[1 if z > 2.4 and n < 0.7 else 2], 20) if inside > 0.7 or z > 2 else ("fix", ACID[3])
+    f = s.bone("fill0", "socket", pivot=(0, -1, 1.5))
+    for w, h, z, l, x in ((6, 1.9, -1, 6, 0), (8, 0.9, 0, 5, 0), (4, 2.5, 1, 4, 0), (6, 1.5, 4, 2, 0), (4, 0.7, 5, 3, 0)): s.box(f, (x - w / 2, h - 3, z), (w, 3, l), mat=skin)
+    q = s.bone("fill1", "socket", pivot=(0, -1, -2.5)); s.box(q, (-2, -1.7, -4), (4, 3, 4), mat=skin); s.box(q, (-1, -2.2, -6), (2, 3, 3), mat=skin)
     s.done(0.45, "ranged", 0.62)
 
 
@@ -168,25 +178,31 @@ def beam_organ():
 
 
 def spark_gland():
-    """A bud like a sea anemone's: a ring of short soft feelers that curl in over a bead of yellow light, and the spark jumps between their tips."""
+    """A fork: two tapering prongs that sweep back out of one root of hide and curl in to each other. The spark jumps the gap between their tips."""
     s = Soft("spark_gland")
-    f = s.bone("fill0", "socket", pivot=(0, -1, 0)); blister(s, f, (0, 0, 0), 2.3, 1.7, under(SPARK, 2.3, 0.45, seed=2, lit=30))
-    for j in range(3):
-        for x in (1, -1):
-            a = math.radians((28, 90, 150)[j]); at = (x * 2.6 * math.sin(a), 0.1, -2.6 * math.cos(a)); b = "socket"; yaw = x * (28, 90, 150)[j]
-            for i, (l, lean) in enumerate(((2, -34), (1, 26), (1, 34))):
-                lx, lz = (math.radians(lean) * math.cos(a), x * math.radians(lean) * math.sin(a))
-                b = s.bone(f"feel{j}{'lr'[x > 0]}_{i}", b, pivot=at, rot=(math.degrees(lx), 0, math.degrees(lz)))
-                s.box(b, (at[0] - 0.5, at[1] - 0.4, at[2] - 0.5), (1, l + 1 if i < 2 else 1, 1), mat=(lambda c: ("lit", SPARK[1], 40)) if i == 2 else (lambda c, i=i: (1.6 - 0.4 * i, B if i == 0 else D))); at = (at[0], at[1] + l, at[2])
+    s.box("socket", (-2, -2, -6), (4, 3, 4)); s.box("socket", (-3, -2.1, -4), (6, 4, 4)); s.box("socket", (-2, -2.2, -1), (4, 3, 3))
+    f = s.bone("fill0", "socket", pivot=(0, 0, -3)); s.box(f, (-1, 0.2, -5), (2, 2, 5), mat=lambda c: (c.tone - 0.2, B))
+    for x in (1, -1):
+        b, at = "socket", (x * 1.6, 0.4, -2.4)
+        for i, (l, w, up, out) in enumerate(((5, 3, 12, 26), (4, 2, 8, -14), (4, 1, 10, -34))):
+            b = s.bone(f"prong0{'lr'[x > 0]}_{i}", b, pivot=at, rot=(-up, x * out, 0))
+
+            def m(c, i=i, z=at[2]):
+                if i == 2: return ("lit", SPARK[0 if c.z > z + 3 else 1], 60) if c.z > z + 2 else (c.tone, D)
+                return (c.tone, B if i == 0 or c.z < z + 1.5 + hash2(c.fx, c.fy, 3) * 1.4 else D)
+            s.box(b, (at[0] - w / 2, at[1] - w / 2, at[2] - 0.6), (w, w, l + 1), mat=m); at = (at[0], at[1], at[2] + l)
     s.done(0.3, "tail", 0.6)
 
 
 def soul_howl():
-    """Three breathing holes with soft lips, as a whale or a wasp has, each smaller than the last. They stand up and open as the howl comes."""
+    """Gills that howl: four flaps of hide lapped back along the body like a shark's, a cold dark under each. They stand open as the howl comes."""
     s = Soft("soul_howl")
-    f = s.bone("fill0", "socket", pivot=(0, -1, 0)); ring(s, f, (0, 0, 0.4), 2.8, 1.6, -1.6, 0.5, hide, 8, long=1.7)
-    for i, (x, z, r, h) in enumerate(((0.3, -2.6, 1.9, 1.7), (-0.5, 1.2, 1.5, 1.4), (0.5, 4, 1.1, 1.1))):
-        b = s.bone(f"rise{i}", "socket", pivot=(x, -0.6, z), rot=(-10 + 8 * i, 0, (-8, 10, -8)[i])); pore(s, b, (x, 0, z), r, h, SOUL, n=8, glow=70)
+    s.box("socket", (-3, -2, -7), (6, 2, 14)); s.box("socket", (-4, -2.1, -5), (8, 2, 10))
+    f = s.bone("fill0", "socket", pivot=(0, -1, 0)); s.box(f, (-1.5, -1.2, -4.5), (3, 2, 10), mat=lambda c: ("lit", SOUL[2], 40) if c.n[1] > 0.5 or c.n[2] > 0.5 else ("fix", SOUL[4]))
+    for i, (w, z) in enumerate(((5, -6.4), (7, -3.4), (7, -0.4), (5, 2.6))):
+        b = s.bone(f"flap{i}", "socket", pivot=(0, 0.2, z), rot=(-15, 0, 0))
+        edge = lambda c, z=z: (1.4, D) if c.z > z + 3 else (c.tone - 0.2, B)
+        s.box(b, (-w / 2, -0.4, z), (w, 1, 4), mat=edge); s.box(b, (-w / 2 + 1, 0.2, z + 0.2), (w - 2, 1, 3), mat=lambda c: (c.tone, B))
     s.done(0.3, "nether", 0.5)
 
 

@@ -13,6 +13,8 @@ import java.util.Map;
  *   <li>{@code lid0l, lid0r ...}: lips over something that shines, which open sideways.</li>
  *   <li>{@code spout0 ...}: lengths of a nozzle that kick back.</li>
  *   <li>{@code feel0r_0 ...}: a feeler, by its length from the root, that bends to its twin.</li>
+ *   <li>{@code flap0 ...}: a flap of hide, hinged at its front, that stands open.</li>
+ *   <li>{@code prong0r_0 ...}: a length of a prong that lies back along the body and closes on its twin.</li>
  *   <li>{@code row0 ...}: a row of a hide, that lifts a hair with each breath.</li>
  * </ul>
  */
@@ -64,6 +66,12 @@ public final class OrganMotion {
                 size.put(n, new Vec3(1 + 0.12 * f, Math.max(0.7, 1 + 0.05 * breath + 0.4 * f), 1 + 0.12 * f));
             } else if (n.startsWith("lid")) {
                 pose.merge(n, new Vec3(0, 0, -side * (3 + 3 * breath + 46 * Math.max(0, full(windup, attack, 0)))), Vec3::add);
+            } else if (n.startsWith("flap")) {
+                pose.merge(n, new Vec3(-(3 + 3 * Math.sin(2 * Math.PI * 0.28 * t + off - 0.7 * i) + 32 * Math.max(0, full(windup, attack, 0.2 * i))), 0, 0), Vec3::add);
+            } else if (n.startsWith("prong")) {
+                int joint = n.charAt(n.length() - 1) - '0';
+                double f = full(windup, attack, 0);
+                pose.merge(n, new Vec3(-7 * f + Math.sin(2 * Math.PI * 0.4 * t + off - 0.8 * joint), -side * (2 * breath + 7 * f), 0), Vec3::add);
             } else if (n.startsWith("spout")) {
                 double f = full(windup, attack, 0);
                 pose.merge(n, new Vec3((i == 0 ? 10 : 6) * f + 1.5 * breath, 0, 0), Vec3::add);
