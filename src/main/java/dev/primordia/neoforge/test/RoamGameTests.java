@@ -1259,6 +1259,9 @@ public final class RoamGameTests {
         BlockPos here = helper.absolutePos(new BlockPos(2, 0, 2)).offset(16, 0, 0); // open ground beside the test's own box
         var rabbit = helper.spawn(net.minecraft.world.entity.EntityType.RABBIT, new BlockPos(21, 0, 2));
         rabbit.setNoAi(true);
+        long was = level.getDayTime();
+        level.setDayTime(Math.floorDiv(was, 24_000L) * 24_000L + 6_000); // whatever other tests left: a dark night, or an animal nearer than this one
+        for (var other : level.getEntitiesOfClass(net.minecraft.world.entity.animal.Animal.class, new net.minecraft.world.phys.AABB(here).inflate(40), e -> e != rabbit)) other.discard();
         try {
             CreatureEntity wild = dev.primordia.neoforge.Primordia.CREATURE.get().create(level);
             wild.setGenome(meat);
@@ -1290,6 +1293,7 @@ public final class RoamGameTests {
             soldier.discard();
         } finally {
             rabbit.discard();
+            level.setDayTime(was);
             at.leave();
         }
         helper.succeed();
