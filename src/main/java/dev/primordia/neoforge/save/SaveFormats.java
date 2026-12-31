@@ -2051,6 +2051,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_colony_vehicles} (ColonyVehicles): what each colony's Works builds, and the vehicles built there with what they haul. */
+    public static final Migrations<CompoundTag> COLONY_VEHICLES = Versioned.nbt("colony_vehicles")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_wagers} (Wagers): what two players put into a song match, until each has what is theirs. */
     public static final Migrations<CompoundTag> WAGERS = Versioned.nbt("wagers")
             .step(0, Versioned.introduced())
