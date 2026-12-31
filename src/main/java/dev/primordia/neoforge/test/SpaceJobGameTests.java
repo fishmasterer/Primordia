@@ -8,6 +8,7 @@ import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.TestPlanets;
+import dev.primordia.core.voyage.Beats;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireJob;
 import dev.primordia.core.voyage.ShipPart;
@@ -28,6 +29,7 @@ import dev.primordia.neoforge.voyage.Ferries;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Jobs;
 import dev.primordia.neoforge.voyage.Sicknesses;
+import dev.primordia.neoforge.voyage.SpaceGoals;
 import dev.primordia.neoforge.voyage.Specimens;
 import dev.primordia.neoforge.voyage.Voyage;
 import dev.primordia.neoforge.worldgen.RuntimePlanets;
@@ -858,5 +860,75 @@ public final class SpaceJobGameTests {
             for (EmpireJob j : Jobs.forTestsOpen(server, r.town.id(), giver)) if (j.chain().startsWith("ways:")) return j;
         }
         return null;
+    }
+
+    /** The four goals follow what the town has, are told once, never go back, and shape what is asked of it. */
+    @GameTest(template = "floor", batch = "space_goals", timeoutTicks = 100)
+    public static void aTownsGoalsMoveOnAndNeverBack(GameTestHelper helper) {
+        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        MinecraftServer server = r.p.server;
+        java.util.UUID town = r.town.id();
+        String world = "primordia:scald";
+        java.util.function.Supplier<String> goal = () -> Voyage.stageGoal(r.p).orElseThrow().text();
+        try {
+            SpaceGoals.forTestsForget(server, town);
+            helper.assertTrue(SpaceGoals.beat(server, town) == Beats.Beat.COLONY && goal.get().startsWith("Goal 1 of 4"), "Begins at the first: " + goal.get());
+            SpaceGoals.forTestsLook(server, town);
+
+            // A load handed over for pay is the first sale.
+            friends(r);
+            Jobs.forTestsPut(server, town, EMPIRE, List.of(new EmpireJob(EmpireJob.Kind.DELIVER, "moonsalt", 1, 10, 5)));
+            TestCargo.load(r.p, Empires.item(Spice.byId("moonsalt").orElseThrow()), 1);
+            helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false), "Handed in");
+            helper.assertTrue(goal.get().startsWith("Goal 2 of 4"), "On to the second: " + goal.get());
+
+            // A colony on a Barren world: raising it is asked, once, and marked as a help.
+            Climates.forTestsLevel(server, world, 0);
+            Voyage.Data.get(server).putOutpost(Outpost.found(town, world, world, 0, 64, 0, 1));
+            Jobs.forTestsPut(server, town, Jobs.TOWN, List.of());
+            Jobs.forTestsPut(server, town, EMPIRE, List.of());
+            Relations.restore(server, Side.town(town), Empire.side(EMPIRE), new Relation(60, Stance.NEUTRAL, 0, 0, 0));
+            var mine = Jobs.forTestsOpen(server, town, Jobs.TOWN);
+            EmpireJob raise = mine.stream().filter(EmpireJob::raisesOwn).findFirst().orElse(null);
+            helper.assertTrue(mine.size() == EmpireJob.OPEN && raise != null && raise.target().equals(world) && raise.base() == 2, "One of three helps: raise the colony's world to Settled: " + mine);
+            helper.assertTrue(Jobs.forTestsRows(r.p, town, Jobs.TOWN).getCompound(mine.indexOf(raise)).getBoolean("Helps"), "And its card says so");
+            helper.assertTrue(Jobs.forTestsOpen(server, town, EMPIRE).stream().noneMatch(EmpireJob::raisesOwn), "One giver at a time asks it");
+
+            Climates.forTestsLevel(server, world, 2);
+            helper.assertTrue(Jobs.forTestsProgress(r.p, town, Jobs.TOWN).get(mine.indexOf(raise)) == 2, "Settled: the job is done");
+            helper.assertTrue(goal.get().startsWith("Goal 3 of 4"), "A friend and a Settled world: " + goal.get());
+            helper.assertTrue(SpaceGoals.stars(server, town).size() == 1, "One star by its colony");
+            SpaceGoals.forTestsLook(server, town);
+
+            // Lose the friend and the colony: still the third goal.
+            Voyage.Data.get(server).forTestsRemoveOutpost(town, world);
+            Relations.restore(server, Side.town(town), Empire.side(EMPIRE), new Relation(-60, Stance.WAR, 0, 0, 0));
+            helper.assertTrue(goal.get().startsWith("Goal 3 of 4") && SpaceGoals.stars(server, town).isEmpty(), "Never back: " + goal.get());
+            helper.assertTrue(Jobs.forTestsOpen(server, town, Jobs.TOWN).stream().anyMatch(j -> SpaceGoals.forTestsHelps(server, town, Jobs.TOWN, j)), "And one of three helps with stars: " + Jobs.forTestsOpen(server, town, Jobs.TOWN));
+
+            // A ship's errand takes a free place on the same board, but not the one kept for the goal, and goes with no hard feelings.
+            Relations.restore(server, Side.town(town), Empire.side(EMPIRE), new Relation(20, Stance.NEUTRAL, 0, 0, 0));
+            EmpireJob salt = new EmpireJob(EmpireJob.Kind.DELIVER, "moonsalt", 4, 100, 5), glow = new EmpireJob(EmpireJob.Kind.DELIVER, "glowmace", 4, 100, 5),
+                    pepper = new EmpireJob(EmpireJob.Kind.DELIVER, "emberpepper", 4, 100, 5);
+            Jobs.forTestsPut(server, town, EMPIRE, List.of(glow));
+            helper.assertTrue(Jobs.offer(server, town, EMPIRE, salt, "Our last freighter never landed."), "A free place is taken");
+            helper.assertTrue(!Jobs.offer(server, town, EMPIRE, salt, "Again") && !Jobs.offer(server, town, EMPIRE, pepper, "More"), "Not twice, and not the place kept for the goal");
+            var board = Jobs.forTestsOpen(server, town, EMPIRE);
+            helper.assertTrue(board.size() == EmpireJob.OPEN && board.get(1).text().equals("Our last freighter never landed.") && SpaceGoals.forTestsHelps(server, town, EMPIRE, board.get(2)), "It says why, and the last helps: " + board);
+            helper.assertTrue(!Jobs.offer(server, town, EMPIRE, pepper, "Full"), "A full board refuses");
+            helper.assertTrue(Jobs.over(server, town, EMPIRE, salt) && Empires.relation(server, town, EMPIRE).meter() == 20, "Over: it goes, and nobody minds");
+
+            // An ally with an embassy counts for its home star.
+            Relations.restore(server, Side.town(town), Empire.side(EMPIRE), new Relation(80, Stance.ALLIED, 0, 0, 0));
+            helper.assertTrue(SpaceGoals.stars(server, town).isEmpty(), "Not without an embassy");
+            EmpireRealms.forTestsEmbassy(server, town, EMPIRE);
+            helper.assertTrue(SpaceGoals.stars(server, town).equals(java.util.Set.of(EmpireRealms.realms(server).get(EMPIRE).home())), "Its home star, and no other");
+            helper.succeed();
+        } finally {
+            Voyage.Data.get(server).forTestsRemoveOutpost(town, world);
+            Climates.forTestsForget(server, world);
+            SpaceGoals.forTestsForget(server, town);
+            forget(r);
+        }
     }
 }

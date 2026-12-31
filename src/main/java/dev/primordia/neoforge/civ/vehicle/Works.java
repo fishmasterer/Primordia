@@ -341,7 +341,17 @@ public final class Works {
         }
         if (++v.sawn < v.sawFor) return;
         v.sawn = 0;
-        fell(level, v, p, hand, log);
+        fell(level, v, p, hand, log, false);
+    }
+
+    /** A heavy vehicle at speed snaps a thin tree, where a saw might work: its wood falls where it stood. */
+    static void snap(ServerLevel level, VehicleEntity v) {
+        if (!allowed(Work.SAW) || v.knockedOut() || Math.hypot(v.getX() - v.xo, v.getZ() - v.zo) * 20 < dev.primordia.core.civ.vehicle.Terrain.SNAPS_AT) return;
+        ServerPlayer p = v.getControllingPassenger() instanceof ServerPlayer x ? x : null, hand = p == null && v.driver() == null ? null : hand(level, v, p);
+        BlockPos log = hand == null ? null : ahead(level, v);
+        if (log == null) return;
+        Tree t = new Tree(new ArrayList<>(), new ArrayList<>());
+        if (tree(level, log, t) == Stand.TREE && t.logs().size() <= dev.primordia.core.civ.vehicle.Terrain.THIN && t.logs().stream().allMatch(at -> free(level, v, hand, at))) fell(level, v, p, hand, log, true);
     }
 
     /** The log its blade is against, or null. */
@@ -399,7 +409,7 @@ public final class Works {
         return Stand.TREE;
     }
 
-    private static void fell(ServerLevel level, VehicleEntity v, @Nullable ServerPlayer p, ServerPlayer hand, BlockPos log) {
+    private static void fell(ServerLevel level, VehicleEntity v, @Nullable ServerPlayer p, ServerPlayer hand, BlockPos log, boolean snaps) {
         Tree t = new Tree(new ArrayList<>(), new ArrayList<>());
         if (tree(level, log, t) != Stand.TREE) return;
         List<ItemStack> got = new ArrayList<>();
@@ -411,7 +421,7 @@ public final class Works {
             }
             for (ItemStack s : Block.getDrops(level.getBlockState(at), level, at, null, hand, axe)) merge(got, s);
         }
-        if (!fits(v, got)) {
+        if (!snaps && !fits(v, got)) {
             full(level, v, p);
             return;
         }
@@ -432,6 +442,10 @@ public final class Works {
         for (BlockPos at : t.logs()) level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
         level.playSound(null, log, SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, 1.4f, 0.6f);
         level.playSound(null, log.above(4), SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.BLOCKS, 1.6f, 0.7f);
+        if (snaps) {
+            for (List<ItemStack> all : List.of(got, small)) for (ItemStack s : all) Block.popResource(level, log, s);
+            return;
+        }
         got.forEach(s -> Boring.put(v, s));
         for (ItemStack s : small) {
             ItemStack left = Boring.put(v, s);
@@ -626,7 +640,7 @@ public final class Works {
     /** Saws right through what it stands against; whether it stood against a log. */
     public static boolean forTestsSaw(ServerLevel level, VehicleEntity v, ServerPlayer p) {
         BlockPos log = ahead(level, v);
-        if (log != null) fell(level, v, p, p, log);
+        if (log != null) fell(level, v, p, p, log, false);
         return log != null;
     }
 

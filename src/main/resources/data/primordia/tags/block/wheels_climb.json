@@ -1,0 +1,12 @@
+{
+  "values": [
+    "#primordia:spice_root_digs",
+    "#primordia:bore_digs",
+    "#c:ores",
+    "minecraft:dirt_path",
+    "minecraft:farmland",
+    "minecraft:packed_ice",
+    "minecraft:blue_ice",
+    "minecraft:netherrack"
+  ]
+}
