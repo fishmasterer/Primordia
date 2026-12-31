@@ -426,6 +426,16 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_headquarters} (HeadquartersData): where each empire's station stands. */
+    public static final Migrations<CompoundTag> HEADQUARTERS = Versioned.nbt("headquarters")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** Chunk attachment {@code primordia:station_chunk}: which version of a station's model is laid in a chunk of the Deep. */
+    public static final Migrations<Dynamic<?>> STATION_CHUNK = Versioned.dynamic("station_chunk")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_wild_events} (WildEventData): cooldowns by area and kind, events in progress, Starfall Shards. */
     public static final Migrations<CompoundTag> WILD_EVENTS = Versioned.nbt("wild_events")
             .step(0, Versioned.introduced())
@@ -1232,6 +1242,9 @@ public final class SaveFormats {
             .step(3, SaveFormats::heroTalents)
             // v5 (hearts): optional {@code Heart} of each: what they care for and how they feel. One without it gets theirs by their id ({@code Hero}).
             .step(4, tag -> tag)
+            // v6 (sent to a city): a {@code Duty} may be {@code trade}, {@code perform} or {@code keep}. An older world has none, so the step changes nothing: it
+            // warns an older release, which would take such a hero for one it can't read.
+            .step(5, tag -> tag)
             .build();
 
     /** World data {@code primordia_skills} (SkillsData): what each player has learnt. */

@@ -91,7 +91,7 @@ public final class PeopleTools {
         PlanetPeople p = in instanceof PlanetLevel ? PlanetPeoples.of(in.getServer(), in.dimension().location().toString()).orElse(null) : null;
         if (p != null) {
             if (p.cities().isPresent()) for (City c : p.cities().get().cities()) {
-                double far = PlanetCities.out(c, x, z);
+                double far = PlanetCities.out(p, c, x, z);
                 if (!c.built() || c.book().ruin() || far > best) continue;
                 best = far;
                 out = new Folk(EmpireCities.holder(in.getServer(), p, c).orElse(null), c, null, p);

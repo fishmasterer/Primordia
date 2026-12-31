@@ -61,10 +61,13 @@ public final class TribeTacticsGameTests {
         void clear() {
             Tactics.reset();
             RivalRaids.reset();
-            for (RivalTribe r : RivalSavedData.get(level().getServer()).of(tribe.id())) RivalCamps.forTestsHide(level().getServer(), r.id());
+            List<RivalTribe> rivals = List.copyOf(RivalSavedData.get(level().getServer()).of(tribe.id()));
+            for (RivalTribe r : rivals) RivalCamps.forTestsHide(level().getServer(), r.id());
             level().getEntitiesOfClass(LivingEntity.class, new AABB(at).inflate(60, 12, 60), e -> !(e instanceof ServerPlayer)).forEach(LivingEntity::discard);
             TribeSavedData.get(level().getServer()).remove(tribe.id());
             fill(level(), at.offset(-half, -1, -half), at.offset(half, 2, half), Blocks.AIR.defaultBlockState());
+            // Their camp's ground too: wild herds of a later test beside it would walk away from it and never lie down.
+            rivals.forEach(r -> RivalSavedData.get(level().getServer()).remove(r.id()));
         }
     }
 
