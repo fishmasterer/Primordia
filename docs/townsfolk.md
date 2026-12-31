@@ -75,7 +75,7 @@ The town's numbers were made for about 40 citizens. Past that:
 | Town Chest's day (materials 2, money 50), Claim Posts (1 for 4), entertainment (1 for 10), lamps (1 for 5) | in full for the first 40 | half for each one after (`TownScale`) |
 | Raiders | 10, by the town's strength | one more for every 5 strength, 18 at most |
 | Homes, in the mood | +2 a spare bed | also +1 for every 4 citizens past 14 while all have a bed, so full Houses don't sour a town |
-| Guards, healers, haulers, traders, scouts with Auto on | one of each | one for every 12, 20, 20, 25 and 40 citizens |
+| Guards, healers, haulers, traders, criers | one of each | what the buildings ask for ([jobs](jobs.md)) |
 
 Town sizes and level prices are as they were, so no standing town shrinks.
 

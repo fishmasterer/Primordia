@@ -407,7 +407,7 @@ public class KinScreen extends Screen implements CampView.Shown, Busy {
         }
         String shown = hot >= 0 ? page.jobs().get(hot) : page.job();
         String title = shown.isEmpty() || shown.equals(Roles.IDLE) ? tr("none") : TotemScreen.jobName(shown), does = TotemScreen.does(shown);
-        String under = hot >= 0 && !does.isEmpty() ? Character.toUpperCase(does.charAt(0)) + does.substring(1) : tr(page.pinned() ? "given" : "give", name());
+        String under = hot >= 0 && !does.isEmpty() ? Character.toUpperCase(does.charAt(0)) + does.substring(1) : tr(page.jobs().isEmpty() ? "own" : page.pinned() ? "given" : "give", name());
         double room = buttonsAt - 8 - shelfEnd();
         if (room >= 90) {
             line(f, title, shelfEnd(), shelfY() + 1, GOLD, room);
