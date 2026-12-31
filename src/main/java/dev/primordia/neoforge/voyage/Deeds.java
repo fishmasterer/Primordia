@@ -7,6 +7,7 @@ import dev.primordia.core.faction.Side;
 import dev.primordia.core.faction.Stance;
 import dev.primordia.core.journal.DeedPage;
 import dev.primordia.core.lineage.Path;
+import dev.primordia.core.progress.StageBadges;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.voyage.Badges;
 import dev.primordia.core.voyage.Badges.Badge;
@@ -22,6 +23,7 @@ import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.network.RecapPayload;
 import dev.primordia.neoforge.progress.Progression;
+import dev.primordia.neoforge.progress.StageDeeds;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.Versioned;
 import dev.primordia.neoforge.stage.Lineage;
@@ -255,6 +257,17 @@ public final class Deeds {
         return true;
     }
 
+    /** A badge of an earlier stage stands at the most it ever counted: a city that is lost again was still won. */
+    private static boolean raise(ServerPlayer p, String badge, int count) {
+        Badge b = StageBadges.get(badge).orElseThrow();
+        int n = Math.min(b.top(), count);
+        if (n <= Data.get(p.server).peek(p.getUUID()).map(r -> r.count(b)).orElse(0)) return false;
+        Data d = Data.get(p.server);
+        d.of(p.getUUID()).sums.put(badge, n);
+        d.setDirty();
+        return true;
+    }
+
     /** After a count changed: the client hears, and new tiers are paid. */
     private static void settled(ServerPlayer p) {
         pay(p);
@@ -278,10 +291,32 @@ public final class Deeds {
                 Progression.giveDna(p, Badges.dna(t), "badge");
             }
         }
+        payEarly(p, d, r);
         if (!was.equals(r.paid)) drives(p, b -> was.getOrDefault(b, 0), b -> r.paid.getOrDefault(b, 0));
         int rank = Ranks.rank(r.points());
         if (rank > before) Notify.Toast.of("rank").title("voyage.toast.rank").icon(Voyage.SURVEY_LENS.get())
                 .detail(Notify.text("voyage.rank.reached", rank, Component.translatable("primordia.ui.rank." + rank))).send(p);
+    }
+
+    /** The same for the badges before Voyage. A world from before them may owe many at once: those are told in one line. */
+    private static void payEarly(ServerPlayer p, Data d, Row r) {
+        if (!Forms.isEvolved(p) || Stages.isSpawnling(p)) return; // neither can take this DNA: a tier stays owed until they are a creature on land
+        int dna = 0, tiers = 0;
+        Component last = null;
+        for (StageBadges.Of o : StageBadges.ALL) {
+            Badge b = o.badge();
+            int tier = b.tier(r.count(b)), had = r.paid.getOrDefault(b.id(), 0);
+            if (tier <= had) continue;
+            r.paid.put(b.id(), tier); // first, so nothing that hears of the DNA can pay it again
+            for (int t = had + 1; t <= tier; t++) dna += StageBadges.dna(t);
+            tiers += tier - had;
+            last = Notify.text("voyage.badge.earned", Component.translatable("primordia.ui.badge." + b.id()), tier);
+        }
+        if (tiers == 0) return;
+        d.setDirty();
+        Notify.Toast.of("badge").title(tiers == 1 ? "voyage.toast.badge" : "voyage.toast.badges").icon(net.minecraft.world.item.Items.BOOK)
+                .detail(tiers == 1 ? last : Notify.text("voyage.badge.many", tiers)).send(p);
+        Progression.giveDna(p, dna, "badge");
     }
 
     /** A player's rank, 1 to 10. */
@@ -324,6 +359,7 @@ public final class Deeds {
     static void catchUp(ServerPlayer p) {
         if (Stage.VOYAGE.equals(Stages.current(p))) settle(p);
         boolean any = false;
+        for (var e : StageDeeds.counts(p).entrySet()) any |= raise(p, e.getKey(), e.getValue());
         Voyage.Data v = Voyage.Data.get(p.server);
         for (String planet : v.planetsOf(p.getUUID())) {
             for (String first : v.firsts(p.getUUID(), planet)) {
@@ -377,7 +413,7 @@ public final class Deeds {
         Row r = Data.get(p.server).peek(p.getUUID()).orElse(null);
         if (r == null) return DeedPage.NONE;
         return new DeedPage(r.philosophy, r.paths, Philosophy.ready(r.powerDay, WorldClock.day(p.server)), r.points(),
-                Badges.ALL.stream().map(r::count).toList());
+                Badges.ALL.stream().map(r::count).toList(), StageBadges.ALL.stream().map(o -> r.count(o.badge())).toList());
     }
 
     public static void send(ServerPlayer p) {

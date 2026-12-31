@@ -55,8 +55,9 @@ public final class DoorPayloads {
      * @param far      the world it leads to, its kind, and the seed its biomes are blended by
      * @param ship     the ship's entity where it stands
      * @param fade     whether to go through as doors always did, with the screen dark, and be sent nothing to look at
+     * @param hereOpen what stands open on this side, by {@link Doorways#DOOR} and the like, and {@code farOpen} on the other
      */
-    public record View(int view, boolean inside, ShipDoor.Frame here, ShipDoor.Frame there, ResourceLocation far, ResourceLocation kind, long seed, int ship, boolean fade) implements CustomPacketPayload {
+    public record View(int view, boolean inside, ShipDoor.Frame here, ShipDoor.Frame there, ResourceLocation far, ResourceLocation kind, long seed, int ship, boolean fade, int hereOpen, int farOpen) implements CustomPacketPayload {
         public static final Type<View> TYPE = named("ship_door_view");
         public static final StreamCodec<FriendlyByteBuf, View> STREAM_CODEC = StreamCodec.of((b, m) -> {
             b.writeVarInt(m.view);
@@ -68,7 +69,8 @@ public final class DoorPayloads {
             b.writeLong(m.seed);
             b.writeVarInt(m.ship);
             b.writeBoolean(m.fade);
-        }, b -> new View(b.readVarInt(), b.readBoolean(), frame(b), frame(b), b.readResourceLocation(), b.readResourceLocation(), b.readLong(), b.readVarInt(), b.readBoolean()));
+            b.writeByte(m.hereOpen).writeByte(m.farOpen);
+        }, b -> new View(b.readVarInt(), b.readBoolean(), frame(b), frame(b), b.readResourceLocation(), b.readResourceLocation(), b.readLong(), b.readVarInt(), b.readBoolean(), b.readByte(), b.readByte()));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

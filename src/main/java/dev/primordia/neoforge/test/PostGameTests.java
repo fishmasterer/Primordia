@@ -1,0 +1,293 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.civ.war.Roster;
+import dev.primordia.core.civ.war.Squad;
+import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.galaxy.PlanetId;
+import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.galaxy.TestPlanets;
+import dev.primordia.core.voyage.Outpost;
+import dev.primordia.core.voyage.Threats;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.war.ColonyPosts;
+import dev.primordia.neoforge.civ.war.Garrisons;
+import dev.primordia.neoforge.data.Journals;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.voyage.Climates;
+import dev.primordia.neoforge.voyage.ColonyDesk;
+import dev.primordia.neoforge.voyage.ColonyThreats;
+import dev.primordia.neoforge.voyage.Empires;
+import dev.primordia.neoforge.voyage.Outposts;
+import dev.primordia.neoforge.voyage.PostHints;
+import dev.primordia.neoforge.voyage.Voids;
+import dev.primordia.neoforge.voyage.Voyage;
+import dev.primordia.neoforge.worldgen.RuntimePlanets;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.UUID;
+
+/** Soldiers of a garrison posted to a colony (docs/colonies.md, "Soldiers"). Each test has a town and a planet of its own. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class PostGameTests {
+    private PostGameTests() {}
+
+    private static final Troop SECOND = Troop.all().stream().filter(t -> Squad.Rank.at(t.tier()) == Squad.Rank.GUARD && t.role().group() == Troop.Group.LINE).findFirst().orElseThrow();
+
+    /** A town with a garrison, and its colony on a moon whose planet has one row of life. */
+    private record Scene(GarrisonGameTests.Place at, PlanetRecipe moon, ServerLevel level, Outpost colony) {
+        MinecraftServer server() {
+            return at.p().server;
+        }
+
+        ColonyPosts.Post post() {
+            return ColonyPosts.of(server(), colony);
+        }
+
+        int home() {
+            return at.garrison().roster().size();
+        }
+
+        int spice() {
+            return Empires.stored(server(), colony.town(), colony.key());
+        }
+
+        /** A dawn at the colony alone. */
+        void dawn() {
+            Outposts.forTestsDawn(server(), Outposts.at(server(), colony.dim(), new BlockPos(colony.x(), colony.y(), colony.z())).orElseThrow(), 1);
+        }
+
+        boolean act(String act, Squad s, int n) {
+            return ColonyDesk.act(at.p(), new BlockPos(colony.x(), colony.y(), colony.z()), act, s.id() + ":" + n);
+        }
+
+        void end(GameTestHelper helper) {
+            BlockPos back = helper.absolutePos(new BlockPos(1, 2, 1));
+            at.p().teleportTo(helper.getLevel(), back.getX(), back.getY(), back.getZ(), 0, 0);
+            Outposts.forTestsForget(server(), colony.town());
+            Climates.forTestsForget(server(), moon.id().dimension());
+            RuntimePlanets.drop(server(), moon.id());
+        }
+    }
+
+    private static Scene scene(GameTestHelper helper, String name, long seed) {
+        GarrisonGameTests.Place at = GarrisonGameTests.place(helper, name, 0, 4);
+        MinecraftServer server = at.p().server;
+        PlanetRecipe moon = TestPlanets.moon(new PlanetId("gametest-" + name.toLowerCase(java.util.Locale.ROOT), 0), seed);
+        ServerLevel level = RuntimePlanets.make(server, moon);
+        String id = moon.id().dimension();
+        Outpost o = Outpost.found(at.town().id(), id, id, 0, 100, 0, 1);
+        Voyage.Data.get(server).putOutpost(o);
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) level.setChunkForced(x, z, true);
+        BlockPos.betweenClosed(-8, 99, -8, 8, 99, 8).forEach(b -> level.setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()));
+        BlockPos.betweenClosed(-8, 100, -8, 8, 106, 8).forEach(b -> level.setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));
+        level.setBlockAndUpdate(new BlockPos(0, 100, 0), Outposts.OUTPOST.get().defaultBlockState());
+        at.p().teleportTo(level, 2.5, 100, 0.5, 0, 0);
+        return new Scene(at, moon, level, o);
+    }
+
+    /** Sent soldiers leave the garrison at once, are there at the next dawn, count once wherever they are, and come home the same way. */
+    @GameTest(template = "floor", batch = "colony_posts", timeoutTicks = 400)
+    public static void soldiersGoToAColonyAndBack(GameTestHelper helper) {
+        Scene s = scene(helper, "Farpost", 71);
+        try {
+            Squad men = s.at.serve(20, GarrisonGameTests.FOOT);
+            int own = Garrisons.ownTroops(s.server(), s.colony.town());
+            helper.assertTrue(own == 20, "Twenty of the town's own: " + own);
+            helper.assertTrue(s.act("post", men, 5) && s.home() == 15 && s.post().coming().size() == 5 && s.post().here().isEmpty(), "Five set out");
+            helper.assertTrue(Garrisons.ownTroops(s.server(), s.colony.town()) == own, "and still count as the town's");
+            helper.assertTrue(s.act("recall", men, 2) || s.act("recall", s.post().coming().stacks().getFirst(), 2), "Two are called back before they leave");
+            helper.assertTrue(s.home() == 17 && s.post().coming().size() == 3, "and are home at once: " + s.home());
+            s.dawn();
+            helper.assertTrue(s.post().here().size() == 3 && s.post().coming().isEmpty(), "Three are there at dawn");
+            Squad home = s.at.stack(0);
+            helper.assertTrue(s.act("post", home, 17) && s.post().coming().size() == 9 && s.home() == 8, "No more than twelve, those on the way among them");
+            helper.assertFalse(s.act("post", s.at.stack(0), 1), "The colony is full");
+            helper.assertTrue(ColonyPosts.forTestsReload(s.server(), s.colony).equals(s.post()), "It is all saved");
+            s.dawn();
+            helper.assertTrue(s.act("recall", s.post().here().stacks().getFirst(), 4) && s.post().leaving().size() == 4 && s.home() == 8, "Four leave for home");
+            s.dawn();
+            helper.assertTrue(s.home() == 12 && s.post().here().size() == 8 && s.post().leaving().isEmpty(), "and are there at dawn: " + s.home());
+            helper.assertTrue(Garrisons.ownTroops(s.server(), s.colony.town()) == own, "Nobody was lost or counted twice");
+            var tab = ColonyDesk.screen(s.at.p(), s.colony).getCompound("Soldiers");
+            helper.assertTrue(tab.getBoolean("May") && tab.getList("Here", 10).size() == 1 && tab.getList("Garrison", 10).size() == 1 && tab.getInt("Eats") == 24, "The screen shows them: " + tab);
+
+            ServerPlayer stranger = TestPlayers.mock(helper);
+            stranger.teleportTo(s.level, 2.5, 100, 0.5, 0, 0);
+            helper.assertFalse(ColonyDesk.act(stranger, new BlockPos(0, 100, 0), "recall", s.post().here().stacks().getFirst().id() + ":1"), "Nobody else's to order");
+
+            helper.assertTrue(s.act("post", s.at.stack(0), 2), "Two more set out");
+            s.level.setBlockAndUpdate(new BlockPos(0, 100, 0), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            helper.assertTrue(s.home() == 20 && s.post().empty(), "The colony is gone: all of them are home, " + s.home());
+        } finally {
+            s.end(helper);
+        }
+        helper.succeed();
+    }
+
+    /** They eat what the colony has: its food, then its spice, and never the town's; with neither they go hungry; and nothing at all while the town is away. */
+    @GameTest(template = "floor", batch = "colony_posts", timeoutTicks = 400)
+    public static void aColonyFeedsItsSoldiers(GameTestHelper helper) {
+        Scene s = scene(helper, "Larderby", 72);
+        MinecraftServer server = s.server();
+        ServerPlayer p = s.at.p();
+        try {
+            s.at.serve(4, GarrisonGameTests.FOOT);
+            int grows = ColonyDesk.screen(p, s.colony).getCompound("Soldiers").getInt("Grows"), rows = grows / 6;
+            ColonyPosts.forTestsPut(server, s.colony, s.at.garrison().roster(), 0);
+            Garrisons.forTestsPut(server, s.colony.town(), Roster.NONE);
+            Empires.forTestsStored(server, s.colony, 50);
+            int town = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(s.colony.town()).orElseThrow().food();
+
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD, 12));
+            var hit = new net.minecraft.world.phys.BlockHitResult(new net.minecraft.world.phys.Vec3(0.5, 100.5, 0.5), net.minecraft.core.Direction.UP, new BlockPos(0, 100, 0), false);
+            p.gameMode.useItemOn(p, s.level, p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+            helper.assertTrue(s.post().food() == 60 && p.getMainHandItem().getCount() == 2, "Ten loaves fill the store of 64: " + s.post().food() + ", " + p.getMainHandItem().getCount());
+            int had = s.spice();
+            s.dawn();
+            helper.assertTrue(s.post().food() == Math.min(64, 60 + grows - 12) && s.spice() >= had, "Four eat 12: " + s.post().food());
+
+            ColonyPosts.forTestsPut(server, s.colony, s.post().here(), 0);
+            Empires.forTestsStored(server, s.colony, 50);
+            s.dawn();
+            int cost = (Math.max(0, 12 - grows) + 5) / 6;
+            helper.assertTrue(s.post().hungry() == 0 && s.spice() == 50 - cost, "Spice buys the rest, " + cost + " for " + rows + " rows: " + s.spice());
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(s.colony.town()).orElseThrow().food() == town, "The town pays nothing");
+
+            if (grows < 12) {
+                Roster fed = s.post().here();
+                for (int i = 1; i <= 3; i++) {
+                    ColonyPosts.forTestsPut(server, s.colony, i == 1 ? fed : s.post().here(), 0);
+                    Empires.forTestsStored(server, s.colony, 0);
+                    s.dawn();
+                    helper.assertTrue(s.post().hungry() == 1 && s.post().here().size() == 4, "No food and no spice: hungry, and nobody leaves");
+                }
+            }
+            // The whole town away: nobody eats, nobody is hungry.
+            Outpost lone = Outpost.found(UUID.randomUUID(), s.colony.planet(), s.colony.dim(), 300, 100, 0, 1);
+            Voyage.Data.get(server).putOutpost(lone);
+            ColonyPosts.forTestsPut(server, lone, s.post().here(), 0);
+            Empires.forTestsStored(server, lone, 9);
+            for (int i = 0; i < 5; i++) Outposts.forTestsDawn(server, Voyage.Data.get(server).outposts(lone.town()).get(lone.key()), 1);
+            var away = ColonyPosts.of(server, lone);
+            helper.assertTrue(away.hungry() == 0 && away.here().size() == 4 && Empires.stored(server, lone.town(), lone.key()) >= 9, "Five dawns with nobody on: " + away);
+            Climates.forTestsStrike(server, lone, Threats.Kind.RAID);
+            helper.assertTrue(ColonyPosts.of(server, lone).here().fit(0) == 4, "and no raid hurts them");
+            Outposts.forTestsForget(server, lone.town());
+            helper.assertTrue(ColonyPosts.of(server, lone).empty(), "A colony of no town keeps nobody");
+        } finally {
+            s.end(helper);
+        }
+        helper.succeed();
+    }
+
+    /** Where nobody comes, four of the second tier hold as well as a Watchtower and eight save every spice; some are hurt. */
+    @GameTest(template = "floor", batch = "colony_posts", timeoutTicks = 400)
+    public static void postedSoldiersSettleARaid(GameTestHelper helper) {
+        Scene s = scene(helper, "Holdfast", 73);
+        MinecraftServer server = s.server();
+        try {
+            s.at.serve(8, SECOND);
+            Roster eight = s.at.garrison().roster();
+            int none = ColonyThreats.forTestsTurrets(server, s.colony);
+            ColonyPosts.forTestsPut(server, s.colony, eight.take(eight.stacks().getFirst().id(), 4, 0).left(), 0);
+            helper.assertTrue(ColonyThreats.forTestsTurrets(server, s.colony) == none + 1, "Four are one Watchtower more");
+            ColonyPosts.forTestsPut(server, s.colony, eight, 0);
+            helper.assertTrue(ColonyThreats.forTestsTurrets(server, s.colony) == none + 2, "Eight are two");
+            // The player is at home without a ship: online, but nobody can come.
+            BlockPos back = helper.absolutePos(new BlockPos(1, 2, 1));
+            s.at.p().teleportTo(helper.getLevel(), back.getX(), back.getY(), back.getZ(), 0, 0);
+            Empires.forTestsStored(server, s.colony, 60);
+            GarrisonGameTests.fate(0, () -> Climates.forTestsStrike(server, s.colony, Threats.Kind.RAID));
+            helper.assertTrue(!ColonyThreats.forTestsWaiting(s.colony) && s.spice() >= 60, "The raid took nothing: " + s.spice());
+            helper.assertTrue(s.post().here().size() == 8, "Nobody died, by this test's luck: " + s.post().here().size());
+        } finally {
+            s.end(helper);
+        }
+        helper.succeed();
+    }
+
+    /** With somebody there they stand by the Outpost block, shoot at the raid, and those who fall are hurt after it. */
+    @GameTest(template = "floor", batch = "colony_posts", timeoutTicks = 1200)
+    public static void postedSoldiersFightBesideYou(GameTestHelper helper) {
+        Scene s = scene(helper, "Standfast", 74);
+        MinecraftServer server = s.server();
+        var difficulty = server.getWorldData().getDifficulty();
+        server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+        s.at.serve(6, SECOND);
+        ColonyPosts.forTestsPut(server, s.colony, s.at.garrison().roster(), 60);
+        Garrisons.forTestsPut(server, s.colony.town(), Roster.NONE);
+        Runnable end = () -> {
+            server.setDifficulty(difficulty, true);
+            s.end(helper);
+        };
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(s.level.isPositionEntityTicking(new BlockPos(0, 100, 0)), "The colony is loaded")).thenExecute(() -> {
+            try {
+                ColonyThreats.forTestsSecond(server);
+                List<CreatureEntity> men = ColonyPosts.standing(s.colony);
+                helper.assertTrue(men.size() == 6 && men.stream().allMatch(c -> c.position().distanceTo(new net.minecraft.world.phys.Vec3(0.5, 100, 0.5)) < 10), "Six stand by the block: " + men.size());
+                Climates.forTestsStrike(server, s.colony, Threats.Kind.RAID);
+                ColonyThreats.forTestsSecond(server);
+                List<? extends LivingEntity> raid = ColonyThreats.forTestsParty(s.colony);
+                helper.assertTrue(!raid.isEmpty(), "The raid came");
+                Voids.CorsairEntity first = (Voids.CorsairEntity) raid.getFirst();
+                first.moveTo(4, 108, 4);
+                float whole = first.getHealth() + first.shieldPool(), left = whole;
+                for (int i = 0; i < 2 && left == whole; i++) {
+                    ColonyThreats.forTestsSecond(server);
+                    left = first.getHealth() + first.shieldPool();
+                }
+                helper.assertTrue(left < whole, "They shoot at it, hull and shield: " + left + " of " + whole);
+                helper.assertFalse(s.act("recall", s.post().here().stacks().getFirst(), 1), "Nobody leaves in the middle of it");
+
+                ColonyPosts.standing(s.colony).stream().limit(2).toList().forEach(c -> c.hurt(s.level.damageSources().genericKill(), 10_000));
+                ColonyThreats.forTestsSecond(server);
+                helper.assertTrue(ColonyPosts.standing(s.colony).size() == 4, "Two fell and nobody takes their place: " + ColonyPosts.standing(s.colony).size());
+                GarrisonGameTests.fate(0, () -> {
+                    for (int i = 0; i < 40 && ColonyThreats.forTestsWaiting(s.colony); i++) {
+                        ColonyThreats.forTestsParty(s.colony).forEach(c -> { if (c.isAlive()) c.kill(); });
+                        ColonyThreats.forTestsSecond(server);
+                    }
+                });
+                helper.assertFalse(ColonyThreats.forTestsWaiting(s.colony), "The raid is over");
+                Roster after = s.post().here();
+                helper.assertTrue(after.size() == 6 && after.fit(s.at.day()) <= 4, "The two are hurt, by this test's luck: " + after.fit(s.at.day()) + " of " + after.size());
+                ColonyThreats.forTestsSecond(server);
+                helper.assertTrue(ColonyPosts.standing(s.colony).size() == after.fit(s.at.day()), "The hurt don't stand there");
+            } catch (RuntimeException | Error e) {
+                end.run();
+                throw e;
+            }
+        }).thenExecute(end).thenSucceed();
+    }
+
+    /** It is brought in once, when there is something to guard and somebody to send, and the tracker's line goes when they are sent. */
+    @GameTest(template = "floor", batch = "colony_posts", timeoutTicks = 400)
+    public static void soldiersAreIntroducedOnce(GameTestHelper helper) {
+        Scene s = scene(helper, "Newsham", 75);
+        ServerPlayer p = s.at.p();
+        try {
+            s.dawn();
+            helper.assertTrue(!Journals.get(p).hasLearned("page:" + PostHints.PAGE) && PostHints.goal(p).isEmpty(), "Nobody to send yet");
+            Squad men = s.at.serve(3, GarrisonGameTests.FOOT);
+            Voyage.Data.get(s.server()).putOutpost(s.colony.struck(1));
+            s.dawn();
+            helper.assertTrue(Journals.get(p).hasLearned("page:" + PostHints.PAGE) && Journals.get(p).extras().isUnread("page:" + PostHints.PAGE) && PostHints.goal(p).isPresent(), "The page is new and the tracker has a line");
+            helper.assertTrue(s.act("post", men, 1) && PostHints.goal(p).isEmpty(), "One is sent, and the line goes");
+        } finally {
+            s.end(helper);
+        }
+        helper.succeed();
+    }
+}

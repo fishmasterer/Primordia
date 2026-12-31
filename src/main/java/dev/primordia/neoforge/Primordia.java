@@ -410,6 +410,7 @@ public final class Primordia {
         dev.primordia.neoforge.tribe.CrewOrders.register();
         dev.primordia.neoforge.tribe.TownPeople.register();
         dev.primordia.neoforge.tribe.TribeGoals.register();
+        dev.primordia.neoforge.progress.StageDeeds.register();
         dev.primordia.neoforge.progress.FoundingSteps.register();
         dev.primordia.neoforge.civ.CivHints.register();
         dev.primordia.neoforge.civ.CivLessons.register();

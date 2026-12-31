@@ -2,6 +2,7 @@ package dev.primordia.neoforge.client;
 
 import dev.primordia.core.diorama.Daylight;
 import dev.primordia.core.diorama.Setting;
+import dev.primordia.core.progress.StageBadges;
 import dev.primordia.core.voyage.Badges;
 import dev.primordia.core.crown.Crown;
 import dev.primordia.core.journal.JournalGuide;
@@ -41,7 +42,7 @@ import java.util.Set;
 public class JournalScreen extends Screen implements Slides, Busy {
     public enum Tab {
         YOU("you"), HOME("home"), PACK("pack"), SPECIES("species"), PARTS("parts"), GUIDE("guide"), LINEAGE("lineage"), PLANETS("planets"), RELICS("relics"),
-        CATALOGUE("catalogue"), DEEDS("deeds"), NEWS("news"), CROWN("crown"), RULERS("rulers"), SEARCH("search");
+        CATALOGUE("catalogue"), BADGES("badges"), DEEDS("deeds"), NEWS("news"), CROWN("crown"), RULERS("rulers"), SEARCH("search");
 
         final String key;
 
@@ -50,7 +51,7 @@ public class JournalScreen extends Screen implements Slides, Busy {
 
     /** The one row of words, each with the kinds of things on its shelf. */
     enum Word {
-        YOU(Tab.YOU, Tab.CROWN, Tab.PACK), SPECIES(Tab.SPECIES), PARTS(Tab.PARTS), GUIDE(Tab.GUIDE), STORY(Tab.LINEAGE, Tab.NEWS, Tab.CATALOGUE), HOME(Tab.HOME), RULERS(Tab.RULERS),
+        YOU(Tab.YOU, Tab.CROWN, Tab.PACK), SPECIES(Tab.SPECIES), PARTS(Tab.PARTS), GUIDE(Tab.GUIDE), STORY(Tab.LINEAGE, Tab.NEWS, Tab.BADGES, Tab.CATALOGUE), HOME(Tab.HOME), RULERS(Tab.RULERS),
         SPACE(Tab.PLANETS, Tab.RELICS, Tab.DEEDS);
 
         final List<Tab> tabs;
@@ -75,6 +76,7 @@ public class JournalScreen extends Screen implements Slides, Busy {
         if (ClientJournal.crown().isEmpty()) out.remove(Tab.CROWN); // shown from your first apex
         if (ShipClient.planets().isEmpty()) out.remove(Tab.PLANETS); // shown from your first landing
         if (ShipClient.relics().isEmpty()) out.remove(Tab.RELICS); // shown from your first relic
+        if (ShipClient.deeds().early().isEmpty()) out.remove(Tab.BADGES); // shown from the first thing a badge counts
         if (ShipClient.deeds().isEmpty()) out.remove(Tab.DEEDS); // shown from Voyage, or a passenger's first deed
         return out;
     }
@@ -496,11 +498,15 @@ public class JournalScreen extends Screen implements Slides, Busy {
                 if (bodies.isEmpty()) out.add(new Tile(Tab.LINEAGE, CHRONICLE_ROW + 1, 2, Tidepool.tr("journal.bodies.title"), sign("icon_parts")));
                 out.add(new Tile(Tab.LINEAGE, recordsRow(), 3, Tidepool.tr("journal.records.title"), sign("icon_attack")));
                 out.add(new Tile(Tab.NEWS, 0, 4, Tidepool.tr("journal.news.list"), sign("nest_call"), false, -1, hasNews(Tab.NEWS)));
+                if (open.contains(Tab.BADGES)) for (int i = 0; i < rowsIn(Tab.BADGES); i++) {
+                    var o = StageBadges.ALL.get(i);
+                    out.add(new Tile(Tab.BADGES, i, 5 + Stage.order(o.stage()), Tidepool.tr("badge." + o.badge().id()), sign("icon_crown"), o.badge().tier(ShipClient.deeds().early().get(i)) == 0, -1, false));
+                }
                 var cards = JournalCatalogue.shown();
-                if (cards.isEmpty()) out.add(new Tile(Tab.CATALOGUE, 0, 5, Tidepool.tr("journal.catalogue.title"), sign("icon_role_builder")));
+                if (cards.isEmpty()) out.add(new Tile(Tab.CATALOGUE, 0, 20, Tidepool.tr("journal.catalogue.title"), sign("icon_role_builder")));
                 for (int i = 0; i < cards.size(); i++) {
                     var c = cards.get(i);
-                    out.add(new Tile(Tab.CATALOGUE, i, 5, JournalCatalogue.name(c), sign(JournalCatalogue.sign(c.kind()))));
+                    out.add(new Tile(Tab.CATALOGUE, i, 20, JournalCatalogue.name(c), sign(JournalCatalogue.sign(c.kind()))));
                 }
             }
             case HOME -> {
@@ -557,6 +563,7 @@ public class JournalScreen extends Screen implements Slides, Busy {
             case SEARCH -> found().size();
             case RELICS -> dev.primordia.core.voyage.Relics.Set.values().length;
             case PLANETS -> ShipClient.planets().planets().size();
+            case BADGES -> Math.min(ShipClient.deeds().early().size(), StageBadges.ALL.size());
             case DEEDS -> 1 + Math.min(ShipClient.deeds().counts().size(), Badges.ALL.size());
         };
     }
@@ -874,6 +881,7 @@ public class JournalScreen extends Screen implements Slides, Busy {
             case RULERS -> headRulers(h);
             case PLANETS -> headPlanet(h);
             case RELICS -> headRelics(h);
+            case BADGES -> headBadge(h);
             case DEEDS -> headDeeds(h);
             case CROWN -> headCrown(h);
             case GUIDE, SEARCH -> { }
@@ -1966,23 +1974,42 @@ public class JournalScreen extends Screen implements Slides, Busy {
 
     private static String lacks(Crown.Land land) { return Tidepool.tr(land == Crown.Land.REEF ? "journal.crown.lacks.water" : "journal.crown.lacks.air"); }
 
+    /** A badge: its count toward the next tier, how it is earned, and what each tier pays. */
+    private void badge(Head h, Badges.Badge b, int n, java.util.function.IntUnaryOperator dna) {
+        int tier = b.tier(n);
+        h.name = Tidepool.tr("badge." + b.id());
+        h.sub = tier == 0 ? Tidepool.tr("journal.deeds.no_tier") : Tidepool.tr("journal.deeds.tier", tier);
+        h.big(Tidepool.tr("journal.deeds.next"), n, b.next(n));
+        h.then(Tidepool.tr("badge." + b.id() + ".how"));
+        var q = h.left("tiers", Tidepool.tr("journal.deeds.tiers")).brief(Badges.TIERS);
+        for (int t = 1; t <= Badges.TIERS; t++) {
+            int need = b.tiers().get(t - 1);
+            q.line(Tidepool.tr("journal.deeds.need", t, Math.min(n, need), need)).pic(done(t <= tier)).colour(t <= tier ? FAINT : CREAM)
+                    .value(Tidepool.tr(t <= tier ? "journal.planets.paid" : "journal.planets.pays", dna.applyAsInt(t)), t <= tier ? FAINT : BRIGHT);
+        }
+    }
+
+    /** A badge of one of the stages before Voyage. */
+    private void headBadge(Head h) {
+        var early = ShipClient.deeds().early();
+        if (selected < 0 || selected >= Math.min(early.size(), StageBadges.ALL.size())) return;
+        var o = StageBadges.ALL.get(selected);
+        badge(h, o.badge(), early.get(selected), StageBadges::dna);
+        int held = 0, of = 0;
+        for (int i = 0; i < early.size() && i < StageBadges.ALL.size(); i++) if (StageBadges.ALL.get(i).stage().equals(o.stage())) {
+            of++;
+            if (StageBadges.ALL.get(i).badge().tier(early.get(i)) > 0) held++;
+        }
+        h.right("stage", Tidepool.tr("journal.badges.stage", dev.primordia.neoforge.stage.Lineage.stageTitle(o.stage()))).words(Tidepool.tr("journal.badges.held", held, of));
+    }
+
     /** The first is who you are in space (philosophy, power and rank); the rest are the badges. */
     private void headDeeds(Head h) {
         var d = ShipClient.deeds();
         h.place = JournalScene.Place.SPACE;
         if (selected > 0 && selected <= Badges.ALL.size() && selected <= d.counts().size()) {
             var b = Badges.ALL.get(selected - 1);
-            int n = d.counts().get(selected - 1), tier = b.tier(n);
-            h.name = Tidepool.tr("badge." + b.id());
-            h.sub = tier == 0 ? Tidepool.tr("journal.deeds.no_tier") : Tidepool.tr("journal.deeds.tier", tier);
-            h.big(Tidepool.tr("journal.deeds.next"), n, b.next(n));
-            h.then(Tidepool.tr("badge." + b.id() + ".how"));
-            var q = h.left("tiers", Tidepool.tr("journal.deeds.tiers")).brief(Badges.TIERS);
-            for (int t = 1; t <= Badges.TIERS; t++) {
-                int need = b.tiers().get(t - 1);
-                q.line(Tidepool.tr("journal.deeds.need", t, Math.min(n, need), need)).pic(done(t <= tier)).colour(t <= tier ? FAINT : CREAM)
-                        .value(Tidepool.tr(t <= tier ? "journal.planets.paid" : "journal.planets.pays", Badges.dna(t)), t <= tier ? FAINT : BRIGHT);
-            }
+            badge(h, b, d.counts().get(selected - 1), Badges::dna);
             var gear = h.right("gear", Tidepool.tr("journal.deeds.also"));
             for (var k : dev.primordia.core.voyage.GearRules.from(b.id()))
                 gear.words(Tidepool.tr("journal.deeds.gear", net.minecraft.network.chat.Component.translatable("item.primordia.gear_" + k.id).getString()));

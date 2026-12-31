@@ -5,6 +5,7 @@ import dev.primordia.core.galaxy.DriveRange;
 import dev.primordia.core.galaxy.EmpireSpace;
 import dev.primordia.core.galaxy.Galaxy;
 import dev.primordia.core.galaxy.MapCamera;
+import dev.primordia.core.galaxy.MapLight;
 import dev.primordia.core.galaxy.PlanetFamily;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetLives;
@@ -45,6 +46,7 @@ public final class GalaxyTests {
     private static final int[] SIZES = {100, 300, 1000};
 
     public static void main(String[] args) throws Exception {
+        mapLight();
         empireSpace();
         sameSeedSameGalaxy();
         spacingAndCounts();
@@ -743,6 +745,22 @@ public final class GalaxyTests {
         check("light worlds have no heavyweights and heavy ones no stilts", bodies);
         check("most planets have several homes: " + several + " of " + alive, several > alive * 0.8);
         check("the colour of every block a planet's ground is made of is known", tinted);
+    }
+
+    /** What each word on the galaxy map lights, and the squares of a town's stars. */
+    private static void mapLight() {
+        var yours = new MapLight.Star(true, true, false, false, false, false);
+        var ally = new MapLight.Star(false, true, true, false, false, false);
+        var foe = new MapLight.Star(false, false, true, true, false, false);
+        var gloam = new MapLight.Star(false, false, true, true, true, false);
+        var empty = new MapLight.Star(false, false, false, false, false, false);
+        var raided = new MapLight.Star(false, false, false, false, false, true);
+        check("all is all", java.util.stream.Stream.of(yours, ally, foe, gloam, empty, raided).allMatch(MapLight.ALL::lit));
+        check("yours is what counts as yours", MapLight.YOURS.lit(yours) && MapLight.YOURS.lit(ally) && !MapLight.YOURS.lit(foe) && !MapLight.YOURS.lit(empty));
+        check("trade is whoever may be sold to", MapLight.TRADE.lit(yours) && MapLight.TRADE.lit(ally) && !MapLight.TRADE.lit(foe) && !MapLight.TRADE.lit(gloam) && !MapLight.TRADE.lit(empty));
+        check("war is whoever fights you", MapLight.WAR.lit(yours) && !MapLight.WAR.lit(ally) && MapLight.WAR.lit(foe) && MapLight.WAR.lit(gloam) && MapLight.WAR.lit(raided));
+        check("two of your own, an ally's and an empty square", MapLight.squares(2, 1, List.of(7), 4, 0).equals(List.of(1, 1, 7, 0)));
+        check("more than four are all shown", MapLight.squares(5, 1, List.of(7), 4, 0).size() == 6);
     }
 
     private static void check(String what, boolean ok) {
