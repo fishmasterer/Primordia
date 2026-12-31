@@ -5,6 +5,7 @@ import dev.primordia.core.voyage.fight.AimRules;
 import dev.primordia.core.voyage.fight.FoeState;
 import dev.primordia.core.voyage.ship.PowerSystem;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.voyage.FightLessons;
 import dev.primordia.neoforge.voyage.Marks;
 import dev.primordia.neoforge.voyage.ShipHitBox;
 import dev.primordia.neoforge.voyage.Strikes;
@@ -102,6 +103,30 @@ public final class ShipFightGameTests {
         } finally {
             a.discard();
             b.discard();
+            rig.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** What a fight asks of a pilot is said once, when it first matters, and so is what came of it. */
+    @GameTest(template = "floor", batch = "ship_fight_lessons", timeoutTicks = 100, skyAccess = true)
+    public static void aFightTeachesAsItGoes(GameTestHelper helper) {
+        var rig = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart(ShipPart.PULSE_CANNON, ShipPart.BEAM, ShipPart.STATIC_LANCE));
+        var c = Voids.forTestsCorsair(rig.level, rig.ship.blockPosition().offset(0, 3, 20));
+        try {
+            var B = FightLessons.Lesson.BEAM;
+            var L = FightLessons.Lesson.LANCE;
+            Strikes.forTestsHit(rig.p, rig.ship, c, 1);
+            helper.assertTrue(FightLessons.forTestsKnows(rig.p, B, false) && !FightLessons.forTestsKnows(rig.p, B, true) && !FightLessons.forTestsKnows(rig.p, L, false), "A cannon on a shield, with a Beam aboard: use the Beam");
+            Voids.forTestsEmptyShield(c);
+            c.forTestsHit();
+            c.invulnerableTime = 0;
+            Strikes.forTestsHit(rig.p, rig.ship, c, 1);
+            helper.assertTrue(FightLessons.forTestsKnows(rig.p, L, false) && !FightLessons.forTestsKnows(rig.p, L, true), "Its shield down, with a lance aboard: aim at its engines");
+            Voids.forTestsWearEngines(c);
+            helper.assertTrue(Voids.forTestsAdrift(c, rig.p) && FightLessons.forTestsKnows(rig.p, L, true), "Stopped, they hear what it did");
+        } finally {
+            c.discard();
             rig.cleanUp();
         }
         helper.succeed();

@@ -370,6 +370,7 @@ public final class ShipTools {
             var run = ship.running();
             ship.setShieldPool(ship.shieldPool() + Combat.refill(ship.shieldMax(), dev.primordia.core.voyage.ship.PowerRules.share(run, ship.powerWanted(), dev.primordia.core.voyage.ship.PowerSystem.SHIELD),
                     dev.primordia.core.voyage.ship.PowerRules.boost(run, ship.powerWanted(), dev.primordia.core.voyage.ship.PowerSystem.SHIELD), ship.stats().refill()));
+            if (ship.shieldPool() >= ship.shieldMax() / 2 && ship.getControllingPassenger() instanceof ServerPlayer p) FightLessons.done(p, FightLessons.Lesson.SHIELD);
         }
         if (AddOns.has(ship, dev.primordia.core.voyage.ship.AddOn.MENDER)) Interiors.workshop(ship);
         // Knocked-out pips come back, four times as fast with crew at the engine station, and faster again with an Engine room.
@@ -728,6 +729,7 @@ public final class ShipTools {
     static void shieldBroke(ShipEntity ship) {
         sound(ship, SoundEvents.SHIELD_BREAK, 0.8f);
         for (Entity e : ship.getPassengers()) if (e instanceof ServerPlayer sp) Notify.bar(sp, Notify.Tone.DANGER, "voyage.tool.ward_broke");
+        if (ship.getControllingPassenger() instanceof ServerPlayer p) FightLessons.show(p, FightLessons.Lesson.SHIELD);
     }
 
     /**

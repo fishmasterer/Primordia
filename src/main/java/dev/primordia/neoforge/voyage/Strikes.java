@@ -36,6 +36,7 @@ public final class Strikes {
                 : foe.getHealth() < hull ? pool > 0 && foe.wardUp() && foe.shieldPool() <= 0 ? VoyagePayloads.Foe.SHIELD_BROKE : VoyagePayloads.Foe.HULL
                 : foe.shieldPool() < pool ? foe.shieldPool() <= 0 ? VoyagePayloads.Foe.SHIELD_BROKE : VoyagePayloads.Foe.SHIELD : VoyagePayloads.Foe.NOTHING;
         if (!down) Marks.follow(by, from, foe);
+        if (!down && !turret && foe instanceof Voids.CorsairEntity c) FightLessons.hit(by, from, c, weapon, event == VoyagePayloads.Foe.SHIELD_BROKE);
         tell(from, foe, event, by);
         return hurt;
     }

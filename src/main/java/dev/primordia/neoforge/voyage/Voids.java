@@ -293,6 +293,11 @@ public final class Voids {
         return strength(level.getServer(), star, empire);
     }
 
+    /** How tough the ships met at a star are for whoever sets out for it: those of the empire that holds it, or raiders. */
+    public static int strength(MinecraftServer server, dev.primordia.core.galaxy.Star star) {
+        return strength(server, star, EmpireRealms.empireAt(server, star.address()).orElse(null));
+    }
+
     private static int strength(net.minecraft.server.MinecraftServer server, dev.primordia.core.galaxy.Star star, @Nullable String empire) {
         if (empire != null && Empires.get(empire).filter(dev.primordia.core.voyage.Empire::core).isPresent()) return PlaceStrength.GLOAM;
         return PlaceStrength.step(star.distance(Galaxies.galaxy(server).home()), empire == null ? 0 : dev.primordia.core.galaxy.EmpireLand.of(EmpireRealms.land(server), empire).size());
@@ -545,6 +550,7 @@ public final class Voids {
             sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 40, 1.2, 0.6, 1.2, 0.3);
             sl.playSound(null, blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 1.2f, 0.7f);
             offerTerms(sl, by, "voyage.adrift.now");
+            if (by != null) FightLessons.done(by, FightLessons.Lesson.LANCE);
             return true;
         }
 
@@ -558,6 +564,7 @@ public final class Voids {
             for (ServerPlayer p : to) {
                 if (p.level() != level() || distanceTo(p) > AdriftRules.TERMS_RANGE) continue;
                 Notify.chat(p, Notify.Tone.NEWS, key, getDisplayName());
+                FightLessons.show(p, FightLessons.Lesson.TERMS);
                 p.sendSystemMessage(Component.empty()
                         .append(termsButton("voyage.terms.take", "/terms " + getUUID() + " take", "voyage.terms.take_hover"))
                         .append(Component.literal("  "))
@@ -580,6 +587,7 @@ public final class Voids {
                 return false;
             }
             if (!terms.take()) return false;
+            FightLessons.done(p, FightLessons.Lesson.TERMS);
             int box = DropRules.strongbox(step(), random(sl));
             // Split between the claiming team's players near the ship (design 4.9), the taker first in line.
             String team = team(p);
@@ -1095,6 +1103,8 @@ public final class Voids {
         @Override
         protected void onSecond(ServerLevel level) {
             if (!corsair()) acquire(level);
+            if (raiding && kind == ShipKind.RAIDER) for (ServerPlayer p : level.players())
+                if (p.getVehicle() instanceof ShipEntity s && s.getControllingPassenger() == p && distanceTo(p) <= VoidRules.CORSAIR_LEASH) FightLessons.show(p, FightLessons.Lesson.RAID);
             checkAdrift(null);
             // Covered by its party, its engines start again; left alone a while, what wore at them is mended.
             if (coveredAt >= 0 && !(enginesOut() && escorted())) coveredAt = -1;
@@ -1120,6 +1130,7 @@ public final class Voids {
             if (level() instanceof ServerLevel sl && !isRemoved() && !dead) {
                 sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.5, getZ(), 3, 0.8, 0.4, 0.8, 0);
                 if (!gaveUp && !byTurret) for (var e : VoidRules.corsairLoot(Voids.random(sl)).entrySet()) spawnAtLocation(stack(e.getKey(), e.getValue()), 0.5f); // a Corsair that gave up has nothing left
+                if (carry > 0 && source.getEntity() instanceof ServerPlayer p) FightLessons.done(p, FightLessons.Lesson.RAID);
                 if (carry > 0 && carryItem != null) ColonyThreats.dropCase(sl, position(), carryItem, carry, caseTown);
                 ServerPlayer by = source.getEntity() instanceof ServerPlayer sp ? sp : null;
                 if (duty == Duty.TRADE && !corsair()) EmpireFleets.merchantLost(this);
@@ -1554,6 +1565,10 @@ public final class Voids {
     }
 
     /** Whether it is stopped but its party covers it. */
+    public static boolean forTestsAdrift(CorsairEntity c, ServerPlayer by) {
+        return c.checkAdrift(by);
+    }
+
     public static boolean forTestsCovered(CorsairEntity c) {
         return c.covered();
     }

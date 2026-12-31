@@ -27,6 +27,7 @@ import dev.primordia.neoforge.voyage.GloamStops;
 import dev.primordia.neoforge.voyage.Planets;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.ShipTools;
+import dev.primordia.neoforge.voyage.Voids;
 import dev.primordia.neoforge.voyage.Voyage;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -192,7 +193,9 @@ public final class Warps {
 
     /** Starts the drive spooling for a warp to a star, or one of its bodies. */
     private static boolean start(ServerPlayer p, ShipEntity ship, Star to, String body) {
-        int wait = spool(ship);
+        int wait = spool(ship), risk = Voids.strength(p.server, to);
+        if (risk > Voids.strength(p.server, here(p)))
+            Notify.chat(p, Notify.Tone.NOTE, "voyage.warp.tougher", String.format(Locale.ROOT, "%.1f", dev.primordia.core.voyage.fight.NpcShip.strength(risk)).replace(".0", ""));
         slowed.get().remove(p.getUUID());
         warps.get().put(p.getUUID(), new Warp(ship.getUUID(), to.address(), body, p.server.getTickCount() + wait, wait, 0));
         Grounds.Hook.current.prepare(p.server, to.address());
