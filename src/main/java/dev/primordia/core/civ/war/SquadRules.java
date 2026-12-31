@@ -56,6 +56,11 @@ public final class SquadRules {
         return r.wage() * n.levyWage() * n.armyCost();
     }
 
+    /** What a town owes a squad a day, before the money scale: nothing while its troops eat in place of wages ({@link SquadTuning#townWages}). */
+    public static double due(Squad s) {
+        return wage(s) * SquadTuning.now().townWages();
+    }
+
     public static Squad paid(Squad s) {
         return s.withUnpaid(0);
     }

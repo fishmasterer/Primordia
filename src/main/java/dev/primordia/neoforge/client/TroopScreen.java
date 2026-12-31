@@ -3,6 +3,7 @@ package dev.primordia.neoforge.client;
 import dev.primordia.core.anim.SquadMarks;
 import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.war.Offers;
+import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.Troop;
@@ -127,7 +128,7 @@ public final class TroopScreen extends WordsScreen {
     private static String numbers(Troop t) {
         return Tidepool.tr("troops.numbers", Math.round(t.health() * 100), Math.round(t.damage() * 100), Math.round(t.role().speed() * 100)) + " "
                 + (t.role().range() == 0 ? "" : Tidepool.tr("troops.range", t.role().range()) + " ")
-                + Tidepool.tr("troops.costs", Tidepool.number(CivTuning.money(Offers.price(t, false))), Tidepool.number(CivTuning.money(SquadRules.wage(Squad.Rank.at(t.tier())))));
+                + Tidepool.tr(SquadTuning.now().townWages() > 0 ? "troops.costs" : "troops.costs.once", Tidepool.number(CivTuning.money(Offers.price(t, false))), Tidepool.number(CivTuning.money(SquadRules.wage(Squad.Rank.at(t.tier())))));
     }
 
     /** What it does that others don't, and whom it is good against. */

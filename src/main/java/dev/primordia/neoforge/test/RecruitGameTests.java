@@ -145,7 +145,7 @@ public class RecruitGameTests {
         var hired = party.roster().stacks().getFirst();
         helper.assertTrue(party.roster().size() == Offers.BAND && at.fund() == fund - price && price > 0, "Three are hired, and the fund pays " + price);
         helper.assertTrue(hired.species().equals(at.species) && hired.home().equals(new Claimant(Claimant.CITY, c.id())) && hired.troop().orElseThrow().id().equals(o.of("chief").getFirst().troop()), "of the city's own people: " + hired);
-        helper.assertTrue(party.food() == 3, "They bring food for three days: " + party.food());
+        helper.assertTrue(party.food() == 3 * RosterRules.eats(Offers.BAND), "They bring food for three days: " + party.food());
         var corner = dev.primordia.neoforge.hud.PartyHud.build(at.p);
         helper.assertTrue(corner.troops() == Offers.BAND && corner.fit() == Offers.BAND && corner.most() == Armies.most(at.p, at.town.id()) && corner.days() == RosterRules.days(party.food(), party.mouths()) && corner.near(),
                 "The corner of the screen tells of them: " + corner);

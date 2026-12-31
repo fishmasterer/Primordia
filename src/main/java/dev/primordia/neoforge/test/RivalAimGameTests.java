@@ -434,7 +434,7 @@ public final class RivalAimGameTests {
             helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, t.id()) == fund + 4 * dev.primordia.core.civ.rival.OathRules.HEAD, "It is paid for his enemies it strikes down: " + (dev.primordia.neoforge.money.Money.fund(server, t.id()) - fund));
             RealmWars.count(server, foe.id(), t.id(), 1000, 0, 0);
             helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, t.id()) == fund + dev.primordia.core.civ.rival.OathRules.HEADS_A_DAY, "Up to a sum a day: " + (dev.primordia.neoforge.money.Money.fund(server, t.id()) - fund));
-            helper.assertTrue(dev.primordia.neoforge.civ.war.Oaths.pay(server, t) == dev.primordia.core.civ.rival.OathRules.pay(dev.primordia.neoforge.civ.war.Payroll.tomorrow(server, t)), "At dawn it is paid half its troops' wages");
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Oaths.pay(server, t) == dev.primordia.core.civ.rival.OathRules.pay(dev.primordia.neoforge.civ.war.Payroll.worth(server, t)), "At dawn it is paid half its troops' wages");
             // His peace is the town's.
             RealmWars.forTestsPeace(server, foe.id(), ruler.id());
             helper.assertTrue(RealmWars.state(server).war(us, theirs).isEmpty() && RealmWars.state(server).war(his, theirs).isEmpty(), "When he makes peace the town is at peace");

@@ -4,6 +4,7 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.skill.Boon;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.war.CaptiveRules;
+import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.war.Captives;
 import dev.primordia.core.civ.war.Fare;
 import dev.primordia.core.civ.war.Party;
@@ -272,7 +273,8 @@ public final class Armies {
 
     /** What a party eats at dawn, with what its best at Providing spares. */
     private static int needs(MinecraftServer server, Party p) {
-        return (int) Math.ceil(RosterRules.eats(p.mouths()) / (1 + SkillRules.food(PartySkills.best(server, p, Skill.PROVIDING)) + PartySkills.gift(server, p, Boon.FOOD)));
+        double less = SquadTuning.now().townWages() > 0 ? 0 : PartySkills.gift(server, p, Boon.WAGES); // where nobody is paid, who keeps them for less feeds them for less
+        return (int) Math.ceil(RosterRules.eats(p.mouths()) * (1 - less) / (1 + SkillRules.food(PartySkills.best(server, p, Skill.PROVIDING)) + PartySkills.gift(server, p, Boon.FOOD)));
     }
 
     /** Dawn of a town's online day for those of its troops who are out: they are paid, eat, mend, and some leave a party that is hungry or too big. */
@@ -287,14 +289,14 @@ public final class Armies {
             java.util.Random luck = new java.util.Random(server.overworld().getRandom().nextLong());
             Heroes.partyDawn(server, p, before - p.roster().fit(day));
             PartySkills.partyDawn(server, p, before - p.roster().fit(day), hungry > 0 ? 0 : lesson);
-            Roster r = hungry > 0 ? RosterRules.starved(p.roster(), RosterRules.STARVED, RosterRules.ROAD)
+            Roster r = hungry >= RosterRules.ILL_AFTER ? RosterRules.starved(p.roster(), RosterRules.STARVED, RosterRules.ROAD) : hungry > 0 ? p.roster()
                     : RosterRules.mended(p.roster(), day, RosterRules.mends(healer(server, p), PartySkills.gift(server, p, Boon.MEND)), luck);
             // A captain's troops sleep at home as the garrison does.
             if (p.leader().kind() == Party.Leader.Kind.COMPANION && Captains.athome(p, t)) r = r.each(s -> s.withHurt(List.of()));
             double drill = PartySkills.gift(server, p, Boon.DRILL);
             Roster paid = r.each(s -> SquadRules.learnt(pay.apply(p, s), hungry > 0 ? 0 : drill * s.fit(day)));
-            double spirit = RosterRules.dawn(p.spirit(), RosterRules.unpaid(p.roster()), RosterRules.unpaid(paid), hungry);
-            int morale = RosterRules.sum(morale(server, p.with(paid).withFood(p.food(), hungry).withSpirit(spirit)));
+            double spirit = RosterRules.dawn(p.spirit(), RosterRules.unpaid(p.roster()), RosterRules.unpaid(paid));
+            int morale = RosterRules.stays(morale(server, p.with(paid).withFood(p.food(), hungry).withSpirit(spirit)));
             Roster stay = RosterRules.disheartened(paid, morale, luck), now = RosterRules.gone(stay, RosterRules.crowded(stay.size(), most));
             int left = before - now.size();
             ServerPlayer leader = player(server, p);
@@ -302,7 +304,7 @@ public final class Armies {
             Data.get(server).put(p.with(now).with(captives).withFood(p.food() - eats, hungry).withSpirit(spirit));
             if (leader == null) continue;
             if (left > 0) Notify.event(leader, "town", stay.size() < before ? "civ.army.disheartened" : "civ.army.crowded", left);
-            else if (hungry > 0) Notify.event(leader, "town", "civ.army.hungry");
+            else if (hungry > 0) Notify.event(leader, "town", hungry >= RosterRules.ILL_AFTER ? "civ.army.hungry" : "civ.army.hungry_slow");
         }
     }
 
@@ -415,7 +417,7 @@ public final class Armies {
 
     /** How fast a party goes, a plain troop's walk being 1, with what the heroes with it add. */
     public static double pace(MinecraftServer server, Party p) {
-        return PartyRules.pace(p.roster().stacks()) * (1 + PartySkills.gift(server, p, Boon.PACE)) * burdened(p);
+        return PartyRules.pace(p.roster().stacks()) * (1 + PartySkills.gift(server, p, Boon.PACE)) * burdened(p) * RosterRules.pace(p.hungry());
     }
 
     /** What is left of a party's pace with the goods it carries, by party. */
@@ -677,7 +679,9 @@ public final class Armies {
         MinecraftServer server = level.getServer();
         Squad s = get(server, army.id()).flatMap(p -> p.roster().stack(stack)).or(() -> army.roster().stack(stack)).orElse(null);
         Town t = TownSavedData.get(server).get(army.town()).orElse(null);
-        return s == null || t == null ? Optional.empty() : Garrisons.look(server, s).flatMap(b -> fighter(level, army.id(), s, b, Garrisons.colour(server, t)));
+        Optional<CreatureEntity> c = s == null || t == null ? Optional.empty() : Garrisons.look(server, s).flatMap(b -> fighter(level, army.id(), s, b, Garrisons.colour(server, t)));
+        c.ifPresent(x -> hungry(x, get(server, army.id()).orElse(army).hungry()));
+        return c;
     }
 
     /** The same for a stack of any side, such as a rival city's: one of this body. */
@@ -687,6 +691,16 @@ public final class Armies {
         c.setGenome(body);
         ownHealth(c);
         return Optional.of(ready(c, side, squad, colour));
+    }
+
+    private static final net.minecraft.resources.ResourceLocation HUNGRY = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "troop_hungry");
+
+    /** Whoever had nothing to eat for so many dawns is slower, until they eat. */
+    static void hungry(CreatureEntity c, int dawns) {
+        var speed = c.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null || speed.hasModifier(HUNGRY) == dawns > 0) return;
+        if (dawns > 0) speed.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(HUNGRY, RosterRules.pace(dawns) - 1, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        else speed.removeModifier(HUNGRY);
     }
 
     /** Gives a soldier made for a fight the health its body gives a citizen: what is nobody's has a wild creature's, more than twice that. */

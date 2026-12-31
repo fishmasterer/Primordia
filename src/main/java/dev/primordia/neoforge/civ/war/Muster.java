@@ -101,6 +101,7 @@ final class Muster {
         long day = Garrisons.day(server, t.id());
         Map<UUID, Integer> want = share(r, day, FELL.get().getOrDefault(t.id(), Map.of()), alarm ? ALARM : Math.clamp(GuardPosts.Data.get(server).of(t.id()).size(), FEW, MANY));
         int colour = Garrisons.colour(server, t);
+        for (Out o : here.values()) Armies.hungry(o.creature(), Garrisons.of(server, t.id()).hungry());
         for (var e : List.copyOf(here.entrySet())) {
             Squad as = e.getValue().as();
             if (fallen(t.id(), e.getKey())) continue; // lies there until the fight is over
@@ -112,11 +113,12 @@ final class Muster {
             here.remove(e.getKey());
             Armies.unmake(e.getValue().creature());
         }
-        int nth = here.size();
+        int hungry = Garrisons.of(server, t.id()).hungry(), nth = here.size();
         for (Squad s : r.stacks()) for (int i = want.getOrDefault(s.id(), 0); i > 0; i--) {
             Genome body = Garrisons.look(server, s).orElse(null);
             CreatureEntity c = body == null ? null : Armies.fighter(level, t.id(), s, body, colour).orElse(null);
             if (c == null) break;
+            Armies.hungry(c, hungry);
             Armies.set(level, c, rest(server, t, nth++).below());
             if (level.addFreshEntity(c)) here.put(c.getUUID(), new Out(s, c));
         }
