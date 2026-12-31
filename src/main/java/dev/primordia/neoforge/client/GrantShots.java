@@ -65,6 +65,8 @@ public final class GrantShots {
     private static int tick, since, done, frame = -1;
     private static String name;
     private static volatile boolean ready;
+    private static volatile dev.primordia.neoforge.entity.CreatureEntity soul;
+    private static volatile net.minecraft.world.phys.Vec3 home;
     private static volatile List<Genome> kin = List.of();
     private static TimeSource.NanoTimeSource real;
     private static final AtomicLong clock = new AtomicLong();
@@ -112,6 +114,7 @@ public final class GrantShots {
         if (tick == 60) server.execute(() -> {
             ServerPlayer p = server.getPlayerList().getPlayer(me);
             Forms.set(p, Optional.of(BefriendShots.body("starter", 7)));
+            home = p.position();
             kin = List.of(PartyShots.people(server.overworld(), Biomes.DESERT, 11), PartyShots.people(server.overworld(), Biomes.SAVANNA, 23));
             ready = true;
         });
@@ -135,6 +138,17 @@ public final class GrantShots {
                 friend = w[1].equals("friend");
                 name = w[0].toLowerCase(Locale.ROOT) + "-" + w[1];
                 boolean f = friend;
+                if (w[0].equals("NETHER")) {
+                    server.execute(() -> {
+                        ServerPlayer p = server.getPlayerList().getPlayer(me);
+                        var d = Evolution.get(p);
+                        Evolution.set(p, d.withGoals(d.goals().withNether(dev.primordia.neoforge.stage.CreatureProgress.Goals.NetherLair.NONE)));
+                        p.setHealth(p.getMaxHealth());
+                        soul = Grants.forTestsNether(p);
+                    });
+                    to(Step.ENTERS);
+                    return;
+                }
                 var land = ApexDesigns.Lair.valueOf(w[0]);
                 server.execute(() -> {
                     ServerPlayer p = server.getPlayerList().getPlayer(me);
@@ -146,14 +160,23 @@ public final class GrantShots {
                 to(Step.ENTERS);
             }
             case ENTERS -> {
-                if (since % 10 == 0) server.execute(() -> {
+                if (name.startsWith("nether")) {
+                    if (since > 160 && soul != null && mc.level.dimension() == net.minecraft.world.level.Level.NETHER) to(Step.FIGHTS);
+                } else if (since % 10 == 0) server.execute(() -> {
                     ServerPlayer p = server.getPlayerList().getPlayer(me);
                     if (Arenas.phase(p).orElse(null) == Arena.Phase.FIGHT) mc.execute(() -> { if (step == Step.ENTERS) to(Step.FIGHTS); });
                 });
                 if (since > 1600) to(Step.LEAVES);
             }
             case FIGHTS -> {
-                if (since == 50) server.execute(() -> Grants.forTestsWin(List.of(server.getPlayerList().getPlayer(me))));
+                if (since == 50) {
+                    boolean f = friend, nether = name.startsWith("nether");
+                    server.execute(() -> {
+                        ServerPlayer p = server.getPlayerList().getPlayer(me);
+                        if (nether) Grants.forTestsNetherWin(p, soul, f);
+                        else Grants.forTestsWin(List.of(p));
+                    });
+                }
                 if (GrantMoment.on()) {
                     roll(mc);
                     to(Step.PLAYS);
@@ -162,7 +185,15 @@ public final class GrantShots {
             }
             case PLAYS -> { if (!GrantMoment.on() && since > 10) { cut(); to(Step.LEAVES); } }
             case LEAVES -> {
-                if (since == 5) server.execute(() -> Arenas.leave(server.getPlayerList().getPlayer(me)));
+                if (since == 5) server.execute(() -> {
+                    ServerPlayer p = server.getPlayerList().getPlayer(me);
+                    if (soul == null) Arenas.leave(p);
+                    else {
+                        soul.discard();
+                        soul = null;
+                        p.teleportTo(server.overworld(), home.x, home.y, home.z, 0, 0);
+                    }
+                });
                 if (since == 100) to(Step.WAITS);
             }
         }

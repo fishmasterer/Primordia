@@ -607,6 +607,42 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_WRECK_FRIEND = register("grant.wreck.friend");
     /** A power is taken. */
     public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_WRECK_BEATEN = register("grant.wreck.beaten");
+    /** A gift is given. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_MANTIS_FRIEND = register("grant.mantis.friend");
+    /** A power is taken. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_MANTIS_BEATEN = register("grant.mantis.beaten");
+    /** A gift is given. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_HART_FRIEND = register("grant.hart.friend");
+    /** A power is taken. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_HART_BEATEN = register("grant.hart.beaten");
+    /** A gift is given. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_SUN_FRIEND = register("grant.sun.friend");
+    /** A power is taken. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_SUN_BEATEN = register("grant.sun.beaten");
+    /** A gift is given. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_DUNE_FRIEND = register("grant.dune.friend");
+    /** A power is taken. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_DUNE_BEATEN = register("grant.dune.beaten");
+    /** A gift is given. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_COLOSSUS_FRIEND = register("grant.colossus.friend");
+    /** A power is taken. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_COLOSSUS_BEATEN = register("grant.colossus.beaten");
+    /** A gift is given. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_STALKER_FRIEND = register("grant.stalker.friend");
+    /** A power is taken. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_STALKER_BEATEN = register("grant.stalker.beaten");
+    /** A gift is given. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_BELLOW_FRIEND = register("grant.bellow.friend");
+    /** A power is taken. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_BELLOW_BEATEN = register("grant.bellow.beaten");
+    /** A gift is given. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_ELDER_FRIEND = register("grant.elder.friend");
+    /** A power is taken. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_ELDER_BEATEN = register("grant.elder.beaten");
+    /** A gift is given. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_RIBWALKER_FRIEND = register("grant.ribwalker.friend");
+    /** A power is taken. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_RIBWALKER_BEATEN = register("grant.ribwalker.beaten");
     /** A tune breaks off. */
     public static final DeferredHolder<SoundEvent, SoundEvent> CITY_ANTHEM_BREAKS = register("city.anthem_breaks");
     /** A treaty is sealed. */

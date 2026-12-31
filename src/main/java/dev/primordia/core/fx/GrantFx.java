@@ -20,13 +20,13 @@ public final class GrantFx {
     /** Ticks a rolled up player goes round before they open again. */
     public static final int ROLLS = 34;
 
-    private static double hash(int i, int k) {
+    static double hash(int i, int k) {
         double v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
         return v - Math.floor(v);
     }
 
     /** One frame's worth: the pen, where the view is, the stage and the player on it. */
-    private record At(FxPen pen, Stage s, double[] cam, double[] mark, double turn) {
+    record At(FxPen pen, Stage s, double[] cam, double[] mark, double turn) {
         double[] of(double x, double y, double z) {
             double[] w = s.at(mark[0] + x, y, mark[1] + z);
             return new double[]{w[0] - cam[0], w[1] - cam[1], w[2] - cam[2]};
@@ -62,7 +62,7 @@ public final class GrantFx {
             case "ravager" -> { if (friend) tunnel(a, k); else furrow(a, k); }
             case "scree" -> { if (friend) vein(a, k); else ball(a, k); }
             case "wreck" -> { if (friend) anchor(a, k); }
-            default -> {}
+            default -> MoreGrantFx.draw(a, body, friend, k);
         }
     }
 
@@ -113,7 +113,7 @@ public final class GrantFx {
     }
 
     /** One face of blocks {@code front} blocks off, higher and lower along its top, with a hole {@code half} blocks to each side of the player. */
-    private static void wall(At a, int from, int to, int front, String[] skin, int half, int high) {
+    static void wall(At a, int from, int to, int front, String[] skin, int half, int high) {
         for (int x = from; x <= to; x++) {
             int edge = Math.min(x - from, to - x), top = 7 + (int) (3 * hash(x, 9)) - (edge < 3 ? (3 - edge) * 2 : 0);
             for (int y = 0; y < top; y++) {
@@ -222,7 +222,7 @@ public final class GrantFx {
     // ---- those who are in the way ----------------------------------------------------------------------------------------------
 
     /** How many foes a fighting move has to throw about. */
-    public static int foes(String body, boolean friend) { return friend ? 0 : body.equals("mire") ? 1 : 2; }
+    public static int foes(String body, boolean friend) { return friend ? 0 : body.equals("mire") ? 1 : body.equals("ribwalker") || body.equals("elder") ? 3 : 2; }
 
     /** Where a foe is, from the player: x, y, z, which way it faces and how far it has rolled over, degrees. */
     public static double[] foe(String body, int i, double t) {
@@ -231,6 +231,8 @@ public final class GrantFx {
             double in = Ease.in(8, 19, k), down = Ease.in(17, 24, k);
             return new double[]{5.2 - 3.3 * in, (0.9 * Ease.soft(2, 9, k) + 0.7 * Math.sin(Math.PI * in)) * (1 - down), 1.4 - 0.6 * in, 100, -14 + 90 * down};
         }
+        double[] own = MoreGrantFx.foe(body, i, k);
+        if (own != null) return own;
         double[][] ways = switch (body) { // from where, and how fast
             case "ravager" -> new double[][]{{4.4, 0, 0.6, 0.12, 0.42, -0.02, 6}, {3.2, 0, 1.4, 0.05, 0.36, 0.1, 4}};
             case "scree" -> new double[][]{{-1.4, 0, 1, -0.13, 0.36, 0, 24}, {1.6, 0, 1.2, 0.12, 0.38, 0.04, 5}};
