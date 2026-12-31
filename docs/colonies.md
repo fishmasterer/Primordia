@@ -106,7 +106,9 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
 - **One star, one full colony.** Of a town's colonies at a star the one that makes the most pays in full, the others half, rounded up. Of equals
   the oldest does. It is worked out each dawn.
 - **Colonies from before.** The first time a world opens with these rules, what each colony made by the old ones is saved with its mood. If
-  the new rules give less, it loses at most a tenth of the old amount each dawn someone of its town is on, and the town is told at the first.
+  the new rules give less, whoever of its town is on at a dawn is told, and that dawn takes nothing. Each later dawn with someone on takes at most a tenth of
+  the old amount. Each Works it had then can become a House for nothing: click it on the colony's screen (`Outposts.swap`). The Works comes down, and the colonists
+  raise the House on its plot. Asleep, a colony's fall waits; under water it halves with the rest.
 - **Mood** (`ColonyMood`; until January 2027 a colony had "cheer"). A town's mood (`docs/town-mood.md`), in its words, 0 to 100 with 50
   in the middle, from fewer causes. It starts at 50, or higher if its causes say so, and moves a fifth of the way to where it is heading, a
   point at least, at each dawn someone of the town is on for.
