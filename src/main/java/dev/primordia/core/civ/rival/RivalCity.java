@@ -98,7 +98,7 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
         level = Math.max(1, Math.min(dev.primordia.core.civ.TownLevel.MAX, level));
         citizens = Math.max(1, citizens);
         guardBonus = Math.max(0, guardBonus);
-        if (roster == null) roster = new CityRoster(Garrisons.raised(List.of(), id, species, trait, level, castle, resting(level, guardBonus, castle)),
+        if (roster == null) roster = new CityRoster(Garrisons.raised(List.of(), id, species, trait, level, castle, resting(level, trait, guardBonus, castle)),
                 Voice.cast(id.getMostSignificantBits()));
     }
 
@@ -147,25 +147,23 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
         return roster.home(today);
     }
 
-    /** The most troops its garrison has room for, by its level, plus {@link #guardBonus}. As in Bannerlord these are hundreds in a great city. */
+    /** The most troops its garrison has room for: twice what it keeps by itself, plus {@link #guardBonus}. */
     public int guardsAtMost() {
-        return guardsAtMost(level, guardBonus, castle);
+        return guardsAtMost(level, trait, guardBonus, castle);
     }
 
-    /** The garrison it is founded with and fills by itself: half of its room. More is only what its lords leave there, so that others can still take it. */
+    /** The garrison it is founded with and fills by itself, by its level and its ways ({@link dev.primordia.core.civ.war.CityDefence#garrison}): half of its room. More is only what its lords leave there, so that others can still take it. */
     public int resting() {
-        return resting(level, guardBonus, castle);
+        return resting(level, trait, guardBonus, castle);
     }
 
-    private static int resting(int level, int bonus, boolean castle) {
-        return guardsAtMost(level, 0, castle) / 2 + bonus;
+    private static int resting(int level, RivalTrait trait, int bonus, boolean castle) {
+        return guardsAtMost(level, trait, 0, castle) / 2 + bonus;
     }
-
-    private static final int[] GUARDS = {25, 50, 90, 140, 200};
 
     /** A castle has room for two thirds of a city's: Bannerlord holds its garrisons within 500 to a town's 750. */
-    private static int guardsAtMost(int level, int bonus, boolean castle) {
-        int city = GUARDS[Math.max(1, Math.min(GUARDS.length, level)) - 1];
+    private static int guardsAtMost(int level, RivalTrait trait, int bonus, boolean castle) {
+        int city = 2 * dev.primordia.core.civ.war.CityDefence.garrison(level, trait);
         return (castle ? city * 2 / 3 : city) + bonus;
     }
 
