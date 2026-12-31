@@ -34,6 +34,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -109,7 +110,7 @@ public final class EndingMoment implements Moment {
 
     private static void flat(net.minecraft.sounds.SoundEvent s, float volume, float pitch) { RingLight.flat(s, volume, pitch); }
 
-    private static int colour(EndingPayload m) { return m.light() >= 0 ? LightRing.Light.values()[m.light()].mid : m.ending().equals(Ending.UNION.id) ? 0xFFF0C8 : m.rgb(); }
+    private static int colour(EndingPayload m) { return m.light() >= 0 ? LightRing.Light.values()[m.light()].mid : m.ending().equals(Ending.UNION.id) ? EndingBeats.UNITED : m.rgb(); }
 
     private static MomentCard card(EndingPayload m) {
         String kick = switch (Ending.byId(m.ending()).orElseThrow()) {
@@ -186,10 +187,26 @@ public final class EndingMoment implements Moment {
                 CityMoment.runs(mc.level, new BlockPos(h.x(), h.y(), h.z()), h.far(), LightRing.Light.values()[m.light()]);
             }
         }
+        glad(mc, m, t);
         if (t < FAR) return;
         away = null;
         plain(m);
     }
+
+    /** The people of a city that a last act takes, as its light has gone by them: they bow, or cheer, or nod to each other. */
+    private static void glad(Minecraft mc, EndingPayload m, double t) {
+        if (m.here().isEmpty() || m.light() < 0) return;
+        EndingPayload.Here h = m.here().get();
+        LightRing.Light way = LightRing.Light.values()[m.light()];
+        LightRing ring = new LightRing(h.x() + 0.5, h.y() + 1, h.z() + 0.5, h.far(), 3 + LightRing.LEADS, LightRing.seconds(h.far()));
+        for (CreatureEntity c : mc.level.getEntitiesOfClass(CreatureEntity.class, new AABB(new BlockPos(h.x(), h.y(), h.z())).inflate(h.far(), 24, h.far()), EndingMoment::citizen)) {
+            double s = t - ring.starts() - ring.lasts() * Math.hypot(c.getX() - ring.x(), c.getZ() - ring.z()) / Math.max(1, ring.far());
+            c.staged(t >= FAR || s < 0 || s > EndingPoses.GLAD ? null : EndingPoses.street(way, c.getId(), s));
+        }
+    }
+
+    /** One who stands about in a town, not somebody's companion, nor in a fight, nor asleep. */
+    private static boolean citizen(CreatureEntity c) { return c.isDoorWidth() && !c.isCompanion() && c.isAlive() && c.activity() != dev.primordia.core.anim.Activity.REST && !c.isDowned() && !c.isPassenger() && !c.isAggressive() && c.hurtTime == 0; }
 
     // ---- the scene ------------------------------------------------------------------------------------------------------------
 
@@ -381,7 +398,7 @@ public final class EndingMoment implements Moment {
     public static int light() { return LevelRenderer.getLightColor(now.level, BlockPos.containing(now.at[0], now.at[1] + now.top, now.at[2])); }
 
     public static void props(FxPen pen, Vec3 cam, float partial) {
-        EndingFx.draw(pen, now.at[0] - cam.x, now.at[1] - cam.y, now.at[2] - cam.z, now.ending, now.m.dye(), now.top, now.flags, now.rulers, now.dyes, now.seconds + partial / 20);
+        EndingFx.draw(pen, now.at[0] - cam.x, now.at[1] - cam.y, now.at[2] - cam.z, now.ending, now.m.dye(), now.top, now.flags, now.rulers, now.dyes, now.m.rulers().stream().map(EndingPayload.Ruler::cities).toList(), now.seconds + partial / 20);
     }
 
     @SubscribeEvent

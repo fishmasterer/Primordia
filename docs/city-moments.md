@@ -76,7 +76,9 @@ In a union every ally stays an ally, with its ruler and its colour. Its banner h
 From 6 cities, the town's own counted, `civ/EndingChoice` shows the three side by side (`client/EndingsScreen`): from the Spire Stone, from the Towns page, or
 with `/town ending`. The leader may say which one the town works toward. That only sets its goal line.
 
-At nightfall the star crosses the sky for 3 seconds before it falls (`client/moment/FallingStar`). A line of blue light stands over its core for each member who has not taken it.
+At nightfall a few of the town come out at a time to look up, and the lamps within 96 blocks of the Spire burn at half for 30 seconds. Then the star crosses the sky for 3 seconds before it falls (`client/moment/FallingStar`). A line of blue light stands over its core for each member who has not taken it.
+
+From then on the top of the Spire keeps a small light after dark, in the colour of the ending: the town's own, the way of its last act, or the pale gold of a union (`Endings.colour`, `client/moment/SpireLight`). In a city that a last act takes, the people near the street bow, cheer or nod for 5 seconds as the light goes by them (`EndingPoses.street`).
 
 ## Pictures
 

@@ -67,6 +67,12 @@ public final class Endings {
         return d.raised(town) && !d.endings.containsKey(town);
     }
 
+    /** The colour of how a town's stage ended: of its last act's way, the pale gold of a union, or the town's own. */
+    public static int colour(MinecraftServer server, Town t) {
+        EndingPayload m = card(server, t, of(server, t.id()).orElse(Ending.EVERY_CITY)).payload();
+        return m.light() >= 0 ? LightRing.Light.values()[m.light()].mid : m.ending().equals(Ending.UNION.id) ? EndingBeats.UNITED : m.rgb();
+    }
+
     /** What it will be when the leader raises the last banner. */
     static Ending unraised(MinecraftServer server, UUID town) { return GrandActs.of(server, town).last().isPresent() ? Ending.LAST_ACT : Ending.EVERY_CITY; }
 

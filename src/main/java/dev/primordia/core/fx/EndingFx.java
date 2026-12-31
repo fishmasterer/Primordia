@@ -21,21 +21,24 @@ public final class EndingFx {
     /**
      * @param x      the middle, less the view's place
      * @param dye    the town's
-     * @param rulers where they stand, and {@code dyes} what each one flies
+     * @param rulers where they stand, {@code dyes} what each one flies, and {@code answers} how many cities it answers for
      */
-    public static void draw(FxPen pen, double x, double y, double z, Ending ending, String dye, double top, List<Flag> cities, List<CityBeats.Spot> rulers, List<String> dyes, double t) {
+    public static void draw(FxPen pen, double x, double y, double z, Ending ending, String dye, double top, List<Flag> cities, List<CityBeats.Spot> rulers, List<String> dyes, List<Integer> answers, double t) {
         if (ending != Ending.UNION) {
             double up = Ease.soft(EndingBeats.CLIMBS, EndingBeats.OPENS - 0.2, t);
-            CityFx.planted(pen, x, y + Ease.mix(top * 0.35, top - 1, up), z, 5.6, 4.6, 2.8, dye, t);
+            CityFx.planted(pen, x, y + Ease.mix(top * 0.35, top - 1, up), z, 5.6, 4.6, 2.8, CityFx.wool(dye), t);
             for (Flag f : cities) {
                 double k = Ease.out(0, 0.6, t - f.from);
-                if (k > 0.02) CityFx.planted(pen, x + f.x, y + f.y - 5 * (1 - k), z + f.z, 13, 10, 6, dye, t + f.x);
+                if (k > 0.02) CityFx.planted(pen, x + f.x, y + f.y - 5 * (1 - k), z + f.z, 13, 10, 6, CityFx.wool(dye), t + f.x);
             }
             return;
         }
         for (int i = 0; i < rulers.size(); i++) {
             CityBeats.Spot s = rulers.get(i);
-            if (s != null) CityFx.planted(pen, x + s.x() * 1.17, y + s.y(), z + s.z() * 1.17, 4.4, 1.8, 1.1, dyes.get(i), t + i);
+            if (s != null) CityFx.planted(pen, x + s.x() * 1.17, y + s.y(), z + s.z() * 1.17, 4.4, 1.8, 1.1, CityFx.wool(dyes.get(i)), t + i);
+            // A pennant for each city, down the other side of the pole.
+            if (s != null) for (int j = 0, n = Math.min(6, answers.get(i)); n > 1 && j < n; j++)
+                pen.box(CityFx.wool(dyes.get(i)), x + s.x() * 1.17 - 0.36, y + s.y() + 3.9 - 0.42 * j, z + s.z() * 1.17 + 0.06 * Math.sin(t * 4 + i + j), 0.54, 0.24, 0.06, 0, 0, i + j, 1, false);
         }
     }
 

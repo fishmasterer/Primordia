@@ -4112,6 +4112,7 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.Spire.forTestsUse(p, stone);
         helper.assertTrue(dev.primordia.neoforge.civ.Spire.raised(server, town.id()), "The leader raised the last banner");
         helper.assertTrue(dev.primordia.neoforge.civ.Endings.of(server, town.id()).equals(java.util.Optional.of(dev.primordia.core.civ.Ending.EVERY_CITY)), "Won one by one");
+        helper.assertTrue(dev.primordia.neoforge.civ.Endings.colour(server, town) == (net.minecraft.world.item.DyeColor.byName(dev.primordia.neoforge.civ.TownLooks.now(server, town).colour(), net.minecraft.world.item.DyeColor.WHITE).getTextureDiffuseColor() & 0xFFFFFF), "The light on the Spire is the town's colour");
         helper.assertTrue(level.getBlockState(last).getBlock() instanceof net.minecraft.world.level.block.WallBannerBlock, "Its banner hangs");
         helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, dev.primordia.neoforge.civ.Spire.RAISED), "The advancement");
         helper.assertTrue(dev.primordia.neoforge.civ.Skyfall.Data.get(server).pending(town.id()), "A star will fall");
@@ -5367,6 +5368,9 @@ public final class TownGameTests {
         var skyfall = dev.primordia.neoforge.civ.Skyfall.Data.get(server);
         dev.primordia.neoforge.civ.Skyfall.forTestsStart(helper.getLevel(), town, helper.absolutePos(new BlockPos(3, 1, 3)));
         helper.assertTrue(dev.primordia.neoforge.civ.Skyfall.forTestsFalling(town) && skyfall.pending(town), "Falling");
+        int all = dev.primordia.core.civ.SkyfallRules.WAIT_TICKS + dev.primordia.core.civ.SkyfallRules.CROSS_TICKS + dev.primordia.core.civ.SkyfallRules.FALL_TICKS;
+        dev.primordia.neoforge.civ.Skyfall.forTestsPass(server, all - 1);
+        helper.assertTrue(dev.primordia.neoforge.civ.Skyfall.forTestsFalling(town) && skyfall.core(town).isEmpty(), "The town waits for it, then it crosses the sky, and only then it lands");
         dev.primordia.neoforge.civ.Skyfall.stopping();
         helper.assertTrue(!dev.primordia.neoforge.civ.Skyfall.forTestsFalling(town), "The fall in the sky is not kept");
         helper.assertTrue(skyfall.pending(town), "The star is still due (saved), so it falls again");

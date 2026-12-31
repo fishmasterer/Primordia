@@ -419,6 +419,20 @@ public final class Spire {
             if (!level.isLoaded(pos) || !level.isLoaded(pos.above(SpireRules.TIERS[SpireRules.TIERS.length - 1]))) continue;
             if (!level.getBlockState(pos).is(SPIRE_STONE.get())) continue;
             sync(level, t.get(), pos);
+            if (d.raised(t.get().id()) && built(server, t.get())) shines(level, t.get(), pos);
+        }
+    }
+
+    /** How far off its light is seen. */
+    private static final double SHINES = 256;
+
+    /** The light at the top, in the colour of how the stage ended, for whoever is near enough to see it. */
+    private static void shines(ServerLevel level, Town t, BlockPos stone) {
+        dev.primordia.neoforge.network.SpireLightPayload m = null;
+        for (ServerPlayer p : level.players()) {
+            if (!p.blockPosition().closerThan(stone, SHINES)) continue;
+            if (m == null) m = new dev.primordia.neoforge.network.SpireLightPayload(stone, Endings.colour(level.getServer(), t));
+            dev.primordia.neoforge.network.Net.send(p, m);
         }
     }
 

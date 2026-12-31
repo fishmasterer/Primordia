@@ -12,6 +12,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /** The star a town is given at the end of its Civilization stage crosses the whole sky before it falls. The player keeps the controls: its sound sets out a second before it, for whoever looks the other way. */
@@ -28,11 +29,27 @@ public final class FallingStar {
     private static FallingStarPayload star;
     private static ClientLevel level;
     private static long from;
+    /** Second, from the star's own start, that the lamps began to sink. */
+    private static double began;
 
     public static void told(FallingStarPayload m) {
-        level = Minecraft.getInstance().level;
+        ClientLevel now = Minecraft.getInstance().level;
+        boolean waited = star != null && level == now && star.over().equals(m.over());
+        level = now;
+        if (!waited || m.in() > 0) began = -m.in() / 20.0;
         star = level == null ? null : m;
-        from = level == null ? 0 : level.getGameTime();
+        from = level == null ? 0 : level.getGameTime() + m.in();
+    }
+
+    /** The lamps near the Spire burn low while the town waits, and come up again once the star is down. */
+    @SubscribeEvent
+    public static void dim(ClientTickEvent.Post e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (star == null || mc.level != level || mc.player == null || mc.isPaused()) return;
+        double t = (level.getGameTime() - from) / 20.0, far = Math.sqrt(mc.player.blockPosition().distSqr(star.over()));
+        double k = Ease.soft(began, began + 3, t) * (1 - Ease.soft(LANDS, LANDS + GLOWS, t)) * (1 - Ease.soft(96, 160, far));
+        // A lamp's light is this and one and a half times its brightness (LightTexture), and the game lets it drift back by itself.
+        if (k > 0) mc.gameRenderer.lightTexture().blockLightRedFlicker = (float) (-1.5 * SkyfallRules.DIM * k);
     }
 
     @SubscribeEvent

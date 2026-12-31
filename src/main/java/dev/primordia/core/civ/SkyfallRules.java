@@ -21,6 +21,12 @@ public final class SkyfallRules {
     public static final int FALL_TICKS = 60;
     /** Before that it crosses the whole sky, and its sound a second before it. */
     public static final int CROSS_TICKS = 80;
+    /** Before that the town comes out to look up, and its lamps burn low. */
+    public static final int WAIT_TICKS = 600;
+    /** How low: this share of a lamp's light is gone. */
+    public static final double DIM = 0.5;
+    /** Ticks between two groups that come out. */
+    public static final int GROUP_TICKS = 40;
     /** Mobs this close to the landing are knocked back. Nobody is hurt. */
     public static final int SHOCK = 8;
 

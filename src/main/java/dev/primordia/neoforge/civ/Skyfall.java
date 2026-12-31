@@ -183,7 +183,7 @@ public final class Skyfall {
     /** A star on its way down: where it lands, and the ticks left. */
     record Fall(UUID town, ServerLevel level, BlockPos site, Vec3 from, int[] left) {}
 
-    static final dev.primordia.neoforge.util.ServerScoped<List<Fall>> falling = dev.primordia.neoforge.util.ServerScoped.of(() -> new ArrayList<>()); // memory-only: a fall lasts three seconds; the star stays pending (saved) until it lands, so after a restart it falls again
+    static final dev.primordia.neoforge.util.ServerScoped<List<Fall>> falling = dev.primordia.neoforge.util.ServerScoped.of(() -> new ArrayList<>()); // memory-only: a fall lasts under a minute; the star stays pending (saved) until it lands, so after a restart it falls again
 
     /** What the star falls by: the Spire, or the Hall of a town that ended the stage without one ({@link Union}). */
     private static Optional<Spire.Stone> anchor(MinecraftServer server, UUID town) {
@@ -231,15 +231,38 @@ public final class Skyfall {
         RandomSource r = level.getRandom();
         double a = r.nextDouble() * Math.PI * 2;
         Vec3 from = new Vec3(site.getX() + Math.cos(a) * 120, Math.min(level.getMaxBuildHeight(), site.getY() + 160), site.getZ() + Math.sin(a) * 120);
-        falling.get().add(new Fall(town, level, site, from, new int[]{SkyfallRules.CROSS_TICKS + SkyfallRules.FALL_TICKS}));
-        dev.primordia.neoforge.network.FallingStarPayload m = new dev.primordia.neoforge.network.FallingStarPayload(anchor(level.getServer(), town).map(Spire.Stone::pos).orElse(site.north()), site);
+        falling.get().add(new Fall(town, level, site, from, new int[]{SkyfallRules.WAIT_TICKS + SkyfallRules.CROSS_TICKS + SkyfallRules.FALL_TICKS}));
+        tell(level, town, site, SkyfallRules.WAIT_TICKS);
+    }
+
+    /** Everyone near sees the lamps burn low for so many ticks, and then the star. */
+    private static void tell(ServerLevel level, UUID town, BlockPos site, int in) {
+        dev.primordia.neoforge.network.FallingStarPayload m = new dev.primordia.neoforge.network.FallingStarPayload(anchor(level.getServer(), town).map(Spire.Stone::pos).orElse(site.north()), site, in);
         for (ServerPlayer p : level.players()) if (p.blockPosition().closerThan(site, SEEN)) dev.primordia.neoforge.network.Net.send(p, m);
+    }
+
+    /** A few of the town at a time come out round the Spire, or the Hall, and look up. */
+    private static void comeOut(Fall f) {
+        MinecraftServer server = f.level().getServer();
+        RandomSource r = f.level().getRandom();
+        Optional<BlockPos> hall = TownSavedData.get(server).get(f.town()).map(t -> new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()));
+        (r.nextBoolean() ? hall : anchor(server, f.town()).map(Spire.Stone::pos)).ifPresent(s -> {
+            double a = r.nextDouble() * Math.PI * 2, far = 6 + r.nextInt(8);
+            TownScenes.play(server, f.town(), "primordia:stargazers", s.offset((int) Math.round(Math.cos(a) * far), 0, (int) Math.round(Math.sin(a) * far)));
+        });
+    }
+
+    private static void crosses(ServerLevel level, UUID town, BlockPos site) {
+        tell(level, town, site, 0); // again, for whoever came since
         level.playSound(null, site, dev.primordia.neoforge.sound.PrimordiaSounds.SKYFALL_STREAK.get(), SoundSource.AMBIENT, 6f, 0.5f);
     }
 
     static void tickFalls(MinecraftServer server) {
         for (Fall f : new ArrayList<>(falling.get())) {
             int left = --f.left()[0];
+            int waits = left - SkyfallRules.CROSS_TICKS - SkyfallRules.FALL_TICKS;
+            if (waits > 0 && waits % SkyfallRules.GROUP_TICKS == 0) comeOut(f);
+            if (waits == 0) crosses(f.level(), f.town(), f.site());
             if (left >= SkyfallRules.FALL_TICKS) continue; // still up in the sky, where each player's game draws it
             double k = 1 - left / (double) SkyfallRules.FALL_TICKS;
             Vec3 to = Vec3.atCenterOf(f.site());
@@ -453,6 +476,11 @@ public final class Skyfall {
     public static void forTestsStart(ServerLevel level, UUID town, BlockPos site) {
         raised(level.getServer(), town, level.getGameTime());
         start(level, town, site);
+    }
+
+    /** For tests: so many ticks of every star that comes, at once. */
+    public static void forTestsPass(MinecraftServer server, int ticks) {
+        for (int i = 0; i < ticks; i++) tickFalls(server);
     }
 
     /** For tests: whether a town's star is on its way down now. */
