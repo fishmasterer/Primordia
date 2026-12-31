@@ -86,7 +86,7 @@ public final class NoClip {
 
     /** Whether the part could be there without lying deeper in anything than a graze, or than it does now. */
     public boolean clear(PartPlacement p) {
-        if (p.equals(now)) return true;
+        if (p.equals(now) && !homeless) return true;
         lastDepth = depth(p, nowDepth);
         last = p;
         return lastDepth != null;
@@ -94,11 +94,41 @@ public final class NoClip {
 
     private PartPlacement last;
     private Depth lastDepth;
+    /** The part has only just been put on and has no place yet, so what it lies in where it is gives it no leave to lie in anything. */
+    private boolean homeless;
+
+    /** For a part that is new to the body: it goes only where it is quite clear. */
+    public NoClip fresh() {
+        homeless = true;
+        nowDepth = new Depth(new double[nowDepth.still.length], new double[nowDepth.still.length]);
+        return this;
+    }
+
+    /** Whether a new part has found no clear place so far. */
+    public boolean homeless() { return homeless; }
+
+    /** What is in the way of the last place asked for that wasn't clear. */
+    public static final int NOTHING = -2, BODY = -1, TWIN = -3;
+    private int against = NOTHING;
+
+    /** What kept the part from where it was last asked to go: a part's index, {@link #BODY}, {@link #TWIN}, or {@link #NOTHING} if it went there. */
+    public int against() { return against; }
+
+    /** Asks for the place the player wants, and notes what is in the way there. */
+    private boolean wanted(PartPlacement p) {
+        blocked = NOTHING;
+        boolean clear = clear(p);
+        against = clear ? NOTHING : blocked;
+        return clear;
+    }
+
+    private int blocked = NOTHING;
 
     /** The part has been put somewhere: from here on it may lie no deeper than there. */
     private PartPlacement put(PartPlacement p) {
         if (p == last ? lastDepth == null : !clear(p)) return now;
         if (p == last) nowDepth = lastDepth;
+        homeless = false;
         return now = p;
     }
 
@@ -156,8 +186,10 @@ public final class NoClip {
         return true;
     }
 
-    private static boolean over(double[] at, int i, Depth most, int k, double limit) {
-        return most != null && at[i] > Math.max(limit, (k == 0 ? most.still : most.walking)[i] + 1e-6);
+    private boolean over(double[] at, int i, Depth most, int k, double limit) {
+        if (most == null || at[i] <= Math.max(limit, (k == 0 ? most.still : most.walking)[i] + 1e-6)) return false;
+        blocked = i == 0 ? BODY : i == 1 ? TWIN : i - 2;
+        return true;
     }
 
     // ---- dragging ---------------------------------------------------------------------------------------------------
@@ -203,6 +235,7 @@ public final class NoClip {
         more = false;
         if (snapped != null && clear(snapped)) {
             held = false;
+            against = NOTHING;
             atX = askedX = x;
             atY = askedY = y;
             return put(snapped);
@@ -212,7 +245,7 @@ public final class NoClip {
         waited = again ? waited + 1 : 0;
         PartPlacement here = spot.at(x, y);
         // A gap it only just fits in isn't jumped into while the mouse passes over it, only once it rests there.
-        boolean fits = clear(here), jump = fits && held && !leg && far(now, here) > 3 * PX;
+        boolean fits = wanted(here), jump = fits && held && !leg && far(now, here) > 3 * PX;
         if (jump && waited < REST && !roomy(x, y, spot)) {
             fits = false;
             more = true;
@@ -328,7 +361,7 @@ public final class NoClip {
 
     /** As far as the part can go from what it is to {@code asked}: all the way if there is room there, whatever is between. */
     public PartPlacement toward(PartPlacement asked) {
-        if (clear(asked)) return put(asked);
+        if (wanted(asked)) return put(asked);
         PartPlacement from = now;
         double lo = 0, hi = 1;
         for (int k = 15; k > 0; k--) {
@@ -421,6 +454,7 @@ public final class NoClip {
         }
         now = best;
         nowDepth = depth(best, null);
+        homeless = false;
         return best;
     }
 
@@ -467,4 +501,58 @@ public final class NoClip {
                 look.tried(g, part), dev.primordia.core.look.FaceInput.NONE), part);
         return hold;
     }
+
+    // ---- a creature that has parts in each other already ------------------------------------------------------------------
+
+    /** Which of two parts makes way: the ones that are easily moved first, and what the creature stands, eats and sees with last. */
+    private static int gives(PartSlot s) {
+        return switch (s.kind()) {
+            case DETAIL -> 0;
+            case FIN -> 1;
+            case BODY -> 2;
+            case WING -> 3;
+            case ARM -> 4;
+            case LEG -> 5;
+            case EYES -> 6;
+            case MOUTH -> 7;
+        };
+    }
+
+    /**
+     * The same creature with the parts that lie in something moved clear, each to the nearest room there is. What has no room anywhere near
+     * comes out as far as it can. Only ever asked for by the player.
+     */
+    public static Genome untangle(Genome g, PartLookup parts, CreatureLook look) {
+        java.util.Set<Long> gaveUp = new java.util.HashSet<>();
+        for (int step = 0; step < 24; step++) {
+            CreatureRig rig = new CreatureRig(g, parts);
+            CreatureLook on = look.tried(g, -1);
+            Clearance.Clash worst = null;
+            for (Clearance.Clash c : Clearance.clashes(g, parts, rig, on)) if (!gaveUp.contains(key(c))) {
+                worst = c;
+                break;
+            }
+            if (worst == null) return g;
+            List<Integer> movers = new ArrayList<>();
+            movers.add(worst.part());
+            if (worst.other() >= 0 && worst.other() != worst.part()) movers.add(worst.other());
+            Genome of = g;
+            movers.sort(java.util.Comparator.comparingInt(i -> parts.get(of.parts().get(i).partId()).map(d -> gives(d.slot())).orElse(9)));
+            boolean helped = false;
+            for (int i : movers) {
+                NoClip room = new NoClip(g, parts, rig, on, i);
+                PartPlacement was = g.parts().get(i);
+                double before = room.trouble(was);
+                PartPlacement to = room.settle(was);
+                if (to.equals(was) || room.trouble(to) > before - 0.02) continue;
+                g = GenomeEdits.setPart(g, i, to);
+                helped = true;
+                break;
+            }
+            if (!helped) gaveUp.add(key(worst));
+        }
+        return g;
+    }
+
+    private static long key(Clearance.Clash c) { return (long) c.part() << 32 | c.other() + 1L; }
 }
