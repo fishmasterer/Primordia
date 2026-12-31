@@ -35,7 +35,8 @@ public final class CreatureMeshes {
             this.rig = rig;
             this.keyframes = new MeshLod.Keyframes(m -> {
                 CreatureRig.Pose pose = rig.pose(m, CreatureRig.FLAT, look().lift());
-                return new MeshLod.Posed(pose, BodyMesher.build(genome, PARTS, rig, pose, m, 0, look().look(), FaceInput.NONE));
+                BodyMesher.Built built = BodyMesher.built(genome, PARTS, rig, pose, m, 0, look().look(), FaceInput.NONE);
+                return new MeshLod.Posed(pose, built.boxes()).with(built.mesh() == null ? null : dev.primordia.core.look.Grasp.of(genome, PARTS, rig, pose, m, 0, look().look(), built.mesh()));
             });
         }
 

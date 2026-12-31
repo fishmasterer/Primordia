@@ -82,6 +82,7 @@ public final class ToolHold {
         CreatureRig.Pose pose = rig.pose(still, CreatureRig.FLAT);
         BodyMesher.Built built = BodyMesher.built(g, parts, rig, pose, still, 0, look, FaceInput.NONE);
         BodyMesher.Hold hold = BodyMesher.holdPoint(g, parts, rig, pose, still, 0);
+        if (built.mesh() != null) hold = Grasp.of(g, parts, rig, pose, still, 0, look, built.mesh()).hold(hold);
         List<Solid> all = new ArrayList<>();
         for (int i = 0; i < built.boxes().size(); i++) {
             int owner = i < built.owners().size() ? built.owners().get(i) : -1;

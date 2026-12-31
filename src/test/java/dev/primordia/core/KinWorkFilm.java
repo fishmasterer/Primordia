@@ -107,7 +107,7 @@ public final class KinWorkFilm {
                 if (works[i] == Activity.HAMMER || works[i] == Activity.CRAFT) block(r, c, spot + 0.05, 0, 0.6, 0.6, planks, planks);
                 if (works[i] == Activity.HEW) for (int y = 0; y < 4; y++) block(r, c, spot + 0.75, y, 0.9, 1, log, logTop);
                 for (OrientedBox b : boxes) r.box(c, b, skin[i], 0x888888, false);
-                BodyMesher.Hold at = BodyMesher.holdPoint(g[i], PARTS, rig[i], pose, m, 0);
+                BodyMesher.Hold at = dev.primordia.core.look.Grasp.hold(g[i], PARTS, rig[i], pose, m, 0, look[i]);
                 ToolHold.Held held = ToolHold.of(g[i], PARTS, rig[i], look[i], tools[i]).now(at, pose, m);
                 if (!tools[i].isEmpty()) KinLineUp.hold(r, c, tools[i], held, KinWear.toolSize(g[i].maxRadius()));
                 boolean fish = now == Activity.CATCH && anim[i].toiled() >= WorkMoves.LANDED;

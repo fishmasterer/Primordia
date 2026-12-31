@@ -39,7 +39,7 @@ public final class ToolHoldTests {
                 CreatureRig rig = new CreatureRig(on.genome(), PARTS);
                 CreatureLook look = CreatureLook.build(on.genome(), PARTS, rig, art, on.body());
                 CreatureRig.Pose pose = rig.pose(still, CreatureRig.FLAT);
-                BodyMesher.Hold hold = BodyMesher.holdPoint(on.genome(), PARTS, rig, pose, still, 0);
+                BodyMesher.Hold hold = dev.primordia.core.look.Grasp.hold(on.genome(), PARTS, rig, pose, still, 0, look);
                 String tool = job == Dress.Job.CHIEF ? "tribe_chief_staff" : job == Dress.Job.HEALER ? "tribe_healer_staff" : job == Dress.Job.BUILDER ? "tribe_mallet" : "tribe_spear";
                 String of = tool + " with species " + k;
                 if (hold.inMouth()) jaws++;
