@@ -276,7 +276,8 @@ public final class WildSpawnGameTests {
             }
         });
         helper.succeedWhen(() -> {
-            helper.assertTrue(slept[0], "The herd should fall asleep first");
+            helper.assertTrue(slept[0], "The herd should fall asleep first: " + herd.stream().map(c -> HerdRhythmGoal.of(c).map(HerdRhythmGoal::describe).orElse("") + ", awake for "
+                    + (c.awakeUntil() - helper.getLevel().getGameTime()) + running(c)).toList());
             helper.assertTrue(herd.stream().noneMatch(CreatureEntity::isAsleep), "A creature in a fight is awake");
         });
     }
