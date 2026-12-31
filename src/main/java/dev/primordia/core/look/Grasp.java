@@ -91,13 +91,13 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
         if (out.dot(radial) < 0) out = out.scale(-1);
         double haft = motion == null ? 0 : motion.life().fight(side == 0 ? FightPose.Ch.HAFT : FightPose.Ch.HAFT_LEFT), at = fist[0], off = fist[1];
         Vec3 thumb = Vec3.ZERO;
-        if (haft > 0) {
+        if (haft != 0) {
             PartArt art = look.art(p.partId());
             Fist round = art == null ? new Fist(at, 0, java.util.Map.of()) : fist(look, art);
             palm = thumbUp(palm, along, radial, haft);
-            thumb = thumbUp(out.scale(-1), along, radial, haft).scale(haft);
-            at += (round.along() - at) * haft;
-            off += (round.palm() - off) * haft;
+            thumb = thumbUp(out.scale(-1), along, radial, haft).scale(Math.abs(haft));
+            at += (round.along() - at) * Math.abs(haft);
+            off += (round.palm() - off) * Math.abs(haft);
         }
         return new Spot(j.wrist().add(along.scale(at * PX)).add(palm.scale(off * PX)), along, palm, out, fist[2] * PX, thumb);
     }
@@ -134,7 +134,7 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
 
     /** A direction of a hand turned with it about the forearm, from palm down to palm inward, as a hand takes a handle. */
     static Vec3 thumbUp(Vec3 v, Vec3 along, Vec3 radial, double haft) {
-        return BodyMesher.rotate(v, along, (radial.x() < 0 ? 1 : -1) * Math.toRadians(85) * haft);
+        return BodyMesher.rotate(v, along, (radial.x() < 0 ? 1 : -1) * Math.toRadians(85) * Math.max(0, haft));
     }
 
     /** How the hand of this arm closes round a handle. */

@@ -90,7 +90,7 @@ public final class HoldSheet {
     static CreatureRig.Motion holding(CreatureRig.Motion m, String item) {
         if (item.equals("none")) return m;
         var p = m.life().fight().with(dev.primordia.core.anim.FightPose.Ch.GRIP, 1);
-        return m.withLife(m.life().fighting(ItemHold.hafted(what(item)) ? p.with(dev.primordia.core.anim.FightPose.Ch.HAFT, 1) : p, m.life().kit()));
+        return m.withLife(m.life().fighting(p.with(dev.primordia.core.anim.FightPose.Ch.HAFT, ItemHold.haft(what(item))), m.life().kit()));
     }
 
     /** As the game holds it now. */

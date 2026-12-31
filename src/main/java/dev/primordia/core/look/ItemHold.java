@@ -110,9 +110,13 @@ public final class ItemHold {
         return k < 1e-3 ? plain : plain.normalize().scale(1 - k).add(s.haft()).add(s.along().scale(lean * k));
     }
 
-    /** Whether it is held by a handle that a hand closes round. */
-    public static boolean hafted(Kind k) {
-        return k == Kind.TOOL || k == Kind.ROD || k == Kind.STEM || k == Kind.BOW || k == Kind.TRIDENT;
+    /** How a hand closes on it ({@link dev.primordia.core.anim.FightPose.Ch#HAFT}): 1 a fist round it, thumb up; -1 palm down, as on a bucket's handle; 0 for neither. */
+    public static int haft(Kind k) {
+        return switch (k) {
+            case TOOL, ROD, STEM, SMALL, BOW, TRIDENT -> 1;
+            case HANGS -> -1;
+            case CROSSBOW, SHIELD, BLOCK -> 0;
+        };
     }
 
     private static Put hand(Kind k, Grasp.Spot s, double size, double raised) {
@@ -125,9 +129,15 @@ public final class ItemHold {
             case STEM -> stood(k, s.at(), round(s, out.scale(0.2).add(Vec3.UP).add(ahead.scale(0.2)), 0), ahead, size);
             case BOW -> stood(k, s.at(), round(s, Vec3.UP.add(out.scale(0.35 * (1 - raised))).add(ahead.scale(0.25 * (1 - raised))), 0), ahead, size);
             case CROSSBOW -> stood(k, s.at(), out, ahead, size);
-            // Between the tips of the fingers, clear of the paw.
-            case SMALL -> new Put(s.at().add(s.along().scale(0.8 * s.room())), ahead, Vec3.UP, ahead.cross(Vec3.UP).normalize(), new Vec3(6, 4, 8), size);
-            case HANGS -> new Put(s.at(), ahead, Vec3.UP, ahead.cross(Vec3.UP).normalize(), new Vec3(8, 14.5, 8), size);
+            case SMALL -> { // its lower end in the fist and the rest out past the thumb; or before the fingers of a hand that isn't drawn closed
+                double k1 = s.haft().length();
+                Vec3 up = round(s, Vec3.UP, 0.1).normalize(), to = ahead.sub(up.scale(ahead.dot(up))).normalize();
+                yield new Put(s.at().add(s.along().scale(0.8 * s.room() * (1 - k1))), to, up, to.cross(up).normalize(), new Vec3(6 + 2 * k1, 4 - 1.5 * k1, 8), size);
+            }
+            case HANGS -> { // its handle goes the way the fingers close round
+                Vec3 across = s.haft().length() > 0.5 ? out : ahead;
+                yield new Put(s.at(), across, Vec3.UP, across.cross(Vec3.UP).normalize(), new Vec3(8, 14.5, 8), size);
+            }
             case BLOCK -> new Put(s.at().add(s.along().scale(0.5 * s.room())), out, Vec3.UP, out.cross(Vec3.UP).normalize(), new Vec3(8, 16, 8), size);
             case SHIELD -> { // on the outside of the forearm, and turned ahead to block
                 Vec3 face = out.scale(1 - raised).add(ahead.scale(0.25 + raised)).normalize();

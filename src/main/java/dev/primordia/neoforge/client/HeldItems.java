@@ -66,15 +66,15 @@ final class HeldItems {
         FightPose now = m.life().fight();
         double right = now.get(FightPose.Ch.GRIP), left = now.get(FightPose.Ch.GRIP_LEFT);
         FightPose p = now;
-        if (right > 0.01 && (tool || hafted(who.getMainHandItem(), who))) p = p.with(FightPose.Ch.HAFT, right);
-        if (left > 0.01 && hafted(who.getOffhandItem(), who)) p = p.with(FightPose.Ch.HAFT_LEFT, left);
+        if (right > 0.01) p = p.with(FightPose.Ch.HAFT, right * (tool ? 1 : haft(who.getMainHandItem(), who)));
+        if (left > 0.01) p = p.with(FightPose.Ch.HAFT_LEFT, left * haft(who.getOffhandItem(), who));
         return p == now ? m : m.withLife(m.life().fighting(p, m.life().kit()));
     }
 
-    private static boolean hafted(ItemStack stack, LivingEntity who) {
-        if (stack.isEmpty()) return false;
+    private static int haft(ItemStack stack, LivingEntity who) {
+        if (stack.isEmpty()) return 0;
         ItemHold.Kind k = kind(stack, who);
-        return k != null && ItemHold.hafted(k);
+        return k == null ? 0 : ItemHold.haft(k);
     }
 
     /** Draws one of the two things it holds. In the rig's space before the x mirror, so rig x is flipped by hand. */

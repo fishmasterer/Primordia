@@ -60,7 +60,7 @@ public record FightPose(double[] of, int key) {
         LEVEL,
         /** The fingers of its right and its left hand closed round what is in them: 0 to 1. */
         GRIP, GRIP_LEFT,
-        /** How far that is a handle: the hand is turned thumb up and its fingers go round it. 0 to 1. */
+        /** How far that is a handle: the hand is turned thumb up and its fingers go round it. 0 to 1; below 0 the palm stays down, as for a bucket's. */
         HAFT, HAFT_LEFT
     }
 
