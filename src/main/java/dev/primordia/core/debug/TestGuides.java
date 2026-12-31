@@ -215,7 +215,7 @@ public final class TestGuides {
                     "A town of 24 with three friends who can lead, early in the morning. Its builders are one goal short of a speciality.",
                     List.of(step("Use the Hall, click People, then Work. Pick a crew and press + by its share.", "You see the town from above, with a name over each crew. With Auto on, that crew's number goes up and others go down."),
                             step("Pick Builders, then Choose a leader.", "Your friends who can build stand in the street, with stars for how good they are. The crew works better with one."),
-                            step("Press More, then Set the goal. Then press Finish builds.", "Goal met: 1 Cheer, and the crew can pick a speciality."),
+                            step("Press More, then Set the goal. Then press Finish builds.", "Goal met, and the crew can pick a speciality."),
                             step("Hold the Bone Whistle, hold the order wheel's key and pick a crew on the inner ring.", "The outer ring has that crew's orders, and only that crew follows them.")),
                     List.of(HALL, FINISH, DAWN, STOCK)),
             new Guide("city_sheet", "City sheet", CITIES, NEXT, "Every city runs on the same four numbers: Food, Order, Garrison and Militia.",
@@ -661,7 +661,7 @@ public final class TestGuides {
                     "A town with a Barracks and a Watchtower. Night falls and a raid starts.",
                     List.of(step("Stay near your Hall.", "Raiders come from outside the wall, and a bar shows how the raid goes."),
                             step("Hold the Bone Whistle, hold the order wheel's key and pick the guards.", "The guards follow the order you give them."),
-                            step("Beat the raiders, or press Next dawn.", "A message says how it ended. A beaten raid cheers your town up.")),
+                            step("Beat the raiders, or press Next dawn.", "A message says how it ended. Citizens thank whoever stood near the Hall.")),
                     List.of(HALL, GOD, DAWN, new Shortcut("Another raid", "test raid town", "Night falls and a raid starts"), new Shortcut("Call it off", "test clear", "Ends every raid"))));
 
     /** Every system, in the order of the game. */

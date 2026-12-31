@@ -55,8 +55,7 @@ As Spore's citizens do. The rules of fire and of ruins are as they were; this is
 
 ## Joining in, and stands
 
-- Stand in a circle for 3 seconds and you are in it. A joyful one in your own town gives 1 cheer, once a day for each player and
-  3 a day for the town. The count is not saved, so a restart begins the day's again.
+- Stand in a circle for 3 seconds and you are in it. Its people look at you and show how they feel: hearts from a joyful one.
 - Use somebody in a scene for a line on what it is about.
 - **Scene Stand** (lectern, painting, lantern): on the town's land, by those who may build. Use it for the next scene, sneak and
   use it for the hour. Citizens play it beside the stand once a day, whatever the mood. Saved in `primordia_scenes`.

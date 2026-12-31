@@ -5,7 +5,7 @@ How the citizens of a player's town feel, 0 to 100, with 50 as neutral. The rule
 `neoforge/civ/Moods`. Players see it as one of five
 faces, and as **Loyalty** on the town sheet (`docs/town-sheet.md`), which lists what makes it.
 
-Mood is not Cheer. Cheer is money the bell spends; mood is never spent. A festival raises both.
+Mood is never spent. Cheer, which the bell spent until December 2026, is money now (`docs/town-income.md`).
 
 ## What makes it
 
@@ -43,7 +43,7 @@ first, and only finished buildings count.
 | World Garden (civic object) | 0 | Keeps 25 citizens content. One a town, for one piece of each planet mineral (`docs/minerals.md`) |
 
 Playhouse, Works, House (30) and Watchtower (40) keep Spore's order of 2, 3, 4 and 5. A civic object's real price is its
-plot. It names no district, adds no pull (Renown in code) and drops no Cheer, so decorations alone never make a city, and the lamps and
+plot. It names no district, adds no pull (Renown in code), so decorations alone never make a city, and the lamps and
 flowers standing on its plot aren't counted a second time. Houses are unhappy in a ward painted for Craft or Arms
 (one unhappy point each, `docs/planner.md`), not in a whole quarter as before. Rival cities and colonies don't build any of these; a colony's "Works" is still its Workshop.
 

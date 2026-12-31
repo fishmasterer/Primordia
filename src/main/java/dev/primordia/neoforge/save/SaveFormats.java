@@ -278,7 +278,23 @@ public final class SaveFormats {
     /** World data {@code primordia_cheer} (Cheer). */
     public static final Migrations<CompoundTag> CHEER = Versioned.nbt("cheer")
             .step(0, Versioned.introduced())
+            .step(1, SaveFormats::cheerIsMoney)
             .build();
+
+    /**
+     * v1 to v2: Cheer stopped being a currency. The file was one number for each town at its root; those move under
+     * "Banked", where {@code Cheer.fold} finds them and pays each town once.
+     */
+    static CompoundTag cheerIsMoney(CompoundTag in) {
+        CompoundTag banked = new CompoundTag();
+        for (String k : java.util.List.copyOf(in.getAllKeys())) {
+            if (k.equals(Versioned.TAG) || k.equals("Banked")) continue;
+            banked.putLong(k, in.getLong(k));
+            in.remove(k);
+        }
+        in.put("Banked", banked);
+        return in;
+    }
 
     /** World data {@code primordia_job_boards} (JobBoards). */
     public static final Migrations<CompoundTag> JOB_BOARDS = Versioned.nbt("job_boards")
