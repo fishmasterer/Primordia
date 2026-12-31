@@ -155,6 +155,7 @@ public final class PeopleDeals {
             }
         }
         PlanetPeoples.put(server, p);
+        if (p.allies().contains(team)) PeopleStars.join(server, p);
     }
 
     /** The players of a team on a planet now. */
