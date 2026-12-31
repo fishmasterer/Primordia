@@ -121,6 +121,9 @@ Under **Bosses and raids**, pick an apex and you are brought to its arena (`aren
 `./gradlew runClient -Pshots=try` takes pictures of the menu and sets every system up in turn on natural land; the log has
 what each setup answered. `-Pshots=bargain` films the bargaining table. `-Pshots=market` does the same for City prices alone and films the Market screen, also at the smallest size.
 
+`-Pshots=home` films an empire's headquarters, a trader's station and a warlike city: from far off, from where ships come in, before
+the leader, and the three scenes of winning it at each. What doesn't come in time is named in the log ("hung").
+
 `-Pshots=space` films a town's first steps in space: the pad, the launch, space, the first landing, a colony by a vent, the market and
 the first spice sale, each at a computer's size and a phone's with the goal showing. A step that isn't done in time is done for the
 player and named in the log (search for `hung`), so the rest is still filmed. A scene that takes the view is played

@@ -170,6 +170,8 @@ public final class DevShots {
     static final boolean BELOW = "below".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=space}: a town's first steps in space, from the pad to its first sale ({@link FirstSpaceShots}); also a part of the release ones. */
     static final boolean SPACE = "space".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=home}: an empire's headquarters, and the scene of each way to win it ({@link HomeShots}). */
+    static final boolean HOME = "home".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=touch}: a phone's fingers in the world and on the screens, over the phone's own line ({@link TouchShots}). */
     static final boolean TOUCH = "touch".equals(System.getProperty("primordia.shots"));
     /** Whether the game was started for any of them. Not a list of the names: every new one would have to change the same line. */
@@ -327,6 +329,10 @@ public final class DevShots {
         }
         if (SPACE) {
             if (FirstSpaceShots.run(mc)) mc.stop();
+            return;
+        }
+        if (HOME) {
+            if (HomeShots.run(mc)) mc.stop();
             return;
         }
         if (BELOW) {
