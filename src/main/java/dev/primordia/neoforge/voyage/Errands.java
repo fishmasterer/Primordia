@@ -292,7 +292,7 @@ public final class Errands {
         CorsairEntity c = empire == null ? null : Voids.EMPIRE_SHIP.get().create(level);
         int about = level.getEntitiesOfClass(CorsairEntity.class, new AABB(at, at).inflate(EmpireFleets.FAR), Entity::isAlive).size();
         if (c == null || FleetRules.room(1, about) == 0) return null;
-        c.step = RankScale.step(Deeds.rankAround(met));
+        c.step = Voids.strength(level, at, e.empire());
         c.flyFor(e.empire(), empire, ShipKind.MERCHANT, CorsairEntity.Duty.TRADE, Voids.random(level));
         load(c, e);
         c.moveTo(at.x, at.y, at.z, 0, 0);
