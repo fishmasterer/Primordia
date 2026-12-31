@@ -11309,6 +11309,7 @@
   "primordia.msg.civ.vehicles.cant_change.towed": "That vehicle is on its way home.",
   "primordia.msg.civ.vehicles.pad.vehicle": "\"%s\" stands on the pad.",
   "primordia.msg.civ.vehicles.pad.clearing": "Your town's builders are still clearing the pad.",
+  "primordia.msg.civ.vehicles.pad.cleared": "Your town's builders have cleared the pad.",
   "primordia.msg.civ.vehicles.pad.building": "a vehicle is being built on the pad.",
   "primordia.msg.civ.vehicles.pad.in_the_way": "In the way on the pad: %s.",
   "primordia.msg.civ.vehicles.pad.in_the_way_more": "In the way on the pad: %s and %s more blocks.",
