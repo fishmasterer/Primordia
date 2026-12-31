@@ -650,8 +650,10 @@ def kit_home_tallneck():
 ALL = [mouth_basic, mouth_fangs, mouth_grazer, eyes_basic, leg_fast, leg_padded, detail_horns, brow_ridges, back_ridge, kit_home_stalker, kit_home_newt, kit_home_glypto, kit_home_critter, kit_home_tallneck]
 
 if __name__ == "__main__":
-    import fine_mouths, fine_soft_mouths, fine_eyes, fine_legs, fine_crests, fine_bodies_big, fine_bodies_long, fine_bodies_small, fine_bodies_insect, fine_sea, fine_fins, fine_hides, fine_faces, fine_jaws  # noqa: E401
+    import glob, importlib, os  # noqa: E401
+    files = sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fine_*.py")))  # each lists its parts in ALL
+    more = [importlib.import_module(os.path.basename(f)[:-3]) for f in files]
     wanted = sys.argv[1:]
-    for part in ALL + [p for m in (fine_mouths, fine_soft_mouths, fine_eyes, fine_legs, fine_crests, fine_bodies_big, fine_bodies_long, fine_bodies_small, fine_bodies_insect, fine_sea, fine_fins, fine_hides, fine_faces, fine_jaws) for p in m.ALL]:
+    for part in ALL + [p for m in more for p in getattr(m, "ALL", ())]:
         if not wanted or part.__name__ in wanted:
             part()

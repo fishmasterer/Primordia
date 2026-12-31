@@ -34,7 +34,7 @@ Any part with the Glide ability gives it. The rules are `core/companion/WingRule
   fans of feathers. Each joint trails the one before it, so a beat runs out to the tip; on the way up the wing half closes. On the ground the elbow, wrist and
   fingers fold shut along the side. A skin wing's skin is flat pieces, each tied to three points on the bones (`primordia:skin` in the model: three of
   `[bone, [x, y, z]]`), so it stretches and pleats with them. All of it is look only: glide, stats and saved creatures know nothing of it. The models
-  come from `tools/art/redesign/limbs.py`. `./gradlew wingPreview -Pout=/tmp/wings.png` draws all four kinds close up; give a folder for a film.
+  come from `tools/art/redesign/fine_wings.py`. `./gradlew wingPreview -Pout=/tmp/wings.png` draws every kind close up; give a folder for a film.
 - **Settings:** `glideLeans` in `primordia-client.toml` stops the view from leaning and moving aside. FOV Effects scales the widening. Everything works on
   Controlify's own Jump, look, move and sneak bindings.
 
