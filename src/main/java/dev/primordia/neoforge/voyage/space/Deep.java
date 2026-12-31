@@ -127,7 +127,7 @@ public final class Deep {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             // Loose things float where they are.
-            if (is(e.getLevel()) && (e.getEntity() instanceof ItemEntity || e.getEntity() instanceof ExperienceOrb)) e.getEntity().setNoGravity(true);
+            if (is(e.getLevel()) && !dev.primordia.neoforge.voyage.headquarters.Stations.air(e.getLevel(), e.getEntity().position()) && (e.getEntity() instanceof ItemEntity || e.getEntity() instanceof ExperienceOrb)) e.getEntity().setNoGravity(true);
         });
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && is(p.level())) died.get().add(p.getUUID());
@@ -738,6 +738,7 @@ public final class Deep {
             t.putDouble("BeltHalf", b.half());
             t.putDouble("BeltTall", b.tall());
         });
+        if (server != null) dev.primordia.neoforge.voyage.headquarters.Stations.seen(server, star.address()).ifPresent(s -> t.put("Station", s));
         // Two numbers a star: which way (a 65536th of a turn round, and up and down), and how bright and what kind.
         List<Integer> sky = new ArrayList<>();
         for (Star s : lights(g, star)) {
