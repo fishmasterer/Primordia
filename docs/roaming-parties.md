@@ -330,7 +330,7 @@ Test menu: **Lords and robbers on the roads**, or `/primordia test roam <lord|ro
 Compared with the original's rules on 27 December 2026 (`bannerlord-rules/checks/pr-909-roaming-parties.md` in the project files).
 On purpose: a plan every 10 seconds, not every 5 minutes; lords look for robbers and escort traders, to have something to do before
 there is war; 10 days of food (Bannerlord's 30, for sieges a quarter as long). Until 28 December 2026 lords went home after 4 days and each civilization had 2 out at most. Now every city's lord may be out, and need ends a tour; robbers wait by one road.
-Town patrols are fewer and smaller than Bannerlord's on the Civilization stage (2 of 8 to 12, not one for each town of 15 to 25), come out of the garrison, and only cities of level 4 and 5 send them.
+Town patrols are fewer and smaller than Bannerlord's on the Civilization stage (2 of 5 to 8, not one for each town of 15 to 25), come out of the garrison, and only cities of level 4 and 5 send them.
 Whom lords go for and run from is Bannerlord's since 28 December 2026. Ours are the 90 seconds, the 128 blocks round a Hall, one hunter for an army, and hunting only near
 their own land. Still to follow: captains' parties that march without their player, which lords don't size up yet; and recruits taken from the
 city's own offers and garrison, which is the gate for letting players fight, capture or loot a lord.

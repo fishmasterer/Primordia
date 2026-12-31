@@ -302,14 +302,21 @@ public final class JobBoards {
 
     // ---- the counts ---------------------------------------------------------------------------------------------
 
+    /** The tools on a town's boards, by the job each asks for. */
+    public static java.util.Map<String, Integer> tools(MinecraftServer server, UUID town) {
+        java.util.Map<String, Integer> out = new java.util.HashMap<>();
+        for (Board b : Data.get(server).of(town)) for (ItemStack s : b.tools()) tool(s).ifPresent(k -> out.merge(JobBoardRules.role(k), 1, Integer::sum));
+        return out;
+    }
+
     /** Whether a town has job boards (they add seats now; the Jobs tab always sets them too). */
     public static boolean governs(MinecraftServer server, UUID tribe) {
         return !Data.get(server).of(tribe).isEmpty();
     }
 
     /**
-     * One rule for seats (Town Hall design, Dec 2026): hanging a tool adds a seat of its job and locks it, as + and the
-     * lock on the Jobs tab do; taking it down takes the seat away again. The Jobs tab sets seats as well.
+     * A tool on a board asks for one hand at its job, beside what the buildings ask for ({@link #tools}). Where the
+     * player still holds that job at a number of their own, from before citizens chose, the number changes by one.
      */
     static void seat(MinecraftServer server, UUID town, ItemStack stack, int by) {
         Optional<JobBoardRules.Tool> kind = tool(stack);
@@ -318,6 +325,10 @@ public final class JobBoards {
         String role = JobBoardRules.role(kind.get());
         TribeWorkData data = TribeWorkData.get(server);
         var w = data.of(tribe.get());
+        if (!dev.primordia.neoforge.civ.Crews.yours(server, town, w, role) && Crews.of(server, town).shares().isEmpty()) {
+            TribeRoles.recheck(server, tribe.get());
+            return;
+        }
         int n = w.targets().getOrDefault(role, 0) + by;
         if (role.equals(dev.primordia.core.sim.Roles.EARTHWORKS)) n = Math.min(n, JobBoardRules.MAX_EARTHWORKS);
         data.put(w.withChiefTarget(role, RoleAssignment.clampTarget(Math.max(0, n), Tribes.maxMembers(server, town))));
