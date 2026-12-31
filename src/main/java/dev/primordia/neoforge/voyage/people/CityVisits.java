@@ -367,7 +367,7 @@ public final class CityVisits {
         // An empire's leader at its headquarters.
         var home = roleOf(m).equals(CHIEF) ? Capitals.here(pl).filter(h -> c.index() == 0) : Optional.<dev.primordia.neoforge.voyage.headquarters.HqVisits.Here>empty();
         if (home.isPresent()) {
-            dev.primordia.neoforge.voyage.headquarters.HqVisits.leader(pl, home.get());
+            dev.primordia.neoforge.voyage.headquarters.HqVisits.leader(pl, home.get(), m);
             return;
         }
         switch (roleOf(m)) {
@@ -402,6 +402,12 @@ public final class CityVisits {
         }
         talk(pl, m);
         return true;
+    }
+
+    /** Whether somebody is the chief of an empire's headquarters. */
+    public static boolean leads(Entity e) {
+        return e instanceof CreatureEntity m && roleOf(m).equals(CHIEF) && e.level() instanceof PlanetLevel l
+                && PlanetCitizens.cityOf(m).filter(c -> Capitals.of(l.dimension().location().toString(), c) != null).isPresent();
     }
 
     private static void send(ServerPlayer pl, CreatureEntity m, City c, Component title, Component said, List<Component> notes, List<CityTalkPayload.Action> acts) {

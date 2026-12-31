@@ -151,6 +151,12 @@ final class HqPeople {
         return null;
     }
 
+    /** Whether somebody is the leader at a station. */
+    static boolean leads(HqVisits.Here h, Entity m) {
+        CompoundTag t = m.getPersistentData().getCompound(TAG);
+        return m.getPersistentData().contains(TAG) && t.getInt(T_STAR) == h.star() && t.getInt(T_SPOT) < h.plan().spots().size() && h.plan().spots().get(t.getInt(T_SPOT)).use() == HqPlan.Use.LEADER;
+    }
+
     private static void talk(ServerPlayer p, Entity m) {
         CompoundTag t = m.getPersistentData().getCompound(TAG);
         HqVisits.Here h = HqVisits.here(p).filter(x -> x.star() == t.getInt(T_STAR) && t.getInt(T_SPOT) < x.plan().spots().size()).orElse(null);
@@ -158,11 +164,12 @@ final class HqPeople {
         HqPlan.Spot s = h.plan().spots().get(t.getInt(T_SPOT));
         String who = HqVisits.empire(t.getString(T_OF));
         switch (s.use()) {
-            case LEADER -> HqVisits.leader(p, h);
+            case LEADER -> HqVisits.leader(p, h, m);
             case KEEPER -> {
                 HqPlace place = h.plan().placeAt(s.x(), s.y(), s.z()).orElse(HqPlace.DOCK);
                 if (!HqVisits.open(p, h.empire(), place)) return;
                 if (place == HqPlace.EXCHANGE || place == HqPlace.YARD) Empires.open(p, Galaxies.STAR + h.star());
+                else if (place == HqPlace.DOCK && dev.primordia.neoforge.voyage.Commissions.owed(p, h.empire())) Notify.bar(p, Notify.Tone.NEWS, "voyage.commission.dock_says");
                 else Notify.bar(p, Notify.Tone.NOTE, place == HqPlace.DOCK ? "voyage.headquarters.dock_says" : "voyage.headquarters.keeper_says", who);
             }
             case ENVOY -> Notify.bar(p, Notify.Tone.NOTE, "voyage.headquarters.envoy_says", who, HqVisits.empire(h.empire()));

@@ -259,6 +259,21 @@ public final class Capitals {
         return plan == null || ch == null || Stations.laid(ch) == 0 ? Optional.empty() : Optional.of(new HqVisits.Here(cap.empire(), cap.kind(), StarWars.star(p.server, planet), plan, cap.at()));
     }
 
+    /** Whether an empire has its capital on its home world, or will: not where the common city stays, is a ruin or is somebody else's. */
+    public static boolean comes(MinecraftServer server, int star, String empire) {
+        if (Stations.due(server, star, HqKind.Form.CITY).filter(d -> d.getKey().equals(empire)).isEmpty()) return false;
+        int world = dev.primordia.neoforge.voyage.Galaxies.galaxy(server).star(star).map(dev.primordia.core.galaxy.EmpireLand::raisedPlanet).orElse(-1);
+        if (world < 0) return false;
+        String planet = dev.primordia.core.galaxy.StarPlanets.id(star, world).dimension();
+        Capital cap = HeadquartersData.get(server).capital(planet).orElse(null);
+        if (cap != null && !cap.grown() || StarWars.builder(server, planet).filter(empire::equals).isEmpty()) return false;
+        PlanetPeople pp = PlanetPeoples.of(server, planet).orElse(null);
+        if (pp == null || pp.cities().isEmpty()) return true;
+        int at = cap == null ? 0 : cap.city();
+        City c = pp.cities().get().cities().size() <= at ? null : pp.cities().get().cities().get(at);
+        return c != null && c.size() == dev.primordia.core.civ.CitySize.CITY && !c.book().ruin() && c.book().owner().isEmpty();
+    }
+
     // ---- its plan ---------------------------------------------------------------------------------------------
 
     /** Its spots and boxes as it stands, or null while they are worked out. */

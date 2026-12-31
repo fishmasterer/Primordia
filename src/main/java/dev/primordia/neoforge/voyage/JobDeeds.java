@@ -445,18 +445,23 @@ public final class JobDeeds {
         Empire e = Empires.get(giver).orElse(null);
         if (e == null || e.core()) return Optional.empty();
         long day = WorldClock.day(server);
+        boolean inPerson = Commissions.inPerson(server, town, giver);
         String pick = null;
         for (var c : new java.util.TreeMap<>(JobChain.REGISTRY.all()).entrySet()) {
             if (!c.getValue().temperament().equals(e.trait())) continue;
             JobChain.State st = b.chains.getOrDefault(c.getKey(), JobChain.State.NEW);
             if (!st.open(c.getValue(), day)) continue;
             if (st.step() > 0) { pick = c.getKey(); break; }
+            if (inPerson) continue; // its leader gives it, at the headquarters
             if (pick == null) pick = c.getKey();
         }
         if (pick == null) return Optional.empty();
-        String id = pick;
+        return step(pick, b.chains.getOrDefault(pick, JobChain.State.NEW).step(), b, choices, seed);
+    }
+
+    /** A step of a chain as a job, if one of its kind can be asked now. */
+    static Optional<EmpireJob> step(String id, int step, EmpireRealms.Board b, List<EmpireJob> choices, long seed) {
         JobChain chain = JobChain.REGISTRY.get(id).orElseThrow();
-        int step = b.chains.getOrDefault(id, JobChain.State.NEW).step();
         JobChain.Step s = chain.steps().get(step);
         List<EmpireJob> of = choices.stream().filter(j -> j.kind() == s.kind() && b.open.stream().noneMatch(j::same)).toList();
         if (of.isEmpty()) return Optional.empty();
@@ -511,7 +516,11 @@ public final class JobDeeds {
         JobChain.State st = b.chains.getOrDefault(id, JobChain.State.NEW).done(chain);
         b.chains.put(id, st);
         d.setDirty();
-        if (!st.finished()) return;
+        if (!st.finished()) {
+            Commissions.next(p.server, town, giver, b, id);
+            return;
+        }
+        if (Commissions.finished(p, town, giver, id)) return;
         dev.primordia.neoforge.money.Money.earn(p, chain.money(), dev.primordia.core.money.MoneyRules.JOB);
         for (ServerPlayer o : Crews.with(p, town)) dev.primordia.neoforge.money.Money.earn(o, chain.money(), dev.primordia.core.money.MoneyRules.JOB);
         Standing.feel(p.server, town, giver, EmpireDeeds.JOB_DONE, chain.standing(), p);

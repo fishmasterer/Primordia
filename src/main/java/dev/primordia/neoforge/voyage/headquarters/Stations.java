@@ -190,6 +190,11 @@ public final class Stations {
         return m == null ? Optional.empty() : Optional.of(new HqVisits.Here(s.empire(), s.kind(), star, m.plan(), s.at()));
     }
 
+    /** Whether an empire has its station at its star, or will: a place for it may still have to be found. */
+    static boolean comes(MinecraftServer server, int star, String empire) {
+        return due(server, star).filter(d -> d.getKey().equals(empire)).isPresent() && (of(server, star).isPresent() || looking.get().getOrDefault(empire, 0) >= 0);
+    }
+
     /** Whether a station's empire still holds its star, as this player's town sees it. */
     static boolean holds(ServerPlayer p, int star, String empire) {
         return EmpireRealms.empireAt(p.server, star, dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID()).map(dev.primordia.core.civ.Town::id).orElse(null)).filter(empire::equals).isPresent();
@@ -475,6 +480,14 @@ public final class Stations {
             looking.get().remove(d.getKey());
             models.get().remove(d.getKey());
         });
+    }
+
+    /** As if there were no free place for an empire's station, or, after that, as if nobody had looked. */
+    public static void forTestsNone(MinecraftServer server, String empire, boolean none) {
+        int star = EmpireRealms.realms(server).get(empire).home();
+        HeadquartersData.get(server).forget(star);
+        if (none) looking.get().put(empire, -1);
+        else looking.get().remove(empire);
     }
 
     /** The version laid in a chunk, set to another as if an older model stood there. */

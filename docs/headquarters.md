@@ -55,3 +55,19 @@ in `primordia_headquarters`.
   before that day counts as received while its Standing is 0 or more. Then the leader deals as an envoy does (`Empires.open`).
 - **Who is in a station** (`HqPeople`): each at their spot while a player is within 56 blocks, never saved. The keepers of the
   Exchange and the Yard deal as an envoy does. The Row has an envoy of each written empire the host isn't at war with, as far as its doors go.
+
+## Commissions
+
+`core/voyage/headquarters/CommissionRules`, `neoforge/voyage/Commissions`. They are the empires' chains of jobs
+(`data/primordia/job_chains`, docs/empires-and-spice.md), given and paid by the leader in person.
+
+- An empire with a headquarters at its home star, or with one to come, no longer starts a chain on its board. Its leader gives one
+  from 20 Standing or with a pact, once the envoy's favours are done. One at a time for a town, and 3 days' rest after a failure.
+- The steps are ordinary jobs on the empire's board. The first takes the place of a job nobody has begun; each next one comes at
+  once when the last is handed in, if one of its kind can be asked.
+- After the last step the leader owes the town (`Owed` in `primordia_headquarters`) and pays when spoken to. If the empire loses
+  its home first, the town is paid where it is.
+- Each one paid is counted (`Commissions`: how many, then the bars Trade, Force and Influence) and adds 25 to the bar that most of
+  its steps fit. The bars do nothing yet: winning a headquarters will read them.
+- Those done come round again after the others. A chain that was under way in an older world goes on as it was.
+- An empire with no headquarters to go to offers and pays its chains by its board, as before.

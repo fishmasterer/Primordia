@@ -193,6 +193,31 @@ public final class HeadquartersGameTests {
                     helper.assertTrue(HqVisits.forTestsReceivedNow(server, town.id(), empire), "And has received the town");
                     var d = dev.primordia.neoforge.voyage.EmpireRealms.Data.get(server);
                     helper.assertTrue(d.contact(town.id(), empire).isPresent(), "Which has met the empire now");
+                    // A commission is taken from the leader, done on the board, and paid by the leader.
+                    var hq = dev.primordia.neoforge.voyage.headquarters.HeadquartersData.get(server);
+                    standing.accept(0, Stance.NEUTRAL);
+                    dev.primordia.neoforge.voyage.Jobs.forTestsPut(server, town.id(), empire, List.of());
+                    helper.assertTrue(dev.primordia.neoforge.voyage.Commissions.forTestsInPerson(server, town.id(), empire), "This empire asks in person");
+                    helper.assertTrue(dev.primordia.neoforge.voyage.Jobs.forTestsOpen(server, town.id(), empire).stream().allMatch(j -> j.chain().isEmpty()), "So its board has none by itself");
+                    dev.primordia.neoforge.voyage.Commissions.forTestsTake(p, leader);
+                    helper.assertTrue(dev.primordia.neoforge.voyage.Commissions.forTestsOn(server, town.id(), empire).isEmpty(), "None below 20 Standing");
+                    standing.accept(30, Stance.NEUTRAL);
+                    dev.primordia.neoforge.voyage.Galaxies.galaxy(server).stars().stream().filter(x -> x.role() != Star.Role.CENTRE && x.address() != star.address())
+                            .limit(4).forEach(x -> dev.primordia.neoforge.voyage.Galaxies.chartStar(p, List.of(), x)); // somewhere to take the builder
+                    hq.owe(town.id(), empire, "");
+                    hq.paid(town.id(), empire, null); // one done, so that the second is next: its steps can always be asked
+                    dev.primordia.neoforge.voyage.Commissions.forTestsTake(p, leader);
+                    helper.assertTrue(dev.primordia.neoforge.voyage.Commissions.forTestsOn(server, town.id(), empire).equals("primordia:builder_new_yard#0"), "Taken: " + dev.primordia.neoforge.voyage.Commissions.forTestsOn(server, town.id(), empire));
+                    helper.assertTrue(dev.primordia.neoforge.voyage.Jobs.forTestsOpen(server, town.id(), empire).size() == 3, "In place of another job, not beside three");
+                    for (int step = 0; step < 3; step++) {
+                        helper.assertTrue(dev.primordia.neoforge.voyage.Commissions.forTestsOn(server, town.id(), empire).endsWith("#" + step), "Step " + step + " is next");
+                        helper.assertTrue(dev.primordia.neoforge.voyage.Commissions.forTestsHandIn(p, town.id(), empire), "And handed in");
+                    }
+                    helper.assertTrue(hq.owed(town.id(), empire).isPresent() && hq.commissions(town.id(), empire) == 1, "Done, and not paid yet");
+                    int had = dev.primordia.neoforge.money.Money.balance(p);
+                    p.interactOn(leader, net.minecraft.world.InteractionHand.MAIN_HAND);
+                    helper.assertTrue(hq.owed(town.id(), empire).isEmpty() && dev.primordia.neoforge.money.Money.balance(p) - had >= 4_500, "The leader pays");
+                    helper.assertTrue(hq.commissions(town.id(), empire) == 2 && java.util.Arrays.stream(dev.primordia.core.voyage.headquarters.CommissionRules.Bar.values()).mapToInt(x -> hq.bar(town.id(), empire, x)).sum() == 25, "And it counts for the empire's home");
                     standing.accept(90, Stance.WAR);
                     helper.assertTrue(java.util.Arrays.stream(HqPlace.values()).noneMatch(x -> HqVisits.open(p, empire, x)), "At war nothing is open");
                     Vec3 outside = Vec3.atBottomCenterOf(first.above(85));

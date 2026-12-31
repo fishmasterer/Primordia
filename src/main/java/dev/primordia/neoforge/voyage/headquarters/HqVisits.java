@@ -12,6 +12,7 @@ import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.voyage.Commissions;
 import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.Empires;
 import dev.primordia.neoforge.voyage.Galaxies;
@@ -64,6 +65,7 @@ public final class HqVisits {
     static void register() {
         WorldClock.every(PERIOD, server -> List.copyOf(server.getPlayerList().getPlayers()).forEach(HqVisits::walk));
         HqPeople.register();
+        Commissions.register();
         // The day headquarters came to this world: who had met an empire before it is not a stranger to its leader.
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> HeadquartersData.get(e.getServer()).begun(WorldClock.day(e.getServer())));
     }
@@ -141,8 +143,8 @@ public final class HqVisits {
                 || EmpireRealms.Data.get(server).contact(town, empire).filter(c -> c.day() < d.since()).isPresent() && Empires.relation(server, town, empire).meter() >= HqRules.RECEIVED;
     }
 
-    /** A player speaks to the leader: the first of their town to do so is received, for all of it. Then the leader deals as an envoy does. */
-    public static void leader(ServerPlayer p, Here h) {
+    /** A player speaks to the leader: the first of their town to do so is received, for all of it. Then the leader has a commission for them ({@link Commissions}), or deals as an envoy does. */
+    public static void leader(ServerPlayer p, Here h, net.minecraft.world.entity.Entity leader) {
         Town town = RivalCities.townOf(p.server, p.getUUID()).orElse(null);
         if (town == null) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_town");
@@ -159,7 +161,17 @@ public final class HqVisits {
             Notify.title(p, Notify.text("voyage.headquarters.received_title"), Notify.text("voyage.headquarters.received_sub", town.name(), empire(h.empire())));
             Notify.chatAll(p.server, RivalCities.members(p.server, town), Notify.Tone.NEWS, "voyage.headquarters.received", p.getGameProfile().getName(), empire(h.empire()));
         }
-        Empires.open(p, Galaxies.STAR + h.star());
+        Commissions.talk(p, town, h, leader);
+    }
+
+    /** The headquarters somebody leads, if this player is in it and its leader receives them. */
+    public static Optional<Here> leads(ServerPlayer p, net.minecraft.world.entity.Entity e) {
+        return here(p).filter(h -> (HqPeople.leads(h, e) || dev.primordia.neoforge.voyage.people.CityVisits.leads(e)) && open(p, h.empire(), HqPlace.SEAT));
+    }
+
+    /** Whether an empire has a headquarters at its home star that can be walked into, or will have when somebody comes. */
+    public static boolean has(MinecraftServer server, int star, String empire) {
+        return Stations.comes(server, star, empire) || Capitals.comes(server, star, empire);
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------

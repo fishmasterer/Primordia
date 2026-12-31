@@ -8,6 +8,7 @@ import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.StarPlanets;
 import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.voyage.headquarters.CapitalSites;
+import dev.primordia.core.voyage.headquarters.CommissionRules;
 import dev.primordia.core.voyage.headquarters.HqKind;
 import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlan;
@@ -28,6 +29,7 @@ public final class HeadquartersTests {
         sites();
         turned();
         doors();
+        commissions();
         capitals();
         System.out.println("Headquarters tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -134,6 +136,24 @@ public final class HeadquartersTests {
         check("two places are open below 0, five from there and all from 40", open.apply(-100) == 2 && open.apply(-1) == 2 && open.apply(0) == 5 && open.apply(39) == 5 && open.apply(40) == 6);
         for (var p : dev.primordia.core.voyage.headquarters.HqPlace.values())
             check("war and alliance at " + p, !dev.primordia.core.voyage.headquarters.HqRules.open(p, 100, dev.primordia.core.faction.Stance.WAR) && dev.primordia.core.voyage.headquarters.HqRules.open(p, 0, dev.primordia.core.faction.Stance.ALLIED));
+    }
+
+    /** Which commission comes next, which bar it fills, and how long a leader waits after a failure. */
+    private static void commissions() {
+        java.util.function.BiFunction<String, List<dev.primordia.core.voyage.EmpireJob.Kind>, dev.primordia.core.voyage.JobChain> chain = (t, kinds) -> new dev.primordia.core.voyage.JobChain("T", t,
+                kinds.stream().map(k -> new dev.primordia.core.voyage.JobChain.Step(k, "x")).toList(), 1, 1);
+        var fight = List.of(dev.primordia.core.voyage.EmpireJob.Kind.ESCORT, dev.primordia.core.voyage.EmpireJob.Kind.CORSAIRS, dev.primordia.core.voyage.EmpireJob.Kind.STRIKE);
+        check("a warlike empire respects a fight", CommissionRules.bar(chain.apply("warlike", fight)) == CommissionRules.Bar.FORCE);
+        check("anyone else is grateful for it", CommissionRules.bar(chain.apply("trader", fight)) == CommissionRules.Bar.INFLUENCE);
+        check("hauling is trade", CommissionRules.bar(chain.apply("trader", List.of(dev.primordia.core.voyage.EmpireJob.Kind.ESCORT, dev.primordia.core.voyage.EmpireJob.Kind.DELIVER, dev.primordia.core.voyage.EmpireJob.Kind.CORSAIRS))) == CommissionRules.Bar.TRADE);
+        var all = java.util.Map.of("a", chain.apply("trader", fight), "b", chain.apply("trader", fight), "c", chain.apply("devout", fight));
+        var done = new dev.primordia.core.voyage.JobChain.State(3, 0, true);
+        check("only their own, the first first", CommissionRules.next(all, "trader", java.util.Map.of(), 0).equals(List.of("a", "b")));
+        check("one done goes to the end", CommissionRules.next(all, "trader", java.util.Map.of("a", done), 2).equals(List.of("b", "a")));
+        check("with all done they go round", !CommissionRules.next(all, "trader", java.util.Map.of("a", done, "b", done), 2).equals(CommissionRules.next(all, "trader", java.util.Map.of("a", done, "b", done), 3)));
+        var failed = dev.primordia.core.voyage.JobChain.State.NEW.failed(10);
+        check("three days after a failure", CommissionRules.rest(java.util.Map.of("a", failed), all, "trader", 11) == 2 && CommissionRules.rest(java.util.Map.of("a", failed), all, "trader", 13) == 0
+                && CommissionRules.rest(java.util.Map.of(), all, "trader", 0) == 0);
     }
 
     private static void check(String what, boolean ok) {

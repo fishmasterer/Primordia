@@ -790,6 +790,8 @@ public final class SpaceJobGameTests {
                 .sorted().findFirst().orElse(null);
         try {
             helper.assertTrue(giver != null, "A Trader empire");
+            // One with a headquarters gives them only there (HeadquartersGameTests).
+            dev.primordia.neoforge.voyage.headquarters.Stations.forTestsNone(server, giver, true);
             Relations.restore(server, Side.town(r.town.id()), Empire.side(giver), new Relation(20, Stance.NEUTRAL, 0, 0, 0));
             Jobs.forTestsPut(server, r.town.id(), giver, List.of());
             EmpireJob step = Jobs.forTestsOpen(server, r.town.id(), giver).stream().filter(j -> !j.chain().isEmpty()).findFirst().orElse(null);
@@ -809,6 +811,7 @@ public final class SpaceJobGameTests {
             helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), giver).stream().allMatch(j -> j.chain().isEmpty()), "And is not offered again for now");
             helper.succeed();
         } finally {
+            if (giver != null) dev.primordia.neoforge.voyage.headquarters.Stations.forTestsNone(server, giver, false);
             r.p.getInventory().clearContent();
             if (giver != null) EmpireRealms.forTestsForget(server, r.town.id(), r.p.getUUID(), giver);
             forget(r);

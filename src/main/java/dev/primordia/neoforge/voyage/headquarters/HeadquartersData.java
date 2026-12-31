@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.voyage.headquarters;
 
+import dev.primordia.core.voyage.headquarters.CommissionRules;
 import dev.primordia.core.voyage.headquarters.HqKind;
 import dev.primordia.core.voyage.headquarters.HqPlan;
 import dev.primordia.neoforge.save.SaveFormats;
@@ -33,6 +34,10 @@ public final class HeadquartersData extends SavedData {
 
     /** By town and empire: the day the empire's leader received the town. */
     private final Map<String, Long> received = new TreeMap<>();
+    /** By town and empire: the commissions done, and the bars they filled. */
+    private final Map<String, int[]> bars = new TreeMap<>();
+    /** By town and empire: the commission done that its leader has yet to pay. */
+    private final Map<String, String> owed = new TreeMap<>();
     /** The day this world got headquarters; -1 until it is known. */
     private long since = -1;
 
@@ -72,6 +77,41 @@ public final class HeadquartersData extends SavedData {
 
     void receive(UUID town, String empire, long day) {
         received.put(town + "|" + empire, day);
+        setDirty();
+    }
+
+    /** How many commissions a town has been paid for by an empire. */
+    public int commissions(UUID town, String empire) {
+        return bars.getOrDefault(town + "|" + empire, NONE)[0];
+    }
+
+    /** How full a bar of an empire's home is for a town, of a hundred. */
+    public int bar(UUID town, String empire, CommissionRules.Bar bar) {
+        return bars.getOrDefault(town + "|" + empire, NONE)[1 + bar.ordinal()];
+    }
+
+    private static final int[] NONE = new int[1 + CommissionRules.Bar.values().length];
+
+    public Optional<String> owed(UUID town, String empire) {
+        return Optional.ofNullable(owed.get(town + "|" + empire));
+    }
+
+    /** Everything owed: by town and empire, as "town|empire". */
+    public java.util.Set<String> owed() {
+        return java.util.Set.copyOf(owed.keySet());
+    }
+
+    public void owe(UUID town, String empire, String commission) {
+        owed.put(town + "|" + empire, commission);
+        setDirty();
+    }
+
+    /** What was owed is paid, and counts for a bar. */
+    public void paid(UUID town, String empire, @javax.annotation.Nullable CommissionRules.Bar bar) {
+        if (owed.remove(town + "|" + empire) == null) return;
+        int[] had = bars.computeIfAbsent(town + "|" + empire, k -> NONE.clone());
+        had[0]++;
+        if (bar != null) had[1 + bar.ordinal()] = Math.min(100, had[1 + bar.ordinal()] + CommissionRules.WORTH);
         setDirty();
     }
 
@@ -124,6 +164,11 @@ public final class HeadquartersData extends SavedData {
         received.forEach(met::putLong);
         tag.put("Received", met);
         tag.putLong("Since", since);
+        CompoundTag full = new CompoundTag(), due = new CompoundTag();
+        bars.forEach(full::putIntArray);
+        owed.forEach(due::putString);
+        tag.put("Commissions", full);
+        tag.put("Owed", due);
         return Versioned.stamp(tag, SaveFormats.HEADQUARTERS);
     }
 
@@ -143,6 +188,9 @@ public final class HeadquartersData extends SavedData {
         }
         CompoundTag met = up.getCompound("Received");
         for (String k : met.getAllKeys()) d.received.put(k, met.getLong(k));
+        CompoundTag full = up.getCompound("Commissions"), due = up.getCompound("Owed");
+        for (String k : full.getAllKeys()) d.bars.put(k, java.util.Arrays.copyOf(full.getIntArray(k), NONE.length));
+        for (String k : due.getAllKeys()) d.owed.put(k, due.getString(k));
         if (up.contains("Since")) d.since = up.getLong("Since");
         return d;
     }
