@@ -463,11 +463,18 @@ public final class Capitals {
         if (plan == null) return;
         for (ServerPlayer pl : level.players()) free(level, cap, plan, pl);
         Map<Integer, UUID> out = people.get().computeIfAbsent(key, k -> new HashMap<>());
+        int envoy = 0;
         for (int i = 0; i < plan.spots().size(); i++) {
             HqPlan.Spot s = plan.spots().get(i);
             HqPlan.Use u = s.use();
             boolean passer = u == HqPlan.Use.PERSON || u == HqPlan.Use.ENVOY;
-            if (!passer && u != HqPlan.Use.LEADER && u != HqPlan.Use.KEEPER && u != HqPlan.Use.GUARD) continue;
+            String of = u == HqPlan.Use.ENVOY ? HqVisits.envoyAt(level.getServer(), cap.empire(), envoy++) : null;
+            UUID guest = u == HqPlan.Use.EMBASSY ? dev.primordia.neoforge.voyage.EnvoysRow.guest(level.getServer(), cap.empire()).orElse(null) : null;
+            if (u == HqPlan.Use.EMBASSY && guest == null) { // closed again
+                if (out.remove(i) instanceof UUID id && level.getEntity(id) instanceof CreatureEntity m) PlanetCitizens.discard(m);
+                continue;
+            }
+            if (!passer && guest == null && u != HqPlan.Use.LEADER && u != HqPlan.Use.KEEPER && u != HqPlan.Use.GUARD) continue;
             Vec3 at = in(cap, s);
             CreatureEntity m = out.get(i) != null && level.getEntity(out.get(i)) instanceof CreatureEntity x && x.isAlive() ? x : null;
             double near = level.players().stream().filter(pl -> !pl.isSpectator()).mapToDouble(pl -> pl.position().distanceTo(at)).min().orElse(Double.MAX_VALUE);
@@ -497,8 +504,18 @@ public final class Capitals {
                         case EXCHANGE -> CityVisits.KEEPER;
                         case YARD -> CityVisits.YARD;
                         case OWN -> CityVisits.OWN;
+                        case ROW -> CityVisits.ROW;
                         default -> "";
                     }).orElse("") : "";
+            if (of != null) {
+                role = CityVisits.ENVOY;
+                m.setGenome(dev.primordia.neoforge.voyage.EmpireRealms.body(level, of));
+                m.setCustomName(dev.primordia.neoforge.util.Notify.text("voyage.empire.envoy_name", dev.primordia.neoforge.voyage.Empires.get(of).map(dev.primordia.core.voyage.Empire::name).orElse("?")));
+                m.getPersistentData().getCompound(PlanetCitizens.TAG).putString(CityVisits.OF, of);
+            } else if (guest != null) {
+                m.setGenome(dev.primordia.neoforge.voyage.EnvoysRow.body(level.getServer(), guest).orElseThrow());
+                m.setCustomName(dev.primordia.neoforge.voyage.EnvoysRow.name(level.getServer(), guest));
+            }
             if (!role.isEmpty()) m.getPersistentData().getCompound(PlanetCitizens.TAG).putString(CityVisits.ROLE, role);
             out.put(i, m.getUUID());
         }

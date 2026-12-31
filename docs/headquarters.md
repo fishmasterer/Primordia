@@ -91,4 +91,8 @@ in `primordia_headquarters`.
   | Warden | Garden | 8 each of a small plant, a bush and a tree, the plants of a food row: 800 |
   | Minstrel | Stage | the player's engineer or gunner works at 3 pips from then on (`Trained`): 1,600 |
 - **Yard**: licences and ships of class C are sold only here, while the empire has a headquarters. Other yards of theirs say so.
+- **Envoys' Row** (`neoforge/voyage/EnvoysRow`): a word with an envoy is the town's first meeting with their empire. The Row's keeper
+  opens an ally's Embassy for 1,600, no badge asked. It has no building, like those of older worlds; the town's envoy stands in it.
+- **The war table**: an ally may ask the leader who the empire is at war with and where its freighters are. War fleets come on it
+  when they fly between stars.
 - **An ally's ship** at a berth, or on a city's ground, is filled and mended free, as at a post of theirs (`ShipTools.postAt`). Others pay a post's price.

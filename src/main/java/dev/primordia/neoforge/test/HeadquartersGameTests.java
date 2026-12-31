@@ -259,6 +259,21 @@ public final class HeadquartersGameTests {
                         helper.assertTrue(dev.primordia.neoforge.voyage.Cargo.count(ship, dev.primordia.neoforge.voyage.Empires.item(salt)) == 0 && dev.primordia.neoforge.money.Money.balance(p) - purse >= two, "Both lots sold at their worth");
                         standing.accept(70, Stance.ALLIED);
                         helper.assertTrue(HqVisits.port(deep, ship).filter(empire::equals).isPresent(), "The ship lies at their headquarters");
+                        // On the Row an envoy is a first meeting, and an ally opens an Embassy, with its own envoy in it.
+                        Vec3 door = in.apply(plan[0].all(HqPlan.Use.ENVOY).findFirst().orElseThrow()), host = at.apply(HqPlace.ROW), room = in.apply(plan[0].all(HqPlan.Use.EMBASSY).findFirst().orElseThrow());
+                        p.teleportTo(host.x, host.y, host.z);
+                        HqVisits.forTestsShown(p, HqPlan.Use.ENVOY);
+                        java.util.function.Function<Vec3, List<dev.primordia.neoforge.entity.CreatureEntity>> who = v -> deep.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, net.minecraft.world.phys.AABB.ofSize(v, 1.5, 3, 1.5));
+                        String other = HqVisits.envoyAt(server, empire, 0);
+                        helper.assertTrue(d.contact(town.id(), other).isEmpty() && who.apply(room).isEmpty(), "Strangers, and an empty room");
+                        p.interactOn(who.apply(door).get(0), net.minecraft.world.InteractionHand.MAIN_HAND);
+                        helper.assertTrue(d.contact(town.id(), other).isPresent(), "Met at their door");
+                        dev.primordia.neoforge.money.Money.earn(p, 5_000, dev.primordia.core.money.MoneyRules.DEBUG);
+                        dev.primordia.neoforge.voyage.EnvoysRow.forTestsPress(p, who.apply(host).get(0));
+                        helper.assertTrue(dev.primordia.neoforge.voyage.Embassies.forTestsOpen(server, town.id(), empire), "An ally's embassy is open");
+                        HqVisits.forTestsShown(p, HqPlan.Use.ENVOY);
+                        helper.assertTrue(dev.primordia.neoforge.voyage.EnvoysRow.guest(server, empire).isEmpty() || who.apply(room).size() == 1, "With the town's envoy in it");
+                        helper.assertTrue(dev.primordia.neoforge.voyage.Commissions.forTestsTable(server, empire).size() >= 2, "The war table has something on it");
                         p.teleportTo(ship.getX(), ship.getY(), ship.getZ());
                         helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.enter(p, ship), "Inside");
                         dev.primordia.neoforge.voyage.Interiors.forTestsUse(p, dev.primordia.core.voyage.ship.Rooms.Piece.HATCH);
@@ -409,7 +424,7 @@ public final class HeadquartersGameTests {
                     p.teleportTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 2.5);
                     PlanetPeoples.forTestsTick(server);
                     helper.assertTrue(Capitals.forTestsShown(level, city(server, level)).stream().anyMatch(m -> m.distanceToSqr(stand.getCenter()) < 4), "The leader is there");
-                    helper.assertTrue(java.util.stream.Stream.of(HqPlace.EXCHANGE, HqPlace.YARD, HqPlace.OWN).allMatch(x -> Capitals.forTestsShown(level, city(server, level)).stream()
+                    helper.assertTrue(java.util.stream.Stream.of(HqPlace.EXCHANGE, HqPlace.YARD, HqPlace.ROW, HqPlace.OWN).allMatch(x -> Capitals.forTestsShown(level, city(server, level)).stream()
                             .anyMatch(m -> dev.primordia.neoforge.voyage.people.CityVisits.keeps(m).filter(x::equals).isPresent())), "So is who keeps the Exchange, the Yard and their own place");
                     end(server, level, p, helper, round);
                 }).thenSucceed();

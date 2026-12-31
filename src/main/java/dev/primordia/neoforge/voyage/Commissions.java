@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.voyage;
 
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.faction.Stance;
 import dev.primordia.core.faction.Relation;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.voyage.Empire;
@@ -33,6 +34,9 @@ public final class Commissions {
     private Commissions() {}
 
     private static final String TAKE = "commission_take", DEAL = "commission_deal" + CityTalkPayload.CLOSES, BYE = "commission_bye" + CityTalkPayload.CLOSES;
+    private static final String TABLE = "headquarters_table", BACK = "headquarters_back";
+    /** Freighters shown on the war table at most. */
+    private static final int ON_TABLE = 5;
 
     public static void register() {
         WorldClock.every(1200, Commissions::late);
@@ -165,11 +169,37 @@ public final class Commissions {
                 acts.add(new CityTalkPayload.Action(TAKE, Notify.text("voyage.commission.take").getString(), Notify.text(room ? "voyage.commission.take_hint" : "voyage.commission.full").getString(), room));
             } else if (no != null) notes.add(no);
         }
+        if (Empires.relation(p.server, town.id(), empire).stance() == Stance.ALLIED)
+            acts.add(new CityTalkPayload.Action(TABLE, Notify.text("voyage.table.see").getString(), Notify.text("voyage.table.see_hint").getString(), true));
         acts.add(new CityTalkPayload.Action(DEAL, Notify.text("voyage.commission.deal").getString(), Notify.text("voyage.commission.deal_hint").getString(), true));
         acts.add(new CityTalkPayload.Action(BYE, Notify.text("voyage.commission.bye").getString(), "", true));
         Component title = leader.getCustomName() == null ? Component.literal(name(empire)) : leader.getCustomName();
         if (Net.send(p, new CityTalkPayload(leader.getId(), "headquarters:" + h.star(), title, said, notes, acts))) return;
         p.sendSystemMessage(said);
+    }
+
+    /** The war table, shown to an ally: who the empire is at war with, and where its freighters are. */
+    private static void table(ServerPlayer p, HqVisits.Here h, Entity leader) {
+        List<Component> notes = lines(p.server, h.empire());
+        Component title = leader.getCustomName() == null ? Component.literal(name(h.empire())) : leader.getCustomName();
+        List<CityTalkPayload.Action> acts = List.of(new CityTalkPayload.Action(BACK, Notify.text("voyage.table.back").getString(), "", true), new CityTalkPayload.Action(BYE, Notify.text("voyage.commission.bye").getString(), "", true));
+        Component said = Notify.text("voyage.table.said");
+        if (!Net.send(p, new CityTalkPayload(leader.getId(), "headquarters:" + h.star(), title, said, notes, acts))) p.sendSystemMessage(said);
+    }
+
+    /** What lies on it, one line for each. */
+    private static List<Component> lines(MinecraftServer server, String empire) {
+        List<Component> out = new ArrayList<>();
+        List<String> foes = EmpireRealms.realms(server).keySet().stream().filter(id -> !id.equals(empire) && Empires.between(server, empire, id) == Stance.WAR).map(Commissions::name).sorted().toList();
+        out.add(foes.isEmpty() ? Notify.text("voyage.table.peace") : Notify.text("voyage.table.war", String.join(", ", foes)));
+        var book = Errands.book(server);
+        for (var e : book.out()) {
+            if (!e.empire().equals(empire) || out.size() > ON_TABLE) continue;
+            var leg = dev.primordia.core.voyage.errand.ErrandRules.leg(e, book.clock()).orElse(null);
+            out.add(Notify.text(leg == null ? "voyage.table.between" : leg.leaving() ? "voyage.table.leaves" : "voyage.table.comes", Errands.spice(e), Errands.star(server, e.from()), Errands.star(server, e.to())));
+        }
+        if (out.size() == 1) out.add(Notify.text("voyage.table.none"));
+        return out;
     }
 
     /** Whether a commission is under way though none of its steps can be asked now. */
@@ -194,7 +224,7 @@ public final class Commissions {
 
     /** A button on a leader's talk was pressed: checked again here. Whether it was one. */
     public static boolean act(ServerPlayer p, Entity e, String action) {
-        if (!action.equals(TAKE) && !action.equals(DEAL) && !action.equals(BYE)) return false;
+        if (!action.equals(TAKE) && !action.equals(DEAL) && !action.equals(BYE) && !action.equals(TABLE) && !action.equals(BACK)) return false;
         HqVisits.Here h = HqVisits.leads(p, e).orElse(null);
         Town town = Voyage.town(p).orElse(null);
         if (h == null || town == null || action.equals(BYE)) return true;
@@ -202,7 +232,11 @@ public final class Commissions {
             Empires.open(p, Galaxies.STAR + h.star());
             return true;
         }
-        take(p, town, h.empire());
+        if (action.equals(TABLE) && Empires.relation(p.server, town.id(), h.empire()).stance() == Stance.ALLIED) {
+            table(p, h, e);
+            return true;
+        }
+        if (action.equals(TAKE)) take(p, town, h.empire());
         talk(p, town, h, e);
         return true;
     }
@@ -221,6 +255,10 @@ public final class Commissions {
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------
+
+    public static List<Component> forTestsTable(MinecraftServer server, String empire) {
+        return lines(server, empire);
+    }
 
     /** Presses the leader's button, as the screen would. */
     public static void forTestsTake(ServerPlayer p, Entity leader) {

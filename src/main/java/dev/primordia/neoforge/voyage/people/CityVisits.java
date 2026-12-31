@@ -90,7 +90,9 @@ public final class CityVisits {
 
     static final String ROLE = "Role", CHIEF = "chief", KEEPER = "keeper", GUARD = "guard";
     /** Those of an empire's headquarters only: who keeps its Yard, and the place only its kind has. */
-    static final String YARD = "yard", OWN = "own";
+    static final String YARD = "yard", OWN = "own", ROW = "row", ENVOY = "envoy";
+    /** The empire an envoy there speaks for. */
+    static final String OF = "Of";
     static final String HUNTER = "PrimordiaCityPack", T_TEAM = "Team";
     static final String GOODS = "PrimordiaCityGoods";
     /** Talk-screen buttons. */
@@ -366,7 +368,11 @@ public final class CityVisits {
         Cities all = cities(pl.server, planet);
         if (all == null) return;
         City c = all.cities().get(found.get().index());
-        // An empire's leader at its headquarters.
+        // An empire's leader at its headquarters, and an envoy or a keeper there.
+        if (roleOf(m).equals(ENVOY)) {
+            Capitals.here(pl).ifPresent(h -> dev.primordia.neoforge.voyage.EnvoysRow.envoy(pl, m.getPersistentData().getCompound(PlanetCitizens.TAG).getString(OF), h.empire()));
+            return;
+        }
         var home = leads(m) || keeps(m).isPresent() ? Capitals.here(pl) : Optional.<dev.primordia.neoforge.voyage.headquarters.HqVisits.Here>empty();
         if (home.isPresent()) {
             if (leads(m)) dev.primordia.neoforge.voyage.headquarters.HqVisits.leader(pl, home.get(), m);
@@ -421,6 +427,7 @@ public final class CityVisits {
             case KEEPER -> Optional.of(dev.primordia.core.voyage.headquarters.HqPlace.EXCHANGE);
             case YARD -> Optional.of(dev.primordia.core.voyage.headquarters.HqPlace.YARD);
             case OWN -> Optional.of(dev.primordia.core.voyage.headquarters.HqPlace.OWN);
+            case ROW -> Optional.of(dev.primordia.core.voyage.headquarters.HqPlace.ROW);
             default -> Optional.empty();
         };
     }

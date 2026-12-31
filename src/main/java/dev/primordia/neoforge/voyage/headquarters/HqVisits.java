@@ -169,14 +169,21 @@ public final class HqVisits {
         return here(p).filter(h -> (HqPeople.leads(h, e) || dev.primordia.neoforge.voyage.people.CityVisits.leads(e)) && open(p, h.empire(), HqPlace.SEAT));
     }
 
-    /** A player speaks to whoever keeps the Exchange, the Yard or the place only this kind has. Whether that was all there is to say. */
+    /** A player speaks to whoever keeps the Exchange, the Yard, the Row or the place only this kind has. Whether that was all there is to say. */
     public static boolean keeper(ServerPlayer p, Here h, HqPlace place, net.minecraft.world.entity.Entity keeper) {
         if (!open(p, h.empire(), place)) return true;
         if (dev.primordia.neoforge.voyage.HqMarket.buys(h, place)) dev.primordia.neoforge.voyage.HqMarket.talk(p, h, place, keeper);
         else if (place == HqPlace.OWN) dev.primordia.neoforge.voyage.OwnPlaces.talk(p, h, keeper);
         else if (place == HqPlace.YARD) Empires.open(p, dev.primordia.neoforge.voyage.Galaxies.STAR + h.star());
+        else if (place == HqPlace.ROW) dev.primordia.neoforge.voyage.EnvoysRow.talk(p, h, keeper);
         else return false;
         return true;
+    }
+
+    /** Whose envoy has this door on the Row, counted from the first, or null for nobody's. */
+    @Nullable
+    public static String envoyAt(MinecraftServer server, String host, int door) {
+        return HqPeople.envoys(server, host, door);
     }
 
     /** The place somebody keeps in a headquarters. */
