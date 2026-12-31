@@ -168,6 +168,7 @@ public final class EmpireFleets {
         if (c.duty == CorsairEntity.Duty.TRADE || !awake(p.server)) return false;
         UUID town = Voyage.town(p).map(Town::id).orElse(null);
         if (town == null || c.against != null && !c.against.equals(town)) return false;
+        if (c.duty == CorsairEntity.Duty.WING) return Errands.fights(c, town);
         if (c.duty == CorsairEntity.Duty.RAID) {
             Raiders r = raiders.get().get(place(c.level(), c.position()));
             return r != null && r.foes.contains(town) || hostile(p.server, town, c.empire);
@@ -300,7 +301,7 @@ public final class EmpireFleets {
         return level.addFreshEntity(c) ? c : null;
     }
 
-    private static void leave(CorsairEntity c) {
+    static void leave(CorsairEntity c) {
         if (c.isRemoved() || c.adrift() || c.boarded() || !(c.level() instanceof ServerLevel sl)) return;
         sl.sendParticles(ParticleTypes.REVERSE_PORTAL, c.getX(), c.getY() + 1, c.getZ(), 40, 1, 0.6, 1, 0.2);
         c.discard();
@@ -449,7 +450,8 @@ public final class EmpireFleets {
     static void struck(CorsairEntity c, ServerPlayer by) {
         UUID town = Voyage.town(by).map(Town::id).orElse(null);
         if (town == null || c.duty == CorsairEntity.Duty.INTERCEPT) return;
-        if (c.duty == CorsairEntity.Duty.TRADE && holder(by.server, c.level(), c.position(), town).filter(c.empire::equals).isEmpty()) return; // a freighter far from home has nobody to call
+        Errands.struck(c, town);
+        if ((c.duty == CorsairEntity.Duty.TRADE || c.duty == CorsairEntity.Duty.WING) && holder(by.server, c.level(), c.position(), town).filter(c.empire::equals).isEmpty()) return; // a freighter far from home has nobody to call
         if (c.duty == CorsairEntity.Duty.RAID) {
             Raiders r = raiders.get().get(place(c.level(), c.position()));
             if (r != null) r.foes.add(town);

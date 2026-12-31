@@ -4,6 +4,7 @@ import dev.primordia.core.faction.Relation;
 import dev.primordia.core.faction.Side;
 import dev.primordia.core.faction.Stance;
 import dev.primordia.core.galaxy.EmpireGen;
+import dev.primordia.core.galaxy.Galaxy;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireJob;
@@ -12,10 +13,13 @@ import dev.primordia.core.voyage.SpiceRules;
 import dev.primordia.core.voyage.errand.Errand;
 import dev.primordia.core.voyage.errand.ErrandBook;
 import dev.primordia.core.voyage.errand.ErrandRules;
+import dev.primordia.core.voyage.mind.EmpireMind;
+import dev.primordia.core.voyage.mind.EmpireTurns;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.voyage.Cargo;
 import dev.primordia.neoforge.voyage.EmpireFleets;
+import dev.primordia.neoforge.voyage.EmpireMinds;
 import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.Empires;
 import dev.primordia.neoforge.voyage.Errands;
@@ -106,6 +110,11 @@ public final class ErrandGameTests {
         }
 
         int meter() { return Empires.relation(server, r.town.id(), empire).meter(); }
+
+        /** In the freighter's place, a ship of theirs that is out for something else. */
+        void out(Errand.Kind kind, String other) {
+            Errands.forTestsSet(server, ErrandBook.EMPTY.pass(ErrandRules.LEG / 2, java.util.Set.of()).start(Errand.of(kind, empire, from.address(), to.address(), other, 0, false)));
+        }
 
         String place() { return Galaxies.STAR + to.address(); }
 
@@ -333,6 +342,174 @@ public final class ErrandGameTests {
             s.second();
             s.second();
             helper.assertTrue(s.flying() && Errands.forTestsShip(1) == null && Errands.forTestsAt(s.server, 1).isEmpty(), "Its trip goes on, out of sight");
+        });
+    }
+
+    // ---- what empires do on their turns -----------------------------------------------------------------------
+
+    private static final String THEM = "primordia:vashti", FOE = "primordia:tessellate";
+
+    /** The trip under way is over by the clock. */
+    private static void arrive(MinecraftServer server) {
+        ErrandBook b = Errands.forTestsBook(server);
+        Errands.forTestsSet(server, b.pass(ErrandRules.TRIP + ErrandRules.LOOK, java.util.Set.of()));
+        Errands.forTestsSecond(server);
+    }
+
+    /** Settlers hold a star once they land and not before; lost, it stays free, and the third ship isn't sent alone. Builders raise it the same way. */
+    @GameTest(template = "floor", batch = "errands_settle", timeoutTicks = 200)
+    public static void aStarIsSettledWhenTheShipLands(GameTestHelper helper) {
+        TestPlayers.mock(helper);
+        MinecraftServer server = helper.getLevel().getServer();
+        EmpireTurns.World w = EmpireMinds.forTestsWorld(server);
+        Galaxy g = Galaxies.galaxy(server);
+        Star home = g.star(EmpireRealms.realms(server).get(THEM).home()).orElseThrow();
+        int star = g.stars().stream().filter(s -> EmpireMind.settleable(g, s.address()) && w.holder(s.address()) == null && !w.closed(s.address()) && !w.playerAt(s.address())
+                && Deep.bodies(server, s).stream().anyMatch(dev.primordia.core.galaxy.SystemLayout.Body::planet))
+                .min(java.util.Comparator.comparingDouble(s -> s.distance(home))).orElseThrow().address();
+        EmpireMind.Choice settle = new EmpireMind.Choice(EmpireMind.Act.SETTLE, star, THEM, 1);
+        try {
+            Errands.forTestsSet(server, ErrandBook.EMPTY);
+            helper.assertTrue(Errands.forTestsCarries(server, THEM, settle), "They send a ship");
+            Errand e = Errands.forTestsBook(server).out().get(0);
+            helper.assertTrue(e.kind() == Errand.Kind.SETTLERS && e.to() == star && THEM.equals(EmpireRealms.forTestsLand(server).get(e.from())), "From a star of theirs: " + e);
+            helper.assertTrue(Errands.forTestsReload(server).get().equals(Errands.forTestsBook(server)), "It is read back as it was saved");
+            helper.assertTrue(Errands.forTestsCarries(server, THEM, settle) && Errands.forTestsBook(server).out().size() == 1, "One, and not another each day");
+            Errands.forTestsSecond(server);
+            helper.assertTrue(!EmpireRealms.forTestsLand(server).containsKey(star), "On its way the star is free");
+            Errands.forTestsSet(server, Errands.forTestsBook(server).lose(e.id()));
+            helper.assertTrue(!EmpireRealms.forTestsLand(server).containsKey(star), "Lost, it stays so");
+            Errands.forTestsCarries(server, THEM, settle);
+            Errands.forTestsSet(server, Errands.forTestsBook(server).lose(Errands.forTestsBook(server).out().get(0).id()));
+            Errands.forTestsCarries(server, THEM, settle);
+            ErrandBook third = Errands.forTestsBook(server);
+            helper.assertTrue(third.ships(third.out().get(0)) == 1 + ErrandRules.GUARDS && !third.out().get(0).trouble(), "The third time two that fight fly with it");
+            helper.assertTrue(Errands.forTestsReload(server).get().equals(third), "And what was lost is saved");
+            arrive(server);
+            helper.assertTrue(THEM.equals(EmpireRealms.forTestsLand(server).get(star)) && EmpireMinds.forTestsWorld(server).raw(star), "They land, and it is theirs, a raw colony");
+
+            Errands.forTestsCarries(server, THEM, new EmpireMind.Choice(EmpireMind.Act.DEVELOP, star, THEM, 1));
+            helper.assertTrue(EmpireMinds.forTestsWorld(server).raw(star), "Builders on their way have built nothing");
+            arrive(server);
+            helper.assertTrue(!EmpireMinds.forTestsWorld(server).raw(star), "Landed, they raise it");
+        } finally {
+            Errands.forTestsSet(server, ErrandBook.EMPTY);
+            EmpireRealms.forTestsLand(server).remove(star);
+            EmpireMinds.forTestsWorld(server).raw.remove(star);
+        }
+        helper.succeed();
+    }
+
+    /** A war fleet begins its raid when it gets there, and an envoy's words are heard when they arrive. */
+    @GameTest(template = "floor", batch = "errands_war", timeoutTicks = 200)
+    public static void aRaidBeginsWhenTheFleetArrives(GameTestHelper helper) {
+        TestPlayers.mock(helper);
+        MinecraftServer server = helper.getLevel().getServer();
+        Side a = Empire.side(THEM), b = Empire.side(FOE);
+        Relation was = Relations.get(server, a, b);
+        int star = EmpireRealms.forTestsBorderStar(server, FOE);
+        boolean raw = EmpireMinds.forTestsWorld(server).raw.remove(star); // a raid won in another test leaves it so, and nobody raids a raw star
+        try {
+            Errands.forTestsSet(server, ErrandBook.EMPTY);
+            Relations.restore(server, a, b, new Relation(0, Stance.NEUTRAL, 0, 0, 0));
+            helper.assertTrue(Errands.forTestsCarries(server, THEM, new EmpireMind.Choice(EmpireMind.Act.ALLY, star, FOE, 1)), "An envoy sets out");
+            helper.assertTrue(EmpireTurns.bond(EmpireMinds.forTestsWorld(server), THEM, FOE).memories.get(dev.primordia.core.voyage.EmpireDeeds.BE_NICE) == null, "Nobody has heard them yet");
+            arrive(server);
+            helper.assertTrue(EmpireTurns.bond(EmpireMinds.forTestsWorld(server), THEM, FOE).memories.get(dev.primordia.core.voyage.EmpireDeeds.BE_NICE) != null, "Then both remember it");
+
+            Relations.restore(server, a, b, new Relation(-60, Stance.WAR, 0, 0, 0));
+            EmpireMind.Choice raid = new EmpireMind.Choice(EmpireMind.Act.RAID, star, FOE, 1);
+            helper.assertTrue(Errands.forTestsCarries(server, THEM, raid) && EmpireMinds.forTestsWorld(server).raids.isEmpty(), "A fleet sets out, and there is no raid yet");
+            Errands.forTestsSet(server, Errands.forTestsBook(server).lose(Errands.forTestsBook(server).out().get(0).id()));
+            arrive(server);
+            helper.assertTrue(EmpireMinds.forTestsWorld(server).raids.isEmpty(), "Beaten on the way, there never is");
+            Errands.forTestsCarries(server, THEM, raid);
+            arrive(server);
+            helper.assertTrue(EmpireMinds.forTestsWorld(server).raids.stream().anyMatch(r -> r.star() == star && r.raider().equals(THEM)), "Arrived, it raids");
+        } finally {
+            Errands.forTestsSet(server, ErrandBook.EMPTY);
+            EmpireMinds.forTestsWorld(server).raids.removeIf(r -> r.star() == star);
+            if (raw) EmpireMinds.forTestsWorld(server).raw.add(star);
+            EmpireMinds.forTestsWorld(server).minds.keySet().removeIf(k -> k.contains(THEM) && k.contains(FOE));
+            Relations.restore(server, a, b, was);
+        }
+        helper.succeed();
+    }
+
+    /** A war fleet minds its own business until it is fired on. The empire it was sent against pays whoever beats it. */
+    @GameTest(template = "floor", batch = "errands_fleet", timeoutTicks = PATIENCE, skyAccess = true)
+    public static void aFleetIsBeatenOnItsWay(GameTestHelper helper) {
+        new Scene(helper, false).run(s -> {
+            String foe = s.empire.equals(FOE) ? THEM : FOE;
+            UUID town = s.r.town.id();
+            s.out(Errand.Kind.FLEET, foe);
+            Relations.restore(s.server, Side.town(town), Empire.side(foe), new Relation(0, Stance.NEUTRAL, 0, 0, 0));
+            try {
+                CorsairEntity lead = s.ship();
+                List<CorsairEntity> all = new java.util.ArrayList<>(Errands.forTestsWings(1));
+                helper.assertTrue(all.size() == 2 && all.stream().noneMatch(c -> c.hostileTo(s.r.p)) && !lead.hostileTo(s.r.p), "Three ships, and they leave a stranger be: " + all.size());
+                helper.assertTrue(ShipHails.forTestsTalk(s.r.p, lead).actions().stream().map(x -> x.id()).toList().equals(List.of("bound", "escort", "news")), "They have nothing to sell and nothing to hand over");
+                List<EmpireJob> asks = Errands.forTestsAsks(s.server, town, foe);
+                helper.assertTrue(asks.stream().anyMatch(j -> j.kind() == EmpireJob.Kind.HINDER && j.target().equals(ErrandRules.target(s.to.address(), 1)) && !j.text().isEmpty()), "Whom it is sent against asks for help: " + asks);
+                Jobs.forTestsPut(s.server, town, foe, asks);
+                all.add(lead);
+                for (CorsairEntity c : all) {
+                    for (int i = 0; i < 40 && c.isAlive(); i++) {
+                        c.invulnerableTime = 0;
+                        c.hurt(s.r.p.damageSources().playerAttack(s.r.p), 500);
+                    }
+                    if (c == all.get(0)) helper.assertTrue(lead.hostileTo(s.r.p), "Fired on, the others fight");
+                    s.second();
+                }
+                helper.assertTrue(!s.flying(), "All three beaten, it never gets there");
+                helper.assertTrue(Jobs.forTestsOpen(s.server, town, foe).stream().anyMatch(j -> j.kind() == EmpireJob.Kind.HINDER && j.done() == 1), "And the job is done: " + Jobs.forTestsOpen(s.server, town, foe));
+            } finally {
+                Empires.forTestsForget(s.server, town, s.r.p.getUUID());
+            }
+        });
+    }
+
+    /** Settlers beaten into it turn back, unharmed. Their captain has a name, and remembers. */
+    @GameTest(template = "floor", batch = "errands_captain", timeoutTicks = PATIENCE, skyAccess = true)
+    public static void aCaptainRemembers(GameTestHelper helper) {
+        new Scene(helper, false).run(s -> {
+            s.out(Errand.Kind.SETTLERS, "");
+            CorsairEntity c = s.ship();
+            ShipHails.Talk first = ShipHails.forTestsTalk(s.r.p, c);
+            helper.assertTrue(first.actions().stream().map(x -> x.id()).toList().equals(List.of("bound", "escort", "news", "turn_back")), "They can be asked to turn back: " + first.actions());
+            c.setWard(false);
+            dev.primordia.neoforge.voyage.Voids.forTestsEmptyShield(c);
+            c.setHealth(c.getMaxHealth() * 0.3f);
+            for (int i = 0; i < 80 && !c.struck(); i++) {
+                c.tickCount++;
+                dev.primordia.neoforge.voyage.Voids.forTestsSecond(c);
+            }
+            ShipHails.forTestsAct(s.r.p, c, "turn_back");
+            helper.assertTrue(c.isAlive() && !s.flying() && Errands.forTestsBook(s.server).losses(s.empire, s.to.address()) == 1, "Beaten, they do, and the star stays free");
+            ErrandBook after = Errands.forTestsBook(s.server);
+            helper.assertTrue(Errands.forTestsReload(s.server).get().equals(after) && !after.words().isEmpty(), "It is saved: " + after.words());
+            c.discard(); // it would jump away in a while
+            // The same captain, on another trip.
+            Errand again = Errand.of(Errand.Kind.ENVOY, s.empire, s.from.address(), s.to.address(), FOE, after.clock() - ErrandRules.LEG / 2, false);
+            Errands.forTestsSet(s.server, new ErrandBook(after.clock(), 1 + dev.primordia.core.voyage.errand.Captains.EACH, List.of(), List.of(), List.of(), List.of(), after.words()).start(again));
+            s.stand(0, Stance.NEUTRAL);
+            s.second();
+            CorsairEntity next = Errands.forTestsShip(1 + dev.primordia.core.voyage.errand.Captains.EACH);
+            helper.assertTrue(next != null, "They meet again");
+            ShipHails.Talk talk = ShipHails.forTestsTalk(s.r.p, next);
+            helper.assertTrue(talk.notes().get(0).equals(first.notes().get(0)), "It is the same captain: " + talk.notes().get(0).getString());
+            helper.assertTrue(talk.said().toString().contains("again.robbed"), "Who hasn't forgotten: " + talk.said());
+        });
+    }
+
+    /** Where a patrol flies, Corsairs find nobody. */
+    @GameTest(template = "floor", batch = "errands_patrol", timeoutTicks = PATIENCE, skyAccess = true)
+    public static void aPatrolFliesInPairs(GameTestHelper helper) {
+        new Scene(helper, false).run(s -> {
+            s.out(Errand.Kind.PATROL, "");
+            s.ship();
+            helper.assertTrue(Errands.forTestsWings(1).size() == 1, "Two of them");
+            helper.assertTrue(ErrandRules.patrolled(Errands.forTestsBook(s.server), Galaxies.at(s.r.p).address()), "And the pilot's star is kept");
         });
     }
 }

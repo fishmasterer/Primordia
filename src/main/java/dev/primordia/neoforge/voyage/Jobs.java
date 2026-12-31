@@ -722,7 +722,7 @@ public final class Jobs {
             case DEFEND, STRIKE, BALANCE, CULL, CHEER -> JobDeeds.part(j.target(), 0);
             case BRING -> fetchTo(j);
             case ADVENTURE, ROUND -> JobDeeds.part(j.target(), 1);
-            case CHART, CORSAIRS, ESCORT, FERRY, ARMADA, DISTRESS -> star(Galaxies.galaxy(server), j.target()).map(s -> Galaxies.STAR + s.address()).orElse("");
+            case CHART, CORSAIRS, ESCORT, FERRY, ARMADA, DISTRESS, HINDER -> star(Galaxies.galaxy(server), j.target()).map(s -> Galaxies.STAR + s.address()).orElse("");
             case SWEEP -> star(Galaxies.galaxy(server), JobDeeds.part(j.target(), 0)).map(s -> Galaxies.STAR + s.address()).orElse("");
             case DELIVER, CONTACT, FETCH, SEEK -> "";
         };

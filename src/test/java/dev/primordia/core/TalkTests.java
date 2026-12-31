@@ -94,7 +94,7 @@ public final class TalkTests {
             }
         });
         String longest = say.apply("msg.voyage.ship_hail.bound", new Object[]{"Kelinis Minor", "Emberpepper", credits});
-        check("a ship's longest answer and two notes stand over six buttons", (width(longest) + HailLayout.SHIP_RIGHT_W * 11 / 10) / HailLayout.SHIP_RIGHT_W + 2 <= HailLayout.shipLines(6));
+        check("a ship's longest answer and three notes stand over six buttons", (width(longest) + HailLayout.SHIP_RIGHT_W * 11 / 10) / HailLayout.SHIP_RIGHT_W + 3 <= HailLayout.shipLines(6));
     }
 
     @SuppressWarnings("unchecked")
