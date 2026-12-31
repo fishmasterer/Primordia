@@ -187,6 +187,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.war.Sieges.Nights.NAME, SaveFormats.SIEGE_NIGHTS, dev.primordia.neoforge.civ.war.Sieges.Nights.FACTORY);
         world(dev.primordia.neoforge.tribe.TribeRivalry.Open.NAME, SaveFormats.TRIBE_RIVALRY, dev.primordia.neoforge.tribe.TribeRivalry.Open.FACTORY);
         world(dev.primordia.neoforge.civ.war.ColonyPosts.Data.NAME, SaveFormats.COLONY_POSTS, dev.primordia.neoforge.civ.war.ColonyPosts.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.vehicle.ColonyVehicles.Data.NAME, SaveFormats.COLONY_VEHICLES, dev.primordia.neoforge.civ.vehicle.ColonyVehicles.Data.FACTORY);
         world(dev.primordia.neoforge.tribe.Wagers.NAME, SaveFormats.WAGERS, dev.primordia.neoforge.tribe.Wagers.FACTORY);
         world(dev.primordia.neoforge.civ.field.FieldBook.NAME, SaveFormats.BATTLEFIELDS, dev.primordia.neoforge.civ.field.FieldBook.FACTORY);
 

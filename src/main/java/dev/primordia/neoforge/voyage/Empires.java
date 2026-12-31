@@ -691,7 +691,9 @@ public final class Empires {
                 var felt = Standing.feel(server, town.id(), empireId, EmpireDeeds.GIFT, EmpireRules.giftWorth(s, 1, e), p);
                 if (s.base >= EmpireDeeds.RARE_BASE && felt.delta() > 0) Standing.feel(server, town.id(), empireId, EmpireDeeds.RARE_GIFT, 1, p);
                 int moved = relation(server, town.id(), empireId).meter() - r.meter();
-                if (moved == 0) Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.gift_shrug", e.name());
+                Optional<Integer> peace = e.core() && r.stance() == Stance.WAR ? EmpireDeals.gloamLot(server, town.id(), empireId) : Optional.empty();
+                if (peace.isPresent()) Notify.bar(p, Notify.Tone.NEWS, "voyage.empire.gift_gloam", e.name(), Money.text(peace.get()));
+                else if (moved == 0) Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.gift_shrug", e.name());
                 else Notify.bar(p, Notify.Tone.NEWS, "voyage.empire.gift", e.name(), moved, relation(server, town.id(), empireId).meter());
                 NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.GIFT_GIVEN, empireId));
                 done = true;

@@ -22,7 +22,8 @@ public final class SpaceTuning {
 
     private static final JsonObject FILE = load();
     /** Credits for one of Spore's coins. {@code price_scale} is that of {@link EmpireRules#fromSpore}. */
-    private static final double PRICE = FILE.get("price_scale").getAsDouble(), SMALL = FILE.get("small_scale").getAsDouble();
+    static final double PRICE = FILE.get("price_scale").getAsDouble();
+    private static final double SMALL = FILE.get("small_scale").getAsDouble();
 
     /** A price or a gift of this many of Spore's coins, in credits. */
     public static int price(double coins) {
