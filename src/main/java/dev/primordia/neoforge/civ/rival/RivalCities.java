@@ -169,7 +169,7 @@ public final class RivalCities {
     /** Goes on with the search as soon as its land is read, and with the rest of {@link #ensureRings} once the ring stands. */
     private static void searchOn(MinecraftServer server) {
         RingSearch s = search.get().get();
-        if (s == null || !s.ready()) return;
+        if (s == null || !s.land.ready()) return;
         Optional<Town> t = TownSavedData.get(server).get(s.town);
         if (t.isPresent() && enabled()) {
             if (!search(server, t.get(), s)) return;
@@ -188,7 +188,7 @@ public final class RivalCities {
     /** A town's ring as the game fills it: true once it is done (tests). */
     public static java.util.function.BooleanSupplier forTestsSearch(MinecraftServer server, Town town) {
         RingSearch s = new RingSearch(town.id(), RivalCityData.get(server).stageAtlas(town.id()).isEmpty());
-        return () -> s.ready() && search(server, town, s);
+        return () -> s.land.ready() && search(server, town, s);
     }
 
     public static int forTestsGrown(MinecraftServer server, Town t) { return grown(server, t); }
@@ -207,9 +207,9 @@ public final class RivalCities {
     public static List<UUID> ensureRing(MinecraftServer server, Town town) {
         RingSearch s = search.get().get();
         if (s == null || !s.town.equals(town.id())) s = new RingSearch(town.id(), RivalCityData.get(server).stageAtlas(town.id()).isEmpty());
-        s.wait = true;
+        s.land.wait = true;
         search(server, town, s);
-        s.wait = false;
+        s.land.wait = false;
         return RivalCityData.get(server).atlas(town.id());
     }
 
@@ -218,7 +218,7 @@ public final class RivalCities {
         try {
             fill(server, town, s);
             return true;
-        } catch (RingSearch.NotYet e) {
+        } catch (dev.primordia.neoforge.util.LandReads.NotYet e) {
             return false;
         }
     }
@@ -317,7 +317,7 @@ public final class RivalCities {
     /** A site by the sea near {@code first} that fits as well, or {@code first} if there is none. */
     private static int[] byTheSea(ServerLevel level, Town town, RivalCityRules.Band band, int[] first, RingSearch s) {
         CoastRules.Land land = land(level);
-        List<int[]> shores = s.ask(List.of("shores", first[0], first[1]), List.of(), () -> {
+        List<int[]> shores = s.land.ask(List.of("shores", first[0], first[1]), List.of(), () -> {
             List<int[]> all = new ArrayList<>();
             CoastRules.site(first, land, (x, z) -> {
                 all.add(new int[] {x, z});
@@ -336,7 +336,7 @@ public final class RivalCities {
         if (!apart(level.getServer(), dim, x, z, null, half, List.of()) || waterBiome(level, x, z)
                 || !unclaimed(level.getServer(), RivalCityWorld.chunks(dim, x, z, half), null) || nearVillage(level, x, z, VILLAGE_BUFFER)) return false;
         CoastRules.Land land = land(level);
-        return s.ask(List.of("dry", x, z), false, () -> DryLand.city(land, x, z, half, DryLand.NEW_SHARE));
+        return s.land.ask(List.of("dry", x, z), false, () -> DryLand.city(land, x, z, half, DryLand.NEW_SHARE));
     }
 
     /** Blocks between the first looks for the surface, how far it lies over where the noise turns solid, and the density from which the game takes a column for solid ({@code NoiseChunk}). */
