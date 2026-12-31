@@ -1,0 +1,14 @@
+{
+  "model": "primordia:parts/eyes_hawk",
+  "slot": "eyes",
+  "socket": "surface",
+  "complexity": 4,
+  "cost": 30,
+  "reach": 0.12,
+  "stats": {
+    "perception": 3
+  },
+  "unlock": {
+    "type": "alien"
+  }
+}

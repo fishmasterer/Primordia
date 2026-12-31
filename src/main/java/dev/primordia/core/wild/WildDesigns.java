@@ -310,6 +310,28 @@ public final class WildDesigns {
         return valid(out, lookup) ? out : g;
     }
 
+    /** The eyes that belong on each kind of animal; those of a mammal that hunts and of one that grazes are apart. */
+    private static final java.util.Map<String, List<String>> EYES = java.util.Map.of(
+            "hunter", List.of("eyes_slit", "eyes_hawk", "eyes_masked", "eyes_basic", "eyes_orb"),
+            "mammal", List.of("eyes_doe", "eyes_goat", "eyes_basic", "eyes_masked", "eyes_dot"),
+            "reptile", List.of("eyes_lidded", "eyes_gecko", "eyes_slit", "eyes_orb", "eyes_turret"),
+            "bird", List.of("eyes_owl", "eyes_hawk", "eyes_dot", "eyes_orb"),
+            "amphibian", List.of("eyes_frog", "eyes_cuttle", "eyes_gecko", "eyes_basic", "eyes_stalk"),
+            "insect", List.of("eyes_compound", "eyes_cluster", "eyes_beads"));
+
+    /** The species with eyes of its kind of animal ({@link #EYES}), its own for good. If they would break a limit, it keeps those it had. */
+    static Genome eyed(Genome g, String kind, PartLookup lookup) {
+        boolean hunts = kind.equals("mammal") && g.parts().stream().map(p -> bare(p.partId())).anyMatch(n -> n.equals("mouth_fangs") || n.equals("mouth_crusher") || n.equals("mouth_tusks"));
+        List<String> of = EYES.get(hunts ? "hunter" : kind);
+        if (of == null) return g;
+        long seed = g.id().getMostSignificantBits() ^ g.id().getLeastSignificantBits();
+        String id = "primordia:" + of.get((int) (own(seed, 9) * of.size()));
+        if (lookup.get(id).isEmpty()) return g;
+        Genome out = g.withParts(g.parts().stream().map(p -> lookup.get(p.partId()).filter(d -> d.slot().is(PartSlot.EYES)).isEmpty() ? p
+                : new PartPlacement(id, p.seg(), p.angleDeg(), p.offset(), p.scale(), p.mirror(), p.shape())).toList());
+        return valid(out, lookup) ? out : g;
+    }
+
     /** A part's name without its namespace or tier. */
     private static String bare(String partId) {
         return partId.substring(partId.indexOf(':') + 1).replaceAll("_(ii|iii|iv|2|3|4)$", "");
@@ -367,7 +389,7 @@ public final class WildDesigns {
             extras++;
         }
         // And a coat picked for a sculpted hide, the species' own for good, which its climate then pales or sands.
-        dressed = fitted(dressed, kindOf(kit.id()), lookup);
+        dressed = fitted(eyed(dressed, kindOf(kit.id()), lookup), kindOf(kit.id()), lookup);
         List<Paint> coats = Coats.HOME.get(kindOf(kit.id()));
         Paint coat = climate.coat(coats.get(Math.floorMod(g.id().hashCode(), coats.size())));
         // In a land, a coat of that land instead: the land has already said hot or cold, so the climate adds nothing.
