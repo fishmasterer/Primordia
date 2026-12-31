@@ -1,0 +1,7 @@
+{
+    DataVersion: 1,
+    Towns: {
+        "04e4681b-da5c-4c57-8001-ab8550d53f6c": {Wins: 2, Won: 41L, Colony: "primordia:hush", Day: 44L},
+        "340e4373-3d97-42a2-bf91-c32b5ba11109": {Wins: 3, Won: 12L, Colony: "", Day: 0L}
+    }
+}

@@ -138,6 +138,8 @@ public final class ColonyDesk {
         Outposts.town(p.server, o).ifPresent(town -> t.put("Governor", dev.primordia.neoforge.civ.TownSheets.governor(p, town, ColonyGovernors.place(o), true)));
         t.put("Vehicles", ColonyVehicles.screen(p, o, Climates.vents(p.server, o.planet()), Minerals.dug(p.server, o.dim()).isPresent(), Outposts.spiceADawn(p.server, o), stores(p, o)));
         t.putInt("Defence", ColonyThreats.turrets(p.server, o));
+        t.putInt("Manned", ColonyThreats.manned(p.server, o));
+        t.putBoolean("Gloam", GloamRaids.near(p.server, o) > 0);
         t.put("Soldiers", ColonyPosts.screen(p, o, Climates.world(p.server, o.planet()).rows()));
         return t;
     }

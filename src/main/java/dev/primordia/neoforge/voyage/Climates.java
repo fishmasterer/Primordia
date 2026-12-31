@@ -643,6 +643,7 @@ public final class Climates {
                 .then(Commands.literal("dawn").executes(c -> dawns(c.getSource(), 1))
                         .then(Commands.argument("n", IntegerArgumentType.integer(1, 100)).executes(c -> dawns(c.getSource(), IntegerArgumentType.getInteger(c, "n")))))
                 .then(Commands.literal("threat")
+                        .then(Commands.literal("gloam").executes(c -> threat(c.getSource(), dev.primordia.core.voyage.Threats.Kind.GLOAM)))
                         .then(Commands.literal("raid").executes(c -> threat(c.getSource(), dev.primordia.core.voyage.Threats.Kind.RAID)))
                         .then(Commands.literal("blight").executes(c -> threat(c.getSource(), dev.primordia.core.voyage.Threats.Kind.BLIGHT)))))));
     }

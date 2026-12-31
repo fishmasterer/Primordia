@@ -173,6 +173,14 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
 - **Their two pages** (`ColonyPlaceScreen`) are line-ups before the Outpost block, like the Barracks' own. The posted soldiers stand by kind, with their food in barrels and
   a box each with - and +; held down, all of a kind go. The designs stand three at a time, with what building one changes under them, and "Here" shows those already there.
   Both say **Defence**: what `ColonyThreats.turrets` counts for a raid nobody answers. With 2 (`Threats.HOLDS`) nothing is lost. A click picks, a second one does the gold button.
+- **Defence** is what `ColonyThreats.turrets` counts: Watchtowers, a fed Nest Guard, trained colonists, each 4 strength of soldiers, war vehicles (2 at most) and a governing hero (1).
+  A colony with 2 settles an ordinary raid by itself: no call and no loss, one line in the chat. Somebody within reach of it still gets the fight, and an empire at war always calls.
+- **Gloam raids** (`GloamRules`, `GloamRaids`). From the goal of four stars on, while the town is at war with the Gloam and hasn't lit the Kiln, they raid its colonies near their
+  space: 1 dawn in 4 where that is one hop (`EmpireLand.REACH`), 1 in 8 at two. Each is called a dawn ahead, takes the place of an ordinary raid, waits out a calm day and never comes while the town is offline.
+  - An ordinary raid's ships and one interceptor, all the Gloam's. Defence 3 holds them, with at least 1 from soldiers or a governing hero; any less only halves the loss, a quarter of the store at most.
+  - Beating one in person, or the patrol at a star by their border, is a win, one a day. After 3 a ship less rises at each stop in their space (`GloamRaids.rising`), and the Crossing board counts it.
+  - The Depot that would shut for a dawn isn't built yet, and the raid's dark ring and red beam come with the space moments. The numbers are the plan's and not play-tested.
+  - Saved in `primordia_gloam_raids`, by town. `/primordia space climate threat gloam` sends one at once.
 - Any member of the town may collect the spice or set the route, whether or not they have finished Civilization. Only
   founding needs that, and only the leader or a steward places buildings.
 - Raids and blights are rolled once a dawn for the whole town: a chance of 1 in 8 for each of its colonies, counting 3 at most, then a calm

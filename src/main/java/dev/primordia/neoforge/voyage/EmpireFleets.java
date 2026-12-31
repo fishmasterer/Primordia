@@ -302,10 +302,11 @@ public final class EmpireFleets {
 
     /** Interceptors come for a town, round the pilot who was met first. */
     private static void rise(ServerPlayer p, ServerLevel level, UUID town, String empireId, Empire e, Visit v) {
+        int all = e.core() ? GloamRaids.rising(p.server, town, FleetRules.INTERCEPTORS) : FleetRules.INTERCEPTORS;
         // Ships that fight come before those that only pass: merchants make room for them.
-        if (about(level, p.position()) + FleetRules.INTERCEPTORS > FleetRules.MOST_SHIPS)
+        if (about(level, p.position()) + all > FleetRules.MOST_SHIPS)
             for (CorsairEntity c : level.getEntitiesOfClass(CorsairEntity.class, p.getBoundingBox().inflate(FAR), c -> c.duty == CorsairEntity.Duty.TRADE && !c.corsair())) leave(c);
-        int n = FleetRules.room(FleetRules.INTERCEPTORS, about(level, p.position()));
+        int n = FleetRules.room(all, about(level, p.position()));
         double first = level.getRandom().nextDouble() * Math.PI * 2;
         for (int i = 0; i < n; i++) {
             double a = SpacingRules.angle(first, i, n);

@@ -17,8 +17,10 @@ import dev.primordia.neoforge.voyage.Climates;
 import dev.primordia.neoforge.voyage.ColonyDesk;
 import dev.primordia.neoforge.voyage.ColonyThreats;
 import dev.primordia.neoforge.voyage.Empires;
+import dev.primordia.neoforge.voyage.GloamRaids;
 import dev.primordia.neoforge.voyage.Outposts;
 import dev.primordia.neoforge.voyage.PostHints;
+import dev.primordia.neoforge.voyage.SpaceGoals;
 import dev.primordia.neoforge.voyage.Voids;
 import dev.primordia.neoforge.voyage.Voyage;
 import dev.primordia.neoforge.worldgen.RuntimePlanets;
@@ -227,6 +229,70 @@ public final class PostGameTests {
             s.end(helper);
         }
         helper.succeed();
+    }
+
+    /** The Gloam are held by three with soldiers among them, take half from less, and a raid beaten in person counts, once a day. */
+    @GameTest(template = "floor", batch = "colony_posts", timeoutTicks = 1200)
+    public static void aGloamRaidIsHeldOrBeaten(GameTestHelper helper) {
+        Scene s = scene(helper, "Duskholm", 79);
+        MinecraftServer server = s.server();
+        ServerPlayer p = s.at.p();
+        UUID town = s.colony.town();
+        var difficulty = server.getWorldData().getDifficulty();
+        server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+        s.at.serve(12, SECOND);
+        Roster twelve = s.at.garrison().roster();
+        Garrisons.forTestsPut(server, town, Roster.NONE);
+        Runnable end = () -> {
+            server.setDifficulty(difficulty, true);
+            GloamRaids.forget(server, town);
+            SpaceGoals.forTestsForget(server, town);
+            s.end(helper);
+        };
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(s.level.isPositionEntityTicking(new BlockPos(0, 100, 0)), "The colony is loaded")).thenExecute(() -> {
+            try {
+                BlockPos back = helper.absolutePos(new BlockPos(1, 2, 1));
+                p.teleportTo(helper.getLevel(), back.getX(), back.getY(), back.getZ(), 0, 0);
+                ColonyPosts.forTestsPut(server, s.colony, twelve, 60);
+                Empires.forTestsStored(server, s.colony, 60);
+                GarrisonGameTests.fate(0, () -> Climates.forTestsStrike(server, s.colony, Threats.Kind.GLOAM));
+                helper.assertTrue(!ColonyThreats.forTestsWaiting(s.colony) && s.spice() >= 60, "Twelve hold the colony, and nobody is called: " + s.spice());
+                helper.assertTrue(GloamRaids.forTestsLog(server, town).wins() == 0, "Held is not beaten");
+                ColonyPosts.forTestsPut(server, s.colony, Roster.NONE, 0);
+                Empires.forTestsStored(server, s.colony, 60);
+                Climates.forTestsStrike(server, s.colony, Threats.Kind.GLOAM);
+                helper.assertTrue(s.spice() < 60, "With nobody it takes some: " + s.spice());
+
+                GloamRaids.forTestsCall(server, s.colony, 5);
+                helper.assertTrue(Journals.get(p).extras().isUnread("page:" + GloamRaids.PAGE) && PostHints.goal(p).isPresent() && GloamRaids.forTestsLog(server, town).day() == 5, "The first one called brings the page and a line");
+                // The dawn it was called for: it comes to a town at war that is far enough along, and to no other.
+                Empires.forTestsStored(server, s.colony, 60);
+                ColonyThreats.forTestsDawn(server, s.colony, 4);
+                helper.assertTrue(GloamRaids.forTestsLog(server, town).colony().isEmpty(), "A town at its first goals is left alone, and the call is dropped");
+                SpaceGoals.forTestsBeat(server, town, dev.primordia.core.voyage.Beats.Beat.EMPIRE);
+                GloamRaids.forTestsCall(server, s.colony, 21);
+                ColonyThreats.forTestsDawn(server, s.colony, 20);
+                helper.assertTrue(!GloamRaids.forTestsLog(server, town).colony().isEmpty() && s.spice() == 60, "The day before nothing else comes");
+                ColonyThreats.forTestsDawn(server, s.colony, 21);
+                helper.assertTrue(GloamRaids.forTestsLog(server, town).colony().isEmpty() && s.spice() < 60, "On its day it comes: " + s.spice());
+                p.teleportTo(s.level, 2.5, 100, 0.5, 0, 0);
+                for (int raid = 0; raid < 2; raid++) {
+                    Climates.forTestsStrike(server, s.colony, Threats.Kind.GLOAM);
+                    ColonyThreats.forTestsSecond(server);
+                    var party = ColonyThreats.forTestsParty(s.colony);
+                    helper.assertTrue(party.stream().anyMatch(c -> ((Voids.CorsairEntity) c).kind() == dev.primordia.core.voyage.fight.ShipKind.INTERCEPTOR), "An interceptor comes with them: " + party);
+                    for (int i = 0; i < 40 && ColonyThreats.forTestsWaiting(s.colony); i++) {
+                        ColonyThreats.forTestsParty(s.colony).forEach(c -> { if (c.isAlive()) c.kill(); });
+                        ColonyThreats.forTestsSecond(server);
+                    }
+                    helper.assertTrue(!ColonyThreats.forTestsWaiting(s.colony) && GloamRaids.forTestsLog(server, town).wins() == 1, "Beaten, and one counts a day: " + GloamRaids.forTestsLog(server, town));
+                }
+                helper.assertTrue(GloamRaids.forTestsRising(server, town, 3) == 3, "One win thins nothing");
+            } catch (RuntimeException | Error e) {
+                end.run();
+                throw e;
+            }
+        }).thenExecute(end).thenSucceed();
     }
 
     /** With somebody there they stand by the Outpost block, shoot at the raid, and those who fall are hurt after it. */

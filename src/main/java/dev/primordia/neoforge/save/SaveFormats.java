@@ -274,6 +274,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_gloam_raids} (GloamRaids.Data): each town's raids beaten, and the one that is called. */
+    public static final Migrations<CompoundTag> GLOAM_RAIDS = Versioned.nbt("gloam_raids")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_colony_moods} (ColonyMoods.Data): how each colony's people feel. */
     public static final Migrations<CompoundTag> COLONY_MOODS = Versioned.nbt("colony_moods")
             .step(0, Versioned.introduced())

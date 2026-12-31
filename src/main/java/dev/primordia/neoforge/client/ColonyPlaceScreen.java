@@ -2,6 +2,7 @@ package dev.primordia.neoforge.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import dev.primordia.core.voyage.GloamRules;
 import dev.primordia.core.voyage.Threats;
 import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.FinePress;
@@ -99,7 +100,8 @@ abstract class ColonyPlaceScreen extends TroopYardScreen {
         int n = data.getInt("Defence");
         boolean all = data.getInt("Turret") == 0; // an Uber Turret stands
         title(f, tr("defence", n), true);
-        String says = tr(all ? "defence_all" : n >= Threats.HOLDS ? "defence_holds" : n == 1 ? "defence_half" : "defence_none");
-        say(f, says, w - EDGE, titleY() + 15, true, all || n >= Threats.HOLDS ? GOOD : n == 1 ? SOFT : BAD, () -> List.of(tr("defence_tip")));
+        boolean gloam = data.getBoolean("Gloam") && !all && n >= Threats.HOLDS, held = gloam && GloamRules.holds(n, data.getInt("Manned"));
+        String says = tr(gloam ? held ? "defence_gloam_all" : "defence_gloam" : all ? "defence_all" : n >= Threats.HOLDS ? "defence_holds" : n == 1 ? "defence_half" : "defence_none");
+        say(f, says, w - EDGE, titleY() + 15, true, gloam && !held ? SOFT : all || n >= Threats.HOLDS ? GOOD : n == 1 ? SOFT : BAD, () -> data.getBoolean("Gloam") ? List.of(tr("defence_tip"), tr("defence_gloam_tip")) : List.of(tr("defence_tip")));
     }
 }
