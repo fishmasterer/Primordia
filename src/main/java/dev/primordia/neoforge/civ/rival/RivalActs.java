@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.rival;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownLevel;
 import dev.primordia.core.civ.rival.AimTuning;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.LoyaltySource;
@@ -461,6 +462,19 @@ public final class RivalActs {
         for (Town t : TownSavedData.get(server).all())
             if (RivalCityData.get(server).atlas(t.id()).contains(city)) most = Math.max(most, 1 + RivalCities.held(server, t));
         return most;
+    }
+
+    /** The highest level a city may reach now ({@link RivalGrowth#level}); one a town holds, or that no town has on its Atlas, has no such limit. */
+    public static int mostLevel(MinecraftServer server, RivalCity c) {
+        int yours = yours(server, c.id());
+        RivalCityData data = RivalCityData.get(server);
+        if (yours == 0 || data.conquest(c.id()) || holder(server, c.id()).isPresent()) return TownLevel.MAX;
+        boolean top = false;
+        for (Town t : TownSavedData.get(server).all()) {
+            List<UUID> atlas = data.atlas(t.id());
+            if (atlas.contains(c.id())) top |= atlas.stream().anyMatch(id -> !id.equals(c.id()) && holder(server, id).isEmpty() && data.get(id).filter(o -> !o.castle() && o.level() >= TownLevel.MAX).isPresent());
+        }
+        return RivalGrowth.level(yours, c.ringLevel(), top);
     }
 
     /** How many cities a city's nation has, itself among them. */

@@ -49,6 +49,12 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
                 guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, trait, null, Dwelling.LAND, false, CityGround.SQUARE);
     }
 
+    /** The same city with this trait, and in its look. Only before it is built. */
+    public RivalCity dealt(RivalTrait t) {
+        return placed() ? this : new RivalCity(id, name, species, colour, t, dim, x, y, z, ringLevel, level, citizens, buildings, stock,
+                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, t, roster, dwelling, castle, ground);
+    }
+
     /** The same city at home somewhere else. Only before it is built. */
     public RivalCity living(Dwelling where) {
         return placed() ? this : new RivalCity(id, name, species, colour, trait, dim, x, y, z, ringLevel, level, citizens, buildings, stock,

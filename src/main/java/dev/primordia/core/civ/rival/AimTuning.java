@@ -38,13 +38,17 @@ import java.util.Map;
  * @param growUntil    and from which they do no more
  * @param growOthers   from how many they take cities of larger nations too, and not only ones that stand alone
  * @param peerFrom     from how many the largest nation takes in a neighbour if none has {@code growLeast}
+ * @param riseFirst    how many levels a rival city may rise above its ring's while the player has fewer than {@code growFrom} cities
+ * @param rise         the same from there on
+ * @param riseLast     and from {@code growUntil} on
  */
 public record AimTuning(double perCity, double perSpring, double byLand, double bySea, double again, double stockCity, double stockBase,
                         double resent, double resentSpring, double rivals, double resentEasy, double resentHard, double resentMost,
                         double nemesisHawk, double nemesisDove, double nemesisPreacher, int nemesisDays, int friendlyFrom, int reach, int preachHeld, int preachFree,
                         double majorHawk, double majorPreacher, double largeHawk, double largePreacher,
-                        int growLeast, int growAhead, int growFrom, int growUntil, int growOthers, int peerFrom) {
-    public static final AimTuning USUAL = new AimTuning(2, 0.5, 4, 3, 5, 600, 1400, -0.4, -0.2, -3, 0.33, 1.5, -4, -4, -2, -3, 6, 20, 512, -6, -6, 0.5, 0.5, 1 / 3.0, 1 / 3.0, 3, 1, 2, 6, 4, 4);
+                        int growLeast, int growAhead, int growFrom, int growUntil, int growOthers, int peerFrom,
+                        int riseFirst, int rise, int riseLast) {
+    public static final AimTuning USUAL = new AimTuning(2, 0.5, 4, 3, 5, 600, 1400, -0.4, -0.2, -3, 0.33, 1.5, -4, -4, -2, -3, 6, 20, 512, -6, -6, 0.5, 0.5, 1 / 3.0, 1 / 3.0, 3, 1, 2, 6, 4, 4, 0, 1, 2);
     private static volatile AimTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */
@@ -60,7 +64,8 @@ public record AimTuning(double perCity, double perSpring, double byLand, double 
                 (int) of(left, "preach_free", u.preachFree, -100, 0), of(left, "major_hawk", u.majorHawk, 0, 1), of(left, "major_preacher", u.majorPreacher, 0, 1),
                 of(left, "large_hawk", u.largeHawk, 0, 1), of(left, "large_preacher", u.largePreacher, 0, 1),
                 (int) of(left, "grow_least", u.growLeast, 1, 1000), (int) of(left, "grow_ahead", u.growAhead, 0, 1000), (int) of(left, "grow_from", u.growFrom, 1, 1000),
-                (int) of(left, "grow_until", u.growUntil, 1, 1000), (int) of(left, "grow_others", u.growOthers, 1, 1000), (int) of(left, "peer_from", u.peerFrom, 1, 1000));
+                (int) of(left, "grow_until", u.growUntil, 1, 1000), (int) of(left, "grow_others", u.growOthers, 1, 1000), (int) of(left, "peer_from", u.peerFrom, 1, 1000),
+                (int) of(left, "rise_first", u.riseFirst, 0, 4), (int) of(left, "rise", u.rise, 0, 4), (int) of(left, "rise_last", u.riseLast, 0, 4));
         for (String id : left.keySet()) problems.add("unknown rivals number " + id);
         return t;
     }

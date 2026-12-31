@@ -1,5 +1,7 @@
 package dev.primordia.core.civ.rival;
 
+import dev.primordia.core.civ.TownLevel;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -25,6 +27,18 @@ public final class RivalGrowth {
     /** Whether a nation of {@code size} cities may take one more. */
     public static boolean may(int yours, int size) {
         return open(yours) && size < ceiling(yours);
+    }
+
+    /**
+     * The highest level a rival city may reach now: so many above its ring's, for an army the player can feed opens one level more at each step. Before
+     * the last step only one city on the player's Atlas is ever at the top.
+     *
+     * @param topTaken whether another free city there is at the top already
+     */
+    public static int level(int yours, int ringLevel, boolean topTaken) {
+        AimTuning t = AimTuning.now();
+        int most = Math.min(TownLevel.MAX, ringLevel + (yours < t.growFrom() ? t.riseFirst() : yours < t.growUntil() ? t.rise() : t.riseLast()));
+        return topTaken && yours < t.growUntil() ? Math.min(most, TownLevel.MAX - 1) : most;
     }
 
     /** Whether a nation may take one more from a side of {@code theirs} cities: at first only cities that stand alone, later larger nations' too. */

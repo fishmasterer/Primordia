@@ -369,7 +369,10 @@
     "grow_from": 2,
     "grow_until": 6,
     "grow_others": 4,
-    "peer_from": 4
+    "peer_from": 4,
+    "rise_first": 0,
+    "rise": 1,
+    "rise_last": 2
   },
   "sieges": {
     "gate_palisade": 200,

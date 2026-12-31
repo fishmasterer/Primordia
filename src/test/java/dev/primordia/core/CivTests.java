@@ -269,6 +269,7 @@ public final class CivTests {
         townRaidRules();
         rivalActRules();
         rivalGrowth();
+        dealtRing();
         governorRules();
         signalRules();
         charterRules();
@@ -3886,6 +3887,20 @@ public final class CivTests {
                 new RivalActRules.Partner<>("b", false, false, 90), new RivalActRules.Partner<>("c", false, false, 50))).orElse("").equals("c"));
     }
 
+    static void dealtRing() {
+        var all = java.util.EnumSet.allOf(Bar.class);
+        boolean each = true, kept = true;
+        for (long seed = 0; seed < 500; seed++) {
+            var near = new java.util.ArrayList<RivalTrait>();
+            for (int i = 0; i < DealRules.NEAREST; i++) near.add(DealRules.trait((seed * 31 + i) << 7, java.util.List.copyOf(near)));
+            each &= near.stream().map(DealRules::open).collect(java.util.stream.Collectors.toSet()).equals(all);
+            kept &= DealRules.trait(seed << 7, near) == RivalCityRules.trait(seed << 7);
+        }
+        check("dealing: the three nearest are each open to a different way", each);
+        check("dealing: the ones after them come from the seed as ever", kept);
+        check("dealing: it fills in round cities that stand there already", DealRules.trait(7, java.util.List.of(RivalTrait.BUILDER, RivalTrait.HERMIT)) == RivalTrait.MARTIAL);
+    }
+
     static void rivalGrowth() {
         check("rival growth: a nation holds at most the player's cities and one more, and 3 at least", RivalGrowth.ceiling(1) == 3 && RivalGrowth.ceiling(2) == 3 && RivalGrowth.ceiling(4) == 5);
         check("rival growth: nobody grows while the player has only a town", !RivalGrowth.may(1, 1) && !RivalGrowth.may(0, 1));
@@ -3893,6 +3908,11 @@ public final class CivTests {
         check("rival growth: nobody grows from 6 cities", RivalGrowth.may(5, 5) && !RivalGrowth.may(6, 1));
         check("rival growth: only cities that stand alone until the player has 4", RivalGrowth.from(3, 2, 1) && !RivalGrowth.from(3, 2, 2) && RivalGrowth.from(4, 2, 2));
         check("rival growth: a match for the player from 4 cities, if none has 3", RivalGrowth.wantsPeer(4, 2) && !RivalGrowth.wantsPeer(4, 3) && !RivalGrowth.wantsPeer(3, 2) && !RivalGrowth.wantsPeer(6, 2) && !RivalGrowth.wantsPeer(4, 0));
+        check("rival growth: levels rise with the player's cities, not with the days", RivalGrowth.level(1, 1, false) == 1 && RivalGrowth.level(2, 1, false) == 2 && RivalGrowth.level(5, 2, false) == 3
+                && RivalGrowth.level(6, 2, false) == 4 && RivalGrowth.level(6, 4, false) == 5);
+        check("rival growth: one city at the top until the player has 6", RivalGrowth.level(4, 4, false) == 5 && RivalGrowth.level(4, 4, true) == 4 && RivalGrowth.level(6, 4, true) == 5);
+        check("rival growth: a city at the limit pays for no level, and one past it keeps its own", RivalCityRules.levelCost(city(2, RivalTrait.DEVOUT).metNow(), 2).isEmpty()
+                && RivalCityRules.levelCost(city(2, RivalTrait.DEVOUT).metNow(), 3).isPresent() && RivalCityRules.levelCost(city(4, RivalTrait.DEVOUT).metNow(), 2).isEmpty());
         check("rival growth: it takes in the weakest neighbour, the nearest on a tie", RivalGrowth.weakest(java.util.List.of(new RivalGrowth.Neighbour<>("strong", 9, 10), new RivalGrowth.Neighbour<>("far", 4, 300),
                 new RivalGrowth.Neighbour<>("near", 4, 200))).orElse("").equals("near") && RivalGrowth.weakest(java.util.List.<RivalGrowth.Neighbour<String>>of()).isEmpty());
     }

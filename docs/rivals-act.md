@@ -66,6 +66,20 @@ A nation holds at most the player's cities and one more, and always up to 3. One
 more. The lords' sieges of each other's cities (`docs/sieges.md`) keep to the same limits, but not their sieges of a city a town holds, the
 Conquest's cities, nor cities no town has on its Atlas. Nations still raid, preach and trade at the limit.
 
+A free city's level keeps step too: it rises above the level its ring gave it by none at 1 city, by 1 at 2 to 5 and by 2 from 6. Under 6 cities only one free
+city on the town's Atlas is ever at level 5. One that is higher already keeps its level. A city a town holds has no such limit. A fed army opens
+Force on level 1, 2, 3 and 4 at 1, 2, 4 and 6 cities, so there is always one left that it can take.
+
+## How a new ring is dealt
+
+The three cities nearest a town are each most open to a different way (`DealRules`), so that whichever way a player likes there is one to begin with:
+a Devout one by Force, for it has few Defenders, a Martial one by Influence, for its people are unhappy, and a Merchant one by Trade. The first village of a
+new world is one of these at random, its partner another, and the nearest band of a town's first ring is filled up with what is missing. The cities further
+out take their trait from their seed.
+
+It is only for cities that are made then. A city that is on record keeps its trait, in an older world too, and a town that has its ring gets later cities
+from their seed, as when another member joins. The nearest band is level 1, the next level 2 and the outer level 4 (`RivalCityRules.BANDS`).
+
 ## On the road
 
 As in Spore, rival cities' vehicles cross the map. A trade route has a cart that goes back and forth all day. Raiders and preachers
