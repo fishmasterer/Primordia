@@ -332,6 +332,18 @@ def add_wing(T):
 FAMILY = {"leg": add_leg, "arm": add_arm, "mouth": add_mouth, "wing": add_wing}
 
 
+def draw(part, slot, tiers):
+    geo = json.load(open(os.path.join(ART, part, "geo.json")))
+    tex = Image.open(os.path.join(ART, part, "texture.png")).convert("RGBA")
+    mask = Image.open(os.path.join(ART, part, "mask.png")).convert("RGBA")
+    made = []
+    for t in range(2, tiers + 1):
+        T = Tier(part, t, geo, tex, mask)
+        FAMILY.get(slot, add_detail)(T)
+        made.append((f"{part}_{t}", T.save()))
+    return made
+
+
 def main():
     wanted = sys.argv[1:]  # only these parts, or every one
     made = []
@@ -341,14 +353,11 @@ def main():
         part = f[:-5]
         if not m or wanted and part not in wanted or part in HAND_TIERS or not os.path.isdir(os.path.join(ART, part)):
             continue
-        slot = re.search(r'"slot"\s*:\s*"([^"]+)"', text).group(1)
-        geo = json.load(open(os.path.join(ART, part, "geo.json")))
-        tex = Image.open(os.path.join(ART, part, "texture.png")).convert("RGBA")
-        mask = Image.open(os.path.join(ART, part, "mask.png")).convert("RGBA")
-        for t in range(2, int(m.group(1)) + 1):
-            T = Tier(part, t, geo, tex, mask)
-            FAMILY.get(slot, add_detail)(T)
-            made.append((f"{part}_{t}", T.save()))
+        made += draw(part, re.search(r'"slot"\s*:\s*"([^"]+)"', text).group(1), int(m.group(1)))
+    # The starter mouth as each home body wears it (core/look/HomeFace) has art of its own, but no data.
+    for part in sorted(p for p in os.listdir(ART) if re.fullmatch(r"mouth_basic_home_[a-z]+", p)):
+        if not wanted or part in wanted:
+            made += draw(part, "mouth", 3)
     for name, n in made:
         print(f"{name}: +{n} pieces")
     print(f"{len(made)} tier folders")
