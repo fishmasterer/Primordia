@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.primordia.core.civ.Ending;
+import dev.primordia.core.civ.EndingSteps;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.UnionRules;
 import dev.primordia.core.civ.rival.CityStanding;
@@ -77,6 +78,18 @@ public final class Union {
         RivalCityData data = RivalCityData.get(server);
         int charters = (int) data.charters(t.id()).stream().filter(id -> data.existing(id, t.id()).map(CityStanding::holds).orElse(false)).count();
         return UnionRules.count(List.copyOf(atlas(server, t).values()), charters);
+    }
+
+    /** The cities still to win over for a union, and what each lacks. */
+    static List<EndingSteps.Left> left(MinecraftServer server, Town t) {
+        RivalCityData data = RivalCityData.get(server);
+        List<EndingSteps.Left> out = new ArrayList<>();
+        atlas(server, t).forEach((id, s) -> {
+            if (s != UnionRules.Stand.OUT) return;
+            data.get(RivalActs.Data.get(server).absorbedBy(id).orElse(id)).ifPresent(c -> out.add(new EndingSteps.Left(c.name(), UnionRules.likes(RivalCities.relation(server, c, t)),
+                    dev.primordia.neoforge.civ.rival.Dealings.treaty(server, c.id(), t.id()), Math.hypot(c.x() - t.hall().x(), c.z() - t.hall().z()))));
+        });
+        return out;
     }
 
     /** Whether the allies' offer stands. */

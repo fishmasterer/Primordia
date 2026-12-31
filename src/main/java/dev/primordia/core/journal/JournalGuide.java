@@ -926,11 +926,18 @@ public final class JournalGuide {
                     "Their governor fights among them, and yields when beaten. The fight goes on until the others are beaten too. If a minute passes without a blow, the city has held out.",
                     "In a war between towns, a held city's governor fights by the bell instead, as a champion. Vehicles only shake it there. Throw two stones at it and it comes for your catapult.",
                     "If enough of them ran, the last fight decides the assault. Lose it and the siege goes back to your camp. Those you beat at the walls are still gone. If too few ran, the city falls at the walls.")),
+            new Page("endings", "How it ends", List.of(
+                    "The Civilization stage can end in three ways. From 6 cities on, your town among them, see them side by side: press How will it end? on the Towns page, or use the Spire Stone. The first one you finish is the one.",
+                    "Every city: win each city left by Force, Influence or Trade, then raise the last banner at the Unity Spire. In space, each city sends goods to your Launch Pad at every dawn.",
+                    "A last act: the town fund pays for every city left, and all of them join in one night. It needs a vote. In space, those cities send half as much, and half of the Launch Pad's iron and obsidian comes back.",
+                    "Union: make every city left Friendly, with a treaty. 4 cities of your own are enough for this one. At dawn your allies offer to stand as one, and your leader answers on the Towns page. It needs no Spire.",
+                    "After a union, your allies send a few goods too, the first empire you meet likes you more, and an ally's ship flies along on each pilot's first 3 flights to other stars.",
+                    "Try this: pick one and press Aim for it. Your leader can change it at any time. It only sets what your tracker shows.")),
             new Page("spire", "The Unity Spire", List.of(
                     "The Civilization stage ends at the Unity Spire. Every city on your Atlas that you win hangs a banner there. Cities your allies hold count too, up to the number of your own.",
                     "Build the Spire from its Blueprint at the Town Hall: 160 materials and 3,000 [money], in the Temple district. Use the Spire Stone at its foot to count the banners.",
                     "When every banner is in, your leader uses the Spire Stone to raise the last one. That ends the stage and pays 500 DNA.",
-                    "Or ally: have 4 cities, your own counted, and every city you haven't won Friendly and under treaty. At dawn they offer to stand as one, each with its own ruler and colour. Your leader answers on the Towns page. It needs no Spire.",
+                    "There are two more ways to end the stage: a last act, or a union with your allies. The page How it ends has them side by side.",
                     "At the next nightfall, with one of you near, a star falls close to the Spire. Take the Star Core from its crater and keep it safe: it powers what comes next.")),
             new Page("grand_acts", "Grand acts", List.of(
                     "Your leader or a steward can call a grand act from anywhere: press Grand acts on the Towns page, or type /town act. Each member's Tide Pool, Creature and Tribe mark brings the town one to share. Your tracker names one when it would help.",
@@ -1338,7 +1345,7 @@ public final class JournalGuide {
                     new Group("battles", "meeting", "battles", "battle_defences", "battle_orders", "captives", "won_field", "colosseum", "hideouts"),
                     new Group("sieges", "siege", "siege_orders", "siege_ends", "city_taken", "unrest", "siege_vehicles", "last_stand"),
                     new Group("towns", "town_name", "hero_hearts", "march_events", "allies", "town_wars", "conquest"),
-                    new Group("end", "spire", "grand_acts")),
+                    new Group("end", "endings", "spire", "grand_acts")),
             new Chapter("voyage",
                     new Group("first", "voyage", "flight", "first_flights", "deep", "galaxy", "planets"),
                     new Group("ship", "shipyard", "dry_dock", "ship_power", "ship_inside", "docking", "ship_tools", "ship_makers"),

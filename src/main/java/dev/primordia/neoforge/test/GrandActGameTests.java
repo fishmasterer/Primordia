@@ -15,6 +15,9 @@ import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.lineage.LineageRules;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.core.civ.CivLesson;
+import dev.primordia.neoforge.civ.CivLessons;
+import dev.primordia.neoforge.civ.CivHints;
 import dev.primordia.neoforge.civ.EndingChoice;
 import dev.primordia.neoforge.civ.Endings;
 import dev.primordia.neoforge.civ.Spire;
@@ -419,10 +422,23 @@ public final class GrandActGameTests {
             dev.primordia.neoforge.network.EndingChoicePayload v = EndingChoice.forTestsView(p, t);
             helper.assertTrue(EndingChoice.open(server, t) && v.held() == 7 && v.all() == 8 && v.left().size() == 1 && v.act().equals("great_chorus") && v.price() == 12_000 && v.no().isEmpty() && !v.united() && v.aim().isEmpty(),
                     "Seven of eight, and the way most were won by: " + v);
+            p.setData(dev.primordia.neoforge.Primordia.FORM, dev.primordia.neoforge.form.Forms.get(p).withStage(dev.primordia.core.stage.Stage.CIVILIZATION));
+            // Its cities were handed to it, so there is nothing to govern, hear or hold here.
+            for (CivLesson l : CivLesson.values()) if (l != CivLesson.ENDINGS) dev.primordia.neoforge.data.Journals.update(p, j -> j.learn(l.mark()));
+            helper.assertTrue(CivLessons.open(p, CivLesson.ENDINGS), "Being shown them is a lesson: " + CivLessons.open(p));
+            CivLessons.step(p, t);
+            helper.assertTrue(CivHints.waiting(p) == 1 && !CivLessons.done(p, CivLesson.ENDINGS), "With one toast");
+            helper.assertTrue(EndingChoice.open(p), "The screen opens");
+            CivLessons.step(p, t);
+            helper.assertTrue(CivLessons.done(p, CivLesson.ENDINGS) && CivHints.waiting(p) == 1, "Which is all there is to it");
+            EndingChoice.press(p, "aim:union");
+            var toUnion = dev.primordia.neoforge.civ.Towns.goals(server, t.id());
+            helper.assertTrue(toUnion.get(0).text().startsWith("Make an ally") && toUnion.get(1).text().contains(v.left().get(0)), "Toward a union the tracker names who is left: " + toUnion);
             EndingChoice.press(p, "aim:last_act");
             helper.assertTrue(EndingChoice.aim(server, t).equals(java.util.Optional.of(Ending.LAST_ACT)) && !Spire.raised(server, t.id())
                     && dev.primordia.neoforge.civ.Towns.goals(server, t.id()).get(0).need() == 12_000, "Working toward one only sets the goal line: " + dev.primordia.neoforge.civ.Towns.goals(server, t.id()));
             Money.earnFund(server, t.id(), 10_000, TEST_MONEY);
+            helper.assertTrue(dev.primordia.neoforge.civ.Towns.goals(server, t.id()).get(0).text().contains("is ready"), "Once it can be paid it is ready: " + dev.primordia.neoforge.civ.Towns.goals(server, t.id()));
             RivalActs.Data.get(server).forTestsAbsorb(UUID.randomUUID(), f.city());
             helper.assertTrue(RivalActs.absorbedAway(server, f.city(), t.id()), "A city from outside the Atlas took it in");
             helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.GREAT_CHORUS, null), "The leader of a town of one calls it");
