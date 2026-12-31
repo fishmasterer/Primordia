@@ -1016,14 +1016,13 @@ public final class CivTests {
                 && next.get(1).text().equals("Visit a rival city: 330 blocks east (use your Atlas)") && next.get(2).text().startsWith("Level 2 needs money"));
         check("goal lines fit two HUD lines", next.stream().allMatch(g -> g.text().length() <= 80) && pinned.text().length() <= 80);
 
-        var met = new dev.primordia.core.civ.CivGuide.City("Elvale", RivalTrait.HERMIT, true, false, Bar.TRADE, 0, 100, false, false, false, 420, "north");
+        var met = new dev.primordia.core.civ.CivGuide.City("Elvale", RivalTrait.MARTIAL, true, false, Bar.TRADE, 0, 100, false, false, false, 420, "north");
         var builtUp = new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 450, List.of(met, near));
         var win = dev.primordia.core.civ.CivGuide.steps(builtUp);
         check("a met city comes before an unmet one, with one named way in", win.get(0).text().equals("Win Elvale with festivals: first build a Temple from the Town Hall"));
         check("450 is not enough money for level 2, which asks 500", win.get(1).text().startsWith("Level 2 needs money") && win.get(1).have() == 450 && win.get(1).need() == 500);
-        check("a Merchant city is won by trade, a Martial one by force",
-                dev.primordia.core.civ.CivGuide.firstMove(RivalTrait.MERCHANT, false).startsWith("by trade") && dev.primordia.core.civ.CivGuide.firstMove(RivalTrait.MARTIAL, true).startsWith("by force")
-                        && dev.primordia.core.civ.CivGuide.firstMove(RivalTrait.DEVOUT, true).contains("invite"));
+        for (var e : java.util.Map.of(RivalTrait.MERCHANT, Bar.TRADE, RivalTrait.BUILDER, Bar.TRADE, RivalTrait.DEVOUT, Bar.FORCE, RivalTrait.HERMIT, Bar.FORCE, RivalTrait.MARTIAL, Bar.SWAY).entrySet())
+            check("the way named first is the easiest there: " + e.getKey(), CivGuide.firstMove(e.getKey(), true).equals(CivGuide.firstMove(e.getValue())));
 
         var going = new dev.primordia.core.civ.CivGuide.City("Ashford", RivalTrait.MERCHANT, true, false, Bar.TRADE, 35, 100, true, false, false, 330, "east");
         var prog = dev.primordia.core.civ.CivGuide.city(new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 450, List.of(met, going))).orElseThrow();

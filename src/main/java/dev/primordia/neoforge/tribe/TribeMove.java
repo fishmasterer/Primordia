@@ -199,10 +199,13 @@ public final class TribeMove {
                 && Math.max(Math.abs((hall.getX() >> 4) - (pos.getX() >> 4)), Math.abs((hall.getZ() >> 4) - (pos.getZ() >> 4))) <= TownRules.CLAIM_RADIUS;
     }
 
-    /** The tribe has its Totem at a new place: a fire is lit there, its members come, and the chief hears of the huts that wait. */
+    /** The tribe has its Totem at a new place: a fire is lit there, its kin level the ground as at a new camp, its members come, and the chief hears of the huts that wait. */
     static void settle(ServerPlayer p, ServerLevel level, Tribe t) {
         BlockPos totem = Tribes.totemPos(t);
-        if (TownSavedData.get(p.server).get(t.id()).isEmpty()) Firepit.first(level, t, p.getZ() < totem.getZ() + 0.5 ? Direction.NORTH : Direction.SOUTH);
+        if (TownSavedData.get(p.server).get(t.id()).isEmpty()) {
+            Firepit.first(level, t, p.getZ() < totem.getZ() + 0.5 ? Direction.NORTH : Direction.SOUTH);
+            if (level.getBlockEntity(totem) instanceof TotemBlockEntity stands) CampLeveller.founded(level, stands);
+        }
         HutLife.refresh();
         for (TribeMember m : t.members())
             for (ServerLevel l : p.server.getAllLevels())

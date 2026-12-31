@@ -37,6 +37,7 @@ public final class PackCommands {
     /** The pack attacks {@code target}. Returns how many took the order (0: no pack, or it won't turn on a friend). */
     public static int attack(ServerPlayer sp, LivingEntity target) {
         if (target instanceof Player && !dev.primordia.neoforge.PrimordiaConfig.creaturePvp()) return 0;
+        PackStalk.called(sp);
         int n = 0;
         for (CreatureEntity c : members(sp)) {
             if (c == target || Ownership.allied(c, target) || !c.canAttack(target)) continue;
@@ -58,6 +59,7 @@ public final class PackCommands {
 
     /** The pack goes to {@code pos} and holds there, fighting what comes, until you whistle at the sky. */
     public static int hold(ServerPlayer sp, BlockPos pos) {
+        PackStalk.called(sp);
         List<CreatureEntity> pack = members(sp);
         for (CreatureEntity c : pack) {
             if (c.order() == Order.STAY) c.setOrder(Order.FOLLOW);
@@ -70,6 +72,7 @@ public final class PackCommands {
 
     /** The pack drops the fight you pointed it at, or its hold, and comes back. False when there was neither. */
     public static boolean recall(ServerPlayer sp) {
+        PackStalk.called(sp);
         Integer pointed = POINTED.get().remove(sp.getUUID());
         int n = 0;
         for (CreatureEntity c : members(sp)) {
