@@ -9,6 +9,8 @@ import dev.primordia.core.voyage.headquarters.HqPlan;
 import dev.primordia.neoforge.client.moment.VoyageMoment;
 import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.Galaxies;
+import dev.primordia.neoforge.voyage.SpaceTests;
+import dev.primordia.neoforge.voyage.Voyage;
 import dev.primordia.neoforge.voyage.VoyageMoments;
 import dev.primordia.neoforge.voyage.headquarters.HqVisits;
 import dev.primordia.neoforge.voyage.headquarters.Stations;
@@ -19,6 +21,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 
@@ -31,7 +34,8 @@ import java.util.function.Consumer;
 
 /**
  * {@code -Pshots=home}: an empire's headquarters, a station and a city: from far off, from where ships come in, before the leader, and then
- * the scene of each way to win it (docs/headquarters.md). What doesn't come in time is named in the log ("hung") and passed over. Development only.
+ * the scene of each way to win it (docs/headquarters.md). What doesn't come in time is named in the log ("hung") and passed over. It is also a part of
+ * {@code -Pshots=release}, and leaves the player and the window as they were. Development only.
  */
 final class HomeShots {
     private HomeShots() {}
@@ -46,6 +50,11 @@ final class HomeShots {
     private static int at = -1, t;
     /** Whether the headquarters at hand is there with its people. Written by the server's thread. */
     private static volatile boolean ready;
+
+    /** Where the player was before, and how. Written and read by the server's thread. */
+    private record Before(ServerLevel level, Vec3 at, float yaw, float pitch, GameType mode, boolean flying) {}
+
+    private static Before before;
 
     /** One client tick in the world. True once all is filmed. */
     static boolean run(Minecraft mc) {
@@ -65,12 +74,33 @@ final class HomeShots {
     }
 
     private static void script(Minecraft mc) {
+        int wide = mc.getWindow().getWidth(), high = mc.getWindow().getHeight(), scale = mc.options.guiScale().get();
+        boolean bare = mc.options.hideGui;
         step("the town", 100, false, () -> {
-            for (String c : List.of("gamemode creative", "primordia test god", "primordia space ready", "time set 3000")) mc.player.connection.sendCommand(c);
+            mc.options.hideGui = false;
+            server(mc, p -> {
+                before = new Before(p.serverLevel(), p.position(), p.getYRot(), p.getXRot(), p.gameMode.getGameModeForPlayer(), p.getAbilities().flying);
+                p.stopRiding();
+                p.setGameMode(GameType.CREATIVE); // nothing hurts them
+                if (Voyage.town(p).isEmpty()) SpaceTests.ready(p);
+            });
         });
         step("the screen", 5, false, () -> mc.setScreen(null));
         place(mc, HqKind.TRADER, List.of(Light.TRADE, Light.FORCE, Light.INFLUENCE));
         place(mc, HqKind.WARLIKE, List.of(Light.FORCE, Light.TRADE, Light.INFLUENCE));
+        step("back again", 60, false, () -> {
+            mc.setScreen(null);
+            mc.options.hideGui = bare;
+            mc.options.guiScale().set(scale);
+            if (mc.getWindow().getWidth() != wide || mc.getWindow().getHeight() != high) mc.getWindow().setWindowed(wide, high);
+            mc.resizeDisplay();
+            server(mc, p -> {
+                p.setGameMode(before.mode);
+                p.teleportTo(before.level, before.at.x, before.at.y, before.at.z, before.yaw, before.pitch);
+                p.getAbilities().flying = before.flying && p.getAbilities().mayfly;
+                p.onUpdateAbilities();
+            });
+        });
     }
 
     private static void place(Minecraft mc, HqKind kind, List<Light> ways) {
@@ -157,13 +187,15 @@ final class HomeShots {
         return new Vec3(h.at().getX() + s.x(), h.at().getY() + s.y(), h.at().getZ() + s.z());
     }
 
-    /** Five blocks before the leader, looking at them. */
+    /** On the floor five blocks before the leader, looking at them: a scene takes nobody's view who flies. */
     private static void before(ServerPlayer p, BlockPos middle) {
         inside(p, middle, h -> {
             HqPlan.Spot s = h.plan().all(HqPlan.Use.LEADER).findFirst().orElseThrow();
             double a = Math.toRadians(s.yaw());
             Vec3 at = leader(h);
             view(p, at.add(-Math.sin(a) * 5, 0, Math.cos(a) * 5), at.add(0, 1.4, 0));
+            p.getAbilities().flying = false;
+            p.onUpdateAbilities();
         });
     }
 
