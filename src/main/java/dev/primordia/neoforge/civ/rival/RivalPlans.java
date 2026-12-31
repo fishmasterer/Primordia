@@ -208,6 +208,7 @@ public final class RivalPlans {
                     p.state = m.getBoolean("Done") ? State.DONE : State.WAITING;
                     p.settled = m.getInt("Settled");
                     for (Stage g : Stage.values()) if (g.name().equals(m.getString("Stage"))) p.stage = g;
+                    if (p.state == State.WAITING && p.stage == Stage.ROAD) p.stage = Stage.CHOSEN; // it sets out again
                     s.plans.add(p);
                 }
                 for (Tag x : t.getList("Skips", Tag.TAG_COMPOUND)) s.skips.put(at((CompoundTag) x), ((CompoundTag) x).getInt("Left"));
