@@ -184,4 +184,34 @@ public final class BreedingGameTests {
             helper.succeed();
         });
     }
+
+    /** A fire in its second third makes a hatchling slimmer, and it keeps the part it took before; its young are as they were laid. */
+    @GameTest(template = "floor", batch = "breeding")
+    public static void fireSlimsAnEggAfterSnow(GameTestHelper helper) {
+        var level = helper.getLevel();
+        Genome g = dev.primordia.core.genome.GenomeEdits.reshape(Presets.ALL.get("starter").apply(UUID.randomUUID()), 1.2, 0.35);
+        BlockPos rel = new BlockPos(2, 1, 2), pos = helper.absolutePos(rel);
+        for (int i = 0; i < 4; i++) helper.setBlock(new BlockPos(1 + i % 2 * 2, 1, 1 + i / 2 * 2), Blocks.SNOW_BLOCK);
+        var egg = setDown(helper, rel, g, finder(helper));
+        egg.advance(BreedingRules.INCUBATION_TICKS / 3);
+        EggBlockEntity.serverTick(level, pos, level.getBlockState(pos), egg);
+        helper.assertTrue(egg.build().isEmpty(), "Its build is not settled in its first third");
+        for (int i = 0; i < 4; i++) helper.setBlock(new BlockPos(1 + i % 2 * 2, 1, 1 + i / 2 * 2), Blocks.AIR);
+        helper.setBlock(new BlockPos(1, 1, 2), Blocks.CAMPFIRE);
+
+        var copy = new EggBlockEntity(pos, egg.getBlockState());
+        copy.loadWithComponents(egg.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+        copy.setLevel(level);
+        copy.advance(BreedingRules.INCUBATION_TICKS / 3);
+        EggBlockEntity.serverTick(level, pos, level.getBlockState(pos), copy);
+        helper.assertTrue(copy.build().orElse(null) == dev.primordia.core.breeding.EggBuild.SLIMMER, "The fire should settle its build, was " + copy.build());
+        CreatureEntity c = copy.hatch(level, pos);
+        Genome body = c.genome().orElseThrow();
+        helper.assertTrue(wears(body, LandGift.FUR), "It keeps the fur from its first third");
+        helper.assertTrue(body.maxRadius() <= dev.primordia.core.part.BodyTraits.SLENDER_RADIUS, "It should be slender, was " + body.maxRadius());
+        Genome young = dev.primordia.neoforge.entity.BondGrowth.born(c).orElseThrow();
+        helper.assertTrue(!wears(young, LandGift.FUR) && Math.abs(young.maxRadius() - g.maxRadius()) < 1e-6, "Its young take after its parents, was " + young.maxRadius());
+        helper.setBlock(new BlockPos(1, 1, 2), Blocks.AIR);
+        helper.succeed();
+    }
 }
