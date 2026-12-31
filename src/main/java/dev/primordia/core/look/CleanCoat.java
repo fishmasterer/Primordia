@@ -36,6 +36,11 @@ final class CleanCoat {
     private final int[][] steps;
     private final Map<Integer, Integer> fixed = new HashMap<>();
     private final boolean[] done;
+    /** The marking of the coat, or null; and the glow layer its lights go on, their colour, and whether there were any. */
+    private CoatPattern marks;
+    private Img glow;
+    private int lights;
+    private boolean lit;
 
     private CleanCoat(Img img, int[][] ramps, int[] paint) {
         this.img = img;
@@ -65,10 +70,13 @@ final class CleanCoat {
     }
 
     /** Paints a creature's sheet anew. {@code rest} is its body as it stands at rest on that sheet. */
-    static void paint(Img img, int[][] ramps, Genome g, PartLookup parts, CreatureLook.Mesh rest, List<Vec3> spine, java.util.function.DoubleUnaryOperator girth) {
+    static boolean paint(Img img, Img glow, int[][] ramps, Genome g, PartLookup parts, CreatureLook.Mesh rest, List<Vec3> spine, java.util.function.DoubleUnaryOperator girth, long seed) {
         CleanCoat c = new CleanCoat(img, ramps, new int[]{g.paint().base(), g.paint().accent(), g.paint().detail()});
-        c.body(g, parts, rest, spine, girth);
+        c.glow = glow;
+        c.lights = Ramp.glow(g.paint().detail());
+        c.body(g, parts, rest, spine, girth, seed);
         c.others();
+        return c.lit;
     }
 
     // ---- colours -------------------------------------------------------------------------------------------------
@@ -138,9 +146,10 @@ final class CleanCoat {
 
     // ---- the body ------------------------------------------------------------------------------------------------
 
-    private void body(Genome g, PartLookup parts, CreatureLook.Mesh rest, List<Vec3> spine, java.util.function.DoubleUnaryOperator girth) {
+    private void body(Genome g, PartLookup parts, CreatureLook.Mesh rest, List<Vec3> spine, java.util.function.DoubleUnaryOperator girth, long seed) {
         int n = rest.boxes().size();
         Is[] is = new Is[n];
+        boolean[] kit = new boolean[n], hide = new boolean[n];
         line(spine);
         double hip = 0, thick = 0;
         for (double s = 0; s <= 1; s += 0.125) thick = Math.max(thick, girth.applyAsDouble(s));
@@ -151,9 +160,12 @@ final class CleanCoat {
             PartDefinition def = own < 0 || own >= g.parts().size() ? null : parts.get(g.parts().get(own).partId()).orElse(null);
             boolean flat = Math.min(b.hx(), Math.min(b.hy(), b.hz())) < 0.022 && Math.max(b.hx(), Math.max(b.hy(), b.hz())) > 0.05;
             is[i] = def != null && def.slot().is(PartSlot.EYES) ? Is.EYES : def != null && def.slot().is(PartSlot.LEG) ? Is.LIMB : flat ? Is.SHEET : Is.BODY;
+            kit[i] = def == null || BodyKit.is(def.id());
+            hide[i] = is[i] == Is.LIMB || is[i] == Is.BODY && (def == null || !def.slot().is(PartSlot.MOUTH));
             if (is[i] == Is.LIMB) hip = Math.max(hip, b.center().y() + b.hy());
             if (is[i] == Is.EYES && Math.max(b.hx(), b.hy()) > 0.03) eyes.add(b);
         }
+        marks = CoatPattern.of(g.paint().pattern(), spine, thick, hip, eyes.stream().map(OrientedBox::center).toList(), seed);
         for (int i = 0; i < n; i++) {
             OrientedBox b = rest.boxes().get(i);
             if (b.skin() == null || is[i] == Is.EYES) continue; // every picture of a blinking eye is shaded alike, in others()
@@ -164,7 +176,7 @@ final class CleanCoat {
                 near = Math.min(near, offBy);
                 far = Math.max(far, offBy);
             }
-            for (int f = 0; f < 6; f++) face(b, f, is[i], thick, hip, eyes, near, far);
+            for (int f = 0; f < 6; f++) face(b, f, is[i], thick, hip, eyes, near, far, hide[i], kit[i]);
         }
     }
 
@@ -199,7 +211,7 @@ final class CleanCoat {
         offBy = Math.sqrt(least);
     }
 
-    private void face(OrientedBox b, int f, Is is, double thick, double hip, List<OrientedBox> eyes, double near, double far) {
+    private void face(OrientedBox b, int f, Is is, double thick, double hip, List<OrientedBox> eyes, double near, double far, boolean hide, boolean kit) {
         float[] uv = b.skin().uv();
         double u0 = uv[f * 4], v0 = uv[f * 4 + 1], u1 = uv[f * 4 + 2], v1 = uv[f * 4 + 3];
         int x0 = (int) Math.floor(Math.min(u0, u1) + 0.01), y0 = (int) Math.floor(Math.min(v0, v1) + 0.01);
@@ -208,6 +220,7 @@ final class CleanCoat {
         // Finely drawn sheets are painted in dabs the size of a plain pixel.
         double wide = 2 * (f < 2 ? b.hz() : b.hx()), high = 2 * (f == 2 || f == 3 ? b.hz() : b.hy());
         int gx = Math.max(1, (int) Math.round((x1 - x0) / Math.max(1e-6, wide * 16))), gy = Math.max(1, (int) Math.round((y1 - y0) / Math.max(1e-6, high * 16)));
+        boolean marked = marks != null && hide, bare = marked && kit && own(x0, y0, x1, y1, 2) < 0.6, pale = bare && own(x0, y0, x1, y1, 1) < 0.6, broad = kit && Math.min(b.hx(), Math.min(b.hy(), b.hz())) > 0.08;
         boolean up = b.faceNormal(f).y() > 0.6, down = f == 2, top = f != 2 && f != 3 && (y1 - y0) / gy > 5;
         for (int y = y0; y < y1; y += gy) for (int x = x0; x < x1; x += gx) {
             int ex = Math.min(x1, x + gx), ey = Math.min(y1, y + gy);
@@ -246,13 +259,38 @@ final class CleanCoat {
                     continue;
                 }
                 int ch = channel(i, j, x0, y0, x1, y1);
+                double darker = 0;
+                if (marked) {
+                    int mark = marks.at(p, is == Is.LIMB);
+                    if (bare && (ch == 2 || ch == 1 && marks.upper() && pale)) ch = 0; // the marks drawn on the sheet give way to the coat's own
+                    if (ch == 0 || ch == 1 && marks.round() && mark != 0) {
+                        ch = mark;
+                        darker = marks.shade;
+                    } else if (ch == 2 && broad && mark == 2 && marks.many()) ch = 1; // on a dark shell or cape the marks are pale
+                    if (marks.lit) {
+                        glow.set(i, j, 0xFF000000 | lights);
+                        lit = true;
+                    }
+                }
                 // The veins of a leaf and the rays of a fin are drawn in light and dark alone.
                 double t = is == Is.SHEET ? q * 0.6 + (2 - tone[at]) * 0.75 : q + (2 - soft(i, j, x0, y0, x1, y1)) * 0.24;
+                t += darker;
                 if (ch == 0 && is == Is.BODY && (back > 0.7 || down)) t -= 0.4;
                 if (ch == 0 && socket) t -= 0.9;
                 img.argb()[at] = 0xFF000000 | shade(ch, t * 1.1);
             }
         }
+    }
+
+    /** The share of a face's hide that is painted in a colour other than the base one: all of it on a mane or a shell, some of it where marks are drawn on. */
+    private double own(int x0, int y0, int x1, int y1, int in) {
+        int all = 0, dark = 0;
+        for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) {
+            int c = channel[y * img.w() + x];
+            if (c == 0 || c == in) all++;
+            if (c == in) dark++;
+        }
+        return all == 0 ? 0 : (double) dark / all;
     }
 
     /** Whether a point lies close round an eye. */
@@ -307,7 +345,7 @@ final class CleanCoat {
         return ((n ^ n >>> 16) & 0xFFFFFF) / (double) 0xFFFFFF;
     }
 
-    private static double noise(double px, double py, double pz) {
+    static double noise(double px, double py, double pz) {
         int x = (int) Math.floor(px), y = (int) Math.floor(py), z = (int) Math.floor(pz);
         double a = ease(px - x), b = ease(py - y), c = ease(pz - z), out = 0;
         for (int i = 0; i < 8; i++)

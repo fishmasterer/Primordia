@@ -93,8 +93,8 @@ public final class WildSpawns {
         }
         var climate = climate(biome);
         var land = land(biome);
-        return WildDesigns.generate(new Random(seed), dev.primordia.core.wild.BodyPlan.forSpecies(world, biomeId, index, climate, land),
-                climate, land, common, nativeParts(biome), PartDataLoader.INSTANCE);
+        return dev.primordia.core.wild.WildPatterns.wear(WildDesigns.generate(new Random(seed), dev.primordia.core.wild.BodyPlan.forSpecies(world, biomeId, index, climate, land),
+                climate, land, common, nativeParts(biome), PartDataLoader.INSTANCE), land);
     }
 
     /**
@@ -178,7 +178,7 @@ public final class WildSpawns {
                 g = g.withParts(g.parts().stream().filter(p -> PartDataLoader.INSTANCE.get(p.partId()).map(d -> !d.slot().is(dev.primordia.core.part.PartSlot.MOUTH)).orElse(true)).toList());
             g = dev.primordia.core.genome.GenomeEdits.addPart(g, part.get());
         }
-        return g;
+        return dev.primordia.core.wild.WildPatterns.wear(g, land);
     }
 
     /** How many designs a niche tries for one that matches its diet and abilities. */

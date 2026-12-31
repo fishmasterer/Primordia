@@ -205,6 +205,13 @@ tasks.register('livingSkinTests', JavaExec) {
     mainClass = 'dev.primordia.core.LivingSkinTests'
 }
 tasks.named('check') { dependsOn 'livingSkinTests' }
+tasks.register('coatPatternTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of coat patterns: each shows, how rare it is, who may wear it and which wild species do.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.CoatPatternTests'
+}
+tasks.named('check') { dependsOn 'coatPatternTests' }
 tasks.register('wingTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the glide: it swoops, turns and always comes down.'
@@ -1213,3 +1220,10 @@ tasks.register('drivePreview', JavaExec) {
     args = [project.findProperty('out') ?: "${buildDir}/drive", project.findProperty('trace') ?: '', project.findProperty('vehicle') ?: 'CREW_WAGON',
             project.findProperty('rides') ?: 'rides', project.findProperty('view') ?: 'side', project.findProperty('every') ?: '1']
 }
+tasks.register('holdingTests', JavaExec) {
+    group = 'verification'
+    description = 'Checks that what a body holds is in its hand, its jaws or at its flank, on every kind of body and while it moves.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.HoldingTests'
+}
+tasks.named('check') { dependsOn 'holdingTests' }
