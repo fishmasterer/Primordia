@@ -572,6 +572,24 @@ public final class JournalGuide {
                     "Can't go yourself? Press Send a hero beside the city on your Atlas. They trade, perform or guard there for some days. Any one answer pushes the bar back, and once their flag is off it, the city holds.",
                     "If you lose the city, its bars start where they stood, so it is easier to win back than it was to win.",
                     "Try this: when a rival leads a bar on your city, look at the city on your Atlas to see what each answer needs.")),
+            new Page("routes", "Routes", List.of(
+                    "A crew can carry goods for you while you do something else. Give a vehicle with a hold a guard crew, then use the Bone Whistle on it to send it out.",
+                    "Send a Trade cart to a city your town has a trade route with, with full crates in its hold. The crew sells them there and comes home. Each delivery moves your Trade bar in that city.",
+                    "To move goods between your own places, put down two Loading Posts and pick Run between two loading posts. The crew goes back and forth until you stop it.",
+                    "A road makes the run faster, and rails faster still. Robbers wait on long roads, so give a rich load a guard.",
+                    "Try this: send one loaded cart to a city, and look at your Trade bar there when it is back.")),
+            new Page("boats", "Harbours and boats", List.of(
+                    "A harbour is a Vehicle Workshop whose pad lies on the water. Put the Workshop on your town's land at the shore, facing the water.",
+                    "The water must be deep enough for a hull, and open all the way to where you want to go. If your boat sits on the ground, move the Workshop further out.",
+                    "Boats need a hull and sails or oars. One with seats carries your party, one with crates carries goods, and one with a ram can break the chain of a city's harbour.",
+                    "Forward and back set the sails. A boat needs room to turn, so take sails in before you reach the shore.",
+                    "Try this: sail to a shore you have not walked to, and step off there.")),
+            new Page("what_flies", "What flies", List.of(
+                    "With 4 cities, your own counted, your town may build what flies. The Workshop's editor has an Airship and a Biplane ready under Starters.",
+                    "An airship hovers and goes anywhere, slowly. A biplane is fast, needs a road or water to take off from, and sinks if it goes too slowly.",
+                    "What flies costs [cost:air] [money], the most of the three kinds. Jump climbs and sprint sinks. Come down slowly, or on a road or water: a fast landing on rough ground hurts the hull.",
+                    "You can't fly over a city that isn't yours, except to a siege of your own. Your pilot is told in good time to turn away.",
+                    "Try this: fly 200 blocks, land softly, and look at your Atlas for the cities you can reach now.")),
             new Page("festivals", "Festivals and visitors", List.of(
                     "Influence makes cities come to you. Each Temple pulls at the cities round your town every day. Districts, buildings and good neighbours make the pull stronger, and a grander rival close by makes it weaker.",
                     "Visitors from cities you have met walk in while you are near the Hall. One that passes a Granary or Market and sees a Temple goes home impressed. Greet it with a display its kind likes and it counts double.",
@@ -1307,7 +1325,7 @@ public final class JournalGuide {
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
                     new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "farm_vehicles", "road_vehicles", "wellsprings", "spice_cave"),
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "city_tribes", "civilizations", "low_cities", "charters"),
-                    new Group("held", "held_cities", "ruler_visit", "holding_city"),
+                    new Group("held", "held_cities", "ruler_visit", "holding_city", "routes", "boats", "what_flies"),
                     new Group("chiefs", "dealings", "trade_agreements", "buy_city", "asks", "road_help", "deserters", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "party_goods", "orders", "war_map"),
                     new Group("battles", "meeting", "battles", "battle_defences", "battle_orders", "captives", "won_field", "colosseum", "hideouts"),

@@ -615,6 +615,7 @@ public final class CaptainGameTests {
             int fund = Money.fund(server, town);
             Heroes.townDawn(server, town);
             helper.assertTrue(data.race(free.id()).at(Bar.TRADE, town) > 0 && chest.getItem(0).getCount() == 29 && TradeRoutes.doneToday(server, free.id(), town) == 1, "A small delivery: " + data.race(free.id()) + ", " + chest.getItem(0));
+            helper.assertTrue(dev.primordia.neoforge.civ.CivLessons.done(at.p, dev.primordia.core.civ.CivLesson.ROUTE), "Goods a hero sold are goods that went without them");
             helper.assertTrue(at.now().duty().x() == 2 && Money.fund(server, town) != fund && at.now().value(Skill.TRADING) > 0, "Two days are left, and they learnt: " + at.now());
             HeroBook again = Heroes.forTestsAgain(server);
             helper.assertTrue(again.heroes().get(at.id()).duty().equals(at.now().duty()), "It is saved");

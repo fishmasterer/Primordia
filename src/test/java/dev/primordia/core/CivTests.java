@@ -1152,6 +1152,26 @@ public final class CivTests {
         for (Bar b : Bar.values()) for (boolean hero : new boolean[]{true, false})
             check("each way has its answer, and a hero only where one can go: " + b, says.apply(H, nation.apply(move.apply(new CivLesson.Move("Kessia", "Aurmark", b, false, false, hero)))).contains("hero") == hero);
 
+        done.add(H);
+        var O = CivLesson.ROUTE; var S = CivLesson.SAIL;
+        java.util.function.Function<CivLesson.Reach, CivLesson.Facts> reach = r -> nation.apply(new CivLesson.Nation(won.apply(10, true).won(), java.util.Optional.empty(), java.util.Optional.empty(), false, r));
+        java.util.function.BiFunction<Integer, Integer, CivLesson.Facts> sea = (d, boats) -> reach.apply(new CivLesson.Reach(java.util.Optional.of("Aurmark"), true, java.util.Optional.of(new CivLesson.Shore(d, "north-west")), boats));
+        var inland = reach.apply(new CivLesson.Reach(java.util.Optional.of("Aurmark"), false, java.util.Optional.empty(), 0));
+        check("then goods that go without them", CivLesson.open(inland, done::contains).orElseThrow() == O && !O.finished(inland));
+        check("a route first, then a crew", says.apply(O, inland).startsWith("Open a trade route with Aurmark") && says.apply(O, sea.apply(300, 0)).startsWith("Send a crew to Aurmark"));
+        done.add(O);
+        check("then a boat, where there is a shore", CivLesson.open(sea.apply(1240, 0), done::contains).orElseThrow() == S && CivLesson.open(inland, done::contains).isEmpty());
+        check("the way to the water, the Workshop by it, then the crossing", says.apply(S, sea.apply(1240, 0)).endsWith("1240 blocks north-west") && says.apply(S, sea.apply(10, 0)).contains("here")
+                && says.apply(S, sea.apply(10, 1)).startsWith("Sail"));
+        check("a town with boats has sailed", S.had(sea.apply(10, 1)) && !S.had(sea.apply(10, 0)) && !O.had(inland));
+
+        done.add(S);
+        var F = CivLesson.FLY;
+        java.util.function.BiFunction<Integer, Integer, CivLesson.Facts> sky = (craft, flown) -> reach.apply(new CivLesson.Reach(java.util.Optional.of("Aurmark"), true, java.util.Optional.empty(), 0, true, craft, flown));
+        check("nothing flies before the cities for it", CivLesson.open(inland, done::contains).isEmpty() && CivLesson.open(sky.apply(0, 0), done::contains).orElseThrow() == F);
+        check("build it, fly it, land it", says.apply(F, sky.apply(0, 0)).startsWith("Build something") && F.line(sky.apply(1, 80)).have() == 80 && says.apply(F, sky.apply(1, 200)).startsWith("Come down"));
+        check("a town that flies already has flown", F.had(sky.apply(1, 0)) && !F.had(sky.apply(0, 0)));
+
         for (var n : List.of(new CivGuide.Now(true, false, false, "", "", ""), new CivGuide.Now(false, true, false, "", "", ""), new CivGuide.Now(true, false, false, "", "", "Elvale"))) lines.add(CivGuide.urgent(n).orElseThrow().text());
         var small = CivGuide.small(new CivGuide.Now(false, false, true, "Broken Gates at the Hall (16,000)", "Elvale", ""));
         check("each small first has its line", small.size() == 3 && CivGuide.small(CivGuide.Now.NOTHING).isEmpty() && CivGuide.urgent(CivGuide.Now.NOTHING).isEmpty());
