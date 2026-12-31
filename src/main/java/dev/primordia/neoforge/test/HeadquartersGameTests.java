@@ -245,6 +245,21 @@ public final class HeadquartersGameTests {
                         dev.primordia.neoforge.voyage.Docking.forTestsArrive(server);
                         Vec3 collar = ship.collar().orElseThrow()[0];
                         helper.assertTrue(plan[0].all(HqPlan.Use.BERTH).anyMatch(b -> collar.distanceTo(in.apply(b).add(0, 1.3, 0)) < 1), "Its collar is at the nearest one's doorway: " + collar);
+                        // Its hold is sold out at the Exchange, and an ally's ship is filled there.
+                        var salt = dev.primordia.core.voyage.Spice.MOONSALT;
+                        TestCargo.load(p, dev.primordia.neoforge.voyage.Empires.item(salt), 8);
+                        p.stopRiding();
+                        Vec3 stall = at.apply(HqPlace.EXCHANGE);
+                        p.teleportTo(stall.x, stall.y, stall.z);
+                        HqVisits.forTestsShown(p, HqPlan.Use.KEEPER);
+                        var keeper = deep.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, p.getBoundingBox().inflate(1.5)).get(0);
+                        int purse = dev.primordia.neoforge.money.Money.balance(p);
+                        dev.primordia.neoforge.voyage.HqMarket.forTestsSell(p, keeper, salt);
+                        int two = dev.primordia.core.voyage.headquarters.ExchangeRules.pays(salt.base, 0, 2);
+                        helper.assertTrue(dev.primordia.neoforge.voyage.Cargo.count(ship, dev.primordia.neoforge.voyage.Empires.item(salt)) == 0 && dev.primordia.neoforge.money.Money.balance(p) - purse >= two, "Both lots sold at their worth");
+                        standing.accept(70, Stance.ALLIED);
+                        helper.assertTrue(HqVisits.port(deep, ship).filter(empire::equals).isPresent(), "The ship lies at their headquarters");
+                        p.teleportTo(ship.getX(), ship.getY(), ship.getZ());
                         helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.enter(p, ship), "Inside");
                         dev.primordia.neoforge.voyage.Interiors.forTestsUse(p, dev.primordia.core.voyage.ship.Rooms.Piece.HATCH);
                         helper.assertTrue(p.level() == deep && plan[0].placeAt(p.getX() - first.getX(), p.getY() - first.getY(), p.getZ() - first.getZ()).orElse(null) == HqPlace.DOCK, "Out on the Dock: " + p.position());

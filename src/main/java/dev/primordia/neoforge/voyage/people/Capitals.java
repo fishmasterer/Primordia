@@ -259,6 +259,15 @@ public final class Capitals {
         return plan == null || ch == null || Stations.laid(ch) == 0 ? Optional.empty() : Optional.of(new HqVisits.Here(cap.empire(), cap.kind(), StarWars.star(p.server, planet), plan, cap.at()));
     }
 
+    /** The empire on whose capital's ground a ship stands. */
+    public static Optional<String> port(net.minecraft.server.level.ServerLevel level, ShipEntity ship) {
+        Capital cap = ship.onGround() && level instanceof PlanetLevel ? on(level.dimension().location().toString()) : null;
+        if (cap == null || !cap.holds(ship.getX(), ship.getZ())) return Optional.empty();
+        PlanetPeople pp = PlanetPeoples.of(level.getServer(), level.dimension().location().toString()).orElse(null);
+        if (pp == null || pp.cities().isEmpty() || pp.cities().get().cities().size() <= cap.city()) return Optional.empty();
+        return EmpireCities.holder(level.getServer(), pp, PlanetCities.now(level.getServer(), pp, cap.city())).filter(cap.empire()::equals);
+    }
+
     /** Whether an empire has its capital on its home world, or will: not where the common city stays, is a ruin or is somebody else's. */
     public static boolean comes(MinecraftServer server, int star, String empire) {
         if (Stations.due(server, star, HqKind.Form.CITY).filter(d -> d.getKey().equals(empire)).isEmpty()) return false;

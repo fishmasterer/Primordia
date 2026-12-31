@@ -151,6 +151,14 @@ final class HqPeople {
         return null;
     }
 
+    /** The place somebody keeps at a station. */
+    static java.util.Optional<HqPlace> keeps(HqVisits.Here h, Entity m) {
+        CompoundTag t = m.getPersistentData().getCompound(TAG);
+        if (!m.getPersistentData().contains(TAG) || t.getInt(T_STAR) != h.star() || t.getInt(T_SPOT) >= h.plan().spots().size()) return java.util.Optional.empty();
+        HqPlan.Spot s = h.plan().spots().get(t.getInt(T_SPOT));
+        return s.use() == HqPlan.Use.KEEPER ? h.plan().placeAt(s.x(), s.y(), s.z()) : java.util.Optional.empty();
+    }
+
     /** Whether somebody is the leader at a station. */
     static boolean leads(HqVisits.Here h, Entity m) {
         CompoundTag t = m.getPersistentData().getCompound(TAG);
@@ -168,7 +176,8 @@ final class HqPeople {
             case KEEPER -> {
                 HqPlace place = h.plan().placeAt(s.x(), s.y(), s.z()).orElse(HqPlace.DOCK);
                 if (!HqVisits.open(p, h.empire(), place)) return;
-                if (place == HqPlace.EXCHANGE || place == HqPlace.YARD) Empires.open(p, Galaxies.STAR + h.star());
+                if (dev.primordia.neoforge.voyage.HqMarket.buys(h, place)) dev.primordia.neoforge.voyage.HqMarket.talk(p, h, place, m);
+                else if (place == HqPlace.YARD) Empires.open(p, Galaxies.STAR + h.star());
                 else if (place == HqPlace.DOCK && dev.primordia.neoforge.voyage.Commissions.owed(p, h.empire())) Notify.bar(p, Notify.Tone.NEWS, "voyage.commission.dock_says");
                 else Notify.bar(p, Notify.Tone.NOTE, place == HqPlace.DOCK ? "voyage.headquarters.dock_says" : "voyage.headquarters.keeper_says", who);
             }

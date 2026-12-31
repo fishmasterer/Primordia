@@ -71,3 +71,13 @@ in `primordia_headquarters`.
   its steps fit. The bars do nothing yet: winning a headquarters will read them.
 - Those done come round again after the others. A chain that was under way in an older world goes on as it was.
 - An empire with no headquarters to go to offers and pays its chains by its board, as before.
+
+## What each place does
+
+- **Exchange** (`ExchangeRules`, `neoforge/voyage/HqMarket`): buys all seven spices every day out of the ship's hold, at plain
+  worth, and tires of one as a post does (kept in `Empires.Data.glut` under `exchange|<empire>`). The ship may stand anywhere at the
+  headquarters. A city's market keeper has the city's own goods too.
+- **A Trader's Floor** (their own place): the whole hold at the best price any post of that empire pays today, never under the Exchange's,
+  once in 3 days for a town (`Floor` in `primordia_headquarters`), with the same tiring.
+- **Yard**: licences and ships of class C are sold only here, while the empire has a headquarters. Other yards of theirs say so.
+- **An ally's ship** at a berth, or on a city's ground, is filled and mended free, as at a post of theirs (`ShipTools.postAt`). Others pay a post's price.

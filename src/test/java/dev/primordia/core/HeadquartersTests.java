@@ -9,6 +9,7 @@ import dev.primordia.core.galaxy.StarPlanets;
 import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.voyage.headquarters.CapitalSites;
 import dev.primordia.core.voyage.headquarters.CommissionRules;
+import dev.primordia.core.voyage.headquarters.ExchangeRules;
 import dev.primordia.core.voyage.headquarters.HqKind;
 import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlan;
@@ -30,6 +31,7 @@ public final class HeadquartersTests {
         turned();
         doors();
         commissions();
+        exchange();
         capitals();
         System.out.println("Headquarters tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -154,6 +156,15 @@ public final class HeadquartersTests {
         var failed = dev.primordia.core.voyage.JobChain.State.NEW.failed(10);
         check("three days after a failure", CommissionRules.rest(java.util.Map.of("a", failed), all, "trader", 11) == 2 && CommissionRules.rest(java.util.Map.of("a", failed), all, "trader", 13) == 0
                 && CommissionRules.rest(java.util.Map.of(), all, "trader", 0) == 0);
+    }
+
+    /** The Exchange pays plain worth and tires as a post does; the Floor pays the best post's price, once in three days. */
+    private static void exchange() {
+        var salt = dev.primordia.core.voyage.Spice.MOONSALT;
+        check("the first lot at its worth", ExchangeRules.pays(salt.base, 0) == salt.base);
+        check("the next at less", ExchangeRules.pays(salt.base, 0, 2) < 2 * salt.base && ExchangeRules.pays(salt.base, 0, 2) == ExchangeRules.pays(salt.base, 0) + ExchangeRules.pays(salt.base, 1));
+        check("a post's good day pays more", ExchangeRules.floor(salt, 3 * salt.base) == 3 * salt.base && ExchangeRules.floor(salt, 0) == salt.base);
+        check("the Floor rests three days", ExchangeRules.rest(-1, 5) == 0 && ExchangeRules.rest(5, 5) == 3 && ExchangeRules.rest(5, 8) == 0);
     }
 
     private static void check(String what, boolean ok) {

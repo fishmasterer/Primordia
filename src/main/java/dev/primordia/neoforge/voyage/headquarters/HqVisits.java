@@ -169,6 +169,16 @@ public final class HqVisits {
         return here(p).filter(h -> (HqPeople.leads(h, e) || dev.primordia.neoforge.voyage.people.CityVisits.leads(e)) && open(p, h.empire(), HqPlace.SEAT));
     }
 
+    /** The place somebody keeps in a headquarters. */
+    public static Optional<HqPlace> keeps(Here h, net.minecraft.world.entity.Entity e) {
+        return HqPeople.keeps(h, e).or(() -> dev.primordia.neoforge.voyage.people.CityVisits.keeps(e) ? Optional.of(HqPlace.EXCHANGE) : Optional.empty());
+    }
+
+    /** The empire at whose headquarters a ship lies, at a berth or landed before a city, while it holds it. */
+    public static Optional<String> port(net.minecraft.server.level.ServerLevel level, dev.primordia.neoforge.voyage.ShipEntity ship) {
+        return Stations.port(level, ship).or(() -> Capitals.port(level, ship));
+    }
+
     /** Whether an empire has a headquarters at its home star that can be walked into, or will have when somebody comes. */
     public static boolean has(MinecraftServer server, int star, String empire) {
         return Stations.comes(server, star, empire) || Capitals.comes(server, star, empire);

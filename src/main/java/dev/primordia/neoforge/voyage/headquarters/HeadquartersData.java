@@ -38,6 +38,8 @@ public final class HeadquartersData extends SavedData {
     private final Map<String, int[]> bars = new TreeMap<>();
     /** By town and empire: the commission done that its leader has yet to pay. */
     private final Map<String, String> owed = new TreeMap<>();
+    /** By town and empire: the day the town last sold on its Trader's Floor. */
+    private final Map<String, Long> floor = new TreeMap<>();
     /** The empires whose station found no free place when somebody last came. */
     private final java.util.Set<String> none = new java.util.TreeSet<>();
     /** The day this world got headquarters; -1 until it is known. */
@@ -118,6 +120,16 @@ public final class HeadquartersData extends SavedData {
         setDirty();
     }
 
+    /** The day a town last sold on a Trader's Floor, or -1. */
+    public long floor(UUID town, String empire) {
+        return floor.getOrDefault(town + "|" + empire, -1L);
+    }
+
+    public void floored(UUID town, String empire, long day) {
+        floor.put(town + "|" + empire, day);
+        setDirty();
+    }
+
     boolean none(String empire) {
         return none.contains(empire);
     }
@@ -180,6 +192,9 @@ public final class HeadquartersData extends SavedData {
         owed.forEach(due::putString);
         tag.put("Commissions", full);
         tag.put("Owed", due);
+        CompoundTag last = new CompoundTag();
+        floor.forEach(last::putLong);
+        tag.put("Floor", last);
         ListTag without = new ListTag();
         none.forEach(e -> without.add(net.minecraft.nbt.StringTag.valueOf(e)));
         tag.put("NoPlace", without);
@@ -205,6 +220,8 @@ public final class HeadquartersData extends SavedData {
         CompoundTag full = up.getCompound("Commissions"), due = up.getCompound("Owed");
         for (String k : full.getAllKeys()) d.bars.put(k, java.util.Arrays.copyOf(full.getIntArray(k), NONE.length));
         for (String k : due.getAllKeys()) d.owed.put(k, due.getString(k));
+        CompoundTag last = up.getCompound("Floor");
+        for (String k : last.getAllKeys()) d.floor.put(k, last.getLong(k));
         for (Tag t : up.getList("NoPlace", Tag.TAG_STRING)) d.none.add(t.getAsString());
         if (up.contains("Since")) d.since = up.getLong("Since");
         return d;
