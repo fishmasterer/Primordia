@@ -702,6 +702,23 @@ final class VehicleShots {
         }
     }
 
+    /** The end of the stage in each way at the Hall, a picture at each beat, and the screen where the three stand side by side. */
+    private static void ended(Minecraft mc, Scene s) {
+        for (String way : List.of("every_city", "last_march", "great_chorus", "grand_bargain", "union")) {
+            s.step(60, null, () -> server(mc, p -> dev.primordia.neoforge.civ.Endings.forShots(p, Towns.ledBy(p).orElseThrow(), way)));
+            int[] n = {0};
+            for (double at : new double[]{2, 5.2, 7.6, 10, 13}) {
+                int i = ++n[0];
+                s.await(() -> dev.primordia.neoforge.client.moment.EndingMoment.playing() >= at, 600);
+                s.step(1, "ending-" + way + "-" + i, () -> { });
+            }
+            s.await(() -> !dev.primordia.neoforge.client.moment.EndingMoment.on(), 600);
+        }
+        s.step(40, null, () -> server(mc, p -> dev.primordia.neoforge.civ.EndingChoice.forShots(p, Towns.ledBy(p).orElseThrow())));
+        s.step(40, "ending-choice", () -> { });
+        s.step(5, null, () -> mc.setScreen(null));
+    }
+
     /** What stands before the gate of each kind of rival, by day, and those that are out by night. */
     private static void fronts(Minecraft mc, Scene s) {
         for (CityFront.Kind k : CityFront.Kind.values()) {
@@ -826,6 +843,7 @@ final class VehicleShots {
         fronts(mc, s);
         won(mc, s);
         acts(mc, s);
+        ended(mc, s);
         return s;
     }
 }

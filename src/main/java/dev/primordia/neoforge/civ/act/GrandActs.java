@@ -36,6 +36,7 @@ import dev.primordia.neoforge.civ.Spire;
 import dev.primordia.neoforge.civ.TownLooks;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.CityLooks;
+import dev.primordia.neoforge.civ.rival.CityMoments;
 import dev.primordia.neoforge.civ.rival.FreeCities;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -419,6 +420,7 @@ public final class GrandActs {
             case HOME -> out.line(button(Notify.text("civ.acts.use_home", t.name()), go + "go", hover));
             case LAST -> {
                 out.line(Notify.text("civ.acts.takes", names(targets), Money.text(price(server, t, act))));
+                out.line(ends(server, t));
                 out.line(Notify.text("civ.acts.vote_rule", GrandActTuning.now().whole("vote_minutes")).withStyle(ChatFormatting.GRAY));
                 out.line(button(Notify.text("civ.acts.call_vote"), go + "go", hover));
             }
@@ -829,11 +831,18 @@ public final class GrandActs {
         for (ServerPlayer m : online(server, t)) if (!m.getUUID().equals(p.getUUID())) {
             Notify.alert(m, "civ.acts.vote_called", p.getGameProfile().getName(), name(act));
             m.sendSystemMessage(Notify.text("civ.acts.takes", names(cities), Money.text(price)));
+            m.sendSystemMessage(ends(server, t));
             m.sendSystemMessage(ballot().append(" ").append(button(Notify.text("civ.acts.see_vote"), "/town vote", Notify.text("civ.acts.vote_rule", GrandActTuning.now().whole("vote_minutes")))));
         }
         settle(server, t);
         if (votes.get().containsKey(t.id())) Notify.news(p, Notify.Tone.NOTE, "civ.acts.vote_open", v.voters().size() - 1, v.needed() - 1);
         return true;
+    }
+
+    /** What a last act would do to the stage: end it at once, or leave the last banner to the leader because a city stays out. */
+    private static MutableComponent ends(MinecraftServer server, Town t) {
+        boolean ends = SpireRules.count(Spire.banners(server, t).stream().map(b -> b.hook() == SpireRules.Hook.OUT ? SpireRules.Hook.OWN : b.hook()).toList()).full();
+        return Notify.text(ends ? "civ.acts.ends" : "civ.acts.ends_not").withStyle(ChatFormatting.GOLD);
     }
 
     private static MutableComponent ballot() {
@@ -854,6 +863,7 @@ public final class GrandActs {
         List<RivalCity> cities = still(server, t.get(), v);
         Notify.Readout out = Notify.readout("hall", name(v.act())).line(Notify.text("civ.acts.what." + v.act().id, args(v.act())))
                 .line(Notify.text("civ.acts.takes", names(cities), Money.text(GrandActRules.lastPrice(v.act(), cities.size()))))
+                .line(ends(server, t.get()))
                 .line(Notify.text("civ.acts.count", v.yes().size(), v.no().size(), v.needed(), Math.max(0, (v.ends() - WorldClock.now(server)) / 20)));
         if (v.voters().contains(p.getUUID())) out.line(ballot());
         else out.line(Notify.text("civ.acts.not_a_voter").withStyle(ChatFormatting.GRAY));
@@ -882,6 +892,12 @@ public final class GrandActs {
         return unheld(server, t).stream().filter(c -> v.cities().contains(c.id())).toList();
     }
 
+    /** Why this last act can't be called now, for {@link dev.primordia.neoforge.civ.EndingChoice}. */
+    public static Optional<MutableComponent> lastRefusal(MinecraftServer server, Town t, GrandAct act) { return refusal(server, t, act); }
+
+    /** A member calls the vote on a last act from there. */
+    public static boolean callLast(ServerPlayer p, Town t, GrandAct act) { return act.last() && call(p, t, act, "go"); }
+
     /** Closes a vote that is decided. A vote that fails can be called again a day later; one that passes is paid for, and happens. */
     private static void settle(MinecraftServer server, Town t) {
         ActVote v = votes.get().get(t.id());
@@ -907,7 +923,7 @@ public final class GrandActs {
             tell(server, t, Notify.Tone.NOTE, "vote_unpaid", name(v.act()), Money.text(price));
             return;
         }
-        take(server, t, v.act(), cities);
+        take(server, payer, t, v.act(), cities);
     }
 
     /** Who pays for a passed vote: whoever called it, else anyone online who may spend the fund, and then only from the fund. */
@@ -917,8 +933,8 @@ public final class GrandActs {
                 .or(() -> may.stream().filter(m -> Money.payer(m, t.id(), price).equals(Optional.of(Bank.Payer.FUND))).findFirst());
     }
 
-    /** A last act happens: each city joins the town as if it had been won by the act's route. The leader still raises the last banner. */
-    private static void take(MinecraftServer server, Town t, GrandAct act, List<RivalCity> cities) {
+    /** A last act happens: each city joins the town as if it had been won by the act's route. If that brings in every banner the stage ends with it; a city that stays out leaves the last one to the leader. */
+    private static void take(MinecraftServer server, ServerPlayer who, Town t, GrandAct act, List<RivalCity> cities) {
         change(server, t.id(), a -> a.withLast(new Used(act, WorldClock.day(server))));
         int loyalty = GrandActTuning.now().whole(act.route == Bar.FORCE ? "last_force_loyalty" : "last_loyalty");
         List<RivalCity> joined = new ArrayList<>();
@@ -937,14 +953,15 @@ public final class GrandActs {
             Money.earnFund(server, t.id(), back, MoneyRules.GRAND_ACT);
             tell(server, t, Notify.Tone.NOTE, "not_joined", cities.size() - joined.size(), Money.text(back));
         }
-        Spire.Data.get(server).stone(t.id()).ifPresent(s -> {
+        boolean ends = Spire.count(server, t).full();
+        if (!ends) Spire.Data.get(server).stone(t.id()).ifPresent(s -> {
             ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dim())));
             if (level == null || !level.isLoaded(s.pos())) return;
             Spire.sync(level, t, s.pos());
             level.playSound(null, s.pos(), PrimordiaSounds.SPIRE_BELL.get(), SoundSource.BLOCKS, 2f, 0.9f);
         });
         server.getPlayerList().broadcastSystemMessage(Notify.text("civ.acts.last_done", t.name(), name(act), names(joined)).withStyle(ChatFormatting.GOLD), false);
-        if (Spire.count(server, t).full()) tell(server, t, Notify.Tone.NEWS, "raise_it", t.name());
+        if (ends) Spire.byLastAct(who, t, CityMoments.quiet(t.id()));
     }
 
     // ---- for tests ---------------------------------------------------------------------------------------------

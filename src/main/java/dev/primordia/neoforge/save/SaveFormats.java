@@ -851,6 +851,9 @@ public final class SaveFormats {
     /** World data {@code primordia_spire} (Spire). */
     public static final Migrations<CompoundTag> SPIRE = Versioned.nbt("spire")
             .step(0, Versioned.introduced())
+            // Version 2: how each stage ended, and which members were away. A town that finished before has neither, which is how
+            // Endings knows it: whether it used a last act tells which ending it was, and that is kept in another file.
+            .step(1, d -> d)
             .build();
 
     /** World data {@code primordia_towns} (TownSavedData). */

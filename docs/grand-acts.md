@@ -115,7 +115,8 @@ said yes, within 5 minutes. No answer is a no, and whoever called it counts as a
 - A steward can't call it while no other member is online: only the leader may use it alone.
 - Only cities that were on the card, and that nobody holds by then, are taken and paid for. One that can't join after all is paid back.
 - A failed vote can be called again after one of the town's online days. A restart drops an open vote.
-- The leader still raises the last banner, and at least half of the banners must still be the town's own.
+- If it brings in every banner the Spire needs, the stage ends with it, at the Spire or at the Hall of a town that has none. The page and the vote's card say so
+  before anyone votes. At least half of the banners must be the town's own. If they are not, the leader raises the last banner once they are, and it still counts as the last act.
 
 ## Other players
 

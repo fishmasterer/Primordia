@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.test;
 
 import dev.primordia.api.event.CityEvent;
+import dev.primordia.core.civ.Ending;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownStyle;
 import dev.primordia.core.civ.act.GrandAct;
@@ -14,6 +15,8 @@ import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.lineage.LineageRules;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.EndingChoice;
+import dev.primordia.neoforge.civ.Endings;
 import dev.primordia.neoforge.civ.Spire;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.act.ActCalls;
@@ -386,7 +389,7 @@ public final class GrandActGameTests {
             helper.assertTrue(s.held().orElseThrow().kind() == HeldKind.OCCUPIED && s.loyalty() == 50, "Held as if won by Force: " + s.loyalty());
             helper.assertTrue(Money.fund(server, t.id()) == 100_000 - 2 * 12_000, "Paid for two: " + Money.fund(server, t.id()));
             helper.assertTrue(Sieges.on(server, f.city()).isEmpty(), "The town's own siege there is over");
-            helper.assertFalse(Spire.raised(server, t.id()), "The last banner is still the leader's to raise");
+            helper.assertTrue(Spire.raised(server, t.id()) && Endings.of(server, t.id()).equals(java.util.Optional.of(Ending.LAST_ACT)), "The cities Rivalton holds are excused, so every banner is in and the stage ends");
             helper.assertTrue(GrandActs.forTestsRefusal(server, t, GrandAct.LAST_MARCH).isPresent() && GrandActs.of(server, t.id()).last().orElseThrow().act() == GrandAct.LAST_MARCH, "Once ever");
             helper.assertTrue(GrandActs.held(server, t).equals(new GrandActRules.Held(9, java.util.Map.of(Bar.FORCE, 6, Bar.TRADE, 3))), "Nine banners: " + GrandActs.held(server, t));
         } finally {
@@ -413,13 +416,23 @@ public final class GrandActGameTests {
             spire(p, t, 5_000);
             win(server, t, HeldKind.KINDRED, HeldKind.KINDRED, HeldKind.KINDRED, HeldKind.KINDRED, HeldKind.KINDRED, HeldKind.KINDRED);
             helper.assertFalse(GrandActs.forTestsCall(p, t, GrandAct.GREAT_CHORUS, null), "Too poor");
+            dev.primordia.neoforge.network.EndingChoicePayload v = EndingChoice.forTestsView(p, t);
+            helper.assertTrue(EndingChoice.open(server, t) && v.held() == 7 && v.all() == 8 && v.left().size() == 1 && v.act().equals("great_chorus") && v.price() == 12_000 && v.no().isEmpty() && !v.united() && v.aim().isEmpty(),
+                    "Seven of eight, and the way most were won by: " + v);
+            EndingChoice.press(p, "aim:last_act");
+            helper.assertTrue(EndingChoice.aim(server, t).equals(java.util.Optional.of(Ending.LAST_ACT)) && !Spire.raised(server, t.id())
+                    && dev.primordia.neoforge.civ.Towns.goals(server, t.id()).get(0).need() == 12_000, "Working toward one only sets the goal line: " + dev.primordia.neoforge.civ.Towns.goals(server, t.id()));
             Money.earnFund(server, t.id(), 10_000, TEST_MONEY);
             RivalActs.Data.get(server).forTestsAbsorb(UUID.randomUUID(), f.city());
             helper.assertTrue(RivalActs.absorbedAway(server, f.city(), t.id()), "A city from outside the Atlas took it in");
             helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.GREAT_CHORUS, null), "The leader of a town of one calls it");
             CityStanding s = data.existing(f.city(), t.id()).orElseThrow();
             helper.assertTrue(s.held().map(h -> h.kind() == HeldKind.KINDRED).orElse(false) && s.loyalty() == 100, "It joins at once, as Befriended");
-            helper.assertTrue(Spire.count(server, t).full() && !Spire.raised(server, t.id()) && Money.fund(server, t.id()) == 3_000, "Every banner is in, for the leader to raise");
+            helper.assertTrue(Spire.count(server, t).full() && Spire.raised(server, t.id()) && Money.fund(server, t.id()) == 3_000, "Every banner is in, so the stage ends with it");
+            helper.assertTrue(Endings.of(server, t.id()).equals(java.util.Optional.of(Ending.LAST_ACT)), "By a last act");
+            Spire.Data.get(server).forget(t.id());
+            Spire.forTestsRaised(server, t.id(), true); // as a world from before the ending was kept has it
+            helper.assertTrue(Endings.old(server, t.id()) && Endings.of(server, t.id()).equals(java.util.Optional.of(Ending.LAST_ACT)), "An old world tells it by the act");
         } finally {
             RivalActs.Data.get(server).free(f.city());
             GrandActs.forget(server, t.id());

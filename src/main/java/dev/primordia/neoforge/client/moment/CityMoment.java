@@ -131,6 +131,13 @@ public final class CityMoment implements Moment {
         RingLight.run(mc.level, loose, light, trail);
     }
 
+    /** The light of a last act reaches this city as the stage ends ({@link EndingMoment}, which holds its banners): it runs through the streets. */
+    static void runs(ClientLevel level, BlockPos bell, float far, LightRing.Light light) {
+        loose = new LightRing(bell.getX() + 0.5, bell.getY() + 1, bell.getZ() + 0.5, far, LightRing.LEADS, LightRing.seconds(far));
+        looseFrom = level.getGameTime();
+        RingLight.run(level, loose, light, -1);
+    }
+
     private static MomentCard card(CityMomentPayload m) {
         LightRing.Light light = LightRing.Light.values()[m.light()];
         HeldKind kind = light == LightRing.Light.FORCE ? Bar.FORCE.wins : light == LightRing.Light.TRADE ? Bar.TRADE.wins : Bar.SWAY.wins;
