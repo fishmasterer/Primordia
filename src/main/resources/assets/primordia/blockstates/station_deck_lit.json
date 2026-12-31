@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "primordia:block/station/deck_lit"
+    },
+    "axis=z": {
+      "model": "primordia:block/station/deck_lit",
+      "y": 90
+    }
+  }
+}
