@@ -27,7 +27,7 @@ import java.util.Set;
  *   <li>Wings have a shoulder, an elbow, a wrist, and fingers with skin between them or fans of long feathers. They fold in three along the
  *       side on the ground, beat in the air from the shoulder out to the tip, half closed on the way up, and hold out level in a glide. Small
  *       wings (under 12 px) tuck in and flutter fast instead.</li>
- *   <li>Surface fins sway (a sail with a fin_tip bone) or paddle (a fin without one), harder while swimming.</li>
+ *   <li>Surface fins sway (a sail) or paddle (any other), harder while swimming, and their rays and lengths move after them ({@link FinMotion}).</li>
  *   <li>Parts with a tail_end bone sit on the tail tip facing backwards and lag the tail's wag; a club winds up
  *       and slams on an attack, a tail fin sways a beat behind the tail.</li>
  * </ul>
@@ -86,6 +86,7 @@ final class LocomotionLook {
                 pose.put("tail_end", new Vec3(slam, lagWag - 25 * bend, 0));
                 double fanSway = (8 * Math.max(moving, wags) + 14 * swim) * calm * Math.sin(2 * Math.PI * (0.5 + 0.7 * swim) * t - 2.4);
                 pose.put("fin", new Vec3(0, fanSway, 0));
+                FinMotion.add(pose, art, t, 2 * Math.PI * (0.5 + 0.7 * swim) * t - 2.4, Math.max(moving, wags * 0.5), swim, calm);
                 if (motion != null) TroopMotion.whip(pose, art, motion.life().fight());
                 pose(out, look, art, CreatureLook.turned(tailTip, p.shape()), pose, size(p.scale()) * look.size(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), true));
                 mounts.put(i, List.of(new CreatureLook.Mount(CreatureLook.Hold.FIXED, tailTip, 1, 1, tailTip.o())));
@@ -104,7 +105,7 @@ final class LocomotionLook {
                 CreatureLook.own(owners, out, i);
                 drawn.add(i);
             } else if (def.slot().is(PartSlot.FIN)) {
-                boolean sail = art.geo().bone("fin_tip").isPresent();
+                boolean sail = art.geo().bone("fin_tip").isPresent() || FinMotion.sail(art);
                 int sides = p.mirror() ? 2 : 1;
                 for (int k = 0; k < sides; k++) {
                     double angle = k == 0 ? p.angleDeg() : 360 - p.angleDeg();
@@ -115,10 +116,12 @@ final class LocomotionLook {
                         double lean = -30 * bend;
                         pose.put("fin", new Vec3(0, 0, amp * Math.sin(w * t) + lean));
                         pose.put("fin_tip", new Vec3(0, 0, 1.6 * amp * Math.sin(w * t - 0.9) + 0.6 * lean));
+                        FinMotion.add(pose, art, t, w * t, moving, swim, calm);
                     } else {
                         double w = 2 * Math.PI * (0.6 + 0.9 * moving + 1.6 * swim);
                         double amp = 8 * calm + 8 * moving + 22 * swim;
                         pose.put("fin", new Vec3(amp * Math.sin(w * t + k * Math.PI * swim), 0, 6 * Math.sin(w * t - 0.8)));
+                        FinMotion.add(pose, art, t, w * t + k * Math.PI * swim, moving, swim, calm);
                     }
                     pose(out, look, art, CreatureLook.turned(look.surface(spine, p.seg(), angle), k == 0 ? p.shape() : p.shape().mirrored()),
                             pose, size(p.scale()) * PartTiers.lookScale(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), false));
