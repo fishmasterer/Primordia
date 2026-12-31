@@ -45,6 +45,8 @@ public final class Turns {
         if (MomentCard.up()) out.add(Turn.MOMENT);
         if (FoundingCard.wants()) out.add(Turn.FOUNDING);
         if (ShipPowerClient.showsKeys()) out.add(Turn.SHIP_KEYS);
+        if (fights(mc)) out.add(Turn.FIGHT);
+        if (!ShipClient.callers().isEmpty()) out.add(Turn.CALL);
         return out;
     }
 
@@ -52,6 +54,20 @@ public final class Turns {
     public static boolean may(Turn t) { return t.may(wanting()); }
 
     public static boolean has(Turn t) { return t.has(wanting()); }
+
+    /** A siege, a raid, a lord's camp and an apex all have a red bar. */
+    private static boolean fights(Minecraft mc) {
+        for (var b : mc.gui.getBossOverlay().events.values()) if (b.getColor() == net.minecraft.world.BossEvent.BossBarColor.RED) return true;
+        return false;
+    }
+
+    /** Whether the goals of the space stage step aside: they have nothing to do with a scene or a fight on the ground. */
+    static boolean spaceGoalsWait() {
+        var player = Minecraft.getInstance().player;
+        if (player == null || !dev.primordia.core.stage.Stage.VOYAGE.equals(dev.primordia.neoforge.form.Forms.get(player).stage())) return false;
+        var now = wanting();
+        return now.contains(Turn.SCENE) || now.contains(Turn.FIGHT);
+    }
 
     /** Whether there is a card or a line of keys to read now: news and new friends wait. */
     public static boolean reading() { return Turn.reading(wanting()); }

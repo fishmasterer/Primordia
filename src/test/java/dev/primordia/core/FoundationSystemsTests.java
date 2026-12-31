@@ -30,6 +30,7 @@ import dev.primordia.core.text.Keeps;
 import dev.primordia.core.text.ChatRows;
 import dev.primordia.core.text.Notice;
 import dev.primordia.core.text.PopUps;
+import dev.primordia.core.text.TitleFit;
 import dev.primordia.core.text.Wrap;
 import dev.primordia.core.voice.Crowd;
 
@@ -42,6 +43,20 @@ import java.util.List;
  */
 public final class FoundationSystemsTests {
     private static int passed, failed;
+
+    /** Large words across the middle: as Minecraft has them, in several lines, and over the chat of a phone. */
+    private static void largeWordsStayOnTheScreen() {
+        java.util.function.IntFunction<java.util.function.IntUnaryOperator> text = all -> wide -> (all + all / 10 + wide - 1) / wide; // some of a line is lost at its end
+        TitleFit own = TitleFit.of(360, 616, 60, text.apply(120), 5, 360);
+        check("words that fit stay where Minecraft has them", own.big() == 4 && own.small() == 2 && own.lines() == 1 && own.y() == 140 && own.subY() == 190);
+        TitleFit planet = TitleFit.of(360, 420, 24, text.apply(400), 5, 270);
+        check("a planet's long line goes on in another and stays on the screen: " + planet, planet.lines() > 1 && planet.wide() * planet.small() <= 420 && planet.bottom() <= 270);
+        TitleFit flight = TitleFit.of(240, 262, 60, text.apply(205), 5, 130);
+        check("at phone size they end over the chat: " + flight, flight.bottom() <= 130 && flight.y() >= 5 && 60 * flight.big() <= 262);
+        TitleFit tight = TitleFit.of(240, 262, 60, text.apply(400), 40, 110);
+        check("with little room they are smaller: " + tight, tight.big() < 4 && tight.bottom() <= 110 && tight.y() >= 40);
+        check("a title alone needs no room under it", TitleFit.of(240, 500, 60, w -> 0, 5, 130).bottom() <= 130);
+    }
 
     public static void main(String[] args) {
         cadenceRunsOncePerPeriod();
@@ -59,6 +74,7 @@ public final class FoundationSystemsTests {
         statusShowsTheMostUrgent();
         statusRoundTrips();
         crowdCapsNearbyCalls();
+        largeWordsStayOnTheScreen();
         lookFocusDwellsAndLingers();
         wrapBreaksAtSpaces();
         toastsStayLongEnoughToRead();
