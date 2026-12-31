@@ -40,9 +40,10 @@ public record CivTuning(double moneyScale, Bars bars, Dealings dealings) {
      * @param influenceShare the share of a city's people that fills the Influence bar: half, when as many are won over as are not
      * @param trade          what trade is worth on the Trade bar
      * @param tribes         what all of a city's own tribes together are worth, in points
+     * @param defenders      what counts toward a place's Defenders, and when a city is open to each way
      */
     public record Bars(double pricePerLevel, double merchantPrice, double rollLow, double rollHigh, List<Double> offers, double priceBand,
-                       int opinionStep, int lowOffer, int insult, int generous, double influenceShare, Trade trade, int tribes) {
+                       int opinionStep, int lowOffer, int insult, int generous, double influenceShare, Trade trade, int tribes, dev.primordia.core.civ.war.CityDefence.Weights defenders) {
         public Bars {
             offers = List.copyOf(offers);
             if (!(influenceShare > 0) || influenceShare > 1) throw new IllegalArgumentException("influence_share is above 0 and at most 1");
@@ -166,7 +167,8 @@ public record CivTuning(double moneyScale, Bars bars, Dealings dealings) {
                     b.has("generous_steps") ? b.get("generous_steps").getAsInt() : bars.generous(),
                     b.has("influence_share") ? b.get("influence_share").getAsDouble() : bars.influenceShare(),
                     Trade.read(b, bars == null ? Trade.USUAL : bars.trade()),
-                    b.has("tribes_head") ? b.get("tribes_head").getAsInt() : bars == null ? 33 : bars.tribes());
+                    b.has("tribes_head") ? b.get("tribes_head").getAsInt() : bars == null ? 33 : bars.tribes(),
+                    dev.primordia.core.civ.war.CityDefence.Weights.read(b.has("defenders") ? b.getAsJsonObject("defenders") : new JsonObject(), bars == null ? dev.primordia.core.civ.war.CityDefence.Weights.USUAL : bars.defenders()));
         }
         Dealings dealings = otherwise == null ? null : otherwise.dealings();
         if (o.has("dealings")) dealings = readDealings(o.getAsJsonObject("dealings"), dealings);
