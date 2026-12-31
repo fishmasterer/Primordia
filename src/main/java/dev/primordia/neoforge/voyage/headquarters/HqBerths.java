@@ -27,7 +27,7 @@ public final class HqBerths {
     private HqBerths() {}
 
     /** Pilots who were told of a berth and haven't left it since. */
-    private static final ServerScoped<Set<UUID>> told = ServerScoped.of(HashSet::new); // memory-only: at worst they are told again
+    private static final ServerScoped<Set<UUID>> told = ServerScoped.perPlayer(HashSet::new); // memory-only: at worst they are told again
 
     /** One berth of a station, by its number in the model. */
     private record Berth(int star, String empire, int number, ShipDoor.Frame doorway) implements Docking.Berth {

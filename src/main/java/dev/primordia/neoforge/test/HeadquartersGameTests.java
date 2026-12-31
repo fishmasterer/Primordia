@@ -195,6 +195,12 @@ public final class HeadquartersGameTests {
                     helper.assertTrue(d.contact(town.id(), empire).isPresent(), "Which has met the empire now");
                     standing.accept(90, Stance.WAR);
                     helper.assertTrue(java.util.Arrays.stream(HqPlace.values()).noneMatch(x -> HqVisits.open(p, empire, x)), "At war nothing is open");
+                    Vec3 outside = Vec3.atBottomCenterOf(first.above(85));
+                    p.teleportTo(outside.x, outside.y, outside.z);
+                    HqVisits.forTestsWalk(p);
+                    p.teleportTo(at.apply(HqPlace.DOCK).x, at.apply(HqPlace.DOCK).y, at.apply(HqPlace.DOCK).z);
+                    HqVisits.forTestsWalk(p);
+                    helper.assertTrue(p.position().distanceTo(outside) < 0.5, "Nor by one long step from outside: " + p.position());
                     standing.accept(70, Stance.ALLIED);
                     helper.assertTrue(gets.test(HqPlace.OWN), "To an ally everything is");
                     // A ship docks at a berth, unless at war, and its hatch leads onto the Dock.

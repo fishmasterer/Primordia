@@ -54,10 +54,10 @@ final class HqPeople {
             if (!e.getLevel().isClientSide() && e.getEntity().getPersistentData().contains(TAG) && !ours.get().contains(e.getEntity().getUUID())) e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteract e) -> {
-            if (!(e.getEntity() instanceof ServerPlayer p) || e.getHand() != InteractionHand.MAIN_HAND || !e.getTarget().getPersistentData().contains(TAG)) return;
+            if (!(e.getEntity() instanceof ServerPlayer p) || !e.getTarget().getPersistentData().contains(TAG)) return;
             e.setCanceled(true);
             e.setCancellationResult(InteractionResult.SUCCESS);
-            talk(p, e.getTarget());
+            if (e.getHand() == InteractionHand.MAIN_HAND) talk(p, e.getTarget()); // nor are they fed with the other hand
         });
     }
 

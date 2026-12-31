@@ -82,7 +82,7 @@ public final class HqVisits {
     }
 
     private static void walk(ServerPlayer p) {
-        if (p.isSpectator() || p.isPassenger() || !p.isAlive()) return;
+        if (p.isSpectator() || p.getVehicle() instanceof dev.primordia.neoforge.voyage.ShipEntity || !p.isAlive()) return;
         Here h = here(p).orElse(null);
         if (h == null) {
             stood.get().remove(p.getUUID());
@@ -95,8 +95,11 @@ public final class HqVisits {
             stood.get().put(p.getUUID(), new Stood(p.level().dimension(), p.position(), in));
             return;
         }
-        Vec3 back = last != null && last.level() == p.level().dimension() && last.at().distanceTo(p.position()) <= STEP && h.place(last.at()).filter(x -> !open(p, h.empire(), x)).isEmpty() ? last.at() : way(p, h);
-        if (back == null) return; // nowhere here is open to them, and they came in no way we know: a war is fought with guns, not doors
+        Vec3 from = last != null && last.level() == p.level().dimension() && h.place(last.at()).filter(x -> !open(p, h.empire(), x)).isEmpty() ? last.at() : null;
+        Vec3 back = from != null && from.distanceTo(p.position()) <= STEP ? from : way(p, h);
+        if (back == null) back = from; // no way in is open to them either
+        if (back == null) return; // they were inside when it shut, or logged in there: they may walk out
+        if (p.isPassenger()) p.stopRiding();
         p.teleportTo(back.x, back.y, back.z);
         p.setDeltaMovement(Vec3.ZERO);
         p.hurtMarked = true;
@@ -150,8 +153,9 @@ public final class HqVisits {
             return;
         }
         HeadquartersData d = HeadquartersData.get(p.server);
-        if (d.received(town.id(), h.empire()).isEmpty()) {
-            d.receive(town.id(), h.empire(), WorldClock.day(p.server));
+        boolean known = received(p.server, town.id(), h.empire());
+        if (d.received(town.id(), h.empire()).isEmpty()) d.receive(town.id(), h.empire(), WorldClock.day(p.server));
+        if (!known) {
             Notify.title(p, Notify.text("voyage.headquarters.received_title"), Notify.text("voyage.headquarters.received_sub", town.name(), empire(h.empire())));
             Notify.chatAll(p.server, RivalCities.members(p.server, town), Notify.Tone.NEWS, "voyage.headquarters.received", p.getGameProfile().getName(), empire(h.empire()));
         }
