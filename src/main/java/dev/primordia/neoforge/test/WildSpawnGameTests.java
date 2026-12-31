@@ -707,7 +707,7 @@ public final class WildSpawnGameTests {
     @GameTest(template = "floor", batch = "memory", timeoutTicks = 400)
     public static void eatsFoodLeftForIt(GameTestHelper helper) {
         CreatureEntity c = wildOne(helper, "hexapod", 7301, new BlockPos(1, 2, 1));
-        var p = visitor(helper, c, new BlockPos(5, 2, 1), 0);
+        var p = visitor(helper, c, new BlockPos(5, 2, 1), 40); // a friend: a hunter may go for a stranger instead of the food
         dev.primordia.neoforge.wild.FoodChains.starve(c);
         Vec3 at = helper.absoluteVec(new Vec3(4.5, 2, 4.5));
         var item = new net.minecraft.world.entity.item.ItemEntity(helper.getLevel(), at.x, at.y, at.z,

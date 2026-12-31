@@ -63,6 +63,23 @@ The box shows your creatures whole, and friends grow parts you pick.
 - [ ] Press A wild alpha.
   - **Should happen:** It is darker than its kind with gold markings and one big part, stands proud, and has a gold crown by its name.
 
+### Eggs and the land
+
+What stands round an egg in its first third gives the hatchling one part.
+
+**Set it up:** Three eggs, snow and water to put round them, and the four parts found that the land can give.
+
+- [ ] Set an egg down and put four snow blocks round it. Use it with an empty hand.
+  - **Should happen:** It says the cold is giving it fur, and snowflakes rise from it.
+- [ ] Pour a bucket of water by the egg, and use it again.
+  - **Should happen:** It says that water and cold cancel out. Take the water away again.
+- [ ] Press Hurry the egg three times.
+  - **Should happen:** It cracks twice and hatches. The hatchling has fur, and a message says the cold gave it.
+- [ ] Set another down in a closed, dark hole, and hurry it.
+  - **Should happen:** The hatchling has glowing eyes.
+- [ ] Press Lightning by a third, new egg.
+  - **Should happen:** Sparks fly, and it says it took a spark gland.
+
 ### Soldiers eat in place of pay
 
 Your fighters are your first soldiers, your Houses raise more, and all of them eat from your store.
@@ -749,7 +766,7 @@ Two companions of a kind lay an egg, and their young takes after both.
   - **Should happen:** Hearts show over both. They walk to each other.
 - [ ] Wait a few seconds.
   - **Should happen:** They lay an egg, sometimes two or three.
-- [ ] Look at the egg, then press Next dawn until it hatches.
+- [ ] Use the egg with an empty hand, then press Hurry the egg until it hatches.
   - **Should happen:** It says how long is left. A small creature comes out that looks like its parents.
 
 ### Nest raids

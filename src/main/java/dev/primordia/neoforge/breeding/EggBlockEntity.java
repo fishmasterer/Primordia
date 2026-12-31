@@ -4,13 +4,15 @@ import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.breeding.BreedingRules;
+import dev.primordia.core.breeding.LandGift;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.core.companion.Order;
 import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Nests;
 import dev.primordia.neoforge.progress.Progression;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
@@ -23,16 +25,15 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 import javax.annotation.Nullable;
+import java.util.Optional;
 import java.util.UUID;
 
 /** An incubating egg: what will hatch, who will raise it, and how far along it is. */
@@ -46,6 +47,13 @@ public class EggBlockEntity extends BlockEntity {
     @Nullable public UUID keeper() { return keeper; }
     private int progress;
     private boolean warm;
+    /** What the land has given it so far ({@link LandGift}): how often it was looked at, what was seen, and what came of it. */
+    private int looks;
+    private final int[] seen = new int[LandGift.values().length];
+    private boolean settled;
+    @Nullable private LandGift gift;
+    /** The gifts whose part its keeper had found when they were last online, by bit: they may be away when it hatches. */
+    private int found;
 
     public EggBlockEntity(BlockPos pos, BlockState state) {
         super(Primordia.EGG_ENTITY.get(), pos, state);
@@ -62,6 +70,12 @@ public class EggBlockEntity extends BlockEntity {
         this.data = data;
         this.keeper = keeper == null ? null : keeper.getUUID();
         this.progress = 0;
+        this.looks = 0;
+        java.util.Arrays.fill(seen, 0);
+        this.settled = false;
+        this.gift = null;
+        this.found = 0;
+        if (keeper instanceof ServerPlayer p) learn(p);
         setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
@@ -70,6 +84,86 @@ public class EggBlockEntity extends BlockEntity {
     public void advance(int ticks) {
         progress += ticks;
         setChanged();
+    }
+
+    /** What the land gave it, once that is settled. */
+    public Optional<LandGift> gift() { return Optional.ofNullable(gift); }
+
+    /** Whether its first third is over, and with it what the land can give. */
+    public boolean settled() { return settled; }
+
+    private void learn(ServerPlayer p) {
+        found = 0;
+        for (LandGift g : LandGift.values()) if (LandGifts.found(p, g)) found |= 1 << g.ordinal();
+    }
+
+    private boolean found(LandGift g) { return (found & 1 << g.ordinal()) != 0; }
+
+    /** Looks at the land round it. */
+    private void look(ServerLevel level) {
+        if (keeper != null && level.getServer().getPlayerList().getPlayer(keeper) instanceof ServerPlayer p) learn(p);
+        if (settled) return;
+        looks++;
+        LandGift.of(LandGifts.spot(level, worldPosition)).ifPresent(g -> {
+            seen[g.ordinal()]++;
+            if (takes(g)) puff(level, g, 2);
+        });
+    }
+
+    /** Its first third is over: it keeps what it saw most of the time. */
+    private void settle(ServerLevel level) {
+        if (looks == 0) look(level);
+        settle(level, LandGift.most(looks, seen).orElse(null));
+    }
+
+    private void settle(ServerLevel level, @Nullable LandGift g) {
+        settled = true;
+        gift = g;
+        if (g != null && takes(g)) puff(level, g, 16);
+        setChanged();
+    }
+
+    /** Lightning struck beside it. */
+    void struck(ServerLevel level) {
+        if (data != null && !settled && !LandGift.over(progress)) settle(level, LandGift.SPARK);
+    }
+
+    private boolean takes(LandGift g) {
+        return data != null && g.fate(data.genome(), found(g), PartDataLoader.INSTANCE) == LandGift.Fate.TAKES;
+    }
+
+    private void puff(ServerLevel level, LandGift g, int n) {
+        level.sendParticles(LandGifts.sign(g), worldPosition.getX() + 0.5, worldPosition.getY() + 0.6, worldPosition.getZ() + 0.5, n, 0.25, 0.2, 0.25, 0.01);
+    }
+
+    /** How long it has left, and what the land does for it. */
+    public Component state(ServerLevel level) {
+        boolean warmNow = isWarm(level, worldPosition) || warm;
+        int minutes = Math.max(1, (int) Math.ceil((BreedingRules.INCUBATION_TICKS - progress) / (1200.0 * BreedingRules.incubationStep(warmNow))));
+        return Notify.text("breeding.land.left", minutes).append(" ").append(landLine(level));
+    }
+
+    private Component landLine(ServerLevel level) {
+        if (data == null) return Component.empty();
+        if (settled) return gift == null ? Notify.text("breeding.land.nothing_took") : line(gift, true);
+        LandGift.Spot spot = LandGifts.spot(level, worldPosition);
+        if (spot.mixed()) return Notify.text(spot.fire() ? "breeding.land.fire_and_cold" : "breeding.land.water_and_cold");
+        return LandGift.of(spot).map(g -> line(g, false)).orElseGet(() -> Notify.text("breeding.land.nothing_yet"));
+    }
+
+    private Component line(LandGift g, boolean done) {
+        return Notify.text("breeding.land." + g.id + switch (g.fate(data.genome(), found(g), PartDataLoader.INSTANCE)) {
+            case TAKES -> done ? ".took" : ".gives";
+            case UNFOUND -> ".unfound";
+            case HAS -> ".has";
+            case NO_ROOM -> ".no_room";
+        });
+    }
+
+    /** Whether the land where it stands does anything for it that is worth telling whoever set it down. */
+    boolean landSpeaks(ServerLevel level) {
+        LandGift.Spot spot = LandGifts.spot(level, worldPosition);
+        return spot.mixed() || LandGift.of(spot).isPresent();
     }
 
     public static ItemStack stackFor(EggData data) {
@@ -83,9 +177,11 @@ public class EggBlockEntity extends BlockEntity {
         if (level.getGameTime() % 40 == 0) {
             egg.warm = isWarm(level, pos) || dev.primordia.neoforge.nest.NestCare.healerWarms(server, pos, egg.keeper);
             if (egg.warm) server.sendParticles(ParticleTypes.SMALL_FLAME, pos.getX() + 0.5, pos.getY() + 0.7, pos.getZ() + 0.5, 1, 0.15, 0.1, 0.15, 0);
+            egg.look(server);
         }
         egg.progress += BreedingRules.incubationStep(egg.warm);
         if (egg.progress % 20 == 0) egg.setChanged();
+        if (!egg.settled && LandGift.over(egg.progress)) egg.settle(server);
 
         int crack = Math.min(2, egg.progress * 3 / BreedingRules.INCUBATION_TICKS);
         if (crack != state.getValue(EggBlock.HATCH)) {
@@ -100,8 +196,7 @@ public class EggBlockEntity extends BlockEntity {
         if (level.getBlockState(pos.below()).is(Blocks.MOSS_BLOCK)) return true;
         for (BlockPos p : BlockPos.betweenClosed(pos.offset(-WARM_RANGE, -1, -WARM_RANGE), pos.offset(WARM_RANGE, 1, WARM_RANGE))) {
             BlockState s = level.getBlockState(p);
-            if (s.is(Primordia.NEST.get()) || s.is(BlockTags.FIRE) || s.is(Blocks.LAVA) || s.is(Blocks.MAGMA_BLOCK)
-                    || (s.getBlock() instanceof CampfireBlock && CampfireBlock.isLitCampfire(s))) return true;
+            if (s.is(Primordia.NEST.get()) || LandGifts.burns(s)) return true;
         }
         return false;
     }
@@ -119,11 +214,19 @@ public class EggBlockEntity extends BlockEntity {
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         if (c == null) return null;
         c.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.random.nextFloat() * 360f, 0);
-        c.setGenome(d.genome());
+        ServerPlayer owner = keeper == null ? null : level.getServer().getPlayerList().getPlayer(keeper);
+        if (owner != null) learn(owner);
+        LandGift took = gift != null && gift.fate(d.genome(), found(gift), PartDataLoader.INSTANCE) == LandGift.Fate.TAKES ? gift : null;
+        Genome body = d.genome();
+        if (took != null) {
+            LandGift.Given given = took.give(body, PartDataLoader.INSTANCE);
+            body = given.body();
+            LandGifts.mark(c.getPersistentData(), took, given.was());
+        }
+        c.setGenome(body);
         c.setDwelling(dev.primordia.core.dwell.Dwelling.byId(d.born()));
         c.hatchYoung(BreedingRules.GROWTH_TICKS);
         c.setPersistenceRequired();
-        ServerPlayer owner = keeper == null ? null : level.getServer().getPlayerList().getPlayer(keeper);
         if (owner != null) {
             c.tame(owner);
         } else if (keeper != null) {
@@ -135,10 +238,12 @@ public class EggBlockEntity extends BlockEntity {
         dev.primordia.neoforge.nest.NestCare.hatched(level, pos, keeper);
 
         if (owner != null) {
+            // Its parents' parts only: what the land gave is a part they have found already, which would be refined for nothing.
             for (PartPlacement p : d.genome().parts())
-                if (!dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(p.partId()).map(dev.primordia.core.voyage.SurveyRules::apexOnly).orElse(false))
+                if (!PartDataLoader.INSTANCE.get(p.partId()).map(dev.primordia.core.voyage.SurveyRules::apexOnly).orElse(false))
                     Progression.unlockPart(owner, p.partId());
-            Notify.event(owner, "pack", java.util.Optional.of(d.genome()), "breeding.egg_block_entity.hatchling_has_hatched_fragile", d.genome().name());
+            Notify.event(owner, "pack", Optional.of(body), "breeding.egg_block_entity.hatchling_has_hatched_fragile", d.genome().name());
+            if (took != null) Notify.event(owner, "pack", Optional.of(body), "breeding.land." + took.id + ".hatched");
             if (CreatureEntity.packSize(owner) > CreatureEntity.packLimit(owner)) {
                 if (Nests.hasRoom(owner)) {
                     Nests.sendHome(owner, c);
@@ -160,6 +265,13 @@ public class EggBlockEntity extends BlockEntity {
                 .result().ifPresent(t -> tag.put("Egg", t));
         if (keeper != null) tag.putUUID("Keeper", keeper);
         tag.putInt("Progress", progress);
+        CompoundTag land = new CompoundTag();
+        land.putBoolean("Settled", settled);
+        if (gift != null) land.putString("Gift", gift.id);
+        land.putInt("Looks", looks);
+        land.putIntArray("Seen", seen);
+        land.putInt("Found", found);
+        tag.put("Land", land);
     }
 
     @Override
@@ -169,6 +281,13 @@ public class EggBlockEntity extends BlockEntity {
                 .result().orElse(null) : null;
         keeper = tag.hasUUID("Keeper") ? tag.getUUID("Keeper") : null;
         progress = tag.getInt("Progress");
+        CompoundTag land = tag.getCompound("Land");
+        settled = !tag.contains("Land") || land.getBoolean("Settled"); // an egg set down before there was any of this hatches as it was laid
+        gift = LandGift.byId(land.getString("Gift")).orElse(null);
+        looks = land.getInt("Looks");
+        int[] saw = land.getIntArray("Seen");
+        for (int i = 0; i < seen.length; i++) seen[i] = i < saw.length ? saw[i] : 0;
+        found = land.getInt("Found");
     }
 
     /** Clients get the whole egg: they need its colours to tint the shell. */
