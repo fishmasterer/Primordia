@@ -297,4 +297,70 @@ public final class PackFightGameTests {
             helper.succeed();
         });
     }
+
+    /** Behind a wall, where eyes don't reach and ears do. */
+    @GameTest(template = "floor", batch = "sense_ears", timeoutTicks = 200)
+    public static void earsNoticeWhatIsBeyondAWall(GameTestHelper helper) { stares(helper, "ears_long", true, false, true); }
+
+    @GameTest(template = "floor", batch = "sense_eyes_wall", timeoutTicks = 200)
+    public static void eyesDoNotSeeThroughAWall(GameTestHelper helper) { stares(helper, "eyes_compound", true, false, false); }
+
+    @GameTest(template = "floor", batch = "sense_eyes", timeoutTicks = 200)
+    public static void eyesNoticeWhatIsBehindTheOwner(GameTestHelper helper) { stares(helper, "eyes_basic", false, false, true); }
+
+    @GameTest(template = "floor", batch = "sense_dark", timeoutTicks = 200)
+    public static void plainEyesMissItInTheDark(GameTestHelper helper) { stares(helper, "eyes_basic", false, true, false); }
+
+    @GameTest(template = "floor", batch = "sense_night", timeoutTicks = 200)
+    public static void nightEyesNoticeItInTheDark(GameTestHelper helper) { stares(helper, "eyes_slit", false, true, true); }
+
+    /** Two companions stand by an owner who looks the other way, with a husk 9 blocks behind them. */
+    private static void stares(GameTestHelper helper, String sense, boolean wall, boolean night, boolean does) {
+        field(helper, 24);
+        var level = helper.getLevel();
+        long time = level.getDayTime();
+        level.setDayTime(night ? 18000 : 6000);
+        level.updateSkyBrightness();
+        ServerPlayer p = CreatureGameTests.playerNear(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(3, 1, 0)));
+        p.setYRot(180);
+        p.setYHeadRot(180);
+        List<CreatureEntity> pack = new java.util.ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            CreatureEntity pet = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
+            pet.moveTo(helper.absoluteVec(new Vec3(1.5 + 3 * i, 1, 2)));
+            var body = Presets.ALL.get("starter").apply(p.getUUID());
+            body = body.withParts(body.parts().stream().filter(x -> !x.partId().contains("eyes") && !x.partId().contains("ears") && !x.partId().contains("antennae")).toList());
+            pet.setGenome(GenomeEdits.addPart(body, PartDataLoader.INSTANCE.get("primordia:" + sense).orElseThrow()));
+            pet.tame(p);
+            pet.setYRot(0);
+            pet.setYBodyRot(0);
+            pack.add(pet);
+        }
+        var husk = helper.spawn(net.minecraft.world.entity.EntityType.HUSK, new BlockPos(3, 1, 3));
+        husk.setNoAi(true);
+        husk.moveTo(helper.absoluteVec(new Vec3(3, 1, 10)));
+        if (wall) for (int x = -5; x <= 11; x++) for (int y = 1; y <= 4; y++) helper.setBlock(new BlockPos(x, y, 6), Blocks.STONE);
+        int[] cues = {0}, most = {0};
+        boolean[] was = {false}, looked = {false};
+        helper.onEachTick(() -> {
+            // Turned to where they faced until one of them has noticed: which way it idles is not what this is about.
+            long alert = pack.stream().filter(c -> WildSpawnGameTests.running(c).contains("AlertGoal")).count();
+            if (alert == 0 && helper.getTick() < 45) for (CreatureEntity c : pack) c.setYBodyRot(0);
+            if (helper.getTick() > 4 && helper.getTick() % 20 == 0) dev.primordia.neoforge.entity.PackSenses.tick(p);
+            most[0] = (int) Math.max(most[0], alert);
+            if (alert > 0 && !was[0]) cues[0]++;
+            was[0] = alert > 0;
+            for (CreatureEntity c : pack) if (alert > 0 && WildSpawnGameTests.running(c).contains("AlertGoal"))
+                looked[0] |= Vec3.directionFromRotation(0, c.getYHeadRot()).dot(husk.position().subtract(c.position()).normalize()) > 0.9 && c.getNavigation().isDone();
+        });
+        helper.runAfterDelay(170, () -> {
+            level.setDayTime(time);
+            level.updateSkyBrightness();
+            String how = sense + ": cues " + cues[0] + ", at once " + most[0] + ", looked at it " + looked[0];
+            if (does) helper.assertTrue(cues[0] == 1 && most[0] == 1 && looked[0], "One of them, once, stares at it: " + how);
+            else helper.assertTrue(cues[0] == 0, "They can't notice it: " + how);
+            helper.succeed();
+        });
+    }
 }

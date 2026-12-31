@@ -35,7 +35,9 @@ public enum BodyTalk {
     /** Up on its hind legs to look over the grass, for as long as it is held ({@link Lookout}). */
     LOOKOUT,
     /** On a stalk with its owner: crouched and still but for a tail that won't be, and flat on the ground. */
-    TWITCH, FLAT;
+    TWITCH, FLAT,
+    /** Stock still and drawn up, everything it has pricked: it stares at danger its owner hasn't seen. */
+    ALERT;
 
     /** Ticks a display is held; the touch of heads lasts {@link #TOUCH_TICKS}. */
     public static final int DISPLAY_TICKS = 28, TOUCH_TICKS = 70;
@@ -108,6 +110,7 @@ public enum BodyTalk {
             case NONE, ASIDE -> FightPose.NONE;
             case LOOKOUT -> Lookout.pose(ticks, 4);
             case WATCH -> FightPose.of(Ch.LEAN, 0.06, Ch.HEAD, -0.2, Ch.ROLL, 0.32 * Math.tanh(3 * Math.sin(2 * Math.PI * 0.35 * t)), Ch.FLARE, 0.25, Ch.TAIL, 0.15);
+            case ALERT -> FightPose.of(Ch.LEAN, 0.1, Ch.HEAD, -0.12, Ch.REACH, 0.06, Ch.FLARE, 0.7, Ch.TAIL, 0.5);
             case SHY -> FightPose.of(Ch.SINK, 0.6, Ch.REACH, -0.05, Ch.HEAD, 0.35, Ch.YAW, 0.75 - 0.25 * Math.max(0, Math.sin(2 * Math.PI * 0.4 * t)), Ch.TAIL, -0.55, Ch.FLARE, -0.7);
             case PLAYFUL -> {
                 double bounce = Math.abs(Math.sin(2 * Math.PI * 1.1 * t));

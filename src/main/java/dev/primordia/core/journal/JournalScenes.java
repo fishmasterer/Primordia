@@ -675,6 +675,10 @@ public final class JournalScenes {
                     step("Wear a part from every planet.", "The Kiln is every hazard at once.", you(Spot.LEFT), item("primordia:genetic_sample", Spot.ABOVE_LEFT), item("primordia:kiln_fire", Spot.RIGHT)),
                     step("Answer the Keeper in all four displays.", "Or fight it.", you(Spot.LEFT), glyph("display_glow", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Use the hearth to rekindle the Kiln.", "You get the Starseed and a Kiln Fire.", you(Spot.LEFT), item("primordia:kiln_fire", Spot.MID), item("primordia:starseed", Spot.RIGHT)))),
+            new Scene("pack_senses", List.of(
+                    step("It stops and stares.", "There is danger you haven't seen.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
+                    step("Night eyes see in the dark.", "Eyes need a clear view.", kin(Spot.LEFT), item("minecraft:spyglass", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
+                    step("Ears hear beyond a wall.", "And what is behind it.", kin(Spot.LEFT), item("minecraft:stone", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("pack_fight", List.of(
                     step("Look at a creature for its Might.", "One number for how strong it is.", you(Spot.LEFT), glyph("icon_level", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Each takes its place round a boss.", "Bruisers in front, Healers far out.", kin(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),

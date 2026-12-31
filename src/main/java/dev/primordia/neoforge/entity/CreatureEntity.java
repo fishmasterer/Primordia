@@ -1272,6 +1272,7 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(3, new ShooterGoal(this)); // with a ranged part: keep a distance and a clear line
         goalSelector.addGoal(3, new PlaceGoal(this)); // its place around a boss
         goalSelector.addGoal(4, new StalkGoal(this)); // low and still while its owner stalks
+        goalSelector.addGoal(4, new AlertGoal(this)); // stares at danger its owner hasn't noticed
         goalSelector.addGoal(4, new WindupMeleeGoal(this, 1.2, true));
         goalSelector.addGoal(6, new dev.primordia.neoforge.wild.HuntGoal(this));
         // Towards players: a warning before it turns on you, and the curious ones come over to look.
