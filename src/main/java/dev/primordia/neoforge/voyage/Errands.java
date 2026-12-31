@@ -77,7 +77,7 @@ public final class Errands {
                 Codec.INT.fieldOf("Lots").forGetter(Errand::lots),
                 Codec.LONG.fieldOf("Leaves").forGetter(Errand::leaves),
                 WorldCodecs.flag("Trouble").forGetter(Errand::trouble),
-                WorldCodecs.field(Codec.LONG, "Waited", 0L).forGetter(Errand::waited)
+                WorldCodecs.unless(Codec.LONG, "Waited", 0L).forGetter(Errand::waited)
         ).apply(i, Errand::new));
         private static final Codec<ErrandBook.Landed> LANDED = RecordCodecBuilder.create(i -> i.group(
                 Codec.INT.fieldOf("Star").forGetter(ErrandBook.Landed::star),
