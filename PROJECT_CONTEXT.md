@@ -53,7 +53,7 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
   `-Pshots=battle` fights it second; read "frames a second" in the log for `battle-crowd-*` beside the first battle's 32 a side
   (a machine without a graphics card is slow at both, so compare them), and look at the count of those waiting. Take this line out once it is done.
 - Owed to the next release: moving on foot (`docs/movement.md`) has been filmed without the game only. In the real client look at a big and a small body
-  going up a ladder, and at the view on stairs from the eyes and from outside. Glide down onto a lake too, and look at the skid and its spray. Walk, sprint, turn and stop with a small body and a big four-legged one, for the momentum and the gallop. Take this line out once it is done.
+  going up a ladder, and at the view on stairs from the eyes and from outside. Glide down onto a lake too, and look at the skid and its spray. Walk, sprint, turn and stop with a small body and a big four-legged one, for the momentum and the gallop, go over a two-block ledge, and slide and pounce. Take this line out once it is done.
 - The creature editor's looks: `-Pshots=editor` goes through every mode, setting, hour and window size, then clicks about at random
   and logs what threw. The scene is a slice of real blocks chosen in `core/diorama` (`Setting`, `Diorama`, `Backdrop`, `StageLight`,
   `GroundShadow`, all tested without the game) and drawn by `EditorStage`; `EditorStage.draw` works in the screen's own space, with
