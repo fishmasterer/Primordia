@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/capital/shape_ridge",
+ "textures": {
+  "side": "primordia:block/capital/sanctuary/roof_0",
+  "under": "primordia:block/capital/sanctuary/roof_under"
+ }
+}
