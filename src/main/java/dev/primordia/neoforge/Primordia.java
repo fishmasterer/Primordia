@@ -212,7 +212,7 @@ public final class Primordia {
             COMPONENTS.registerComponentType("egg", b -> b.persistent(dev.primordia.neoforge.breeding.EggData.CODEC)
                     .networkSynchronized(dev.primordia.neoforge.breeding.EggData.STREAM));
     public static final DeferredBlock<dev.primordia.neoforge.breeding.EggBlock> CREATURE_EGG = BLOCKS.register("creature_egg",
-            () -> new dev.primordia.neoforge.breeding.EggBlock(BlockBehaviour.Properties.of()
+            () -> new dev.primordia.neoforge.breeding.EggBlock(BlockBehaviour.Properties.of().forceSolidOn()
                     .mapColor(net.minecraft.world.level.material.MapColor.SAND).strength(0.5f).sound(SoundType.METAL)
                     .noOcclusion()));
     public static final DeferredItem<dev.primordia.neoforge.breeding.CreatureEggItem> CREATURE_EGG_ITEM = ITEMS.registerItem("creature_egg",
@@ -448,6 +448,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.act.GrandActs.register();
         dev.primordia.neoforge.civ.Skyfall.register(modBus);
         dev.primordia.neoforge.wild.events.WildEventDirector.register(modBus);
+        dev.primordia.neoforge.breeding.LandGifts.register();
         dev.primordia.neoforge.voyage.Voyage.register(modBus);
         dev.primordia.neoforge.civ.JobBoards.register(modBus);
         dev.primordia.neoforge.civ.HallDesk.register(modBus);

@@ -832,8 +832,8 @@ public final class JournalScenes {
                     step("Place a Fossil Bench in a village.", "A Paleontologist sets up shop there.", you(Spot.LEFT), item("primordia:fossil_bench", Spot.MID), item("minecraft:emerald", Spot.ABOVE_MID)))),
             new Scene("eggs", List.of(
                     step("Crouch-feed two of a kind.", "Adults of the same species.", wild(Spot.LEFT), item("minecraft:apple", Spot.ABOVE_MID), wild(Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)),
-                    step("They lay an egg.", "Sometimes two or three.", wild(Spot.LEFT), item("primordia:creature_egg", Spot.MID)),
-                    step("Keep it warm.", "Moss, a Nest or a fire.", item("primordia:creature_egg", Spot.LEFT), item("minecraft:moss_block", Spot.MID), item("minecraft:campfire", Spot.RIGHT)),
+                    step("Keep their egg warm.", "Moss, a Nest or a fire.", item("primordia:creature_egg", Spot.LEFT), item("minecraft:moss_block", Spot.MID), item("minecraft:campfire", Spot.RIGHT)),
+                    step("The land gives it a part.", "In snow it grows fur.", item("primordia:creature_egg", Spot.LEFT), item("minecraft:snow_block", Spot.MID), item("minecraft:ice", Spot.RIGHT)),
                     step("You raise the hatchling.", "Feed it to grow it up.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:apple", Spot.ABOVE_MID)))),
             new Scene("remains", List.of(
                     step("Take a part from remains.", "Look at it and right-click.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:bone", Spot.ABOVE_RIGHT)),
