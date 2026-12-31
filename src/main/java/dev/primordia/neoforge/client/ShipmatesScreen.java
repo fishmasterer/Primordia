@@ -71,7 +71,7 @@ public class ShipmatesScreen extends Screen implements CampView.Shown, Busy {
 
     /** The job whose page is open, or null for the whole crew. */
     @Nullable private Job job;
-    /** Whether others step up to be chosen: for the job, or on the crew's page to come aboard. */
+    /** Whether others step up to be chosen for the job. */
     private boolean choosing;
     @Nullable private UUID chosen;
     private double w, h, mx, my, room;
@@ -149,7 +149,7 @@ public class ShipmatesScreen extends Screen implements CampView.Shown, Busy {
     }
 
     private String wanted() {
-        return job == null ? Berths.ANYONE : job.id();
+        return job == null ? Berths.NOBODY : job.id();
     }
 
     private boolean open(Job j) {
@@ -276,9 +276,14 @@ public class ShipmatesScreen extends Screen implements CampView.Shown, Busy {
         Row r = chosen();
         List<FinePress> all = new ArrayList<>();
         if (r != null && r.mine) all.add(FinePress.word(tr("home"), () -> send("home", r.id, "", 0)));
-        if (may && crew.size() < places) all.add(crew.isEmpty() ? FinePress.gold(tr("add"), () -> choose(0)) : FinePress.word(tr("add"), () -> choose(0)));
+        if (may) all.add(crew.isEmpty() ? FinePress.gold(tr("box"), this::box) : FinePress.word(tr("box"), this::box));
         if (r != null) Job.byId(r.job).ifPresent(j -> all.add(FinePress.gold(tr("see"), () -> show(j))));
         end(all.toArray(FinePress[]::new));
+    }
+
+    /** Turns to the box, where who comes aboard is chosen. */
+    private void box() {
+        send("box", NONE, "", 0);
     }
 
     private void chooseButtons() {
@@ -288,7 +293,7 @@ public class ShipmatesScreen extends Screen implements CampView.Shown, Busy {
         if (list.equals(wanted()) && listPages > 1) all.add(FinePress.word(tr("more"), () -> choose(listPage + 1)));
         if (r != null) {
             FinePress take = FinePress.gold(tr("take", r.name), () -> {
-                send(job == null ? "add" : "give", r.id, job == null ? "" : job.id(), 0);
+                send("give", r.id, job.id(), 0);
                 choosing = false;
                 rebuildWidgets();
             });
@@ -362,8 +367,7 @@ public class ShipmatesScreen extends Screen implements CampView.Shown, Busy {
         if (choosing) {
             boolean here = list.equals(wanted());
             first = r != null ? r.name : here ? tr("nobody") : "";
-            second = r == null ? here ? tr(job == null ? "none" : "none_can") : "" : job == null ? tr(r.job.isEmpty() ? "no_job" : "good_as." + r.job)
-                    : tr("how." + r.how, doing(job) == null ? "" : doing(job).name);
+            second = r == null ? here ? tr("none_can") : "" : tr("how." + r.how, doing(job) == null ? "" : doing(job).name);
         } else if (job != null && !open(job)) {
             first = tr("closed");
             second = tr("needs." + job.id());

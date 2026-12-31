@@ -399,7 +399,7 @@ public final class VoyageMoments {
 
     /** Development only: a Gloam raid where this player stands: it comes, a thief pulls from there, or it falls. */
     public static void forShotsRaid(ServerPlayer p, BlockPos at, dev.primordia.core.moment.RaidBeats.Phase phase) {
-        Outpost o = Outpost.found(p.getUUID(), "hush", "hush", at.getX(), at.getY(), at.getZ(), 0);
+        Outpost o = Outpost.found(p.getUUID(), "primordia:hush", "primordia:hush", at.getX(), at.getY(), at.getZ(), 0);
         CompoundTag extra = new CompoundTag();
         var ships = p.serverLevel().getEntitiesOfClass(Voids.CorsairEntity.class, new net.minecraft.world.phys.AABB(at).inflate(NEAR));
         if (phase == dev.primordia.core.moment.RaidBeats.Phase.COMES) {
