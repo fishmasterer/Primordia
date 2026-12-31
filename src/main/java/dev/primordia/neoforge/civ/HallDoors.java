@@ -31,7 +31,7 @@ public final class HallDoors {
      */
     public static final String OVERVIEW = "overview", MOOD = "mood", LOOK = "look", CITIZENS = "citizens", ARMY = "army", TRIBE = "tribe", PLAYERS = "players",
             JOBS = "jobs", PLANNER = "planner", GOODS = "goods", ITEMS = "items", NEST = "nest", CREATURES = "creatures",
-            NESTS = "nests", TOWNS = "towns", OFFERS = "offers", WAR_MAP = "war_map", VEHICLES = "vehicles";
+            NESTS = "nests", TOWNS = "towns", OFFERS = "offers", WAR_MAP = "war_map", VEHICLES = "vehicles", ATLAS = "atlas";
     public static final java.util.Set<String> HALL_PAGES = java.util.Set.of(LOOK);
     public static final java.util.Set<String> SHEET_PAGES = java.util.Set.of(OVERVIEW, MOOD);
 
@@ -77,6 +77,7 @@ public final class HallDoors {
             case TOWNS -> { Diplomacy.list(p); return; }
             case ARMY -> { dev.primordia.neoforge.civ.war.PartyOrders.open(p); return; }
             case WAR_MAP -> { dev.primordia.neoforge.civ.rival.Atlas.open(p, true); return; }
+            case ATLAS -> { dev.primordia.neoforge.civ.rival.Atlas.open(p); return; }
             case OFFERS -> { dev.primordia.neoforge.tribe.TribeOffers.open(p, hall.getBlockPos()); return; }
             default -> {}
         }

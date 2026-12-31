@@ -319,6 +319,13 @@ public final class Towns {
         return guide(server, town).map(dev.primordia.core.civ.CivGuide::steps).orElse(List.of());
     }
 
+    /** The rival city this town should work on now, as its guide picks it ({@link dev.primordia.core.civ.CivGuide#target}). */
+    static Optional<dev.primordia.core.civ.rival.RivalCity> workOn(MinecraftServer server, Town t) {
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        return guide(server, t.id()).flatMap(g -> dev.primordia.core.civ.CivGuide.target(g.cities()))
+                .flatMap(c -> Spire.banners(server, t).stream().map(b -> data.get(b.city())).flatMap(Optional::stream).filter(x -> x.name().equals(c.name())).findFirst());
+    }
+
     /** The stage's pinned goal line: every rival city won, then the last banner. */
     public static Optional<dev.primordia.core.progress.CreatureGoals.Goal> stageGoal(MinecraftServer server, UUID town) {
         return guide(server, town).flatMap(dev.primordia.core.civ.CivGuide::stageGoal);

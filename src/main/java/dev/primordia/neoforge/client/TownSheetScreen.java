@@ -2,7 +2,9 @@ package dev.primordia.neoforge.client;
 
 import dev.primordia.core.civ.TownRules;
 import dev.primordia.core.civ.mood.MoodValue;
+import dev.primordia.core.civ.mood.TownMood;
 import dev.primordia.core.civ.sheet.SheetRow;
+import dev.primordia.core.civ.sheet.LoopStep;
 import dev.primordia.core.civ.sheet.SheetRow.Cause;
 import dev.primordia.core.civ.sheet.SheetRow.Kind;
 import dev.primordia.core.civ.sheet.StandingWork;
@@ -53,7 +55,7 @@ public final class TownSheetScreen extends PlaceScreen {
     /** What else can be chosen beside a row's kind. */
     private static final String MONEY = "money", TOWN = "town", RENAME = "rename", WORK = "work", GOVERNOR = "governor", MARSHAL = "marshal", FOCUS = "focus", FIEF = "fief",
             RESHAPE = dev.primordia.neoforge.civ.HallNeeds.RESHAPE;
-    private static final int LINE = 13, NEEDS = 4;
+    private static final int LINE = 13, NEEDS = 2;
     /** The least part of the window's height that the governor and the marshal have, and the most they are enlarged for it. */
     private static final double SEEN = 0.12, ENLARGED = 2;
 
@@ -68,6 +70,7 @@ public final class TownSheetScreen extends PlaceScreen {
         super(Component.translatable("primordia.ui.sheet.title"));
         this.parent = parent;
         take(data);
+        picked = home();
         if (!own()) picked = rows.isEmpty() ? "" : rows.get(0).row().kind().name();
     }
 
@@ -92,9 +95,9 @@ public final class TownSheetScreen extends PlaceScreen {
             boolean same = s.sheet().getString("Id").equals(msg.sheet().getString("Id"));
             s.take(msg);
             if (s.picked.equals(RENAME)) s.picked = TOWN;
-            if (s.picked.equals(RESHAPE)) s.picked = "";
+            if (s.picked.equals(RESHAPE)) s.picked = s.home();
             // The same number of the next city, so that they can be told apart at a glance. What only the town has is left behind.
-            if (!same && s.kind() == null) s.picked = s.own() || s.rows.isEmpty() ? "" : s.rows.get(0).row().kind().name();
+            if (!same && (s.own() || s.kind() == null)) s.picked = s.own() ? s.home() : s.rows.isEmpty() ? "" : s.rows.get(0).row().kind().name();
             s.rebuildWidgets();
             return;
         }
@@ -140,8 +143,131 @@ public final class TownSheetScreen extends PlaceScreen {
     }
 
     private void pick(String what) {
-        picked = picked.equals(what) && own() ? "" : what;
+        if (own() && picked.equals(what) && stepOf(what) != null) { // a second click goes on to where it is done
+            if (main != null) main.run();
+            return;
+        }
+        picked = picked.equals(what) && own() ? home() : what;
         rebuildWidgets();
+    }
+
+    // ---- the four steps ----------------------------------------------------------------------------------------------
+
+    /** Before a {@link LoopStep}'s name in an id. */
+    private static final String STEP_ID = "step:";
+    /** How high a step's card is, how wide the arrow after it, and the room for the row of them. */
+    private static final int CARD = 26, ARROW = 13, CARDS = 33;
+    /** What a second click on the chosen step does: the same as its gold button. */
+    @Nullable private Runnable main;
+    private boolean steps;
+
+    private CompoundTag loop() { return sheet().getCompound("Loop"); }
+
+    private static String id(LoopStep s) { return STEP_ID + s.name(); }
+
+    @Nullable
+    private static LoopStep stepOf(String id) {
+        for (LoopStep s : LoopStep.values()) if (id(s).equals(id)) return s;
+        return null;
+    }
+
+    /** What the town's screen opens on: the step that needs the player most. */
+    private String home() { return own() && loop().contains("Next") ? STEP_ID + loop().getString("Next") : ""; }
+
+    private double cardWide() { return Math.floor((w - 2 * EDGE - 3 * ARROW) / 4); }
+
+    private boolean tight() { return w < 560; }
+
+    /** The numbers under a step's name. */
+    private String under(LoopStep s) {
+        CompoundTag l = loop();
+        String end = tight() ? ".short" : "";
+        return switch (s) {
+            case SPICE -> Tidepool.tr("loop.spice.held" + end, l.getInt("Springs"));
+            case INCOME -> tight() ? signed(change()) : Tidepool.tr("sheet.at_dawn", signed(change()));
+            case BUILD -> l.getInt("Room") < 0 ? Tidepool.tr("loop.build.any" + end, l.getInt("Vehicles")) : Tidepool.tr("loop.build.of" + end, l.getInt("Vehicles"), l.getInt("Room"));
+            case CITIES -> Tidepool.tr("loop.cities.held" + end, l.getInt("Held"), l.getInt("Cities"));
+        };
+    }
+
+    private static String icon(LoopStep s) {
+        return switch (s) {
+            case SPICE -> "spice";
+            case INCOME -> "coin";
+            case BUILD -> "role_builder";
+            case CITIES -> "banner";
+        };
+    }
+
+    /** The four steps in a row, with an arrow from each to the next. */
+    private void cards(Fine f) {
+        double wide = cardWide(), x = EDGE, y = wordsAt + 15;
+        for (LoopStep s : LoopStep.values()) {
+            boolean on = picked.equals(id(s)), hot = spot(x, y, wide, CARD, id(s));
+            f.box(x, y, wide, CARD, on ? GOLD : hot ? 0xFFCDBF9F : 0xFF6E5A3C);
+            f.box(x + 1, y + 1, wide - 2, CARD - 2, 0xFF3A2A1C);
+            f.g.pose().pushPose();
+            f.g.pose().translate(x + 4, y + 4, 0);
+            f.g.pose().scale(2, 2, 1);
+            Tidepool.icon(f.g, icon(s), 0, 0);
+            f.g.pose().popPose();
+            f.say(Component.literal(Tidepool.fit(font, Tidepool.tr("loop." + s.id()), (int) wide - 29)), x + 26, y + 4, on || hot ? GOLD : WHITE, 0);
+            int colour = s != LoopStep.INCOME ? SOFT : change() > 0 ? GOOD : change() < 0 ? BAD : SOFT;
+            f.say(Component.literal(Tidepool.fit(font, under(s), (int) wide - 29)), x + 26, y + 14, colour, 0);
+            x += wide;
+            if (s != LoopStep.CITIES) f.say(Component.literal("\u2192"), x + ARROW / 2.0, y + 9, GOLD, 0.5);
+            x += ARROW;
+        }
+    }
+
+    /** What to do next about a step, and the way to it, in gold. */
+    private void advise(LoopStep s, List<Bit> bits, List<FinePress> acts) {
+        CompoundTag l = loop();
+        String say = l.getString("Say" + s.name()), city = l.getString("City");
+        heading = Tidepool.tr("loop.say." + say, city);
+        note(bits, Tidepool.tr("loop.how." + say, city));
+        switch (s) {
+            case SPICE -> main(acts, "loop.go.atlas", () -> TownTabs.go(HallDoors.ATLAS));
+            case INCOME -> {
+                acts.add(FinePress.plaque(Tidepool.tr("loop.go.money"), () -> pick(MONEY)));
+                main(acts, "loop.go.plan", () -> TownTabs.go(HallDoors.PLANNER));
+            }
+            case BUILD -> {
+                acts.add(FinePress.plaque(Tidepool.tr("loop.go.work"), () -> pick(WORK)));
+                if (say.equals("build.yard")) main(acts, "loop.go.plan", () -> TownTabs.go(HallDoors.PLANNER));
+                else main(acts, "loop.go.vehicles", () -> TownTabs.go(HallDoors.VEHICLES));
+            }
+            case CITIES -> {
+                acts.add(FinePress.plaque(TownTabs.pageLabel(HallDoors.WAR_MAP), () -> TownTabs.go(HallDoors.WAR_MAP)));
+                if (!l.contains("CityId")) {
+                    main(acts, "loop.go.atlas", () -> TownTabs.go(HallDoors.ATLAS));
+                    return;
+                }
+                BlockPos at = BlockPos.of(l.getLong("CityAt"));
+                acts.add(FinePress.plaque(Tidepool.tr(WayMark.on(city, at) ? "tribe_camp.unmark" : "tribe_camp.mark"), () -> {
+                    WayMark.toggle(city, l.getString("CityDim"), at);
+                    rebuildWidgets();
+                }));
+                main(acts, "loop.go.city", () -> send(TownHallActionPayload.SHEET, l.getString("CityId")));
+            }
+        }
+    }
+
+    private void main(List<FinePress> acts, String key, Runnable press) {
+        main = press;
+        acts.add(FinePress.gold(Tidepool.tr(key, loop().getString("City")), press));
+    }
+
+    /** What a step says over its place in the town, or "" for nothing: what it is, and what it gives. */
+    private String[] over(LoopStep s) {
+        CompoundTag l = loop();
+        String[] none = {"", ""};
+        return switch (s) {
+            case SPICE -> l.getInt("Springs") == 0 ? none : new String[]{Tidepool.tr("loop.tag.spice", l.getInt("Springs")), Tidepool.tr("sheet.at_dawn", signed(l.getInt("SpringPays")))};
+            case INCOME -> l.getInt("Works") == 0 ? none : new String[]{Tidepool.tr("loop.tag.works", l.getInt("Works")), Tidepool.tr("sheet.at_dawn", signed(l.getInt("WorksPay")))};
+            case BUILD -> l.getInt("Vehicles") == 0 ? none : new String[]{Tidepool.tr("loop.tag.vehicles", l.getInt("Vehicles")), l.getInt("Room") < 0 ? "" : Tidepool.tr("loop.tag.room", l.getInt("Room"))};
+            case CITIES -> l.getString("City").isEmpty() || l.getString("SayCITIES").equals("cities.all") ? none : new String[]{l.getString("City"), Tidepool.tr("loop.tag." + l.getString("SayCITIES"))};
+        };
     }
 
     // ---- the town ----------------------------------------------------------------------------------------------------
@@ -151,11 +277,15 @@ public final class TownSheetScreen extends PlaceScreen {
     private final Map<String, Genome> bodies = new HashMap<>();
     /** Over which spot each number hangs. */
     private final Map<Kind, Vec3> sites = new EnumMap<>(Kind.class);
+    /** The same for the steps. */
+    private final Map<LoopStep, Vec3> places = new EnumMap<>(LoopStep.class);
 
     /** Where a number's building is, if it has one and this game can see it. */
-    private Optional<BlockPos> site(Kind k) {
+    private Optional<BlockPos> site(Kind k) { return site(k.name()); }
+
+    private Optional<BlockPos> site(String k) {
         CompoundTag all = sheet().getCompound("Sites");
-        return all.contains(k.name()) ? Optional.of(BlockPos.of(all.getLong(k.name()))).filter(CampView::here) : Optional.empty();
+        return all.contains(k) ? Optional.of(BlockPos.of(all.getLong(k))).filter(CampView::here) : Optional.empty();
     }
 
     /** What a number without a building of its own hangs over: a spot on the square, each its own. */
@@ -166,6 +296,16 @@ public final class TownSheetScreen extends PlaceScreen {
             case LOYALTY -> new double[]{0, 0};
             case SECURITY -> new double[]{2, 10};
             case MILITIA -> new double[]{-7, 6};
+        };
+    }
+
+    /** The same for the steps. Wellsprings and cities are far off, so theirs hang at the back of the picture. */
+    private static double[] aside(LoopStep s) {
+        return switch (s) {
+            case SPICE -> new double[]{-16, -9};
+            case INCOME -> new double[]{-10, 9};
+            case BUILD -> new double[]{-3, 13};
+            case CITIES -> new double[]{-22, 5};
         };
     }
 
@@ -183,6 +323,10 @@ public final class TownSheetScreen extends PlaceScreen {
         if (look == null) {
             look = find();
             sites.clear();
+            for (LoopStep s : LoopStep.values()) {
+                double[] by = aside(s);
+                places.put(s, site(s.name()).map(TownLook::over).orElseGet(() -> CampView.floor(CampShots.spot(foot(), look.dir(), by[0], by[1])).add(0, 3, 0)));
+            }
             for (Kind k : Kind.values()) {
                 double[] by = aside(k);
                 sites.put(k, site(k).map(TownLook::over).orElseGet(() -> k == Kind.LOYALTY ? TownLook.over(place()) : CampView.floor(CampShots.spot(foot(), look.dir(), by[0], by[1])).add(0, 2, 0)));
@@ -216,7 +360,12 @@ public final class TownSheetScreen extends PlaceScreen {
     Theme theme() { return Theme.CIV; }
 
     @Override
-    List<String> ids() { return rows.stream().map(r -> r.row().kind().name()).toList(); }
+    List<String> ids() {
+        List<String> out = new ArrayList<>();
+        if (own() && loop().contains("Next")) for (LoopStep s : LoopStep.values()) out.add(id(s));
+        for (Shown r : rows) out.add(r.row().kind().name());
+        return out;
+    }
 
     @Override
     String chosen() { return picked; }
@@ -264,11 +413,15 @@ public final class TownSheetScreen extends PlaceScreen {
     double factsY() { return textAt; }
 
     @Override
+    double shadeY() { return wordsAt - 17; }
+
+    @Override
     void buttons() {
         name = null;
         List<Bit> bits = new ArrayList<>();
         List<FinePress> doors = new ArrayList<>(), acts = new ArrayList<>();
         heading = value = "";
+        main = null;
         about(bits, doors, acts);
         boolean narrow = w < 560 || !doors.isEmpty() || picked.equals(RENAME);
         double wide = acts.stream().mapToInt(b -> b.wide() + 9).sum(), room = narrow || acts.isEmpty() ? w - 2 * EDGE : w - 2 * EDGE - wide - 9;
@@ -307,7 +460,8 @@ public final class TownSheetScreen extends PlaceScreen {
         }
         double high = (heading.isEmpty() ? 0 : 12) + (bits.isEmpty() ? 0 : y + 11) + (picked.equals(RENAME) ? 16 : 0);
         textAt = bottom - Math.max(high, narrow ? 0 : 23);
-        wordsAt = textAt - 17;
+        steps = own() && loop().contains("Next") && !picked.equals(RENAME) && textAt - CARDS - 17 > h * 0.5;
+        wordsAt = textAt - 17 - (steps ? CARDS : 0);
         if (picked.equals(RENAME)) typeName();
         pages();
         top();
@@ -338,9 +492,12 @@ public final class TownSheetScreen extends PlaceScreen {
             b.at(x, wordsY());
             x -= 13;
         }
-        if (!own()) return;
+        if (!own()) {
+            if (data.hall().isPresent()) addRenderableWidget(FinePress.word(Tidepool.tr("sheet.grow"), () -> send(TownHallActionPayload.SHEET, ""))).at(EDGE, wordsY());
+            return;
+        }
         List<FinePress> row = new ArrayList<>();
-        for (String page : List.of(HallDoors.CITIZENS, HallDoors.JOBS, HallDoors.GOODS, HallDoors.ARMY, HallDoors.WAR_MAP)) row.add(door(page));
+        for (String page : List.of(HallDoors.CITIZENS, HallDoors.JOBS, HallDoors.GOODS, HallDoors.ARMY)) row.add(door(page));
         row.add(word(Tidepool.tr("sheet.grow"), TOWN));
         words(row, x);
     }
@@ -375,7 +532,9 @@ public final class TownSheetScreen extends PlaceScreen {
             case SECURITY -> acts.addAll(List.of(go(k, HallDoors.ARMY, false), go(k, HallDoors.JOBS, true)));
             case MILITIA -> acts.add(go(k, HallDoors.ARMY, true));
         }
-        switch (picked) {
+        LoopStep step = stepOf(picked);
+        if (step != null) advise(step, bits, acts);
+        else switch (picked) {
             case "" -> bits.add(Bit.of(Tidepool.tr("sheet.pick"), SOFT));
             case MONEY -> {
                 heading = Tidepool.tr("sheet.day");
@@ -444,7 +603,7 @@ public final class TownSheetScreen extends PlaceScreen {
     /** Why a number moves. */
     private void number(Shown s, List<Bit> bits) {
         SheetRow row = s.row();
-        heading = Tidepool.tr("sheet.row." + row.kind().id());
+        heading = label(row.kind());
         if (!s.word().isEmpty()) {
             value = Tidepool.tr("sheet.rough." + s.word());
             note(bits, Tidepool.tr("sheet.rough"));
@@ -461,6 +620,9 @@ public final class TownSheetScreen extends PlaceScreen {
         }
         if (!note.isEmpty()) note(bits, note);
     }
+
+    /** What a number is called: a town has a Mood, and a city that is held Loyalty. */
+    private String label(Kind k) { return Tidepool.tr(k == Kind.LOYALTY && own() ? "loop.mood" : "sheet.row." + k.id()); }
 
     private static String number(Shown s) {
         String n = Tidepool.number((int) Math.round(s.row().value()));
@@ -507,6 +669,7 @@ public final class TownSheetScreen extends PlaceScreen {
             ring.active = all.checks().stream().allMatch(OpenTownHallPayload.Check::met);
             acts.add(ring);
         }
+        for (String who : new String[]{GOVERNOR, MARSHAL}) if (!person(who).contains("Body")) doors.add(word(Tidepool.tr(who.equals(GOVERNOR) ? "sheet.no_governor" : "sheet.no_marshal"), who));
         doors.add(door(HallDoors.LOOK));
         FinePress rename = tip(word(Tidepool.tr("town.rename"), RENAME), says(Tidepool.tr("sheet.door.rename"))), plan = tip(FinePress.word(Tidepool.tr("town.take_blueprint"), () -> send(TownHallActionPayload.BLUEPRINT, "")), says(Tidepool.tr("sheet.door.blueprint")));
         rename.active = sheet().getBoolean("Leads");
@@ -577,6 +740,7 @@ public final class TownSheetScreen extends PlaceScreen {
         rightDown = titleY();
         rightIn = 0;
         if (own()) {
+            if (loop().contains("Raid")) left(FinePress.word(Tidepool.fit(font, loop().getString("Raid"), (int) (w - 2 * EDGE - 110)), () -> TownTabs.go(HallDoors.WAR_MAP)).colour(BAD));
             if (hall().offers() > 0) left(FinePress.word(Tidepool.tr("town.offers", hall().offers()), () -> TownTabs.go(HallDoors.OFFERS)));
             for (Need n : todo()) {
                 String fit = Tidepool.fit(font, n.says(), (int) (w - 2 * EDGE - 110));
@@ -586,12 +750,11 @@ public final class TownSheetScreen extends PlaceScreen {
                     else if (n.page().equals(HallDoors.MOOD)) pick(Kind.LOYALTY.name());
                     else TownTabs.go(n.page());
                 }));
+                if (n.page().equals(HallDoors.MOOD)) b.colour(BAD);
                 if (!fit.equals(n.says())) tip(b, Component.literal(n.says()));
             }
             right(tip(FinePress.word(Tidepool.tr("sheet.fund") + " " + Tidepool.money(sheet().getInt("Fund")), () -> MoneyScreen.askFund(this)), says(Tidepool.tr("sheet.fund.tip"))));
-            right(tip(word(signed(change()) + " " + Tidepool.tr("sheet.a_day"), MONEY), says(Tidepool.tr("sheet.day.tip"))));
-            right(word(sheet().contains("Building") ? Tidepool.tr("sheet.building", sheet().getString("Building")) : Tidepool.tr("sheet.idle.now"), WORK));
-            for (String who : new String[]{GOVERNOR, MARSHAL}) if (!person(who).contains("Body")) right(word(Tidepool.tr(who.equals(GOVERNOR) ? "sheet.no_governor" : "sheet.no_marshal"), who));
+            right(tip(word(Tidepool.tr("sheet.at_dawn", signed(change())), MONEY), says(Tidepool.tr("sheet.day.tip"))));
             return;
         }
         // A city: its five numbers are a list, as it is too far off to be seen.
@@ -635,12 +798,14 @@ public final class TownSheetScreen extends PlaceScreen {
         f.say(Tidepool.title(title()), EDGE, titleY(), WHITE, 0);
         double y = titleY() + 15;
         if (own()) {
-            line(f, Tidepool.tr("sheet.size", hall().size(), hall().level()), EDGE, y, w * 0.5, SOFT);
+            line(f, Tidepool.tr("sheet.size", hall().size(), hall().level()) + (loop().getInt("Cities") == 0 ? "" : ". " + Tidepool.tr("loop.hold", loop().getInt("Held"), loop().getInt("Cities"))), EDGE, y, w * 0.6, SOFT);
             for (Standing s : standing) {
                 body(s, s.id());
                 tag(s.feet().add(0, s.tall() + 0.2, 0), name(person(s.id())), WHITE, Tidepool.tr("sheet.hero." + s.id()), SOFT, picked.equals(s.id()), s.id());
             }
             for (Shown s : rows) hang(s);
+            for (LoopStep s : LoopStep.values()) hang(s);
+            if (steps) cards(f);
         } else city(f, y);
         if (!heading.isEmpty()) {
             f.say(Component.literal(heading), EDGE, textAt, GOLD, 0);
@@ -691,12 +856,29 @@ public final class TownSheetScreen extends PlaceScreen {
         Vec3 at = sites.get(s.row().kind());
         double[] on = at == null ? null : on(at);
         if (on == null) return;
-        String id = s.row().kind().name(), line = Tidepool.tr("sheet.row." + s.row().kind().id()) + " " + number(s), under = under(s);
-        double half = Math.max(font.width(line), font.width(under)) / 2.0 + 6, x = Math.clamp(on[0] * w, EDGE + half, w - EDGE - half), y = Math.clamp(on[1] * h, 50, Math.max(50, low() - 30));
+        boolean mood = s.row().kind() == Kind.LOYALTY;
+        String id = s.row().kind().name(), line = label(s.row().kind()) + (mood ? "" : " " + number(s)), under = mood ? Tidepool.tr("sheet.sub." + s.sub(), s.subN()) : under(s);
+        hang(on, line, WHITE, under, mood ? colour(s) : moves(s), id, mood ? TownMood.lit(s.row().value()) : -1);
+        if (site(s.row().kind()).isPresent() || s.row().kind() == Kind.LOYALTY) thing(at.add(0, -3, 0), 5, id);
+    }
+
+    /** A step over its place in the town, if it has something to say there. */
+    private void hang(LoopStep s) {
+        Vec3 at = places.get(s);
+        double[] on = at == null ? null : on(at);
+        String[] says = over(s);
+        if (on == null || says[0].isEmpty()) return;
+        boolean city = s == LoopStep.CITIES, good = city ? loop().getString("SayCITIES").contains("open") : s != LoopStep.BUILD;
+        hang(on, says[0], city ? GOLD : WHITE, says[1], good ? GOOD : SOFT, id(s), -1);
+        if (site(s.name()).isPresent()) thing(at.add(0, -3, 0), 5, id(s));
+    }
+
+    /** A name there, but in the window and clear of the lines at the top. */
+    private void hang(double[] on, String line, int colour, String under, int underColour, String id, int five) {
+        double half = Math.max(font.width(line), font.width(under) + (five < 0 ? 0 : 29)) / 2.0 + 6, x = Math.clamp(on[0] * w, EDGE + half, w - EDGE - half), y = Math.clamp(on[1] * h, 50, Math.max(50, low() - 30));
         if (x - half < leftIn + 4) y = Math.max(y, leftDown + 26);
         if (x + half > w - rightIn - 4) y = Math.max(y, rightDown + 26);
-        tagAt(x, y, line, WHITE, under, moves(s), picked.equals(id), id);
-        if (site(s.row().kind()).isPresent() || s.row().kind() == Kind.LOYALTY) thing(at.add(0, -3, 0), 5, id);
+        tagAt(x, y, line, colour, under, underColour, picked.equals(id), id, five);
     }
 
     private static String name(CompoundTag who) {

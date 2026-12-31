@@ -914,7 +914,50 @@ public final class SaveFormats {
             // v12 (far cities): {@code Far}, the cities past each town's ring, with {@code FarCastles} and {@code FarOn}. An older world has none and
             // gets none, so the step changes nothing: it warns an older release, which would ask a town to win them for its stage.
             .step(11, tag -> tag)
+            // v13 (one race a city): Force, Influence and Trade belong to the city, each with one leader ({@code Races}).
+            .step(12, SaveFormats::rivalCitiesRaces)
             .build();
+
+    /**
+     * v13: each town had three bars of its own at a city. Now the town that was furthest along on a bar leads it with what it had (the
+     * one first in the file on a tie). A town that had something on a bar another leads is noted in {@code RacesMoved}, to be told once.
+     * What a town that holds the city had on its bars goes, as nothing read it.
+     */
+    static CompoundTag rivalCitiesRaces(CompoundTag in) {
+        java.util.Map<java.util.UUID, java.util.List<CompoundTag>> at = new java.util.LinkedHashMap<>();
+        for (net.minecraft.nbt.Tag t : in.getList("Standings", net.minecraft.nbt.Tag.TAG_COMPOUND))
+            if (t instanceof CompoundTag c && c.hasUUID("City") && c.hasUUID("Town")) at.computeIfAbsent(c.getUUID("City"), k -> new java.util.ArrayList<>()).add(c);
+        net.minecraft.nbt.ListTag races = new net.minecraft.nbt.ListTag();
+        CompoundTag moved = new CompoundTag();
+        at.forEach((city, all) -> {
+            CompoundTag race = new CompoundTag();
+            java.util.Set<java.util.UUID> behind = new java.util.LinkedHashSet<>();
+            java.util.Map.of("TradeBar", "TRADE", "SwayBar", "SWAY", "ForceBar", "FORCE").forEach((was, bar) -> {
+                CompoundTag best = null;
+                for (CompoundTag s : all) if (!s.contains("Held") && s.getInt(was) > (best == null ? 0 : best.getInt(was))) best = s;
+                if (best == null) return;
+                CompoundTag lead = new CompoundTag();
+                lead.putUUID("Who", best.getUUID("Town"));
+                lead.putInt("At", Math.min(100, best.getInt(was)) * 100);
+                race.put(bar, lead);
+                for (CompoundTag s : all) if (s != best && !s.contains("Held") && s.getInt(was) > 0) behind.add(s.getUUID("Town"));
+            });
+            if (!race.isEmpty()) {
+                race.putUUID("City", city);
+                races.add(race);
+            }
+            for (java.util.UUID town : behind) {
+                net.minecraft.nbt.ListTag l = moved.getList(town.toString(), net.minecraft.nbt.Tag.TAG_STRING);
+                l.add(net.minecraft.nbt.StringTag.valueOf(city.toString()));
+                moved.put(town.toString(), l);
+            }
+        });
+        for (net.minecraft.nbt.Tag t : in.getList("Standings", net.minecraft.nbt.Tag.TAG_COMPOUND))
+            if (t instanceof CompoundTag c) for (String bar : java.util.List.of("TradeBar", "SwayBar", "ForceBar")) c.remove(bar);
+        in.put("Races", races);
+        in.put("RacesMoved", moved);
+        return in;
+    }
 
     /**
      * v7 (real garrisons): a city's squads say who it has, and no longer follow a number worked out from its size. They were

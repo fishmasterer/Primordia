@@ -1688,7 +1688,9 @@ public final class VehicleGameTests {
         c = c.grown(2, 24, homes, Stockpile.of(java.util.Map.of(dev.primordia.core.sim.Resource.FOOD, 500L), Stockpile.DEFAULT_CAP)).mustered();
         RivalCityData.get(level.getServer()).put(c);
         RivalCityData.get(level.getServer()).addToAtlas(t.id(), c.id());
+        var usual = FleetTuning.now();
         try {
+            FleetTuning.use(FleetTuning.read(java.util.Map.of("preach_strength", 0.9), new ArrayList<>())); // six times as fast, so that it needn't be watched for a day
             VehicleEntity v = preacher(level, c, t.id(), 0);
             helper.assertTrue(Vehicles.bannerMast(level, v, new java.util.HashSet<>()) == 0, "A horn brings nothing by the day any more");
             preach(level, 20, v);
@@ -1715,6 +1717,7 @@ public final class VehicleGameTests {
             p.stopRiding();
             v.discard();
         } finally {
+            FleetTuning.use(usual);
             RivalCityWorld.forget(level.getServer(), c.id());
             cleanUp(helper, t);
         }
@@ -1764,8 +1767,8 @@ public final class VehicleGameTests {
             for (int i = 0; i < 4; i++) Songs.forTestsAnswer(p, i != 1);
             helper.assertFalse(PreachSongs.playing(s.town.id(), s.city.id()), "Four calls and it is over");
             int first = swayed(level, s);
-            helper.assertTrue(first > 100, "Two stars win citizens at once: " + first);
-            helper.assertTrue(standing(level, s.city, s.town).events().stream().anyMatch(e -> e.relation() && e.amount() == -(first / 100)), "Each whole one costs a point of relation");
+            helper.assertTrue(first > 50, "Two stars win part of a city at once: " + first);
+            helper.assertTrue(standing(level, s.city, s.town).events().stream().anyMatch(e -> e.relation() && e.amount() == -(first / 100)) || first < 100, "Each whole one costs a point of relation");
             helper.assertTrue(PreachSets.played(standing(level, s.city, s.town), online) == 1, "The day's sets are counted");
             helper.assertTrue(PreachSongs.start(p), "Another set");
             for (int i = 0; i < 4; i++) Songs.forTestsAnswer(p, i != 1);
@@ -1813,7 +1816,7 @@ public final class VehicleGameTests {
 
     private static void duel(GameTestHelper helper, ServerLevel level, ServerPlayer p, Stage s) {
         try {
-            RivalCities.preached(p.server, s.city.id(), s.town.id(), 1300); // over half of 24
+            RivalCities.preached(p.server, s.city.id(), s.town.id(), 800); // over half of the 12 it takes
             helper.assertTrue(standing(level, s.city, s.town).bar(Bar.SWAY) >= 50 && PreachSongs.start(p) && PreachSongs.forTestsDuel(p.getUUID()), "From half the bar on a set is a duel");
             var tune = Songs.of(p.getUUID()).orElseThrow().call().pattern();
             helper.assertTrue(tune.steps() == 16, "With the whole tune in each call");
@@ -1835,9 +1838,9 @@ public final class VehicleGameTests {
             for (var e : crowd) e.teleportTo(s.vehicle.getX() + 2, s.vehicle.getY(), s.vehicle.getZ());
             Preaching.forTestsHear(level, s.vehicle);
             Songs.forTestsAnswer(p, false);
-            helper.assertTrue(swayed(level, s) == 1250, "A failed call turns half a citizen back: " + swayed(level, s));
+            helper.assertTrue(swayed(level, s) == 750, "A failed call turns half a citizen back: " + swayed(level, s));
             Songs.forTestsAnswer(p, true);
-            helper.assertTrue(swayed(level, s) == 1250, "A good one doesn't");
+            helper.assertTrue(swayed(level, s) == 750, "A good one doesn't");
             Songs.stopping();
             helper.assertTrue(out.isRemoved(), "The world closing sends the performer in");
             helper.assertTrue(PreachSongs.start(p), "Again");
@@ -1925,7 +1928,7 @@ public final class VehicleGameTests {
             helper.assertTrue(standing(level, c, t).progress(PreachRules.ROUTE, PreachRules.SWAYED) == 0, "A crew with no order to work it is silent");
             Errands.act(p, guard, "crew:park");
             helper.assertTrue(v.crewMode() == dev.primordia.core.civ.vehicle.CrewOrders.Mode.WORK, "Told to work it: " + v.crewMode());
-            FleetTuning.use(FleetTuning.read(java.util.Map.of("temper_angry_minute", 100.0), new ArrayList<>()));
+            FleetTuning.use(FleetTuning.read(java.util.Map.of("temper_angry_minute", 100.0, "preach_strength", 0.9), new ArrayList<>()));
             preach(level, 5, v);
             helper.assertTrue(standing(level, c, t).progress(PreachRules.ROUTE, PreachRules.SWAYED) > 0, "At work it preaches");
             preach(level, 1, v);

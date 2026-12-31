@@ -116,7 +116,7 @@ public final class Contest {
                 case PASSES -> {
                     UUID by = was.orElseThrow().challenger();
                     String byName = towns.get(by).map(Town::name).orElse("another town");
-                    RivalCities.leave(server, c.id(), holder.id(), holding.loyalty(), "won over by " + byName);
+                    RivalCities.leave(server, c.id(), holder.id(), holding.loyalty(), "won over by " + byName, by, data.race(c.id()).bars(by).lead());
                     RivalCities.join(server, c.id(), by, HeldKind.JOINED, loyalty.getOrDefault(by, ContestRules.CHALLENGE_CAP));
                 }
                 default -> {}

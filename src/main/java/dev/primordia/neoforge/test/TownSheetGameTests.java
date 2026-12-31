@@ -87,6 +87,20 @@ public final class TownSheetGameTests {
         helper.succeed();
     }
 
+    /** The town's screen opens on the step that needs the player, and says what threatens the town. */
+    @GameTest(template = "floor", batch = "town_sheet_loop", timeoutTicks = 100)
+    public static void theTownsScreenShowsTheLoop(GameTestHelper helper) {
+        var at = GarrisonGameTests.place(helper, "Loopford", 2, 6);
+        Town t = at.town();
+        CompoundTag loop = TownSheets.view(at.p(), t).getCompound("Loop");
+        helper.assertTrue(loop.getString("Next").equals("INCOME") && loop.getString("SayINCOME").equals("income.works"), "A town without Works is told to build them: " + loop);
+        helper.assertTrue(loop.getInt("Springs") == 0 && loop.getInt("Vehicles") == 0 && loop.getInt("Held") == 0 && loop.getInt("Room") != 0, "It holds nothing yet: " + loop);
+        helper.assertTrue(loop.getString("SayBUILD").equals("build.yard"), "Vehicles need a Workshop: " + loop);
+        helper.assertTrue(!loop.contains("Raid"), "Nobody comes for it: " + loop);
+        helper.assertTrue(!loop.contains("CityAt") || !loop.getString("SayCITIES").equals("cities.meet"), "Where a city is stays unknown until somebody has met it: " + loop);
+        helper.succeed();
+    }
+
     /** What the sheet says of tomorrow is what the dawn does. */
     @GameTest(template = "floor", batch = "town_sheet_says", timeoutTicks = 100)
     public static void theSheetSaysWhatTheDawnDoes(GameTestHelper helper) {

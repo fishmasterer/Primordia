@@ -3,6 +3,7 @@ package dev.primordia.api.event;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.bus.api.Event;
 
+import javax.annotation.Nullable;
 import java.util.UUID;
 
 /**
@@ -62,10 +63,21 @@ public abstract class CityEvent extends Event {
     /** The town no longer holds the city (rebellion, or displaced in a war). */
     public static final class Left extends CityEvent {
         public final String why;
+        /** The nation that has the city now, a town's id or a rival civilization's; null if it rebelled or was given up. */
+        @Nullable
+        public final UUID takenBy;
+        /** By which way they took it, "TRADE", "SWAY" or "FORCE"; empty if nobody did. */
+        public final String bar;
 
         public Left(MinecraftServer s, UUID city, UUID town, String why) {
+            this(s, city, town, why, null, "");
+        }
+
+        public Left(MinecraftServer s, UUID city, UUID town, String why, @Nullable UUID takenBy, String bar) {
             super(s, city, town);
             this.why = why;
+            this.takenBy = takenBy;
+            this.bar = bar;
         }
     }
 

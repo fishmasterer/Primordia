@@ -6,8 +6,18 @@ Step 1 of making the Civilization stage work as Spore's does. Rules: `core/civ/r
 
 ## The bars
 
-A town has three bars at each city it doesn't hold: **Trade**, **Influence** and **Force** (`TRADE`, `SWAY`, `FORCE` in
-code), 0 to 100. They never add up. Each source fills one (`LoyaltySource.bar`), times the city's trait.
+Each city has three bars: **Trade**, **Influence** and **Force** (`TRADE`, `SWAY`, `FORCE` in code), 0 to 100. They never
+add up. Each source fills one (`LoyaltySource.bar`), times the city's trait.
+
+**They are the city's, not each town's** (`core/civ/rival/CityRace`), as in Spore. Each bar has one leader or none. What the leader
+does raises it. What anybody else does pulls it down first, and takes the lead with what is left over. A leader is a player town or a
+rival civilization. Whoever has the city never leads there: what they do only pulls the leader down. A town that loses or takes a
+lead is told, and its card names who else leads what.
+
+- `CityStanding.bars` is only a view of the race: the town's number where it leads, else 0. `RivalCityData.setRace` is the one place that changes it.
+- A town's deeds go through `RivalCities.addLoyalty` or, for preaching, `RivalCities.preached`. A rival nation's go through `Races.push`, and what it leads stops at 75.
+- When a city changes hands, the race for it begins again.
+- At dawn a lead is dropped if its nation is gone or has the city by now.
 
 | Bar | Filled by | When full |
 | --- | --- | --- |
@@ -18,7 +28,7 @@ code), 0 to 100. They never add up. Each source fills one (`LoyaltySource.bar`),
 - Three online days without a crate and Trade falls 2 a day. Citizens won by preaching drift back; nothing else falls.
 - While the relation is -50 or worse, no bar passes 50. While another town holds the city, none passes 75.
 - Where one number is needed (who holds a free city, who is ahead in a contest, how many guards stand down) a town's
-  fullest bar counts, or its loyalty if it holds the city: `CityStanding.footing`.
+  fullest lead counts, or its loyalty if it holds the city: `CityStanding.footing`.
 - **Loyalty** is only for a city you hold: how firmly. A city that rebels or is let go leaves what is left in the bar it
   was won by.
 
@@ -53,5 +63,8 @@ The twelve grand acts are in [grand-acts.md](grand-acts.md). What else a town ma
 
 ## Old saves
 
-`SaveFormats.RIVAL_CITIES` v2 puts the one loyalty a town had at a city it doesn't hold into the bar of the route that
+`SaveFormats.RIVAL_CITIES` v13 made the bars the city's: the town that was furthest along on each leads it with what it had, and a town
+that had something on a bar another leads is told once. Cities already held aren't touched.
+
+v2 puts the one loyalty a town had at a city it doesn't hold into the bar of the route that
 brought in the most, or of the newest gain in the log, or Trade. Held cities keep their loyalty.
