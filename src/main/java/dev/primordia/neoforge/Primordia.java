@@ -339,6 +339,7 @@ public final class Primordia {
         dev.primordia.neoforge.vanilla.PackRations.registerMod(modBus);
         dev.primordia.neoforge.form.Shaken.register(modBus);
         dev.primordia.neoforge.voyage.Rested.register(modBus);
+        dev.primordia.neoforge.voyage.headquarters.CapitalBlocks.register(modBus);
         Motes.TYPES.register(modBus);
         dev.primordia.neoforge.worldgen.PlanetWorldgen.register(modBus);
         dev.primordia.neoforge.civ.field.FieldGuard.register(modBus);
@@ -696,6 +697,8 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.WayMark.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.CityMomentPayload.TYPE, dev.primordia.neoforge.network.CityMomentPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.CityMoment.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.ActPayload.TYPE, dev.primordia.neoforge.network.ActPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.ActMoment.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.EndingPayload.TYPE, dev.primordia.neoforge.network.EndingPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.EndingMoment.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.FallingStarPayload.TYPE, dev.primordia.neoforge.network.FallingStarPayload.STREAM_CODEC,
@@ -804,6 +807,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.hero(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.HeroPickPayload.TYPE, dev.primordia.neoforge.network.HeroPickPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.heroPick(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.ActRowPayload.TYPE, dev.primordia.neoforge.network.ActRowPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.actRow(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.KinPagePayload.TYPE, dev.primordia.neoforge.network.KinPagePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.kinPage(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.KinActionPayload.TYPE, dev.primordia.neoforge.network.KinActionPayload.STREAM_CODEC,

@@ -273,7 +273,7 @@ public final class EmpireRealms {
     }
 
     /** The empire that holds a star as a town finds it: the Gloam's, round the centre, are free to one that has lit the Kiln. */
-    static Optional<String> empireAt(MinecraftServer server, int address, @javax.annotation.Nullable UUID town) {
+    public static Optional<String> empireAt(MinecraftServer server, int address, @javax.annotation.Nullable UUID town) {
         return empireAt(server, address).filter(e -> !PlanetLife.kilnLit(server, town) || Empires.core().filter(c -> c.getKey().equals(e)).isEmpty());
     }
 

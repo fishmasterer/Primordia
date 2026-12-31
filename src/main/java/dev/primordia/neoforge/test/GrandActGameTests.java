@@ -19,9 +19,11 @@ import dev.primordia.neoforge.civ.EndingChoice;
 import dev.primordia.neoforge.civ.Endings;
 import dev.primordia.neoforge.civ.Spire;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.act.ActCalls;
 import dev.primordia.neoforge.civ.act.GrandActs;
 import dev.primordia.neoforge.civ.rival.CityLooks;
 import dev.primordia.neoforge.civ.rival.Contest;
+import dev.primordia.neoforge.civ.rival.Races;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -35,6 +37,7 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.team.Teams;
 import net.minecraft.core.BlockPos;
+import dev.primordia.neoforge.network.ActRowPayload;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
@@ -44,6 +47,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /** The grand acts (docs/grand-acts.md): what each does, when one waits or is paid back, who may be struck, and the vote on a last act. */
@@ -168,6 +172,9 @@ public final class GrandActGameTests {
             data.put(data.standing(f.city(), t.id(), 0).metNow());
             helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.GOLDEN_WEEK, f.city()), "A Golden Week");
             CityStanding s = data.existing(f.city(), t.id()).orElseThrow();
+            helper.assertTrue(GrandActs.priceShare(server, f.city(), t.id()) == 0.75, "The first offer is cheaper");
+            GrandActs.offered(server, f.city(), t.id());
+            helper.assertTrue(GrandActs.priceShare(server, f.city(), t.id()) == 1, "And only the first");
             helper.assertTrue(s.bar(Bar.TRADE) == 100 && s.bar(Bar.SWAY) == 0 && !s.holds(), "All of the Trade bar and no other, so the city is for sale: " + s.bars());
         } finally {
             GrandActs.forget(server, t.id());
@@ -202,6 +209,14 @@ public final class GrandActGameTests {
 
             RivalCities.addRelation(server, city, t.id(), -80, "test");
             helper.assertTrue(RivalCities.relation(server, data.get(city).orElseThrow(), t) < 0, "It dislikes the town");
+            var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
+            ActRowPayload.STREAM_CODEC.encode(buf, GrandActs.forTestsRows(p, t));
+            ActRowPayload rows = ActRowPayload.STREAM_CODEC.decode(buf);
+            helper.assertTrue(rows.rows().size() == 10 && rows.cities() == 4 && rows.may() && rows.rows().getLast().any() && rows.rows().getLast().state() == ActRowPayload.State.CITIES, "Every act and a last one to come: " + rows);
+            ActRowPayload.Row hulls = rows.rows().stream().filter(r -> r.act() == GrandAct.HARD_HULLS).findFirst().orElseThrow(), word = rows.rows().stream().filter(r -> r.act() == GrandAct.GOOD_WORD).findFirst().orElseThrow();
+            helper.assertTrue(hulls.state() == ActRowPayload.State.RESTS && hulls.n() == 3 && hulls.on().isEmpty() && word.state() == ActRowPayload.State.READY && word.pays(), "One rests and one is ready: " + hulls + word);
+            var standing = word.on().stream().filter(x -> x.city().equals(city)).findFirst().orElseThrow().changes().getFirst();
+            helper.assertTrue(standing.before().band() < standing.after().band(), "It says what would be different: " + standing);
             helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.GOOD_WORD, city) && RivalCities.relation(server, data.get(city).orElseThrow(), t) == 50, "A Good Word makes it a friend for a while");
 
             helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.FAT_PURSE, city) && GrandActs.staysIn(server, city) && !GrandActs.calm(server, city), "It sends nobody out");
@@ -212,7 +227,11 @@ public final class GrandActGameTests {
             helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.STONEFALL, city) && GrandActs.of(server, t.id()).waiting().isEmpty(), "Stonefall, with no siege to wait for");
             helper.assertTrue(CityLooks.ruins(server, city).size() == 4 && data.get(city).orElseThrow().guards(WorldClock.day(server)) == (guards + 1) / 2, "Four buildings and half its guards are down: " + CityLooks.ruins(server, city));
             helper.assertFalse(GrandActs.forTestsCall(p, t, GrandAct.STONEFALL, city), "Not again until it has rested");
+            helper.assertTrue(GrandActs.of(server, t.id()).running().stream().anyMatch(r -> r.act() == GrandAct.STONEFALL && r.until() == WorldClock.day(server) + 1), "Its smoke stays until the next dawn");
 
+            helper.assertTrue(GrandActs.paidOff(server, city, UUID.randomUUID()) && !GrandActs.paidOff(server, city, t.id()), "Nobody else's goods count there");
+            helper.assertFalse(GrandActs.forTestsCall(p, t, GrandAct.BROKEN_GATES, city), "One big act in five days");
+            GrandActs.forTestsRested(server, t.id());
             int before = RivalCities.relation(server, data.get(other).orElseThrow(), t);
             helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.BROKEN_GATES, city), "Broken Gates");
             helper.assertTrue(data.existing(city, t.id()).orElseThrow().held().orElseThrow().kind() == HeldKind.OCCUPIED && CityLooks.standing(server, data.get(city).orElseThrow()) == 0, "takes the city, wrecked");
@@ -225,6 +244,56 @@ public final class GrandActGameTests {
             f.done();
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "grand_acts_helps", timeoutTicks = 400)
+    public static void theTrackerNamesTheActThatWouldHelp(GameTestHelper helper) {
+        SiegeGameTests.Field f = SiegeGameTests.Field.of(helper, 14600);
+        MinecraftServer server = f.server();
+        ServerPlayer p = f.p();
+        Town t = f.town();
+        var data = RivalCityData.get(server);
+        UUID city = f.city();
+        try {
+            Sieges.forTestsForget(server, city);
+            win(server, t, HeldKind.PARTNER, HeldKind.PARTNER, HeldKind.PARTNER);
+            data.put(data.standing(city, t.id(), 0).metNow());
+            past(p, t);
+            var goal = data.get(city);
+            RivalCities.addRelation(server, city, t.id(), -80, "test");
+            helper.assertTrue(ActCalls.now(p, t, goal, Optional.of(Bar.TRADE)).isEmpty(), "Nothing it can't pay for");
+            Money.earnFund(server, t.id(), 200_000, TEST_MONEY);
+            helper.assertTrue(ActCalls.now(p, t, goal, Optional.empty()).isEmpty(), "Nothing while no way is picked and all is well: " + ActCalls.now(p, t, goal, Optional.empty()));
+            helps(helper, p, t, city, Bar.TRADE, GrandAct.GOOD_WORD);
+            helps(helper, p, t, city, Bar.FORCE, GrandAct.BROKEN_GATES);
+            helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.GOOD_WORD, city), "A Good Word");
+            helps(helper, p, t, city, Bar.TRADE, GrandAct.GOLDEN_WEEK);
+
+            UUID mine = data.atlas(t.id()).get(1);
+            data.setRace(mine, data.race(mine).set(Bar.SWAY, Races.nation(server, city), 3000));
+            helps(helper, p, t, city, Bar.TRADE, GrandAct.GOLDEN_WEEK);
+            ActCalls.forTestsLed(GrandActRules.LED_DAYS);
+            helps(helper, p, t, city, Bar.TRADE, GrandAct.FAT_PURSE);
+
+            var ship = f.vehicle(p.blockPosition(), VehiclePart.CART, VehiclePart.WHEELS);
+            helper.assertTrue(ship.hurt(f.level().damageSources().genericKill(), 2), "It is struck");
+            helps(helper, p, t, city, Bar.TRADE, GrandAct.FAT_PURSE);
+            ship.setHealth(ship.getMaxHealth() * 0.4f);
+            helps(helper, p, t, city, Bar.TRADE, GrandAct.HARD_HULLS);
+            helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.HARD_HULLS, null), "Hard Hulls");
+            helps(helper, p, t, city, Bar.TRADE, GrandAct.FAT_PURSE);
+            ship.discard();
+        } finally {
+            GrandActs.forget(server, t.id());
+            Contest.forTestsForget(server, t.id());
+            f.done();
+        }
+        helper.succeed();
+    }
+
+    private static void helps(GameTestHelper helper, ServerPlayer p, Town t, UUID city, Bar way, GrandAct act) {
+        var now = ActCalls.now(p, t, RivalCityData.get(p.server).get(city), Optional.of(way));
+        helper.assertTrue(now.equals(Optional.of(act)), "By " + way + " it is time for " + act + ": " + now);
     }
 
     @GameTest(template = "floor", batch = "grand_acts_war", timeoutTicks = 400)

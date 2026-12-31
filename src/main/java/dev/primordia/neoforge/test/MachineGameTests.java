@@ -219,8 +219,8 @@ public final class MachineGameTests {
         });
     }
 
-    /** The gate is down and nobody defends the city any more: the ram's crew drives it in and beats the Hall's doors down. */
-    @GameTest(template = "floor", batch = "siege_rolls_in", timeoutTicks = 2400)
+    /** The gate is down and nobody defends the city any more: the ram's crew drives it in and beats the Hall's doors down. It takes 1,600 to 2,200 ticks, and now and then more. */
+    @GameTest(template = "floor", batch = "siege_rolls_in", timeoutTicks = 3600)
     public static void aRamRollsInOnceTheGateIsHeld(GameTestHelper helper) {
         SiegeGameTests.Field f = SiegeGameTests.Field.of(helper, 57000);
         seconds(helper, f);

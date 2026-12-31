@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/capital/shape_outer",
+ "textures": {
+  "side": "primordia:block/capital/festival/roof_0",
+  "under": "primordia:block/capital/festival/roof_under"
+ }
+}

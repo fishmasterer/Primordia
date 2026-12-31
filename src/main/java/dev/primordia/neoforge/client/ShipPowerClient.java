@@ -78,7 +78,7 @@ public final class ShipPowerClient {
     private static int picked;
     private static ShipEntity ship;
     private static int seat = -1;
-    private static long satAt;
+    private static long satAt, tickedAt;
 
     @SubscribeEvent
     public static void keys(RegisterKeyMappingsEvent e) {
@@ -95,7 +95,10 @@ public final class ShipPowerClient {
         Player p = Minecraft.getInstance().player;
         ShipEntity now = p != null && p.getVehicle() instanceof ShipEntity s ? s : null;
         int at = now == null ? -1 : now.seatOf(p);
-        if (now != ship || at != seat) satAt = Util.getMillis();
+        long time = Util.getMillis();
+        if (now != ship || at != seat) satAt = time;
+        else if (showsKeys() && !Turns.may(dev.primordia.core.moment.Turn.SHIP_KEYS)) satAt += time - tickedAt; // the keys wait for what is read first
+        tickedAt = time;
         ship = now;
         seat = at;
         int set = now == null ? -1 : PrimordiaConfig.get(PrimordiaClientConfig.SHIP_RADIO).ordinal(); // told anew each time you board
@@ -141,7 +144,7 @@ public final class ShipPowerClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || mc.player.isSpectator() || !(mc.player.getVehicle() instanceof ShipEntity s)) return;
         if (s.getControllingPassenger() == mc.player && s.docked() == 0) throttle(g, s);
-        boolean hint = showsKeys() && !FoeClient.live(), power = s.engineer(mc.player);
+        boolean hint = showsKeys() && Turns.may(dev.primordia.core.moment.Turn.SHIP_KEYS) && !FoeClient.live(), power = s.engineer(mc.player);
         String name = Tidepool.tr("voyage.seat." + seatName(s, mc.player));
         // The owner has the helm and stays there.
         String keys = hint && s.seatOf(mc.player) != 0 ? Tidepool.tr("voyage.seat.next", SEAT.getTranslatedKeyMessage().getString()) : "";

@@ -245,6 +245,7 @@ public final class CityMoment implements Moment {
         cart = null;
     }
 
+    /** One of this client's own, that is only looked at. */
     static VehicleEntity vehicle(ClientLevel level, dev.primordia.core.civ.vehicle.VehicleDesign d, Vec3 at, double yaw, int id) {
         VehicleEntity v = dev.primordia.neoforge.civ.vehicle.Vehicles.VEHICLE.get().create(level);
         v.setDesign(d, null, true);
@@ -255,7 +256,7 @@ public final class CityMoment implements Moment {
         return v;
     }
 
-    private static void still(LivingEntity e, int id) {
+    static void still(LivingEntity e, int id) {
         e.setNoGravity(true);
         e.noPhysics = true;
         e.setSilent(true);
@@ -264,7 +265,7 @@ public final class CityMoment implements Moment {
         e.setUUID(UUID.randomUUID());
     }
 
-    private static void turn(LivingEntity e, double yaw) {
+    static void turn(LivingEntity e, double yaw) {
         e.setYRot((float) yaw);
         e.yRotO = e.yBodyRot = e.yBodyRotO = e.yHeadRot = e.yHeadRotO = (float) yaw;
     }
@@ -305,7 +306,7 @@ public final class CityMoment implements Moment {
     }
 
     /** Half the crowd and less light where the machine has less to give. */
-    private static boolean few() { return Touch.on() || Minecraft.getInstance().options.particles().get() == ParticleStatus.MINIMAL; }
+    static boolean few() { return Touch.on() || Minecraft.getInstance().options.particles().get() == ParticleStatus.MINIMAL; }
 
     private final CityBeats.Ground ground = new CityBeats.Ground() {
         @Override

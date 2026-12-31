@@ -118,12 +118,10 @@ public final class CrossingBoard {
                 gloam, foes(p, g, trip.map(CrossingRules.Trip::stars).orElse(List.of())));
     }
 
-    /** The empires that lent this pilot a ship. */
+    /** The empires whose ships fly the last trip with this pilot's town ({@link GloamPeace#fleet}). */
     private static Map<String, Empire> allies(ServerPlayer p) {
         Map<String, Empire> out = new LinkedHashMap<>();
-        String mine = p.getUUID() + "|";
-        for (String key : EmpireRealms.Data.get(p.server).lent)
-            if (key.startsWith(mine)) Empires.get(key.substring(mine.length())).ifPresent(e -> out.put(key.substring(mine.length()), e));
+        Voyage.town(p).ifPresent(t -> GloamPeace.fleet(p.server, t.id()).forEach(id -> Empires.get(id).ifPresent(e -> out.put(id, e))));
         return out;
     }
 

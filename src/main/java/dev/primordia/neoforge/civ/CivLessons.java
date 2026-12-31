@@ -28,6 +28,7 @@ import dev.primordia.core.progress.CreatureGoals.Goal;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.act.ActCalls;
 import dev.primordia.neoforge.civ.act.GrandActs;
 import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.rival.Atlas;
@@ -204,11 +205,13 @@ public final class CivLessons {
         int pips = TownMood.lit(Moods.of(server, t.id()).mood());
         var all = TownSavedData.get(server).buildings(t.id());
         boolean first = Moods.enabled() && done(p, CivLesson.TOWN);
-        String quiet = first && pips <= 1 && Roles.may(server, t, p.getUUID(), TownRoles.Act.GRAND_ACT) && GrandActs.ready(server, t, GrandAct.QUIET_DAY)
-                && Money.fund(server, t.id()) >= GrandAct.QUIET_DAY.price() ? Money.number(GrandAct.QUIET_DAY.price()) : "";
-        String fair = Towns.workOn(server, t).filter(c -> picked(p, c.id()).filter(b -> b == Bar.TRADE).isPresent() && TradeRoutes.isOpen(server, c.id(), t.id())
+        Optional<RivalCity> goal = Towns.workOn(server, t);
+        Optional<Bar> way = goal.flatMap(c -> picked(p, c.id()));
+        String act = done(p, CivLesson.TOWN) && Roles.may(server, t, p.getUUID(), TownRoles.Act.GRAND_ACT)
+                ? ActCalls.now(p, t, goal, way).map(a -> GrandActs.name(a).getString() + " at the Hall (" + Money.number(a.price()) + ")").orElse("") : "";
+        String fair = goal.filter(c -> way.filter(b -> b == Bar.TRADE).isPresent() && TradeRoutes.isOpen(server, c.id(), t.id())
                 && all.stream().anyMatch(b -> b.done() && b.kind() == TownBuilding.TEMPLE)).map(RivalCity::name).orElse("");
-        return new CivGuide.Now(today, due && !today, first && pips < MIDDLE && all.stream().noneMatch(b -> b.kind() == TownBuilding.PLAYHOUSE), quiet, fair,
+        return new CivGuide.Now(today, due && !today, first && pips < MIDDLE && all.stream().noneMatch(b -> b.kind() == TownBuilding.PLAYHOUSE), act, fair,
                 dev.primordia.neoforge.civ.war.Storm.doorsOf(server, t.id()).map(RivalCity::name).orElse(""));
     }
 

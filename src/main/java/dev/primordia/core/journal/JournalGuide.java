@@ -909,7 +909,7 @@ public final class JournalGuide {
                     "Or ally: have 4 cities, your own counted, and every city you haven't won Friendly and under treaty. At dawn they offer to stand as one, each with its own ruler and colour. Your leader answers on the Towns page. It needs no Spire.",
                     "At the next nightfall, with one of you near, a star falls close to the Spire. Take the Star Core from its crater and keep it safe: it powers what comes next.")),
             new Page("grand_acts", "Grand acts", List.of(
-                    "Your leader or a steward can call a grand act from anywhere: press Grand acts on the Towns page, under Your own town, or type /town act. Each member's Tide Pool, Creature and Tribe mark brings the town one, for all of you to use.",
+                    "Your leader or a steward can call a grand act from anywhere: press Grand acts on the Towns page, or type /town act. Each member's Tide Pool, Creature and Tribe mark brings the town one to share. Your tracker names one when it would help.",
                     "Force: Hard Hulls keeps your vehicles from harm. Stonefall fells some of a city's buildings and guards. Broken Gates takes a city, wrecked. Influence: Quiet Day heals your town. Good Word makes a city like you. Dark Sky angers its people.",
                     "Trade: Dead Calm stops a city's work for a day. Fat Purse keeps its raiders home. Golden Week fills your Trade bar there. They reach any city you have met that no town holds. In your own siege, some fall when the fight starts.",
                     "With 6 cities, your town among them, you may call a last act: The Last March, The Great Chorus or The Grand Bargain. It takes every city on your Atlas that no town holds. A town can use only one, once ever.",
@@ -1113,6 +1113,7 @@ public final class JournalGuide {
                     "Corsairs raid the sky, more often round far stars. Shoot them down, or fly off until they give up. The first leaves its Ward shield for your Shipyard. Ships are tougher and pay more the farther from home, and a big empire's more still.",
                     "A colony may be raided, or a blight may drive its creatures mad: never two days running or while your whole team is away. Full food rows stop blights. Get there in 5 minutes. 2 Watchtowers, 8 tier II soldiers or an Uber Turret settle it.",
                     "The Gloam hold the Kiln. At war with them, their raiders meet you by their border and on the outer planets, once a day, and their cordon bars the Kiln's hearth until you beat it or make peace. They never come onto Living land.",
+                    "Peace with the Gloam costs [money], less for each lot of spice you give them first. Nobody waits at their stars then. But your allies' ships go home, every empire thinks less of you and none will ally. Fire on them and it is over.",
                     "An empire at war with your town, or one that hates it, sends three interceptors when you reach its star. Fly out or make peace and they go. Its planets have guard ships, which leave you be unless you shoot first.",
                     "Some raiders you beat leave a hulk adrift: see Makers, licences and hulks.")),
             new Page("boarding", "Boarding a ship", List.of(

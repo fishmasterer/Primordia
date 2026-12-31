@@ -66,6 +66,35 @@ public final class GrandActRules {
         return today + act.rest();
     }
 
+    /**
+     * How many days a town has to wait for an act: for its own rest, and for a big one after any other big one too.
+     * {@code ready} is the online day each act may be called again.
+     */
+    public static long rest(GrandAct act, Map<GrandAct, Long> ready, long today) {
+        long left = ready.getOrDefault(act, 0L) - today;
+        if (act.big()) for (var e : ready.entrySet())
+            if (e.getKey().big()) left = Math.max(left, e.getValue() - e.getKey().rest() + GrandActTuning.now().whole("big_act_one_in_days") - today);
+        return Math.max(0, left);
+    }
+
+    /** The acts the tracker may name, the most pressing first (docs/grand-acts.md, "When one would help"). */
+    public static final List<GrandAct> PRESSING = List.of(GrandAct.HARD_HULLS, GrandAct.STONEFALL, GrandAct.DEAD_CALM, GrandAct.QUIET_DAY, GrandAct.FAT_PURSE,
+            GrandAct.GOOD_WORD, GrandAct.BROKEN_GATES, GrandAct.DARK_SKY, GrandAct.GOLDEN_WEEK);
+
+    /** How many days a rival has to lead at one of the town's cities before the tracker names a Fat Purse. */
+    public static final int LED_DAYS = 2;
+
+    /** The acts its earlier stages gave a town, those for the fewest cities first. */
+    public static List<GrandAct> given(Collection<Mark> marks) {
+        return java.util.Arrays.stream(GrandAct.values()).filter(a -> !a.last() && a.past.stream().anyMatch(marks::contains))
+                .sorted(java.util.Comparator.comparingInt(GrandAct::cities).thenComparing(a -> a)).toList();
+    }
+
+    /** The last acts whose way won a town its cities, once it has enough of them; none before. */
+    public static List<GrandAct> lasts(Held held) {
+        return java.util.Arrays.stream(GrandAct.values()).filter(a -> a.last() && lacks(a, held, List.of()).isEmpty()).toList();
+    }
+
     public static List<GrandAct> of(Bar route) {
         return java.util.Arrays.stream(GrandAct.values()).filter(a -> a.route == route).toList();
     }

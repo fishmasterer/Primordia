@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "side": "primordia:block/capital/keep/column",
+  "end": "primordia:block/capital/keep/column_end"
+ }
+}

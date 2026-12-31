@@ -15,6 +15,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.UUID;
 
 /**
  * World data {@code primordia_headquarters}: where each empire's headquarters stands: its station from the first time anyone came
@@ -29,6 +30,11 @@ public final class HeadquartersData extends SavedData {
     private final Map<Integer, Stations.Station> stations = new TreeMap<>();
     /** By the planet it is on. */
     private final Map<String, Capital> capitals = new TreeMap<>();
+
+    /** By town and empire: the day the empire's leader received the town. */
+    private final Map<String, Long> received = new TreeMap<>();
+    /** The day this world got headquarters; -1 until it is known. */
+    private long since = -1;
 
     public static HeadquartersData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -58,6 +64,25 @@ public final class HeadquartersData extends SavedData {
 
     public void forget(String planet) {
         if (capitals.remove(planet) != null) setDirty();
+    }
+
+    Optional<Long> received(UUID town, String empire) {
+        return Optional.ofNullable(received.get(town + "|" + empire));
+    }
+
+    void receive(UUID town, String empire, long day) {
+        received.put(town + "|" + empire, day);
+        setDirty();
+    }
+
+    long since() {
+        return since;
+    }
+
+    void begun(long day) {
+        if (since >= 0) return;
+        since = day;
+        setDirty();
     }
 
     private static CompoundTag write(String empire, HqKind kind, BlockPos at, HqPlan.Box r) {
@@ -95,6 +120,10 @@ public final class HeadquartersData extends SavedData {
             cities.add(e);
         });
         tag.put("Capitals", cities);
+        CompoundTag met = new CompoundTag();
+        received.forEach(met::putLong);
+        tag.put("Received", met);
+        tag.putLong("Since", since);
         return Versioned.stamp(tag, SaveFormats.HEADQUARTERS);
     }
 
@@ -112,6 +141,9 @@ public final class HeadquartersData extends SavedData {
             HqKind.of(e.getString("Kind")).ifPresent(k -> d.capitals.put(e.getString("Planet"), new Capital(e.getString("Empire"), k, e.getInt("City"),
                     e.contains("X") ? new BlockPos(e.getInt("X"), e.getInt("Y"), e.getInt("Z")) : null, turn, room(e, HqPlan.CITY.turned(turn)))));
         }
+        CompoundTag met = up.getCompound("Received");
+        for (String k : met.getAllKeys()) d.received.put(k, met.getLong(k));
+        if (up.contains("Since")) d.since = up.getLong("Since");
         return d;
     }
 }

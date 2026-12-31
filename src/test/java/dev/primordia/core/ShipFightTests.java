@@ -2,6 +2,7 @@ package dev.primordia.core;
 
 import com.google.gson.JsonParser;
 import dev.primordia.core.voyage.SpaceTuning;
+import dev.primordia.core.voyage.Deals;
 import dev.primordia.core.voyage.fight.DropRules;
 import dev.primordia.core.voyage.fight.FightModel;
 import dev.primordia.core.voyage.fight.FoeState;
@@ -18,6 +19,8 @@ import dev.primordia.core.voyage.fight.FleetRules;
 import dev.primordia.core.voyage.fight.ShipKind;
 import dev.primordia.core.voyage.fight.SpacingRules;
 import dev.primordia.core.voyage.fight.StarWar;
+import dev.primordia.core.voyage.fight.PeaceLayout;
+import dev.primordia.core.voyage.fight.PeaceRules;
 import dev.primordia.core.voyage.fight.StopRules;
 import dev.primordia.core.voyage.ship.ShipClass;
 
@@ -28,7 +31,7 @@ import java.util.Random;
 public final class ShipFightTests {
     private static int passed, failed;
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         kinds();
         fleets();
         spacing();
@@ -42,6 +45,8 @@ public final class ShipFightTests {
         raidMix();
         placeStrength();
         stops();
+        peace();
+        peaceWords();
         flyingPack();
         towersAndCases();
         strength();
@@ -373,6 +378,39 @@ public final class ShipFightTests {
         for (ShipClass c : ShipClass.values()) {
             double left = FightModel.fight(new double[]{40}, new double[]{shot / 40}, FightModel.playerHull(c), dev.primordia.core.voyage.ship.Combat.capacity(FightModel.PLAYER_WARD, FightModel.playerHull(c))).hull() / FightModel.playerHull(c);
             check("running from three leaves a plain class " + c + " " + left + " of its hull", c == ShipClass.A ? left < 0.2 : c == ShipClass.B ? left < 0.6 : left < 0.8);
+        }
+    }
+
+    static void peace() {
+        int most = (Deals.GLOAM_PEACE - Deals.GLOAM_LEAST) / Deals.GLOAM_LOT;
+        check("lots make peace cheaper until the floor", PeaceRules.cheaper(0) && PeaceRules.cheaper(most - 1) && !PeaceRules.cheaper(most));
+        check("allies stay at home through the peace and the day it ends", PeaceRules.grounded(true, -1, 5) && PeaceRules.grounded(false, 5, 5) && !PeaceRules.grounded(false, 5, 6) && !PeaceRules.grounded(false, -1, 5));
+    }
+
+    /** The war or peace screen's words fit, in the smallest window and up. */
+    static void peaceWords() throws Exception {
+        UiFont font = new UiFont("body");
+        for (int w : new int[]{427, 480, 639, 640, 854, 960}) {
+            boolean narrow = PeaceLayout.narrow(w);
+            String end = narrow ? ".short" : "", at = "voyage.peace.";
+            double war = PeaceLayout.war(w), peace = PeaceLayout.peace(w), last = PeaceLayout.end(w);
+            List<String> bad = new java.util.ArrayList<>();
+            for (String k : List.of("allies", "stop", "tank", "others")) if (PeaceLayout.EDGE + font.width(font.tr(at + k + end)) + 4 > war) bad.add(k);
+            for (String s : List.of(font.tr(at + "allies.war" + end, 5), font.tr(at + "allies.one" + end), font.tr(at + "allies.none" + end), font.tr(at + "stop.war" + end, 5),
+                    font.tr(at + "tank.war" + end), font.tr(at + "others.war" + end))) if (war + font.width(s) + 4 > peace) bad.add(s);
+            for (String s : List.of(font.tr(at + "allies.peace" + end), font.tr(at + "allies.nobody" + end), font.tr(at + "stop.peace" + end), font.tr(at + "tank.peace" + end),
+                    font.tr(at + "others.peace" + end, -20))) if (peace + font.width(s) > last) bad.add(s);
+            // "Leave" and "Trade and talk" stand beside the table's first row.
+            double side = w - PeaceLayout.EDGE - font.width(font.tr(at + "leave")) - 14 - font.width(font.tr(at + "talk"));
+            if (peace + font.width(font.tr(at + "peace")) + 4 > side) bad.add("leave");
+            // The buttons at the end, and the lines before them.
+            double x = w - PeaceLayout.EDGE - font.width(font.tr(at + "make")) - 15 - font.width(font.tr(at + "stay")) - PeaceLayout.GAP;
+            if (!narrow) x -= font.width(font.tr(at + "give")) + PeaceLayout.GAP;
+            String costs = font.tr(at + "peace") + font.tr(at + (narrow ? "costs.short" : "costs"), "60,000", "1,000", "30,000");
+            if (PeaceLayout.EDGE + font.width(costs) + 7 > x - 8) bad.add(costs + " " + font.width(costs) + " of " + (x - 8));
+            if (!narrow && PeaceLayout.EDGE + font.width(font.tr(at + "line.any_day")) > x - 8) bad.add("line.any_day");
+            for (String s : List.of("war", "peace", "made", "ended", "gift")) if (font.width(font.tr(at + "say." + s)) + 22 > w - 2 * PeaceLayout.EDGE) bad.add("say." + s);
+            check("the war or peace screen's words fit in " + w + ": " + bad, bad.isEmpty());
         }
     }
 
