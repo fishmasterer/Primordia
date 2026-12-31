@@ -32,6 +32,9 @@ public final class MovePreview {
 
     private static final int LEAP = 172, END = 280;
 
+    /** With -Dledge=2: they sprint at a ledge that high instead, and go over it ({@link dev.primordia.core.companion.Scramble}). */
+    private static final double LEDGE = Double.parseDouble(System.getProperty("ledge", "0")), EDGE = 9;
+
     public static void main(String[] args) throws IOException {
         File to = new File(args.length > 0 ? args[0] : "move");
         boolean sheet = to.getName().endsWith(".png");
@@ -54,18 +57,32 @@ public final class MovePreview {
         BufferedImage all = sheet ? new BufferedImage(cw * n * cols, ch * (((last - first + every - 1) / every + cols - 1) / cols), BufferedImage.TYPE_INT_RGB) : null;
         Tick now = new Tick(Vec3.ZERO, 0, 0);
         double speed = 0, up = 0;
+        var climb = new dev.primordia.core.companion.Scramble();
         for (int t = 0; t < last; t++) {
             Tick was = now;
-            speed += (want(t) - speed) * 0.45;
+            speed += ((LEDGE > 0 ? t < 8 || t > 75 ? 0 : 0.28 : want(t)) - speed) * 0.45;
             if (t == LEAP) up = 0.42;
-            double yaw = now.yaw + turn(t), r = Math.toRadians(yaw), y = Math.max(0, now.at.y() + up);
-            boolean ground = y <= 0;
+            double go = speed, floor = now.at.z() > EDGE - 0.299 ? LEDGE : 0;
+            if (LEDGE > 0) {
+                if (climb.ready() && now.at.y() < LEDGE && now.at.z() >= EDGE - 0.301) climb.takes(LEDGE, 0.28, 0, 1, dev.primordia.core.companion.Scramble.climbs(rig[0].plan(), 1.6));
+                double[] v = climb.tick(now.at.y(), true);
+                if (v != null) {
+                    up = v[1];
+                    go = v[2];
+                }
+                if (now.at.y() + up < LEDGE && now.at.z() < EDGE - 0.299) go = Math.min(go, EDGE - 0.3 - now.at.z());
+                floor = now.at.z() + go > EDGE - 0.299 ? LEDGE : 0;
+            }
+            double yaw = now.yaw + (LEDGE > 0 ? 0 : turn(t)), r = Math.toRadians(yaw), y = Math.max(floor, now.at.y() + up);
+            boolean ground = y <= floor;
             up = ground ? 0 : (up - GRAVITY) * 0.98;
-            Vec3 at = new Vec3(now.at.x() + Math.sin(r) * speed, y, now.at.z() + Math.cos(r) * speed);
+            Vec3 at = new Vec3(now.at.x() + Math.sin(r) * go, y, now.at.z() + Math.cos(r) * go);
             now = new Tick(at, yaw, now.eyeYaw + (yaw - now.eyeYaw) * 0.08);
             Vec3 by = at.sub(was.at);
-            for (int i = 0; i < n; i++)
-                a[i].tick(rig[i].plan(), g[i].spineLength(), new RigAnimator.Move(by.x(), by.z(), by.y(), ground, turn(t), scale[i], false, false, false, speed, false));
+            for (int i = 0; i < n; i++) {
+                a[i].scrambles(climb.on());
+                a[i].tick(rig[i].plan(), g[i].spineLength(), new RigAnimator.Move(by.x(), by.z(), by.y(), ground, LEDGE > 0 ? 0 : turn(t), scale[i], false, false, false, LEDGE > 0 ? by.z() : speed, climb.on()));
+            }
             if (t < first || sheet && (t - first) % every != 0) continue;
             for (int k = 0; k < (sheet ? 1 : 3); k++) {
                 var row = new BufferedImage(W * n, H, BufferedImage.TYPE_INT_RGB);
@@ -94,15 +111,18 @@ public final class MovePreview {
         r.clear(0x78A7FF, 0xC9DDF5, c);
         int cx = (int) Math.floor(at.x()), cz = (int) Math.floor(at.z());
         for (int x = cx - 14; x <= cx + 14; x++) for (int z = cz - 14; z <= cz + 14; z++) {
-            Vec3 b = new Vec3(x + 0.5, -0.5, z + 0.5);
+            double high = LEDGE > 0 && z >= EDGE ? LEDGE : 0;
+            Vec3 b = new Vec3(x + 0.5, high - 0.5, z + 0.5);
+            if (high > 1 && z < EDGE + 1) for (int k = 1; k <= high; k++) box(r, c, look, new Vec3(x + 0.5, high - k - 0.5, z + 0.5), 0.5, 0.5, 0.5, (x + k & 1) == 0 ? 0x8A6A48 : 0x7E6040);
             if (b.sub(eye).dot(dir) > 0.6) box(r, c, look, b, 0.5, 0.5, 0.5, (x + z & 1) == 0 ? 0x6FA544 : 0x79B04C);
-            Vec3 tree = new Vec3(x + 0.5, 1.5, z + 0.5);
+            Vec3 tree = new Vec3(x + 0.5, high + 1.5, z + 0.5);
             if (Math.floorMod(x * 7 + z * 13, 37) == 0 && tree.sub(eye).dot(dir) > 9) box(r, c, look, tree, 0.3, 1.5, 0.3, 0x6B4F2E);
         }
         CreatureRig.Motion m = a.motion((float) pt);
         CreatureRig.Pose pose = rig.pose(m, CreatureRig.FLAT);
         double pitch = a.pitch((float) pt) + rig.flightPitch(m), bank = rig.flightRoll(m), lean = 0 + rig.lean(m);
-        Vec3 mid = new Vec3(0, pose.bodyHeight(), 0);
+        Vec3 mid = new Vec3(0, pose.bodyHeight(), 0), lift = new Vec3(0, a.stepOffset((float) pt), 0);
+        CreatureRig.Hang hang = rig.hang(m, 0.3 / scale);
         for (OrientedBox b : BodyMesher.build(g, RealParts.PARTS, rig, pose, m, 0, look, new FaceInput(0, 0, 0x5EEDL, false, false))) {
             int flat = b.skin() != null ? 0 : switch (b.paint()) {
                 case BASE -> g.paint().base();
@@ -111,7 +131,14 @@ public final class MovePreview {
                 case WHITE -> 0xF2EFE6;
             };
             Vec3 o = turn(FlightPreview.turn(b.center().sub(mid), pitch, bank).add(mid), lean);
-            r.box(c, new OrientedBox(at.add(yaw(o, yaw).scale(scale)), axis(b.ax(), lean, pitch, bank, yaw), axis(b.ay(), lean, pitch, bank, yaw), axis(b.az(), lean, pitch, bank, yaw),
+            Vec3 ax = axis(b.ax(), lean, pitch, bank, yaw), ay = axis(b.ay(), lean, pitch, bank, yaw), az2 = axis(b.az(), lean, pitch, bank, yaw);
+            if (hang != null && LEDGE > 0) { // tipped up to the wall, as CreatureRenderer does it; it faces straight ahead here
+                o = FlightPreview.turn(o.sub(mid), hang.pitch(), 0).add(mid).add(new Vec3(0, hang.up(), -hang.back()));
+                ax = FlightPreview.turn(ax, hang.pitch(), 0);
+                ay = FlightPreview.turn(ay, hang.pitch(), 0);
+                az2 = FlightPreview.turn(az2, hang.pitch(), 0);
+            }
+            r.box(c, new OrientedBox(at.add(lift).add(yaw(o, yaw).scale(scale)), ax, ay, az2,
                     thin(b.hx() * scale), thin(b.hy() * scale), thin(b.hz() * scale), b.paint(), b.skin()), look.atlas(), flat, false);
         }
         var out = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB);

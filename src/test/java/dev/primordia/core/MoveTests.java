@@ -6,6 +6,7 @@ import dev.primordia.core.anim.RigAnimator;
 import dev.primordia.core.companion.JumpGrace;
 import dev.primordia.core.companion.JumpGrace.Does;
 import dev.primordia.core.companion.Momentum;
+import dev.primordia.core.companion.Scramble;
 
 /** How a body carries itself on its feet, on a ladder and at the water's surface, and which jumps are forgiven. */
 public final class MoveTests {
@@ -91,6 +92,7 @@ public final class MoveTests {
         for (int who : new int[]{0, 5, 7, 11, 21, 31, 41, 51, 61, 77, 93}) runs(who);
         grace();
         momentum();
+        ledges();
         if (failures > 0) throw new AssertionError(failures + " failed");
         System.out.println("All movement tests passed");
     }
@@ -247,6 +249,36 @@ public final class MoveTests {
             high = Math.max(high, keep);
         }
         check("bodies differ (" + low + " to " + high + ")", low < 0.6 && high > 0.7 && high <= Momentum.HEAVIEST);
+    }
+
+    private static void ledges() {
+        check("a body of a player's height gets over two blocks, a small one over less, and nothing over three",
+                Scramble.reach(1.8, true) == 2 && Scramble.reach(0.6, true) < 1.3 && Scramble.reach(0.6, true) > 1 && Scramble.reach(4, true) == 2);
+        check("from the top of a jump too", 1.25 + Scramble.reach(1.8, false) >= 2);
+        for (int who : new int[]{5, 41, 61, 51}) {
+            var plan = new CreatureRig(RealParts.species(who, who / 10 % 10, 0), RealParts.PARTS).plan();
+            var s = new Scramble();
+            s.takes(2, 0.28, 0.6, 0.8, Scramble.climbs(plan, 1.8));
+            double y = 0, jump = 0;
+            int t = 0;
+            double[] v = null;
+            while (s.on() && t++ < 40) {
+                double from = y;
+                v = s.tick(y, true);
+                if (v != null) y += v[1];
+                jump = Math.max(jump, y - from);
+            }
+            check(who + " (" + plan.gait() + "): over two blocks in half a second (" + t + " ticks), and on as fast as it came",
+                    t <= 11 && y > 2 && y < 2.1 && jump < 0.4 && Math.abs(Math.hypot(v[0], v[2]) - 0.28) < 1e-9 && v[2] > v[0]);
+        }
+        var s = new Scramble();
+        s.takes(2, 0.28, 0, 1, 0.28);
+        s.tick(0, true);
+        check("it lets go when told to, and doesn't take hold again at once", s.tick(0.3, false) == null && !s.on() && !s.ready());
+        s = new Scramble();
+        s.takes(2, 0.28, 0, 1, 0.28);
+        for (int i = 0; i < 40; i++) s.tick(0.5, true);
+        check("under something it can't pass it gives up", !s.on());
     }
 
     private static void grace() {

@@ -24,8 +24,9 @@ public record Carriage(double lean, double tilt, double climb) {
          * @param foot  how much the body is on its feet and free to lean, 0 to 1
          * @param ahead how fast it goes the way it faces, rig blocks a second, below 0 backwards
          * @param turn  how fast it turns, radians a second
+         * @param climbs how much it hangs on a wall: 1 on a ladder, less on the face of a ledge
          */
-        void tick(double foot, double ahead, double turn, boolean climbs) {
+        void tick(double foot, double ahead, double turn, double climbs) {
             prevLean = lean;
             prevTilt = tilt;
             prevClimb = climb;
@@ -35,8 +36,8 @@ public record Carriage(double lean, double tilt, double climb) {
             lean = most(lean + leaning / 20, MOST_LEAN * 1.2);
             tipping += (110 * (foot * most(-TILTS * faster, MOST_TILT) - tilt) - 12 * tipping) / 20;
             tilt = most(tilt + tipping / 20, MOST_TILT * 1.2);
-            climb += ((climbs ? 1 : 0) - climb) * 0.3;
-            if (!climbs && climb < 1e-3) climb = 0;
+            climb += (climbs - climb) * 0.3;
+            if (climbs == 0 && climb < 1e-3) climb = 0;
         }
 
         Carriage at(double pt) {

@@ -198,6 +198,8 @@ public final class ClientForms {
                 if (glides) glide(p, f.animator);
                 else SKIDDING.remove(p.getId());
                 boolean climbs = p.onClimbable() && !p.onGround() && !p.isPassenger() && !p.getAbilities().flying;
+                boolean scrambles = !climbs && !glides && ScrambleFeel.goesUp(p);
+                f.animator.scrambles(scrambles);
                 if (climbs) climb(p);
                 var kit = HandsClient.kit(p, f);
                 f.animator.fights(kit, kit != null, false, false);
@@ -206,7 +208,7 @@ public final class ClientForms {
                 f.animator.tick(f.rig().plan(), f.genome.spineLength(), new RigAnimator.Move(
                         p.getX() - p.xo, p.getZ() - p.zo, p.getY() - p.yo, p.onGround(), Mth.wrapDegrees(p.yBodyRot - p.yBodyRotO),
                         f.drawScale(p), p.isInWater(), p.isCrouching(), glides,
-                        RigAnimator.Move.ahead(p.getX() - p.xo, p.getZ() - p.zo, p.yBodyRot), climbs),
+                        RigAnimator.Move.ahead(p.getX() - p.xo, p.getZ() - p.zo, p.yBodyRot), climbs || scrambles),
                         cues(p, move));
             }
         }

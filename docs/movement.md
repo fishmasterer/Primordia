@@ -24,7 +24,10 @@ Gliding, and skidding on water at the end of one, has its own page (`gliding.md`
   sprint of two seconds becomes 12% faster, for eight seconds at most, and a sharp turn or a blow ends it. For two seconds after a blow given or taken, while sneaking,
   or at an edge once you let go, every body moves as sharply as Minecraft's player. `momentum` in `primordia-client.toml` turns it off. Each game moves its own
   player, so nothing is sent.
+- **Ledges** (`core/companion/Scramble`, `client/ScrambleFeel`): sprint or jump at a ledge up to two blocks high (less for a small body) and the body goes up its face
+  and on, as fast as it came. Many legs are the quickest. Fences, walls, gates and bars still keep it in or out, sneaking or letting go stops it, and falling fast
+  it can't hold on, so it is no way out of a fall. `scramble` in `primordia-client.toml` turns it off. Others see it from how the body rises, so nothing is sent.
 - **Jump** (`core/companion/JumpGrace`): pressed up to 4 ticks after walking off an edge or before landing, it still jumps. With wings or a Jump Pack only the
   first 2 ticks off an edge count, and a press before landing stays a wingbeat or the pack's. Not in creative, where a second press is for flying.
 
-`./gradlew moveTests` tests the rules; `./gradlew movePreview -Pout=/tmp/move.png` draws before and now side by side, and a folder makes a film.
+`./gradlew moveTests` tests the rules; `./gradlew movePreview -Pout=/tmp/move.png` draws bodies on the move, and a folder makes a film; with `-Dledge=2` for its JVM they go over a ledge instead.
