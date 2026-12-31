@@ -630,7 +630,7 @@ public final class JournalGuide {
             new Page("orders", "Whistle orders", List.of(
                     "With a Bone Whistle in hand, hold [key:orders] to order your town's guards within 48 blocks: move, follow, charge, hold, or back to their posts.",
                     "Move and Charge go where you look. An order lapses after 10 minutes, or once you have gone.",
-                    "Use the whistle on a vehicle to call guards aboard. Use it again to give their crew an order: follow, park, go where you point, go home, or work at a city or a wellspring.",
+                    "Use the whistle on an empty vehicle and choose who drives: a companion, hero, guard or citizen near you. Use it again to give the crew an order: follow, park, go where you point, go home, or work at a city or a wellspring.",
                     "A crew drives itself, and gets there even when nobody watches. It waits while nobody from your town is on.")),
             new Page("spice_cave", "Spice caves", List.of(
                     "A Spice wellspring's spice lies in a cave about 40 blocks under it. Until somebody gets down there, your town gets none of it. One with no room for a cave gives its spice above ground.",

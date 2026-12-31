@@ -21,16 +21,24 @@ import java.util.List;
 /** Draws bodies on the seats of vehicles without starting the game: {@code java -cp ... dev.primordia.core.SeatedPreview out.png}. */
 public final class SeatedPreview {
     /** One body aboard, drawn as the game does: at its place, turned as its seat is, in the size that fits. */
-    static void rider(LookPreview r, LookPreview.Cam c, Genome g, FrameStats.Place at, double size, boolean sits) {
+    static void rider(LookPreview r, LookPreview.Cam c, Genome g, FrameStats.Place at, double size, boolean sits, Seated.Ride ride) {
         CreatureRig rig = new CreatureRig(g, SeatedTests.PARTS);
         CreatureLook look = CreatureLook.build(g, SeatedTests.PARTS, rig, SeatedTests.ART);
         double scale = SeatedTests.scale(g, rig);
         CreatureRig.Motion m = new CreatureRig.Motion(0, 1, 0, 0);
-        var sat = Seated.sit(rig, m, new Seated.Seat(0.28 * size, at.floor(), at.room(), at.wide()), scale);
+        var sat = Seated.sit(rig, m, new Seated.Seat(0.28 * size, at.floor(), at.room(), at.wide()), scale, ride, g, SeatedTests.PARTS);
+        m = Seated.still(m, ride);
         CreatureRig.Pose pose = sits && !at.stands() ? sat.pose() : rig.pose(m, CreatureRig.FLAT);
         double k = sits && !at.stands() ? scale * sat.size() : scale, turn = -at.turn() * Math.PI / 2;
         List<OrientedBox> boxes = BodyMesher.build(g, SeatedTests.PARTS, rig, pose, m, 0, look, FaceInput.NONE);
         double over = sits && !at.stands() ? k * Seated.over(boxes, look.bodyBoxes(), 0.28 * size / k) : 0;
+        if (sits && sat.helm() != null) {
+            var h = sat.helm();
+            boxes = new ArrayList<>(boxes);
+            double w = 0.054 / k;
+            boxes.add(OrientedBox.between(h.at(), h.foot(), w, w, Vec3.UP.add(new Vec3(1, 0, 0)), OrientedBox.Paint.WHITE));
+            boxes.add(OrientedBox.between(h.at().add(h.end(-1).sub(h.at()).scale(1.5)), h.at().add(h.end(1).sub(h.at()).scale(1.5)), w, w, Vec3.UP, OrientedBox.Paint.WHITE));
+        }
         for (OrientedBox b : boxes) {
             for (int f = 0; f < 6; f++) {
                 int[] idx = OrientedBox.FACES.get(f);
@@ -64,6 +72,7 @@ public final class SeatedPreview {
 
     public static void main(String[] args) throws Exception {
         List<Genome> bodies = SeatedTests.bodies();
+        double[] a = java.util.Arrays.stream(System.getProperty("ride", "0,0,0").split(",")).mapToDouble(Double::parseDouble).toArray();
         List<ShipLayout> on = new ArrayList<>();
         boolean sits = System.getProperty("stand") == null;
         String[] seats = System.getProperty("seats", "v_bench,v_chair,v_sofa").split(",");
@@ -78,7 +87,7 @@ public final class SeatedPreview {
                 r.clear(0x9CC7F0, 0xD7E8F7, c);
                 r.ground(c);
                 vehicle(r, c, l);
-                for (int k = 0; k < at.size(); k++) rider(r, c, bodies.get((i + k) % bodies.size()), at.get(k), FrameStats.size(l), sits);
+                for (int k = 0; k < at.size(); k++) rider(r, c, bodies.get((i + k) % bodies.size()), at.get(k), FrameStats.size(l), sits, new Seated.Ride(k == 0 && System.getProperty("ride") != null, a[0], a[1], a[2]));
             }
         }
         r.save(args[0]);

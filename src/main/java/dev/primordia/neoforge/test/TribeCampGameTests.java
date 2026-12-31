@@ -85,6 +85,34 @@ public final class TribeCampGameTests {
         return TribeSavedData.get(helper.getLevel().getServer()).get(t.id()).orElseThrow();
     }
 
+    /** A member who drives a vehicle leaves its job to whoever is left, and has it again once it climbs down. */
+    @GameTest(template = "floor", batch = "tribe_driver", timeoutTicks = 400)
+    public static void aDriverLeavesItsJobWhileItDrives(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        var chief = TestPlayers.mock(helper);
+        Tribe t = tribe(helper, chief.getUUID(), 1, 100, kin);
+        CreatureEntity c = kin.get(0);
+        targets(helper, t, dev.primordia.core.sim.Roles.GATHERER, 1);
+        TribeRoles.recheck(server, t);
+        helper.assertTrue(TribeRoles.roleOf(now(helper, t), c.getUUID()).equals(dev.primordia.core.sim.Roles.GATHERER), "It gathers");
+        var v = dev.primordia.neoforge.civ.vehicle.Vehicles.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(5, 1, 5)), dev.primordia.core.civ.vehicle.VehicleDesign.of("Test",
+                dev.primordia.core.civ.vehicle.VehiclePart.CART, List.of(dev.primordia.core.civ.vehicle.VehiclePart.WHEELS), dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT), null, 0);
+        var no = dev.primordia.neoforge.civ.vehicle.Drivers.send(c, v, chief);
+        helper.assertTrue(no.isEmpty(), "It can drive");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(c.getVehicle() == v, "It climbs in");
+            helper.assertTrue(TribeRoles.roleOf(now(helper, t), c.getUUID()).equals(dev.primordia.core.sim.Roles.IDLE), "Nobody counts it as a gatherer now");
+            c.stopRiding();
+            TribeRoles.recheck(server, now(helper, t));
+            helper.assertTrue(TribeRoles.roleOf(now(helper, t), c.getUUID()).equals(dev.primordia.core.sim.Roles.GATHERER), "Back on its feet it gathers again");
+            v.discard();
+            c.discard();
+            TribeSavedData.get(server).remove(t.id());
+            clear(helper);
+        });
+    }
+
     /**
      * A gatherer with nothing ripe about finds a pond (3 by 3, 2 deep), fishes it out and brings the catch to the store. The spot holds a day's
      * catch, so with all but one catch already taken it soon runs dry and the fisher goes home with what it has.

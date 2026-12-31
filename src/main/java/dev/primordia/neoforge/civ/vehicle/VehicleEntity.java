@@ -99,6 +99,10 @@ public class VehicleEntity extends LivingEntity implements Decked {
     private boolean aggressive;
     /** Client: ticks since the catapult last threw, for the arm. */
     public int sinceThrow = 100;
+    /** Client: ticks since it came where it was sent, and how hard it turns now and did a tick ago, -1 to 1. */
+    private int sinceArrived = 1000;
+    private double turns, turnsWas;
+    static final byte EVENT_ARRIVED = 63;
     /** Client: ticks since the ram last struck, for the log's swing. */
     public int sinceRam = 100;
     /** Client: what its moving parts do, for one built from parts. */
@@ -1193,6 +1197,9 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (level().isClientSide) {
             sinceThrow++;
             sinceRam++;
+            sinceArrived++;
+            turnsWas = turns;
+            turns += (knockedOut() ? -turns : Mth.clamp(Mth.wrapDegrees(getYRot() - lastYaw) / turnRate(), -1, 1) - turns) * 0.3;
             lieDown();
             wear.tick(getUUID().getLeastSignificantBits(), Mth.clamp(getHealth() / getMaxHealth(), 0, 1), 0, 8, () -> dev.primordia.neoforge.client.HurtLooks.quads(design));
             if (design.frame() != null) moveParts();
@@ -1326,6 +1333,17 @@ public class VehicleEntity extends LivingEntity implements Decked {
         return length;
     }
 
+    /** Client: how hard it turns, -1 (left) to 1 (right), as those aboard show it. */
+    public double turns(float partial) {
+        return Mth.lerp(partial, turnsWas, turns);
+    }
+
+    /** Client: how high those aboard throw their hands up, 0 to 1: three times, for two seconds, when they get where they were sent. */
+    public double cheers(float partial) {
+        double t = (sinceArrived + partial) / 40;
+        return t >= 1 || knockedOut() ? 0 : Math.min(1, Math.min(t, 1 - t) * 6) * (0.75 + 0.25 * Math.cos(t * 6 * Math.PI));
+    }
+
     /** Client: a tick of how its body lies, from how it goes, so that everyone sees it the same. */
     private void lieDown() {
         furledWas = furled;
@@ -1369,6 +1387,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
     public void handleEntityEvent(byte id) {
         if (id == EVENT_THROW) sinceThrow = 0;
         else if (id == EVENT_RAM) sinceRam = 0;
+        else if (id == EVENT_ARRIVED) sinceArrived = 0;
         else super.handleEntityEvent(id);
     }
 
