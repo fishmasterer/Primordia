@@ -1,5 +1,7 @@
 package dev.primordia.core.voyage.fight;
 
+import dev.primordia.core.voyage.ship.ShipClass;
+
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
@@ -9,7 +11,8 @@ import java.util.Optional;
 /**
  * Adrift, the claim and terms (boarding design 4.4 to 4.6, brief B1 step 4). An AI ship with its Engines out and its
  * shield pool empty, and hull left, is adrift: it stops, stops firing and waits {@link #ADRIFT_SECONDS}, then mends and
- * leaves. Hull hits still count. The team that did the most system damage to it lately holds the claim on it. Hailing
+ * leaves. While another ship of its party still fights beside it, it is only covered: its engines start again after
+ * {@link #RESTART_SECONDS}. Hull hits still count. The team that did the most system damage to it lately holds the claim on it. Hailing
  * an adrift ship, or one that has struck its colours, gets one offer: cargo for passage. A player's ship is never
  * adrift. Pure.
  */
@@ -37,6 +40,30 @@ public final class AdriftRules {
      */
     public static boolean adrift(boolean canDisable, boolean enginesOut, double shieldPool, double hull) {
         return canDisable && enginesOut && shieldPool <= 0 && hull > 0;
+    }
+
+    /** How near another ship of its party must be, still fighting, to keep a ship from going adrift. */
+    public static final double ESCORT_RANGE = 64;
+    /** How long the engines of a ship its escorts cover stay out before they start again. */
+    public static final int RESTART_SECONDS = 10;
+
+    /** How many of its engine pips must be out before a ship of this class stops. */
+    public static int stopPips(ShipClass size) {
+        return switch (size) {
+            case A -> 2;
+            case B -> 4;
+            case C -> 6;
+        };
+    }
+
+    /** Whether a ship's engines are stopped: enough pips out for its class, or every one it has. */
+    public static boolean stopped(ShipClass size, int has, int knocked) {
+        return knocked > 0 && knocked >= Math.min(stopPips(size), has);
+    }
+
+    /** Whether the engines of a ship its escorts cover start again, in ticks since they stopped. */
+    public static boolean restarts(long stoppedTicks) {
+        return stoppedTicks >= RESTART_SECONDS * 20L;
     }
 
     /** Whether a ship has struck its colours: its kind strikes, its hull is under {@link ShipMind#STRIKE_UNDER}, its shield is down. */
