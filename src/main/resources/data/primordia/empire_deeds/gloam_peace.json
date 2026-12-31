@@ -1,0 +1,10 @@
+{
+  "default": {
+    "base": -20,
+    "repeat": 1,
+    "min": -20,
+    "max": 0,
+    "decay": 0.5,
+    "size": 1
+  }
+}

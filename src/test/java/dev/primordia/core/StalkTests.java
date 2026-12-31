@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.companion.CompanionRules;
 import dev.primordia.core.anim.Personality;
 import dev.primordia.core.companion.Abilities;
 import dev.primordia.core.companion.LivedThrough;
@@ -21,7 +22,17 @@ import java.util.Set;
 public final class StalkTests {
     private static int passed, failed;
 
+    /** A pack's strolls keep out of its owner's view, by the way they really walk. */
+    private static void view() {
+        check("a stroll past behind the owner is fine", !CompanionRules.crossesView(0, -2, -2, 2, -2));
+        check("one through the view isn't", CompanionRules.crossesView(0, -3, 0, 3, 3));
+        check("nor one that ends there", CompanionRules.crossesView(0, 3, -1, 2, 3));
+        check("one that is in it may walk out, but not stay", !CompanionRules.crossesView(0, 1, 2, 2, -1) && CompanionRules.crossesView(0, 1, 2, -1, 2));
+        check("a wall that turns a walk into the view counts", !CompanionRules.crossesView(0, 3, -0.4, 7, 3) && CompanionRules.crossesView(0, 3, -0.4, 3, 1, 3, 2.7));
+    }
+
     public static void main(String[] args) {
+        view();
         naturesFitBodies();
         whoGoesInWhen();
         readingAStalk();

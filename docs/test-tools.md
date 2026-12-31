@@ -35,7 +35,7 @@ Under the tests. Press a button and it happens to you. If it needs a Nest, a tri
 | Tool | What it does |
 |---|---|
 | Jump to a stage | The Tide Pool, Creature, Nest, Tribe, Town or Space stage, set up to play, from where you are or as a new player. Evolution level 1 to 5. A Nest at level 1 to 5 with food, beds and creatures, and its food. What element your species is born to, breath and wet. Starting over |
-| Bosses and raids | Every boss, every raid, Corsairs, war with any empire, an empire's ship at your side |
+| Bosses and raids | A fight with any of the twelve apexes in its own arena ([below](#fights-in-the-apexes-arenas)), every boss, every raid, Corsairs, war with any empire, an empire's ship at your side |
 | Go somewhere | Your town, your ship, the nearest cities, your War Banner, the valley the world began in, every story planet, generated planets and stars near you, space events |
 | Change your town | Its size, full stores, newcomers arriving, how cities see you and how they feel |
 | Give me things | DNA, parts, money, companions, town goods, ship fuel and drives, spice, Voyage ranks and badges, any item |
@@ -72,6 +72,8 @@ All start with `/primordia test`.
 | `born <land, water or underground>` | Your species is born to that element ([elements.md](elements.md)) |
 | `clocks <full or empty>` | You and your pack have all your breath and wet, or none left |
 | `boss <boss>` | `alpha`, `giant`, or an apex by where it lives |
+| `apex <land>` | Fight that land's apex in its own arena: `badlands`, `jungle`, `reef` and so on |
+| `apex <companions, invite name, now or off>` | Whether companions come to those fights, who else is asked along, start without waiting for the answers, or call it off |
 | `raid <nest, tribe, learnt, prowlers or town>` | That raid comes now; `learnt` is a rival tribe beaten twice at a drum, which comes another way. You get the Nest, tribe or town it needs |
 | `roam <lord, robbers, hideout, cart or scores>` | The nearest city's lord sets out a few steps before you, or robbers hide there by its road, or the cart of one of its tribes goes by. `hideout` has them settle 25 blocks ahead. `robbed` is another robbery on the nearest city's roads, `cleared` robbers beaten there. `scores` lists what the nearest lord could do and what each is worth |
 | `dealing <tribute, embargo or enemy>` | Sets rival cities near your town up so that you can demand tribute, ask for an embargo or name an enemy, and says which chief to visit |
@@ -88,6 +90,19 @@ All start with `/primordia test`.
 
 Older commands the menu also uses: `/primordia help` lists them (DNA, parts, stock, finish, days, inspect, report), and
 `/primordia space help` lists the space ones. `/primordia money give <n>` adds credits to your purse.
+
+## Fights in the apexes' arenas
+
+Under **Bosses and raids**, pick an apex and you are brought to its arena (`arena/TestFights`). You need no lair, map or friends among its kin.
+
+- **Companions** lit: up to three of yours near you come, two each for two players, one each for more. Whoever has too few gets lent ones,
+  which exist only in the arena. Not lit: no companions.
+- **Another player's name** lit: they are asked when you pick an apex, up to three of them, wherever they are in the overworld. They answer with Join or
+  Not now in chat (`/apexfight join` and `no`), which needs no operator rights and works with a tap on a phone. It starts when all have answered, or after a minute
+  with those who said yes. You needn't be a team: in there you are on one side.
+- **Nothing counts.** No DNA, crown, skill or wait after losing. Everyone gets back their things, health, food and game mode as they were, and
+  nothing happens to their companions, even if the game crashes in the middle of one. In Creative you fight in Survival. In the sea arena everyone can breathe.
+- You need a hatched body. The apexes of the Nether and of other planets have no arena: call those with a boss button where you stand.
 
 ## Good to know
 

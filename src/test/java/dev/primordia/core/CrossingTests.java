@@ -150,7 +150,7 @@ public final class CrossingTests {
                     }
                 }
         check("there are always the same four lines", four);
-        check("and words for all they can say: " + said, worded && said.size() == 18);
+        check("and words for all they can say: " + said, worded && said.size() == 19);
 
         var bare = CrossingRules.board(Rift.FITTED, 0, 25, waits, List.of(), ship(60, ShipClass.A, false, ShipPart.PULSE_CANNON), Gloam.WAR, WAR);
         check("a bare ship at war has no strong line, and may still go", bare.odds() == CrossingRules.Odds.BARE && bare.lines().stream().noneMatch(CrossingRules.Line::strong) && bare.open());

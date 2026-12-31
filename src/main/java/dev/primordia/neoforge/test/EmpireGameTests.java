@@ -483,11 +483,12 @@ public final class EmpireGameTests {
             int[] counts = nation.getIntArray("Counts");
             helper.assertTrue(counts.length == 1 && nation.getCompound("Worlds").getString("" + counts[0]).equals("sheltered"), "One star, by its Sheltered world: " + nation);
 
-            stand(p, town, gloam, 0, Stance.NEUTRAL);
             stand(p, town, ally, 80, Stance.ALLIED);
-            EmpireShips.forTestsSecond(p);
             board = crossing(p, body);
-            helper.assertTrue(says(board).get(1).equals("fleet.one") && says(board).get(3).equals("gloam.peace") && board.getString("Odds").equals("calm"), "A friend, and peace: " + board);
+            helper.assertTrue(says(board).get(1).equals("fleet.one") && says(board).get(3).startsWith("gloam.war"), "A friend, and war: " + board);
+            stand(p, town, gloam, 0, Stance.NEUTRAL);
+            board = crossing(p, body);
+            helper.assertTrue(says(board).get(1).equals("fleet.home") && says(board).get(3).equals("gloam.peace") && board.getString("Odds").equals("calm"), "At peace the friend stays at home: " + board);
             helper.succeed();
         } finally {
             dev.primordia.neoforge.voyage.Voyage.Data.get(server).forTestsRemoveOutpost(town.id(), "primordia:scald");

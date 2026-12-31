@@ -170,6 +170,8 @@ public final class Stages {
         PlayerForm form = Forms.get(p);
         if (!r.current().equals(form.stage())) {
             p.setData(Primordia.FORM, form.withStage(r.current()));
+            // Whoever founds something is told a lot at once: no creature takes them for a friend to be won until they ask for it.
+            if (dev.primordia.neoforge.social.Social.inStance(p)) dev.primordia.neoforge.social.Social.setStance(p, false);
             recordSpecies(p);
             Forms.sync(p); // the player's own game goes by the stage it was told
         }

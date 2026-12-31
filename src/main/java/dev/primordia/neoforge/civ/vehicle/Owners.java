@@ -20,7 +20,7 @@ import java.util.UUID;
  * Whose a vehicle is (docs/vehicles.md, "Vehicles of your own"): a town's, a player's own, or nobody's. A keeper is the id of either of the
  * first two, which is what {@link VehicleSavedData} keeps everything under; {@link VehicleSavedData#own} tells them apart.
  */
-final class Owners {
+public final class Owners {
     private Owners() {}
 
     @Nullable
@@ -48,7 +48,7 @@ final class Owners {
     }
 
     /** Whether land is a keeper's: the town's, or for a player's own vehicle whatever they hold and their town's. */
-    static boolean land(MinecraftServer server, UUID keeper, Claimant land) {
+    public static boolean land(MinecraftServer server, UUID keeper, Claimant land) {
         if (Claimant.SETTLEMENT.equals(land.kind()) && land.id().equals(side(server, keeper))) return true;
         return VehicleSavedData.get(server).own(keeper) && Claims.relation(server, keeper, land) == Relation.MEMBER;
     }

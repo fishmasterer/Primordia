@@ -91,7 +91,9 @@ final class StalkGoal extends Goal {
             repath = 0;
             return;
         }
-        if (--repath > 0) return;
+        spotFor++; // only the time it could go: standing frozen says nothing about the way there
+        // Asked for a new path in mid jump it gets none, and would drop the one it is climbing by.
+        if (--repath > 0 || !c.onGround() && !c.isInWater() && !c.onClimbable()) return;
         repath = REPATH;
         go(nature, owner);
     }
@@ -108,7 +110,6 @@ final class StalkGoal extends Goal {
             else c.getNavigation().moveTo(owner, PackStalk.creep(c));
             return;
         }
-        spotFor += REPATH;
         if (spot == null || preyAt.distanceToSqr(prey.position()) > MOVED * MOVED || spotFor >= THINK_AGAIN && c.position().distanceToSqr(spot) > 9) {
             // As far from it as it was the last time: there is no way up there.
             double left = spot == null ? Double.MAX_VALUE : c.position().distanceTo(spot);

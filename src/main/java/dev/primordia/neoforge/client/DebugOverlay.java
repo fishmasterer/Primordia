@@ -86,7 +86,7 @@ public final class DebugOverlay {
             TestMenuScreen.say(g, font, l, x + 7, y, TestMenuScreen.EXPECT);
             y += 10;
         }
-        TestMenuScreen.say(g, font, Tidepool.fit(font, key + (done ? broken == 0 ? ": pick the next test" : ": write a bug report" : ": works, broken, more"), w), x + 7, y + 1, 0xFFB7A888);
+        TestMenuScreen.say(g, font, Tidepool.fit(font, key + (done ? broken == 0 ? ": pick the next test" : ": write a bug report" : ": mark it to go on"), w), x + 7, y + 1, 0xFFB7A888);
         g.pose().popPose();
         return bottom;
     }

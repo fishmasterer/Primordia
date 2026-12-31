@@ -208,6 +208,7 @@ public final class Docking {
             Notify.bar(p, Notify.Tone.NOTE, no.get());
             return;
         }
+        if (dev.primordia.neoforge.voyage.headquarters.HqBerths.dock(p, ship)) return; // a station's berth is in reach
         Optional<ShipEntity> near = p.serverLevel().getEntitiesOfClass(ShipEntity.class, ship.getBoundingBox().inflate(RANGE + 32),
                         s -> s != ship && s.getClass() == ShipEntity.class && s.isAlive() && s.owner() != null && gap(ship, s) <= RANGE)
                 .stream().min(Comparator.comparingDouble(s -> gap(ship, s)));
