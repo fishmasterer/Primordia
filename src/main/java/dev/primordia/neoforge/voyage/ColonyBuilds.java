@@ -29,7 +29,7 @@ import java.util.UUID;
 public final class ColonyBuilds {
     private ColonyBuilds() {}
 
-    public static final List<TownBuilding> KINDS = List.of(TownBuilding.HOUSE, TownBuilding.WORKSHOP, TownBuilding.TEMPLE, TownBuilding.MARKET, TownBuilding.WATCHTOWER, TownBuilding.GRANARY);
+    public static final List<TownBuilding> KINDS = List.of(TownBuilding.HOUSE, TownBuilding.WORKSHOP, TownBuilding.TEMPLE, TownBuilding.MARKET, TownBuilding.WATCHTOWER, TownBuilding.GRANARY, TownBuilding.DEPOT);
     /** How many of the best plots are tried for level ground without somebody's chest in the way. */
     private static final int TRIES = 12;
 

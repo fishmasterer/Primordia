@@ -112,6 +112,8 @@ public final class VoyageTests {
         colouring();
         sanctuary();
         foodWeb();
+        depots();
+        goodsFromHome();
         colonyPlots();
         vents();
         threats();
@@ -787,6 +789,37 @@ public final class VoyageTests {
 
     private static dev.primordia.core.civ.TownBuilding.Placed stand(dev.primordia.core.civ.TownBuilding kind, dev.primordia.core.civ.CityPlan.Plot plot) {
         return new dev.primordia.core.civ.TownBuilding.Placed(kind, plot, UUID.randomUUID(), true);
+    }
+
+    /** Home's own barrels: 2 loads a dawn, 1 more a city, 8 at most. */
+    static void goodsFromHome() {
+        check("home sends 2 loads, 1 more for each city, 8 at most", dev.primordia.core.voyage.CargoLink.homeLoads(0) == 2 && dev.primordia.core.voyage.CargoLink.homeLoads(3) == 5 && dev.primordia.core.voyage.CargoLink.homeLoads(20) == 8);
+    }
+
+    /** A Depot: where it may stand, when it is open, and whom it serves. */
+    static void depots() {
+        var R = dev.primordia.core.voyage.DepotRules.State.class;
+        var plots = dev.primordia.core.civ.CityPlan.plots(ColonyRules.RINGS);
+        var depot = dev.primordia.core.civ.TownBuilding.DEPOT;
+        Outpost bare = Outpost.found(UUID.randomUUID(), "primordia:hush", "primordia:hush", 0, 64, 0, 10), o = bare.add(stand(depot, plots.get(0)));
+        var Sheltered = TerraRules.Stage.SHELTERED;
+        check("a Depot needs a Sheltered world, one a colony", !dev.primordia.core.voyage.DepotRules.may(bare, TerraRules.Stage.BARREN) && dev.primordia.core.voyage.DepotRules.may(bare, Sheltered)
+                && !dev.primordia.core.voyage.DepotRules.may(o, Sheltered));
+        check("a Depot is a colony's, never a town's or built by hand", depot.colonyOnly() && !dev.primordia.core.civ.HandBuilt.may(depot) && ColonyRules.effect(depot).isPresent()
+                && dev.primordia.core.civ.TownBuilding.refusal(depot, Optional.of(plots.get(0)), 9, List.of(), 9999, 99999).equals(Optional.of(dev.primordia.core.civ.TownBuilding.Refusal.COLONY_ONLY)));
+        java.util.List<String> states = new java.util.ArrayList<>();
+        states.add(dev.primordia.core.voyage.DepotRules.state(bare, Sheltered, true, false, false, -1, 5).name());
+        states.add(dev.primordia.core.voyage.DepotRules.state(o, TerraRules.Stage.BARREN, true, false, false, -1, 5).name());
+        states.add(dev.primordia.core.voyage.DepotRules.state(o, Sheltered, true, true, true, 5, 5).name());
+        states.add(dev.primordia.core.voyage.DepotRules.state(o, Sheltered, true, false, true, 5, 5).name());
+        states.add(dev.primordia.core.voyage.DepotRules.state(o, Sheltered, true, false, true, 4, 5).name());
+        states.add(dev.primordia.core.voyage.DepotRules.state(o, Sheltered, true, false, false, 4, 5).name());
+        check("a Depot is none, idle, off, shut, empty or open", states.equals(java.util.Arrays.stream(R.getEnumConstants()).map(Enum::name).toList()));
+        check("switched off or idle, it burns nothing", java.util.Arrays.stream(R.getEnumConstants()).filter(dev.primordia.core.voyage.DepotRules::burns).count() == 3);
+        check("it serves a ship that holds still, once a dawn, with no enemy near",
+                dev.primordia.core.voyage.DepotRules.service(false, true, true, 9).name().equals("NOTHING_TO_DO") && dev.primordia.core.voyage.DepotRules.service(true, true, true, 9).name().equals("SERVED_TODAY")
+                && dev.primordia.core.voyage.DepotRules.service(true, false, true, 9).name().equals("ENEMIES") && dev.primordia.core.voyage.DepotRules.service(true, false, false, 2).name().equals("HOLD_STILL")
+                && dev.primordia.core.voyage.DepotRules.service(true, false, false, 3).name().equals("SERVE"));
     }
 
     static void colonyPlots() {
