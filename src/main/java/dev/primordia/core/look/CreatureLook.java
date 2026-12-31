@@ -1467,7 +1467,7 @@ public final class CreatureLook {
                 held.add(mount);
                 // A tool is in the right hand of the first pair (BodyMesher.holdPoint).
                 boolean holds = face.holding() && armPairs == 1 && (!p.mirror() || angle <= 180);
-                arm(out, art, spine, rig, p, def, angle, k, motion, swing, on == null ? null : mount.drawn(), holds);
+                arm(out, art, spine, rig, p, def, angle, k, motion, swing, on == null ? null : mount.drawn(), holds, face.ready());
             }
             mounts.put(i, held);
             own(owners, out, i);
@@ -1934,7 +1934,7 @@ public final class CreatureLook {
      * gives its own shoulder ({@code sculptedShoulder}); otherwise the arm joins the side of the chest box.
      */
     private void arm(List<OrientedBox> out, PartArt art, BodyMesher.Spine spine, CreatureRig rig, PartPlacement p, PartDefinition def,
-                     double angleDeg, int side, CreatureRig.Motion motion, double attack, Vec3 sculptedShoulder, boolean holding) {
+                     double angleDeg, int side, CreatureRig.Motion motion, double attack, Vec3 sculptedShoulder, boolean holding, double ready) {
         double seg = clamp(p.seg(), 0, 1);
         Vec3 fwd = spine.tangentAt(seg);
         Vec3 radial = BodyMesher.radialDir(fwd, angleDeg);
@@ -1943,7 +1943,7 @@ public final class CreatureLook {
         // Start 1.5 px inside the body so the shoulder never shows a gap.
         Vec3 shoulder = sculptedShoulder != null ? sculptedShoulder : shoulderAt.o().sub(radial.scale(1.5 * PX)).add(p.offset());
         BodyMesher.ArmJoints j = BodyMesher.armJoints(shoulder, fwd, radial, reach, motion, attack, side, p.shape().bend());
-        ArmStance.Held held = ArmStance.of(art.partId()).at(j, radial, p.shape().bend(),
+        ArmStance.Held held = ArmStance.of(art.partId(), Math.max(ready, motion == null ? 0 : motion.life().fight().get(FightPose.Ch.ON))).at(j, radial, p.shape().bend(),
                 ArmStance.shown(attack, motion == null ? FightPose.NONE : motion.life().fight(), holding));
         Vec3 hangs = j.lateral();
         j = held.joints();

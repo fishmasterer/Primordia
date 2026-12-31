@@ -3890,6 +3890,9 @@ public class CreatureEntity extends TamableAnimal {
         }
         if (bout() > 0 && (fightKit == null || fightKit == tribeKit)) fightKit = genome().map(g -> dev.primordia.core.anim.FightStyle.of(g, bout(), dev.primordia.core.weapon.Design.parse(weaponDesign()).map(dev.primordia.core.weapon.Design::family).orElse(null))).orElse(null);
         tribeFights();
+        rousedO = roused;
+        boolean foe = !isDowned() && !fallsDead() && (isAggressive() || bout() > 0 || combatPhase() != dev.primordia.core.companion.MoveRules.Phase.NONE);
+        roused = net.minecraft.util.Mth.clamp(roused + (foe ? 1 / 6f : -1 / 20f), 0, 1);
         String body = apexBody();
         animator.apex(body).bare(entityData.get(SHED)).proud(isAlpha() && !isDowned());
         animator.dies(fallsDead() ? deathTime : -1, isApex());
@@ -3912,6 +3915,11 @@ public class CreatureEntity extends TamableAnimal {
                         getHealth() / Math.max(1, getMaxHealth()), happy, night && !isAggressive() && !isDowned(), true, combatCue()));
         if (animator.struck()) plucked = WorkFx.land(this, animator.toil());
     }
+
+    private float roused, rousedO;
+
+    /** Client: how far its arms are up against a foe, 0 to 1 ({@link dev.primordia.core.look.ArmStance}). They come up fast and sink slowly. */
+    public float roused(float partialTick) { return net.minecraft.util.Mth.lerp(partialTick, rousedO, roused); }
 
     /** Client: how long one of a tribe's people keeps its way of fighting once a fight is over, to stand easy again, and what its kit was made for. */
     private static final int TRIBE_EASES = 20;

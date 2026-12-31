@@ -79,11 +79,11 @@ def arm_claw():
 
     def paw(c): return (c.tone + scales(c, 71) + 0.5, B)
     s.box("ik_upper_plus", (-3.5, -5, -3.5), (7, 6, 7)); s.box("ik_lower_plus", (-3.5, w - 0.4, -3.5), (7, 6, 7))
-    s.box("hand", (-4.5, w - 3, -2.5), (9, 4, 5), mat=paw); s.box("hand", (-6, w - 7, -3), (12, 5, 6), mat=paw)
-    s.box("hand", (-5, w - 6.4, 2.6), (10, 6, 1), mat=shell(D, 71)); s.box("hand", (-5, w - 6.4, -3.6), (10, 5, 1), "belly")
-    for i, x in enumerate((-4, 0, 4)):
-        finger(s, f"grip_{i}", (x, w - 6 - 0.8 * (i == 1), 0.4), [(3, 4, 5, (0, 0, x * 5), paw), (6, 3, 4, 8, nail(2.6, 1.0)), (6, 2, 3, 20, nail(0.9, 0.3)), (5, 1, 2, 22, nail(0.2, 0))])
-    finger(s, "grip_9", (-5.6, w - 2.6, -1), [(3, 3, 4, (16, 0, -52), paw), (4, 2, 3, (10, 0, 26), nail(3, 1.2)), (3, 1, 2, (10, 0, 20), nail(0.8, 0))])
+    s.box("hand", (-3.5, w - 2, -2), (7, 3, 4), mat=paw); s.box("hand", (-4.5, w - 5, -2.5), (9, 4, 5), mat=paw)
+    s.box("hand", (-3.5, w - 4.6, 2.1), (7, 4, 1), mat=shell(D, 71)); s.box("hand", (-3.5, w - 4.6, -3.1), (7, 4, 1), "belly")
+    for i, x in enumerate((-3, 0, 3)):
+        finger(s, f"grip_{i}", (x, w - 4.2 - 0.6 * (i == 1), 0.3), [(2, 3, 4, (0, 0, x * 6), paw), (4, 2, 3, 8, nail(2.6, 1.0)), (4, 2, 2, 20, nail(0.9, 0.3)), (3, 1, 1, 22, nail(0.2, 0))])
+    finger(s, "grip_9", (-4.2, w - 1.8, -1), [(2, 2, 3, (16, 0, -52), paw), (3, 2, 2, (10, 0, 26), nail(3, 1.2)), (2, 1, 1, (10, 0, 20), nail(0.8, 0))])
     wide, rake = {}, {}
     for i in range(3): wide |= {f"grip_{i}_0": [-22, 0, (i - 1) * 12], f"grip_{i}_1": [-10, 0, 0]}; rake |= {f"grip_{i}_0": [36, 0, (1 - i) * 8], f"grip_{i}_1": [24, 0, 0], f"grip_{i}_2": [10, 0, 0]}
     wide["grip_9_0"] = [-10, 0, -16]; rake["grip_9_0"] = [30, 0, 26]
@@ -175,12 +175,12 @@ def arm_pincer():
     that curve round a gap. It opens wide and snaps shut in one beat, and clicks twice to itself now and then."""
     s = arm("arm_pincer", limb("smooth", 77, 0.2), (5, 6, 5), (5, 6, 5)); w = s.wrist; sh = shell(D, 77)
     s.box("ik_upper_plus", (-3, -4, -3), (6, 5, 6), mat=shell(B, 3)); s.box("ik_lower_plus", (-3, w + 0.6, -3), (6, 4, 6), mat=shell(B, 4))
-    s.box("hand", (-3, w - 2, -3), (6, 4, 6), mat=shell(D, 5, 0.8))
-    s.box("hand", (-4, w - 10.4, -5.5), (8, 9, 12), mat=sh); s.box("hand", (-5, w - 9.4, -4), (10, 7, 9), mat=sh); s.box("hand", (-3, w - 9, 6), (6, 6, 1), mat=sh)
-    finger(s, "grip_0", (0, w - 9, 3.6), [(6, 6, 5, -34, sh), (6, 5, 5, 34, sh), (6, 4, 4, 34, black(1.4, 3)), (3, 2, 2, 24, black(3, 4))])
-    finger(s, "grip_1", (0, w - 9.4, -3), [(5, 5, 4, 24, sh), (5, 4, 4, -28, sh), (4, 2, 3, -30, black(1.4, 3.4))])
+    s.box("hand", (-2.5, w - 1.6, -2.5), (5, 3, 5), mat=shell(D, 5, 0.8))
+    s.box("hand", (-3, w - 7.4, -4.2), (6, 7, 9), mat=sh); s.box("hand", (-3.7, w - 6.6, -3), (7.4, 5, 6.6), mat=sh)
+    finger(s, "grip_0", (0, w - 6.4, 2.6), [(4, 5, 4, -34, sh), (4, 4, 4, 34, sh), (4, 3, 3, 34, black(1.4, 3)), (2, 2, 2, 24, black(3, 4))])
+    finger(s, "grip_1", (0, w - 6.8, -2.2), [(3, 4, 3, 24, sh), (4, 3, 3, -28, sh), (3, 2, 2, -30, black(1.4, 3.4))])
     tooth = lambda c: ramp(BONE, 0.4 + (c.n[1] < 0))
-    s.box("grip_0_1", (-1.5, w - 18, 0.2), (3, 3, 2), mat=tooth); s.box("grip_1_1", (-1.5, w - 16.4, -1.6), (3, 2, 2), mat=tooth)
+    s.box("grip_0_1", (-1, w - 12.4, 0.2), (2, 2, 1), mat=tooth); s.box("grip_1_1", (-1, w - 11.6, -1.2), (2, 2, 1), mat=tooth)
     snap = lambda t, k: [(t, [0, 0, 0]), (t + 0.16, [-20 * k, 0, 0]), (t + 0.24, [-20 * k, 0, 0]), (t + 0.29, [22 * k, 0, 0]), (t + 0.4, [0, 0, 0])]
     moves(s, {"grip_0_0": [-26, 0, 0], "grip_1_0": [14, 0, 0]}, {"grip_0_0": [24, 0, 0], "grip_1_0": [-14, 0, 0]}, [(0.26, -1.15), (0.47, -1.15), (0.52, 1), (0.6, 0.7), (0.66, 1), (0.84, 1)],
           {"grip_0_0": [(0, [0, 0, 0])] + snap(1.6, 1) + snap(2.05, 0.8) + [(4, [0, 0, 0])], "grip_1_0": [(0, [0, 0, 0])] + snap(1.6, -0.5) + snap(2.05, -0.4) + [(4, [0, 0, 0])]})
@@ -192,8 +192,8 @@ def arm_scythe():
     out straight, longer than the arm, and claps shut on what it caught."""
     s = arm("arm_scythe", limb("smooth", 78, 0.2), (5, 6, 6), (4, 6, 6)); w = s.wrist
     s.box("ik_upper_plus", (-3, -4, -3.5), (6, 5, 7)); s.box("ik_lower_plus", (-2.5, w, -3.5), (5, 6, 7))
-    for i in range(3): s.box("ik_lower_plus", (-1, w + 0.2 + 2.4 * i, 2.4), (2, 2, 4), mat=nail(1.4, 0.2), rot=(-16, 0, 0), pivot=(0, w + 1 + 2.4 * i, 3))
-    s.box("hand", (-3, w - 2.4, -3), (6, 5, 6), mat=shell(D, 78, 0.6))
+    for i in range(3): s.box("ik_lower_plus", (-0.5, w + 0.4 + 2.2 * i, 2.4), (1, 1, 3), mat=nail(1.4, 0.2), rot=(-16, 0, 0), pivot=(0, w + 1 + 2.4 * i, 3))
+    s.box("hand", (-2.5, w - 2, -2.5), (5, 4, 5), mat=shell(D, 78, 0.6))
 
     def blade(k):
         def m(c):
@@ -203,7 +203,7 @@ def arm_scythe():
             if c.n[2] > 0.5 or u >= c.fw - 2: return (c.tone + k - 0.8, D)
             return (c.tone + k + 0.7, D)
         return m
-    finger(s, "grip_0", (0, w - 0.8, 0), [(5, 4, 6, 112, blade(-0.4)), (9, 2, 8, -8, blade(0)), (8, 2, 7, 12, blade(0.2)), (6, 2, 5, 16, blade(0.5)), (5, 1, 3, 18, nail(1, 0))])
+    finger(s, "grip_0", (0, w - 0.8, 0), [(4, 3, 5, 112, blade(-0.4)), (6, 2, 6, -8, blade(0)), (6, 2, 5, 13, blade(0.2)), (5, 1, 4, 18, blade(0.5)), (3, 1, 2, 20, nail(1, 0))])
     moves(s, {"grip_0_0": [-116, 0, 0]}, {"grip_0_0": [26, 0, 0]}, [(0.2, 0.5), (0.36, -1.05), (0.48, -1), (0.6, 0.5), (0.7, 1), (0.84, 1)],
           {"grip_0_0": [(0, [0, 0, 0]), (1.6, [-14, 0, 0]), (2.0, [-14, 0, 0]), (2.12, [6, 0, 0]), (2.3, [-14, 0, 0]), (2.42, [6, 0, 0]), (3, [0, 0, 0]), (4.4, [0, 0, 0])]}, 4.4)
     done(s, 0.8)

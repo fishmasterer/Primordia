@@ -8,7 +8,7 @@ import java.util.Map;
 
 /**
  * How each kind of arm is carried while its hands are free, on top of the swing every arm shares ({@link BodyMesher#armJoints}): a crab's claw
- * up like a boxer's fist, a sickle folded before the chest. An arm unfolds out of its stance into a blow, and one with something in its hand
+ * low at its side, a sickle folded. Each has a pose for every day and one for when the creature is roused, and it goes from one to the other. An arm unfolds out of its stance into a blow, and one with something in its hand
  * has none, so whatever is held stays where {@link BodyMesher#holdPoint} puts it. Angles are in degrees. No game classes.
  *
  * @param shoulder how much further forward the upper arm is
@@ -21,16 +21,28 @@ import java.util.Map;
 public record ArmStance(double shoulder, double elbow, double wide, double in, double roll, double wrist) {
     static final ArmStance NONE = new ArmStance(0, 0, 0, 0, 0, 0);
 
-    private static final Map<String, ArmStance> OF = Map.of(
-            "claw", new ArmStance(-10, 80, 14, 18, 0, -8),
-            "pincer", new ArmStance(4, 60, 20, 42, 76, 0),
-            "scythe", new ArmStance(38, 56, 6, 13, 30, 0));
+    /** How it is carried at peace, and with a foe about. */
+    private record Pair(ArmStance calm, ArmStance ready) {}
 
-    /** The stance of an arm part, the same at every tier. */
-    static ArmStance of(String partId) {
-        String name = partId.substring(partId.indexOf(':') + 1).replaceFirst("^arm_", "").replaceFirst("_\\d+$", "");
-        return OF.getOrDefault(name, NONE);
+    private static final Map<String, Pair> OF = Map.of(
+            "claw", new Pair(new ArmStance(-14, 54, 5, 14, 0, 8), new ArmStance(-10, 80, 14, 18, 0, -8)),
+            "pincer", new Pair(new ArmStance(-14, 44, 10, 18, 40, 0), new ArmStance(4, 60, 20, 42, 76, 0)),
+            "scythe", new Pair(new ArmStance(10, 52, 8, -6, 0, 0), new ArmStance(42, 58, 18, -16, 0, 0)));
+
+    /**
+     * The stance of an arm part, the same at every tier.
+     *
+     * @param ready 0 at peace to 1 roused
+     */
+    static ArmStance of(String partId, double ready) {
+        Pair p = OF.get(partId.substring(partId.indexOf(':') + 1).replaceFirst("^arm_", "").replaceFirst("_\\d+$", ""));
+        if (p == null) return NONE;
+        double r = Math.max(0, Math.min(1, ready)), k = r * r * (3 - 2 * r);
+        ArmStance a = p.calm(), b = p.ready();
+        return new ArmStance(mix(a.shoulder, b.shoulder, k), mix(a.elbow, b.elbow, k), mix(a.wide, b.wide, k), mix(a.in, b.in, k), mix(a.roll, b.roll, k), mix(a.wrist, b.wrist, k));
     }
+
+    private static double mix(double a, double b, double k) { return a + (b - a) * k; }
 
     /** How much of the stance shows: none with something in the hand, and none at the full reach of a blow. */
     static double shown(double attack, FightPose fight, boolean holding) {
