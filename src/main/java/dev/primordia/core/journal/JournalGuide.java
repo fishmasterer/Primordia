@@ -289,7 +289,7 @@ public final class JournalGuide {
                     "Greeting a chief opens a talk at any time. Ask who they are and what they want, give food or play for them. Hold the Chief's Staff to demand tribute. They remember what you last did to them for three days.")),
             new Page("town", "Founding a town", List.of(
                     "When your tribe has won every rival and has 14 members, the chief crafts a Town Hall. Teammates may share a town or each found their own, and their towns are allied.",
-                    "Place it beside your Totem and use it (see the next page). Your kin become citizens and keep their jobs, and your land grows to 7x7 chunks. From then on the Totem, a Job Board and the bell all open the town sheet.",
+                    "Place it beside your Totem and use it (see the next page). Your kin become citizens, and your land grows to 7x7 chunks. From then on the Totem, a Job Board and the bell all open the town sheet.",
                     "The sheet lists what needs you next: click a line to go there. When citizens raise the Hall building north of the square, its Hall Desk opens the same sheet, and all of it works anywhere inside.")),
             new Page("town_hall", "Building your Town Hall", List.of(
                     "Craft it from 4 iron ingots, a bell, any banner and 3 stone bricks. Your first Hall goes beside your Totem, within 2 blocks and on the same ground, so where your Totem stands decides where your city will.",
@@ -306,7 +306,7 @@ public final class JournalGuide {
                     "The tiles below open the fund, what each day earns and costs, and your town's bell, look, name and other pages.",
                     "Try this: click Food and see what brings it in. Then set idle builders to Fields and look at the change again.")),
             new Page("town_carried", "Your tribe is a town now", List.of(
-                    "Your kin are your citizens now and keep their jobs. Your huts stay, and they still sleep there. New citizens need Houses, which you build from Blueprints.",
+                    "Your kin are your citizens now. Those you gave a job keep it, and the rest find work in what you build. They still sleep in your huts. New citizens need Houses, which you build from Blueprints.",
                     "Your fighters are the town's first soldiers. Follow, Charge and Hold work as before. A small guard eats nothing, and the others eat from the food store, as everyone does.",
                     "Your Totem stands, and so does all you built. The Totem, a Job Board and the Hall's bell all open your town's page.",
                     "The Hall gave you a Town Chest, a Claim Post and an Atlas. The chest turns goods into materials and [money]. The post claims a wellspring. The Atlas shows the cities around you.")),
