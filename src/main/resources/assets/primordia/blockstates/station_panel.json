@@ -1,0 +1,14 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "primordia:block/station/panel",
+        "weight": 9
+      },
+      {
+        "model": "primordia:block/station/panel_niche",
+        "weight": 1
+      }
+    ]
+  }
+}
