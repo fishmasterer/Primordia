@@ -202,9 +202,15 @@ public final class Deeds {
         Notify.chat(p, Notify.Tone.NEWS, "voyage.drive.old_marks");
     }
 
+    /** The drives a pilot's alliances had given them when it took fewer: theirs to keep. */
+    static Set<String> keptDrives(MinecraftServer server, UUID who) {
+        return Data.get(server).peek(who).map(r -> r.drives).orElse(Set.of());
+    }
+
     /** Tells a pilot whose badges just put a drive on sale, or gave it to them. */
     private static void drives(ServerPlayer p, java.util.function.ToIntFunction<String> was, java.util.function.ToIntFunction<String> now) {
-        Set<String> had = Voyage.Data.get(p.server).drives(p.getUUID());
+        Set<String> had = new LinkedHashSet<>(Voyage.Data.get(p.server).drives(p.getUUID()));
+        had.addAll(keptDrives(p.server, p.getUUID()));
         for (var l : dev.primordia.core.voyage.DriveLicences.ALL) {
             if (had.contains(l.drive().unlock) || l.given(was)) continue;
             if (l.given(now)) Notify.chat(p, Notify.Tone.NEWS, "voyage.drive.given", l.drive().title);
@@ -460,6 +466,11 @@ public final class Deeds {
         catchUp(p);
     }
 
+    /** Lets a player keep these drives, as an update did. */
+    public static void forTestsKept(ServerPlayer p, List<String> drives) {
+        Data.get(p.server).of(p.getUUID()).drives.addAll(drives);
+    }
+
     /** Gives a player a badge at a tier. */
     public static void forTestsBadge(ServerPlayer p, String badge, int tier) {
         Row r = Data.get(p.server).of(p.getUUID());
@@ -506,6 +517,8 @@ public final class Deeds {
         /** What an update changed their philosophy from, until they have been told, or empty. */
         String was = "";
         List<Path> paths = List.of();
+        /** The drives an update let them keep ({@link dev.primordia.core.voyage.DriveLicences#oldGifts}). */
+        final Set<String> drives = new LinkedHashSet<>();
         /** The day the ship power was last used, or -1. */
         long powerDay = -1;
         /** What each count-once badge has counted, up to its top tier. */
@@ -577,6 +590,7 @@ public final class Deeds {
                 t.putString("Philosophy", r.philosophy);
                 if (!r.was.isEmpty()) t.putString("Was", r.was);
                 t.put("Paths", strings(r.paths.stream().map(Path::name).toList()));
+                if (!r.drives.isEmpty()) t.put("Drives", strings(r.drives));
                 t.putLong("PowerDay", r.powerDay);
                 CompoundTag subjects = new CompoundTag();
                 r.subjects.forEach((k, v) -> subjects.put(k, strings(v)));
@@ -600,6 +614,7 @@ public final class Deeds {
                 r.philosophy = t.getString("Philosophy");
                 r.was = t.getString("Was");
                 r.paths = t.getList("Paths", Tag.TAG_STRING).stream().map(x -> Path.valueOf(x.getAsString())).toList();
+                for (Tag x : t.getList("Drives", Tag.TAG_STRING)) r.drives.add(x.getAsString());
                 r.powerDay = t.getLong("PowerDay");
                 CompoundTag subjects = t.getCompound("Subjects"), sums = t.getCompound("Sums"), paid = t.getCompound("Paid");
                 for (String k : subjects.getAllKeys()) {

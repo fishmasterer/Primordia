@@ -44,20 +44,20 @@ public final class KeepPlan extends Capital {
     /** The mark on their cloth, from where to where in each row out from its middle: a pair of horns on one stem. */
     private static final int[][] MARK = {{2, 2}, {2, 2}, {1, 2}, {0, 1}, {0, 0}, {0, 0}};
 
-    private KeepPlan(HqModels.Dress dress, String other, State state, Set<Integer> gunsOut) {
+    private KeepPlan(HqModels.Dress dress, String other, HqState state, Set<Integer> gunsOut) {
         super(dress, other, state, gunsOut);
     }
 
     /** The city as it is with nothing amiss. */
     public static HqPlan plan(HqModels.Dress dress) {
-        return plan(dress, dress.colour(), State.BUSY, Set.of());
+        return plan(dress, dress.colour(), HqState.BUSY, Set.of());
     }
 
     /**
      * @param other   the colour of the town it is won by or partnered with; unused while it is neither
      * @param gunsOut which of the four guns are knocked out, by their order among the spots
      */
-    public static HqPlan plan(HqModels.Dress dress, String other, State state, Set<Integer> gunsOut) {
+    public static HqPlan plan(HqModels.Dress dress, String other, HqState state, Set<Integer> gunsOut) {
         KeepPlan k = new KeepPlan(dress, other, state, gunsOut);
         k.ground();
         k.rock();
@@ -90,7 +90,7 @@ public final class KeepPlan extends Capital {
      * The Seat by itself, on its rock with the stair before it, for a world where the old city stays and the whole Keep has no room.
      * It is counted from the same middle as the city is, so its ground is {@link #SEAT_GROUND}.
      */
-    public static CityBuilder.Plan seatAlone(HqModels.Dress dress, String other, State state) {
+    public static CityBuilder.Plan seatAlone(HqModels.Dress dress, String other, HqState state) {
         KeepPlan k = new KeepPlan(dress, other, state, Set.of());
         k.rock();
         k.seat();
@@ -338,7 +338,7 @@ public final class KeepPlan extends Capital {
         int back = BACK + 4;
         for (int x = cx - 11; x <= cx + 11; x++) for (int y = 1; y < high; y++) if (Math.abs(x - cx) + Math.max(0, y - 9) < 12) m.set(x, y, back, Math.floorMod(x - cx, 6) == 0 ? RIB.at(x, y, back) : y == 7 ? SLIT : BODY.at(x, y, back));
         // Its door comes down when the city is attacked.
-        if (state == State.ATTACKED) for (int x = cx - 11; x <= cx + 11; x++) for (int y = 1; y < high; y++) {
+        if (state == HqState.ATTACKED) for (int x = cx - 11; x <= cx + 11; x++) for (int y = 1; y < high; y++) {
             int dx = Math.abs(x - cx);
             if (dx + Math.max(0, y - (high - 4)) >= 12) continue;
             m.set(x, y, FRONT - 2, y == 1 ? Math.floorMod(x, 4) < 2 ? "yellow_concrete" : "black_concrete" : y % 4 == 0 || dx % 6 == 5 ? "polished_blackstone" : y % 4 == 2 ? "waxed_exposed_copper" : "waxed_exposed_cut_copper");
@@ -501,7 +501,7 @@ public final class KeepPlan extends Capital {
         spot(Use.GUARD, -8, 1, FRONT + 5, 0);
         spot(Use.GUARD, 9, 1, FRONT + 5, 0);
         // It shuts when the city is attacked: two leaves of copper and steel.
-        if (state == State.ATTACKED) for (int x = -9; x <= 9; x++) for (int y = 1; y <= 15; y++) m.set(x, y, 72, x == 0 ? STEEL : y % 5 == 0 ? "polished_blackstone" : Math.abs(x) % 3 == 0 ? "waxed_exposed_copper" : "waxed_exposed_cut_copper");
+        if (state == HqState.ATTACKED) for (int x = -9; x <= 9; x++) for (int y = 1; y <= 15; y++) m.set(x, y, 72, x == 0 ? STEEL : y % 5 == 0 ? "polished_blackstone" : Math.abs(x) % 3 == 0 ? "waxed_exposed_copper" : "waxed_exposed_cut_copper");
     }
 
     // ---- the main way ------------------------------------------------------------------------------------------------
@@ -647,7 +647,7 @@ public final class KeepPlan extends Capital {
      */
     private void warHall() {
         int x0 = -72, x1 = -16, z0 = -34, z1 = -5, cz = (z0 + z1) / 2;
-        boolean dark = state == State.CONQUERED;
+        boolean dark = state == HqState.CONQUERED;
         String lamp = dark ? DARK : BULB, slit = dark ? "black_concrete" : SLIT;
         for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) m.set(x, 0, z, "polished_deepslate");
         for (int y = 1; y <= 13; y++) {
@@ -903,9 +903,9 @@ public final class KeepPlan extends Capital {
                     if (y <= y0 + 9 && z < -48) continue;
                     if (y <= y0 + 9) m.set(x, y, z, frame ? RIB.at(x, y, z) : "air");
                     else if (y == y0 + 10) m.set(x, y, z, z < -48 ? "air" : RIB.at(x, y, z));
-                    else if (z == face - 2 && !frame && state == State.CONQUERED) m.set(x, y, z, "sea_lantern"); // white behind the winner's own colour
+                    else if (z == face - 2 && !frame && state == HqState.CONQUERED) m.set(x, y, z, "sea_lantern"); // white behind the winner's own colour
                     else if (z < face - 1) m.set(x, y, z, z == -51 && y <= 34 ? "air" : "polished_blackstone");
-                    else if (z == face - 1) m.set(x, y, z, frame ? RIB.at(x, y, z) : state == State.CONQUERED ? other + "_stained_glass" : SLIT);
+                    else if (z == face - 1) m.set(x, y, z, frame ? RIB.at(x, y, z) : state == HqState.CONQUERED ? other + "_stained_glass" : SLIT);
                     else if (z >= face) m.set(x, y, z, frame && z == face + 1 ? STEEL : frame ? RIB.at(x, y, z) : "air");
                 }
         }
@@ -925,7 +925,7 @@ public final class KeepPlan extends Capital {
             spot(Use.PERSON, side * 8, y0, -64, side < 0 ? 270 : 90);
         }
         seatInside(y0, top);
-        if (state == State.ATTACKED && guns.size() == 4) surrender(cz);
+        if (state == HqState.ATTACKED && guns.size() == 4) surrender(cz);
     }
 
     /** With the last gun gone, a white cloth hangs between the horns, from a chain that runs from one to the other. */

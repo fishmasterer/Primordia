@@ -37,20 +37,20 @@ public final class SanctuaryPlan extends Capital {
     };
     private static final Mix FOOT = (x, y, z) -> y % 6 == 5 ? "quartz_bricks" : Mason.chance(x, y, z, 24) < .75 ? "calcite" : "diorite";
 
-    private SanctuaryPlan(HqModels.Dress dress, String other, State state, Set<Integer> gunsOut) {
+    private SanctuaryPlan(HqModels.Dress dress, String other, HqState state, Set<Integer> gunsOut) {
         super(dress, other, state, gunsOut);
     }
 
     /** The city as it is with nothing amiss. */
     public static HqPlan plan(HqModels.Dress dress) {
-        return plan(dress, dress.colour(), State.BUSY, Set.of());
+        return plan(dress, dress.colour(), HqState.BUSY, Set.of());
     }
 
     /**
      * @param other   the colour of the town it is won by or partnered with; unused while it is neither
      * @param gunsOut which of the four guns are knocked out, by their order among the spots
      */
-    public static HqPlan plan(HqModels.Dress dress, String other, State state, Set<Integer> gunsOut) {
+    public static HqPlan plan(HqModels.Dress dress, String other, HqState state, Set<Integer> gunsOut) {
         SanctuaryPlan k = new SanctuaryPlan(dress, other, state, gunsOut);
         k.terraces();
         k.gardens();
@@ -86,7 +86,7 @@ public final class SanctuaryPlan extends Capital {
     }
 
     /** The Seat by itself on a low step, for a world where the old city stays: counted from the middle of its own floor, whose ground is y 0. */
-    public static CityBuilder.Plan seatAlone(HqModels.Dress dress, String other, State state) {
+    public static CityBuilder.Plan seatAlone(HqModels.Dress dress, String other, HqState state) {
         SanctuaryPlan k = new SanctuaryPlan(dress, other, state, Set.of());
         k.m.ring(0, SEAT, 0, 26, 0, 0, PAVE);
         k.seat(0);

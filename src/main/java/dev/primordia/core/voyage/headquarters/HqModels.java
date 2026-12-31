@@ -1,7 +1,13 @@
 package dev.primordia.core.voyage.headquarters;
 
+import dev.primordia.core.voyage.headquarters.station.LensStation;
+import dev.primordia.core.voyage.headquarters.station.PortStation;
+import dev.primordia.core.voyage.headquarters.station.RoundStation;
+import dev.primordia.core.voyage.headquarters.station.WorksStation;
+
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Set;
 
 /** The model of each kind of headquarters. A kind without one yet has the plain stand-in of its form ({@link HqStandIn}). */
 public final class HqModels {
@@ -21,21 +27,48 @@ public final class HqModels {
         HqPlan plan(Dress dress);
     }
 
+    /** A model that can also be drawn attacked, taken or shared. */
+    @FunctionalInterface
+    public interface Standing {
+        /**
+         * The same place, with the same spots and boxes, as things stand.
+         *
+         * @param other   the dye of whoever has won it or shares it; unused while nobody does
+         * @param gunsOut which of its four guns are knocked out, by their order among the spots
+         */
+        HqPlan plan(Dress dress, String other, HqState state, Set<Integer> gunsOut);
+    }
+
     /** @param version raise it when a model's blocks change, by one: headquarters that stand are laid again */
     private record Entry(Model model, int version) {}
 
     private static final Map<HqKind, Entry> MODELS = new EnumMap<>(HqKind.class);
+    private static final Map<HqKind, Standing> STANDING = new EnumMap<>(HqKind.class);
     /** What the stand-ins count as: every real model's version is higher. */
     private static final int STAND_IN = 1;
 
     // A model takes its kind's place with a line here: MODELS.put(HqKind.TRADER, new Entry(TraderStation::plan, 2));
     static {
-        MODELS.put(HqKind.WARLIKE, new Entry(KeepPlan::plan, 2));
-        MODELS.put(HqKind.DEVOUT, new Entry(SanctuaryPlan::plan, 2));
-        MODELS.put(HqKind.WARDEN, new Entry(GrovePlan::plan, 2));
-        MODELS.put(HqKind.MINSTREL, new Entry(FestivalPlan::plan, 2));
-        MODELS.put(HqKind.TRADER, new Entry(dev.primordia.core.voyage.headquarters.station.PortStation::plan, 2));
+        put(HqKind.WARLIKE, KeepPlan::plan, KeepPlan::plan, 2);
+        put(HqKind.DEVOUT, SanctuaryPlan::plan, SanctuaryPlan::plan, 2);
+        put(HqKind.WARDEN, GrovePlan::plan, GrovePlan::plan, 2);
+        put(HqKind.MINSTREL, FestivalPlan::plan, FestivalPlan::plan, 2);
+        put(HqKind.TRADER, PortStation::plan, PortStation::plan, 3);
+        put(HqKind.SCHOLAR, LensStation::plan, LensStation::plan, 2);
+        put(HqKind.BUILDER, WorksStation::plan, WorksStation::plan, 2);
+        put(HqKind.ENVOY, RoundStation::plan, RoundStation::plan, 2);
         for (HqKind k : HqKind.values()) MODELS.putIfAbsent(k, new Entry(k.form == HqKind.Form.STATION ? HqStandIn::station : HqStandIn::city, STAND_IN));
+    }
+
+    private static void put(HqKind kind, Model model, Standing standing, int version) {
+        MODELS.put(kind, new Entry(model, version));
+        STANDING.put(kind, standing);
+    }
+
+    /** As things stand there. A kind whose model knows no other look keeps its everyday one. */
+    public static HqPlan plan(HqKind kind, Dress dress, String other, HqState state, Set<Integer> gunsOut) {
+        Standing s = STANDING.get(kind);
+        return s == null ? plan(kind, dress) : s.plan(dress, other, state, gunsOut);
     }
 
     public static HqPlan plan(HqKind kind, Dress dress) {

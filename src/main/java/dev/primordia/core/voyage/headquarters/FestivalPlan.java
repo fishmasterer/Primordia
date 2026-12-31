@@ -32,20 +32,20 @@ public final class FestivalPlan extends Capital {
         return "red_sandstone";
     };
 
-    private FestivalPlan(HqModels.Dress dress, String other, State state, Set<Integer> gunsOut) {
+    private FestivalPlan(HqModels.Dress dress, String other, HqState state, Set<Integer> gunsOut) {
         super(dress, other, state, gunsOut);
     }
 
     /** The city as it is with nothing amiss. */
     public static HqPlan plan(HqModels.Dress dress) {
-        return plan(dress, dress.colour(), State.BUSY, Set.of());
+        return plan(dress, dress.colour(), HqState.BUSY, Set.of());
     }
 
     /**
      * @param other   the colour of the town it is won by or partnered with; unused while it is neither
      * @param gunsOut which of the four guns are knocked out, by their order among the spots
      */
-    public static HqPlan plan(HqModels.Dress dress, String other, State state, Set<Integer> gunsOut) {
+    public static HqPlan plan(HqModels.Dress dress, String other, HqState state, Set<Integer> gunsOut) {
         FestivalPlan k = new FestivalPlan(dress, other, state, gunsOut);
         k.ground();
         k.rise();
@@ -74,7 +74,7 @@ public final class FestivalPlan extends Capital {
     }
 
     /** The Seat by itself, for a world where the old city stays: the hall and its fan, on a floor one above the ground at y 0. */
-    public static CityBuilder.Plan seatAlone(HqModels.Dress dress, String other, State state) {
+    public static CityBuilder.Plan seatAlone(HqModels.Dress dress, String other, HqState state) {
         FestivalPlan k = new FestivalPlan(dress, other, state, Set.of());
         for (int x = -22; x <= 22; x++) for (int z = SEAT - 24; z <= SEAT + 24; z++) k.m.set(x, 0, z, PAVE);
         k.seat(0);

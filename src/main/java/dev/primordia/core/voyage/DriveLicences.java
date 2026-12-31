@@ -8,7 +8,7 @@ import java.util.function.ToIntFunction;
 
 /**
  * How the two furthest drives are earned: as in Spore, a badge for charting stars puts one on sale at the empires'
- * yards, and then it is bought. An ally gives it for nothing, so a town of diplomats needs neither the stars nor the
+ * yards, and then it is bought. Enough alliances give it for nothing, so a town of diplomats needs neither the stars nor the
  * money, and the Rift drive also comes by itself to whoever has charted a hundred stars, so nobody at odds with every
  * empire is shut out of the heart of the galaxy. Pure.
  */
@@ -45,7 +45,7 @@ public final class DriveLicences {
         }
     }
 
-    public static final Licence RIFT = new Licence(ShipPart.RIFT_DRIVE, 2, 8_000, 1, 3), HEART = new Licence(ShipPart.HEART_DRIVE, 3, 24_000, 2, 0);
+    public static final Licence RIFT = new Licence(ShipPart.RIFT_DRIVE, 2, 20_000, 2, 3), HEART = new Licence(ShipPart.HEART_DRIVE, 3, 60_000, 3, 0);
     public static final List<Licence> ALL = List.of(RIFT, HEART);
 
     public static Optional<Licence> of(ShipPart p) {
@@ -67,6 +67,11 @@ public final class DriveLicences {
         Set<String> out = new LinkedHashSet<>();
         for (Licence l : ALL) if (l.given(tier)) out.add(l.drive().unlock);
         return out;
+    }
+
+    /** What this many alliances had given a pilot before the prices went up: one the Rift drive, three the Heart drive. They keep it. */
+    public static List<String> oldGifts(int alliances) {
+        return alliances >= 3 ? List.of("ring4", "ring5") : alliances >= 1 ? List.of("ring4") : List.of();
     }
 
     /** One line on how a find of these is earned, or empty for another. */

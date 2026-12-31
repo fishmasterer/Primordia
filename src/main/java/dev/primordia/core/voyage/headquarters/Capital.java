@@ -10,9 +10,6 @@ import java.util.Set;
 
 /** What the capitals that are cities have in common (docs/headquarters.md): their ground, the state they are drawn in, and small helps. */
 public abstract class Capital {
-    /** How it stands with the empire that lives there: a look of the same place, whose spots and boxes are the same in all of them. */
-    public enum State { BUSY, ATTACKED, CONQUERED, PARTNERED }
-
     /** Half the city's width and depth, where the city starts behind its landing field, and where that field ends. */
     public static final int HALF = 80, FRONT = 80, FIELD = 146;
     /** What every light becomes while the city is attacked. */
@@ -24,12 +21,12 @@ public abstract class Capital {
     final List<Spot> spots = new ArrayList<>();
     /** The empire's dye, and that of the town it is won by or partnered with. */
     final String own, other;
-    final State state;
+    final HqState state;
     /** The guns that are knocked out, by their order among the spots. */
     final Set<Integer> guns;
     final int seed;
 
-    Capital(HqModels.Dress dress, String other, State state, Set<Integer> gunsOut) {
+    Capital(HqModels.Dress dress, String other, HqState state, Set<Integer> gunsOut) {
         this.own = dress.colour();
         this.other = other;
         this.state = state;
@@ -56,11 +53,11 @@ public abstract class Capital {
     }
 
     boolean attacked() {
-        return state == State.ATTACKED;
+        return state == HqState.ATTACKED;
     }
 
     boolean won() {
-        return state == State.CONQUERED;
+        return state == HqState.CONQUERED;
     }
 
     /** While it is attacked every one of these lights burns red. */

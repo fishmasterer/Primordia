@@ -40,20 +40,20 @@ public final class GrovePlan extends Capital {
         return "mud_bricks";
     };
 
-    private GrovePlan(HqModels.Dress dress, String other, State state, Set<Integer> gunsOut) {
+    private GrovePlan(HqModels.Dress dress, String other, HqState state, Set<Integer> gunsOut) {
         super(dress, other, state, gunsOut);
     }
 
     /** The city as it is with nothing amiss. */
     public static HqPlan plan(HqModels.Dress dress) {
-        return plan(dress, dress.colour(), State.BUSY, Set.of());
+        return plan(dress, dress.colour(), HqState.BUSY, Set.of());
     }
 
     /**
      * @param other   the colour of the town it is won by or partnered with; unused while it is neither
      * @param gunsOut which of the four guns are knocked out, by their order among the spots
      */
-    public static HqPlan plan(HqModels.Dress dress, String other, State state, Set<Integer> gunsOut) {
+    public static HqPlan plan(HqModels.Dress dress, String other, HqState state, Set<Integer> gunsOut) {
         GrovePlan k = new GrovePlan(dress, other, state, gunsOut);
         k.ground();
         k.rise();
@@ -80,7 +80,7 @@ public final class GrovePlan extends Capital {
     }
 
     /** The Seat by itself, for a world where the old city stays: the great tree, whose floor is one above the ground at y 0. */
-    public static CityBuilder.Plan seatAlone(HqModels.Dress dress, String other, State state) {
+    public static CityBuilder.Plan seatAlone(HqModels.Dress dress, String other, HqState state) {
         GrovePlan k = new GrovePlan(dress, other, state, Set.of());
         k.m.ring(0, SEAT, 0, 24, 0, 0, EARTH);
         k.seat(0);

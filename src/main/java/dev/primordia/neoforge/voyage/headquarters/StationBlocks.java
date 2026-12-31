@@ -40,6 +40,7 @@ public final class StationBlocks {
         plain("skirting", MapColor.PODZOL, 0);
         plain("prices", MapColor.COLOR_BROWN, 9);
         plain("lamp", MapColor.SAND, 15);
+        plain("alarm", MapColor.FIRE, 11);
         BLOCKS.register("station_rib", () -> new RotatedPillarBlock(shell(MapColor.DEEPSLATE)));
         BLOCKS.register("station_deck_lit", () -> new Lines(shell(MapColor.DEEPSLATE).lightLevel(s -> 9)));
         BLOCKS.register("station_strip", () -> new Strip(shell(MapColor.QUARTZ).lightLevel(s -> 13)));
