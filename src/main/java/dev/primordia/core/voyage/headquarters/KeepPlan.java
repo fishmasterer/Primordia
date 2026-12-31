@@ -938,7 +938,7 @@ public final class KeepPlan {
 
     /** With the last gun gone, a white cloth hangs between the horns, from a chain that runs from one to the other. */
     private void surrender(int z) {
-        for (int side : new int[] {-1, 1}) for (int x = 0; x <= 40 && m.empty(side * x, 80, z); x++) m.set(side * x, 80, z, "chain[axis=x]");
+        for (int side : new int[] {-1, 1}) for (int x = side < 0 ? 0 : 1; x <= 40 && m.empty(side * x, 80, z); x++) m.set(side * x, 80, z, "chain[axis=x]");
         for (int x = -10; x <= 10; x++) for (int y = 58; y <= 79; y++) {
             if (y < 62 && Math.abs(x) < 62 - y) continue; // two tails, as their own have
             m.set(x, y, z + (int) Math.round(Math.sin(x * .45 + y * .2)), y == 79 ? STEEL : "white_wool");
