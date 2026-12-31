@@ -326,6 +326,7 @@ public final class BodyMesher {
      */
     public static ArmAngles armAngles(CreatureRig.Motion m, double attack, int side) {
         double shoulder = 0, elbow = 0.5, grip = 0.25;
+        if (m != null) attack *= 1 - Math.min(1, m.life().fight(FightPose.Ch.OWN));
         if (m != null) {
             double phase = 2 * Math.PI * m.cyclePhase() + side * Math.PI;
             shoulder += WALK_SWING * Math.sin(phase) * m.moving();
@@ -367,10 +368,18 @@ public final class BodyMesher {
         // Pitch axis: swinging about it moves the arm forward (+fwd) and back.
         Vec3 lateral = down.cross(fwd).normalize();
         if (lateral.length() < 1e-6) lateral = new Vec3(1, 0, 0);
-        Vec3 hangs = radial.scale(0.45 + fight.get(FightPose.Ch.WIDE)).add(down.scale(0.9)).normalize();
-        Vec3 upperDir = rotate(hangs, lateral, a.shoulder() + fight.get(FightPose.Ch.ARMS) + right * fight.get(FightPose.Ch.SWAY));
+        boolean main = radial.x() >= 0; // each arm has its own part in what the body does
+        double swing = fight.get(main ? FightPose.Ch.ARM : FightPose.Ch.ARM_LEFT), out = fight.get(main ? FightPose.Ch.OUT : FightPose.Ch.OUT_LEFT),
+                fold = fight.get(main ? FightPose.Ch.BEND : FightPose.Ch.BEND_LEFT), in = fight.get(main ? FightPose.Ch.IN : FightPose.Ch.IN_LEFT);
+        Vec3 hangs = radial.scale(0.45 + fight.get(FightPose.Ch.WIDE) + out).add(down.scale(0.9)).normalize();
+        Vec3 upperDir = rotate(hangs, lateral, a.shoulder() + swing + fight.get(FightPose.Ch.ARMS) + right * fight.get(FightPose.Ch.SWAY));
         Vec3 elbow = shoulder.add(upperDir.scale(reach * 0.5));
-        Vec3 foreDir = rotate(upperDir, lateral, Math.max(0.05, 0.9 + a.elbow() + 0.8 * bend + fight.get(FightPose.Ch.ELBOW)));
+        Vec3 foreDir = rotate(upperDir, lateral, Math.max(0.05, 0.9 + a.elbow() + 0.8 * bend + fold + fight.get(FightPose.Ch.ELBOW)));
+        if (in != 0) { // about the upper arm, as a shoulder turns
+            double by = lateral.dot(radial) < 0 ? in : -in;
+            foreDir = rotate(foreDir, upperDir, by);
+            lateral = rotate(lateral, upperDir, by);
+        }
         Vec3 wrist = elbow.add(foreDir.scale(reach * 0.45));
         return new ArmJoints(shoulder, elbow, wrist, foreDir, lateral, a);
     }
