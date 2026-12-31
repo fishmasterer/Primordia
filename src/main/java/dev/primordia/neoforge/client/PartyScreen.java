@@ -665,7 +665,7 @@ public final class PartyScreen extends TroopYardScreen {
             if (captives) return mine ? List.of(Tidepool.tr("party.captives.size", size, most), Tidepool.tr("party.captives.size.why", CaptiveRules.GUARDS), Tidepool.tr("party.captives.over"))
                     : List.of(Tidepool.tr("party.captives.jail.size", size, most), Tidepool.tr("party.captives.jail.why", CaptiveRules.JAIL, CaptiveRules.JAIL_LEVEL), Tidepool.tr("party.captives.over"));
             List<String> out = new ArrayList<>(List.of(Tidepool.tr(mine || captain() ? "party.size" : "party.garrison.size", size, most)));
-            if (!mine && home()) out.add(Tidepool.tr("party.garrison.eats", RosterRules.eatsHome(size, 0), SquadTuning.now().freeGuard()));
+            if (!mine && home()) out.add(Tidepool.tr("party.garrison.eats", RosterRules.eatsHome(size, 0, out()), SquadTuning.now().freeGuard()));
             if (mine) {
                 out.add("+" + RosterRules.PARTY + " " + Tidepool.tr("party.size.base"));
                 int level = view.numbers().most() - view.numbers().heroTroops() - (view.numbers().marshal() ? RosterRules.MARSHAL : 0) - RosterRules.PARTY;
@@ -697,7 +697,7 @@ public final class PartyScreen extends TroopYardScreen {
         if (!captives) {
             if (!mine.isEmpty()) {
                 List<RosterRules.Reason> why = reasons();
-                int morale = RosterRules.morale(why), days = RosterRules.days(food(), mouths());
+                int morale = RosterRules.morale(why), days = RosterRules.days(food(), mouths(), free());
                 x = say(f, Tidepool.tr("party.says.morale", morale), x, y, true, morale >= 40 ? SOFT : BAD, () -> {
                     List<String> out = new ArrayList<>(List.of(Tidepool.tr("party.morale", morale)));
                     for (RosterRules.Reason r : why) out.add((r.key().equals("base") ? "" : r.amount() > 0 ? "\u00a7a" : "\u00a7c") + signed(r.amount()) + " " + Tidepool.tr("party.morale." + r.key()));
@@ -705,7 +705,7 @@ public final class PartyScreen extends TroopYardScreen {
                     return out;
                 });
                 say(f, Tidepool.tr("party.says.food", days), x, y, true, days < 1 ? BAD : SOFT, () -> List.of(
-                        Tidepool.tr("party.food"), Tidepool.tr("party.food.has", food()), Tidepool.tr("party.food.eats", RosterRules.eats(mouths())), Tidepool.tr("party.food.pack", RosterRules.PACK_DAYS), Tidepool.tr("party.food.fare", dev.primordia.core.civ.war.Fare.MORALE)));
+                        Tidepool.tr("party.food"), Tidepool.tr("party.food.has", food()), Tidepool.tr("party.food.eats", RosterRules.eats(mouths(), free())), Tidepool.tr("party.food.pack", RosterRules.PACK_DAYS), Tidepool.tr("party.food.fare", dev.primordia.core.civ.war.Fare.MORALE)));
             }
             y += LINE;
         }
@@ -717,7 +717,7 @@ public final class PartyScreen extends TroopYardScreen {
             return out;
         });
         if (!captives && !paid()) {
-            int road = RosterRules.eats(mouths()), here = home() ? RosterRules.eatsHome(draft.other().size(), draft.jail().size()) : 0;
+            int road = RosterRules.eats(mouths(), free()), here = home() ? RosterRules.eatsHome(draft.other().size(), draft.jail().size(), out()) : 0;
             say(f, Tidepool.tr("party.says.eats", road + here), x, y, true, SOFT, () -> {
                 List<String> out = new ArrayList<>(List.of(Tidepool.tr("party.eats", road + here)));
                 if (road > 0) out.add(road + "  " + Tidepool.tr("party.eats.road"));
@@ -840,9 +840,19 @@ public final class PartyScreen extends TroopYardScreen {
         return draft.party().size() + draft.held().size();
     }
 
+    /** How many of the party eat nothing. */
+    private int free() {
+        return RosterRules.free(draft.party().size(), view.numbers().before());
+    }
+
+    /** How many of the town's are out, as the page stands. */
+    private int out() {
+        return view.numbers().others() + draft.party().size();
+    }
+
     /** What the party carries, once it is packed from the store beside it. */
     private int food() {
-        int pack = home() ? RosterRules.eats(mouths()) * RosterRules.PACK_DAYS : 0;
+        int pack = home() ? RosterRules.eats(mouths(), free()) * RosterRules.PACK_DAYS : 0;
         return Math.max(view.numbers().food(), Math.min(pack, view.numbers().food() + view.numbers().store()));
     }
 

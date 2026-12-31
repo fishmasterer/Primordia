@@ -35,6 +35,9 @@ public record LightRing(double x, double y, double z, double far, double starts,
         }
     }
 
+    /** The seconds its sound draws in for before it sets out. */
+    public static final double LEADS = 0.5;
+
     /** How long one that far takes when nothing else says so: a village is crossed in 2 seconds, a great city in 4. */
     public static double seconds(double far) { return Math.clamp(far / 22, 2, 4); }
 

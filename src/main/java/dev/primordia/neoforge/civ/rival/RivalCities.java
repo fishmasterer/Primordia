@@ -771,11 +771,19 @@ public final class RivalCities {
         Optional<RivalCity> c = data.get(city);
         Optional<Town> t = TownSavedData.get(server).get(town);
         if (c.isEmpty() || t.isEmpty()) return 0;
+        return add(server, c.get(), t.get(), (amount > 0 ? (int) Math.round(amount * c.get().trait().multiplier(source, lessRenowned)) : amount) * CityRace.POINT, source);
+    }
+
+    /** {@link #addLoyalty} of an amount in hundredths of a point, as it is, whatever the city's trait. Nothing if the town's ally leads there: allies don't pull each other down. */
+    static int add(MinecraftServer server, RivalCity c, Town t, int hundredths, LoyaltySource source) {
+        RivalCityData data = RivalCityData.get(server);
+        UUID city = c.id(), town = t.id();
         long online = TownSavedData.get(server).onlineDays(town);
         CityStanding s = data.standing(city, town, online);
+        if (hundredths > 0 && !s.holds() && Races.leadsAnAlly(server, c, source.bar, town, true)) return 0;
         // Courting a city another town holds: each bar stops at the challenge cap (rival multiplayer design, step 6).
         int most = !s.holds() && Contest.courtingHeld(server, city, town) ? dev.primordia.core.civ.rival.ContestRules.CHALLENGE_CAP : RivalCityRules.JOIN;
-        RivalCityRules.Applied a = RivalCityRules.addLoyalty(s, data.race(city), c.get(), amount, source, lessRenowned, relation(server, c.get(), t.get()), most,
+        RivalCityRules.Applied a = RivalCityRules.add(s, data.race(city), hundredths, source, relation(server, c, t), most,
                 closed(server, city, town), seatFree(server, city), online);
         data.setRace(city, a.race());
         data.put(a.standing());
@@ -784,11 +792,17 @@ public final class RivalCities {
             NeoForge.EVENT_BUS.post(new CityEvent.LoyaltyChanged(server, city, town, a.delta(),
                     s.holds() || a.joined() ? a.standing().loyalty() : a.standing().bar(source.bar), source.name(), s.holds() ? "" : source.bar.name()));
         if (a.joined()) {
-            joined(server, c.get(), t.get(), a.standing().held().orElseThrow().kind());
+            joined(server, c, t, a.standing().held().orElseThrow().kind());
             if (a.standing().held().orElseThrow().kind() == HeldKind.OCCUPIED) CityLooks.wreck(server, city);
         }
-        if (a.forSale()) Notify.eventAll(server, members(server, t.get()), "town", "civ.trade_deals.for_sale", c.get().name());
+        if (a.forSale()) Notify.eventAll(server, members(server, t), "town", "civ.trade_deals.for_sale", c.name());
         return a.delta();
+    }
+
+    /** How many cities a town holds, its first town not counted. */
+    public static int held(MinecraftServer server, Town t) {
+        RivalCityData data = RivalCityData.get(server);
+        return (int) data.atlas(t.id()).stream().filter(id -> data.existing(id, t.id()).map(CityStanding::holds).orElse(false)).count();
     }
 
     /** How far the Influence bar of a town that doesn't hold a city can go now. */
@@ -812,6 +826,7 @@ public final class RivalCities {
         int had = race.at(Bar.SWAY, town), kept = s.progress(PreachRules.ROUTE, PreachRules.SWAYED), was = PreachRules.left(kept, had, c.citizens());
         if (s.holds() || kept == swayed && was == kept) return false;
         int by = PreachRules.exact(swayed, c.citizens()) - PreachRules.exact(was, c.citizens());
+        if (by > 0 && Races.leadsAnAlly(server, c, Bar.SWAY, town, false)) return false;
         CityRace.Push push = race.push(Bar.SWAY, town, by, influenceCap(server, c, t) * CityRace.POINT);
         CityRace after = by < 0 ? race.fall(Bar.SWAY, town, -by) : push.race();
         int bar = s.bar(Bar.SWAY), now = after.at(Bar.SWAY, town) / CityRace.POINT;

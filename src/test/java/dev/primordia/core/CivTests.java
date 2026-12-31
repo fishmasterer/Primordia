@@ -2518,6 +2518,16 @@ public final class CivTests {
         check("a city's own speciality wins nothing", TradeRoute.worth("minecraft:wheat", PriceBand.SCARCE, "minecraft:wheat").loyalty() == 0);
         check("bulk materials are tagged for Builders", TradeRoute.worth("minecraft:sand", PriceBand.FAIR, "").source() == LoyaltySource.TRADE_BULK
                 && TradeRoute.worth("minecraft:wheat", PriceBand.FAIR, "").source() == LoyaltySource.TRADE);
+        check("a cart of six to a city that has its usual share is worth Spore's 8 x 6 over the cities and 6", dev.primordia.core.civ.rival.TradeRace.hundredths(dev.primordia.core.civ.rival.TradeRace.value(PriceBand.FAIR), 1, 0) == 686
+                && dev.primordia.core.civ.rival.TradeRace.hundredths(6, 4, 0) == 480);
+        check("half again more of what it is short of, half of what it is drowning in", dev.primordia.core.civ.rival.TradeRace.value(PriceBand.SCARCE) == 9 && dev.primordia.core.civ.rival.TradeRace.value(PriceBand.GLUT) == 3);
+        check("a ruler who likes you counts it for more, and one who doesn't for nothing", dev.primordia.core.civ.rival.TradeRace.hundredths(6, 1, 100) == 1371 && dev.primordia.core.civ.rival.TradeRace.hundredths(6, 1, -1) == 0);
+        check("a Fair is a crate for each sale, ten at most", dev.primordia.core.civ.rival.TradeRace.fair(6) == 6 && dev.primordia.core.civ.rival.TradeRace.fair(40) == 10);
+        check("a city's tribes are a third together, however many", dev.primordia.core.civ.rival.TradeRace.tribe(3) == 1100 && dev.primordia.core.civ.rival.TradeRace.tribe(1) == 3300);
+        java.util.UUID one = java.util.UUID.nameUUIDFromBytes(new byte[]{1}), two = java.util.UUID.nameUUIDFromBytes(new byte[]{2});
+        var level = dev.primordia.core.civ.rival.CityRace.NONE.set(Bar.TRADE, one, 500).push(Bar.TRADE, two, 500, 10000);
+        check("a lead pulled down to nothing is nobody's, and nobody has passed anybody", level.race().leads().isEmpty() && level.passed().isEmpty() && level.off() == 500);
+        check("never more than seven a day, however good the road", TradeRoute.left(TradeRoute.Grade.RAIL, 0, 40) == 7);
         check("deliveries left today", TradeRoute.left(TradeRoute.Grade.ROAD, 1) == 1 && TradeRoute.left(T, 3) == 0);
         check("a short hop grades nothing", TradeRoute.graded(10, 10, 0).isEmpty());
         check("a ride nearly all on road makes a road", TradeRoute.graded(100, 86, 0).orElseThrow() == TradeRoute.Grade.ROAD
@@ -2528,7 +2538,7 @@ public final class CivTests {
         // (6 a crate x 2 a day, less if one good is used over and over): fast enough to feel, slow enough to plan.
         tradeRank();
         workshops();
-        check("a well-run road wins a neutral city in 7 to 12 days", TradePriceSim.daysToFill(2, 2, 3) >= 7 && TradePriceSim.daysToFill(2, 2, 3) <= 12);
+        check("a well-run road wins a neutral city in 5 to 8 days: " + TradePriceSim.daysToFill(2, 2, 3), TradePriceSim.daysToFill(2, 2, 3) >= 5 && TradePriceSim.daysToFill(2, 2, 3) <= 8);
         check("one good alone takes longer, and longest at a rail", TradePriceSim.daysToFill(2, 2, 1) > TradePriceSim.daysToFill(2, 2, 3)
                 && TradePriceSim.lastPay(2, 3, 1) < TradePriceSim.lastPay(2, 2, 1));
     }
@@ -3633,7 +3643,9 @@ public final class CivTests {
         };
         check("a tribe's guards are its town's first soldiers, then its hunters, and one goes on hunting", first.apply(2, 3).equals(List.of("guard", "guard", "hunter", "hunter")) && first.apply(0, 1).isEmpty() && first.apply(9, 4).size() == 6);
         check("a garrison is 50 for each level of each Barracks", RosterRules.garrison(List.of(1, 3)) == 200 && RosterRules.garrison(List.of()) == 0);
-        check("on the road troops eat as citizens do, less each past twenty", RosterRules.eats(0) == 0 && RosterRules.eats(1) == 6 && RosterRules.eats(20) == 120 && RosterRules.eats(21) == 123 && RosterRules.days(290, 24) == 2);
+        check("on the road troops eat as citizens do, less each past twenty", RosterRules.eats(0) == 0 && RosterRules.eats(1) == 6 && RosterRules.eats(20) == 120 && RosterRules.eats(21) == 123 && RosterRules.days(290, 24, 0) == 2);
+        check("a town has one free guard, on the road first and then at home", RosterRules.eats(12, RosterRules.free(12, 0)) == 36 && RosterRules.free(12, 4) == 2 && RosterRules.free(6, 6) == 0 && RosterRules.free(4, 0) == 4 && RosterRules.eatsHome(10, 0, 12) == 30 && RosterRules.eatsHome(10, 0, 2) == 18);
+        check("a party that eats nothing never runs out", RosterRules.days(0, 6, 6) == RosterRules.LASTS && RosterRules.days(50, 0, 0) == 0);
         check("at home the first six eat nothing, the rest and the captives as citizens in a crowd", RosterRules.eatsHome(6, 0) == 0 && RosterRules.eatsHome(7, 0) == 3 && RosterRules.eatsHome(24, 0) == 54 && RosterRules.eatsHome(2, 3) == 9);
         check("four from each House and the free guard, more from a raised one", RosterRules.raises(List.of()) == 6 && RosterRules.raises(List.of(1, 1)) == 14 && RosterRules.raises(List.of(3)) > RosterRules.raises(List.of(1)));
         check("hunger slows from the first day and makes nobody leave", RosterRules.pace(0) == 1 && RosterRules.pace(1) == 0.75 && RosterRules.pace(9) == 0.75

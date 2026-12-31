@@ -10,7 +10,18 @@
     "low_offer_steps": -1,
     "insult_steps": -3,
     "generous_steps": 2,
-    "influence_share": 0.5
+    "influence_share": 0.5,
+    "trade_mult": 8,
+    "trade_base": 6,
+    "trade_delivery": 6,
+    "trade_wanted": 1.5,
+    "trade_glut": 0.5,
+    "trade_delivery_most": 10,
+    "trade_liked": 0.01,
+    "trade_from": 0,
+    "trade_deliveries_a_day": 7,
+    "trade_fair_most": 10,
+    "tribes_head": 33
   },
   "dealings": {
     "gifts": [1000, 2000, 4000],

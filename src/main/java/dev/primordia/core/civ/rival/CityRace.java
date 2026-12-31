@@ -43,7 +43,7 @@ public record CityRace(Map<Bar, Lead> leads) {
      *
      * @param off    how far it pulled somebody else down
      * @param gained how far it raised its own
-     * @param passed who lost the lead to it, if anybody did
+     * @param passed who lost the lead to it, if anybody did: one pulled down to nothing has lost it to nobody
      * @param filled whether it has just filled the bar
      */
     public record Push(CityRace race, int off, int gained, Optional<UUID> passed, boolean filled) {
@@ -78,7 +78,7 @@ public record CityRace(Map<Bar, Lead> leads) {
         int off = was == null || mine ? 0 : Math.min(was.at(), amount), had = mine ? was.at() : 0;
         if (was != null && !mine && off < was.at()) return new Push(set(b, was.who(), was.at() - off), off, 0, Optional.empty(), false);
         int now = Math.min(had + amount - off, Math.max(had, Math.min(FULL, cap)));
-        return new Push(set(b, who, now), off, now - had, was == null || mine ? Optional.empty() : Optional.of(was.who()), now >= FULL && had < FULL);
+        return new Push(set(b, who, now), off, now - had, was == null || mine || now == 0 ? Optional.empty() : Optional.of(was.who()), now >= FULL && had < FULL);
     }
 
     /** The nation that has the city does something worth {@code amount} there: whoever leads falls back, and nobody takes the lead. */

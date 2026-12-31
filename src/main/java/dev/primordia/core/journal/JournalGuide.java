@@ -698,7 +698,7 @@ public final class JournalGuide {
             new Page("squads", "Your troops", List.of(
                     "Your tribe's fighters are your first soldiers, in the fighter body you shaped. Soldiers eat in place of wages. They aren't citizens and don't work. They count in stacks: 12 Sand Levies are one row. Companions and heroes are never troops.",
                     "The troops at home are your garrison: 6 at the Hall, and 50 more for each level of a Barracks. Press [key:party] there and Recruit a citizen to make one a soldier for free. Each House can send 4 in all. Hire others abroad: see Recruiting.",
-                    "At home the first 6 eat nothing, and each other eats 3 food a day from the town's store. On the road they eat twice that. Hungry, they are slower, then stay home, and from the third day some fall ill. Nobody leaves for it.",
+                    "Your first 6 soldiers eat nothing, wherever they are. Each other eats 3 food a day from the town's store, and twice that on the road. Hungry, they are slower, then stay home, and from the third day some fall ill. Nobody leaves for it.",
                     "The garrison stands at your Guard Posts and by the Barracks. While somebody is in town you see 8 to 16 of them, and up to 24 during a raid. As one falls, another takes its place. Some citizens take up arms too: your militia.",
                     "A companion who lives in your town can lead the garrison, which makes it learn faster. On the Party screen, Choose a companion to drill them picks one.",
                     "Try this: build a Barracks, recruit a citizen, then place a Guard Post. To take troops out into the world, see Your party.")),
