@@ -49,6 +49,7 @@ public final class JournalTests {
         bodiesAreKept();
         extrasKeepWhatThePlayerDoes();
         recordsAddUp();
+        lifeStats();
         voyageGuideLeadsToTheKiln();
         spaceHasItsOwnChapter();
         rulersStandByTheirCivilization();
@@ -543,6 +544,22 @@ public final class JournalTests {
         check("extras are in " + X.getSimpleName(), true);
     }
 
+    /** The stages' numbers: in their order, none of 0, and what is only counted since an update says so. */
+    static void lifeStats() {
+        var S = dev.primordia.core.journal.LifeStats.Stat.class;
+        var won = dev.primordia.core.journal.LifeStats.Stat.BATTLES_WON;
+        var x = dev.primordia.core.journal.JournalExtras.EMPTY.count(won.tally(), 3);
+        var old = new dev.primordia.core.journal.LifeStats.Builder().put(Enum.valueOf(S, "HEROES"), 2).counted(x).put(Enum.valueOf(S, "TOWN_LEVEL"), 4).put(Enum.valueOf(S, "KIN"), 0)
+                .put(Enum.valueOf(S, "STARS"), 100, true, "").build(12);
+        var civ = dev.primordia.core.journal.LifeStats.Group.CIVILIZATION;
+        check("in order, with no empty ones: " + old.rows(), old.rows().size() == 4 && old.of(civ).stream().map(r -> r.stat().name()).toList().equals(List.of("TOWN_LEVEL", "BATTLES_WON", "HEROES")));
+        check("an old player is told what is young", old.young(civ) && !old.young(dev.primordia.core.journal.LifeStats.Group.SPACE));
+        check("a new player isn't", !new dev.primordia.core.journal.LifeStats(old.rows(), -1).young(civ));
+        check("time", dev.primordia.core.journal.LifeStats.time(1200 * 59).equals("59m") && dev.primordia.core.journal.LifeStats.time(1200 * 725).equals("12h 5m"));
+        check("way", dev.primordia.core.journal.LifeStats.way(99_999).equals("999 m") && dev.primordia.core.journal.LifeStats.way(1_249_999).equals("12.4 km"));
+        check("a count never turns over", x.count("a", Integer.MAX_VALUE).count("a", 5).tally("a") == Integer.MAX_VALUE);
+    }
+
     /** Records: totals always, standouts only when there is one; deaths repeat in the Chronicle and are counted. */
     static void recordsAddUp() {
         var empty = JournalPages.snapshot(Journal.EMPTY, 0, Map.of(), List.of(), Set.of());
@@ -574,6 +591,8 @@ public final class JournalTests {
             check("lang file readable: " + e, false);
             return;
         }
+        for (var s : dev.primordia.core.journal.LifeStats.Stat.values()) check("lang names stat " + s.id(), LANG.contains("\"primordia.ui.journal.records." + s.id() + "\""));
+        for (var s : dev.primordia.core.journal.LifeStats.Stat.values()) check("stat " + s.id() + " has a key of its own", !JournalPages.RECORD_KEYS.contains(s.id()));
         for (String k : JournalPages.RECORD_KEYS) check("lang names record " + k, LANG.contains("\"primordia.ui.journal.records." + k + "\""));
         for (String c : List.of("fall", "drown", "lava", "inFire", "onFire", "starve", "freeze", "lightningBolt", "cactus", "other"))
             check("lang names death by " + c, LANG.contains("\"primordia.ui.journal.chronicle.fell." + c + "\""));

@@ -5,6 +5,7 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.core.journal.Chronicle;
 import dev.primordia.core.journal.HomePage;
 import dev.primordia.core.journal.JournalPages;
+import dev.primordia.core.journal.LifeStats;
 import dev.primordia.core.journal.RulersPage;
 import dev.primordia.core.lineage.LineageRules.Mark;
 import dev.primordia.core.lineage.YourPast;
@@ -47,7 +48,7 @@ final class JournalShots {
             new View("part", Tab.PARTS, 3, null), new View("part-locked", Tab.PARTS, 9999, null),
             new View("guide", Tab.GUIDE, 0, null), new View("guide-read", Tab.GUIDE, 4, "read"),
             new View("guide-creature", Tab.GUIDE, JournalScreen.devLesson("social"), null), new View("guide-tribe", Tab.GUIDE, JournalScreen.devLesson("rivals"), null),
-            new View("past", Tab.LINEAGE, 0, null), new View("story", Tab.LINEAGE, 1, null), new View("body", Tab.LINEAGE, 2, null), new View("news", Tab.NEWS, 0, null), new View("catalogue", Tab.CATALOGUE, 0, null),
+            new View("past", Tab.LINEAGE, 0, null), new View("story", Tab.LINEAGE, 1, null), new View("body", Tab.LINEAGE, 2, null), new View("records", Tab.LINEAGE, 9999, null), new View("records-civ", Tab.LINEAGE, 9999, "civilization"), new View("news", Tab.NEWS, 0, null), new View("catalogue", Tab.CATALOGUE, 0, null),
             new View("town", Tab.HOME, 0, null), new View("rival", Tab.HOME, 1, null), new View("realm", Tab.RULERS, 0, null), new View("ruler", Tab.RULERS, 1, null), new View("lord", Tab.RULERS, 2, "who"), new View("realm-unmet", Tab.RULERS, 3, null),
             new View("planet", Tab.PLANETS, 0, null), new View("relics", Tab.RELICS, 0, null), new View("rank", Tab.DEEDS, 0, null), new View("badge", Tab.DEEDS, 1, null), new View("badges", Tab.BADGES, 0, null), new View("crown", Tab.CROWN, 0, null));
 
@@ -67,6 +68,7 @@ final class JournalShots {
             ClientJournal.devHome(new HomePage("town", "Oakmere", "Village", List.of(new HomePage.Fact("citizens", "14"), new HomePage.Fact("food", "220")),
                     List.of(new HomePage.Rival("Redfen", 35, "met", "Trade route: 2 of 4"), new HomePage.Rival("Stonewake", -40, "", ""))));
             ClientJournal.devRulers(rulers());
+            ClientJournal.devStats(stats());
             var tag = dev.primordia.neoforge.voyage.PlanetLife.write(new PlanetPage(List.of(
                     new PlanetPage.Entry("primordia:hush", "Hush", "A cold, quiet world of blue moss.", "", 42, List.of()),
                     new PlanetPage.Entry("primordia:ember", "Ember", "Hot rock and slow rivers of fire.", "", 10, List.of())), 1, 3));
@@ -101,12 +103,12 @@ final class JournalShots {
             }
             name = String.format("%02d-%s", n + 1, v.name);
         } else switch (n - VIEWS.size()) {
-            case 0 -> { if (at == 0) guarded("search", () -> { s.devOpen(Tab.YOU, 0, null); for (char c : "nest".toCharArray()) s.charTyped(c, 0); }); name = "34-search"; }
-            case 1 -> { if (at == 0) { s.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0); size(mc, 960, 1080, 3); s.devOpen(Tab.YOU, 0, null); } name = "35-half-screen"; }
-            case 2 -> { if (at == 0) { size(mc, 640, 480, 2); s.devOpen(Tab.YOU, 0, null); } name = "36-320x240"; }
-            case 3 -> { if (at == 0) s.devOpen(Tab.SPECIES, 0, null); name = "37-320x240-species"; }
-            case 4 -> { if (at == 0) s.devOpen(Tab.GUIDE, 2, null); name = "38-320x240-guide"; }
-            case 5 -> { if (at == 0) { size(mc, 1708, 960, 3); s.devOpen(Tab.SPECIES, 1, null); } name = "39-scale-3"; }
+            case 0 -> { if (at == 0) guarded("search", () -> { s.devOpen(Tab.YOU, 0, null); for (char c : "nest".toCharArray()) s.charTyped(c, 0); }); name = "36-search"; }
+            case 1 -> { if (at == 0) { s.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0); size(mc, 960, 1080, 3); s.devOpen(Tab.YOU, 0, null); } name = "37-half-screen"; }
+            case 2 -> { if (at == 0) { size(mc, 640, 480, 2); s.devOpen(Tab.YOU, 0, null); } name = "38-320x240"; }
+            case 3 -> { if (at == 0) s.devOpen(Tab.SPECIES, 0, null); name = "39-320x240-species"; }
+            case 4 -> { if (at == 0) s.devOpen(Tab.GUIDE, 2, null); name = "40-320x240-guide"; }
+            case 5 -> { if (at == 0) { size(mc, 1708, 960, 3); s.devOpen(Tab.SPECIES, 1, null); } name = "41-scale-3"; }
             case 6, 7, 8, 9, 10, 11 -> {
                 if (at == 0) size(mc, n % 2 == 0 ? 1708 : 640, n % 2 == 0 ? 960 : 480, n % 2 == 0 ? 4 : 2);
                 poke(s, new Random(t));
@@ -160,6 +162,19 @@ final class JournalShots {
                     .withLineage(lives(kin), "")
                     .withLessonsDone(Set.of("journal", "nest", "tidepool_grow"));
         });
+    }
+
+    /** Something in every group, for a player from before some of it was counted. */
+    private static LifeStats stats() {
+        var b = new LifeStats.Builder();
+        for (var s : LifeStats.Stat.values()) switch (s.form) {
+            case COUNT -> b.put(s, 3 + s.ordinal() * 7L);
+            case TIME -> b.put(s, 2_870_000);
+            case WAY -> b.put(s, 4_830_000L * (1 + s.ordinal()));
+            case SKILL -> b.put(s, 64, false, "claws");
+            case NAME -> b.put(s, 60, false, "Bramble");
+        }
+        return b.put(LifeStats.Stat.STARS, 100, true, "").build(41);
     }
 
     /** Two civilizations at war, one whose ruler nobody has met, with a ruler, a lord and one who stands alone. */
