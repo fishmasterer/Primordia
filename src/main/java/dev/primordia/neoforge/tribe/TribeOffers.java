@@ -255,11 +255,16 @@ public final class TribeOffers {
 
     /** The champion: one of the ally's kind, half again as strong, who joins the town's citizens beside the player. */
     static CreatureEntity champion(ServerPlayer p, Town t, Offer o) {
+        Optional<Genome> body = RivalSavedData.get(p.server).get(o.from()).flatMap(r -> SpeciesRegistry.get(p.server).find(r.species())).map(s -> s.body());
+        return fighter(p, t.id(), t.leader(), body, o.fromName() + " champion");
+    }
+
+    /** One half again as strong as its kind joins a tribe or town beside the player. Null if there is no room. */
+    public static CreatureEntity fighter(ServerPlayer p, UUID home, UUID leader, Optional<Genome> body, String name) {
         MinecraftServer server = p.server;
         ServerLevel level = p.serverLevel();
-        Optional<Genome> body = RivalSavedData.get(server).get(o.from()).flatMap(r -> SpeciesRegistry.get(server).find(r.species())).map(s -> s.body());
         TribeSavedData tribes = TribeSavedData.get(server);
-        Optional<Tribe> tribe = tribes.get(t.id());
+        Optional<Tribe> tribe = tribes.get(home);
         if (body.isEmpty() || tribe.isEmpty()) return null;
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         if (c == null) return null;
@@ -271,13 +276,13 @@ public final class TribeOffers {
         var damage = c.getAttribute(Attributes.ATTACK_DAMAGE);
         if (damage != null) damage.addPermanentModifier(new AttributeModifier(CHAMPION_DAMAGE, TribeThanks.CHAMPION_BONUS, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
         c.setHealth(c.getMaxHealth());
-        c.setCustomName(Component.literal(o.fromName() + " champion").withStyle(ChatFormatting.GOLD));
+        c.setCustomName(Component.literal(name).withStyle(ChatFormatting.GOLD));
         c.setPersistenceRequired();
-        Tribe after = tribe.get().join(c.getUUID(), TribeMember.Kind.COMPANION, Tribes.maxMembers(server, t.id()));
+        Tribe after = tribe.get().join(c.getUUID(), TribeMember.Kind.COMPANION, Tribes.maxMembers(server, home));
         if (after == tribe.get() || !level.addFreshEntity(c)) return null;
         c.setTame(true, false);
-        c.setOwnerUUID(t.leader());
-        Ownership.assign(c, Owner.settlement(t.id()));
+        c.setOwnerUUID(leader);
+        Ownership.assign(c, Owner.settlement(home));
         tribes.put(after);
         return c;
     }

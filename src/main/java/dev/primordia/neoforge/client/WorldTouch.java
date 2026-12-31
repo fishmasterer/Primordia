@@ -324,12 +324,33 @@ public final class WorldTouch {
             mc.gameRenderer.pick(1);
             picking = false;
             if (mc.hitResult instanceof BlockHitResult h) mc.hitResult = through(p, p.getEyePosition(1), p.getViewVector(1), p.blockInteractionRange(), h);
+            if (mc.hitResult instanceof EntityHitResult h && mine(h.getEntity(), p) && !points(p)) {
+                HitResult past = past(p);
+                if (past != null) mc.hitResult = past;
+            }
             Entity who = mc.hitResult instanceof EntityHitResult h ? h.getEntity() : null;
             if (!alive(who)) mc.startUseItem();
             else if (points(p)) interact(mc, (EntityHitResult) mc.hitResult);
             else if (!friend(who, p)) mc.startAttack();
         });
         mc.gameRenderer.pick(1);
+    }
+
+    /** One of the player's own pack. */
+    private static boolean mine(Entity who, LocalPlayer me) { return who instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.isOwnedBy(me); }
+
+    /** A tap does nothing to one of your own pack, so it is meant for somebody, a chest or a door behind it. Null if nothing such is there. */
+    @Nullable
+    private static HitResult past(LocalPlayer p) {
+        Vec3 from = p.getEyePosition(1), way = p.getViewVector(1);
+        HitResult block = p.pick(p.blockInteractionRange(), 1, false);
+        double reach = p.entityInteractionRange(), to = block.getType() == HitResult.Type.MISS ? reach : Math.min(reach, block.getLocation().distanceTo(from));
+        var other = ProjectileUtil.getEntityHitResult(p, from, from.add(way.scale(to)), p.getBoundingBox().expandTowards(way.scale(to)).inflate(1),
+                e -> e.isPickable() && !e.isSpectator() && !mine(e, p) && e.getRootVehicle() != p.getRootVehicle(), to * to);
+        if (other != null) return other;
+        if (!(block instanceof BlockHitResult b)) return null;
+        b = through(p, from, way, p.blockInteractionRange(), b);
+        return b.getType() == HitResult.Type.BLOCK && answers(p, b.getBlockPos()) ? b : null;
     }
 
     /** Whether a finger never hurts them: your own, your team's, anybody's pet, and the kin of a tribe or town. */
@@ -356,9 +377,14 @@ public final class WorldTouch {
         if (!(plant.canBeReplaced() || plant.is(BlockTags.FLOWERS)) || !plant.getCollisionShape(p.level(), first.getBlockPos()).isEmpty()) return first;
         BlockHitResult behind = p.level().clip(new ClipContext(from, from.add(way.scale(reach)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         if (behind.getType() != HitResult.Type.BLOCK) return first;
-        BlockState there = p.level().getBlockState(behind.getBlockPos());
-        return there.hasBlockEntity() || there.getMenuProvider(p.level(), behind.getBlockPos()) != null || there.is(BlockTags.DOORS) || there.is(BlockTags.TRAPDOORS)
-                || there.is(BlockTags.FENCE_GATES) || there.is(BlockTags.BEDS) ? behind : first;
+        return answers(p, behind.getBlockPos()) ? behind : first;
+    }
+
+    /** Whether a block is there to be tapped: a Nest, a chest, a door, a bed. */
+    private static boolean answers(LocalPlayer p, net.minecraft.core.BlockPos at) {
+        BlockState there = p.level().getBlockState(at);
+        return there.hasBlockEntity() || there.getMenuProvider(p.level(), at) != null || there.is(BlockTags.DOORS) || there.is(BlockTags.TRAPDOORS)
+                || there.is(BlockTags.FENCE_GATES) || there.is(BlockTags.BEDS);
     }
 
     /** The turn and tilt with which the player's own eyes look at what is under the finger. From behind the player the camera sees past them, so what it sees comes first. */
@@ -368,11 +394,23 @@ public final class WorldTouch {
         Vec3 to = way;
         if (eye.distanceToSqr(from) >= 0.25) {
             BlockHitResult first = p.level().clip(new ClipContext(eye, eye.add(way.scale(FAR)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, p));
-            Vec3 seen = (tapping ? through(p, eye, way, p.blockInteractionRange() + eye.distanceTo(from), first) : first).getLocation();
-            var who = ProjectileUtil.getEntityHitResult(p, eye, seen, new AABB(eye, seen).inflate(1), e -> e.isPickable() && !e.isSpectator() && e.getRootVehicle() != p.getRootVehicle(), eye.distanceToSqr(seen));
+            BlockHitResult block = tapping ? through(p, eye, way, p.blockInteractionRange() + eye.distanceTo(from), first) : first;
+            Vec3 seen = block.getLocation();
+            var who = under(p, seen, false);
+            if (tapping && who != null && mine(who.getEntity(), p) && !points(p)) {
+                var other = under(p, seen, true);
+                if (other != null || block.getType() == HitResult.Type.BLOCK && answers(p, block.getBlockPos())) who = other;
+            }
             to = (who != null ? who.getLocation() : seen).add(way.scale(0.01)).subtract(from).normalize();
         }
         return new float[] {(float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90, (float) (-Math.asin(Mth.clamp(to.y, -1, 1)) * Mth.RAD_TO_DEG)};
+    }
+
+    /** Whom the camera sees before {@code seen}, the player's own pack too or not. */
+    @Nullable
+    private static EntityHitResult under(LocalPlayer p, Vec3 seen, boolean pastMine) {
+        return ProjectileUtil.getEntityHitResult(p, eye, seen, new AABB(eye, seen).inflate(1),
+                e -> e.isPickable() && !e.isSpectator() && e.getRootVehicle() != p.getRootVehicle() && !(pastMine && mine(e, p)), eye.distanceToSqr(seen));
     }
 
     /** Does something towards the finger that the server hears of. It is told of the turn too, as it looks along the player's eyes itself, and of the turn back. */
