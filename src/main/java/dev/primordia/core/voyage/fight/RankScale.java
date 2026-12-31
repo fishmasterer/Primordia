@@ -9,8 +9,8 @@ import java.util.Random;
 
 /**
  * What grows with rank, as in Spore, which reads nearly every number of its space fights from a table by the player's
- * level: how many ships raid, how tough every ship is, how much a ship drops, and what a raid nobody met takes. Counts
- * are drawn between a low and a high number for the level. Pure.
+ * level: how many ships raid, and what a raid nobody met takes. How tough a ship is and what it drops go by the place
+ * instead ({@link PlaceStrength}). Counts are drawn between a low and a high number for the level. Pure.
  *
  * <p>Spore has one player. Here the rank is the highest among the town's members who are there, so a captain can't
  * bring a beginner along to fight at a beginner's level. A stranger's rank never counts. The six levels and
@@ -23,7 +23,7 @@ public final class RankScale {
         return Math.max(1, Math.min(Ranks.MAX, rank));
     }
 
-    /** The strength step ships are met at, 0 at rank 1 to {@link DropRules#MAX_STEP} at rank 10: their hull, shield and strongbox. */
+    /** Which of Spore's levels a rank is, 0 at rank 1 to {@link DropRules#MAX_STEP} at rank 10. */
     public static int step(int rank) {
         return (int) Math.round((rank(rank) - 1) * DropRules.MAX_STEP / (double) (Ranks.MAX - 1));
     }

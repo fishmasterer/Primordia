@@ -231,9 +231,9 @@ public final class FleetGameTests {
         }
     }
 
-    /** Two towns at one planet: each fights ships as tough as its own rank makes them, and a town at peace is left alone. */
+    /** Two towns at one planet: each fights ships of its own, as tough as the place and never as its rank, and a town at peace is left alone. */
     @GameTest(template = "floor", batch = "fleet_two_towns", timeoutTicks = PATIENCE, skyAccess = true)
-    public static void eachTownFightsShipsOfItsOwnRank(GameTestHelper helper) {
+    public static void eachTownFightsShipsOfItsOwn(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         String empire = "primordia:vashti";
         PlanetRecipe recipe = TestPlanets.moon(new PlanetId("gametest-towns" + helper.getLevel().getGameTime(), 0), 72);
@@ -265,7 +265,7 @@ public final class FleetGameTests {
                 var calm = EmpireFleets.forTestsGuards(old.p);
                 var war = EmpireFleets.forTestsGuards(fresh.p);
                 helper.assertTrue(!calm.isEmpty() && !war.isEmpty() && calm.stream().noneMatch(war::contains), "Each has ships of its own to meet: " + calm.size() + " and " + war.size());
-                helper.assertTrue(war.stream().allMatch(c -> c.step() == 0 && c.hostileTo(fresh.p) && !c.hostileTo(old.p)), "The newcomer's are a newcomer's, and fight nobody else");
+                helper.assertTrue(war.stream().allMatch(c -> c.step() == 0 && c.hostileTo(fresh.p) && !c.hostileTo(old.p)), "The newcomer's are as the place has them, and fight nobody else");
                 helper.assertTrue(calm.stream().noneMatch(c -> c.hostileTo(fresh.p) || c.hostileTo(old.p)), "The old captain's fight nobody");
 
                 // The newcomer fires on the calm ones: they keep to their own fight, already on them.
@@ -275,8 +275,10 @@ public final class FleetGameTests {
                 helper.assertTrue(calm.stream().noneMatch(c -> c.hostileTo(old.p)), "One town's shot is never held against another");
                 one.invulnerableTime = 0;
                 one.hurt(old.p.damageSources().playerAttack(old.p), 1);
-                helper.assertTrue(calm.stream().allMatch(c -> c.step() == dev.primordia.core.voyage.fight.DropRules.MAX_STEP && c.hostileTo(old.p) && !c.hostileTo(fresh.p)), "The old captain's own shot brings an old captain's fight, theirs alone");
-                helper.assertTrue(war.stream().allMatch(c -> c.step() == 0), "And the newcomer's stay as they were");
+                helper.assertTrue(calm.stream().allMatch(c -> c.step() == 0 && c.hostileTo(old.p) && !c.hostileTo(fresh.p)), "The old captain's own shot brings a fight that is theirs alone, no tougher for their rank");
+                var g = Galaxies.galaxy(server);
+                for (var s : List.of(g.home(), g.role(dev.primordia.core.galaxy.Star.Role.FAR)))
+                    helper.assertTrue(Voids.forTestsStrength(server, s, null) == dev.primordia.core.voyage.fight.PlaceStrength.step(s.distance(g.home()), 0), "By the star's place: " + s.name());
             } finally {
                 clean.run();
             }

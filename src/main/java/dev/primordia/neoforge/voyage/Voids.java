@@ -14,7 +14,7 @@ import dev.primordia.core.voyage.fight.DropRules;
 import dev.primordia.core.voyage.fight.NpcShip;
 import dev.primordia.core.voyage.fight.NpcShips;
 import dev.primordia.core.voyage.fight.RaidRules;
-import dev.primordia.core.voyage.fight.RankScale;
+import dev.primordia.core.voyage.fight.PlaceStrength;
 import dev.primordia.core.voyage.fight.ShipMind;
 import dev.primordia.core.voyage.fight.SpacingRules;
 import dev.primordia.core.voyage.fight.ShipKind;
@@ -285,6 +285,22 @@ public final class Voids {
         corsairs(p, VoidRules.corsairPack(Deeds.rankAround(p), n, r), false, null, RaidRules.budget(n));
     }
 
+    /** How tough ships met here are ({@link PlaceStrength}): by the star, and by how many stars the empire they are of holds (null for raiders). */
+    public static int strength(ServerLevel level, Vec3 at, @Nullable String empire) {
+        var g = Galaxies.galaxy(level.getServer());
+        var star = dev.primordia.neoforge.voyage.space.Deep.systemOf(level, at).or(() -> Landings.star(level.getServer(), Planets.dim(level)))
+                .orElseGet(() -> g.role(Planets.at(level).map(dev.primordia.core.voyage.Planet::starRole).orElse(dev.primordia.core.galaxy.Star.Role.HOME)));
+        return strength(level.getServer(), star, empire);
+    }
+
+    private static int strength(net.minecraft.server.MinecraftServer server, dev.primordia.core.galaxy.Star star, @Nullable String empire) {
+        return PlaceStrength.step(star.distance(Galaxies.galaxy(server).home()), empire == null ? 0 : dev.primordia.core.galaxy.EmpireLand.of(EmpireRealms.land(server), empire).size());
+    }
+
+    public static int forTestsStrength(net.minecraft.server.MinecraftServer server, dev.primordia.core.galaxy.Star star, @Nullable String empire) {
+        return strength(server, star, empire);
+    }
+
     /** Corsairs come out of the sky behind a player. */
     public static int spawnCorsairs(ServerPlayer p, int n) {
         return spawnCorsairs(p, n, false);
@@ -316,7 +332,7 @@ public final class Voids {
             c.moveTo(p.getX() + Math.cos(a) * 36, Math.min(p.getY() + 12, level.getMaxBuildHeight() - 12), p.getZ() + Math.sin(a) * 36, 0, 0);
             c.prey = p.getUUID();
             if (quarry != null) c.quarry = quarry.getUUID();
-            c.step = RankScale.step(Deeds.rankAround(p));
+            c.step = strength(level, p.position(), null);
             c.fly(gloam, kinds.get(i), r);
             level.addFreshEntity(c);
             out.add(c);
@@ -635,7 +651,7 @@ public final class Voids {
         private NpcShip spec = NpcShips.of(ShipKind.FIGHTER);
         /** Where it flies when it has nobody to hunt, set by the raid it is in; null to climb away. */
         @Nullable Vec3 goal;
-        /** Its strength step, for its hull, its shield and the money drop: by the highest rank there when it came ({@link RankScale}). */
+        /** Its strength step, for its hull, its shield and the money drop: by the star it was met at and its empire's size ({@link PlaceStrength}). */
         int step;
         /** Ticks its heavy gun has charged for the next shot. */
         int charging;
@@ -781,7 +797,7 @@ public final class Voids {
 
         /** Its strength step: what the rank there set, and never a beginner's for the Gloam. */
         public int step() {
-            return gloam ? Math.max(DropRules.GLOAM_LEAST, step) : step;
+            return gloam ? PlaceStrength.GLOAM : step;
         }
 
         /** Its Ward shield's pool: its kind's, by strength, not the module's share of its hull. */

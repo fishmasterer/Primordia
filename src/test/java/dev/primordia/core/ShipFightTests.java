@@ -11,6 +11,7 @@ import dev.primordia.core.voyage.ship.PowerSystem;
 import dev.primordia.core.voyage.fight.NpcShip;
 import dev.primordia.core.voyage.fight.NpcShips;
 import dev.primordia.core.voyage.fight.RaidRules;
+import dev.primordia.core.voyage.fight.PlaceStrength;
 import dev.primordia.core.voyage.fight.RankScale;
 import dev.primordia.core.faction.Stance;
 import dev.primordia.core.voyage.fight.FleetRules;
@@ -38,6 +39,7 @@ public final class ShipFightTests {
         raidKinds();
         targets();
         raidMix();
+        placeStrength();
         flyingPack();
         towersAndCases();
         strength();
@@ -339,6 +341,23 @@ public final class ShipFightTests {
         check("a beginner's raid has no bomber", RankScale.bombers(1)[1] == 0 && RankScale.bombers(3)[1] == 1);
         check("strength runs from the first step at rank 1 to the last at 10", RankScale.step(1) == 0 && RankScale.step(10) == DropRules.MAX_STEP && RankScale.step(0) == 0 && RankScale.step(99) == DropRules.MAX_STEP);
         check("a raid nobody met takes a quarter at most, and an eighth of that at first", Math.abs(RankScale.taken(1) - 0.25 / 8) < 1e-9 && RankScale.taken(10) == 0.25);
+    }
+
+    /** Ships are as tough as the place, and a captain who belongs there takes about as long over them as a beginner does near home. */
+    static void placeStrength() {
+        check("near home ships are at their plainest", PlaceStrength.step(0, 0) == 0 && PlaceStrength.step(20, 0) == 0);
+        check("a level 3 drive's stars are a step up, and the far ones two", PlaceStrength.step(34, 0) == 1 && PlaceStrength.step(64, 0) == 1 && PlaceStrength.step(65, 0) == 2 && PlaceStrength.step(9999, 0) == 2);
+        check("no empire begins big enough to be tougher", dev.primordia.core.galaxy.EmpireGen.MAX_START < PlaceStrength.BIG_EMPIRE);
+        check("a big empire's are a step more, to the top one", PlaceStrength.step(34, PlaceStrength.BIG_EMPIRE) == 2 && PlaceStrength.step(500, 90) == PlaceStrength.MOST && PlaceStrength.MOST < DropRules.MAX_STEP);
+        List<NpcShip> pair = List.of(NpcShips.of(ShipKind.FIGHTER), NpcShips.of(ShipKind.FIGHTER)), three = List.of(NpcShips.of(ShipKind.INTERCEPTOR), NpcShips.of(ShipKind.INTERCEPTOR), NpcShips.of(ShipKind.INTERCEPTOR));
+        FightModel.Crew alone = FightModel.Crew.ALONE, crew = new FightModel.Crew(4, 3, true);
+        FightModel.Outcome first = FightModel.fight(pair, ShipClass.A, 0, 1, alone), mid = FightModel.fight(pair, ShipClass.B, 1, 2, alone), far = FightModel.fight(pair, ShipClass.C, 2, 2, crew);
+        check("a starter ship beats a pair near home (" + first.hullLeft() + " of its hull left)", first.hullLeft() > 0.4 && FightModel.fight(pair, ShipClass.A, 0).hullLeft() > 0.4);
+        check("a middling ship takes no longer over a pair in the middle ring (" + mid.total() + " s against " + first.total() + ")", mid.total() <= first.total() * 1.2 && mid.hullLeft() > 0.4);
+        check("nor the best one far out (" + far.total() + " s)", far.total() <= first.total() * 1.2 && far.total() >= first.total() / 2 && far.hullLeft() > 0.4);
+        check("a starter that goes there is outmatched", FightModel.fight(pair, ShipClass.A, 2, 1, alone).hullLeft() < 0.4);
+        check("three of the Gloam's beat a class B ship that comes alone, and not the best there is", FightModel.fight(three, ShipClass.B, PlaceStrength.GLOAM, 2, alone).hullLeft() == 0 && FightModel.fight(three, ShipClass.C, PlaceStrength.GLOAM, 2, crew).hullLeft() > 0.4);
+        check("with two allies that take one each, the last is any ship's to beat", java.util.Arrays.stream(ShipClass.values()).allMatch(c -> FightModel.fight(three.subList(0, 1), c, PlaceStrength.GLOAM, 1, alone).hullLeft() > 0.3));
     }
 
     static void flyingPack() {

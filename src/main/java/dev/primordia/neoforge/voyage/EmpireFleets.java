@@ -285,7 +285,7 @@ public final class EmpireFleets {
     private static CorsairEntity make(ServerPlayer met, ServerLevel level, String empireId, Empire e, ShipKind kind, CorsairEntity.Duty duty, Vec3 at) {
         CorsairEntity c = Voids.EMPIRE_SHIP.get().create(level);
         if (c == null) return null;
-        c.step = RankScale.step(Deeds.rankAround(met));
+        c.step = Voids.strength(level, at, empireId);
         c.flyFor(empireId, e, kind, duty, Voids.random(level));
         double top = Deep.is(level) ? at.y : Math.min(at.y, VoyageRules.ceiling(level.getMaxBuildHeight()) - 2);
         c.moveTo(at.x, top, at.z, 0, 0);
@@ -432,7 +432,7 @@ public final class EmpireFleets {
         Visit v = visits.get().computeIfAbsent(place(c.level(), c.position()) + "|" + town, k -> new Visit());
         v.seen = Math.max(v.seen, now(by.server));
         v.struck = true;
-        if (c.duty == CorsairEntity.Duty.GUARD && c.against == null) turn(Planets.dim(c.level()), town, RankScale.step(Deeds.rankAround(by)));
+        if (c.duty == CorsairEntity.Duty.GUARD && c.against == null) turn(Planets.dim(c.level()), town, c.step());
         if (v.helpAt != 0) return;
         v.helpAt = now(by.server) + FleetRules.HELP_SECONDS;
         Empires.get(c.empire).ifPresent(e -> Notify.chat(by, Notify.Tone.DANGER, "voyage.fleet.called", e.name(), FleetRules.HELP_SECONDS));
