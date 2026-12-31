@@ -2202,10 +2202,10 @@ public final class CivTests {
         check("Influence by the Mood", WayIn.influence(0) == WayIn.OPEN && WayIn.influence(2) == WayIn.OPEN && WayIn.influence(3) == WayIn.HALF && WayIn.influence(4) == WayIn.SHUT);
         check("Trade by the Standing", WayIn.trade(20) == WayIn.OPEN && WayIn.trade(19) == WayIn.HALF && WayIn.trade(0) == WayIn.HALF && WayIn.trade(-1) == WayIn.SHUT);
 
-        var doors = new dev.primordia.core.civ.rival.Doors(20, 30, 20, -30);
+        var doors = new dev.primordia.core.civ.rival.Doors(20, 30, 0, 20, -30);
         check("a city's card says how open each way is and what would open it", doors.way(Bar.FORCE) == WayIn.HALF && doors.way(Bar.SWAY) == WayIn.OPEN && doors.way(Bar.TRADE) == WayIn.SHUT
                 && doors.best() == Bar.SWAY && doors.needed(true) == 30 && doors.needed(false) == 40);
-        check("of two that are as open the one that needs no more than going there is named", new dev.primordia.core.civ.rival.Doors(20, 40, 20, 90).best() == Bar.FORCE);
+        check("of two that are as open the one that needs no more than going there is named", new dev.primordia.core.civ.rival.Doors(20, 40, 0, 20, 90).best() == Bar.FORCE);
 
         // What a new city reads by its level, all of it counted: the balance's 6, 12, 20, 32 and 45 for a middling one.
         java.util.function.Function<RivalTrait, List<Integer>> read = t -> java.util.stream.IntStream.rangeClosed(1, 5).mapToObj(l -> city(l, t))
