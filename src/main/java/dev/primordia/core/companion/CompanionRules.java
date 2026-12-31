@@ -37,6 +37,18 @@ public final class CompanionRules {
         return d > 0.8 && (-Math.sin(yaw) * dx + Math.cos(yaw) * dz) / d > 0.97 ? ROOM_AFTER_LOOKED_AT : ROOM_AFTER;
     }
 
+    /** Whether a walk from ({@code dx}, {@code dz}) to ({@code tx}, {@code tz}), relative to the owner, goes through their view or ends there. One that is in it may walk out. */
+    public static boolean crossesView(double yawDeg, double dx, double dz, double tx, double tz) {
+        int n = Math.max(1, (int) Math.ceil(Math.hypot(tx - dx, tz - dz) * 2));
+        boolean out = !inTheWay(yawDeg, dx, dz);
+        for (int i = 1; i <= n; i++) {
+            boolean in = inTheWay(yawDeg, dx + (tx - dx) * i / n, dz + (tz - dz) * i / n);
+            if (in && (out || i == n)) return true;
+            out |= !in;
+        }
+        return false;
+    }
+
     /**
      * A place beside or behind an owner looking along {@code yawDeg}, out of their way, relative to them. A pack spreads
      * over the {@code spot}s, on the side each is already on.

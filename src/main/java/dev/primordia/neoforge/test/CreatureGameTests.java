@@ -3489,9 +3489,9 @@ public final class CreatureGameTests {
         }
         java.util.function.Predicate<CreatureEntity> inWay = c -> dev.primordia.core.companion.CompanionRules.inTheWay(p.getYRot(), c.getX() - p.getX(), c.getZ() - p.getZ());
         helper.assertTrue(pack.stream().allMatch(inWay) && pack.stream().allMatch(c -> c.offersFood(p)), "Setup: all three before an owner with food");
-        helper.runAfterDelay(100, () -> {
-            helper.assertTrue(pack.stream().anyMatch(inWay), "Food in hand keeps them there");
-            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        helper.runAfterDelay(120, () -> p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY));
+        helper.onEachTick(() -> {
+            if (!p.getMainHandItem().isEmpty()) helper.assertTrue(pack.stream().noneMatch(c -> WildSpawnGameTests.running(c).contains("GiveRoomGoal")), "None makes way while there is food in hand");
         });
         int[] clear = {0};
         helper.onEachTick(() -> clear[0] = p.getMainHandItem().isEmpty() && pack.stream().noneMatch(inWay) ? clear[0] + 1 : 0);
