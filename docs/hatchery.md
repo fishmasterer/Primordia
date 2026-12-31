@@ -1,8 +1,8 @@
 # The hatchery
 
-What an egg takes from the place it hatches in. Part one is built: the land gives one part in the first third of the
-egg's time. Later parts (its build from warmth, its calling from what it hears, redstone chambers, lines that breed true)
-wait until this one has been played.
+What an egg takes from the place it hatches in. Two parts are built: in the first third of its time the land gives it one
+part, and in the second warmth shapes its build. Later parts are its calling from what it hears, redstone chambers and
+lines that breed true.
 
 ## Part one: the land gives a part
 
@@ -22,15 +22,29 @@ wait until this one has been played.
 - An empty hand on the egg says how long is left and what the land is doing. So does setting it down where the land gives something.
 - Breaking an egg starts everything over, as it always did.
 
-Code: rules in `core/breeding/LandGift`, the world's side in `neoforge/breeding/LandGifts`, the egg in `EggBlockEntity`.
+## Part two: warmth shapes its build
+
+| Round the egg in its second third | Build | Time |
+| --- | --- | --- |
+| Fire, lava, magma or a lit campfire | One step slimmer | Hatches sooner, as warm eggs always did |
+| 4 blocks of snow or ice | One step bulkier | That third takes twice as long |
+| Both, or neither | As it was laid | |
+
+- The steps are bulky, middling and slender. The ends are the Bulky and Slender body traits (`core/part/BodyTraits`): 3 health and 0.01 speed one
+  way, 2 health and 0.01 speed the other. No new bonus was made for eggs.
+- A Nest or moss makes the egg hatch sooner and leaves its build alone. Water doesn't matter here.
+- The body stays one a young creature can have, or it isn't changed.
+- Snow left in place after the first crack gives fur and then bulk. For fur on a slender body, swap the snow for a fire in between.
+
+Code: rules in `core/breeding/LandGift` and `EggBuild`, the world's side in `neoforge/breeding/LandGifts`, the egg in `EggBlockEntity`.
 
 ## Saves
 
 An egg's block entity has an optional `Land` tag. An egg set down before this has none, and hatches as it was laid. A hatchling
-with a gift has `PrimordiaLand` in its persistent data. An older game ignores both.
+with a gift or a changed build has `PrimordiaLand` in its persistent data. An older game ignores both.
 
 ## Tests
 
-`BreedingTests.landGifts`, `BreedingGameTests.snowGivesAnEggFur` and `lightningGivesAnEggASpark`. By hand: "Eggs and the land" in the Test menu.
+`BreedingTests.landGifts` and `eggBuilds`, `BreedingGameTests.fireSlimsAnEggAfterSnow`, `BreedingGameTests.snowGivesAnEggFur` and `lightningGivesAnEggASpark`. By hand: "Eggs and the land" and "Eggs and warmth" in the Test menu.
 
 The egg is a solid block to fluids (`forceSolidOn`), so water flows round it instead of washing it away: `waterFlowsRoundAnEgg`.

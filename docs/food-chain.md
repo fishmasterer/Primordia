@@ -19,6 +19,10 @@ Wild meat-eaters hunt other wild species, and herds answer. Rules: `core/wild/Fo
 - **The alarm.** Whoever notices (or is bitten) calls. The herd within 16 blocks wakes and runs to one point straight
   away from the hunter, each keeping its place, and keeps running while the hunter is still chasing nearby. The
   grown alpha turns and fights the hunter instead.
+- **A player's blow.** Striking (or killing) one of a wild herd of plant-eaters sends the whole herd off the same way
+  (`FoodChains.struck`). One on its own, and anything that eats meat, stands and fights as before. The herd keeps one
+  heading, and turns together from the player or a companion of theirs that stands within 4.5 blocks of its way
+  (`FoodChain.fleePoint`, `FoodChains.turn`), so a pack placed well can turn it back.
 - **In the sea** (`core/wild/SeaLife`) a school of three or more that notices a hunter balls up and circles in place of
   running, giving way a little; half the bites at one in the ball find nothing. The grown alpha still turns to fight. Each
   kind of hunter has its own way to strike ([habitats.md](habitats.md)).
