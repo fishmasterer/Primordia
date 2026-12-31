@@ -777,6 +777,8 @@ public final class NestGameTests {
         helper.assertTrue(!go.getAsBoolean() && why.get().equals("nest.travel.enemy"), "Not beside an enemy: " + why.get());
         zombie.discard();
         helper.runAfterDelay(70, () -> { // a player who just joined can't be hurt for three seconds
+            // As below: a party another test left standing beside this floor is an enemy too (PR 1433: troops left by goodsStayWithThePartyAndWaitAtTheHall).
+            for (var m : level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(dev.primordia.core.nest.NestTravel.ENEMY_RANGE))) if (m != a && m != b) m.discard();
             helper.assertTrue(why.get().isEmpty() && go.getAsBoolean() && dev.primordia.neoforge.nest.NestTravels.travelling(p), "Curled up: " + why.get());
             dev.primordia.neoforge.nest.NestTravels.tick(p, level.getGameTime() + 5);
             helper.assertTrue(p.distanceToSqr(home.getBlockPos().getCenter()) < 64, "Not there yet");
