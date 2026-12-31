@@ -195,6 +195,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> HeroPickScreen.got(msg));
     }
 
+    public static void actRow(dev.primordia.neoforge.network.ActRowPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ActRowScreen.open(msg));
+    }
+
     public static void kinPage(dev.primordia.neoforge.network.KinPagePayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> KinScreen.got(msg));
     }

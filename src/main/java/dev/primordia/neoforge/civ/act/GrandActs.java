@@ -48,6 +48,7 @@ import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.money.Money;
+import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.WorldCodecs;
 import dev.primordia.neoforge.save.WorldStore;
@@ -208,7 +209,7 @@ public final class GrandActs {
         Data.get(server).update(m -> WorldCodecs.without(m, town));
     }
 
-    private static long online(MinecraftServer server, UUID town) {
+    static long online(MinecraftServer server, UUID town) {
         return TownSavedData.get(server).onlineDays(town);
     }
 
@@ -250,13 +251,16 @@ public final class GrandActs {
         return Notify.text("civ.acts.name." + act.id);
     }
 
-    /** Why the town can't call the act now, whoever asks; empty if it can. */
+    /** Whether a vote on a last act is open in a town. */
+    static boolean voting(UUID town) { return votes.get().containsKey(town); }
+
     /** Whether nothing but its price stands between the town and an act. */
     public static boolean ready(MinecraftServer server, Town t, GrandAct act) {
         return refusal(server, t, act).isEmpty();
     }
 
-    private static Optional<MutableComponent> refusal(MinecraftServer server, Town t, GrandAct act) {
+    /** Why the town can't call the act now, whoever asks; empty if it can. */
+    static Optional<MutableComponent> refusal(MinecraftServer server, Town t, GrandAct act) {
         if (!enabled()) return Optional.of(Notify.text("civ.acts.off"));
         TownActs acts = of(server, t.id());
         if (act.last()) {
@@ -330,26 +334,24 @@ public final class GrandActs {
     }
 
     /** What a Golden Week would add to the Trade bar of a city the town has met. */
-    private static int goldenGain(MinecraftServer server, Town t, RivalCity c) {
+    static int goldenGain(MinecraftServer server, Town t, RivalCity c) {
         CityStanding s = RivalCityData.get(server).existing(c.id(), t.id()).orElse(null);
         if (s == null || !s.met() || RivalActs.absorbedAway(server, c.id(), t.id())) return 0;
         return RivalCityRules.addLoyalty(s, RivalCityData.get(server).race(c.id()), c, GrandActTuning.now().whole("golden_week_trade"), LoyaltySource.GRAND_ACT, false,
                 RivalCities.relation(server, c, t), RivalCityRules.JOIN, false, true, online(server, t.id())).delta();
     }
 
-    private static int price(MinecraftServer server, Town t, GrandAct act) {
+    static int price(MinecraftServer server, Town t, GrandAct act) {
         return act.last() ? GrandActRules.lastPrice(act, Math.max(1, targets(server, t, act).size())) : act.price();
     }
 
     // ---- the pages ---------------------------------------------------------------------------------------------
 
-    /** Every act and how it stands, for a member who asks from the Hall's Towns page or by {@code /town act}. */
+    /** Opens the row of stones to pick an act from ({@link ActRows}), for a member who asks from the Hall's Towns page or by {@code /town act}. */
     public static boolean list(ServerPlayer p) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         if (t.isEmpty() || !enabled()) return false;
-        Notify.Readout out = Notify.readout("hall", Notify.text("civ.acts.header"));
-        lines(out, p, t.get());
-        out.send(p);
+        Net.send(p, ActRows.of(p, t.get()));
         return true;
     }
 
@@ -421,7 +423,7 @@ public final class GrandActs {
         out.send(p);
     }
 
-    private static String names(List<RivalCity> cities) {
+    static String names(List<RivalCity> cities) {
         return String.join(", ", cities.stream().map(RivalCity::name).toList());
     }
 
@@ -522,7 +524,7 @@ public final class GrandActs {
     // ---- on a rival city, at any time --------------------------------------------------------------------------
 
     /** Whether an act on this city goes to the town's own siege of it. Broken Gates takes a city nobody holds outright. */
-    private static boolean inSiege(MinecraftServer server, Town t, GrandAct act, RivalCity c) {
+    static boolean inSiege(MinecraftServer server, Town t, GrandAct act, RivalCity c) {
         return act.siege && (act != GrandAct.BROKEN_GATES || RivalCities.holder(server, c.id()).isPresent())
                 && SiegeActs.targets(server, t.id(), act).stream().anyMatch(x -> x.id().equals(c.id()));
     }

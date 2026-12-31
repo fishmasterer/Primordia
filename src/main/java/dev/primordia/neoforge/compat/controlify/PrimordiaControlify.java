@@ -204,7 +204,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         ScreenProcessorProvider.registerProvider(dev.primordia.neoforge.client.ApexMoveScreen.class, s -> new WheelScreenProcessor<>(s, null)); // opened from the action wheel
         pointer(AtlasScreen.class);
         for (Class<? extends Screen> c : java.util.List.of(CreaturesScreen.class, NestScreen.class, NestsScreen.class, NestWorkScreen.class, PlannerScreen.class,
-                MoneyScreen.class, TownHallScreen.class, AnthemScreen.class, CityTalkScreen.class, dev.primordia.neoforge.client.CityTakenScreen.class, dev.primordia.neoforge.client.MarketScreen.class, dev.primordia.neoforge.client.TribeTradeScreen.class, dev.primordia.neoforge.client.BargainScreen.class, SiegeCampScreen.class, WalkListScreen.class, TestMenuScreen.class)) pointer(c);
+                MoneyScreen.class, TownHallScreen.class, AnthemScreen.class, CityTalkScreen.class, dev.primordia.neoforge.client.CityTakenScreen.class, dev.primordia.neoforge.client.ActRowScreen.class, dev.primordia.neoforge.client.MarketScreen.class, dev.primordia.neoforge.client.TribeTradeScreen.class, dev.primordia.neoforge.client.BargainScreen.class, SiegeCampScreen.class, WalkListScreen.class, TestMenuScreen.class)) pointer(c);
         pointer(ReadoutScreen.class);
         pointer(dev.primordia.neoforge.client.ColosseumScreen.class);
         pointer(dev.primordia.neoforge.client.ShipStatusScreen.class);

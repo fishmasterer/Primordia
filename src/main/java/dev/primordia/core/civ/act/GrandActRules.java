@@ -66,6 +66,17 @@ public final class GrandActRules {
         return today + act.rest();
     }
 
+    /** The acts its earlier stages gave a town, those for the fewest cities first. */
+    public static List<GrandAct> given(Collection<Mark> marks) {
+        return java.util.Arrays.stream(GrandAct.values()).filter(a -> !a.last() && a.past.stream().anyMatch(marks::contains))
+                .sorted(java.util.Comparator.comparingInt(GrandAct::cities).thenComparing(a -> a)).toList();
+    }
+
+    /** The last acts whose way won a town its cities, once it has enough of them; none before. */
+    public static List<GrandAct> lasts(Held held) {
+        return java.util.Arrays.stream(GrandAct.values()).filter(a -> a.last() && lacks(a, held, List.of()).isEmpty()).toList();
+    }
+
     public static List<GrandAct> of(Bar route) {
         return java.util.Arrays.stream(GrandAct.values()).filter(a -> a.route == route).toList();
     }

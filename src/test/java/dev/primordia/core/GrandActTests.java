@@ -2,6 +2,7 @@ package dev.primordia.core;
 
 import com.google.gson.JsonParser;
 import dev.primordia.core.civ.act.ActVote;
+import dev.primordia.core.civ.act.ActRow;
 import dev.primordia.core.civ.act.GrandAct;
 import dev.primordia.core.civ.act.GrandActRules;
 import dev.primordia.core.civ.act.GrandActRules.Held;
@@ -62,6 +63,35 @@ public final class GrandActTests {
         check("a last act is paid by the city", is(GrandAct.LAST_MARCH, 6, 12000) && GrandActRules.lastPrice(GrandAct.LAST_MARCH, 3) == 36000);
         check("each rests for days of the town's own", GrandActRules.readyAgain(GrandAct.STONEFALL, 10) == 13 && GrandActRules.readyAgain(GrandAct.DARK_SKY, 10) == 15);
         for (GrandAct a : GrandAct.values()) check("its id finds " + a, GrandAct.byId(a.id).orElseThrow() == a);
+    }
+
+    /** The row of stones an act is picked from: every act has something of its own on its stone, and nothing stands in anything else. */
+    private static void row() {
+        for (GrandAct a : GrandAct.values()) {
+            List<ActRow.Piece> model = ActRow.model(a);
+            boolean way = false, over = true, within = true;
+            for (ActRow.Piece p : model) {
+                way |= p.of() == ActRow.Stuff.WAY;
+                over &= p.y() + p.high() / 2 >= ActRow.STONE;
+                within &= Math.abs(p.x()) + Math.min(p.reach(), p.wide() / 2) < ActRow.APART * ActRow.UNITS / 2 && p.y() < ActRow.STONE + 64;
+            }
+            check("something in its way's colour stands on the stone of " + a, way && over && within);
+        }
+        Set<List<ActRow.Piece>> all = new HashSet<>();
+        for (GrandAct a : GrandAct.values()) all.add(ActRow.model(a));
+        check("each looks different, but for the last ones", all.size() == 10);
+        for (int n = 1; n <= ActRow.SHOWN; n++) {
+            List<double[]> spots = ActRow.spots(n);
+            double[] you = ActRow.you(n);
+            boolean clear = spots.size() == n;
+            for (double[] at : spots) clear &= Math.abs(at[1]) + 1 < ActRow.HALF && Math.abs(at[1] - you[1]) > 1.3;
+            check("a stone for each of " + n + ", and you hide none", clear);
+        }
+        check("a long row turns by whole pages", ActRow.first(0, 4) == 0 && ActRow.first(3, 4) == 0 && ActRow.first(3, 9) == 0 && ActRow.first(4, 9) == 4 && ActRow.first(8, 9) == 8);
+        check("sparks go up and start again", ActRow.sparks(0).size() == ActRow.sparks(99).size() && ActRow.sparks(1).get(0)[1] != ActRow.sparks(0).get(0)[1]);
+        check("a town has the acts of its marks, the nearest first", GrandActRules.given(List.of(Mark.AGGRESSIVE, Mark.KINDRED, Mark.FORAGER)).equals(List.of(GrandAct.DEAD_CALM, GrandAct.GOOD_WORD, GrandAct.BROKEN_GATES)));
+        List<Optional<Bar>> won = java.util.Collections.nCopies(5, Optional.of(Bar.TRADE));
+        check("and the last act of its way with enough cities", GrandActRules.lasts(Held.of(won)).equals(List.of(GrandAct.GRAND_BARGAIN)) && GrandActRules.lasts(Held.of(won.subList(0, 4))).isEmpty());
     }
 
     private static boolean is(GrandAct a, int cities, int price) {

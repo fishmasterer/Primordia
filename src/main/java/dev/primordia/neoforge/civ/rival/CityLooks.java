@@ -473,6 +473,11 @@ public final class CityLooks {
         return new BlockPos(c.x() + x0 + reach(i), c.y(), c.z() + z0 + reach(i));
     }
 
+    /** How many of a city's buildings stand. */
+    public static int standingCount(MinecraftServer server, RivalCity c) {
+        return Data.get(server).of(c.id()).map(d -> Math.max(0, CityRuins.buildings(d.pieces(), old(c, c.size())).size() - ruins(server, c.id()).size())).orElse(0);
+    }
+
     /** The share of a city's buildings that stand, 0 to 1. */
     public static double standing(MinecraftServer server, RivalCity c) {
         List<Integer> lie = ruins(server, c.id());
