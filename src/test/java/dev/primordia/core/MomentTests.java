@@ -81,6 +81,7 @@ public final class MomentTests {
         greetings();
         crossings();
         kiln();
+        rest();
         wakes();
         voyage();
         endings();
@@ -285,6 +286,12 @@ public final class MomentTests {
             for (double t = 0; t <= StarBeats.OVER; t += 0.1) for (var a : people) view &= StarBeats.eye(way, t)[0][2] - a.z() > 2.5;
             check(way + "'s people stand apart, and none in the view's way", stand && view && StarBeats.theirs(way, true).size() < StarBeats.theirs(way, false).size());
         }
+    }
+
+    /** Whoever hangs still in the air by flight of their own sees a moment, as whoever sits in a still ship does. */
+    private static void rest() {
+        check("one who stands, or hangs still in a ship or by their own flight, is at rest", VoyageBeats.rests(true, false, 0.01) && VoyageBeats.rests(false, true, 0));
+        check("one who falls or flies on isn't", !VoyageBeats.rests(false, false, 0) && !VoyageBeats.rests(false, true, 0.04));
     }
 
     /** The Kiln is lit: cold until each fire's second, everyone apart and out of the view's way, and the light past every star before the card is read. */
