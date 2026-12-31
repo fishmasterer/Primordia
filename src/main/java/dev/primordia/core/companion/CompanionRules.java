@@ -37,16 +37,22 @@ public final class CompanionRules {
         return d > 0.8 && (-Math.sin(yaw) * dx + Math.cos(yaw) * dz) / d > 0.97 ? ROOM_AFTER_LOOKED_AT : ROOM_AFTER;
     }
 
-    /** Whether a walk from ({@code dx}, {@code dz}) to ({@code tx}, {@code tz}), relative to the owner, goes through their view or ends there. One that is in it may walk out. */
-    public static boolean crossesView(double yawDeg, double dx, double dz, double tx, double tz) {
-        int n = Math.max(1, (int) Math.ceil(Math.hypot(tx - dx, tz - dz) * 2));
-        boolean out = !inTheWay(yawDeg, dx, dz);
-        for (int i = 1; i <= n; i++) {
-            boolean in = inTheWay(yawDeg, dx + (tx - dx) * i / n, dz + (tz - dz) * i / n);
-            if (in && (out || i == n)) return true;
-            out |= !in;
+    /**
+     * Whether a walk along {@code way} (x, z, x, z and so on, relative to the owner, from where it stands) goes through
+     * their view or ends there. One that is in it may walk out.
+     */
+    public static boolean crossesView(double yawDeg, double... way) {
+        boolean in = inTheWay(yawDeg, way[0], way[1]), out = !in;
+        for (int k = 2; k + 1 < way.length; k += 2) {
+            double x = way[k - 2], z = way[k - 1], tx = way[k], tz = way[k + 1];
+            int n = Math.max(1, (int) Math.ceil(Math.hypot(tx - x, tz - z) * 2));
+            for (int i = 1; i <= n; i++) {
+                in = inTheWay(yawDeg, x + (tx - x) * i / n, z + (tz - z) * i / n);
+                if (in && out) return true;
+                out |= !in;
+            }
         }
-        return false;
+        return in;
     }
 
     /**
