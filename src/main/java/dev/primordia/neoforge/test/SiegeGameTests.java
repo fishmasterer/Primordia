@@ -1700,14 +1700,22 @@ public final class SiegeGameTests {
             RivalCity c = data.get(f.city).orElseThrow();
             helper.assertTrue(c.roster().garrison().stream().allMatch(s -> s.size() <= 8) && c.roster().garrison().stream().map(dev.primordia.core.civ.war.Squad::id).distinct().count() == c.roster().garrison().size(), "In squads of eight again");
 
-            // The next day they defend it: they are the ones on the walls, and they are paid.
+            // The next day they defend it: they are the ones on the walls, and eat in place of pay.
             int wages = c.roster().garrison().stream().mapToInt(s -> dev.primordia.core.civ.CivTuning.money(dev.primordia.core.civ.war.SquadRules.wage(s))).sum();
             dev.primordia.neoforge.money.Money.earnFund(f.server, f.town.id(), wages, "debug");
             int fund = dev.primordia.neoforge.money.Money.fund(f.server, f.town.id());
-            Garrisons.payHeld(f.server, f.town);
-            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(f.server, f.town.id()) == fund && home(f).size() == all, "A town that never paid one is told a day ahead");
-            Garrisons.payHeld(f.server, f.town);
-            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(f.server, f.town.id()) == fund - wages, "The town's fund pays them: " + wages);
+            for (int i = 0; i < 2; i++) Garrisons.payHeld(f.server, f.town);
+            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(f.server, f.town.id()) == fund && home(f).size() == all, "The fund pays nobody, and all stay");
+            var was = dev.primordia.core.civ.war.SquadTuning.now();
+            dev.primordia.core.civ.war.SquadTuning.use(dev.primordia.core.civ.war.SquadTuning.read(java.util.Map.of("town_wages", 1.0), new java.util.ArrayList<>()));
+            try {
+                Garrisons.payHeld(f.server, f.town);
+                helper.assertTrue(dev.primordia.neoforge.money.Money.fund(f.server, f.town.id()) == fund && home(f).size() == all, "Where wages are paid, a town that never paid one is told a day ahead");
+                Garrisons.payHeld(f.server, f.town);
+                helper.assertTrue(dev.primordia.neoforge.money.Money.fund(f.server, f.town.id()) == fund - wages, "and its fund pays them: " + wages);
+            } finally {
+                dev.primordia.core.civ.war.SquadTuning.use(was);
+            }
             helper.assertTrue(c.guards(WorldClock.day(f.server) + 1) == all, "All of them can fight tomorrow");
             Sieges.forTestsDeclared(f.server, f.city, java.util.UUID.randomUUID(), f.level.dimension().location().toString(), f.banner);
             helper.assertTrue(CityTroops.forTestsDefenders(f.server, f.city) == guards(f) && guards(f) > 0, "And they are who meets the next siege: " + guards(f));

@@ -193,7 +193,7 @@ public final class CivTests {
                     String had = heroes(p);
                     yield had.startsWith(dev.primordia.neoforge.voyage.SpaceTests.NO) ? had : party(p) + ", and a hero is beside you";
                 }
-                case "party", "march_events" -> party(p);
+                case "party", "soldiers_eat", "march_events" -> party(p);
                 case "party_goods" -> {
                     String at = party(p);
                     for (var x : List.of(net.minecraft.world.item.Items.COBBLESTONE, net.minecraft.world.item.Items.IRON_INGOT, net.minecraft.world.item.Items.BREAD, net.minecraft.world.item.Items.COOKED_BEEF, net.minecraft.world.item.Items.COOKIE)) p.getInventory().add(new net.minecraft.world.item.ItemStack(x, 64));

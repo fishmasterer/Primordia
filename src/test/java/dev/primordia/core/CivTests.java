@@ -1879,7 +1879,27 @@ public final class CivTests {
         check("your dart lies on the ground and turns about its tip", tip == 0 && dart.low() == 0);
     }
 
+    /** Who holds the cities that count, who is winning one, and the dots ahead of whoever is on the move. */
+    private static void atlasRace() {
+        var you = new AtlasRace.Nation("Oakmere", 1, 2, 100, true);
+        var red = new AtlasRace.Nation("Redcrag", 2, 3, -20, false);
+        var dun = new AtlasRace.Nation("Dunhollow", 3, 1, 60, false);
+        var tally = new AtlasRace.Tally(8, List.of(dun, red, new AtlasRace.Nation("Gone", 4, 0, 0, false), you));
+        check("you come first, then whoever holds the most, and nobody who holds none", tally.nations().equals(List.of(you, red, dun)) && tally.yours() == 2 && tally.others().equals(List.of(red, dun)));
+        check("a square for each city that counts, blank for those of nobody you met", tally.squares(9).equals(List.of(1, 1, 2, 2, 2, 3, 9, 9)));
+        check("you are told of even with no city", new AtlasRace.Tally(3, List.of(new AtlasRace.Nation("Oakmere", 1, 0, 100, true))).nations().size() == 1);
+        var mine = new AtlasRace.Lead(Bar.TRADE, 40, "Oakmere", 1, true);
+        var theirs = new AtlasRace.Lead(Bar.SWAY, 60, "Redcrag", 2, false);
+        var less = new AtlasRace.Lead(Bar.FORCE, 10, "Dunhollow", 3, false);
+        check("a city's name shows the way that is furthest along", AtlasRace.furthest(List.of(mine, theirs, less)).equals(java.util.Optional.of(theirs)) && AtlasRace.furthest(List.of()).isEmpty());
+        check("only others threaten a city of yours, the furthest first", AtlasRace.threats(List.of(less, mine, theirs)).equals(List.of(theirs, less)));
+        var dots = AtlasRace.dots(List.of(new double[]{0, 0}, new double[]{10, 0}, new double[]{10, 25}), 8);
+        check("dots go round a bend evenly and keep off the end", dots.size() == 3 && dots.get(0)[0] == 8 && dots.get(1)[0] == 10 && Math.abs(dots.get(1)[1] - 6) < 1e-9 && Math.abs(dots.get(2)[1] - 14) < 1e-9);
+        check("no way, no dots", AtlasRace.dots(List.of(), 8).isEmpty() && AtlasRace.dots(List.of(new double[]{1, 1}, new double[]{1, 1}), 8).isEmpty());
+    }
+
     static void atlasView() {
+        atlasRace();
         boolean inside = true, same = true;
         for (int k = 0; k < 200; k++) {
             var id = new java.util.UUID(k * 7919L, k * 104729L);
@@ -2955,7 +2975,7 @@ public final class CivTests {
 
     private static void loot() {
         check("a fifth of the recruit prices is found on the fallen", dev.primordia.core.civ.war.LootRules.money(Map.of(1, 4, 3, 2)) == (4 * dev.primordia.core.civ.war.SquadTuning.now().price(1) + 2 * dev.primordia.core.civ.war.SquadTuning.now().price(3)) * 0.2 && dev.primordia.core.civ.war.LootRules.money(Map.of()) == 0);
-        check("and the food they had left", dev.primordia.core.civ.war.LootRules.food(6) == 12);
+        check("and the food they had left", dev.primordia.core.civ.war.LootRules.food(6) == 36);
         check("and half as many goods as there were of them", dev.primordia.core.civ.war.LootRules.goods(7) == 4 && dev.primordia.core.civ.war.LootRules.goods(-1) == 0);
         spoils();
         shares();
@@ -3604,8 +3624,21 @@ public final class CivTests {
         check("one falls and is hurt, another is gone", r.fell(ten.id(), false, 5, 9).fit(5) == 7 && r.fell(ten.id(), true, 5, 9).size() == 9);
 
         check("a party is 30, 25 more a level of the town and 20 with a Marshal", RosterRules.party(0, false) == 30 && RosterRules.party(1, false) == 30 && RosterRules.party(2, false) == 55 && RosterRules.party(5, true) == 150 && RosterRules.party(9, true) == 150);
+        java.util.function.BiFunction<String, Integer, List<dev.primordia.core.tribe.TribeMember>> tribe = (role, n) -> java.util.stream.IntStream.range(0, n)
+                .mapToObj(i -> new dev.primordia.core.tribe.TribeMember(java.util.UUID.randomUUID(), dev.primordia.core.tribe.TribeMember.Kind.KIN, role, i)).toList();
+        java.util.function.BiFunction<Integer, Integer, List<String>> first = (guards, hunters) -> {
+            var all = new java.util.ArrayList<>(tribe.apply(dev.primordia.core.sim.Roles.HUNTER, hunters));
+            all.addAll(tribe.apply(dev.primordia.core.sim.Roles.GUARD, guards));
+            return dev.primordia.core.civ.folk.FirstSoldiers.pick(all, 6, m -> true).stream().map(dev.primordia.core.tribe.TribeMember::role).toList();
+        };
+        check("a tribe's guards are its town's first soldiers, then its hunters, and one goes on hunting", first.apply(2, 3).equals(List.of("guard", "guard", "hunter", "hunter")) && first.apply(0, 1).isEmpty() && first.apply(9, 4).size() == 6);
         check("a garrison is 50 for each level of each Barracks", RosterRules.garrison(List.of(1, 3)) == 200 && RosterRules.garrison(List.of()) == 0);
-        check("twenty eat one a day", RosterRules.eats(170) == 9 && RosterRules.eats(20) == 1 && RosterRules.eats(21) == 2 && RosterRules.eats(1) == 1 && RosterRules.eats(0) == 0 && RosterRules.days(7, 24) == 3);
+        check("on the road troops eat as citizens do, less each past twenty", RosterRules.eats(0) == 0 && RosterRules.eats(1) == 6 && RosterRules.eats(20) == 120 && RosterRules.eats(21) == 123 && RosterRules.days(290, 24) == 2);
+        check("at home the first six eat nothing, the rest and the captives as citizens in a crowd", RosterRules.eatsHome(6, 0) == 0 && RosterRules.eatsHome(7, 0) == 3 && RosterRules.eatsHome(24, 0) == 54 && RosterRules.eatsHome(2, 3) == 9);
+        check("four from each House and the free guard, more from a raised one", RosterRules.raises(List.of()) == 6 && RosterRules.raises(List.of(1, 1)) == 14 && RosterRules.raises(List.of(3)) > RosterRules.raises(List.of(1)));
+        check("hunger slows from the first day and makes nobody leave", RosterRules.pace(0) == 1 && RosterRules.pace(1) == 0.75 && RosterRules.pace(9) == 0.75
+                && RosterRules.stays(RosterRules.reasons(r, 8, 3, 0)) == RosterRules.stays(RosterRules.reasons(r, 8, 0, 0)));
+        check("wages are kept as what a troop is worth, and a town pays none of them", SquadRules.due(ten) == 0 && SquadRules.wage(ten) > 0);
         var luck = new java.util.Random(5);
         Roster big = Roster.NONE.with(of.apply(1000).withHurt(java.util.Collections.nCopies(100, 9L)));
         check("nobody leaves with morale of 10, and under it the weakest soonest", RosterRules.disheartened(big, 10, luck) == big || RosterRules.disheartened(big, 10, luck).equals(big));
@@ -3645,14 +3678,13 @@ public final class CivTests {
 
         var why = RosterRules.reasons(r, 8, 1, 20);
         check("morale is the sum of its reasons", RosterRules.morale(why) == 50 + 20 - 30 - 1 && why.size() == 4 && RosterRules.morale(RosterRules.reasons(Roster.NONE, 8, 9, -30)) == 0 && RosterRules.sum(RosterRules.reasons(Roster.NONE, 8, 9, -30)) == -10);
-        check("a lost fight takes 20, and a tenth wears off each dawn", RosterRules.spirit(5, RosterRules.LOST) == -15 && RosterRules.spirit(-95, RosterRules.LOST) == -100 && Math.abs(RosterRules.dawn(-20, 0, 0, 0) + 18) < 1e-9);
+        check("a lost fight takes 20, and a tenth wears off each dawn", RosterRules.spirit(5, RosterRules.LOST) == -15 && RosterRules.spirit(-95, RosterRules.LOST) == -100 && Math.abs(RosterRules.dawn(-20, 0, 0) + 18) < 1e-9);
         check("a won one adds a little, and more against the odds", Math.abs(RosterRules.won(10.56, 10.56, RosterRules.IN_THE_FIELD) - 1.6) < 0.01 && RosterRules.won(100, 1, RosterRules.IN_THE_FIELD) < 0.6 && RosterRules.won(10, 80, RosterRules.IN_THE_FIELD) > 8
                 && RosterRules.won(10, 10, RosterRules.AT_A_PLACE) > RosterRules.won(10, 10, RosterRules.IN_THE_FIELD));
         double events = 0;
         List<Long> unpaidDays = new java.util.ArrayList<>();
-        for (int d = 0; d < 10; d++) { events = RosterRules.dawn(events, d == 0 ? 0 : 1, 1, 0); unpaidDays.add(Math.round(50 - RosterRules.UNPAID + events)); }
+        for (int d = 0; d < 10; d++) { events = RosterRules.dawn(events, d == 0 ? 0 : 1, 1); unpaidDays.add(Math.round(50 - RosterRules.UNPAID + events)); }
         check("without pay morale is 24 the first day, 19 the third and under 10 the tenth: " + unpaidDays, unpaidDays.get(0) == 24 && unpaidDays.get(2) == 19 && unpaidDays.get(9) == 9);
-        check("hunger adds up from the second day", RosterRules.dawn(0, 0, 0, 1) == 0 && RosterRules.dawn(0, 0, 0, 2) == -5);
 
         var draft = PartyDraft.of(Roster.NONE, r);
         var took = draft.with(new PartyDraft.Step(PartyDraft.What.MOVE, false, kin, low.id(), "", 5), 5).with(new PartyDraft.Step(PartyDraft.What.DISMISS, true, kin, low.id(), "", 1), 5);

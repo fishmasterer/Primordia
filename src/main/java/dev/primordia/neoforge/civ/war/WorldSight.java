@@ -4,12 +4,15 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.roam.Roamer;
 import dev.primordia.core.civ.war.LordArmy;
+import dev.primordia.neoforge.civ.rival.Atlas;
 import dev.primordia.neoforge.civ.rival.Caravans;
 import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.skill.Tracks;
+import dev.primordia.neoforge.tribe.Villages;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,6 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -37,8 +41,13 @@ public final class WorldSight {
      *
      * @param colour its side's, 0xRRGGBB; {@code toX}, {@code toZ} is where it is going
      * @param line   what it is about, in words
+     * @param way    whether the town knows where it is going, and it goes there to trade or to attack: the map draws its way
      */
-    public record Seen(Kind kind, String name, int colour, int x, int z, int toX, int toZ, int troops, String line) {}
+    public record Seen(Kind kind, String name, int colour, int x, int z, int toX, int toZ, int troops, String line, boolean way) {
+        public Seen(Kind kind, String name, int colour, int x, int z, int toX, int toZ, int troops, String line) {
+            this(kind, name, colour, x, z, toX, toZ, troops, line, false);
+        }
+    }
 
     /** Rival lords who besiege a city that the town has met. */
     public record Siege(int x, int z, int colour, String line) {}
@@ -78,11 +87,46 @@ public final class WorldSight {
             boolean known = knows(data, Clans.place(server, r.city()), t) || r.caravan() && Caravans.trade(server, r.id()).owner().isPresent();
             // Robbers are called after a free tribe, or after the city they are outcasts of.
             String name = known || kind == Kind.ROBBERS && home.filter(c -> c.name().equals(r.name())).isEmpty() ? Roamers.who(server, r).getString() : Notify.text(key).getString();
-            String about = toldOf(server, data, r, t) ? Roamers.doing(server, r).getString() : Notify.text("civ.sight.road").getString();
-            parties.add(new Seen(kind, name, kind == Kind.ROBBERS ? 0x4A4038 : home.map(c -> Civilizations.colour(server, c)).orElse(0x9A9A90), (int) r.x(), (int) r.z(),
-                    (int) r.purpose().x(), (int) r.purpose().z(), troops, Notify.text("civ.sight.line", Character.toUpperCase(about.charAt(0)) + about.substring(1), troops).getString()));
+            boolean told = toldOf(server, data, r, t);
+            String about = told ? Roamers.doing(server, r).getString() : Notify.text("civ.sight.road").getString();
+            // A party that goes somewhere the town hasn't met is only seen to head that way.
+            int[] to = told && place(server, data, r, t) ? new int[]{(int) r.purpose().x(), (int) r.purpose().z()} : ahead(r);
+            int colour = kind == Kind.ROBBERS ? 0x4A4038 : home.map(c -> Civilizations.colour(server, c)).orElse(0x9A9A90);
+            if (r.caravan()) colour = Caravans.trade(server, r.id()).owner().flatMap(o -> RivalCities.townOf(server, o.player())).map(o -> Atlas.colour(server, o)).orElse(colour);
+            boolean way = told && place(server, data, r, t) && WAYS.contains(r.purpose().goal());
+            parties.add(new Seen(kind, name, colour, (int) r.x(), (int) r.z(), to[0], to[1], troops, Notify.text("civ.sight.line", Character.toUpperCase(about.charAt(0)) + about.substring(1), troops).getString(), way));
         }
+        parties.addAll(raiders(server, data, t, dim));
         return new Sight(parties, sieges);
+    }
+
+    /** What parties are about whose way the map draws: trade, and attacks. */
+    private static final Set<Roamer.Goal> WAYS = Set.of(Roamer.Goal.TRADE, Roamer.Goal.RAID, Roamer.Goal.BESIEGE);
+
+    /** The armies of rival cities that march on the town. It is told how far off they are as they come, so it needn't see them. */
+    private static List<Seen> raiders(MinecraftServer server, RivalCityData data, Town t, String dim) {
+        List<Seen> out = new ArrayList<>();
+        for (RivalCity c : data.all()) {
+            if (!c.dim().equals(dim)) continue;
+            c.roster().army().filter(a -> !a.home() && a.town().equals(t.id())).ifPresent(a -> {
+                int troops = c.roster().away(WorldClock.day(server));
+                out.add(new Seen(Kind.ARMY, Notify.text("civ.sight.raiders", c.name()).getString(), Civilizations.colour(server, c), (int) a.x(), (int) a.z(), t.hall().x(), t.hall().z(), troops,
+                        Notify.text("civ.sight.line", Notify.text("civ.sight.raids", t.name()).getString(), troops).getString(), true));
+            });
+        }
+        return out;
+    }
+
+    /** Whether the town knows the place a party is about: a city it has met, or a tribe of one. */
+    private static boolean place(MinecraftServer server, RivalCityData data, Roamer r, Town t) {
+        UUID target = r.purpose().target();
+        return data.get(target).isPresent() || Villages.city(server, target).map(c -> knows(data, c.id(), t)).orElse(true);
+    }
+
+    /** A spot a little ahead of a party, so that it looks where it goes and tells no more than that. */
+    private static int[] ahead(Roamer r) {
+        double dx = r.purpose().x() - r.x(), dz = r.purpose().z() - r.z(), far = Math.hypot(dx, dz), k = far < 1 ? 0 : Math.min(1, 24 / far);
+        return new int[]{(int) (r.x() + dx * k), (int) (r.z() + dz * k)};
     }
 
     /** Somebody who looks out: how far, and whether from a wall, where neither woods nor small numbers hide anyone. */

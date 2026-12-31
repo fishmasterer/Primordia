@@ -5,6 +5,7 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.ClaimNodes;
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.rival.AtlasRace;
 import dev.primordia.core.civ.rival.AtlasView;
 import dev.primordia.core.civ.rival.CitySheet;
 import dev.primordia.core.civ.rival.CityStanding;
@@ -112,7 +113,7 @@ public final class Atlas {
             if (!s.met()) {
                 int[] at = AtlasView.rumourCentre(id, c.x(), c.z());
                 cities.add(new OpenAtlasPayload.City(c.name(), false, at[0], at[1], AtlasView.RUMOUR_WIDTH, "", 0, 0, 0, dev.primordia.core.civ.rival.Bars.NONE, "", c.colour(),
-                        List.of("Rumoured: somewhere in this ring. Come within " + RivalCityRules.MEET_RANGE + " blocks to meet it."), List.of(), List.of()));
+                        List.of("Rumoured: somewhere in this ring. Come within " + RivalCityRules.MEET_RANGE + " blocks to meet it."), List.of(), List.of(), List.of(), ""));
                 continue;
             }
             routes.add(new OpenAtlasPayload.Route(c.name(), TradeRoutes.isOpen(server, id, t.id()), TradeRoutes.book(server, c, t)));
@@ -125,7 +126,7 @@ public final class Atlas {
                     s.footing(), cap.value(), s.bars(), s.held().map(h -> h.kind().name().toLowerCase()).orElse(""), colour,
                     free(server, id, dealings(server, c, t, AtlasView.card(c, s, hx, hz, relation, blocked, names,
                             CitySheet.known(s, relation, online) ? sheet.lines() : sheet.rough()))),
-                    RivalCities.feeling(server, c, t), AtlasView.progress(s, relation, blocked, Races.others(server, id, t.id()))));
+                    RivalCities.feeling(server, c, t), AtlasView.progress(s, relation, blocked, Races.others(server, id, t.id())), leads(server, id, t), mood(sheet)));
         }
 
         List<OpenAtlasPayload.Post> posts = new ArrayList<>();
@@ -173,7 +174,7 @@ public final class Atlas {
         for (var m : strangers) if (Math.max(Math.abs(m.x() - hx), Math.abs(m.z() - hz)) <= radius) tribes.add(m);
         return Optional.of(new OpenAtlasPayload(t.name(), hx, hz, reach(server, t), radius, here ? p.getBlockX() : hx, here ? p.getBlockZ() : hz,
                 p.getYRot(), cities, posts, nodes, others, sortedRoutes(routes), springs, roads, tribes, wrecks, realms(server, t, dim),
-                AtlasLands.view(server, t, dim, radius, known(cities, posts, tribes, roads)), sheet(server, t).lines(),
+                AtlasLands.view(server, t, dim, radius, known(cities, posts, tribes, roads)), sheet(server, t).lines(), tally(server, t),
                 WarMaps.view(p, t), false));
     }
 
@@ -231,9 +232,66 @@ public final class Atlas {
     }
 
     /** A town's colour on the map: the one its Hall and banners wear. */
-    static int colour(net.minecraft.server.MinecraftServer server, Town t) {
+    public static int colour(net.minecraft.server.MinecraftServer server, Town t) {
         return net.minecraft.world.item.DyeColor.byName(dev.primordia.neoforge.civ.TownLooks.now(server, t).colour(), net.minecraft.world.item.DyeColor.YELLOW)
                 .getTextureDiffuseColor() & 0xFFFFFF;
+    }
+
+    // ---- the race for the cities ------------------------------------------------------------------------------------
+
+    /** The colour of whoever leads somewhere or holds a city, by the id they do it by ({@link Races#nation}). */
+    private static int colour(net.minecraft.server.MinecraftServer server, UUID who) {
+        Optional<Town> town = TownSavedData.get(server).get(who);
+        if (town.isPresent()) return colour(server, town.get());
+        for (var c : Civilizations.all(server)) if (c.id().equals(who)) return c.colour() & 0xFFFFFF;
+        return RivalCityData.get(server).get(who).map(c -> Civilizations.colour(server, c) & 0xFFFFFF).orElse(0x9A9A90);
+    }
+
+    /** Who leads which way of winning a city. */
+    static List<AtlasRace.Lead> leads(net.minecraft.server.MinecraftServer server, UUID city, Town t) {
+        List<AtlasRace.Lead> out = new ArrayList<>();
+        RivalCityData.get(server).race(city).leads().forEach((bar, l) -> Races.name(server, l.who()).ifPresent(name ->
+                out.add(new AtlasRace.Lead(bar, l.points(), name, colour(server, l.who()), l.who().equals(t.id())))));
+        return out;
+    }
+
+    /** Its people's mood in a word where it is low: the card tells it of any city that is met. */
+    private static String mood(CitySheet sheet) {
+        if (sheet.order() < 0) return "";
+        var band = dev.primordia.core.civ.mood.TownMood.band(sheet.order());
+        return band.ordinal() < dev.primordia.core.civ.mood.TownMood.Band.RESTLESS.ordinal() ? "" : band.displayName;
+    }
+
+    /**
+     * Who holds the cities that count toward the end of the stage, the same ones as for the {@link dev.primordia.neoforge.civ.Union}.
+     * A nation is only named once the town has met a city of it; the cities of the others are counted and no more.
+     */
+    static AtlasRace.Tally tally(net.minecraft.server.MinecraftServer server, Town t) {
+        RivalCityData data = RivalCityData.get(server);
+        TownSavedData towns = TownSavedData.get(server);
+        Map<UUID, Integer> held = new java.util.LinkedHashMap<>();
+        Map<UUID, RivalCity> met = new HashMap<>();
+        held.put(t.id(), 0);
+        int total = 0;
+        for (UUID id : data.stageAtlas(t.id())) {
+            Optional<RivalCity> c = data.get(id);
+            if (c.isEmpty() || FreeCities.is(server, id)) continue;
+            total++;
+            UUID flies = RivalActs.Data.get(server).absorbedBy(id).filter(by -> RivalActs.holder(server, by).isPresent()).orElse(id); // it answers to whoever has the city that took it in
+            UUID who = RivalActs.holder(server, flies).map(Town::id).orElseGet(() -> Races.nation(server, flies));
+            held.merge(who, 1, Integer::sum);
+            // How a nation feels is how its ruler does, if the town has met them.
+            if (Civilizations.knows(data, id, t) && (!met.containsKey(who) || Civilizations.isSeat(server, id))) met.put(who, c.get());
+        }
+        List<AtlasRace.Nation> out = new ArrayList<>();
+        held.forEach((who, cities) -> {
+            boolean yours = who.equals(t.id());
+            if (!yours && !met.containsKey(who)) return;
+            int standing = yours ? 100 : towns.get(who).isPresent() ? switch (Relations.get(server, Side.town(t.id()), Side.town(who)).stance()) { case WAR -> -100; case ALLIED -> 100; default -> 0; }
+                    : RivalCities.relation(server, met.get(who), t);
+            Races.name(server, who).ifPresent(name -> out.add(new AtlasRace.Nation(name, colour(server, who), cities, standing, yours)));
+        });
+        return new AtlasRace.Tally(total, out);
     }
 
     /**

@@ -3,6 +3,8 @@ package dev.primordia.neoforge.client;
 import dev.primordia.core.anim.SquadMarks;
 import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.war.Offers;
+import dev.primordia.core.civ.war.RosterRules;
+import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
@@ -400,7 +402,9 @@ public final class RecruitsScreen extends TroopYardScreen {
         say(f, Tidepool.tr("party.of", size, view.numbers().most()), w - EDGE, y, true, cart.isEmpty() ? SOFT : GOOD, () -> List.of(Tidepool.tr("party.size", size, view.numbers().most()), cart.isEmpty() ? "" : Tidepool.tr("recruits.cart.joins")));
         double x = say(f, Tidepool.tr("party.says.fund", Tidepool.number(fund - cost)), w - EDGE, y + LINE, true, cost > 0 ? BAD : SOFT, () -> List.of(Tidepool.tr("party.fund", view.town()),
                 Tidepool.number(fund) + " " + Tidepool.tr("party.fund.now"), cost == 0 ? "" : "\u00a7c-" + Tidepool.number(cost) + " " + Tidepool.tr("recruits.fund.cart")));
-        say(f, Tidepool.tr("party.says.wages", Tidepool.number(wages)), x, y + LINE, true, SOFT, () -> List.of(Tidepool.tr("party.wages", Tidepool.number(wages)), Tidepool.tr("party.wages.who", view.town())));
+        int eats = RosterRules.eats(size);
+        if (SquadTuning.now().townWages() <= 0) say(f, Tidepool.tr("party.says.eats", eats), x, y + LINE, true, SOFT, () -> List.of(Tidepool.tr("party.eats", eats), Tidepool.tr("party.eats.hungry")));
+        else say(f, Tidepool.tr("party.says.wages", Tidepool.number(wages)), x, y + LINE, true, SOFT, () -> List.of(Tidepool.tr("party.wages", Tidepool.number(wages)), Tidepool.tr("party.wages.who", view.town())));
     }
 
     /** Two lines about who is chosen. */
@@ -413,7 +417,7 @@ public final class RecruitsScreen extends TroopYardScreen {
         if (p != null) {
             Slot s = slot(p);
             Troop t = Troop.byId(s.troop()).orElseThrow();
-            first = Tidepool.tr("recruits.says", Tidepool.tr("troop." + t.id()) + " " + PartyKit.roman(t.tier()), Tidepool.number(s.price()), Tidepool.number(wage(squad(s))), Offers.BAND);
+            first = Tidepool.tr(SquadTuning.now().townWages() > 0 ? "recruits.says" : "recruits.says.once", Tidepool.tr("troop." + t.id()) + " " + PartyKit.roman(t.tier()), Tidepool.number(s.price()), Tidepool.number(wage(squad(s))), Offers.BAND);
             second = Tidepool.tr("army.group." + t.role().group().name().toLowerCase(Locale.ROOT)) + (t.next().isEmpty() ? "" : ". " + becomes(t));
             if (!cart.contains(p) && !stop(s).isEmpty()) stop = Tidepool.tr("recruits.stop." + stop(s), view.town());
             more = List.of(body(s.species()).map(Genome::name).orElse(""), first, second, stop.isEmpty() ? Tidepool.tr(cart.contains(p) ? "recruits.out" : "recruits.in") : "\u00a7c" + stop);

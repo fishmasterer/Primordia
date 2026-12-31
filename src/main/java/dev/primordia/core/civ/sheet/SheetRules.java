@@ -58,7 +58,7 @@ public final class SheetRules {
     public static SheetRow food(int now, int cap, Map<String, Integer> in, int people, int troops, int captives) {
         List<Cause> out = new ArrayList<>();
         in.forEach((from, n) -> { if (n > 0) out.add(Cause.of("food." + from, n)); });
-        int eat = TribeRules.upkeep(people), march = RosterRules.eats(troops), held = RosterRules.eats(troops + captives) - march;
+        int eat = TribeRules.upkeep(people), march = RosterRules.eatsHome(troops, 0), held = RosterRules.eatsHome(troops, captives) - march;
         if (eat > 0) out.add(Cause.of("food.people", -eat, people));
         if (march > 0) out.add(Cause.of("food.troops", -march, troops));
         if (held > 0) out.add(Cause.of("food.captives", -held, captives));

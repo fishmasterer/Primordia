@@ -134,13 +134,13 @@ public final class PartyGoodsGameTests {
         PartyGoods.of(p).keep(row(p, Items.APPLE), true);
         helper.assertTrue(morale.getAsInt() == was + 6, "What is kept is nobody's treat");
         double knew = dev.primordia.neoforge.skill.Skills.of(p.server, p.getUUID()).value(dev.primordia.core.skill.Skill.PROVIDING);
-        int rations = Armies.of(p).orElseThrow().food();
+        int rations = 1000; // enough for the day, so that they eat no more of the goods than the treat
         Party home = Armies.of(p).orElseThrow();
-        Armies.forTestsPut(p.server, home.at(home.x() + 200, home.z()));
+        Armies.forTestsPut(p.server, home.at(home.x() + 200, home.z()).withFood(rations, 0));
         Garrisons.dawn(p.server, at.town());
         helper.assertTrue(has(p, Items.BREAD) == 2 && has(p, Items.COOKIE) == 0 && has(p, Items.SALMON) == 0 && has(p, Items.COOKED_COD) == 5, "They eat one for every eight of them, the plainest first");
         helper.assertTrue(has(p, Items.APPLE) == 5 && has(p, Items.GOLDEN_APPLE) == 5 && has(p, Items.ROTTEN_FLESH) == 5, "and of nothing else");
-        helper.assertTrue(Armies.of(p).orElseThrow().food() >= rations, "What was more than enough is kept with the rations");
+        helper.assertTrue(Armies.of(p).orElseThrow().food() > rations - dev.primordia.core.civ.war.RosterRules.eats(40), "What was more than enough is kept with the rations");
         dev.primordia.neoforge.skill.Learning.learn(p);
         helper.assertTrue(dev.primordia.neoforge.skill.Skills.of(p.server, p.getUUID()).value(dev.primordia.core.skill.Skill.PROVIDING) > knew, "and it teaches Providing");
         helper.succeed();
@@ -150,13 +150,13 @@ public final class PartyGoodsGameTests {
     public static void troopsEatWhatIsNotKept(GameTestHelper helper) {
         var at = out(helper, "Breadford", 40);
         ServerPlayer p = at.p();
-        put(p, new ItemStack(Items.BREAD, 20));
+        put(p, new ItemStack(Items.BREAD, 64));
         put(p, new ItemStack(Items.COOKED_BEEF, 20));
         put(p, new ItemStack(Items.COBBLESTONE, 20));
         PartyGoods.of(p).keep(row(p, Items.COOKED_BEEF), true);
         helper.assertTrue(PartyGoods.food(p) > 0, "There is something to eat");
         Garrisons.dawn(p.server, at.town());
-        helper.assertTrue(has(p, Items.BREAD) < 20 && has(p, Items.COOKED_BEEF) == 20 && has(p, Items.COBBLESTONE) == 20, "They eat the bread and leave what is kept: " + has(p, Items.BREAD));
+        helper.assertTrue(has(p, Items.BREAD) < 64 && has(p, Items.COOKED_BEEF) == 20 && has(p, Items.COBBLESTONE) == 20, "They eat the bread and leave what is kept: " + has(p, Items.BREAD));
         helper.assertTrue(Armies.of(p).orElseThrow().hungry() == 0, "Nobody is hungry");
         PartyGoods.take(p, row(p, Items.BREAD), 64);
         Armies.forTestsPut(p.server, Armies.of(p).orElseThrow().withFood(0, 0)); // what was left of the bread

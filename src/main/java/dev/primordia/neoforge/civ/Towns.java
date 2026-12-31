@@ -463,6 +463,8 @@ public final class Towns {
         CivHints.queue(p, "atlas", atlas.getItem(), "civ.towns.atlas_rival_cities_have");
         CivHints.queue(p, "style", Primordia.TOWN_HALL_ITEM.get(), "civ.towns.style_town_land_grew", carry.style().displayName, carry.style().perk(), grown);
         CivHints.queue(p, "totem", net.minecraft.world.item.Items.BELL, "civ.towns.totem_huts_stay_keep");
+        int soldiers = dev.primordia.neoforge.civ.war.Garrisons.founded(p.server, town);
+        if (soldiers > 0) CivHints.queue(p, "soldiers", Primordia.TOWN_HALL_ITEM.get(), "civ.towns.first_soldiers", soldiers);
         dev.primordia.neoforge.tribe.TribeRivalry.carryOver(p.server, town);
         TeamTowns.joined(p.server, p.getUUID()); // teammates' towns are allied from the start
         Residents.founded(p.server, p.getUUID());

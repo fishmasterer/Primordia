@@ -8,8 +8,8 @@ public final class LootRules {
 
     /** The share of the recruit prices of those who fell that is found on them. */
     public static final double MONEY = 0.2;
-    /** The food each of them had left. */
-    public static final int FOOD = 2;
+    /** The food each of them had left: a day's. */
+    public static final int FOOD = dev.primordia.core.tribe.TribeRules.UPKEEP_PER_MEMBER;
 
     /** Of the good their city is known for, how many each had along. */
     public static final double GOODS = 0.5;

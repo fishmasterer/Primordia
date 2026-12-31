@@ -32,7 +32,14 @@ public final class Payroll {
 
     /** Everyone the town pays at the next dawn: its garrison, its parties, the garrisons of the cities it holds and hired heroes. */
     public static int tomorrow(MinecraftServer server, Town t) {
-        int n = HeldCities.wages(Garrisons.of(server, t.id()).roster().stacks()) + HeldCities.payroll(server, t) + Heroes.payroll(server, t);
+        int n = HeldCities.due(Garrisons.of(server, t.id()).roster().stacks()) + HeldCities.payroll(server, t) + Heroes.payroll(server, t);
+        for (Party p : Armies.all(server)) if (p.town().equals(t.id())) n += HeldCities.due(p.roster().stacks());
+        return n;
+    }
+
+    /** What a town's army is worth in wages, whether or not it pays any: what a ruler it serves goes by. */
+    public static int worth(MinecraftServer server, Town t) {
+        int n = HeldCities.wages(Garrisons.of(server, t.id()).roster().stacks()) + Heroes.payroll(server, t);
         for (Party p : Armies.all(server)) if (p.town().equals(t.id())) n += HeldCities.wages(p.roster().stacks());
         return n;
     }

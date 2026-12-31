@@ -3,6 +3,7 @@ package dev.primordia.neoforge.client;
 import dev.primordia.core.anim.SquadMarks;
 import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.war.CaptiveRules;
+import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.war.PartyDraft;
 import dev.primordia.core.civ.war.RaiseBill;
 import dev.primordia.core.civ.war.PartyDraft.Step;
@@ -534,8 +535,7 @@ public final class PartyScreen extends TroopYardScreen {
     private String whyNoRecruit() {
         var n = view.numbers();
         if (!view.commands()) return Tidepool.tr("party.call_up.not_yours");
-        if (n.garrisonMost() == 0) return Tidepool.tr("party.call_up.no_barracks");
-        if (view.garrison().size() >= n.garrisonMost()) return Tidepool.tr("party.call_up.full");
+        if (view.garrison().size() >= n.garrisonMost()) return Tidepool.tr(n.garrisonMost() <= dev.primordia.core.civ.war.SquadTuning.now().freeGuard() ? "party.call_up.no_barracks" : "party.call_up.full");
         if (n.able() <= 0) return Tidepool.tr("party.call_up.nobody");
         return draft.changed() ? Tidepool.tr("party.call_up.done_first") : "";
     }
@@ -621,7 +621,12 @@ public final class PartyScreen extends TroopYardScreen {
 
     // ---- what is said ------------------------------------------------------------------------------------------------
 
-    private String wages() { return Tidepool.tr("party.limit", Tidepool.number(wage(draft.other())), Tidepool.number(view.post().limit())); }
+    private String wages() { return Tidepool.tr("party.limit", Tidepool.number(levies(wage(draft.other()))), Tidepool.number(levies(view.post().limit()))); }
+
+    /** So much in wages as the Levies it would pay, which is how a city's limit is told. */
+    private static int levies(int wages) { return (int) Math.round(wages / Math.max(0.01, CivTuning.money(100 * SquadRules.wage(Squad.Rank.LEVY)) / 100.0)); }
+
+    private static boolean paid() { return SquadTuning.now().townWages() > 0; }
 
     @Override
     void draw(Fine f, float pt, @Nullable String hot) {
@@ -639,7 +644,7 @@ public final class PartyScreen extends TroopYardScreen {
                 say(f, Tidepool.tr(fit >= needs ? "party.limit.quiet" : "party.limit.unrest", needs), EDGE, y + 2 * LINE, false, fit >= needs ? SOFT : BAD, () -> List.of(Tidepool.tr("party.limit.rebels", needs), Tidepool.tr("party.limit.rebels.why")));
             } else if (!captives && home() && !whyNoRecruit().isEmpty()) {
                 boolean none = view.numbers().garrisonMost() == 0;
-                say(f, whyNoRecruit(), EDGE, y + LINE, false, none ? BAD : SOFT, () -> List.of(Tidepool.tr("party.call_up.does", view.town()), none ? Tidepool.tr("party.garrison.size.why", RosterRules.GARRISON) : Tidepool.tr("party.call_up.able", view.numbers().able())));
+                say(f, whyNoRecruit(), EDGE, y + LINE, false, none ? BAD : SOFT, () -> List.of(Tidepool.tr("party.call_up.does", view.town()), none ? Tidepool.tr("party.garrison.size.why", RosterRules.GARRISON, SquadTuning.now().freeGuard()) : Tidepool.tr("party.call_up.able", view.numbers().able())));
             }
         } else if (!captives) {
             title(f, Tidepool.tr("party.orders"), false);
@@ -660,7 +665,7 @@ public final class PartyScreen extends TroopYardScreen {
             if (captives) return mine ? List.of(Tidepool.tr("party.captives.size", size, most), Tidepool.tr("party.captives.size.why", CaptiveRules.GUARDS), Tidepool.tr("party.captives.over"))
                     : List.of(Tidepool.tr("party.captives.jail.size", size, most), Tidepool.tr("party.captives.jail.why", CaptiveRules.JAIL, CaptiveRules.JAIL_LEVEL), Tidepool.tr("party.captives.over"));
             List<String> out = new ArrayList<>(List.of(Tidepool.tr(mine || captain() ? "party.size" : "party.garrison.size", size, most)));
-            if (!mine && home()) out.add(Tidepool.tr("party.garrison.eats", RosterRules.eats(size)));
+            if (!mine && home()) out.add(Tidepool.tr("party.garrison.eats", RosterRules.eatsHome(size, 0), SquadTuning.now().freeGuard()));
             if (mine) {
                 out.add("+" + RosterRules.PARTY + " " + Tidepool.tr("party.size.base"));
                 int level = view.numbers().most() - view.numbers().heroTroops() - (view.numbers().marshal() ? RosterRules.MARSHAL : 0) - RosterRules.PARTY;
@@ -668,7 +673,7 @@ public final class PartyScreen extends TroopYardScreen {
                 out.add((view.numbers().marshal() ? "+" + RosterRules.MARSHAL : "\u00a77+0") + " " + Tidepool.tr("party.size.marshal", RosterRules.MARSHAL));
                 if (view.numbers().heroTroops() > 0) out.add("+" + view.numbers().heroTroops() + " " + Tidepool.tr("party.size.heroes"));
                 pace(out);
-            } else if (!captain()) out.add(post() ? Tidepool.tr("party.garrison.size.post") : Tidepool.tr("party.garrison.size.why", RosterRules.GARRISON));
+            } else if (!captain()) out.add(post() ? Tidepool.tr("party.garrison.size.post") : Tidepool.tr("party.garrison.size.why", RosterRules.GARRISON, SquadTuning.now().freeGuard()));
             if (size > most) out.add("\u00a7c" + Tidepool.tr(mine ? "party.size.over" : "party.garrison.over"));
             return out;
         });
@@ -711,7 +716,18 @@ public final class PartyScreen extends TroopYardScreen {
             if (sold() > 0) out.add("\u00a7a+" + Tidepool.number(sold()) + " " + Tidepool.tr("party.fund.captives"));
             return out;
         });
-        if (!captives) say(f, Tidepool.tr("party.says.wages", Tidepool.number(all)), x, y, true, SOFT, () -> {
+        if (!captives && !paid()) {
+            int road = RosterRules.eats(mouths()), here = home() ? RosterRules.eatsHome(draft.other().size(), draft.jail().size()) : 0;
+            say(f, Tidepool.tr("party.says.eats", road + here), x, y, true, SOFT, () -> {
+                List<String> out = new ArrayList<>(List.of(Tidepool.tr("party.eats", road + here)));
+                if (road > 0) out.add(road + "  " + Tidepool.tr("party.eats.road"));
+                if (home()) out.add(here + "  " + Tidepool.tr("party.eats.home", SquadTuning.now().freeGuard()));
+                if (home()) out.add(Tidepool.tr("party.eats.store", Tidepool.number(view.numbers().store())));
+                out.add(Tidepool.tr("party.eats.hungry"));
+                return out;
+            });
+        }
+        if (!captives && paid()) say(f, Tidepool.tr("party.says.wages", Tidepool.number(all)), x, y, true, SOFT, () -> {
             List<String> out = new ArrayList<>(List.of(Tidepool.tr("party.wages", Tidepool.number(all))));
             wages(out, mine, view.numbers().cheaper(), "party.yours", "");
             if (garrison()) wages(out, draft.other(), 0, captain() ? "party.captain" : "party.garrison", captain() ? view.leaders().isEmpty() ? "" : view.leaders().getFirst().name() : whose());
@@ -860,7 +876,7 @@ public final class PartyScreen extends TroopYardScreen {
                 out.add(Tidepool.tr("party.row.ready", SquadRules.raises(s)));
             }
         });
-        out.add(Tidepool.tr("party.row.wage", Tidepool.number(wage(s, mine ? view.numbers().cheaper() : 0)), Tidepool.number(wage(s.withSize(1), mine ? view.numbers().cheaper() : 0))));
+        if (paid()) out.add(Tidepool.tr("party.row.wage", Tidepool.number(wage(s, mine ? view.numbers().cheaper() : 0)), Tidepool.number(wage(s.withSize(1), mine ? view.numbers().cheaper() : 0))));
         if (s.unpaid() > 0) out.add(Tidepool.tr("party.row.unpaid", s.unpaid()));
         if (arms(mine, s)) out.add(Tidepool.tr("party.row.arm"));
         return out;

@@ -16,6 +16,7 @@ Code: `core/tribe/JobBodies` (the designs), `core/tribe/BodyMorph` (growing), `c
   have by then. Without a design a job has the chief's body, so kin follow the chief's changes. One between jobs keeps the last job's body.
 - **Who.** Kin of the tribe's own line who are grown. Companions keep their own bodies and grow parts with their bond ("Grow a part" on
   their page). Heroes, and people who came from other cities, stay as they are.
+- **Soldiers.** Troops raised from a town's own people wear the fighter body from the moment it is shaped (`Garrisons.look`, `docs/squads.md`).
 - **Strength.** Kin have all of their body's health and attack. They had 75%, and up to 130% when a town had trained them fully. The rival
   champion is 1.1 times the chief's own body, whatever the kin that meets it looks like.
 - **Old worlds.** Everything spent on kin training and mastery comes back as DNA when the chief next joins, once. It does not count as earned. The

@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.civ.rival.AtlasRace;
+import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.neoforge.civ.rival.Atlas;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -93,17 +95,25 @@ final class AtlasShots {
 
     private static final int[] COLOURS = {0xB03A3A, 0x3E6EC8, 0x3E8E4E, 0xD09030, 0x7A4AA8, 0x2E9A9A, 0xC85A8A, 0x8A8A40};
 
-    /** As if lords, an army, robbers and traders were on the roads round the Hall, and a city besieged. */
+    /** As if lords, an army, robbers and traders were on the roads round the Hall, a city besieged, and every city that is met being won by somebody. */
     private static OpenAtlasPayload roads(OpenAtlasPayload a) {
         int x = a.hallX(), z = a.hallZ();
         List<WorldSight.Seen> out = List.of(
                 new WorldSight.Seen(WorldSight.Kind.LORD, "Varrow of Garhaven", COLOURS[1], x + 130, z + 40, x + 400, z - 100, 34, "Keeping the road to Oxley. 34 can fight."),
-                new WorldSight.Seen(WorldSight.Kind.ARMY, "Isolde, Ruler of Marrowmere", COLOURS[0], x - 150, z + 60, x, z, 180, "Gathering an army at Marrowmere. 180 can fight."),
+                new WorldSight.Seen(WorldSight.Kind.ARMY, "Isolde, Ruler of Marrowmere", COLOURS[0], x - 150, z + 60, x, z, 180, "Marching on your town. 180 can fight.", true),
                 new WorldSight.Seen(WorldSight.Kind.ROBBERS, "Robbers from Fenside", 0x4A4038, x + 40, z + 150, x + 40, z + 150, 6, "Waiting by the road to Garhaven. 6 can fight."),
-                new WorldSight.Seen(WorldSight.Kind.CARAVAN, "Caravan of Garhaven", COLOURS[1], x - 40, z - 130, x, z, 4, "Going to Oxley to trade. 4 can fight."));
+                new WorldSight.Seen(WorldSight.Kind.CARAVAN, "Caravan of Garhaven", COLOURS[1], x - 40, z - 130, x, z, 4, "Going to your town to trade. 4 can fight.", true));
         List<WorldSight.Siege> sieges = a.cities().stream().filter(OpenAtlasPayload.City::met).limit(1)
                 .map(c -> new WorldSight.Siege(c.x(), c.z(), COLOURS[0], "Isolde of Marrowmere besieges " + c.name() + ". They are building engines.")).toList();
-        return with(a, a.radius(), a.cities(), a.tribes(), new WorldSight.Sight(out, sieges));
+        // Each met city is being won in another way: one of yours by a rival, the others by you.
+        List<OpenAtlasPayload.City> cities = new ArrayList<>();
+        for (var c : a.cities()) {
+            int n = cities.size();
+            boolean yours = c.held().isEmpty();
+            cities.add(!c.met() ? c : new OpenAtlasPayload.City(c.name(), true, c.x(), c.z(), c.ring(), c.size(), c.relation(), c.loyalty(), c.loyaltyCap(), c.bars(), c.held(), c.colour(), c.card(), c.feeling(), c.progress(),
+                    List.of(new AtlasRace.Lead(Bar.values()[n % 3], 70 - 20 * (n % 3), yours ? a.town() : "Marrowmere", yours ? 0xE8B838 : COLOURS[0], yours)), n % 2 == 0 ? "" : "Restless"));
+        }
+        return with(a, a.radius(), cities, a.tribes(), new WorldSight.Sight(out, sieges));
     }
 
     /** As if the world were as full as it can get: 53 cities, 273 tribes, 67 castles and 40 lords. */
@@ -114,7 +124,7 @@ final class AtlasShots {
         List<OpenAtlasPayload.City> cities = new ArrayList<>(a.cities());
         String[] sizes = {"village", "town", "city"};
         while (cities.size() < 53) cities.add(new OpenAtlasPayload.City("Farhaven " + cities.size(), cities.size() % 4 != 0, a.hallX() + luck.nextInt(-wide, wide), a.hallZ() + luck.nextInt(-wide, wide), 200,
-                sizes[cities.size() % 3], luck.nextInt(-80, 80), 0, 100, like.bars(), "", COLOURS[cities.size() % COLOURS.length], like.card(), like.feeling(), like.progress()));
+                sizes[cities.size() % 3], luck.nextInt(-80, 80), 0, 100, like.bars(), "", COLOURS[cities.size() % COLOURS.length], like.card(), like.feeling(), like.progress(), like.leads(), ""));
         List<OpenAtlasPayload.TribeMark> tribes = new ArrayList<>(a.tribes());
         while (tribes.size() < 273) tribes.add(new OpenAtlasPayload.TribeMark("Tribe " + tribes.size(), a.hallX() + luck.nextInt(-wide, wide), a.hallZ() + luck.nextInt(-wide, wide), COLOURS[tribes.size() % COLOURS.length], "calm", "A free tribe."));
         for (int i = 0; i < 67; i++) tribes.add(new OpenAtlasPayload.TribeMark("Castle " + i, a.hallX() + luck.nextInt(-wide, wide), a.hallZ() + luck.nextInt(-wide, wide), COLOURS[i % COLOURS.length], dev.primordia.core.civ.rival.AtlasView.CASTLE, "It stands alone."));
@@ -129,7 +139,7 @@ final class AtlasShots {
     private static OpenAtlasPayload with(OpenAtlasPayload a, int radius, List<OpenAtlasPayload.City> cities, List<OpenAtlasPayload.TribeMark> tribes, WorldSight.Sight sight) {
         var w = a.war();
         return new OpenAtlasPayload(a.town(), a.hallX(), a.hallZ(), a.reach(), Math.max(radius, a.radius()), a.youX(), a.youZ(), a.youYaw(), cities, a.posts(), a.nodes(), a.towns(), a.routes(), a.springs(), a.roads(), tribes, a.wrecks(),
-                a.realms(), a.land(), a.sheet(), new OpenAtlasPayload.War(w.nations(), w.due(), w.members(), w.pins(), w.bands(), sight), a.onWar());
+                a.realms(), a.land(), a.sheet(), a.tally(), new OpenAtlasPayload.War(w.nations(), w.due(), w.members(), w.pins(), w.bands(), sight), a.onWar());
     }
 
     /** The smallest window there is, and back. */

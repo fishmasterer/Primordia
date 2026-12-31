@@ -85,9 +85,17 @@ public final class HeldCities {
         return Math.max(c.guardsAtMost(), dev.primordia.core.civ.rival.Garrisons.home(c).size());
     }
 
+    /** What these are worth as wages, which their city's limit is set in, whether or not a town pays any. */
     static int wages(Iterable<Squad> who) {
         int n = 0;
         for (Squad s : who) n += CivTuning.money(SquadRules.wage(s));
+        return n;
+    }
+
+    /** What a town pays these at the next dawn. */
+    static int due(Iterable<Squad> who) {
+        int n = 0;
+        for (Squad s : who) n += CivTuning.money(SquadRules.due(s));
         return n;
     }
 
@@ -98,7 +106,7 @@ public final class HeldCities {
         for (UUID id : data.citiesOf(t.id())) {
             RivalCity c = data.get(id).orElse(null);
             if (c == null || RivalCities.holder(server, id).filter(t.id()::equals).isEmpty() || RivalCities.progress(server, id, t.id(), ROUTE, TOLD) == 0) continue;
-            n += wages(c.roster().garrison());
+            n += due(c.roster().garrison());
         }
         return n;
     }
@@ -128,16 +136,17 @@ public final class HeldCities {
         for (UUID id : data.citiesOf(t.id())) {
             RivalCity c = data.get(id).orElse(null);
             if (c == null || RivalCities.holder(server, id).filter(t.id()::equals).isEmpty() || c.roster().garrison().isEmpty()) continue;
-            if (RivalCities.progress(server, id, t.id(), ROUTE, TOLD) == 0) { // held since before garrisons were paid, or it joined of its own will: a day's notice
+            int due = due(c.roster().garrison());
+            if (due > 0 && RivalCities.progress(server, id, t.id(), ROUTE, TOLD) == 0) { // held since before garrisons were paid, or it joined of its own will: a day's notice
                 RivalCities.putProgress(server, id, t.id(), ROUTE, TOLD, 1);
-                Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.held_costs", c.name(), t.name(), Money.text(wages(c.roster().garrison())));
+                Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.held_costs", c.name(), t.name(), Money.text(due));
                 continue;
             }
             int[] went = {0, 0}; // without pay, and gone for it
             Roster was = new Roster(c.roster().garrison()), paid = was.each(s -> pay.apply(s, went));
-            double spirit = RosterRules.dawn(RivalCities.progress(server, id, t.id(), ROUTE, SPIRIT) / -10.0, RosterRules.unpaid(was), RosterRules.unpaid(paid), 0);
+            double spirit = RosterRules.dawn(RivalCities.progress(server, id, t.id(), ROUTE, SPIRIT) / -10.0, RosterRules.unpaid(was), RosterRules.unpaid(paid));
             RivalCities.putProgress(server, id, t.id(), ROUTE, SPIRIT, (int) Math.max(0, Math.round(spirit * -10)));
-            List<Squad> now = Garrisons.stays(paid, 0, spirit, new java.util.Random(server.overworld().getRandom().nextLong())).stacks();
+            List<Squad> now = Garrisons.stays(paid, spirit, new java.util.Random(server.overworld().getRandom().nextLong())).stacks();
             went[1] = paid.size() - now.stream().mapToInt(Squad::size).sum();
             if (!now.equals(c.roster().garrison())) data.put(c.withGarrison(now));
             if (went[1] > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.left", c.name(), went[1]);

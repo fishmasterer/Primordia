@@ -4,6 +4,7 @@ import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.crew.CrewShares;
+import dev.primordia.core.civ.folk.FirstSoldiers;
 import dev.primordia.core.civ.war.CaptiveRules;
 import dev.primordia.core.civ.war.Captives;
 import dev.primordia.core.civ.sheet.SheetRules;
@@ -19,6 +20,7 @@ import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.nest.NestRoles;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.skill.Boon;
+import dev.primordia.core.tribe.JobBodies;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeCombatRules;
 import dev.primordia.core.tribe.TribeMember;
@@ -33,6 +35,7 @@ import dev.primordia.neoforge.ownership.OwnershipData;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.Versioned;
 import dev.primordia.neoforge.skill.PartySkills;
+import dev.primordia.neoforge.tribe.JobBodyData;
 import dev.primordia.neoforge.tribe.TribeRoles;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.tribe.TribeWorkData;
@@ -222,12 +225,19 @@ public final class Garrisons {
         return Muster.stack(town, who).flatMap(s -> of(server, town).roster().stack(s));
     }
 
-    /** The body troops of a species have, under the species' id. A city's own troops never joined anybody's roster, so only the world's species know theirs. */
+    /** The body troops of a species have, under the species' id. A city's own troops never joined anybody's roster, so only the world's species know theirs. A town's own people wear the body its leader shaped for fighters. */
     public static Optional<Genome> look(MinecraftServer server, Squad s) {
-        return Optional.ofNullable(Data.get(server).looks.get(s.species()))
+        return shaped(server, s).or(() -> Optional.ofNullable(Data.get(server).looks.get(s.species())))
                 .or(() -> s.home().kind().equals(Claimant.SETTLEMENT) ? TribeSavedData.get(server).get(s.home().id()).map(t -> t.copy().body()) : Optional.empty())
                 .or(() -> dev.primordia.neoforge.species.SpeciesRegistry.get(server).find(s.species()).map(x -> x.body()))
                 .map(b -> b.withId(s.species()));
+    }
+
+    /** The fighter body of the town a stack is from, if it is of that town's own line. */
+    private static Optional<Genome> shaped(MinecraftServer server, Squad s) {
+        if (!s.home().kind().equals(Claimant.SETTLEMENT)) return Optional.empty();
+        return TribeSavedData.get(server).get(s.home().id()).map(t -> t.copy().body()).filter(b -> b.id().equals(s.species()))
+                .flatMap(chief -> JobBodyData.of(server, s.home().id()).design(JobBodies.Plan.FIGHTER).map(d -> JobBodyData.of(server, s.home().id()).body(Optional.of(JobBodies.Plan.FIGHTER), chief)));
     }
 
     /** Troops of this body are about to join somebody's roster. */
@@ -251,9 +261,14 @@ public final class Garrisons {
                 .filter(s -> s.home().equals(home)).mapToInt(Squad::size).sum();
     }
 
-    /** The most troops a town's garrison may have. */
+    /** The most troops a town's garrison may have: the free guard stands at the Hall, all others need a Barracks. */
     public static int most(MinecraftServer server, UUID town) {
-        return RosterRules.garrison(barracks(server, town));
+        return SquadTuning.now().freeGuard() + RosterRules.garrison(barracks(server, town));
+    }
+
+    /** How many more of its own citizens a town's Houses can send to its garrison. Those who came from elsewhere don't count. */
+    public static int raises(MinecraftServer server, UUID town) {
+        return Math.max(0, RosterRules.raises(TownSavedData.get(server).buildings(town).stream().filter(b -> b.kind() == TownBuilding.HOUSE && b.done()).map(TownBuilding.Placed::level).toList()) - ownTroops(server, town));
     }
 
     /** The most captives its Jails hold, none before one of its Barracks is raised. */
@@ -407,7 +422,7 @@ public final class Garrisons {
 
     // ---- a new day --------------------------------------------------------------------------------------------------
 
-    /** Dawn of a town's online day: wages for the garrison and every party of the town, wounds and drill. */
+    /** Dawn of a town's online day: food for the garrison and every party of the town, wages where a town pays any, wounds and drill. */
     public static void dawn(MinecraftServer server, Town t) {
         Optional<Tribe> tribe = TribeSavedData.get(server).get(t.id());
         if (tribe.isEmpty()) return;
@@ -415,16 +430,16 @@ public final class Garrisons {
         Garrison g = of(server, t.id());
         int drill = level(server, t.id()) == 0 ? 0 : SquadRules.drillADay(level(server, t.id()), goodLeader(server, t.id()));
         int[] unpaid = {0}, left = {0};
-        int mouths = g.roster().size() + g.jail().size(), eats = RosterRules.eats(mouths), hungry = mouths == 0 || Tribes.takeFood(server, t.id(), eats) == eats ? 0 : g.hungry() + 1;
+        int eats = RosterRules.eatsHome(g.roster().size(), g.jail().size()), hungry = eats == 0 || Tribes.takeFood(server, t.id(), eats) == eats ? 0 : g.hungry() + 1;
         Random luck = new Random(server.overworld().getRandom().nextLong());
-        Roster fed = hungry > 0 ? RosterRules.starved(g.roster(), RosterRules.STARVED_HOME, day + 1) : g.roster().each(s -> SquadRules.healed(s, day));
+        Roster fed = hungry >= RosterRules.ILL_AFTER ? RosterRules.starved(g.roster(), RosterRules.STARVED_HOME, day + 1) : hungry > 0 ? g.roster() : g.roster().each(s -> SquadRules.healed(s, day));
         Roster paid = RosterRules.beds(fed, day, luck).each(was -> {
             Squad s = pay(server, t, was, 1, unpaid), drilled = SquadRules.drilled(s, s.fit(day), drill);
             tellReady(server, t, was, drilled);
             return drilled;
         });
-        double spirit = RosterRules.dawn(g.spirit(), RosterRules.unpaid(g.roster()), RosterRules.unpaid(paid), hungry);
-        Roster now = stays(paid, hungry, spirit, luck);
+        double spirit = RosterRules.dawn(g.spirit(), RosterRules.unpaid(g.roster()), RosterRules.unpaid(paid));
+        Roster now = stays(paid, spirit, luck);
         left[0] += paid.size() - now.size();
         Captives jail = Captured.dawn(server, g.jail(), jail(server, t.id()), 0, RivalCities.members(server, t));
         Data.get(server).put(t.id(), new Garrison(now, g.gone(), hungry, spirit, jail));
@@ -433,7 +448,7 @@ public final class Garrisons {
         dev.primordia.neoforge.civ.hero.Heroes.payDawn(server, t);
         Armies.dawn(server, t, (p, s) -> pay(server, t, s, 1 - PartySkills.gift(server, p, Boon.WAGES), unpaid));
         if (left[0] > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.left", t.name(), left[0]);
-        else if (hungry > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.hungry", t.name(), now.size());
+        else if (hungry > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", hungry >= RosterRules.ILL_AFTER ? "civ.garrison.hungry" : hungry >= RosterRules.STAYS_AFTER ? "civ.garrison.hungry_stay" : "civ.garrison.hungry_slow", t.name(), now.size());
         else if (unpaid[0] > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.unpaid", t.name(), unpaid[0]);
         if (unpaid[0] > 0) dev.primordia.neoforge.civ.rival.TownNames.did(server, t.id(), dev.primordia.core.civ.rival.TownName.Deed.UNPAID);
         if (hungry > 0) dev.primordia.neoforge.civ.rival.TownNames.did(server, t.id(), dev.primordia.core.civ.rival.TownName.Deed.HUNGRY);
@@ -443,8 +458,8 @@ public final class Garrisons {
     }
 
     /** Those of a garrison who are still there after a dawn: some leave when morale is very low, and more when any of them weren't paid. */
-    static Roster stays(Roster r, int hungry, double spirit, Random luck) {
-        Roster stay = RosterRules.disheartened(r, RosterRules.sum(RosterRules.reasons(r, r.size(), hungry, spirit)), luck);
+    static Roster stays(Roster r, double spirit, Random luck) {
+        Roster stay = RosterRules.disheartened(r, RosterRules.sum(RosterRules.reasons(r, r.size(), 0, spirit)), luck);
         return RosterRules.unpaid(r) == 0 ? stay : RosterRules.gone(stay, RosterRules.UNPAID_GARRISON);
     }
 
@@ -455,7 +470,7 @@ public final class Garrisons {
 
     /** A stack after {@code share} of its wage was asked of the town's fund: paid, or a day longer without. */
     private static Squad pay(MinecraftServer server, Town t, Squad s, double share, int[] unpaid) {
-        if (Money.charge(server, t.id(), CivTuning.money(share * SquadRules.wage(s)), MoneyRules.WAGES)) return SquadRules.paid(s);
+        if (Money.charge(server, t.id(), CivTuning.money(share * SquadRules.due(s)), MoneyRules.WAGES)) return SquadRules.paid(s);
         unpaid[0] += s.size();
         return SquadRules.unpaid(s);
     }
@@ -635,7 +650,11 @@ public final class Garrisons {
         Tribe tribe = TribeSavedData.get(server).get(t.id()).orElse(null);
         if (tribe == null || busy(p, t.id())) return false;
         if (RosterRules.room(of(server, t.id()).roster(), most(server, t.id())) == 0) {
-            Notify.bar(p, Notify.Tone.NOTE, most(server, t.id()) == 0 ? "civ.garrison.no_barracks" : "civ.garrison.full", most(server, t.id()));
+            Notify.bar(p, Notify.Tone.NOTE, level(server, t.id()) == 0 ? "civ.garrison.no_barracks" : "civ.garrison.full", most(server, t.id()));
+            return false;
+        }
+        if (raises(server, t.id()) == 0) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.garrison.houses", SquadTuning.now().perHouse());
             return false;
         }
         if (Recruits.callsLeft(server, t.id(), citizens(tribe)) == 0) {
@@ -660,13 +679,40 @@ public final class Garrisons {
         return true;
     }
 
+    /**
+     * The day a town is founded its tribe's fighters become its first soldiers ({@link FirstSoldiers}). They keep the body their chief shaped for
+     * fighters, and what they learnt in the tribe is enough for each to become a better troop. How many.
+     */
+    public static int founded(MinecraftServer server, Town t) {
+        Tribe tribe = TribeSavedData.get(server).get(t.id()).orElse(null);
+        if (tribe == null || tribe.copy().body() == null) return 0;
+        Claimant home = new Claimant(Claimant.SETTLEMENT, t.id());
+        Genome chief = tribe.copy().body();
+        Genome body = JobBodyData.of(server, t.id()).body(Optional.of(JobBodies.Plan.FIGHTER), chief);
+        Troop troop = fit(body, land(server, t)).first().orElse(null);
+        if (troop == null) return 0;
+        ServerLevel level = Tribes.level(server, t.id()).orElse(null);
+        List<TribeMember> who = FirstSoldiers.pick(tribe.members(), RosterRules.room(of(server, t.id()).roster(), SquadTuning.now().freeGuard()), m ->
+                dev.primordia.neoforge.civ.hero.Heroes.get(server, m.id()).isEmpty() && !(level != null && level.getEntity(m.id()) instanceof CreatureEntity c && (c.isBaby() || c.isDowned())));
+        if (who.isEmpty()) return 0;
+        look(server, chief);
+        Squad first = Squad.levies(UUID.randomUUID(), who.size(), chief.id(), home).withTroop(troop);
+        Garrison g = of(server, t.id());
+        Set<UUID> gone = new HashSet<>(g.gone());
+        who.forEach(m -> gone.add(m.id()));
+        Data.get(server).put(t.id(), g.with(g.roster().with(first.withXp(who.size() * first.rank().lesson()))).withGone(gone));
+        who.forEach(m -> Tribes.lost(server, m.id()));
+        bury(server, t.id());
+        return who.size();
+    }
+
     private static int citizens(Tribe tribe) {
         return (int) tribe.members().stream().filter(TribeMember::kin).count();
     }
 
     /** How many citizens would join the garrison today if they were asked. */
     static int callable(MinecraftServer server, Tribe tribe) {
-        return Math.min(willing(server, tribe).size(), Recruits.callsLeft(server, tribe.id(), citizens(tribe)));
+        return Math.min(raises(server, tribe.id()), Math.min(willing(server, tribe).size(), Recruits.callsLeft(server, tribe.id(), citizens(tribe))));
     }
 
     /**
