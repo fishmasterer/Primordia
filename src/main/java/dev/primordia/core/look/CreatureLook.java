@@ -1426,7 +1426,7 @@ public final class CreatureLook {
             int partFrom = out.size();
             Map<String, Vec3> swell = new HashMap<>();
             if (!face.downed() && HideMotion.has(art)) HideMotion.add(swell, art, t, life.rest(), seed ^ i);
-            if (!onHead && !p.mirror() && def.slot().is(PartSlot.BODY) && HideMotion.has(art)) drape(out, art, spine, p, i, bp, swell, grow);
+            if (!p.mirror() && def.slot().is(PartSlot.BODY) && HideMotion.has(art)) drape(out, art, spine, p, i, bp, swell, grow);
             else pose(out, art, turned(f, p.shape()), bp, 0, 0, b -> true, stretch(p.shape(), def.slot(), false).scale(grow), swell);
             if (troop.worn().containsKey(p.partId())) seated.put(p.partId(), new int[]{partFrom, out.size()});
             if (p.mirror()) {
