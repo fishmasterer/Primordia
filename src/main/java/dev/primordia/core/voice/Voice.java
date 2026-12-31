@@ -151,7 +151,8 @@ public final class Voice {
             Map.entry("primordia:mouth_river_jaws", BRUTE),
             Map.entry("primordia:mouth_stag_jaws", MANDIBLER),
             Map.entry("primordia:mouth_gape", DRIFTER),
-            Map.entry("primordia:mouth_tube", PIPER));
+            Map.entry("primordia:mouth_tube", PIPER),
+            Map.entry("primordia:mouth_snuffler", GRAZER));
 
     /** The timbre a mouth part gives. Mouths from add-ons sound like the basic mouth. */
     public static Timbre timbre(String mouthId) {

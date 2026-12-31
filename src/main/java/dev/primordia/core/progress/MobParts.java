@@ -66,7 +66,7 @@ public final class MobParts {
             Map.entry("minecraft:strider", List.of(p("leg_strider"), p("magma_treads"))),
             Map.entry("minecraft:ghast", List.of(p("mouth_spitter"), p("eyes_basic"))),
             Map.entry("minecraft:ravager", List.of(p("horn_single"), p("head_jowls"), p("leg_armored"))),
-            Map.entry("minecraft:sniffer", List.of(p("snout_barb"), p("torso_ruff"), p("arm_claw"))),
+            Map.entry("minecraft:sniffer", List.of(p("mouth_snuffler"), p("snout_barb"), p("torso_ruff"), p("arm_claw"))),
             Map.entry("minecraft:warden", List.of(p("warden_horns"), p("warden_chest"), p("ear_plates"))),
             // Newer and other-dimension mobs (second vanilla audit, finding 2).
             Map.entry("minecraft:breeze", List.of(p("fin_jet"), p("hollow_bones"))),
@@ -119,7 +119,8 @@ public final class MobParts {
     /** What breeding two of a kind teaches the first time: gentle beasts nobody should have to kill for it. */
     private static final Map<String, String> BRED = Map.ofEntries(
             Map.entry("minecraft:goat", p("horns_goat")), Map.entry("minecraft:axolotl", p("axolotl_gills")), Map.entry("minecraft:mooshroom", p("mooshroom_caps")),
-            Map.entry("minecraft:bee", p("bee_stinger")), Map.entry("minecraft:fox", p("fox_brush")));
+            Map.entry("minecraft:bee", p("bee_stinger")), Map.entry("minecraft:fox", p("fox_brush")),
+            Map.entry("minecraft:sniffer", p("mouth_snuffler")));
 
     /** The part that breeding two of this mob teaches a player who lacks it, or null. */
     public static String bred(String entityId) { return BRED.get(entityId); }

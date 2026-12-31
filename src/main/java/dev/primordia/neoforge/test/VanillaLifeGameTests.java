@@ -133,6 +133,24 @@ public class VanillaLifeGameTests {
         helper.succeed();
     }
 
+    /** A sniffer drops an egg and has its own way to breed ({@code SnifferBreedMixin}); it teaches its snout all the same. */
+    @GameTest(template = "floor", batch = "vanilla_life_sniffers")
+    public static void breedingSniffersTeachesTheirSnout(GameTestHelper helper) {
+        String snout = "primordia:mouth_snuffler";
+        var human = TestPlayers.mock(helper);
+        breed(helper, EntityType.SNIFFER, human);
+        helper.assertTrue(!dev.primordia.neoforge.data.Evolution.get(human).unlockedParts().contains(snout), "A human learns no part from sniffers");
+        var p = CreatureGameTests.playerNear(helper);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID())));
+        helper.assertTrue(!dev.primordia.neoforge.data.Evolution.get(p).unlockedParts().contains(snout), "Not known before");
+        breed(helper, EntityType.SNIFFER, p);
+        helper.assertTrue(dev.primordia.neoforge.data.Evolution.get(p).unlockedParts().contains(snout), "Breeding two sniffers teaches the snout");
+        int parts = dev.primordia.neoforge.data.Evolution.get(p).unlockedParts().size();
+        breed(helper, EntityType.SNIFFER, p);
+        helper.assertTrue(dev.primordia.neoforge.data.Evolution.get(p).unlockedParts().size() == parts, "A second time teaches nothing more");
+        helper.succeed();
+    }
+
     private static void breed(GameTestHelper helper, EntityType<? extends net.minecraft.world.entity.animal.Animal> kind, net.minecraft.server.level.ServerPlayer by) {
         var a = helper.spawn(kind, new BlockPos(2, 2, 2));
         var b = helper.spawn(kind, new BlockPos(5, 2, 5));

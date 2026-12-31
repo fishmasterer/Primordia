@@ -103,6 +103,10 @@ public final class CoreTests {
                 } catch (java.io.IOException e) { ok = false; }
             }
         check("every part a vanilla mob teaches exists and can be found", ok);
+        check("breeding sniffers teaches a part sniffers have", dev.primordia.core.progress.MobParts.of("minecraft:sniffer").contains(dev.primordia.core.progress.MobParts.bred("minecraft:sniffer"))
+                && dev.primordia.core.progress.MobParts.bred("minecraft:cow") == null);
+        check("a part's hint names the breeding that teaches it", dev.primordia.core.progress.MobParts.hint(RealParts.ALL.get("primordia:mouth_snuffler")).startsWith("Breed two sniffers. ")
+                && !dev.primordia.core.progress.MobParts.hint(RealParts.ALL.get("primordia:mouth_tube")).contains("Breed"));
         boolean own = true;
         for (var d : RealParts.ALL.values())
             if (d.unlock().type() == dev.primordia.core.progress.UnlockRule.Type.MOB)

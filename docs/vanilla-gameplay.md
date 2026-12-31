@@ -11,6 +11,7 @@ beside what Primordia already has, and none removes or weakens a Spore mechanic.
 | Newer and other-dimension mobs teach parts (breeze, shulker, piglins, wither skeleton, drowned, illagers, golems, horses and more) | `core/progress/MobParts` | Same 15% chance, only for parts you lack |
 | Some mobs have a part of their own, which nothing else teaches (goat: Goat horns; axolotl: Axolotl gills; warden: Warden horns and Glowing chest) | the part's `unlock` of type `mob`, naming the mob, and `MobParts` | Its hint on the Parts page names the mob |
 | The Ender Dragon, the Wither and the Warden always leave a sample the first time | `MobParts.BOSSES`, `Progression.mobSample`, journal tally `boss_sample:<mob>` | Once per boss per player |
+| Breeding two sniffers teaches the Snuffler snout | `MobParts.bred`, `Progression.bred`, `mixin/SnifferBreedMixin` | Only while you lack it; its upgrades are found as any other's |
 | Fishing can bring up a sea part's sample | `core/progress/FishingParts`, `Progression.onFished` | 3% a catch, only for sea parts you lack |
 | Nether and End goods in a Town Chest: quartz, blackstone, end stone, purpur, blaze rods, ghast tears, shulker shells, netherite scrap | `data/primordia/data_maps/item/town_goods.json` | Priced at or below iron and gold for the effort; the Town Chest's daily caps still apply |
 

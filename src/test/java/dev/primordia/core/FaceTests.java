@@ -23,6 +23,8 @@ final class FaceTests {
 
     static final List<String> FOUND = List.of("mouth_long_bill", "mouth_duck_bill", "mouth_horn_beak", "mouth_river_jaws", "mouth_stag_jaws", "mouth_gape", "mouth_tube");
 
+    static final List<String> SOFT = List.of("mouth_small", "mouth_muzzle", "mouth_siphon", "mouth_tendrils", "mouth_grin", "mouth_petals", "mouth_snuffler");
+
     static void run() {
         ArtLookup art = RealParts.art();
         int bodies = 0;
@@ -50,6 +52,11 @@ final class FaceTests {
         check("a found mouth is made for no one head", free);
         check("a found mouth has its own way of eating", eats);
         check("a found mouth has a voice", voiced);
+        boolean soft = true, tiers = true;
+        for (String n : SOFT) soft &= art.get("primordia:" + n).filter(a -> a.anim().has("eat") && a.anim().has("bite")).isPresent();
+        for (String t : List.of("", "_2", "_3")) tiers &= art.get("primordia:mouth_snuffler" + t).filter(a -> a.anim().has("eat")).isPresent();
+        check("the mouths of other stars and the snuffler snout each eat in their own way", soft);
+        check("the snuffler snout has art at every tier", tiers);
         wild();
     }
 
@@ -61,14 +68,14 @@ final class FaceTests {
         for (long world = 1; world <= 8; world++) for (int row = 0; row < WildSheet.BIOMES.length; row++) for (int i = 0; i < 4; i++) {
             Genome g = RealParts.species(world, row, i);
             for (var p : g.parts()) worn.add(p.partId().substring(p.partId().indexOf(':') + 1));
-            List<PartDefinition> natives = RealParts.natives(row), before = natives.stream().filter(d -> !FOUND.contains(d.id().substring(d.id().indexOf(':') + 1))).toList();
+            List<PartDefinition> natives = RealParts.natives(row), before = natives.stream().filter(d -> !FOUND.contains(d.id().substring(d.id().indexOf(':') + 1)) && !d.id().endsWith(":mouth_snuffler")).toList();
             late += natives.size() - before.size();
             String biome = WildSheet.BIOMES[row][1];
             same &= g.equals(WildDesigns.generate(new Random(world * 31 + biome.hashCode() * 0x9E3779B97F4A7C15L + i), BodyPlan.forSpecies(world, biome, i),
                     RealParts.ALL.values().stream().filter(d -> d.unlock().type() == UnlockRule.Type.STARTER).toList(), before, RealParts.PARTS));
         }
         check("biomes hold the found mouths' fossils", late > 0);
-        check("no wild species wears a mouth that is there to be found", FOUND.stream().noneMatch(worn::contains));
+        check("no wild species wears a mouth that is there to be found", FOUND.stream().noneMatch(worn::contains) && !worn.contains("mouth_snuffler"));
         check("a biome's new mouths leave its species as they were", same);
     }
 }

@@ -235,7 +235,7 @@ public final class WildDesigns {
 
     /** Mouths that came to the biomes' fossils on 31 Dec 2026, for players to find. No wild species wears one, or those of worlds that are already being played would change. */
     private static final java.util.Set<String> LATE_MOUTHS = java.util.Set.of("mouth_long_bill", "mouth_duck_bill", "mouth_horn_beak", "mouth_river_jaws", "mouth_stag_jaws",
-            "mouth_gape", "mouth_tube");
+            "mouth_gape", "mouth_tube", "mouth_snuffler");
 
     /** A biome's own parts as its wild species wear them: without the {@link #LATE_MOUTHS}. */
     public static List<PartDefinition> settled(List<PartDefinition> parts) { return parts.stream().filter(d -> !LATE_MOUTHS.contains(bare(d.id()))).toList(); }
