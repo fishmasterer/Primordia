@@ -17,7 +17,7 @@ public final class MobParts {
 
     private static final Map<String, List<String>> BY_MOB = Map.ofEntries(
             Map.entry("minecraft:cow", List.of(p("mouth_grazer"), p("detail_horns"), p("torso_belly"))),
-            Map.entry("minecraft:mooshroom", List.of(p("mouth_grazer"), p("fungal_maw"), p("detail_horns"))),
+            Map.entry("minecraft:mooshroom", List.of(p("mooshroom_caps"), p("mouth_grazer"), p("fungal_maw"))),
             Map.entry("minecraft:sheep", List.of(p("body_fur"), p("mouth_grazer"), p("horns_ram"))),
             Map.entry("minecraft:goat", List.of(p("horns_goat"), p("leg_jumper"), p("chin_barbels"), p("eyes_goat"))),
             Map.entry("minecraft:pig", List.of(p("snout_barb"), p("ears_round"), p("leg_stout"))),
@@ -25,7 +25,7 @@ public final class MobParts {
             Map.entry("minecraft:chicken", List.of(p("mouth_beak"), p("wing_stub"), p("detail_crest"))),
             Map.entry("minecraft:parrot", List.of(p("mouth_beak"), p("wing_feather"), p("detail_crest"))),
             Map.entry("minecraft:rabbit", List.of(p("ears_long"), p("leg_jumper"))),
-            Map.entry("minecraft:fox", List.of(p("ears_pointed"), p("body_fur"), p("leg_fast"))),
+            Map.entry("minecraft:fox", List.of(p("fox_brush"), p("ears_pointed"), p("body_fur"))),
             Map.entry("minecraft:wolf", List.of(p("mouth_fangs"), p("ears_pointed"), p("leg_fast"))),
             Map.entry("minecraft:cat", List.of(p("eyes_slit"), p("ears_pointed"), p("leg_padded"))),
             Map.entry("minecraft:ocelot", List.of(p("eyes_slit"), p("leg_padded"), p("leg_fast"))),
@@ -46,22 +46,22 @@ public final class MobParts {
             Map.entry("minecraft:squid", List.of(p("fin_jet"), p("eyes_basic"))),
             Map.entry("minecraft:glow_squid", List.of(p("fin_jet"), p("eyes_glow"))),
             Map.entry("minecraft:dolphin", List.of(p("fin_dorsal"), p("fin_tail"), p("mouth_beak"))),
-            Map.entry("minecraft:guardian", List.of(p("eyes_turret"), p("spikes_back"), p("fin_tail"))),
+            Map.entry("minecraft:guardian", List.of(p("guardian_spikes"), p("eyes_turret"), p("fin_tail"))),
             Map.entry("minecraft:elder_guardian", List.of(p("eyes_turret"), p("spikes_back"), p("body_plates"))),
             Map.entry("minecraft:bat", List.of(p("wing_membrane"), p("ears_pointed"))),
-            Map.entry("minecraft:phantom", List.of(p("wing_membrane"), p("eyes_glow"), p("tail_fins"))),
-            Map.entry("minecraft:bee", List.of(p("mouth_proboscis"), p("wing_stub"), p("eyes_compound"))),
+            Map.entry("minecraft:phantom", List.of(p("phantom_wings"), p("eyes_glow"), p("tail_fins"))),
+            Map.entry("minecraft:bee", List.of(p("bee_stinger"), p("mouth_proboscis"), p("wing_stub"), p("eyes_compound"))),
             Map.entry("minecraft:spider", List.of(p("leg_insect"), p("eyes_cluster"), p("mouth_mandibles"))),
             Map.entry("minecraft:cave_spider", List.of(p("leg_insect"), p("eyes_cluster"), p("mouth_fangs"))),
             Map.entry("minecraft:silverfish", List.of(p("torso_segments"), p("antennae"))),
             Map.entry("minecraft:endermite", List.of(p("torso_segments"), p("detail_antennae"))),
             Map.entry("minecraft:slime", List.of(p("acid_sac"))),
             Map.entry("minecraft:stray", List.of(p("quill_back"), p("hollow_bones"))),
-            Map.entry("minecraft:creeper", List.of(p("leg_stout"), p("eyes_basic"))),
+            Map.entry("minecraft:creeper", List.of(p("creeper_fuse"), p("eyes_basic"))),
             Map.entry("minecraft:zombie", List.of(p("arm_grasper"), p("mouth_basic"))),
             Map.entry("minecraft:skeleton", List.of(p("hollow_bones"), p("arm_grasper"))),
             Map.entry("minecraft:enderman", List.of(p("leg_strider"), p("eyes_glow"), p("warp_gland"))),
-            Map.entry("minecraft:blaze", List.of(p("eyes_glow"), p("spikes_back"))),
+            Map.entry("minecraft:blaze", List.of(p("blaze_rods"), p("eyes_glow"))),
             Map.entry("minecraft:magma_cube", List.of(p("magma_treads"), p("cinder_hide"))),
             Map.entry("minecraft:strider", List.of(p("leg_strider"), p("magma_treads"))),
             Map.entry("minecraft:ghast", List.of(p("mouth_spitter"), p("eyes_basic"))),
@@ -92,7 +92,7 @@ public final class MobParts {
             Map.entry("minecraft:zombie_horse", List.of(p("leg_fast"))),
             Map.entry("minecraft:trader_llama", List.of(p("mouth_spitter"), p("body_fur"))),
             Map.entry("minecraft:ender_dragon", List.of(p("wing_membrane"), p("horn_single"), p("tail_blade"), p("spikes_back"))),
-            Map.entry("minecraft:wither", List.of(p("hollow_bones"), p("spikes_back"), p("head_dome"))));
+            Map.entry("minecraft:wither", List.of(p("wither_heads"), p("hollow_bones"), p("spikes_back"))));
 
     /**
      * The two vanilla bosses, and the warden, as hard to bring down as either: the first one a player brings down always leaves a sample of a part they lack, once per
@@ -113,6 +113,29 @@ public final class MobParts {
     /** The parts this mob is known for (empty for mobs with none). */
     public static List<String> of(String entityId) {
         return BY_MOB.getOrDefault(entityId, List.of());
+    }
+
+    /** What breeding two of a kind teaches the first time: gentle beasts nobody should have to kill for it. */
+    private static final Map<String, String> BRED = Map.ofEntries(
+            Map.entry("minecraft:goat", p("horns_goat")), Map.entry("minecraft:axolotl", p("axolotl_gills")), Map.entry("minecraft:mooshroom", p("mooshroom_caps")),
+            Map.entry("minecraft:bee", p("bee_stinger")), Map.entry("minecraft:fox", p("fox_brush")));
+
+    /** The part that breeding two of this mob teaches a player who lacks it, or null. */
+    public static String bred(String entityId) { return BRED.get(entityId); }
+
+    /** Where a part comes from, in words: its own rule's hint, and the breeding that teaches it, if any does. */
+    public static String hint(dev.primordia.core.part.PartDefinition part) {
+        for (var e : BRED.entrySet()) if (e.getValue().equals(part.id())) {
+            String mob = e.getKey().substring(e.getKey().indexOf(':') + 1).replace('_', ' ');
+            return "Breed two " + mob + (mob.endsWith("x") ? "es" : "s") + ". " + part.unlock().hint();
+        }
+        return part.unlock().hint();
+    }
+
+    /** Of the parts a player lacks, the ones to draw from: a mob's own part goes before the ones it shares with others, until the player has it. */
+    public static List<String> ownFirst(List<String> missing, java.util.function.Predicate<String> own) {
+        List<String> first = missing.stream().filter(own).toList();
+        return first.isEmpty() ? missing : first;
     }
 
     /** Every mob that has parts, for tests and the journal. */

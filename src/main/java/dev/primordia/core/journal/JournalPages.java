@@ -757,7 +757,7 @@ public final class JournalPages {
                 if (how == null) how = def.unlock().type() == UnlockRule.Type.STARTER ? PartFind.STARTER : PartFind.OTHER;
                 note = how.displayName;
             } else {
-                note = def.unlock().hint();
+                note = dev.primordia.core.progress.MobParts.hint(def);
             }
             out.add(new PartRow(def.id(), def.slot().name().toLowerCase(java.util.Locale.ROOT), found, note));
         }

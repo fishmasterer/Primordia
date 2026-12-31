@@ -356,7 +356,7 @@ public enum FightStyle {
     }
 
     /** The parts each way of fighting is made with, by what their ids have in them. */
-    private static final String[][] PARTS = {{"BLADE", "arm_"}, {"CLUB", "tail_club", "tail_spikes", "tail_blade"}, {"TUSK", "tusks", "horns_ram", "horns_goat", "detail_antlers"},
+    private static final String[][] PARTS = {{"BLADE", "arm_"}, {"CLUB", "tail_club", "tail_spikes", "tail_blade", "bee_stinger"}, {"TUSK", "tusks", "horns_ram", "horns_goat", "detail_antlers"},
             {"HORN", "horn", "snout_barb", "head_casque"}, {"HACKLE", "talon", "leg_prowler"}, {"CREST", "beak", "proboscis"},
             {"JAWS", "fangs", "crusher", "mandibles", "abyssal_jaws", "grinder", "lithic_maw"}, {"HUMP", "torso_hump", "body_shell", "torso_shell", "leg_pillar"}};
 

@@ -1,0 +1,20 @@
+{
+ "model": "primordia:parts/fox_brush",
+ "slot": "detail",
+ "socket": "spine_end",
+ "complexity": 5,
+ "cost": 35,
+ "reach": 0.7,
+ "stats": {
+  "speed": 0.01,
+  "jump": 0.02
+ },
+ "unlock": {
+  "type": "mob",
+  "mob": "minecraft:fox"
+ },
+ "display": {
+  "type": "primordia:dance",
+  "power": 3
+ }
+}
