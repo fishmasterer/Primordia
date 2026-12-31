@@ -1788,7 +1788,7 @@ public final class SiegeGameTests {
             party(f, 120);
             for (int i = 0; i < 24; i++) f.night();
             var with = Sieges.forTestsStormers(f.city);
-            helper.assertTrue(with.size() == 74, "Three of four in the world are theirs, their leader counted: " + with.size());
+            helper.assertTrue(with.size() == 81, "All in the world but the few defenders are theirs, their leader counted: " + with.size());
             helper.assertTrue(with.stream().allMatch(e -> Sieges.fightable(f.server, Sieges.forTestsDefenders(f.level, f.city).getFirst(), e)), "They may strike the defenders");
             CreatureEntity one = with.getFirst(), guard = Sieges.forTestsDefenders(f.level, f.city).getFirst();
             helper.assertTrue(Sieges.storms(one) && !Sieges.storms(guard) && Sieges.together(one, with.get(1)) && !Sieges.together(one, guard), "They fight together, as the defenders do");
@@ -1806,9 +1806,9 @@ public final class SiegeGameTests {
             one.invulnerableTime = 0;
             one.hurt(f.level.damageSources().mobAttack(Sieges.forTestsDefenders(f.level, f.city).getFirst()), 100000);
             int left = Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0);
-            helper.assertTrue(left == 119 && Sieges.forTestsStormers(f.city).size() == 73, "One fell: " + left);
+            helper.assertTrue(left == 119 && Sieges.forTestsStormers(f.city).size() == 80, "One fell: " + left);
             for (int i = 0; i < 10; i++) f.night();
-            helper.assertTrue(Sieges.forTestsStormers(f.city).size() == 74, "Another takes the place");
+            helper.assertTrue(Sieges.forTestsStormers(f.city).size() == 81, "Another takes the place");
             f.timeUp();
             helper.assertTrue(with.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved) && Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0) == 119, "They are a party again: " + with.stream().filter(e -> !e.isRemoved()).count() + " still there, " + Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(-1) + ", " + f.siege().phase());
             f.done();
