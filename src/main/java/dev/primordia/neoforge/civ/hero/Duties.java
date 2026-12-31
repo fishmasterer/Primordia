@@ -3,7 +3,9 @@ package dev.primordia.neoforge.civ.hero;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.hero.Duty;
+import dev.primordia.core.civ.hero.ErrandTuning;
 import dev.primordia.core.civ.hero.Hero;
+import dev.primordia.core.civ.hero.HeroErrand;
 import dev.primordia.core.skill.Boon;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.rival.CityMissions;
@@ -92,6 +94,69 @@ public final class Duties {
         Net.send(p, new HeroPickPayload(false, Notify.text("civ.heroes.duty.helper", c.name()), Notify.text("civ.heroes.duty.helper.how", Money.text(Troubles.price(p.server))), out, who, Optional.empty(), colour(p)));
     }
 
+    /** Shows a player which of their heroes could go to a city, and what each would do there. */
+    static void senders(ServerPlayer p, UUID city) {
+        MinecraftServer server = p.server;
+        Town t = RivalCities.townOf(server, p.getUUID()).orElse(null);
+        RivalCity c = RivalCityData.get(server).get(city).orElse(null);
+        if (t == null || c == null || !Governance.holds(server, t, city) && !RivalCityData.get(server).atlas(t.id()).contains(city)) return;
+        List<Hero> heroes = Heroes.owned(server, p.getUUID());
+        if (heroes.isEmpty()) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.heroes.none");
+            return;
+        }
+        boolean holds = Governance.holds(server, t, city);
+        var leads = dev.primordia.neoforge.civ.rival.Atlas.leads(server, city, t);
+        List<Row> out = new ArrayList<>();
+        List<HeroPickPayload.Way> ways = new ArrayList<>();
+        for (HeroErrand e : HeroErrand.values()) {
+            if (e == HeroErrand.KEEP && !holds) continue;
+            var lead = leads.stream().filter(l -> l.bar() == e.bar && !l.yours()).findFirst();
+            // At home there is only something to win back.
+            String no = holds && e != HeroErrand.KEEP && lead.isEmpty() ? "no_lead" : Envoys.shut(server, t, c, e, null);
+            ways.add(new HeroPickPayload.Way(e.id(), no.isEmpty() ? Notify.text("civ.heroes.send." + e.id() + ".under", ErrandTuning.now().days()) : Notify.text("civ.heroes.duty.stop." + no)));
+            for (Hero h : heroes) out.add(errand(p, t, h, c, e, no, lead));
+        }
+        if (holds) {
+            ways.add(new HeroPickPayload.Way(Duty.Kind.GOVERN.id(), Notify.text("civ.heroes.send.govern.under")));
+            for (Hero h : heroes) out.add(govern(p, t, h, city, Component.literal(h.name()), false));
+        }
+        Component under = leads.stream().filter(l -> !l.yours()).max(java.util.Comparator.comparingInt(l -> l.points())).map(l -> Notify.text("civ.heroes.send.back", l.who())).orElseGet(() -> Notify.text("civ.heroes.send.how"));
+        Net.send(p, new HeroPickPayload(false, Notify.text(holds ? "civ.heroes.duty.helper" : "civ.heroes.send.title", c.name()), under, out, heroes.stream().map(h -> who(p, h)).toList(),
+                HeldCities.before(p, t, holds ? city : t.id()), colour(p), Optional.of(new HeroPickPayload.City(ways, leads))));
+    }
+
+    /** What a hero would do at a city, or what stops them. {@code no} is what stops everybody. */
+    private static Row errand(ServerPlayer p, Town t, Hero h, RivalCity c, HeroErrand e, String no, Optional<dev.primordia.core.civ.rival.AtlasRace.Lead> lead) {
+        MinecraftServer server = p.server;
+        boolean there = h.duty().kind() == e.duty && h.duty().of().equals(c.id()) && h.duty().x() > 0;
+        String stop = there ? "" : Envoys.stop(p, t, h, c, e);
+        // What a hero does already says more than what nobody could do there.
+        if (!no.isEmpty() && h.duty().kind() == Duty.Kind.NONE) stop = no;
+        String duty = there ? RELIEVE : Duty.errand(e, c.id(), 0).asked();
+        Component name = Component.literal(h.name());
+        if (there) return new Row(h.id(), duty, e.id(), name, Notify.text("civ.heroes.send.there", h.duty().x()), Notify.text("civ.heroes.duty.call_errand.more"), true, true);
+        if (!stop.isEmpty()) {
+            Component why = Notify.text("civ.heroes.duty.stop." + stop);
+            return new Row(h.id(), duty, e.id(), name, why, why, false, false);
+        }
+        int days = ErrandTuning.now().days(), does = Envoys.does(server, t, h, c, e);
+        Component costs = Money.text(Envoys.pay()), brief, more;
+        if (e == HeroErrand.KEEP) {
+            var now = dev.primordia.neoforge.civ.war.Defences.city(server, c.id()).orElseThrow();
+            int is = now.sum(), then = now.with(now.heroes() + does).sum();
+            brief = Notify.text("civ.heroes.send.keep.brief", then - is);
+            more = Notify.text("civ.heroes.send.keep.more", h.name(), days, then, is);
+        } else {
+            int each = Math.round(does / 100f), all = Math.round(does * days / 100f);
+            brief = Notify.text(lead.isPresent() ? "civ.heroes.send.less" : "civ.heroes.send.more", e.bar.displayName, each);
+            more = lead.map(l -> Notify.text("civ.heroes.send." + e.id() + ".back", h.name(), days, l.who(), l.points(), Math.max(0, l.points() - all))).orElseGet(() -> Notify.text("civ.heroes.send." + e.id() + ".more", h.name(), days, all));
+        }
+        Component uses = e == HeroErrand.TRADE ? TradeRoutes.load(server, c, t, e.worth(h.level(Skill.TRADING))).map(l -> Notify.text("civ.heroes.send.uses", l.n(), dev.primordia.neoforge.civ.rival.RivalCityWorld.itemName(l.item()), costs)).orElseThrow()
+                : Notify.text("civ.heroes.send.costs", costs);
+        return new Row(h.id(), duty, e.id(), name, brief, Component.empty().append(more).append("\n").append(uses), true, false);
+    }
+
     private static Who who(ServerPlayer p, Hero h) { return new Who(h.id(), h.name(), Governance.body(p.server, h), true); }
 
     private static int colour(ServerPlayer p) { return RivalCities.townOf(p.server, p.getUUID()).map(t -> Garrisons.colour(p.server, t)).orElse(0xFFFFFF); }
@@ -116,9 +181,15 @@ public final class Duties {
             out.add(row(h, RELIEVE, "call_back", "", ""));
             return out;
         }
+        if (h.duty().errand().isPresent()) {
+            out.add(row(h, RELIEVE, "call_errand", h.duty().x() > 0 ? "" : "walks_home", ""));
+            return out;
+        }
         if (h.duty().kind() == Duty.Kind.GOVERN) out.add(row(h, RELIEVE, "relieve_row", "", ""));
         out.add(row(h, LEAD, "lead", Captains.stop(p, h), ""));
         if (t == null) return out;
+        if (h.duty().kind() == Duty.Kind.NONE && Envoys.most(p.server, t) > 0) for (UUID id : java.util.stream.Stream.concat(RivalCityData.get(p.server).citiesOf(t.id()).stream(), RivalCityData.get(p.server).atlas(t.id()).stream()).distinct().toList())
+            RivalCityData.get(p.server).get(id).filter(c -> Envoys.open(p.server, t, c)).ifPresent(c -> out.add(row(h, HeroPickPayload.SEND + id, "send", "", c.name())));
         out.add(govern(p, t, h, t.id(), Notify.text("civ.heroes.duty.govern", t.name()), true));
         for (UUID c : RivalCityData.get(p.server).citiesOf(t.id())) if (Governance.holds(p.server, t, c)) out.add(govern(p, t, h, c, Notify.text("civ.heroes.duty.govern", Governance.name(p.server, t, c)), true));
         for (var o : dev.primordia.neoforge.voyage.Voyage.Data.get(p.server).outposts(t.id()).values()) {
@@ -181,6 +252,7 @@ public final class Duties {
         Duty d = Duty.asked(what).orElse(Duty.NONE);
         boolean leads = h.duty().kind().leads();
         if (d.kind() == Duty.Kind.HELP) return Helpers.send(p, h, t, d);
+        if (d.errand().isPresent()) return Envoys.send(p, h, t, d);
         // A spot on the map can be any; whatever else is asked for has to be in the list.
         if (d.kind() != Duty.Kind.GUARD && rows(p, h).stream().noneMatch(r -> r.can() && r.duty().equals(what))) return false;
         switch (what) {
@@ -197,6 +269,7 @@ public final class Duties {
             }
             case RELIEVE -> {
                 if (h.duty().kind() == Duty.Kind.HELP) Helpers.back(server, h);
+                if (h.duty().errand().isPresent()) Envoys.callBack(server, h);
                 if (h.duty().kind() == Duty.Kind.GOVERN && Roles.may(server, t, p.getUUID(), TownRoles.Act.BUILD)) Governance.relieve(server, h);
                 return true;
             }

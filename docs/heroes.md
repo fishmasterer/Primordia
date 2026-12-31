@@ -147,6 +147,26 @@ A governor whose player leaves the team, or whose city is lost, gives up the pla
 again at the most, and always at least 1. Goods don't grow. They are chosen on the hero's own list or on the Outpost block's screen, learn only while the colony is awake, and are free when it is gone. A colony is
 known to them by where it stands, since a new one takes the number of one that is gone. A hero who crews a ship governs nowhere, and a governor crews no ship.
 
+## Sent to a city
+
+`core/civ/hero/HeroErrand` and `ErrandTuning` (the `heroes` section of `civ_tuning.json`), `neoforge/civ/hero/Envoys`, `client/HeroSendScreen`. A leader or steward sends a hero to a
+city on the Atlas for 3 days, from Send to a city on the hero's list of duties. What you do there yourself always does more.
+
+| Errand | Skill | At 0, 100 and 300 | Needs |
+| --- | --- | --- | --- |
+| Trade | Trading | a delivery of 4, 6 and 8 crates a day, where a cart has 6 | an open route, unless the town holds the city; goods in the Market's chests |
+| Perform | Befriending | 0.5, 0.6 and 0.75 of a stage vehicle somebody plays on | a stage vehicle of the town's that no other hero uses |
+| Guard | how they fight | 3, 5 and 8 soldiers more among the Defenders, before the walls | a city the town holds |
+
+- **When.** Everything happens at a dawn of the town's: the fund pays 100, the day's work is done and the hero learns. After the third they walk home and are there at the next dawn. Called back, they are home at the next dawn too.
+- **What it moves.** Trade counts as one of the route's deliveries of the day. At a city that is free or a rival's, Trade and Influence rise for the town as by its own carts and stages, a rival's lead first falling. At a city
+  the town holds they only pull back whoever leads (`Races.push` by the holder), so the screen offers them only while somebody does. Citizens don't drift back from a city where a hero performs.
+- **How many.** One out from 2 cities, two from 4 and three from 6, for the whole town.
+- **Risk.** A hostile city (Standing -50) lets nobody trade or perform. Below 0 each day has 1 chance in 6 that they are run out: they come home hurt and the day's goods are lost. No hero dies of it.
+- **What it leaves out.** The stage vehicle isn't driven there and can't be harmed: like a captain's body, the trip is unseen. A crew sent with a real vehicle is `docs/vehicle-orders.md`.
+
+Others read them by `Heroes.errand`, `canSend` and `guarding`.
+
 ## On a battlefield
 
 `neoforge/civ/hero/HeroFights`. The heroes beside a player, and the captains of parties that join them, fight along on a big battlefield. Each is one of

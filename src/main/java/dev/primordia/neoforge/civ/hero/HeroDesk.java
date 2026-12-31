@@ -112,6 +112,10 @@ public final class HeroDesk {
                 Duties.governors(p, m.id());
                 yield false;
             }
+            case SEND -> {
+                Duties.senders(p, m.id());
+                yield false;
+            }
             case SKILLS -> {
                 Net.send(p, skills(p));
                 yield false;
@@ -239,6 +243,7 @@ public final class HeroDesk {
         if (Fainting.recovers(p.server, p.getUUID(), id)) return "hurt";
         Duty.Kind duty = Heroes.get(p.server, id).map(h -> h.duty().kind()).orElse(Duty.Kind.NONE);
         if (duty.leads() && Captains.party(p.server, id).isEmpty()) return "returns";
+        if (Heroes.get(p.server, id).filter(h -> h.duty().errand().isPresent() && h.duty().x() <= 0).isPresent()) return "walks";
         if (duty != Duty.Kind.NONE) return duty.id();
         var home = TribeSavedData.get(p.server).withMember(id);
         if (home.isPresent()) return Crews.leaders(p.server, home.get()).containsValue(id) ? "leads" : "home";

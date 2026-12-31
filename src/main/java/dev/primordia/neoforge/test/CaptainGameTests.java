@@ -1,16 +1,23 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.hero.Duty;
+import dev.primordia.core.civ.hero.ErrandTuning;
 import dev.primordia.core.civ.hero.Hero;
+import dev.primordia.core.civ.hero.HeroBook;
+import dev.primordia.core.civ.hero.HeroErrand;
 import dev.primordia.core.civ.hero.HeroRules;
+import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.civ.rival.CityRace;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.CityTroubles;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.roam.CaravanRules;
 import dev.primordia.core.civ.roam.Roamer;
+import dev.primordia.core.civ.vehicle.FirstVehicle;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.PartyDraft;
 import dev.primordia.core.civ.war.Roster;
@@ -35,9 +42,13 @@ import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.rival.Caravans;
 import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.civ.rival.PlayerCaravans;
+import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.TradeRoutes;
 import dev.primordia.neoforge.civ.rival.Troubles;
 import dev.primordia.neoforge.civ.war.Armies;
+import dev.primordia.neoforge.civ.vehicle.VehicleSavedData;
+import dev.primordia.neoforge.civ.war.Defences;
 import dev.primordia.neoforge.civ.war.Garrisons;
 import dev.primordia.neoforge.civ.war.PartyOrders;
 import dev.primordia.neoforge.civ.war.RivalArmies;
@@ -562,6 +573,93 @@ public final class CaptainGameTests {
         } finally {
             keeper.discard();
             at.done(c.id());
+        }
+        helper.succeed();
+    }
+
+    /** A hero is sent to a city: they trade there each dawn for the town, pull back a rival at a city it holds, guard it, and come home. */
+    @GameTest(template = "floor", batch = "captain_sent", timeoutTicks = 200)
+    public static void aHeroIsSentToACity(GameTestHelper helper) {
+        Place at = place(helper, "Sendham", 0);
+        MinecraftServer server = at.server();
+        var data = RivalCityData.get(server);
+        UUID town = at.town.id();
+        RivalCity free = at.foes(20), ours = at.foes(20);
+        try {
+            Money.earnFund(server, town, 50_000, "debug");
+            data.addToAtlas(town, free.id());
+            data.addToAtlas(town, ours.id());
+            String trade = Duty.errand(HeroErrand.TRADE, free.id(), 0).asked();
+            helper.assertTrue(!Duties.give(at.p, at.id(), trade) && !Heroes.canSend(server, at.town, ours.id()), "Nobody is sent from a town alone");
+            data.put(data.standing(ours.id(), town, 0).won(new CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.PARTNER, 0, false, true), 60));
+            helper.assertTrue(Heroes.canSend(server, at.town, ours.id()) && !Heroes.canSend(server, at.town, free.id()), "With two cities one can go, but there is no route to the free one");
+            RivalCities.addRelation(server, free.id(), town, 60, "a test");
+            helper.assertTrue(TradeRoutes.open(at.p, free.id()), "The route opens");
+            helper.assertTrue(!Duties.give(at.p, at.id(), trade), "Not without goods");
+
+            var plot = new CityPlan.Plot(CityPlan.Quarter.NORTH_EAST, 1, 0);
+            TownSavedData.get(server).addBuilding(town, new TownBuilding.Placed(TownBuilding.MARKET, plot, UUID.randomUUID(), true));
+            var spot = dev.primordia.neoforge.civ.TownBuildings.origin(new net.minecraft.core.BlockPos(at.town.hall().x(), at.town.hall().y(), at.town.hall().z()), plot, at.town.hall().y()).above();
+            helper.getLevel().setBlockAndUpdate(spot, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+            var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getLevel().getBlockEntity(spot);
+            chest.setItem(0, new ItemStack(Items.SAND, 40));
+
+            // Three dawns of trade, each paid for, and one to come home.
+            helper.assertTrue(Duties.give(at.p, at.id(), trade) && at.hero.isRemoved(), "They set out");
+            helper.assertTrue(!Heroes.canSend(server, at.town, ours.id()), "One at a time from two cities");
+            helper.assertTrue(Heroes.errand(server, at.town, free.id()).filter(e -> e.bar() == Bar.TRADE && e.days() == 3).isPresent(), "Others can see it");
+            int fund = Money.fund(server, town);
+            Heroes.townDawn(server, town);
+            helper.assertTrue(data.race(free.id()).at(Bar.TRADE, town) > 0 && chest.getItem(0).getCount() == 29 && TradeRoutes.doneToday(server, free.id(), town) == 1, "A small delivery: " + data.race(free.id()) + ", " + chest.getItem(0));
+            helper.assertTrue(at.now().duty().x() == 2 && Money.fund(server, town) != fund && at.now().value(Skill.TRADING) > 0, "Two days are left, and they learnt: " + at.now());
+            HeroBook again = Heroes.forTestsAgain(server);
+            helper.assertTrue(again.heroes().get(at.id()).duty().equals(at.now().duty()), "It is saved");
+            Heroes.townDawn(server, town);
+            Heroes.townDawn(server, town);
+            helper.assertTrue(at.now().duty().equals(Duty.errand(HeroErrand.TRADE, free.id(), 0)) && Heroes.errand(server, at.town, free.id()).isEmpty(), "Their time is up: " + at.now().duty());
+            helper.assertTrue(!Duties.give(at.p, at.id(), trade), "First they walk home");
+            Heroes.townDawn(server, town);
+            helper.assertTrue(at.now().duty().equals(Duty.NONE), "Home again");
+
+            // At a city of the town's own the same pulls back who is winning it.
+            data.setRace(ours.id(), CityRace.NONE.set(Bar.TRADE, free.id(), 7_000).set(Bar.SWAY, free.id(), 5_000));
+            chest.setItem(0, new ItemStack(Items.SAND, 64));
+            Heroes.forTestsPut(server, at.now().on(Duty.errand(HeroErrand.TRADE, ours.id(), 3)));
+            CreatureStorage.get(server); // they are in it, or beside their player again: put them away
+            if (at.p.serverLevel().getEntity(at.id()) instanceof CreatureEntity c) CreatureStorage.store(at.p, c, true);
+            Heroes.townDawn(server, town);
+            int fell = data.race(ours.id()).at(Bar.TRADE, free.id());
+            helper.assertTrue(fell < 7_000 && data.race(ours.id()).at(Bar.TRADE, town) == 0, "The lead falls and the town takes none at home: " + fell);
+
+            // A stage vehicle does the same for the people.
+            String play = Duty.errand(HeroErrand.PERFORM, ours.id(), 0).asked();
+            Heroes.forTestsPut(server, at.now().on(Duty.NONE));
+            helper.assertTrue(!Duties.give(at.p, at.id(), play), "Not without a stage vehicle");
+            var fleet = VehicleSavedData.get(server);
+            var looks = dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT;
+            var stage = dev.primordia.core.civ.vehicle.VehicleDesign.framed(FirstVehicle.Frame.STAGE.whole(looks));
+            fleet.addVehicle(town, UUID.randomUUID(), "Stage", fleet.share(town, VehicleSavedData.entry(stage, "", null, 0)).orElseThrow().id());
+            helper.assertTrue(Duties.give(at.p, at.id(), play), "With one they go");
+            Heroes.townDawn(server, town);
+            helper.assertTrue(data.race(ours.id()).at(Bar.SWAY, free.id()) < 5_000, "Its people are won back: " + data.race(ours.id()));
+
+            // Called back they are home at the next dawn; on guard they count among the Defenders.
+            helper.assertTrue(Duties.give(at.p, at.id(), "relieve") && at.now().duty().x() == 0, "Called back");
+            Heroes.townDawn(server, town);
+            int before = Defences.ofCity(server, ours.id());
+            helper.assertTrue(at.now().duty().equals(Duty.NONE) && Duties.give(at.p, at.id(), Duty.errand(HeroErrand.KEEP, ours.id(), 0).asked()), "And sent to guard");
+            helper.assertTrue(Defences.ofCity(server, ours.id()) >= before + 3, "It is better defended: " + before + " to " + Defences.ofCity(server, ours.id()));
+
+            // Where the town is disliked it can go wrong.
+            RivalCities.addRelation(server, free.id(), town, -90, "a test");
+            Heroes.forTestsPut(server, at.now().on(Duty.errand(HeroErrand.TRADE, free.id(), 3)));
+            ErrandTuning.use(ErrandTuning.read(java.util.Map.of("cold_city_cut_short", 1.0), new java.util.ArrayList<>()));
+            Heroes.townDawn(server, town);
+            helper.assertTrue(at.now().duty().equals(Duty.NONE) && Fainting.recovers(server, at.p.getUUID(), at.id()), "They come home hurt: " + at.now().duty() + " at " + RivalCities.relation(server, free, at.town));
+            helper.getLevel().setBlockAndUpdate(spot, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        } finally {
+            ErrandTuning.use(ErrandTuning.USUAL);
+            at.done(free.id(), ours.id());
         }
         helper.succeed();
     }
