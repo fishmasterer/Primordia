@@ -1,7 +1,7 @@
 # Apex moves
 
 Dealing with an apex teaches the player its own move: a helpful one if they befriended it, a fighting one if they defeated it. Design:
-https://claude.ai/artifact/5P7fUdDnUVUPNfJ9uXzZAA. All thirteen teach theirs, and four have a scene so far.
+https://claude.ai/artifact/5P7fUdDnUVUPNfJ9uXzZAA. All thirteen teach theirs, and each has its two scenes.
 
 - **When.** Won with the apex, at any time. Locked until the player founds (or joins) a tribe or becomes King of creatures. The server says once that all of them are ready.
 - **Which.** Worked out from `Hunts.befriended` and `Hunts.defeated`; only the ready one, the end of the shared rest and "was told" are saved (`Hunts.move`).
