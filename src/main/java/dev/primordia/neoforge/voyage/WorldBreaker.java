@@ -247,7 +247,7 @@ public final class WorldBreaker {
         boolean someone = r.asleep.containsValue(planet) || r.ships.containsValue(planet) || level != null && (!level.players().isEmpty() || Interiors.shipIn(level)
                 || !level.getEntities(Voyage.SHIP.get(), s -> s.owner() != null).isEmpty());
         for (ServerPlayer o : server.getPlayerList().getPlayers()) someone |= o.isDeadOrDying() && o.getRespawnDimension().location().toString().equals(planet);
-        String holder = EmpireRealms.land(server).get(star), empire = EmpireRealms.empireAt(server, star).orElse(null);
+        String holder = EmpireRealms.land(server).get(star), empire = EmpireRealms.empireAt(server, star, town.id()).orElse(null);
         boolean anothers = holder != null && holder.startsWith(EmpireLand.TOWN) && !holder.equals(EmpireLand.TOWN + town.id());
         Optional<String> barred = empire == null ? Optional.empty() : StarWars.barred(server, planet, town.id(), empire).map(k -> k.substring("voyage.star_war.".length()));
         if (barred.isEmpty() && StarWars.anothersColony(server, planet, town.id())) barred = Optional.of("star_colony");
@@ -342,7 +342,7 @@ public final class WorldBreaker {
         UUID town = Voyage.town(p).map(Town::id).orElseThrow();
         BlockState rock = Landings.rolled(server, planet).map(r -> ResourceLocation.tryParse(r.palette().rock())).flatMap(BuiltInRegistries.BLOCK::getOptional).orElse(Blocks.STONE).defaultBlockState();
         boolean lived = StarWars.living(server, star).filter(planet::equals).isPresent();
-        String empire = EmpireRealms.empireAt(server, star.address()).orElse(null);
+        String empire = EmpireRealms.empireAt(server, star.address(), town).orElse(null);
         mark(server, r -> r.broken.add(planet));
         // An empire that lost the world its people lived on has lost the star.
         if (lived && empire != null) StarWars.lost(server, town, star.address(), planet, empire);

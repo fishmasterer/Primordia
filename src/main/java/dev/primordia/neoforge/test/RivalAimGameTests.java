@@ -440,7 +440,7 @@ public final class RivalAimGameTests {
             helper.assertTrue(data.race(prize.id()).at(Bar.TRADE, nation) == 7500, "It stops at the cap");
             Races.push(server, prize.id(), Bar.TRADE, Races.owner(server, prize.id()), 7000);
             helper.assertTrue(data.race(prize.id()).at(Bar.TRADE, nation) == 500, "The city's own side only pulls it down");
-            RivalCities.addLoyalty(server, prize.id(), t.id(), 10, dev.primordia.core.civ.rival.LoyaltySource.TRADE, false);
+            RivalCities.addLoyalty(server, prize.id(), t.id(), 10, dev.primordia.core.civ.rival.LoyaltySource.TRADE);
             int at = data.existing(prize.id(), t.id()).orElseThrow().bar(Bar.TRADE);
             helper.assertTrue(at > 0 && at <= 5 && Races.others(server, prize.id(), t.id()).isEmpty(), "The town takes it back with what its own is over: " + at);
 
@@ -481,7 +481,7 @@ public final class RivalAimGameTests {
             RivalCities.setBar(server, prize.id(), t.id(), Bar.TRADE, 20, "test");
             var before = Relations.get(server, Side.town(t.id()), Side.town(o.id()));
             Relations.restore(server, Side.town(t.id()), Side.town(o.id()), new dev.primordia.core.faction.Relation(50, dev.primordia.core.faction.Stance.ALLIED, 1, 0, 0));
-            RivalCities.addLoyalty(server, prize.id(), o.id(), 10, dev.primordia.core.civ.rival.LoyaltySource.TRADE, false);
+            RivalCities.addLoyalty(server, prize.id(), o.id(), 10, dev.primordia.core.civ.rival.LoyaltySource.TRADE);
             helper.assertTrue(Races.tribeWon(server, prize.id(), o.id(), Bar.TRADE, 2).off() == 0 && data.race(prize.id()).at(Bar.TRADE, t.id()) == 2000, "An ally's trade leaves the lead alone: " + data.race(prize.id()));
             Relations.restore(server, Side.town(t.id()), Side.town(o.id()), before);
             var push = Races.tribeWon(server, prize.id(), o.id(), Bar.TRADE, 1);

@@ -21,9 +21,9 @@ public final class ChiefTalk {
 
     public enum Mood { HOSTILE, COLD, NEUTRAL, WARM, CLOSE }
 
-    public static Mood mood(RivalTrait trait, int relation, boolean attacked) {
+    public static Mood mood(int relation, boolean attacked) {
         if (attacked || relation <= HOSTILE) return Mood.HOSTILE;
-        if (relation < trait.routeOpensAt()) return Mood.COLD;
+        if (relation < TradeRoute.OPENS) return Mood.COLD;
         if (relation >= CLOSE) return Mood.CLOSE;
         if (relation >= WARM) return Mood.WARM;
         return Mood.NEUTRAL;
@@ -46,7 +46,7 @@ public final class ChiefTalk {
             if (want != null) out.add(fill(pick(WANT[trait.ordinal()], salt + 1), city, town, want));
             return out;
         }
-        Mood m = mood(trait, relation, attacked);
+        Mood m = mood(relation, attacked);
         out.add(fill(pick(GREET[trait.ordinal()][m.ordinal()], salt), city, town, ""));
         out.add(advice(trait, city, salt + 1));
         if (want != null && m != Mood.HOSTILE) out.add(fill(pick(WANT[trait.ordinal()], salt + 2), city, town, want));

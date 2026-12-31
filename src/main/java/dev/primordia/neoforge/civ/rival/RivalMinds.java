@@ -223,7 +223,7 @@ public final class RivalMinds {
                 return;
             }
             int by = AimTuning.now().preachHeld();
-            RivalCities.addLoyalty(server, o.id(), holder.id(), by, LoyaltySource.PUSHBACK, false);
+            RivalCities.addLoyalty(server, o.id(), holder.id(), by, LoyaltySource.PUSHBACK);
             RivalActs.tell(server, holder, Notify.text("civ.rival_acts.preachers_held", c.name(), o.name(), -by).withStyle(ChatFormatting.YELLOW));
             return;
         }

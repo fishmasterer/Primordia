@@ -718,12 +718,19 @@ public final class RivalCities {
         return RivalCityRules.relation(meter, standing(server, c, t));
     }
 
+    /** The trait a city's Standing goes by: its nation's, so of the capital, as a nation thinks as one ({@link Opinions}). A city the town holds goes by its own. */
+    private static dev.primordia.core.civ.rival.RivalTrait nature(MinecraftServer server, RivalCity c, Town t) {
+        RivalCityData data = RivalCityData.get(server);
+        if (data.existing(c.id(), t.id()).filter(CityStanding::holds).isPresent()) return c.trait();
+        return data.get(Civilizations.seat(server, Civilizations.lordly(server, c.id()))).map(RivalCity::trait).orElse(c.trait());
+    }
+
     /** The standing modifiers that apply to a town now. */
     public static List<RivalCityRules.Modifier> standing(MinecraftServer server, RivalCity c, Town t) {
         boolean near = false;
         for (var post : TownSavedData.get(server).posts(t.id()))
             if (post.dim().equals(c.dim()) && c.within(post.x(), post.z(), RivalCityRules.CLAIM_NEAR)) near = true;
-        List<RivalCityRules.Modifier> out = RivalCityRules.standing(c.trait(), near);
+        List<RivalCityRules.Modifier> out = RivalCityRules.standing(nature(server, c, t), near);
         int cities = RivalMinds.enabled() ? RivalMinds.held(server, t) : 0, resent = RivalMinds.resentment(server, t);
         if (resent != 0 && !RivalCityData.get(server).existing(c.id(), t.id()).map(CityStanding::holds).orElse(false))
             {
@@ -766,15 +773,15 @@ public final class RivalCities {
      * A change from a route, tagged by its source: to the loyalty of a city the town holds, else to the source's bar
      * ({@link RivalCityRules#addLoyalty}). Returns the change applied.
      */
-    public static int addLoyalty(MinecraftServer server, UUID city, UUID town, int amount, LoyaltySource source, boolean lessRenowned) {
+    public static int addLoyalty(MinecraftServer server, UUID city, UUID town, int amount, LoyaltySource source) {
         RivalCityData data = RivalCityData.get(server);
         Optional<RivalCity> c = data.get(city);
         Optional<Town> t = TownSavedData.get(server).get(town);
         if (c.isEmpty() || t.isEmpty()) return 0;
-        return add(server, c.get(), t.get(), (amount > 0 ? (int) Math.round(amount * c.get().trait().multiplier(source, lessRenowned)) : amount) * CityRace.POINT, source);
+        return add(server, c.get(), t.get(), amount * CityRace.POINT, source);
     }
 
-    /** {@link #addLoyalty} of an amount in hundredths of a point, as it is, whatever the city's trait. Nothing if the town's ally leads there: allies don't pull each other down. */
+    /** {@link #addLoyalty} of an amount in hundredths of a point. Nothing if the town's ally leads there: allies don't pull each other down. */
     static int add(MinecraftServer server, RivalCity c, Town t, int hundredths, LoyaltySource source) {
         RivalCityData data = RivalCityData.get(server);
         UUID city = c.id(), town = t.id();

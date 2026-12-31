@@ -415,17 +415,17 @@ public final class RivalCityRules {
     /**
      * Applies a change from {@code source}. At a city the town holds it moves its loyalty, and whoever leads that source's bar falls
      * back by as much. At any other it goes to that bar of the city's race: off whoever leads it first, then to the town
-     * ({@link CityRace#push}). The trait multiplies gains, a hostile city caps them, and the change goes in the log. A full Influence
+     * ({@link CityRace#push}). A hostile city caps gains, and the change goes in the log. A full Influence
      * or Force bar wins the city, unless it is {@code closed} to the town. A full Trade bar only puts it up for sale.
      *
      * @param most how far a bar of the town's can go there, whatever the city thinks of it
      */
-    public static Applied addLoyalty(CityStanding s, CityRace race, RivalCity c, int amount, LoyaltySource source, boolean lessRenowned,
+    public static Applied addLoyalty(CityStanding s, CityRace race, RivalCity c, int amount, LoyaltySource source,
                                      int relation, int most, boolean closed, boolean seatFree, long today) {
-        return add(s, race, (amount > 0 ? (int) Math.round(amount * c.trait().multiplier(source, lessRenowned)) : amount) * CityRace.POINT, source, relation, most, closed, seatFree, today);
+        return add(s, race, amount * CityRace.POINT, source, relation, most, closed, seatFree, today);
     }
 
-    /** {@link #addLoyalty} of an amount in hundredths of a point, as it is: the trait has no say in it any more. At a city the town holds only whole points count. */
+    /** {@link #addLoyalty} of an amount in hundredths of a point. At a city the town holds only whole points count. */
     public static Applied add(CityStanding s, CityRace race, int hundredths, LoyaltySource source, int relation, int most, boolean closed, boolean seatFree, long today) {
         int scaled = Math.round(hundredths / (float) CityRace.POINT);
         int cap = Math.min(most, relation <= HOSTILE ? HOSTILE_LOYALTY_CAP : JOIN);

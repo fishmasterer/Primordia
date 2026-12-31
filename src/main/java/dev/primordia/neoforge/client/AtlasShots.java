@@ -62,6 +62,9 @@ final class AtlasShots {
             }
             case 170 -> DevShots.shot(mc, "atlas-2-closer");
             case 175 -> s.show(true);
+            case 188 -> s.show(1);
+            case 220 -> DevShots.shot(mc, "atlas-3-walk");
+            case 222 -> s.show(-1);
             case 250 -> DevShots.shot(mc, "atlas-3-beside");
             case 255 -> small(mc, true);
             case 290 -> DevShots.shot(mc, "atlas-4-beside-small");

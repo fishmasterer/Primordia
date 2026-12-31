@@ -672,6 +672,8 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ApexMoveClient.poses(msg)));
         r.playToClient(dev.primordia.neoforge.network.GrantPayload.TYPE, dev.primordia.neoforge.network.GrantPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.GrantMoment.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.FoundingPayload.TYPE, dev.primordia.neoforge.network.FoundingPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.FoundingMoment.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.SquarePayload.TYPE, dev.primordia.neoforge.network.SquarePayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.SquareScene.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.DawnPayPayload.TYPE, dev.primordia.neoforge.network.DawnPayPayload.STREAM_CODEC,
