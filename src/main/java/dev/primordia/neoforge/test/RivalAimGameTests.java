@@ -18,6 +18,7 @@ import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.rival.Atlas;
 import dev.primordia.neoforge.civ.rival.Races;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -223,6 +224,25 @@ public final class RivalAimGameTests {
             RivalCities.addLoyalty(server, prize.id(), t.id(), 10, dev.primordia.core.civ.rival.LoyaltySource.TRADE, false);
             int at = data.existing(prize.id(), t.id()).orElseThrow().bar(Bar.TRADE);
             helper.assertTrue(at > 0 && at <= 5 && Races.others(server, prize.id(), t.id()).isEmpty(), "The town takes it back with what its own is over: " + at);
+
+            // The Atlas tells all of it, of cities the town has met and no others.
+            Races.push(server, prize.id(), Bar.SWAY, nation, 3000);
+            var blind = Atlas.view(p).orElseThrow();
+            helper.assertTrue(blind.tally().total() == 2 && blind.tally().yours() == 0 && blind.tally().others().isEmpty() && blind.cities().stream().allMatch(c -> c.leads().isEmpty()), "Two cities count, and nothing is told of them: " + blind.tally());
+            data.put(data.standing(prize.id(), t.id(), 0).metNow());
+            data.put(data.standing(rival.id(), t.id(), 0).metNow());
+            var view = Atlas.view(p).orElseThrow();
+            var leads = view.cities().stream().filter(c -> c.name().equals("Fernhaven")).findFirst().orElseThrow().leads();
+            helper.assertTrue(leads.size() == 2 && leads.stream().anyMatch(l -> l.bar() == Bar.TRADE && l.yours() && l.points() == at)
+                    && dev.primordia.core.civ.rival.AtlasRace.furthest(leads).filter(l -> l.bar() == Bar.SWAY && !l.yours() && l.who().equals("Ironwatch") && l.points() == 30).isPresent(), "Who leads what there: " + leads);
+            helper.assertTrue(view.tally().others().size() == 2 && view.tally().others().stream().allMatch(n -> n.cities() == 1) && view.tally().nations().get(0).name().equals(t.name()), "Each is a nation of one: " + view.tally());
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            dev.primordia.neoforge.network.OpenAtlasPayload.STREAM_CODEC.encode(buf, view);
+            var got = dev.primordia.neoforge.network.OpenAtlasPayload.STREAM_CODEC.decode(buf);
+            helper.assertTrue(got.tally().equals(view.tally()) && got.cities().equals(view.cities()) && buf.readableBytes() == 0, "It arrives whole");
+            RivalCities.join(server, prize.id(), t.id(), dev.primordia.core.civ.rival.HeldKind.PARTNER, 60);
+            var won = Atlas.view(p).orElseThrow().tally();
+            helper.assertTrue(won.yours() == 1 && won.others().size() == 1 && won.total() == 2, "A city won is yours: " + won);
         } finally {
             cleanUp(helper, t);
         }
@@ -445,7 +465,7 @@ public final class RivalAimGameTests {
             helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, t.id()) == fund + 4 * dev.primordia.core.civ.rival.OathRules.HEAD, "It is paid for his enemies it strikes down: " + (dev.primordia.neoforge.money.Money.fund(server, t.id()) - fund));
             RealmWars.count(server, foe.id(), t.id(), 1000, 0, 0);
             helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, t.id()) == fund + dev.primordia.core.civ.rival.OathRules.HEADS_A_DAY, "Up to a sum a day: " + (dev.primordia.neoforge.money.Money.fund(server, t.id()) - fund));
-            helper.assertTrue(dev.primordia.neoforge.civ.war.Oaths.pay(server, t) == dev.primordia.core.civ.rival.OathRules.pay(dev.primordia.neoforge.civ.war.Payroll.tomorrow(server, t)), "At dawn it is paid half its troops' wages");
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Oaths.pay(server, t) == dev.primordia.core.civ.rival.OathRules.pay(dev.primordia.neoforge.civ.war.Payroll.worth(server, t)), "At dawn it is paid half its troops' wages");
             // His peace is the town's.
             RealmWars.forTestsPeace(server, foe.id(), ruler.id());
             helper.assertTrue(RealmWars.state(server).war(us, theirs).isEmpty() && RealmWars.state(server).war(his, theirs).isEmpty(), "When he makes peace the town is at peace");

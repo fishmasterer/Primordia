@@ -3,6 +3,8 @@ package dev.primordia.neoforge.network;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.war.WorldSight;
 import dev.primordia.core.civ.rival.AtlasLand;
+import dev.primordia.core.civ.rival.AtlasRace;
+import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.atlas.Realm;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -18,13 +20,13 @@ import java.util.function.Function;
  * Server → client: open the Atlas, a map of the town's world centred on its Hall (rival cities foundation design).
  * Everything is in world block coordinates; the screen scales it to {@code radius}. {@code reach} is how far the
  * town's own ground goes from its Hall, in blocks. {@code sheet} is the town's own city sheet, a
- * line each ({@code CitySheet}), for the Hall's tooltip. {@code war} is the War page; {@code onWar} opens the map on it.
+ * line each ({@code CitySheet}), for the Hall's tooltip. {@code tally} is who holds the cities that count. {@code war} is the War page; {@code onWar} opens the map on it.
  */
 public record OpenAtlasPayload(String town, int hallX, int hallZ, int reach, int radius, int youX, int youZ, float youYaw,
                                List<City> cities, List<Post> posts, List<Node> nodes, List<OtherTown> towns,
                                List<Route> routes, List<Spring> springs, List<Road> roads, List<TribeMark> tribes, List<Wreck> wrecks,
                                List<Realm> realms, AtlasLand.Grid land, List<String> sheet,
-                               War war, boolean onWar)
+                               AtlasRace.Tally tally, War war, boolean onWar)
         implements CustomPacketPayload {
     public static final Type<OpenAtlasPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_atlas"));
 
@@ -38,10 +40,12 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int reach, int
      * @param bars    the three bars while the town doesn't hold it
      * @param feeling  how it feels about the town and why; {@code progress} what its one bar stands for. Both are tooltips
      * @param held    how it answers to the town ("partner", "kindred", ...), or ""
+     * @param leads   who leads which way of winning it, also while the town holds it
+     * @param mood    its people's mood in a word, as anyone can tell from outside, or "" while they are content
      */
     public record City(String name, boolean met, int x, int z, int ring, String size, int relation, int loyalty, int loyaltyCap,
                        dev.primordia.core.civ.rival.Bars bars, String held, int colour,
-                       List<String> card, List<String> feeling, List<String> progress) {}
+                       List<String> card, List<String> feeling, List<String> progress, List<AtlasRace.Lead> leads, String mood) {}
 
     /** A Claim Post: its node kind's name, daily yield, and online days until it fades (0: faded). */
     public record Post(int x, int z, String kind, int yield, int daysLeft) {}
@@ -102,7 +106,7 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int reach, int
     public record Pin(int id, int x, int z, String text, String by, boolean yours) {}
 
     public OpenAtlasPayload onWar(boolean on) {
-        return new OpenAtlasPayload(town, hallX, hallZ, reach, radius, youX, youZ, youYaw, cities, posts, nodes, towns, routes, springs, roads, tribes, wrecks, realms, land, sheet, war, on);
+        return new OpenAtlasPayload(town, hallX, hallZ, reach, radius, youX, youZ, youYaw, cities, posts, nodes, towns, routes, springs, roads, tribes, wrecks, realms, land, sheet, tally, war, on);
     }
 
     public static final StreamCodec<FriendlyByteBuf, OpenAtlasPayload> STREAM_CODEC = StreamCodec.of(OpenAtlasPayload::write, OpenAtlasPayload::read);
@@ -134,6 +138,14 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int reach, int
             list(buf, c.card, (bb, s) -> bb.writeUtf(s, 512));
             list(buf, c.feeling, (bb, s) -> bb.writeUtf(s, 512));
             list(buf, c.progress, (bb, s) -> bb.writeUtf(s, 512));
+            list(buf, c.leads, (bb, l) -> {
+                bb.writeEnum(l.bar());
+                bb.writeVarInt(l.points());
+                bb.writeUtf(l.who());
+                bb.writeInt(l.colour());
+                bb.writeBoolean(l.yours());
+            });
+            buf.writeUtf(c.mood);
         });
         list(b, m.posts, (buf, p) -> {
             buf.writeInt(p.x);
@@ -204,6 +216,14 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int reach, int
         b.writeVarInt(m.land.side());
         b.writeByteArray(m.land.pack());
         list(b, m.sheet, (bb, s) -> bb.writeUtf(s, 512));
+        b.writeVarInt(m.tally.total());
+        list(b, m.tally.nations(), (buf, n) -> {
+            buf.writeUtf(n.name());
+            buf.writeInt(n.colour());
+            buf.writeVarInt(n.cities());
+            buf.writeInt(n.standing());
+            buf.writeBoolean(n.yours());
+        });
         list(b, m.war.nations, (buf, n) -> {
             buf.writeUtf(n.name);
             buf.writeInt(n.colour);
@@ -248,6 +268,7 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int reach, int
             buf.writeInt(x.toZ());
             buf.writeVarInt(x.troops());
             buf.writeUtf(x.line(), 512);
+            buf.writeBoolean(x.way());
         });
         list(b, m.war.sight.sieges(), (buf, x) -> {
             buf.writeInt(x.x());
@@ -264,7 +285,8 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int reach, int
         float yaw = b.readFloat();
         List<City> cities = list(b, buf -> new City(buf.readUtf(), buf.readBoolean(), buf.readInt(), buf.readInt(), buf.readVarInt(),
                 buf.readUtf(), buf.readInt(), buf.readVarInt(), buf.readVarInt(),
-                new dev.primordia.core.civ.rival.Bars(buf.readVarInt(), buf.readVarInt(), buf.readVarInt()), buf.readUtf(), buf.readInt(), list(buf, bb -> bb.readUtf(512)), list(buf, bb -> bb.readUtf(512)), list(buf, bb -> bb.readUtf(512))));
+                new dev.primordia.core.civ.rival.Bars(buf.readVarInt(), buf.readVarInt(), buf.readVarInt()), buf.readUtf(), buf.readInt(), list(buf, bb -> bb.readUtf(512)), list(buf, bb -> bb.readUtf(512)), list(buf, bb -> bb.readUtf(512)),
+                list(buf, bb -> new AtlasRace.Lead(bb.readEnum(Bar.class), bb.readVarInt(), bb.readUtf(), bb.readInt(), bb.readBoolean())), buf.readUtf()));
         List<Post> posts = list(b, buf -> new Post(buf.readInt(), buf.readInt(), buf.readUtf(), buf.readVarInt(), buf.readVarInt()));
         List<Node> nodes = list(b, buf -> new Node(buf.readInt(), buf.readInt(), buf.readUtf()));
         List<OtherTown> towns = list(b, buf -> new OtherTown(buf.readUtf(), buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readUtf()));
@@ -277,14 +299,15 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int reach, int
         List<Realm> realms = list(b, buf -> new Realm(buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readVarInt(), buf.readInt()));
         AtlasLand.Grid land = AtlasLand.Grid.unpack(b.readInt(), b.readInt(), b.readVarInt(), b.readVarInt(), b.readByteArray());
         List<String> sheet = list(b, bb -> bb.readUtf(512));
+        AtlasRace.Tally tally = new AtlasRace.Tally(b.readVarInt(), list(b, buf -> new AtlasRace.Nation(buf.readUtf(), buf.readInt(), buf.readVarInt(), buf.readInt(), buf.readBoolean())));
         War war = new War(list(b, buf -> new Nation(buf.readUtf(), buf.readInt(), buf.readInt(), buf.readInt(), list(buf, bb -> bb.readUtf(512)))),
                 list(b, buf -> new Due(buf.readInt(), buf.readInt(), buf.readUtf(512))),
                 list(b, buf -> new Fellow(buf.readUtf(), buf.readInt(), buf.readInt())),
                 list(b, buf -> new Pin(buf.readVarInt(), buf.readInt(), buf.readInt(), buf.readUtf(), buf.readUtf(), buf.readBoolean())),
                 list(b, buf -> new Band(buf.readUUID(), buf.readUtf(), buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readUtf(), buf.readBoolean())),
-                new WorldSight.Sight(list(b, buf -> new WorldSight.Seen(buf.readEnum(WorldSight.Kind.class), buf.readUtf(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readUtf(512))),
+                new WorldSight.Sight(list(b, buf -> new WorldSight.Seen(buf.readEnum(WorldSight.Kind.class), buf.readUtf(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readUtf(512), buf.readBoolean())),
                         list(b, buf -> new WorldSight.Siege(buf.readInt(), buf.readInt(), buf.readInt(), buf.readUtf(512)))));
-        return new OpenAtlasPayload(town, hx, hz, reach, radius, yx, yz, yaw, cities, posts, nodes, towns, routes, springs, roads, tribes, wrecks, realms, land, sheet, war, b.readBoolean());
+        return new OpenAtlasPayload(town, hx, hz, reach, radius, yx, yz, yaw, cities, posts, nodes, towns, routes, springs, roads, tribes, wrecks, realms, land, sheet, tally, war, b.readBoolean());
     }
 
     static <T> void list(FriendlyByteBuf b, List<T> items, BiConsumer<FriendlyByteBuf, T> w) {

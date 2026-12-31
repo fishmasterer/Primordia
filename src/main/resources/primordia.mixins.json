@@ -26,6 +26,7 @@
     "CampSmokeMixin",
     "ClientLanguageMixin",
     "ClientLevelMixin",
+    "HeldBannersMixin",
     "ClientPacketListenerMixin",
     "ContainerScreenInvoker",
     "DoorLightMixin",

@@ -1,5 +1,7 @@
 package dev.primordia.core.civ.war;
 
+import dev.primordia.core.civ.BuildingLevels;
+import dev.primordia.core.tribe.TribeRules;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,9 +40,28 @@ public final class RosterRules {
         return Math.max(0, most - r.size());
     }
 
-    /** What so many troops eat a day, at home or on the road. */
+    /** The most of its own citizens a town can have under arms: the free guard, and some from each House, more from a raised one. */
+    public static int raises(List<Integer> houses) {
+        SquadTuning n = SquadTuning.now();
+        return n.freeGuard() + houses.stream().mapToInt(l -> (int) (n.perHouse() * BuildingLevels.factor(Math.max(1, l)))).sum();
+    }
+
+    /** What so many troops eat a day on the road: as much as so many citizens ({@link TribeRules#upkeep}), which is less each past the first 20. */
     public static int eats(int troops) {
-        return (int) Math.ceil(Math.max(0, troops) * SquadTuning.now().eats());
+        return (int) Math.ceil(TribeRules.upkeep(troops) * SquadTuning.now().eats());
+    }
+
+    /** What a garrison and the captives in its Jail eat a day at home: each as a citizen past the first 20 does. The free guard eats nothing. */
+    public static int eatsHome(int troops, int captives) {
+        return (int) Math.ceil(TribeRules.UPKEEP_IN_A_CROWD * (Math.max(0, troops - SquadTuning.now().freeGuard()) + Math.max(0, captives)) * SquadTuning.now().eats());
+    }
+
+    /** What a dawn without food does. The first makes them slow. From the second on they won't leave the town's land, and from the third some fall ill. Nobody leaves for it. */
+    public static final int STAYS_AFTER = 2, ILL_AFTER = 3;
+
+    /** How fast they are after so many dawns without food. */
+    public static double pace(int hungry) {
+        return hungry > 0 ? SquadTuning.now().hungryPace() : 1;
     }
 
     /** The whole days a store of food lasts them. */
@@ -122,8 +143,8 @@ public final class RosterRules {
     public static final int MORALE = 50;
     /** What it takes from morale while nobody is paid, or a part of it for a part of them, and while they have nothing to eat. */
     public static final int UNPAID = 20, HUNGRY = 30;
-    /** What each dawn like that adds to recent events: without pay, by the share of them, and again for what that share grew; and hungry, from the second on. */
-    public static final double UNPAID_DAWN = 3, HUNGRY_DAWN = 5;
+    /** What each dawn without pay adds to recent events, by the share of them, and again for what that share grew. */
+    public static final double UNPAID_DAWN = 3;
     /** What a lost fight does to recent events, the most they ever come to, and the share of them that wears off each dawn. */
     public static final double LOST = -20, MOST_SPIRIT = 100, WEARS_OFF = 0.1;
 
@@ -154,7 +175,12 @@ public final class RosterRules {
         return Math.max(0, Math.min(100, sum(reasons)));
     }
 
-    /** The same however low it is, for who leaves. */
+    /** The same for who leaves: hunger makes nobody go. */
+    public static int stays(List<Reason> reasons) {
+        return sum(reasons.stream().filter(r -> !r.key().equals("hungry")).toList());
+    }
+
+    /** The same however low it is. */
     public static int sum(List<Reason> reasons) {
         return reasons.stream().mapToInt(Reason::amount).sum();
     }
@@ -184,9 +210,9 @@ public final class RosterRules {
         return 0.5 + 0.5 * 0.75 * where * Math.pow(theirs, 0.75) * Math.pow(odds, 0.45);
     }
 
-    /** Recent events a dawn later: a tenth of them has worn off, and going without pay or food adds to them. {@code was} is the share unpaid the dawn before. */
-    public static double dawn(double spirit, double was, double unpaid, int hungry) {
-        return spirit(spirit * (1 - WEARS_OFF), -UNPAID_DAWN * (unpaid + Math.max(0, unpaid - was)) - (hungry > 1 ? HUNGRY_DAWN : 0));
+    /** Recent events a dawn later: a tenth of them has worn off, and going without pay adds to them. {@code was} is the share unpaid the dawn before. */
+    public static double dawn(double spirit, double was, double unpaid) {
+        return spirit(spirit * (1 - WEARS_OFF), -UNPAID_DAWN * (unpaid + Math.max(0, unpaid - was)));
     }
 
     // ---- wounds -----------------------------------------------------------------------------------------------------

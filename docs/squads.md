@@ -1,6 +1,6 @@
 # Troops, garrisons and parties
 
-Trained troops who fight for a wage, as in Mount & Blade II: Bannerlord. A stack (`core/civ/war/Squad`) is any number of one troop of
+Trained troops who eat from their town's store in place of a wage. The rest is as in Mount & Blade II: Bannerlord. A stack (`core/civ/war/Squad`) is any number of one troop of
 one species. A player's garrison and party are each a `Roster` of stacks. A rival city's garrison is still kept in squads of up to
 eight, with the same `Squad`.
 
@@ -60,17 +60,36 @@ cost half of the difference between two tiers.
 - **Days** are whatever the owner counts by: a town's online days, a rival city's server days.
 - **Species and home** stay with a squad when another side takes it in. Home says whether it is a rival city or a player's town.
 
+## Your tribe's fighters
+
+What the Tribe stage taught goes on in the town.
+
+- **The first soldiers** (`core/civ/folk/FirstSoldiers`, `Garrisons.founded`). The day a town is founded its guards become its first troops, and its
+  hunters after them while there is room in the free guard. The last hunter goes on hunting. Heroes, the young and companions stay as they are.
+  Each has learnt enough in the tribe for one upgrade.
+- **The fighter body.** A town's own people wear the body their leader shaped for fighters (`docs/job-bodies.md`), as troops too, and change as soon as it does (`Garrisons.look`).
+- **Houses raise them.** A town can have the free guard and 4 of its citizens for each House under arms, more for a raised House (`RosterRules.raises`, `per_house`).
+  Troops hired elsewhere don't count. When there are too many nobody leaves, and nobody else can join.
+- **They eat in place of pay.** At home each eats 3 a day, as a citizen of a large town does, and the free guard of 6 eats nothing (`eatsHome`, `free_guard`).
+  On the road all of them eat, as so many citizens: 6 each for the first 20 and 3 for each past them (`eats`). `eats` in `civ_tuning.json` multiplies both.
+- **Hunger** never makes anybody leave. From the first day without food they are a quarter slower (`hungry_pace`). From the second a garrison won't set out with a party.
+  From the third some fall ill each dawn and nobody mends. One full meal ends it.
+- **Wages** are what a troop is worth: a held city's limit, a lord's oath and what a party asks on the road still count in them. `town_wages` says how
+  many times that a town pays, which is 0. With 1 all that is said below about pay is as it was.
+
+The numbers are ours, from the pacing plan of the Civilization remaster, and not playtested.
+
 ## The garrison
 
 `neoforge/civ/war/Garrisons`, saved in `primordia_garrisons`: one `Roster` for each town.
 
-- **Room** is 50 for each level of each Barracks (`RosterRules.garrison`). A full one takes nobody else. If a Barracks goes, those who are there stay.
+- **Room** is 6 at the Hall, the free guard, and 50 for each level of each Barracks (`RosterRules.garrison`). A full one takes nobody else. If a Barracks goes, those who are there stay.
 - **A citizen can join** (Recruit a citizen on the Party screen, `Garrisons.call`): the town has one citizen fewer and pays nothing. One a day for
   every 7 citizens, at least one (`RosterRules.calls`).
 - **Leader.** A befriended creature, kept as the crew leader of the group `Garrisons.group`. A good one makes them learn faster. It is never lost.
-- **Dawn** (`Garrisons.dawn`): food (one for every 20, from the town's store; `eats` in `civ_tuning.json`), wages from the town fund, wounds, drill. It has
-  morale of its own (`Garrison.spirit`), as a party does. When any of it isn't paid, 5 more leave each dawn. The day
-  before the fund can't pay all wages of the next dawn, with what comes in first, the town says so once (`Payroll`). Hungry, a tenth of the healthy fall ill and nobody mends.
+- **Dawn** (`Garrisons.dawn`): food from the town's store, wages from the town fund where a town pays any, wounds, drill. It has
+  morale of its own (`Garrison.spirit`), as a party does. Where wages are paid and any of it isn't, 5 more leave each dawn. The day
+  before the fund can't pay all wages of the next dawn, with what comes in first, the town says so once (`Payroll`). From the third hungry dawn a tenth of the healthy fall ill.
 - **Those who stand there** (`Muster`) are made from the numbers while the town is loaded and never saved: 8 to 16 by the number of Guard Posts, up
   to 24 while the alarm lasts. When one falls another takes its place while the garrison has any.
 - **At its post** (`GuardPosts.man`): troops take the Guard Posts before other guards, those who shoot first on the high ones. Who has a post holds it; the rest patrol. A siege engine's post always makes its crew Watchers. A guard with no troop
@@ -102,10 +121,10 @@ cost half of the difference between two tiers.
 - **Size.** 30 in a town of level 1, 25 more for each level above that, and 20 more with a Marshal in the town; with a hero who leads, 170 at most. More may come along: morale falls by the square root of how many are over, and a quarter of those, one at least, leave each dawn.
 - **Goods.** What its leader gives it to carry, and what too much of it does to its pace: `docs/party-goods.md`.
 - **What they ask.** Now and then they have something to ask on the road, and every answer has its price: `docs/march-events.md`.
-- **Food.** It packs 3 days' food from the store as it sets out, and every 20 of them eat one a day. When that is gone they eat from its goods what isn't marked Kept.
+- **Food.** It packs 3 days' food from the store as it sets out, and eats as so many citizens would. When that is gone they eat from its goods what isn't marked Kept.
 - **Morale** (`RosterRules.reasons`) begins at 50, by Bannerlord's sums. Recent events (`Party.spirit`) add to it, and a tenth of them wears off each dawn:
-  a loss takes 20, a win gives half its renown (1 or 2 for an even fight of 16, more against the odds, and a fifth more at a town that is raided or raids), a dawn unpaid takes 3 and 3 more as it begins, a dawn hungry 5 from the second on.
-  While unpaid it is 20 lower, for a part of their wages a part of that, and while hungry 30, when a quarter of the healthy fall ill each dawn. Under 10 some leave each dawn, tier I soonest (`RosterRules.leaves`), from the last stack on.
+  a loss takes 20, a win gives half its renown (1 or 2 for an even fight of 16, more against the odds, and a fifth more at a town that is raided or raids), a dawn unpaid takes 3 and 3 more as it begins.
+  While unpaid it is 20 lower, for a part of their wages a part of that, and while hungry 30, which makes nobody leave. From the third hungry dawn a quarter of the healthy fall ill each dawn. Under 10 for any other reason some leave each dawn, tier I soonest (`RosterRules.leaves`), from the last stack on.
   Kinds of food don't count yet. It sets the Nerve fighters start a battle with, 10 more or less at the ends.
 - **Seen as a column.** One banner bearer and up to 8 more, one for each stack first, walk behind the player. None is saved or can be hurt. Its flag
   (`core/anim/ArmyFlag`) shows how many march. In camp they stand in a ring. Using one of them opens the Party screen.

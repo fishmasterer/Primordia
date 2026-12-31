@@ -1364,6 +1364,16 @@ public final class TownGameTests {
             var unknown = sight.parties().stream().filter(s -> s.x() == hx - 60).findFirst().orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("No stranger seen: " + sight));
             helper.assertTrue(known.name().contains(met.name()) && known.line().contains(met.name()) && known.troops() > 0 && known.toX() == met.x(), "A lord of a city it has met, and where they go: " + known);
             helper.assertTrue(!unknown.name().contains(stranger.name()) && !unknown.line().contains(stranger.name()) && unknown.troops() > 0, "A stranger's city is not named: " + unknown);
+            helper.assertTrue(!known.way() && !unknown.way() && Math.hypot(unknown.toX() - unknown.x(), unknown.toZ() - unknown.z()) <= 25, "Nor is it told where that lies: " + unknown);
+            dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, lord.with(new dev.primordia.core.civ.roam.Roamer.Purpose(dev.primordia.core.civ.roam.Roamer.Goal.BESIEGE, met.id(), met.x(), met.z(), 0)));
+            dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, other.with(new dev.primordia.core.civ.roam.Roamer.Purpose(dev.primordia.core.civ.roam.Roamer.Goal.BESIEGE, stranger.id(), stranger.x(), stranger.z(), 0)));
+            var ways = dev.primordia.neoforge.civ.war.WorldSight.of(server, town).parties().stream().filter(dev.primordia.neoforge.civ.war.WorldSight.Seen::way).toList();
+            helper.assertTrue(ways.size() == 1 && ways.get(0).x() == hx + 60 && ways.get(0).toX() == met.x(), "The way of one who attacks is drawn, if the town knows the place: " + ways);
+            // An army that marches on the town is on the map wherever it is.
+            data.put(data.get(met.id()).orElseThrow().withRoster(data.get(met.id()).orElseThrow().roster().withArmy(Optional.of(new dev.primordia.core.civ.rival.CityArmy(java.util.UUID.randomUUID(), town.id(), java.util.List.of(), false, hx + 900, hz)))));
+            var march = dev.primordia.neoforge.civ.war.WorldSight.of(server, town).parties().stream().filter(s -> s.x() == hx + 900).findFirst().orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("No raiders"));
+            helper.assertTrue(march.way() && march.toX() == hx && march.name().contains(met.name()) && march.line().contains("Oakmere"), "Raiders on their way: " + march);
+            data.put(data.get(met.id()).orElseThrow().withRoster(data.get(met.id()).orElseThrow().roster().withArmy(Optional.empty())));
             dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, lord.at(hx + 5000, hz));
             helper.assertTrue(dev.primordia.neoforge.civ.war.WorldSight.of(server, town).parties().stream().noneMatch(s -> s.name().equals(known.name())), "Nobody sees that far");
 

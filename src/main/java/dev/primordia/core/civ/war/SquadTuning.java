@@ -28,7 +28,7 @@ import java.util.Map;
  * @param militiaShare    militia for each citizen of a city whose Order is 50
  * @param militiaStrength a militia member's strength
  * @param levyPrice       what a recruit costs to hire, by tier: a Levy, and the next five are the ranks' above. What better parts cost follows from these
- * @param eats            the food a troop eats a day, at home from its town's store and on the road from its party's
+ * @param eats            how much a troop eats, a citizen of a crowded town being 1 ({@link RosterRules#eats}). Ours
  * @param fieldHealth     how many times its health a troop has on a battlefield, so that lines grind and don't melt
  * @param fieldShots      how many times 24 shots a shooter has there, and 6 a thrower
  * @param fieldShotHurts  how many times as much each shot hurts there: with the health troops have, shooters would count for little
@@ -36,10 +36,14 @@ import java.util.Map;
  * @param fieldHurtsPlayer how many times as much a troop's blows and shots hurt a player there, whose health is plain while fights last longer
  * @param fieldWaitsHeld  ticks a soldier there waits for its foe to open up before it strikes anyway, in a held line
  * @param fieldWaitsAdvance the same in an advance
+ * @param townWages       how many times its wage a town pays a troop: 0, as they eat from its store in place of wages. The wage still says what a troop is worth
+ * @param freeGuard       the first troops of a garrison, who eat nothing and need no Barracks. Ours
+ * @param perHouse        how many of its citizens each House of a town can send to its garrison. Ours
+ * @param hungryPace      how fast hungry troops are, against fed ones. Ours
  * @param armyCost        how many times Bannerlord's figures an army costs here, where a Works earns hundreds a day: wages, recruits and upgrades
  */
-public record SquadTuning(int size, double levyStrength, double veteranStrength, double eliteStrength, double championStrength, double paragonStrength, double levyWage, int toGuard, int toVeteran, int toElite, int toChampion, int toParagon, double drill, double drillBetter, double worthyFoe, double weakFoe, double guardWage, double veteranWage, double eliteWage, double championWage, double paragonWage, double hit, double hitLeast, double unseen, double edge, double flank, int hurtDays, int healedDays, double militiaShare, double militiaStrength, double eats, double levyPrice, double guardPrice, double veteranPrice, double elitePrice, double championPrice, double paragonPrice, double fieldHealth, double fieldShots, double fieldShotHurts, double fieldPlayerHurts, double fieldHurtsPlayer, int fieldWaitsHeld, int fieldWaitsAdvance, double armyCost) {
-    public static final SquadTuning USUAL = new SquadTuning(8, 0.6, 1.5, 2.25, 3.2, 4.5, 5, 300, 550, 900, 1300, 1700, 100, 30, 0.5, 0.25, 1.5, 2.5, 4, 6, 8.5, 0.4, 0.5, 0.9, 1.5, 1.25, 2, 1, 0.1, 0.5, 0.05, 25, 62.5, 125, 250, 500, 750, 2.5, 1.5, 1.4, 1.5, 0.65, 14, 7, 1);
+public record SquadTuning(int size, double levyStrength, double veteranStrength, double eliteStrength, double championStrength, double paragonStrength, double levyWage, int toGuard, int toVeteran, int toElite, int toChampion, int toParagon, double drill, double drillBetter, double worthyFoe, double weakFoe, double guardWage, double veteranWage, double eliteWage, double championWage, double paragonWage, double hit, double hitLeast, double unseen, double edge, double flank, int hurtDays, int healedDays, double militiaShare, double militiaStrength, double eats, double levyPrice, double guardPrice, double veteranPrice, double elitePrice, double championPrice, double paragonPrice, double fieldHealth, double fieldShots, double fieldShotHurts, double fieldPlayerHurts, double fieldHurtsPlayer, int fieldWaitsHeld, int fieldWaitsAdvance, double armyCost, double townWages, int freeGuard, int perHouse, double hungryPace) {
+    public static final SquadTuning USUAL = new SquadTuning(8, 0.6, 1.5, 2.25, 3.2, 4.5, 5, 300, 550, 900, 1300, 1700, 100, 30, 0.5, 0.25, 1.5, 2.5, 4, 6, 8.5, 0.4, 0.5, 0.9, 1.5, 1.25, 2, 1, 0.1, 0.5, 1, 25, 62.5, 125, 250, 500, 750, 2.5, 1.5, 1.4, 1.5, 0.65, 14, 7, 1, 0, 6, 4, 0.75);
     private static volatile SquadTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */
@@ -90,7 +94,11 @@ public record SquadTuning(int size, double levyStrength, double veteranStrength,
                 of(left, "field_hurts_player", u.fieldHurtsPlayer, 0, 10),
                 (int) of(left, "field_waits_held", u.fieldWaitsHeld, 0, 200),
                 (int) of(left, "field_waits_advance", u.fieldWaitsAdvance, 0, 200),
-                of(left, "army_cost", u.armyCost, 0, 100));
+                of(left, "army_cost", u.armyCost, 0, 100),
+                of(left, "town_wages", u.townWages, 0, 100),
+                (int) of(left, "free_guard", u.freeGuard, 0, 1000),
+                (int) of(left, "per_house", u.perHouse, 0, 1000),
+                of(left, "hungry_pace", u.hungryPace, 0.1, 1));
         for (String id : left.keySet()) problems.add("unknown squads number " + id);
         return t;
     }
