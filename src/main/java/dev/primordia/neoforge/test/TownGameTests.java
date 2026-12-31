@@ -3749,8 +3749,12 @@ public final class TownGameTests {
         data.put(big);
         data.put(small);
         dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, small.id(), town.id(), 30, "test");
-        int relation = dev.primordia.neoforge.civ.rival.RivalCities.relation(server, big, town);
         long today = dev.primordia.neoforge.clock.WorldClock.day(server);
+        dev.primordia.neoforge.civ.rival.RivalActs.act(server, big, today);
+        helper.assertTrue(acts.pending(big.id()).isEmpty(), "Nobody grows while the town has no other city");
+        acts.forget(big.id());
+        for (int i = 2; i < 5; i++) dev.primordia.neoforge.civ.rival.RivalCities.join(server, atlas.get(i), town.id(), dev.primordia.core.civ.rival.HeldKind.JOINED, 100);
+        int relation = dev.primordia.neoforge.civ.rival.RivalCities.relation(server, big, town);
 
         helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalActs.act(server, big, today), "The strong city announces it");
         helper.assertTrue(acts.pending(big.id()).filter(small.id()::equals).isPresent(), "It targets the weak neighbour");

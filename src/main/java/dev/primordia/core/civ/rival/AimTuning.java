@@ -32,12 +32,19 @@ import java.util.Map;
  * @param preachFree   what they take off each town's Influence bar in a free one
  * @param majorHawk    of the sides with two cities, the share that raid; the next number is the share that preach, and the others trade
  * @param largeHawk    the same for larger sides
+ * @param growLeast    a rival nation may always grow to this many cities, and one of that size is a match for the player
+ * @param growAhead    how many more cities than the player's side it may have past that
+ * @param growFrom     the cities the player's side has, its first town among them, from which rivals take cities from each other
+ * @param growUntil    and from which they do no more
+ * @param growOthers   from how many they take cities of larger nations too, and not only ones that stand alone
+ * @param peerFrom     from how many the largest nation takes in a neighbour if none has {@code growLeast}
  */
 public record AimTuning(double perCity, double perSpring, double byLand, double bySea, double again, double stockCity, double stockBase,
                         double resent, double resentSpring, double rivals, double resentEasy, double resentHard, double resentMost,
                         double nemesisHawk, double nemesisDove, double nemesisPreacher, int nemesisDays, int friendlyFrom, int reach, int preachHeld, int preachFree,
-                        double majorHawk, double majorPreacher, double largeHawk, double largePreacher) {
-    public static final AimTuning USUAL = new AimTuning(2, 0.5, 4, 3, 5, 600, 1400, -0.4, -0.2, -3, 0.33, 1.5, -4, -4, -2, -3, 6, 20, 512, -6, -6, 0.5, 0.5, 1 / 3.0, 1 / 3.0);
+                        double majorHawk, double majorPreacher, double largeHawk, double largePreacher,
+                        int growLeast, int growAhead, int growFrom, int growUntil, int growOthers, int peerFrom) {
+    public static final AimTuning USUAL = new AimTuning(2, 0.5, 4, 3, 5, 600, 1400, -0.4, -0.2, -3, 0.33, 1.5, -4, -4, -2, -3, 6, 20, 512, -6, -6, 0.5, 0.5, 1 / 3.0, 1 / 3.0, 3, 1, 2, 6, 4, 4);
     private static volatile AimTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */
@@ -51,7 +58,9 @@ public record AimTuning(double perCity, double perSpring, double byLand, double 
                 of(left, "nemesis_hawk", u.nemesisHawk, -20, 0), of(left, "nemesis_dove", u.nemesisDove, -20, 0), of(left, "nemesis_preacher", u.nemesisPreacher, -20, 0), (int) of(left, "nemesis_days", u.nemesisDays, 1, 1000),
                 (int) of(left, "friendly_from", u.friendlyFrom, -100, 101), (int) of(left, "reach", u.reach, 0, 10000), (int) of(left, "preach_held", u.preachHeld, -100, 0),
                 (int) of(left, "preach_free", u.preachFree, -100, 0), of(left, "major_hawk", u.majorHawk, 0, 1), of(left, "major_preacher", u.majorPreacher, 0, 1),
-                of(left, "large_hawk", u.largeHawk, 0, 1), of(left, "large_preacher", u.largePreacher, 0, 1));
+                of(left, "large_hawk", u.largeHawk, 0, 1), of(left, "large_preacher", u.largePreacher, 0, 1),
+                (int) of(left, "grow_least", u.growLeast, 1, 1000), (int) of(left, "grow_ahead", u.growAhead, 0, 1000), (int) of(left, "grow_from", u.growFrom, 1, 1000),
+                (int) of(left, "grow_until", u.growUntil, 1, 1000), (int) of(left, "grow_others", u.growOthers, 1, 1000), (int) of(left, "peer_from", u.peerFrom, 1, 1000));
         for (String id : left.keySet()) problems.add("unknown rivals number " + id);
         return t;
     }

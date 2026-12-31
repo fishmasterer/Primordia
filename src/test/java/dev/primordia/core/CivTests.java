@@ -268,6 +268,7 @@ public final class CivTests {
         wounds();
         townRaidRules();
         rivalActRules();
+        rivalGrowth();
         governorRules();
         signalRules();
         charterRules();
@@ -3883,6 +3884,17 @@ public final class CivTests {
                 && !RivalActRules.canAbsorb(20, 11, 200) && !RivalActRules.canAbsorb(20, 5, 300));
         check("the nearest absorbable city", RivalActRules.absorbTarget(java.util.List.of(new RivalActRules.Partner<>("a", false, true, 10),
                 new RivalActRules.Partner<>("b", false, false, 90), new RivalActRules.Partner<>("c", false, false, 50))).orElse("").equals("c"));
+    }
+
+    static void rivalGrowth() {
+        check("rival growth: a nation holds at most the player's cities and one more, and 3 at least", RivalGrowth.ceiling(1) == 3 && RivalGrowth.ceiling(2) == 3 && RivalGrowth.ceiling(4) == 5);
+        check("rival growth: nobody grows while the player has only a town", !RivalGrowth.may(1, 1) && !RivalGrowth.may(0, 1));
+        check("rival growth: from 2 cities up to the ceiling", RivalGrowth.may(2, 2) && !RivalGrowth.may(2, 3) && RivalGrowth.may(4, 4) && !RivalGrowth.may(4, 5));
+        check("rival growth: nobody grows from 6 cities", RivalGrowth.may(5, 5) && !RivalGrowth.may(6, 1));
+        check("rival growth: only cities that stand alone until the player has 4", RivalGrowth.from(3, 2, 1) && !RivalGrowth.from(3, 2, 2) && RivalGrowth.from(4, 2, 2));
+        check("rival growth: a match for the player from 4 cities, if none has 3", RivalGrowth.wantsPeer(4, 2) && !RivalGrowth.wantsPeer(4, 3) && !RivalGrowth.wantsPeer(3, 2) && !RivalGrowth.wantsPeer(6, 2) && !RivalGrowth.wantsPeer(4, 0));
+        check("rival growth: it takes in the weakest neighbour, the nearest on a tie", RivalGrowth.weakest(java.util.List.of(new RivalGrowth.Neighbour<>("strong", 9, 10), new RivalGrowth.Neighbour<>("far", 4, 300),
+                new RivalGrowth.Neighbour<>("near", 4, 200))).orElse("").equals("near") && RivalGrowth.weakest(java.util.List.<RivalGrowth.Neighbour<String>>of()).isEmpty());
     }
 
     static void governorRules() {

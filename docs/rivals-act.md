@@ -47,8 +47,24 @@ preach; of larger ones a third each. A city alone goes by its trait (Martial rai
 gives the first of those. As cities come to answer to it, a Merchant or Builder city may turn. Hermits keep to themselves.
 
 - A Merchant's route runs whatever it leans to. A Devout city with nobody to preach to holds a festival.
-- A city that did none of this may take in a much weaker neighbour, as before. A pact's war comes before all of it.
+- A city that did none of this may take in a much weaker neighbour, within the limits below. A pact's war comes before all of it.
 - Raiders and preachers bound for another city go there by road, and it happens when they arrive.
+
+## How big they grow
+
+Rival nations grow with the player, never with the days (`RivalGrowth`). What counts is how many cities the largest town that has the city on
+its Atlas has, its own first town among them. All of it is ours, and none of it playtested.
+
+| The player's cities | What rivals take for themselves |
+| --- | --- |
+| 1 | Nothing. They race for wellsprings, raid, preach and trade |
+| 2 and 3 | Cities that stand alone |
+| 4 and 5 | Those of larger nations too. If no nation has 3 cities, the largest announces at dawn that it takes in its weakest neighbour within 512 blocks, however strong |
+| 6 and more | Nothing |
+
+A nation holds at most the player's cities and one more, and always up to 3. One that is larger already, as in an older world, loses nothing and takes no
+more. The lords' sieges of each other's cities (`docs/sieges.md`) keep to the same limits, but not their sieges of a city a town holds, the
+Conquest's cities, nor cities no town has on its Atlas. Nations still raid, preach and trade at the limit.
 
 ## On the road
 

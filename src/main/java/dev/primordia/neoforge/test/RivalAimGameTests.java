@@ -19,6 +19,7 @@ import dev.primordia.core.sim.Stockpile;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.Atlas;
+import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.Races;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -82,6 +83,40 @@ public final class RivalAimGameTests {
             RivalActs.Data.get(server).forget(id);
         }
         data.forgetTown(t.id());
+    }
+
+    /** A town with 4 cities has a match: where no nation has 3, the largest takes in its weakest neighbour, however strong, and then stops. */
+    @GameTest(template = "floor", batch = "rival_growth", timeoutTicks = 200)
+    public static void aRivalGrowsToMatchTheTown(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        Town t = town(helper, UUID.randomUUID(), AWAY + 9000);
+        try {
+            // Two nations of two cities, as strong as each other, and three cities for the town.
+            RivalCity a = city(helper, t, "Fernhaven", RivalTrait.BUILDER, AWAY + 9200, 40, 0), b = city(helper, t, "Holt", RivalTrait.BUILDER, AWAY + 9300, 40, 0);
+            RivalCity c = city(helper, t, "Oldmoor", RivalTrait.MERCHANT, AWAY + 9450, 36, 0), d = city(helper, t, "Tarn", RivalTrait.MERCHANT, AWAY + 9550, 36, 0);
+            List<RivalCity> won = List.of(city(helper, t, "Ash", RivalTrait.BUILDER, AWAY + 8000, 10, 0), city(helper, t, "Birch", RivalTrait.BUILDER, AWAY + 7900, 10, 0), city(helper, t, "Cedar", RivalTrait.BUILDER, AWAY + 7800, 10, 0));
+            Civilizations.ensure(server, List.of(a, b));
+            Civilizations.ensure(server, List.of(c, d));
+            var acts = RivalActs.Data.get(server);
+            long today = WorldClock.day(server);
+            RivalActs.forTestsPeer(server, t, today);
+            helper.assertTrue(List.of(a, b, c, d).stream().allMatch(x -> acts.pending(x.id()).isEmpty()), "Nobody grows while the town has no other city");
+
+            for (RivalCity x : won) RivalCities.join(server, x.id(), t.id(), HeldKind.JOINED, 100);
+            RivalActs.forTestsPeer(server, t, today);
+            List<RivalCity> by = List.of(a, b, c, d).stream().filter(x -> acts.pending(x.id()).isPresent()).toList();
+            helper.assertTrue(by.size() == 1, "One nation announces it: " + by.size());
+            UUID seat = by.get(0).id(), taken = acts.pending(seat).orElseThrow();
+            RivalActs.act(server, by.get(0), today + 1);
+            helper.assertTrue(acts.absorbedBy(taken).isEmpty(), "Not before the day");
+            RivalActs.act(server, by.get(0), today + 2);
+            helper.assertTrue(acts.absorbedBy(taken).filter(seat::equals).isPresent() && Civilizations.of(server, seat).orElseThrow().cities().size() == 3, "It has 3 cities on the day");
+            RivalActs.forTestsPeer(server, t, today + 3);
+            helper.assertTrue(List.of(a, b, c, d).stream().allMatch(x -> acts.pending(x.id()).isEmpty()), "One match is enough");
+        } finally {
+            cleanUp(helper, t);
+        }
+        helper.succeed();
     }
 
     private static long food(GameTestHelper helper, RivalCity c) {

@@ -3,11 +3,13 @@ package dev.primordia.neoforge.civ.rival;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.rival.AimTuning;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.LoyaltySource;
 import dev.primordia.core.civ.rival.RivalActRules;
 import dev.primordia.core.civ.rival.RivalAims;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalGrowth;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.rival.RoadParties;
 import dev.primordia.core.sim.Resource;
@@ -26,6 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -255,6 +258,7 @@ public final class RivalActs {
         long today = WorldClock.day(server);
         jobs.add(() -> Dealings.hiredRaids(server));
         jobs.add(() -> RivalMinds.newDay(server));
+        for (Town t : TownSavedData.get(server).all()) jobs.add(() -> peer(server, t, today));
         jobs.add(() -> TradeAgreements.newDay(server));
         jobs.add(() -> dev.primordia.neoforge.civ.war.RealmWars.newDay(server));
         jobs.add(() -> dev.primordia.neoforge.civ.war.Leaders.newDay(server));
@@ -451,27 +455,101 @@ public final class RivalActs {
 
     // ---- absorbing ---------------------------------------------------------------------------------------------------
 
+    /** How many cities the largest of the towns that have a city on their Atlas has, its own town among them; 0 where none has. */
+    public static int yours(MinecraftServer server, UUID city) {
+        int most = 0;
+        for (Town t : TownSavedData.get(server).all())
+            if (RivalCityData.get(server).atlas(t.id()).contains(city)) most = Math.max(most, 1 + RivalCities.held(server, t));
+        return most;
+    }
+
+    /** How many cities a city's nation has, itself among them. */
+    static int size(MinecraftServer server, UUID city) {
+        return Civilizations.of(server, city).map(c -> c.cities().size()).orElseGet(() -> 1 + Data.get(server).absorbedInto(city).size());
+    }
+
+    /** Whether a city's nation may take one more now ({@link RivalGrowth}). */
+    private static boolean mayGrow(MinecraftServer server, UUID city) {
+        return RivalGrowth.may(yours(server, city), size(server, city));
+    }
+
+    /** Whether it may take this one, from whatever nation has it. */
+    public static boolean mayTake(MinecraftServer server, UUID city, UUID from) {
+        return RivalGrowth.from(yours(server, city), size(server, city), size(server, from));
+    }
+
+    /** Whether a city that acts for itself could be taken in by {@code c} at all, however strong either is. */
+    private static boolean takeable(MinecraftServer server, RivalCity c, RivalCity o) {
+        RivalCityData cities = RivalCityData.get(server);
+        Data data = Data.get(server);
+        return !o.id().equals(c.id()) && cities.onMap(o) && !cities.conquest(o.id()) && !cities.outer(o.id()) && o.dim().equals(c.dim()) && !Civilizations.together(server, c.id(), o.id())
+                && free(server, o.id()) && mayTake(server, c.id(), o.id()) && !FreeCities.is(server, o.id()) && data.absorbedInto(o.id()).isEmpty()
+                && Sieges.on(server, o.id()).isEmpty() && dev.primordia.neoforge.civ.war.LordSieges.on(server, o.id()).isEmpty();
+    }
+
+    /** Whether the player round here has outgrown every rival nation. */
+    private static boolean wantsPeer(MinecraftServer server, UUID city) {
+        for (Town t : TownSavedData.get(server).all()) {
+            List<UUID> atlas = RivalCityData.get(server).atlas(t.id());
+            if (!atlas.contains(city)) continue;
+            int largest = atlas.stream().filter(id -> free(server, id)).mapToInt(id -> size(server, id)).max().orElse(0);
+            if (RivalGrowth.wantsPeer(1 + RivalCities.held(server, t), largest)) return true;
+        }
+        return false;
+    }
+
+    /** A dawn: if a town has outgrown every nation it knows, the largest of them announces that it takes in its weakest neighbour. */
+    static void peer(MinecraftServer server, Town t, long today) {
+        Data data = Data.get(server);
+        RivalCityData cities = RivalCityData.get(server);
+        List<RivalCity> seats = cities.atlas(t.id()).stream().map(cities::get).flatMap(Optional::stream)
+                .filter(c -> cities.onMap(c) && !cities.conquest(c.id()) && !cities.outer(c.id()) && free(server, c.id()) && !FreeCities.is(server, c.id()) && Civilizations.isSeat(server, c.id())).toList();
+        int largest = seats.stream().mapToInt(c -> size(server, c.id())).max().orElse(0);
+        if (!RivalGrowth.wantsPeer(1 + RivalCities.held(server, t), largest) || seats.stream().anyMatch(c -> data.pending(c.id()).isPresent())) return;
+        List<RivalCity> by = seats.stream().filter(c -> c.trait() != RivalTrait.HERMIT && !Sieges.shut(server, c.id()))
+                .sorted(Comparator.comparingInt((RivalCity c) -> -size(server, c.id())).thenComparingInt(c -> -c.strength()).thenComparing(RivalCity::id)).toList();
+        for (RivalCity c : by) {
+            List<RivalGrowth.Neighbour<RivalCity>> near = new ArrayList<>();
+            for (RivalCity o : cities.all())
+                if (takeable(server, c, o) && !data.targeted(o.id()) && distance(c, o) <= cities.rings().wide(AimTuning.now().reach()))
+                    near.add(new RivalGrowth.Neighbour<>(o, o.strength(), distance(c, o)));
+            Optional<RivalCity> o = RivalGrowth.weakest(near);
+            if (o.isEmpty()) continue; // nobody near it: the next largest
+            announce(server, c, o.get(), today);
+            return;
+        }
+    }
+
+    public static void forTestsPeer(MinecraftServer server, Town t, long today) {
+        peer(server, t, today);
+    }
+
     /** Announces absorbing the nearest free neighbour at half its strength or less; due in {@link RivalActRules#ABSORB_DAYS} days. */
     static boolean announceAbsorb(MinecraftServer server, RivalCity c, long today) {
+        if (!mayGrow(server, c.id())) return false;
         Data data = Data.get(server);
         List<RivalActRules.Partner<RivalCity>> near = new ArrayList<>();
         for (RivalCity o : RivalCityData.get(server).all()) {
             if (o.id().equals(c.id()) || !RivalCityData.get(server).onMap(o) || RivalCityData.get(server).conquest(o.id()) || RivalCityData.get(server).outer(o.id()) || !o.dim().equals(c.dim()) || data.targeted(o.id()) || Civilizations.together(server, c.id(), o.id())) continue;
-            boolean takeable = free(server, o.id()) && !FreeCities.is(server, o.id()) && data.absorbedInto(o.id()).isEmpty() && Sieges.on(server, o.id()).isEmpty() && dev.primordia.neoforge.civ.war.LordSieges.on(server, o.id()).isEmpty()
-                    && RivalActRules.canAbsorb(c.strength(), o.strength(), between(server, c, o));
+            boolean takeable = takeable(server, c, o) && RivalActRules.canAbsorb(c.strength(), o.strength(), between(server, c, o));
             near.add(new RivalActRules.Partner<>(o, false, !takeable, between(server, c, o)));
         }
         Optional<RivalCity> target = RivalActRules.absorbTarget(near);
         if (target.isEmpty()) return false;
-        data.pendingTarget.put(c.id(), target.get().id());
-        data.pendingDue.put(c.id(), today + RivalActRules.ABSORB_DAYS);
-        data.setDirty();
-        for (Town t : courting(server, target.get().id()))
-            tell(server, t, Notify.text("civ.rival_acts.means_absorb_in_days", c.name(), target.get().name(), RivalActRules.ABSORB_DAYS, c.name()).withStyle(ChatFormatting.GOLD));
+        announce(server, c, target.get(), today);
         return true;
     }
 
-    /** On the due day the target becomes the absorber's, if it is still free and still that much weaker. */
+    private static void announce(MinecraftServer server, RivalCity c, RivalCity target, long today) {
+        Data data = Data.get(server);
+        data.pendingTarget.put(c.id(), target.id());
+        data.pendingDue.put(c.id(), today + RivalActRules.ABSORB_DAYS);
+        data.setDirty();
+        for (Town t : courting(server, target.id()))
+            tell(server, t, Notify.text("civ.rival_acts.means_absorb_in_days", c.name(), target.name(), RivalActRules.ABSORB_DAYS, c.name()).withStyle(ChatFormatting.GOLD));
+    }
+
+    /** On the due day the target becomes the absorber's, if it is still free, its nation may still grow, and it is still that much weaker or the player still has no match. */
     static void absorbDue(MinecraftServer server, RivalCity c, long today) {
         Data data = Data.get(server);
         UUID targetId = data.pendingTarget.get(c.id());
@@ -480,8 +558,8 @@ public final class RivalActs {
         data.pendingDue.remove(c.id());
         data.setDirty();
         Optional<RivalCity> target = RivalCityData.get(server).get(targetId);
-        if (target.isEmpty() || !free(server, targetId) || Sieges.on(server, targetId).isPresent() || dev.primordia.neoforge.civ.war.LordSieges.on(server, targetId).isPresent()
-                || !RivalActRules.canAbsorb(c.strength(), target.get().strength(), between(server, c, target.get()))) return;
+        if (target.isEmpty() || !mayTake(server, c.id(), targetId) || !free(server, targetId) || Sieges.on(server, targetId).isPresent() || dev.primordia.neoforge.civ.war.LordSieges.on(server, targetId).isPresent()
+                || !RivalActRules.canAbsorb(c.strength(), target.get().strength(), between(server, c, target.get())) && !wantsPeer(server, c.id())) return;
         List<Town> courting = courting(server, targetId);
         data.absorbedBy.put(targetId, c.id());
         data.partner.values().removeIf(targetId::equals);
