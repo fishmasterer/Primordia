@@ -32,7 +32,7 @@ public final class RecapCard {
     private static RecapPayload waiting;
 
     public static void show(String markName, String how) {
-        if (showing()) {
+        if (up()) {
             waiting = new RecapPayload(markName, how);
             return;
         }
@@ -53,7 +53,15 @@ public final class RecapCard {
     }
 
     /** Whether the card is up: the goal lines leave it the top of the screen. */
-    static boolean showing() {
+    static boolean showing() { return up() && !flying(); }
+
+    /** At the stick of a ship under a sky there is a launch or a landing to look at: the card waits until space, or until they step out. */
+    private static boolean flying() {
+        var player = Minecraft.getInstance().player;
+        return player != null && player.getVehicle() instanceof dev.primordia.neoforge.voyage.ShipEntity && !dev.primordia.neoforge.voyage.space.Deep.is(player.level());
+    }
+
+    private static boolean up() {
         return (mark != null || philosophy != null) && net.minecraft.Util.getMillis() - shownAt <= SHOW_MS;
     }
 
@@ -61,7 +69,7 @@ public final class RecapCard {
         if (mark == null && philosophy == null) return;
         long now = net.minecraft.Util.getMillis(), last = Math.max(shownAt, drawnAt);
         drawnAt = now;
-        boolean waits = !Turns.may(dev.primordia.core.moment.Turn.RECAP);
+        boolean waits = flying() || !Turns.may(dev.primordia.core.moment.Turn.RECAP);
         if (waits || now - last > 250) shownAt += now - last; // it waits for its turn, or a scene had the whole screen: it isn't missed
         if (waits) return;
         long age = now - shownAt;

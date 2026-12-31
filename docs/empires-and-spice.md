@@ -647,6 +647,36 @@ one it isn't at war with. Every number is a first value for playtests.
   an empire that is after them. The client's `shipRadio` narrows it: `ALL`, `HELP` (ships in trouble, and allies) or `MINE` (only those of a
   job your town has open).
 
+### What empires do, done by ships
+
+An empire's turn (`EmpireMinds.turn`) picks an act as before. Settling, raising, raiding and making friends are then carried by a ship
+(`Errands.carries`), and `EmpireMinds.lands` does the act when it gets there, usually 12 to 13 minutes later, if it still can be done. War is
+only words, and is declared at once, as is anything toward a town. With no ship to spare (2 acts an empire, 12 a server, beside 24 freighters and patrols), or no planet to fly
+from or to, the act is done at once. They leave from the empire's home star if it is in reach, else from its nearest.
+
+| `Errand.Kind` | Ships | Landed | Lost |
+| --- | --- | --- | --- |
+| `SETTLERS` | 1 | the star is theirs, raw | it stays free |
+| `BUILDERS` | 1 | the raw world is raised | it stays raw |
+| `FLEET` | 3, armed | the raid begins | no raid |
+| `ENVOY` | 1 | both think better of each other, or ally | nothing, and both blame a town that did it |
+| `PATROL` | 2, armed | | |
+
+- **Nobody keeps an empire small by lying in wait.** Lost ships are counted by empire and kind, wherever they were bound, until one gets
+  there. After two, the next settlers, builders or envoy bring two armed ships. After three, the act is done at once with no ship to stop.
+- Settlers and builders don't land while anyone is on the ground at that star. They wait a day at most, then go home.
+- **Patrols** set out now and then where a pilot is in an empire's space, for its nearest other star. No Corsairs find a pilot, or a
+  freighter, at a star with one.
+- **Armed ships** (`Duty.WING`) leave everyone be until a town fires on them. A fleet or patrol is lost when all its ships are beaten.
+- **Raiders** find one in four of the others, as they do freighters, but not settlers with ships beside them.
+- **Hailed**, each says what it is out for. Settlers, builders and envoys that have struck can be told to turn back, which is a robbery without
+  a load. Escorts work for all but patrols; a fleet's victim remembers `sided_against` of whoever led it in.
+- **Stop one** (`HINDER`, `star#trip`): an empire at war with the settlers' owner, or the one a fleet is coming for, asks a town that isn't
+  the other's ally. One empire pays for each ship. The ship waits a day a third of the way in at the star it is bound for. 1,100, +6. Never on Peaceful.
+- **Captains** (`Captains`): three an empire, named in its people's sounds from the galaxy's seed. Each remembers the last thing a town did
+  to them (helped, traded, robbed, shot down) and greets it so. Saved with the errands.
+- Game tests share one world, so there turns act at once; `forTestsCarries` sends a ship.
+
 ### Taking a star by war
 
 `core/voyage/fight/StarWar` (pure), `neoforge/voyage/StarWars` (whose stars they are) and

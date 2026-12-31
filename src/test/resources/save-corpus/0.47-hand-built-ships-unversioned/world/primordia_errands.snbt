@@ -1,0 +1,40 @@
+{
+    Clock: 48000L,
+    Landed: [
+        {
+            At: 41000L,
+            Star: 12
+        }
+    ],
+    Next: 9L,
+    Out: [
+        {
+            Empire: "primordia:vashti",
+            From: 12,
+            Id: 7L,
+            Leaves: 45000L,
+            Lots: 4,
+            Spice: "moonsalt",
+            To: 31,
+            Trouble: 1b
+        },
+        {
+            Empire: "primordia:lumen",
+            From: 31,
+            Id: 8L,
+            Leaves: 47200L,
+            Lots: 3,
+            Spice: "frostclove",
+            To: 12,
+            Waited: 600L
+        }
+    ],
+    Shorts: [
+        {
+            On: 1b,
+            Since: 30000L,
+            Spice: "frostclove",
+            Star: 31
+        }
+    ]
+}

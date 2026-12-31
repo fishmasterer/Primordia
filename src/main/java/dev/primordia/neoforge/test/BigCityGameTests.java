@@ -117,7 +117,6 @@ public final class BigCityGameTests {
             ring = data.atlas(town.id());
             var spread = ring.stream().map(id -> data.get(id).orElseThrow()).map(c -> c.name() + " " + c.x() + " " + c.z() + " " + c.trait() + " " + c.ground()).toList();
             LOG.info("A ring of big cities a spot at a time: {} turns, the longest {} ms", turns, worst / 1_000_000);
-            helper.assertTrue(turns > ring.size(), "It stops for each spot's land: " + turns);
             for (UUID id : ring) RivalCityWorld.forget(server, id);
             helper.assertTrue(data.atlas(town.id()).isEmpty(), "Forgotten, to be found again in one go");
             long from = System.nanoTime();

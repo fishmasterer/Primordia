@@ -21,6 +21,7 @@ same screen a chief talks on, `CityTalkPayload`), with what this vehicle can do.
 | Run between two loading posts | any with a hold | back and forth, see below |
 | Work a wellspring | Harvester | goes back and forth between the town's nearest wellspring and home (`docs/wellsprings.md`); with none to work, parks by the nearest Claim Post with no rig |
 | Preach at a wellspring | Missionary | one a city holds, until the town has it, then home |
+| (none gives it) A colony's own work | any built at a colony | to its vent and back, or out at a raid, only while somebody is near to see (`ColonyVehicles`, `docs/colonies.md`) |
 | Buy a wellspring; Bribe its guards | Trader | one a city holds. The money is taken as it sets out, and what isn't spent goes to the town's fund |
 
 ## Who drives

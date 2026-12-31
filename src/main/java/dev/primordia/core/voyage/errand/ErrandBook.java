@@ -12,9 +12,20 @@ import java.util.function.UnaryOperator;
  * @param next   the next errand's number
  * @param landed where a load landed lately, and when
  * @param shorts posts that lost a load lately: short of it still, or only too soon to run short again
+ * @param losses how many ships of a kind in a row an empire has lost on its turns' acts, whatever star they were for
+ * @param words  the last thing each town did to each captain it met
  */
-public record ErrandBook(long clock, long next, List<Errand> out, List<Landed> landed, List<Short> shorts) {
+public record ErrandBook(long clock, long next, List<Errand> out, List<Landed> landed, List<Short> shorts, List<Loss> losses, List<Word> words) {
     public static final ErrandBook EMPTY = new ErrandBook(0, 1, List.of(), List.of(), List.of());
+
+    public ErrandBook(long clock, long next, List<Errand> out, List<Landed> landed, List<Short> shorts) {
+        this(clock, next, out, landed, shorts, List.of(), List.of());
+    }
+
+    public record Loss(String empire, Errand.Kind kind, int times) {}
+
+    /** @param captain which of the empire's ({@link Captains#of}) */
+    public record Word(String town, String empire, int captain, Captains.Deed deed) {}
 
     public record Landed(int star, long at) {}
 
@@ -25,6 +36,12 @@ public record ErrandBook(long clock, long next, List<Errand> out, List<Landed> l
         out = List.copyOf(out);
         landed = List.copyOf(landed);
         shorts = List.copyOf(shorts);
+        losses = List.copyOf(losses);
+        words = List.copyOf(words);
+    }
+
+    private ErrandBook with(List<Errand> out, List<Landed> landed, List<Short> shorts) {
+        return new ErrandBook(clock, next, out, landed, shorts, losses, words);
     }
 
     public Optional<Errand> errand(long id) {
@@ -37,33 +54,68 @@ public record ErrandBook(long clock, long next, List<Errand> out, List<Landed> l
         List<Errand> o = out;
         if (!held.isEmpty()) o = out.stream().map(e -> held.contains(e.id()) ? e.later(ticks) : e).toList();
         return new ErrandBook(now, next, o, landed.stream().filter(l -> now - l.at() < ErrandRules.REST).toList(),
-                shorts.stream().filter(s -> now - s.since() < ErrandRules.SHORT_LASTS).toList());
+                shorts.stream().filter(s -> now - s.since() < ErrandRules.SHORT_LASTS).toList(), losses, words);
     }
 
     /** A new trip, which takes the next number. */
     public ErrandBook start(Errand e) {
         List<Errand> o = new ArrayList<>(out);
-        o.add(new Errand(next, e.empire(), e.from(), e.to(), e.spice(), e.lots(), e.leaves(), e.trouble(), e.waited()));
-        return new ErrandBook(clock, next + 1, o, landed, shorts);
+        o.add(e.numbered(next));
+        return new ErrandBook(clock, next + 1, o, landed, shorts, losses, words);
     }
 
     public ErrandBook change(long id, UnaryOperator<Errand> f) {
-        return new ErrandBook(clock, next, out.stream().map(e -> e.id() == id ? f.apply(e) : e).toList(), landed, shorts);
+        return with(out.stream().map(e -> e.id() == id ? f.apply(e) : e).toList(), landed, shorts);
     }
 
     /** Called off: it changes nothing anywhere. */
     public ErrandBook drop(long id) {
-        return new ErrandBook(clock, next, out.stream().filter(e -> e.id() != id).toList(), landed, shorts);
+        return with(out.stream().filter(e -> e.id() != id).toList(), landed, shorts);
     }
 
-    /** It came in: the post is short of that spice no more, if it brought any. */
+    /** It came in: a post is short of that spice no more, if it brought any. */
     public ErrandBook land(long id) {
         Errand e = errand(id).orElse(null);
         if (e == null) return this;
+        if (!e.freight()) return drop(id);
         List<Landed> l = new ArrayList<>(landed);
         l.add(new Landed(e.to(), clock));
-        ErrandBook b = new ErrandBook(clock, next, drop(id).out, l, shorts);
+        ErrandBook b = drop(id).with(drop(id).out, l, shorts);
         return e.lots() > 0 ? b.filled(e.to(), e.spice()) : b;
+    }
+
+    /** An empire did what it set out to do: its next ship of that kind flies alone again. */
+    public ErrandBook done(String empire, Errand.Kind kind) {
+        return losses(empire, kind) == 0 ? this : lost(empire, kind, 0);
+    }
+
+    private ErrandBook lost(String empire, Errand.Kind kind, int times) {
+        List<Loss> l = new ArrayList<>(losses);
+        l.removeIf(x -> x.empire().equals(empire) && x.kind() == kind);
+        if (times > 0) l.add(new Loss(empire, kind, times));
+        return new ErrandBook(clock, next, out, landed, shorts, l, words);
+    }
+
+    /** How many of an empire's ships of a kind were lost since one did what it set out to do. */
+    public int losses(String empire, Errand.Kind kind) {
+        return losses.stream().filter(x -> x.empire().equals(empire) && x.kind() == kind).mapToInt(Loss::times).findFirst().orElse(0);
+    }
+
+    /** How many ships fly a trip: with two lost before it, one that can't fight brings two that can. */
+    public int ships(Errand e) {
+        return e.kind().ships + (e.kind().guarded() && losses(e.empire(), e.kind()) >= ErrandRules.LOST_BEFORE_GUARDS ? ErrandRules.GUARDS : 0);
+    }
+
+    /** A captain remembers what a town did, over whatever it did before. */
+    public ErrandBook remember(String town, Errand e, Captains.Deed deed) {
+        List<Word> w = new ArrayList<>(words);
+        w.removeIf(x -> x.town().equals(town) && x.empire().equals(e.empire()) && x.captain() == Captains.of(e));
+        w.add(new Word(town, e.empire(), Captains.of(e), deed));
+        return new ErrandBook(clock, next, out, landed, shorts, losses, w);
+    }
+
+    public Optional<Captains.Deed> remembered(String town, Errand e) {
+        return words.stream().filter(x -> x.town().equals(town) && x.empire().equals(e.empire()) && x.captain() == Captains.of(e)).map(Word::deed).findFirst();
     }
 
     /** It never came: the post is short of that spice, unless it ran short of something too lately. */
@@ -71,16 +123,17 @@ public record ErrandBook(long clock, long next, List<Errand> out, List<Landed> l
         Errand e = errand(id).orElse(null);
         if (e == null) return this;
         ErrandBook b = drop(id);
+        if (!e.freight()) return e.kind().guarded() ? b.lost(e.empire(), e.kind(), losses(e.empire(), e.kind()) + 1) : b;
         if (shorts.stream().anyMatch(s -> s.star() == e.to())) return b;
         List<Short> s = new ArrayList<>(shorts);
         s.add(new Short(e.to(), e.spice(), clock, true));
-        return new ErrandBook(clock, next, b.out, landed, s);
+        return b.with(b.out, landed, s);
     }
 
     /** The post has enough of that spice again. It can't run short anew until the old shortage would have passed. */
     public ErrandBook filled(int star, String spice) {
         if (!isShort(star, spice)) return this;
-        return new ErrandBook(clock, next, out, landed, shorts.stream()
+        return with(out, landed, shorts.stream()
                 .map(s -> s.star() == star && s.spice().equals(spice) ? new Short(star, spice, s.since(), false) : s).toList());
     }
 

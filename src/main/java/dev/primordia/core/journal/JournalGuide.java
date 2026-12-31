@@ -363,12 +363,12 @@ public final class JournalGuide {
                     "After ten goals met under a leader, a crew picks one of two specialities and keeps it for good. Read both first. Hunters may become Trappers, who let their catch go.",
                     "Try this: give your gatherers a leader, and a goal each morning. Guards, healers, traders, scouts, criers and street diggers have no goals.")),
             new Page("mood", "Your citizens' mood", List.of(
-                    "Your citizens' mood is Loyalty on the town sheet, from 0 to 100. Click it to see all that moves it. Each dawn after one of you was on, it goes a fifth of the way to where life in your town puts it.",
+                    "Mood on the town sheet says how your citizens feel, from 0 to 100. Click it to see all that moves it. Each dawn after one of you was on, it goes a fifth of the way to where life in your town puts it.",
                     "Six things make it: food in store, a bed for everyone, a Playhouse or Temple for every 10 citizens, a Fountain, Statue or Garden for every 5, parties, and what stands beside what. Works earn money but sour it.",
                     "From 80 your town is Joyful and works faster. Under 50 it works slower, and below 20 it is Angry and works a quarter slower. What it earns stays the same until there is a party or a riot.",
                     "Left Angry for a day, or Weary for three, some citizens stop work and stand round the Hall with signs from noon to dusk. Use one to hear what they want. The leader can sneak-use one to promise it, but must keep it within 2 days.",
                     "After three days of protest the town riots, and its money is halved until the second dusk.",
-                    "A street party costs 20 food and 1,500 [money], once every 3 days. Click Loyalty on the town sheet to hold one, or set a cake down by the Hall. It lifts the mood, sends protesters home and doubles that day's money while the mood is over 50.")),
+                    "A street party costs 20 food and 1,500 [money], once every 3 days. Click Mood on the town sheet to hold one, or set a cake down by the Hall. It lifts the mood, sends protesters home and doubles that day's money while the mood is over 50.")),
             new Page("townsfolk", "Newcomers", List.of(
                     "People come to live in your empty Houses by themselves. One comes each dawn, one more for every 10 empty places, and two more to a Joyful town. They walk in by the south avenue.",
                     "Nobody comes while the food store is empty, while the town is Weary or Angry, or for 2 days after a lost raid. If the store stays empty for 2 days, one citizen leaves each day until there is food.",
@@ -926,11 +926,18 @@ public final class JournalGuide {
                     "Their governor fights among them, and yields when beaten. The fight goes on until the others are beaten too. If a minute passes without a blow, the city has held out.",
                     "In a war between towns, a held city's governor fights by the bell instead, as a champion. Vehicles only shake it there. Throw two stones at it and it comes for your catapult.",
                     "If enough of them ran, the last fight decides the assault. Lose it and the siege goes back to your camp. Those you beat at the walls are still gone. If too few ran, the city falls at the walls.")),
+            new Page("endings", "How it ends", List.of(
+                    "The Civilization stage can end in three ways. From 6 cities on, your town among them, see them side by side: press How will it end? on the Towns page, or use the Spire Stone. The first one you finish is the one.",
+                    "Every city: win each city left by Force, Influence or Trade, then raise the last banner at the Unity Spire. In space, each city sends goods to your Launch Pad at every dawn.",
+                    "A last act: the town fund pays for every city left, and all of them join in one night. It needs a vote. In space, those cities send half as much, and half of the Launch Pad's iron and obsidian comes back.",
+                    "Union: make every city left Friendly, with a treaty. 4 cities of your own are enough for this one. At dawn your allies offer to stand as one, and your leader answers on the Towns page. It needs no Spire.",
+                    "After a union, your allies send a few goods too, the first empire you meet likes you more, and an ally's ship flies along on each pilot's first 3 flights to other stars.",
+                    "Try this: pick one and press Aim for it. Your leader can change it at any time. It only sets what your tracker shows.")),
             new Page("spire", "The Unity Spire", List.of(
                     "The Civilization stage ends at the Unity Spire. Every city on your Atlas that you win hangs a banner there. Cities your allies hold count too, up to the number of your own.",
                     "Build the Spire from its Blueprint at the Town Hall: 160 materials and 3,000 [money], in the Temple district. Use the Spire Stone at its foot to count the banners.",
                     "When every banner is in, your leader uses the Spire Stone to raise the last one. That ends the stage and pays 500 DNA.",
-                    "Or ally: have 4 cities, your own counted, and every city you haven't won Friendly and under treaty. At dawn they offer to stand as one, each with its own ruler and colour. Your leader answers on the Towns page. It needs no Spire.",
+                    "There are two more ways to end the stage: a last act, or a union with your allies. The page How it ends has them side by side.",
                     "At the next nightfall, with one of you near, a star falls close to the Spire. Take the Star Core from its crater and keep it safe: it powers what comes next.")),
             new Page("grand_acts", "Grand acts", List.of(
                     "Your leader or a steward can call a grand act from anywhere: press Grand acts on the Towns page, or type /town act. Each member's Tide Pool, Creature and Tribe mark brings the town one to share. Your tracker names one when it would help.",
@@ -1063,10 +1070,11 @@ public final class JournalGuide {
                     "Better troops count for more: 4 of tier III do the work of 8 of tier I. The Soldiers tab says how many Watchtowers yours are worth now.")),
             new Page("colony_vehicles", "Vehicles at a colony", List.of(
                     "A colony with a finished Works builds your saved vehicle designs. Use its Outpost block, open Vehicles and press Build beside one. It is ready at the next dawn, and stands by the Works. Only vehicles that go on land can be built there.",
-                    "It costs what it costs at home, money too. The items come from your pockets and from the chests and barrels within 8 blocks of the Outpost block, so bring iron with you or send it by a cargo link.",
+                    "It costs what it costs at home, money too. The items come from your pockets and the chests and barrels within 8 blocks of the Outpost block. It counts toward your town's vehicle limit and never leaves that planet. You can drive it there.",
                     "A vehicle with a hold is a hauler. Every dawn it brings 1 to 3 spice from a vent no Works uses to the colony's store, or as many pieces of the planet's mineral to the chests there. More hold brings more. Press its button to change which.",
                     "Each spice hauler needs a vent of its own, and 4 haulers at most are busy. Together they add up to half of the spice the colony makes itself, never over 8. Nothing is hauled while your whole town is away, or by a knocked-out vehicle.",
-                    "They count toward your town's vehicle limit. They stay on their planet for good: no ship carries them, and none is towed home. You can drive one yourself while you are there.")),
+                    "While you are near, a colonist climbs in and drives each hauler to its vent and back. It stands parked when nobody is near, or when no colonist is free or big enough to drive it. What it brings at dawn is the same either way.",
+                    "A vehicle with a weapon guards the colony: each counts as 1 Turret, 2 at most. If you are there when a raid comes, a colonist drives it out at the raiders, and a bolt thrower or catapult shoots at them.")),
             new Page("terraforming", "Terraforming", List.of(
                     "Air and heat set a planet's level, best at 50 each; water follows them. A colony teaches six devices: Air Pump, Air Vent, Heater, Cooler, Water Pump and Drain. Within 48 blocks of it each moves its gauge 2 a dawn, and 5 count on one planet.",
                     "A planet goes from Barren to Sheltered, Settled and Living, for every team there. Each level needs a row of life by a colony: 8 each of a small plant, a bush and a tree, and 4 each of two grazers and a hunter. Each row needs new kinds.",
@@ -1338,7 +1346,7 @@ public final class JournalGuide {
                     new Group("battles", "meeting", "battles", "battle_defences", "battle_orders", "captives", "won_field", "colosseum", "hideouts"),
                     new Group("sieges", "siege", "siege_orders", "siege_ends", "city_taken", "unrest", "siege_vehicles", "last_stand"),
                     new Group("towns", "town_name", "hero_hearts", "march_events", "allies", "town_wars", "conquest"),
-                    new Group("end", "spire", "grand_acts")),
+                    new Group("end", "endings", "spire", "grand_acts")),
             new Chapter("voyage",
                     new Group("first", "voyage", "flight", "first_flights", "deep", "galaxy", "planets"),
                     new Group("ship", "shipyard", "dry_dock", "ship_power", "ship_inside", "docking", "ship_tools", "ship_makers"),

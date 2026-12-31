@@ -210,13 +210,19 @@ public final class EmpireTurns {
 
     /** One empire takes its turn. A choice toward a town is decided here but done by the game ({@code events} is then empty). */
     public static Turn turn(World w, String id, long day) {
+        EmpireMind.Decision d = decide(w, id, day);
+        return new Turn(d, d.choice().filter(c -> !EmpireMind.town(c.target())).map(c -> apply(w, id, c, day)).orElse(List.of())); // the game does what an act toward a town means
+    }
+
+    /** What an empire picks on its turn, with nothing done yet. */
+    public static EmpireMind.Decision decide(World w, String id, long day) {
         Empire e = w.empire(id);
-        if (e == null || e.core()) return new Turn(EmpireMind.Decision.NOTHING, List.of());
-        EmpireMind.Decision d = EmpireMind.decide(w, id, MindWeights.of(e.trait()), w.seed, day);
+        return e == null || e.core() ? EmpireMind.Decision.NOTHING : EmpireMind.decide(w, id, MindWeights.of(e.trait()), w.seed, day);
+    }
+
+    /** What an act toward a star or another empire does: at once, or when the ships sent to do it land ({@code errand.Errand}). */
+    public static List<EmpirePolitics.Event> apply(World w, String id, EmpireMind.Choice c, long day) {
         List<EmpirePolitics.Event> out = new ArrayList<>();
-        if (d.choice().isEmpty()) return new Turn(d, out);
-        EmpireMind.Choice c = d.choice().get();
-        if (EmpireMind.town(c.target())) return new Turn(d, out); // the game does what an act toward a town means
         switch (c.act()) {
             case SETTLE -> {
                 w.land.put(c.star(), id);
@@ -237,7 +243,7 @@ public final class EmpireTurns {
             case ALLY -> out.addAll(toward(w, id, c.target(), true, day));
             case WAR -> out.addAll(toward(w, id, c.target(), false, day));
         }
-        return new Turn(d, out);
+        return out;
     }
 
     /** A raid is made: war is declared if it wasn't, the victim remembers it, and it is settled at the next dawn. */

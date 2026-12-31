@@ -44,10 +44,13 @@ public final class BoltThrowers {
         final Display.BlockDisplay seen;
         final LivingEntity by, at;
         final Vec3 from;
+        /** Only to be seen: what it does was dealt already. */
+        final boolean shown;
         int age;
 
-        Bolt(ServerLevel level, Display.BlockDisplay seen, LivingEntity by, LivingEntity at, Vec3 from) {
+        Bolt(ServerLevel level, Display.BlockDisplay seen, LivingEntity by, LivingEntity at, Vec3 from, boolean shown) {
             this.level = level;
+            this.shown = shown;
             this.seen = seen;
             this.by = by;
             this.at = at;
@@ -70,12 +73,24 @@ public final class BoltThrowers {
             Machines.aimed(t.get()); // whoever can takes cover, and the bolt finds nobody there
             Vec3 way = t.get().getBoundingBox().getCenter().subtract(from);
             var seen = Vehicles.missile(level, from, Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState(), new Vec3(0.1, 0.1, 1.1), way);
-            bolts.get().add(new Bolt(level, seen, by, t.get(), from));
+            bolts.get().add(new Bolt(level, seen, by, t.get(), from, false));
             level.broadcastEntityEvent(v, VehicleEntity.EVENT_THROW);
             level.playSound(null, v.blockPosition(), PrimordiaSounds.LAUNCHER_FIRE.get(), SoundSource.NEUTRAL, 1.1f, 1.0f);
             return true;
         }
         return false;
+    }
+
+    /** A shot that is only seen, at a foe somebody else counts the blow of: a colony's raid. A catapult throws a stone. */
+    static void show(ServerLevel level, VehicleEntity v, LivingEntity at) {
+        LivingEntity by = v.driver();
+        if (by == null) return;
+        Vec3 from = v.position().add(0, MUZZLE * v.size(), 0), way = at.getBoundingBox().getCenter().subtract(from);
+        var seen = v.stats().boltThrower() ? Vehicles.missile(level, from, Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState(), new Vec3(0.1, 0.1, 1.1), way)
+                : Vehicles.missile(level, from, Blocks.COBBLESTONE.defaultBlockState(), new Vec3(0.5, 0.5, 0.5), way);
+        bolts.get().add(new Bolt(level, seen, by, at, from, true));
+        level.broadcastEntityEvent(v, VehicleEntity.EVENT_THROW);
+        level.playSound(null, v.blockPosition(), PrimordiaSounds.LAUNCHER_FIRE.get(), SoundSource.NEUTRAL, 1.1f, 1.0f);
     }
 
     /** The nearest foe in range and in sight; for a player, among those where they look. */
@@ -98,6 +113,11 @@ public final class BoltThrowers {
             Vec3 at = b.from.lerp(b.at.getBoundingBox().getCenter(), Math.min(1.0, (double) b.age / FLIGHT));
             if (b.seen != null && !b.seen.isRemoved()) b.seen.teleportTo(at.x, at.y, at.z);
             if (b.age < FLIGHT) continue;
+            if (b.shown) {
+                if (b.seen != null) b.seen.discard();
+                bolts.get().remove(b);
+                continue;
+            }
             // A champion takes no harm from a vehicle, only notice of who shot.
             if (b.at instanceof CreatureEntity c && Champion.could(c) != ChampionRules.Kind.NONE) c.champion().shotByVehicle(b.by);
             else if (b.at.isAlive() && !Machines.inCover(b.at)) b.at.hurt(new DamageSource(b.level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.ARROW),
