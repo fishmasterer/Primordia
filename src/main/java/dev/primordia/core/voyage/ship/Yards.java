@@ -17,7 +17,7 @@ public final class Yards {
 
     /** Ships a yard has for sale. */
     public static final int OFFERS = 3;
-    /** What a licence and a ship cost, in money, for class A. Class B is twice that and class C three times. */
+    /** What a licence and a ship cost, in money, for class A. Class B is twice that and class C three times. A licence stays an embassy's price, about one job's pay. */
     public static final int LICENCE = dev.primordia.core.voyage.EmpireRules.EMBASSY_PRICE, SHIP = dev.primordia.core.voyage.EmpireRules.STAR_PRICE;
 
     /** The tools some empires license to those they like before a pilot's rank opens them, and the temperaments that do. */

@@ -1679,6 +1679,8 @@ public final class RoamGameTests {
             Roamers.forTestsPut(at.server, at.get(band).at(at.get(patrol).x() + 4, at.get(patrol).z()));
             ticks(at, 1);
             helper.assertTrue(!at.out(band) && at.out(patrol), "Robbers in its land are scattered: " + (at.out(patrol) ? at.get(patrol) : "no patrol"));
+            // The fight may cost it enough troops to send it home by itself, which isn't what the rest asks: whole again.
+            Roamers.forTestsPut(at.server, at.get(patrol).with(patrol.roster()));
             Roamer far = Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 1200, at.a.z());
             ticks(at, 20);
             helper.assertTrue(at.out(far) && at.a.distanceTo((int) at.get(patrol).x(), (int) at.get(patrol).z()) <= PatrolRules.FAR + PartyWits.SEES, "It stays in the land of its city: " + at.get(patrol));
