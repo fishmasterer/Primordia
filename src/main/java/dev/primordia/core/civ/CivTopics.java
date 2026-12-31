@@ -39,6 +39,8 @@ public enum CivTopics {
     HIDEOUTS("hideouts", f -> f.barracks() && f.citiesMet() > 1),
     /** A squad has learnt enough for the next rank. */
     SQUAD_UPGRADES("squad_upgrades", Facts::squadReady),
+    /** A city is held, a Workshop stands and a walled city is met: what machines and people each do in a siege. Goes ahead once the camp stands. */
+    SIEGE_VEHICLES("siege_vehicles", Facts::machines),
     /** Town size: the wards round the first plots open. */
     WARDS("wards", f -> f.size().atLeast(CitySize.TOWN)),
     /** Some ruler is weak enough to ask tribute of. */
@@ -61,9 +63,11 @@ public enum CivTopics {
      * @param squadReady  a squad is ready for better parts
      * @param canDemand   the town could demand tribute of a city it has met
      * @param players     how many players live in the town
+     * @param machines    it holds a city, has a Workshop and has met a city with a wall
+     * @param camp        it besieges a city with a wall
      */
     public record Facts(int level, int standing, boolean emptyHouse, int citiesMet, boolean routeOpen, boolean warDue, boolean crewLeader, boolean barracks, boolean squadReady, boolean canDemand,
-                        int players, CitySize size) {}
+                        int players, CitySize size, boolean machines, boolean camp) {}
 
     /** Its Journal page, and the id of its hint ({@code primordia.msg.civ.hints.<page>}). */
     public final String page;
@@ -82,12 +86,18 @@ public enum CivTopics {
     /** The same, or with {@code lesson} open only a fight, which can't wait. */
     public static Optional<CivTopics> next(Facts f, Predicate<String> known, boolean lesson) {
         if (f.level() < 1) return Optional.empty();
-        return Arrays.stream(values()).filter(t -> (!lesson || t.fight()) && !known.test(t.page) && t.moment.test(f)).findFirst();
+        return Arrays.stream(values()).filter(t -> (!lesson || t.fight(f)) && !known.test(t.page) && t.moment.test(f))
+                .min(java.util.Comparator.comparing(t -> t != WAR_MAP && !t.camped(f))); // the first of equals
     }
 
     /** Whether it is about a fight that is on its way, and goes ahead of everything. */
-    public boolean fight() {
-        return this == WAR_MAP || this == MEETING;
+    private boolean fight(Facts f) {
+        return this == WAR_MAP || this == MEETING || camped(f);
+    }
+
+    /** Siege vehicles, while the town has a siege camp to use them in. */
+    private boolean camped(Facts f) {
+        return this == SIEGE_VEHICLES && f.camp();
     }
 
     /** The one the player was told of and hasn't got to: its page is {@code unread} and its moment still holds. */

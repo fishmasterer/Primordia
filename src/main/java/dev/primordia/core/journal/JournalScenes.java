@@ -364,6 +364,18 @@ public final class JournalScenes {
                     step("Open your Atlas.", "It maps the rival cities.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Trade, influence or force.", "Partner, Befriended or Occupied.", item("primordia:trade_tally", Spot.LEFT), item("minecraft:jukebox", Spot.MID), item("minecraft:iron_sword", Spot.RIGHT)),
                     step("Claim resource nodes.", "Sneak-use the Atlas to survey.", you(Spot.LEFT), item("primordia:claim_post", Spot.RIGHT)))),
+            new Scene("held_cities", List.of(
+                    step("Use the won city's Hall.", "It is yours to run now.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID)),
+                    step("Place a building in a ward.", "The city pays and builds it.", you(Spot.LEFT), item("minecraft:bricks", Spot.MID), kin(Spot.RIGHT)),
+                    step("Or let a hero govern.", "Loyalty and income grow.", kin(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:gold_nugget", Spot.ABOVE_RIGHT)))),
+            new Scene("ruler_visit", List.of(
+                    step("A ruler comes to you.", "You won a city near theirs.", you(Spot.LEFT), wild(Spot.RIGHT)),
+                    step("Look at the face.", "It says why they feel that way.", you(Spot.LEFT), item("minecraft:poppy", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Heed the warning.", "It names the city and the way.", wild(Spot.LEFT), item("minecraft:iron_sword", Spot.MID), item("primordia:trade_tally", Spot.RIGHT)))),
+            new Scene("holding_city", List.of(
+                    step("A rival wants your city.", "The Atlas shows how.", wild(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_MID), item("primordia:town_hall", Spot.RIGHT)),
+                    step("Answer the way they use.", "Goods, Mood or soldiers.", item("primordia:trade_tally", Spot.LEFT), item("minecraft:jukebox", Spot.MID), item("minecraft:shield", Spot.RIGHT)),
+                    step("Push their flag off.", "The city holds.", you(Spot.LEFT), item("minecraft:white_banner", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("city_sheet", List.of(
                     step("Visit a rival city.", "You learn its numbers for 3 days.", you(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Read its card.", "Food, Order, Garrison and Militia.", you(Spot.LEFT), item("minecraft:filled_map", Spot.ABOVE_MID), item("minecraft:bread", Spot.RIGHT)),

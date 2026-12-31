@@ -474,11 +474,13 @@ public final class CaptainGameTests {
         for (RivalCity c : List.of(city, free)) data.addToAtlas(town, c.id());
         data.put(data.standing(city.id(), town, 0).won(new CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.PARTNER, 0, false, true), 60));
         helper.assertTrue(data.existing(city.id(), town).filter(CityStanding::holds).isPresent(), "The town holds a city");
+        helper.assertTrue(!dev.primordia.neoforge.civ.CivLessons.seenTo(server, at.town, city), "Nobody has seen to it");
         String there = Duty.of(Duty.Kind.GOVERN, city.id()).asked();
         helper.assertTrue(!Duties.give(at.p, at.id(), Duty.of(Duty.Kind.GOVERN, free.id()).asked()), "Not a city that isn't theirs");
         helper.assertTrue(!Duties.give(at.p, at.id(), Duty.of(Duty.Kind.GOVERN, town).asked()), "nor the town, unless they live in it");
         helper.assertTrue(Heroes.loyalty(server, at.town, city.id()) == 0 && Heroes.income(server, at.town, city.id()) == 0, "Nothing before");
         helper.assertTrue(Duties.give(at.p, at.id(), there) && Heroes.governorOf(server, at.town, city.id()).orElseThrow().id().equals(at.id()), "They govern it");
+        helper.assertTrue(dev.primordia.neoforge.civ.CivLessons.seenTo(server, at.town, city), "So it was seen to");
         var told = dev.primordia.neoforge.civ.hero.HeroDesk.view(at.p, at.id()).orElseThrow().story();
         helper.assertTrue(told.stream().anyMatch(d -> d.kind() == dev.primordia.core.tribe.KinStory.Kind.GOVERNED && d.about().equals(city.name()))
                 && told.stream().anyMatch(d -> d.kind() == dev.primordia.core.tribe.KinStory.Kind.BECAME_HERO), "and their page tells of it: " + told);
@@ -593,6 +595,7 @@ public final class CaptainGameTests {
             helper.assertTrue(!Duties.give(at.p, at.id(), trade) && !Heroes.canSend(server, at.town, ours.id()), "Nobody is sent from a town alone");
             data.put(data.standing(ours.id(), town, 0).won(new CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.PARTNER, 0, false, true), 60));
             helper.assertTrue(Heroes.canSend(server, at.town, ours.id()) && !Heroes.canSend(server, at.town, free.id()), "With two cities one can go, but there is no route to the free one");
+            helper.assertTrue(dev.primordia.neoforge.civ.CivLessons.sendable(at.p, at.town, ours.id()), "The tracker names them");
             RivalCities.addRelation(server, free.id(), town, 60, "a test");
             helper.assertTrue(TradeRoutes.open(at.p, free.id()), "The route opens");
             helper.assertTrue(!Duties.give(at.p, at.id(), trade), "Not without goods");
@@ -607,6 +610,7 @@ public final class CaptainGameTests {
             // Three dawns of trade, each paid for, and one to come home.
             helper.assertTrue(Duties.give(at.p, at.id(), trade) && at.hero.isRemoved(), "They set out");
             helper.assertTrue(!Heroes.canSend(server, at.town, ours.id()), "One at a time from two cities");
+            helper.assertTrue(!dev.primordia.neoforge.civ.CivLessons.sendable(at.p, at.town, ours.id()), "and no more once one is there");
             helper.assertTrue(Heroes.errand(server, at.town, free.id()).filter(e -> e.bar() == Bar.TRADE && e.days() == 3).isPresent(), "Others can see it");
             int fund = Money.fund(server, town);
             Heroes.townDawn(server, town);

@@ -419,6 +419,49 @@ public final class TownGameTests {
         helper.assertTrue(says.get().startsWith("New in your Journal"), "The tracker says so: " + says.get());
         Journals.update(p, j -> j.withExtras(j.extras().read(CivTopics.key("crews"))));
         helper.assertTrue(CivHints.introduce(p) && Prompts.met(p, "townsfolk"), "Once read, who comes to live in an empty House");
+
+        // A first city won is the next thing to see to, and it goes ahead of the town's own systems again.
+        var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(p.server);
+        BlockPos at = helper.absolutePos(HALL).offset(300, 0, 0);
+        var won = new dev.primordia.core.civ.rival.RivalCity(UUID.randomUUID(), "Gatewick", UUID.randomUUID(), 0, dev.primordia.core.civ.rival.RivalTrait.MERCHANT, p.level().dimension().location().toString(),
+                at.getX(), at.getY(), at.getZ(), 2, 2, 24, List.of(dev.primordia.core.civ.TownBuilding.HOUSE), dev.primordia.core.sim.Stockpile.EMPTY, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
+        rivals.put(won);
+        rivals.addToAtlas(tribe.id(), won.id());
+        helper.assertTrue(CivLessons.open(p).isEmpty(), "Nothing before it is won");
+        rivals.put(rivals.standing(won.id(), tribe.id(), 0).won(new dev.primordia.core.civ.rival.CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.PARTNER, 0, false, true), 60));
+        helper.assertTrue(CivLessons.open(p, CivLesson.GOVERN) && says.get().startsWith("Gatewick builds nothing by itself"), "The way to it: " + says.get());
+        p.moveTo(at.getX(), at.getY(), at.getZ(), 0, 0);
+        helper.assertTrue(says.get().startsWith("Use Gatewick's Hall"), "And what to do there: " + says.get());
+        step.run();
+        helper.assertTrue(!CivLessons.done(p, CivLesson.GOVERN) && !CivLessons.townDone(p.server, tribe.id(), CivLesson.GOVERN) && CivLessons.busy(p.server, tribe.id()), "Holding it is not running it");
+
+        // Then its neighbour's ruler comes, and what they said they do.
+        Journals.update(p, j -> j.learn(CivLesson.GOVERN.mark()));
+        var neighbour = new dev.primordia.core.civ.rival.RivalCity(UUID.randomUUID(), "Oldmoor", UUID.randomUUID(), 0, dev.primordia.core.civ.rival.RivalTrait.MERCHANT, won.dim(),
+                at.getX() + 200, at.getY(), at.getZ(), 2, 2, 24, List.of(dev.primordia.core.civ.TownBuilding.HOUSE), dev.primordia.core.sim.Stockpile.EMPTY, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
+        rivals.put(neighbour);
+        rivals.addToAtlas(tribe.id(), neighbour.id());
+        java.util.function.Consumer<Boolean> dawn = met -> {
+            data.tickOnlineDay(tribe.id());
+            dev.primordia.neoforge.civ.rival.RivalPlans.newDay(p.server, data.get(tribe.id()).orElseThrow(), new dev.primordia.neoforge.civ.rival.RivalPlans.Ready(true, met),
+                    (s, m, size, storm) -> dev.primordia.neoforge.civ.rival.RivalMoves.Done.COULD_NOT_GO);
+        };
+        helper.assertTrue(CivLessons.open(p).isEmpty(), "Nothing until they come");
+        dawn.accept(false);
+        helper.assertTrue(CivLessons.open(p, CivLesson.RULER) && says.get().startsWith("Hear "), "The ruler comes: " + says.get());
+        CivLessons.heard(p, won.id());
+        helper.assertTrue(CivLessons.open(p, CivLesson.RULER), "Somebody else's words don't count");
+        CivLessons.heard(p, neighbour.id());
+        step.run();
+        helper.assertTrue(CivLessons.done(p, CivLesson.RULER) && CivLessons.open(p).isEmpty(), "Heard");
+        dawn.accept(true);
+        helper.assertTrue(CivLessons.open(p, CivLesson.HOLD) && says.get().contains("Gatewick"), "Their move is announced: " + says.get());
+        dawn.accept(true);
+        step.run();
+        helper.assertTrue(CivLessons.done(p, CivLesson.HOLD), "Over, and so is the lesson");
+        dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(p.server, neighbour.id());
+        dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(p.server, won.id());
+        rivals.forgetTown(tribe.id());
         CivHints.reset();
         cleanUp(helper, tribe);
         helper.succeed();

@@ -9,7 +9,7 @@ import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
- * The four introductions at a player's first city (docs/guidance.md, "The first city"), one at a time and in this order. Each is
+ * The introductions at a player's first city and the next (docs/guidance.md, "The first city" and "The second city"), one at a time and in this order. Each is
  * done once by hand with one line on the tracker, and the next waits for the player and not for a clock. A player who goes ahead has
  * it ticked off all the same. Each player has their own: {@code neoforge.civ.CivLessons} keeps them as marks in the Journal.
  */
@@ -21,12 +21,20 @@ public enum CivLesson {
     /** Build a vehicle and drive it. */
     VEHICLE("vehicles"),
     /** A rival city's card, a way picked, and a first bar there with the town's flag on it. */
-    CITY("winning");
+    CITY("winning"),
+    /** The first city won: a building placed there, or a hero to govern it. */
+    GOVERN("held_cities"),
+    /** The ruler who comes because of it, heard to the end. */
+    RULER("ruler_visit"),
+    /** What that ruler then tries at the city, answered or not. */
+    HOLD("holding_city");
 
     /** Blocks a player drives before a vehicle is theirs. */
     public static final int DRIVE = 32;
     /** This near a wellspring the tracker says to place the post. The post itself may stand as far off. */
     public static final int AT_SPRING = 12;
+    /** This near the middle of a won city the tracker says what to do there, and further off the way to it. */
+    public static final int AT_CITY = 64;
 
     /** Its Journal page. */
     public final String page;
@@ -43,6 +51,8 @@ public enum CivLesson {
 
     /** The mark of a player whose town was looked over when these came in, so that what it had then is ticked off quietly. */
     public static final String BEGUN = "lesson:begun";
+    /** The same for the lessons after the first city, which came later. */
+    public static final String BEGUN_NATION = "lesson:begun_nation";
 
     /** What there is to do about spice. {@link #CLAIM}, then {@link #LOAD}, then {@link #HOME}. */
     public enum Haul { CLAIM, LOAD, HOME }
@@ -53,6 +63,42 @@ public enum CivLesson {
      * @param empty     it holds nothing until dawn
      */
     public record Spring(Haul haul, int distance, String direction, boolean cave, boolean empty) {}
+
+    /** Whether it is one of the four at the first city. */
+    public boolean first() { return ordinal() <= CITY.ordinal(); }
+
+    /**
+     * The city the town won and should see to.
+     *
+     * @param governed a building was placed there, or a hero governs it
+     */
+    public record Won(String name, int distance, String direction, boolean governed) {}
+
+    /** The ruler who came because of the first city won, and whether they were heard. */
+    public record Visit(String ruler, int distance, String direction, boolean heard) {}
+
+    /**
+     * The first thing a rival does to a city the town holds.
+     *
+     * @param who       the civilization that does it
+     * @param announced it is said to come, and hasn't begun
+     * @param over      its flag is off that bar, or the city changed hands
+     * @param hero      a hero could be sent, and none is there yet
+     */
+    public record Move(String who, String city, Bar way, boolean announced, boolean over, boolean hero) {}
+
+    /**
+     * What there is once a city is won.
+     *
+     * @param knows the town held a city before any of this came in, so no ruler comes and no first move
+     */
+    public record Nation(Optional<Won> won, Optional<Visit> visit, Optional<Move> move, boolean knows) {
+        public static final Nation NONE = new Nation(Optional.empty(), Optional.empty(), Optional.empty());
+
+        public Nation(Optional<Won> won, Optional<Visit> visit, Optional<Move> move) {
+            this(won, visit, move, false);
+        }
+    }
 
     /** How far a building of the lesson is. {@link #ALONE} is a Works with no House beside it. */
     public enum Site { NONE, RAISING, ALONE, READY }
@@ -74,13 +120,14 @@ public enum CivLesson {
      * @param walked   the walk through the rival city's card was seen
      * @param picked   the way the player picked there
      * @param doorstep the nearest of that city's own tribes that the town can still win over, which is the first step to it
+     * @param nation   what there is once a city is won
      */
     public record Facts(TownSteps.State town, Optional<Spring> spring, int springs, int houses, Site works, boolean paid, Site yard, boolean afford, int vehicles, int driven,
-                        Optional<CivGuide.City> city, boolean flag, int held, boolean walked, Optional<Bar> picked, Optional<String> doorstep) {
+                        Optional<CivGuide.City> city, boolean flag, int held, boolean walked, Optional<Bar> picked, Optional<String> doorstep, Nation nation) {
         /** With no tribe left to win at the city. */
         public Facts(TownSteps.State town, Optional<Spring> spring, int springs, int houses, Site works, boolean paid, Site yard, boolean afford, int vehicles, int driven,
                      Optional<CivGuide.City> city, boolean flag, int held, boolean walked, Optional<Bar> picked) {
-            this(town, spring, springs, houses, works, paid, yard, afford, vehicles, driven, city, flag, held, walked, picked, Optional.empty());
+            this(town, spring, springs, houses, works, paid, yard, afford, vehicles, driven, city, flag, held, walked, picked, Optional.empty(), Nation.NONE);
         }
     }
 
@@ -91,6 +138,9 @@ public enum CivLesson {
             case TOWN -> true;
             case VEHICLE -> f.yard != Site.NONE || f.vehicles > 0 || f.afford;
             case CITY -> f.city.isPresent();
+            case GOVERN -> f.nation.won.isPresent();
+            case RULER -> f.nation.visit.isPresent();
+            case HOLD -> f.nation.move.isPresent();
         };
     }
 
@@ -101,16 +151,21 @@ public enum CivLesson {
             case TOWN -> f.works == Site.READY && f.paid;
             case VEHICLE -> f.driven >= DRIVE;
             case CITY -> f.flag;
+            case GOVERN -> f.nation.won.filter(Won::governed).isPresent();
+            case RULER -> f.nation.visit.filter(Visit::heard).isPresent();
+            case HOLD -> f.nation.move.filter(Move::over).isPresent();
         };
     }
 
-    /** Whether a town had it before these came in. One that holds a city has been through all of them. */
+    /** Whether a town had it before these came in. One that holds a city has been through the four of the first. */
     public boolean had(Facts f) {
-        return f.held > 0 || switch (this) {
+        return first() && f.held > 0 || switch (this) {
             case WELLSPRING -> f.springs > 0;
             case TOWN -> f.works == Site.READY;
             case VEHICLE -> f.vehicles > 0;
             case CITY -> f.flag;
+            case GOVERN -> finished(f);
+            case RULER, HOLD -> f.nation.knows || finished(f);
         };
     }
 
@@ -137,10 +192,31 @@ public enum CivLesson {
                     : f.yard == Site.READY ? goal(f.afford ? "Build a vehicle at the Workshop" : "Save up for a vehicle: your Works pays at dawn")
                     : f.yard == Site.RAISING ? goal("Your builders are raising the Workshop") : goal("Build a Workshop: take its Blueprint at the Town Hall");
             case CITY -> city(f, f.city.orElseThrow());
+            case GOVERN -> {
+                Won w = f.nation.won.orElseThrow();
+                yield goal(w.distance > AT_CITY ? w.name + " builds nothing by itself. See to it: " + w.distance + " blocks " + w.direction
+                        : "Use " + w.name + "'s Hall: place a building, or let a hero govern");
+            }
+            case RULER -> {
+                Visit v = f.nation.visit.orElseThrow();
+                yield goal("Hear " + v.ruler + " out: " + v.distance + " blocks " + v.direction);
+            }
+            case HOLD -> goal(hold(f.nation.move.orElseThrow()));
         };
     }
 
     private static Goal goal(String text) { return new Goal(text, 0, 0); }
+
+    /** What a rival is doing to a city, and the answer to it. */
+    private static String hold(Move m) {
+        if (m.announced) return m.who + " will act against " + m.city + ". Your Atlas shows how";
+        String or = m.hero ? ", or send a hero" : "";
+        return switch (m.way) {
+            case TRADE -> m.who + " is buying " + m.city + ". Deliver to its market" + or;
+            case SWAY -> m.who + " is winning " + m.city + " over. Raise its Mood" + or;
+            case FORCE -> m.who + " is attacking " + m.city + ". Post soldiers there" + or;
+        };
+    }
 
     private static Goal spring(Spring s) {
         String way = ": " + s.distance + " blocks " + s.direction;
