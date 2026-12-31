@@ -65,6 +65,7 @@ public final class Learning {
 
     /** A player did something themselves that teaches a skill. {@code minecraft} for what anybody can do without the mod. */
     public static void teach(ServerPlayer p, Skill s, double experience, boolean minecraft) {
+        if (dev.primordia.neoforge.arena.TestFights.in(p)) return; // a test counts for nothing
         if (experience <= 0 || !Double.isFinite(experience) || p.isSpectator() || !open(p, s) || !SkillParts.has(s, Forms.fight(p))) return;
         Lesson l = LESSONS.get().computeIfAbsent(p.getUUID(), k -> new Lesson());
         (minecraft ? l.minecraft : l.own).merge(s, experience, Double::sum);

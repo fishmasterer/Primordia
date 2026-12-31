@@ -325,6 +325,7 @@ public final class Journals {
      * and a met species' page notes where and when it was last seen.
      */
     public static void spotTick(ServerPlayer p) {
+        if (dev.primordia.neoforge.arena.TestFights.in(p)) return; // a test counts for nothing
         Journal j = get(p);
         java.util.Set<String> spotted = new java.util.HashSet<>();
         java.util.Map<String, net.minecraft.core.BlockPos> sighted = new java.util.HashMap<>();
