@@ -308,7 +308,7 @@ public final class Jobs {
     private static Optional<Star> star(Galaxy g, String target) {
         for (Star.Role r : Star.Role.values()) if (r != Star.Role.NONE && r.id.equals(target)) return Optional.of(g.role(r));
         try {
-            return g.star(Integer.parseInt(target));
+            return g.star(Integer.parseInt(target.split("#", 2)[0])); // a freighter's is "star#trip"
         } catch (NumberFormatException e) {
             return Optional.empty();
         }
@@ -704,8 +704,8 @@ public final class Jobs {
                 default -> { }
             }
             if (j.kind() == EmpireJob.Kind.ADVENTURE) row.putString("Where", Adventures.where(p.server, j));
-            if (j.kind() == EmpireJob.Kind.ESCORT || j.kind() == EmpireJob.Kind.FERRY) row.putString("Where", Optional.ofNullable(EmpireRealms.realms(p.server).get(giver))
-                    .flatMap(r -> Galaxies.galaxy(p.server).star(r.home())).map(Star::name).orElse(""));
+            if (j.kind() == EmpireJob.Kind.ESCORT || j.kind() == EmpireJob.Kind.FERRY) row.putString("Where", Errands.from(p.server, j).or(() -> Optional.ofNullable(EmpireRealms.realms(p.server).get(giver))
+                    .flatMap(r -> Galaxies.galaxy(p.server).star(r.home()))).map(Star::name).orElse(""));
             out.add(row);
         }
         return out;
@@ -721,7 +721,7 @@ public final class Jobs {
             case DEFEND, STRIKE, BALANCE, CULL, CHEER -> JobDeeds.part(j.target(), 0);
             case BRING -> fetchTo(j);
             case ADVENTURE, ROUND -> JobDeeds.part(j.target(), 1);
-            case CHART, CORSAIRS, ESCORT, FERRY, ARMADA -> star(Galaxies.galaxy(server), j.target()).map(s -> Galaxies.STAR + s.address()).orElse("");
+            case CHART, CORSAIRS, ESCORT, FERRY, ARMADA, DISTRESS -> star(Galaxies.galaxy(server), j.target()).map(s -> Galaxies.STAR + s.address()).orElse("");
             case SWEEP -> star(Galaxies.galaxy(server), JobDeeds.part(j.target(), 0)).map(s -> Galaxies.STAR + s.address()).orElse("");
             case DELIVER, CONTACT, FETCH, SEEK -> "";
         };

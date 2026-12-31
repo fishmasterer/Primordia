@@ -65,11 +65,24 @@ public final class ShipHails {
     static void payloads(PayloadRegistrar r) {
         r.playToServer(Ask.TYPE, Ask.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) press(p); }));
         r.playToServer(Act.TYPE, Act.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) act(p, msg.ship(), msg.act()); }));
+        r.playToServer(Radio.TYPE, Radio.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
+            ErrandRules.Radio[] all = ErrandRules.Radio.values();
+            if (ctx.player() instanceof ServerPlayer p) Errands.radio(p, all[Math.clamp(msg.set(), 0, all.length - 1)]);
+        }));
         r.playToClient(Talk.TYPE, Talk.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipHailScreen.open(msg)));
     }
 
     private static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(Primordia.MODID, path);
+    }
+
+    /** Which ships this player lets call them ({@code shipRadio}). */
+    public record Radio(int set) implements CustomPacketPayload {
+        public static final Type<Radio> TYPE = new Type<>(id("ship_radio"));
+        public static final StreamCodec<ByteBuf, Radio> STREAM_CODEC = ByteBufCodecs.VAR_INT.map(Radio::new, Radio::set);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
     /** The hail key: whichever freighter is meant, the server finds. */
@@ -164,6 +177,8 @@ public final class ShipHails {
                         : Money.balance(p) < price ? "no_money" : "";
                 out.add(button("buy", no.isEmpty() ? "buy" : no, no.isEmpty(), Money.text(price).getString(), SpiceRules.LOT));
                 out.add(button("bound", "bound", true));
+                if (ErrandRules.joinable(x, Errands.book(server).clock()))
+                    out.add(button("escort", Errands.wantsEscort(server, x) ? "escort" : "escorted", Errands.wantsEscort(server, x), Errands.star(server, x.to())));
             }
             out.add(button("news", "news", true));
         }
@@ -202,6 +217,7 @@ public final class ShipHails {
                 Talks.tell(p.server, town.id(), x.to());
                 open(p, c, bound(p, town, x));
             }
+            case "escort" -> { if (x != null && !foe) open(p, c, Notify.text(Errands.escort(p, town.id(), x) ? "voyage.ship_hail.escort_yes" : "voyage.ship_hail.escort_no")); }
             case "news" -> { if (!foe) open(p, c, news(p, c)); }
             case "demand" -> demand(p, town, c, x);
             default -> { }

@@ -6,6 +6,7 @@ import dev.primordia.core.faction.Stance;
 import dev.primordia.core.galaxy.EmpireGen;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.voyage.Empire;
+import dev.primordia.core.voyage.EmpireJob;
 import dev.primordia.core.voyage.Spice;
 import dev.primordia.core.voyage.SpiceRules;
 import dev.primordia.core.voyage.errand.Errand;
@@ -18,7 +19,10 @@ import dev.primordia.neoforge.voyage.EmpireFleets;
 import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.Empires;
 import dev.primordia.neoforge.voyage.Errands;
+import dev.primordia.neoforge.voyage.Escorts;
 import dev.primordia.neoforge.voyage.Galaxies;
+import dev.primordia.neoforge.voyage.Jobs;
+import dev.primordia.neoforge.voyage.Jumps;
 import dev.primordia.neoforge.voyage.ShipHails;
 import dev.primordia.neoforge.voyage.Voids.CorsairEntity;
 import dev.primordia.neoforge.voyage.space.Deep;
@@ -150,7 +154,7 @@ public final class ErrandGameTests {
             int[] seen = Errands.marks(s.r.p).stream().mapToInt(Integer::intValue).toArray();
             helper.assertTrue(seen.length == 4 && seen[3] == 2, "It is on the pilot's strip");
             ShipHails.Talk t = ShipHails.forTestsTalk(s.r.p, c);
-            helper.assertTrue(t.actions().stream().map(a -> a.id()).toList().equals(List.of("buy", "bound", "news", "demand")), "It can be asked for its load, its way, news, and all it has: " + t.actions());
+            helper.assertTrue(t.actions().stream().map(a -> a.id()).toList().equals(List.of("buy", "bound", "escort", "news", "demand")), "It can be asked for its load, its way, news, and all it has: " + t.actions());
             dev.primordia.neoforge.money.Money.earn(s.r.p, 5000, "test");
             int had = dev.primordia.neoforge.money.Money.balance(s.r.p);
             ShipHails.forTestsAct(s.r.p, c, "buy");
@@ -215,6 +219,105 @@ public final class ErrandGameTests {
                 helper.assertTrue(s.meter() > before, "Saved, its empire remembers: " + before + " to " + s.meter());
                 helper.assertTrue(Cargo.count(s.r.ship, Empires.item(s.spice)) == SpiceRules.LOT && s.flying() && !Errands.forTestsBook(s.server).errand(1).orElseThrow().trouble(),
                         "It thanks them with a lot, and flies on");
+        });
+    }
+
+    /** The town's jobs from this empire about its freighters. */
+    private static List<EmpireJob> jobs(Scene s) {
+        return Jobs.forTestsOpen(s.server, s.r.town.id(), s.empire).stream().filter(j -> ErrandRules.trip(j.target()).isPresent()).toList();
+    }
+
+    /** A freighter taken along: it waits once promised, flies beside the pilot, and its load lands when it is seen in; the job is then done. */
+    @GameTest(template = "floor", batch = "errands_escort", timeoutTicks = PATIENCE, skyAccess = true)
+    public static void aFreighterIsSeenIn(GameTestHelper helper) {
+        new Scene(helper, true).run(s -> {
+            Errands.forTestsSet(s.server, Errands.forTestsBook(s.server).change(1, Errand::calm)); // no raiders but the escort's own
+            Jobs.forTestsPut(s.server, s.r.town.id(), s.empire, List.of());
+            CorsairEntity c = s.ship();
+            try {
+                ShipHails.forTestsAct(s.r.p, c, "escort");
+                List<EmpireJob> open = jobs(s);
+                helper.assertTrue(open.size() == 1 && open.get(0).kind() == EmpireJob.Kind.ESCORT && !open.get(0).text().isEmpty(), "Its empire opens the job, and says why: " + open);
+                Errand before = Errands.forTestsBook(s.server).errand(1).orElseThrow();
+                s.second();
+                Errand waits = Errands.forTestsBook(s.server).errand(1).orElseThrow();
+                helper.assertTrue(waits.leaves() == before.leaves() + 20 && waits.waited() == before.waited() + 20, "It waits for them");
+                Escorts.forTestsSecond(s.r.p);
+                var convoy = Escorts.forTestsShip(s.r.p);
+                helper.assertTrue(convoy != null && convoy.isAlive() && c.isRemoved(), "It comes alongside, one ship and not two");
+                s.second();
+                helper.assertTrue(Errands.forTestsShip(1) == null && Errands.marks(s.r.p).isEmpty(), "And is not also on its own way");
+                int usual = s.pays();
+                Galaxies.forTestsOrbit(s.r.p, s.to.address());
+                Escorts.forTestsSecond(s.r.p);
+                var ambush = Escorts.forTestsAmbush(s.r.p);
+                helper.assertTrue(ambush.size() == 1, "One Corsair comes for it, for a new pilot: " + ambush.size());
+                ambush.forEach(a -> a.discard());
+                Escorts.forTestsSecond(s.r.p);
+                helper.assertTrue(!s.flying() && s.pays() < usual, "Seen in, its load lands: " + usual + " to " + s.pays());
+                s.second();
+                helper.assertTrue(jobs(s).size() == 1 && jobs(s).get(0).done() == 1, "The job is done, and stays to be handed in: " + jobs(s));
+            } finally {
+                Escorts.forTestsForget(s.r.p);
+            }
+        });
+    }
+
+    /** Shot down beside its pilot: its post goes short, and the job is gone. */
+    @GameTest(template = "floor", batch = "errands_escort_lost", timeoutTicks = PATIENCE, skyAccess = true)
+    public static void aFreighterLostOnEscortNeverLands(GameTestHelper helper) {
+        new Scene(helper, false).run(s -> {
+            Jobs.forTestsPut(s.server, s.r.town.id(), s.empire, List.of());
+            try {
+                ShipHails.forTestsAct(s.r.p, s.ship(), "escort");
+                Escorts.forTestsSecond(s.r.p);
+                int before = s.meter();
+                Escorts.forTestsShip(s.r.p).kill();
+                helper.assertTrue(!s.flying() && Errands.forTestsBook(s.server).isShort(s.to.address(), s.spice.id) && s.meter() < before, "Lost, its post goes short and they mind");
+                helper.assertTrue(jobs(s).isEmpty(), "There is nothing left to escort: " + jobs(s));
+            } finally {
+                Escorts.forTestsForget(s.r.p);
+            }
+        });
+    }
+
+    /** A freighter calls a pilot from one jump away, once a day, if their radio lets it. Saved, the job is done; over without them, the job goes and nobody minds. */
+    @GameTest(template = "floor", batch = "errands_distress", timeoutTicks = PATIENCE, skyAccess = true)
+    public static void aCallFromAnotherStar(GameTestHelper helper) {
+        new Scene(helper, false).run(s -> {
+            Jobs.forTestsPut(s.server, s.r.town.id(), s.empire, List.of());
+            ErrandBook flying = Errands.forTestsBook(s.server);
+            Galaxies.forTestsOrbit(s.r.p, s.to.address());
+            Errands.forTestsRadio(s.r.p, ErrandRules.Radio.MINE);
+            helper.assertTrue(!Errands.forTestsDistress(s.r.p), "A radio set to jobs only hears nothing");
+            Errands.forTestsRadio(s.r.p, ErrandRules.Radio.HELP);
+            int reach = Jumps.reach(s.r.p);
+            helper.assertTrue(s.from.distance(s.to) <= reach, "The two stars are a jump apart: " + s.from.distance(s.to) + " of " + reach);
+            helper.assertTrue(Errands.forTestsDistress(s.r.p), "Else it calls");
+            helper.assertTrue(!Errands.forTestsDistress(s.r.p), "Once");
+            List<EmpireJob> open = jobs(s);
+            helper.assertTrue(open.stream().anyMatch(j -> j.kind() == EmpireJob.Kind.DISTRESS && j.target().equals(ErrandRules.target(s.from.address(), 1))), "It is among their jobs: " + open);
+
+            s.r.flyTo(s.deep, s.at);
+            s.second();
+            s.second();
+            List<CorsairEntity> raiders = Errands.forTestsRaiders(1);
+            helper.assertTrue(raiders.size() == 1, "The raiders are there when the pilot is: " + raiders.size());
+            for (int i = 0; i < 40 && raiders.get(0).isAlive(); i++) {
+                raiders.get(0).invulnerableTime = 0;
+                raiders.get(0).hurt(s.r.p.damageSources().playerAttack(s.r.p), 500);
+            }
+            s.second();
+            helper.assertTrue(jobs(s).stream().anyMatch(j -> j.kind() == EmpireJob.Kind.DISTRESS && j.done() == 1), "Saved, the job is done: " + jobs(s));
+
+            Errands.forTestsSet(s.server, flying);
+            Jobs.forTestsPut(s.server, s.r.town.id(), s.empire, List.of());
+            Galaxies.forTestsOrbit(s.r.p, s.to.address());
+            helper.assertTrue(Errands.forTestsDistress(s.r.p), "Another day it calls again");
+            int before = s.meter();
+            Errands.forTestsSet(s.server, flying.land(1));
+            s.second();
+            helper.assertTrue(jobs(s).isEmpty() && s.meter() == before, "Over without them, the job goes and nobody minds: " + jobs(s));
         });
     }
 

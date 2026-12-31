@@ -18,6 +18,8 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> MOMENTS_SEEN;
     public static final ModConfigSpec.BooleanValue INSTINCT_PROMPTS;
     public static final ModConfigSpec.BooleanValue SHIP_OUTLOOK;
+    /** Which empires' ships may call this pilot. */
+    public static final ModConfigSpec.EnumValue<dev.primordia.core.voyage.errand.ErrandRules.Radio> SHIP_RADIO;
     public static final ModConfigSpec.BooleanValue SHIP_LEANS;
     public static final ModConfigSpec.BooleanValue GLIDE_LEANS;
     public static final ModConfigSpec.BooleanValue SMOOTH_STEPS;
@@ -97,6 +99,8 @@ public final class PrimordiaClientConfig {
                 .define("instinctPrompts", true);
         SHIP_OUTLOOK = b.comment("Show the land and other ships outside the windows of a ship you are inside. Off, there is only sky and haze, and the server sends less.")
                 .define("shipOutlook", true);
+        SHIP_RADIO = b.comment("Which empires' ships may call you while you fly. ALL: any that passes. HELP: ships in trouble, and your allies'. MINE: only those of a job your town has open.")
+                .defineEnum("shipRadio", dev.primordia.core.voyage.errand.ErrandRules.Radio.ALL);
         SHIP_DOORS = b.comment("A ship's open door shows the land outside from its rooms, and its rooms from outside, and you walk through it.",
                 "AUTO: on, unless the graphics are Fabulous or a shader mod is loaded. SEE_THROUGH: on with any graphics but Fabulous, and further out to the side the door faces.",
                 "SIMPLE: off. Walking into the open door takes you through with the screen dark for a moment, and the server sends less.")
