@@ -297,8 +297,8 @@ public final class RigAnimator {
 
         prevStride = stride;
         flow.tick(climbs ? 0 : speed, plan.stepLength() / GaitPlanner.STEP, m.dy() / scale, turnRate, m.onGround(), m.inWater() || water, climbs, apex == null ? 1 : 0, m.gliding() ? ploughs : 0);
-        double duty = Flow.duty(plan, flow.run());
-        stride += (strideFor(plan, duty, effective) - stride) * 0.2;
+        double duty = flow.next().duty(plan);
+        stride += (Math.max(1 + 0.25 * flow.next().walk(), strideFor(plan, duty, effective)) - stride) * 0.2; // a walk is few long steps, not many short ones
 
         prevCyclePhase = cyclePhase;
         double freq;

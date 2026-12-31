@@ -1874,7 +1874,7 @@ public final class CoreTests {
         check("sprinting lengthens the stride", sprintStride > 1.2 && sprintStride <= dev.primordia.core.anim.RigAnimator.MAX_STRIDE);
         var sprint = run(rig, 1.6, 60, move(0.3, 0, true, 0, 1, false, false));
         double freq = (sprint.cyclePhase(1f) - run(rig, 1.6, 59, move(0.3, 0, true, 0, 1, false, false)).cyclePhase(1f)) * 20;
-        double footSpeed = sprint.motion(1f).stride() * plan.stepLength() * freq / dev.primordia.core.anim.Flow.duty(plan, sprint.motion(1f).flow().run());
+        double footSpeed = sprint.motion(1f).stride() * plan.stepLength() * freq / sprint.motion(1f).flow().duty(plan);
         near("planted feet move with the ground at a sprint", footSpeed, 6.0, 0.05);
         check("short legs step quicker", dev.primordia.core.anim.RigAnimator.naturalCadence(0.2) > dev.primordia.core.anim.RigAnimator.naturalCadence(0.8));
 

@@ -388,7 +388,8 @@ public final class CreatureRig {
      * under its middle by this: {@link #pose} has already put the feet where they then come down on the ground.
      */
     public double lean(Motion m) {
-        return m.carriage().lean() * (1 - m.airborne()) * (1 - m.swim()) * (1 - m.carriage().climb()) * (1 - Math.min(1, Math.abs(m.life().fight(FightPose.Ch.ON))));
+        double roll = plan.legs().size() < 2 || plan.legs().size() > 4 ? 0 : WALK_ROLL * m.flow().walk() * m.moving() * Math.sin(2 * Math.PI * (m.cyclePhase() - 0.05));
+        return (m.carriage().lean() + roll) * (1 - m.airborne()) * (1 - m.swim()) * (1 - m.carriage().climb()) * (1 - Math.min(1, Math.abs(m.life().fight(FightPose.Ch.ON))));
     }
 
     /** Where a climber hangs: turned nose up about its middle by {@code pitch}, and moved up and back from the wall, in rig units. */
@@ -507,7 +508,7 @@ public final class CreatureRig {
         double t = m.timeSeconds(), still = 1 - m.moving();
         Flow flow = m.flow();
         double walkBob = apex ? -0.02 * Math.cos(4 * Math.PI * m.cyclePhase()) * m.moving() : 0; // any other body has one for each point of its spine, see stream
-        double duty = Flow.duty(plan, flow.run());
+        double duty = flow.duty(plan);
         // Resting bodies breathe slower and deeper.
         double breathe = (0.012 + 0.012 * life.rest()) * Math.sin(2 * Math.PI * (0.25 - 0.1 * life.rest()) * t) * still;
         // Asleep: a deep sigh now and then, and the body curls round to its sleeping side, head toward tail.
@@ -557,11 +558,11 @@ public final class CreatureRig {
             double r = radiusAt(leg.seg());
             hip[i] = attach[i].add(new Vec3(leg.side() * r * 0.8, -r * HIP_DROP, 0));
 
-            double phase = m.cyclePhase() + Flow.offset(plan, lp, flow.gallop());
+            double phase = m.cyclePhase() + flow.offset(plan, lp);
             planted[i] = FootCycle.isPlanted(phase, duty);
             // Longer strides at speed; the cycle frequency accounts for it so planted feet still don't slide.
             double stride = plan.stepLength() * Math.max(1, m.stride());
-            Vec3 step = FootCycle.footOffset(phase, duty, stride, (LIFT_FRACTION + RUN_LIFT * flow.run()) * leg.reach());
+            Vec3 step = FootCycle.footOffset(phase, duty, stride, (LIFT_FRACTION + RUN_LIFT * flow.run() + WALK_LIFT * flow.walk()) * leg.reach());
             if (flow.run() > 0 && !planted[i]) { // a running foot is flung up behind as it leaves the ground, and reaches out before it comes down
                 double s = (FootCycle.wrap(phase) - duty) / (1 - duty);
                 step = step.add(new Vec3(0, 0.16 * Math.sin(2 * Math.PI * s) * (1 - s), -0.2 * Math.sin(Math.PI * s) * Math.cos(Math.PI * s)).scale(flow.run() * leg.reach()));
@@ -862,6 +863,8 @@ public final class CreatureRig {
      */
     /** How much higher a running foot is lifted, of its reach, and how much lower a running body is held, of its height. */
     static final double RUN_LIFT = 0.2, RUN_LOW = 0.05;
+    /** How much higher a walking foot is lifted, of its reach, and how far a walking body rolls over the leg it stands on, radians. */
+    static final double WALK_LIFT = 0.08, WALK_ROLL = 0.1;
 
     /**
      * The wave a step sends along the spine: each point rises and falls a little after the one before it, the back bends and stretches in a
@@ -880,21 +883,24 @@ public final class CreatureRig {
             double p = phase - late;
             // Lowest with its weight on its feet, highest in between.
             double two = -Math.cos(4 * Math.PI * (p - duty / 2)), one = Math.cos(2 * Math.PI * (p - 0.88)) + 0.25 * Math.cos(4 * Math.PI * (p - 0.9));
-            return two * twice * (0.022 + 0.07 * run()) + one * (1 - twice) * 0.19;
+            return two * twice * (0.022 + 0.07 * run() + 0.045 * flow.walk()) + one * (1 - twice) * 0.19;
         }
 
         /** @param at from -0.5 at the tail to 0.5 at the head */
         double y(double at, double len) {
             double tail = Math.max(0, Math.min(1, -2 * at)), head = Math.max(0, Math.min(1, 2 * at));
-            double y = len * 0.5 * tail * tail * flow.rise() * 0.5 + flow.nose() * at * len;
+            double walk = flow.walk() * on, y = len * 0.5 * tail * tail * flow.rise() * 0.5 + flow.nose() * at * len;
             if (!legs || on <= 0) return y;
             // The tail swings wide and late; the head is held steadier than the shoulders.
-            y += on * tall * beat(0.13 * tail - 0.03 * head) * (1 + 0.9 * tail - 0.45 * head);
+            // In a walk on four legs the shoulders sink as the hips rise, for their feet come down between each other's.
+            y += on * tall * beat(0.13 * tail - 0.03 * head - (upright ? 0 : 0.25 * (at + 0.5) * flow.walk())) * (1 + 0.9 * tail - 0.45 * head);
             double g = 1 - twice;
             // Gathered, the back is arched with all feet under it; stretched, it sags between them.
             y += on * g * len * 0.15 * Math.cos(2 * Math.PI * (phase - 0.93)) * (0.33 - 4 * at * at);
             // The front goes up as the hind feet push, and down onto the front feet.
             y += on * g * len * 0.26 * at * Math.cos(2 * Math.PI * (phase - 0.17));
+            // The head nods with each front foot, the more the longer the neck.
+            y += walk * len * 0.09 * head * head * Math.sin(4 * Math.PI * (phase - 0.12));
             // A trot and a run nod twice.
             return y + on * twice * run() * len * 0.035 * at * Math.sin(4 * Math.PI * (phase - 0.1));
         }
@@ -903,8 +909,8 @@ public final class CreatureRig {
             if (!legs || on <= 0) return 0;
             double tail = Math.max(0, -2 * at);
             // On two legs the weight goes from foot to foot; on more the back snakes from hips to shoulders.
-            double snake = upright ? 0.022 * Math.sin(2 * Math.PI * phase) : 0.045 * at * 2 * Math.sin(2 * Math.PI * phase);
-            return on * len * twice * (snake * (1 - 0.4 * run()) + 0.05 * tail * tail * Math.sin(2 * Math.PI * (phase - 0.2 * tail)));
+            double snake = upright ? 0.022 * Math.sin(2 * Math.PI * phase) : (0.045 + 0.055 * flow.walk()) * at * 2 * Math.sin(2 * Math.PI * phase);
+            return on * len * twice * (snake * (1 - 0.4 * run()) + (0.05 + 0.08 * flow.walk()) * tail * tail * Math.sin(2 * Math.PI * (phase - (0.2 + 0.15 * flow.walk()) * tail)));
         }
 
         /** A gathered body is shorter, and a stretched one longer. */

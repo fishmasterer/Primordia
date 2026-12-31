@@ -145,7 +145,7 @@ public final class MoveTests {
                     for (int k = 0; k < pose.legs().size(); k++) {
                         var now = pose.legs().get(k);
                         if (now.planted() && now.foot().y() < 0.02 && was.legs().get(k).planted() && (t > 90 || t > 25 && t < 40)) slid = Math.max(slid, Math.abs(now.foot().z() - was.legs().get(k).foot().z() + v / 4) / (v / 4));
-                        deep = Math.max(deep, -now.foot().y());
+                        deep = Math.max(deep, -now.foot().y() * Math.cos(rig.lean(a.motion(i / 4f))) + now.foot().x() * Math.sin(rig.lean(a.motion(i / 4f))));
                     }
                 }
                 before = was;
@@ -153,7 +153,7 @@ public final class MoveTests {
             }
         }
         String of = who + " (" + rig.plan().gait() + ")";
-        check(of + ": no part of the back twitches (" + most + " of its size from one quarter tick to the next)", most < 0.02);
+        check(of + ": no part of the back twitches (" + most + " of its size from one quarter tick to the next)", most < 0.025);
         check(of + ": planted feet stay put (" + slid + " of its speed)", slid < (who == 51 ? 0.65 : 0.5)); // 51 is long and heavy on stubs of legs
         check(of + ": and out of the ground (" + deep + ")", deep < 0.03);
     }

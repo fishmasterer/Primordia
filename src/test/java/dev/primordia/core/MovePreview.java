@@ -26,7 +26,7 @@ public final class MovePreview {
     private record Tick(Vec3 at, double yaw, double eyeYaw) {}
 
     /** What the player asks for at a tick: speed, blocks a tick, and turning, degrees a tick. */
-    private static double want(int t) { return t < 10 ? 0 : t < 60 ? 0.12 : t < 205 ? 0.29 : t < 235 ? 0 : t < 265 ? -0.12 : 0; }
+    private static double want(int t) { return t < 10 ? 0 : t < 50 ? 0.09 : t < 90 ? 0.18 : t < 205 ? 0.29 : t < 235 ? 0 : t < 265 ? -0.12 : 0; }
 
     private static double turn(int t) { return t >= 105 && t < 125 ? 6 : t >= 130 && t < 150 ? -6 : 0; }
 
