@@ -76,8 +76,10 @@ public record EmpireJob(Kind kind, String target, int need, int base, int done, 
         ARMADA("armada", true),
         /** Two ships of the town fly side by side past each of three stars. Target "first|second|third"; {@code base} holds which are done. */
         SWEEP("sweep", true),
-        /** One of their freighters is under attack at a star: beat the raiders. Target "star#trip" ({@code errand.ErrandRules#target}). */
+        /** One of their ships on an errand is under attack at a star: beat the raiders. Target "star#trip" ({@code errand.ErrandRules#target}). */
         DISTRESS("distress", true),
+        /** Stop an enemy's settlers or war fleet at the star they are bound for. Target "star#trip". */
+        HINDER("hinder", true),
         /** Bring down the Corsair flagship at the target star (an address), once the town has lit the Kiln ({@code fight.Bounties}). */
         BOUNTY("bounty", true);
 

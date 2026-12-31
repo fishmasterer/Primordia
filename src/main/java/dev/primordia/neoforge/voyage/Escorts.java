@@ -179,7 +179,7 @@ public final class Escorts {
     private static void end(ServerPlayer p, Run r, boolean show) {
         runs.get().remove(p.getUUID());
         r.trip.ifPresent(id -> {
-            if (show) Errands.seenIn(p.server, id);
+            if (show) Errands.seenIn(p.server, r.town, id);
             else Errands.goesOn(p.server, id, r.ambushed);
         });
         r.ambush.forEach(net.minecraft.world.entity.Entity::discard); // called off or done: nothing left to farm
