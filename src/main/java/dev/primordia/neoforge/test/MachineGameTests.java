@@ -217,6 +217,8 @@ public final class MachineGameTests {
             f.p().setInvulnerable(true);
             f.p().moveTo(f.before(24).getX() + 0.5, f.before(24).getY(), f.before(24).getZ() + 0.5);
             SiegeGameTests.party(f, 24);
+            f.night();
+            Sieges.forTestsOpenGate(f.level(), f.city(), SiegeRules.Gate.NORTH);
             for (int i = 0; i < 4; i++) f.night();
             var out = Sieges.forTestsStormers(f.city());
             helper.assertTrue(!out.isEmpty() && Sieges.forTestsLed(f.level(), f.city()).isEmpty(), "Troops are out and nobody leads them: " + out.size());

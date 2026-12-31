@@ -30,11 +30,13 @@ final class MachineTests {
         check("at home three crewed ones count, 4 Defenders each", MachineRules.atHome(0) == 0 && MachineRules.atHome(2) == 8 && MachineRules.atHome(7) == 12);
 
         var alone = new ForceDoor(20, 0, 20, Wall.STONE);
-        check("the card says how many soldiers to bring", alone.way() == dev.primordia.core.civ.rival.WayIn.SHUT && alone.brief().equals("Shut. Bring 30 soldiers") && alone.lines().size() == 1);
+        check("the card says how many soldiers to bring", alone.way() == dev.primordia.core.civ.rival.WayIn.SHUT && alone.bring() == 30 && alone.lines().size() == 1);
         var iron = new ForceDoor(0, 4, 20, Wall.STONE);
-        check("four machines and nobody on foot are shut out", iron.way() == dev.primordia.core.civ.rival.WayIn.SHUT && iron.brief().equals("Shut. You bring no soldiers") && iron.lines().getFirst().contains("must be beaten by people") && iron.lines().size() == 1);
+        check("four machines and nobody on foot are shut out", iron.way() == dev.primordia.core.civ.rival.WayIn.SHUT && iron.lines().getFirst().contains("must be beaten by people") && iron.lines().size() == 1);
         var both = new ForceDoor(25, 1, 20, Wall.STONE);
         check("a ram makes 25 as good as 30", both.way() == dev.primordia.core.civ.rival.WayIn.HALF && both.sure() == 34 && both.lines().getLast().contains("20% more"));
+        var card = new dev.primordia.core.civ.rival.Doors(20, 25, 1, 50, 0);
+        check("the place card counts as the city's card does", card.way(dev.primordia.core.civ.rival.Bar.FORCE) == both.way() && card.needed(false) == both.sure() && card.needed(true) == both.bring());
         check("a village has nothing for one to break", new ForceDoor(5, 3, 5, Wall.NONE).army() == 5 && new ForceDoor(5, 3, 5, Wall.NONE).lines().getLast().contains("count for nothing"));
         check("all it says of Force is found by its first word", java.util.stream.Stream.of(alone, iron, both).allMatch(d -> d.lines().stream().allMatch(l -> l.startsWith("Force"))));
         check("crewed vehicles at home stand before the wall", dev.primordia.core.civ.war.CityDefence.of(30, 0, 0, 0, 0, 0, Wall.PALISADE, 2).sum() == 48);

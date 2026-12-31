@@ -40,15 +40,6 @@ public record ForceDoor(double soldiers, int machines, int defenders, Wall wall)
         return Math.max(1, MachineRules.bring(defenders, working(), CivTuning.now().bars().defenders().open()));
     }
 
-    /** In a few words, short enough to stand under the bar. */
-    public String brief() {
-        return switch (way()) {
-            case OPEN -> "Open. Your soldiers can take it";
-            case HALF -> "Half open. " + sure() + " soldiers open it";
-            case SHUT -> soldiers <= 0 ? "Shut. You bring no soldiers" : "Shut. Bring " + bring() + " soldiers";
-        };
-    }
-
     /** All there is to say, a sentence each. The first begins with "Force", by which the Atlas finds it. */
     public List<String> lines() {
         List<String> out = new ArrayList<>();

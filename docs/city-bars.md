@@ -25,7 +25,7 @@ lead is told, and its card names who else leads what.
 | Influence | Feasts, Songs, championships won there, Temples, visitors, a parked banner mast, preaching vehicles (`docs/preaching.md`) | the city joins as Kindred; the Grand Festival can win it from 75 |
 | Force | an assault: 60 with the defenders beaten, the rest as the Hall's doors break (`docs/sieges.md`). Beaten off, it goes back to the tribes' share | the city joins as Occupied |
 
-- **Trade** goes by Spore's sum (`TradeRace`): a delivery adds 8 times its value over the nation's cities and 6. Its value is ours: 6 (a cart of six crates),
+- **Trade** goes by Spore's sum (`TradeRace`): a delivery adds 8 times its value over the nation's cities and 6. Its value is ours, as Spore counts carts and we count crates: 6 (a cart of six crates, so that hauling by hand and a market's income both stay worth it),
   half again more for what the city is short of, half for what it has far too much of, and 1% more for each point of relation above 0. Under 0 none
   counts. A city counts 7 deliveries a day from one town at most. Each sale at a Fair is worth 1, up to 10.
 - **A city's own tribes** are worth 33 points together, shared equally, on the bar of the way each was won (`Races.tribeWon`).
@@ -87,3 +87,14 @@ brought in the most, or of the newest gain in the log, or Trade. Held cities kee
   it for one city, and its words for the card (`ForceDoor`).
 - The numbers are `bars.defenders` in `civ_tuning.json`, all ours. The garrisons (5, 8, 13, 14, 21) are set so that
   a new Merchant city reads 6, 12, 19, 33 and 45 Defenders by its level, with its citizens, tower and wall: set them from that, not by themselves.
+- **A trait shows on the card and multiplies nothing.** It sets the garrison (`bars.defenders.traits`), adds to the Mood (`bars.crowd.ways`) and to the
+  Standing (`RivalTrait.relation`: Martial -15, Devout and Builder 5, Merchant 30, Hermit -30). A nation has one Standing, so its capital's trait
+  counts for all its cities.
+
+| Trait | Defenders | Mood | Standing | Easiest at first |
+| --- | --- | --- | --- | --- |
+| Martial | x1.6 | 1 to 2 pips | -15 | Influence |
+| Devout | x0.5 | 4 to 5 | 5 | Force |
+| Merchant | x1 | 3 to 4 | 30 | Trade |
+| Builder | x1.7 | 3 to 4 | 5 | Trade |
+| Hermit | x0.8 | 3 to 4 | -30 | Force |

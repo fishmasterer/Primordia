@@ -36,14 +36,16 @@ public final class TradeRoute {
 
     /** Money to open a route (2.1 step 1); a Mercantile town opens them free (2.3). */
     public static final int OPEN_COST = 250;
+    /** The Standing from which a city opens a route: never while it thinks ill of you. */
+    public static final int OPENS = 0;
     /** Items in one delivery. */
     public static final int CRATE = 16;
     /** Why a route can't open, checked in this order. */
     public enum Refusal { ALREADY_OPEN, RELATION, MONEY }
 
-    public static Optional<Refusal> openRefusal(boolean open, int relation, RivalTrait trait, long money, boolean free) {
+    public static Optional<Refusal> openRefusal(boolean open, int relation, long money, boolean free) {
         if (open) return Optional.of(Refusal.ALREADY_OPEN);
-        if (relation < trait.routeOpensAt()) return Optional.of(Refusal.RELATION);
+        if (relation < OPENS) return Optional.of(Refusal.RELATION);
         if (!free && money < CivTuning.money(OPEN_COST)) return Optional.of(Refusal.MONEY);
         return Optional.empty();
     }
@@ -52,7 +54,7 @@ public final class TradeRoute {
     public static final List<String> BULK = List.of("minecraft:oak_log", "minecraft:spruce_log", "minecraft:cobblestone",
             "minecraft:sand", "minecraft:clay_ball", "minecraft:glass");
 
-    /** One delivery's worth: how dear the good was there, the loyalty before the trait multiplier, and the source it is tagged with. */
+    /** One delivery's worth: how dear the good was there, the loyalty, and the source it is tagged with. */
     public record Worth(PriceBand band, int loyalty, LoyaltySource source) {}
 
     /**

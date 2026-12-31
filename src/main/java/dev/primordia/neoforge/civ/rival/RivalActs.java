@@ -391,7 +391,7 @@ public final class RivalActs {
         dev.primordia.neoforge.civ.war.RealmWars.count(server, victim.id(), raider.id(), 0, 0, 1); // counts for the peace, if their sides are at war
         String loot = taken.isEmpty() ? "" : ", carrying off " + String.join(", ", taken);
         if (holder.isPresent()) {
-            RivalCities.addLoyalty(server, victim.id(), holder.get().id(), RivalActRules.RAIDED_HELD, LoyaltySource.PUSHBACK, false);
+            RivalCities.addLoyalty(server, victim.id(), holder.get().id(), RivalActRules.RAIDED_HELD, LoyaltySource.PUSHBACK);
             tell(server, holder.get(), Notify.text("civ.rival_acts.raided_city_loses_loyalty", raider.name(), victim.name(), loot, -RivalActRules.RAIDED_HELD, RivalActRules.GUARDS_TO_BEAT_OFF)
                     .withStyle(ChatFormatting.RED));
         } else {
@@ -443,7 +443,7 @@ public final class RivalActs {
             if (h.isEmpty() || !RivalMinds.on(server, h.get())) continue;
             int pull = RivalActRules.festivalPull(between(server, c, o), RivalMinds.covered(server, h.get(), o));
             if (pull == 0) continue;
-            RivalCities.addLoyalty(server, o.id(), h.get().id(), pull, LoyaltySource.PUSHBACK, false);
+            RivalCities.addLoyalty(server, o.id(), h.get().id(), pull, LoyaltySource.PUSHBACK);
             tell(server, h.get(), Notify.text("civ.rival_acts.held_festival_loses_loyalty", c.name(), o.name(), -pull).withStyle(ChatFormatting.YELLOW));
         }
         return true; // it holds its festival whether or not anyone is pulled

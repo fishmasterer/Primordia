@@ -1258,13 +1258,13 @@ public final class TownGameTests {
         data.put(dev.primordia.core.civ.rival.CityStanding.fresh(held.id(), other, 0).withLoyalty(100)
                 .withHeld(Optional.of(new dev.primordia.core.civ.rival.CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.KINDRED, 0, true, true))));
         dev.primordia.neoforge.civ.rival.RivalCities.setBar(server, held.id(), town.id(), dev.primordia.core.civ.rival.Bar.SWAY, 95, "test");
-        dev.primordia.neoforge.civ.rival.RivalCities.addLoyalty(server, held.id(), town.id(), 20, dev.primordia.core.civ.rival.LoyaltySource.FEAST, false);
+        dev.primordia.neoforge.civ.rival.RivalCities.addLoyalty(server, held.id(), town.id(), 20, dev.primordia.core.civ.rival.LoyaltySource.FEAST);
         helper.assertTrue(!data.existing(held.id(), town.id()).orElseThrow().holds(), "Held by another town, so it doesn't join");
         data.forgetTown(other);
 
         // A Feast past 100 wins the near city as Kindred, and it pays tribute each day.
         dev.primordia.neoforge.civ.rival.RivalCities.setBar(server, near.id(), town.id(), dev.primordia.core.civ.rival.Bar.SWAY, 95, "test");
-        int got = dev.primordia.neoforge.civ.rival.RivalCities.addLoyalty(server, near.id(), town.id(), 20, dev.primordia.core.civ.rival.LoyaltySource.FEAST, false);
+        int got = dev.primordia.neoforge.civ.rival.RivalCities.addLoyalty(server, near.id(), town.id(), 20, dev.primordia.core.civ.rival.LoyaltySource.FEAST);
         var s = data.existing(near.id(), town.id()).orElseThrow();
         helper.assertTrue(got > 0 && s.holds() && s.held().orElseThrow().kind() == dev.primordia.core.civ.rival.HeldKind.KINDRED, "Joined as Kindred");
         long before = TownSavedData.get(server).ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
@@ -1335,12 +1335,20 @@ public final class TownGameTests {
         var close = dev.primordia.neoforge.civ.rival.AtlasPlaces.view(p, first.x(), first.z()).orElseThrow();
         helper.assertTrue(!close.leader().isBlank() && close.title().contains(" of ") && close.body().isPresent() && close.dress() != 0 && close.steps().size() == 3
                 && close.steps().get(0).equals("Open a route at its market") && close.guards().endsWith("guards") && close.goods().startsWith("Sells "), "Its leader stands beside it: " + close);
+        // The first look goes round its three places, once, and the way picked is kept.
+        for (var l : dev.primordia.core.civ.CivLesson.values()) if (l != dev.primordia.core.civ.CivLesson.CITY) Journals.update(p, j -> j.learn(l.mark()));
+        java.util.function.Supplier<dev.primordia.neoforge.network.AtlasPlacePayload> look = () -> dev.primordia.neoforge.civ.rival.AtlasPlaces.view(p, first.x(), first.z()).orElseThrow();
+        helper.assertTrue(look.get().walk() && look.get().pick().isEmpty(), "The first look at a city goes round it");
+        dev.primordia.neoforge.civ.rival.AtlasPlaces.walked(p);
+        dev.primordia.neoforge.civ.rival.AtlasPlaces.pick(p, first.x(), first.z(), "SWAY");
+        dev.primordia.neoforge.civ.rival.AtlasPlaces.pick(p, first.x(), first.z(), "nonsense");
+        helper.assertTrue(!look.get().walk() && look.get().pick().filter(b -> b == Bar.SWAY).isPresent(), "Only once, and the way picked is kept: " + look.get().pick());
         var rumour = data.get(ring.get(1)).orElseThrow();
         helper.assertTrue(dev.primordia.neoforge.civ.rival.AtlasPlaces.view(p, rumour.x(), rumour.z()).isEmpty(), "A rumoured city's true spot tells nothing");
         var sent = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         dev.primordia.neoforge.network.AtlasPlacePayload.STREAM_CODEC.encode(sent, close);
         var came = dev.primordia.neoforge.network.AtlasPlacePayload.STREAM_CODEC.decode(sent);
-        helper.assertTrue(came.leader().equals(close.leader()) && came.body().isPresent() && came.dress() == close.dress() && came.steps().equals(close.steps()) && sent.readableBytes() == 0, "It arrives whole");
+        helper.assertTrue(came.leader().equals(close.leader()) && came.body().isPresent() && came.dress() == close.dress() && came.steps().equals(close.steps()) && came.doors().equals(close.doors()) && close.doors().isPresent() && came.walk() == close.walk() && came.pick().equals(close.pick()) && sent.readableBytes() == 0, "It arrives whole");
         data.put(data.standing(first.id(), town.id(), 0).won(new dev.primordia.core.civ.rival.CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.PARTNER, 0, false, true), 60));
         var won = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow().realms();
         helper.assertTrue(won.size() == 2 && won.get(0).nation() == won.get(1).nation() && won.get(0).colour() == won.get(1).colour(), "A city won joins the town's nation: " + won);
@@ -1459,10 +1467,10 @@ public final class TownGameTests {
         helper.assertTrue(book.get(0).startsWith("Route: ") && book.stream().anyMatch(l -> l.startsWith("Deliver: "))
                 && book.stream().anyMatch(l -> l.startsWith("Contracts kept: ")), "The Atlas's Trade page keeps the route's details: " + book);
 
-        int purse = dev.primordia.neoforge.money.Money.fund(server, town.id());
+        int purse = dev.primordia.neoforge.money.Money.fund(server, town.id()), standing = dev.primordia.neoforge.civ.rival.RivalCities.relation(server, data.get(cityId).orElseThrow(), town);
         var d = dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:wheat").orElseThrow();
         helper.assertTrue(d.paid() > 0 && dev.primordia.neoforge.money.Money.fund(server, town.id()) == purse + d.paid(), "The city pays the town's fund for it: " + d.paid());
-        helper.assertTrue(d.worth().band() == dev.primordia.core.civ.rival.PriceBand.SHORT && d.loyaltyGained() == Math.round(dev.primordia.core.civ.rival.TradeRace.hundredths(9, 1, 0) / 100f), "A wanted crate by Spore's sum, got " + d.loyaltyGained());
+        helper.assertTrue(d.worth().band() == dev.primordia.core.civ.rival.PriceBand.SHORT && d.loyaltyGained() == Math.round(dev.primordia.core.civ.rival.TradeRace.hundredths(9, 1, standing) / 100f), "A wanted crate by Spore's sum, got " + d.loyaltyGained());
         int perDay = dev.primordia.neoforge.civ.rival.TradeRoutes.grade(server, cityId, town).perDay;
         for (int k = 1; k < perDay; k++) dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:string");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:wheat").isEmpty(), "The day's deliveries are used up");
@@ -1483,9 +1491,9 @@ public final class TownGameTests {
         int after = data.standing(cityId, town.id(), towns.onlineDays(town.id())).footing();
         helper.assertTrue(made == 2, "Two crates on a road: " + made);
         helper.assertTrue(chest.getItem(1).getCount() == 4 && chest.getItem(0).getCount() == 48, "The wanted sand first, then cobblestone");
-        // Builders like bulk materials: sand (wanted) is worth 9 and cobblestone 6, both 1.5 times.
-        int sum = Math.round(dev.primordia.core.civ.rival.TradeRace.hundredths(15 * 1.5, 1, 0) / 100f);
-        helper.assertTrue(Math.abs(after - before - sum) <= 2, "Bulk to a Builder counts 1.5 times: " + (after - before));
+        // Sand (wanted) is worth 9 and cobblestone 6, whatever the city's ways, and a little more as it thinks better of the town.
+        int sum = Math.round(dev.primordia.core.civ.rival.TradeRace.hundredths(15, 1, dev.primordia.neoforge.civ.rival.RivalCities.relation(server, data.get(cityId).orElseThrow(), town)) / 100f);
+        helper.assertTrue(Math.abs(after - before - sum) <= 2, "Two crates count as what they are worth: " + (after - before));
         helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.AIR.defaultBlockState());
 
         cleanUp(helper, tribe);
@@ -5031,7 +5039,7 @@ public final class TownGameTests {
             data.addToAtlas(b.id(), city);
             data.addToAtlas(b.id(), first);
 
-            dev.primordia.neoforge.civ.rival.RivalCities.addLoyalty(server, city, b.id(), 100, dev.primordia.core.civ.rival.LoyaltySource.TRADE, false);
+            dev.primordia.neoforge.civ.rival.RivalCities.addLoyalty(server, city, b.id(), 100, dev.primordia.core.civ.rival.LoyaltySource.TRADE);
             // At most 75 (a hostile city or a shy trait can hold it lower).
             helper.assertTrue(data.existing(city, b.id()).orElseThrow().footing() <= dev.primordia.core.civ.rival.ContestRules.CHALLENGE_CAP,
                     "A challenger stops at 75");
@@ -5094,7 +5102,7 @@ public final class TownGameTests {
             helper.assertTrue(dev.primordia.neoforge.civ.Spire.banners(server, a).stream().noneMatch(x -> made.contains(x.city())),
                     "Free cities never count for the Spire");
 
-            dev.primordia.neoforge.civ.rival.RivalCities.addLoyalty(server, city, a.id(), 100, dev.primordia.core.civ.rival.LoyaltySource.TRADE, false);
+            dev.primordia.neoforge.civ.rival.RivalCities.addLoyalty(server, city, a.id(), 100, dev.primordia.core.civ.rival.LoyaltySource.TRADE);
             helper.assertFalse(data.existing(city, a.id()).orElseThrow().holds(), "Full loyalty still never joins a free city");
             helper.assertFalse(dev.primordia.neoforge.civ.rival.RivalCities.join(server, city, a.id(), dev.primordia.core.civ.rival.HeldKind.JOINED, 100),
                     "Nor can it be joined outright");
