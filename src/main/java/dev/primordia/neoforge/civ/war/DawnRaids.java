@@ -133,14 +133,11 @@ public final class DawnRaids {
         return out;
     }
 
-    /** The cities on the town's Atlas that stand by this one: under one ruler with it, or trading with it. */
+    /** The cities on the town's Atlas that trade with this one, one for each nation. Those of its own nation think what it does ({@link dev.primordia.neoforge.civ.rival.Opinions}). */
     public static List<RivalCity> friends(MinecraftServer server, RivalCity c, Town t) {
         RivalCityData data = RivalCityData.get(server);
-        List<RivalCity> out = new ArrayList<>();
-        for (UUID id : data.atlas(t.id())) {
-            if (id.equals(c.id()) || data.existing(id, t.id()).map(CityStanding::holds).orElse(false)) continue;
-            if (Civilizations.together(server, c.id(), id) || RivalActs.Data.get(server).trades(c.id(), id)) data.get(id).ifPresent(out::add);
-        }
-        return out;
+        List<UUID> partners = data.atlas(t.id()).stream().filter(id -> !id.equals(c.id()) && !data.existing(id, t.id()).map(CityStanding::holds).orElse(false)
+                && RivalActs.Data.get(server).trades(c.id(), id)).toList();
+        return dev.primordia.neoforge.civ.rival.Opinions.apiece(server, partners, c.id()).stream().map(data::get).flatMap(Optional::stream).toList();
     }
 }

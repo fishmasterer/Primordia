@@ -28,6 +28,7 @@ import dev.primordia.neoforge.civ.rival.CityTalk;
 import dev.primordia.neoforge.civ.rival.Dealings;
 import dev.primordia.neoforge.civ.rival.Demands;
 import dev.primordia.neoforge.civ.rival.RivalActs;
+import dev.primordia.neoforge.civ.rival.Opinions;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
@@ -133,6 +134,49 @@ public final class CivilizationGameTests {
     }
 
     /** A ruler dies, and the lords choose the next: what was agreed goes along (docs/clans.md). */
+    @GameTest(template = "floor", batch = "civilizations_opinion")
+    public static void aNationHasOneMind(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p.getUUID(), AWAY);
+        try {
+            List<RivalCity> all = new ArrayList<>();
+            for (int i = 0; i < 4; i++) all.add(city(helper, t, "City " + i, 150 * i, 10 + i));
+            RivalCity far = city(helper, t, "Far", 9000, 30);
+            // An old world: a number for each city, and the cities in no civilization yet.
+            Opinions.forTestsOld(server, t.id(), Map.of(all.get(0).id(), -60, all.get(1).id(), 25, far.id(), 40));
+            helper.assertTrue(Opinions.of(server, all.get(0).id(), t.id()) == -60 && Opinions.of(server, all.get(1).id(), t.id()) == 25, "Alone, each keeps its own");
+            Civilizations.ensure(server, all);
+            Civilizations.ensure(server, List.of(far));
+            Civilization v = Civilizations.of(server, all.get(0).id()).orElseThrow();
+            helper.assertTrue(v.cities().size() >= 2 && !v.has(far.id()), "The near ones stand together: " + v);
+            int with = v.has(all.get(1).id()) ? -17 : -60;
+            for (UUID c : v.cities()) helper.assertTrue(Opinions.of(server, c, t.id()) == with, "One mind, the average of those that had met the town: " + Opinions.of(server, c, t.id()) + " for " + with);
+            helper.assertTrue(Opinions.of(server, v.id(), t.id()) == with && Opinions.of(server, far.id(), t.id()) == 40, "Asked by the civilization's id too; the far one keeps its own");
+
+            UUID one = v.cities().get(0), two = v.cities().get(1);
+            Opinions.change(server, one, t.id(), 10);
+            helper.assertTrue(Opinions.of(server, two, t.id()) == with + 10, "A deed done to one is known to all");
+            RivalCities.addRelation(server, two, t.id(), 5, "test");
+            helper.assertTrue(Opinions.of(server, one, t.id()) == with + 15 && Opinions.apiece(server, v.cities(), far.id()).size() == 1 && Opinions.apiece(server, v.cities(), one).isEmpty(), "and counts once");
+
+            // Its capital moves, and the mind stays.
+            Civilizations.crown(server, v.id(), v.cities().stream().filter(c -> !c.equals(v.capital())).findFirst().orElseThrow());
+            helper.assertTrue(Opinions.of(server, v.id(), t.id()) == with + 15, "Another capital, the same mind");
+
+            // A town takes one: it goes on from what they all thought, by itself.
+            RivalCities.join(server, one, t.id(), HeldKind.JOINED, 60);
+            helper.assertTrue(Civilizations.of(server, one).isEmpty(), "Out of its civilization");
+            int took = Opinions.of(server, one, t.id()), rest = Opinions.of(server, two, t.id());
+            helper.assertTrue(took == with + 15 && rest == with + 15, "Both as before: " + took + ", " + rest);
+            Opinions.change(server, one, t.id(), 30);
+            helper.assertTrue(Opinions.of(server, two, t.id()) == rest, "What the town does for its own is nothing to the rest");
+        } finally {
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "civilizations_crown")
     public static void lordsChooseWhoRules(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);

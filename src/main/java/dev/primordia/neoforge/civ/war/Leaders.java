@@ -280,7 +280,7 @@ public final class Leaders {
         if (ruler) Civilizations.of(server, c.id()).ifPresent(v -> Clans.crownless(server, v));
         for (var t : RivalActs.townsKnowing(server, c.id())) {
             int was = RivalCities.relation(server, c, t);
-            RivalCities.addRelation(server, c.id(), t.id(), LeaderRules.carried(was) - was, "heir");
+            if (Civilizations.isSeat(server, c.id())) RivalCities.addRelation(server, c.id(), t.id(), LeaderRules.carried(was) - was, "heir"); // a governor doesn't speak for the nation
             RivalActs.tell(server, t, Notify.text(ruler ? "civ.leader.ruler_fell" : "civ.leader.fell", fallen.name(), of, by).withStyle(ChatFormatting.GOLD));
             RivalActs.tell(server, t, Notify.text(heir.family() ? "civ.leader.heir_family" : "civ.leader.heir", heir.name(), fallen.name()).withStyle(ChatFormatting.GOLD));
         }

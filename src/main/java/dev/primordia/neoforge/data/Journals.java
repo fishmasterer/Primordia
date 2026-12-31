@@ -481,8 +481,7 @@ public final class Journals {
                 if (st.isEmpty() || !st.get().met()) continue;
                 String state = st.get().held().map(h -> h.kind().name().toLowerCase(java.util.Locale.ROOT)).orElse("met");
                 if (!state.equals("met")) won++;
-                int meter = dev.primordia.neoforge.faction.Relations.get(p.server, dev.primordia.core.faction.Side.town(t.id()),
-                        dev.primordia.core.faction.Side.city(id)).meter();
+                int meter = dev.primordia.neoforge.civ.rival.Opinions.of(p.server, id, t.id());
                 int relation = dev.primordia.core.civ.rival.RivalCityRules.relation(meter, dev.primordia.neoforge.civ.rival.RivalCities.standing(p.server, c.get(), t));
                 rivals.add(new dev.primordia.core.journal.HomePage.Rival(c.get().name(), relation, state,
                         c.get().size().displayName + ", " + dev.primordia.core.civ.rival.AtlasView.footing(st.get())));
