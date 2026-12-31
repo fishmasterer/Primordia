@@ -65,8 +65,7 @@ public final class CreatureLook {
     }
 
     public record Mesh(List<OrientedBox> boxes, Frame head, double headHalfW, double headHalfH, double headHalfL,
-                       Set<Integer> drawnPlacements, List<Integer> owners, int headFrom, int headTo, Map<Integer, List<Mount>> mounts, int bodyBoxes,
-                       OrganSeat.Rest rest) {
+                       Set<Integer> drawnPlacements, List<Integer> owners, int headFrom, int headTo, Map<Integer, List<Mount>> mounts, int bodyBoxes) {
         /** The plain head box, on whose surface {@link #headSurface} places what rides the head. */
         public OrientedBox headBox() {
             return new OrientedBox(head.o(), head.x(), head.y(), head.z(), headHalfW, headHalfH, headHalfL, OrientedBox.Paint.BASE);
@@ -75,8 +74,6 @@ public final class CreatureLook {
 
     /** How a part follows a drag in the editor. */
     public enum Hold {
-        /** On whatever spot of the hide it is put, limbs and tail too: an organ ({@link OrganSeat}). */
-        ANYWHERE,
         /** Over the body, by its place along the spine and its angle around it. */
         SURFACE,
         /** From a place the head or body gives it, by the placement's offset (eyes, mouths, arms with a drawn shoulder). */
@@ -1389,7 +1386,6 @@ public final class CreatureLook {
                 drawn.add(i);
                 continue;
             }
-            if (OrganMotion.organ(art)) continue; // grown on last, when the limbs it may be on are there
             Map<String, Vec3> bp = new HashMap<>();
             PartAnim.Clip flare = art.anim().clip("flare"), idle = art.anim().clip("idle");
             if (flare != null) {
@@ -1429,8 +1425,8 @@ public final class CreatureLook {
             List<Mount> held = new ArrayList<>(List.of(new Mount(Hold.SURFACE, f, 1, 1, f.o())));
             int partFrom = out.size();
             Map<String, Vec3> swell = new HashMap<>();
-            if (!face.downed() && OrganMotion.has(art)) OrganMotion.add(bp, swell, art, t, life.windup(), threat ? attack : 0, life.rest(), seed ^ i);
-            if (!onHead && !p.mirror() && def.slot().is(PartSlot.BODY) && art.geo().bone("row0").isPresent()) drape(out, art, spine, p, i, bp, swell, grow);
+            if (!face.downed() && HideMotion.has(art)) HideMotion.add(swell, art, t, life.rest(), seed ^ i);
+            if (!onHead && !p.mirror() && def.slot().is(PartSlot.BODY) && HideMotion.has(art)) drape(out, art, spine, p, i, bp, swell, grow);
             else pose(out, art, turned(f, p.shape()), bp, 0, 0, b -> true, stretch(p.shape(), def.slot(), false).scale(grow), swell);
             if (troop.worn().containsKey(p.partId())) seated.put(p.partId(), new int[]{partFrom, out.size()});
             if (p.mirror()) {
@@ -1525,41 +1521,12 @@ public final class CreatureLook {
             mounts.computeIfAbsent(owner, k -> new ArrayList<>()).add(new Mount(Hold.SURFACE, new Frame(hip, hRight, hy, hz), 1, 1, hip));
         }
         own(owners, out, -1);
-        for (int i = 0; i < placements.size(); i++) {
-            PartPlacement p = placements.get(i);
-            PartArt art = arts.get(p.partId());
-            PartDefinition def = parts.get(p.partId()).orElse(null);
-            if (art == null || def == null || !def.slot().is(PartSlot.DETAIL) || !OrganMotion.organ(art)) continue;
-            if (rest == null) rest = new OrganSeat.Rest(List.copyOf(out.subList(0, owners.size())), List.copyOf(owners), List.copyOf(pose.spine()));
-            int partFrom = out.size();
-            Map<String, Vec3> bp = new HashMap<>(), swell = new HashMap<>();
-            if (!face.downed()) OrganMotion.add(bp, swell, art, t, life.windup(), threat ? attack : 0, life.rest(), seed ^ i);
-            double grow = LocomotionLook.size(p.scale()) * size(p.partId(), true) * inProportion(art, p.seg() >= HEAD_SEG);
-            List<Mount> held = new ArrayList<>();
-            for (int k = 0; k < p.instances(); k++) {
-                OrganSeat.Hold hold = organs.get(2 * i + k);
-                if (hold == null) {
-                    hold = organ(out.subList(0, owners.size()), owners, parts, spine, p, k == 0 ? p.angleDeg() : 360 - p.angleDeg(), headFrame, head, skullFrom, skullTo);
-                    if (hold == null) continue;
-                    organs.put(2 * i + k, hold);
-                }
-                Frame f = OrganSeat.now(hold, out, owners);
-                if (f == null) continue;
-                held.add(new Mount(Hold.ANYWHERE, f, k == 0 ? 1 : -1, 1, f.o()));
-                double fit = Math.max(0.5, Math.min(1, 1.1 * Math.min(hold.across(), hold.along()) / (width(art) * grow))); // no wider than the limb or the tail it is on
-                pose(out, art, turned(f, k == 0 ? p.shape() : p.shape().mirrored()), bp, 0, 0, b -> true, stretch(p.shape(), def.slot(), false).scale(grow * fit), swell);
-            }
-            if (troop.worn().containsKey(p.partId())) seated.put(p.partId(), new int[]{partFrom, out.size()});
-            mounts.put(i, held);
-            own(owners, out, i);
-            drawn.add(i);
-        }
         settle(out, owners, seated, parts, headFrame);
         if (dressed != null) {
             clothe(out);
             own(owners, out, -1);
         }
-        return new Mesh(out, headFrame, hw, hh, hl, drawn, owners, headFrom, headTo, mounts, posedAt.get()[0], rest);
+        return new Mesh(out, headFrame, hw, hh, hl, drawn, owners, headFrom, headTo, mounts, posedAt.get()[0]);
     }
 
     /** A leg as it is drawn on this body, the size of its art, and how much thicker than that its bones are so that they look able to carry the body. */
@@ -1866,6 +1833,8 @@ public final class CreatureLook {
 
     /** Half the width, and the length between the first and the last row, of the back a hide is drawn for, in model pixels. */
     private static final double HIDE_HALF = 6, HIDE_LONG = 13;
+    /** The stretch of the spine a hide may lie on, from the root of the tail to the shoulders: the neck bends on its own, so it stays bare. */
+    private static final double HIDE_FROM = 0.08, HIDE_TO = 0.76;
     /** How the rows of a hide sit, by its part's place in the list: how far up and half the width of the body for each. Under -1 less that place, how long the trunk is. In blocks. */
     private final Map<Integer, double[]> draped = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -1877,9 +1846,16 @@ public final class CreatureLook {
         double trunk = draped.computeIfAbsent(-1 - i, k -> new double[]{trunk(out)})[0], full = Math.max(1e-3, spine.pointAt(0).distanceTo(spine.pointAt(1)));
         double along = Math.max(0.6, Math.min(1.6, 0.8 * trunk / (HIDE_LONG * PX)));
         Vec3 shape = stretch(p.shape(), PartSlot.BODY, false);
-        List<GeoModel.Bone> rows = art.geo().bones().stream().filter(b -> b.name().startsWith("row") && b.name().length() == 4).toList();
+        List<GeoModel.Bone> rows = art.geo().bones().stream().filter(HideMotion::row).toList();
+        double front = 1e9, back = -1e9;
+        for (GeoModel.Bone b : art.geo().bones()) for (GeoModel.Cube q : b.cubes()) {
+            front = Math.min(front, q.origin().z());
+            back = Math.max(back, q.origin().z() + q.size().z());
+        }
+        double px = PX * along * grow * shape.z() / full, less = Math.min(1, (HIDE_TO - HIDE_FROM) / Math.max(1e-6, (back - front) * px)); // a hide longer than the trunk is drawn in to fit
+        double mid = clamp(p.seg(), HIDE_FROM + back * px * less, HIDE_TO + front * px * less), length = along * less;
         List<Frame> on = new ArrayList<>();
-        for (GeoModel.Bone row : rows) on.add(surface(spine, clamp(p.seg() - row.pivot().z() * PX * along * grow * shape.z() / full, 0.06, 0.9), p.angleDeg()));
+        for (GeoModel.Bone row : rows) on.add(surface(spine, mid - row.pivot().z() * px * less, p.angleDeg()));
         double[] fit = draped.computeIfAbsent(i, k -> { // up and half the width for each row, each between those beside it, so that the rows run on without a step
             int n = rows.size();
             double[] raw = new double[2 * n], even = new double[2 * n];
@@ -1898,7 +1874,7 @@ public final class CreatureLook {
             GeoModel.Bone row = rows.get(r);
             Frame f = on.get(r);
             double wide = Math.max(0.5, Math.min(2.2, fit[2 * r + 1] / (HIDE_HALF * PX)));
-            Vec3 st = new Vec3(wide * shape.x() * grow, Math.max(0.8, Math.min(1.25, Math.sqrt(wide))) * HIDE_THICK * shape.y() * grow, along * shape.z() * grow);
+            Vec3 st = new Vec3(wide * shape.x() * grow, Math.max(0.8, Math.min(1.25, Math.sqrt(wide))) * HIDE_THICK * shape.y() * grow, length * shape.z() * grow);
             Frame at = turned(new Frame(f.o().add(f.y().scale(fit[2 * r])), f.x(), f.y(), f.z()), p.shape());
             Vec3 pivot = row.pivot(); // the row's own foot comes to the frame, not the model's middle
             at = new Frame(at.at(-pivot.x() * st.x(), -pivot.y() * st.y(), -pivot.z() * st.z()), at.x(), at.y(), at.z());
@@ -2196,34 +2172,6 @@ public final class CreatureLook {
         return new Frame(f.o().add(f.x().scale(by.x())).add(f.y().scale(by.y())).add(f.z().scale(by.z())), f.x(), f.y(), f.z());
     }
 
-    /** What each organ grew on, by twice its place in the list, and one more for its mirror image. Found once, on the body at rest, as {@link #seats} are. */
-    private final Map<Integer, OrganSeat.Hold> organs = new java.util.concurrent.ConcurrentHashMap<>();
-
-    /** The body the organs were seated on, null on one without any. */
-    private volatile OrganSeat.Rest rest;
-
-    private OrganSeat.Hold organ(List<OrientedBox> out, List<Integer> owners, PartLookup parts, BodyMesher.Spine spine, PartPlacement p, double angle,
-                                 Frame headFrame, Piece head, int headFrom, int headTo) {
-        boolean[] limb = new boolean[out.size()], hide = new boolean[out.size()];
-        for (int i = 0; i < out.size(); i++) {
-            int owner = owners.get(i);
-            String id = owner < 0 ? null : genome.parts().get(owner).partId();
-            PartDefinition def = id == null ? null : parts.get(id).orElse(null);
-            limb[i] = def != null && (def.slot().is(PartSlot.LEG) || def.slot().is(PartSlot.ARM) || arts.get(id) != null && LocomotionLook.tailEnd(arts.get(id)));
-            hide[i] = limb[i] || owner < 0 || BodyKit.is(id);
-        }
-        Vec3 ahead = spine.tangentAt(p.seg()), way = BodyMesher.radialDir(ahead, angle), spot;
-        if (p.moved()) spot = OrganSeat.clear(out, i -> hide[i], OrganSeat.spot(spine, p, angle), way);
-        else {
-            boolean onHead = p.seg() >= HEAD_SEG;
-            Frame f = onHead ? headSurface(headFrame, head, p.seg(), angle) : surface(spine, p.seg(), angle);
-            if (kit != null) f = onHead ? onSkull(out, headFrom, headTo, f, headFrame) : angle > 60 && angle < 300 ? onHide(out, posedAt.get()[1], posedAt.get()[2], f) : onBack(out, f, p.partId());
-            way = f.y();
-            spot = OrganSeat.clear(out, i -> limb[i], f.o(), way); // a shoulder or a thigh over the flank: it grows on that
-        }
-        return OrganSeat.on(out, owners, i -> hide[i], spot, way, ahead);
-    }
-
     /** Is this point inside the body's solid hide? */
     private boolean inHide(List<OrientedBox> out, Vec3 p) {
         for (int i = posedAt.get()[1]; i < posedAt.get()[2] && i < out.size(); i++) {
@@ -2237,7 +2185,7 @@ public final class CreatureLook {
 
     /** The same for what stands on the back. On a wild creature it doesn't perch on a ridge or a hump narrower than it: it goes down to the back under it, if there is room. */
     private Frame onBack(List<OrientedBox> out, Frame f, String partId) {
-        boolean wild = (dev.primordia.core.wild.WildDesigns.WILD.equals(genome.author()) || arts.get(partId) != null && OrganMotion.has(arts.get(partId))) && !TroopParts.is(partId); // an organ swells out of the back itself, whoever wears it
+        boolean wild = (dev.primordia.core.wild.WildDesigns.WILD.equals(genome.author()) || arts.get(partId) != null && HideMotion.has(arts.get(partId))) && !TroopParts.is(partId); // a hide lies on the back itself, whoever wears it
         double gap = TroopParts.is(partId) ? Double.POSITIVE_INFINITY : 2 * PX;
         Frame on = wild ? onHide(out, posedAt.get()[1], posedAt.get()[2], f, 0.25 * across("chest"), gap) : f;
         Frame top = onHide(out, posedAt.get()[1], posedAt.get()[2], f, seated(partId), gap);

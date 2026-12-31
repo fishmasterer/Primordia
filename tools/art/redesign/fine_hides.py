@@ -11,9 +11,13 @@ import sys
 
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")]
 from fine import B, A, D, Sculpt, limb, ramp, hash2, grain, finish, fl, fur, locks, FRILL, FR, BONE, DARK  # noqa: E402
-from fine_organs import HEAT, SOUL  # noqa: E402
 
+HEAT = ((0xEC, 0xDC, 0xB4), (0xDC, 0xB4, 0x80), (0xCC, 0x92, 0x62), (0xA4, 0x60, 0x48), (0x6E, 0x3A, 0x34))
+SOUL = ((0xB8, 0xDC, 0xDC), (0x74, 0xB4, 0xB8), (0x40, 0x84, 0x90), (0x2A, 0x56, 0x66), (0x1C, 0x36, 0x46))
 CRYSTAL = ((0xF4, 0xFF, 0xFF), (0xC2, 0xF0, 0xF6), (0x86, 0xCC, 0xE0), (0x4E, 0x94, 0xB8), (0x30, 0x60, 0x84))
+
+
+def tier(name, t): return name if t == 1 else f"{name}_{t}"
 
 
 def row(s, i, z): return s.bone(f"row{i}", "socket", pivot=(0, 0, z))
@@ -68,21 +72,25 @@ def rimmed(ch=B, rim=A, tone=0.0, edge=1, knob=0):
 def horny(i, n): return lambda c: ramp(BONE, c.tone + (1.6 if i == 0 else 0.4 if i < n - 1 else -0.8))
 
 
-def body_plates():
-    """An armoured dinosaur's back: five bands of plate that lap over one another like a roof, a pale rim to each and a pair of low bone studs."""
-    s = Sculpt("body_plates", limb("scales", 201, 0))
+def body_plates(t=1):
+    """An armoured dinosaur's back: five bands of plate that lap over one another like a roof, a pale rim to each and a pair of low bone studs.
+    II grows a spike out from the edge of the middle bands; III longer spikes, on the last band too, and a keel of blades down the middle."""
+    s = Sculpt(tier("body_plates", t), limb("scales", 201, 0))
     for i, z in enumerate((-10, -5, 0, 5, 10)):
         b = row(s, i, z); k = 0.9 - 0.12 * abs(i - 1.5); arch(s, b, z, 7, rimmed(tone=0.3), top=10, drop=(0, 6, 6, 5, 3)[i], lift=0.3 * (4 - i) * 0.3)
         for x in (1, -1):
             s.box(b, (x * 2.6 - 1.5, 0.6, z - 1), (3, 2, 4), mat=lambda c: ramp(BONE, c.tone + 0.8), rot=(12, 0, 0), pivot=(0, 1, z)); s.box(b, (x * 2.6 - 0.5, 2, z + 0.6), (1, 2, 2), mat=lambda c: ramp(BONE, c.tone - 0.3), rot=(12, 0, 0), pivot=(0, 1, z))
             s.box(b, (x * 8 - 1, 0, z), (2, 2, 3), mat=lambda c: ramp(BONE, c.tone + 1), rot=(0, 0, -x * 40), pivot=(x * 7.4, 0, z))
+            if t > 1 and 0 < i < 3 + t // 2 + t // 3: spike(s, b, (x * 9, -1.4, z), ((3, 3, 14, -x * 74), (2 + t // 3, 2, 10, x * 6), (2, 1, 8, x * 8)), horny)
+        if t > 2: spike(s, b, (0, 1.6, z), ((2, 3, 28, 0), (2, 2, 14, 0), (1 + (0 < i < 4), 1, 8, 0)), horny)
     s.clip("brace", 1.0, {f"row{i}": [(0, [0, 0, 0]), (0.25, [6 - 2 * i, 0, 0]), (0.6, [6 - 2 * i, 0, 0]), (1, [0, 0, 0])] for i in range(5)})
-    finish(s.p, "BODY", 0.3, "back", 0.5, 0, False, min_w=64); grain("body_plates")
+    finish(s.p, "BODY", 0.3, "back", 0.5, 0, False, min_w=64); grain(tier("body_plates", t))
 
 
-def slag_plates():
-    """Lava that set on the hide and broke as the beast grew: uneven dark slabs that tilt against each other, over seams that still glow."""
-    s = Sculpt("slag_plates", limb("smooth", 202, 0))
+def slag_plates(t=1):
+    """Lava that set on the hide and broke as the beast grew: uneven dark slabs that tilt against each other, over seams that still glow.
+    II pushes slabs up on end along the back; III more and taller ones, and the seams run up through them."""
+    s = Sculpt(tier("slag_plates", t), limb("smooth", 202, 0))
 
     def ember(c):
         h = hash2(fl(c.x / 2), fl(c.y / 2), fl(c.z / 2), 5); return ("lit", HEAT[2 if h < 0.5 else 3 if h < 0.85 else 1], 60)
@@ -97,9 +105,12 @@ def slag_plates():
         for j, (x, y, dz, w, h, d, rx, ry, rz) in enumerate(((-3.4, 1, -0.6, 6, 3, 6, 5, 9, 7), (3, 1.4, 0.8, 6, 3, 7, -6, -7, -9), (7.6, -1.6, -1, 6, 3, 6, 4, 6, -44), (-7.8, -1.4, 0.8, 6, 3, 7, -4, -5, 40), (9.6, -5.6, 0.4, 3, 6, 6, 0, 5, 9), (-9.6, -5.4, -0.6, 3, 6, 5, 0, -6, -9))):
             if i % 2: x, ry, rz = -x, -ry, -rz
             s.box(b, (x - w / 2, y - h / 2, z + dz - d / 2), (w, h, d), mat=slab, rot=(rx, ry, rz), pivot=(x, y, z + dz))
+        for j, (x, dz, w, h, d, rx, rz) in enumerate(((-2.6, 1, 4, 6, 3, 24, 10), (3.2, -1.4, 3, 5, 4, 14, -16), (0.4, 2.6, 3, 8, 3, 30, 3), (-6.6, -1, 3, 5, 4, 12, 40), (6.8, 1, 3, 5, 4, 16, -40))[:(0, 2, 5)[t - 1]]):
+            if i % 2: x, rz = -x, -rz
+            s.box(b, (x - w / 2, 0, z + dz - d / 2), (w, h, d), mat=lambda c: ember(c) if t > 2 and abs(c.n[1]) < 0.5 and c.fx == 1 and c.fy > 1 else slab(c), rot=(rx, 0, rz), pivot=(x, 0, z + dz))
         if i < 2: s.box(b, (-1.5, 1.6, z - 1), (4, 4, 4), mat=slab, rot=(24, 20, 14 - 30 * i), pivot=(0, 2, z))
     s.clip("brace", 1.0, {f"row{i}": [(0, [0, 0, 0]), (0.3, [5, 0, 0]), (0.6, [5, 0, 0]), (1, [0, 0, 0])] for i in range(3)})
-    finish(s.p, "BODY", 0.3, "nether", 0.5, 0, False, min_w=64, glow=True); grain("slag_plates")
+    finish(s.p, "BODY", 0.3, "nether", 0.5, 0, False, min_w=64, glow=True); grain(tier("slag_plates", t))
 
 
 def lithic_shell():
@@ -165,14 +176,14 @@ def torso_shell():
         return (1.1, A) if e == 0 else (2.4, B) if e == 1 else (1.2, B) if e == 2 else (0.9, D)
     s.box(b, (-8, -3, -12), (16, 5, 24)); s.box(b, (-9, -3.04, -9), (18, 5, 18))
     for z, w, h in ((-9.4, 6, 4.6), (-4.4, 7, 7.6), (1, 7, 8.4), (6.2, 7, 6.8), (10.2, 6, 3.8)):                               # along the ridge
-        tilt = -z * 3.4; d = 6; s.box(b, (-w / 2, h - 3, z - d / 2), (w, 3, d), mat=scute, rot=(-tilt * 0.9 if False else tilt * -0.9, 0, 0), pivot=(0, h, z)); s.box(b, (-w / 2 + 1.5, h - 0.8, z - d / 2 + 1.5), (w - 3, 2, d - 3), mat=scute, rot=(-tilt * 0.9, 0, 0), pivot=(0, h, z))
+        tilt = -z * 3.4; d = 6; s.box(b, (-w / 2, h - 3, z - d / 2), (w, 3, d), mat=scute, rot=(-tilt * 0.9, 0, 0), pivot=(0, h, z)); s.box(b, (-w / 2 + 1.5, h - 0.8, z - d / 2 + 1.5), (w - 3, 2, d - 3), mat=scute, rot=(-tilt * 0.9, 0, 0), pivot=(0, h, z))
         s.box(b, (-w / 2 - 1, -1, z - d / 2 + 0.4), (w + 2, max(1, round(h - 0.6)), d - 1), mat=lambda c: (c.tone + 1.4, B))
     for x in (1, -1):
         for z, h, k in ((-7, 3.8, 0), (-1.4, 5.2, 0), (4.6, 4.8, 0), (9, 2.8, 1)):                                         # down the sides
             d = 6 - k; s.box(b, (x * 6 - 3.5, h - 2.5, z - d / 2), (7, 3, d), mat=scute, rot=(z * -2, 0, -x * 46), pivot=(x * 6, h - 1, z)); s.box(b, (x * 6 - 2, h - 0.3, z - d / 2 + 1.5), (4, 1, d - 3), mat=scute, rot=(z * -2, 0, -x * 46), pivot=(x * 6, h - 1, z))
         for i in range(5): z = -10 + i * 5; s.box(b, (x * 10 - 2.5, -2.4, z - 2.4), (5, 2, 5), mat=lambda c: (c.tone + 0.2, A) if c.z % 5 > 0.9 else (2.8, A), rot=(0, x * (z * 1.6), -x * 20), pivot=(x * 9, -2, z))
     for z in (1, -1):
-        for x in (-4, 0, 4): s.box(b, (x - 2, -2.2, z * 12.4 - 2), (4, 2, 4), mat=lambda c: (c.tone + 0.2, A), rot=(z * -16 if False else z * 16, 0, 0), pivot=(x, -1, z * 12))
+        for x in (-4, 0, 4): s.box(b, (x - 2, -2.2, z * 12.4 - 2), (4, 2, 4), mat=lambda c: (c.tone + 0.2, A), rot=(z * 16, 0, 0), pivot=(x, -1, z * 12))
     finish(s.p, "BODY", 0.4, "back", 0.48, 0, False, min_w=128); grain("torso_shell")
 
 
@@ -280,14 +291,15 @@ def slime_skin():
         for x in (1, -1):
             blob(s, b, (x * 9.6, -6, z), (3, 3, 6), mat=wet)
             for j, dz in enumerate((-1.6, 1.8)):
-                l = 2 + fl(hash2(i, j, x + 2) * 5); q = s.bone(f"fill{(i * 2 + j) % 8}" if False else f"drop{i}{'lr'[x > 0]}{j}", b, pivot=(x * 9.8, -6, z + dz)); s.box(q, (x * 9.8 - 1, -6 - l, z + dz - 1), (2, l, 2), mat=wet); s.box(q, (x * 9.8 - 1.5, -7.6 - l, z + dz - 1.5), (3, 2, 3), mat=lambda c: ("fix", (0xF2, 0xFF, 0xF4)) if c.fx == 1 and c.fy == 0 and abs(c.n[0]) > 0.5 else (1, B))
+                l = 2 + fl(hash2(i, j, x + 2) * 5); q = s.bone(f"drop{i}{'lr'[x > 0]}{j}", b, pivot=(x * 9.8, -6, z + dz)); s.box(q, (x * 9.8 - 1, -6 - l, z + dz - 1), (2, l, 2), mat=wet); s.box(q, (x * 9.8 - 1.5, -7.6 - l, z + dz - 1.5), (3, 2, 3), mat=lambda c: ("fix", (0xF2, 0xFF, 0xF4)) if c.fx == 1 and c.fy == 0 and abs(c.n[0]) > 0.5 else (1, B))
         if i in (0, 2): blob(s, b, (2.6 - 2.6 * i, 1.6, z), (4, 3, 4), mat=lambda c: ("fix", (0xF2, 0xFF, 0xF4)) if c.n[1] > 0.5 and c.fx == 1 and c.fy == 1 else (0.6, B)); blob(s, b, (-2 + i, 1.4, z + 2.4), (3, 2, 3), mat=lambda c: ("fix", (0xF2, 0xFF, 0xF4)) if c.n[1] > 0.5 and c.fx == 1 and c.fy == 1 else (0.6, B))
     finish(s.p, "BODY", 0.2, "outer", 0.5, 0, False, min_w=64); grain("slime_skin")
 
 
-def cinder_hide():
-    """Charred scales: thick dark scutes in staggered rows, each lifted at its hind edge, with embers showing in the gaps under them."""
-    s = Sculpt("cinder_hide", limb("scales", 212, 0))
+def cinder_hide(t=1):
+    """Charred scales: thick dark scutes in staggered rows, each lifted at its hind edge, with embers showing in the gaps under them.
+    II lifts them more over a crest of standing scales; III makes the crest taller, with a lower one on each side, all burning at the edge."""
+    s = Sculpt(tier("cinder_hide", t), limb("scales", 212, 0))
 
     def ember(c): return ("lit", HEAT[1 if hash2(fl(c.x), fl(c.z), 4) < 0.2 else 2 if hash2(fl(c.x), fl(c.y), fl(c.z)) < 0.6 else 3], 60)
 
@@ -299,10 +311,12 @@ def cinder_hide():
         cols = (-9, -6, -2, 2, 6, 9) if i % 2 else (-8, -4, 0, 4, 8)
         for x in cols:
             a = abs(x); y, r = (0.6, 0) if a < 5 else (-0.8, 34) if a < 7 else (-2.4, 56) if a < 9 else (-4.6, 80)
-            s.box(b, (x - 2, y, z - 2.6), (4, 1, 6), mat=char, rot=(10, 0, -r * (1 if x > 0 else -1)), pivot=(x, y, z - 2.6))
+            s.box(b, (x - 2, y, z - 2.6), (4, 1, 6), mat=char, rot=(6 + 4 * t, 0, -r * (1 if x > 0 else -1)), pivot=(x, y, z - 2.6))
             if a < 7: s.box(b, (x - 1, y + 0.7, z - 1.4), (2, 1, 4), mat=char, rot=(12, 0, -r * (1 if x > 0 else -1)), pivot=(x, y, z - 2.6))
+        for x, h, r in ((0, 3 + t, 0), (4.6, 1 + t, -24), (-4.6, 1 + t, 24))[:(0, 1, 3)[t - 1]]:
+            for dz, k in ((-0.6, 0), (1.8, -1)): s.box(b, (x - 1.5 - 0.5 * k, 0, z + dz - 0.5), (3 + k, h + k, 1), mat=lambda c: ember(c) if c.fy == 0 and t > 2 or c.n[2] > 0.5 and c.fy < 2 else char(c), rot=(38, 0, r), pivot=(x, 0, z + dz))
         for x in (1, -1): s.box(b, (x * 9.6 - 0.5, -8, z - 2 + (i % 2)), (1, 5, 4), mat=char, rot=(0, 0, x * 9), pivot=(x * 9.4, -3, z))
-    finish(s.p, "BODY", 0.2, "nether", 0.5, 0, False, min_w=64, glow=True); grain("cinder_hide")
+    finish(s.p, "BODY", 0.2, "nether", 0.5, 0, False, min_w=64, glow=True); grain(tier("cinder_hide", t))
 
 
 def torso_segments():
@@ -316,12 +330,21 @@ def torso_segments():
         if hind < 2: return (1.2 + hind, D)
         return (c.tone + (0.9 if hind == 2 else -0.5 if hind == 4 else 0), B)
     for i, z in enumerate((-9, -3, 3, 9)):
-        b = row(s, i, z); arch(s, b, z, 8, hoop, t=1.0 and 2, top=11, drop=6, flare=6, lift=0.5 - 0.3 * i, slope=40)
+        b = row(s, i, z); arch(s, b, z, 8, hoop, top=11, drop=6, flare=6, lift=0.5 - 0.3 * i, slope=40)
         for x in (1, -1): s.box(b, (x * 10 - 1, -11, z - 1), (2, 3, 4), mat=lambda c: (c.tone, D), rot=(-18, 0, x * 8), pivot=(x * 9, -8, z)); s.box(b, (x * 10 - 0.5, -13, z), (1, 3, 2), mat=lambda c: (c.tone - 0.5, A), rot=(-18, 0, x * 8), pivot=(x * 9, -8, z))
     finish(s.p, "BODY", 0.3, "forms", 0.42, 0, False, min_w=64); grain("torso_segments")
 
 
-ALL = {f.__name__: f for f in (body_plates, slag_plates, lithic_shell, mammoth_pelt, torso_shell, torso_hump, torso_belly, scoria_crust, abyssal_hide, mycel_mantle, slime_skin, cinder_hide, torso_segments)}
+def tiers(part):
+    """The same part, drawn at all three of its tiers."""
+    def draw():
+        for t in (1, 2, 3): part(t)
+    draw.__name__ = part.__name__
+    return draw
+
+
+ALL = [tiers(p) for p in (body_plates, slag_plates, cinder_hide)] + [lithic_shell, mammoth_pelt, torso_shell, torso_hump, torso_belly, scoria_crust, abyssal_hide, mycel_mantle, slime_skin, torso_segments]
 
 if __name__ == "__main__":
-    for n in sys.argv[1:] or ALL: ALL[n]()
+    for f in ALL:
+        if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()

@@ -7,7 +7,6 @@ import dev.primordia.core.genome.EditorGeometry;
 import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.look.CreatureLook;
-import dev.primordia.core.look.OrganSeat;
 import dev.primordia.core.part.GenomeValidator;
 import dev.primordia.core.part.PartSlot;
 
@@ -24,9 +23,6 @@ public final class PartDrag {
 
     /** A mouth or a middle eye this near the head's middle line, in blocks, clicks onto it. */
     static final double MIDDLE_SNAP = 0.04;
-
-    /** An organ this near the middle line, in blocks, sits on it, alone; farther out it has a twin on the other side. */
-    private static final double ONE_MIDDLE = 0.1;
 
     /** How the part follows a drag; {@link CreatureLook.Hold#SURFACE} when it isn't drawn from art. */
     public static CreatureLook.Hold hold(BodyMesher.Built drawn, int part) {
@@ -90,7 +86,6 @@ public final class PartDrag {
         CreatureLook.Hold hold = hold(drawn, part);
         if (hold == CreatureLook.Hold.FIXED) return p;
         List<OrientedBox> body = drawn.boxes().subList(0, Math.min(bodyBoxes, drawn.boxes().size()));
-        if (hold == CreatureLook.Hold.ANYWHERE) return anywhere(drawn, body, spine, part, p, origin, dir, oneSide);
         if (hold == CreatureLook.Hold.SOCKET) return fromSocket(drawn, body, part, inHand(p, slot, sculpted), slot, origin, dir, oneSide);
 
         CreatureLook.Mesh mesh = drawn.mesh();
@@ -117,35 +112,6 @@ public final class PartDrag {
         // Off the body the part keeps following: aim at the spine point nearest the mouse ray.
         Vec3 point = hit != null ? hit.point() : EditorGeometry.nearestOnRay(origin, dir, spine);
         return EditorGeometry.moveTo(p, slot, EditorGeometry.surfaceAt(point, spine), oneSide);
-    }
-
-    /** An organ on whatever is under the mouse: the body, the head, the tail or a limb. It keeps to the middle line where it is near it. */
-    private static PartPlacement anywhere(BodyMesher.Built drawn, List<OrientedBox> body, List<Vec3> spine, int part, PartPlacement p,
-                                          Vec3 origin, Vec3 dir, boolean oneSide) {
-        List<OrientedBox> on = new ArrayList<>(body);
-        List<Integer> which = new ArrayList<>();
-        for (int i = 0; i < body.size(); i++) which.add(i);
-        for (int i = body.size(); i < drawn.boxes().size() && i < drawn.owners().size(); i++) {
-            if (drawn.owners().get(i) == part) continue;
-            on.add(drawn.boxes().get(i));
-            which.add(i);
-        }
-        EditorGeometry.Hit hit = EditorGeometry.raycast(origin, dir, on);
-        Vec3 point = hit != null ? hit.point() : EditorGeometry.nearestOnRay(origin, dir, spine);
-        if (hit != null && drawn.mesh().rest() != null) {
-            // The place is kept as it is on the body at rest: the tail that is drawn now sways, and the legs may be walking.
-            point = drawn.mesh().rest().at(drawn.boxes(), drawn.owners(), which.get(hit.box()), point);
-            spine = drawn.mesh().rest().spine();
-        }
-        EditorGeometry.Surface at = EditorGeometry.surfaceAt(point, spine);
-        int last = spine.size() - 1, i = (int) Math.min(last - 1, at.seg() * last);
-        Vec3 a = spine.get(i), b = spine.get(i + 1), middle = a.add(b.sub(a).scale(at.seg() * last - i)), ahead = b.sub(a).normalize();
-        double turn = at.angleDeg(), side = Math.sin(Math.toRadians(turn)) * point.distanceTo(middle);
-        boolean one = Math.abs(side) <= ONE_MIDDLE;
-        if (one) turn = Math.cos(Math.toRadians(turn)) >= 0 ? 0 : 180;
-        PartPlacement placed = new PartPlacement(p.partId(), at.seg(), !one && !oneSide && turn > 180 ? 360 - turn : turn, p.offset(), p.scale(), !one && !oneSide, p.shape());
-        // Off the body it follows along the hide nearest the mouse; how far out that is, the look finds.
-        return withOffset(placed, OrganSeat.offset(point, middle, BodyMesher.radialDir(ahead, turn), ahead));
     }
 
     /** Whether a point on the head's art is well behind the skull itself. */

@@ -1,0 +1,54 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.primordia.stun_gland.idle": {
+   "animation_length": 3.0,
+   "bones": {
+    "gland": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "1.50": [
+       -3,
+       0,
+       0
+      ],
+      "3.00": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "loop": true
+  },
+  "animation.primordia.stun_gland.flare": {
+   "animation_length": 0.8,
+   "bones": {
+    "gland": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "0.12": [
+       -14,
+       0,
+       0
+      ],
+      "0.80": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  }
+ }
+}

@@ -230,7 +230,7 @@ public final class CoreTests {
         GroundedBodyTests.run();
         KeepClearTests.run();
         EditorFeelTests.run();
-        OrganSeatTests.run();
+        HideTests.run();
         EditorStageTests.run(RealParts.ALL.values());
         ApexLookTests.run();
         LairHomeTests.run();
