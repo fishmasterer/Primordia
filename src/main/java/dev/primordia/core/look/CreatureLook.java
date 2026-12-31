@@ -608,7 +608,9 @@ public final class CreatureLook {
 
         List<Piece> pieces = new ArrayList<>();
         int along = 0;
-        String pattern = g.paint().pattern() == null ? "solid" : g.paint().pattern();
+        // A coat's marking goes over the finished body (CleanCoat); only small swimmers still have it drawn on their parts' sheets.
+        boolean clean = !sea || sculptedBody;
+        String pattern = g.paint().pattern() == null ? "solid" : !clean ? g.paint().pattern() : BodyPainter.calm(g.paint().pattern()) ? "calm" : "solid";
         Hide hide = Hide.of(g, seed);
         int total = 0;
         for (Dim d : dims) total += d.d;
@@ -646,7 +648,7 @@ public final class CreatureLook {
         if (!sea || look.kit != null) { // small swimmers keep theirs until they have a new shape
             CreatureRig.Motion still = new CreatureRig.Motion(0, 0, 0, 0);
             CreatureRig.Pose stands = rig.pose(still, CreatureRig.FLAT, look.lift);
-            CleanCoat.paint(atlas, ramps, g, parts, look.mesh(parts, rig, stands, still, 0, FaceInput.NONE), stands.spine(), rig::radiusAt);
+            look.anyGlowParts |= CleanCoat.paint(atlas, glow, ramps, g, parts, look.mesh(parts, rig, stands, still, 0, FaceInput.NONE), stands.spine(), rig::radiusAt, seed);
         }
         if (troop.dress().on()) look.dress(parts, rig);
         if (look.kit != null || !troop.worn().isEmpty()) { // its parts are seated as it stands at rest, not as it happens to be seen first
