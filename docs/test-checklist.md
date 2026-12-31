@@ -48,6 +48,21 @@ The box shows your creatures whole, and friends grow parts you pick.
 - [ ] Press A wild alpha.
   - **Should happen:** It is darker than its kind with gold markings and one big part, stands proud, and has a gold crown by its name.
 
+### Soldiers eat in place of pay
+
+Your fighters are your first soldiers, your Houses raise more, and all of them eat from your store.
+
+**Set it up:** A town with a Barracks and a dozen troops. You stand at its Hall.
+
+- [ ] Press the Party key (O) and read the line over the garrison.
+  - **Should happen:** It says how much food they eat a day, and names no wages.
+- [ ] Hold the mouse over Recruit a citizen.
+  - **Should happen:** It says how many more can join today, or that you need a House or a Barracks first.
+- [ ] Press Next dawn.
+  - **Should happen:** The store has less food, and the town's fund paid no wages.
+- [ ] Shape a body for fighters at the Nest, then look at your garrison.
+  - **Should happen:** Your own soldiers wear it.
+
 ## 0.45.0
 
 ### Every time
@@ -1007,13 +1022,13 @@ Say what becomes of a city and its beaten garrison, then hold it.
 - [ ] Pick Mercy, Pillage or Devastate, then press Decide.
   - **Should happen:** A line says what your town took. Pillage and Devastate cost loyalty.
 - [ ] Press the Party key (O).
-  - **Should happen:** The city's garrison is on the left, and above it what it costs a day and how many keep it quiet.
+  - **Should happen:** The city's garrison is on the left, and above it what its troops are worth and how many keep it quiet.
 - [ ] Click some of its troops and press Take as captives, leave some of your own there, then press Done.
   - **Should happen:** Its troops are your captives now, and yours stay there.
-- [ ] Press + by the wages.
+- [ ] Press + by what its troops are worth.
   - **Should happen:** The limit goes up by one step.
 - [ ] Press Next dawn, then the Party key.
-  - **Should happen:** Troops can go both ways now. The fund has paid them.
+  - **Should happen:** Troops can go both ways now, and they cost your fund nothing.
 
 ### Captives
 
@@ -1297,7 +1312,7 @@ The garrison and your party stand in your town's yard.
 - [ ] Walk 100 blocks away and use one of those troops.
   - **Should happen:** Your party stands round where you are, with the orders at the top left: follow, camp or go home.
 - [ ] Press Next dawn.
-  - **Should happen:** The party has eaten, and wages have left the town's fund.
+  - **Should happen:** The party has eaten, and the town's fund is as it was.
 
 ### Heroes
 
