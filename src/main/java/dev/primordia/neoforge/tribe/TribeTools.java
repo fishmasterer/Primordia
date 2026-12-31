@@ -329,15 +329,20 @@ public final class TribeTools {
         return new TribeGear.Spot(level.dimension().location().toString(), pos.getX(), pos.getY(), pos.getZ());
     }
 
+    /** Whether this player is of the side of the tribe whose land the drum stands on; they are told if not. */
+    static boolean mayUseDrum(ServerPlayer p, ServerLevel level, BlockPos pos) {
+        Optional<Tribe> t = tribeAt(p.server, level, pos);
+        if (t.isEmpty()) return false;
+        if (Tribes.friendly(p.server, p.getUUID(), new Claimant(Claimant.SETTLEMENT, t.get().id()))) return true;
+        Notify.bar(p, Notify.Tone.NOTE, "tribe.tools.drum_not_yours", t.get().name());
+        return false;
+    }
+
     /** A player strikes a drum. Only the tribe's own side can; a drum on no tribe's land is only a drum. */
     static boolean strike(ServerPlayer p, ServerLevel level, BlockPos pos) {
         Optional<Tribe> t = tribeAt(p.server, level, pos);
         level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.BLOCKS, 1.6f, 0.6f);
-        if (t.isEmpty()) return false;
-        if (!Tribes.friendly(p.server, p.getUUID(), new Claimant(Claimant.SETTLEMENT, t.get().id()))) {
-            Notify.bar(p, Notify.Tone.NOTE, "tribe.tools.drum_not_yours", t.get().name());
-            return false;
-        }
+        if (!mayUseDrum(p, level, pos)) return false;
         if (!TribeRoles.work(p.server, t.get()).gear().drums().contains(spot(level, pos))) drumPlaced(level, pos);
         if (RivalRaids.raidOn(t.get().id()).isEmpty()) {
             if (!DrumPosts.foeAbout(level, t.get(), pos)) {

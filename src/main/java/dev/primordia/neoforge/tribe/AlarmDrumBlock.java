@@ -33,17 +33,20 @@ public final class AlarmDrumBlock extends Block {
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
     /** Whether redstone reached it when it last listened: only a new signal calls. */
     public static final BooleanProperty TRIGGERED = BlockStateProperties.TRIGGERED;
+    /** How many it calls ({@link dev.primordia.core.tribe.DrumRules#crew}); everyone unless told otherwise. */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty CREW =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("crew", 0, dev.primordia.core.tribe.DrumRules.SETTINGS - 1);
     /** How long a blow with no raid on keeps the signal, ticks. */
     static final int PULSE = 20;
 
     public AlarmDrumBlock(Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(POWERED, false).setValue(TRIGGERED, false));
+        registerDefaultState(stateDefinition.any().setValue(POWERED, false).setValue(TRIGGERED, false).setValue(CREW, 0));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(POWERED, TRIGGERED);
+        b.add(POWERED, TRIGGERED, CREW);
     }
 
     @Override
@@ -113,10 +116,24 @@ public final class AlarmDrumBlock extends Block {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (player instanceof ServerPlayer sp && level instanceof ServerLevel sl) {
+            if (sp.isSecondaryUseActive()) {
+                if (TribeTools.mayUseDrum(sp, sl, pos)) set(sp, sl, pos, state);
+                return InteractionResult.CONSUME;
+            }
             TribeTools.strike(sp, sl, pos);
             pulse(sl, pos);
         }
         return InteractionResult.CONSUME;
+    }
+
+    /** Sneaking, its next setting: how many it calls from now on. Whoever it has called stays called. */
+    private static void set(ServerPlayer p, ServerLevel level, BlockPos pos, BlockState state) {
+        BlockState next = state.cycle(CREW);
+        level.setBlock(pos, next, Block.UPDATE_CLIENTS);
+        int many = dev.primordia.core.tribe.DrumRules.crew(next.getValue(CREW));
+        level.playSound(null, pos, net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HAT.value(), net.minecraft.sounds.SoundSource.BLOCKS, 0.7f, 0.8f + next.getValue(CREW) * 0.15f);
+        if (many == 0) dev.primordia.neoforge.util.Notify.bar(p, dev.primordia.neoforge.util.Notify.Tone.NOTE, "tribe.tools.drum_calls_all");
+        else dev.primordia.neoforge.util.Notify.bar(p, dev.primordia.neoforge.util.Notify.Tone.NOTE, "tribe.tools.drum_calls", many);
     }
 
     @Override

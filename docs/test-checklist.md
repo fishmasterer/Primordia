@@ -97,6 +97,21 @@ Redstone at an Alarm Drum calls your tribe to that drum.
 - [ ] Stay by the Totem until the raiders come from another side, or pass the line.
   - **Should happen:** Your tribe runs back before the Totem.
 
+### Several drums
+
+Each Alarm Drum can call a few of your tribe, so several ways in are watched at once.
+
+**Set it up:** A tribe of six or more, two drums and two levers.
+
+- [ ] Put two Alarm Drums ten blocks from your Totem, on opposite sides, each with a lever. Sneak and use one with an empty hand.
+  - **Should happen:** It says this drum now calls 3 of your tribe.
+- [ ] Give the order Work and flip that drum's lever.
+  - **Should happen:** Three come, guards first. The others go on working.
+- [ ] Set the second drum to 3 too. Press Raid on you, then flip both levers off and on.
+  - **Should happen:** Three stand at each drum, and the others before the Totem.
+- [ ] Watch as the raiders come.
+  - **Should happen:** The three on the far side run back to the others before the Totem.
+
 ## 0.46.0
 
 ### Every time

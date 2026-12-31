@@ -236,5 +236,12 @@ final class EarlyGuides {
                             step("Wait 15 seconds, then flip the lever off and on.", "They went back to work, and a message said the drum called them for nobody. The lever does nothing yet."),
                             step("Press Raid on you and flip the lever off and on.", "Everyone takes a weapon and stands by that drum. A lamp beside it is lit."),
                             step("Stay by the Totem until the raiders come from another side, or pass the line.", "Your tribe runs back before the Totem.")),
+                    List.of(HEAL, GOD, new Shortcut("Raid on you", "test raid tribe", "A rival tribe raids your village"), CLEAR)),
+            new Guide("drum_crews", "Several drums", TestGuides.TRIBE, "0.47.0", "Each Alarm Drum can call a few of your tribe, so several ways in are watched at once.",
+                    "A tribe of six or more, two drums and two levers.",
+                    List.of(step("Put two Alarm Drums ten blocks from your Totem, on opposite sides, each with a lever. Sneak and use one with an empty hand.", "It says this drum now calls 3 of your tribe."),
+                            step("Give the order Work and flip that drum's lever.", "Three come, guards first. The others go on working."),
+                            step("Set the second drum to 3 too. Press Raid on you, then flip both levers off and on.", "Three stand at each drum, and the others before the Totem."),
+                            step("Watch as the raiders come.", "The three on the far side run back to the others before the Totem.")),
                     List.of(HEAL, GOD, new Shortcut("Raid on you", "test raid tribe", "A rival tribe raids your village"), CLEAR)));
 }

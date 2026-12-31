@@ -27,6 +27,15 @@ public final class DrumRules {
     /** A raid that holds a line forms it this far beyond the tribe's, and no further from the Totem than {@link #RAIDERS_MOST}. */
     public static final double RAIDERS_BEYOND = 8, RAIDERS_MOST = 22;
 
+    /** How many a drum calls, by its setting: 0 is everyone. */
+    private static final int[] CREWS = {0, 3, 5, 8};
+    public static final int SETTINGS = CREWS.length;
+
+    /** How many a drum with this setting calls; 0 for everyone. */
+    public static int crew(int setting) {
+        return CREWS[Math.floorMod(setting, SETTINGS)];
+    }
+
     /** How far from the Totem the line stands for a drum {@code off} blocks from it. */
     public static double out(double off) {
         return off <= INNER ? NEAR : Math.min(FAR, off + BEFORE);

@@ -404,4 +404,45 @@ public final class TribeTacticsGameTests {
             helper.succeed();
         });
     }
+
+    /** Two drums that call three each: three stand at each, the rest before the Totem, and each three go back when the raid isn't theirs. */
+    @GameTest(template = "floor", batch = "tactics_drum_crews", timeoutTicks = 400)
+    public static void twoDrumsCallThreeEach(GameTestHelper helper) {
+        Field f = field(helper, 34, 8);
+        var server = f.level().getServer();
+        RivalTribe r = rival(f, -200, 3);
+        RivalRaids.reset();
+        BlockPos east = drum(f, 10), west = drum(f, -10);
+        for (BlockPos d : List.of(east, west))
+            f.level().setBlockAndUpdate(d, f.level().getBlockState(d).setValue(dev.primordia.neoforge.tribe.AlarmDrumBlock.CREW, 1));
+        try {
+            signal(f, east, true);
+            helper.assertTrue(f.kin.stream().filter(Tactics::holds).count() == 3 && TribeRoles.order(server, f.tribe.id()) == TribeOrder.WORK, "With no raid on three come and the others work");
+            signal(f, east, false);
+            dev.primordia.neoforge.tribe.DrumPosts.reset();
+            f.kin.forEach(c -> c.setTarget(null));
+            Tactics.reset();
+            f.level().setBlockAndUpdate(east, f.level().getBlockState(east).setValue(dev.primordia.neoforge.tribe.AlarmDrumBlock.POWERED, false).setValue(dev.primordia.neoforge.tribe.AlarmDrumBlock.TRIGGERED, false));
+            RivalRaids.start(server, f.tribe, r, 60);
+            signal(f, east, true);
+            signal(f, west, true);
+            helper.assertTrue(at(f, 10, 20) == 3 && at(f, -20, -10) == 3 && at(f, -9, 9) == 2, "Three, three and two: " + at(f, 10, 20) + " " + at(f, -20, -10) + " " + at(f, -9, 9));
+        } catch (RuntimeException e) {
+            done(f);
+            throw e;
+        }
+        helper.runAfterDelay(100, () -> {
+            try {
+                helper.assertTrue(at(f, 10, 20) == 0 && !sounds(f, east), "Nobody waits in the east for a raid from the west: " + at(f, 10, 20));
+            } finally {
+                done(f);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** How many of the kin are posted between these two blocks, east of the Totem. */
+    private static long at(Field f, double from, double to) {
+        return f.kin.stream().map(Tactics::forTestsPost).filter(p -> p != null && p.x - f.spot(0, 0).x >= from && p.x - f.spot(0, 0).x <= to).count();
+    }
 }
