@@ -63,6 +63,7 @@ public final class VoyageMoment implements Moment {
     static {
         SCENES.put(VoyageBeats.Kind.STAR, StarScene::make);
         SCENES.put(VoyageBeats.Kind.KILN, KilnScene::make);
+        SCENES.put(VoyageBeats.Kind.WOKEN, WakeScene::make);
     }
 
     private static VoyageMoment now;
@@ -152,6 +153,12 @@ public final class VoyageMoment implements Moment {
                 line = I18n.get(k + "star." + way + ".line", m.planet());
                 return new MomentCard(kick, m.planet(), line, StarScene.way(m).mid);
             }
+            case WOKEN -> {
+                boolean last = m.first();
+                kick = I18n.get(k + (last ? "woken.five" : "woken"));
+                line = last ? I18n.get(k + "woken.five.line") : I18n.get(k + "woken.line", m.level(), dev.primordia.core.voyage.Kindling.WAKE);
+                return new MomentCard(kick, m.planet(), line, LightRing.Light.LIFE.mid);
+            }
             case KILN -> {
                 kick = I18n.get(k + "kiln");
                 line = I18n.get(k + "kiln.line");
@@ -183,6 +190,7 @@ public final class VoyageMoment implements Moment {
             anthem(m);
         }
         if (kind == VoyageBeats.Kind.KILN) sound(PrimordiaSounds.VOYAGE_KILN_COLUMN.get(), 0.9f);
+        if (kind == VoyageBeats.Kind.WOKEN) sound(PrimordiaSounds.VOYAGE_FIFTH_WORLD.get(), m.first() ? 0.9f : 0.5f);
         if (kind == VoyageBeats.Kind.STAR) sound(StarScene.sound(StarScene.way(m)), 0.8f);
         MomentCard.show(card(m));
     }

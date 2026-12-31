@@ -231,6 +231,40 @@ public final class VoyageMoments {
             if (!there.contains(p) && (everyone || ours.contains(p.getUUID()))) send(p, new VoyageMomentPayload(Kind.KILN.ordinal(), false, p.blockPosition(), name, 0, false, id, ""));
     }
 
+    /**
+     * The Kindling has woken one of the Gloam's worlds. Those of the team by the ship see it: a row of lights that grows, and at the fifth, which
+     * ends the stage, all of it.
+     *
+     * @param worlds the worlds the team has woken, in order, this one the last
+     */
+    static void woken(ServerPlayer by, UUID team, List<String> worlds, List<ServerPlayer> there) {
+        if (worlds.isEmpty() || worlds.size() > dev.primordia.core.voyage.Kindling.WAKE) return;
+        MinecraftServer server = by.server;
+        String id = worlds.get(worlds.size() - 1);
+        boolean last = worlds.size() == dev.primordia.core.voyage.Kindling.WAKE;
+        CompoundTag extra = new CompoundTag();
+        extra.put("Ball", Landings.ball(server, id));
+        ListTag row = new ListTag();
+        for (String w : worlds.subList(0, worlds.size() - 1)) row.add(Landings.ball(server, w));
+        extra.put("Row", row);
+        Sicknesses.star(server, id).ifPresent(s -> {
+            extra.putInt("Kind", s.kind().ordinal());
+            extra.putLong("Seed", SystemLayout.seed(s));
+        });
+        Voyage.flown(by).ifPresent(s -> extra.putString("Ours", s.design().encode()));
+        for (ServerPlayer p : there)
+            send(p, new VoyageMomentPayload(Kind.WOKEN.ordinal(), last, p.blockPosition(), last ? teamName(p) : Climates.name(id), worlds.size(), true, team, last ? tune(p) : "", extra));
+    }
+
+    /** A player whose town has its five worlds, and who wasn't there for the last: only its card. */
+    static void fiveWoken(ServerPlayer p, UUID team) {
+        send(p, new VoyageMomentPayload(Kind.WOKEN.ordinal(), true, p.blockPosition(), teamName(p), dev.primordia.core.voyage.Kindling.WAKE, false, team, tune(p)));
+    }
+
+    private static String teamName(ServerPlayer p) { return Voyage.town(p).map(Town::name).orElse(p.getName().getString()); }
+
+    private static String tune(ServerPlayer p) { return Voyage.town(p).map(t -> tune(p.server, t)).orElse(""); }
+
     private static Optional<Tag> flagship(MinecraftServer server, String empireId) {
         return Empires.get(empireId).map(e -> EmpireYards.offers(server, empireId, e)).filter(y -> !y.isEmpty()).map(y -> net.minecraft.nbt.StringTag.valueOf(y.get(y.size() - 1).encode()));
     }
@@ -252,6 +286,13 @@ public final class VoyageMoments {
         BlockPos at = p.blockPosition().offset(0, 1, -3);
         PlanetLife.buildForge(p.serverLevel(), at, true);
         kilnLit(p, at, burnt, false);
+    }
+
+    /** Development only: the waking of this many of the Gloam's worlds, as if the last were done from this player's ship. */
+    public static void forShotsWoken(ServerPlayer p, int n) {
+        var galaxy = Galaxies.galaxy(p.server);
+        List<String> ids = galaxy.stars().stream().filter(s -> galaxy.gloam(s) && s != galaxy.centre()).limit(n).map(s -> dev.primordia.core.galaxy.StarPlanets.id(s.address(), 0).dimension()).toList();
+        woken(p, Voyage.town(p).map(Town::id).orElse(p.getUUID()), ids, List.of(p));
     }
 
     private static boolean shots;

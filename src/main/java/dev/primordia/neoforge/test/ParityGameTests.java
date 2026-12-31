@@ -115,8 +115,10 @@ public final class ParityGameTests {
         }
     }
 
-    private static List<dev.primordia.neoforge.network.VoyageMomentPayload> kilnMoments(ServerPlayer p) {
-        return dev.primordia.neoforge.voyage.VoyageMoments.forTestsSent(p).stream().filter(m -> m.what() == dev.primordia.core.moment.VoyageBeats.Kind.KILN).toList();
+    private static List<dev.primordia.neoforge.network.VoyageMomentPayload> kilnMoments(ServerPlayer p) { return moments(p, dev.primordia.core.moment.VoyageBeats.Kind.KILN); }
+
+    private static List<dev.primordia.neoforge.network.VoyageMomentPayload> moments(ServerPlayer p, dev.primordia.core.moment.VoyageBeats.Kind kind) {
+        return dev.primordia.neoforge.voyage.VoyageMoments.forTestsSent(p).stream().filter(m -> m.what() == kind).toList();
     }
 
     /**
@@ -278,6 +280,9 @@ public final class ParityGameTests {
             Climates.forTestsLevel(server, far, 3);
             Kiln.forTestsLook(rig.p);
             helper.assertTrue(Kiln.forTestsWoken(rig.p) == 1, "With charges to spare, only the Kindling wakes a world");
+            var wakes = dev.primordia.core.moment.VoyageBeats.Kind.WOKEN;
+            var seen = moments(rig.p, wakes);
+            helper.assertTrue(seen.size() == 1 && seen.get(0).takesView() && !seen.get(0).first() && seen.get(0).level() == 1 && seen.get(0).extra().getCompound("Ball").contains("Look"), "They saw it wake, once and in short: " + seen);
 
             Kiln.forTestsUse(rig.p, Kiln.forTestsLeft(rig.p) - 3);
             Climates.forTestsLevel(server, ids.get(2), 3);
@@ -294,6 +299,21 @@ public final class ParityGameTests {
             Stages.enter(rig.p, Stage.VOYAGE);
             Kiln.forTestsLook(rig.p);
             helper.assertTrue(finished.getAsBoolean() && Voyage.stageGoal(rig.p).isEmpty(), "The fifth ends the stage, with no charge left");
+            seen = moments(rig.p, wakes);
+            helper.assertTrue(seen.size() == 2 && seen.get(1).first() && !seen.get(1).takesView() && seen.get(1).planet().equals(rig.town.name()), "Nobody was there for it, so only its card comes: " + seen);
+
+            // The same with the fifth woken by the Kindling itself.
+            Kiln.forTestsForget(server);
+            Kiln.forTestsLight(rig.p);
+            Kiln.forTestsUse(rig.p, Kindling.CHARGES - 1);
+            Climates.forTestsSet(server, ids.get(0), 10, 90, 0);
+            for (String id : ids.subList(1, 5)) Climates.forTestsLevel(server, id, 3);
+            Kiln.forTestsLook(rig.p);
+            helper.assertTrue(Kiln.forTestsWoken(rig.p) == 4 && moments(rig.p, wakes).size() == 2, "Four that live already");
+            rig.press(rig.p, ShipPart.KINDLING, false);
+            seen = moments(rig.p, wakes);
+            helper.assertTrue(Kiln.forTestsWoken(rig.p) == 5 && seen.size() == 3 && seen.get(2).takesView() && seen.get(2).first() && seen.get(2).level() == 5
+                    && seen.get(2).extra().getList("Row", 10).size() == 4 && !seen.get(2).extra().getString("Ours").isEmpty(), "All of it, with the four others behind: " + seen.size());
             helper.succeed();
         } finally {
             rig.cleanUp();

@@ -6,6 +6,7 @@ import dev.primordia.core.moment.CityBeats;
 import dev.primordia.core.moment.GreetBeats;
 import dev.primordia.core.moment.KilnBeats;
 import dev.primordia.core.moment.StarBeats;
+import dev.primordia.core.moment.WakeBeats;
 import dev.primordia.core.moment.EndingBeats;
 import dev.primordia.core.moment.Cut;
 import dev.primordia.core.anim.GrantPoses;
@@ -61,6 +62,7 @@ public final class MomentTests {
         stars();
         greetings();
         kiln();
+        wakes();
         voyage();
         endings();
         System.out.println(passed + " passed, " + failed + " failed");
@@ -226,6 +228,29 @@ public final class MomentTests {
             check("the light comes to each star as it passes, and to all of them", right && ring.far() > radius);
         }
         check("few enough ships hang there", KilnBeats.SHIPS.length + KilnBeats.GLOAM.length <= 12);
+    }
+
+    /** The fifth of the Gloam's worlds wakes: the light goes all the way round before the card comes, and nothing in the picture covers anything else. */
+    private static void wakes() {
+        VoyageBeats.Kind kind = VoyageBeats.Kind.WOKEN;
+        boolean on = WakeBeats.front(0) == 0 && Math.abs(WakeBeats.front(WakeBeats.ROUND) - Math.PI) < 1e-9;
+        for (double t = 0; t < kind.length; t += 0.05) on &= WakeBeats.front(t + 0.05) >= WakeBeats.front(t) && (WakeBeats.edge(t) < 0.02 || WakeBeats.front(t) > 0);
+        check("the light runs round the planet once the beam has struck, all the way before the card", on && WakeBeats.along(WakeBeats.STRUCK) == 1 && WakeBeats.ROUND < kind.card);
+        check("its own light is up in time, whole or short", WakeBeats.own(true, kind.card) == 1 && WakeBeats.own(false, kind.from(false)) == 0 && WakeBeats.own(false, kind.length - 1) == 1);
+        double[][] flat = new double[WakeBeats.ROW.length + 1][];
+        flat[0] = new double[]{WakeBeats.RIGHT / WakeBeats.OFF, WakeBeats.UP / WakeBeats.OFF, 1 / WakeBeats.OFF};
+        for (int i = 0; i < WakeBeats.ROW.length; i++) {
+            double[] r = WakeBeats.ROW[i];
+            double far = WakeBeats.OFF + r[2];
+            flat[i + 1] = new double[]{r[0] / far, r[1] / far, r[3] / far};
+        }
+        boolean apart = WakeBeats.ROW.length == dev.primordia.core.voyage.Kindling.WAKE - 1, shown = true;
+        for (double[] a : flat) {
+            shown &= Math.abs(a[0]) + a[2] < 0.55 && a[1] + a[2] < 0.37; // of the lens, 1.2 times the window's height, less the bar over it
+            for (double[] b : flat) apart &= a == b || Math.hypot(a[0] - b[0], a[1] - b[1]) > a[2] + b[2] + 0.01;
+        }
+        check("every world is in the picture, each clear of the others", apart && shown);
+        check("the beam strikes the side that is seen", WakeBeats.STRIKES[2] < -0.5);
     }
 
     /** An empire's ships come to look: where the table of moments puts them, apart, and never on top of the pilot. */

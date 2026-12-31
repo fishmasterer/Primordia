@@ -18,6 +18,7 @@ with no scene yet, or a player with staged moments off, gets its ring, its card 
 | `CEDED` | `EmpireHails.cede`, `StarWars.won` | Every member who is on. Only a card, one for all the stars given up at once | Never |
 | `GREET` | `EmpireHails.meet`, at a town's first contact with an empire | Whoever spoke to it, and members near them. Over play, with no card | Never |
 | `KILN` | `PlanetLife.rekindle` and `useWaymark`, once a town lights it, before the forge speaks | Whoever lit it, and members within 96 blocks. The town's others, and the first time ever everyone who is on, get a gold star in their sky (`KilnFlare`) | Always |
+| `WOKEN` | `Kiln.use`, when the Kindling wakes one more of the Gloam's worlds, and `Kiln.finish` for whoever of the town wasn't there for the fifth | Members within 96 blocks of the ship. At the fifth the others get its card, whenever they are next on | The fifth. One to four play its last 3 seconds |
 
 ## A star is won
 
@@ -41,6 +42,11 @@ above (`client/GalaxyLitView`), where the light lights the pilot's way star by s
 player's own game shows each as coal until its second and puts it back however the scene ends. For a town that comes after another the fires sink, and leap up in
 the town's colour. One of each ally whose ship is still in the fleet stands there, and at peace the Gloam's ships look on. The forge's voice waits for the scene,
 or for its card where scenes are off (`VoyageMoment.then`).
+
+## The Gloam's worlds wake
+
+`core/moment/WakeBeats` and `client/WorldWokenView`, all of it over the whole screen: the beam, the white light that runs round the planet with green land behind
+it (`MapBodies.changing`, `BallLook.woken`), and those woken before it, lit behind. The green is only the scene's: the galaxy map shows a planet as its recipe has it.
 
 ## The shared frame
 
