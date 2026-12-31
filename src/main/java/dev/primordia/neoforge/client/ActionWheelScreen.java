@@ -243,7 +243,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
             case CUT -> HelmClient.cut();
             case SEAT -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.VoyagePayloads.NextSeat());
             case INSIDE -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.VoyagePayloads.GoInside());
-            case DOCK -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.VoyagePayloads.AskDock());
+            case DOCK -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.VoyagePayloads.AskDock(false));
             case HAIL -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.ShipHails.Ask());
             case BELT -> BeltClient.swap();
             case DARK -> WalkClient.darken();

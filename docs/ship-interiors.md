@@ -556,6 +556,7 @@ page depends on it, and nothing of it is saved.
 - **Berths.** `Docking.dockAt(player, berth)` docks the ship a player flies at a `Docking.Berth`: a doorway in a station's
   wall, in any world, that faces the ship. It gives back why not, as a message, or nothing. The ship is drawn in the same way,
   and its hatch opens onto the berth's floor. The berth says who may dock and come in. One ship a berth, and nothing is saved.
+  A docked ship whose chunk isn't loaded lies there still, and is fetched back while anyone is inside.
 - **How it is made.** `Doorways.Pass` is any open way that isn't a landed ship's bay door: two frames, the world on the
   other side, what stands open on each, and the step that takes someone over with its own bookkeeping (`Docking.pass`,
   `Boarding.pass`). It is worked out anew every tick from the same rules as using the hatch, so it shuts the tick they stop
