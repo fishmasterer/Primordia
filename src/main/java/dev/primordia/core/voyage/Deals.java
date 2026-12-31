@@ -184,6 +184,14 @@ public final class Deals {
         return SpaceTuning.small(Math.max(PEACE_LEAST, p) * rankFactor(rank));
     }
 
+    /** What the Gloam ask for peace, what each lot of spice given to them first takes off, and the least it comes to. No rank changes it. */
+    public static final int GLOAM_PEACE = 60_000, GLOAM_LOT = 1_000, GLOAM_LEAST = 30_000;
+
+    /** What the Gloam ask of a town that has given them this many lots in this war. */
+    public static int gloamPeace(long lots) {
+        return (int) Math.max(GLOAM_LEAST, GLOAM_PEACE - GLOAM_LOT * Math.max(0, Math.min(lots, GLOAM_PEACE / GLOAM_LOT)));
+    }
+
     /** How an offer of peace is taken. Whichever it is, the money is theirs. */
     public enum PeaceAnswer {
         /** Accepted with thanks, remembered as a good offer. */

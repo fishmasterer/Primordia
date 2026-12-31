@@ -120,6 +120,7 @@ public final class Embassies {
             Optional<String> no = refusal(p, c.getClickedPos());
             if (no.isEmpty()) return super.getStateForPlacement(c);
             Notify.bar(p, Notify.Tone.DANGER, no.get(), FriendlyTools.REACH);
+            dev.primordia.neoforge.entity.NestBlock.resyncHeld(p);
             return null;
         }
 

@@ -15,7 +15,9 @@ import dev.primordia.core.voyage.SpecimenRules;
 import dev.primordia.core.voyage.Temperament;
 import dev.primordia.core.voyage.BeltRules;
 import dev.primordia.core.civ.mood.TownMood;
+import dev.primordia.core.voyage.ColonyIncome;
 import dev.primordia.core.voyage.ColonyMood;
+import dev.primordia.core.voyage.SpiceRules;
 import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.FoodWeb;
 import dev.primordia.core.voyage.Hazard;
@@ -338,6 +340,7 @@ public final class VoyageTests {
         check("a ship already beside it goes down with any drive", PlanetRules.jumpRefusal(true, 210, "kiln", kiln, "minecraft:overworld", "minecraft:overworld", 2, 0, 0).isEmpty());
         driveLicences();
         posts();
+        hauling();
         check("every voice carries in the Kiln, airless as it is", !kiln.silent() && kiln.hazards().contains("no_air"));
         var kilnPage = SurveyRules.page("primordia:kiln", kiln, List.of(), Set.of(SurveyRules.LANDED, SurveyRules.APEX, SurveyRules.APEX_CALMED), 1);
         check("the Kiln's page reads landing, Keeper seen, Keeper and rekindling", kilnPage.lines().size() == 4
@@ -781,13 +784,29 @@ public final class VoyageTests {
         var T0 = TerraRules.Stage.BARREN;
         var moon = Optional.of(dev.primordia.core.voyage.Spice.MOONSALT);
         List<int[]> vents = List.of(new int[]{0, 0}), far = List.of(new int[]{500, 0});
-        int bare = ColonyRules.spice(o, moon, T0, vents, false);
+        var Living = TerraRules.Stage.LIVING;
+        java.util.function.ToIntFunction<Outpost> makes = x -> ColonyIncome.made(x, moon, T0, vents, false, 50, 99);
+        int bare = makes.applyAsInt(o);
         Outpost alone = o.add(stand(works, a));
-        check("a Works by a vent makes spice, and more on better land", ColonyRules.spice(alone, moon, T0, vents, false) == bare + 1
-                && ColonyRules.spice(alone, moon, TerraRules.Stage.LIVING, vents, false) == ColonyRules.spice(o, moon, TerraRules.Stage.LIVING, vents, false) + 4);
-        check("a Works far from a vent makes none", ColonyRules.spice(alone, moon, T0, far, false) == bare && ColonyRules.fedWorks(alone, far) == 0);
-        check("a House beside a Works adds one", ColonyRules.spice(alone.add(stand(B, next)), moon, T0, vents, false) == bare + 2);
-        check("a House across the colony doesn't", ColonyRules.spice(alone.add(stand(B, apart)), moon, T0, vents, false) == bare + 1);
+        check("a Works by a vent makes spice, and more on better land", makes.applyAsInt(alone) == bare + 1
+                && ColonyIncome.made(alone, moon, Living, vents, false, 50, 99) == ColonyIncome.made(o, moon, Living, vents, false, 50, 99) + 4);
+        check("a colony gathers 2, 3, 4 and 6", bare == 2 && SpiceRules.gathers(moon, TerraRules.Stage.SHELTERED) == 3 && SpiceRules.gathers(moon, TerraRules.Stage.SETTLED) == 4 && SpiceRules.gathers(moon, Living) == 6);
+        check("a Works far from a vent makes none", ColonyIncome.made(alone, moon, T0, far, false, 50, 99) == bare && ColonyIncome.fedWorks(alone, far) == 0);
+        List<int[]> edge = List.of(new int[]{48, 0});
+        check("on a vent, every Works in the colony is fed", ColonyIncome.onVent(o, edge) && plots.stream().allMatch(p -> ColonyIncome.fedWorks(o.add(stand(works, p)), edge) == 1));
+        check("a House beside a Works adds one", makes.applyAsInt(alone.add(stand(B, next))) == bare + 2);
+        check("a House across the colony doesn't", makes.applyAsInt(alone.add(stand(B, apart))) == bare + 1);
+        check("a Works needs 5 colonists", ColonyIncome.staffed(alone, 5) == 1 && ColonyIncome.staffed(alone, 2) == 0.4 && ColonyIncome.staffed(o, 0) == 1
+                && ColonyIncome.made(alone, moon, Living, vents, false, 50, 2) == 8 && ColonyIncome.made(alone, moon, Living, vents, false, 50, 5) == 10);
+        check("extras add up, to three quarters more", ColonyIncome.extras(4, 0.15, false) == 5 && ColonyIncome.extras(40, 0.15, false) == 46 && ColonyIncome.extras(40, 0.9, false) == 60
+                && ColonyIncome.extras(40, 0, true) == 60 && ColonyIncome.extras(40, 0.5, true) == 70 && ColonyIncome.extras(0, 0.15, true) == 0 && ColonyIncome.extras(40, 0, false) == 40);
+        Outpost first = Outpost.found(new UUID(0, 5), "p", "p", 0, 0, 0, 1), later = Outpost.found(new UUID(0, 5), "q", "q", 0, 0, 0, 9);
+        check("the best colony at a star pays in full, the oldest of equals, and others half", ColonyIncome.best(java.util.Map.of(first, 8, later, 8)).orElseThrow().equals(first)
+                && ColonyIncome.best(java.util.Map.of(first, 8, later, 9)).orElseThrow().equals(later) && ColonyIncome.other(9) == 5 && ColonyIncome.other(0) == 0);
+        check("an old colony loses a tenth of what it made each dawn, at most", ColonyIncome.oldFloor(80, 0) == 80 && ColonyIncome.oldFloor(80, 1) == 72 && ColonyIncome.oldFloor(80, 10) == 0 && ColonyIncome.oldFloor(80, 99) == 0);
+        Outpost packed = o;
+        for (int i = 0; i < 20; i++) packed = packed.add(stand(works, plots.get(i)));
+        check("20 Works on a Living world made 84, and under 10 by the new rules without Houses", ColonyIncome.old(packed, moon, Living, vents, false, 0, 0, false) == 84 && ColonyIncome.made(packed, moon, Living, vents, false, 50, 2) < 10);
         java.util.function.ToDoubleFunction<Outpost> heads = x -> TownMood.target(ColonyMood.rows(x, T0, 0, 0));
         check("a Hall lifts the mood, more beside a House, and a Works lowers it, more beside a Hall", heads.applyAsDouble(o.add(stand(hall, a))) == 55
                 && heads.applyAsDouble(o.add(stand(hall, a)).add(stand(B, next))) == 58 && heads.applyAsDouble(alone) == 47
@@ -797,7 +816,7 @@ public final class VoyageTests {
         check("ten colonists want a Hall", heads.applyAsDouble(crowded) == 42 && heads.applyAsDouble(crowded.add(stand(hall, apart))) == 52);
         check("a governor and a feast help", TownMood.target(ColonyMood.rows(alone, T0, 3, 1)) == 53);
         check("it works at a town's speeds, and at half when Angry", ColonyRules.made(crowded, T0) == 5 && ColonyRules.made(crowded, T0, 80.0) == 6 && ColonyRules.made(crowded, T0, 49.0) == 5
-                && ColonyRules.made(crowded, T0, 34.0) == 4 && ColonyRules.made(crowded, T0, 19.0) == 3 && ColonyRules.spice(crowded, moon, T0, vents, false, 19.0) == 2);
+                && ColonyRules.made(crowded, T0, 34.0) == 4 && ColonyRules.made(crowded, T0, 19.0) == 3 && ColonyIncome.made(crowded, moon, T0, vents, false, 19, 99) == 2);
         var sad = ColonyMood.rows(alone, T0, 0, 0);
         double mood = ColonyMood.first(sad);
         check("a colony begins in the middle, or higher with reason", mood == 50 && ColonyMood.first(ColonyMood.rows(o, TerraRules.Stage.LIVING, 0, 0)) == 65);
@@ -811,7 +830,7 @@ public final class VoyageTests {
                 && dev.primordia.core.voyage.Threats.comes(dev.primordia.core.voyage.Threats.Kind.BLIGHT, T0, 7, "p", 1, 1) && !dev.primordia.core.voyage.Threats.comes(dev.primordia.core.voyage.Threats.Kind.BLIGHT, T0, 7, "p", 1, 3)
                 && dev.primordia.core.voyage.Threats.comes(dev.primordia.core.voyage.Threats.Kind.RAID, T0, 7, "p", 1, 3));
         check("two full rows halve sickness, and three end it", well > 430 && well < 570 && dev.primordia.core.voyage.Sickness.keepsWell(7, "p", 1, 3) && !dev.primordia.core.voyage.Sickness.keepsWell(7, "p", 1, 1));
-        check("no spice, no work for a Works", ColonyRules.spice(alone, Optional.empty(), T0, vents, false) == 0);
+        check("no spice, no work for a Works", ColonyIncome.made(alone, Optional.empty(), T0, vents, false, 50, 99) == 0);
         check("each Works makes room for more", ColonyRules.spiceRoom(alone) == 2 * ColonyRules.spiceRoom(o));
 
         Outpost older = Outpost.found(new UUID(0, 9), "p", "p", 0, 0, 0, 3), newer = Outpost.found(new UUID(0, 1), "p", "p", 0, 0, 0, 7);
@@ -989,8 +1008,6 @@ public final class VoyageTests {
         Outpost markets = o;
         for (int i = 0; i < 5; i++) markets = markets.add(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.MARKET, plot.get(i), UUID.randomUUID(), true));
         check("each Market widens the route, up to three", ColonyRules.carries(markets, 0) == ColonyRules.ROUTE_LOTS + 3 * ColonyRules.MARKET_LOTS);
-        check("a governor adds a share of the spice, at least 1 and at most half", ColonyRules.governed(4, 0.15) == 5 && ColonyRules.governed(40, 0.15) == 46 && ColonyRules.governed(40, 0.9) == 60
-                && ColonyRules.governed(0, 0.15) == 0 && ColonyRules.governed(40, 0) == 40);
         check("a parked ship widens it more", ColonyRules.carries(grown, 2) == ColonyRules.ROUTE_LOTS + 2);
         check("a granary stores more", ColonyRules.store(traded) == ColonyRules.GRANARY_STORE);
         check("a barracks has no use out there", ColonyRules.effect(dev.primordia.core.civ.TownBuilding.BARRACKS).isEmpty()
@@ -1069,7 +1086,7 @@ public final class VoyageTests {
         check("the dead world's spice is the dearest", dust.base > glow.base && glow.base > moon.base);
         check("a post's stock refills each day", dev.primordia.core.voyage.SpiceRules.stockLeft(4, 4, 4) == 0 && dev.primordia.core.voyage.SpiceRules.stockLeft(4, 4, 5) == 4);
         check("an outpost gathers its planet's spice, more on better land", dev.primordia.core.voyage.SpiceRules.gathers(dev.primordia.core.voyage.Spice.ofPlanet("hush"), TerraRules.Stage.BARREN) == 2
-                && dev.primordia.core.voyage.SpiceRules.gathers(dev.primordia.core.voyage.Spice.ofPlanet("hush"), TerraRules.Stage.LIVING) == 4 && dev.primordia.core.voyage.SpiceRules.gathers(dev.primordia.core.voyage.Spice.ofPlanet("the_end"), TerraRules.Stage.LIVING) == 0);
+                && dev.primordia.core.voyage.SpiceRules.gathers(dev.primordia.core.voyage.Spice.ofPlanet("hush"), TerraRules.Stage.LIVING) == 6 && dev.primordia.core.voyage.SpiceRules.gathers(dev.primordia.core.voyage.Spice.ofPlanet("the_end"), TerraRules.Stage.LIVING) == 0);
         check("a dead world grows spice only once it is Living", dev.primordia.core.voyage.SpiceRules.gathers(dev.primordia.core.voyage.Spice.ofPlanet("fallow"), TerraRules.Stage.SETTLED) == 0
                 && dev.primordia.core.voyage.SpiceRules.gathers(dev.primordia.core.voyage.Spice.ofPlanet("fallow"), TerraRules.Stage.LIVING) > 0);
         check("the spice store fills and rests", dev.primordia.core.voyage.SpiceRules.stored(10, 100, 2, 16) == 16 && dev.primordia.core.voyage.SpiceRules.stored(0, 3, 2, 16) == 6);
@@ -1536,6 +1553,21 @@ public final class VoyageTests {
         check("none fits a ship with no hold", !SpecimenRules.fits(0, 0, 0, 0, 3) && SpecimenRules.fits(0, 9, 0, 0, 3));
     }
 
+    /** Haulers at a colony: a vent each, four at work, and none on a vent a Works has. */
+    static void hauling() {
+        var spice = dev.primordia.core.voyage.HaulRules.Job.SPICE;
+        var minerals = dev.primordia.core.voyage.HaulRules.Job.MINERALS;
+        java.util.function.BiFunction<dev.primordia.core.voyage.HaulRules.Job, Integer, dev.primordia.core.voyage.HaulRules.Hauler> of = dev.primordia.core.voyage.HaulRules.Hauler::new;
+        check("a hold brings 1 to 3", dev.primordia.core.voyage.HaulRules.brings(0) == 0 && dev.primordia.core.voyage.HaulRules.brings(3) == 1 && dev.primordia.core.voyage.HaulRules.brings(18) == 2 && dev.primordia.core.voyage.HaulRules.brings(54) == 3);
+        check("a vent each", dev.primordia.core.voyage.HaulRules.haul(List.of(of.apply(spice, 27), of.apply(spice, 27)), 1, true, 20).equals(new dev.primordia.core.voyage.HaulRules.Haul(3, 0)));
+        check("four at work", dev.primordia.core.voyage.HaulRules.haul(java.util.Collections.nCopies(6, of.apply(minerals, 9)), 0, true, 0).equals(new dev.primordia.core.voyage.HaulRules.Haul(0, 4)));
+        check("no mineral, none hauled", dev.primordia.core.voyage.HaulRules.haul(List.of(of.apply(minerals, 9), of.apply(spice, 9)), 3, false, 20).equals(new dev.primordia.core.voyage.HaulRules.Haul(1, 0)));
+        java.util.function.IntUnaryOperator full = made -> dev.primordia.core.voyage.HaulRules.haul(java.util.Collections.nCopies(4, of.apply(spice, 27)), 4, true, made).spice();
+        check("half of what the colony makes, and never over 8", full.applyAsInt(0) == 0 && full.applyAsInt(1) == 0 && full.applyAsInt(7) == 3 && full.applyAsInt(16) == 8 && full.applyAsInt(60) == 8);
+        var free = dev.primordia.core.voyage.HaulRules.free(List.of(new int[]{500, 0}, new int[]{0, 40}, new int[]{200, 0}), List.of(new int[]{0, 0}), 0, 0);
+        check("a Works keeps its own vent, and the nearest of the others is first", free.size() == 2 && free.get(0)[0] == 200);
+    }
+
     /** Soldiers at a colony: who fits, what they hold and what they eat. */
     static void posts() {
         check("twelve fit, those on the way among them", dev.primordia.core.voyage.PostRules.room(3, 4) == 5 && dev.primordia.core.voyage.PostRules.room(12, 3) == 0);
@@ -1554,10 +1586,13 @@ public final class VoyageTests {
         java.util.function.BiFunction<Integer, Integer, java.util.function.ToIntFunction<String>> tiers = (stars, allies) -> b -> b.equals("star_charted") ? stars : b.equals("alliance") ? allies : 0;
         check("a new pilot has neither, nor can buy one", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(1, 0)).isEmpty() && !rift.onSale(tiers.apply(1, 0)));
         check("25 stars put the Rift drive on sale", rift.stars() == 25 && rift.onSale(tiers.apply(2, 0)) && !rift.given(tiers.apply(2, 0)) && !heart.onSale(tiers.apply(2, 0)));
-        check("one alliance gives it", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(0, 1)).equals(Set.of("ring4")));
+        check("one alliance gives nothing, three the Rift drive", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(0, 1)).isEmpty() && dev.primordia.core.voyage.DriveLicences.given(tiers.apply(0, 2)).equals(Set.of("ring4")));
+        check("they cost 20,000 and 60,000", rift.price() == 20_000 && heart.price() == 60_000);
+        check("whoever had them for fewer keeps them", dev.primordia.core.voyage.DriveLicences.oldGifts(0).isEmpty() && dev.primordia.core.voyage.DriveLicences.oldGifts(2).equals(java.util.List.of("ring4"))
+                && dev.primordia.core.voyage.DriveLicences.oldGifts(3).equals(java.util.List.of("ring4", "ring5")));
         check("so do 100 stars, for a pilot at war with everyone, and they put the Heart drive on sale", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(3, 0)).equals(Set.of("ring4")) && heart.onSale(tiers.apply(3, 0)));
-        check("three alliances give both", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(0, 2)).equals(Set.of("ring4", "ring5")));
-        check("the Shipyard says how", dev.primordia.core.voyage.ShipRules.howFound("ring4").contains("25 stars") && dev.primordia.core.voyage.ShipRules.howFound("ring5").contains("3 alliances"));
+        check("eight alliances give both", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(0, 3)).equals(Set.of("ring4", "ring5")));
+        check("the Shipyard says how", dev.primordia.core.voyage.ShipRules.howFound("ring4").contains("25 stars") && dev.primordia.core.voyage.ShipRules.howFound("ring4").contains("3 alliances") && dev.primordia.core.voyage.ShipRules.howFound("ring5").contains("8 alliances"));
         Set<String> old = new java.util.HashSet<>(Set.of("ring2", "landed:primordia:hush", "oldmark:primordia:hush", "oldmark:primordia:selke", "oldmark:primordia:scald", "oldmark:primordia:brumal"));
         check("four old marks weren't enough", !dev.primordia.core.voyage.DriveLicences.hadOpened(old, "primordia:kiln", 7));
         old.add("oldmark:primordia:loft");

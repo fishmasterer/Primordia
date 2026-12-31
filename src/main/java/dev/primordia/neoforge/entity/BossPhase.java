@@ -67,7 +67,7 @@ public final class BossPhase {
     public int now() { return phase; }
 
     Plan plan() {
-        if (boss.champion().on()) return boss.champion().kind() == ChampionRules.Kind.CITY ? Plan.CITY_CHAMPION : Plan.TRIBE_CHAMPION;
+        if (boss.champion().on()) return boss.champion().kind().twoPhases() ? Plan.CITY_CHAMPION : Plan.TRIBE_CHAMPION;
         return switch (boss.rank()) {
             case ALPHA -> Plan.ALPHA;
             case GIANT -> Plan.GIANT;
@@ -106,6 +106,12 @@ public final class BossPhase {
         due = called = false;
     }
 
+    /** A captain whose body was put away is back in the phase it was in, and doesn't call twice. */
+    public void carryOn(int phase, boolean called) {
+        this.phase = phase;
+        this.called = called;
+    }
+
     /** Every server tick. */
     void tick() {
         if (!boss.recovery().fighting() && (boss.arena() == null || boss.arena().trial() == null)) {
@@ -116,7 +122,8 @@ public final class BossPhase {
         due = BossPhases.phase(plan(), health) > phase;
         if (plan() == Plan.TRIBE_CHAMPION && !called && health <= ChampionRules.RALLY_AT) {
             called = true;
-            RivalCamps.rally(boss);
+            if (boss.champion().kind() == ChampionRules.Kind.CAPTAIN) dev.primordia.neoforge.voyage.PrizeCrew.rally(boss);
+            else RivalCamps.rally(boss);
         }
         if (called || plan() != Plan.ALPHA || health > BossPhases.ALPHA_CALLS || !(boss.getTarget() instanceof LivingEntity foe)) return;
         called = true;

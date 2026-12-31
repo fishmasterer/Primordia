@@ -559,6 +559,18 @@ public final class SaveFormats {
                 }
                 return tag;
             })
+            // v3 (dearer drives): the drives alliances give take more of them now, and whoever had one so keeps it.
+            .step(2, tag -> {
+                CompoundTag all = tag.getCompound("Players");
+                for (String id : all.getAllKeys()) {
+                    CompoundTag t = all.getCompound(id);
+                    int allies = t.getCompound("Subjects").getList("alliance", net.minecraft.nbt.Tag.TAG_STRING).size();
+                    var kept = new net.minecraft.nbt.ListTag();
+                    for (String drive : dev.primordia.core.voyage.DriveLicences.oldGifts(allies)) kept.add(net.minecraft.nbt.StringTag.valueOf(drive));
+                    if (!kept.isEmpty()) t.put("Drives", kept);
+                }
+                return tag;
+            })
             .build();
 
     /** World data {@code primordia_voyage} (Voyage): each town's Launch Pad and each player's ship record. */
@@ -2041,6 +2053,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_colony_posts} (ColonyPosts): the soldiers each town has at its colonies, those on the way, and their food. */
     public static final Migrations<CompoundTag> COLONY_POSTS = Versioned.nbt("colony_posts")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_colony_vehicles} (ColonyVehicles): what each colony's Works builds, and the vehicles built there with what they haul. */
+    public static final Migrations<CompoundTag> COLONY_VEHICLES = Versioned.nbt("colony_vehicles")
             .step(0, Versioned.introduced())
             .build();
 

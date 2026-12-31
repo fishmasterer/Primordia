@@ -7,6 +7,7 @@ import dev.primordia.core.companion.JumpGrace;
 import dev.primordia.core.companion.JumpGrace.Does;
 import dev.primordia.core.companion.Momentum;
 import dev.primordia.core.companion.MoveTuning;
+import dev.primordia.core.companion.Pace;
 import dev.primordia.core.companion.Pounce;
 import dev.primordia.core.companion.Scramble;
 
@@ -294,8 +295,41 @@ public final class MoveTests {
         check("a sprinting body begins a head's length off the wall (" + off + ") and is at it as it gets to the top (" + z + ")", off > 0.9 && z > 0.8 * off && z < off + 0.2);
     }
 
+    private static double stands;
+
+    /** With where it stands after a tick at a speed: nothing is told how fast it went. */
     private static Pounce.Tick keys(boolean ground, boolean sneak, boolean jump, double speed, double look, boolean builds) {
-        return new Pounce.Tick(true, ground, sneak, jump, true, speed > 0.25, speed, 0, look, 0, builds);
+        stands += speed;
+        return new Pounce.Tick(true, ground, sneak, jump, true, speed > 0.25, 0, stands, look, 0, builds);
+    }
+
+    /**
+     * A player's tick in the game's own order: the old position is set to where it stands ({@code ClientLevel.tickNonPassenger}), the keys are read
+     * and our moves told ({@code LocalPlayer.aiStep}), and only then does it move ({@code LivingEntity.travel}). It runs on for 20 ticks and then sneaks.
+     *
+     * @return how far it got after that, and the furthest in one tick
+     */
+    private static double[] played(boolean slides, int jumps) {
+        var p = new Pounce();
+        var body = new Pounce.Body(MoveTuning.USUAL.slideKeep(), 1);
+        double z = 0, zo, v = 0, y = 0, vy = 0, from = 0, most = 0;
+        for (int t = 0; t < 60; t++) {
+            zo = z;
+            boolean sneak = t >= 20, ground = y <= 0, jump = t == jumps;
+            if (t == 20) from = z;
+            var d = slides ? p.tick(body, new Pounce.Tick(true, ground, sneak, jump, true, true, 0, z, 0, 0, false)) : null;
+            if (d != null) {
+                v = d.z();
+                if (d.leaps()) vy = d.up();
+            }
+            v += (ground ? 0.13 : 0.026) * (sneak ? 0.3 : 1) * 0.98;
+            z += v;
+            y = Math.max(0, y + vy);
+            v *= ground ? 0.546 : 0.91;
+            vy = y <= 0 ? 0 : (vy - 0.08) * 0.98;
+            if (t >= 20) most = Math.max(most, z - zo);
+        }
+        return new double[]{z - from, most};
     }
 
     private static void pounces() {
@@ -317,6 +351,7 @@ public final class MoveTests {
         check("it slides a few blocks (" + far[0] + "), and without legs much further (" + far[1] + ")", far[0] > 2.5 && far[0] < 5 && far[1] > 1.5 * far[0]);
 
         var p = new Pounce();
+        p.tick(legs, keys(true, false, false, 0.2, 0, false));
         check("sneaking at a walk is only sneaking", p.tick(legs, keys(true, true, false, 0.2, 0, false)) == null);
         p = new Pounce();
         p.tick(legs, keys(true, false, false, 0.28, 0, false));
@@ -339,6 +374,14 @@ public final class MoveTests {
         p.tick(legs, keys(true, true, false, 0, 0, false));
         d = p.tick(legs, keys(true, true, true, 0, 0, false));
         check("out of a crouch it pounces", d != null && d.leaps() && d.z() > 0.5);
+        double[] sneaks = played(false, -1), slid = played(true, -1), leapt = played(true, 26);
+        check("in the game's own order Sneak in a sprint slides (" + slid[0] + " blocks, " + sneaks[0] + " without)", slid[0] > sneaks[0] + 1.5 && slid[1] > 0.33);
+        check("and Jump pounces out of it (" + leapt[0] + ")", leapt[0] > slid[0] + 3 && leapt[1] > 0.65);
+        var pace = new Pace();
+        for (int t = 0; t < 5; t++) pace.tick(0.3 * t, -0.4 * t);
+        check("a pace is told from where it stood", Math.abs(pace.speed() - 0.5) < 1e-9 && Math.abs(pace.way() - Math.atan2(0.3, -0.4)) < 1e-9);
+        pace.tick(500, 0);
+        check("and being put elsewhere is none", pace.speed() == 0);
         for (int who : new int[]{5, 11, 41, 61, 51}) {
             var genome = RealParts.species(who, who / 10 % 10, 0);
             var rig = new CreatureRig(genome, RealParts.PARTS);
