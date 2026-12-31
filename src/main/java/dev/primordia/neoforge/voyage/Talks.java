@@ -503,6 +503,12 @@ public final class Talks {
         return out;
     }
 
+    /** Somebody told a town of a star: it is on its map from now on. */
+    static void tell(MinecraftServer server, UUID town, int star) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        if (d.told.computeIfAbsent(town.toString(), k -> new TreeSet<>()).add(star)) d.setDirty();
+    }
+
     /** The stars empires have told a town of: on its map as seen, whether or not it has flown near. */
     static Set<Integer> told(MinecraftServer server, UUID town) {
         return EmpireRealms.Data.get(server).told.getOrDefault(town.toString(), Set.of());

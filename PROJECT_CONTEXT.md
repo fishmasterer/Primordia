@@ -53,7 +53,7 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
   `-Pshots=battle` fights it second; read "frames a second" in the log for `battle-crowd-*` beside the first battle's 32 a side
   (a machine without a graphics card is slow at both, so compare them), and look at the count of those waiting. Take this line out once it is done.
 - Owed to the next release: moving on foot (`docs/movement.md`) has been filmed without the game only. In the real client look at a big and a small body
-  going up a ladder, and at the view on stairs from the eyes and from outside. Take this line out once it is done.
+  going up a ladder, and at the view on stairs from the eyes and from outside. Glide down onto a lake too, and look at the skid and its spray. Walk, sprint, turn and stop with a small body and a big four-legged one, for the momentum and the gallop. Take this line out once it is done.
 - The creature editor's looks: `-Pshots=editor` goes through every mode, setting, hour and window size, then clicks about at random
   and logs what threw. The scene is a slice of real blocks chosen in `core/diorama` (`Setting`, `Diorama`, `Backdrop`, `StageLight`,
   `GroundShadow`, all tested without the game) and drawn by `EditorStage`; `EditorStage.draw` works in the screen's own space, with
@@ -278,6 +278,9 @@ recap card at each stage change.
   creature within 16 blocks, and each picks an answer (`core/companion/PackAnswers`, run by `AnswerGoal`): out of a wide
   move's shape, a sidestep, a brace (by the player's own `EvadeRules.meet`, stamina aside), or backing away. The one aimed at answers once every 8 s, 6 or 4 by bond. Around
   alphas, giants and apexes only, `PlaceGoal` holds the places of `core/companion/PackPlaces`, by `Might.word`.
+- Companions read their owner (`docs/companion-natures.md`): `PackStalk` (one per player) sees a stalk, `StalkGoal` holds each low in its
+  place until the owner strikes. Each creature's `Temper` holds its nature, read from its body, and what a companion has lived
+  through (saved as the bond's `lived`). Never tell the player any of it in words.
 - Pack plays (`neoforge/entity/PackPlan`, one per player with a pack, looked at once a second; rules in `core/companion/PackPlays`):
   against a boss `AllyMoves` asks before each signature whether it is saved for a better moment, 20 s at most. The fight
   commands (Focus, All in, Fall back) are the wheel's `FIGHT` group: they need a fight (`PackPlan.fighting`, sent to the
