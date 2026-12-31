@@ -1333,6 +1333,40 @@ public final class CivTests {
                 && !dev.primordia.core.civ.TownStreets.natural("minecraft:oak_planks"));
     }
 
+    /** A change where nobody but this town has come anywhere. */
+    static RivalCityRules.Applied change(CityStanding s, RivalCity c, int amount, LoyaltySource source, boolean lessRenowned, int relation, boolean closed, boolean seatFree, long today) {
+        return RivalCityRules.addLoyalty(s, dev.primordia.core.civ.rival.CityRace.of(s.town(), s.bars()), c, amount, source, lessRenowned, relation, RivalCityRules.JOIN, closed, seatFree, today);
+    }
+
+    /** One race a city: what one side does takes from whoever leads. */
+    static void race(RivalCity c, CityStanding mine) {
+        final int P = CityRace.POINT;
+        java.util.UUID a = mine.town(), b = java.util.UUID.randomUUID();
+        CityRace r = CityRace.NONE.push(Bar.TRADE, a, 30 * P, 100 * P).race();
+        check("the first to do something leads", r.at(Bar.TRADE, a) == 30 * P && r.at(Bar.TRADE, b) == 0 && r.bars(a).equals(new Bars(30, 0, 0)) && r.bars(b).equals(Bars.NONE));
+        var less = r.push(Bar.TRADE, b, 10 * P, 100 * P);
+        check("somebody else pulls them down", less.race().at(Bar.TRADE, a) == 20 * P && less.off() == 10 * P && less.gained() == 0 && less.passed().isEmpty() && less.points() == 10);
+        var over = r.push(Bar.TRADE, b, 45 * P, 100 * P);
+        check("and leads with what is left over", over.race().at(Bar.TRADE, b) == 15 * P && over.race().at(Bar.TRADE, a) == 0 && over.passed().equals(java.util.Optional.of(a)) && over.points() == 45);
+        check("level, nobody leads", r.push(Bar.TRADE, b, 30 * P, 100 * P).race().equals(CityRace.NONE));
+        check("the three are apart", over.race().push(Bar.SWAY, a, P, 100 * P).race().leads().size() == 2);
+        check("a cap holds what is led and not what is taken off", r.push(Bar.TRADE, b, 95 * P, 50 * P).race().at(Bar.TRADE, b) == 50 * P && r.push(Bar.TRADE, a, 9 * P, 20 * P).race().at(Bar.TRADE, a) == 30 * P);
+        var full = r.push(Bar.TRADE, a, 200 * P, 100 * P);
+        check("it fills once", full.filled() && full.race().at(Bar.TRADE, a) == CityRace.FULL && !full.race().push(Bar.TRADE, a, P, 100 * P).filled());
+        check("whoever has the city only pulls down", r.defend(Bar.TRADE, 50 * P).equals(CityRace.NONE) && r.defend(Bar.SWAY, 50 * P).equals(r));
+        check("nobody falls back for what somebody else forgot", r.fall(Bar.TRADE, b, 5 * P).equals(r) && r.fall(Bar.TRADE, a, 5 * P).at(Bar.TRADE, a) == 25 * P);
+        check("who is gone leads nothing", over.race().without(b).equals(CityRace.NONE));
+
+        CityRace theirs = CityRace.NONE.set(Bar.SWAY, b, 30 * P).set(Bar.TRADE, b, 100 * P);
+        var held = mine.won(new CityStanding.Held(HeldKind.KINDRED, 0, true, true), 50);
+        var kept = RivalCityRules.addLoyalty(held, theirs, c, 10, LoyaltySource.FEAST, false, 0, 100, false, true, 1);
+        check("at a city of yours a feast wins loyalty and sets back who leads Influence", kept.standing().loyalty() == 60 && kept.race().at(Bar.SWAY, b) == 20 * P && kept.race().at(Bar.TRADE, b) == 100 * P);
+        var won = RivalCityRules.addLoyalty(mine, theirs, c, 200, LoyaltySource.FEAST, false, 0, 100, false, true, 1);
+        check("winning it ends the race for everybody", won.joined() && won.race().equals(CityRace.NONE) && won.passed().equals(java.util.Optional.of(b)));
+        var courted = RivalCityRules.addLoyalty(mine, theirs, c, 200, LoyaltySource.FEAST, false, 0, 75, true, true, 1);
+        check("at a city another holds it stops where it is told to", !courted.joined() && courted.standing().bar(Bar.SWAY) == 75);
+    }
+
     static void rivalCities() {
         check("7 cities solo, 2 more per extra member", RivalCityRules.count(1) == 7 && RivalCityRules.count(3) == 11);
         check("solo quota is 3, 2, 2 by band", java.util.Arrays.equals(RivalCityRules.quota(7), new int[]{3, 2, 2}));
@@ -1415,37 +1449,38 @@ public final class CivTests {
 
         RivalCity m = city(1, RivalTrait.MERCHANT);
         var s0 = CityStanding.fresh(m.id(), java.util.UUID.randomUUID(), 0);
-        var a = RivalCityRules.addLoyalty(s0, m, 20, LoyaltySource.TRADE, false, 0, false, true, 1);
+        var a = change(s0, m, 20, LoyaltySource.TRADE, false, 0, false, true, 1);
         check("a Merchant takes trade at 1.5", a.delta() == 30 && a.standing().bar(Bar.TRADE) == 30 && a.standing().lastGainDay() == 1 && !a.joined());
         boolean one = true;
         for (LoyaltySource src : LoyaltySource.values()) {
-            var fed = RivalCityRules.addLoyalty(s0, m, 20, src, false, 0, false, true, 1).standing();
+            var fed = change(s0, m, 20, src, false, 0, false, true, 1).standing();
             for (Bar b : Bar.values()) one &= (fed.bar(b) > 0) == (b == src.bar);
             one &= fed.loyalty() == 0;
         }
         check("each source fills its own bar and no other, and never loyalty", one);
         check("trade and Fairs fill Trade, festivals and landmarks Influence, a siege Force", LoyaltySource.FAIR.bar == Bar.TRADE
                 && LoyaltySource.REQUEST.bar == Bar.TRADE && LoyaltySource.MONUMENT.bar == Bar.SWAY && LoyaltySource.CHAMPIONSHIP.bar == Bar.SWAY && LoyaltySource.SIEGE.bar == Bar.FORCE);
-        var hostile = RivalCityRules.addLoyalty(s0.withBar(Bar.TRADE, 45), m, 20, LoyaltySource.TRADE, false, -60, false, true, 1);
+        var hostile = change(s0.withBar(Bar.TRADE, 45), m, 20, LoyaltySource.TRADE, false, -60, false, true, 1);
         check("a hostile city caps a bar at 50", hostile.standing().bar(Bar.TRADE) == 50);
-        var join = RivalCityRules.addLoyalty(s0.withBar(Bar.SWAY, 90), m, 20, LoyaltySource.FEAST, false, 0, false, true, 1);
+        var join = change(s0.withBar(Bar.SWAY, 90), m, 20, LoyaltySource.FEAST, false, 0, false, true, 1);
         check("a full Influence bar wins the city as Kindred at full loyalty", join.joined() && !join.forSale() && join.standing().held().orElseThrow().kind() == HeldKind.KINDRED
                 && join.standing().held().orElseThrow().seat() && join.standing().loyalty() == 100);
-        var sale = RivalCityRules.addLoyalty(s0.withBar(Bar.TRADE, 90), m, 20, LoyaltySource.TRADE, false, 0, false, true, 1);
+        var sale = change(s0.withBar(Bar.TRADE, 90), m, 20, LoyaltySource.TRADE, false, 0, false, true, 1);
         check("a full Trade bar only puts the city up for sale", !sale.joined() && sale.forSale() && sale.standing().held().isEmpty());
-        check("and says so once", !RivalCityRules.addLoyalty(sale.standing(), m, 20, LoyaltySource.TRADE, false, 0, false, true, 1).forSale());
-        check("bars don't add up", !RivalCityRules.addLoyalty(s0.withBar(Bar.TRADE, 90).withBar(Bar.SWAY, 50), m, 20, LoyaltySource.FEAST, false, 0, false, true, 1).joined());
-        var blocked = RivalCityRules.addLoyalty(s0.withBar(Bar.SWAY, 90), m, 20, LoyaltySource.FEAST, false, 0, true, true, 1);
+        check("and says so once", !change(sale.standing(), m, 20, LoyaltySource.TRADE, false, 0, false, true, 1).forSale());
+        check("bars don't add up", !change(s0.withBar(Bar.TRADE, 90).withBar(Bar.SWAY, 50), m, 20, LoyaltySource.FEAST, false, 0, false, true, 1).joined());
+        var blocked = change(s0.withBar(Bar.SWAY, 90), m, 20, LoyaltySource.FEAST, false, 0, true, true, 1);
         check("a city another town holds won't join you", !blocked.joined() && blocked.standing().held().isEmpty());
-        check("nor is it for sale", !RivalCityRules.addLoyalty(s0.withBar(Bar.TRADE, 90), m, 20, LoyaltySource.TRADE, false, 0, true, true, 1).forSale());
+        check("nor is it for sale", !change(s0.withBar(Bar.TRADE, 90), m, 20, LoyaltySource.TRADE, false, 0, true, true, 1).forSale());
         check("a siege makes it Occupied, a festival Kindred, a purchase Partner", Bar.FORCE.wins == HeldKind.OCCUPIED && Bar.SWAY.wins == HeldKind.KINDRED && Bar.TRADE.wins == HeldKind.PARTNER);
-        check("a loss never goes below 0", RivalCityRules.addLoyalty(s0.withBar(Bar.SWAY, 5), m, -20, LoyaltySource.PUSHBACK, false, 0, false, true, 1).standing().footing() == 0);
+        check("a loss never goes below 0", change(s0.withBar(Bar.SWAY, 5), m, -20, LoyaltySource.PUSHBACK, false, 0, false, true, 1).standing().footing() == 0);
         var mine = s0.withBar(Bar.SWAY, 40).won(new CityStanding.Held(HeldKind.OCCUPIED, 0, true, true), 50);
-        check("a won siege fills Force", mine.bar(Bar.FORCE) == 100 && mine.loyalty() == 50);
-        var cared = RivalCityRules.addLoyalty(mine, m, 10, LoyaltySource.REQUEST, false, 0, false, true, 1).standing();
+        check("a city that is won leaves nobody ahead in it", mine.bars().equals(Bars.NONE) && mine.loyalty() == 50);
+        var cared = change(mine, m, 10, LoyaltySource.REQUEST, false, 0, false, true, 1).standing();
         check("at a held city every source moves loyalty and no bar", cared.loyalty() == 60 && cared.bars().equals(mine.bars()));
         check("a city let go leaves what is left in the bar that won it", mine.released(25).bars().equals(new Bars(0, 0, 25)) && mine.released(25).loyalty() == 0 && !mine.released(25).holds());
-        check("one that joined with its neighbours leaves it in the fullest", s0.withBar(Bar.SWAY, 40).won(new CityStanding.Held(HeldKind.JOINED, 0, true, true), 50).released(25).bars().equals(new Bars(0, 25, 0)));
+        check("one that joined with its neighbours leaves it in Trade", s0.withBar(Bar.SWAY, 40).won(new CityStanding.Held(HeldKind.JOINED, 0, true, true), 50).released(25).bars().equals(new Bars(25, 0, 0)));
+        race(m, s0);
 
         var idle = s0.withBar(Bar.TRADE, 40).withBar(Bar.SWAY, 30);
         check("no decay in the first idle days", RivalCityRules.onlineDay(idle, 2, false, false).bar(Bar.TRADE) == 40);

@@ -37,11 +37,13 @@ public record CivTuning(double moneyScale, Bars bars, Dealings dealings) {
      * @param lowOffer       steps for an offer refused as too low
      * @param insult         steps for one that is far too low
      * @param generous       steps for one that is far more than it wanted
+     * @param influenceShare the share of a city's people that fills the Influence bar: half, when as many are won over as are not
      */
     public record Bars(double pricePerLevel, double merchantPrice, double rollLow, double rollHigh, List<Double> offers, double priceBand,
-                       int opinionStep, int lowOffer, int insult, int generous) {
+                       int opinionStep, int lowOffer, int insult, int generous, double influenceShare) {
         public Bars {
             offers = List.copyOf(offers);
+            if (!(influenceShare > 0) || influenceShare > 1) throw new IllegalArgumentException("influence_share is above 0 and at most 1");
             if (pricePerLevel <= 0 || merchantPrice <= 0 || rollLow <= 0 || rollHigh < rollLow || priceBand < 0)
                 throw new IllegalArgumentException("a price must be above 0, and its roll run from low to high");
             if (offers.isEmpty() || offers.size() > MAX_OFFERS) throw new IllegalArgumentException("1 to " + MAX_OFFERS + " offers");
@@ -129,7 +131,8 @@ public record CivTuning(double moneyScale, Bars bars, Dealings dealings) {
                     b.has("opinion_step") ? b.get("opinion_step").getAsInt() : bars.opinionStep(),
                     b.has("low_offer_steps") ? b.get("low_offer_steps").getAsInt() : bars.lowOffer(),
                     b.has("insult_steps") ? b.get("insult_steps").getAsInt() : bars.insult(),
-                    b.has("generous_steps") ? b.get("generous_steps").getAsInt() : bars.generous());
+                    b.has("generous_steps") ? b.get("generous_steps").getAsInt() : bars.generous(),
+                    b.has("influence_share") ? b.get("influence_share").getAsDouble() : bars.influenceShare());
         }
         Dealings dealings = otherwise == null ? null : otherwise.dealings();
         if (o.has("dealings")) dealings = readDealings(o.getAsJsonObject("dealings"), dealings);

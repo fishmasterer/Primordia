@@ -14,7 +14,8 @@ import java.util.UUID;
  *
  * @param met            a member has come within {@link RivalCityRules#MEET_RANGE} (or a flyer has seen it)
  * @param loyalty        how firmly the town holds the city; 0 while it doesn't
- * @param bars           how far each way of winning it has come while the town doesn't hold it; kept as they were once it does
+ * @param bars           the city's {@link CityRace} as this town has it: how far it has come on each bar it leads, and 0 on the others.
+ *                       Only a view: what is saved is the race, and whoever keeps a standing brings this up to date
  * @param lastGainDay    the town's online day of its last delivery, for decay
  * @param lastVisitDay   the town's online day a member last stood in the city
  * @param lastDecayDay   the town's online day decay and held upkeep were last applied
@@ -62,23 +63,21 @@ public record CityStanding(UUID city, UUID town, boolean met, int loyalty, Bars 
     }
 
     public CityStanding withBar(Bar b, int value) {
-        return new CityStanding(city, town, met, loyalty, bars.with(b, value), held, lastGainDay, lastVisitDay, lastDecayDay, noVisitorsUntil, attacked, treaty, cutSince, events, progress);
+        return withBars(bars.with(b, value));
     }
 
-    /** Sets {@link #footing}: the loyalty of a city the town holds, else its fullest bar, which is Trade while all three are empty. */
-    public CityStanding withFooting(int value) {
-        return holds() ? withLoyalty(value) : withBar(bars.lead(), value);
+    public CityStanding withBars(Bars now) {
+        return now.equals(bars) ? this : new CityStanding(city, town, met, loyalty, now, held, lastGainDay, lastVisitDay, lastDecayDay, noVisitorsUntil, attacked, treaty, cutSince, events, progress);
     }
 
-    /** The town wins the city: the bar that won it, if one did, stands full, and its loyalty starts at {@code loyalty}. */
+    /** The town wins the city: the race for it is over and begins anew, and its loyalty starts at {@code loyalty}. */
     public CityStanding won(Held h, int loyalty) {
-        CityStanding s = Bar.of(h.kind()).map(b -> withBar(b, RivalCityRules.JOIN)).orElse(this);
-        return s.withHeld(Optional.of(h)).withLoyalty(loyalty);
+        return withBars(Bars.NONE).withHeld(Optional.of(h)).withLoyalty(loyalty);
     }
 
     /**
-     * The town holds the city no more: {@code left} stays in the bar it was won by (the fullest, for a city that
-     * joined with its neighbours) and the other two empty.
+     * The town holds the city no more: {@code left} stays in the bar it was won by (Trade, for a city that
+     * joined with its neighbours), unless somebody else is further there.
      */
     public CityStanding released(int left) {
         Bar b = held.flatMap(h -> Bar.of(h.kind())).orElse(bars.lead());

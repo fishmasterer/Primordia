@@ -262,7 +262,7 @@ public final class Bargains {
         List<String> lost = new ArrayList<>();
         for (BargainPayload.Promise x : made) if (x.kind() == Kind.OURS) {
             RivalCity o = RivalCityData.get(server).get(id(x.id())).orElseThrow();
-            RivalCities.leave(server, o.id(), t.id(), 0, "it was sold to " + Civilizations.label(server, c));
+            RivalCities.leave(server, o.id(), t.id(), 0, "it was sold to " + Civilizations.label(server, c), Races.nation(server, c.id()), dev.primordia.core.civ.rival.Bar.TRADE);
             if (o.castle()) Castles.award(server, o, c.id(), Optional.empty());
             else RivalActs.takenByLords(server, c, o);
             lost.add(o.name());
