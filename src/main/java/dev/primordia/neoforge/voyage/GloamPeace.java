@@ -148,7 +148,7 @@ public final class GloamPeace {
 
     /** The empires that would send a ship each if a pilot of this town left for the Kiln now ({@link StopRules#ALLIES} at most): none at peace. */
     static List<String> fleet(MinecraftServer server, UUID town) {
-        List<String> all = allies(server, town);
+        List<String> all = allies(server, town).stream().filter(id -> !StarInfluence.snubbed(server, town, id)).toList();
         return grounded(server, town) ? List.of() : all.subList(0, Math.min(StopRules.ALLIES, all.size()));
     }
 
@@ -206,7 +206,7 @@ public final class GloamPeace {
         boolean fund = Money.spends(p, town.id());
         t.putBoolean("Fund", fund);
         t.putInt("Money", fund ? Money.fund(server, town.id()) : Money.balance(p));
-        t.putInt("Allies", Math.min(StopRules.ALLIES, allies.size()));
+        t.putInt("Allies", Math.min(StopRules.ALLIES, (int) allies.stream().filter(a -> !StarInfluence.snubbed(server, town.id(), a)).count()));
         t.putInt("Wait", StopRules.rise(1));
         t.putInt("Cost", (int) Math.round(dev.primordia.core.faction.DeedKind.of(EmpireDeeds.GLOAM_PEACE).fallback().base()));
         t.putString("Spare", spare(p).map(s -> s.id).orElse(""));
