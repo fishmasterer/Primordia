@@ -2570,11 +2570,23 @@ public final class VehicleGameTests {
 
     /** A crew drives south at a block of {@code of}, {@code high} blocks high and six long: whether it is on the far side of it, or never on it. */
     private static void against(GameTestHelper helper, VehicleDesign d, net.minecraft.world.level.block.state.BlockState of, int high, boolean over) {
-        ServerLevel level = helper.getLevel();
         var grass = net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState();
         var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        course(helper, d, of + " " + high + " high", over, at -> at.getY() == 0 ? grass : at.getZ() >= 7 && at.getZ() < 13 && at.getY() <= high ? of : air);
+    }
+
+    /** The same at a gap this wide, with nothing in it. */
+    private static void overGap(GameTestHelper helper, VehicleDesign d, int wide, boolean over) {
+        var grass = net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState();
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        course(helper, d, "a gap of " + wide, over, at -> at.getY() == 0 && (at.getZ() < 7 || at.getZ() >= 7 + wide) ? grass : air);
+    }
+
+    private static void course(GameTestHelper helper, VehicleDesign d, String what, boolean over, java.util.function.Function<BlockPos, net.minecraft.world.level.block.state.BlockState> land) {
+        ServerLevel level = helper.getLevel();
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         for (int x = -6; x <= 6; x++) for (int z = -5; z < 40; z++) for (int y = 0; y < 10; y++)
-            level.setBlock(helper.absolutePos(new BlockPos(x, 40 + y, z)), y == 0 ? grass : z >= 7 && z < 13 && y <= high ? of : air, 2 | 16);
+            level.setBlock(helper.absolutePos(new BlockPos(x, 40 + y, z)), land.apply(new BlockPos(x, y, z)), 2 | 16);
         ServerPlayer p = TestPlayers.mock(helper);
         Town t = town(helper, p, true);
         VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(0, 41, 0)), d, t.id(), 0);
@@ -2585,14 +2597,14 @@ public final class VehicleGameTests {
         helper.onEachTick(() -> {
             v.driveAt(to);
             most[1] = Math.max(most[1], v.getY() - v.yo);
-            most[0] = Math.max(most[0], helper.relativeVec(v.position()).z);
+            if (v.getY() > helper.absolutePos(new BlockPos(0, 39, 0)).getY()) most[0] = Math.max(most[0], helper.relativeVec(v.position()).z);
         });
         helper.runAfterDelay(200, () -> {
             guard.discard();
             v.discard();
             for (int x = -6; x <= 6; x++) for (int z = -5; z < 40; z++) for (int y = 0; y < 10; y++) level.setBlock(helper.absolutePos(new BlockPos(x, 40 + y, z)), air, 2 | 16);
             cleanUp(helper, t);
-            helper.assertTrue(over ? most[0] > 15 : most[0] > 3 && most[0] < 7, (over ? "It gets over: " : "It is stopped: ") + of + " " + high + " high, came " + most[0]);
+            helper.assertTrue(over ? most[0] > 15 : most[0] > 3 && most[0] < 11, (over ? "It gets over: " : "It is stopped: ") + what + ", came " + most[0]);
             helper.assertTrue(most[1] < 0.2, "It never jumps up: " + most[1]);
             helper.succeed();
         });
@@ -2630,5 +2642,33 @@ public final class VehicleGameTests {
     @GameTest(template = "floor", batch = "vehicle_leaves_hedge", timeoutTicks = 300)
     public static void aHedgeStopsAVehicle(GameTestHelper helper) {
         against(helper, starter(dev.primordia.core.civ.vehicle.VehicleStarter.CART_STARTER), leaves(true), 3, false);
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_gap_coach", timeoutTicks = 300)
+    public static void aLongVehicleRollsOverAGap(GameTestHelper helper) {
+        overGap(helper, starter(dev.primordia.core.civ.vehicle.VehicleStarter.CREW_WAGON), 4, true);
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_gap_cart", timeoutTicks = 300)
+    public static void aShortVehicleFallsIntoIt(GameTestHelper helper) {
+        overGap(helper, starter(dev.primordia.core.civ.vehicle.VehicleStarter.CART_STARTER), 5, false);
+    }
+
+    /** A thin tree and a stout one, each across the way of a heavy vehicle. */
+    private static net.minecraft.world.level.block.state.BlockState tree(BlockPos at, int logs) {
+        int far = Math.abs(at.getX()) + Math.abs(at.getZ() - 12);
+        if (at.getY() == 0) return net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState();
+        if (far == 0 && at.getY() <= 4 || logs > 7 && at.getY() <= 4 && Math.abs(at.getX()) <= 1 && at.getZ() == 12) return net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState();
+        return at.getY() >= 4 && at.getY() <= 5 && far <= 3 ? leaves(false).setValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE, Math.max(1, at.getY() == 5 ? far + 1 : far)) : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_tree_thin", timeoutTicks = 300)
+    public static void aHeavyVehicleSnapsAThinTree(GameTestHelper helper) {
+        course(helper, starter(dev.primordia.core.civ.vehicle.VehicleStarter.CREW_WAGON), "a thin tree", true, at -> tree(at, 4));
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_tree_stout", timeoutTicks = 300)
+    public static void aStoutTreeStopsIt(GameTestHelper helper) {
+        course(helper, starter(dev.primordia.core.civ.vehicle.VehicleStarter.CREW_WAGON), "a stout tree", false, at -> tree(at, 12));
     }
 }

@@ -769,7 +769,8 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         if (s.cargo() > 0) out.add(Tidepool.tr("vehicle.editor.fine.hold", VehicleRules.holdSlots(s.cargo())));
         if (s.domain() == Domain.LAND && s.speed() > 0) {
             out.add(Terrain.overloaded(design) ? Tidepool.tr("vehicle.editor.fine.overloaded") : Tidepool.tr("vehicle.editor.fine.climbs", Terrain.climbs(design)));
-            out.add(Tidepool.tr("vehicle.editor.fine.spans", Terrain.spans(design)));
+            out.add(Tidepool.tr("vehicle.editor.fine.spans", Terrain.spans(design), Terrain.leaps(design)));
+            if (s.heavy()) out.add(Tidepool.tr("vehicle.editor.fine.snaps"));
         }
         if (FrameStats.armour(design, Mount.FRONT) < 1) out.add(Tidepool.tr("vehicle.editor.fine.front"));
         if (FrameStats.armour(design, Mount.SIDES) < 1) out.add(Tidepool.tr("vehicle.editor.fine.sides"));

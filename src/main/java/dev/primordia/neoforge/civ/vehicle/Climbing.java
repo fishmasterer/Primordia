@@ -88,7 +88,7 @@ final class Climbing {
     }
 
     /** Ground, and none that somebody laid: terracotta is ground only in the badlands. */
-    private static boolean bank(Level level, BlockPos at, BlockState b) {
+    static boolean bank(Level level, BlockPos at, BlockState b) {
         return b.is(BANKS) || b.is(BlockTags.TERRACOTTA) && level.getBiome(at).is(BiomeTags.IS_BADLANDS);
     }
 
@@ -116,6 +116,35 @@ final class Climbing {
         }
         return true;
     }
+
+    // ---- gaps -------------------------------------------------------------------------------------------------
+
+    /**
+     * Whether a gap is under it that it rolls over: there is ground at its height behind it and before it, no further apart than it reaches.
+     *
+     * @param way   which way it faces
+     * @param reach how wide a gap it gets over as fast as it goes now, in blocks
+     */
+    boolean bridges(VehicleEntity v, Vec3 way, double reach) {
+        if (v.isInWater() || v.railed()) return false;
+        AABB box = v.getBoundingBox().deflate(0.02, 0, 0.02);
+        if (!v.level().noCollision(v, box.expandTowards(0, -0.1, 0))) {
+            held = v.getY();
+            return false;
+        }
+        if (Double.isNaN(held) || Math.abs(v.getY() - held) > 0.3) return false;
+        double left = reach - box.getXsize(), back = -1;
+        for (double d = 0; d <= left + 0.25; d += 0.25) if (!v.level().noCollision(v, box.move(way.scale(-d)).expandTowards(0, -0.4, 0))) {
+            back = d;
+            break;
+        }
+        if (back < 0) return false;
+        for (double d = 0; back + d <= left + 0.25; d += 0.25) if (!v.level().noCollision(v, box.move(way.scale(d)).expandTowards(0, -1.1, 0))) return true;
+        return false;
+    }
+
+    /** How high it was when something was last under it. */
+    private double held = Double.NaN;
 
     // ---- leaves -----------------------------------------------------------------------------------------------
 

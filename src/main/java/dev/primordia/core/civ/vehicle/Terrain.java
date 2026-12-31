@@ -46,8 +46,39 @@ public final class Terrain {
                 && l.modules().stream().flatMap(p -> VehicleParts.spec(p).stream()).filter(x -> x.group() == VehiclePartSpec.Group.WHEELS).mapToInt(VehiclePartSpec::climb).min().orElse(STEP) > STEP;
     }
 
-    /** How wide a gap it rolls over, in whole blocks: as long as something of it is on the ground on one side or the other. */
-    public static int spans(ShipLayout l) {
-        return (int) Math.floor(FrameStats.box(l).wide());
+    /** How far apart what holds it up may be, in blocks: its box is held by either side of a gap, and a long one by its first wheels and its last. */
+    public static double reach(VehicleDesign d) {
+        return reach(d.layout());
     }
+
+    public static double reach(ShipLayout l) {
+        double z0 = 99, z1 = -99;
+        for (Placed p : l.modules()) if (VehicleParts.spec(p).filter(x -> x.group() == VehiclePartSpec.Group.WHEELS).isPresent()) for (ShipLayout.Cell c : p.cells()) {
+            z0 = Math.min(z0, c.z());
+            z1 = Math.max(z1, c.z());
+        }
+        return Math.max(FrameStats.box(l).wide(), (z1 - z0) * FrameStats.size(l) + TYRE);
+    }
+
+    /** What of its first and last wheel lies on the ground past their middles, in blocks. */
+    private static final double TYRE = 0.5;
+
+    /** How much further it flies at this speed, in blocks a second: less for a heavy one. */
+    public static double leap(double speed, boolean heavy) {
+        return Math.max(0, speed) * (heavy ? 0.1 : 0.2);
+    }
+
+    /** How wide a gap it rolls over at a crawl, and at its full speed off the road, in whole blocks. */
+    public static int spans(ShipLayout l) {
+        return (int) Math.floor(reach(l) + 1e-6);
+    }
+
+    public static int leaps(ShipLayout l) {
+        FrameStats s = FrameStats.of(l);
+        return (int) Math.floor(reach(l) + leap(s.on(VehicleRules.Ground.ROUGH), s.heavy()) + 1e-6);
+    }
+
+    /** A heavy vehicle this fast, in blocks a second, snaps a tree of no more logs than this; a bigger one takes a saw. */
+    public static final double SNAPS_AT = 3.5;
+    public static final int THIN = 7;
 }

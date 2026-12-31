@@ -390,6 +390,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
                 : dev.primordia.core.civ.vehicle.FrameStats.length(design.frame().layout());
         wheels = rolls() ? Suspension.wheels(design) : List.of();
         climbs = rolls() ? dev.primordia.core.civ.vehicle.Terrain.climbs(design) : 1;
+        spans = rolls() ? dev.primordia.core.civ.vehicle.Terrain.reach(design) : 1;
         lifts = new double[wheels.size()];
         liftsWas = lifts;
         high = new double[0];
@@ -585,7 +586,18 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     /** How high a bank it climbs, and how it does. */
     private int climbs = 1;
+    private double spans = 1;
     private final Climbing climbing = new Climbing();
+
+    /** How high it climbs here, in blocks. */
+    int climbsHere() {
+        return entityData.get(DATA_WILD) ? climbs : 1;
+    }
+
+    /** How wide a gap it gets over here at this speed, in blocks: a moat or a trench on the land of others takes no more than its own width. */
+    double spans(double speed) {
+        return entityData.get(DATA_WILD) ? spans + dev.primordia.core.civ.vehicle.Terrain.leap(Math.abs(speed), design.chassis().heavy()) : Math.min(spans, getBbWidth());
+    }
 
     /** Whether it drives through this block: wild leaves, for one on land. */
     public boolean parts(net.minecraft.world.level.block.state.BlockState b) {
@@ -916,6 +928,10 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (rolling && !pushed) {
             Double up = climbing.rise(this, fwd.scale(Math.signum(next)), target != 0, climbs, entityData.get(DATA_WILD), design.chassis().heavy());
             if (up != null) vy = up;
+            else if (climbing.bridges(this, fwd, spans(along * 20))) {
+                vy = 0;
+                setOnGround(true); // on both sides of it: it takes a step there as it does anywhere
+            }
         }
         setDeltaMovement(fwd.x * next + fwd.z * side, vy, fwd.z * next - fwd.x * side);
         if (rail != null) offRails();
@@ -1197,8 +1213,10 @@ public class VehicleEntity extends LivingEntity implements Decked {
     /** In the air nothing pulls it down but its own rules. */
     @Override
     public boolean isNoGravity() {
-        return aloft;
+        return aloft || bridging;
     }
+
+    private boolean bridging;
 
     /** A guard crew's steering this tick: turns the vehicle, and says how hard to drive (0 to 1). */
     private double crewThrottle() {
@@ -1262,10 +1280,13 @@ public class VehicleEntity extends LivingEntity implements Decked {
             return;
         }
         holdWalkers();
-        if (climbs > 1 && dev.primordia.neoforge.util.Ticks.every(this, 5)) {
+        if (rolls() && dev.primordia.neoforge.util.Ticks.every(this, 5)) {
             boolean wild = Climbing.wild((ServerLevel) level(), this);
             if (wild != entityData.get(DATA_WILD)) entityData.set(DATA_WILD, wild);
         }
+        // Its driver's own game moves it: the server only has to know that one over a gap doesn't fly.
+        bridging = rolls() && getControllingPassenger() instanceof Player && climbing.bridges(this, Vec3.directionFromRotation(0, getYRot()), spans(20 * Math.hypot(getX() - xo, getZ() - zo)));
+        if (rolls() && design.chassis().heavy()) Works.snap((ServerLevel) level(), this);
         if (railed()) resetFallDistance();
         if (sails()) trim();
         if (refitTo != null) {

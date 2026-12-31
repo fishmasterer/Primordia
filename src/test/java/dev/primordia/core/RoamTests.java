@@ -187,6 +187,16 @@ final class RoamTests {
         Footing.Ground wheels = dev.primordia.core.civ.road.CrewGround.land(river.at(24), false);
         var dry = walk(wheels, none, 0, 0, 200, 0);
         check("a crew drives round to the ford and never into the river", dry.stream().anyMatch(p -> p[0] > 190) && dry.stream().noneMatch(p -> river.at(24).wet((int) Math.floor(p[0]), (int) Math.floor(p[1]))));
+        // A bank of 2 across the way with a gap in it far to the side, for a vehicle that climbs 1 and one that climbs 2; and a ditch.
+        java.util.function.IntFunction<Footing.Ground> bank = up -> new Footing.Ground() {
+            public int y(int x, int z) { return x >= 16 && x < 20 && Math.abs(z - 24) > 4 ? 66 : 64; }
+            public boolean wet(int x, int z) { return false; }
+            public int up() { return up; }
+        };
+        check("one that climbs 2 goes straight over a bank, one that climbs 1 round it", Footing.walkable(bank.apply(2), 2.5, 0.5, 40.5, 0.5) && !Footing.walkable(bank.apply(1), 2.5, 0.5, 40.5, 0.5)
+                && WayPlan.of(bank.apply(1), none, 2.5, 0.5, 40.5, 0.5).points().stream().anyMatch(p -> p.z() > 18));
+        Footing.Ground ditch = land((x, z) -> x >= 16 && x < 19 ? 50 : 64);
+        check("a gap is no gap to one long enough", Footing.walkable(dev.primordia.core.civ.road.CrewGround.spanned(ditch, 3), 2.5, 0.5, 40.5, 0.5) && !Footing.walkable(dev.primordia.core.civ.road.CrewGround.spanned(ditch, 2), 2.5, 0.5, 40.5, 0.5));
         check("one that is in the water gets out of it", WayPlan.of(dev.primordia.core.civ.road.CrewGround.land(river.at(24), true), none, 30, 0, 200, 0) != null);
         // A headland across a bay, open water beyond its tip.
         Footing.Ground bay = dev.primordia.core.civ.road.CrewGround.sea(new dev.primordia.core.civ.road.CrewGround.Level() {

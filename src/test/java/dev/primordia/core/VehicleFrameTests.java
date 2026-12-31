@@ -119,7 +119,9 @@ public final class VehicleFrameTests {
         ShipLayout sprung = cart.withModules(cart.modules().stream().map(p -> VehicleParts.spec(p).filter(s -> s.group() == Group.WHEELS).isPresent() ? new Placed("v_spring_leg", p.x(), p.y(), p.z(), p.turn(), p.flip()) : p)
                 .filter(p -> VehicleParts.spec(p).filter(s -> s.group() == Group.TRADE).isEmpty()).toList());
         check("spring legs climb 3", Terrain.climbs(sprung) == 3);
-        check("a wide vehicle rolls over gaps of 2, a narrow one of 1", Terrain.spans(cart) == 2 && Terrain.spans(VehicleStarter.BORING_WAGON.layout(VehicleLooks.DEFAULT)) == 1);
+        ShipLayout coach = VehicleStarter.CREW_WAGON.layout(VehicleLooks.DEFAULT);
+        check("a long vehicle rolls over a wider gap, and speed helps", Terrain.spans(coach) == 5 && Terrain.leaps(coach) >= 5 && Terrain.leaps(cart) == 3 && Terrain.leap(8, true) < Terrain.leap(8, false));
+        check("a short vehicle rolls over gaps as wide as its box", Terrain.spans(cart) == 2);
         check("the crew wagon seats six", FrameStats.of(VehicleStarter.CREW_WAGON.layout(VehicleLooks.DEFAULT)).seats() == 6);
     }
 
