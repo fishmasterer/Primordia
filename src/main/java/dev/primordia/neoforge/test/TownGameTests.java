@@ -5706,11 +5706,11 @@ public final class TownGameTests {
 
             // The hearth is dark until the Keeper is dealt with.
             dev.primordia.neoforge.voyage.PlanetLife.forTestsUseWaymark(p, level, at);
-            helper.assertTrue(!dev.primordia.neoforge.voyage.PlanetLife.kilnLit(server), "The Keeper still guards the hearth");
+            helper.assertTrue(!dev.primordia.neoforge.voyage.PlanetLife.kilnLit(p), "The Keeper still guards the hearth");
             dev.primordia.neoforge.voyage.PlanetLife.apexDealt(p, keeper, "calmed");
             keeper.discard();
             dev.primordia.neoforge.voyage.PlanetLife.forTestsUseWaymark(p, level, at);
-            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.kilnLit(server), "The Kiln is rekindled");
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.kilnLit(p) && dev.primordia.neoforge.voyage.PlanetLife.kilnBurns(server), "The Kiln is rekindled");
             helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Voyage.STARSEED.get()) == 1
                     && p.getInventory().countItem(dev.primordia.neoforge.voyage.Voyage.KILN_FIRE_ITEM.get()) == 1, "A Starseed and a Kiln Fire");
             helper.assertTrue(dev.primordia.neoforge.stage.Lineage.rows(p).stream().anyMatch(r -> r.mark() == dev.primordia.core.lineage.LineageRules.Mark.KINDLER
@@ -6711,15 +6711,14 @@ public final class TownGameTests {
             helper.assertTrue(tribute == dev.primordia.core.voyage.EmpireRules.TRIBUTE_LOTS * dev.primordia.core.voyage.SpiceRules.LOT, "And pay a tribute of spice: " + tribute);
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.Data.get(server).beaten(town.id(), empireId) == 0, "The count starts again with the next war");
 
-            // The cordon: five guards at the hearth, and the hearth is barred while one stands (unless the Kiln is lit).
+            // The cordon: five guards at the hearth, and the hearth is barred while one stands (unless the town has lit the Kiln).
             String gloam = dev.primordia.neoforge.voyage.Empires.core().orElseThrow().getKey();
             dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), gloam);
             helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.cordonBars(p, kiln), "No cordon, no bar");
             var cordon = dev.primordia.neoforge.voyage.Empires.forTestsMuster(p, level, gloam, kiln, true, anchor).orElseThrow();
             var guards = dev.primordia.neoforge.voyage.Empires.forTestsMembers(cordon);
             helper.assertTrue(guards.size() == dev.primordia.core.voyage.EmpireRules.GLOAM_PARTY, "The cordon is five: " + guards.size());
-            boolean lit = dev.primordia.neoforge.voyage.PlanetLife.kilnLit(server);
-            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.cordonBars(p, kiln) == !lit, "The cordon bars the hearth until the Kiln is lit");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.cordonBars(p, kiln), "The cordon bars the hearth until the town lights the Kiln, whoever else has");
             int dna = Evolution.get(p).dna();
             java.util.List.copyOf(guards).forEach(net.minecraft.world.entity.Entity::discard);
             dev.primordia.neoforge.voyage.Empires.forTestsStep(server);
