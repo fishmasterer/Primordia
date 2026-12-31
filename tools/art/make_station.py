@@ -119,6 +119,13 @@ p = np.zeros((16, 16, 4), int); put(p, 4, 15, 0, 16, (190, 214, 220), 255)
 p[4:15, :, 3] = 0
 put(p, 2, 4, 0, 16, BRASS); add(p, 2, 3, 0, 16, 34); put(p, 9, 10, 0, 16, (150, 104, 62)); put(p, 14, 16, 0, 16, (92, 92, 100)); put(p, 4, 14, 7, 9, (92, 92, 100)); save(p, 'rail')
 
+# field: hardly there. A thin net of pale light, a little stronger where its lines meet
+p = np.zeros((16, 16, 4), int); p[...] = (170, 220, 255, 8)
+for i in range(16):
+    for j in (i, 15 - i): p[i, j] = (190, 232, 255, 24)
+for i in (7, 8): p[i, 7:9] = (225, 246, 255, 60); p[-(i - 7), -(i - 7)] = (225, 246, 255, 60)
+save(p, 'field')
+
 
 # ---- models ----------------------------------------------------------------------------------------------------
 def js(path, o):
@@ -182,4 +189,8 @@ js(f'{M}/rail_post.json', {'textures': {'t': B + 'rib_end', 'c': B + 'trim_end',
     {'from': [6.5, 12, 6.5], 'to': [9.5, 14.5, 9.5], 'faces': {d: {'texture': '#c', 'uv': [2, 2, 5, 5]} for d in ('north', 'south', 'west', 'east', 'up', 'down')}}]})
 js(f'{S}/station_railing.json', {'multipart': [{'when': {'OR': [{a: 'true', b: 'true'} for a in ('north', 'south') for b in ('east', 'west')] + [{'north': 'false', 'south': 'false', 'east': 'false'}, {'north': 'false', 'south': 'false', 'west': 'false'},
                                                                      {'north': 'false', 'east': 'false', 'west': 'false'}, {'south': 'false', 'east': 'false', 'west': 'false'}]}, 'apply': {'model': B + 'rail_post'}}] + [{'when': {d: 'true'}, 'apply': {'model': B + 'rail_side', **({'y': y} if y else {})}} for d, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270))]})
+# the field is drawn on the side its air is on, seen from both sides
+js(f'{M}/field.json', {'parent': 'minecraft:block/block', 'render_type': 'minecraft:translucent', 'ambientocclusion': False, 'textures': {'f': B + 'field', 'particle': B + 'field'}, 'elements': [
+    {'from': [0, 0, 0], 'to': [16, 16, 0], 'shade': False, 'faces': {d: {'texture': '#f', 'uv': [0, 0, 16, 16]} for d in ('north', 'south')}}]})
+js(f'{S}/station_field.json', {'multipart': [{'when': {d: 'true', 'seen': 'true'}, 'apply': {'model': B + 'field', **t}} for d, t in (('north', {}), ('east', {'y': 90}), ('south', {'y': 180}), ('west', {'y': 270}))]})
 print('station blocks drawn')

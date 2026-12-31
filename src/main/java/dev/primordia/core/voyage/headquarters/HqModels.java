@@ -53,10 +53,10 @@ public final class HqModels {
         put(HqKind.DEVOUT, SanctuaryPlan::plan, SanctuaryPlan::plan, 2);
         put(HqKind.WARDEN, GrovePlan::plan, GrovePlan::plan, 2);
         put(HqKind.MINSTREL, FestivalPlan::plan, FestivalPlan::plan, 2);
-        put(HqKind.TRADER, PortStation::plan, PortStation::plan, 3);
-        put(HqKind.SCHOLAR, LensStation::plan, LensStation::plan, 2);
-        put(HqKind.BUILDER, WorksStation::plan, WorksStation::plan, 2);
-        put(HqKind.ENVOY, RoundStation::plan, RoundStation::plan, 2);
+        put(HqKind.TRADER, PortStation::plan, PortStation::plan, 4);
+        put(HqKind.SCHOLAR, LensStation::plan, LensStation::plan, 3);
+        put(HqKind.BUILDER, WorksStation::plan, WorksStation::plan, 3);
+        put(HqKind.ENVOY, RoundStation::plan, RoundStation::plan, 3);
         for (HqKind k : HqKind.values()) MODELS.putIfAbsent(k, new Entry(k.form == HqKind.Form.STATION ? HqStandIn::station : HqStandIn::city, STAND_IN));
     }
 

@@ -196,6 +196,7 @@ public final class HeadquartersGameTests {
         };
         hold.accept(true);
         p.teleportTo(deep, first.getX() + 0.5, first.getY() + 100, first.getZ() + 0.5, 0, 0);
+        p.getAbilities().flying = true; // or they are fetched home as one left behind, before the model is made
         HqPlan[] plan = new HqPlan[1];
         dev.primordia.neoforge.voyage.ShipEntity[] left = new dev.primordia.neoforge.voyage.ShipEntity[1];
         java.util.UUID[] ship = new java.util.UUID[1];
@@ -264,6 +265,32 @@ public final class HeadquartersGameTests {
                     helper.assertTrue(walker.getGravity() == 0, "Over the edge, and not fetched at once");
                     for (int i = 0; i < 12; i++) Stations.forTestsTick(server);
                     helper.assertTrue(walker.getGravity() > 0 && walker.position().distanceTo(sill) < 3, "Back in the dock: " + walker.position());
+                    // The field: nobody walks out through it, anyone comes in, and a ship's hull doesn't feel it.
+                    int[] tried = {0};
+                    var there = Stations.of(server, star.address()).orElseThrow();
+                    HqPlan built = HqModels.plan(there.kind(), Stations.dress(server, there.empire()));
+                    built.blocks().forEach((x, y, z, id) -> {
+                        if (tried[0] >= 20 || !id.startsWith("primordia:station_field") || !id.contains("seen=true")) return;
+                        for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                            int ix = x + side.getStepX(), iz = z + side.getStepZ(), fx = x - side.getStepX(), fz = z - side.getStepZ();
+                            String above = built.blocks().get(x, y + 1, z);
+                            if (!id.contains(side.getName() + "=true") || above == null || !above.startsWith("primordia:station_field") || !above.contains(side.getName() + "=true")
+                                    || !built.open(ix, y, iz) || !built.open(ix, y + 1, iz) || !built.open(fx, y, fz) || !built.open(fx, y + 1, fz)) continue;
+                            tried[0]++;
+                            BlockPos at = first.offset(x, y, z);
+                            helper.assertTrue(deep.getBlockState(at).equals(dev.primordia.neoforge.work.Building.stateOf(id).orElseThrow()), "The field stands at " + x + " " + y + " " + z + ": " + deep.getBlockState(at));
+                            Vec3 inside = new Vec3(first.getX() + ix + 0.5, at.getY() + 0.1, first.getZ() + iz + 0.5), go = Vec3.atLowerCornerOf(side.getNormal());
+                            walker.teleportTo(inside.x, inside.y, inside.z);
+                            walker.move(net.minecraft.world.entity.MoverType.SELF, go.scale(-3));
+                            helper.assertTrue(walker.position().subtract(inside).dot(go) > -0.3, "Held in at " + x + " " + y + " " + z + ": " + walker.position().subtract(inside));
+                            helper.assertTrue(deep.noBlockCollision(p.getVehicle(), new net.minecraft.world.phys.AABB(at)), "And no ship feels it");
+                            Vec3 outside = inside.subtract(go.scale(2));
+                            walker.teleportTo(outside.x, outside.y, outside.z);
+                            walker.move(net.minecraft.world.entity.MoverType.SELF, go.scale(2));
+                            helper.assertTrue(walker.position().distanceTo(inside) < 0.3, "In from outside at " + x + " " + y + " " + z + ": " + walker.position().subtract(inside));
+                        }
+                    });
+                    helper.assertTrue(tried[0] > 0, "Somewhere to try the field");
                     BlockPos o = helper.absolutePos(BlockPos.ZERO);
                     walker.teleportTo(helper.getLevel(), o.getX(), o.getY() + 2, o.getZ(), 0, 0);
                     // Its pilot gets up while it is still on its way in, and nobody is left out there.
@@ -304,6 +331,7 @@ public final class HeadquartersGameTests {
         HqPlan.Box round = new HqPlan.Box(-90, 0, -90, 90, 0, 90).moved(first.getX(), 0, first.getZ());
         for (int x = round.x0() >> 4; x <= round.x1() >> 4; x++) for (int z = round.z0() >> 4; z <= round.z1() >> 4; z++) deep.setChunkForced(x, z, true);
         p.teleportTo(deep, first.getX() + 0.5, first.getY() + 100, first.getZ() + 0.5, 0, 0);
+        p.getAbilities().flying = true; // or they are fetched home as one left behind, before the model is made
         HqPlan[] plan = new HqPlan[1];
         helper.startSequence()
                 .thenWaitUntil(() -> {
