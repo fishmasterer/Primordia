@@ -31,6 +31,7 @@ import dev.primordia.neoforge.civ.rival.RivalMinds;
 import dev.primordia.neoforge.civ.rival.RivalPlans;
 import dev.primordia.neoforge.civ.rival.RivalRoads;
 import dev.primordia.neoforge.civ.rival.RulerVisits;
+import dev.primordia.neoforge.civ.rival.Shoring;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.civ.war.TownRaids;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -179,6 +180,40 @@ public final class RivalAimGameTests {
             helper.assertTrue(heard.equals(List.of("null>EYES", "EYES>CHOSEN", "CHOSEN>LEADING", "LEADING>BEATEN")), "Every stage is told once: " + heard);
             for (int i = 0; i < 4; i++) dawn.run();
             helper.assertTrue(RivalPlans.against(server, t.id()).isEmpty(), "A nation that was beaten there stays away: " + heard);
+        } finally {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(ear);
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    /** The nearest city to one that was taken by force counts more Defenders for a while, and says so on its card. */
+    @GameTest(template = "floor", batch = "rival_shoring", timeoutTicks = 200)
+    public static void aNeighbourShoresUp(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p.getUUID(), AWAY + 16000);
+        List<Integer> heard = new java.util.ArrayList<>();
+        java.util.function.Consumer<dev.primordia.api.event.RivalEvent.Shored> ear = e -> heard.add(e.times);
+        try {
+            RivalCity near = city(helper, t, "Holt", RivalTrait.BUILDER, AWAY + 16300, 60, 0), far = city(helper, t, "Tarn", RivalTrait.BUILDER, AWAY + 16500, 60, 0), won = city(helper, t, "Ash", RivalTrait.BUILDER, AWAY + 16200, 10, 0);
+            int before = dev.primordia.neoforge.civ.war.Defences.ofCity(server, near.id()), other = dev.primordia.neoforge.civ.war.Defences.ofCity(server, far.id());
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(dev.primordia.api.event.RivalEvent.Shored.class, ear);
+            RivalCities.join(server, won.id(), t.id(), HeldKind.OCCUPIED, 60);
+            var s = Shoring.of(server, near.id()).orElseThrow();
+            helper.assertTrue(s.way() == Bar.FORCE && s.times() == 1 && Shoring.of(server, far.id()).isEmpty(), "Only the nearest does: " + s);
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Defences.ofCity(server, near.id()) == Math.round(before * 1.15f) && dev.primordia.neoforge.civ.war.Defences.ofCity(server, far.id()) == other, "It counts 15% more Defenders than " + before);
+            var data = RivalActs.Data.get(server).save(new CompoundTag(), helper.getLevel().registryAccess());
+            helper.assertTrue(data.getCompound("Shores").getCompound(near.id().toString()).getInt("Times") == 1, "It is saved");
+            // Its nation's carts take points off whoever leads its Trade.
+            Shoring.forTestsPut(server, near.id(), new dev.primordia.core.civ.rival.ShoreRules.Shore(Bar.TRADE, 1, WorldClock.day(server) + 2));
+            Races.push(server, near.id(), Bar.TRADE, t.id(), 40 * dev.primordia.core.civ.rival.CityRace.POINT);
+            Shoring.forTestsDawn(server);
+            int left = RivalCityData.get(server).race(near.id()).lead(Bar.TRADE).orElseThrow().points();
+            helper.assertTrue(left == 28, "12 points less a day: " + left);
+            Shoring.forTestsPut(server, near.id(), new dev.primordia.core.civ.rival.ShoreRules.Shore(Bar.TRADE, 1, WorldClock.day(server)));
+            Shoring.forTestsDawn(server);
+            helper.assertTrue(Shoring.of(server, near.id()).isEmpty() && heard.equals(List.of(1, 0)), "Its start and its end are told: " + heard);
         } finally {
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(ear);
             cleanUp(helper, t);
@@ -549,7 +584,7 @@ public final class RivalAimGameTests {
             helper.assertTrue(v.getPassengers().size() == 2, "With a crew of two: " + v.getPassengers().size());
             from[0] = v.getX();
             cart[0] = v;
-        }).thenIdle(60).thenExecute(() -> {
+        }).thenIdle(20).thenWaitUntil(() -> helper.assertTrue(cart[0].getX() > from[0] + 4, "It drives on: " + (cart[0].getX() - from[0]))).thenExecute(() -> {
             VehicleEntity v = RivalRoads.forTestsVehicle(RoadParties.Kind.RAID, hawk.id()).orElseThrow();
             helper.assertTrue(v.isAlive() && v.getX() > from[0] + 4 && v.getX() < from[0] + 30, "It drives on: " + (v.getX() - from[0]));
             v.invulnerableTime = 0;

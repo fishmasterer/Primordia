@@ -62,4 +62,19 @@ public abstract class RivalEvent extends Event {
             this.now = now;
         }
     }
+
+    /** The city {@link #getFrom()} shores up against the way a city near it was won, once or twice over; {@code times} 0 says it has stopped. */
+    public static final class Shored extends RivalEvent {
+        /** What it is shown under, the same for a city every time. */
+        public final UUID id;
+        public final Bar way;
+        public final int times;
+
+        public Shored(MinecraftServer s, UUID nation, UUID city, UUID id, Bar way, int times) {
+            super(s, nation, city);
+            this.id = id;
+            this.way = way;
+            this.times = times;
+        }
+    }
 }

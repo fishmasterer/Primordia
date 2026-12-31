@@ -129,3 +129,10 @@ neighbour it dislikes, a Devout one holds festivals and a Merchant trades.
 - **A Dead Calm** over the city it sets out from puts a move off by a day.
 - **After a beating** its nation leaves that place out of the next two rounds. After a raid that won, its next Force move there is a storm.
 - **Introductions.** After its first city a town gets a visit from the nearest nation's ruler, who stands at its Hall (`RulerVisits`, `visit`, `spoken`) for three days at most, then the first move (`firstMove`): that nation, that city, that way. Towns that held a city before v3 get neither.
+
+## Shoring up
+
+When a town wins a city, the nearest city to it that no town holds makes the same way a little harder for 6 days (`ShoreRules`, `Shoring`): 15%
+more Defenders counted after Force, 10 more Mood after Influence, or its own nation's 2 deliveries a day of 6 points after Trade. A second time by
+the same way adds as much again and then no more; another way takes its place. Cities that only came along with another count as one. Its card
+says so, and `RivalEvent.Shored` is posted when it begins, grows and ends. Saved as `Shores` in `primordia_rival_acts` v3.

@@ -79,6 +79,13 @@ public final class RivalActs {
             return plans;
         }
 
+        /** Which cities make a way of winning them harder, and until when ({@link Shoring}). */
+        private final Map<UUID, dev.primordia.core.civ.rival.ShoreRules.Shore> shores = new HashMap<>();
+
+        Map<UUID, dev.primordia.core.civ.rival.ShoreRules.Shore> shores() {
+            return shores;
+        }
+
         /** The day a city last held a festival, or -1. */
         public long festival(UUID city) {
             return festivals.getOrDefault(city, -1L);
@@ -202,6 +209,7 @@ public final class RivalActs {
             minds.remove(city);
             minds.replaceAll((k, m) -> new Mind(city.equals(m.last()) ? null : m.last(), city.equals(m.nemesis()) ? null : m.nemesis(), m.left(), m.round()));
             plans.forget(city);
+            shores.remove(city);
             pendingTarget.remove(city);
             pendingDue.remove(city);
             pendingTarget.entrySet().removeIf(e -> { if (e.getValue().equals(city)) { pendingDue.remove(e.getKey()); return true; } return false; });
@@ -236,6 +244,15 @@ public final class RivalActs {
             festivals.forEach((k, v) -> fe.putLong(k.toString(), v));
             tag.put("Festivals", fe);
             tag.put("Plans", plans.save());
+            CompoundTag sh = new CompoundTag();
+            shores.forEach((k, s) -> {
+                CompoundTag e = new CompoundTag();
+                e.putString("Way", s.way().name());
+                e.putInt("Times", s.times());
+                e.putLong("Until", s.until());
+                sh.put(k.toString(), e);
+            });
+            tag.put("Shores", sh);
             return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.RIVAL_ACTS);
         }
 
@@ -253,6 +270,11 @@ public final class RivalActs {
                 d.pendingDue.put(UUID.fromString(k), e.getLong("Due"));
             }
             d.plans = RivalPlans.Book.load(tag.getCompound("Plans"));
+            CompoundTag sh = tag.getCompound("Shores");
+            for (String k : sh.getAllKeys()) {
+                CompoundTag e = sh.getCompound(k);
+                RivalPlans.Book.bar(e.getString("Way")).ifPresent(b -> d.shores.put(UUID.fromString(k), new dev.primordia.core.civ.rival.ShoreRules.Shore(b, e.getInt("Times"), e.getLong("Until"))));
+            }
             CompoundTag fe = tag.getCompound("Festivals");
             for (String k : fe.getAllKeys()) d.festivals.put(UUID.fromString(k), fe.getLong(k));
             CompoundTag mi = tag.getCompound("Minds");
@@ -269,6 +291,7 @@ public final class RivalActs {
         long today = WorldClock.day(server);
         jobs.add(() -> Dealings.hiredRaids(server));
         jobs.add(() -> RivalMinds.newDay(server));
+        jobs.add(() -> Shoring.newDay(server));
         for (Town t : TownSavedData.get(server).all()) jobs.add(() -> peer(server, t, today));
         jobs.add(() -> TradeAgreements.newDay(server));
         jobs.add(() -> dev.primordia.neoforge.civ.war.RealmWars.newDay(server));

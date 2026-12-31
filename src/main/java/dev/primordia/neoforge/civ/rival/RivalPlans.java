@@ -235,7 +235,7 @@ public final class RivalPlans {
             return new At(k.getUUID("Nation"), k.getUUID("City"));
         }
 
-        private static Optional<Bar> bar(String name) {
+        static Optional<Bar> bar(String name) {
             for (Bar b : Bar.values()) if (b.name().equals(name)) return Optional.of(b);
             return Optional.empty();
         }

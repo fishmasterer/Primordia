@@ -3970,6 +3970,14 @@ public final class CivTests {
     }
 
     static void rivalGrowth() {
+        var once = dev.primordia.core.civ.rival.ShoreRules.next(null, Bar.FORCE, 10);
+        var twice = dev.primordia.core.civ.rival.ShoreRules.next(once, Bar.FORCE, 12);
+        check("shoring up: 15% more Defenders each time, twice at most, for 6 days", dev.primordia.core.civ.rival.ShoreRules.defenders(20, once) == 23 && once.until() == 16
+                && dev.primordia.core.civ.rival.ShoreRules.defenders(20, dev.primordia.core.civ.rival.ShoreRules.next(twice, Bar.FORCE, 13)) == 26);
+        check("shoring up: it begins anew when it is over, and another way takes its place", dev.primordia.core.civ.rival.ShoreRules.next(once, Bar.FORCE, 16).times() == 1
+                && dev.primordia.core.civ.rival.ShoreRules.defenders(20, dev.primordia.core.civ.rival.ShoreRules.next(twice, Bar.TRADE, 13)) == 20);
+        check("shoring up: 10 Mood or 2 deliveries of 6", dev.primordia.core.civ.rival.ShoreRules.mood(95, new dev.primordia.core.civ.rival.ShoreRules.Shore(Bar.SWAY, 2, 9)) == 100 && dev.primordia.core.civ.rival.ShoreRules.mood(40, new dev.primordia.core.civ.rival.ShoreRules.Shore(Bar.SWAY, 1, 9)) == 50
+                && dev.primordia.core.civ.rival.ShoreRules.trade(new dev.primordia.core.civ.rival.ShoreRules.Shore(Bar.TRADE, 2, 9)) == 24 && dev.primordia.core.civ.rival.ShoreRules.trade(once) == 0);
         check("rival growth: a nation holds at most the player's cities and one more, and 3 at least", RivalGrowth.ceiling(1) == 3 && RivalGrowth.ceiling(2) == 3 && RivalGrowth.ceiling(4) == 5);
         check("rival growth: nobody grows while the player has only a town", !RivalGrowth.may(1, 1) && !RivalGrowth.may(0, 1));
         check("rival growth: from 2 cities up to the ceiling", RivalGrowth.may(2, 2) && !RivalGrowth.may(2, 3) && RivalGrowth.may(4, 4) && !RivalGrowth.may(4, 5));
