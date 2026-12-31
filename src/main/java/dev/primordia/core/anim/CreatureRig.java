@@ -574,7 +574,7 @@ public final class CreatureRig {
         boolean[] planted = new boolean[n];
         Tread[] tread = new Tread[n];
         Vec3[] lanes = stand;
-        double crouch = 0, sway = 0;
+        double crouch = 0, sway = 0, ledge = 0;
         for (int i = 0; i < n; i++) {
             attach[i] = shape(tipped(spineAt(line, plan.legs().get(i).leg().seg()), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead);
             sway += (attach[i].x() - ahead.x()) / n;
@@ -674,13 +674,15 @@ public final class CreatureRig {
                 double under = ground.at(fx, fz), edge = Math.min(1, Math.max(0, Math.max(ground.at(fx, hip[i].z() - braced), terrain.lift() + terrain.slope() * fz) - under) / 0.04);
                 if (edge > 0) {
                     double s = planted[i] ? 0 : (FootCycle.wrap(phase) - duty) / (1 - duty), weight = smooth(Math.max(0, Math.max(1 - s / 0.4, 1 - (1 - s) / 0.4)));
+                    ledge = Math.max(ledge, edge * weight * onGround);
                     even += edge * weight * Math.max(0, crouchNeeded(hip[i], new Vec3(target[i].x(), target[i].y() - step.y() * onGround, target[i].z()), leg) - even);
                 }
                 crouch = Math.max(crouch, even * onGround);
             }
         }
         // Pass 2: crouch just enough that every planted foot reaches the ground (e.g. stepping off a ledge).
-        crouch = Math.min(crouch, MAX_CROUCH * bodyHeight);
+        double most = MAX_CROUCH + EDGE_CROUCH * ledge;
+        crouch = Math.min(crouch, most * bodyHeight);
         // Sneaking and landing lower the body on bent legs (crawlers just flatten a little).
         // Resting lies down; a flinch ducks a little.
         // Tells: a pouncer sinks onto its haunches, a charger drops its shoulders; a spent body sags.
@@ -693,7 +695,7 @@ public final class CreatureRig {
                 * onGround * (n == 0 ? 0.3 : 1);
         double maxCrouch = MAX_CROUCH + (REST_DROP + 0.1 - MAX_CROUCH) * Math.min(1, life.rest());
         maxCrouch = Math.max(maxCrouch, slideLow() * flow.slide());
-        crouch = Math.min(crouch + squat * bodyHeight, Math.max(MAX_CROUCH, maxCrouch) * bodyHeight);
+        crouch = Math.min(crouch + squat * bodyHeight, Math.max(most, maxCrouch) * bodyHeight);
         // A celebration hops the whole body, feet and all.
         double hop = CELEBRATE_HOP * bodyHeight * Math.abs(Math.sin(2 * Math.PI * 0.9 * t)) * life.celebrate() * onGround
                 // A playful hop on the spot: three quick bounces.
@@ -823,6 +825,9 @@ public final class CreatureRig {
 
     /** The most the body may crouch, as a fraction of its standing height. */
     static final double MAX_CROUCH = 0.4;
+
+    /** How much further it crouches for a foot that goes down over an edge. */
+    static final double EDGE_CROUCH = 0.13;
 
     /** How far out of the half step a walking body bends its legs for; beyond that a foot comes up on its toes. */
     private static final double TOES = 0.9;

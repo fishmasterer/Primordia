@@ -74,49 +74,6 @@ def h3(a, b, c=0):
     return (a * 73 + b * 151 + c * 283 + a * b * 31) % 97
 
 
-# ------------------------------------------------------------------------------------------------ Cinder Hide
-# Body socket: +Y outward, -Z toward the head.
-
-def cinder_hide(t):
-    """Cracked crust over a bed of embers: broken slabs that do not line up, with the glow showing in the gaps.
-    II adds two smoking vents and a glowing lower edge on the flank slabs; III adds a shoulder slab and a third vent,
-    and the cracks run across the slabs themselves."""
-    p = Part(name("cinder_hide", t))
-
-    def bed(face, x, y, fw, fh):
-        return lit(EMBER_HI if h3(x, y) % 5 == 0 else EMBER if h3(x, y) % 3 else EMBER_LO, 230)
-
-    p.box("socket", [-5, -0.5, -8.5], [10, 1, 17], mat(CRUST, bed))
-    slabs = [(-8, 8, 3, -6), (-4, 10, 3, 5), (0, 9, 4, -4), (5, 7, 3, 7)]
-    for i, (z, w, ln, roll) in enumerate(slabs):
-        b = p.bone(f"slab{i}", pivot=(0, 0, z), rotation=[-6, 0, roll * 0.4])
-
-        def top(face, x, y, fw, fh, i=i):
-            if face == "up" and t >= 3 and h3(x, y, i) % 13 == 0:
-                return lit(EMBER, 200)
-            if face == "up" and h3(x, y, i) % 6 == 0:
-                return hide(CRUST, 1)
-            return None
-
-        def skirt(face, x, y, fw, fh):
-            if t >= 2 and face in ("east", "west") and y == fh - 1 and x % 2 == 0:
-                return lit(EMBER, 200)
-            return None
-
-        p.box(b, [-w / 2, 0.5, z], [w, 1, ln], mat(CRUST, top))
-        for s in (-1, 1):
-            p.box(b, [s * w / 2 - 0.5, -3, z + 0.5], [1, 4, ln - 1], mat(CRUST, skirt), rotation=[0, 0, s * 16], pivot=[s * w / 2, 1.5, z])
-    vents = [] if t == 1 else [(1, -1.5, 2), (2, 2, 2)] if t == 2 else [(1, -1.5, 3), (2, 2, 2), (0, 1.5, 2)]
-    for i, x, hgt in vents:
-        z = slabs[i][0] + 1
-        p.box(f"slab{i}", [x - 1, 1.5, z], [2, hgt, 2], mat(CRUST, lambda f, xx, y, fw, fh: lit(EMBER_HI, 255) if f == "up" else None))
-    if t >= 3:
-        for s in (-1, 1):
-            p.box("slab0", [s * 4.5 - 1.5, 1, -8.5], [3, 2, 3], mat(CRUST, lambda f, x, y, fw, fh: lit(EMBER, 200)
-                  if f in ("north", "east", "west") and y == fh - 1 else None), rotation=[0, 0, s * 24], pivot=[s * 4.5, 1, -7])
-    finish(p, "BODY", 0.3, "nether1", 0.5, 0, False, min_w=64, glow=True)
-
-
 # ------------------------------------------------------------------------------------------------ Hollow Bones
 
 def hollow_bones(t):
@@ -149,43 +106,6 @@ def hollow_bones(t):
     p.clip("brace", 1.0, {f"rib{i}{c}": [(0, [0, 0, 0]), (0.2, [0, 0, (-8 if c == 'r' else 8)]), (0.8, [0, 0, (-8 if c == 'r' else 8)]), (1, [0, 0, 0])]
                           for i in range(len(zs)) for c in "lr"})
     finish(p, "BODY", 0.3, "nether1", 0.5, 0, False, min_w=64, glow=True)
-
-
-# ------------------------------------------------------------------------------------------------ Slag Plates
-
-def slag_plates(t):
-    """Two great slabs of blackstone over the back with flank skirts and a pauldron on each shoulder, veined with gold.
-    The gold grows with the tier: a few veins at I, a gold rear rim at II, and at III a gold keel boss and pauldron
-    studs, enough gold for a piglin to notice."""
-    p = Part(name("slag_plates", t))
-    for i, z in enumerate((-7.5, 0)):
-        b = p.bone(f"plate{i}", pivot=(0, 0, z), rotation=[-7, 0, 0])
-
-        def top(face, x, y, fw, fh, i=i):
-            if face == "up":
-                if t >= 2 and y == 0:
-                    return fix(GOLD_HI if x % 3 else GOLD)
-                if (x - y + i * 3) % (10 - t) == 0 and h3(x, y, i) % 3:
-                    return fix(GOLD)
-                if h3(x, y, i) % 7 == 0:
-                    return hide(BLACKSTONE, 1)
-            if face in ("east", "west", "south") and t >= 2 and y == 0 and x % 4 == 1:
-                return fix(GOLD)
-            return None
-
-        p.box(b, [-6, 0, z], [12, 2, 7], mat(BLACKSTONE, top))
-        for s in (-1, 1):
-            p.box(b, [s * 6 - 1, -4, z + 0.5], [2, 5, 6], mat(BLACKSTONE, lambda f, x, y, fw, fh: fix(GOLD)
-                  if f in ("east", "west") and (x - y) % (9 - t) == 0 and h3(x, y) % 3 else None), rotation=[0, 0, s * 12], pivot=[s * 6, 1.5, z])
-        if t >= 3:
-            p.box(b, [-1, 2, z + 2], [2, 1, 3], mat((GOLD_HI, GOLD, GOLD)))
-    for s in (-1, 1):
-        b = p.bone(f"pauldron{'l' if s < 0 else 'r'}", pivot=(s * 5, 1, -7), rotation=[0, 0, s * 20])
-        p.box(b, [s * 5 - 2, 1, -9], [4, 2, 4], mat(BLACKSTONE, lambda f, x, y, fw, fh: fix(GOLD) if t >= 2 and f == "north" and y == 0 else None))
-        if t >= 3:
-            p.box(b, [s * 5 - 0.5, 3, -8], [1, 2, 1], mat((GOLD_HI, GOLD, GOLD)))
-    p.clip("brace", 1.0, {f"plate{i}": [(0, [0, 0, 0]), (0.2, [-9, 0, 0]), (0.8, [-9, 0, 0]), (1, [0, 0, 0])] for i in range(2)})
-    finish(p, "BODY", 0.3, "nether1", 0.5, 0, False, min_w=64)
 
 
 # ------------------------------------------------------------------------------------------------ Magma Treads
@@ -339,7 +259,7 @@ def thermal_sails(t):
     finish(p, "WING", 0.75, "nether2", 0.62, 40, True, view="top", min_w=64, glow=True)
 
 
-ALL = [cinder_hide, hollow_bones, slag_plates, fungal_maw, warp_gland, soul_howl, thermal_sails]
+ALL = [hollow_bones, fungal_maw, warp_gland, soul_howl, thermal_sails]
 
 if __name__ == "__main__":
     os.makedirs(kit.OUT, exist_ok=True)

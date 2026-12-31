@@ -17,3 +17,15 @@ How any body holds Minecraft's items. All of it is drawing: nothing here changes
 - A tribe's sculpted tools are still placed by `ToolHold`, now from the drawn hand.
 
 Pictures without the game: `HoldSheet` (bodies by items). Tests: `HoldingTests`.
+
+## The off hand
+
+Only a body with two arms has one (`form/OffHand`, `CompanionRules.hands`): what gets into the off hand of any other creature goes back into its inventory, or drops if
+that is full. A player without a creature's body keeps theirs.
+
+## Using it
+
+`core/anim/HandMoves` has a keyed `Clip` for each thing a player's creature does with what it holds, and `client/UsesHands` picks it: pickaxe, axe, shovel, a blade's two
+blows, placing, throwing, a spear held to throw, bow, crossbow, shield, eating, drinking and a spyglass or horn. One arm works and the other only balances, but for a bow
+and a crossbow; the body leads and the hand comes last. A body without arms does each with its jaws, its neck and its weight, and turns the flank its shield is slung at.
+`Grasp.toMouth` finds how an arm reaches the mouth. Channel `OWN` switches the plain swing off meanwhile. `ActFilm` draws them with no game running.

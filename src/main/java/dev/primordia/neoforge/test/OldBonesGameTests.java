@@ -39,7 +39,10 @@ public final class OldBonesGameTests {
     private static ServerPlayer carrier(GameTestHelper helper, Vec3 at) {
         ServerPlayer p = TestPlayers.survival(helper);
         TestPlayers.ready(p);
-        Forms.set(p, Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
+        var body = Presets.ALL.get("starter").apply(p.getUUID());
+        var parts = new java.util.ArrayList<>(body.parts());
+        parts.add(new dev.primordia.core.genome.PartPlacement("primordia:arm_grasper", 0.72, 100, dev.primordia.core.anim.Vec3.ZERO, 1, true)); // two arms, or it would have no off hand
+        Forms.set(p, Optional.of(body.withParts(parts)));
         Vec3 to = helper.absoluteVec(at);
         p.moveTo(to.x, to.y, to.z, 30, 0);
         p.getInventory().clearContent();

@@ -498,7 +498,45 @@ public final class RigAnimator {
         grips = new double[]{right ? 1 : 0, left ? 1 : 0};
     }
 
+    private Clip does, asked;
+    private FightPose left = FightPose.NONE;
+    private double age, prevAge, shown, prevShown, until;
+
+    /**
+     * Told before each tick: what it is doing, or null. A blow once begun is ended, and then the body settles; the same thing told again
+     * goes round, and may be aimed elsewhere meanwhile.
+     */
+    public void does(Clip c) {
+        asked = c;
+    }
+
+    private void tickClip() {
+        prevAge = age;
+        prevShown = shown;
+        if (asked != null && does != null && asked.name.equals(does.name) && until == 0) does = asked;
+        else if (asked != null && (does == null || !asked.name.equals(does.name) || shown < 0.7)) {
+            left = clip(1);
+            does = asked;
+            age = prevAge = shown = prevShown = until = 0;
+        }
+        if (does == null) return;
+        age++;
+        if (asked == null && until == 0) until = does.leave == 0 ? age : age + (does.leave - does.phase(age) + (does.phase(age) > does.leave ? does.end - does.from : 0)) ;
+        if (until > 0 && age >= until) {
+            if (shown == 1) left = FightPose.NONE;
+            shown = Math.max(0, shown - 0.17);
+            if (prevShown == 0) does = null;
+        } else shown = Math.min(1, shown + 0.34);
+    }
+
+    private FightPose clip(float pt) {
+        if (does == null) return FightPose.NONE;
+        double k = lerp(pt, prevShown, shown), t = prevAge + pt;
+        return left.to(does.at(until > 0 && t > until ? does.phase(until) + Math.min(t - until, does.end - does.phase(until)) : does.phase(t)), k * k * (3 - 2 * k));
+    }
+
     private void tickHands() {
+        tickClip();
         prevShut = shut;
         shut = new double[]{shut[0] + (grips[0] - shut[0]) * 0.4, shut[1] + (grips[1] - shut[1]) * 0.4};
     }
@@ -520,6 +558,7 @@ public final class RigAnimator {
         if (proud) body = body.plus(PROUD, (1 - body.get(FightPose.Ch.ON)) * (1 - Math.min(1, lerp(pt, prevRest, rest) + lerp(pt, prevEat, eat))));
         if (bare) body = body.with(FightPose.Ch.BARE, 1);
         if (said != FightPose.NONE || prevSaid != FightPose.NONE) body = body.plus(prevSaid.to(said, pt), 1 - body.get(FightPose.Ch.ON));
+        if (does != null) body = body.plus(clip(pt), 1 - body.get(FightPose.Ch.ON));
         double right = lerp(pt, prevShut[0], shut[0]), left = lerp(pt, prevShut[1], shut[1]);
         if (right > 0.01) body = body.with(FightPose.Ch.GRIP, right);
         if (left > 0.01) body = body.with(FightPose.Ch.GRIP_LEFT, left);

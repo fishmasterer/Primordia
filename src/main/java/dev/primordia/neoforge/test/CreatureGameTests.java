@@ -746,6 +746,41 @@ public final class CreatureGameTests {
 
     // ---- 0.9.0 teams without commands ---------------------------------------------------------------------
 
+    /** A body without two arms has no off hand: what is put there goes into the inventory, or to the ground when that is full. */
+    @GameTest(template = "floor")
+    public static void onlyTwoArmsGiveAnOffHand(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        p.getInventory().clearContent();
+        var bare = Presets.ALL.get("starter").apply(p.getUUID());
+        java.util.function.Function<Boolean, dev.primordia.core.genome.Genome> armed = pair -> {
+            var parts = new java.util.ArrayList<>(bare.parts());
+            parts.add(new dev.primordia.core.genome.PartPlacement("primordia:arm_grasper", 0.72, 100, dev.primordia.core.anim.Vec3.ZERO, 1, pair));
+            return bare.withParts(parts);
+        };
+        ItemStack shield = new ItemStack(Items.SHIELD);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.empty());
+        p.setItemInHand(InteractionHand.OFF_HAND, shield.copy());
+        dev.primordia.neoforge.form.OffHand.empty(p);
+        helper.assertTrue(p.getOffhandItem().is(Items.SHIELD), "A player in their own body keeps it");
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(armed.apply(true)));
+        dev.primordia.neoforge.form.OffHand.empty(p);
+        helper.assertTrue(p.getOffhandItem().is(Items.SHIELD), "So does a creature with two arms");
+        for (var body : java.util.List.of(armed.apply(false), bare)) {
+            p.getInventory().clearContent();
+            dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(body));
+            p.setItemInHand(InteractionHand.OFF_HAND, shield.copy());
+            dev.primordia.neoforge.form.OffHand.empty(p);
+            helper.assertTrue(p.getOffhandItem().isEmpty() && p.getInventory().countItem(Items.SHIELD) == 1, "One arm or none: it goes into the inventory");
+        }
+        for (int i = 0; i < 36; i++) p.getInventory().setItem(i, new ItemStack(Items.DIRT, 64));
+        p.setItemInHand(InteractionHand.OFF_HAND, shield.copy());
+        dev.primordia.neoforge.form.OffHand.empty(p);
+        helper.assertTrue(p.getOffhandItem().isEmpty() && helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(4),
+                e -> e.getItem().is(Items.SHIELD)).size() == 1, "With no room there, it drops");
+        p.getInventory().clearContent();
+        helper.succeed();
+    }
+
     @GameTest(template = "floor")
     public static void handshakeFormsAndLeavingEndsATeam(GameTestHelper helper) {
         ServerPlayer a = playerNear(helper);
