@@ -31,6 +31,7 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -91,7 +92,7 @@ public final class CrossingBoard {
 
     /** A board for the made-up map of the screenshots: two allies, a fair ship, at war, and a tank that runs dry on the way. */
     static CompoundTag dev(Galaxy g, Star from) {
-        Optional<CrossingRules.Trip> trip = CrossingRules.trip(g, from, (int) DriveRange.of(4), 4, 4, 0, Set.of());
+        Optional<CrossingRules.Trip> trip = CrossingRules.trip(g, from, (int) DriveRange.of(4), 4, 4, 10, Set.of(), a -> g.star(a).filter(g::gloam).isPresent());
         CompoundTag t = write(CrossingRules.board(VoyageGuide.Rift.FITTED, 0, 0, trip, List.of("the Vashti", "the Korrund"),
                 new CrossingRules.Fighter(60, 40, List.of(), dev.primordia.core.voyage.ship.ShipClass.B, false, true, true, false), CrossingRules.Gloam.WAR, new CrossingRules.Foes(0, 2, FleetRules.INTERCEPTORS, 6, 0)));
         trip.flatMap(way -> way.station(a -> !g.gloam(g.star(a).orElseThrow()))).ifPresent(a -> t.putInt("Station", a));
@@ -126,10 +127,18 @@ public final class CrossingBoard {
         return out;
     }
 
+    /** The stars where nothing fills this town's tanks: the Gloam's, at war with them ({@link GloamStops#dry}). */
+    private static java.util.function.IntPredicate barren(ServerPlayer p, Town town) {
+        if (PlanetLife.kilnLit(p) || gloam(p, town) != CrossingRules.Gloam.WAR) return a -> false;
+        Galaxy g = Galaxies.galaxy(p.server);
+        return a -> g.star(a).filter(g::gloam).isPresent();
+    }
+
     /** The way there from where the player is. */
     private static Optional<CrossingRules.Trip> trip(ServerPlayer p, ShipRecord r) {
         ShipStats s = r.stats();
-        return CrossingRules.trip(Galaxies.galaxy(p.server), Galaxies.at(p), s.reach(), s.ring(), s.tank(), s.powerMade(), colonies(p, Voyage.town(p).orElse(null)));
+        Town town = Voyage.town(p).orElse(null);
+        return CrossingRules.trip(Galaxies.galaxy(p.server), Galaxies.at(p), s.reach(), s.ring(), s.tank(), s.powerMade(), colonies(p, town), barren(p, town));
     }
 
     /** The way a pilot came to the Kiln, home first and the Kiln's star last, as far as their map can tell: the way their ship would take. */
@@ -137,7 +146,7 @@ public final class CrossingBoard {
         Galaxy g = Galaxies.galaxy(p.server).core();
         List<Star> out = new ArrayList<>(List.of(g.home()));
         Voyage.Data.get(p.server).ship(p.getUUID()).map(ShipRecord::stats)
-                .flatMap(s -> CrossingRules.trip(g, g.home(), s.reach(), s.ring(), s.tank(), s.powerMade(), colonies(p, Voyage.town(p).orElse(null))))
+                .flatMap(s -> CrossingRules.trip(g, g.home(), s.reach(), s.ring(), s.tank(), s.powerMade(), colonies(p, Voyage.town(p).orElse(null)), a -> false))
                 .ifPresentOrElse(t -> t.stars().forEach(a -> g.star(a).ifPresent(out::add)), () -> out.add(g.centre()));
         return out;
     }

@@ -14,6 +14,7 @@ It says only what the game does today. When a rule of the trip changes (depots, 
 | The Gloam | Raiders at the border, interceptors at each of their stars, guards at the hearth | at peace, or gone |
 
 - Strong lines at war: none, you'd be towed home; one, a gamble; two, a fair fight; three or four, more than ready. With no war nobody stands in your way.
+- At war nothing but a colony of your own fills a tank at the Gloam's stars. The way is worked out so that the tank is filled before the border; if it still runs dry there, Way stations says so.
 - With a weaker drive the way is worked out as for a plain level 4 one.
 - A colony counts because a ship that lands there is refuelled. A post of a friendly empire is not counted.
 - Only the stops on the player's own map are sent (`Route`). The number of warps is always the whole way.

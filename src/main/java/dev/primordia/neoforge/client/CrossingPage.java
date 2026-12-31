@@ -104,6 +104,7 @@ final class CrossingPage {
         return switch (l.id()) {
             case STATIONS -> {
                 if (l.says().endsWith(".no_way")) yield yard("lighter");
+                if (l.says().endsWith(".dry")) yield yard("tank");
                 Dot d = map.crossing.contains("Station") ? map.stars.get(map.crossing.getInt("Station")) : null;
                 yield d == null ? new Raise(tr("do.stations.none"), "", null) : new Raise(tr("do.stations", GalaxyPage.name(d)), tr("go", GalaxyPage.name(d)), () -> map.closer(d));
             }
