@@ -1126,7 +1126,7 @@ public final class Vehicles {
         int added = 0;
         for (RivalCity c : citiesNear(level, v.getX(), v.getZ(), BANNER_RANGE, v.town())) {
             if (c.beyond(v.getX(), v.getZ()) > BANNER_RANGE || !done.add(v.town() + "/" + c.id())) continue;
-            added += RivalCities.addLoyalty(level.getServer(), c.id(), v.town(), BANNER_LOYALTY, LoyaltySource.BANNER_MAST, false);
+            added += RivalCities.addLoyalty(level.getServer(), c.id(), v.town(), BANNER_LOYALTY, LoyaltySource.BANNER_MAST);
         }
         return added;
     }
