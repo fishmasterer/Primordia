@@ -248,7 +248,7 @@ public final class GrandActs {
         return Lineage.rows(p).stream().map(LineageRules.Row::mark).toList();
     }
 
-    private static MutableComponent name(GrandAct act) {
+    public static MutableComponent name(GrandAct act) {
         return Notify.text("civ.acts.name." + act.id);
     }
 

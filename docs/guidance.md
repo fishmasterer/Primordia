@@ -106,7 +106,7 @@ Rules for a lesson, and for anything added to one:
 - **A screen may walk a player through itself once.** It asks `CivLessons.walks(player, lesson)` and says `walked` at the end or when it is closed.
 - A friend who joins a town that is past a lesson meets its page the first time they come to what it is about.
 
-What needs one line for a while but no lesson (a raid, falling Mood, Quiet Day, a Fair) goes in `CivGuide.Now`.
+What needs one line for a while but no lesson (a raid, falling Mood, a grand act that would help now, a Fair) goes in `CivGuide.Now`.
 
 ## One system at a time
 

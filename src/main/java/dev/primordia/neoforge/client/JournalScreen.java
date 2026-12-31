@@ -2770,15 +2770,25 @@ public class JournalScreen extends Screen implements Slides, Busy {
     private int paragraph;
 
     /** A lesson's words, a short paragraph at a time; a chapter's first lesson starts with what the chapter is about. */
-    private static List<String> paragraphs(GuideItem it, boolean first) {
+    private List<String> paragraphs(GuideItem it, boolean first) {
         JournalGuide.Page p = JournalGuide.page(it.page());
         List<String> out = new ArrayList<>();
         if (first) out.add(Tidepool.tr("journal.guide.chapter." + it.chapter() + ".about"));
         for (int i = 0; i < p.paragraphs().size(); i++) {
             String key = "primordia.ui.journal.guide." + p.id() + "." + i;
             out.add(ClientJournal.guideText(net.minecraft.client.resources.language.I18n.exists(key) ? net.minecraft.client.resources.language.I18n.get(key) : p.paragraphs().get(i)));
+            if (i == 0 && p.id().equals("grand_acts")) ownActs().ifPresent(out::add);
         }
         return out;
+    }
+
+    /** The grand acts this player's own earlier lives bring their town, by name. */
+    private java.util.Optional<String> ownActs() {
+        var marks = java.util.Arrays.stream(dev.primordia.core.lineage.LineageRules.Mark.values())
+                .filter(m -> snap.lineage().stream().anyMatch(r -> r.id().equals(m.stage) && r.mark().equals(m.displayName))).toList();
+        String names = dev.primordia.core.civ.act.GrandActRules.given(marks).stream().map(a -> dev.primordia.neoforge.civ.act.GrandActs.name(a).getString())
+                .collect(java.util.stream.Collectors.joining(", "));
+        return names.isEmpty() ? java.util.Optional.empty() : java.util.Optional.of(Tidepool.tr("journal.guide.grand_acts.own", names));
     }
 
     /** The scene of the lesson that is open, if it has one and there is room to act it. */

@@ -273,7 +273,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
     }
 
     /** When it was last struck. */
-    long struckAt() {
+    public long struckAt() {
         return struckAt;
     }
 

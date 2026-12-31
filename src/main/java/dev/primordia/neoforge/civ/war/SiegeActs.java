@@ -50,6 +50,12 @@ public final class SiegeActs {
         return out;
     }
 
+    /** Whether the town is in camp before a city none of whose gates has a scratch yet. */
+    public static boolean beforeWholeGates(MinecraftServer server, UUID town) {
+        return targets(server, town, GrandAct.STONEFALL).stream().map(c -> Sieges.on(server, c.id()).orElse(null)).anyMatch(s -> s != null && s.phase == SiegeRules.Phase.DECLARED
+                && !s.wayIn() && java.util.Arrays.stream(s.gates).allMatch(g -> g == 0));
+    }
+
     private static boolean mayStrike(MinecraftServer server, Sieges.Siege s) {
         return !RivalCities.heldByAnother(server, s.city, s.town) || Sieges.war(server, s).isPresent();
     }
