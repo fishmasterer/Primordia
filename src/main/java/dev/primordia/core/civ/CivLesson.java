@@ -87,9 +87,17 @@ public enum CivLesson {
      */
     public record Move(String who, String city, Bar way, boolean announced, boolean over, boolean hero) {}
 
-    /** What there is once a city is won. */
-    public record Nation(Optional<Won> won, Optional<Visit> visit, Optional<Move> move) {
+    /**
+     * What there is once a city is won.
+     *
+     * @param knows the town held a city before any of this came in, so no ruler comes and no first move
+     */
+    public record Nation(Optional<Won> won, Optional<Visit> visit, Optional<Move> move, boolean knows) {
         public static final Nation NONE = new Nation(Optional.empty(), Optional.empty(), Optional.empty());
+
+        public Nation(Optional<Won> won, Optional<Visit> visit, Optional<Move> move) {
+            this(won, visit, move, false);
+        }
     }
 
     /** How far a building of the lesson is. {@link #ALONE} is a Works with no House beside it. */
@@ -156,7 +164,8 @@ public enum CivLesson {
             case TOWN -> f.works == Site.READY;
             case VEHICLE -> f.vehicles > 0;
             case CITY -> f.flag;
-            case GOVERN, RULER, HOLD -> finished(f);
+            case GOVERN -> finished(f);
+            case RULER, HOLD -> f.nation.knows || finished(f);
         };
     }
 

@@ -433,6 +433,32 @@ public final class TownGameTests {
         helper.assertTrue(says.get().startsWith("Use Gatewick's Hall"), "And what to do there: " + says.get());
         step.run();
         helper.assertTrue(!CivLessons.done(p, CivLesson.GOVERN) && !CivLessons.townDone(p.server, tribe.id(), CivLesson.GOVERN) && CivLessons.busy(p.server, tribe.id()), "Holding it is not running it");
+
+        // Then its neighbour's ruler comes, and what they said they do.
+        Journals.update(p, j -> j.learn(CivLesson.GOVERN.mark()));
+        var neighbour = new dev.primordia.core.civ.rival.RivalCity(UUID.randomUUID(), "Oldmoor", UUID.randomUUID(), 0, dev.primordia.core.civ.rival.RivalTrait.MERCHANT, won.dim(),
+                at.getX() + 200, at.getY(), at.getZ(), 2, 2, 24, List.of(dev.primordia.core.civ.TownBuilding.HOUSE), dev.primordia.core.sim.Stockpile.EMPTY, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
+        rivals.put(neighbour);
+        rivals.addToAtlas(tribe.id(), neighbour.id());
+        java.util.function.Consumer<Boolean> dawn = met -> {
+            data.tickOnlineDay(tribe.id());
+            dev.primordia.neoforge.civ.rival.RivalPlans.newDay(p.server, data.get(tribe.id()).orElseThrow(), new dev.primordia.neoforge.civ.rival.RivalPlans.Ready(true, met),
+                    (s, m, size, storm) -> dev.primordia.neoforge.civ.rival.RivalPlans.Result.COULD_NOT_GO);
+        };
+        helper.assertTrue(CivLessons.open(p).isEmpty(), "Nothing until they come");
+        dawn.accept(false);
+        helper.assertTrue(CivLessons.open(p, CivLesson.RULER) && says.get().startsWith("Hear "), "The ruler comes: " + says.get());
+        CivLessons.heard(p, won.id());
+        helper.assertTrue(CivLessons.open(p, CivLesson.RULER), "Somebody else's words don't count");
+        CivLessons.heard(p, neighbour.id());
+        step.run();
+        helper.assertTrue(CivLessons.done(p, CivLesson.RULER) && CivLessons.open(p).isEmpty(), "Heard");
+        dawn.accept(true);
+        helper.assertTrue(CivLessons.open(p, CivLesson.HOLD) && says.get().contains("Gatewick"), "Their move is announced: " + says.get());
+        dawn.accept(true);
+        step.run();
+        helper.assertTrue(CivLessons.done(p, CivLesson.HOLD), "Over, and so is the lesson");
+        dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(p.server, neighbour.id());
         dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(p.server, won.id());
         rivals.forgetTown(tribe.id());
         CivHints.reset();

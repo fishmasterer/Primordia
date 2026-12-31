@@ -61,6 +61,7 @@ public final class CityTalk {
     // ---- the chief --------------------------------------------------------------------------------------------------
 
     static void chief(ServerPlayer p, RivalCity c, Entity speaker, Optional<Town> town, List<String> lines) {
+        dev.primordia.neoforge.civ.CivLessons.heard(p, c.id());
         List<Component> notes = new ArrayList<>();
         boolean deals = town.isPresent() && Dealings.open(p.server, c, town.get());
         if (deals) for (String l : Dealings.lines(p.server, c, town.get())) notes.add(Component.literal(l));

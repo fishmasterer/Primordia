@@ -21,6 +21,7 @@ import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.RivalMove;
 import dev.primordia.core.journal.InstinctPrompts;
 import dev.primordia.core.journal.InstinctPrompts.Prompt;
 import dev.primordia.core.progress.CreatureGoals.Goal;
@@ -33,6 +34,7 @@ import dev.primordia.neoforge.civ.rival.Atlas;
 import dev.primordia.neoforge.civ.rival.CityPlanning;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.RivalPlans;
 import dev.primordia.neoforge.civ.rival.TradeRoutes;
 import dev.primordia.neoforge.civ.rival.WellspringWorld;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
@@ -160,6 +162,11 @@ public final class CivLessons {
         if (!done(p, CivLesson.WELLSPRING)) finish(p, CivLesson.WELLSPRING, Notify.text("civ.lessons.wellspring", Money.text(money)));
     }
 
+    /** A player speaks with the ruler of a city. The one who came because of the first city won has then been heard, wherever that was. */
+    public static void heard(ServerPlayer p, UUID city) {
+        town(p).ifPresent(t -> RivalPlans.visit(p.server, t.id()).filter(v -> !v.over() && v.rulerCity().equals(city)).ifPresent(v -> RivalPlans.spoken(p.server, t.id())));
+    }
+
     /** The town was founded: what came along from the tribe, on one card over the Hall. It waits for a scene that is playing. */
     static void founded(ServerPlayer p) {
         Journals.update(p, j -> j.withExtras(j.extras().markUnread(CivTopics.key("town_carried"))));
@@ -267,7 +274,11 @@ public final class CivLessons {
         return new CivLesson.Nation(won(p.server, t).map(c -> {
             int dx = c.x() - p.getBlockX(), dz = c.z() - p.getBlockZ();
             return new CivLesson.Won(c.name(), (int) Math.round(Math.hypot(dx, dz)), AtlasView.direction(dx, dz), seenTo(p.server, t, c));
-        }), Optional.empty(), Optional.empty()); // the ruler's visit and the first move come with the rivals' own work
+        }), RivalPlans.visit(p.server, t.id()).map(v -> {
+            int dx = v.x() - p.getBlockX(), dz = v.z() - p.getBlockZ();
+            return new CivLesson.Visit(v.ruler(), (int) Math.round(Math.hypot(dx, dz)), AtlasView.direction(dx, dz), v.over());
+        }), RivalPlans.firstMove(p.server, t.id()).filter(m -> m.stage().filter(s -> s == RivalMove.Stage.EYES).isEmpty()).flatMap(m -> RivalCityData.get(p.server).get(m.city()).map(c -> // nobody is told of one they only have in mind
+                new CivLesson.Move(m.nation(), c.name(), m.way(), m.stage().filter(s -> s == RivalMove.Stage.CHOSEN).isPresent(), m.over(), false))), RivalPlans.knows(p.server, t.id())); // a hero can be sent once Heroes.canSend is in
     }
 
     /** Whether a held city was given a building or a governor. Public for tests. */
@@ -420,6 +431,8 @@ public final class CivLessons {
             if (f.spring().get().haul() == Haul.HOME) return Optional.of(LessonPayload.light(t.name(), t.hall().dim(), t.hall().x(), t.hall().z()));
             return site(p.server, t).map(s -> LessonPayload.light(s.kind().displayName, s.dim(), s.x(), s.z()));
         }
+        if (l == CivLesson.RULER) return RivalPlans.visit(p.server, t.id()).map(v -> LessonPayload.light(v.ruler(), v.dim(), v.x(), v.z()));
+        if (l == CivLesson.HOLD) return RivalPlans.firstMove(p.server, t.id()).flatMap(m -> RivalCityData.get(p.server).get(m.city())).map(c -> LessonPayload.light(c.name(), c.dim(), c.x(), c.z()));
         if (l == CivLesson.GOVERN) return won(p.server, t).map(c -> LessonPayload.light(c.name(), c.dim(), c.x(), c.z()));
         if (l == CivLesson.CITY && f.picked().isPresent()) {
             Optional<RivalTribe> near = f.city().filter(c -> !c.started()).flatMap(c -> doorstep(p.server, t));
