@@ -575,6 +575,11 @@ public class YardScreen extends Screen implements YardView.Over, Slides {
         if (card < shown().size()) pick(shown().get(card));
     }
 
+    /** Development screenshots: the guide to a first vehicle, as a town with none has it. */
+    void devFirst() {
+        minecraft.setScreen(VehicleEditorScreen.first(open));
+    }
+
     /** Development screenshots: opens the editor with what is picked. */
     public void devChange() {
         if (picked != null) change(picked);
