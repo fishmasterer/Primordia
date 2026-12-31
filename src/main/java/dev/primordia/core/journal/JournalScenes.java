@@ -212,6 +212,11 @@ public final class JournalScenes {
                     step("Sneak and use a drum.", "Choose everyone, 3, 5 or 8.", you(Spot.LEFT), item("primordia:alarm_drum", Spot.RIGHT)),
                     step("Each way in has its drum.", "Guards go first, then whoever is near.", item("primordia:alarm_drum", Spot.LEFT), kin(Spot.MID), item("primordia:alarm_drum", Spot.RIGHT)),
                     step("The others hold the Totem.", "With no raid on, they go on working.", item("primordia:totem", Spot.MID), kin(Spot.LEFT), kin(Spot.RIGHT)))),
+            new Scene("drum_ambush", List.of(
+                    step("Wire the block under a drum.", "That signal means Charge.", item("primordia:alarm_drum", Spot.MID), item("minecraft:repeater", Spot.LEFT), item("minecraft:redstone", Spot.RIGHT)),
+                    step("First the line forms.", "The tripwire calls it.", item("minecraft:tripwire_hook", Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
+                    step("Then it charges.", "Time it with repeaters.", kin(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
+                    step("Beaten twice, they learn.", "The next raid comes another way.", wild(Spot.LEFT), item("primordia:totem", Spot.MID), item("primordia:alarm_drum", Spot.RIGHT)))),
             new Scene("camp_rooms", List.of(
                     step("Dig your camp anywhere.", "Kin walk its floors from the Totem.", kin(Spot.LEFT), item("primordia:totem", Spot.MID), item("minecraft:stone", Spot.RIGHT)),
                     step("Guard the way in.", "Raiders use your own entrance.", kin(Spot.LEFT), item("minecraft:oak_door", Spot.MID), wild(Spot.RIGHT)),

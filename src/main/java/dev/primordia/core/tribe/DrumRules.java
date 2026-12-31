@@ -50,6 +50,7 @@ public final class DrumRules {
      * @param out     how far the line is from the Totem
      */
     public static boolean slipped(double[] toTotem, double[] toPost, double out) {
+        if (toTotem.length == 0) return false; // they have all fallen: the post held
         boolean near = false;
         for (int i = 0; i < toTotem.length; i++) {
             if (toTotem[i] < out && toPost[i] > STAYS) return true;
