@@ -2425,9 +2425,74 @@ public final class DevShots {
             case 960 -> shot(mc, "colony-screen-sanctuary");
             case 965 -> { if (mc.screen instanceof ColonyScreen s) s.showCargo(); }
             case 990 -> shot(mc, "colony-screen-cargo");
-            case 1000 -> mc.stop();
+            // Its two line-ups, on the ground under the camera. In spectator nobody but the line-up is there.
+            case 995 -> ColonySoldiersScreen.open(posted(mc));
+            case 1055 -> shot(mc, "colony-soldiers");
+            case 1060 -> ColonyVehiclesScreen.open(posted(mc));
+            case 1120 -> shot(mc, "colony-vehicles");
+            case 1130 -> mc.stop();
             default -> {}
         }
+    }
+
+    /** Made-up data for a colony with three kinds of soldiers and three designs, its Outpost under the player. */
+    private static net.minecraft.nbt.CompoundTag posted(Minecraft mc) {
+        var t = new net.minecraft.nbt.CompoundTag();
+        t.putLong("Pos", CampView.ground().asLong());
+        t.putString("Planet", "Hush");
+        t.putInt("Defence", 2);
+        t.putInt("Turret", 1);
+        var men = new net.minecraft.nbt.CompoundTag();
+        var here = new net.minecraft.nbt.ListTag();
+        var home = new net.minecraft.nbt.ListTag();
+        var troops = dev.primordia.core.civ.war.Troop.all();
+        for (int i = 0; i < 4; i++) for (boolean at : new boolean[]{true, false}) {
+            if (at && i == 3) continue;
+            var troop = troops.get(i * troops.size() / 4);
+            var row = new net.minecraft.nbt.CompoundTag();
+            row.putUUID("Id", new java.util.UUID(at ? 3 : 4, i));
+            row.putString("Troop", troop.id());
+            row.putInt("Tier", troop.tier());
+            row.putInt("N", at ? 4 - i : 6);
+            row.putInt("Hurt", at && i == 1 ? 1 : 0);
+            (at ? here : home).add(row);
+        }
+        men.put("Here", here);
+        men.put("Garrison", home);
+        men.putInt("Colour", 0x3F6FD8);
+        men.putInt("Food", 40);
+        men.putInt("Room", 64);
+        men.putInt("Eats", 27);
+        men.putInt("Grows", 12);
+        men.putBoolean("May", true);
+        t.put("Soldiers", men);
+        var cars = new net.minecraft.nbt.CompoundTag();
+        cars.putBoolean("Works", true);
+        cars.putBoolean("May", true);
+        cars.putInt("Money", 900);
+        var designs = new net.minecraft.nbt.ListTag();
+        for (var kind : dev.primordia.core.civ.rival.RoadParties.Kind.values()) {
+            var d = dev.primordia.core.civ.rival.RoadParties.design(kind);
+            var row = new net.minecraft.nbt.CompoundTag();
+            row.putUUID("Id", new java.util.UUID(5, kind.ordinal()));
+            row.putString("Name", d.name());
+            row.putString("Design", d.encode());
+            row.putBoolean("Armed", dev.primordia.core.civ.vehicle.VehicleRules.armed(d));
+            row.putInt("Brings", 2);
+            row.putInt("Price", 120);
+            var iron = new net.minecraft.nbt.CompoundTag();
+            iron.putString("Item", "iron ingot");
+            iron.putInt("N", 24);
+            iron.putInt("Have", 72);
+            var cost = new net.minecraft.nbt.ListTag();
+            cost.add(iron);
+            row.put("Cost", cost);
+            designs.add(row);
+        }
+        cars.put("Designs", designs);
+        cars.put("Here", new net.minecraft.nbt.ListTag());
+        t.put("Vehicles", cars);
+        return t;
     }
 
     /** The belt as a Dart's, a Hauler's and an Ark's crew see it, one above the other on a plain sky: no world is open here. */
