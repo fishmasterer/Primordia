@@ -332,7 +332,6 @@ public final class Crews {
         boolean led = leaders(server, tribe.get()).containsKey(CrewShares.group(g.job()));
         int goals = led ? Math.min(CrewGoals.FULL, was.goals() + 1) : was.goals();
         change(server, town, x -> x.withGoal(g.reached()).withStanding(g.job(), new Standing(goals, was.specialty(), g.day() + 1)));
-        Cheer.Data.get(server).add(town, CrewGoals.CHEER);
         Component crew = Component.translatable("primordia.ui.jobs.plural." + g.job());
         var members = RivalCities.members(server, t.get());
         Notify.newsAll(server, members, Notify.Tone.NEWS, "civ.crew_goals.met", crew);

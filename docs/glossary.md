@@ -257,7 +257,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Colour (of a town) | The one of eight that its banners, doors and awnings show. Look and colour are picked together at the Town Hall (in code, the palette) | palette, livery |
 | Three storeys, raise a House | Making a standing House a storey taller, asked for with the Town Blueprint in a city | upgrade |
 | Building level, raise a building | A town building at level 1, 2 (iron) or 3 (diamond), raised with the Town Blueprint; it does more on the same plot. The town has a level of its own | tier, rank, upgrade |
-| Mood (of a town) | How its citizens feel, 0 to 100: Joyful, Content, Restless, Weary, Angry. Never spent, unlike Cheer | happiness, morale |
+| Mood (of a town) | How its citizens feel, 0 to 100: Joyful, Content, Restless, Weary, Angry. Never spent | happiness, morale |
 | Ward | Four plots together on the Town plan, painted for a purpose: Homes, Trade, Craft, Leisure, Arms or Green | zone, block |
 | Reserve | What the citizens leave in the stockpile and the fund when they fill wards by themselves | budget, savings |
 | Draft | Buildings pencilled in on the Town plan, in the order they go up. Free until each one starts. Not a Ship Plan, nor "the plan" of a ship | queue, blueprint |

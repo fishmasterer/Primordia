@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * A town's goal for the day: one crew, one thing to get done by dusk. Met, the town gains {@link #CHEER} Cheer and the
+ * A town's goal for the day: one crew, one thing to get done by dusk. Met, the
  * crew works better the next day; missed, nothing is lost. Goals met under a leader count towards the crew's
  * {@link Specialty}. The numbers are starting values, not playtested.
  */
@@ -17,7 +17,6 @@ public final class CrewGoals {
 
     /** What a met goal adds to the crew's skill the next day. */
     public static final double NEXT_DAY = 0.1;
-    public static final int CHEER = 1;
     /** Goals met under a leader before a crew picks its specialty. */
     public static final int FULL = 10;
 

@@ -1,6 +1,5 @@
 package dev.primordia.neoforge.civ.rival;
 
-import dev.primordia.core.civ.CheerRules;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.CityGoods;
 import dev.primordia.core.civ.rival.MarketRules;
@@ -187,7 +186,7 @@ public final class MarketDesk {
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRADE_DEAL.get(), SoundSource.NEUTRAL, 1, 1);
         if (sold + bought > 0) Notify.news(p, Notify.Tone.HINT, "civ.market.traded", c.name(), sold, Money.text((int) gets), bought, Money.text((int) costs));
         if (counted > 0) {
-            Cheer.drop(p.serverLevel(), p.blockPosition(), p, CheerRules.DELIVERY);
+            Cheer.thanks(p.serverLevel(), p.blockPosition(), 2);
             boolean holds = RivalCityData.get(p.server).existing(c.id(), t.id()).map(s -> s.holds()).orElse(false);
             Notify.news(p, Notify.Tone.HINT, "civ.market.counted", counted, holds ? "loyalty" : "Trade", won);
         }

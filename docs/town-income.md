@@ -23,7 +23,7 @@ vehicles, gifts and grand acts. Numbers are in the `income` section of `data/pri
 | What it pays for | Costs |
 | --- | --- |
 | Buildings, besides their materials | Market and Barracks 500, Workshop 1,000, Temple 1,500, Shaper's Hall 2,000, Unity Spire 3,000 |
-| Town levels 2 to 5 | 250, 500, 1,000, 1,500 |
+| Town levels 2 to 5 | 500, 1,500, 4,000, 8,000, beside the materials and the item carried to the bell |
 | Each vehicle and each Claim Post, a day | 50 |
 | Eight Levies | 600 to recruit, 120 a day (`docs/squads.md`, "Army cost"). A town with one Works by one House keeps more than half its income |
 | A festival, a trade route, a new look, a held city's new type | 500, 250, 2,000 (500 for a colour), 400 a level |
@@ -38,6 +38,12 @@ While a town is at war with another its leader can't pay money out of the fund.
 **Old saves.** When a world is first opened, each town's wealth goes into its fund at 50 credits each, as "The old treasury".
 A datapack's `town_goods` that still says `wealth` is read as 50 credits a point. In `civ_tuning.json` the mood numbers
 `link_market_house_wealth` and `link_workshop_market_wealth` are now `..._money`, in credits, and `link_works_house_wealth` is gone.
+
+**Old Cheer.** Until December 2026 citizens dropped Cheer, a second currency the bell spent from level 2. When a world from
+before is first opened, each town's Cheer pays 70 credits a point into its fund, as "Your citizens' old Cheer": only as much as
+its levels to come would still have asked for (10, 25, 45 and 70), so 10,500 at most and nothing at level 5. Its leader is told
+once (`CheerRules`, `Cheer.fold`). Citizens still thank you with hearts, which are only to be seen. A rival city's own growth
+costs what it did (`TownLevel.cityMoney`).
 
 **Staff.** A Works needs 5 citizens (7 and 10 when raised). With fewer, all Works earn the share that is staffed.
 

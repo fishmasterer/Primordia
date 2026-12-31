@@ -406,7 +406,7 @@ public final class Robbery {
                 .withStyle(ChatFormatting.RED));
     }
 
-    /** Every robber is down: the crate goes on to the city, and the members there get cheer. */
+    /** Every robber is down: the crate goes on to the city, and its citizens thank the members there. */
     static void cleared(MinecraftServer server, ServerLevel level, Town town, Ambush a) {
         Data d = Data.get(server);
         d.ambushes.remove(town.id());
@@ -431,7 +431,7 @@ public final class Robbery {
                     .ifPresent(i -> Block.popResource(level, at, new ItemStack(i, TradeRoute.CRATE)));
             tell(server, town, Notify.text("civ.robbery.robbers_are_beaten_crate_2", name(a.item()), a.x(), a.z(), city).withStyle(ChatFormatting.GOLD));
         }
-        Cheer.dropForMembers(level, town, at, RobberyRules.CHEER, RobberyRules.SPRING);
+        Cheer.thankMembers(level, town, at, 4, RobberyRules.SPRING);
     }
 
     static void despawn(UUID town) {

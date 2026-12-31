@@ -154,7 +154,7 @@ public enum TownBuilding {
 
     /**
      * Whether it is a civic object: a small decoration on a plot. It pleases citizens and does nothing else: it names no
-     * district, adds no Renown and drops no Cheer, or a few of them would make a city.
+     * district, adds no Renown, or a few of them would make a city.
      */
     public boolean civic() {
         return district == null;

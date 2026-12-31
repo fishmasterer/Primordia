@@ -694,11 +694,10 @@ public final class TownRaids {
             case DEFENDED -> {
                 if (r.army) RivalCityData.get(server).get(r.city).ifPresent(c -> RivalCityData.get(server).put(c.beaten(WorldClock.day(server))));
                 else if (r.lord == null) RivalCities.defeated(server, r.city, killed, WorldClock.day(server) + 1);
-                // Cheer for each member who stood in the defence (cheer-design.md).
+                // The citizens come to the Hall to thank whoever stood in the defence.
                 ServerLevel home = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
                         ResourceLocation.parse(t.hall().dim())));
-                if (home != null) dev.primordia.neoforge.civ.Cheer.dropForMembers(home, t, new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()),
-                        dev.primordia.core.civ.CheerRules.RAID, TownRaidRules.PRESENT);
+                if (home != null) dev.primordia.neoforge.civ.Cheer.thankMembers(home, t, new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()), 8, TownRaidRules.PRESENT);
                 Sieges.tell(server, t, Notify.text("civ.town_raids.beat_off_raid_from", t.name(), r.name).withStyle(ChatFormatting.GREEN));
                 // Players from other towns who stood in the defence: their towns and yours grow closer (rival-multiplayer step 2).
                 java.util.Set<UUID> helpers = new java.util.LinkedHashSet<>();
