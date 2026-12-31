@@ -407,6 +407,8 @@ public final class Grounding {
     public static void draw(RenderLevelStageEvent e) {
         if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS && on() && Minecraft.getInstance().level != null)
             Flocks.shoals(Minecraft.getInstance().renderBuffers().bufferSource(), e.getCamera().getPosition(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES && on() && Minecraft.getInstance().level != null)
+            LivePlants.draw(Minecraft.getInstance(), Minecraft.getInstance().renderBuffers().bufferSource(), e.getCamera().getPosition(), e.getPartialTick().getGameTimeDeltaPartialTick(false), true);
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
@@ -423,7 +425,7 @@ public final class Grounding {
         float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
         buffers.endBatch(); // the bodies, which the coats lie on
         Coat.flush();
-        LivePlants.draw(mc, buffers, cam, partial);
+        LivePlants.draw(mc, buffers, cam, partial, false);
         FarHerdsClient.draw(mc.level, cam, e.getFrustum(), e.getModelViewMatrix(), e.getProjectionMatrix(), partial);
         spent[2] = System.nanoTime() - began;
         WornLand.draw(mc.level, buffers, cam);
