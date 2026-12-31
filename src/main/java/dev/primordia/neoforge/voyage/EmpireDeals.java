@@ -197,6 +197,17 @@ public final class EmpireDeals {
     private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<String, Double>> routes =
             dev.primordia.neoforge.util.ServerScoped.of(java.util.HashMap::new); // memory-only: read at the next dawn; a restart between counts that day as one with no route
 
+    /** The same of the day before, for the star's card: what a route added last. */
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<String, Double>> ran =
+            dev.primordia.neoforge.util.ServerScoped.of(java.util.HashMap::new); // memory-only: only told on the map
+
+    /** The route a pact sold along today, or if none has yet, yesterday. */
+    static java.util.OptionalDouble route(MinecraftServer server, UUID town, String empireId) {
+        String key = Empires.key(town, empireId);
+        Double jumps = routes.get().getOrDefault(key, ran.get().get(key));
+        return jumps == null ? java.util.OptionalDouble.empty() : java.util.OptionalDouble.of(jumps);
+    }
+
     static void register() {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.SpiceRouteEvent e) -> {
             MinecraftServer server = e.getServer();
@@ -225,7 +236,8 @@ public final class EmpireDeals {
         if (now >= full) Talks.callTown(server, town, empireId, Calls.Kind.SALE, "", 0);
     }
 
-    private static int stars(MinecraftServer server, UUID town) {
+    /** How many stars a town holds. */
+    static int stars(MinecraftServer server, UUID town) {
         return (int) EmpireRealms.townStars(server).values().stream().filter(town::equals).count();
     }
 
@@ -292,6 +304,8 @@ public final class EmpireDeals {
             trade(server, town, empireId, StarBars.dawn(route == null ? java.util.OptionalDouble.empty() : java.util.OptionalDouble.of(route), jumps(server, empireId)));
             Standing.feel(server, town, empireId, EmpireDeeds.TRADE_DONE, 1, null);
         }
+        ran.get().clear();
+        ran.get().putAll(routes.get());
         routes.get().clear();
         d.setDirty();
         demands(server);

@@ -590,6 +590,12 @@ public final class GalaxyTests {
         check("x runs right and y towards the viewer", c.spot(41, -30, 1).x() > 0 && c.spot(40, -29, 1).y() > 0 && c.spot(40, -29, 1).depth() < 8);
         check("higher is further up the screen", c.spot(40, -30, 2).y() < 0);
         check("headings: right is a quarter turn, away from the viewer none", Math.abs(c.bearing(1, 0) - 90) < 1e-9 && Math.abs(c.bearing(0, -1)) < 1e-9);
+        c.face(0.6, 0.8);
+        c.settle();
+        check("turned to face a heading, it is straight away", Math.abs(c.bearing(0.6, 0.8)) < 1e-6);
+        c.face(0, -1);
+        c.settle();
+        check("and back", Math.abs(c.bearing(0, -1)) < 1e-6 && Math.abs(c.turned()) < 1e-9);
         double[] eye = c.eye();
         double[][] axes = c.axes();
         boolean lens = true;

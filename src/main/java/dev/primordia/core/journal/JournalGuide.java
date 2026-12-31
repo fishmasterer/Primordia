@@ -1038,7 +1038,7 @@ public final class JournalGuide {
                     "Freighters carry spice between empires' stars. In space, fly up to one and press [key:hail] to buy from it, ask where it is bound or hear news. Where a load lands the price drops. Where one is lost, the post pays more.",
                     "Raiders may find a freighter while you are at its star. Beat them and its empire thinks better of you. You can rob one too, once it is alone and badly hurt, but its empire won't forget it.")),
             new Page("hailing", "Talking with empires", List.of(
-                    "At a star an empire holds, press Hail on the galaxy map. Its envoy at a Trade Post opens the same talk. The first of your town to speak to an empire makes first contact, and is named there.",
+                    "At a star an empire holds, press Hail on the galaxy map, or Win this star to see its bars. Its envoy at a Trade Post opens the same talk. The first of your town to speak to an empire makes first contact, and is named there.",
                     "The first time, choose how to greet them: friendly, proud or plain. Each kind of empire takes it its own way. The speaker's mood shows in its eyes, how it stands and what it says.",
                     "Pick a topic: Trade, Jobs, Diplomacy, Shipyard or Ask. Ask about their people to learn what they honour and won't forgive, or about their stars to put them on your town's map.",
                     "Under the speaker, the meter shows your standing and its band, from Hostile to Allied. Each deed they heard of is a memory there, with who did it. A Scholar likes stars charted, a Warden worlds raised.",

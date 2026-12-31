@@ -46,6 +46,8 @@ public final class DevShots {
     static final boolean PAINT = "paint".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=galaxy}: the galaxy map from the title screen, with a made-up team's stars: near, far and in flight. */
     static final boolean GALAXY = "galaxy".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=star}: the card for a star, each way and at both sizes ({@link StarShots}). */
+    static final boolean STAR = "star".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=colony}: Hush from the same spot at each level, then both tabs of a colony's screen there. */
     static final boolean COLONY = "colony".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=deeds}: the journal's Deeds tab, the philosophy's recap card and the map's line, from the title screen. */
@@ -478,6 +480,10 @@ public final class DevShots {
         }
         if (SHAPE) {
             if (!ShapeShots.done && ShapeShots.run(mc, tick)) mc.stop();
+            return;
+        }
+        if (STAR) {
+            if (StarShots.run(mc)) mc.stop();
             return;
         }
         if (SCENES) {
@@ -2555,7 +2561,8 @@ public final class DevShots {
                 if (mc.screen instanceof HailScreen s) s.devTab(4);
             }
             case 610 -> shot(mc, "empires-11-talk-ask");
-            case 615 -> mc.setScreen(new TitleScreen());
+            case 615 -> { if (!StarShots.run(mc)) tick--; } // the card for a star, all of it
+            case 616 -> mc.setScreen(new TitleScreen());
             case 630 -> {
                 if (!RELEASE) {
                     mc.stop();

@@ -434,6 +434,8 @@ public final class DealGameTests {
             var row = map.getCompound("Empires").getCompound(id);
             helper.assertTrue(row.getInt("Trade") == -1 && row.getInt("Influence") == (int) (days + StarBars.MISSION) && !row.getBoolean("Gave") && row.contains("Home"),
                     "The map has no pact and the Influence bar: " + row);
+            helper.assertTrue(!row.getBoolean("Route") && row.getInt("TradeDay") > 0 && row.getInt("InfluenceDay") >= StarBars.ALLIED_DAY && row.getList("Fleet", net.minecraft.nbt.Tag.TAG_STRING).size() == 2 && map.contains("Stars"),
+                    "The star's card has what a day adds, their ships and the town's stars: " + row);
             helper.assertTrue(map.contains("Ships") && map.getCompound("Force").isEmpty() && map.getCompound("People").getAllKeys().isEmpty(), "Nothing of anyone else's doing: " + map.getCompound("Force") + map.getCompound("People"));
 
             // Two calls for help, both told no.

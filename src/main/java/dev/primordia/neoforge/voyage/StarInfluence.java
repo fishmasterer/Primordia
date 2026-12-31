@@ -80,7 +80,7 @@ final class StarInfluence {
         return EmpireRealms.Data.get(server).starGifts.contains(Empires.key(town, empire));
     }
 
-    private static double gifts(MinecraftServer server, String empire) {
+    static double gifts(MinecraftServer server, String empire) {
         return EmpireMinds.means(server, empire).quirk().allyGifts;
     }
 

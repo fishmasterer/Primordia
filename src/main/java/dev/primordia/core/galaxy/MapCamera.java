@@ -97,6 +97,12 @@ public final class MapCamera {
         toTip = Math.max(TIP_MIN - middle, Math.min(TIP_MAX - middle, toTip + tipBy));
     }
 
+    /** Turns the view, the short way round, until the viewer looks along this heading on the disc. */
+    public void face(double dx, double dy) {
+        double to = Math.atan2(dx, -dy);
+        toTurn += Math.IEEEremainder(to - toTurn, 2 * Math.PI);
+    }
+
     /** Moves the disc under the pointer, dragged from one screen place to another. At once, so it keeps to the hand. */
     public void drag(double fromX, double fromY, double byX, double byY) {
         double[] a = onDisc(fromX, fromY), b = onDisc(fromX + byX, fromY + byY);

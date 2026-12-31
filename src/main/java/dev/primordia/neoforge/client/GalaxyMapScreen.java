@@ -179,7 +179,7 @@ public class GalaxyMapScreen extends Screen implements Slides {
     private int scrolled, below;
     /** What the panel was last about, so that a new pick is read from its top, and whether it has a button to hail someone. */
     private Object about;
-    private boolean hailing;
+    private boolean hailing, winning;
     /** Whether the camera is beside the picked star, where its planets are picked, rather than out among the stars. */
     private boolean system = true;
     /** Whether the side panel lists the empires instead of what is picked. */
@@ -190,6 +190,10 @@ public class GalaxyMapScreen extends Screen implements Slides {
     private int clickedStar = -1;
     private boolean held;
     private TidepoolButton go;
+
+    /** The card for the picked star, over the map in place of the panel, or null; and the world it shows it by. */
+    private StarCard card;
+    private World shown;
 
     private Flight flight;
     /** When the ship began its dive at the picked planet; 0 if it isn't. */
@@ -369,6 +373,11 @@ public class GalaxyMapScreen extends Screen implements Slides {
             World same = world;
             world = worlds(stars.get(star)).stream().filter(w -> w.equals(same)).findFirst().orElseGet(this::firstPick);
         }
+        if (card != null) { // what it says may have changed, and whose star it is
+            StarCard old = card;
+            card = null;
+            if (at == was && winnable(stars.get(star))) openCard(old);
+        }
         rebuildWidgets();
     }
 
@@ -387,18 +396,18 @@ public class GalaxyMapScreen extends Screen implements Slides {
         return new Tidepool.Rect(width - SIDE_W - 6, (height - h) / 2, SIDE_W, h);
     }
 
-    /** The middle of the view: what is left of the side panel. */
+    /** The middle of the view: what is left of the side panel, or all of it round a star's card. */
     private double midX() {
-        return panel().x() / 2.0;
+        return card != null ? width / 2.0 : panel().x() / 2.0;
     }
 
     private double midY() {
-        return height / 2.0 + 4;
+        return card != null ? height * 0.44 : height / 2.0 + 4;
     }
 
     /** Whether a screen place is on the map rather than the side panel. */
     private boolean onMap(double mx, double my) {
-        return mx < panel().x();
+        return card != null || mx < panel().x();
     }
 
     /** Fits the view to the window: all the way out, the whole spiral is in it. */
@@ -601,7 +610,7 @@ public class GalaxyMapScreen extends Screen implements Slides {
     }
 
     private double near(Dot d) {
-        return near() * (1 - smooth(1.5, 5, camera.from(d.x, d.y)));
+        return near() * (1 - smooth(3.6, 5, camera.from(d.x, d.y)));
     }
 
     private static double smooth(double from, double to, double v) {
@@ -689,7 +698,7 @@ public class GalaxyMapScreen extends Screen implements Slides {
 
     /** Whether the main button lands on the picked planet; otherwise it hops to the star. */
     private boolean landing() {
-        return system && world != null && (!world.id.isEmpty() || star == at || flies());
+        return card == null && system && world != null && (!world.id.isEmpty() || star == at || flies());
     }
 
     /** Whether the ship is on its way, or about to be: nothing else can be asked of it. */
@@ -702,6 +711,7 @@ public class GalaxyMapScreen extends Screen implements Slides {
     /** Goes in beside a star. */
     private void enter(Dot d) {
         towards = "";
+        card = null;
         if (star != d.address || !system || world == null) {
             star = d.address;
             world = firstPick();
@@ -720,6 +730,83 @@ public class GalaxyMapScreen extends Screen implements Slides {
         enter(d);
         worlds(d).stream().filter(w -> w.id.equals(planet)).findFirst().ifPresent(w -> world = w);
         rebuildWidgets();
+    }
+
+    // ---- the card for a star ----------------------------------------------------------------------------------
+
+    /** Whether the star can be won, so that it has a card. */
+    private boolean winnable(Dot d) {
+        if (!d.charted() || worlds(d).isEmpty()) return false;
+        Holder h = owner(d).orElse(null);
+        return h == null ? d.people : !h.id().startsWith(EmpireLand.TOWN) && StarCard.winnable(empires, h.id());
+    }
+
+    /** Opens the card of the star the map is beside: the view goes to its largest world, with the sun behind it. */
+    private void openCard(StarCard was) {
+        Dot d = stars.get(star);
+        shown = around(d).bodies.stream().filter(b -> b.world != null).max(Comparator.comparingDouble(Body::r)).map(Body::world).orElse(null);
+        card = new StarCard(new CardScene(), empires, star, title(d), owner(d).map(Holder::id).orElse(null)).like(was);
+        if (was == null) cardView(CARD_AT);
+        rebuildWidgets();
+    }
+
+    /** How far off the card's world is seen from, and the furthest before the wheel is back among the stars. */
+    private static final double CARD_AT = 3.1, CARD_NEAR = 2.2, CARD_FAR = 7;
+
+    private void cardZoom(double far) {
+        double[] p = place(stars.get(star), shown);
+        camera.fly(p[0], p[1], p[2], far);
+    }
+
+    private void cardView(double far) {
+        Dot d = stars.get(star);
+        double[] p = place(d, shown);
+        double a = Math.atan2(d.y - p[1], d.x - p[0]) + 0.42; // the sun a little to the left
+        camera.fly(p[0], p[1], p[2], far);
+        camera.face(Math.cos(a), Math.sin(a));
+    }
+
+    private final class CardScene implements StarCard.Scene {
+        @Override
+        public List<StarCard.Place> places() {
+            Dot d = stars.get(star);
+            List<StarCard.Place> out = new ArrayList<>();
+            for (Body b : around(d).bodies) {
+                MapCamera.Spot s = camera.spot(b.at[0], b.at[1], b.at[2]);
+                double x = midX() + s.x(), y = midY() + s.y();
+                boolean first = b.world != null && b.world.equals(shown);
+                if (!first && (!s.shown() || x < 0 || x > width || y < height * 0.1 || y > height * 0.7)) continue;
+                out.add(first ? 0 : out.size(), new StarCard.Place(x, y, b.r * camera.scale(s.depth())));
+            }
+            return out;
+        }
+
+        @Override
+        public boolean here() { return star == at; }
+
+        @Override
+        public String refusal() {
+            if (readOnly) return Tidepool.tr("voyage.chart.read_only");
+            String why = hopRefusal();
+            return why == null ? null : Tidepool.tr("voyage.chart.why_hop." + why);
+        }
+
+        @Override
+        public ShipLayout ship() { return design; }
+
+        @Override
+        public void fly() { go(); }
+
+        @Override
+        public void hail() {
+            if (!readOnly) PacketDistributor.sendToServer(new VoyagePayloads.EnvoyAct(EmpireLand.STAR + at, "open", ""));
+        }
+
+        @Override
+        public void out() { if (!busy()) leave(AMONG); }
+
+        @Override
+        public void worlds() { if (!busy()) enter(stars.get(star)); }
     }
 
     /** How far off a star's whole system is in the view, moons and all. */
@@ -757,6 +844,7 @@ public class GalaxyMapScreen extends Screen implements Slides {
     /** Goes out among the stars, about the picked one. */
     private void leave(double distance) {
         towards = "";
+        card = null;
         system = false;
         showEmpires = false;
         camera.fly(stars.get(star).x, stars.get(star).y, 0, distance);
@@ -841,6 +929,10 @@ public class GalaxyMapScreen extends Screen implements Slides {
     protected void init() {
         this.font = Tidepool.font();
         lens();
+        if (card != null) {
+            card.buttons(width, height).forEach(this::addRenderableWidget);
+            return;
+        }
         Tidepool.Rect f = panel();
         int x = f.x() + EDGE, w = f.w() - 2 * EDGE, y = f.bottom() - 10;
         go = Glass.button(Component.literal(Tidepool.tr(flies() ? landing() && star == at ? "voyage.chart.course" : "voyage.chart.warp" : landing() ? "voyage.chart.jump" : "voyage.chart.hop")), b -> go(),
@@ -874,6 +966,8 @@ public class GalaxyMapScreen extends Screen implements Slides {
             addRenderableWidget(Glass.button(Component.literal(label), b ->
                     PacketDistributor.sendToServer(new VoyagePayloads.EnvoyAct(held == null ? Jobs.TOWN : EmpireLand.STAR + at, "open", "")), x, y - 57, w, 16));
         }
+        winning = !showEmpires && system && winnable(stars.get(star));
+        if (winning) addRenderableWidget(Glass.button(Component.literal(Tidepool.tr("voyage.win.open")), b -> openCard(null), x, y - (hailing ? 75 : 57), w, 16).primary());
         // The town's hunts: pick one to read its clues and see which stars they leave.
         if (!showEmpires && !hunts.isEmpty())
             addRenderableWidget(Glass.button(Component.literal(hunt < 0 ? Tidepool.tr("voyage.chart.hunts", hunts.size()) : Tidepool.tr("voyage.chart.hunt", hunt + 1, hunts.size())), b -> {
@@ -943,7 +1037,15 @@ public class GalaxyMapScreen extends Screen implements Slides {
         if (!onMap(mx, my)) return false;
         held = true;
         if (button != 0 || busy() || Touch.sliding()) return true; // a finger that moves the map picks nothing
+        if (card != null && card.clicked(mx, my)) {
+            if (card != null) rebuildWidgets();
+            return true;
+        }
         World w = system ? worldAt(mx, my) : null;
+        if (w != null && card != null) {
+            if (w.equals(shown)) return true;
+            enter(stars.get(star));
+        }
         if (w != null) {
             world = w;
             towards = "";
@@ -963,7 +1065,10 @@ public class GalaxyMapScreen extends Screen implements Slides {
             enter(d);
         } else {
             pickStar(d);
-            if (twice) enter(d);
+            if (twice) {
+                enter(d);
+                if (d.address != at && winnable(d)) openCard(null);
+            }
         }
         return true;
     }
@@ -1002,6 +1107,11 @@ public class GalaxyMapScreen extends Screen implements Slides {
         if (!onMap(mx, my) || up == 0) return super.mouseScrolled(mx, my, sideways, up);
         if (busy()) return true;
         double factor = Math.pow(0.78, up), next = camera.goal() * factor;
+        if (card != null) {
+            if (next > CARD_FAR) leave(AMONG);
+            else cardZoom(Math.max(CARD_NEAR, next));
+            return true;
+        }
         if (system) {
             if (next > SYSTEM) leave(next);
             else {
@@ -1070,6 +1180,12 @@ public class GalaxyMapScreen extends Screen implements Slides {
         RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
 
         Dot over = busy() || held ? null : starAt(mouseX, mouseY);
+        if (card != null) {
+            card.ships(g, width, height);
+            card.draw(g, width, height);
+            for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
+            return;
+        }
         drawPins(g);
         drawNames(g, over);
         heading(g);
@@ -1267,7 +1383,7 @@ public class GalaxyMapScreen extends Screen implements Slides {
             }
             for (Body b : all.bodies) {
                 if (b.giant >= 0 && !alone(worlds(d), b.giant)) continue;
-                boolean picked = d.address == star && b.world != null && b.world.equals(world);
+                boolean picked = card == null && d.address == star && b.world != null && b.world.equals(world);
                 space.orbit(b.of, b.ring, Math.atan2(b.at[1] - b.of[1], b.at[0] - b.of[0]), picked ? GOLD & 0xFFFFFF : 0x5C86C4, picked ? 0xFFE9A8 : b.looks.tint(), k, picked);
             }
             space.flush();
@@ -1342,7 +1458,7 @@ public class GalaxyMapScreen extends Screen implements Slides {
             MapCamera.Spot s = camera.spot(b.at[0], b.at[1], b.at[2]);
             if (!s.shown()) continue;
             double x = space.x(s), y = space.y(s), r = b.r * camera.scale(s.depth()) * k;
-            if (d.address == star && b.world.equals(world) && dive == 0) space.bracket(x, y, r + 5, alpha(GOLD, (int) (255 * k)));
+            if (card == null && d.address == star && b.world.equals(world) && dive == 0) space.bracket(x, y, r + 5, alpha(GOLD, (int) (255 * k)));
             Empire post = b.world.id.isEmpty() ? null : Empires.all().get(empires.getCompound("Posts").getString(b.world.id));
             if (post == null) continue;
             double px = x + r * 0.8 + 1, py = y - r * 0.8 - 4; // a pip in the colour of the empire whose Trade Post is there
@@ -1384,6 +1500,7 @@ public class GalaxyMapScreen extends Screen implements Slides {
     }
 
     private void drawShip(GuiGraphics g) {
+        if (card != null && flight == null) return; // the card draws it
         long now = Util.getMillis();
         double[] p = ship();
         double dx = Math.cos(now / 5000.0) * 0.3 + 1, dy = -0.55, bank = Math.sin(now / 1700.0) * 4, shrink = 1;
@@ -1631,7 +1748,7 @@ public class GalaxyMapScreen extends Screen implements Slides {
         Glass.rule(g, x, f.y() + 47, w);
 
         // The ship's energy and range, over the buttons.
-        int strip = f.bottom() - 10 - (hailing ? 72 : 53);
+        int strip = f.bottom() - 10 - (53 + (hailing ? 19 : 0) + (winning ? 18 : 0));
         String fuelName = Tidepool.tr("voyage.chart.fuel"), range = Tidepool.tr("voyage.chart.range", reach);
         Glass.hairline(g, x, strip - 5, w);
         g.drawString(font, fuelName, x, strip, Glass.LABEL, false);
@@ -1836,6 +1953,12 @@ public class GalaxyMapScreen extends Screen implements Slides {
     /** Starts the dive at the picked planet. Close the map before it lands: there is no server to ask. */
     void devDive() {
         dive();
+    }
+
+    /** Opens the card of the star on show, with one of its ways picked, and stands still. */
+    void devCard() {
+        openCard(null);
+        camera.settle();
     }
 
     void devEmpires(int from) {
