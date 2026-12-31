@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.companion.Abilities;
+import dev.primordia.core.companion.SkidRules;
 import dev.primordia.core.companion.WingRules;
 import dev.primordia.core.wild.NetherRules;
 import dev.primordia.neoforge.Primordia;
@@ -56,6 +57,8 @@ public final class WingsClient {
     private static final double HIGHER = 1.1, OUTSIDE = 0.9;
 
     private static WingRules.Flight flight;
+    /** Whether the feet are on water and the glide has become a skid ({@link SkidRules}). */
+    private static boolean skid;
     /** What the game had left of the flight after the last tick: any difference is a push from something else. */
     private static Vec3 after = Vec3.ZERO;
     private static int left = WingRules.FLAPS, rested, aloft, gap, since = 99;
@@ -125,13 +128,47 @@ public final class WingsClient {
             PacketDistributor.sendToServer(new Wings.Act(Wings.FLAP));
             p.playSound(PrimordiaSounds.WING_BEAT.get(), 0.7f, 1.06f - 0.05f * left);
         }
-        flight = WingRules.step(flight, p.getYRot(), -p.getXRot(), e.getInput().forwardImpulse < -0.3f, w);
-        p.setDeltaMovement(flight.dx(), flight.up(), flight.dz());
+        boolean brake = e.getInput().forwardImpulse < -0.3f;
+        if (flight.up() > 0.05) skid = false; // a wingbeat, a pack or a push takes it off the water
+        if (skid) {
+            flight = SkidRules.step(flight, p.getYRot(), brake, hold(p));
+            if (SkidRules.over(flight)) { // its speed is spent: it sinks in and swims
+                double dx = flight.dx(), dz = flight.dz();
+                fold(p);
+                p.setDeltaMovement(dx, -0.1, dz);
+                return;
+            }
+        } else flight = WingRules.step(flight, p.getYRot(), -p.getXRot(), brake, w);
+        p.setDeltaMovement(flight.dx(), onWater(p), flight.dz());
         p.resetFallDistance();
+    }
+
+    /** How fast it goes up or down this tick, with the water under it reckoned in: the glide meets it, or the skid goes on over it, or ends at a shore or a fall. */
+    private static double onWater(LocalPlayer p) {
+        double x = p.getX() + flight.dx(), z = p.getZ() + flight.dz(), y = p.getY();
+        double top = WaterSkid.surface(p.level(), x, y + (skid ? 0.3 : 0), y + (skid ? -0.3 : flight.up() - SkidRules.OVER_WATER), z);
+        if (!Double.isNaN(top)) {
+            if (!skid) {
+                if (!SkidRules.begins(flight)) return flight.up(); // straight in
+                flight = SkidRules.touch(flight);
+                skid = true;
+            }
+            return top + SkidRules.OVER_WATER - y;
+        }
+        if (!skid) return flight.up();
+        skid = false;
+        // Up onto a low shore, or on through the air where the water falls away.
+        if (!p.level().noCollision(p, p.getBoundingBox().move(flight.dx(), 0, flight.dz()))) flight = new WingRules.Flight(flight.yaw(), flight.fore(), 0.22, 0);
+        return flight.up();
+    }
+
+    private static double hold(LocalPlayer p) {
+        return ClientForms.get(p).map(f -> SkidRules.hold(f.genome.spineLength() / (2 * f.genome.maxRadius()), Movement.drawnHeight(p))).orElse(1.0);
     }
 
     private static void fold(LocalPlayer p) {
         Movement.updraft = false;
+        skid = false;
         if (flight == null) return;
         if (p.onGround()) for (int i = 0; i < 8; i++) // the air they came down on blows the dust away
             p.level().addParticle(ParticleTypes.POOF, p.getX(), p.getY() + 0.1, p.getZ(), 0.12 * Math.cos(i * Math.PI / 4), 0.01, 0.12 * Math.sin(i * Math.PI / 4));
@@ -177,6 +214,7 @@ public final class WingsClient {
 
     private static void reset() {
         flight = null;
+        skid = false;
         left = WingRules.FLAPS;
         leftFrom = Double.NaN;
         aloft = rested = gap = 0;

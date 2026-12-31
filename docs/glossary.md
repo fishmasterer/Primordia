@@ -202,6 +202,11 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Raid at dawn | Your garrison's attack on a city, ordered on the Atlas, for captives and loot | foray, sack |
 | Sally | The garrison of a besieged city coming out to break your War Banner | sortie, counter-attack |
 | Mercy, pillage, devastate | What a town does with a city it has just taken: nothing, take some of its goods, or take more and leave it a level lower | sack, raze, loot (that is from the fallen) |
+| Defenders | Everybody a city has to hold it with, as one number | garrison strength, power |
+| Force, Influence, Trade: open, half open or shut | How well each way into a city would go for you now, and the line under it says why | available, locked |
+| Its ways | What a city's trait adds to or takes from its people's Mood | trait bonus |
+| Beaten lately | What a lost storm or raid takes from a city's Mood | safety |
+| Skip | Ends a guided look at once | close, cancel |
 | Wave (of an assault) | One of the three groups of defenders that hold a city's square before its governor does | round, phase |
 | Captain (of a wave) | The guard who leads a city's second or third wave: it glows, is named in gold and has half as much health again. A governor is never one | champion (that is a chief or governor), mini-boss, elite |
 | Gate health | How much more a besieged gate takes before it is down; what it has lost stays lost while the War Banner stands | gate meter, durability |
@@ -350,7 +355,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Food web, row | The life that holds a planet's level: each row is a small plant, a bush, a tree, two grazers and a hunter, all of kinds no other row uses | ecosystem |
 | Spice vent | Where a planet's spice comes out of the ground; a Works within 48 blocks makes spice | geyser |
 | Works, Hall, Turret | What a Workshop, a Temple and a Watchtower are called at a colony (a town's own Works is another building, with no use there) | factory, entertainment |
-| Cheer (of a colony) | How its Halls feel about their neighbours; below 0 the colony makes half | happiness, morale |
+| Mood (of a colony) | How its people feel, 0 to 100, in a town's words; the unhappier, the slower it works | cheer, happiness, morale |
 | Uber Turret | Spore's: the big gun bought for a colony, which no raid gets past. One a colony | great gun, super turret |
 | Interceptor, Guard, Merchant (an empire's ships) | **Interceptors** rise to meet an enemy at an empire's star; its planets' **Guards** circle and defend them; **Merchants** fly unarmed between its planets | patrol, police, trader |
 | White flag, ruin (an empire's city) | A city bombed enough raises a **white flag**: hold your fire to take it, keep bombing to leave a **ruin** | surrender, capture point |
@@ -507,6 +512,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | The Gloam | The hostile half-machine empire round the Kiln, at war with everyone (name is a placeholder) | the enemy, the swarm |
 | Cordon | The Gloam's guard at the Kiln's hearth; the hearth can't be used while one of them stands | blockade, gate |
 | Kiln | The dying star forge at the centre of the galaxy map, Voyage's last place. Its hearth is used to rekindle it (name is a placeholder) | sun, core |
+| The Crossing | The trip through the Gloam's space to the Kiln, and the board on the galaxy map that says what it would be like now: your drive, then Way stations, Fleet, Ship and The Gloam | readiness, checklist |
 | Keeper | The Kiln's apex. It asks for Glow, Dance, Flare and Call in turn (name is a placeholder) | boss, guardian |
 | Starseed | Voyage's reward: used by water on any world, it starts a new generation there. Never used up (name is a placeholder) | seed, new game |
 | Forgeheart | The voice of the Kiln's forge, a being of its fire, that speaks once a town rekindles it (name is a placeholder; not the Keeper, the Kiln's apex) | god, creator |

@@ -21,6 +21,7 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue SHIP_LEANS;
     public static final ModConfigSpec.BooleanValue GLIDE_LEANS;
     public static final ModConfigSpec.BooleanValue SMOOTH_STEPS;
+    public static final ModConfigSpec.BooleanValue MOMENTUM;
     public static final ModConfigSpec.EnumValue<ShipDoors> SHIP_DOORS;
     public static final ModConfigSpec.BooleanValue STEER_BY_LOOKING;
     public static final ModConfigSpec.BooleanValue THROTTLE_STAYS;
@@ -106,6 +107,8 @@ public final class PrimordiaClientConfig {
                 .define("glideLeans", true);
         SMOOTH_STEPS = b.comment("The view rises smoothly as you walk up steps, slabs and blocks. Off: it jumps up with each, as Minecraft's does.")
                 .define("smoothSteps", true);
+        MOMENTUM = b.comment("A heavy body gathers speed over its first strides, turns wide and takes a few steps to stop, and four legs gallop on a long straight sprint. Off: every body starts, turns and stops at once.")
+                .define("momentum", true);
         STEER_BY_LOOKING = b.comment("A ship you fly turns to where you look. Off: only the side keys turn it, and your view turns with it.")
                 .define("steerByLooking", true);
         THROTTLE_STAYS = b.comment("A ship's throttle stays where you put it. Off: the ship goes while you hold forward and stops when you let go.")

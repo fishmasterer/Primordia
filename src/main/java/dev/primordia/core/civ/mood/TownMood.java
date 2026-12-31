@@ -60,10 +60,11 @@ public final class TownMood {
 
     /**
      * What makes a mood, each a line on the Hall: Spore's six, of equal weight. {@code asked}: citizens protest for it, and it
-     * can be promised. {@link #SAFETY} is a rival city's only.
+     * can be promised. {@link #SAFETY}, that it was beaten
+     * lately, and {@link #WAYS}, what its trait adds, are a rival city's only.
      */
     public enum Source {
-        LINKS(true), FOOD(true), HOMES(true), LEISURE(true), CIVIC(false), PARTY(false), SAFETY(false);
+        LINKS(true), FOOD(true), HOMES(true), LEISURE(true), CIVIC(false), PARTY(false), SAFETY(false), WAYS(false);
 
         public final boolean asked;
 
@@ -154,10 +155,10 @@ public final class TownMood {
         return List.copyOf(out);
     }
 
-    /** A rival city's list: food, homes, what entertains it, whether it was beaten lately, and what its roads do to it ({@code safety}). {@code beds} are all it has. */
-    public static List<Row> forCity(double foodDays, int citizens, int beds, boolean beaten, int leisure, int safety) {
+    /** A rival city's list: food, homes, what entertains it, whether it was beaten lately, and what its trait adds ({@code ways}). {@code beds} are all it has. */
+    public static List<Row> forCity(double foodDays, int citizens, int beds, boolean beaten, int leisure, int ways) {
         return List.of(food(foodDays, citizens), homes(citizens, beds - HOMES_CAMP.whole()), leisure(leisure, citizens),
-                new Row(Source.SAFETY, clamp((beaten ? RAID_LOST.whole() : 0) + safety, SAFETY_LEAST.whole(), SAFETY_MOST.whole()), 0, 0));
+                new Row(Source.SAFETY, beaten ? RAID_LOST.whole() : 0, 0, 0), new Row(Source.WAYS, ways, 0, 0));
     }
 
     private static Row food(double days, int citizens) {

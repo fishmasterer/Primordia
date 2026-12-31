@@ -31,6 +31,21 @@ Companions that follow you find you again after a sea, a glide or a death.
 - [ ] Leave a following companion far away, die and respawn.
   - **Should happen:** It comes to you within a few seconds. One told to stay doesn't.
 
+### Stalk with your companions
+
+Companions read your stalk, wait for your strike and each has a nature that fits its body.
+
+**Set it up:** A level 3 Nest and a full party that trusts you.
+
+- [ ] Find a wild herd. Crouch and look at it for a second, within 24 blocks.
+  - **Should happen:** They stop following and drop low. Those that trust you creep round to their own places. No message shows.
+- [ ] Keep low for a minute, then hit one of the herd.
+  - **Should happen:** Nobody goes in before you. The herd runs as one and turns from any of yours in its way.
+- [ ] Stalk again, then stand up for 2 seconds. Stalk once more and use the Bone Whistle.
+  - **Should happen:** Both times they get up and come back, or do what the whistle said.
+- [ ] Walk about with companions of different builds.
+  - **Should happen:** Big slow ones trail you, quick hunters run ahead, small slow ones stop to look, small quick ones keep close.
+
 ### Your creatures' box
 
 The box shows your creatures whole, and friends grow parts you pick.
@@ -96,6 +111,21 @@ In its last third, the work an egg hears gives the hatchling a head start in a N
   - **Should happen:** It says it hears too many kinds of work to choose one.
 - [ ] With a third, put wool between it and the bell, then ring.
   - **Should happen:** No notes rise.
+
+### Level camp
+
+Kin fill the holes and cut the bumps of their camp, and the ground under its huts.
+
+**Set it up:** Your camp as one from before this, with bumps and holes round its Totem. Best on a hillside.
+
+- [ ] Use the Totem. Pick Level the camp, then Level it.
+  - **Should happen:** A message says they start. Not now leaves the camp as it is, and you can still pick it later.
+- [ ] Put a few blocks of your own on a bump, then watch the Totem.
+  - **Should happen:** Kin with nothing to do walk to the bumps and holes, dig and fill. The ground under your blocks stays.
+- [ ] Wait for the message that the camp is level, then dig a hole.
+  - **Should happen:** They leave your hole alone.
+- [ ] Place a hut on a slope and press Finish builds.
+  - **Should happen:** They fill the gaps under it, then even out the ground round it.
 
 ### Soldiers eat in place of pay
 
@@ -1484,6 +1514,8 @@ The ground is checked before a Town Hall goes down.
 
 - [ ] Place the Town Hall right beside your Totem, on flat ground, and use it.
   - **Should happen:** You can name your town and found it. No warning.
+- [ ] Name it and press Found. Watch, then wait for the cards.
+  - **Should happen:** A flame leaps from the Totem to the Hall and your kin cheer. Then a card says what came with you.
 - [ ] Or try it with a hill or water close by.
   - **Should happen:** It warns you how many plots are level and dry. Placing it again builds there anyway.
 - [ ] Wait a few minutes near the Hall.

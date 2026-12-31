@@ -269,6 +269,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_colony_moods} (ColonyMoods.Data): how each colony's people feel. */
+    public static final Migrations<CompoundTag> COLONY_MOODS = Versioned.nbt("colony_moods")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_adventures} (Adventures.Data): the adventures on now, the ground to put back, and who has finished what. */
     public static final Migrations<CompoundTag> ADVENTURES = Versioned.nbt("adventures")
             .step(0, Versioned.introduced())
@@ -1308,6 +1313,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_recruits} (Recruits): the troops each city, village and tribe has on offer. */
     public static final Migrations<CompoundTag> RECRUITS = Versioned.nbt("recruits")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_errands} (Errands): the empires' freighters under way, and the posts that ran short. */
+    public static final Migrations<CompoundTag> ERRANDS = Versioned.nbt("errands")
             .step(0, Versioned.introduced())
             .build();
 
