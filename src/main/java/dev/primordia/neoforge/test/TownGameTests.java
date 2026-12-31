@@ -1331,12 +1331,20 @@ public final class TownGameTests {
         var close = dev.primordia.neoforge.civ.rival.AtlasPlaces.view(p, first.x(), first.z()).orElseThrow();
         helper.assertTrue(!close.leader().isBlank() && close.title().contains(" of ") && close.body().isPresent() && close.dress() != 0 && close.steps().size() == 3
                 && close.steps().get(0).equals("Open a route at its market") && close.guards().endsWith("guards") && close.goods().startsWith("Sells "), "Its leader stands beside it: " + close);
+        // The first look goes round its three places, once, and the way picked is kept.
+        for (var l : dev.primordia.core.civ.CivLesson.values()) if (l != dev.primordia.core.civ.CivLesson.CITY) Journals.update(p, j -> j.learn(l.mark()));
+        java.util.function.Supplier<dev.primordia.neoforge.network.AtlasPlacePayload> look = () -> dev.primordia.neoforge.civ.rival.AtlasPlaces.view(p, first.x(), first.z()).orElseThrow();
+        helper.assertTrue(look.get().walk() && look.get().pick().isEmpty(), "The first look at a city goes round it");
+        dev.primordia.neoforge.civ.rival.AtlasPlaces.walked(p);
+        dev.primordia.neoforge.civ.rival.AtlasPlaces.pick(p, first.x(), first.z(), "SWAY");
+        dev.primordia.neoforge.civ.rival.AtlasPlaces.pick(p, first.x(), first.z(), "nonsense");
+        helper.assertTrue(!look.get().walk() && look.get().pick().filter(b -> b == Bar.SWAY).isPresent(), "Only once, and the way picked is kept: " + look.get().pick());
         var rumour = data.get(ring.get(1)).orElseThrow();
         helper.assertTrue(dev.primordia.neoforge.civ.rival.AtlasPlaces.view(p, rumour.x(), rumour.z()).isEmpty(), "A rumoured city's true spot tells nothing");
         var sent = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         dev.primordia.neoforge.network.AtlasPlacePayload.STREAM_CODEC.encode(sent, close);
         var came = dev.primordia.neoforge.network.AtlasPlacePayload.STREAM_CODEC.decode(sent);
-        helper.assertTrue(came.leader().equals(close.leader()) && came.body().isPresent() && came.dress() == close.dress() && came.steps().equals(close.steps()) && sent.readableBytes() == 0, "It arrives whole");
+        helper.assertTrue(came.leader().equals(close.leader()) && came.body().isPresent() && came.dress() == close.dress() && came.steps().equals(close.steps()) && came.doors().equals(close.doors()) && close.doors().isPresent() && came.walk() == close.walk() && came.pick().equals(close.pick()) && sent.readableBytes() == 0, "It arrives whole");
         data.put(data.standing(first.id(), town.id(), 0).won(new dev.primordia.core.civ.rival.CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.PARTNER, 0, false, true), 60));
         var won = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow().realms();
         helper.assertTrue(won.size() == 2 && won.get(0).nation() == won.get(1).nation() && won.get(0).colour() == won.get(1).colour(), "A city won joins the town's nation: " + won);
