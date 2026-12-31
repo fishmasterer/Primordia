@@ -260,7 +260,7 @@ public final class ShipHails {
             else Errands.robbed(p.server, c.empire(), town.id(), p);
             return;
         }
-        boolean home = EmpireFleets.holder(p.server, c.level(), c.position()).filter(c.empire()::equals).isPresent();
+        boolean home = EmpireFleets.holder(p.server, c.level(), c.position(), town.id()).filter(c.empire()::equals).isPresent();
         EmpireFleets.struck(c, p); // where nobody would come, it calls nobody
         open(p, c, Notify.text(home ? "voyage.ship_hail.refuses" : "voyage.ship_hail.refuses_far", FleetRules.HELP_SECONDS));
     }
