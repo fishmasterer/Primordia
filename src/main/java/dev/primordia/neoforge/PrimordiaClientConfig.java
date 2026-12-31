@@ -104,7 +104,7 @@ public final class PrimordiaClientConfig {
         SHIP_RADIO = b.comment("Which empires' ships may call you while you fly. ALL: any that passes. HELP: ships in trouble, and your allies'. MINE: only those of a job your town has open.")
                 .defineEnum("shipRadio", dev.primordia.core.voyage.errand.ErrandRules.Radio.ALL);
         SHIP_DOORS = b.comment("A ship's open door shows the land outside from its rooms, and its rooms from outside, and you walk through it.",
-                "AUTO: on, unless the graphics are Fabulous or a shader mod is loaded. SEE_THROUGH: on with any graphics but Fabulous, and further out to the side the door faces.",
+                "AUTO: on, unless the graphics are Fabulous. SEE_THROUGH: the same, and further out to the side the door faces.",
                 "SIMPLE: off. Walking into the open door takes you through with the screen dark for a moment, and the server sends less.")
                 .defineEnum("shipDoors", ShipDoors.AUTO);
         SHIP_LEANS = b.comment("Tip the view from a ship's seats and outside its windows as it turns, climbs and dives, and from a vehicle's seat as it banks or rocks. Turn it off if that makes you feel unwell.")

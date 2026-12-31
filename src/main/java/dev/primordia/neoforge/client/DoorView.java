@@ -10,11 +10,14 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
+import dev.primordia.core.look.ScreenShape;
 import dev.primordia.core.voyage.ShipDoor;
 import dev.primordia.core.voyage.ship.Land;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaClientConfig;
 import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.client.ground.PackPicture;
+import dev.primordia.neoforge.client.ground.ShaderPack;
 import dev.primordia.neoforge.voyage.DoorPayloads;
 import dev.primordia.neoforge.voyage.Doorways;
 import dev.primordia.neoforge.voyage.Interiors;
@@ -75,7 +78,6 @@ import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -261,11 +263,16 @@ public final class DoorView {
             // Its clock goes with this world's: by a clock that stood at nought, a ship that ever boosted would still be at it, and shake.
             level.setGameTime(mc().level.getGameTime());
             far = new Far(msg, level);
-            if (!mc().getMainRenderTarget().isStencilEnabled()) mc().getMainRenderTarget().enableStencil();
+            stencil();
             open(on);
         } catch (RuntimeException e) {
             fail(e);
         }
+    }
+
+    /** The game's own picture gets what {@link #cutIn} needs. With a shader pack the view is put in another way, and the pack's depth is left alone. */
+    private static void stencil() {
+        if (!ShaderPack.on() && !mc().getMainRenderTarget().isStencilEnabled()) mc().getMainRenderTarget().enableStencil();
     }
 
     public static void stay(DoorPayloads.Stay msg) {
@@ -456,9 +463,7 @@ public final class DoorView {
 
     private static DoorPayloads.Ask want() {
         var mode = PrimordiaConfig.get(PrimordiaClientConfig.SHIP_DOORS);
-        boolean shaders = ModList.get().isLoaded("iris") || ModList.get().isLoaded("oculus");
-        boolean see = !broken && mode != PrimordiaClientConfig.ShipDoors.SIMPLE && mc().options.graphicsMode().get() != GraphicsStatus.FABULOUS
-                && (mode == PrimordiaClientConfig.ShipDoors.SEE_THROUGH || !shaders);
+        boolean see = !broken && mode != PrimordiaClientConfig.ShipDoors.SIMPLE && mc().options.graphicsMode().get() != GraphicsStatus.FABULOUS;
         return new DoorPayloads.Ask(see, mode == PrimordiaClientConfig.ShipDoors.SEE_THROUGH ? 4 : 2, true);
     }
 
@@ -478,6 +483,7 @@ public final class DoorView {
         said(p);
         Far f = far;
         if (f != null) {
+            stencil(); // a pack may have been turned off since
             f.level.setGameTime(mc().level.getGameTime());
             for (var en : f.puppets.entrySet()) step(en.getValue(), f.aims.get(en.getKey()));
             walked(p, f);
@@ -720,8 +726,10 @@ public final class DoorView {
 
     @SubscribeEvent
     public static void stage(RenderLevelStageEvent e) {
-        if (broken) return;
+        if (broken || ShaderPack.shadowPass()) return;
         try {
+            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) PICTURE.drop();
+            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) PICTURE.add();
             if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS && bridge != null) bridge(e);
             if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) return;
             Far f = far;
@@ -732,6 +740,21 @@ public final class DoorView {
             build(f);
             doorway(e, f);
         } catch (RuntimeException x) {
+            fail(x);
+        }
+    }
+
+    /** With a shader pack on: what is seen through the doorway, and where on the screen the doorway is. */
+    private static final PackPicture PICTURE = new PackPicture();
+    private static List<float[]> shape = List.of();
+
+    /** All that is solid is drawn: with a shader pack on, what stands before the doorway is taken out of the view through it ({@code PackSkyMixin}). */
+    public static void solidDone() {
+        if (broken || !PICTURE.drawn()) return;
+        try {
+            PICTURE.hide(shape, true);
+        } catch (RuntimeException x) {
+            PICTURE.drop();
             fail(x);
         }
     }
@@ -789,13 +812,17 @@ public final class DoorView {
         return new Vec3(a[0], a[1], a[2]);
     }
 
+    private static double[][] corners(ShipDoor.Frame door) {
+        double w = ShipDoor.WIDE / 2, h = ShipDoor.HIGH;
+        return new double[][]{door.at(0, -w, 0), door.at(0, w, 0), door.at(0, w, h), door.at(0, -w, h)};
+    }
+
     /** A rectangle over the doorway, or over the whole picture. */
     private static void quad(ShipDoor.Frame door, Matrix4f view, Matrix4f proj, Vec3 eye, boolean fill, float z) {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        double w = ShipDoor.WIDE / 2, h = ShipDoor.HIGH;
         if (fill) for (float[] c : new float[][]{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}) b.addVertex(c[0], c[1], z).setColor(0xFF000000);
-        else for (double[] c : new double[][]{door.at(0, -w, 0), door.at(0, w, 0), door.at(0, w, h), door.at(0, -w, h)})
+        else for (double[] c : corners(door))
             b.addVertex((float) (c[0] - eye.x), (float) (c[1] - eye.y), (float) (c[2] - eye.z)).setColor(0xFF000000);
         try (VertexBuffer vb = new VertexBuffer(VertexBuffer.Usage.DYNAMIC)) {
             vb.bind();
@@ -820,8 +847,7 @@ public final class DoorView {
         Matrix4f m = new Matrix4f(proj).mul(v);
         if (in) return new FrustumIntersection(m);
         float x0 = 1, x1 = -1, y0 = 1, y1 = -1;
-        double w = ShipDoor.WIDE / 2, h = ShipDoor.HIGH;
-        for (double[] c : new double[][]{b.at(0, -w, 0), b.at(0, w, 0), b.at(0, w, h), b.at(0, -w, h)}) {
+        for (double[] c : corners(b)) {
             Vector4f q = m.transform(new Vector4f((float) (c[0] - eye.x), (float) (c[1] - eye.y), (float) (c[2] - eye.z), 1));
             if (q.w < 0.05f) return new FrustumIntersection(m);
             x0 = Math.min(x0, q.x / q.w);
@@ -901,9 +927,54 @@ public final class DoorView {
         if (settling || side <= 0 && !in) return;
         if (f.built.isEmpty()) return; // nothing of it has come yet
         mc().renderBuffers().bufferSource().endBatch();
+        boolean pack = ShaderPack.on();
+        if (!pack && !mc().getMainRenderTarget().isStencilEnabled()) return; // the pack went off this moment
         float fogStart = RenderSystem.getShaderFogStart(), fogEnd = RenderSystem.getShaderFogEnd();
         RenderSystem.getModelViewStack().pushMatrix().identity();
         RenderSystem.applyModelViewMatrix();
+        try {
+            if (pack) beside(e, f, view, proj, eye, in, outward, land);
+            else cutIn(e, f, view, proj, eye, in, outward, land);
+        } finally {
+            RenderSystem.setShaderFogStart(fogStart);
+            RenderSystem.setShaderFogEnd(fogEnd);
+            RenderSystem.colorMask(true, true, true, true);
+            RenderSystem.depthMask(true);
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            RenderSystem.enableCull();
+            VertexBuffer.unbind();
+            RenderSystem.getModelViewStack().popMatrix();
+            RenderSystem.applyModelViewMatrix();
+        }
+    }
+
+    /** With a shader pack on the other place is drawn beside this one, in its own light, and shown in the doorway ({@link PackPicture}). */
+    private static void beside(RenderLevelStageEvent e, Far f, Matrix4f view, Matrix4f proj, Vec3 eye, boolean in, boolean outward, boolean land) {
+        if (in) shape = PackPicture.screen(0.2f); // an eighth of a block off: behind what is held in the hand
+        else {
+            Matrix4f m = new Matrix4f(proj).mul(view);
+            List<float[]> corners = new ArrayList<>();
+            for (double[] c : corners(f.view.here())) {
+                Vector4f q = m.transform(new Vector4f((float) (c[0] - eye.x), (float) (c[1] - eye.y), (float) (c[2] - eye.z), 1));
+                corners.add(new float[]{q.x, q.y, q.z, q.w});
+            }
+            shape = ScreenShape.of(corners);
+        }
+        if (shape.isEmpty()) return;
+        PICTURE.begin();
+        try {
+            // Where there is only sky out there the rooms' own sky shows it already. Into the rooms, what isn't there is dark.
+            other(e, f, view, proj, eye, in, outward, land, land ? PackPicture::firm : PackPicture::fill);
+        } finally {
+            PICTURE.end();
+        }
+        PICTURE.lay(shape, true);
+    }
+
+    /** With the game's own drawing the other place is drawn straight into the doorway. */
+    private static void cutIn(RenderLevelStageEvent e, Far f, Matrix4f view, Matrix4f proj, Vec3 eye, boolean in, boolean outward, boolean land) {
+        ShipDoor.Frame a = f.view.here();
         GL11.glEnable(GL11.GL_STENCIL_TEST);
         try {
             RenderSystem.stencilMask(255);
@@ -925,40 +996,9 @@ public final class DoorView {
             // 2. Nothing is near there any more.
             RenderSystem.stencilFunc(GL11.GL_EQUAL, 1, 255);
             RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
-            RenderSystem.colorMask(false, false, false, false);
-            RenderSystem.depthMask(true);
-            RenderSystem.depthFunc(GL11.GL_ALWAYS);
-            quad(a, view, proj, eye, true, 1);
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            RenderSystem.colorMask(true, true, true, true);
-            RenderSystem.enableCull();
+            emptied(a, view, proj, eye);
             // 3. The other place, turned as its doorway lies.
-            Matrix4f v = new Matrix4f(view).rotateY((float) -a.turn(b));
-            Vec3 there = vec(a.through(b, eye.x, eye.y, eye.z));
-            Vector3f n = new Vector3f((float) b.ox(), 0, (float) b.oz()).mul(outward ? 1 : -1);
-            Vector3f through = new Vector3f((float) (b.x() - there.x), (float) (b.y() - there.y), (float) (b.z() - there.z));
-            if (land && f.level.dimension().location().equals(FarLand.over())) {
-                // The land far off, behind the land that was sent: then nothing of it is near either.
-                RenderSystem.setShaderFogStart(Land.HAZE);
-                RenderSystem.setShaderFogEnd(Land.END);
-                FarLand.draw(mc().level, v, RideOutside.reaching(proj), there, e.getPartialTick().getGameTimeDeltaPartialTick(false), sent(f));
-                RenderSystem.colorMask(false, false, false, false);
-                RenderSystem.depthFunc(GL11.GL_ALWAYS);
-                RenderSystem.disableCull();
-                quad(a, view, proj, eye, true, 1);
-                RenderSystem.depthFunc(GL11.GL_LEQUAL);
-                RenderSystem.colorMask(true, true, true, true);
-                RenderSystem.enableCull();
-                RenderSystem.disableBlend();
-            }
-            Matrix4f p = in ? proj : cut(proj, v, n, through);
-            FrustumIntersection cone = cone(v, proj, there, b, in);
-            RenderSystem.setShaderFogStart(200);
-            RenderSystem.setShaderFogEnd(240);
-            int light = lightmap(f, land);
-            draw(f, v, p, there, light, cone, null, FIRM);
-            bodies(f, v, p, there, light);
-            draw(f, v, p, there, light, cone, null, CLEAR);
+            other(e, f, view, proj, eye, in, outward, land, () -> {});
             // 4. The doorway is a thing of this place again.
             RenderSystem.depthMask(true);
             RenderSystem.enableDepthTest();
@@ -967,19 +1007,52 @@ public final class DoorView {
             RenderSystem.disableCull();
             if (!in) quad(a, view, proj, eye, false, 0);
         } finally {
-            RenderSystem.setShaderFogStart(fogStart);
-            RenderSystem.setShaderFogEnd(fogEnd);
-            RenderSystem.colorMask(true, true, true, true);
-            RenderSystem.depthMask(true);
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            RenderSystem.enableCull();
             RenderSystem.stencilFunc(GL11.GL_ALWAYS, 0, 255);
             GL11.glDisable(GL11.GL_STENCIL_TEST);
-            VertexBuffer.unbind();
-            RenderSystem.getModelViewStack().popMatrix();
-            RenderSystem.applyModelViewMatrix();
         }
+    }
+
+    /** What has been drawn stays, and nothing of it is near any more. */
+    private static void emptied(ShipDoor.Frame a, Matrix4f view, Matrix4f proj, Vec3 eye) {
+        RenderSystem.colorMask(false, false, false, false);
+        RenderSystem.depthMask(true);
+        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        RenderSystem.disableCull();
+        quad(a, view, proj, eye, true, 1);
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        RenderSystem.colorMask(true, true, true, true);
+        RenderSystem.enableCull();
+    }
+
+    /**
+     * Draws the place behind the doorway.
+     *
+     * @param solid run each time something solid of it is done
+     */
+    private static void other(RenderLevelStageEvent e, Far f, Matrix4f view, Matrix4f proj, Vec3 eye, boolean in, boolean outward, boolean land, Runnable solid) {
+        ShipDoor.Frame a = f.view.here(), b = f.view.there();
+        Matrix4f v = new Matrix4f(view).rotateY((float) -a.turn(b));
+        Vec3 there = vec(a.through(b, eye.x, eye.y, eye.z));
+        Vector3f n = new Vector3f((float) b.ox(), 0, (float) b.oz()).mul(outward ? 1 : -1);
+        Vector3f through = new Vector3f((float) (b.x() - there.x), (float) (b.y() - there.y), (float) (b.z() - there.z));
+        if (land && f.level.dimension().location().equals(FarLand.over())) {
+            // The land far off, behind the land that was sent: then nothing of it is near either.
+            RenderSystem.setShaderFogStart(Land.HAZE);
+            RenderSystem.setShaderFogEnd(Land.END);
+            FarLand.draw(mc().level, v, RideOutside.reaching(proj), there, e.getPartialTick().getGameTimeDeltaPartialTick(false), sent(f));
+            solid.run();
+            emptied(a, view, proj, eye);
+            RenderSystem.disableBlend();
+        }
+        Matrix4f p = in ? proj : cut(proj, v, n, through);
+        FrustumIntersection cone = cone(v, proj, there, b, in);
+        RenderSystem.setShaderFogStart(200);
+        RenderSystem.setShaderFogEnd(240);
+        int light = lightmap(f, land);
+        draw(f, v, p, there, light, cone, null, FIRM);
+        bodies(f, v, p, there, light);
+        solid.run();
+        draw(f, v, p, there, light, cone, null, CLEAR);
     }
 
     /** Who and what stands over there. */
