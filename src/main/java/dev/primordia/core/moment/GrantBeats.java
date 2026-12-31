@@ -27,7 +27,7 @@ public final class GrantBeats {
      */
     private record Cast(double big, Colours helped, Colours fought, double[] friend, double[] beaten) {}
 
-    private static final Map<String, Cast> CASTS = Map.of(
+    private static final Map<String, Cast> CASTS = new java.util.HashMap<>(Map.of(
             "mire", new Cast(2, new Colours(0xF2FFB0, 0xA8E060, 0x4FA83C, 0xA8E060), new Colours(0xE4FF9A, 0x8ED04A, 0x2E8A50, 0x8ED04A),
                     new double[]{2.8, -5.1, 16, 38}, new double[]{1.7, -5.7, -24, -66}),
             "ravager", new Cast(2, new Colours(0xFFF0B0, 0xFFC060, 0xE8803A, 0xFFC060), new Colours(0xFFD890, 0xFF6A30, 0xB82A18, 0xFF7A3A),
@@ -35,7 +35,28 @@ public final class GrantBeats {
             "scree", new Cast(1.55, new Colours(0xFFF0C0, 0xFFB850, 0xE08A30, 0xFFB850), new Colours(0xFFE0A0, 0xFF9A22, 0xB0561A, 0xFF9A22),
                     new double[]{4.1, -2.6, 14, -16}, new double[]{3.1, -6.6, -8, 26}),
             "wreck", new Cast(1.5, new Colours(0xC4FFF6, 0x58E4E0, 0x1C9CC4, 0x6FE8F0), new Colours(0xD0FFF8, 0x46D8E0, 0x1C6AA0, 0x46D8E0),
-                    new double[]{4.1, -4.6, 10, -26}, new double[]{2.9, -6.4, -4, -14}));
+                    new double[]{4.1, -4.6, 10, -26}, new double[]{2.9, -6.4, -4, -14})));
+
+    static {
+        CASTS.put("mantis", new Cast(2, new Colours(0xFFF6B0, 0xF4CC4A, 0x9AA83A, 0xF4CC4A), new Colours(0xFFF0A0, 0xE8B82E, 0xA85A1E, 0xE8B82E),
+                new double[]{3.8, -4.4, 14, 6}, new double[]{3.2, -5.6, -8, -56}));
+        CASTS.put("hart", new Cast(2, new Colours(0xF0FFC0, 0x9CDC62, 0x3F8A48, 0x9CDC62), new Colours(0xE8FFB0, 0x7CC24A, 0x6A4A26, 0x8CD05A),
+                new double[]{4, -3.6, 12, 30}, new double[]{3.2, -5.8, -10, -60}));
+        CASTS.put("sun", new Cast(2, new Colours(0xFFF4C0, 0xFFC24A, 0xE87A2A, 0xFFC24A), new Colours(0xFFE69A, 0xFF7A2A, 0xC2301A, 0xFF8A3A),
+                new double[]{3.8, -4, 12, 4}, new double[]{3.2, -5.6, -8, -70}));
+        CASTS.put("dune", new Cast(2, new Colours(0xFFF2C4, 0xF0B860, 0xB8702E, 0xF0B860), new Colours(0xFFE2A0, 0xF08A2E, 0x8A2E1A, 0xF0983A),
+                new double[]{4.1, -3.4, 12, 14}, new double[]{2.8, -6, -10, -58}));
+        CASTS.put("colossus", new Cast(2, new Colours(0xFFFFFF, 0xB4E4FF, 0x5A9CE0, 0xB4E4FF), new Colours(0xF4FCFF, 0x86CCF8, 0x3A6AC0, 0x86CCF8),
+                new double[]{4.4, -3.4, 10, 24}, new double[]{3.4, -6.2, -8, -58}));
+        CASTS.put("stalker", new Cast(2, new Colours(0xE8FFB4, 0x7EDC5A, 0x2A8A52, 0x7EDC5A), new Colours(0xDCFF9A, 0x58C04A, 0x1A5E3C, 0x6AD05A),
+                new double[]{4, -3.2, 14, 26}, new double[]{3.2, -5.6, -10, -40}));
+        CASTS.put("bellow", new Cast(2, new Colours(0xE8F8FF, 0x8CC8F0, 0x5A5AC0, 0x9CD0F4), new Colours(0xE0D4FF, 0x8A6AD8, 0x2E2458, 0x9C80E4),
+                new double[]{4.2, -2.8, 12, 20}, new double[]{3.2, -5.8, -8, -30}));
+        CASTS.put("elder", new Cast(2, new Colours(0xE4FFFA, 0x7CE8D8, 0x2A9CC4, 0x7CE8D8), new Colours(0xDCFFFF, 0x4CC4E8, 0x1C4CA8, 0x5CCCEC),
+                new double[]{4.2, -3.8, 12, 0}, new double[]{3.4, -6, -8, -30}));
+        CASTS.put("ribwalker", new Cast(2, new Colours(0xE6FFFF, 0x7CE4EC, 0x2A8C9C, 0x7CE4EC), new Colours(0xE0FFFC, 0x50D0DC, 0x3A3A48, 0x60D8E4),
+                new double[]{4.2, -3.2, 12, 24}, new double[]{3.2, -5.8, -8, -54}));
+    }
 
     public static boolean known(String body) { return CASTS.containsKey(body); }
 
@@ -46,6 +67,18 @@ public final class GrantBeats {
 
     /** The apex behind the one who makes its move: x and z from them, and its yaw and theirs from the stage's. */
     public static double[] beside(String body, boolean friend) { return friend ? CASTS.get(body).friend : CASTS.get(body).beaten; }
+
+    /**
+     * Where one that was beaten lies, over x and z, and its yaw from the stage's: across the picture, with its face to the view. One with great
+     * antlers or blades lies further from the player, who would be hidden behind them.
+     */
+    public static double[] lies(String body) {
+        return switch (body) {
+            case "hart" -> new double[]{1.4, -1.8, -65};
+            case "mantis" -> new double[]{1.7, -2.1, -65};
+            default -> new double[]{0, 0, -65};
+        };
+    }
 
     private static final double[][][] MARKS = {{{0, 4.9}}, {{-1.8, 5}, {1.8, 5}}, {{-3.1, 4.8}, {0, 5.7}, {3.1, 4.8}}, {{-4, 4.6}, {-1.5, 5.9}, {1.6, 5.9}, {4.1, 4.6}}};
 
@@ -89,7 +122,11 @@ public final class GrantBeats {
     }
 
     /** How dark the land goes round the light, 0 to 1. */
-    public static double dim(boolean friend, double t) {
+    public static double dim(boolean friend, double t) { return dim("", friend, t); }
+
+    /** The Nightbellow's is darker: that is its move. */
+    public static double dim(String body, boolean friend, double t) {
+        if (body.equals("bellow") && t >= LANDS) return friend ? 0.26 : 0.36 + 0.14 * Ease.soft(LANDS, LANDS + 0.6, t);
         double k = friend ? 0.12 + 0.2 * Ease.soft(FLOWS - 0.3, FLOWS + 0.8, t) : 0.34 + 0.18 * Ease.soft(FLOWS - 0.3, FLOWS + 0.8, t);
         return t < LANDS ? k : friend ? 0.1 : 0.42;
     }

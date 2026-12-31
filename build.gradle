@@ -867,6 +867,12 @@ tasks.register('troopMovesPreview', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.primordia.core.TroopMovesPreview'
 }
+tasks.register('grantSight', JavaExec) {
+    group = 'documentation'
+    description = 'Tells how much of the player the apex scenes hide and how a fallen apex lies, and draws them: ./gradlew grantSight --args="out.png hart mantis".'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.GrantSight'
+}
 tasks.register('rivalTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free rival tribe tests.'
