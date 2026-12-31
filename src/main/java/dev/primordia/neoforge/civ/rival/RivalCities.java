@@ -525,6 +525,7 @@ public final class RivalCities {
         jobs.add(() -> FreeCities.newDay(server));
         jobs.add(() -> Doors.dawn(server));
         jobs.add(() -> Contest.newDay(server));
+        jobs.add(() -> RivalMoves.dawn(server));
         jobs.add(() -> dev.primordia.neoforge.civ.war.TownWars.newDay(server));
         RivalActs.dawn(server, jobs);
         jobs.add(() -> dev.primordia.neoforge.civ.act.GrandActs.newDay(server));
