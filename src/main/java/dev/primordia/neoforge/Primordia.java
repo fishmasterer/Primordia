@@ -79,6 +79,11 @@ public final class Primordia {
             () -> EntityType.Builder.<dev.primordia.neoforge.tidepool.DriftMorsel>of(dev.primordia.neoforge.tidepool.DriftMorsel::new, MobCategory.MISC)
                     .sized(0.06f, 0.06f).clientTrackingRange(4).updateInterval(4).build("drift_morsel"));
 
+    /** A lump of food, eggs or ice in the Tide Pool, to be opened (see tidepool.PoolFind). */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.tidepool.PoolFind>> POOL_FIND = ENTITIES.register("pool_find",
+            () -> EntityType.Builder.<dev.primordia.neoforge.tidepool.PoolFind>of(dev.primordia.neoforge.tidepool.PoolFind::new, MobCategory.MISC)
+                    .sized(0.42f, 0.42f).clientTrackingRange(4).updateInterval(3).build("pool_find"));
+
     /** A wild creature's body after a hunt: take a part, or feed from it (see remains.RemainsEntity). */
     public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.remains.RemainsEntity>> REMAINS = ENTITIES.register("remains",
             () -> EntityType.Builder.<dev.primordia.neoforge.remains.RemainsEntity>of(dev.primordia.neoforge.remains.RemainsEntity::new, MobCategory.MISC)
@@ -410,6 +415,7 @@ public final class Primordia {
         dev.primordia.neoforge.tribe.CrewOrders.register();
         dev.primordia.neoforge.tribe.TownPeople.register();
         dev.primordia.neoforge.tribe.TribeGoals.register();
+        dev.primordia.neoforge.progress.StageDeeds.register();
         dev.primordia.neoforge.progress.FoundingSteps.register();
         dev.primordia.neoforge.civ.CivHints.register();
         dev.primordia.neoforge.civ.CivLessons.register();
@@ -508,9 +514,11 @@ public final class Primordia {
     private static void datapackSync(OnDatapackSyncEvent e) {
         var payload = dev.primordia.neoforge.content.ContentPipeline.INSTANCE.syncPayload();
         var tuning = dev.primordia.neoforge.civ.CivTuningFile.payload();
+        var moves = dev.primordia.neoforge.form.MoveTuningFile.payload();
         e.getRelevantPlayers().forEach(p -> {
             dev.primordia.neoforge.network.Net.send(p, payload);
             dev.primordia.neoforge.network.Net.send(p, tuning);
+            dev.primordia.neoforge.network.Net.send(p, moves);
         });
     }
 
@@ -650,6 +658,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.TribeSwapPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.BargainPayload.TYPE, dev.primordia.neoforge.network.BargainPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.BargainScreen.open(msg)));
+        r.playToClient(dev.primordia.neoforge.network.CityOfferPayload.TYPE, dev.primordia.neoforge.network.CityOfferPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.CityOfferScreen.open(msg)));
         r.playToClient(dev.primordia.neoforge.network.BargainNoPayload.TYPE, dev.primordia.neoforge.network.BargainNoPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.BargainScreen.refused(msg.why())));
         r.playToServer(dev.primordia.neoforge.network.BargainOfferPayload.TYPE, dev.primordia.neoforge.network.BargainOfferPayload.STREAM_CODEC,
@@ -695,6 +705,8 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.EndingsScreen.told(msg)));
         r.playToServer(dev.primordia.neoforge.network.EndingChoicePayload.Press.TYPE, dev.primordia.neoforge.network.EndingChoicePayload.Press.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer p) dev.primordia.neoforge.civ.EndingChoice.press(p, msg.what()); }));
+        r.playToClient(dev.primordia.neoforge.network.VoyageMomentPayload.TYPE, dev.primordia.neoforge.network.VoyageMomentPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.VoyageMoment.told(msg)));
         r.playToServer(dev.primordia.neoforge.network.CityMomentPayload.Watch.TYPE, dev.primordia.neoforge.network.CityMomentPayload.Watch.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer p) dev.primordia.neoforge.civ.rival.CityMoments.watches(p, msg.on()); }));
         r.playToServer(dev.primordia.neoforge.network.UseStyleAbilityPayload.TYPE, dev.primordia.neoforge.network.UseStyleAbilityPayload.STREAM_CODEC,
@@ -761,6 +773,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.blow(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.CivTuningPayload.TYPE, dev.primordia.neoforge.network.CivTuningPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.civ.CivTuningFile.use(msg.json())));
+        r.playToClient(dev.primordia.neoforge.network.MoveTuningPayload.TYPE, dev.primordia.neoforge.network.MoveTuningPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.form.MoveTuningFile.use(msg.json())));
         r.playToClient(dev.primordia.neoforge.network.SyncContentPayload.TYPE, dev.primordia.neoforge.network.SyncContentPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncContent(msg, ctx));
         r.playToClient(SyncEvolutionPayload.TYPE, SyncEvolutionPayload.STREAM_CODEC,
@@ -848,6 +862,10 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openAtlas(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.AtlasPlacePayload.TYPE, dev.primordia.neoforge.network.AtlasPlacePayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.AtlasScreen.place(msg)));
+        r.playToClient(dev.primordia.neoforge.network.AtlasNationPayload.TYPE, dev.primordia.neoforge.network.AtlasNationPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.AtlasScreen.nation(msg)));
+        r.playToServer(dev.primordia.neoforge.network.AtlasNationPayload.Ask.TYPE, dev.primordia.neoforge.network.AtlasNationPayload.Ask.STREAM_CODEC,
+                dev.primordia.neoforge.network.AtlasNationPayload.Ask::handle);
         r.playToClient(dev.primordia.neoforge.network.TownViewPayload.TYPE, dev.primordia.neoforge.network.TownViewPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.TownTabs.view(msg.hall(), msg.page())));
         r.playToClient(dev.primordia.neoforge.network.OpenTotemPayload.TYPE, dev.primordia.neoforge.network.OpenTotemPayload.STREAM_CODEC,
@@ -884,6 +902,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.befriend(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.NameFriendPayload.TYPE, dev.primordia.neoforge.network.NameFriendPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.NameFriendPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.PostcardPayload.TYPE, dev.primordia.neoforge.network.PostcardPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.PostcardPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.CurlUpPayload.TYPE, dev.primordia.neoforge.network.CurlUpPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.curlUp(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.OpenNestPayload.TYPE, dev.primordia.neoforge.network.OpenNestPayload.STREAM_CODEC,
@@ -964,6 +984,7 @@ public final class Primordia {
     private static void reloadListeners(AddReloadListenerEvent e) {
         e.addListener(dev.primordia.neoforge.content.ContentPipeline.INSTANCE);
         e.addListener(new dev.primordia.neoforge.civ.CivTuningFile());
+        e.addListener(new dev.primordia.neoforge.form.MoveTuningFile());
     }
 
     /** Dev commands for M1: /primordia spawn <preset>, /primordia dna add <n>, /primordia parts. */

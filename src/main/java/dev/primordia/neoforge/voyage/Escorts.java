@@ -58,6 +58,7 @@ public final class Escorts {
 
     static void register() {
         WorldClock.everyPlayer(20, Escorts::second);
+        Errands.register();
     }
 
     static void second(ServerPlayer p) {

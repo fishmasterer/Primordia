@@ -16,6 +16,7 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.client.AnthemPlayer;
 import dev.primordia.neoforge.client.BargainScreen;
+import dev.primordia.neoforge.client.CityOfferScreen;
 import dev.primordia.neoforge.client.Touch;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.AnthemPayloads;
@@ -164,7 +165,7 @@ public final class CityMoment implements Moment {
     private static void begin(Minecraft mc) {
         CityMomentPayload m = waiting;
         boolean first = StagedMoments.first("city." + m.light()) | forShotsWhole, whole = first && MomentPlayer.length() == Opening.Length.FULL;
-        if (mc.screen instanceof BargainScreen) mc.setScreen(null);
+        if (table()) mc.setScreen(null);
         MomentPlayer.stop();
         double from = whole ? 0 : CityBeats.SHORT_FROM;
         CityMoment c = new CityMoment(mc.level, m, from);
@@ -182,7 +183,13 @@ public final class CityMoment implements Moment {
     private static boolean free(Minecraft mc) {
         LocalPlayer me = mc.player;
         return me.isAlive() && !me.isSpectator() && me.tickCount - lastHurt >= CALM && (me.onGround() || me.isInWater() || me.isPassenger() || me.getAbilities().flying) && !MomentPlayer.holding()
-                && (mc.screen == null || mc.screen instanceof BargainScreen && waited >= 30);
+                && (mc.screen == null || table() && waited >= 30);
+    }
+
+    /** Whether the player still sits at the table where they won it. */
+    private static boolean table() {
+        var on = Minecraft.getInstance().screen;
+        return on instanceof BargainScreen || on instanceof CityOfferScreen;
     }
 
     @SubscribeEvent

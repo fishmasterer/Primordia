@@ -3,6 +3,7 @@ package dev.primordia.core;
 import dev.primordia.core.breeding.BreedingRules;
 import dev.primordia.core.breeding.Inheritance;
 import dev.primordia.core.breeding.EggBuild;
+import dev.primordia.core.breeding.EggCalling;
 import dev.primordia.core.breeding.LandGift;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.PartPlacement;
@@ -31,6 +32,7 @@ public final class BreedingTests {
         saddlebags();
         landGifts();
         eggBuilds();
+        eggCallings();
         System.out.println("BreedingTests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -224,6 +226,15 @@ public final class BreedingTests {
         check("build: no further than the end", slim.shape(thin, PARTS).equals(thin) && bulky.shape(thick, PARTS).equals(thick));
         check("build: 20 minutes, 10 by a fire, 26 in the cold", EggBuild.ticksLeft(0, false, false) == 24000 && EggBuild.ticksLeft(0, true, false) == 12000 && EggBuild.ticksLeft(0, false, true) == 32000);
         check("build: the cold slows only the second third", EggBuild.ticksLeft(12000, false, true) == 16000 && EggBuild.ticksLeft(16000, false, true) == 8000);
+    }
+
+    /** The hatchery, part three: the job an egg hears. */
+    static void eggCallings() {
+        check("calling: nothing heard, no job", EggCalling.of(java.util.Map.of()).isEmpty() && EggCalling.loudest(java.util.Map.of()).isEmpty() && !EggCalling.muddled(java.util.Map.of()));
+        check("calling: ten times is enough", EggCalling.of(java.util.Map.of("guard", 10)).orElse("").equals("guard") && EggCalling.of(java.util.Map.of("guard", 9)).isEmpty());
+        check("calling: more than all others together", EggCalling.of(java.util.Map.of("guard", 21, "builder", 10, "hauler", 10)).orElse("").equals("guard")
+                && EggCalling.of(java.util.Map.of("guard", 20, "builder", 10, "hauler", 10)).isEmpty() && EggCalling.muddled(java.util.Map.of("guard", 20, "builder", 20)));
+        check("calling: half way to Seasoned, not there", dev.primordia.core.nest.NestService.seasoned(java.util.Map.of("guard", EggCalling.DAYS)).isEmpty() && EggCalling.DAYS == 5);
     }
 
     static void check(String name, boolean ok) {

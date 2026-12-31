@@ -7,6 +7,7 @@ import dev.primordia.core.voyage.ship.PowerSystem;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.voyage.ShipEntity;
+import dev.primordia.neoforge.voyage.ShipHails;
 import dev.primordia.neoforge.voyage.VoyagePayloads;
 import net.minecraft.Util;
 import net.minecraft.client.DeltaTracker;
@@ -45,7 +46,9 @@ public final class ShipPowerClient {
             MORE = key("power_more", GLFW.GLFW_KEY_UP), LESS = key("power_less", GLFW.GLFW_KEY_DOWN), SEAT = key("next_seat", GLFW.GLFW_KEY_B),
             INSIDE = key("go_inside", GLFW.GLFW_KEY_I), DOCK = key("dock", GLFW.GLFW_KEY_O),
             /** Marks the ship on the pilot's line; again, steps the aim through its hull and systems. Turrets fire at the mark too. */
-            MARK = key("mark", GLFW.GLFW_KEY_V);
+            MARK = key("mark", GLFW.GLFW_KEY_V),
+            /** Hails the empire's freighter the pilot looks at, or the nearest. */
+            HAIL = key("hail", GLFW.GLFW_KEY_Y);
 
     private static final int INK = 0xB0081420, LINE = 0xFF2A4666, GOLD = 0xFFF2C14E, TEAL = 0xFF7FE3D4, TEXT = 0xFFE4EEF8, DIM = 0xFF8AA4BC, EMPTY = 0xFF24435A, KNOCKED = 0xFFE05A4A;
     private static final int COLUMN = 21, WIDE = PowerSystem.values().length * COLUMN + 7;
@@ -75,7 +78,7 @@ public final class ShipPowerClient {
 
     @SubscribeEvent
     public static void keys(RegisterKeyMappingsEvent e) {
-        for (KeyMapping k : new KeyMapping[]{LEFT, RIGHT, MORE, LESS, SEAT, INSIDE, DOCK, MARK}) e.register(k);
+        for (KeyMapping k : new KeyMapping[]{LEFT, RIGHT, MORE, LESS, SEAT, INSIDE, DOCK, MARK, HAIL}) e.register(k);
     }
 
     @SubscribeEvent
@@ -96,15 +99,17 @@ public final class ShipPowerClient {
         while (RIGHT.consumeClick()) side++;
         while (MORE.consumeClick()) pips++;
         while (LESS.consumeClick()) pips--;
-        boolean move = false, inside = false, dock = false, mark = false;
+        boolean move = false, inside = false, dock = false, mark = false, hail = false;
         while (MARK.consumeClick()) mark = true;
+        while (HAIL.consumeClick()) hail = true;
         while (SEAT.consumeClick()) move = true;
         while (INSIDE.consumeClick()) inside = true;
         while (DOCK.consumeClick()) dock = true;
         if (now == null) return;
         if (inside) PacketDistributor.sendToServer(new VoyagePayloads.GoInside());
         if (dock) PacketDistributor.sendToServer(new VoyagePayloads.AskDock());
-        if (mark && now.getControllingPassenger() == p) PacketDistributor.sendToServer(new VoyagePayloads.Mark());
+        if (mark && (at == 0 || at == dev.primordia.core.voyage.BeltRules.GUNNER)) PacketDistributor.sendToServer(new VoyagePayloads.Mark());
+        if (hail) PacketDistributor.sendToServer(new ShipHails.Ask());
         if (move) PacketDistributor.sendToServer(new VoyagePayloads.NextSeat());
         if (!now.engineer(p)) return;
         picked = Math.floorMod(picked + side, PowerSystem.values().length);

@@ -239,7 +239,12 @@ public final class RivalCityRules {
 
     /** Stockpile share of the next level, with the item share paid as materials. */
     public static Optional<Map<Resource, Long>> levelCost(RivalCity c) {
-        if (c.level() >= levelCap(c)) return Optional.empty();
+        return levelCost(c, TownLevel.MAX);
+    }
+
+    /** @param most the highest level its world lets it reach now ({@link RivalGrowth#level}) */
+    public static Optional<Map<Resource, Long>> levelCost(RivalCity c, int most) {
+        if (c.level() >= Math.min(most, levelCap(c))) return Optional.empty();
         return TownLevel.next(c.level()).map(cost -> Map.of(
                 Resource.MATERIALS, (long) cost.materials() + (long) cost.itemCount() * ITEM_AS_MATERIALS,
                 Resource.WEALTH, goods(TownLevel.cityMoney(cost.level()))));
@@ -271,6 +276,11 @@ public final class RivalCityRules {
 
     /** @param safety how safe it is ({@link CitySafety}): an unsafe city earns less, and nobody moves to a lawless one */
     public static Step day(RivalCity c, long today, boolean shutIn, double tribes, double market, double safety) {
+        return day(c, today, shutIn, tribes, market, safety, TownLevel.MAX);
+    }
+
+    /** @param most the highest level its world lets it reach now ({@link RivalGrowth#level}) */
+    public static Step day(RivalCity c, long today, boolean shutIn, double tribes, double market, double safety, int most) {
         if (c.castle()) return castleDay(c, today, shutIn, tribes);
         Stockpile s = c.stock();
         double earns = CitySafety.income(safety);
@@ -284,7 +294,7 @@ public final class RivalCityRules {
         }
         if (c.lastDefeatDay() >= 0 && today - c.lastDefeatDay() <= RECENT_DEFEAT && c.guardBonus() < RECOVERY_GUARDS * 2)
             return new Step(fed.withGuardBonus(c.guardBonus() + RECOVERY_GUARDS), Action.RECOVER);
-        Optional<Map<Resource, Long>> lvl = levelCost(fed);
+        Optional<Map<Resource, Long>> lvl = levelCost(fed, most);
         if (lvl.isPresent() && fed.stock().has(lvl.get()) && c.trait() != RivalTrait.BUILDER)
             return new Step(fed.grown(c.level() + 1, c.citizens(), c.buildings(), fed.stock().take(lvl.get()).orElseThrow()), Action.LEVEL_UP);
         Optional<TownBuilding> next = nextBuilding(c.buildings());
@@ -339,11 +349,15 @@ public final class RivalCityRules {
     }
 
     public static RivalCity catchUp(RivalCity c, long today, boolean shutIn, double tribes, double market, double safety) {
+        return catchUp(c, today, shutIn, tribes, market, safety, TownLevel.MAX);
+    }
+
+    public static RivalCity catchUp(RivalCity c, long today, boolean shutIn, double tribes, double market, double safety, int most) {
         long behind = today - c.lastDay();
         if (behind <= 0) return c;
         int days = (int) Math.min(behind, MAX_CATCH_UP_DAYS);
         RivalCity cur = c;
-        for (int i = days - 1; i >= 0; i--) cur = day(cur, today - i, shutIn, tribes, market, safety).city();
+        for (int i = days - 1; i >= 0; i--) cur = day(cur, today - i, shutIn, tribes, market, safety, most).city();
         return cur.withLastDay(today);
     }
 
@@ -400,7 +414,7 @@ public final class RivalCityRules {
 
     /**
      * Applies a change from {@code source}. At a city the town holds it moves its loyalty, and whoever leads that source's bar falls
-     * back by as much. At any other it goes to that bar of the city's race: off whoever leads it first, then to the town
+     * back by as much, but for a delivery, which counts there by its own worth ({@code Races.push}). At any other it goes to that bar of the city's race: off whoever leads it first, then to the town
      * ({@link CityRace#push}). A hostile city caps gains, and the change goes in the log. A full Influence
      * or Force bar wins the city, unless it is {@code closed} to the town. A full Trade bar only puts it up for sale.
      *
@@ -414,12 +428,12 @@ public final class RivalCityRules {
     /** {@link #addLoyalty} of an amount in hundredths of a point. At a city the town holds only whole points count. */
     public static Applied add(CityStanding s, CityRace race, int hundredths, LoyaltySource source, int relation, int most, boolean closed, boolean seatFree, long today) {
         int scaled = Math.round(hundredths / (float) CityRace.POINT);
-        int cap = Math.min(most, relation <= HOSTILE ? HOSTILE_LOYALTY_CAP : JOIN);
+        int cap = Math.min(most, relation <= HOSTILE && source != LoyaltySource.SIEGE ? HOSTILE_LOYALTY_CAP : JOIN); // a storm doesn't ask what they think of it
         if (s.holds()) {
             int was = s.loyalty(), now = scaled > 0 ? Math.min(was + scaled, Math.max(cap, was)) : Math.max(0, was + scaled);
             CityStanding next = s.withLoyalty(now).logged(today, now - was, source.words, false);
             if (scaled > 0 && source.gain) next = next.gainedOn(today);
-            return new Applied(next, race.defend(source.bar, scaled * CityRace.POINT), now - was, false, false, Optional.empty());
+            return new Applied(next, source.delivery() ? race : race.defend(source.bar, scaled * CityRace.POINT), now - was, false, false, Optional.empty());
         }
         int had = race.at(source.bar, s.town());
         CityRace.Push p = race.push(source.bar, s.town(), hundredths, cap * CityRace.POINT);

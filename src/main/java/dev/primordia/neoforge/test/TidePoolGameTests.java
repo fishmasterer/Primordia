@@ -671,11 +671,10 @@ public final class TidePoolGameTests {
         var parent = Forms.genome(p).orElseThrow();
         helper.assertTrue(TidePool.starseedBlocked(p).equals(NewGeneration.NOT_KINDLER), "A borrowed Starseed does nothing: " + TidePool.starseedBlocked(p));
         helper.assertFalse(TidePool.startStarseed(p), "So it doesn't start");
-        // They finish every stage and rekindle the Kiln.
+        // They come to Voyage and rekindle the Kiln, with its last goal still to do.
         for (String s : java.util.List.of(Stage.CREATURE, Stage.TRIBE, Stage.CIVILIZATION)) Stages.markCompleted(p, s);
         p.setData(Primordia.FORM, Forms.get(p).withStage(Stage.VOYAGE));
         dev.primordia.neoforge.stage.Lineage.voyageDone(p, true);
-        Stages.markCompleted(p, Stage.VOYAGE);
         helper.assertTrue(TidePool.starseedBlocked(p).isEmpty(), "The Kindler may, by water: " + TidePool.starseedBlocked(p));
         helper.assertTrue(TidePool.startStarseed(p), "Starts a new generation with no Nest asked");
         helper.assertTrue(Stages.isSpawnling(p) && Forms.genome(p).orElseThrow().generation() == parent.generation() + 1, "A Spawnling, one generation on");

@@ -42,6 +42,8 @@ public class BattleWheelScreen extends Screen implements PadWheel {
     private static final List<List<FieldCommand.Say>> SIEGE = List.of(
             List.of(FieldCommand.Say.CHARGE, FieldCommand.Say.ATTACK, FieldCommand.Say.HOLD, FieldCommand.Say.FALL_BACK, FieldCommand.Say.FOLLOW, FieldCommand.Say.GO),
             List.of(FieldCommand.Say.OWN_CALL, FieldCommand.Say.SHOTS, FieldCommand.Say.SHAPE, FieldCommand.Say.RETREAT));
+    /** What a siege's machines are told, all on one round. */
+    private static final List<FieldCommand.Say> MACHINES = List.of(FieldCommand.Say.MACHINES_GO, FieldCommand.Say.MACHINES_UNLOAD, FieldCommand.Say.MACHINES_BACK, FieldCommand.Say.OWN_CALL);
     /** How many of the plans are on the first round, beside leaving it to the captains. */
     private static final int PLANS = 5;
 
@@ -67,7 +69,8 @@ public class BattleWheelScreen extends Screen implements PadWheel {
         who.add(new Who(FieldCommand.ALL, Tidepool.tr("battle.wheel.all")));
         for (Troop.Group s : BattleOrdersClient.groups().stream().map(FieldGroupsPayload.Row::sort).distinct().sorted().toList())
             who.add(new Who(1 << s.ordinal(), Tidepool.tr("battle.group." + s.name().toLowerCase(Locale.ROOT))));
-        if (!BattleHud.siege()) who.add(new Who(0, Tidepool.tr("battle.wheel.plans"))); // captains have none for a siege
+        if (BattleHud.siege()) who.add(new Who(FieldCommand.MACHINES, Tidepool.tr("battle.wheel.machines")));
+        else who.add(new Who(0, Tidepool.tr("battle.wheel.plans"))); // captains have none for a siege
         for (int i = 0; i < who.size(); i++) if (who.get(i).bits == BattleOrdersClient.picked()) at = i;
     }
 
@@ -91,6 +94,10 @@ public class BattleWheelScreen extends Screen implements PadWheel {
         return at >= 0 && who.get(at).bits == 0;
     }
 
+    private boolean machines() {
+        return at >= 0 && who.get(at).bits == FieldCommand.MACHINES;
+    }
+
     private int bits() {
         return at >= 0 ? who.get(at).bits : BattleOrdersClient.picked();
     }
@@ -102,6 +109,10 @@ public class BattleWheelScreen extends Screen implements PadWheel {
 
     private List<What> orders() {
         List<What> out = new ArrayList<>();
+        if (machines()) {
+            for (FieldCommand.Say s : MACHINES) out.add(word(s));
+            return out;
+        }
         if (!plans()) {
             for (FieldCommand.Say s : (BattleHud.siege() ? SIEGE : ORDERS).get(more ? 1 : 0)) out.add(word(horn && s == FieldCommand.Say.CHARGE ? FieldCommand.Say.HORN : s));
             return out;
@@ -146,9 +157,9 @@ public class BattleWheelScreen extends Screen implements PadWheel {
 
     /** Whom the order is for. What is pointed at stays, unless it is no longer there. */
     private void pick(int i) {
-        boolean plans = plans();
+        boolean plans = plans(), machines = machines();
         at = i;
-        if (plans() != plans) {
+        if (plans() != plans || machines() != machines) {
             more = false;
             order = -1;
         }
@@ -162,6 +173,7 @@ public class BattleWheelScreen extends Screen implements PadWheel {
 
     @Override
     public void padMore() {
+        if (machines()) return; // there are no more of them
         more = !more;
         order = -1;
         Tidepool.click();
@@ -222,11 +234,12 @@ public class BattleWheelScreen extends Screen implements PadWheel {
     }
 
     private void give() {
-        if (at >= 0 && !plans()) BattleOrdersClient.pickOnly(who.get(at).bits);
+        if (at >= 0 && !plans() && !machines()) BattleOrdersClient.pickOnly(who.get(at).bits);
         List<What> orders = orders();
         if (order >= 0 && order < orders.size()) {
             What w = orders.get(order);
-            switch (w.say) {
+            if (machines()) BattleOrdersClient.send(FieldOrderPayload.of(w.say, FieldCommand.MACHINES));
+            else switch (w.say) {
                 case PLAN -> BattleOrdersClient.send(new FieldOrderPayload(FieldCommand.Say.PLAN, FieldCommand.ALL, 0, 0, 0, 0, 0, Shape.LINE, w.plan));
                 case GO -> BattleOrdersClient.go(minecraft);
                 case ATTACK -> BattleOrdersClient.at(minecraft);
@@ -301,6 +314,7 @@ public class BattleWheelScreen extends Screen implements PadWheel {
         List<String> does = plans() ? List.of() : told().stream().map(r -> r.told().map(k -> Tidepool.tr("battle.does." + k.name().toLowerCase(Locale.ROOT))).orElseGet(() -> Tidepool.tr("battle.does.captain"))).distinct().toList();
         if (does.size() == 1) f.say(Component.literal(Tidepool.fit(font, does.get(0), 2 * INNER - 10)), cx, cy - 1, QUIET, 0.5);
         String says = Tidepool.tr(more ? "battle.wheel.back" : "battle.wheel.more"), key = PadKeys.sign(PadKeys.more.get().orElse("Y"));
+        if (machines()) return;
         boolean touch = Touch.on();
         int wide = touch ? -4 : pad ? Fine.keyWide(key) : 9;
         double x = Math.round(cx - (wide + 4 + font.width(says)) / 2.0);
@@ -327,9 +341,9 @@ public class BattleWheelScreen extends Screen implements PadWheel {
         double step = step(f.w), first = Math.round(f.w / 2) - step * (who.size() - 1) / 2, y = f.h - ROW;
         for (int i = 0; i < who.size(); i++) {
             int bits = who.get(i).bits, count = BattleOrdersClient.groups().stream().filter(r -> BattleOrdersClient.has(bits, r)).mapToInt(FieldGroupsPayload.Row::count).sum();
-            boolean on = i == at || at < 0 && bits != FieldCommand.ALL && (bits & BattleOrdersClient.picked()) != 0, sort = bits != 0 && bits != FieldCommand.ALL;
-            Component text = bits == 0 ? Component.literal(who.get(i).name) : Tidepool.title(String.valueOf(count));
-            double x = first + i * step, icon = bits == 0 ? 15 : sort ? 9.5 : Fine.MEDAL, all = icon + 3 + font.width(text);
+            boolean on = i == at || at < 0 && bits != FieldCommand.ALL && (bits & BattleOrdersClient.picked()) != 0, sort = bits != 0 && bits != FieldCommand.ALL && bits != FieldCommand.MACHINES;
+            Component text = bits == 0 || bits == FieldCommand.MACHINES ? Component.literal(who.get(i).name) : Tidepool.title(String.valueOf(count));
+            double x = first + i * step, icon = bits == 0 ? 15 : bits == FieldCommand.MACHINES ? 12 : sort ? 9.5 : Fine.MEDAL, all = icon + 3 + font.width(text);
             boolean words = sort || all <= step - 5; // where it is narrow, everyone and the plans are known by their pictures
             if (on) lit(f, x - step / 2 + 1, y - 2, step - 2, 19);
             double left = Math.round(x - (words ? all : icon) / 2);
@@ -359,6 +373,7 @@ public class BattleWheelScreen extends Screen implements PadWheel {
     /** Who can be told, round a middle: everyone is your side's own face, a sort of troop its pennant, and the captains a plan. */
     private static void mark(Fine f, int bits, double x, double y) {
         if (bits == 0) f.sprite("plans", x - 7.5, y - 6.5, 30, 28);
+        else if (bits == FieldCommand.MACHINES) f.sprite("sign_machines_go", x - 6, y - 6.5, 24, 26);
         else if (bits != FieldCommand.ALL) f.sprite(BattleHud.pennant(true, Troop.Group.values()[Integer.numberOfTrailingZeros(bits)], GroupMood.STEADY), x - 4.75, y - 7.5, 19, 31);
         else if (BattleHud.face() != null) f.medal(BattleHud.face(), x - Fine.MEDAL / 2.0 - 1, y - Fine.MEDAL / 2.0 - 1, false);
     }

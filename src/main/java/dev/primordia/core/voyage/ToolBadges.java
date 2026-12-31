@@ -47,8 +47,9 @@ public final class ToolBadges {
         m.put("species_maker", List.of(new Need("star_charted", "Stargazer", 1), new Need("creature_lifted", "Beam me up", 2)));
         // Planet Buster: Conqueror 5 or Colonist 5.
         m.put("world_breaker", List.of(new Need("war_party_beaten", "Stood your ground", 3), new Need("colony_founded", "Founder", 3)));
-        // Not a ship tool, but opened the same way: an Embassy, by Diplomat 5 or Traveler 5.
-        m.put("embassy", List.of(DIPLOMAT_3, new Need("star_charted", "Stargazer", 3)));
+        // Not a ship tool, but opened the same way: an Embassy. Spore asked for Diplomat 5 or Traveler 5; here the first
+        // alliance is enough, since a star an ally lives at counts as the town's only while an embassy stands with it.
+        m.put("embassy", List.of(DIPLOMAT_1, new Need("star_charted", "Stargazer", 3)));
         NEEDS = java.util.Collections.unmodifiableMap(m);
     }
 

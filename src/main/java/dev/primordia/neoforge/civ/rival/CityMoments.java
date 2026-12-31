@@ -49,19 +49,19 @@ public final class CityMoments {
     /** How near a member has to be to see it. */
     public static final double NEAR = 64;
     /** Ticks a player's game may wait for a quiet moment to begin, and what a scene takes with some to spare. */
-    private static final int WAITS = 20 * 20 + 40, TAKES = (int) (CityBeats.LENGTH * 20) + 20;
+    private static final int WAITS = 20 * 20 + 40;
+
+    private record Offer(long until, int takes) {}
 
     /** @param quiet whether the end of the stage is shown instead of it */
     private record Won(UUID town, UUID city, Bar way, String was, boolean quiet) {}
 
     private record Lost(UUID city, UUID town, UUID by, Bar way, String was) {}
 
-    private record Offer(long until, int takes) {}
-
     private static final class State {
         final List<Won> won = new ArrayList<>();
         final List<Lost> lost = new ArrayList<>();
-        /** Until when each player may begin one, and until when nothing hurts them. */
+        /** The scene each player may begin, and until when nothing hurts them. */
         final Map<UUID, Offer> offered = new HashMap<>();
         final Map<UUID, Long> safe = new HashMap<>();
         int scenes, falls; // sent in all, for tests
@@ -103,12 +103,6 @@ public final class CityMoments {
         return out;
     }
 
-    /** This player's game is told of a scene that takes so many ticks, and may begin it. */
-    public static void offer(ServerPlayer p, int takes) {
-        STATE.get().offered.put(p.getUUID(), new Offer(WorldClock.now(p.server) + WAITS, takes));
-        STATE.get().scenes++;
-    }
-
     private static void tick(MinecraftServer server) {
         State s = STATE.get();
         List<Won> won = List.copyOf(s.won);
@@ -141,7 +135,8 @@ public final class CityMoments {
             if (c == null || there.isEmpty()) continue;
             CityMomentPayload m = scene(server, t, c, w, many, there);
             for (ServerPlayer p : there) {
-                offer(p, TAKES);
+                offer(p, CityBeats.LENGTH);
+                STATE.get().scenes++;
                 Net.send(p, m);
             }
         }
@@ -189,14 +184,20 @@ public final class CityMoments {
 
     // ---- who watches --------------------------------------------------------------------------------------------------------
 
+    /** A scene of so many seconds is sent to this player: once it begins nothing hurts them for that long. The space stage's use it too. */
+    public static void offer(ServerPlayer p, double seconds) {
+        STATE.get().offered.put(p.getUUID(), new Offer(WorldClock.now(p.server) + WAITS, (int) (seconds * 20) + 20));
+    }
+
     /** A player's game says that its scene begins, or is over. */
     public static void watches(ServerPlayer p, boolean on) {
         State s = STATE.get();
-        if (!on) s.safe.remove(p.getUUID());
-        else {
-            Offer o = s.offered.remove(p.getUUID());
-            if (o != null) s.safe.put(p.getUUID(), WorldClock.now(p.server) + o.takes);
+        if (!on) {
+            s.safe.remove(p.getUUID());
+            return;
         }
+        Offer o = s.offered.remove(p.getUUID());
+        if (o != null) s.safe.put(p.getUUID(), WorldClock.now(p.server) + o.takes);
     }
 
     /** Whether nothing hurts this player, because their screen shows a scene. */

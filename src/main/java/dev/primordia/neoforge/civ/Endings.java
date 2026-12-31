@@ -48,7 +48,6 @@ public final class Endings {
 
     /** How near a member has to be to see it. */
     public static final double NEAR = 64;
-    private static final int TAKES = (int) (EndingBeats.LENGTH * 20) + 20;
 
     static void register() {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) back(p); });
@@ -98,7 +97,7 @@ public final class Endings {
         Told scene = card(server, t, ending).as(EndingPayload.SCENE, foot, spire, heroes, cities(server, t, level), ending == Ending.UNION ? rulers(server, t, allies) : List.of(), Optional.empty());
         for (ServerPlayer m : members) {
             if (there.contains(m)) {
-                CityMoments.offer(m, TAKES);
+                CityMoments.offer(m, EndingBeats.LENGTH);
                 Net.send(m, scene.payload());
                 continue;
             }
@@ -186,7 +185,7 @@ public final class Endings {
         List<EndingPayload.City> cities = some.stream().map(id -> RivalCityData.get(p.server).get(id)).flatMap(Optional::stream).map(c -> new EndingPayload.City(c.x(), c.z())).toList();
         EndingPayload m = card(p.server, t, act.isPresent() ? Ending.LAST_ACT : Ending.byId(way).orElseThrow()).as(EndingPayload.SCENE, foot, Spire.built(p.server, t), heroes, cities,
                 way.equals(Ending.UNION.id) ? rulers(p.server, t, some) : List.of(), Optional.empty()).payload();
-        CityMoments.offer(p, TAKES);
+        CityMoments.offer(p, EndingBeats.LENGTH);
         Net.send(p, new EndingPayload(m.how(), m.ending(), act.map(a -> a.id).orElse(""), act.map(a -> LightRing.Light.of(a.route).ordinal()).orElse(-1), m.x(), m.y(), m.z(), m.spire(), m.town(), m.dye(), m.rgb(), m.townId(), m.tune(),
                 m.heroes(), m.cities(), m.rulers(), m.here()));
     }

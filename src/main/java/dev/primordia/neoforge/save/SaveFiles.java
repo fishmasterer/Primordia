@@ -42,6 +42,7 @@ public final class SaveFiles {
             "painted_biomes", new PlayerFile("painted_biomes", SaveFormats.PAINTED_BIOMES, dev.primordia.neoforge.voyage.Tinting.savedAs()),
             "planet_chunk", new PlayerFile("planet_chunk", SaveFormats.PLANET_CHUNK, dev.primordia.neoforge.worldgen.PlanetChanges.CODEC),
             "cave_gardens", new PlayerFile("cave_gardens", SaveFormats.CAVE_GARDENS, dev.primordia.neoforge.worldgen.CaveGardensFeature.CODEC),
+            "station_chunk", new PlayerFile("station_chunk", SaveFormats.STATION_CHUNK, dev.primordia.neoforge.voyage.headquarters.Stations.CODEC),
             "crew_work", new PlayerFile("crew_work", SaveFormats.CREW_WORK, dev.primordia.neoforge.civ.road.CrewWork.CODEC));
 
     private static void world(String name, Migrations<CompoundTag> m, SavedData.Factory<? extends SavedData> f) {
@@ -72,6 +73,8 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.tribe.Pledges.Data.NAME, SaveFormats.PLEDGES, dev.primordia.neoforge.tribe.Pledges.Data.FACTORY);
         world(dev.primordia.neoforge.start.StartWorld.Data.NAME, SaveFormats.START, dev.primordia.neoforge.start.StartWorld.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Sanctuaries.Data.NAME, SaveFormats.SANCTUARIES, dev.primordia.neoforge.voyage.Sanctuaries.Data.FACTORY);
+        world(dev.primordia.neoforge.voyage.SpaceGoals.Data.NAME, SaveFormats.SPACE_BEATS, dev.primordia.neoforge.voyage.SpaceGoals.Data.FACTORY);
+        world(dev.primordia.neoforge.voyage.ColonyMoods.Data.NAME, SaveFormats.COLONY_MOODS, dev.primordia.neoforge.voyage.ColonyMoods.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Adventures.Data.NAME, SaveFormats.ADVENTURES, dev.primordia.neoforge.voyage.Adventures.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Catalogues.Data.NAME, SaveFormats.CATALOGUE, dev.primordia.neoforge.voyage.Catalogues.Data.FACTORY);
         world(dev.primordia.neoforge.nest.NestLedger.NAME, SaveFormats.NESTS, dev.primordia.neoforge.nest.NestLedger.FACTORY);
@@ -82,6 +85,7 @@ public final class SaveFiles {
         world("primordia_job_boards", SaveFormats.JOB_BOARDS, dev.primordia.neoforge.civ.JobBoards.Data.FACTORY);
         world("primordia_skyfall", SaveFormats.SKYFALL, dev.primordia.neoforge.civ.Skyfall.Data.FACTORY);
         world("primordia_spire", SaveFormats.SPIRE, dev.primordia.neoforge.civ.Spire.Data.FACTORY);
+        world(dev.primordia.neoforge.voyage.headquarters.HeadquartersData.NAME, SaveFormats.HEADQUARTERS, dev.primordia.neoforge.voyage.headquarters.HeadquartersData.FACTORY);
         world("primordia_voyage", SaveFormats.VOYAGE, dev.primordia.neoforge.voyage.Voyage.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Galaxies.Data.NAME, SaveFormats.GALAXY, dev.primordia.neoforge.voyage.Galaxies.Data.FACTORY);
         world(dev.primordia.neoforge.worldgen.RuntimePlanetData.NAME, SaveFormats.RUNTIME_PLANETS, dev.primordia.neoforge.worldgen.RuntimePlanetData.FACTORY);
@@ -116,6 +120,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.war.WonOver.Data.NAME, SaveFormats.WON_OVER, dev.primordia.neoforge.civ.war.WonOver.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.TownNames.Data.NAME, SaveFormats.TOWN_NAMES, dev.primordia.neoforge.civ.rival.TownNames.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.MarchTalk.Data.NAME, SaveFormats.MARCH_EVENTS, dev.primordia.neoforge.civ.war.MarchTalk.Data.FACTORY);
+        world(dev.primordia.neoforge.voyage.Errands.Data.NAME, SaveFormats.ERRANDS, dev.primordia.neoforge.voyage.Errands.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.RealmPacts.Data.NAME, SaveFormats.REALM_PACTS, dev.primordia.neoforge.civ.war.RealmPacts.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.CityCaptives.Data.NAME, SaveFormats.CITY_CAPTIVES, dev.primordia.neoforge.civ.war.CityCaptives.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.WarPayments.Data.NAME, SaveFormats.WAR_PAYMENTS, dev.primordia.neoforge.civ.war.WarPayments.Data.FACTORY);
@@ -180,6 +185,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.war.PlayerSieges.Fights.NAME, SaveFormats.PLAYER_SIEGE_FIGHTS, dev.primordia.neoforge.civ.war.PlayerSieges.Fights.FACTORY);
         world(dev.primordia.neoforge.civ.war.Sieges.Nights.NAME, SaveFormats.SIEGE_NIGHTS, dev.primordia.neoforge.civ.war.Sieges.Nights.FACTORY);
         world(dev.primordia.neoforge.tribe.TribeRivalry.Open.NAME, SaveFormats.TRIBE_RIVALRY, dev.primordia.neoforge.tribe.TribeRivalry.Open.FACTORY);
+        world(dev.primordia.neoforge.civ.war.ColonyPosts.Data.NAME, SaveFormats.COLONY_POSTS, dev.primordia.neoforge.civ.war.ColonyPosts.Data.FACTORY);
         world(dev.primordia.neoforge.tribe.Wagers.NAME, SaveFormats.WAGERS, dev.primordia.neoforge.tribe.Wagers.FACTORY);
         world(dev.primordia.neoforge.civ.field.FieldBook.NAME, SaveFormats.BATTLEFIELDS, dev.primordia.neoforge.civ.field.FieldBook.FACTORY);
 

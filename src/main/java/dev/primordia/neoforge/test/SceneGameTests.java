@@ -96,7 +96,10 @@ public final class SceneGameTests {
         });
         helper.onEachTick(() -> {
             w.hold(helper);
-            if (!TownScenes.playing(w.town.id()).isEmpty() && TownScenes.playing(w.town.id()).get(0).begun()) seen[1] = true;
+            var now = TownScenes.playing(w.town.id());
+            if (!now.isEmpty() && now.get(0).begun()) seen[1] = true;
+            // An actor who strolled too far off can miss the start, and the scene is given up: it is played again until it has been seen.
+            if (now.isEmpty() && seen[0] && !seen[1]) play(w, TALK, w.at);
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(seen[0] && seen[1], "It hasn't begun");
@@ -199,10 +202,14 @@ public final class SceneGameTests {
                 c.moveTo(w.at.getX() + 0.5, w.at.getY(), w.at.getZ() - 5.5);
             }
         });
-        helper.runAfterDelay(90, () -> helper.assertTrue(play(w, TALK, w.at) && held(w) == 2, "Another begins: " + held(w) + " " + w.kin.stream().map(c -> c.isAlive() + " " + c.isDowned() + " " + c.getTarget() + " " + TribeDay.doing(c, TribeSavedData.get(server).get(w.tribe.id()).orElseThrow())).toList()));
-        helper.runAfterDelay(210, () -> helper.assertTrue(held(w) == 2, "They try for ten seconds: " + held(w)));
+        TownScenes.Playing[] stuck = new TownScenes.Playing[1]; // the town may begin another of its own meanwhile
+        helper.runAfterDelay(90, () -> {
+            helper.assertTrue(play(w, TALK, w.at) && held(w) == 2, "Another begins: " + held(w) + " " + w.kin.stream().map(c -> c.isAlive() + " " + c.isDowned() + " " + c.getTarget() + " " + TribeDay.doing(c, TribeSavedData.get(server).get(w.tribe.id()).orElseThrow())).toList());
+            stuck[0] = TownScenes.playing(w.town.id()).get(0);
+        });
+        helper.runAfterDelay(210, () -> helper.assertTrue(TownScenes.playing(w.town.id()).contains(stuck[0]), "They try for ten seconds: " + held(w)));
         helper.runAfterDelay(90 + Scenes.GIVE_UP + 20, () -> {
-            helper.assertTrue(held(w) == 0, "and give up");
+            helper.assertTrue(!TownScenes.playing(w.town.id()).contains(stuck[0]), "and give up");
             w.done(helper);
             helper.succeed();
         });

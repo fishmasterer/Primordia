@@ -109,6 +109,7 @@ public final class ClientJournal {
             case "inside" -> ShipPowerClient.INSIDE;
             case "dock" -> ShipPowerClient.DOCK;
             case "mark" -> ShipPowerClient.MARK;
+            case "hail" -> ShipPowerClient.HAIL;
             default -> null;
         };
         if (token.equals("sneak")) k = net.minecraft.client.Minecraft.getInstance().options.keyShift;

@@ -1,0 +1,60 @@
+# The space stage's big moments
+
+As a town's are ([city-moments.md](city-moments.md)), one size up. The design is `space-remaster/screens/moments/moments.md` in the project files.
+
+The server decides who sees what and sends it. The player's game waits up to 20 seconds for a quiet moment, then plays the kind's scene. A kind
+with no scene yet, or a player with staged moments off, gets its ring, its card and its sound over play.
+
+- `core/moment/VoyageBeats` has each kind's times: how long the whole and the short version are, when the card comes, when the ring sets out and how far.
+- `neoforge/voyage/VoyageMoments` sends one `VoyageMomentPayload` to each player who is there, after what it is of is saved.
+- A scene that takes the view is offered through `CityMoments.offer`, so nothing hurts who watches it, for its length and only once.
+
+| Kind | Sent from | Who | Whole version |
+| --- | --- | --- | --- |
+| `LANDING` | `Jumps.firstLanding` | Each player aboard who never landed on a planet | Always |
+| `COLONY` | `Outposts.found` | Its founder, and members within 96 blocks | The founder, for the town's first |
+| `LIFE` | `Climates.settle`, when the level rises | Members of each town with a colony there who are on the planet | The town's first Living planet. Below Living the view is left alone |
+| `STAR` | `EmpireHails.gain`, `StarWars.peopleJoin` | Every member who is on. It takes the view only of who is in space, or where it was decided: on a world of that star, or of a star of whoever sold it. Others get the card | Where it was decided, on level ground, the first time for each way |
+| `CEDED` | `EmpireHails.cede`, `StarWars.won` | Every member who is on. Only a card, one for all the stars given up at once | Never |
+| `GREET` | `EmpireHails.meet`, at a town's first contact with an empire | Whoever spoke to it, and members near them. Over play, with no card | Never |
+| `KILN` | `PlanetLife.rekindle` and `useWaymark`, once a town lights it, before the forge speaks | Whoever lit it, and members within 96 blocks. The town's others, and the first time ever everyone who is on, get a gold star in their sky (`KilnFlare`) | Always |
+| `WOKEN` | `Kiln.use`, when the Kindling wakes one more of the Gloam's worlds, and `Kiln.finish` for whoever of the town wasn't there for the fifth | Members within 96 blocks of the ship. At the fifth the others get its card, whenever they are next on | The fifth. One to four play its last 3 seconds |
+
+## A star is won
+
+`core/moment/StarBeats` has where everything is, for each way. For four seconds it shows where it was decided: a table, a banner on a square or
+a circle round a fire (`StarFx`). Then `client/StarWonView` draws the star from above with the galaxy map's tools, over the whole screen: the ring
+crosses it, each world it goes over raises a light in the town's colour, and ships come in the way that won it. In space, or after the first time,
+only the last three seconds play. The payload's `extra` has the star's system, one ship of each side and the bodies; worlds the player's team hasn't
+charted are sent without what they look like. Pictures: `-Pshots=star` from above, and with the city's own set where it was decided.
+
+## An empire meets you, and has heard
+
+What the first memory is worth (`StarMemory.firstMeeting`) says how its ships stand (`core/moment/GreetBeats`): at 12 or more they greet in the way the
+town won, with crossed beams, ribbons of its own anthem or a lane of lamps. At 3 one comes forward and dips its nose, at 0 they wait, and from -3
+their shields are up. `client/moment/Greeting` only draws them, so they take no part in a fight. It waits up to 90 seconds for the hail to end. Over a
+planet one ship crosses the sky. A town that won no way, or had met the empire before, gets none.
+
+## A town lights the Kiln
+
+`core/moment/KilnBeats` has its times and places: a hand on the hearth, the eight fires from 4 seconds, the column at 5.7, and from 8 the galaxy from
+above (`client/GalaxyLitView`), where the light lights the pilot's way star by star. The server sets the eight fires at once and for good. The
+player's own game shows each as coal until its second and puts it back however the scene ends. For a town that comes after another the fires sink, and leap up in
+the town's colour. One of each ally whose ship is still in the fleet stands there, and at peace the Gloam's ships look on. The forge's voice waits for the scene,
+or for its card where scenes are off (`VoyageMoment.then`).
+
+## The Gloam's worlds wake
+
+`core/moment/WakeBeats` and `client/WorldWokenView`, all of it over the whole screen: the beam, the white light that runs round the planet with green land behind
+it (`MapBodies.changing`, `BallLook.woken`), and those woken before it, lit behind. The green is only the scene's: the galaxy map shows a planet as its recipe has it.
+
+## The shared frame
+
+- **Two lights** beside a town's four, in `LightRing.Light`: `LIFE` is white, and `GLOAM` is dark red and the only one that runs inward. `RingPayload.run`
+  takes either, so a ring over play needs nothing else.
+- `client/moment/VoyageMoment` waits, draws the ring and the card, hides who is really there, fades and gives everything back. Hold Jump skips it.
+- `client/moment/VoyageScene` is what one kind shows: a view, light, things made of blocks, and bodies from `VoyageMoment.body`.
+- **Sounds**: 19, made by `tools/sounds/voyage_moments.py`, as `PrimordiaSounds.VOYAGE_*`.
+
+**To add a moment**: a kind, last in `VoyageBeats.Kind`, with its times; a method in `VoyageMoments` that sends it; a case in
+`VoyageMomentPayload.takesView` and in `VoyageMoment.card`; and its scene in `VoyageMoment.SCENES`.

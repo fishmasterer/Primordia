@@ -38,8 +38,8 @@ public final class ColonyGovernors {
         of(server, town, place).ifPresent(o -> Empires.setStored(server, o, Empires.stored(server, town, o.key())));
     }
 
-    /** Cheer its governor brings. */
-    static int cheer(MinecraftServer server, Outpost o) {
+    /** What its governor adds to its mood. */
+    static int mood(MinecraftServer server, Outpost o) {
         return town(server, o).map(t -> Heroes.loyalty(server, t, place(o))).orElse(0);
     }
 

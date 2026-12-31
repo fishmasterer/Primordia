@@ -56,7 +56,7 @@ import java.util.UUID;
  */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
 public final class EndingMoment implements Moment {
-    private static final int FIRST_ID = -7_930_000, BODIES = 100;
+    private static final int FIRST_ID = -7_940_000, BODIES = 100;
     private static final double ALONE = 72;
     /** Ticks it waits for a quiet moment, and that have to pass after a blow. */
     private static final int WAITS = 400, CALM = 60;

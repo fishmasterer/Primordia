@@ -15,11 +15,46 @@ rules: they are fought at night, a gate has a meter that fills with time, and th
 3. **Assault.** The leader or a steward sounds it at the banner, day or night. It has no time limit.
 4. **The wall.** Beat a gate down, climb over, ride a siege tower to the winch, or walk in through a breach.
 5. **Beat its defenders.** Once every one of them is down or has run, the walls are yours. There is no square to hold.
-6. **The hall.** If enough of them ran, their governor leads them in a last fight there. Win it and the city joins as Occupied.
-7. **What becomes of it.** See "When you win".
+6. **The Hall's doors.** Break them. In a place with no wall there are none.
+7. **The hall.** If enough of them ran, their governor leads them in a last fight there. Win it and the city joins as Occupied.
+8. **What becomes of it.** See "When you win".
 
 If the assault fails the siege goes back to camp. Whoever fell is missing next time, and the damage to walls and gates stays. The camp gathers for 2 minutes before
 the next one. If the banner is broken the siege is over.
+
+## Machines and people
+
+Machines break what is built, people take what is held, and each is weak without the other. The rules are in `core/civ/war/MachineRules`, `ForceDoor` and
+`MachineTuning`, the world side in `neoforge/civ/war`: `Machines` (people on foot about a vehicle), `Carriers` (who rides), `EngineCrews` (who works an engine), `HallDoors`. The
+numbers are the section `siege_machines` of `civ_tuning.json`. All of them are ours and none has been playtested. Tests: `MachineTests`, `MachineGameTests`.
+
+**What they are worth.** The first machine makes your soldiers count for 20% more, the second 15, the third 10, the fourth 5. Only those that have something to break count: none at a
+village, 2 at a palisade, 4 at stone. With no soldiers they count for nothing. The city's card says how many soldiers to bring with the machines you have, and without. Who drives never changes it.
+
+**What people on foot do about a vehicle**, on both sides alike and only in sieges and raids:
+
+| They | When |
+| --- | --- |
+| step aside | a vehicle comes at them and is within 3 blocks |
+| are pinned for 8 seconds | an engine that shoots or throws aims at them: they keep down, nothing it throws reaches them, and they neither shoot nor hold the line |
+| climb on, up to 3 at once | an enemy vehicle has fewer than 4 of its own on foot within 6 blocks. They bring down each of its crew in 6 seconds, a cabin doubles that and plates add a quarter, and wreck it in 10 more. With 4 beside it again they jump off |
+
+**Riding to the wall.** A war vehicle with seats and no engine on it takes a squad of 5 in beside its driver at the camp, stops 4 blocks from the way in and lets one out a second.
+A player at the wheel can do the same with any that has room. What is shot at them on the way hits the vehicle. If it is knocked out with them aboard they are thrown off and lose a quarter of their health.
+
+**Rolling in.** Rams and bolt throwers drive in through a way that people hold: 8 of yours inside, 4 at the gate and fewer than 4 guards there. Until then they wait outside.
+
+**Knocked out.** At home it mends for nothing where it lies. In your siege it is towed home after the fight, as ever. But if the War Banner falls, what lies knocked out at the wall becomes a wreck; the question before the assault says so.
+A machine told to pull back to its plot is mended there in a minute.
+
+**At home.** Each crewed war vehicle in your town adds 4 to its Defenders, 3 of them at the most. Raiders climb on them by the same rule, so keep people beside them.
+
+### The Hall's doors
+
+Once every defender is down or has run, the doors of the Hall are left, with 400 health. A ram does 20 every 2 seconds, a catapult's stone 40, your own blow and a soldier's a quarter of its damage, with
+8 at once. They can't be hurt earlier. Force shows how it goes: it begins at the share the city's tribes gave you, rises to 60 as the defenders fall, and
+the rest of the way as the doors break. It never falls during an assault. Beaten off or called off, it goes back to the tribes' share, and the doors are whole for the next.
+What is broken is kept only for the time of the assault, so nothing of this is saved.
 
 ## The camp
 
@@ -102,6 +137,9 @@ say what they do (`civ/war/StormOrders`). Until you say something they go about 
 | Charge | go in now, by their own way, and for whoever is nearest. Point at a defender to have them go for that one |
 | Hold | stay where they are |
 | Fall back | wait 30 blocks from the wall |
+| Machines go | rams, towers and squads' vehicles set out now |
+| Unload | whoever rides gets out where they are |
+| Pull back | every machine goes to a free plot in the camp, and is mended there |
 | Hold fire, shoot | whether those who can shoot do |
 | Retreat, F for a second | your party leaves the assault |
 
@@ -125,13 +163,14 @@ The rules are in `core/civ/war/AssaultEnd`, as in Bannerlord. Nobody holds a squ
 
 | What happens | The assault |
 | --- | --- |
-| Every defender is down or has run, and few ran | is won: the city is yours |
+| Every defender is down or has run | goes on until the Hall's doors are broken, where there is a wall |
+| The doors are broken, and few ran | is won: the city is yours |
 | The same, and a tenth of the garrison ran (at least 4, at most 20) | goes on in the hall |
 | You have no troops left, and no player of the town is there for 30 seconds | is lost |
 | No player of the town is in the city or the camp for 2 minutes, or nobody falls on either side for 5 | is called off |
 | The leader, a steward or the Marshal uses the War Banner twice within 10 seconds | is called off, once your troops have got away or after 20 seconds |
 
-- **The hall.** 10 seconds after the walls are won up to 11 of you go in: players and companions first, then the best of your troops. Against you stand those who ran, up to 16
+- **The hall.** 10 seconds after the doors are broken up to 11 of you go in: players and companions first, then the best of your troops. Against you stand those who ran, up to 16
   with the governor, up to 12 of them shooting. The governor yields when beaten. Beat all of them and the city is yours. With all of you down, or no blow for a minute, the assault is lost.
   It is fought in the great hall of a city's keep or a castle (`civ/war/HallSpots`), and on the ground before the Hall of a place that has none.
 - **Nobody is left out.** A defender who has struck nobody for a minute while you are inside goes to look for you. One who can't get to you gives up their place and counts as having run.
@@ -194,7 +233,7 @@ siege tower, or the ladders on one side of the city. Each is worth something to 
 - A party that begins with more than 25 takes up to three ways in, the best first, in equal groups. A smaller one takes the best of those that are open, a ladder that stands among them, and while none is, the best that will be. Where the wall is broken nobody climbs a ladder.
 - They wait 20 blocks out, and those who can shoot do, while a ram or tower with somebody on it is on its way. When the first is at the wall, a ladder stands or a gate is open, all go in at once. With nothing on its way they go at once.
 - On the way in they fight only who stands in it. They climb ladders one behind another, and ride a tower that has docked over the wall. Inside they open the gate at its winch, then keep up with their leader.
-- With nobody to lead them for a minute they may give up as a whole. They do when their strength against the defenders' has fallen too far from what it was: under 1 - (groups inside + 0.7 for each other way that is open + 0.4 for each that is shut) / the most ways they had. So 60% with every way shut, and never with a group inside by each. The militia counts from the start, and guards who get up again or come from an ally don't count against them. While a player of the town is there they never do: each runs only when their own courage is gone.
+- With nobody to lead them for a minute they may give up as a whole. They do when their strength against the defenders' has fallen too far from what it was: under 1 - (groups inside + 0.7 for each other way that is open + 0.4 for each that is shut) / the most ways they had. So 60% with every way shut, and never with a group inside by each. The militia counts from the start, and guards who get up again or come from an ally don't count against them. A way that a hero of the town leads, on foot within 16 blocks of those who take it, counts as one with its group inside. One hero leads one way. While a player of the town is there they never do: each runs only when their own courage is gone.
 
 **The defenders**
 

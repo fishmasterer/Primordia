@@ -336,5 +336,5 @@ always play.
 
 ## The hall of the bargaining table
 
-`client/editor/Hall` is a lamplit room with a table and two bodies sat at it, drawn on an `EditorStage` behind `client/BargainScreen`.
-`lay` puts things on the table; the balance tips the scales and moves the ruler. Words lie straight on the picture, with one short list open at most.
+`client/editor/Hall` is a lamplit room with a table and two bodies sat at it, drawn on an `EditorStage` behind `client/BargainScreen` and `client/CityOfferScreen`.
+`lay` puts things on the table, and `offers` piles of coins in place of the scales; the balance tips the scales and moves the ruler. Words lie straight on the picture, with one short list open at most.

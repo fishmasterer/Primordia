@@ -74,6 +74,14 @@ public final class RealmPacts {
         return state(server).ally(RealmWars.side(server, city));
     }
 
+    /** The sides of two cities stand together from now on, for as long as any alliance. False if they can't: one has an ally, they are at war, or realm wars are off. */
+    public static boolean stand(MinecraftServer server, UUID city, UUID other) {
+        UUID a = RealmWars.side(server, city), b = RealmWars.side(server, other);
+        if (!RealmWars.enabled() || a.equals(b) || state(server).ally(a).isPresent() || state(server).ally(b).isPresent() || RealmWars.atWar(server, city, other)) return false;
+        update(server, s -> s.with(new Pacts.Alliance(a, b, dev.primordia.neoforge.clock.WorldClock.day(server) + Pacts.LASTS)));
+        return true;
+    }
+
     /** What declaring war on a city's side brings with it, said to whoever is about to: their ally may come. */
     public static Optional<Component> warns(MinecraftServer server, UUID city) {
         return ally(server, city).map(a -> Notify.text("civ.alliance.warns", RealmWars.name(server, a)));

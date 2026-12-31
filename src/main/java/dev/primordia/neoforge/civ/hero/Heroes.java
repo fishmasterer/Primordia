@@ -30,6 +30,7 @@ import dev.primordia.neoforge.civ.Crews;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -184,6 +185,7 @@ public final class Heroes {
             HeroFights.look(p, h);
             Governance.look(p.server, h);
             Helpers.look(p, h);
+            Envoys.look(p.server, h);
             CaravanLeaders.look(p.server, h);
             HeroHearts.look(p, h);
             if (!(p.serverLevel().getEntity(h.id()) instanceof CreatureEntity c) || !c.isAlive()) {
@@ -438,6 +440,7 @@ public final class Heroes {
     /** Dawn of a town's day teaches the heroes who live there: to govern, whoever governs a place or leads a crew or the garrison, and to heal, its Healers. */
     public static void townDawn(MinecraftServer server, UUID town) {
         HeroHearts.dawn(server, town);
+        Envoys.dawn(server, town);
         for (Hero h : List.copyOf(book(server).heroes().values()))
             if (h.duty().kind() == Duty.Kind.GOVERN && RivalCities.townOf(server, h.owner()).filter(x -> x.id().equals(town)).isPresent()
                     && !dev.primordia.neoforge.voyage.ColonyGovernors.asleep(server, town, h.duty().of())) learn(server, h.id(), Skill.PROVIDING, HeroRules.DAY);
@@ -518,6 +521,27 @@ public final class Heroes {
             Sheet s = dev.primordia.neoforge.skill.Skills.of(server, town.leader());
             return Math.min(b.most, HeroRules.points(s::level, b) + TalentRules.gives(s.talents(), b));
         });
+    }
+
+    /** A hero who is away at a city for their town: which bar what they do there is for, and for how many more dawns; Force is guarding it. */
+    public record Errand(UUID hero, String name, dev.primordia.core.civ.rival.Bar bar, int days) {}
+
+    /** The hero a town has at work at a city now, the first of them if there are several. */
+    public static Optional<Errand> errand(MinecraftServer server, Town town, UUID city) {
+        return Envoys.at(server, town.id(), city).findFirst().map(h -> new Errand(h.id(), h.name(), h.duty().errand().orElseThrow().bar, h.duty().x()));
+    }
+
+    /** Whether a town could send one more hero to a city now. */
+    public static boolean canSend(MinecraftServer server, Town town, UUID city) {
+        return RivalCityData.get(server).get(city).filter(c -> Envoys.open(server, town, c)).isPresent();
+    }
+
+    /** How many soldiers the heroes who guard a city for the town that holds it count for. */
+    public static int guarding(MinecraftServer server, UUID town, UUID city) { return Envoys.guarding(server, town, city); }
+
+    /** Whether a hero of a town's performs at a city. */
+    public static boolean performs(MinecraftServer server, UUID town, UUID city) {
+        return Envoys.at(server, town, city).anyMatch(h -> h.duty().kind() == Duty.Kind.PERFORM);
     }
 
     /** A colony is gone: whoever governed it is free. */

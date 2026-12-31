@@ -225,6 +225,38 @@ public final class MindGameTests {
         helper.succeed();
     }
 
+    /** The first welcome comes from whoever would like the town best, says how it won Civilization, and is remembered once. */
+    @GameTest(template = "floor", batch = "voyage_minds", timeoutTicks = 100)
+    public static void aFirstMeetingRemembersHowTheTownWon(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town town = town(helper, p, "Firstholm");
+        MinecraftServer server = p.server;
+        String asked = "primordia:korrund";
+        String caller = asked;
+        try {
+            dev.primordia.neoforge.voyage.Deeds.forTestsSettle(p, java.util.Collections.nCopies(4, dev.primordia.core.lineage.Path.MIDDLE));
+            helper.assertTrue(EmpireMinds.forTestsTowardTown(server, asked, EmpireMind.Act.ALLY, 0, town.id()) == TowardTown.Step.WELCOME, "A first welcome");
+            var calls = Talks.forTestsCalls(p).stream().filter(c -> c.kind() == Calls.Kind.WELCOME).toList();
+            helper.assertTrue(calls.size() == 1, "From one empire: " + calls);
+            caller = calls.get(0).empire();
+            String trait = Empires.get(caller).orElseThrow().trait();
+            helper.assertTrue(trait.equals("trader"), "A town that won by trade is called by a trader, not by the one whose turn it was: " + caller + ", " + trait);
+            helper.assertTrue(Empires.act(p, Talks.CALL + caller, "answer", "", true), "Answered");
+            var m = dev.primordia.neoforge.voyage.Standing.forTestsMemories(server, town.id(), caller);
+            helper.assertTrue(m.containsKey("won_trade") && m.get("won_trade").value() == 12, "It has heard how: " + m);
+            var greet = dev.primordia.neoforge.voyage.VoyageMoments.forTestsSent(p).stream().filter(x -> x.what() == dev.primordia.core.moment.VoyageBeats.Kind.GREET).toList();
+            helper.assertTrue(greet.size() == 1 && greet.get(0).level() == dev.primordia.core.moment.GreetBeats.Heard.TRADE.ordinal()
+                    && greet.get(0).extra().getInt("Stand") == dev.primordia.core.moment.GreetBeats.Stand.FULL.ordinal() && !greet.get(0).extra().getString("Theirs").isEmpty(), "And its ships greet the town, once, as a friend of traders: " + greet.size());
+            helper.assertTrue(Empires.screen(p, Talks.CALL + caller).getCompound("Talk").getString("Say").equals("first_won_trade"), "And says so first");
+            Empires.act(p, Talks.CALL + caller, "tone_plain", "", true);
+            helper.assertTrue(Empires.screen(p, Talks.CALL + caller).getCompound("Talk").getString("Say").equals("greet"), "Once");
+        } finally {
+            EmpireRealms.forTestsForget(server, town.id(), p.getUUID(), caller);
+            stand(server, town.id(), caller, 0, Stance.NEUTRAL);
+        }
+        helper.succeed();
+    }
+
     /** An empire that likes a town well enough offers an alliance on a call; answered yes, it is made, with no roll and short of the usual standing. */
     @GameTest(template = "floor", batch = "voyage_minds", timeoutTicks = 100)
     public static void anOfferedAllianceIsMadeOnTheCall(GameTestHelper helper) {
@@ -234,8 +266,11 @@ public final class MindGameTests {
         String id = "primordia:vashti", call = Talks.CALL + id, stranger = "primordia:lumen";
         try {
             // Not met yet: a welcome, once, and no more until they meet.
+            // The very first is from whoever likes the town best (aFirstMeetingRemembersHowTheTownWon); after it, from whoever's turn it is.
             helper.assertTrue(EmpireMinds.forTestsTowardTown(server, stranger, EmpireMind.Act.ALLY, 0, town.id()) == TowardTown.Step.WELCOME
-                    && Talks.forTestsCalls(p).stream().anyMatch(c -> c.empire().equals(stranger) && c.kind() == Calls.Kind.WELCOME), "A stranger's first word is a welcome");
+                    && Talks.forTestsCalls(p).stream().filter(c -> c.kind() == Calls.Kind.WELCOME).count() == 1, "A stranger's first word is a welcome");
+            EmpireMinds.forTestsTowardTown(server, stranger, EmpireMind.Act.ALLY, 0, town.id());
+            helper.assertTrue(Talks.forTestsCalls(p).stream().anyMatch(c -> c.empire().equals(stranger) && c.kind() == Calls.Kind.WELCOME), "The next is its own");
             helper.assertTrue(EmpireMinds.forTestsTowardTown(server, stranger, EmpireMind.Act.ALLY, 0, town.id()) == TowardTown.Step.NOTHING, "Given once");
             stand(server, town.id(), id, 20, Stance.NEUTRAL);
             helper.assertTrue(EmpireMinds.forTestsTowardTown(server, id, EmpireMind.Act.ALLY, 0, town.id()) == TowardTown.Step.FRIENDLY, "Liked a little: a friendly call");

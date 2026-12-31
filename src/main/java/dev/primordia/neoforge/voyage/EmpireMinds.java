@@ -227,10 +227,17 @@ public final class EmpireMinds {
         TowardTown.Step step = TowardTown.step(e, c.act(), met, d.marks.containsKey(first), r.stance(), r.meter(), d.marks.containsKey(demand), since);
         boolean done = switch (step) {
             case NOTHING -> false;
-            case WELCOME, WARNING -> {
+            case WELCOME -> {
+                // The first welcome of all comes from whoever would like the town best.
+                String from = FirstMeetings.welcomes(EmpireHails.online(server, town).get(0), town, id, awake(server, w));
+                d.marks.put(Talks.mark("first", town, from), today);
+                Talks.callTown(server, town, from, Calls.Kind.WELCOME, "", 0);
+                yield true;
+            }
+            case WARNING -> {
                 if (!met) d.marks.put(first, today);
-                if (step == TowardTown.Step.WARNING) d.marks.putIfAbsent(warn, today);
-                Talks.callTown(server, town, id, step == TowardTown.Step.WELCOME ? Calls.Kind.WELCOME : Calls.Kind.WARNING, "", 0);
+                d.marks.putIfAbsent(warn, today);
+                Talks.callTown(server, town, id, Calls.Kind.WARNING, "", 0);
                 yield true;
             }
             case OFFER -> { Talks.callTown(server, town, id, Calls.Kind.ALLIANCE, "", 0); yield true; }

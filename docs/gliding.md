@@ -13,6 +13,10 @@ Any part with the Glide ability gives it. The rules are `core/companion/WingRule
 - **In creative,** Jump twice from the ground flies as usual, and flying brings the wingbeats back. On spread wings Jump only beats them, however fast you
   press it: creative flying hovers, so it would leave you hanging by the next tree. To fly from a glide, hold Sneak and press Jump twice.
 - **Landing** never hurts. Walls, trunks and leaves only take your speed, and you fall on past them. A blow knocks you off your line.
+- **Landing on water** (`core/companion/SkidRules`, `client/WaterSkid`): flat and fast (under 35 degrees, over 6.4 blocks a second) you skid over it on your
+  feet, wings out, until your speed is spent, and then sink in and swim. A level glide skids 5 to 12 blocks and a swoop 20 or more; a long, slim or big body goes further.
+  Look to steer a little, Back digs in, Sneak drops you in, and Jump takes off again with a wingbeat if one is left (they don't come back on the water).
+  Steep or slow you go straight in. A low shore is hopped onto. Every game sees the skid for itself, so nothing is sent for it.
 - **What still stops you:** the ground of a siege keeps wings shut, and an apex treats you as it does any flier: with no way to you for 3 seconds
   its hide closes.
 - **Your pack:** winged companions fly beside you, and are put beside you again if they fall 20 blocks behind. The others stay on the ground they are on

@@ -49,7 +49,8 @@ public record AtlasPlacePayload(int x, int z, String leader, String title, Optio
         b.writeOptional(m.doors, (to, d) -> {
             FriendlyByteBuf o = new FriendlyByteBuf(to);
             o.writeVarInt(d.defenders());
-            o.writeVarInt(d.army());
+            o.writeVarInt(d.soldiers());
+            o.writeVarInt(d.machines());
             o.writeDouble(d.mood());
             o.writeInt(d.standing());
         });
@@ -61,7 +62,7 @@ public record AtlasPlacePayload(int x, int z, String leader, String title, Optio
         return new AtlasPlacePayload(b.readInt(), b.readInt(), b.readUtf(), b.readUtf(), BODY.decode(b), b.readInt(), b.readUtf(), b.readUtf(), b.readUtf(), b.readList(FriendlyByteBuf::readUtf), b.readUtf(),
                 b.readOptional(from -> {
                     FriendlyByteBuf o = new FriendlyByteBuf(from);
-                    return new Doors(o.readVarInt(), o.readVarInt(), o.readDouble(), o.readInt());
+                    return new Doors(o.readVarInt(), o.readVarInt(), o.readVarInt(), o.readDouble(), o.readInt());
                 }), b.readBoolean(), b.readOptional(from -> new FriendlyByteBuf(from).readEnum(Bar.class)));
     }
 

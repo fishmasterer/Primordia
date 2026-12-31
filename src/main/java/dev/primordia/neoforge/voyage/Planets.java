@@ -155,8 +155,8 @@ public final class Planets {
     // ---- gravity ----------------------------------------------------------------------------------------------
 
     /** Sets or clears the planet's gravity on something that just arrived in a level. Falls hurt in step with it. */
-    static void applyGravity(LivingEntity e, Level level) {
-        double g = Deep.is(level) ? 0 : at(level).map(Planet::gravity).orElse(1.0);
+    public static void applyGravity(LivingEntity e, Level level) {
+        double g = Deep.is(level) ? dev.primordia.neoforge.voyage.headquarters.Stations.air(level, e.position()) ? 1 : 0 : at(level).map(Planet::gravity).orElse(1.0);
         var grav = e.getAttribute(Attributes.GRAVITY);
         var fall = e.getAttribute(Attributes.FALL_DAMAGE_MULTIPLIER);
         if (grav == null) return;
@@ -202,7 +202,7 @@ public final class Planets {
     /** Whether a player is out of the hazards: aboard or beside a ship, by a Landing Beacon, or on a Living planet. */
     public static boolean sheltered(ServerPlayer p) {
         if (p.getVehicle() instanceof ShipEntity) return true;
-        if (Terraform.living(p)) return true;
+        if (Terraform.living(p) || dev.primordia.neoforge.voyage.headquarters.Stations.air(p.level(), p.position())) return true;
         if (!p.level().getEntitiesOfClass(ShipEntity.class, p.getBoundingBox().inflate(SHELTER)).isEmpty()) return true;
         BlockPos at = p.blockPosition();
         for (BlockPos b : BlockPos.betweenClosed(at.offset(-4, -3, -4), at.offset(4, 3, 4)))

@@ -40,6 +40,7 @@ import dev.primordia.neoforge.civ.war.CityTroops;
 import dev.primordia.neoforge.civ.war.DawnRaids;
 import dev.primordia.neoforge.civ.war.HeldCities;
 import dev.primordia.neoforge.civ.war.PartyOrders;
+import dev.primordia.neoforge.civ.war.Machines;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.civ.war.Storm;
 import dev.primordia.neoforge.civ.war.TownEngines;
@@ -75,6 +76,9 @@ public final class SiegeGameTests {
 
     /** A town, and a walled rival town it besieges, its record placed on open ground far off the test grid. */
     record Field(MinecraftServer server, ServerLevel level, ServerPlayer p, Town town, UUID city, BlockPos centre, BlockPos banner) {
+        /** How many cities have stood at each distance so far. */
+        private static final java.util.Map<Integer, Integer> USED = new java.util.HashMap<>();
+
         static Field of(GameTestHelper helper, int away) {
             ServerPlayer p = TestPlayers.mock(helper);
             p.setGameMode(GameType.SURVIVAL);
@@ -88,7 +92,9 @@ public final class SiegeGameTests {
             TownSavedData.get(server).put(t);
             var data = RivalCityData.get(server);
             UUID city = RivalCities.ensureRing(server, t).get(0);
-            BlockPos centre = helper.absolutePos(new BlockPos(3, 1, 3)).offset(away, 0, 0);
+            // A test that is run again to see how often it fails (gameTestRepeat) gets ground of its own, not the roofs of the city before.
+            int again = USED.merge(away, 1, Integer::sum) - 1;
+            BlockPos centre = helper.absolutePos(new BlockPos(3, 1, 3)).offset(away, 0, again * 400);
             RivalCity c = TownGameTests.withTrait(data.get(city).orElseThrow(), RivalTrait.MERCHANT)
                     .grown(2, 24, List.of(TownBuilding.HOUSE, TownBuilding.MARKET, TownBuilding.WORKSHOP), Stockpile.EMPTY).mustered()
                     .at(centre.getX(), centre.getY(), centre.getZ());
@@ -387,7 +393,7 @@ public final class SiegeGameTests {
         return b;
     }
 
-    private static CreatureEntity creature(Field f, BlockPos b) {
+    static CreatureEntity creature(Field f, BlockPos b) {
         CreatureEntity c = Primordia.CREATURE.get().create(f.level);
         c.setGenome(Presets.ALL.get("starter").apply(f.p.getUUID()));
         c.setHealth(c.getMaxHealth());
@@ -549,12 +555,13 @@ public final class SiegeGameTests {
             helper.assertTrue(BoltThrowers.forTestsShoot(f.level, v), "Where you look");
             foe.invulnerableTime = 0;
             BoltThrowers.forTestsLand();
-            helper.assertTrue(foe.getHealth() < health, "The bolt hits: " + health + " to " + foe.getHealth());
+            helper.assertTrue(foe.getHealth() == health && Machines.forTestsPinned(foe), "Whom it aims at takes cover and is out of it for a while, unhurt: " + health + " to " + foe.getHealth());
             foe.moveTo(f.before(-2).getX() + 0.5, foe.getY(), f.before(-2).getZ() + 0.5);
             f.p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, foe.getBoundingBox().getCenter());
             helper.assertTrue(!BoltThrowers.forTestsShoot(f.level, v), "Not past 20 blocks");
 
-            // A companion aboard takes the nearest by itself.
+            // A companion aboard takes the nearest by itself, once that one is out of cover.
+            Machines.forTestsUp(foe);
             f.p.stopRiding();
             foe.moveTo(Vec3.atBottomCenterOf(f.before(8)));
             CreatureEntity mate = creature(f, f.before(20));
@@ -1588,7 +1595,7 @@ public final class SiegeGameTests {
                 new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, f.town.id()));
     }
 
-    private static void party(Field f, int n) {
+    static void party(Field f, int n) {
         var squad = soldiers(f, n, Presets.ALL.get("starter").apply(UUID.randomUUID()));
         Armies.forTestsPut(f.server, new dev.primordia.core.civ.war.Party(UUID.randomUUID(), f.town.id(), dev.primordia.core.civ.war.Party.Leader.player(f.p.getUUID()), new dev.primordia.core.civ.war.Roster(List.of(squad)),
                 dev.primordia.core.civ.war.Party.State.MARCH, f.level.dimension().location().toString(), f.p.getX(), f.p.getZ(), 100, 0, 0, dev.primordia.core.civ.war.Captives.NONE));
@@ -1876,7 +1883,10 @@ public final class SiegeGameTests {
             helper.assertTrue(up.get(0).isDowned() || up.get(0).isRemoved(), "Nobody gets up again");
             f.down();
             f.night();
-            helper.assertTrue(Sieges.on(f.server, f.city).isEmpty() && RivalCities.holder(f.server, f.city).equals(java.util.Optional.of(f.town.id())), "The last one down, the city is the town's, with no bell to hold");
+            helper.assertTrue(Storm.forTestsDoors(f.city).isPresent() && f.siege().fighting(), "The last one down, the Hall's doors are left");
+            Storm.forTestsDoorstep(f.level, f.city, true);
+            f.night();
+            helper.assertTrue(Sieges.on(f.server, f.city).isEmpty() && RivalCities.holder(f.server, f.city).equals(java.util.Optional.of(f.town.id())), "With them broken the city is the town's, with no bell to hold");
             f.done();
             helper.succeed();
         });
@@ -1930,6 +1940,9 @@ public final class SiegeGameTests {
         int ran = Storm.forTestsRan(f.city)[0];
         helper.assertTrue(ran >= 8, "They have got to the hall: " + ran);
         f.down();
+        f.night();
+        helper.assertTrue(!Storm.forTestsHall(f.city) && Storm.forTestsDoors(f.city).isPresent(), "The Hall's doors come first");
+        Storm.forTestsDoorstep(f.level, f.city, true);
         f.night();
         helper.assertTrue(Storm.forTestsHall(f.city) && f.siege().phase() == SiegeRules.Phase.CAPTAIN, "The walls are won, and the hall is next: " + f.siege().phase());
         for (int i = 0; i < 11; i++) f.night();
@@ -2411,11 +2424,13 @@ public final class SiegeGameTests {
         });
     }
 
-    /** Troops bring a siege tower to the wall beside a gate and go over it, and a leader who points at a way in sends them there. */
+    /** Troops bring a siege tower to the wall beside a gate, and a leader who points at a way in sends them there: they go in over it. */
     @GameTest(template = "floor", batch = "siege_tower_crew", timeoutTicks = 1500)
     public static void troopsWorkTheTower(GameTestHelper helper) {
         Field f = Field.of(helper, 49400);
         VehicleEntity[] towers = new VehicleEntity[1];
+        int[] docked = {-1};
+        java.util.function.ToLongFunction<List<CreatureEntity>> over = with -> with.stream().filter(e -> e.getZ() > f.centre.getZ() - RING).count();
         onceBuilt(helper, f, t -> {
             if (t == 0) {
                 at(f, f.before(24));
@@ -2423,24 +2438,85 @@ public final class SiegeGameTests {
                 towers[0] = f.vehicle(f.before(22).offset(9, 0, 0), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.SIEGE_TOWER);
                 helper.assertTrue(Sieges.inParty(f.level, towers[0]), "It belongs to the siege");
                 f.night();
+                return;
             }
-            if (t > 0 && t % 20 == 0 && t <= 680) {
+            VehicleEntity tower = towers[0];
+            var with = Sieges.forTestsStormers(f.city);
+            if (docked[0] < 0) {
+                if (Sieges.forTestsLine(f.server, f.city).towerDocks(tower.getX() - f.centre.getX() - 0.5, tower.getZ() - f.centre.getZ() - 0.5).isEmpty()) {
+                    helper.assertTrue(t < 500, "It stands at the wall: " + tower.position().subtract(Vec3.atLowerCornerOf(f.before(0))));
+                } else {
+                    docked[0] = t;
+                    helper.assertTrue(over.applyAsLong(with) == 0, "Nobody is in before it stands there");
+                    order(f, dev.primordia.core.field.FieldCommand.Say.GO, tower.blockPosition());
+                }
+            }
+            if (t % 20 == 0) {
                 if (f.siege().fighting()) f.night();
                 unhurt(f);
             }
-            if (t == 500) {
-                VehicleEntity tower = towers[0];
-                helper.assertTrue(Sieges.forTestsLine(f.server, f.city).towerDocks(tower.getX() - f.centre.getX() - 0.5, tower.getZ() - f.centre.getZ() - 0.5).isPresent(), "It stands at the wall: " + tower.blockPosition().subtract(f.before(0)));
+            if (docked[0] < 0) return;
+            // Looked at as they come over: once in they open the gate, and go out by it again after whoever still stands outside.
+            if (over.applyAsLong(with) < 3) {
+                helper.assertTrue(t < docked[0] + 200, "They go in over it: " + with.stream().map(e -> e.blockPosition().subtract(f.before(0)).toShortString()).toList());
+                return;
+            }
+            tower.discard();
+            f.done();
+            helper.succeed();
+        });
+    }
+
+    /** With a defender on top of a docked tower everybody below still goes over it, and whoever is in stays in while the city has defenders there. */
+    @GameTest(template = "floor", batch = "siege_tower_top", timeoutTicks = 1500)
+    public static void nobodyWaitsBelowATowerOrGoesOutAgain(GameTestHelper helper) {
+        Field f = Field.of(helper, 58200);
+        VehicleEntity[] towers = new VehicleEntity[1];
+        int[] docked = {-1}, out = {0};
+        CreatureEntity[] up = new CreatureEntity[1];
+        java.util.Set<UUID> in = new java.util.HashSet<>();
+        java.util.Map<UUID, Integer> below = new java.util.HashMap<>();
+        int ring = f.centre.getZ() - RING;
+        onceBuilt(helper, f, t -> {
+            if (t == 0) {
+                at(f, f.before(24));
+                party(f, 12);
+                towers[0] = f.vehicle(f.before(22).offset(9, 0, 0), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.SIEGE_TOWER);
+                helper.assertTrue(Sieges.inParty(f.level, towers[0]), "It belongs to the siege");
+                f.night();
+                return;
+            }
+            VehicleEntity tower = towers[0];
+            var with = Sieges.forTestsStormers(f.city);
+            if (docked[0] < 0 && Sieges.forTestsLine(f.server, f.city).towerDocks(tower.getX() - f.centre.getX() - 0.5, tower.getZ() - f.centre.getZ() - 0.5).isPresent()) {
+                docked[0] = t;
                 order(f, dev.primordia.core.field.FieldCommand.Say.GO, tower.blockPosition());
+                up[0] = Sieges.forTestsDefenders(f.level, f.city).stream().filter(e -> !e.isDowned() && !e.isPassenger()).findFirst().orElseThrow();
+                up[0].teleportTo(tower.getX(), tower.getBoundingBox().maxY, tower.getZ());
             }
-            if (t == 700) {
-                int ring = f.centre.getZ() - RING;
-                var with = Sieges.forTestsStormers(f.city);
-                helper.assertTrue(with.stream().filter(e -> e.getZ() > ring).count() >= 3, "They go in over it: " + with.stream().map(e -> e.blockPosition().subtract(f.before(0)).toShortString()).toList());
-                towers[0].discard();
-                f.done();
-                helper.succeed();
+            if (t % 20 == 0) {
+                if (f.siege().fighting()) f.night();
+                unhurt(f);
+                for (CreatureEntity d : Sieges.forTestsDefenders(f.level, f.city)) d.setHealth(d.getMaxHealth());
             }
+            if (docked[0] < 0) {
+                helper.assertTrue(t < 700, "It comes to the wall: " + tower.position().subtract(Vec3.atLowerCornerOf(f.before(0))) + (tower.knockedOut() ? " knocked out" : "") + ", crew " + tower.getPassengers().size() + ", troops " + with.stream().map(e -> e.blockPosition().subtract(f.before(0)).toShortString()).toList() + ", foes " + Sieges.forTestsDefenders(f.level, f.city).stream().filter(e -> !e.isDowned()).map(e -> e.blockPosition().subtract(f.before(0)).toShortString()).toList());
+                return;
+            }
+            for (CreatureEntity e : with) {
+                if (e.getZ() > ring + 1) in.add(e.getUUID());
+                else if (e.getZ() < ring - 4 && in.contains(e.getUUID())) out[0]++;
+                else if (!in.contains(e.getUUID()) && Math.hypot(e.getX() - tower.getX(), e.getZ() - tower.getZ()) < 5.5
+                        && (e.getTarget() == null || Math.abs(e.getTarget().getY() - e.getY()) > 1.5)) below.merge(e.getUUID(), 1, Integer::sum);
+            }
+            if (t < docked[0] + 300) return;
+            helper.assertTrue(!tower.getBoundingBox().expandTowards(0, 1, 0).contains(up[0].position()), "Nobody stands on top of it: " + up[0].position().subtract(tower.position()));
+            helper.assertTrue(in.size() >= 6, "Most are in: " + with.stream().map(e -> e.blockPosition().subtract(f.before(0)).toShortString()).toList());
+            helper.assertTrue(below.values().stream().allMatch(n -> n <= 100), "Nobody waits beside it but to fight: " + below.values());
+            helper.assertTrue(out[0] == 0, "and whoever is in stays in: " + out[0]);
+            tower.discard();
+            f.done();
+            helper.succeed();
         });
     }
 }

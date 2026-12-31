@@ -13,6 +13,8 @@ public enum FoeState {
     RUNNING,
     /** Its engines are out, but its shield holds. */
     LIMPING,
+    /** Engines out and shield empty, but a ship of its party still fights beside it: its engines will start again. */
+    COVERED,
     /** It struck its colours: it will hear terms. */
     STRUCK,
     /** Disabled: engines out and shield empty. */
@@ -28,8 +30,8 @@ public enum FoeState {
     }
 
     /** The first that fits, the most settled first. */
-    public static FoeState of(boolean leaving, boolean adrift, boolean gaveUp, boolean struck, boolean running, boolean enginesOut, boolean mending) {
-        return leaving ? LEAVING : adrift ? ADRIFT : gaveUp ? GAVE_UP : struck ? STRUCK : running ? RUNNING : enginesOut ? LIMPING : mending ? MENDING : FIGHTING;
+    public static FoeState of(boolean leaving, boolean adrift, boolean gaveUp, boolean struck, boolean running, boolean enginesOut, boolean covered, boolean mending) {
+        return leaving ? LEAVING : adrift ? ADRIFT : gaveUp ? GAVE_UP : struck ? STRUCK : running ? RUNNING : covered ? COVERED : enginesOut ? LIMPING : mending ? MENDING : FIGHTING;
     }
 
     /** What to tell the crew to do, as the end of a language key. */
@@ -39,6 +41,7 @@ public enum FoeState {
             case ADRIFT -> "adrift";
             case GAVE_UP -> "gave_up";
             case STRUCK -> "struck";
+            case COVERED -> "covered";
             default -> !inRange ? "out_of_range" : this == RUNNING ? "running" : shieldHolds ? this == LIMPING ? "limping" : "shield"
                     : !canDisable ? "hull" : aim == AimRules.Aim.ENGINES ? "engines" : "open";
         };
