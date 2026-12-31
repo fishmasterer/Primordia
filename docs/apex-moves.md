@@ -1,17 +1,21 @@
 # Apex moves
 
 Dealing with an apex teaches the player its own move: a helpful one if they befriended it, a fighting one if they defeated it. Design:
-https://claude.ai/artifact/5P7fUdDnUVUPNfJ9uXzZAA. Four of the thirteen apexes have theirs so far.
+https://claude.ai/artifact/5P7fUdDnUVUPNfJ9uXzZAA. All thirteen teach theirs, and four have a scene so far.
 
 - **When.** Won with the apex, at any time. Locked until the player founds (or joins) a tribe or becomes King of creatures. The server says once that all of them are ready.
 - **Which.** Worked out from `Hunts.befriended` and `Hunts.defeated`; only the ready one, the end of the shared rest and "was told" are saved (`Hunts.move`).
-  A land that is only `dealt` (an old save) is asked about once on the Trophies page.
-- **Numbers and pure rules**: `core/tribe/ApexMove`. **Who may, and what all moves share**: `neoforge/apexmove/ApexPowers`. **What each does**: `HelpfulMoves`, `FightingMoves`.
+  A land that is only `dealt` (an old save) is asked about once on the Trophies page, and the player is told so once a visit.
+- **Numbers and pure rules**: `core/tribe/ApexMove`. **Who may, and what all moves share**: `neoforge/apexmove/ApexPowers`. **What each does**: `HelpfulMoves`, `FightingMoves`, `HomeMoves`, `FarMoves`, `Clamped`, `DeepMoves`, and `client/ClickSight` for what Click shows.
 - **No stacking.** Nobody a move held, pulled, threw or knocked down can be again for 10 seconds, whoever does it, and a Pit Snare and a move don't add up.
 - **Whom.** The wild, monsters, rivals and raiders. Never a player or anything that belongs to one: no two tribes can declare a fight on each other yet.
 - **Against an apex** the moves are weaker, so that they decide no fight: it is never moved or knocked down, takes half of a wide blow, its stagger bar fills by a
   tenth and not a quarter, Roll softens none of its blows and Shell lets 35% through.
-- **Blocks.** Ram and Slates break only what the player could break there by hand. Fighting moves change no block. Ram and Anchor don't work in arenas, battlefields or ship rooms.
+- **Blocks.** Ram, Slates, Mow and Fell break only what the player could break there by hand. Fighting moves change no block. Snow and vines go only where the player could build, into air, and are gone after a while
+  (their blocks see to that themselves, after a restart too). Ram, Anchor, Clamp, Snow Ramp, Vine and Bubble don't work in arenas, battlefields or ship rooms.
+- **Clamp.** A chest is saved with its player (`primordia:clamped`, format `clamped` v1) until it stands somewhere again, over a death too, and one whose loot isn't
+  settled can't be taken. An animal stays in the world, held over its player's head, and is let go when they leave. Clamp rests from the setting down.
+- **The Nether's.** The Ashen Ribwalker has no arena and is not in `Hunts`: `Goals.nether()` says how it ended, and its land is `NETHER`.
 - **Seen.** The player's body borrows the apex's own clip (`client/ApexMoveClient.borrow`), and the effects are the apex's own (`ApexFx`).
 
 ## The granting
