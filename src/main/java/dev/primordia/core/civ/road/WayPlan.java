@@ -19,8 +19,6 @@ public final class WayPlan {
     public static final int REACH = WIDE * CELL;
     /** What a column counts for on a road, more for one in water, which is swum a little slower than walked, and more for a step up that has to be jumped or walked round. */
     private static final double ROAD = 0.5, WATER = 0.6, STEP = 6;
-    /** The highest step up or down on any way. */
-    private static final int MOST = 3;
     /** The next point it walks to is no farther on than this; further off its way than the second it has left it; with less than the third to go the next stretch is due. */
     private static final double AHEAD = 14, OFF = 14, LEFT = 24;
     /** How near a point one may stop and count as there. */
@@ -127,7 +125,7 @@ public final class WayPlan {
         for (int i = 1; i <= CELL; i++) {
             int x = mid(cx) + dx * i, z = mid(cz) + dz * i, y = h.y(x, z);
             if (y == Footing.Ground.UNKNOWN) return cost;
-            if (Math.abs(y - last) > MOST) return Double.POSITIVE_INFINITY;
+            if (!h.goes(last, y, x, z)) return Double.POSITIVE_INFINITY;
             if (y - last > 1) cost += STEP;
             if (h.wet(x, z)) cost += WATER;
             last = y;
@@ -156,6 +154,10 @@ public final class WayPlan {
         int y(int x, int z) {
             int i = z * side + x;
             return y[i] == NEW ? y[i] = g.y(ox + x, oz + z) : y[i];
+        }
+
+        boolean goes(int from, int to, int x, int z) {
+            return g.goes(from, to, ox + x, oz + z);
         }
 
         boolean wet(int x, int z) {

@@ -94,7 +94,7 @@ final class WayFinder {
         Footing.Ground top = Grounds.of(level);
         int own = Mth.floor(v.getY() + 0.5);
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        return CrewGround.land(new Footing.Ground() {
+        return CrewGround.land(CrewGround.spanned(new Footing.Ground() {
             @Override
             public int y(int x, int z) {
                 int y = top.y(x, z);
@@ -113,7 +113,17 @@ final class WayFinder {
                 int y = y(x, z);
                 return !level.getFluidState(at.set(x, y - 1, z)).isEmpty() || !level.getFluidState(at.set(x, y, z)).isEmpty();
             }
-        }, v.isInWater());
+
+            @Override
+            public int up() {
+                return v.climbsHere();
+            }
+
+            @Override
+            public boolean bank(int x, int z) {
+                return Climbing.bank(level, at.set(x, y(x, z) - 1, z), level.getBlockState(at));
+            }
+        }, (int) v.spans(0)), v.isInWater());
     }
 
     /** The water a boat is on: as high as where it floats, with room over it. */
@@ -141,6 +151,6 @@ final class WayFinder {
     static boolean drops(ServerLevel level, VehicleEntity v, double x, double z) {
         if (!v.onGround() || under(level, v)) return false;
         int cx = Mth.floor(x), cz = Mth.floor(z);
-        return Grounds.there(level, cx, cz) && level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, cx, cz) < v.getY() - STEP;
+        return Grounds.there(level, cx, cz) && CrewGround.spanned(Grounds.of(level), (int) v.spans(0)).y(cx, cz) < v.getY() - STEP;
     }
 }
