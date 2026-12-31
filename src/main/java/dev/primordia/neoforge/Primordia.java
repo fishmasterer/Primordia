@@ -79,6 +79,11 @@ public final class Primordia {
             () -> EntityType.Builder.<dev.primordia.neoforge.tidepool.DriftMorsel>of(dev.primordia.neoforge.tidepool.DriftMorsel::new, MobCategory.MISC)
                     .sized(0.06f, 0.06f).clientTrackingRange(4).updateInterval(4).build("drift_morsel"));
 
+    /** A lump of food, eggs or ice in the Tide Pool, to be opened (see tidepool.PoolFind). */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.tidepool.PoolFind>> POOL_FIND = ENTITIES.register("pool_find",
+            () -> EntityType.Builder.<dev.primordia.neoforge.tidepool.PoolFind>of(dev.primordia.neoforge.tidepool.PoolFind::new, MobCategory.MISC)
+                    .sized(0.42f, 0.42f).clientTrackingRange(4).updateInterval(3).build("pool_find"));
+
     /** A wild creature's body after a hunt: take a part, or feed from it (see remains.RemainsEntity). */
     public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.remains.RemainsEntity>> REMAINS = ENTITIES.register("remains",
             () -> EntityType.Builder.<dev.primordia.neoforge.remains.RemainsEntity>of(dev.primordia.neoforge.remains.RemainsEntity::new, MobCategory.MISC)

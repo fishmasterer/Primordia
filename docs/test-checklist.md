@@ -18,6 +18,21 @@ Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it the
 - [ ] Save, quit and load again after trying the new systems.
   - **Should happen:** Nothing is lost.
 
+### Food too big, eggs and ice
+
+Things in the Tide Pool that have to be opened.
+
+**Set it up:** A Spawnling in a pool, with a lump of food, eggs and ice in the water ahead. Only before you have a tribe.
+
+- [ ] Bite the red or green lump with a click.
+  - **Should happen:** A line says it is too big for you, and it is pushed away.
+- [ ] Sprint and swim into the lump, mouth first.
+  - **Should happen:** Bits come off. After three times it falls apart, and you can eat the bits.
+- [ ] Stay within 3 blocks of the eggs for 20 seconds.
+  - **Should happen:** They hatch into two small swimmers that hurt nobody.
+- [ ] Swim against the ice and stay there for 9 seconds.
+  - **Should happen:** It gets smaller, then breaks. There is food in it, and sometimes a part.
+
 ### Dances, clips and postcards
 
 See your creature dance, and send a picture of it.
