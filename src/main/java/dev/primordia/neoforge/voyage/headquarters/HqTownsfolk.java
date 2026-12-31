@@ -325,7 +325,7 @@ public final class HqTownsfolk {
         if (!action.startsWith(BUY) && !action.startsWith(CHART) && !action.equals(ASK)) return false;
         HqVisits.Here h = HqVisits.here(p).orElse(null);
         HqFolk.Post post = h == null ? null : post(h, m).orElse(null);
-        if (post == null) return true;
+        if (post == null || !HqVisits.open(p, h.empire(), HqPlace.EXCHANGE)) return true; // nobody deals with an enemy
         if (action.equals(ASK)) {
             List<CityTalkPayload.Action> acts = post.job() == HqFolk.Job.SELLER ? wares(p, h, post) : post.job() == HqFolk.Job.PILOT ? charts(p, h) : List.of();
             acts = new ArrayList<>(acts);
