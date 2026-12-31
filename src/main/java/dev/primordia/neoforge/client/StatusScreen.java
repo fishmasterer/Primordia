@@ -213,7 +213,7 @@ public class StatusScreen extends Screen {
         g.drawString(font, dna, x + 24, fy, T.dna(), false);
         int after = x + 24 + font.width(dna) + 12;
         Tidepool.icon(g, "parts", after, fy - 1);
-        String parts = ClientState.unlocked().size() + " parts";
+        String parts = dev.primordia.core.genome.CoatPatterns.parts(ClientState.unlocked()) + " parts";
         g.drawString(font, parts, after + 12, fy, T.text(), false);
         String styleText = style != StageGoals.Style.NONE ? Tidepool.tr("status.style", style.displayName)
                 : Tidepool.tr("status.leaning", StageGoals.style(ClientState.socialActs(), ClientState.predatorActs()).displayName);
