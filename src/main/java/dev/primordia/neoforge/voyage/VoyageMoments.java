@@ -35,7 +35,7 @@ public final class VoyageMoments {
     public static final double NEAR = 96;
 
     /** What was sent to whom, for tests: memory only. */
-    private static final ServerScoped<List<Map.Entry<UUID, VoyageMomentPayload>>> SENT = ServerScoped.of(ArrayList::new);
+    private static final ServerScoped<List<Map.Entry<UUID, VoyageMomentPayload>>> SENT = ServerScoped.of(ArrayList::new); // memory-only: what was sent, for the tests
 
     /** A player has come down on the first planet of their life. */
     static void landed(ServerPlayer p, String planetId, Planet planet) {
