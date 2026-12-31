@@ -25,6 +25,7 @@ import dev.primordia.neoforge.voyage.EmpireShips;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Jumps;
 import dev.primordia.neoforge.voyage.Outposts;
+import dev.primordia.neoforge.voyage.Planets;
 import dev.primordia.neoforge.voyage.RelicHunt;
 import dev.primordia.neoforge.voyage.SpaceTests;
 import dev.primordia.neoforge.voyage.StarWars;
@@ -128,6 +129,8 @@ final class LastLooks {
             LOG.info("Last looks: {}", SpaceTests.hail(p));
         }));
         HomeShots.await("look call", 400, () -> mc.screen instanceof HailScreen && !VoyageMoment.due());
+        // A town that never spoke to them chooses its first words before it trades.
+        HomeShots.step("look first words", 20, false, () -> { if (mc.screen instanceof HailScreen s) s.send("tone_plain", ""); });
         HomeShots.step("look-relic-trade", 40, true, () -> { if (mc.screen instanceof HailScreen s) s.devTab(0); });
         HomeShots.step("look over", 20, false, () -> {
             mc.setScreen(null);
@@ -140,7 +143,8 @@ final class LastLooks {
         return Voyage.Data.get(p.server).outposts(Voyage.town(p).orElseThrow().id()).values().stream().filter(o -> o.planet().equals(WORLD)).findFirst().orElseThrow();
     }
 
-    private static Star star(ServerPlayer p) { return Galaxies.galaxy(p.server).star(StarWars.star(p.server, WORLD)).orElseThrow(); }
+    /** A story planet's star is known by its role. */
+    private static Star star(ServerPlayer p) { return Galaxies.galaxy(p.server).role(Planets.get(WORLD).orElseThrow().starRole()); }
 
     /** The town's stage ended in a union today, with one city beside it. */
     private static void unite(ServerPlayer p) {
