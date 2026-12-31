@@ -36,6 +36,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -50,7 +51,6 @@ public final class CapitalBlocks {
 
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Primordia.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Primordia.MODID);
-    private static final Map<HqKind, List<DeferredItem<BlockItem>>> SETS = new EnumMap<>(HqKind.class);
     private static final EnumProperty<DyeColor> DYE = EnumProperty.create("dye", DyeColor.class);
 
     /** What wears a dye, which the client paints it with. Only a city has these: anyone else has wool and banners of their own. */
@@ -58,8 +58,12 @@ public final class CapitalBlocks {
     public static final DeferredBlock<Block> PANEL = BLOCKS.register("capital_panel", () -> new Dyed(dyed(SoundType.WOOD)));
     public static final DeferredBlock<Block> BANNER = BLOCKS.register("capital_banner", () -> new Banner(dyed(SoundType.WOOL).noOcclusion().noCollission()));
 
-    static {
-        Livery.SETS.forEach((kind, set) -> SETS.put(kind, set(kind, set)));
+    private static final Map<HqKind, List<DeferredItem<BlockItem>>> SETS = sets();
+
+    private static Map<HqKind, List<DeferredItem<BlockItem>>> sets() {
+        Map<HqKind, List<DeferredItem<BlockItem>>> all = new EnumMap<>(HqKind.class);
+        Livery.SETS.forEach((kind, set) -> all.put(kind, set(kind, set)));
+        return Collections.unmodifiableMap(all);
     }
 
     private static BlockBehaviour.Properties dyed(SoundType sound) {
@@ -231,14 +235,16 @@ public final class CapitalBlocks {
     private static final class Slope extends Block {
         static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
         static final EnumProperty<Form> SHAPE = EnumProperty.create("shape", Form.class);
-        private static final Map<Form, Map<Direction, VoxelShape>> SHAPES = new EnumMap<>(Form.class);
+        private static final Map<Form, Map<Direction, VoxelShape>> SHAPES = shapes();
 
-        static {
+        private static Map<Form, Map<Direction, VoxelShape>> shapes() {
+            Map<Form, Map<Direction, VoxelShape>> all = new EnumMap<>(Form.class);
             for (Form f : Form.values()) {
                 Map<Direction, VoxelShape> turned = new EnumMap<>(Direction.class);
                 for (Direction d : Direction.Plane.HORIZONTAL) turned.put(d, courses(f, d));
-                SHAPES.put(f, turned);
+                all.put(f, Collections.unmodifiableMap(turned));
             }
+            return Collections.unmodifiableMap(all);
         }
 
         Slope(Properties p) {
