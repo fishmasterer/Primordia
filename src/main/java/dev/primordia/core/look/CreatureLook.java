@@ -1063,7 +1063,8 @@ public final class CreatureLook {
         Frame headFrame = new Frame(headCentre, hRight, hy, hz);
         Vec3 headBack = headCentre.sub(hz.scale((head.d / 2.0 - 1) * PX));
         boolean threat = attack > 0 && !face.downed();
-        int headFrom = 0, headTo = 0;
+        int headFrom = 0, headTo = 0, napeFrom = 0, napeTo = 0;
+        Nape nape = null;
         if (kit != null) {
             Vec3 neckFrom = neckBase.add(flatFwd.scale(-PX));
             // The neck runs from the chest to the back of the sculpted head (not the plain box's), and is stretched
@@ -1111,7 +1112,12 @@ public final class CreatureLook {
                 Vec3 st = kit.scale(s.group(), longer);
                 int cut = out.size();
                 pose(out, kit.art(), s.at(), bp, 0, 0, b -> kit.has(b.name()) && kit.art().geo().under(b, s.group()) && !(fight.get(FightPose.Ch.BARE) > 0 && ApexParts.shell(kit.art(), b)), st);
-                if (s.group().equals("neck") && rig.neck() != null) curve(out, cut, s.at(), s.reach(), rig.neck(), rig.neckLength(), longer, neckTurn);
+                if (s.group().equals("neck") && rig.neck() != null) {
+                    nape = new Nape(s.at(), s.reach(), rig.neck(), rig.neckLength(), neckTurn);
+                    curve(out, cut, nape, longer);
+                    napeFrom = cut;
+                    napeTo = out.size();
+                }
                 if (s.group().equals("head")) headTo = out.size();
                 DressPainter.Region r = DressPainter.region(s.group());
                 if (groups != null) while (groups.size() < out.size()) groups.add(r);
@@ -1439,10 +1445,12 @@ public final class CreatureLook {
             }
             if (TroopParts.is(p.partId())) TroopMotion.add(bp, art, "", fight, t);
             boolean onHead = p.seg() >= HEAD_SEG;
-            Frame f = onHead ? headSurface(headFrame, head, p.seg(), p.angleDeg()) : surface(spine, p.seg(), p.angleDeg());
+            Nape on = nape != null && p.seg() > piece(Kind.CHEST).s1 ? nape : null; // up to there the chest covers it
+            int hideFrom = on != null ? napeFrom : posedAt.get()[1], hideTo = on != null ? napeTo : posedAt.get()[2];
+            Frame f = onHead ? headSurface(headFrame, head, p.seg(), p.angleDeg()) : on != null ? on.surface(along(p.seg()), p.angleDeg()) : surface(spine, p.seg(), p.angleDeg());
             if (kit != null) {
                 Frame at = f;
-                f = seat(2 * i, f, () -> onHead ? onSkull(out, skullFrom, skullTo, at, headFrame) : onBack(out, at, p.partId()));
+                f = seat(2 * i, f, () -> onHead ? onSkull(out, skullFrom, skullTo, at, headFrame) : on != null ? onHide(out, hideFrom, hideTo, at) : onBack(out, at, p.partId()));
             }
             double grow = LocomotionLook.size(p.scale()) * size(p.partId(), def.slot().is(PartSlot.DETAIL)) * (TroopParts.is(p.partId()) ? TroopMotion.swell(p.partId(), fight) : 1) * inProportion(art, onHead);
             List<Mount> held = new ArrayList<>(List.of(new Mount(Hold.SURFACE, f, 1, 1, f.o())));
@@ -1450,10 +1458,10 @@ public final class CreatureLook {
             pose(out, art, turned(f, p.shape()), bp, 0, 0, b -> true, stretch(p.shape(), def.slot(), false).scale(grow));
             if (troop.worn().containsKey(p.partId())) seated.put(p.partId(), new int[]{partFrom, out.size()});
             if (p.mirror()) {
-                Frame m = onHead ? headSurface(headFrame, head, p.seg(), 360 - p.angleDeg()) : surface(spine, p.seg(), 360 - p.angleDeg());
+                Frame m = onHead ? headSurface(headFrame, head, p.seg(), 360 - p.angleDeg()) : on != null ? on.surface(along(p.seg()), 360 - p.angleDeg()) : surface(spine, p.seg(), 360 - p.angleDeg());
                 if (kit != null) {
                     Frame at = m;
-                    m = seat(2 * i + 1, m, () -> onHead ? onSkull(out, skullFrom, skullTo, at, headFrame) : onHide(out, posedAt.get()[1], posedAt.get()[2], at));
+                    m = seat(2 * i + 1, m, () -> onHead ? onSkull(out, skullFrom, skullTo, at, headFrame) : onHide(out, hideFrom, hideTo, at));
                 }
                 held.add(new Mount(Hold.SURFACE, m, -1, 1, m.o()));
                 pose(out, art, turned(m, p.shape().mirrored()), bp, 0, 0, b -> true, stretch(p.shape(), def.slot(), false).scale(grow));
@@ -2208,11 +2216,52 @@ public final class CreatureLook {
     /** About how long each length of a bent neck is, in blocks, and how far two of them reach into each other. */
     private static final double NECK_LENGTH = 0.3, NECK_JOIN = 0.6 * PX;
 
+    /** How far along the neck a spot on the spine is, from 0 at the shoulders to 1 behind the head. */
+    private double along(double seg) {
+        Piece neck = piece(Kind.NECK);
+        return clamp((seg - neck.s0) / (neck.s1 - neck.s0), 0, 1);
+    }
+
+    /** A bent neck: the frame and the reach it would have if it were straight, and the curve it is laid along in a few stiff lengths. */
+    private record Nape(Frame at, double reach, Neck neck, double length, double turn) {
+        int lengths() {
+            return Math.max(2, Math.min(5, (int) Math.round(length / NECK_LENGTH)));
+        }
+
+        /** The middle of a length, before the bend. */
+        Vec3 straight(int k) {
+            return at.o().add(at.z().scale(reach * ((k + 0.5) / lengths() - 0.5)));
+        }
+
+        /** The middle of a length, on the curve. */
+        Vec3 middle(int k) {
+            double t = (k + 0.5) / lengths();
+            return straight(k).add(at.y().scale(reach * Math.toRadians(neck.bow()) * (t - t * t))).add(at.x().scale(reach * -0.5 * turn * (t - t * t)));
+        }
+
+        /** A direction on the straight neck, turned with a length of it. */
+        Vec3 bend(int k, Vec3 v) {
+            double off = 1 - 2 * (k + 0.5) / lengths();
+            return BodyMesher.rotate(BodyMesher.rotate(v, at.x(), -Math.toRadians(neck.bow()) * off), at.y(), -0.5 * turn * off);
+        }
+
+        /** Where a part stands: on the neck's middle line, facing out of it at the angle (0 = top, 90 = right), stiff with the length it is on. */
+        Frame surface(double t, double angleDeg) {
+            int k = (int) clamp(Math.floor(t * lengths()), 0, lengths() - 1);
+            double a = Math.toRadians(angleDeg);
+            Vec3 out = at.y().scale(Math.cos(a)).add(at.x().scale(Math.sin(a))), z = bend(k, at.z()), y = bend(k, out);
+            return new Frame(middle(k).add(z.scale(reach * (t - (k + 0.5) / lengths()))), y.cross(z).normalize(), y, z);
+        }
+    }
+
     /**
      * Bends a drawn neck: every box from {@code first} on is cut at the same few places and each length turned as one, along a
      * curve that leaves the shoulders steeper than it meets the head and leans into a turn, thick at the root and slimmer behind the head.
      */
-    private static void curve(List<OrientedBox> out, int first, Frame at, double reach, Neck neck, double length, double longer, double turn) {
+    private static void curve(List<OrientedBox> out, int first, Nape nape, double longer) {
+        Frame at = nape.at();
+        Neck neck = nape.neck();
+        double reach = nape.reach();
         List<OrientedBox> straight = new ArrayList<>(out.subList(first, out.size()));
         out.subList(first, out.size()).clear();
         // Only what runs the whole neck is drawn out with it: the shoulders' own swelling stays at the shoulders, and a cheek ruff by the cheeks.
@@ -2223,13 +2272,12 @@ public final class CreatureLook {
             double end = here < 0 ? -reach / 2 : reach / 2, to = end + (here - end) / longer;
             straight.set(i, new OrientedBox(b.center().add(at.z().scale(to - here)), b.ax(), b.ay(), b.az(), b.hx(), b.hy(), b.hz() / longer, b.paint(), b.skin()));
         }
-        double up = Math.toRadians(neck.bow()), aside = -0.5 * turn;
-        int n = Math.max(2, Math.min(5, (int) Math.round(length / NECK_LENGTH)));
-        for (int k = 0; k < n; k++) {
-            double t = (k + 0.5) / n, thick = neck.root() + (neck.tip() - neck.root()) * k / (n - 1), rise = up * (1 - 2 * t), lean = aside * (1 - 2 * t);
-            Vec3 mid = at.o().add(at.z().scale(reach * (t - 0.5)));
-            Vec3 on = mid.add(at.y().scale(reach * up * (t - t * t))).add(at.x().scale(reach * aside * (t - t * t)));
-            java.util.function.UnaryOperator<Vec3> bend = v -> BodyMesher.rotate(BodyMesher.rotate(v, at.x(), -rise), at.y(), lean);
+        int n = nape.lengths();
+        for (int length = 0; length < n; length++) {
+            int k = length;
+            double thick = neck.root() + (neck.tip() - neck.root()) * k / (n - 1);
+            Vec3 mid = nape.straight(k), on = nape.middle(k);
+            java.util.function.UnaryOperator<Vec3> bend = v -> nape.bend(k, v);
             for (OrientedBox b : straight) {
                 double along = b.az().dot(at.z()), here = b.center().sub(at.o()).dot(at.z());
                 double lo = -1, hi = 1;
