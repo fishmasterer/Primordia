@@ -1,0 +1,111 @@
+{
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "r": "primordia:block/station/rail",
+    "t": "primordia:block/station/trim_end",
+    "particle": "primordia:block/station/trim"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        12,
+        0
+      ],
+      "to": [
+        9,
+        14,
+        8
+      ],
+      "faces": {
+        "west": {
+          "texture": "#t",
+          "uv": [
+            0,
+            0,
+            8,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#t",
+          "uv": [
+            0,
+            0,
+            8,
+            2
+          ]
+        },
+        "up": {
+          "texture": "#t",
+          "uv": [
+            0,
+            0,
+            8,
+            2
+          ]
+        },
+        "down": {
+          "texture": "#t",
+          "uv": [
+            0,
+            0,
+            8,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        7.5,
+        6,
+        0
+      ],
+      "to": [
+        8.5,
+        7,
+        8
+      ],
+      "faces": {
+        "west": {
+          "texture": "#t",
+          "uv": [
+            0,
+            12,
+            8,
+            13
+          ]
+        },
+        "east": {
+          "texture": "#t",
+          "uv": [
+            0,
+            12,
+            8,
+            13
+          ]
+        },
+        "up": {
+          "texture": "#t",
+          "uv": [
+            0,
+            12,
+            8,
+            13
+          ]
+        },
+        "down": {
+          "texture": "#t",
+          "uv": [
+            0,
+            12,
+            8,
+            13
+          ]
+        }
+      }
+    }
+  ]
+}

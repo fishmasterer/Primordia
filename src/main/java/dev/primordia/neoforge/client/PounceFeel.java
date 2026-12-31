@@ -37,9 +37,9 @@ public final class PounceFeel {
         var in = e.getInput();
         boolean able = self != null && !self.downed && PrimordiaConfig.get(PrimordiaClientConfig.POUNCE) && !p.isUsingItem() && p.hurtTime == 0 && !p.isInWater() && !p.isInLava() && !p.onClimbable()
                 && !p.isPassenger() && !p.isFallFlying() && !p.isNoGravity() && !p.getAbilities().flying && !p.isSpectator() && !ScrambleFeel.on() && !dev.primordia.neoforge.form.Movement.isGliding(p);
-        double dx = p.getX() - p.xo, dz = p.getZ() - p.zo, scale = self == null ? 1 : self.drawScale(p);
+        double scale = self == null ? 1 : self.drawScale(p);
         var body = self == null ? new Pounce.Body(0.9, 1) : Pounce.Body.of(self.rig().plan(), self.genome.spineLength() * scale, self.genome.maxRadius() * scale);
-        var does = POUNCE.tick(body, new Pounce.Tick(able, p.onGround(), in.shiftKeyDown, in.jumping, in.forwardImpulse > 0, p.isSprinting(), Math.hypot(dx, dz), Math.atan2(dx, dz),
+        var does = POUNCE.tick(body, new Pounce.Tick(able, p.onGround(), in.shiftKeyDown, in.jumping, in.forwardImpulse > 0, p.isSprinting(), p.getX(), p.getZ(),
                 -Math.toRadians(p.getYRot()), p.getLookAngle().y, p.getMainHandItem().getItem() instanceof BlockItem || p.getOffhandItem().getItem() instanceof BlockItem));
         if (does == null) return;
         if (does.leaps()) {

@@ -1606,10 +1606,13 @@ public final class VoyageTests {
         java.util.function.BiFunction<Integer, Integer, java.util.function.ToIntFunction<String>> tiers = (stars, allies) -> b -> b.equals("star_charted") ? stars : b.equals("alliance") ? allies : 0;
         check("a new pilot has neither, nor can buy one", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(1, 0)).isEmpty() && !rift.onSale(tiers.apply(1, 0)));
         check("25 stars put the Rift drive on sale", rift.stars() == 25 && rift.onSale(tiers.apply(2, 0)) && !rift.given(tiers.apply(2, 0)) && !heart.onSale(tiers.apply(2, 0)));
-        check("one alliance gives it", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(0, 1)).equals(Set.of("ring4")));
+        check("one alliance gives nothing, three the Rift drive", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(0, 1)).isEmpty() && dev.primordia.core.voyage.DriveLicences.given(tiers.apply(0, 2)).equals(Set.of("ring4")));
+        check("they cost 20,000 and 60,000", rift.price() == 20_000 && heart.price() == 60_000);
+        check("whoever had them for fewer keeps them", dev.primordia.core.voyage.DriveLicences.oldGifts(0).isEmpty() && dev.primordia.core.voyage.DriveLicences.oldGifts(2).equals(java.util.List.of("ring4"))
+                && dev.primordia.core.voyage.DriveLicences.oldGifts(3).equals(java.util.List.of("ring4", "ring5")));
         check("so do 100 stars, for a pilot at war with everyone, and they put the Heart drive on sale", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(3, 0)).equals(Set.of("ring4")) && heart.onSale(tiers.apply(3, 0)));
-        check("three alliances give both", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(0, 2)).equals(Set.of("ring4", "ring5")));
-        check("the Shipyard says how", dev.primordia.core.voyage.ShipRules.howFound("ring4").contains("25 stars") && dev.primordia.core.voyage.ShipRules.howFound("ring5").contains("3 alliances"));
+        check("eight alliances give both", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(0, 3)).equals(Set.of("ring4", "ring5")));
+        check("the Shipyard says how", dev.primordia.core.voyage.ShipRules.howFound("ring4").contains("25 stars") && dev.primordia.core.voyage.ShipRules.howFound("ring4").contains("3 alliances") && dev.primordia.core.voyage.ShipRules.howFound("ring5").contains("8 alliances"));
         Set<String> old = new java.util.HashSet<>(Set.of("ring2", "landed:primordia:hush", "oldmark:primordia:hush", "oldmark:primordia:selke", "oldmark:primordia:scald", "oldmark:primordia:brumal"));
         check("four old marks weren't enough", !dev.primordia.core.voyage.DriveLicences.hadOpened(old, "primordia:kiln", 7));
         old.add("oldmark:primordia:loft");
