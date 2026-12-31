@@ -123,7 +123,7 @@ public final class EmpireDeals {
 
     // ---- peace ------------------------------------------------------------------------------------------------
 
-    /** The five sums peace may be offered for, at the highest rank of the town's members who are on. */
+    /** The five sums peace may be offered for, at the highest rank of the town's members who are on. The Gloam have one price, in {@link GloamPeace}. */
     static int[] peaceOffers(ServerPlayer p, UUID town) {
         int rank = Deeds.topRank(p.server, town, q -> true);
         int[] out = new int[Deals.PEACE_OFFERS.length];
@@ -160,6 +160,12 @@ public final class EmpireDeals {
         } else Standing.feel(server, town, empireId, EmpireDeeds.BAD_OFFER, 1, p);
         Notify.bar(p, answer.peace ? Notify.Tone.NEWS : Notify.Tone.NOTE, "voyage.deal.peace." + answer.name().toLowerCase(java.util.Locale.ROOT), e.name(), Money.text(sum));
         return Optional.of("peace_" + answer.name().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    /** Gives a sum back to whichever paid it: the town fund, or else this player's purse. */
+    static void refund(ServerPlayer p, UUID town, int sum, Optional<dev.primordia.core.money.Bank.Payer> payer, String reason) {
+        if (payer.equals(Optional.of(dev.primordia.core.money.Bank.Payer.FUND))) Money.earnFund(p.server, town, sum, reason);
+        else Money.earn(p, sum, reason);
     }
 
     /** Whether an empire that has lost {@code beaten} parties to a town sues for peace now. */
@@ -676,8 +682,7 @@ public final class EmpireDeals {
         if (payer.isEmpty()) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_money", Money.text(target.price())); return Optional.empty(); }
         if (!Money.payForTown(p, town, target.price(), MoneyRules.STRIKE)) return Optional.empty();
         if (!EmpireMinds.raid(server, allyId, target.star())) {
-            if (payer.get() == dev.primordia.core.money.Bank.Payer.FUND) Money.earnFund(server, town, target.price(), MoneyRules.STRIKE);
-            else Money.earn(p, target.price(), MoneyRules.STRIKE);
+            refund(p, town, target.price(), payer, MoneyRules.STRIKE);
             return Optional.empty();
         }
         markToday(server, asked);

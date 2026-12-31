@@ -971,6 +971,22 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /** deeds v2 -> v3: a drive now takes more alliances, and whoever had one by the old count keeps it, once. */
+    @GameTest(template = "floor", batch = "save")
+    public static void drivesAlliancesGaveAreKept(GameTestHelper helper) {
+        CompoundTag up = Versioned.upgrade(tag("{DataVersion:2,Players:{none:{Subjects:{star_charted:[\"1\"]}},one:{Subjects:{alliance:[\"a\"]}},three:{Subjects:{alliance:[\"a\",\"b\",\"c\"]}}}}"), SaveFormats.DEEDS);
+        java.util.function.Function<String, java.util.List<String>> kept = who -> up.getCompound("Players").getCompound(who).getList("Drives", net.minecraft.nbt.Tag.TAG_STRING).stream().map(net.minecraft.nbt.Tag::getAsString).toList();
+        helper.assertTrue(kept.apply("none").isEmpty() && kept.apply("one").equals(java.util.List.of("ring4")) && kept.apply("three").equals(java.util.List.of("ring4", "ring5")), "Kept: " + up);
+        Versioned.stamp(up, SaveFormats.DEEDS);
+        up.getCompound("Players").getCompound("none").getCompound("Subjects").put("alliance", up.getCompound("Players").getCompound("one").getCompound("Subjects").getList("alliance", net.minecraft.nbt.Tag.TAG_STRING).copy());
+        helper.assertTrue(Versioned.upgrade(up.copy(), SaveFormats.DEEDS).equals(up), "An alliance made since gives none");
+        ServerPlayer p = TestPlayers.mock(helper);
+        dev.primordia.neoforge.voyage.Deeds.forTestsKept(p, java.util.List.of("ring4"));
+        helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.found(p).contains("ring4") && dev.primordia.neoforge.voyage.Deeds.forTestsReload(p.server).toString().contains("ring4"), "And it is theirs to fit, and saved");
+        dev.primordia.neoforge.voyage.Deeds.forTestsForget(p.server, p.getUUID(), p.getUUID());
+        helper.succeed();
+    }
+
     /** realms v8 -> v9: the sums empires had already named are 50 times as much, once, and nothing beside them moves. */
     @GameTest(template = "floor", batch = "save")
     public static void oldSumsEmpiresNamedAreWorthFiftyTimesAsMuchOnce(GameTestHelper helper) {

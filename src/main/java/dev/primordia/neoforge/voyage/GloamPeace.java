@@ -5,6 +5,7 @@ import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.faction.Relation;
 import dev.primordia.core.faction.Side;
 import dev.primordia.core.faction.Stance;
+import dev.primordia.core.voyage.Deals;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.EmpireRules;
@@ -69,20 +70,22 @@ public final class GloamPeace {
         return PeaceRules.grounded(at(server, town), marked(server, ENDED, town, -1), WorldClock.day(server));
     }
 
-    static int lots(MinecraftServer server, UUID town) {
-        return (int) marked(server, LOTS, town, 0);
+    /** The lots of spice given to them since the last peace. */
+    static long lots(MinecraftServer server, UUID town) {
+        return marked(server, LOTS, town, 0);
     }
 
     static int price(MinecraftServer server, UUID town) {
-        return PeaceRules.price(lots(server, town));
+        return Deals.gloamPeace(lots(server, town));
     }
 
-    /** A town at war with them gave them lots of spice: peace is cheaper for it. */
-    static void gave(MinecraftServer server, UUID town, String empireId, int lots) {
-        if (at(server, town)) return;
+    /** A town at war with them gave them a lot of spice. Returns what peace costs now, or empty when it was as low as it goes. */
+    static Optional<Integer> gave(MinecraftServer server, UUID town, String empireId) {
+        if (!PeaceRules.cheaper(lots(server, town))) return Optional.empty();
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
-        d.marks.merge(Talks.mark(LOTS, town, empireId), (long) lots, Long::sum);
+        d.marks.merge(Talks.mark(LOTS, town, empireId), 1L, Long::sum);
         d.setDirty();
+        return Optional.of(price(server, town));
     }
 
     // ---- making it and ending it ------------------------------------------------------------------------------
@@ -94,9 +97,10 @@ public final class GloamPeace {
         Optional<String> no = EmpireRules.refusal(EmpireRules.Ask.PEACE, r.stance(), dev.primordia.core.faction.RelationRules.MAX, Empires.changedToday(server, r));
         if (no.isPresent()) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.ask." + no.get(), e.name(), r.meter()); return false; }
         int price = price(server, town);
+        var payer = Money.payer(p, town, price);
         if (!Money.payForTown(p, town, price, MoneyRules.PEACE)) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_money", Money.text(price)); return false; }
         if (Empires.ask(server, town, id, EmpireRules.Ask.PEACE, p, true).isEmpty()) return true;
-        Money.earn(p, price, MoneyRules.PEACE); // nothing was agreed, so nothing is kept
+        EmpireDeals.refund(p, town, price, payer, MoneyRules.PEACE); // nothing was agreed, so nothing is kept
         return false;
     }
 
@@ -195,10 +199,10 @@ public final class GloamPeace {
         CompoundTag t = new CompoundTag();
         String id = gloam().orElseThrow();
         Relation r = Empires.relation(server, town.id(), id);
-        int lots = lots(server, town.id());
+        long lots = lots(server, town.id());
         List<String> allies = allies(server, town.id());
         t.putBoolean("Peace", r.stance() != Stance.WAR);
-        t.putInt("Price", PeaceRules.price(lots));
+        t.putInt("Price", Deals.gloamPeace(lots));
         t.putBoolean("Cheaper", PeaceRules.cheaper(lots));
         t.putBoolean("Today", Empires.changedToday(server, r));
         t.putBoolean("Lead", TownRoles.may(Roles.rank(server, town, p.getUUID()), TownRoles.Act.LEAD));
@@ -224,7 +228,7 @@ public final class GloamPeace {
     public static CompoundTag devScreen(boolean peace) {
         CompoundTag t = new CompoundTag();
         t.putBoolean("Peace", peace);
-        t.putInt("Price", PeaceRules.PRICE);
+        t.putInt("Price", Deals.GLOAM_PEACE);
         t.putBoolean("Cheaper", true);
         t.putBoolean("Lead", true);
         t.putInt("Reach", 66_300);

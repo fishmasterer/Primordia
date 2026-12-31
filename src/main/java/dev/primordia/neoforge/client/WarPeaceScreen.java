@@ -4,7 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.primordia.core.galaxy.deep.Backdrop;
 import dev.primordia.core.voyage.fight.PeaceLayout;
-import dev.primordia.core.voyage.fight.PeaceRules;
+import dev.primordia.core.voyage.Deals;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.ui.Fine;
@@ -149,7 +149,7 @@ public class WarPeaceScreen extends Screen implements Busy {
         if (!peace() && data.getBoolean("Cheaper")) {
             FinePress give = FinePress.word(tr("give"), () -> send("gift"));
             give.active = !data.getString("Spare").isEmpty();
-            give.setTooltip(Tooltip.create(Component.literal(give.active ? tr("give.tip", HailScreen.spiceName(dev.primordia.core.voyage.Spice.byId(data.getString("Spare")).orElseThrow()), Tidepool.number(PeaceRules.A_LOT)) : tr("give.none"))));
+            give.setTooltip(Tooltip.create(Component.literal(give.active ? tr("give.tip", HailScreen.spiceName(dev.primordia.core.voyage.Spice.byId(data.getString("Spare")).orElseThrow()), Tidepool.number(Deals.GLOAM_LOT)) : tr("give.none"))));
             // In a narrow window it stands over the others, so the lines keep their room.
             addRenderableWidget(give);
             if (narrow()) give.at(w - EDGE - give.wide(), by - 13);
@@ -280,7 +280,7 @@ public class WarPeaceScreen extends Screen implements Busy {
             String head = tr("peace");
             f.say(Component.literal(head), EDGE, y, GOLD, 0);
             boolean paid = data.getInt("Reach") >= data.getInt("Price"), cheaper = data.getBoolean("Cheaper");
-            String costs = narrow() || !cheaper ? tr("costs.short", Tidepool.number(data.getInt("Price"))) : tr("costs", Tidepool.number(data.getInt("Price")), Tidepool.number(PeaceRules.A_LOT));
+            String costs = narrow() || !cheaper ? tr("costs.short", Tidepool.number(data.getInt("Price"))) : tr("costs", Tidepool.number(data.getInt("Price")), Tidepool.number(Deals.GLOAM_LOT), Tidepool.number(Deals.GLOAM_LEAST));
             f.say(Component.literal(costs), EDGE + font.width(head) + 7, y, paid ? WHITE : BAD, 0);
             y += ROW;
             colour = SOFT;

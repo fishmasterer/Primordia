@@ -2,6 +2,7 @@ package dev.primordia.core;
 
 import com.google.gson.JsonParser;
 import dev.primordia.core.voyage.SpaceTuning;
+import dev.primordia.core.voyage.Deals;
 import dev.primordia.core.voyage.fight.DropRules;
 import dev.primordia.core.voyage.fight.FightModel;
 import dev.primordia.core.voyage.fight.FoeState;
@@ -381,10 +382,8 @@ public final class ShipFightTests {
     }
 
     static void peace() {
-        check("peace costs its price, less for each lot, to a floor", PeaceRules.price(0) == PeaceRules.PRICE && PeaceRules.price(4) == PeaceRules.PRICE - 4 * PeaceRules.A_LOT
-                && PeaceRules.price(1_000_000) == PeaceRules.LEAST && PeaceRules.price(-3) == PeaceRules.PRICE);
-        int most = (PeaceRules.PRICE - PeaceRules.LEAST) / PeaceRules.A_LOT;
-        check("lots help until the floor", PeaceRules.cheaper(most - 1) && !PeaceRules.cheaper(most));
+        int most = (Deals.GLOAM_PEACE - Deals.GLOAM_LEAST) / Deals.GLOAM_LOT;
+        check("lots make peace cheaper until the floor", PeaceRules.cheaper(0) && PeaceRules.cheaper(most - 1) && !PeaceRules.cheaper(most));
         check("allies stay at home through the peace and the day it ends", PeaceRules.grounded(true, -1, 5) && PeaceRules.grounded(false, 5, 5) && !PeaceRules.grounded(false, 5, 6) && !PeaceRules.grounded(false, -1, 5));
     }
 
@@ -407,7 +406,7 @@ public final class ShipFightTests {
             // The buttons at the end, and the lines before them.
             double x = w - PeaceLayout.EDGE - font.width(font.tr(at + "make")) - 15 - font.width(font.tr(at + "stay")) - PeaceLayout.GAP;
             if (!narrow) x -= font.width(font.tr(at + "give")) + PeaceLayout.GAP;
-            String costs = font.tr(at + "peace") + font.tr(at + (narrow ? "costs.short" : "costs"), "24,000", "500");
+            String costs = font.tr(at + "peace") + font.tr(at + (narrow ? "costs.short" : "costs"), "60,000", "1,000", "30,000");
             if (PeaceLayout.EDGE + font.width(costs) + 7 > x - 8) bad.add(costs + " " + font.width(costs) + " of " + (x - 8));
             if (!narrow && PeaceLayout.EDGE + font.width(font.tr(at + "line.any_day")) > x - 8) bad.add("line.any_day");
             for (String s : List.of("war", "peace", "made", "ended", "gift")) if (font.width(font.tr(at + "say." + s)) + 22 > w - 2 * PeaceLayout.EDGE) bad.add("say." + s);

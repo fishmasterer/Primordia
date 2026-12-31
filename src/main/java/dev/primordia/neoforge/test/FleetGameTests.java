@@ -10,7 +10,6 @@ import dev.primordia.core.galaxy.EmpireGen;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.voyage.fight.FleetRules;
-import dev.primordia.core.voyage.fight.PeaceRules;
 import dev.primordia.core.galaxy.TestPlanets;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.faction.Relations;
@@ -219,7 +218,7 @@ public final class FleetGameTests {
                 dev.primordia.neoforge.voyage.Cargo.put(r.ship, Empires.item(dev.primordia.core.voyage.Spice.values()[0]), dev.primordia.core.voyage.SpiceRules.LOT);
                 helper.assertTrue(Empires.act(r.p, GloamPeace.PLACE, "gift", "", true), "They take a lot of spice from an enemy");
                 int price = GloamPeace.forTestsPrice(server, town);
-                helper.assertTrue(price == PeaceRules.PRICE - PeaceRules.A_LOT, "Peace is cheaper for it: " + price);
+                helper.assertTrue(price == dev.primordia.core.voyage.Deals.GLOAM_PEACE - dev.primordia.core.voyage.Deals.GLOAM_LOT, "Peace is cheaper for it: " + price);
                 helper.assertTrue(!Empires.act(r.p, GloamPeace.PLACE, "gift", "", true), "An empty hold gives nothing");
                 int short_ = dev.primordia.neoforge.money.Money.balance(r.p);
                 if (short_ < price) helper.assertTrue(!Empires.act(r.p, GloamPeace.PLACE, "peace", "", true) && !GloamPeace.forTestsAt(server, town), "Nobody gets it for less");
@@ -244,7 +243,7 @@ public final class FleetGameTests {
                 GloamPeace.forTestsStruck(r.p, town);
                 EmpireShips.forTestsSecond(r.p);
                 helper.assertTrue(!GloamPeace.forTestsAt(server, town) && EmpireShips.forTestsFlying(r.p, friend).isEmpty(), "Firing on them is war, and the ally isn't back yet");
-                helper.assertTrue(GloamPeace.forTestsPrice(server, town) == PeaceRules.PRICE, "The next peace costs the whole price");
+                helper.assertTrue(GloamPeace.forTestsPrice(server, town) == dev.primordia.core.voyage.Deals.GLOAM_PEACE, "The next peace costs the whole price");
                 GloamPeace.forTestsAgeStance(server, town);
                 EmpireShips.forTestsSecond(r.p);
                 helper.assertTrue(EmpireShips.forTestsFlying(r.p, friend).isPresent(), "The next dawn it is");
