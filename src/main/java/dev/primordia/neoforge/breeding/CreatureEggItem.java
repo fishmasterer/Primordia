@@ -43,7 +43,7 @@ public class CreatureEggItem extends Item {
         if (!state.canSurvive(level, pos)) return InteractionResult.FAIL;
         if (!level.isClientSide) {
             level.setBlock(pos, state, 3);
-            if (level.getBlockEntity(pos) instanceof EggBlockEntity egg) egg.start(data, ctx.getPlayer());
+            if (level.getBlockEntity(pos) instanceof EggBlockEntity egg) egg.setDown(stack, data, ctx.getPlayer());
             level.playSound(null, pos, PrimordiaSounds.EGG_LAY.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
             if (ctx.getPlayer() != null) {
                 boolean speaks = level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof EggBlockEntity egg && egg.landSpeaks(server);
@@ -71,6 +71,7 @@ public class CreatureEggItem extends Item {
         if (!data.parents().isEmpty()) lines.add(Notify.text("breeding.creature_egg_item.laid_by", data.parents()).withStyle(ChatFormatting.GRAY));
         for (String n : data.notes()) lines.add(Notify.text("breeding.creature_egg_item.mutation", n).withStyle(ChatFormatting.LIGHT_PURPLE));
         for (String id : data.lines()) lines.add(Notify.text("breeding.land." + id + ".line").withStyle(ChatFormatting.AQUA));
+        if (stack.has(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA)) lines.add(Notify.text("breeding.creature_egg_item.goes_on").withStyle(ChatFormatting.GOLD));
         lines.add(Notify.text("breeding.creature_egg_item.place_incubate_moss_nest").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

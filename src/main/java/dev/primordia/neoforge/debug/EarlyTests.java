@@ -144,6 +144,10 @@ final class EarlyTests {
                 give(p, Items.REDSTONE_LAMP, 3);
                 return "You have three eggs with a furry parent, snow, a comparator, redstone and lamps";
             }));
+            case "egg_thieves" -> then(nest(p), () -> {
+                give(p, Items.TURTLE_EGG, 1);
+                return TestTools.raid(p, "eggs");
+            });
             case "nest_raid" -> then(nest(p), () -> TestTools.raid(p, "nest"));
             case "stage_badges" -> then(creature(p, 1), () -> badges(p, 1));
             case "found_tribe" -> Stages.leadsTribe(p) ? NO + "you lead a tribe already. Use Start as a new player" : SkipToTribe.run(p) == 1 ? "You are ready to found a tribe, and carry what it takes" : NO + "the Creature stage could not be finished here";
@@ -320,6 +324,18 @@ final class EarlyTests {
         give(p, Items.SNOW_BLOCK, 16);
         give(p, Items.WATER_BUCKET, 2);
         return "You have three eggs, snow and water, and have found fur, gill slits, glowing eyes and a spark gland";
+    }
+
+    /** Sets an egg of the player's down by {@code nest}, unless one lies there already. */
+    static void eggBy(ServerPlayer p, BlockPos nest) {
+        ServerLevel level = p.serverLevel();
+        if (BlockPos.findClosestMatch(nest, 12, 6, b -> level.getBlockEntity(b) instanceof dev.primordia.neoforge.breeding.EggBlockEntity).isPresent()) return;
+        var egg = dev.primordia.neoforge.Primordia.CREATURE_EGG.get().defaultBlockState();
+        BlockPos.findClosestMatch(nest, 6, 4, b -> level.getBlockState(b).canBeReplaced() && level.getFluidState(b).isEmpty() && egg.canSurvive(level, b)).ifPresent(at -> {
+            level.setBlock(at, egg, 3);
+            if (level.getBlockEntity(at) instanceof dev.primordia.neoforge.breeding.EggBlockEntity e)
+                e.start(new dev.primordia.neoforge.breeding.EggData(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()), "", List.of()), p);
+        });
     }
 
     /** Moves the nearest egg on by a third, or strikes lightning beside it. */

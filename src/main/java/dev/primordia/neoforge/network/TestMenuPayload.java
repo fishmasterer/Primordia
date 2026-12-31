@@ -54,7 +54,7 @@ public record TestMenuPayload(boolean refresh, String current, List<Guide> guide
     public static final Type<TestMenuPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "test_menu"));
     public static final StreamCodec<RegistryFriendlyByteBuf, TestMenuPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.BOOL, TestMenuPayload::refresh, ByteBufCodecs.STRING_UTF8, TestMenuPayload::current,
-            Guide.CODEC.apply(ByteBufCodecs.list(128)), TestMenuPayload::guides, Tab.CODEC.apply(ByteBufCodecs.list(16)), TestMenuPayload::tabs, Button.CODEC.apply(ByteBufCodecs.list(8)), TestMenuPayload::always, TestMenuPayload::new);
+            Guide.CODEC.apply(ByteBufCodecs.list(512)), TestMenuPayload::guides, Tab.CODEC.apply(ByteBufCodecs.list(16)), TestMenuPayload::tabs, Button.CODEC.apply(ByteBufCodecs.list(8)), TestMenuPayload::always, TestMenuPayload::new);
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }
