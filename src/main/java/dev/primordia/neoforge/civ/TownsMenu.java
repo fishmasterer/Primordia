@@ -150,7 +150,7 @@ public final class TownsMenu {
         int relation = RivalCities.relation(server, c, t);
         boolean blocked = RivalCities.heldByAnother(server, c.id(), t.id());
         int cap = AtlasView.loyaltyCap(relation, blocked).value();
-        List<String> feeling = RivalCities.feeling(server, c, t), progress = AtlasView.progress(s, relation, blocked);
+        List<String> feeling = RivalCities.feeling(server, c, t), progress = AtlasView.progress(s, relation, blocked, dev.primordia.neoforge.civ.rival.Races.others(server, c.id(), t.id()));
         boolean open = TradeRoutes.isOpen(server, c.id(), t.id());
         boolean free = t.style() == TownStyle.MERCANTILE;
         String held = s.held().map(h -> "Yours (" + h.kind().displayName.toLowerCase() + ")").orElse("");

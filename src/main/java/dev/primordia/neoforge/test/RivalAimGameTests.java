@@ -16,6 +16,8 @@ import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.rival.Atlas;
+import dev.primordia.neoforge.civ.rival.Races;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -190,6 +192,56 @@ public final class RivalAimGameTests {
                     "Friends with the town, it preaches in a free city: " + data.existing(free.id(), t.id()).orElseThrow().bar(Bar.SWAY));
         } finally {
             cleanUp(helper, off);
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    /** One race a city: a rival nation pulls a town's lead down and takes it, the town takes it back, and nobody is counted twice. */
+    @GameTest(template = "floor", batch = "rival_races")
+    public static void aRivalNationRacesATownForACity(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p.getUUID(), AWAY + 9000);
+        try {
+            var rival = city(helper, t, "Ironwatch", RivalTrait.BUILDER, AWAY, 12, 100);
+            var prize = city(helper, t, "Fernhaven", RivalTrait.BUILDER, AWAY + 300, 12, 100);
+            var data = RivalCityData.get(server);
+            UUID nation = Races.nation(server, rival.id());
+            RivalCities.setBar(server, prize.id(), t.id(), Bar.TRADE, 20, "test");
+            Races.push(server, prize.id(), Bar.TRADE, nation, 500);
+            helper.assertTrue(data.existing(prize.id(), t.id()).orElseThrow().bar(Bar.TRADE) == 15 && Races.others(server, prize.id(), t.id()).isEmpty(), "Its delivery pulls the town's lead down");
+            var push = Races.push(server, prize.id(), Bar.TRADE, nation, 2700);
+            helper.assertTrue(push.passed().equals(java.util.Optional.of(t.id())) && data.existing(prize.id(), t.id()).orElseThrow().bar(Bar.TRADE) == 0
+                    && data.race(prize.id()).at(Bar.TRADE, nation) == 1200, "and what is left over leads: " + data.race(prize.id()));
+            helper.assertTrue(Races.others(server, prize.id(), t.id()).get(Bar.TRADE).equals("Ironwatch 12"), "The town's card says who: " + Races.others(server, prize.id(), t.id()));
+            Races.push(server, prize.id(), Bar.TRADE, nation, 9000);
+            helper.assertTrue(data.race(prize.id()).at(Bar.TRADE, nation) == 7500, "It stops at the cap");
+            Races.push(server, prize.id(), Bar.TRADE, Races.owner(server, prize.id()), 7000);
+            helper.assertTrue(data.race(prize.id()).at(Bar.TRADE, nation) == 500, "The city's own side only pulls it down");
+            RivalCities.addLoyalty(server, prize.id(), t.id(), 10, dev.primordia.core.civ.rival.LoyaltySource.TRADE, false);
+            int at = data.existing(prize.id(), t.id()).orElseThrow().bar(Bar.TRADE);
+            helper.assertTrue(at > 0 && at <= 5 && Races.others(server, prize.id(), t.id()).isEmpty(), "The town takes it back with what its own is over: " + at);
+
+            // The Atlas tells all of it, of cities the town has met and no others.
+            Races.push(server, prize.id(), Bar.SWAY, nation, 3000);
+            var blind = Atlas.view(p).orElseThrow();
+            helper.assertTrue(blind.tally().total() == 2 && blind.tally().yours() == 0 && blind.tally().others().isEmpty() && blind.cities().stream().allMatch(c -> c.leads().isEmpty()), "Two cities count, and nothing is told of them: " + blind.tally());
+            data.put(data.standing(prize.id(), t.id(), 0).metNow());
+            data.put(data.standing(rival.id(), t.id(), 0).metNow());
+            var view = Atlas.view(p).orElseThrow();
+            var leads = view.cities().stream().filter(c -> c.name().equals("Fernhaven")).findFirst().orElseThrow().leads();
+            helper.assertTrue(leads.size() == 2 && leads.stream().anyMatch(l -> l.bar() == Bar.TRADE && l.yours() && l.points() == at)
+                    && dev.primordia.core.civ.rival.AtlasRace.furthest(leads).filter(l -> l.bar() == Bar.SWAY && !l.yours() && l.who().equals("Ironwatch") && l.points() == 30).isPresent(), "Who leads what there: " + leads);
+            helper.assertTrue(view.tally().others().size() == 2 && view.tally().others().stream().allMatch(n -> n.cities() == 1) && view.tally().nations().get(0).name().equals(t.name()), "Each is a nation of one: " + view.tally());
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            dev.primordia.neoforge.network.OpenAtlasPayload.STREAM_CODEC.encode(buf, view);
+            var got = dev.primordia.neoforge.network.OpenAtlasPayload.STREAM_CODEC.decode(buf);
+            helper.assertTrue(got.tally().equals(view.tally()) && got.cities().equals(view.cities()) && buf.readableBytes() == 0, "It arrives whole");
+            RivalCities.join(server, prize.id(), t.id(), dev.primordia.core.civ.rival.HeldKind.PARTNER, 60);
+            var won = Atlas.view(p).orElseThrow().tally();
+            helper.assertTrue(won.yours() == 1 && won.others().size() == 1 && won.total() == 2, "A city won is yours: " + won);
+        } finally {
             cleanUp(helper, t);
         }
         helper.succeed();

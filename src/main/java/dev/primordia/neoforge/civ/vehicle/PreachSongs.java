@@ -117,7 +117,7 @@ public final class PreachSongs {
             // Under a Dark Sky nobody loses patience.
             if (pass || !GrandActs.dark(server, city)) s = PreachSets.withTemper(s, online, PreachSets.afterCall(was, angry, pass));
             data.put(s);
-            if (duel && !pass) RivalCities.preached(server, city, town, PreachSets.lost(s.progress(PreachRules.ROUTE, PreachRules.SWAYED)));
+            if (duel && !pass) RivalCities.preached(server, city, town, PreachSets.lost(Preaching.swayed(server, town, c, s)));
             react(level, city, vehicle, performer, pass);
         }
 

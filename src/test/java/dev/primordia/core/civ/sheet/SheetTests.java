@@ -25,8 +25,26 @@ public final class SheetTests {
         loyalty();
         militia();
         kept();
+        steps();
         System.out.println("Sheet tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    private static LoopStep.Facts facts(int springs, int works, double day, boolean yard, int vehicles, int held, String way) {
+        return new LoopStep.Facts(springs, true, works, day, yard, vehicles, 6, held, 8, true, true, way);
+    }
+
+    private static void steps() {
+        check("a new town needs a Works first", LoopStep.next(facts(0, 0, 0, false, 0, 0, "")) == LoopStep.INCOME && LoopStep.INCOME.advice(facts(0, 0, 0, false, 0, 0, "")).equals("income.works"));
+        check("then a wellspring", LoopStep.next(facts(0, 1, 400, false, 0, 0, "")) == LoopStep.SPICE);
+        check("no wellspring known: it isn't sent to one", LoopStep.next(new LoopStep.Facts(0, false, 1, 400, false, 0, 6, 0, 8, true, true, "")) == LoopStep.BUILD);
+        check("a fund that shrinks comes before vehicles", LoopStep.next(facts(1, 1, -50, true, 0, 0, "")) == LoopStep.INCOME && LoopStep.INCOME.advice(facts(1, 1, -50, true, 0, 0, "")).equals("income.loss"));
+        check("then a Workshop, and a vehicle", LoopStep.next(facts(1, 1, 400, false, 0, 0, "")) == LoopStep.BUILD && LoopStep.next(facts(1, 1, 400, true, 0, 0, "")) == LoopStep.BUILD);
+        check("with those it is about cities", LoopStep.next(facts(1, 1, 400, true, 1, 0, "trade")) == LoopStep.CITIES && LoopStep.CITIES.advice(facts(1, 1, 400, true, 1, 0, "trade")).equals("cities.trade"));
+        check("a city won asks for one more vehicle", LoopStep.next(facts(1, 1, 400, true, 1, 1, "")) == LoopStep.BUILD);
+        check("but not past the limit", LoopStep.next(facts(1, 1, 400, true, 6, 7, "")) == LoopStep.CITIES && LoopStep.BUILD.advice(facts(1, 1, 400, true, 6, 7, "")).equals("build.full"));
+        check("every city won", LoopStep.CITIES.advice(facts(1, 1, 400, true, 6, 8, "")).equals("cities.all"));
+        check("all doors shut", LoopStep.CITIES.advice(facts(1, 1, 400, true, 6, 1, "")).equals("cities.shut"));
     }
 
     private static void security() {

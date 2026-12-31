@@ -1364,6 +1364,16 @@ public final class TownGameTests {
             var unknown = sight.parties().stream().filter(s -> s.x() == hx - 60).findFirst().orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("No stranger seen: " + sight));
             helper.assertTrue(known.name().contains(met.name()) && known.line().contains(met.name()) && known.troops() > 0 && known.toX() == met.x(), "A lord of a city it has met, and where they go: " + known);
             helper.assertTrue(!unknown.name().contains(stranger.name()) && !unknown.line().contains(stranger.name()) && unknown.troops() > 0, "A stranger's city is not named: " + unknown);
+            helper.assertTrue(!known.way() && !unknown.way() && Math.hypot(unknown.toX() - unknown.x(), unknown.toZ() - unknown.z()) <= 25, "Nor is it told where that lies: " + unknown);
+            dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, lord.with(new dev.primordia.core.civ.roam.Roamer.Purpose(dev.primordia.core.civ.roam.Roamer.Goal.BESIEGE, met.id(), met.x(), met.z(), 0)));
+            dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, other.with(new dev.primordia.core.civ.roam.Roamer.Purpose(dev.primordia.core.civ.roam.Roamer.Goal.BESIEGE, stranger.id(), stranger.x(), stranger.z(), 0)));
+            var ways = dev.primordia.neoforge.civ.war.WorldSight.of(server, town).parties().stream().filter(dev.primordia.neoforge.civ.war.WorldSight.Seen::way).toList();
+            helper.assertTrue(ways.size() == 1 && ways.get(0).x() == hx + 60 && ways.get(0).toX() == met.x(), "The way of one who attacks is drawn, if the town knows the place: " + ways);
+            // An army that marches on the town is on the map wherever it is.
+            data.put(data.get(met.id()).orElseThrow().withRoster(data.get(met.id()).orElseThrow().roster().withArmy(Optional.of(new dev.primordia.core.civ.rival.CityArmy(java.util.UUID.randomUUID(), town.id(), java.util.List.of(), false, hx + 900, hz)))));
+            var march = dev.primordia.neoforge.civ.war.WorldSight.of(server, town).parties().stream().filter(s -> s.x() == hx + 900).findFirst().orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("No raiders"));
+            helper.assertTrue(march.way() && march.toX() == hx && march.name().contains(met.name()) && march.line().contains("Oakmere"), "Raiders on their way: " + march);
+            data.put(data.get(met.id()).orElseThrow().withRoster(data.get(met.id()).orElseThrow().roster().withArmy(Optional.empty())));
             dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, lord.at(hx + 5000, hz));
             helper.assertTrue(dev.primordia.neoforge.civ.war.WorldSight.of(server, town).parties().stream().noneMatch(s -> s.name().equals(known.name())), "Nobody sees that far");
 
@@ -3254,8 +3264,8 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, false);
         helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.on(server, cityId).isEmpty(), "The siege is won");
         var s = data.existing(cityId, town.id()).orElseThrow();
-        helper.assertTrue(s.held().map(h -> h.kind() == dev.primordia.core.civ.rival.HeldKind.OCCUPIED).orElse(false) && s.loyalty() == 50 && s.bar(Bar.FORCE) == 100,
-                "It joins as Occupied at 50");
+        helper.assertTrue(s.held().map(h -> h.kind() == dev.primordia.core.civ.rival.HeldKind.OCCUPIED).orElse(false) && s.loyalty() == 50 && data.race(cityId).leads().isEmpty(),
+                "It joins as Occupied at 50, and the race for it begins again");
         helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == wealth, "Nothing is taken until then");
         int purse = dev.primordia.neoforge.civ.rival.Markets.purse(server, data.get(cityId).orElseThrow());
         helper.assertTrue(dev.primordia.neoforge.civ.war.HeldCities.forTestsDecide(p, cityId, town.id(), dev.primordia.core.civ.war.HeldRules.Spoils.PILLAGE)
@@ -4988,10 +4998,18 @@ public final class TownGameTests {
                 helper.assertTrue(data.existing(city, a.id()).orElseThrow().holds(), "Still Oakmere's while the days run");
             }
             towns.tickOnlineDay(a.id());
-            dev.primordia.neoforge.civ.rival.Contest.newDay(server);
+            List<String> lost = new java.util.ArrayList<>();
+            java.util.function.Consumer<dev.primordia.api.event.CityEvent.Left> heard = e -> { if (e.getCity().equals(city)) lost.add(e.takenBy + " " + e.bar); };
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.NORMAL, false, dev.primordia.api.event.CityEvent.Left.class, heard);
+            try {
+                dev.primordia.neoforge.civ.rival.Contest.newDay(server);
+            } finally {
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(heard);
+            }
+            helper.assertTrue(lost.equals(List.of(b.id() + " TRADE")), "Whoever listens hears who took it, and how: " + lost);
             helper.assertFalse(data.existing(city, a.id()).orElseThrow().holds(), "Three of the holder's days: Oakmere lets it go");
             helper.assertTrue(data.existing(city, b.id()).orElseThrow().holds(), "Rivalton holds it now");
-            helper.assertTrue(data.existing(city, a.id()).orElseThrow().footing() == 50, "The old holder keeps its loyalty as a bar");
+            helper.assertTrue(data.existing(city, a.id()).orElseThrow().footing() == 0, "The race for it begins again");
             var count = dev.primordia.neoforge.civ.Spire.count(server, a);
             helper.assertTrue(count.taken() == 1 && count.need() == count.atlas() - 1, "The lost city is excused from Oakmere's Spire");
             helper.assertTrue(data.existing(first, a.id()).orElseThrow().holds(), "The safe city stays");
@@ -5032,16 +5050,16 @@ public final class TownGameTests {
                     "Nor can it be joined outright");
 
             dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, city, a.id(), 40, "test");
-            dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, city, b.id(), 30, "test");
+            dev.primordia.neoforge.civ.rival.RivalCities.setBar(server, city, b.id(), Bar.SWAY, 30, "test");
             long before = dev.primordia.neoforge.money.Money.fund(server, a.id());
             dev.primordia.neoforge.civ.rival.FreeCities.newDay(server);
             helper.assertTrue(dev.primordia.neoforge.civ.rival.FreeCities.holder(server, city).equals(java.util.Optional.of(a.id())), "Most loyalty holds it");
             helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, a.id()) > before, "The holder takes tribute");
 
-            dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, city, b.id(), 40, "test");
+            dev.primordia.neoforge.civ.rival.RivalCities.setBar(server, city, b.id(), Bar.SWAY, 40, "test");
             dev.primordia.neoforge.civ.rival.FreeCities.newDay(server);
             helper.assertTrue(dev.primordia.neoforge.civ.rival.FreeCities.holder(server, city).equals(java.util.Optional.of(a.id())), "A tie keeps the holder");
-            dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, city, b.id(), 55, "test");
+            dev.primordia.neoforge.civ.rival.RivalCities.setBar(server, city, b.id(), Bar.SWAY, 55, "test");
             dev.primordia.neoforge.civ.rival.FreeCities.newDay(server);
             helper.assertTrue(dev.primordia.neoforge.civ.rival.FreeCities.holder(server, city).equals(java.util.Optional.of(b.id())), "Passed: the other town holds it");
         } finally {

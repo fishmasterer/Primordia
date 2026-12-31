@@ -319,7 +319,7 @@ abstract class PlaceScreen extends Screen implements CampView.Shown, Busy {
     private final List<Tag> tags = new ArrayList<>();
 
     /** A name over something in the world: where, up to two lines, and what a click on it chooses ("" for nothing). */
-    private record Tag(double x, double y, String line, int colour, String under, int underColour, boolean chosen, String id, int pips) {
+    private record Tag(double x, double y, String line, int colour, String under, int underColour, boolean chosen, String id, int pips, int five) {
         int high() { return under.isEmpty() ? 12 : 22; }
     }
 
@@ -420,7 +420,7 @@ abstract class PlaceScreen extends Screen implements CampView.Shown, Busy {
         tags.sort(Comparator.comparing((Tag t) -> !t.chosen()).thenComparing(Comparator.comparingDouble((Tag t) -> t.y()).reversed())); // the chosen one and then the lowest stay put, and others make way upward
         List<Spot> laid = new ArrayList<>();
         for (Tag t : tags) {
-            double named = font.width(t.line()) + (t.pips() > 0 ? 19 : 0), tw = Math.max(named, font.width(t.under())) + 8, x = Math.clamp(t.x() - tw / 2, EDGE, Math.max(EDGE, w - EDGE - tw)), y = Math.min(t.y() - t.high(), Math.min(factsY() - 22, low() - 5) - t.high());
+            double named = font.width(t.line()) + (t.pips() > 0 ? 19 : 0), tw = Math.max(named, font.width(t.under()) + (t.five() < 0 ? 0 : FIVE)) + 8, x = Math.clamp(t.x() - tw / 2, EDGE, Math.max(EDGE, w - EDGE - tw)), y = Math.min(t.y() - t.high(), Math.min(factsY() - 22, low() - 5) - t.high());
             for (int tries = 0; tries < 12; tries++) {
                 double low = y;
                 Spot over = null;
@@ -436,7 +436,8 @@ abstract class PlaceScreen extends Screen implements CampView.Shown, Busy {
             if (t.chosen()) f.box(x, y + t.high(), tw, 1, GOLD);
             f.say(Component.literal(t.line()), x + (tw - named) / 2, y + 2, hot ? GOLD : t.colour(), 0);
             if (t.pips() > 0) f.pips(Math.min(3, t.pips()), 3, Fine.GOLD, x + (tw - named) / 2 + named - 15, y + 3.5);
-            if (!t.under().isEmpty()) f.say(Component.literal(t.under()), x + tw / 2, y + 12, t.underColour(), 0.5);
+            if (t.five() >= 0) f.pips(t.five(), 5, t.five() > 2 ? Fine.YOU : Fine.GOLD, x + (tw - FIVE - font.width(t.under())) / 2, y + 13.5);
+            if (!t.under().isEmpty()) f.say(Component.literal(t.under()), x + tw / 2 + (t.five() < 0 ? 0 : FIVE / 2.0), y + 12, t.underColour(), 0.5);
             if (!t.id().isEmpty()) pressable.add(s);
         }
     }
@@ -454,12 +455,20 @@ abstract class PlaceScreen extends Screen implements CampView.Shown, Busy {
         if (s == null) return;
         if (chosen) s[1] = Math.max(s[1], 62 / h); // what is chosen keeps its name, also with its top out of the picture
         if (s[0] < -0.02 || s[0] > 1.02 || s[1] < 0 || s[1] > 1) return;
-        tags.add(new Tag(s[0] * w, s[1] * h, line, colour, under, underColour, chosen, id, pips));
+        tags.add(new Tag(s[0] * w, s[1] * h, line, colour, under, underColour, chosen, id, pips, -1));
     }
 
     /** A name at a spot of the window, in fine pixels. */
     void tagAt(double x, double y, String line, int colour, String under, int underColour, boolean chosen, String id) {
-        tags.add(new Tag(x, y, line, colour, under, underColour, chosen, id, 0));
+        tagAt(x, y, line, colour, under, underColour, chosen, id, -1);
+    }
+
+    /** How wide five pips and the room after them are. */
+    private static final int FIVE = 29;
+
+    /** The same with {@code five} of five pips before its second line, or -1 for none. */
+    void tagAt(double x, double y, String line, int colour, String under, int underColour, boolean chosen, String id, int five) {
+        tags.add(new Tag(x, y, line, colour, under, underColour, chosen, id, 0, five));
     }
 
     /** Lets something that is no creature be clicked, such as a building. */

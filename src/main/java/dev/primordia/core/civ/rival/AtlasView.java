@@ -82,10 +82,20 @@ public final class AtlasView {
 
     /** What the one bar at a city stands for, for its tooltip: its loyalty if the town holds it, else each way of winning it. */
     public static List<String> progress(CityStanding s, int relation, boolean heldByAnother) {
-        if (s.holds()) return List.of("Loyalty " + s.loyalty() + " of " + RivalCityRules.JOIN, "How firmly your town holds it.");
+        return progress(s, relation, heldByAnother, Map.of());
+    }
+
+    /** @param others who else leads which bar there, and how far: "Aurmark 12" */
+    public static List<String> progress(CityStanding s, int relation, boolean heldByAnother, Map<Bar, String> others) {
+        if (s.holds()) {
+            List<String> mine = new ArrayList<>(List.of("Loyalty " + s.loyalty() + " of " + RivalCityRules.JOIN, "How firmly your town holds it."));
+            for (Bar b : Bar.values()) if (others.containsKey(b)) mine.add("- " + b.displayName + ": " + others.get(b));
+            return mine;
+        }
         List<String> out = new ArrayList<>();
         out.add("Winning it");
-        for (Bar b : Bar.values()) out.add(b.displayName + " " + s.bars().get(b) + " of " + RivalCityRules.JOIN);
+        for (Bar b : Bar.values()) out.add(others.containsKey(b) ? "- " + b.displayName + ": " + others.get(b) + " leads" : b.displayName + " " + s.bars().get(b) + " of " + RivalCityRules.JOIN);
+        if (!others.isEmpty()) out.add("Only one can lead each. What you do takes from theirs first.");
         Cap cap = loyaltyCap(relation, heldByAnother);
         out.add("They don't add up: fill any one to win it.");
         if (cap.value() < RivalCityRules.JOIN) out.add("- Stops at " + cap.value() + (heldByAnother && relation > RivalCityRules.HOSTILE

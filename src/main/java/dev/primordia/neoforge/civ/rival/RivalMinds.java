@@ -5,6 +5,7 @@ import dev.primordia.core.civ.TownDiplomacy;
 import dev.primordia.core.civ.influence.InfluenceRules;
 import dev.primordia.core.civ.rival.AimTuning;
 import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.civ.rival.CityRace;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.CoastRules;
 import dev.primordia.core.civ.rival.LoyaltySource;
@@ -227,13 +228,11 @@ public final class RivalMinds {
             RivalActs.tell(server, holder, Notify.text("civ.rival_acts.preachers_held", c.name(), o.name(), -by).withStyle(ChatFormatting.YELLOW));
             return;
         }
-        for (CityStanding s : RivalCityData.get(server).standingsOf(o.id())) {
-            Town t = TownSavedData.get(server).get(s.town()).orElse(null);
-            int had = s.bar(Bar.SWAY), now = Math.max(0, had + AimTuning.now().preachFree());
-            if (t == null || had <= 0 || !on(server, t) || covered(server, t, o)) continue;
-            RivalCities.setBar(server, o.id(), t.id(), Bar.SWAY, now, "preachers from " + c.name());
-            RivalActs.tell(server, t, Notify.text("civ.rival_acts.preachers_free", c.name(), o.name(), had - now).withStyle(ChatFormatting.YELLOW));
-        }
+        // Its people hear the preachers' nation out: whoever leads there falls back, and once nobody does the nation leads itself.
+        Town first = RivalCityData.get(server).race(o.id()).lead(Bar.SWAY).flatMap(l -> TownSavedData.get(server).get(l.who())).orElse(null);
+        if (first != null && (!on(server, first) || covered(server, first, o))) return;
+        int off = Races.push(server, o.id(), Bar.SWAY, Races.nation(server, c.id()), -AimTuning.now().preachFree() * CityRace.POINT).off() / CityRace.POINT;
+        if (first != null && off > 0) RivalActs.tell(server, first, Notify.text("civ.rival_acts.preachers_free", c.name(), o.name(), off).withStyle(ChatFormatting.YELLOW));
     }
 
     /** Whether a town's landmarks reach a city, so that nobody there listens to others. */

@@ -21,6 +21,13 @@ plan, and to choose where a captain stands guard.
   are drawn much larger than they are, so near one the dart keeps to the right side of its wall: within it if you are in there, else just
   past its edge, on the side where you are (`Ground.drawn`). Parties, plans and sieges stand outside the places they are at. A plan or a
   guard put on a city as it is drawn goes to the city itself (`Ground.meant`).
+- **Who holds what**: under the title a square for each city that counts toward the end of the stage (those of the Union), in its holder's
+  colour, blank while the town has met nobody of that nation. Below, each nation it has met, how many of them it holds, and its face
+  toward you. A narrow window leaves out the numbers and words.
+- **Who is winning**: a city's name has a bar with the way that is furthest along, in that way's colour, and a flag in the colour of
+  whoever leads it (`docs/city-bars.md`). All three are told beside the city, also at one you hold.
+- **On the move**: dots lead from a caravan, or a lord who goes to raid or besiege, to where they are going, in their colour.
+- **At the top right**, in red: the sieges and raids that are due, then each city of yours that somebody else is winning, three lines at most.
 - **Four words** choose what stands in the light: All, Yours, Trade or War. The rest is dimmed.
 - **Getting about**: drag, scroll or + and -, and < and > for the next place, west to east, so a controller reaches everything. A click picks a
   place; Come closer, or a second click, goes down beside it.
@@ -35,12 +42,14 @@ plan, and to choose where a captain stands guard.
 the Hall or a city or castle the town holds, or while a member or a party of the town sees it ([scouting](scouting.md)). Tracks and hideouts are there
 only for the player who found them. Lords who joined an army are counted with whoever leads it. A siege
 by rival lords shows if the town has met the city. A city the town hasn't met is never named: its lord is "a lord from afar". It is
-as things stood when the Atlas was opened.
+as things stood when the Atlas was opened. Where a party is going is only sent if the town has met that place; else only which way it heads.
+A rival city's army that marches on the town is always shown, since the town is told of it as it comes.
 
 ## In code
 
 - `core/civ/rival/atlas/` has no Minecraft in it: `Ground` lays the land in tiles at 13 levels, from 4 blocks a column up, `Models` builds
-  places and figures, `Lens` is the view. `AtlasLandView` lays them on other threads and draws them; `AtlasScreen` is the words.
+  places and figures, `Lens` is the view. `AtlasLandView` lays them on other threads and draws them; `AtlasScreen` is the words, and `AtlasMarks`
+  the names, bars, squares and dots over the land. `AtlasRace` (rules) and `Atlas.tally` and `Atlas.leads` (server) say who holds and who leads.
 - `AtlasLand` packs a chunk into 16 bytes of ground and 16 of heights. `Kind` is saved by its place in the list: add new ones at the end.
   Heights are saved beside the ground, so older versions still read the land.
 - `-Pshots=atlas` founds a town in natural land, visits three cities and takes pictures of all of the above, a small window among them.
