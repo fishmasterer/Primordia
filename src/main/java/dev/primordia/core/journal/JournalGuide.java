@@ -1151,7 +1151,8 @@ public final class JournalGuide {
                     "Crouch and feed two adult companions of the same species. They find each other and lay an egg, sometimes two or three.",
                     "Place the egg to incubate it. Moss, a Nest or a fire beside it halves the wait.",
                     "An egg takes one part from the land in its first third: fur from snow or ice, gills from water, glowing eyes from the dark, a spark gland from lightning close by. You must have found that part.",
-                    "Cold and water cancel each other out, and so do cold and fire. Right-click an egg with an empty hand to see what it takes and how long it has left. The hatchling's own young won't have that part.",
+                    "Cold and water cancel each other out, and so do cold and fire. Right-click an egg with an empty hand to see what it takes and how long it has left.",
+                    "In its second third, warmth shapes its build. By a fire it grows slimmer and quicker; in snow or ice, bulkier and tougher, but slower to hatch. A Nest or moss only warms it. Its own young take after its parents, not its egg.",
                     "Whoever places an egg raises the hatchling, so eggs can be traded. A hatchling is fragile until it grows up: feed it to speed that up.")),
             new Page("remains", "Remains", List.of(
                     "A creature you bring down leaves remains. Look at its head, middle or rear and right-click to take that part. Sneak and right-click to feed on it.",
