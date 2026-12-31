@@ -408,7 +408,12 @@ public final class RivalCityRules {
      */
     public static Applied addLoyalty(CityStanding s, CityRace race, RivalCity c, int amount, LoyaltySource source, boolean lessRenowned,
                                      int relation, int most, boolean closed, boolean seatFree, long today) {
-        int scaled = amount > 0 ? (int) Math.round(amount * c.trait().multiplier(source, lessRenowned)) : amount;
+        return add(s, race, (amount > 0 ? (int) Math.round(amount * c.trait().multiplier(source, lessRenowned)) : amount) * CityRace.POINT, source, relation, most, closed, seatFree, today);
+    }
+
+    /** {@link #addLoyalty} of an amount in hundredths of a point, as it is: the trait has no say in it any more. At a city the town holds only whole points count. */
+    public static Applied add(CityStanding s, CityRace race, int hundredths, LoyaltySource source, int relation, int most, boolean closed, boolean seatFree, long today) {
+        int scaled = Math.round(hundredths / (float) CityRace.POINT);
         int cap = Math.min(most, relation <= HOSTILE ? HOSTILE_LOYALTY_CAP : JOIN);
         if (s.holds()) {
             int was = s.loyalty(), now = scaled > 0 ? Math.min(was + scaled, Math.max(cap, was)) : Math.max(0, was + scaled);
@@ -417,11 +422,11 @@ public final class RivalCityRules {
             return new Applied(next, race.defend(source.bar, scaled * CityRace.POINT), now - was, false, false, Optional.empty());
         }
         int had = race.at(source.bar, s.town());
-        CityRace.Push p = race.push(source.bar, s.town(), scaled * CityRace.POINT, cap * CityRace.POINT);
-        CityRace after = scaled > 0 ? p.race() : race.fall(source.bar, s.town(), -scaled * CityRace.POINT);
-        int now = after.at(source.bar, s.town()), delta = scaled > 0 ? p.points() : Math.round((now - had) / (float) CityRace.POINT);
+        CityRace.Push p = race.push(source.bar, s.town(), hundredths, cap * CityRace.POINT);
+        CityRace after = hundredths > 0 ? p.race() : race.fall(source.bar, s.town(), -hundredths);
+        int now = after.at(source.bar, s.town()), delta = hundredths > 0 ? p.points() : Math.round((now - had) / (float) CityRace.POINT);
         CityStanding next = s.withBars(after.bars(s.town())).logged(today, delta, source.words, false);
-        if (scaled > 0 && source.gain && source.bar == Bar.TRADE) next = next.gainedOn(today);
+        if (hundredths > 0 && source.gain && source.bar == Bar.TRADE) next = next.gainedOn(today);
         boolean full = now >= CityRace.FULL && !closed, joined = full && source.bar != Bar.TRADE;
         if (joined) next = next.won(new CityStanding.Held(source.bar.wins, today, seatFree, true), JOIN);
         return new Applied(next, joined ? CityRace.NONE : after, delta, joined, full && !joined && had < CityRace.FULL, p.passed());

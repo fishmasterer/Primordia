@@ -5,8 +5,12 @@ import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.CityRace;
 import dev.primordia.core.civ.rival.Civilization;
 import dev.primordia.core.civ.rival.ContestRules;
+import dev.primordia.core.civ.rival.LoyaltySource;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.TradeRace;
+import dev.primordia.core.faction.Side;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.util.Notices;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.server.MinecraftServer;
@@ -60,6 +64,39 @@ public final class Races {
         data.setRace(city, p.race());
         p.passed().ifPresent(was -> passed(server, city, bar, was, who));
         return p;
+    }
+
+    /**
+     * {@code town} won over one of the {@code tribes} a city has, once each: by goods for Trade, songs for Influence or a fight for Force. All of
+     * them together are about a third of a bar. It does nothing at a city the town holds.
+     */
+    public static CityRace.Push tribeWon(MinecraftServer server, UUID city, UUID town, Bar bar, int tribes) {
+        RivalCityData data = RivalCityData.get(server);
+        CityRace race = data.race(city);
+        CityRace.Push none = new CityRace.Push(race, 0, 0, Optional.empty(), false);
+        RivalCity c = data.get(city).orElse(null);
+        Town t = TownSavedData.get(server).get(town).orElse(null);
+        if (c == null || t == null || data.existing(city, town).filter(s -> s.holds()).isPresent() || leadsAnAlly(server, c, bar, town, true)) return none;
+        int by = TradeRace.tribe(tribes);
+        RivalCities.add(server, c, t, by, LoyaltySource.tribe(bar));
+        CityRace after = data.race(city);
+        int had = race.at(bar, town), now = after.at(bar, town);
+        boolean joined = data.existing(city, town).filter(s -> s.holds()).isPresent();
+        int off = race.lead(bar).filter(l -> !l.who().equals(town)).map(l -> Math.min(l.at(), by)).orElse(0);
+        return new CityRace.Push(after, off, joined ? CityRace.FULL - had : now - had, race.lead(bar).map(CityRace.Lead::who).filter(w -> !w.equals(town) && now > 0), joined || now >= CityRace.FULL && had < CityRace.FULL);
+    }
+
+    /** Whether a town allied with {@code town} leads a bar at a city, so that nothing the town does there counts; with {@code tell} its members are told so. */
+    static boolean leadsAnAlly(MinecraftServer server, RivalCity c, Bar bar, UUID town, boolean tell) {
+        Optional<Town> ally = RivalCityData.get(server).race(c.id()).lead(bar).map(CityRace.Lead::who).filter(w -> !w.equals(town))
+                .flatMap(TownSavedData.get(server)::get).filter(o -> Relations.allied(server, Side.town(o.id()), Side.town(town)));
+        if (ally.isPresent() && tell) TownSavedData.get(server).get(town).ifPresent(t -> {
+            for (UUID m : RivalCities.members(server, t)) {
+                var p = server.getPlayerList().getPlayer(m);
+                if (p != null) Notify.bar(p, Notify.Tone.NOTE, "civ.races.ally", ally.get().name(), bar.displayName, c.name());
+            }
+        });
+        return ally.isPresent();
     }
 
     /** Tells a town that somebody else leads a bar it led, and a town that it leads one now. */

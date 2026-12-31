@@ -168,7 +168,7 @@ public final class MarchTalk {
         long day = Garrisons.day(p.server, x.town()), now = p.server.overworld().getGameTime();
         Roster r = x.roster();
         return new Facts(r.size(), r.size() - r.fit(day), r.stacks().size(), r.stacks().stream().anyMatch(s -> s.rank().tier() > dev.primordia.core.civ.war.Squad.Rank.GUARD.tier()),
-                RosterRules.morale(Armies.morale(p.server, x)), 100 * x.food() / Math.max(1, RosterRules.eats(x.mouths())), p.serverLevel().isNight(),
+                RosterRules.morale(Armies.morale(p.server, x)), 100 * x.food() / Math.max(1, Armies.eats(p.server, x)), p.serverLevel().isNight(),
                 city.map(c -> RealmWars.atWar(p.server, c.id()) ? Near.WAR : Near.PEACE).orElse(Near.NONE), now - WON.get().getOrDefault(p.getUUID(), -2L * FRESH) <= FRESH);
     }
 
@@ -186,7 +186,7 @@ public final class MarchTalk {
             acts.add(new CityTalkPayload.Action(ACT + e.id() + ":" + i + CityTalkPayload.CLOSES, Notify.text("civ.march." + e.id() + "." + a.id()).getString(),
                     no.map(k -> Notify.text("civ.march.short." + k).getString() + " ").orElse("") + does(x, a, city(p, log)), no.isEmpty()));
         }
-        int days = RosterRules.days(x.food(), x.mouths());
+        int days = Armies.days(p.server, x, x.food());
         Net.send(p, new CityTalkPayload(speaker.getId(), "", Notify.text("civ.march." + e.id() + ".title"), Notify.text("civ.march." + e.id() + ".said", city(p, log)),
                 List.of(Notify.text("civ.march.have", Money.number(Money.balance(p)), days), Notify.text("civ.march.waits")), acts));
         return true;
@@ -208,6 +208,7 @@ public final class MarchTalk {
         return n == 0 ? 0 : Integer.signum(n) * Math.max(1, CivTuning.money(all * Math.abs(n) / 100));
     }
 
+    /** What so many hundredths of what they all eat a day come to, the free guard too. */
     private static int food(Party x, int n) {
         return Integer.signum(n) * Math.ceilDiv(RosterRules.eats(x.mouths()) * Math.abs(n), 100);
     }

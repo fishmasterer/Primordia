@@ -415,8 +415,8 @@ public final class TakeScreen extends Screen implements Slides {
             }
             case GOODS -> line(out, tr("goods.sells"));
             case FOOD -> {
-                int mouths = Math.max(1, told().numbers().mouths() + java.util.Arrays.stream(WonField.captives).sum());
-                line(out, tr("lasts", (told().numbers().food() + spoils().food(WonField.food)) / mouths));
+                int mouths = told().numbers().mouths() + java.util.Arrays.stream(WonField.captives).sum();
+                line(out, tr("lasts", dev.primordia.core.civ.war.RosterRules.days(told().numbers().food() + spoils().food(WonField.food), mouths, 0)));
             }
         }
         if (all(t) > 1) line(out, tr("keys"));

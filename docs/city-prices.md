@@ -31,13 +31,15 @@ A crate is 16 of one item. A market deals in the 21 goods of `RivalCityRules.GOO
 **Usual price x (need / (0.714 x supply + 0.286 x stock)) to the power 0.6, never under 0.1 or over 10 times the usual one**, as in Bannerlord, times the difficulty's share. Usual prices run from 60 for
 cobblestone to 200 for iron (`CityGoods.WORTH`), and 50 for anything a market doesn't deal in.
 
-| Price, of the usual one | The keeper says | Trade bar |
+| Price, of the usual one | The keeper says | Loyalty, at a city the town holds |
 | --- | --- | --- |
 | under 0.5 | "We're drowning in it." | 1 |
 | under 0.85 | "We have enough." | 2 |
 | under 1.25 | "A fair price." | 3 |
 | under 2.2 | "We need this." | 6 |
 | 2.2 or more | "Name your price." | 8 |
+
+At a city it doesn't hold a delivery fills the Trade bar by Spore's sum instead ([city-bars.md](city-bars.md)).
 
 - Each crate is paid at the price halfway between before it and after it, one after the other. The keeper keeps 6% each way: it asks 1.06 times
   the price and pays the price divided by 1.06. A city the town holds takes the same, and a

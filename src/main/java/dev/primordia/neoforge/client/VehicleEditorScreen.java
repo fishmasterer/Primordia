@@ -199,9 +199,8 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         if (mine != null) return "";
         if (!open.building().isEmpty()) return Tidepool.tr("vehicle.editor.building", open.building(), Math.max(1, (open.ticksLeft() - ticks + 19) / 20));
         if (!open.pad().blocked().isEmpty()) return open.pad().blocked();
-        boolean harvests = stats().purpose() == FrameStats.Purpose.HARVESTER;
-        if (open.own()) return open.fleet().room(false) ? "" : Notify.text("civ.vehicles.own.limit", open.fleet().vehicles(), open.fleet().most()).getString();
-        return open.fleet().room(harvests) ? "" : Notify.text(harvests ? "civ.vehicles.limit_harvesters" : "civ.vehicles.limit", open.fleet().have(harvests), open.fleet().most(harvests)).getString();
+        if (open.own()) return open.fleet().room() ? "" : Notify.text("civ.vehicles.own.limit", open.fleet().vehicles(), open.fleet().most()).getString();
+        return open.fleet().full(made()).map(net.minecraft.network.chat.Component::getString).orElse("");
     }
 
     private boolean sound() {

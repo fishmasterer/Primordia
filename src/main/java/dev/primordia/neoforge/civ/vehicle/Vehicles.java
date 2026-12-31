@@ -21,6 +21,7 @@ import dev.primordia.core.civ.vehicle.SiegeHooks;
 import dev.primordia.core.civ.vehicle.DesignEntry;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
+import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.sim.Resource;
@@ -322,23 +323,33 @@ public final class Vehicles {
         }
         boolean limits = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.VEHICLE_LIMITS);
         int camps = dev.primordia.neoforge.civ.war.Sieges.assembling(server, town);
-        return new WorkshopPayloads.Fleet(data.count(town, false) + camps, limits ? FleetRules.most(false, held, houses) : -1,
+        return new WorkshopPayloads.Fleet(data.count(town, VehiclePart.Domain.LAND) + camps, data.count(town, VehiclePart.Domain.SEA), data.count(town, VehiclePart.Domain.AIR), // camps build only what goes on land
+                limits ? FleetRules.most(false, held, houses) : -1, limits ? dev.primordia.core.civ.vehicle.FleetTuning.now().most() : -1,
                 data.count(town, true), limits ? FleetRules.most(true, held, houses) : -1, best.stream().map(Enum::ordinal).toList());
     }
 
-    /** What a player has of their own and may have: those that harvest are not counted apart, and nothing is cheaper. */
+    /**
+     * How many vehicles a town has and may have on land, at sea and in the air, in that order, those that harvest left out; -1 for no limit. While
+     * the town can't build what flies ({@link #air}) it may have none. {@link WorkshopPayloads.Fleet#most} is the most of all three together.
+     */
+    public static Map<VehiclePart.Domain, FleetRules.Limit> limits(MinecraftServer server, UUID town) {
+        WorkshopPayloads.Fleet f = fleet(server, town);
+        Map<VehiclePart.Domain, FleetRules.Limit> out = new java.util.EnumMap<>(VehiclePart.Domain.class);
+        for (VehiclePart.Domain d : FleetRules.KINDS) out.put(d, f.limit(d));
+        if (air(server, town) != WorkshopPayloads.Open.AIR_OPEN) out.put(VehiclePart.Domain.AIR, new FleetRules.Limit(f.air(), 0));
+        return out;
+    }
+
+    /** What a player has of their own and may have: nothing is counted apart, and nothing is cheaper. */
     static WorkshopPayloads.Fleet ownFleet(MinecraftServer server, UUID player) {
         VehicleSavedData data = VehicleSavedData.get(server);
         int have = data.count(player, false) + data.count(player, true), most = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.PERSONAL_VEHICLES);
-        return new WorkshopPayloads.Fleet(have, most, have, most, List.of());
+        return new WorkshopPayloads.Fleet(have, 0, 0, -1, most, 0, -1, List.of());
     }
 
     /** Why the town can't have one more vehicle like this, if it can't. */
     public static Optional<net.minecraft.network.chat.MutableComponent> full(MinecraftServer server, UUID town, VehicleDesign d) {
-        boolean harvests = FleetRules.purpose(d) == FrameStats.Purpose.HARVESTER;
-        WorkshopPayloads.Fleet f = fleet(server, town);
-        if (f.room(harvests)) return Optional.empty();
-        return Optional.of(Notify.text(harvests ? "civ.vehicles.limit_harvesters" : "civ.vehicles.limit", f.have(harvests), f.most(harvests)));
+        return fleet(server, town).full(d);
     }
 
     /** Whether the Workshop can change this vehicle of its town now, or what keeps it from that. */
@@ -600,7 +611,7 @@ public final class Vehicles {
         boolean own = field(p.level(), be.getBlockPos());
         if (own && VehicleRules.armed(d)) return Optional.of(Notify.text("civ.vehicles.own.unarmed").getString());
         WorkshopPayloads.Fleet mine = own ? ownFleet(p.server, town) : null;
-        Optional<net.minecraft.network.chat.MutableComponent> full = !own ? full(p.server, town, d) : mine.room(false) ? Optional.empty() : Optional.of(Notify.text("civ.vehicles.own.limit", mine.vehicles(), mine.most()));
+        Optional<net.minecraft.network.chat.MutableComponent> full = !own ? full(p.server, town, d) : mine.room() ? Optional.empty() : Optional.of(Notify.text("civ.vehicles.own.limit", mine.vehicles(), mine.most()));
         if (full.isPresent()) return Optional.of(full.get().getString());
         ServerLevel level = p.serverLevel();
         Optional<net.minecraft.network.chat.MutableComponent> blocked = Pads.blocked(level, be.getBlockPos(), null);
@@ -611,7 +622,7 @@ public final class Vehicles {
         if (lacks.isPresent()) return lacks;
         be.start(d, town, p.getUUID(), p.level().getGameTime() + VehicleRules.stats(d).buildTicks());
         if (own) VehicleSavedData.get(p.server).keepsOwn(town);
-        VehicleSavedData.get(p.server).startBuild(town, net.minecraft.core.GlobalPos.of(p.level().dimension(), be.getBlockPos().immutable()), FleetRules.purpose(d) == FrameStats.Purpose.HARVESTER);
+        VehicleSavedData.get(p.server).startBuild(town, net.minecraft.core.GlobalPos.of(p.level().dimension(), be.getBlockPos().immutable()), FleetRules.purpose(d) == FrameStats.Purpose.HARVESTER, FleetRules.domain(d));
         return Optional.empty();
     }
 
@@ -758,7 +769,7 @@ public final class Vehicles {
         for (int i = 0; i < seconds; i++) Guard.inTheWay((ServerLevel) v.level(), v, Optional.of(new Claimant(Claimant.SETTLEMENT, on)));
     }
 
-    /** Keeps the town's count of vehicles that harvest: a refit may change what one is for. */
+    /** Keeps the town's count of each kind of vehicle: a refit may change what one is for, and one from an older world shows what it goes on. */
     private static void noteJob(ServerLevel level, VehicleEntity v) {
         if (v.keeper() == null) return;
         VehicleSavedData data = VehicleSavedData.get(level.getServer());
@@ -767,6 +778,7 @@ public final class Vehicles {
         data.see(v.keeper(), v.getUUID(), net.minecraft.core.GlobalPos.of(level.dimension(), v.blockPosition().immutable()));
         data.setHarvester(v.keeper(), v.getUUID(),
                 v.design().frame() != null && v.design().frame().stats().purpose() == FrameStats.Purpose.HARVESTER);
+        if (v.known()) data.setDomain(v.keeper(), v.getUUID(), FleetRules.domain(v.design()));
     }
 
     static void secondTick(ServerLevel level, VehicleEntity v) {
