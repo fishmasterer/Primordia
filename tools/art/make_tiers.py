@@ -31,8 +31,8 @@ DATA = os.path.join(HERE, "..", "..", "src", "main", "resources", "data", "primo
 
 HORN_DARK, HORN_ROOT = (0x6B, 0x5E, 0x4C), (0x8F, 0x80, 0x66)
 SIDES = ("east", "north", "west", "south")
-# Drawn by hand at every tier (tools/art/redesign/nether.py and fine_fins.py and fine_wings.py): left alone here.
-HAND_TIERS = {"cinder_hide", "hollow_bones", "slag_plates", "magma_treads", "fungal_maw", "warp_gland", "soul_howl", "thermal_sails",
+# Drawn by hand at every tier (tools/art/redesign/nether.py, fine_fins.py, fine_wings.py and fine_hides.py): left alone here.
+HAND_TIERS = {"cinder_hide", "body_plates", "hollow_bones", "slag_plates", "magma_treads", "fungal_maw", "warp_gland", "soul_howl", "thermal_sails",
               "fin_dorsal", "fin_side", "fin_tail", "tail_fins", "tail_blade", "detail_tail_club", "detail_tail_spikes",
               "wing_membrane", "wing_feather", "wing_stub", "wing_dragon", "wing_great", "wing_insect"}
 FLAT_BONES = {"socket", "tail_end", "fin", "fin_tip", "sail", "flare", "wing_arm", "wing_fore", "wing_hand", "jaw", "spout", "sac"}

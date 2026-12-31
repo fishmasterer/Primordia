@@ -316,7 +316,7 @@ public final class TroopMoveTests {
             double d = Math.abs(a[c.ordinal()] - b[c.ordinal()]);
             most = Math.max(most, switch (c) {
                 case SPIN, KEEL -> d / 20;
-                case HEAD, YAW, ROLL, JAW, TAIL, CURL, FLARE, WORK, NECK, FEET, KICK, OVER, FOLD, LEVEL, ARMS, SWAY, ELBOW, WIDE, TOOL, AIM -> d / 0.3;
+                case HEAD, YAW, ROLL, JAW, TAIL, CURL, FLARE, WORK, NECK, FEET, KICK, OVER, FOLD, LEVEL, ARMS, SWAY, ELBOW, WIDE, TOOL, AIM, GRIP, GRIP_LEFT, HAFT, HAFT_LEFT, OWN, ARM, OUT, BEND, IN, ARM_LEFT, OUT_LEFT, BEND_LEFT, IN_LEFT -> d / 0.3;
                 case LEAN, SINK, REACH, STEP, HOP, TWIST -> d / 0.08;
                 case ON, PAW, BARE -> 0;
             });
