@@ -1,5 +1,8 @@
 package dev.primordia.core.voyage.headquarters.station;
 
+import dev.primordia.core.voyage.headquarters.HqKind;
+import dev.primordia.core.voyage.headquarters.HqPlan;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,6 +32,13 @@ public final class StationMoves {
     }
 
     private static final int BRASS = 0xCE9050, PALE = 0xE8E2D6, DARK = 0x4C4E58, AMBER = 0xFFE4A8, GOLD = 0xF0C64A, GUN = 0x2E3038, EMBER = 0xFF5A36;
+
+    /** What moves on a plan's station. */
+    public static List<Part> of(HqKind kind, HqPlan plan) {
+        List<Spot> guns = new ArrayList<>();
+        plan.all(HqPlan.Use.GUN).forEach(g -> guns.add(new Spot("gun/" + (guns.size() + 1), g.x(), g.y(), g.z(), g.yaw())));
+        return kind == HqKind.TRADER ? port(guns) : List.of();
+    }
 
     /** The Port's: the ring of weights round the pillar, the needle on the pivot, two dishes and the four guns. */
     public static List<Part> port(List<Spot> spots) {

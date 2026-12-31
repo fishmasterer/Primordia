@@ -191,6 +191,7 @@ public final class Voyage {
         Galaxies.register();
         dev.primordia.neoforge.voyage.space.Deep.register(modBus);
         dev.primordia.neoforge.voyage.headquarters.Stations.register(modBus);
+        dev.primordia.neoforge.voyage.headquarters.StationBlocks.register(modBus);
         Landings.register();
         PlanetLife.register();
         dev.primordia.neoforge.voyage.people.PlanetPeoples.register();

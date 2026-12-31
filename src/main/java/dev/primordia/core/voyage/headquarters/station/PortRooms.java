@@ -9,7 +9,7 @@ final class PortRooms {
     /** What a stall may sell: two sorts of crate and what lies on top. */
     private static final String[][] GOODS = {
             {"honeycomb_block", "melon", "potted_orange_tulip"}, {"red_nether_bricks", "copper_block", "candle[candles=3,lit=true]"}, {"prismarine_bricks", "dark_prismarine", "sea_pickle[pickles=3,waterlogged=false]"},
-            {"moss_block", "azalea", "potted_fern"}, {"amethyst_block", "purpur_block", "amethyst_cluster[facing=up]"}, {"packed_ice", "blue_ice", "potted_blue_orchid"},
+            {"moss_block", "flowering_azalea_leaves[persistent=true]", "potted_fern"}, {"amethyst_block", "purpur_block", "amethyst_cluster[facing=up]"}, {"packed_ice", "blue_ice", "potted_blue_orchid"},
             {"hay_block[axis=y]", "pumpkin", "cake"}, {"bookshelf", "chiseled_bookshelf", "candle[candles=2,lit=true]"}};
 
     /** The seven spices by the powder that looks like each, in the order of their list: moonsalt, brinepearl, emberpepper, frostclove, glowmace, skyanise, dustroot. */
@@ -98,7 +98,7 @@ final class PortRooms {
                 put(px, y, pz, g[0]);
                 put(px, y + 1, pz, w < 0 ? g[1] : g[0]);
             } else {
-                put(px + dx * 2, y + 1, pz + dz * 2, w == 0 ? g[2] : w < 0 ? g[1].contains("shelf") || g[1].equals("azalea") ? "candle[candles=4,lit=true]" : "heavy_weighted_pressure_plate" : "lantern");
+                put(px + dx * 2, y + 1, pz + dz * 2, w == 0 ? g[2] : w < 0 ? g[1].contains("shelf") ? "candle[candles=4,lit=true]" : "heavy_weighted_pressure_plate" : "lantern");
             }
             for (int d = 0; d <= 2; d++) put(px + dx * d, y + (d == 2 ? 3 : 4), pz + dz * d, (w & 1) == 0 ? cloth + "_wool" : "white_wool");
         }

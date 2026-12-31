@@ -148,6 +148,10 @@ public final class DeepClient {
 
     static SystemLayout layout() { return layout; }
 
+    /** The empire's station here, as the server said it. */
+    @javax.annotation.Nullable
+    static CompoundTag station() { return station; }
+
     static Star.Kind kind() { return kind; }
 
     @javax.annotation.Nullable
@@ -331,7 +335,7 @@ public final class DeepClient {
     }
 
     /** Whether a ball stands in the way of a spot, given from the eye. */
-    private static boolean between(SystemLayout.Body o, double x, double y, double z, double px, double py, double pz) {
+    static boolean between(SystemLayout.Body o, double x, double y, double z, double px, double py, double pz) {
         double ox = o.x() - x, oy = o.y() - y, oz = o.z() - z, k = (ox * px + oy * py + oz * pz) / (px * px + py * py + pz * pz);
         return k > 0 && k < 1 && Mth.square(ox - px * k) + Mth.square(oy - py * k) + Mth.square(oz - pz * k) < o.radius() * o.radius();
     }

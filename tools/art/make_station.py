@@ -16,8 +16,7 @@ A = sys.argv[1] if len(sys.argv) > 1 else 'src/main/resources/assets/primordia'
 T = os.path.join(A, 'textures/block/station')
 M = os.path.join(A, 'models/block/station')
 S = os.path.join(A, 'blockstates')
-I = os.path.join(A, 'models/item')
-for d in (T, M, S, I):
+for d in (T, M, S):
     os.makedirs(d, exist_ok=True)
 
 
@@ -138,8 +137,6 @@ def every(name, tex):
     js(f'{M}/{name}.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': B + tex}})
 
 
-def item(name, model=None):
-    js(f'{I}/station_{name}.json', {'parent': B + (model or name)})
 
 
 def state(name, v):
@@ -147,33 +144,33 @@ def state(name, v):
 
 
 for i in range(5): every(f'hull_{i}', f'hull_{i}')
-state('hull', {'': [{'model': f'{B}hull_{i}', 'weight': w} for i, w in enumerate((22, 4, 4, 2, 1))]}); item('hull', 'hull_0')
+state('hull', {'': [{'model': f'{B}hull_{i}', 'weight': w} for i, w in enumerate((22, 4, 4, 2, 1))]})
 AX = {'axis=y': {}, 'axis=z': {'x': 90}, 'axis=x': {'x': 90, 'y': 90}}
 for n in ('rib',):
     js(f'{M}/{n}.json', {'parent': 'minecraft:block/cube_column', 'textures': {'side': B + n, 'end': B + n + '_end'}})
-    state(n, {k: {'model': B + n, **v} for k, v in AX.items()}); item(n)
-js(f'{M}/trim.json', {'parent': 'minecraft:block/cube_column', 'textures': {'side': B + 'trim', 'end': B + 'trim_end'}}); state('trim', {'': {'model': B + 'trim'}}); item('trim')
+    state(n, {k: {'model': B + n, **v} for k, v in AX.items()})
+js(f'{M}/trim.json', {'parent': 'minecraft:block/cube_column', 'textures': {'side': B + 'trim', 'end': B + 'trim_end'}}); state('trim', {'': {'model': B + 'trim'}})
 face = lambda d: {'texture': '#side' if d not in ('up', 'down') else '#end', 'cullface': d, 'tintindex': 0}
 js(f'{M}/band.json', {'parent': 'minecraft:block/block', 'textures': {'side': B + 'band', 'end': B + 'band', 'particle': B + 'band'},
                       'elements': [{'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': {d: face(d) for d in ('down', 'up', 'north', 'south', 'west', 'east')}}]})
-state('band', {'': {'model': B + 'band'}}); item('band')
+state('band', {'': {'model': B + 'band'}})
 for n in ('strip', 'strip_cool'):
     js(f'{M}/{n}.json', {'parent': 'minecraft:block/cube_column', 'textures': {'side': B + n, 'end': B + 'rib_end'}})
     js(f'{M}/{n}_up.json', {'parent': 'minecraft:block/block', 'textures': {'s': B + n, 'end': B + 'rib_end', 'particle': B + n}, 'elements': [{'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': {
         **{d: {'texture': '#s', 'rotation': 90, 'cullface': d} for d in ('north', 'south', 'west', 'east')}, **{d: {'texture': '#end', 'cullface': d} for d in ('up', 'down')}}}]})
-    state(n, {'upright=false': {'model': B + n}, 'upright=true': {'model': B + n + '_up'}}); item(n)
-every('lamp', 'lamp'); state('lamp', {'': {'model': B + 'lamp'}}); item('lamp')
-js(f'{M}/glass.json', {'parent': 'minecraft:block/cube_all', 'render_type': 'minecraft:translucent', 'textures': {'all': B + 'glass'}}); state('glass', {'': {'model': B + 'glass'}}); item('glass')
-for n in ('deck', 'deck_dark'): every(n, n); state(n, {'': {'model': B + n}}); item(n)
+    state(n, {'upright=false': {'model': B + n}, 'upright=true': {'model': B + n + '_up'}})
+every('lamp', 'lamp'); state('lamp', {'': {'model': B + 'lamp'}})
+js(f'{M}/glass.json', {'parent': 'minecraft:block/cube_all', 'render_type': 'minecraft:translucent', 'textures': {'all': B + 'glass'}}); state('glass', {'': {'model': B + 'glass'}})
+for n in ('deck', 'deck_dark'): every(n, n); state(n, {'': {'model': B + n}})
 cube('deck_lit', up='deck_lit', down='deck_dark', north='deck_dark', south='deck_dark', east='deck_dark', west='deck_dark')
-state('deck_lit', {'axis=x': {'model': B + 'deck_lit'}, 'axis=z': {'model': B + 'deck_lit', 'y': 90}}); item('deck_lit')
+state('deck_lit', {'axis=x': {'model': B + 'deck_lit'}, 'axis=z': {'model': B + 'deck_lit', 'y': 90}})
 every('panel', 'panel'); every('panel_niche', 'panel_niche')
-state('panel', {'': [{'model': B + 'panel', 'weight': 9}, {'model': B + 'panel_niche', 'weight': 1}]}); item('panel')
-js(f'{M}/skirting.json', {'parent': 'minecraft:block/cube_column', 'textures': {'side': B + 'skirting', 'end': B + 'skirting'}}); state('skirting', {'': {'model': B + 'skirting'}}); item('skirting')
+state('panel', {'': [{'model': B + 'panel', 'weight': 9}, {'model': B + 'panel_niche', 'weight': 1}]})
+js(f'{M}/skirting.json', {'parent': 'minecraft:block/cube_column', 'textures': {'side': B + 'skirting', 'end': B + 'skirting'}}); state('skirting', {'': {'model': B + 'skirting'}})
 for n in ('truss', 'grate'):
-    js(f'{M}/{n}.json', {'parent': 'minecraft:block/cube_all', 'render_type': 'minecraft:cutout', 'textures': {'all': B + n}}); state(n, {'': {'model': B + n}}); item(n)
+    js(f'{M}/{n}.json', {'parent': 'minecraft:block/cube_all', 'render_type': 'minecraft:cutout', 'textures': {'all': B + n}}); state(n, {'': {'model': B + n}})
 for i in range(3): every(f'prices_{i}', f'prices_{i}')
-state('prices', {'': [{'model': f'{B}prices_{i}'} for i in range(3)]}); item('prices', 'prices_0')
+state('prices', {'': [{'model': f'{B}prices_{i}'} for i in range(3)]})
 # a rail is a pane one block high, in thin flat parts
 side = {'from': [7, 0, 0], 'to': [9, 16, 8], 'faces': {'west': {'texture': '#r', 'uv': [0, 0, 8, 16]}, 'east': {'texture': '#r', 'uv': [8, 0, 16, 16]}, 'up': {'texture': '#t', 'uv': [7, 0, 9, 8]}}}
 js(f'{M}/rail_side.json', {'render_type': 'minecraft:cutout', 'ambientocclusion': False, 'textures': {'r': B + 'rail', 't': B + 'trim_end', 'particle': B + 'trim'}, 'elements': [
@@ -184,5 +181,4 @@ js(f'{M}/rail_post.json', {'textures': {'t': B + 'rib_end', 'c': B + 'trim_end',
     {'from': [6.5, 12, 6.5], 'to': [9.5, 14.5, 9.5], 'faces': {d: {'texture': '#c', 'uv': [2, 2, 5, 5]} for d in ('north', 'south', 'west', 'east', 'up', 'down')}}]})
 js(f'{S}/station_railing.json', {'multipart': [{'when': {'OR': [{a: 'true', b: 'true'} for a in ('north', 'south') for b in ('east', 'west')] + [{'north': 'false', 'south': 'false', 'east': 'false'}, {'north': 'false', 'south': 'false', 'west': 'false'},
                                                                      {'north': 'false', 'east': 'false', 'west': 'false'}, {'south': 'false', 'east': 'false', 'west': 'false'}]}, 'apply': {'model': B + 'rail_post'}}] + [{'when': {d: 'true'}, 'apply': {'model': B + 'rail_side', **({'y': y} if y else {})}} for d, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270))]})
-js(f'{I}/station_railing.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': B + 'rail'}})
 print('station blocks drawn')

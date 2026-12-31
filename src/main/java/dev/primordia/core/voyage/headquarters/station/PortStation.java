@@ -92,7 +92,20 @@ public final class PortStation {
         p.lowerWay();
         p.guns();
         new PortRooms(p).furnish();
+        p.joinRails();
         return p;
+    }
+
+    /** Joins each rail to what stands beside it. In a world, blocks laid one after another only do that by half. */
+    private void joinRails() {
+        List<int[]> rails = new ArrayList<>();
+        c.each((x, y, z, b) -> { if (b.equals(RAIL)) rails.add(new int[]{x, y, z}); });
+        for (int[] r : rails)
+            c.set(r[0], r[1], r[2], RAIL + "[east=" + joins(r[0] + 1, r[1], r[2]) + ",north=" + joins(r[0], r[1], r[2] - 1) + ",south=" + joins(r[0], r[1], r[2] + 1) + ",west=" + joins(r[0] - 1, r[1], r[2]) + "]");
+    }
+
+    private boolean joins(int x, int y, int z) {
+        return c.get(x, y, z).startsWith(S); // other rails, and the whole blocks all the rest are
     }
 
     /** Marks the middle of a block. */
