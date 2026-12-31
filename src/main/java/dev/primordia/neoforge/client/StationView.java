@@ -141,6 +141,7 @@ public final class StationView {
             case "prices" -> 0x9A6A34;
             case "glass" -> 0x8A7350; // a warm room behind it
             case "lamp", "strip" -> 0xFFEBC0;
+            case "alarm" -> 0xFF4A32;
             case "strip_cool" -> 0xC4E2FF;
             default -> s.getMapColor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).col;
         };

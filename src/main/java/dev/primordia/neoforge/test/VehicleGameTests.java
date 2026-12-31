@@ -475,6 +475,50 @@ public final class VehicleGameTests {
         helper.succeed();
     }
 
+    /** A Workshop with no room for its pad stays in the hand, and the player's game is told so. A screen open at one hears when the builders are done. */
+    @GameTest(template = "floor", batch = "vehicle_pad_told", timeoutTicks = 1200) // the builders do a column every 5 ticks
+    public static void aRefusedWorkshopStaysInHandAndAClearedPadIsTold(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, true);
+        VehicleWorkshopBlockEntity be = yard(helper, p);
+        BlockPos at = helper.absolutePos(YARD);
+        var sent = ((io.netty.channel.embedded.EmbeddedChannel) p.connection.getConnection().channel()).outboundMessages();
+        floor(helper, net.minecraft.world.level.block.Blocks.GRASS_BLOCK);
+        for (int up = 0; up < 2; up++) helper.setBlock(YARD.offset(1, up, -4), net.minecraft.world.level.block.Blocks.OAK_PLANKS);
+
+        var stands = be.getBlockState();
+        level.removeBlock(at, false);
+        ItemStack held = new ItemStack(stands.getBlock().asItem());
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, held);
+        p.setYRot(stands.getValue(dev.primordia.neoforge.civ.vehicle.VehicleWorkshopBlock.FACING).getOpposite().toYRot());
+        sent.clear();
+        var hit = new net.minecraft.world.phys.BlockHitResult(at.below().getCenter().add(0, 0.5, 0), net.minecraft.core.Direction.UP, at.below(), false);
+        held.useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+        helper.assertTrue(level.getBlockState(at).isAir() && held.getCount() == 1, "It has no room there, and stays in the hand");
+        helper.assertTrue(sent.stream().anyMatch(m -> m instanceof net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket c
+                && c.getItems().stream().anyMatch(i -> i.is(held.getItem()))), "And the player's game is told that it is there");
+
+        for (int up = 0; up < 2; up++) helper.setBlock(YARD.offset(1, up, -4), net.minecraft.world.level.block.Blocks.DIRT);
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -2; dz <= 1; dz++)
+            dev.primordia.neoforge.claim.Claims.claim(level.getServer(), dev.primordia.neoforge.claim.Claims.chunk(level.dimension(), at.offset(dx * 16, 0, dz * 16)), new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, t.id()), 0, null);
+        sent.clear();
+        held.useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+        helper.assertTrue(level.getBlockState(at).isAir() && sent.stream().anyMatch(net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket.class::isInstance), "So it is where a claim refuses it: this town has no tribe for its leader to belong to");
+        level.setBlockAndUpdate(at, stands);
+        stands.getBlock().setPlacedBy(level, at, stands, p, held);
+        helper.assertTrue(level.getBlockEntity(at) instanceof VehicleWorkshopBlockEntity now && now.clearing(), "In its town the builders start");
+        helper.assertTrue(!Vehicles.view(p, at).pad().blocked().isEmpty(), "Nothing is built while they are at it");
+        List<WorkshopPayloads.Open> news = new ArrayList<>();
+        Vehicles.forTestsCleared = (who, open) -> { if (who == p && open.pos().equals(at)) news.add(open); };
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(!news.isEmpty(), "The screen is told once they are done")).thenExecute(() -> {
+            Vehicles.forTestsCleared = null;
+            helper.assertTrue(news.size() == 1 && news.get(0).pad().blocked().isEmpty() && !news.get(0).says().isEmpty(), "That the pad is clear, and in words, so that it opens for nobody: " + news.get(0).pad());
+            noYard(helper);
+            cleanUp(helper, t);
+        }).thenSucceed();
+    }
+
     /** Pockets pay first, then chests that touch the pad, then the wood in the town's stockpile. */
     @GameTest(template = "floor", batch = "vehicle_pad_pay")
     public static void chestsByThePadAndTheStockpilePay(GameTestHelper helper) {

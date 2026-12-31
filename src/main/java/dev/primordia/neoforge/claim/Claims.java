@@ -365,6 +365,7 @@ public final class Claims {
         if (e.getEntity() instanceof ServerPlayer p && e.getLevel() instanceof Level level
                 && denied(p, level.dimension(), e.getPos(), ClaimAction.PLACE)) {
             e.setCanceled(true);
+            dev.primordia.neoforge.entity.NestBlock.resyncHeld(p);
         }
     }
 
@@ -387,6 +388,7 @@ public final class Claims {
         if (!ruled && !p.getItemInHand(e.getHand()).isEmpty() && !may(p, level.dimension(), pos.relative(e.getFace() == null
                 ? net.minecraft.core.Direction.UP : e.getFace()), ClaimAction.PLACE)) {
             e.setUseItem(TriState.FALSE);
+            if (p.getItemInHand(e.getHand()).getItem() instanceof net.minecraft.world.item.BlockItem) dev.primordia.neoforge.entity.NestBlock.resyncHeld(p);
         }
         if (e.getUseBlock() == TriState.FALSE && e.getUseItem() == TriState.FALSE) {
             e.setCanceled(true);
