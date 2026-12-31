@@ -1,0 +1,10 @@
+{
+    DataVersion: 1,
+    Depots: {
+        "3f0c1b52-7a60-3d7e-9a55-0d6b1f3c2e41": {Off: 1b},
+        "8d2e4c10-15b9-3c04-8f21-6b7a90c5d3f2": {Empty: 1b, Shut: 41L}
+    },
+    Served: {
+        "04e4681b-da5c-4c57-8001-ab8550d53f6c": 42L
+    }
+}

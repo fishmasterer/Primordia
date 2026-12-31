@@ -470,6 +470,7 @@ public final class GrandActs {
         change(server, t.id(), a -> a.withReady(WorldCodecs.with(a.ready(), act, GrandActRules.readyAgain(act, online(server, t.id())))));
         String who = p.getGameProfile().getName();
         GrandActShow.call(p, act);
+        dev.primordia.neoforge.progress.PlayerStats.one(p, dev.primordia.core.journal.LifeStats.Stat.GRAND_ACTS);
         switch (act.kind) {
             case HOME -> {
                 if (act == GrandAct.HARD_HULLS) {
@@ -936,6 +937,7 @@ public final class GrandActs {
     /** A last act happens: each city joins the town as if it had been won by the act's route. If that brings in every banner the stage ends with it; a city that stays out leaves the last one to the leader. */
     private static void take(MinecraftServer server, ServerPlayer who, Town t, GrandAct act, List<RivalCity> cities) {
         change(server, t.id(), a -> a.withLast(new Used(act, WorldClock.day(server))));
+        dev.primordia.neoforge.progress.PlayerStats.one(who, dev.primordia.core.journal.LifeStats.Stat.GRAND_ACTS);
         int loyalty = GrandActTuning.now().whole(act.route == Bar.FORCE ? "last_force_loyalty" : "last_loyalty");
         List<RivalCity> joined = new ArrayList<>();
         for (RivalCity c : cities) {

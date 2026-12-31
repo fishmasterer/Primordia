@@ -180,6 +180,7 @@ public final class ColonyThreats {
         if (all.stream().noneMatch(p -> members.contains(p.getUUID()) && (inSystem(p, o.planet()) || Voyage.mayPilot(p)))) {
             settle(server, o, kind);
             unseen(server, o, members);
+            ColonyLessons.over(server, o, kind);
             return;
         }
         boolean away = all.stream().anyMatch(p -> members.contains(p.getUUID()) && inSystem(p, o.planet()) && (Planets.at(p.level()).isPresent() || p.getVehicle() instanceof ShipEntity));
@@ -303,6 +304,7 @@ public final class ColonyThreats {
         for (var e : List.copyOf(strikes.get().entrySet())) if (step(server, e.getValue())) {
             strikes.get().remove(e.getKey());
             Outpost at = e.getValue().colony;
+            ColonyLessons.over(server, at, e.getValue().kind);
             if (!Climates.anyOnline(server, members(server, at))) ColonyPosts.calledOff(at);
             else if (e.getValue().party != null) ColonyPosts.fought(server, Outposts.current(server, at), Climates.name(at.planet()), e.getValue().party.size());
             if (e.getValue().party != null) for (LivingEntity c : e.getValue().party) {

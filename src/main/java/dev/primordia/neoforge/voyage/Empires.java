@@ -800,6 +800,7 @@ public final class Empires {
         Notify.bar(p, Notify.Tone.NEWS, "voyage.empire.sold", sold * SpiceRules.LOT, Component.translatable(item(s).getDescriptionId()), Money.text(paid));
         Standing.feel(p.server, town, empireId, EmpireDeeds.TRADE_DONE, 1, p);
         EmpireDeals.sold(p, town, empireId, e, s.id, sold);
+        if (!HqMarket.exchange(place) && d.firstSales.containsKey(p.getUUID())) ColonyLessons.soldAgain(p, town, pays(p.server, town, place, s));
         NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.SPICE_SOLD, s.id, sold));
         if (!HqMarket.exchange(place)) NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.TRADE_POST, place));
         if (d.firstSales.computeIfAbsent(p.getUUID(), k -> new LinkedHashSet<>()).add(s.id))

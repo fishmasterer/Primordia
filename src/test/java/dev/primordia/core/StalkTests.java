@@ -6,6 +6,9 @@ import dev.primordia.core.companion.Abilities;
 import dev.primordia.core.companion.LivedThrough;
 import dev.primordia.core.companion.Nature;
 import dev.primordia.core.companion.PackPlaces.Place;
+import dev.primordia.core.companion.SenseRules;
+import dev.primordia.core.companion.SenseRules.Danger;
+import dev.primordia.core.companion.SenseRules.Sense;
 import dev.primordia.core.companion.Stalk;
 import dev.primordia.core.companion.Stalk.Phase;
 import dev.primordia.core.companion.Stalk.Seen;
@@ -16,6 +19,7 @@ import dev.primordia.core.wild.FoodChain;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /** Dependency-free checks for companions that read their owner: natures, the stalk, what they live through. Run with {@code ./gradlew stalkTests}. */
@@ -31,8 +35,34 @@ public final class StalkTests {
         check("a wall that turns a walk into the view counts", !CompanionRules.crossesView(0, 3, -0.4, 7, 3) && CompanionRules.crossesView(0, 3, -0.4, 3, 1, 3, 2.7));
     }
 
+    /** Each sense notices what another misses, so a second one is worth having. */
+    private static void senses() {
+        var eyes = EnumSet.of(Sense.EYES);
+        var night = EnumSet.of(Sense.NIGHT_EYES);
+        var ears = EnumSet.of(Sense.EARS);
+        var open = new Danger(12, 0, 30, true, 15);
+        var dark = new Danger(12, 0, 30, true, 4);
+        var behind = new Danger(12, 0, 170, true, 15);
+        var walled = new Danger(12, 0, 30, false, 15);
+        check("eyes see what is in the open", SenseRules.notices(eyes, 14, 14, open).equals(Optional.of(Sense.EYES)));
+        check("but not in the dark, behind them or beyond a wall", SenseRules.notices(eyes, 14, 14, dark).isEmpty() && SenseRules.notices(eyes, 14, 14, behind).isEmpty() && SenseRules.notices(eyes, 14, 14, walled).isEmpty());
+        check("sharp eyes see something in the dark", SenseRules.notices(eyes, 26, 26, dark).isPresent());
+        check("night eyes see in the dark, not through walls", SenseRules.notices(night, 14, 14, dark).equals(Optional.of(Sense.NIGHT_EYES)) && SenseRules.notices(night, 14, 14, walled).isEmpty());
+        check("ears hear all round, in the dark and through walls", SenseRules.notices(ears, 14, 14, dark).isPresent() && SenseRules.notices(ears, 14, 14, behind).isPresent() && SenseRules.notices(ears, 14, 14, walled).isPresent());
+        check("but not far off", SenseRules.notices(ears, 32, 32, new Danger(20, 0, 30, true, 15)).isEmpty() && SenseRules.notices(eyes, 32, 32, new Danger(20, 0, 30, true, 15)).isPresent());
+        check("nor in a cave below", SenseRules.notices(ears, 14, 14, new Danger(10, -9, 30, false, 0)).isEmpty());
+        check("both together catch either", SenseRules.notices(EnumSet.of(Sense.EYES, Sense.EARS), 14, 14, walled).equals(Optional.of(Sense.EARS)));
+        check("a body without them notices nothing", SenseRules.notices(EnumSet.noneOf(Sense.class), 32, 32, open).isEmpty());
+        check("an owner needs no showing what is before them", SenseRules.ownerSees(20, 20, true, 15) && !SenseRules.ownerSees(20, 90, true, 15) && !SenseRules.ownerSees(20, 20, false, 15) && !SenseRules.ownerSees(20, 20, true, 4));
+        check("parts give their senses", sense("eyes_basic").equals(Optional.of(Sense.EYES)) && sense("eyes_slit").equals(Optional.of(Sense.NIGHT_EYES)) && sense("ears_long").equals(Optional.of(Sense.EARS))
+                && sense("ear_plates").equals(Optional.of(Sense.EARS)) && sense("antennae").equals(Optional.of(Sense.EARS)) && sense("chin_barbels").equals(Optional.of(Sense.EARS)) && sense("mouth_basic").isEmpty());
+    }
+
+    private static Optional<Sense> sense(String part) { return SenseRules.of(RealParts.PARTS.get("primordia:" + part).orElseThrow()); }
+
     public static void main(String[] args) {
         view();
+        senses();
         naturesFitBodies();
         whoGoesInWhen();
         readingAStalk();

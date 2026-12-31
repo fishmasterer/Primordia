@@ -678,6 +678,8 @@ public final class TownRaids {
             if (outcome != Outcome.DEFENDED) HeldTowns.fell(server, t.id(), killed);
             return;
         }
+        if (outcome == Outcome.DEFENDED || outcome == Outcome.HELD_AWAY) dev.primordia.neoforge.progress.PlayerStats.town(server, t, dev.primordia.core.journal.LifeStats.Stat.RAIDS_BEATEN);
+        if (outcome == Outcome.LOST || outcome == Outcome.LOST_AWAY) dev.primordia.neoforge.progress.PlayerStats.town(server, t, dev.primordia.core.journal.LifeStats.Stat.RAIDS_LOST);
         if (r.siege && outcome == Outcome.LOST) {
             // The ruler's troops hold the square with the town's people there: the town is theirs to hold. Nothing is carried off.
             RealmWars.count(server, t.id(), r.city, 0, 1, 0);
