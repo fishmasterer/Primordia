@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.api.event.CityEvent;
+import dev.primordia.core.civ.Ending;
 import dev.primordia.core.civ.SpireRules;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
@@ -32,9 +33,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -94,6 +92,8 @@ public final class Spire {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         WorldClock.every(200, Spire::tick);
+        Endings.register();
+        EndingChoice.register();
     }
 
     // ---- saved state --------------------------------------------------------------------------------------------
@@ -108,6 +108,12 @@ public final class Spire {
         final Map<UUID, Long> raised = new HashMap<>();
         /** Towns whose allies' offer of a union has been told ({@link Union}). */
         final java.util.Set<UUID> offered = new java.util.HashSet<>();
+        /** How each town's stage ended; none for one that ended before this was kept ({@link Endings#old}). */
+        final Map<UUID, Ending> endings = new HashMap<>();
+        /** Which ending a town's leader has said it works toward; its goal line reads it ({@link EndingChoice}). */
+        final Map<UUID, Ending> aims = new HashMap<>();
+        /** Members who were away when it ended, and have not been told yet. */
+        final Map<UUID, java.util.Set<UUID>> absent = new HashMap<>();
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_spire");
@@ -121,9 +127,16 @@ public final class Spire {
             return raised.containsKey(town);
         }
 
+        void told(UUID town, UUID member) {
+            java.util.Set<UUID> left = absent.get(town);
+            if (left == null || !left.remove(member)) return;
+            if (left.isEmpty()) absent.remove(town);
+            setDirty();
+        }
+
         /** Forgets a town (tests, a disbanded town). */
         public void forget(UUID town) {
-            if (stones.remove(town) != null | raised.remove(town) != null | offered.remove(town)) setDirty();
+            if (stones.remove(town) != null | raised.remove(town) != null | offered.remove(town) | endings.remove(town) != null | aims.remove(town) != null | absent.remove(town) != null) setDirty();
         }
 
         @Override
@@ -143,6 +156,18 @@ public final class Spire {
             ListTag o = new ListTag();
             for (UUID town : offered) o.add(net.minecraft.nbt.StringTag.valueOf(town.toString()));
             if (!o.isEmpty()) tag.put("Offered", o);
+            CompoundTag how = new CompoundTag(), away = new CompoundTag();
+            endings.forEach((town, e) -> how.putString(town.toString(), e.id));
+            tag.put("Endings", how);
+            CompoundTag aim = new CompoundTag();
+            aims.forEach((town, e) -> aim.putString(town.toString(), e.id));
+            if (!aim.isEmpty()) tag.put("Aims", aim);
+            absent.forEach((town, ids) -> {
+                ListTag l = new ListTag();
+                for (UUID id : ids) l.add(net.minecraft.nbt.StringTag.valueOf(id.toString()));
+                away.put(town.toString(), l);
+            });
+            if (!away.isEmpty()) tag.put("Absent", away);
             return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.SPIRE);
         }
 
@@ -156,6 +181,10 @@ public final class Spire {
             CompoundTag r = tag.getCompound("Raised");
             for (String k : r.getAllKeys()) d.raised.put(UUID.fromString(k), r.getLong(k));
             for (Tag t : tag.getList("Offered", Tag.TAG_STRING)) d.offered.add(UUID.fromString(t.getAsString()));
+            CompoundTag how = tag.getCompound("Endings"), away = tag.getCompound("Absent"), aim = tag.getCompound("Aims");
+            for (String k : aim.getAllKeys()) Ending.byId(aim.getString(k)).ifPresent(e -> d.aims.put(UUID.fromString(k), e));
+            for (String k : how.getAllKeys()) Ending.byId(how.getString(k)).ifPresent(e -> d.endings.put(UUID.fromString(k), e));
+            for (String k : away.getAllKeys()) for (Tag t : away.getList(k, Tag.TAG_STRING)) d.absent.computeIfAbsent(UUID.fromString(k), x -> new java.util.HashSet<>()).add(UUID.fromString(t.getAsString()));
             return d;
         }
     }
@@ -209,6 +238,11 @@ public final class Spire {
                 if (!s.holds() || s.town().equals(t.id())) continue;
                 if (Relations.allied(server, Side.town(t.id()), Side.town(s.town()))) ally = Optional.of(s);
                 else if (TownSavedData.get(server).get(s.town()).isPresent()) taken = true;
+            }
+            // After a union an ally's own banner hangs with the rest.
+            if (ally.isEmpty() && !taken && Data.get(server).endings.get(t.id()) == Ending.UNION && Dealings.treaty(server, flies, t.id())) {
+                out.add(new Banner(id, SpireRules.Hook.ALLIED, colour, SpireRules.Mark.PLAIN));
+                continue;
             }
             // Another town holds it: excused from the need (rival multiplayer design, step 6).
             SpireRules.Hook other = taken ? SpireRules.Hook.TAKEN : SpireRules.Hook.OUT;
@@ -276,6 +310,10 @@ public final class Spire {
             raise(p, t, pos);
             return;
         }
+        if (!c.full() && EndingChoice.open(server, t)) {
+            EndingChoice.open(p);
+            return;
+        }
         Notify.Readout out = Notify.readout("hall", Notify.text("civ.spire.title")).line(Component.literal(c.line()));
         String next = switch (no.get()) {
             case NOT_LEADER -> raised(server, t.id()) ? t.name() + " is one. " + Skyfall.fellLine(server, t.id(), pos).orElse("The last banner is raised.")
@@ -318,42 +356,56 @@ public final class Spire {
 
     /** The stage moment: the last banner goes up. */
     static void raise(ServerPlayer leader, Town t, BlockPos stone) {
-        ended(leader, t, stone, false);
+        ended(leader, t, stone, Endings.unraised(leader.server, t.id()), false, Map.of(), List.of());
     }
 
-    /** The stage ends for a town, at its Spire or, by a union with no Spire built, at its Hall. */
-    static void ended(ServerPlayer leader, Town t, BlockPos stone, boolean union) {
-        MinecraftServer server = leader.server;
+    /** Where a stage that ends without a hand on the Spire Stone ends: at the Spire, or at the Hall of a town that built none. */
+    static BlockPos foot(MinecraftServer server, Town t) {
+        return Data.get(server).stone(t.id()).filter(s -> s.dim().equals(t.hall().dim()) && built(server, t)).map(Stone::pos).orElse(new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()));
+    }
+
+    /** A last act has brought every banner in, so the stage ends with it. {@code taken}: the cities it took, and the dye each flew before. */
+    public static void byLastAct(ServerPlayer who, Town t, Map<UUID, String> taken) { ended(who, t, foot(who.server, t), Ending.LAST_ACT, true, taken, List.of()); }
+
+    /** The stage ends for a town, at its Spire or, where it has none built, at its Hall. {@code called}: a last act ends it, and everyone has been told of that. */
+    static void ended(ServerPlayer who, Town t, BlockPos stone, Ending ending, boolean called, Map<UUID, String> taken, List<UUID> allies) {
+        MinecraftServer server = who.server;
+        List<UUID> members = RivalCities.members(server, t);
         Data d = Data.get(server);
         d.raised.put(t.id(), WorldClock.day(server));
+        d.endings.put(t.id(), ending);
+        java.util.Set<UUID> absent = new java.util.HashSet<>(members);
+        absent.removeIf(id -> server.getPlayerList().getPlayer(id) != null);
+        if (absent.isEmpty()) d.absent.remove(t.id()); else d.absent.put(t.id(), absent);
         d.setDirty();
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(t.hall().dim())));
-        if (level == null) level = leader.serverLevel();
+        if (level == null) level = who.serverLevel();
         boolean spire = d.stone(t.id()).filter(s -> s.pos().equals(stone)).isPresent();
         if (spire && built(server, t)) sync(level, t, stone);
         BlockPos top = stone.above(spire ? SpireRules.TIERS[SpireRules.TIERS.length - 1] + 5 : 4);
-        level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, top.getX() + 0.5, top.getY(), top.getZ() + 0.5, 80, 1.5, 2, 1.5, 0.4);
-        level.sendParticles(ParticleTypes.END_ROD, top.getX() + 0.5, top.getY(), top.getZ() + 0.5, 40, 0.3, 4, 0.3, 0.05);
-        level.playSound(null, stone, dev.primordia.neoforge.sound.PrimordiaSounds.SPIRE_BELL.get(), SoundSource.BLOCKS, 2f, 0.7f);
-        level.playSound(null, stone, dev.primordia.neoforge.sound.PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.PLAYERS, 1f, 1f);
-        for (UUID id : RivalCities.members(server, t)) {
-            ServerPlayer m = server.getPlayerList().getPlayer(id);
-            if (m == null) continue;
-            m.connection.send(new ClientboundSetTitlesAnimationPacket(10, 80, 20));
-            m.connection.send(new ClientboundSetTitleTextPacket(Notify.text(union ? "civ.union.title" : "civ.spire.last_banner").withStyle(ChatFormatting.GOLD)));
-            m.connection.send(new ClientboundSetSubtitleTextPacket(Notify.text("civ.spire.one", t.name())));
-            Transitions.award(m, RAISED);
+        for (ServerPlayer p : level.players()) { // the town's own see and hear it in what Endings shows them
+            if (members.contains(p.getUUID()) || !p.blockPosition().closerThan(stone, Endings.NEAR)) continue;
+            level.sendParticles(p, ParticleTypes.TOTEM_OF_UNDYING, true, top.getX() + 0.5, top.getY(), top.getZ() + 0.5, 80, 1.5, 2, 1.5, 0.4);
+            level.sendParticles(p, ParticleTypes.END_ROD, true, top.getX() + 0.5, top.getY(), top.getZ() + 0.5, 40, 0.3, 4, 0.3, 0.05);
+            p.playNotifySound(dev.primordia.neoforge.sound.PrimordiaSounds.SPIRE_BELL.get(), SoundSource.BLOCKS, 1f, 0.7f);
         }
-        Progression.giveDna(leader, SpireRules.RAISED_DNA, union ? "united with your allies" : "raised the last banner");
-        Skyfall.raised(server, t.id(), level.getGameTime());
-        for (UUID id : RivalCities.members(server, t)) {
+        for (UUID id : members) {
             ServerPlayer m = server.getPlayerList().getPlayer(id);
-            if (m != null) Notify.news(m, Notify.Tone.NOTE, spire ? "civ.spire.watch_sky_star_will" : "civ.union.watch_sky");
+            if (m != null) Transitions.award(m, RAISED);
+        }
+        Endings.show(who, t, ending, level, stone, spire, taken, allies);
+        Progression.giveDna(who, SpireRules.RAISED_DNA, ending == Ending.UNION ? "united with your allies" : !called ? "raised the last banner" : "called your town's last act");
+        Skyfall.raised(server, t.id(), level.getGameTime());
+        for (UUID id : members) {
+            ServerPlayer m = server.getPlayerList().getPlayer(id);
+            if (m != null) watchTheSky(m, spire);
             if (m != null && id.equals(t.leader()) && dev.primordia.neoforge.civ.rival.ConquestTowns.choice(m, t).isPresent()) Notify.news(m, Notify.Tone.NOTE, "civ.conquest.offer");
         }
-        server.getPlayerList().broadcastSystemMessage(Notify.text(union ? "civ.union.made" : "civ.spire.raised_last_banner_on", leader.getName().getString(), t.name()).withStyle(ChatFormatting.GOLD), false);
+        if (!called) server.getPlayerList().broadcastSystemMessage(Notify.text(ending == Ending.UNION ? "civ.union.made" : "civ.spire.raised_last_banner_on", who.getName().getString(), t.name()).withStyle(ChatFormatting.GOLD), false);
         NeoForge.EVENT_BUS.post(new CityEvent.SpireRaised(server, t.id()));
     }
+
+    static void watchTheSky(ServerPlayer p, boolean spire) { Notify.news(p, Notify.Tone.NOTE, spire ? "civ.spire.watch_sky_star_will" : "civ.union.watch_sky"); }
 
     // ---- the banners --------------------------------------------------------------------------------------------
 
@@ -367,6 +419,20 @@ public final class Spire {
             if (!level.isLoaded(pos) || !level.isLoaded(pos.above(SpireRules.TIERS[SpireRules.TIERS.length - 1]))) continue;
             if (!level.getBlockState(pos).is(SPIRE_STONE.get())) continue;
             sync(level, t.get(), pos);
+            if (d.raised(t.get().id()) && built(server, t.get())) shines(level, t.get(), pos);
+        }
+    }
+
+    /** How far off its light is seen. */
+    private static final double SHINES = 256;
+
+    /** The light at the top, in the colour of how the stage ended, for whoever is near enough to see it. */
+    private static void shines(ServerLevel level, Town t, BlockPos stone) {
+        dev.primordia.neoforge.network.SpireLightPayload m = null;
+        for (ServerPlayer p : level.players()) {
+            if (!p.blockPosition().closerThan(stone, SHINES)) continue;
+            if (m == null) m = new dev.primordia.neoforge.network.SpireLightPayload(stone, Endings.colour(level.getServer(), t));
+            dev.primordia.neoforge.network.Net.send(p, m);
         }
     }
 

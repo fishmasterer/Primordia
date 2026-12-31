@@ -887,14 +887,14 @@ public final class JournalGuide {
                     "The Civilization stage ends at the Unity Spire. Every city on your Atlas that you win hangs a banner there. Cities your allies hold count too, up to the number of your own.",
                     "Build the Spire from its Blueprint at the Town Hall: 160 materials and 3,000 [money], in the Temple district. Use the Spire Stone at its foot to count the banners.",
                     "When every banner is in, your leader uses the Spire Stone to raise the last one. That ends the stage and pays 500 DNA.",
-                    "Or end it by alliance: have 4 cities, your own counted, and every city you haven't won Friendly and under treaty. At dawn they offer to join as one. Your leader answers on the Towns page, under Your own town. It needs no Spire.",
+                    "Or ally: have 4 cities, your own counted, and every city you haven't won Friendly and under treaty. At dawn they offer to stand as one, each with its own ruler and colour. Your leader answers on the Towns page. It needs no Spire.",
                     "At the next nightfall, with one of you near, a star falls close to the Spire. Take the Star Core from its crater and keep it safe: it powers what comes next.")),
             new Page("grand_acts", "Grand acts", List.of(
                     "Your leader or a steward can call a grand act from anywhere: press Grand acts on the Towns page, under Your own town, or type /town act. Each member's Tide Pool, Creature and Tribe mark brings the town one, for all of you to use.",
                     "Force: Hard Hulls keeps your vehicles from harm. Stonefall fells some of a city's buildings and guards. Broken Gates takes a city, wrecked. Influence: Quiet Day heals your town. Good Word makes a city like you. Dark Sky angers its people.",
                     "Trade: Dead Calm stops a city's work for a day. Fat Purse keeps its raiders home. Golden Week fills your Trade bar there. They reach any city you have met that no town holds. In your own siege, some fall when the fight starts.",
                     "With 6 cities, your town among them, you may call a last act: The Last March, The Great Chorus or The Grand Bargain. It takes every city on your Atlas that no town holds. A town can use only one, once ever.",
-                    "A last act needs a vote. Members online get 5 minutes, and more than half must say yes. It never takes a city another town holds. Your leader still raises the last banner.")),
+                    "A last act needs a vote. Members online get 5 minutes, and more than half must say yes. It never takes a city another town holds. With every banner in, it ends the stage at once.")),
             new Page("voyage", "Launch Pad and your ship", List.of(
                     "Craft a Launch Pad from the Star Core with iron, obsidian and an Eye of Ender, and place it on your town's land. That starts the Voyage stage. Each town has one pad, with a landing deck round it.",
                     "Use the pad and it builds a Dart, a small ship, from what is in the chests beside it or on you. Step in to fly. Sneak gets out, or takes you inside high up. Sneak and use the ship for its cargo.",
