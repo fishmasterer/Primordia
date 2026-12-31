@@ -525,6 +525,7 @@ public final class Outposts {
                     && level.getNearestPlayer(o.x(), o.y(), o.z(), 96, false) != null) Climates.census(level, o);
             if (today > o.day()) dawn(server, o, today);
         }
+        CargoLinks.homeTick(server);
         for (UUID town : List.copyOf(d.depots.keySet())) d.pad(town).ifPresent(site -> {
             ServerLevel home = level(server, site.dim());
             if (home != null && home.isLoaded(site.pos())) unloadDepot(home, town, site.pos(), null);
@@ -617,6 +618,7 @@ public final class Outposts {
         if (in > 0) d.putCargo(o.town(), o.key(), CargoLinks.of(server, o).arrive(Map.of(Minerals.set(mineral.get()).piece().getId().toString(), in)));
         Empires.setStored(server, o, stored - dev.primordia.neoforge.civ.war.ColonyPosts.dawn(server, o, name, Climates.world(server, o.planet()).rows(), stored,
                 online));
+        CargoLinks.homeDawn(server, o);
         Depots.dawn(server, o); // before the route sells what is left
         ColonyMoods.dawn(server, o);
         PostHints.dawn(server, o, members);
@@ -674,6 +676,7 @@ public final class Outposts {
         Map<String, Integer> depot = Map.copyOf(d.depot(town));
         if (depot.isEmpty()) return;
         List<Container> stores = Building.containers(level, pad, ColonyRules.HOME_CHESTS);
+        if (CargoLinks.homeSends(level.getServer(), town)) stores = stores.stream().filter(c -> !(c instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity)).toList(); // those send
         int handed = 0;
         for (var e : depot.entrySet()) {
             int n = e.getValue();
@@ -904,6 +907,18 @@ public final class Outposts {
     public static void forTestsDawn(MinecraftServer server, Outpost o, int days) {
         Outpost now = current(server, o);
         dawn(server, now.worked(now.waiting(), WorldClock.day(server) - days), WorldClock.day(server));
+    }
+
+    /** Gives a town a Launch Pad on the books, or takes it off them for null. */
+    public static void forTestsPad(MinecraftServer server, UUID town, ServerLevel level, BlockPos at) {
+        Voyage.Data d = Voyage.Data.get(server);
+        if (at == null) d.pads.remove(town);
+        else d.pads.put(town, new Voyage.Site(Voyage.dim(level), at));
+        d.setDirty();
+    }
+
+    public static boolean forTestsFromHome(MinecraftServer server, Outpost o, boolean on) {
+        return CargoLinks.fromHome(server, o, on);
     }
 
     public static boolean forTestsLink(MinecraftServer server, Outpost o, String to) {

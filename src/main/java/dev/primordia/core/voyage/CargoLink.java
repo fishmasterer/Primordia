@@ -35,6 +35,13 @@ public record CargoLink(String to, Map<String, Integer> out, Map<String, Integer
         return LOAD * ColonyRules.store(o);
     }
 
+    /** Loads a dawn that home sends to the one colony chosen: by itself, for each city the town holds, and at most. */
+    public static final int HOME_LOADS = 2, CITY_LOADS = 1, HOME_MOST = 8;
+
+    public static int homeLoads(int cities) {
+        return Math.min(HOME_MOST, HOME_LOADS + CITY_LOADS * Math.max(0, cities));
+    }
+
     public static int count(Map<String, Integer> items) {
         return items.values().stream().mapToInt(Integer::intValue).sum();
     }

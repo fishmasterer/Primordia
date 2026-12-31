@@ -113,6 +113,7 @@ public final class VoyageTests {
         sanctuary();
         foodWeb();
         depots();
+        goodsFromHome();
         colonyPlots();
         vents();
         threats();
@@ -788,6 +789,11 @@ public final class VoyageTests {
 
     private static dev.primordia.core.civ.TownBuilding.Placed stand(dev.primordia.core.civ.TownBuilding kind, dev.primordia.core.civ.CityPlan.Plot plot) {
         return new dev.primordia.core.civ.TownBuilding.Placed(kind, plot, UUID.randomUUID(), true);
+    }
+
+    /** Home's own barrels: 2 loads a dawn, 1 more a city, 8 at most. */
+    static void goodsFromHome() {
+        check("home sends 2 loads, 1 more for each city, 8 at most", dev.primordia.core.voyage.CargoLink.homeLoads(0) == 2 && dev.primordia.core.voyage.CargoLink.homeLoads(3) == 5 && dev.primordia.core.voyage.CargoLink.homeLoads(20) == 8);
     }
 
     /** A Depot: where it may stand, when it is open, and whom it serves. */

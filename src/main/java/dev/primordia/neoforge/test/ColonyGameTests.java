@@ -675,6 +675,32 @@ public final class ColonyGameTests {
             Outposts.forTestsTick(server);
             helper.assertTrue(((net.minecraft.world.Container) level.getBlockEntity(back)).countItem(net.minecraft.world.item.Items.DIRT) == 10, "Unlinked, what was packed is put in a chest there");
 
+            // Home's own barrels, sending to one colony.
+            BlockPos pad = helper.absolutePos(new BlockPos(3, 2, 3)), store = pad.east(2);
+            helper.assertTrue(!Outposts.forTestsFromHome(server, b, true), "Nothing comes from a home with no Launch Pad");
+            Outposts.forTestsPad(server, town, helper.getLevel(), pad);
+            try {
+                helper.getLevel().setBlockAndUpdate(store, Blocks.BARREL.defaultBlockState());
+                var sends = (net.minecraft.world.Container) helper.getLevel().getBlockEntity(store);
+                sends.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 40));
+                Outposts.forTestsTick(server);
+                helper.assertTrue(sends.countItem(net.minecraft.world.item.Items.BREAD) == 40, "Nothing is packed until a colony is chosen");
+                helper.assertTrue(Outposts.forTestsFromHome(server, b, true) && !Outposts.forTestsFromHome(server, b, true), "Chosen, once");
+                Outposts.forTestsTick(server);
+                helper.assertTrue(sends.countItem(net.minecraft.world.item.Items.BREAD) == 8, "Two loads are packed: " + sends.countItem(net.minecraft.world.item.Items.BREAD));
+                Outposts.forTestsDawn(server, a, 0);
+                Outposts.forTestsTick(server);
+                helper.assertTrue(to.countItem(net.minecraft.world.item.Items.BREAD) == 0, "Another colony's dawn brings nothing");
+                Outposts.forTestsDawn(server, b, 0);
+                Outposts.forTestsTick(server);
+                helper.assertTrue(to.countItem(net.minecraft.world.item.Items.BREAD) == 32, "They came to its chest: " + to.countItem(net.minecraft.world.item.Items.BREAD));
+                helper.assertTrue(Outposts.forTestsFromHome(server, b, false) && d.cargo(town, dev.primordia.core.voyage.CargoLink.HOME).to().isEmpty(), "Stopped");
+            } finally {
+                Outposts.forTestsPad(server, town, null, null);
+                net.minecraft.world.Clearable.tryClear(helper.getLevel().getBlockEntity(store));
+                helper.getLevel().setBlockAndUpdate(store, Blocks.AIR.defaultBlockState());
+            }
+
             Outposts.forTestsLink(server, b, a.key());
             d.forTestsRemoveOutpost(town, a.key());
             helper.assertTrue(!d.cargo(town, b.key()).linked(), "A link to a colony that is gone is taken up");

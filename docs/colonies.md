@@ -59,6 +59,9 @@ sun moves at all.
   is within 160 blocks. It burns 2 spice from the store each dawn that somebody of the town is on, before the route sells; with less it is closed until it
   can pay. It can be switched off, and a lost raid can shut it until the next dawn (`Depots.shut`). Landing at any colony still refuels for nothing.
   Saved in `primordia_depots`. `Depots.atStar` tells the galaxy map where one is open.
+- **Goods from home.** One colony at a time can be chosen, at its Send goods page, for the barrels within 8 blocks of the town's Launch Pad to send to: 2 loads of 16 items a
+  dawn, 1 more for each city the town holds, 8 at most (`CargoLink.homeLoads`). It is the cargo link run the other way, kept under the town's own key `@home`, so the save is the same.
+  While it is on, what the routes bring home goes in the chests there and not in the barrels.
 - **A governor.** One of the team's heroes can govern a colony for more spice and a better mood (`docs/heroes.md`, "Governors").
 - **Kin.** The first 10 Houses bring 2 colonists each, so a big colony has as many as before: 22, and its friends' camps'.
 
