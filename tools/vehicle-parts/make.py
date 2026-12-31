@@ -121,10 +121,10 @@ part('wheel', 'Wheel', 'wheels', 2, 'Carries 20 weight. Up to 8 speed on roads a
      wheel(9, 'wood', 'wood'), {PLANKS: 2, 'stick': 2}, join=['left'], hull=2, carry=20, top=6, rough=0.5, ways='ahead', soft=True, skin=DARK, on=['land', 'air'], **{'is': 'wheels'})
 part('iron_wheel', 'Iron-shod wheel', 'wheels', 3, 'Carries 30 weight. Up to 9 speed on roads and 6.3 on rough ground.',
      wheel(9.6, 'engine', 'wood'), {'iron_ingot': 3, PLANKS: 2}, join=['left'], hull=3, carry=30, top=7, rough=0.6, ways='ahead', soft=True, skin=IRON, on=['land', 'air'], **{'is': 'wheels'})
-part('leg', 'Leg', 'wheels', 2, 'Carries 20 weight. Steps up a block and ignores the ground, at nine-tenths speed.', [
+part('leg', 'Leg', 'wheels', 2, 'Carries 20 weight. Climbs banks 2 blocks high and ignores the ground, at nine-tenths speed.', [
     b(-4, 7, 6.5, 3, 10, 9.5, 'engine'), b(2.5, 6, 5.5, 6.5, 12, 10.5, 'engine', swing('drift', 'x', [4, 9, 8], 22)),
     b(3.2, 0, 6.5, 5.8, 7, 9.5, 'engine', swing('drift', 'x', [4, 9, 8], 22)), b(3, -4, 7, 6, 1, 9, 'hull', swing('drift', 'x', [4, 9, 8], 22)),
-    b(2, -5.5, 5.5, 7, -4, 11.5, 'engine', swing('drift', 'x', [4, 9, 8], 22))], {'iron_ingot': 3}, join=['left'], hull=2, carry=20, top=6, rough=1, step=True,
+    b(2, -5.5, 5.5, 7, -4, 11.5, 'engine', swing('drift', 'x', [4, 9, 8], 22))], {'iron_ingot': 3}, join=['left'], hull=2, carry=20, climb=2, top=6, rough=1, step=True,
     ways='ahead', soft=True, skin=IRON, on=['land', 'air'], **{'is': 'legs'})
 
 # ---- sea --------------------------------------------------------------------------------------------------------

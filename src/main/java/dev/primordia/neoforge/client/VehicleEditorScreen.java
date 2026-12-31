@@ -9,6 +9,7 @@ import dev.primordia.core.civ.vehicle.FrameStats;
 import dev.primordia.core.civ.vehicle.Mount;
 import dev.primordia.core.civ.vehicle.PartSection;
 import dev.primordia.core.civ.vehicle.VehicleBook;
+import dev.primordia.core.civ.vehicle.Terrain;
 import dev.primordia.core.civ.vehicle.VehicleCheck;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
@@ -766,7 +767,11 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         List<String> out = new ArrayList<>();
         out.add(Tidepool.tr("vehicle.editor.parts", design.modules().size(), VehicleTuning.MOST_PARTS));
         if (s.cargo() > 0) out.add(Tidepool.tr("vehicle.editor.fine.hold", VehicleRules.holdSlots(s.cargo())));
-        if (s.steps()) out.add(Tidepool.tr("vehicle.editor.fine.steps"));
+        if (s.domain() == Domain.LAND && s.speed() > 0) {
+            out.add(Terrain.overloaded(design) ? Tidepool.tr("vehicle.editor.fine.overloaded") : Tidepool.tr("vehicle.editor.fine.climbs", Terrain.climbs(design)));
+            out.add(Tidepool.tr("vehicle.editor.fine.spans", Terrain.spans(design), Terrain.leaps(design)));
+            if (s.heavy()) out.add(Tidepool.tr("vehicle.editor.fine.snaps"));
+        }
         if (FrameStats.armour(design, Mount.FRONT) < 1) out.add(Tidepool.tr("vehicle.editor.fine.front"));
         if (FrameStats.armour(design, Mount.SIDES) < 1) out.add(Tidepool.tr("vehicle.editor.fine.sides"));
         out.add(Tidepool.tr("vehicle.editor.fine.upkeep", CivTuning.money(VehicleRules.UPKEEP_MONEY)));

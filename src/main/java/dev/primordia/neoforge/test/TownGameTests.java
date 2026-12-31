@@ -3993,8 +3993,8 @@ public final class TownGameTests {
         int max = dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint() + 2;
         for (int cx = (post.getX() - max) >> 4; cx <= (post.getX() + max) >> 4; cx++)
             for (int cz = (post.getZ() - max) >> 4; cz <= (post.getZ() + max) >> 4; cz++) { level.setChunkForced(cx, cz, true); level.getChunk(cx, cz); }
-        // Level ground there, so the test doesn't hang on whatever terrain the test world has at that spot.
-        int half = dev.primordia.core.civ.rival.RivalCityLayout.footprint(dev.primordia.core.civ.CitySize.VILLAGE);
+        // Level ground there, so the test doesn't hang on whatever terrain the test world has at that spot, nor on what another test built: all that is looked at, which is all a city may grow to.
+        int half = max;
         for (int x = -half; x <= half; x++)
             for (int z = -half; z <= half; z++) {
                 for (int y = 0; y <= 16; y++) level.setBlock(post.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);
