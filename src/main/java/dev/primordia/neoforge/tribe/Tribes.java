@@ -751,6 +751,7 @@ public final class Tribes {
         dev.primordia.neoforge.civ.war.Garrisons.forget(server, t.id());
         dev.primordia.neoforge.civ.Townsfolk.forget(server, t.id());
         int spent = JobBodyData.forget(server, t.id());
+        Pledges.forget(server, t.id());
         Rivals.forget(server, t.id()); // their camps stay standing as ruins
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
         if (chief != null && spent > 0) Evolution.get(chief).spend(-spent).ifPresent(d -> Evolution.set(chief, d));

@@ -34,7 +34,7 @@ public final class RivalChiefScreen {
 
     /** Every button here starts with this, so {@code CityTalk.act} can hand it on. A trailing "!" closes the screen. */
     static final String PREFIX = "rc:";
-    static final String WHO = PREFIX + "who", WANT = PREFIX + "want", GIFT = PREFIX + "gift", PLAY = PREFIX + "play" + CityTalkPayload.CLOSES,
+    static final String WHO = PREFIX + "who", WANT = PREFIX + "want", GIFT = PREFIX + "gift", PLAY = PREFIX + "play" + CityTalkPayload.CLOSES, LOAD = PREFIX + "load",
             DEMAND = PREFIX + "demand", BYE = PREFIX + "bye" + CityTalkPayload.CLOSES, RECRUITS = PREFIX + "recruits", RAID = PREFIX + "raid" + CityTalkPayload.CLOSES,
             TRADE = PREFIX + "trade";
 
@@ -87,7 +87,15 @@ public final class RivalChiefScreen {
                 answer(p, e, r, reply);
                 return true;
             }
+            case LOAD -> {
+                if (Pledges.open(p.server, r)) Pledges.load(p, r);
+                break;
+            }
             case PLAY -> {
+                if (Pledges.open(p.server, r)) {
+                    if (RivalMusic.instrumentOf(held) != null) Pledges.play(p, r, held);
+                    return true;
+                }
                 if (deals && talks && RivalMusic.instrumentOf(held) != null) RivalMusic.offer(p, r, held);
                 return true;
             }
@@ -144,6 +152,7 @@ public final class RivalChiefScreen {
             notes.add(Notify.text("tribe.villages.answers_to", r.name(), city.name()).withStyle(ChatFormatting.GRAY));
             notes.add(Villages.gives(p.server, r) ? Notify.text("tribe.villages.brings", Villages.good(p.server, r.id()).map(dev.primordia.neoforge.civ.rival.RivalCityWorld::itemName).orElse("")).withStyle(ChatFormatting.GRAY)
                     : Notify.text("tribe.villages.nothing").withStyle(ChatFormatting.GRAY));
+            for (Component c : Pledges.told(p, r)) notes.add(c.copy().withStyle(ChatFormatting.GRAY));
             int mends = Villages.mends(p.server, r.id());
             if (mends > 0) notes.add(Notify.text("tribe.villages.mends", mends).withStyle(ChatFormatting.GRAY));
             else notes.add(Notify.text(r.size() >= VillageRules.MOST ? "tribe.villages.size.full" : "tribe.villages.size." + VillageRules.level(r.size())).withStyle(ChatFormatting.GRAY));
@@ -173,6 +182,12 @@ public final class RivalChiefScreen {
                     !deals ? noDeal : !talks ? quiet : !instrument ? "Hold an instrument they listen to" + (songs.isEmpty() ? "." : ": " + songs + ".") : null));
             acts.add(act(DEMAND, "Demand tribute", "Food without a fight if your tribe outclasses theirs. They take it badly either way. Once a day.",
                     !deals ? noDeal : !held.is(TribeTools.CHIEF_STAFF.get()) ? "Hold the Chief's Staff out to demand tribute." : null));
+        }
+        if (town && city != null) {
+            String no = Pledges.refusal(p, r).map(Component::getString).orElse(null), lacks = Pledges.lacks(p.server, r).map(dev.primordia.neoforge.civ.rival.RivalCityWorld::itemName).orElse("");
+            acts.add(act(PLAY, "Play for them", Notify.text("tribe.pledge.play.tip", city.name()).getString(),
+                    no != null ? no : RivalMusic.instrumentOf(held) == null ? Notify.text("tribe.pledge.play.hold", String.join(", ", instruments(r))).getString() : null));
+            if (!lacks.isEmpty()) acts.add(act(LOAD, Notify.text("tribe.pledge.load.ask", dev.primordia.core.civ.rival.PledgeRules.LOAD, lacks).getString(), Notify.text("tribe.pledge.load.tip", city.name()).getString(), no));
         }
         if (town && city != null) acts.add(act(RAID, Notify.text("tribe.raid.ask").getString(), Notify.text("tribe.raid.ask.tip", city.name(), VillageRules.MENDS).getString(),
                 VillageRaids.refusal(p, r).map(Component::getString).orElse(null)));

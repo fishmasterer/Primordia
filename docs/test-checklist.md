@@ -48,6 +48,23 @@ The box shows your creatures whole, and friends grow parts you pick.
 - [ ] Press A wild alpha.
   - **Should happen:** It is darker than its kind with gold markings and one big part, stands proud, and has a gold crown by its name.
 
+### Eggs and the land
+
+What stands round an egg in its first third gives the hatchling one part.
+
+**Set it up:** Three eggs, snow and water to put round them, and the four parts found that the land can give.
+
+- [ ] Set an egg down and put four snow blocks round it. Use it with an empty hand.
+  - **Should happen:** It says the cold is giving it fur, and snowflakes rise from it.
+- [ ] Pour a bucket of water by the egg, and use it again.
+  - **Should happen:** It says that water and cold cancel out. Take the water away again.
+- [ ] Press Hurry the egg three times.
+  - **Should happen:** It cracks twice and hatches. The hatchling has fur, and a message says the cold gave it.
+- [ ] Set another down in a closed, dark hole, and hurry it.
+  - **Should happen:** The hatchling has glowing eyes.
+- [ ] Press Lightning by a third, new egg.
+  - **Should happen:** Sparks fly, and it says it took a spark gland.
+
 ### Soldiers eat in place of pay
 
 Your fighters are your first soldiers, your Houses raise more, and all of them eat from your store.
@@ -734,7 +751,7 @@ Two companions of a kind lay an egg, and their young takes after both.
   - **Should happen:** Hearts show over both. They walk to each other.
 - [ ] Wait a few seconds.
   - **Should happen:** They lay an egg, sometimes two or three.
-- [ ] Look at the egg, then press Next dawn until it hatches.
+- [ ] Use the egg with an empty hand, then press Hurry the egg until it hatches.
   - **Should happen:** It says how long is left. A small creature comes out that looks like its parents.
 
 ### Nest raids
@@ -1005,15 +1022,15 @@ Two or three tribes round each rival city feed it, send it goods and go with it.
 **Set it up:** A town that has met two cities. You stand outside one by day, and one of its tribes settles 40 blocks ahead. The city takes a while to build the first time.
 
 - [ ] Walk ahead to the camp and use its chief.
-  - **Should happen:** They say which city they answer to, what they bring it and how they do. You can ask for recruits, but not trade.
-- [ ] Open the Atlas and point at the camp.
-  - **Should happen:** It has a tent in its city's colour, and says whom it belongs to and what it brings.
-- [ ] Come closer to the city on the Atlas and point at the line under its name.
-  - **Should happen:** One line is for what its tribes bring.
-- [ ] Go back to the chief and press Raid them. Beat everyone in the camp.
+  - **Should happen:** They say which city they answer to, how to win them over, and what your town has done so far.
+- [ ] Open the Atlas, point at the camp, then at the line under its city's name.
+  - **Should happen:** The camp says whom it belongs to and what it brings. The line is for what all its tribes bring.
+- [ ] Take 32 of what they are short of and give the chief two loads. Then look at the raid.
+  - **Should happen:** They are won over, and Trade at their city goes up. They are friends now, so no raid.
+- [ ] Press City tribe here for another one. Go to its chief, press Raid them and beat everyone in the camp.
   - **Should happen:** They fight back, and your party helps if it is near. A red bar says to beat them first.
 - [ ] Stay by the Totem for 8 minutes, then look at the city's food again.
-  - **Should happen:** The bar counts down. Crates lie there, the camp smokes, and its tribes bring less. Chat says how many left it.
+  - **Should happen:** The bar counts down. The camp smokes, its tribes bring less, and chat says how many left it.
 
 ### Raids at dawn
 

@@ -553,7 +553,7 @@ public final class Towns {
                 TownGroundLayer.answer(p, t, text.equals("yes"));
                 openScreen(p, hall);
             });
-            case TownHallActionPayload.WALKED -> TownWalk.walked(p);
+            case TownHallActionPayload.WALKED -> CivLessons.walked(p, dev.primordia.core.civ.CivLesson.TOWN);
             case TownHallActionPayload.DOOR -> HallDoors.open(p, hall, text);
             case TownHallActionPayload.CITIZENS -> Roles.citizens(p);
             case TownHallActionPayload.TOWNS -> Diplomacy.list(p);

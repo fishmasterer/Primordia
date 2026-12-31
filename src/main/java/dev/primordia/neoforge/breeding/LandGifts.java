@@ -1,0 +1,103 @@
+package dev.primordia.neoforge.breeding;
+
+import dev.primordia.core.breeding.LandGift;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.part.PartTiers;
+import dev.primordia.neoforge.data.Evolution;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** The world's side of {@link LandGift}: what stands round an egg, lightning, and what a hatchling remembers of it. */
+public final class LandGifts {
+    private LandGifts() {}
+
+    /** On a creature: what the land gave it, and the eyes that took the place of. */
+    private static final String KEY = "PrimordiaLand";
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
+            if (e.getLevel() instanceof ServerLevel level && e.getEntity() instanceof LightningBolt bolt) struck(level, bolt.blockPosition());
+        });
+    }
+
+    /** Eggs near a strike take it, if they are still in their first third. A channeling trident's counts too. */
+    public static void struck(ServerLevel level, BlockPos at) {
+        int r = LandGift.STRIKE_RANGE;
+        if (!level.hasChunksAt(at.offset(-r, -r, -r), at.offset(r, r, r))) return;
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-r, -r, -r), at.offset(r, r, r)))
+            if (level.getBlockState(p).getBlock() instanceof EggBlock && level.getBlockEntity(p) instanceof EggBlockEntity egg) egg.struck(level);
+    }
+
+    public static LandGift.Spot spot(Level level, BlockPos egg) {
+        int cold = 0, water = 0;
+        boolean fire = false;
+        int r = LandGift.RANGE;
+        for (BlockPos p : BlockPos.betweenClosed(egg.offset(-r, -1, -r), egg.offset(r, 1, r))) {
+            BlockState s = level.getBlockState(p);
+            if (s.is(BlockTags.SNOW) || s.is(BlockTags.ICE)) cold++;
+            else if (s.getFluidState().is(FluidTags.WATER)) water++;
+            fire |= burns(s);
+        }
+        boolean dark = level.getBrightness(LightLayer.SKY, egg) <= LandGift.DARK && level.getBrightness(LightLayer.BLOCK, egg) <= LandGift.DARK;
+        return new LandGift.Spot(cold, water, fire, dark);
+    }
+
+    /** Fire, lava, magma or a lit campfire. */
+    static boolean burns(BlockState s) {
+        return s.is(BlockTags.FIRE) || s.is(Blocks.LAVA) || s.is(Blocks.MAGMA_BLOCK)
+                || s.getBlock() instanceof CampfireBlock && CampfireBlock.isLitCampfire(s);
+    }
+
+    /** Whether they have found the part, at any tier. */
+    static boolean found(ServerPlayer p, LandGift gift) {
+        return Evolution.get(p).unlockedParts().stream().anyMatch(id -> PartTiers.baseOf(id).equals(gift.part));
+    }
+
+    static ParticleOptions sign(LandGift gift) {
+        return switch (gift) {
+            case FUR -> ParticleTypes.SNOWFLAKE;
+            case GILLS -> ParticleTypes.SPLASH;
+            case NIGHT_EYES -> ParticleTypes.GLOW;
+            case SPARK -> ParticleTypes.ELECTRIC_SPARK;
+        };
+    }
+
+    /** Notes on a hatchling what the land gave it. */
+    static void mark(CompoundTag creature, LandGift gift, List<String> was) {
+        CompoundTag t = new CompoundTag();
+        t.putString("Gift", gift.id);
+        ListTag ids = new ListTag();
+        for (String id : was) ids.add(StringTag.valueOf(id));
+        t.put("Was", ids);
+        creature.put(KEY, t);
+    }
+
+    /** The body without what the land gave this one creature. */
+    public static Genome born(CompoundTag creature, Genome body) {
+        if (!creature.contains(KEY, Tag.TAG_COMPOUND)) return body;
+        CompoundTag t = creature.getCompound(KEY);
+        List<String> was = new ArrayList<>();
+        for (Tag id : t.getList("Was", Tag.TAG_STRING)) was.add(id.getAsString());
+        return LandGift.byId(t.getString("Gift")).map(g -> g.without(body, was)).orElse(body);
+    }
+}
