@@ -97,7 +97,7 @@ final class LocomotionLook {
                 for (int k = 0; k < sides; k++) {
                     double angle = k == 0 ? p.angleDeg() : 360 - p.angleDeg();
                     pose(out, look, art, CreatureLook.turned(wingSocket(look, spine, p.seg(), angle), k == 0 ? p.shape() : p.shape().mirrored()),
-                            wingPose(span, t, moving, air, glide, cycle, k, motion == null ? 0 : motion.touchdown(), motion == null ? 0 : motion.descend(), motion == null ? Soar.NONE : motion.soar(), motion == null ? dev.primordia.core.anim.Flow.NONE : motion.flow()), size(p.scale()) * PartTiers.lookScale(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), false));
+                            art.geo().bone("wing_hind").isPresent() ? bladePose(t, moving, air, glide, cycle, k, motion == null ? 0 : motion.touchdown(), motion == null ? 0 : motion.descend(), motion == null ? Soar.NONE : motion.soar()) : wingPose(span, t, moving, air, glide, cycle, k, motion == null ? 0 : motion.touchdown(), motion == null ? 0 : motion.descend(), motion == null ? Soar.NONE : motion.soar(), motion == null ? dev.primordia.core.anim.Flow.NONE : motion.flow()), size(p.scale()) * PartTiers.lookScale(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), false));
                     CreatureLook.Frame f = look.surface(spine, p.seg(), angle);
                     mounts.computeIfAbsent(i, q -> new java.util.ArrayList<>()).add(new CreatureLook.Mount(CreatureLook.Hold.SURFACE, f, k == 0 ? 1 : -1, 1, f.o()));
                 }
@@ -166,8 +166,8 @@ final class LocomotionLook {
 
     /** The elbow closes forward, the wrist back over it, and the fingers and feathers come together along the hand. The shoulder swings the whole wing back. */
     private static final Joint[] JOINTS = {new Joint("wing_fore", 130, 0, 1, 0), new Joint("wing_hand", -121, 1, 1, 0),
-            new Joint("wing_tip", 16, 2, 1, 0), new Joint("wing_finger_2", 42, 2, 0, 4), new Joint("wing_finger_3", 66, 2, 0, 8),
-            new Joint("wing_tuft", 78, 2, 0, 0), new Joint("wing_fan_1", -47, 2, 0, 0), new Joint("wing_fan_2", -51, 2, 0, 0),
+            new Joint("wing_tip", 16, 2, 1, 0), new Joint("wing_finger_2", 33, 2, 0, 4), new Joint("wing_finger_3", 49, 2, 0, 8),
+            new Joint("wing_rib", 44, 1, 0, 3), new Joint("wing_tuft", 78, 2, 0, 0), new Joint("wing_fan_1", -47, 2, 0, 0), new Joint("wing_fan_2", -51, 2, 0, 0),
             new Joint("wing_quill_1", 58, 2, 0.2, 0), new Joint("wing_quill_2", 47, 2, 0.4, 0), new Joint("wing_quill_3", 35, 2, 0.6, 0),
             new Joint("wing_quill_4", 22, 2, 0.8, 0), new Joint("wing_quill_5", 8, 2, 1, 0)};
 
@@ -234,6 +234,29 @@ final class LocomotionLook {
         }
         return pose;
     }
+
+    /**
+     * An insect's two pairs of blades, which have no joint past the shoulder. On the ground they lie back over the body, one pair on the other,
+     * and quiver now and then. In the air they whirr, the hind pair half a beat behind the front one, and in a glide they are held out and tremble.
+     */
+    static Map<String, Vec3> bladePose(double t, double moving, double air, double glide, double cycle, int side, double touchdown, double descend, Soar soar) {
+        double spread = smooth(Math.min(1, air * 1.5)), flare = CreatureRig.touchdownFlare(touchdown) * (1 - spread);
+        double itch = Math.max(0, Math.sin(2 * Math.PI * 0.13 * t) - 0.86) / 0.14; // a short shiver every eight seconds
+        double quiver = 3 * itch * Math.sin(2 * Math.PI * 8 * t + side) + 2 * moving * Math.sin(4 * Math.PI * cycle);
+        double whirr = 2 * Math.PI * BLADE_BEATS * t, shake = 1.5 * Math.sin(2 * Math.PI * 5 * t + side);
+        Map<String, Vec3> pose = new HashMap<>();
+        for (int i = 0; i < 2; i++) {
+            double ph = whirr - Math.PI * i, back = i == 0 ? 1 : -1;
+            Vec3 lying = new Vec3(0, i == 0 ? -94 : -74, 16 - 5 * i + quiver);
+            Vec3 beating = new Vec3(14 * Math.cos(ph), 5 * back * Math.cos(ph), 10 + 34 * Math.sin(ph));
+            Vec3 held = new Vec3(14 * descend, 4 * back - 22 * soar.tuck(), 7 + 3 * i + shake + 5 * soar.load() + soar.arm() + 14 * descend);
+            pose.put(i == 0 ? "wing_arm" : "wing_hind", lying.scale(1 - spread).add(beating.scale(spread * (1 - glide))).add(held.scale(spread * glide)).add(new Vec3(-10, 50, 34).scale(flare)));
+        }
+        return pose;
+    }
+
+    /** Beats a second of an insect's blades. */
+    static final double BLADE_BEATS = 8;
 
     // ------------------------------------------------------------------------------------- bone posing
 

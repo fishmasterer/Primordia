@@ -1,0 +1,24 @@
+{
+  "model": "primordia:parts/wing_great",
+  "slot": "wing",
+  "socket": "side",
+  "complexity": 21,
+  "cost": 140,
+  "tiers": 3,
+  "reach": 0.75,
+  "stats": {
+    "speed": 0.03,
+    "jump": 0.12
+  },
+  "abilities": [
+    "primordia:glide"
+  ],
+  "unlock": {
+    "type": "fossil",
+    "biome_tag": "minecraft:is_jungle"
+  },
+  "display": {
+    "type": "primordia:flare",
+    "power": 3
+  }
+}
