@@ -9,6 +9,7 @@ import dev.primordia.core.galaxy.EmpireLand;
 import dev.primordia.core.voyage.Deals;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireDeeds;
+import dev.primordia.core.voyage.StarBars;
 import dev.primordia.core.voyage.talk.Calls;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.Towns;
@@ -139,7 +140,7 @@ public final class DealGameTests {
             purse(p, offers[4]);
             helper.assertTrue(Empires.act(p, place, "star", "0", false), "An offer far under its worth is answered");
             helper.assertTrue(Money.balance(p) == offers[4] && !(EmpireLand.TOWN + town.id()).equals(EmpireRealms.forTestsLand(server).get(star)), "Refused, and nothing is paid");
-            helper.assertTrue(Empires.screen(p, place).getInt("Pact") == 0, "The bar starts again");
+            helper.assertTrue(Empires.screen(p, place).getInt("Pact") == dev.primordia.core.voyage.StarBars.AFTER_REFUSAL, "The bar drops to half");
             helper.assertTrue(Standing.forTestsMemories(server, town.id(), id).containsKey(EmpireDeeds.BAD_OFFER), "And the insult is remembered");
             Empires.forTestsPactBar(server, town.id(), id, 100);
             helper.assertTrue(Empires.act(p, place, "star", "4", false), "The top offer");
@@ -361,5 +362,105 @@ public final class DealGameTests {
             forget(p, town, id);
         }
         helper.succeed();
+    }
+
+    /** The Trade bar: lots sold by hand count ten a day, a mission counts too, and a route from nearby beats none. Without a pact nothing counts. */
+    @GameTest(template = "floor", batch = "voyage_deals", timeoutTicks = 100)
+    public static void tradeFillsAStarsBar(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town town = town(helper, p, "Barwell");
+        var server = p.server;
+        // An empire with a Trade Post on a planet.
+        var post = java.util.Map.copyOf(Empires.owners(server)).entrySet().stream().findFirst().orElseThrow();
+        String id = post.getValue(), place = post.getKey(), other = realm(helper, 0).id();
+        String star = EmpireLand.STAR + EmpireRealms.forTestsBorderStar(server, other);
+        try {
+            stand(p, town, id, 40, Stance.NEUTRAL);
+            Empires.forTestsMission(server, town.id(), id);
+            helper.assertTrue(Empires.forTestsPactBar(server, town.id(), id) == 0, "Nothing without a pact");
+            Empires.forTestsPactBar(server, town.id(), id, 0);
+            Empires.forTestsMission(server, town.id(), id);
+            int mission = Empires.forTestsPactBar(server, town.id(), id);
+            helper.assertTrue(mission == (int) StarBars.mission(40, 0), "A mission fills it: " + mission);
+
+            Empires.forTestsPactBar(server, town.id(), id, 0);
+            Empires.forTestsTradeDawn(server);
+            int without = Empires.forTestsPactBar(server, town.id(), id);
+            Empires.forTestsPactBar(server, town.id(), id, 0);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new dev.primordia.api.event.SpiceRouteEvent(server, town.id(), place, place, "moonsalt", 1, 1));
+            Empires.forTestsTradeDawn(server);
+            int with = Empires.forTestsPactBar(server, town.id(), id);
+            helper.assertTrue(with > without && with == (int) Deals.barRate(0), "A route from close by fills it faster: " + without + " and " + with);
+
+            // Eleven lots by hand in a day, over the comm at a border star: ten count.
+            Empires.forTestsPactBar(server, town.id(), other, 0);
+            var spice = java.util.Arrays.stream(dev.primordia.core.voyage.Spice.values())
+                    .filter(s -> !s.id.equals(Empires.get(other).orElseThrow().craves()) && Empires.pays(server, town.id(), star, s) > 0).findFirst().orElseThrow();
+            for (int i = 0; i < 11; i++) {
+                TestCargo.load(p, Empires.item(spice), dev.primordia.core.voyage.SpiceRules.LOT);
+                stand(p, town, other, 40, Stance.NEUTRAL);
+                helper.assertTrue(Empires.act(p, star, "sellall", spice.id, false), "Lot " + i + " of " + spice.id + " is sold");
+            }
+            int bar = Empires.forTestsPactBar(server, town.id(), other);
+            helper.assertTrue(Math.abs(bar - StarBars.LOTS_A_DAY * StarBars.lot(false, 40, 0)) <= 1, "Ten lots of the day count: " + bar);
+        } finally {
+            Empires.forTestsClearGlut(server, star);
+            forget(p, town, id, other);
+        }
+        helper.succeed();
+    }
+
+    /** The Influence bar: days as allies fill it and it wins one border star; an ally told no twice keeps its ship until a mission. */
+    @GameTest(template = "floor", batch = "voyage_deals", timeoutTicks = 100)
+    public static void anAllysHelpWinsAStar(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town town = town(helper, p, "Aidwell");
+        var server = p.server;
+        String id = realm(helper, 0).id(), home = EmpireLand.STAR + realm(helper, 0).home(), call = Talks.CALL + id;
+        var before = java.util.Map.copyOf(EmpireRealms.forTestsLand(server));
+        try {
+            stand(p, town, id, 60, Stance.NEUTRAL);
+            Empires.forTestsMission(server, town.id(), id);
+            helper.assertTrue(Empires.forTestsInfluence(server, town.id(), id) == 0, "Shut until they are allies");
+            stand(p, town, id, 60, Stance.ALLIED);
+            Empires.forTestsAllyDawn(server, town.id(), id);
+            Empires.forTestsAllyDawn(server, town.id(), id);
+            double days = Empires.forTestsInfluence(server, town.id(), id);
+            Empires.forTestsMission(server, town.id(), id);
+            helper.assertTrue(days >= StarBars.ALLIED_DAY && Empires.forTestsInfluence(server, town.id(), id) == days + StarBars.MISSION, "A day as allies, then a mission: " + days);
+
+            // Two calls for help, both told no.
+            dev.primordia.neoforge.voyage.EmpireShips.forTestsSecond(p);
+            helper.assertTrue(Empires.screen(p, home).getBoolean("Ship"), "The ally's ship flies along");
+            for (int i = 0; i < StarBars.SNUBS; i++) {
+                Talks.forTestsPlea(p, id, realm(helper, 1).id());
+                helper.assertTrue(Empires.act(p, call, "plea_no", "", true), "No, for the " + (i + 1) + ". time");
+            }
+            dev.primordia.neoforge.voyage.EmpireShips.forTestsSecond(p);
+            helper.assertTrue(!Empires.screen(p, home).getBoolean("Ship") && Empires.screen(p, home).getCompound("No").getString("ship").equals("snubbed"), "The ship went home and none is lent");
+            Empires.forTestsMission(server, town.id(), id);
+            dev.primordia.neoforge.voyage.EmpireShips.forTestsSecond(p);
+            helper.assertTrue(Empires.screen(p, home).getBoolean("Ship"), "A mission brings it back");
+            double had = Empires.forTestsInfluence(server, town.id(), id);
+            Talks.forTestsPlea(p, id, realm(helper, 1).id());
+            helper.assertTrue(Empires.act(p, call, "plea_yes", "", true) && Empires.forTestsInfluence(server, town.id(), id) == Math.min(100, had + StarBars.STOOD_WITH), "Standing with them fills it");
+
+            // Full, it wins one star, and never another. An ally keeps its last two, so this one has more.
+            var g = dev.primordia.neoforge.voyage.Galaxies.galaxy(server);
+            g.stars().stream().filter(s -> EmpireGen.holdable(g, s) && !before.containsKey(s.address())).limit(3).forEach(s -> EmpireRealms.forTestsLand(server).put(s.address(), id));
+            Empires.forTestsInfluence(server, town.id(), id, 95);
+            Empires.forTestsAllyDawn(server, town.id(), id);
+            helper.assertTrue(stars(p, town) == 1, "The ally gives a star");
+            Empires.forTestsAllyDawn(server, town.id(), id);
+            helper.assertTrue(stars(p, town) == 1 && Empires.forTestsInfluence(server, town.id(), id) == 100, "Once");
+        } finally {
+            forget(p, town, id);
+            EmpireRealms.forTestsLand(server).keySet().retainAll(before.keySet());
+        }
+        helper.succeed();
+    }
+
+    private static long stars(ServerPlayer p, Town town) {
+        return EmpireRealms.forTestsLand(p.server).values().stream().filter((EmpireLand.TOWN + town.id())::equals).count();
     }
 }

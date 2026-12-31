@@ -1007,7 +1007,8 @@ public final class JournalGuide {
                     "Some planets have people of their own, in camps or walled cities. The ground they live on is theirs: nobody can build or break there. Use the Survey Lens on nothing to find the nearest one your team hasn't seen.",
                     "A city remembers what your team did. It greets a stranger's ship with a crowd. Hover low over it or use a ship's tool there and it panics. Hurt it and its wall engines shoot at your ship for three days.",
                     "Cities of different colours trade by cart or go to war. War parties march by day and storm a gate at night. When one people holds every city, they start work on reaching space.",
-                    "Buy a Monolith from a Scholar or Builder empire. Set it down within 48 blocks of a camp or city, or use it in your ship to let it down. A camp reaches space in 13 dawns, a city in 7, each with one of your town there. They become allies.")),
+                    "Buy a Monolith from a Scholar or Builder empire. Set it down within 48 blocks of a camp or city, or use it in your ship to let it down. A camp reaches space in 13 dawns, a city in 7, each with one of your town there. They become allies.",
+                    "When every camp or city of a planet's people is Allied with your town, they bring you their star too, if nobody holds it. You need no colony there, and it stays yours while they live there.")),
             new Page("sickness", "Sick planets", List.of(
                     "Once your town has an outpost, or you have landed on 3 planets, one in your reach may fall sick: one of its species turns ill. The galaxy map marks its star. You have 4 days to cure it, counting only days someone of your town plays.",
                     "Fly there and destroy 6 sick creatures with the ship's weapons. They roam in herds, named Sick and coughing green. One taken up in the Lift beam counts too, but it dies in the beam. Kill more than 4 healthy ones and it fails.",
@@ -1041,7 +1042,8 @@ public final class JournalGuide {
                     "The first time, choose how to greet them: friendly, proud or plain. Each kind of empire takes it its own way. The speaker's mood shows in its eyes, how it stands and what it says.",
                     "Pick a topic: Trade, Jobs, Diplomacy, Shipyard or Ask. Ask about their people to learn what they honour and won't forgive, or about their stars to put them on your town's map.",
                     "Under the speaker, the meter shows your standing and its band, from Hostile to Allied. Each deed they heard of is a memory there, with who did it. A Scholar likes stars charted, a Warden worlds raised.",
-                    "They hail you too: a line waits on your screen until you answer with [key:map], for up to three days. An empire always warns you before it declares war. From afar it is talk only: trade and treaties need their star or post.")),
+                    "They hail you too: a line waits on your screen until you answer with [key:map], for up to three days. An empire always warns you before it declares war. From afar it is talk only: trade and treaties need their star or post.",
+                    "An ally at war calls for your help. Say yes and you stand with it, which fills its bar toward a star. Refuse twice running and its ship goes home until you do it a mission.")),
             new Page("empire_jobs", "Jobs", List.of(
                     "Empires have work: deliver spice, survey a planet's species, chart a star, bring down Corsairs or meet another empire. Hail one and open Jobs. Your home town has jobs too, on the galaxy map at your home star.",
                     "Three jobs are open at once. Most wait until done, but a delivery or a round gives 6 days and a defence 2, counted only on days your town plays. Drop one with the cross: it fails, and they mind.",
@@ -1051,9 +1053,9 @@ public final class JournalGuide {
                     "Some empires tell a story in jobs: one step at a time, with a reward at the end. Fail a step and the chain ends; it can be taken up again 10 days later.")),
             new Page("diplomacy", "Pacts, alliances and war", List.of(
                     "At standing 20 an empire signs a trade pact: its posts pay a tenth more. Your town holds 1 to 6, by rank. Your first alliance or the top Stargazer badge opens the Embassy for 1,600 [money]: stand it by their post for 1 a day, up to 50.",
-                    "From 40 you can ask to ally, once a day; they may say no. An ally gives you a border star after 10 days and sends you a ship. Your fleet holds one, or one for every two badges at their top tier, up to 5. Lose one and you can ask again.",
+                    "From 40 you can ask to ally, once a day; they may say no. Days as allies, missions and help in their wars fill a bar, and full, they give you a border star. An ally sends you a ship too. Your fleet holds one, and up to 5 with top badges.",
                     "Standing is made of memories, and each fades at dawn. Grudges fade even while your town is away, but good memories wait for you. Making peace wipes every memory, so a fresh start never lands far below zero.",
-                    "A pact's bar fills each day the route runs. When full, offer a sum for a star that isn't their home: too little and the bar starts again. A star where your town has the most colonies is yours too.",
+                    "A pact's bar fills with spice you sell them, missions for them, and routes from colonies near their post. When full, offer a sum for a star that isn't their home: too little and the bar drops to half. Most colonies at a star wins it too.",
                     "War ends the pact and the embassy. Offer peace for a sum, paid whether or not they take it. Beaten, they may sue for peace and pay you. Your weapons hurt another team's ship only while your towns are at war.",
                     "A war-minded empire may demand tribute before war: pay it or withhold it within 3 days played. An ally can be paid to strike another empire's post, once a day. A friendly empire may offer your town fund money.")),
             new Page("star_war", "Taking a star by war", List.of(

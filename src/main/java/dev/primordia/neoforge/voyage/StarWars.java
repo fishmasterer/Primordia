@@ -227,6 +227,45 @@ public final class StarWars {
         ship(by, empire, what);
     }
 
+    // ---- a people's star --------------------------------------------------------------------------------------
+
+    private static final String PEOPLE = "people_star";
+
+    /**
+     * A planet's own people bring their star to a town that is their friend: only where no empire, no other town and
+     * not the Gloam hold it. Returns whether it is the town's by them now.
+     */
+    public static boolean peopleJoin(MinecraftServer server, UUID town, String planet) {
+        int star = star(server, planet);
+        if (star < 0 || TownSavedData.get(server).get(town).isEmpty()) return false;
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        String key = Talks.mark(PEOPLE, town, planet);
+        var g = Galaxies.galaxy(server);
+        UUID holds = EmpireRealms.townStars(server).get(star);
+        if (d.marks.containsKey(key) && town.equals(holds)) return true;
+        if (star == g.home().address() || g.star(star).filter(g::gloam).isPresent() || EmpireRealms.land(server).containsKey(star) || holds != null && !holds.equals(town)
+                || anothersColony(server, planet, town)) return false;
+        EmpireRealms.give(server, star, town);
+        d.marks.put(key, (long) star);
+        d.setDirty();
+        Empires.tell(server, town, Notify.Tone.NEWS, "voyage.star.people", g.star(star).map(Star::name).orElse("?"));
+        return true;
+    }
+
+    /** A star a people brought is the town's only while they live there. */
+    public static void peopleGone(MinecraftServer server) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        for (var x : List.copyOf(d.marks.entrySet())) {
+            String[] parts = x.getKey().split("\\|", 3);
+            if (!parts[0].equals(PEOPLE) || dev.primordia.neoforge.voyage.people.PeopleStars.live(server, parts[2])) continue;
+            int star = (int) (long) x.getValue();
+            d.marks.remove(x.getKey());
+            EmpireRealms.land(server).remove(star, EmpireLand.TOWN + parts[1]);
+            d.setDirty();
+            Empires.tell(server, UUID.fromString(parts[1]), Notify.Tone.DANGER, "voyage.star.people_gone", Galaxies.galaxy(server).star(star).map(Star::name).orElse("?"));
+        }
+    }
+
     /** The planet of a star that whoever holds it lives on, by id. */
     static Optional<String> living(MinecraftServer server, Star s) {
         Optional<String> began = EmpireRealms.Data.get(server).young.stream().filter(y -> y.home() == s.address()).map(YoungEmpire::planet).findFirst();

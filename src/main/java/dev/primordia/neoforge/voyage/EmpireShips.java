@@ -80,7 +80,7 @@ public final class EmpireShips {
         if (d.sent.removeIf(k -> k.startsWith(mine) && !allies.contains(k.substring(mine.length())))) d.setDirty();
         for (String id : allies) {
             Empire e = Empires.get(id).orElse(null);
-            if (e == null || !d.sent.add(mine + id)) continue;
+            if (e == null || StarInfluence.snubbed(p.server, town.id(), id) || !d.sent.add(mine + id)) continue;
             d.setDirty();
             if (!d.lent.contains(mine + id)) lend(p, id, e);
         }

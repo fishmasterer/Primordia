@@ -222,7 +222,10 @@ public final class Talks {
                 if (ev.kind() != EmpirePolitics.Kind.WAR || Empires.get(ev.b()).isEmpty() || Empires.get(ev.a()).isEmpty()) continue;
                 if (!Relations.ledger(server).known(a, Empire.side(ev.b()))) continue;
                 Relation r = Relations.get(server, a, Empire.side(ev.b()));
-                if (r.stance() != Stance.WAR && r.meter() >= TalkRules.PLEA_MIN) callTown(server, t.id(), ev.b(), Calls.Kind.PLEA, ev.a(), 0);
+                if (r.stance() != Stance.WAR && r.meter() >= TalkRules.PLEA_MIN) {
+                    callTown(server, t.id(), ev.b(), Calls.Kind.PLEA, ev.a(), 0);
+                    if (r.stance() == Stance.ALLIED) StarInfluence.asked(server, t.id(), ev.b());
+                }
             }
         }
     }
@@ -392,6 +395,7 @@ public final class Talks {
                     if (Relations.ledger(server).known(Side.town(town), Empire.side(call.arg())))
                         Standing.feel(server, town, call.arg(), EmpireDeeds.SIDED_AGAINST, 1, p);
                 }
+                StarInfluence.answered(p, town, empireId, act.equals("plea_yes"));
                 int delta = Empires.relation(server, town, empireId).meter() - before;
                 pending.get().put(p.getUUID(), new Reply(empireId, TalkRules.reply(act, true, delta, false, false), delta));
                 otherName.get().put(p.getUUID(), Empires.get(call.arg()).map(Empire::name).orElse(""));
@@ -585,6 +589,11 @@ public final class Talks {
     /** A call that came in this many days ago. */
     public static void forTestsCall(ServerPlayer p, String empireId, Calls.Kind kind, int daysAgo) {
         waiting(p.server, p.getUUID()).add(new Calls.Call(empireId, kind, WorldClock.day(p.server) - daysAgo, "", 0));
+    }
+
+    /** An empire calls for help against another now. */
+    public static void forTestsPlea(ServerPlayer p, String empireId, String foe) {
+        waiting(p.server, p.getUUID()).add(new Calls.Call(empireId, Calls.Kind.PLEA, WorldClock.day(p.server), foe, 0));
     }
 
     public static void forTestsSecond(ServerPlayer p) {
