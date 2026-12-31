@@ -152,6 +152,10 @@ planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, t
 - **Mouths grown from faces** (`fine_jaws.py`): Long bill, Duck bill, Horned beak, River jaws, Stag jaws, Wide gape and Tube snout, for any body. Wild species
   don't wear them (`WildDesigns.settled`), so those of a world that is being played stay as they are.
 - **Eating**: a mouth with a clip `eat` in its `anim.json` eats in its own way. The clip's bone `head` turns the whole head: x up, y to the right, z a tilt.
+- **Hides and shells** (`fine_hides.py`) are drawn in rows, bones `row0`, `row1` ... from the head back. `CreatureLook.drape` lays each row on the back at its
+  own place, as wide as the body is there, so a hide bends with the body and breathes with it (`HideMotion`). It stays between the root of the tail and the shoulders
+  (`HIDE_FROM`, `HIDE_TO`) wherever it is put, and is drawn in on a short trunk, so the neck is bare. Sky picked them on 31 Dec 2026. A shell that sits on
+  the back like a saddle, or is one pale colour whatever the creature's, was turned down.
 - After `fine.py`, run `tools/art/make_tiers.py` with the parts' names for their levels 2 and 3.
 
 ## The coat every creature wears

@@ -135,48 +135,6 @@ def torso_keel():
     finish(p, "BODY", 0.3, "forms", 0.62, 180, False, view="side")
 
 
-def torso_hump():
-    """New. A shoulder hump: three stacked steps of muscle over the forelegs, leaning forward. A charger's build."""
-    p = Part("torso_hump")
-    p.bone("hump", pivot=(0, 0, 0), rotation=[-10, 0, 0])
-    p.box("hump", [-4.5, 0, -6], [9, 2, 11], sh(BASE))
-    p.box("hump", [-3.5, 2, -5], [7, 2, 8], sh(BASE))
-    p.box("hump", [-2.5, 4, -4], [5, 2, 5], sh(BASE))
-    p.box("hump", [-1, 6, -3.5], [2, 1, 4], sh(DETAIL))
-    finish(p, "BODY", 0.4, "forms", 0.64, 0, False, view="side")
-
-
-def torso_shell():
-    """New. A shell: a domed carapace over the whole back in three steps, with a rim of pale-tipped scutes down each
-    side."""
-    p = Part("torso_shell")
-
-    def scutes(face, x, y, fw, fh):
-        if face == "up" and (x % 4 == 0 or y % 4 == 0):
-            return grey(SHADOW, DETAIL)
-        return None
-    p.box("socket", [-7, 0, -9], [14, 2, 18], sh(ACCENT, scutes))
-    p.box("socket", [-5.5, 2, -7], [11, 2, 14], sh(ACCENT, scutes))
-    p.box("socket", [-3.5, 4, -5], [7, 1, 10], sh(ACCENT, scutes))
-    for s in (-1, 1):
-        for z in (-7, -2.5, 2, 6.5):
-            p.box("socket", [s * 7.5 - 1, -1, z - 1.5], [2, 2, 3], pale_top(DETAIL, 1), rotation=[0, 0, -s * 50], pivot=[s * 7, 0.5, z])
-    finish(p, "BODY", 0.4, "forms", 0.48, 0, False, view="body", min_w=64)
-
-
-def torso_segments():
-    """New. Segments: three hard rings round the hindbody, each a top plate and two side plates that overlap the ring
-    behind. An insect's or crustacean's build."""
-    p = Part("torso_segments")
-    for i, z in enumerate((-6, -1.5, 3)):
-        b = p.bone(f"ring{i}", pivot=(0, 0, z), rotation=[-7, 0, 0])
-        w = 11 - i
-        p.box(b, [-w / 2, 0, z], [w, 1, 5], sh(BASE, lambda f, x, y, fw, fh: grey(LIGHT, DETAIL) if f == "up" and y == 0 else None))
-        for s in (-1, 1):
-            p.box(b, [s * w / 2 - 0.5, -6, z], [1, 7, 5], rings(BASE, ACCENT, 3, 1), rotation=[0, 0, s * 6], pivot=[s * w / 2, 1, z])
-    finish(p, "BODY", 0.3, "forms", 0.3, 0, False, view="body", min_w=64)
-
-
 def torso_ruff():
     """New. A ruff: a collar of long fur round the base of the neck, in two layers, longest under the throat."""
     p = Part("torso_ruff")
@@ -194,13 +152,5 @@ def torso_ruff():
     finish(p, "BODY", 0.3, "forms", 0.74, 0, False, view="body", min_w=64)
 
 
-def torso_belly():
-    """New. A belly: a slung paunch under the middle of the body in two steps. A grazer's or a glutton's build."""
-    p = Part("torso_belly")
-    p.box("socket", [-4.5, 0, -6], [9, 2, 12], under(ACCENT, ACCENT))
-    p.box("socket", [-3.5, 2, -4], [7, 2, 8], dark(ACCENT))
-    finish(p, "BODY", 0.3, "forms", 0.45, 180, False, view="side")
-
-
 ALL = [head_dome, head_jowls, head_casque,
-       torso_keel, torso_hump, torso_shell, torso_segments, torso_ruff, torso_belly]
+       torso_keel, torso_ruff]

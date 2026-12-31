@@ -92,8 +92,10 @@ public record GeoModel(int textureWidth, int textureHeight, List<Bone> bones, in
             if (b.containsKey("cubes")) for (Object ce : (List<Object>) b.get("cubes")) {
                 Map<String, Object> c = (Map<String, Object>) ce;
                 if (!(c.get("uv") instanceof List<?> uv)) throw new IllegalArgumentException("cube in bone " + b.get("name") + " must use box UV");
-                cubes.add(new Cube(vec(c, "origin").scale(fine), vec(c, "size").scale(fine), ((Number) uv.get(0)).intValue(), ((Number) uv.get(1)).intValue(),
-                        c.containsKey("inflate") ? ((Number) c.get("inflate")).doubleValue() : 0, vec(c, "pivot").scale(fine), vec(c, "rotation"), vec(c, "size")));
+                // A cube can be a little smaller than its whole pixels, about the same middle: plates that meet round a soft shape.
+                Vec3 whole = vec(c, "size"), size = c.containsKey("primordia:size") ? vec(c, "primordia:size") : whole;
+                cubes.add(new Cube(vec(c, "origin").add(whole.sub(size).scale(0.5)).scale(fine), size.scale(fine), ((Number) uv.get(0)).intValue(), ((Number) uv.get(1)).intValue(),
+                        c.containsKey("inflate") ? ((Number) c.get("inflate")).doubleValue() : 0, vec(c, "pivot").scale(fine), vec(c, "rotation"), whole));
             }
             List<Corner> held = new ArrayList<>();
             if (b.get("primordia:skin") instanceof List<?> skin) for (Object s : skin) {

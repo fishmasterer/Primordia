@@ -69,35 +69,6 @@ def lung_sac():
     finish(p, "BODY", 0.25, "elements", 0.68, 180, False, view="side", min_w=64)
 
 
-# ------------------------------------------------------------------------------------------------ Slime skin
-# Body socket: +Y outward, -Z toward the head.
-
-def slime_skin():
-    """A wet mantle over the back that runs down the flanks in drips of different lengths, with warts under it and a
-    shine along the top."""
-    p = Part("slime_skin")
-
-    def wet(face, x, y, fw, fh):
-        if face == "up":
-            return fix(SHINE) if (x, y) in ((1, 1), (2, 1), (1, 2)) else grey(HI if y == 0 else LIGHT if h3(x, y, 2) % 4 else MID, ACCENT)
-        return None
-
-    def drip(face, x, y, fw, fh):
-        if y == fh - 1 and fh > 1:
-            return grey(HI, ACCENT)
-        return None
-    rows = ((-8.5, 8, 5), (-3.5, 11, 6), (2.5, 9, 6))
-    for i, (z, w, d) in enumerate(rows):
-        p.box("socket", [-w / 2, 0, z], [w, 1, d], sh(ACCENT, wet), rotation=[-3, 0, 0], pivot=[0, 0, z])
-        for s in (-1, 1):
-            for j, ln in enumerate(((3, 5, 2), (5, 3, 6), (2, 4, 3))[i]):
-                b = p.bone(f"drip{i}{j}{'r' if s > 0 else 'l'}", pivot=(s * w / 2, 1, z + 0.5 + j * 2), rotation=[0, 0, s * 14])
-                p.box(b, [s * w / 2 - 0.5, 1 - ln, z + j * 2], [1, ln, 2 if j < 2 else 1], sh(ACCENT, drip))
-    for x, z, w, h in ((-2.5, -5.5, 2, 1), (1.5, -2, 3, 2), (-3, 1, 2, 2), (0.5, 4.5, 2, 1), (3.5, 1.5, 1, 1)):  # warts
-        p.box("socket", [x - w / 2, 1, z], [w, h, w], sh(DETAIL, lambda f, xx, y, fw, fh: fix(SHINE) if f == "up" and xx == 0 and y == 0 else None))
-    finish(p, "BODY", 0.2, "elements", 0.5, 0, False, view="body", min_w=64)
-
-
 # ------------------------------------------------------------------------------------------------ Lidded eyes
 
 def eyes_lidded():
@@ -155,7 +126,7 @@ def side_line():
     finish(p, "BODY", 0.15, "elements", 0.55, 78, True, view="side", min_w=32)
 
 
-ALL = [gill_slits, lung_sac, slime_skin, eyes_lidded, lure_light, side_line]
+ALL = [gill_slits, lung_sac, eyes_lidded, lure_light, side_line]
 
 if __name__ == "__main__":
     from make_redesign import snap_to_grid
