@@ -2451,4 +2451,57 @@ public final class SiegeGameTests {
             }
         });
     }
+
+    /** With a defender on top of a docked tower everybody below still goes over it, and whoever is in stays in while the city has defenders there. */
+    @GameTest(template = "floor", batch = "siege_tower_top", timeoutTicks = 1500)
+    public static void nobodyWaitsBelowATowerOrGoesOutAgain(GameTestHelper helper) {
+        Field f = Field.of(helper, 58200);
+        VehicleEntity[] towers = new VehicleEntity[1];
+        int[] docked = {-1}, out = {0};
+        CreatureEntity[] up = new CreatureEntity[1];
+        java.util.Set<UUID> in = new java.util.HashSet<>();
+        java.util.Map<UUID, Integer> below = new java.util.HashMap<>();
+        int ring = f.centre.getZ() - RING;
+        onceBuilt(helper, f, t -> {
+            if (t == 0) {
+                at(f, f.before(24));
+                party(f, 12);
+                towers[0] = f.vehicle(f.before(22).offset(9, 0, 0), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.SIEGE_TOWER);
+                helper.assertTrue(Sieges.inParty(f.level, towers[0]), "It belongs to the siege");
+                f.night();
+                return;
+            }
+            VehicleEntity tower = towers[0];
+            var with = Sieges.forTestsStormers(f.city);
+            if (docked[0] < 0 && Sieges.forTestsLine(f.server, f.city).towerDocks(tower.getX() - f.centre.getX() - 0.5, tower.getZ() - f.centre.getZ() - 0.5).isPresent()) {
+                docked[0] = t;
+                order(f, dev.primordia.core.field.FieldCommand.Say.GO, tower.blockPosition());
+                up[0] = Sieges.forTestsDefenders(f.level, f.city).stream().filter(e -> !e.isDowned() && !e.isPassenger()).findFirst().orElseThrow();
+                up[0].teleportTo(tower.getX(), tower.getBoundingBox().maxY, tower.getZ());
+            }
+            if (t % 20 == 0) {
+                if (f.siege().fighting()) f.night();
+                unhurt(f);
+                for (CreatureEntity d : Sieges.forTestsDefenders(f.level, f.city)) d.setHealth(d.getMaxHealth());
+            }
+            if (docked[0] < 0) {
+                helper.assertTrue(t < 700, "It comes to the wall: " + tower.position().subtract(Vec3.atLowerCornerOf(f.before(0))) + (tower.knockedOut() ? " knocked out" : "") + ", crew " + tower.getPassengers().size() + ", troops " + with.stream().map(e -> e.blockPosition().subtract(f.before(0)).toShortString()).toList() + ", foes " + Sieges.forTestsDefenders(f.level, f.city).stream().filter(e -> !e.isDowned()).map(e -> e.blockPosition().subtract(f.before(0)).toShortString()).toList());
+                return;
+            }
+            for (CreatureEntity e : with) {
+                if (e.getZ() > ring + 1) in.add(e.getUUID());
+                else if (e.getZ() < ring - 4 && in.contains(e.getUUID())) out[0]++;
+                else if (!in.contains(e.getUUID()) && Math.hypot(e.getX() - tower.getX(), e.getZ() - tower.getZ()) < 5.5
+                        && (e.getTarget() == null || Math.abs(e.getTarget().getY() - e.getY()) > 1.5)) below.merge(e.getUUID(), 1, Integer::sum);
+            }
+            if (t < docked[0] + 300) return;
+            helper.assertTrue(!tower.getBoundingBox().expandTowards(0, 1, 0).contains(up[0].position()), "Nobody stands on top of it: " + up[0].position().subtract(tower.position()));
+            helper.assertTrue(in.size() >= 6, "Most are in: " + with.stream().map(e -> e.blockPosition().subtract(f.before(0)).toShortString()).toList());
+            helper.assertTrue(below.values().stream().allMatch(n -> n <= 100), "Nobody waits beside it but to fight: " + below.values());
+            helper.assertTrue(out[0] == 0, "and whoever is in stays in: " + out[0]);
+            tower.discard();
+            f.done();
+            helper.succeed();
+        });
+    }
 }

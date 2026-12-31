@@ -53,6 +53,8 @@ final class Stormers {
     private static final double SIGHT = 20, IN_THE_WAY = 5, HEIGHT = 5, UP_THERE = 40;
     /** How near a ladder's foot or a tower one starts up it, how fast it climbs, and how far apart two of them are on a ladder. */
     private static final double UP_FROM = 2.5, TOWER_FROM = 6, CLIMBS = 0.15, APART = 2.5;
+    /** How far above or below somebody still stands on the same ground, and how near somebody outside has to be to be fought from inside. */
+    private static final double LEVEL = 1.5, STRIKES = 2;
     /** They spread out over the defenders. So many go for one at no cost; each more who goes for the same one makes it count as this many blocks further off. */
     private static final int TOGETHER = 2;
     private static final double CROWDED = 6;
@@ -77,6 +79,8 @@ final class Stormers {
         String way;
         SiegeLadders.Ladder ladder;
         double up;
+        /** Whether it has been inside the wall, which it doesn't leave again by itself. */
+        boolean entered;
         /** Ticks it has run, or -1. */
         int runs = -1;
 
@@ -101,6 +105,8 @@ final class Stormers {
     private double first;
     /** How many the parties were as the assault began, and the most ways in they have had at once. */
     private int began, most;
+    /** The towers at the wall in this second. */
+    private List<Ways.Way> docked = List.of();
     /** The parties that came, and how many of each of their stacks have run from this assault. */
     private final Map<UUID, Party> parties = new LinkedHashMap<>();
     private int came;
@@ -242,6 +248,8 @@ final class Stormers {
         List<CreatureEntity> foes = CityGuards.standing(level, n);
         List<Ways.Way> use = take(ways, began);
         most = Math.max(most, use.size());
+        docked = ways.docked;
+        for (Ways.Way w : docked) clearTop(level, w, g, foes);
         StormOrders lead = machinesTold(level, attackers);
         List<CreatureEntity> free = bodies.values().stream().filter(b -> b.runs < 0 && b.ladder == null && (carriers == null || !carriers.has(b.creature)) && !Machines.busy(b.creature) && orders(b).of(b.sort) == null)
                 .sorted(Comparator.comparingInt(b -> b.stack.rank().tier())).map(Body::creature).toList();
@@ -279,6 +287,13 @@ final class Stormers {
             attackers.add(b.creature);
             n.attackers.add(b.creature.getUUID());
         }
+    }
+
+    /** A defender who got on top of a docked tower, off the wall or after somebody, is set down behind the wall: nobody could get at them there. */
+    private static void clearTop(ServerLevel level, Ways.Way tower, Sieges.Geo g, List<CreatureEntity> foes) {
+        if (!(level.getEntity(UUID.fromString(tower.lane().id().substring("tower/".length()))) instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v)) return;
+        var top = v.getBoundingBox().expandTowards(0, 1, 0);
+        for (CreatureEntity f : foes) if (!f.isPassenger() && !Machines.busy(f) && f.getY() > v.getY() + LEVEL && !Ways.inside(g, f.position()) && top.contains(f.position())) CityGuards.behind(level, f, tower.side());
     }
 
     /** What the machines were told: by the leader of the first party that said anything of them. */
@@ -666,8 +681,13 @@ final class Stormers {
     }
 
     /** One goes about the assault by itself: waits for the word, goes in by its way, and then for whoever still stands. */
-    private void goes(Body b, @Nullable ServerPlayer lead, Sieges.Siege s, Sieges.Geo g, List<CreatureEntity> foes, @Nullable Ways.Way way, boolean inside, boolean in) {
+    private void goes(Body b, @Nullable ServerPlayer lead, Sieges.Siege s, Sieges.Geo g, List<CreatureEntity> all, @Nullable Ways.Way way, boolean inside, boolean in) {
         CreatureEntity c = b.creature;
+        b.entered |= inside;
+        if (!inside && in) for (Ways.Way t : docked) if (Sieges.flat(c.position(), t.spot()) <= TOWER_FROM) way = t;
+        // Beside a docked tower one goes over, whoever stands on top of it: they can't be got at from below.
+        boolean over = !inside && in && way != null && way.kind() == Ways.Kind.TOWER && way.lane().open() && Sieges.flat(c.position(), way.spot()) <= TOWER_FROM;
+        List<CreatureEntity> foes = over ? all.stream().filter(f -> Math.abs(f.getY() - c.getY()) <= LEVEL).toList() : b.entered && g.walled() ? within(c, g, all) : all;
         // On the way in only whoever stands in it is fought, and nobody stops to shoot.
         aim(c, foes, inside ? SIGHT : IN_THE_WAY);
         if (c.getTarget() != null) return;
@@ -706,12 +726,18 @@ final class Stormers {
             case TOWER -> {
                 if (!way.lane().open() || Sieges.flat(c.position(), way.spot()) > TOWER_FROM) go(c, way.spot(), 3);
                 else {
-                    Vec3 over = Sieges.overTheWall(level, c, g, way.side());
+                    Vec3 inner = Sieges.overTheWall(level, c, g, way.side());
                     c.getNavigation().stop();
-                    c.teleportTo(over.x, over.y, over.z);
+                    c.teleportTo(inner.x, inner.y, inner.z);
                 }
             }
         }
+    }
+
+    /** Whom one who has got in goes for: whoever stands inside too or strikes at it, so that nobody is drawn out by the gate again; and those outside once nobody else is left. */
+    private static List<CreatureEntity> within(CreatureEntity c, Sieges.Geo g, List<CreatureEntity> foes) {
+        if (foes.stream().noneMatch(f -> Ways.inside(g, f.position()))) return foes;
+        return foes.stream().filter(f -> Ways.inside(g, f.position()) || f.distanceTo(c) <= STRIKES).toList();
     }
 
     /** How many of them go for a defender. */

@@ -611,6 +611,14 @@ final class CityGuards {
         if (e.getY() > in.getY() + 2 && (way == null || !way.canReach())) e.teleportTo(in.getX() + 0.5, in.getY(), in.getZ() + 0.5);
     }
 
+    /** Sets one down on the ground behind the wall on that side. */
+    static void behind(ServerLevel level, CreatureEntity e, SiegeRules.Gate side) {
+        BlockPos in = ground(level, e.position().add(-side.dx * Ways.INSIDE, 0, -side.dz * Ways.INSIDE));
+        e.setTarget(null);
+        e.getNavigation().stop();
+        e.teleportTo(in.getX() + 0.5, in.getY(), in.getZ() + 0.5);
+    }
+
     /** Holds a way in from here, or goes for whoever has taken it. */
     static void hold(CreatureEntity e, SiegeRules.Gate side, BlockPos post, boolean retakes) {
         Duty d = duties.get().get(e.getUUID());
