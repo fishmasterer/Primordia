@@ -15,10 +15,11 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /**
  * Client → server, from the war map: look at it ({@link #LOOK}), pin a plan at (x, z) ({@link #PIN}), take down the plan {@code x}
  * ({@link #UNPIN}), see it as it is now ({@link #AGAIN}), or go up to the city at (x, z)
- * ({@link #CLOSER}). The server checks who may, and sends the map back after a change.
+ * ({@link #CLOSER}), picks the way
+ * to win it by ({@link #WAY}), or has seen the first walk round one to its end ({@link #WALKED}). The server checks who may, and sends the map back after a change.
  */
 public record WarMapPayload(int action, int x, int z, String text) implements CustomPacketPayload {
-    public static final int LOOK = 0, PIN = 1, UNPIN = 2, AGAIN = 3, CLOSER = 4;
+    public static final int LOOK = 0, PIN = 1, UNPIN = 2, AGAIN = 3, CLOSER = 4, WAY = 5, WALKED = 6;
     public static final Type<WarMapPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "war_map"));
     public static final StreamCodec<ByteBuf, WarMapPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, WarMapPayload::action,
@@ -39,6 +40,8 @@ public record WarMapPayload(int action, int x, int z, String text) implements Cu
                 case UNPIN -> { if (WarMaps.unpin(p, msg.x())) Atlas.open(p, true); }
                 case AGAIN -> Atlas.open(p, true);
                 case CLOSER -> dev.primordia.neoforge.civ.rival.AtlasPlaces.look(p, msg.x(), msg.z());
+                case WAY -> dev.primordia.neoforge.civ.rival.AtlasPlaces.pick(p, msg.x(), msg.z(), msg.text());
+                case WALKED -> dev.primordia.neoforge.civ.rival.AtlasPlaces.walked(p);
                 default -> {}
             }
         });

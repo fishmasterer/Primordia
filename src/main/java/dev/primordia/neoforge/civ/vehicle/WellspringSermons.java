@@ -84,7 +84,7 @@ final class WellspringSermons {
                 if (!by.isEmpty()) {
                     RivalCity c = RivalCityData.get(server).get(s.who()).orElseThrow();
                     strength = PreachRules.strength(by.stream().map(v -> v.stats().voice()).toList(), Vehicles.fleet(server, t.id()).purposes().contains(FrameStats.Purpose.MISSIONARY));
-                    ease = PreachRules.ease(GrandActs.mood(server, c), c.trait(), Influence.lessRenowned(server, t, c));
+                    ease = PreachRules.ease(GrandActs.mood(server, c));
                 }
                 WellspringRules.Claim now = was.preached(strength, ease);
                 d.putClaim(s.id(), t.id(), now);
