@@ -224,6 +224,17 @@ public final class CityMomentGameTests {
         dev.primordia.neoforge.network.GatePayload.STREAM_CODEC.encode(buf, m);
         helper.assertTrue(dev.primordia.neoforge.network.GatePayload.STREAM_CODEC.decode(buf).equals(m) && !buf.isReadable(), "It arrives as it was sent");
         try {
+            if (!f.city.size().atLeast(dev.primordia.core.civ.CitySize.CITY)) {
+                var level = helper.getLevel();
+                java.util.List<net.minecraft.core.BlockPos> hill = new java.util.ArrayList<>();
+                for (int side = -6; side <= 6; side++) for (int o = 0; o <= 14; o++) for (int y = 0; y < 5; y++) hill.add(m.gate().offset(o * m.outX() + side * m.outZ(), y, o * m.outZ() - side * m.outX()));
+                hill.removeIf(b -> !level.getBlockState(b).isAir());
+                hill.forEach(b -> level.setBlock(b, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2));
+                var other = CityFronts.before(f.p, f.city).orElseThrow();
+                hill.forEach(b -> level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2));
+                helper.assertTrue(!other.gate().equals(m.gate()), "With a hill before its great gate it is before another: " + other.gate());
+                helper.assertTrue(CityFronts.before(f.p, f.city).orElseThrow().gate().equals(m.gate()), "And before the great one again without");
+            }
             helper.assertTrue(f.wins(f.city, HeldKind.PARTNER), "Won");
             helper.assertTrue(CityFronts.before(f.p, f.city).isEmpty(), "A city that is somebody's has nothing of a rival's before its gate");
         } finally {

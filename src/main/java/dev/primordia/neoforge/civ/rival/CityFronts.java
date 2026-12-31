@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.rival.CityFront;
 import dev.primordia.core.civ.rival.CityGround;
 import dev.primordia.core.civ.rival.RivalCity;
@@ -14,9 +15,12 @@ import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -54,7 +58,7 @@ public final class CityFronts {
         if (!c.placed() || c.castle() || c.dwelling() != Dwelling.LAND || RivalCities.holder(server, c.id()).isPresent() || Sieges.on(server, c.id()).isPresent()
                 || RivalCityWorld.missing(p.serverLevel(), c)) return Optional.empty();
         Seen s = seen(server, c);
-        CityGround.Gate g = c.ground().gates(c.size()).get(0);
+        CityGround.Gate g = gate(p.serverLevel(), c);
         BlockPos at = new BlockPos(c.x() + g.dx() + g.outX() * CityFront.CLEAR, c.y() + 1, c.z() + g.dz() + g.outZ() * CityFront.CLEAR);
         boolean open = c.trait() == RivalTrait.HERMIT && RivalCities.townOf(server, p.getUUID()).filter(t -> RivalCities.relation(server, c, t) >= CityFront.FRIEND).isPresent();
         Dress.Job job = switch (s.kind) {
@@ -66,6 +70,39 @@ public final class CityFronts {
         };
         return Optional.of(new GatePayload(c.id(), at, g.outX(), g.outZ(), s.kind.ordinal(), s.extra == null ? -1 : s.extra.ordinal(), open, CityMoments.flies(p.serverLevel(), c),
                 SpeciesRegistry.get(server).find(c.species()).map(k -> k.body()), Dress.pack(job, 1, s.kind == CityFront.Kind.RAIDER, Civilizations.colour(server, c))));
+    }
+
+    /** How far apart the looks at the ground before a gate are, how far from the gate's height it may be, and how many of the nine have to be good. */
+    private static final int LOOK = 5, OFF = 2, ENOUGH = 6;
+
+    /** The gate that people come to: the great gate, or for a town whose great gate looks at a hillside or water, another with level ground before it. */
+    static CityGround.Gate gate(ServerLevel level, RivalCity c) {
+        List<CityGround.Gate> all = c.ground().gates(c.size());
+        CityGround.Gate great = all.get(0);
+        if (c.size().atLeast(CitySize.CITY)) return great; // its other gates are small ones in the wall
+        int most = ground(level, c, great);
+        if (most < 0 || most >= ENOUGH) return great;
+        CityGround.Gate best = great;
+        for (CityGround.Gate g : all) {
+            int good = ground(level, c, g);
+            if (good > most) {
+                most = good;
+                best = g;
+            }
+        }
+        return best;
+    }
+
+    /** How many of nine places before a gate are dry and level with it, or -1 while they aren't loaded. */
+    private static int ground(ServerLevel level, RivalCity c, CityGround.Gate g) {
+        int good = 0;
+        for (int side = -1; side <= 1; side++) for (int i = 0; i < 3; i++) {
+            int out = CityFront.CLEAR + 2 + i * LOOK, x = c.x() + g.dx() + g.outX() * out + g.outZ() * side * LOOK, z = c.z() + g.dz() + g.outZ() * out - g.outX() * side * LOOK;
+            if (!level.hasChunk(x >> 4, z >> 4)) return -1;
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            if (Math.abs(y - c.y() - 1) <= OFF && level.getFluidState(new BlockPos(x, y - 1, z)).isEmpty()) good++;
+        }
+        return good;
     }
 
     /** Development only: what every city has, or null for its own ({@code VehicleShots}). */
