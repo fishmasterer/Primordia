@@ -21,7 +21,7 @@ wins them over. Left to itself, with a crew or with you just sitting there, a ve
 | Vehicles that count at one city | the best 4 | ours |
 | Turned back in a minute, preaching or not | 0.06, and 0.05 for each pip of Mood | ours |
 | Listeners who turn on the preachers, by the same pips | 0, 0, 5%, 15%, 40%, 70% | ours |
-| What they take off each vehicle's hull in a minute | a fifth of it times that share: 3% at 3 pips, 14% at 5 | ours |
+| What they take off each vehicle's hull in a minute | a fifth of it times that share: 3% at 3 pips, 14% at 5 | ours; the balance sheet's was a flat 48 of a hull of 250 times that share, which would be harder on a small vehicle than on a large one |
 | What the city thinks of the town, for each citizen won over | -1 relation | Spore |
 
 Outshining and the Welcoming mark count as they do for all Influence.
