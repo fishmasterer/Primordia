@@ -18,11 +18,12 @@ import java.util.UUID;
  * @param first  whether it is the whole one
  * @param at     where: the ship's ground, or the Outpost block
  * @param planet the planet's name
- * @param level  the planet's level, for LIFE. STAR and CEDED: which {@link dev.primordia.core.moment.LightRing.Light} won it. {@code planet} is the star's name there
+ * @param level  the planet's level, for LIFE. STAR and CEDED: which {@link dev.primordia.core.moment.LightRing.Light} won it. {@code planet} is the star's name there.
+ *               GREET: which {@link dev.primordia.core.moment.GreetBeats.Heard}; {@code planet} is the empire
  * @param fact   what its last line goes by. LANDING: home hangs in this sky. COLONY: it stands on a vent. LIFE: its air was the danger. STAR: they are in space, or where
- *               it was decided, so it may take their view
+ *               it was decided, so it may take their view. GREET: they are in space
  * @param townId the town, and {@code tune} its anthem, or ""
- * @param extra  STAR: its system, ships and people ({@code VoyageMoments}); CEDED: whose they were, and how many; else empty
+ * @param extra  STAR: its system, ships and people ({@code VoyageMoments}); CEDED: whose they were, and how many; GREET: how they stand, and one of their ships; else empty
  */
 public record VoyageMomentPayload(int kind, boolean first, BlockPos at, String planet, int level, boolean fact, UUID townId, String tune, CompoundTag extra) implements CustomPacketPayload {
     public VoyageMomentPayload(int kind, boolean first, BlockPos at, String planet, int level, boolean fact, UUID townId, String tune) { this(kind, first, at, planet, level, fact, townId, tune, new CompoundTag()); }
@@ -48,7 +49,7 @@ public record VoyageMomentPayload(int kind, boolean first, BlockPos at, String p
             case LANDING -> true;
             case COLONY -> first;
             case STAR -> fact;
-            case CEDED -> false;
+            case CEDED, GREET -> false;
             case LIFE -> level == dev.primordia.core.voyage.TerraRules.Stage.LIVING.ordinal();
         };
     }

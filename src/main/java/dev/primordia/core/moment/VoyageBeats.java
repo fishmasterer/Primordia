@@ -18,7 +18,9 @@ public final class VoyageBeats {
         /** A star is won: where it was decided, then its ring from above ({@link StarBeats}, which has its ring). */
         STAR(8, 3, 5.7, -1, 0),
         /** An empire gives up a star or more of its own accord: only a card. */
-        CEDED(5, 5, 0, -1, 0);
+        CEDED(5, 5, 0, -1, 0),
+        /** An empire that has only heard of a town meets it ({@link GreetBeats}): it plays over play and has no card. */
+        GREET(11, 11, 0, -1, 0);
 
         /** Seconds of the whole and of the short one, and in the whole one when its card comes and its ring sets out; -1 for none. */
         public final double length, brief, card, turns;

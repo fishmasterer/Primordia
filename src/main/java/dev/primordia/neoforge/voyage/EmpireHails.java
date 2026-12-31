@@ -74,7 +74,10 @@ public final class EmpireHails {
             if (first == null) Notify.toast(p, "voyage.toast.contact", Notify.text("voyage.empire.contact_first", e.name()));
             Empires.tell(p.server, town, Notify.Tone.NEWS, "voyage.empire.contact", c.player(), e.name());
             post(online(p.server, town), DeedEvent.EMPIRE_MET, empireId);
-            if (!e.core()) FirstMeetings.how(p).ifPresent(won -> Standing.feel(p.server, town, empireId, won, 1, null));
+            if (!e.core()) FirstMeetings.how(p).ifPresent(won -> {
+                Standing.feel(p.server, town, empireId, won, 1, null);
+                VoyageMoments.greets(p, town, empireId, e, won);
+            });
         }
         deal(p, town, empireId, kind);
     }

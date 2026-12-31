@@ -8,8 +8,11 @@ import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.StarSystem;
 import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.moment.GreetBeats.Heard;
+import dev.primordia.core.moment.GreetBeats.Stand;
 import dev.primordia.core.moment.LightRing.Light;
 import dev.primordia.core.voyage.Empire;
+import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.TerraRules;
@@ -25,6 +28,7 @@ import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.network.VoyageMomentPayload;
 import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.voyage.space.Deep;
 import dev.primordia.neoforge.voyage.people.PeopleMembers;
 import dev.primordia.neoforge.worldgen.PlanetLevel;
 import net.minecraft.core.BlockPos;
@@ -158,6 +162,24 @@ public final class VoyageMoments {
             boolean there = shots || under.filter(s -> s.address() == address || way == Light.TRADE && EmpireRealms.empireAt(server, s.address()).filter(empireId::equals).isPresent()).isPresent();
             send(p, new VoyageMomentPayload(Kind.STAR.ordinal(), there, p.blockPosition(), star.name(), way.ordinal(), space || there, town, tune, own));
         }
+    }
+
+    /** An empire meets a town and has heard how it won Civilization: its ships come to see whoever spoke to it, and those with them. */
+    static void greets(ServerPlayer by, UUID town, String empireId, Empire e, String won) {
+        Heard heard = switch (won) {
+            case EmpireDeeds.WON_FORCE -> Heard.FORCE;
+            case EmpireDeeds.WON_INFLUENCE -> Heard.INFLUENCE;
+            case EmpireDeeds.WON_TRADE -> Heard.TRADE;
+            default -> Heard.UNION;
+        };
+        Stand stand = Stand.of(Standing.row(won, e).worth(1));
+        CompoundTag extra = new CompoundTag();
+        extra.putInt("Stand", stand.ordinal());
+        var yard = EmpireYards.offers(by.server, empireId, e);
+        extra.putString("Theirs", yard.get(stand == Stand.FULL && heard == Heard.TRADE ? 0 : yard.size() - 1).encode());
+        String tune = TownSavedData.get(by.server).get(town).map(t -> tune(by.server, t)).orElse("");
+        for (ServerPlayer p : EmpireHails.online(by.server, town)) if (p == by || p.level() == by.level() && p.distanceTo(by) < NEAR)
+            send(p, new VoyageMomentPayload(Kind.GREET.ordinal(), false, p.blockPosition(), e.name(), heard.ordinal(), Deep.is(p.level()), town, tune, extra));
     }
 
     /** Development only: the scene of an empire's star, as if it was won where this player is. */

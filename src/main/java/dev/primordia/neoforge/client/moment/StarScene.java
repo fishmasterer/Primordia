@@ -223,7 +223,7 @@ final class StarScene implements VoyageScene {
     public void solids(Vec3 o, double t) {
         if (!ground(t) || way == Light.INFLUENCE) return;
         double[] flat = turned(way == Light.FORCE ? -5 + 0.5 * t : 6, -9, turns);
-        ship.ifPresent(d -> StarWonView.hover(d, o.x + flat[0], o.y + 9 + 0.15 * Math.sin(t * 1.3), o.z + flat[1], 60 + 90 * turns, Minecraft.getInstance().renderBuffers().bufferSource(), VoyageMoment.light()));
+        ship.ifPresent(d -> StarWonView.hover(d, o.x + flat[0], o.y + 9 + 0.15 * Math.sin(t * 1.3), o.z + flat[1], 60 + 90 * turns, 0, StarWonView.ownPaint(), Minecraft.getInstance().renderBuffers().bufferSource(), VoyageMoment.light()));
     }
 
     @Override

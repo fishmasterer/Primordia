@@ -3,6 +3,7 @@ package dev.primordia.core;
 import dev.primordia.core.civ.Ending;
 import dev.primordia.core.anim.CityPoses;
 import dev.primordia.core.moment.CityBeats;
+import dev.primordia.core.moment.GreetBeats;
 import dev.primordia.core.moment.StarBeats;
 import dev.primordia.core.moment.EndingBeats;
 import dev.primordia.core.moment.Cut;
@@ -57,6 +58,7 @@ public final class MomentTests {
         founding();
         cities();
         stars();
+        greetings();
         voyage();
         endings();
         System.out.println(passed + " passed, " + failed + " failed");
@@ -187,6 +189,29 @@ public final class MomentTests {
             for (double t = 0; t <= StarBeats.OVER; t += 0.1) for (var a : people) view &= StarBeats.eye(way, t)[0][2] - a.z() > 2.5;
             check(way + "'s people stand apart, and none in the view's way", stand && view && StarBeats.theirs(way, true).size() < StarBeats.theirs(way, false).size());
         }
+    }
+
+    /** An empire's ships come to look: where the table of moments puts them, apart, and never on top of the pilot. */
+    private static void greetings() {
+        check("how they stand is what the memory is worth", GreetBeats.Stand.of(12) == GreetBeats.Stand.FULL && GreetBeats.Stand.of(6) == GreetBeats.Stand.COMES && GreetBeats.Stand.of(3) == GreetBeats.Stand.COMES
+                && GreetBeats.Stand.of(0) == GreetBeats.Stand.WAITS && GreetBeats.Stand.of(-3) == GreetBeats.Stand.SIDE && GreetBeats.Stand.of(-6) == GreetBeats.Stand.SIDE && GreetBeats.Stand.of(-12) == GreetBeats.Stand.WARY);
+        for (var stand : GreetBeats.Stand.values()) for (var heard : GreetBeats.Heard.values()) {
+            boolean ok = true, open = true;
+            var was = GreetBeats.ships(stand, heard, 0, false);
+            for (double t = 0; t <= GreetBeats.LENGTH; t += 0.05) {
+                var all = GreetBeats.ships(stand, heard, t, false);
+                ok &= all.size() == was.size() && all.size() <= 12 && GreetBeats.ships(stand, heard, t, true).size() <= 6 && GreetBeats.ships(stand, heard, t, true).size() >= 2;
+                for (int i = 0; i < all.size(); i++) {
+                    var a = all.get(i);
+                    ok &= Math.hypot(a.right(), a.ahead()) >= 20 && Math.hypot(a.right() - was.get(i).right(), a.ahead() - was.get(i).ahead()) < 7;
+                    for (var b : all) ok &= a == b || Math.hypot(a.right() - b.right(), a.ahead() - b.ahead()) > 9;
+                }
+                if (stand == GreetBeats.Stand.FULL && heard == GreetBeats.Heard.TRADE) open &= all.stream().allMatch(s -> Math.abs(s.right()) > 8);
+                was = all;
+            }
+            check(stand + " after " + heard + ": they come and go without jumps, apart and clear of the pilot", ok && open);
+        }
+        check("their light is out before they leave", GreetBeats.light(GreetBeats.LEAVE) == 0 && GreetBeats.light(0) == 0 && GreetBeats.light(6) > 0.99);
     }
 
     /** A city changes hands: its pictures, its crowds and its light, for each way of winning it. */

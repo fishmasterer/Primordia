@@ -101,6 +101,10 @@ public final class VoyageMoment implements Moment {
     public static void told(VoyageMomentPayload m) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
+        if (m.what() == VoyageBeats.Kind.GREET) {
+            Greeting.told(m);
+            return;
+        }
         if (!m.takesView() || !SCENES.containsKey(m.what())) {
             plain(mc, m);
             return;

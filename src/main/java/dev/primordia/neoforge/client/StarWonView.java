@@ -254,12 +254,16 @@ public final class StarWonView implements AutoCloseable {
         space.resume();
     }
 
-    /** A ship in the world, {@code yaw} degrees round, its middle at a place from the view. */
-    public static void hover(ShipLayout d, double x, double y, double z, double yaw, MultiBufferSource.BufferSource buffers, int light) {
+    /** The paint of the player's own ship. */
+    public static int ownPaint() { return ShipClient.speciesPaint(Minecraft.getInstance().player); }
+
+    /** A ship in the world that is only drawn, {@code yaw} degrees round and its nose {@code dip} degrees down, at a place from the view. */
+    public static void hover(ShipLayout d, double x, double y, double z, double yaw, double dip, int paint, MultiBufferSource.BufferSource buffers, int light) {
         PoseStack ps = new PoseStack();
         ps.translate(x, y, z);
         ps.mulPose(Axis.YP.rotationDegrees((float) -yaw));
-        ShipClient.ShipRenderer.draw(d, ps, buffers, light, OverlayTexture.NO_OVERLAY, ShipClient.speciesPaint(Minecraft.getInstance().player));
+        ps.mulPose(Axis.XP.rotationDegrees((float) dip));
+        ShipClient.ShipRenderer.draw(d, ps, buffers, light, OverlayTexture.NO_OVERLAY, paint);
         buffers.endBatch();
     }
 
