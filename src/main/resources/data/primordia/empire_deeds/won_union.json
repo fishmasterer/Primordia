@@ -1,0 +1,28 @@
+{
+  "default": {
+    "base": 6,
+    "repeat": 0,
+    "min": 0,
+    "max": 6,
+    "decay": 0.5,
+    "size": 1
+  },
+  "by_temperament": {
+    "envoy": {
+      "base": 12,
+      "repeat": 0,
+      "min": 0,
+      "max": 12,
+      "decay": 0.5,
+      "size": 1
+    },
+    "warlike": {
+      "base": -3,
+      "repeat": 0,
+      "min": -3,
+      "max": 0,
+      "decay": 0.5,
+      "size": 1
+    }
+  }
+}

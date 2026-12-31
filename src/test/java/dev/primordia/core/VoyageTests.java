@@ -1337,6 +1337,8 @@ public final class VoyageTests {
         check("every badge a tool names is one, at a tier it has", ToolBadges.NEEDS.values().stream().flatMap(List::stream).allMatch(n -> Badges.get(n.badge()).isPresent() && n.tier() >= 1 && n.tier() <= Badges.TIERS));
         check("either badge is enough, and none is not", ToolBadges.open("fireworks", b -> b.equals("job_done") ? 1 : 0) && ToolBadges.open("fireworks", b -> b.equals("star_charted") ? 1 : 0)
                 && !ToolBadges.open("fireworks", b -> 0) && !ToolBadges.open("world_wipe", b -> 1) && !ToolBadges.open("beam", b -> 3));
+        check("one alliance opens the embassy; a few stars charted do not", ToolBadges.open("embassy", b -> b.equals("alliance") ? 1 : 0)
+                && !ToolBadges.open("embassy", b -> b.equals("star_charted") ? 2 : 0) && !ToolBadges.open("embassy", b -> 0));
         check("the editor says which", ShipRules.howFound(ShipPart.FIREWORKS).equals("Opens with the badge Hired hand, tier 1 or Stargazer, tier 1."));
         check("each cheer ray does more than the last, and no tool takes more energy", FriendlyTools.cheer(ShipPart.SMALL_CHEER_RAY) < FriendlyTools.cheer(ShipPart.CHEER_RAY)
                 && FriendlyTools.cheer(ShipPart.CHEER_RAY) < FriendlyTools.cheer(ShipPart.GRAND_CHEER_RAY)
