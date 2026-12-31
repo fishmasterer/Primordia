@@ -263,6 +263,28 @@ public final class LoopGameTests {
         helper.succeed();
     }
 
+    /** Befriending a creature with a rare coat teaches its pattern, once, and from then on it can be worn. */
+    @GameTest(template = "floor", batch = "loop")
+    public static void befriendingTeachesACoatPattern(GameTestHelper helper) {
+        LoopGoals.reset();
+        ServerPlayer p = creature(helper);
+        Genome own = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow();
+        java.util.function.BiFunction<Genome, String, Genome> wearing = (g, kind) -> dev.primordia.core.genome.GenomeEdits.withPaint(g,
+                new dev.primordia.core.genome.Paint(g.paint().base(), g.paint().accent(), g.paint().detail(), kind));
+        java.util.function.BooleanSupplier locked = () -> dev.primordia.core.part.GenomeValidator.validate(own, wearing.apply(own, "rosettes"), PartDataLoader.INSTANCE,
+                new dev.primordia.core.part.GenomeValidator.PlayerContext(Evolution.get(p).unlockedParts(), 0)).stream().anyMatch(v -> v.code().equals("locked_pattern"));
+        helper.assertTrue(locked.getAsBoolean(), "Rosettes can't be worn before they are learnt");
+        Genome g = Presets.ALL.get("hexapod").apply(UUID.randomUUID());
+        Social.impressed(p, wild(helper, wearing.apply(g, "stripes"), 2));
+        helper.assertTrue(Evolution.get(p).unlockedParts().stream().noneMatch(dev.primordia.core.genome.CoatPatterns::isUnlock), "A common pattern is nothing to learn");
+        Social.impressed(p, wild(helper, wearing.apply(g, "rosettes"), 3));
+        helper.assertTrue(Evolution.get(p).unlockedParts().contains("pattern:rosettes"), "Befriending one with rosettes teaches them");
+        helper.assertFalse(locked.getAsBoolean(), "And now they can be worn");
+        helper.assertFalse(dev.primordia.neoforge.progress.Progression.learnPattern(p, java.util.Optional.of(wearing.apply(g, "rosettes"))), "They are learnt once");
+        helper.assertTrue(dev.primordia.neoforge.progress.Progression.learnPattern(p, java.util.Optional.of(wearing.apply(g, "calm_glow_spots"))), "A native of another planet teaches its glow spots");
+        helper.succeed();
+    }
+
     /** Befriending three of a species allies it: DNA, one of its parts, and at least Allied standing. */
     @GameTest(template = "floor", batch = "loop")
     public static void befriendingThreeAlliesASpecies(GameTestHelper helper) {
