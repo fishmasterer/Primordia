@@ -36,7 +36,7 @@ public final class CrossingTests {
     }
 
     private static Trip trip(Galaxy g, int tank, Set<Integer> colonies) {
-        return CrossingRules.trip(g, g.home(), REACH, 4, tank, 10, colonies, a -> false).orElseThrow();
+        return CrossingRules.trip(g, g.home(), REACH, 4, tank, 10, colonies, CrossingRules.Depots.NONE, a -> false).orElseThrow();
     }
 
     static void trips() {
@@ -58,7 +58,7 @@ public final class CrossingTests {
             }
             if (better) helped++;
             // A weak drive is told of the trip a Rift drive makes.
-            same &= CrossingRules.trip(g, g.home(), 26, 2, 4, 10, Set.of(), a -> false).orElseThrow().equals(bare);
+            same &= CrossingRules.trip(g, g.home(), 26, 2, 4, 10, Set.of(), CrossingRules.Depots.NONE, a -> false).orElseThrow().equals(bare);
         }
         check("the Kiln is reached in every galaxy, in " + least + " to " + most + " warps", ends && least >= 4 && most <= 12);
         check("a colony never makes it worse", never);
@@ -71,23 +71,23 @@ public final class CrossingTests {
         Trip full = trip(g, 4, all);
         check("colonies all along it end the waits", full.waits() == 0 && full.seconds() == 0 && full.stations() > 0);
         check("a big enough tank needs none", trip(g, 40, Set.of()).waits() == 0);
-        check("a better reactor waits less", CrossingRules.trip(g, g.home(), REACH, 4, 4, 30, Set.of(), a -> false).orElseThrow().seconds() < t.seconds());
+        check("a better reactor waits less", CrossingRules.trip(g, g.home(), REACH, 4, 4, 30, Set.of(), CrossingRules.Depots.NONE, a -> false).orElseThrow().seconds() < t.seconds());
         java.util.function.IntPredicate theirs = a -> g.star(a).filter(g::gloam).isPresent();
-        Trip large = CrossingRules.trip(g, g.home(), REACH, 4, 60, 10, Set.of(), theirs).orElseThrow();
+        Trip large = CrossingRules.trip(g, g.home(), REACH, 4, 60, 10, Set.of(), CrossingRules.Depots.NONE, theirs).orElseThrow();
         check("a large tank lasts through the Gloam's space at war", !large.stuck() && large.waits() == 0 && !t.stuck());
-        Trip filled = CrossingRules.fly(9, List.of(1, 2, 3), List.of(1, 2, 2), 4, 10, Set.of(), a -> a == 2);
+        Trip filled = CrossingRules.fly(9, List.of(1, 2, 3), List.of(1, 2, 2), 4, 10, Set.of(), CrossingRules.Depots.NONE, a -> a == 2);
         check("the tank is filled before the border, where nothing fills it inside", filled.waits() == 1 && filled.dry() == 1 && filled.stations() == 0 && !filled.stuck());
-        check("too small a one runs dry there, unless a colony fills it", CrossingRules.fly(9, List.of(1, 2, 3), List.of(1, 2, 2), 3, 10, Set.of(), a -> a == 2).stuck() && !CrossingRules.fly(9, List.of(1, 2, 3), List.of(1, 2, 2), 3, 10, Set.of(2), a -> a == 2).stuck());
+        check("too small a one runs dry there, unless a colony fills it", CrossingRules.fly(9, List.of(1, 2, 3), List.of(1, 2, 2), 3, 10, Set.of(), CrossingRules.Depots.NONE, a -> a == 2).stuck() && !CrossingRules.fly(9, List.of(1, 2, 3), List.of(1, 2, 2), 3, 10, Set.of(2), CrossingRules.Depots.NONE, a -> a == 2).stuck());
         int low = 0, enough = 0;
         for (int seed = 0; seed < galaxies; seed++) {
             Galaxy at = Galaxy.generate(seed * 977L + 5, 300);
             java.util.function.IntPredicate held = a -> at.star(a).filter(at::gloam).isPresent();
-            if (CrossingRules.trip(at, at.home(), REACH, 4, 4, 10, Set.of(), held).orElseThrow().stuck()) low++;
-            if (!CrossingRules.trip(at, at.home(), REACH, 4, 8, 10, Set.of(), held).orElseThrow().stuck()) enough++;
+            if (CrossingRules.trip(at, at.home(), REACH, 4, 4, 10, Set.of(), CrossingRules.Depots.NONE, held).orElseThrow().stuck()) low++;
+            if (!CrossingRules.trip(at, at.home(), REACH, 4, 8, 10, Set.of(), CrossingRules.Depots.NONE, held).orElseThrow().stuck()) enough++;
         }
         check("at war the least tank runs dry in " + low + " galaxies and twice that lasts in " + enough, low > galaxies / 2 && enough == galaxies);
-        check("a ship too heavy to hop has no way", CrossingRules.trip(g, g.home(), 3, 4, 4, 10, Set.of(), a -> false).isEmpty());
-        check("at the Kiln there is nowhere to go", CrossingRules.trip(g, g.centre(), REACH, 4, 4, 10, Set.of(), a -> false).orElseThrow().warps() == 0);
+        check("a ship too heavy to hop has no way", CrossingRules.trip(g, g.home(), 3, 4, 4, 10, Set.of(), CrossingRules.Depots.NONE, a -> false).isEmpty());
+        check("at the Kiln there is nowhere to go", CrossingRules.trip(g, g.centre(), REACH, 4, 4, 10, Set.of(), CrossingRules.Depots.NONE, a -> false).orElseThrow().warps() == 0);
         Galaxy reaching = Galaxy.reaching(42, 300, 0, Galaxy.SPORE);
         long before = System.nanoTime();
         Set<Integer> many = new HashSet<>();
@@ -131,17 +131,18 @@ public final class CrossingTests {
 
     static void lines() throws Exception {
         String lang = Files.readString(Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
-        Optional<Trip> waits = Optional.of(new Trip(List.of(1, 2, 0), 9, 0, 2, 170, 1, false)), some = Optional.of(new Trip(List.of(1, 2, 0), 9, 1, 1, 80, 2, false)),
-                none = Optional.of(new Trip(List.of(1, 0), 4, 0, 0, 0, -1, false)), enough = Optional.of(new Trip(List.of(1, 0), 4, 1, 0, 0, -1, false));
+        Optional<Trip> waits = Optional.of(new Trip(List.of(1, 2, 0), 9, 0, 2, 170, 1, false, -1)), some = Optional.of(new Trip(List.of(1, 2, 0), 9, 1, 1, 80, 2, false, -1)),
+                none = Optional.of(new Trip(List.of(1, 0), 4, 0, 0, 0, -1, false, -1)), enough = Optional.of(new Trip(List.of(1, 0), 4, 1, 0, 0, -1, false, -1));
+        var depots = List.of(Optional.of(new Trip(List.of(1, 2, 0), 9, 1, 1, 80, 2, false, 1)), Optional.of(new Trip(List.of(1, 0), 4, 1, 0, 0, -1, false, 1)));
         Set<String> said = new HashSet<>();
         boolean four = true, worded = true;
         check("The stop where the tank runs dry, or a free one before it", waits.get().station(a -> true).equals(Optional.of(1)) && some.get().station(a -> a == 1).equals(Optional.of(1)));
         check("None after it, and none without a wait", waits.get().station(a -> a == 2).isEmpty() && none.get().station(a -> true).isEmpty());
-        for (Rift rift : Rift.values()) for (var trip : List.of(waits, some, none, enough, Optional.<Trip>empty())) for (Gloam gloam : Gloam.values())
+        for (Rift rift : Rift.values()) for (var trip : List.of(waits, some, none, enough, depots.get(0), depots.get(1), Optional.<Trip>empty())) for (Gloam gloam : Gloam.values())
             for (int n = 0; n < 3; n++) for (Fighter f : List.of(ship(60, ShipClass.A, false), ship(10, ShipClass.A, false, ShipPart.PULSE_CANNON), ship(30, ShipClass.A, false, ShipPart.PULSE_CANNON), ship(60, ShipClass.A, false, ShipPart.PULSE_CANNON), ship(600, ShipClass.C, true, ShipPart.PULSE_CANNON),
                         new Fighter(60, 0, List.of(), ShipClass.A, false, false, false, true)))
-                for (Foes foes : List.of(WAR, new Foes(0, 3, 3, 5, 0))) for (Set<Integer> open : List.of(Set.<Integer>of(), Set.of(1))) {
-                    var b = CrossingRules.board(rift, 7, 25, trip, open, List.of("a", "b").subList(0, n), f, gloam, foes);
+                for (Foes foes : List.of(WAR, new Foes(0, 3, 3, 5, 0))) {
+                    var b = CrossingRules.board(rift, 7, 25, trip, List.of("a", "b").subList(0, n), f, gloam, foes);
                     four &= b.lines().stream().map(CrossingRules.Line::id).toList().equals(List.of(Id.values()));
                     worded &= worded(lang, b.drive(), b.driveArgs().size()) && lang.contains("crossing.odds." + b.odds().id + "\"");
                     for (var l : b.lines()) {
@@ -152,14 +153,18 @@ public final class CrossingTests {
         check("there are always the same four lines", four);
         check("and words for all they can say: " + said, worded && said.size() == 21);
 
-        var served = CrossingRules.board(Rift.FITTED, 0, 25, some, Set.of(1, 0), List.of(), ship(60, ShipClass.A, false), Gloam.PEACE, WAR).lines().get(0);
-        check("a Depot on the way is told apart from a colony, and one at the Kiln is no stop: " + served, served.says().equals("stations.some_depots") && served.args().subList(0, 2).equals(List.of("1", "0")));
+        List<Integer> stops = List.of(1, 2, 3, 0), costs = List.of(3, 3, 3, 3);
+        Trip both = CrossingRules.fly(9, stops, costs, 4, 10, Set.of(1), new CrossingRules.Depots(Set.of(1), Set.of(2, 3)), a -> false);
+        check("an ally's Depot fills the ship once, a colony of your own by landing: " + both, both.stations() == 2 && both.depot() == 2 && both.waits() == 1);
+        Trip own = CrossingRules.fly(9, stops, costs, 4, 10, Set.of(1, 2, 3), new CrossingRules.Depots(Set.of(2, 3, 0), Set.of()), a -> false);
+        check("with none of an ally's, the first of your own serves: " + own, own.stations() == 3 && own.depot() == 2 && own.waits() == 0);
+        check("no Depot serves where the Gloam rise, nor at the Kiln", CrossingRules.fly(9, stops, costs, 60, 10, Set.of(), new CrossingRules.Depots(Set.of(), Set.of(3, 0)), a -> a == 3).depot() == -1);
 
-        var bare = CrossingRules.board(Rift.FITTED, 0, 25, waits, Set.of(), List.of(), ship(60, ShipClass.A, false, ShipPart.PULSE_CANNON), Gloam.WAR, WAR);
+        var bare = CrossingRules.board(Rift.FITTED, 0, 25, waits, List.of(), ship(60, ShipClass.A, false, ShipPart.PULSE_CANNON), Gloam.WAR, WAR);
         check("a bare ship at war has no strong line, and may still go", bare.odds() == CrossingRules.Odds.BARE && bare.lines().stream().noneMatch(CrossingRules.Line::strong) && bare.open());
-        var ready = CrossingRules.board(Rift.FITTED, 0, 25, enough, Set.of(), List.of("a", "b"), ship(120, ShipClass.C, true, ShipPart.PULSE_CANNON), Gloam.WAR, WAR);
+        var ready = CrossingRules.board(Rift.FITTED, 0, 25, enough, List.of("a", "b"), ship(120, ShipClass.C, true, ShipPart.PULSE_CANNON), Gloam.WAR, WAR);
         check("stations, a fleet and a good ship make a war a parade", ready.odds() == CrossingRules.Odds.PARADE && ready.lines().stream().filter(CrossingRules.Line::strong).count() == 3);
-        var peace = CrossingRules.board(Rift.FAR, 7, 25, enough, Set.of(), List.of("a", "b"), ship(60, ShipClass.A, false), Gloam.PEACE, WAR);
+        var peace = CrossingRules.board(Rift.FAR, 7, 25, enough, List.of("a", "b"), ship(60, ShipClass.A, false), Gloam.PEACE, WAR);
         check("the drive is the only lock", peace.odds() == CrossingRules.Odds.CALM && !peace.open() && peace.driveArgs().equals(List.of("25", "7")));
     }
 
