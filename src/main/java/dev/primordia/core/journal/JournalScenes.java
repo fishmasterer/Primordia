@@ -307,8 +307,8 @@ public final class JournalScenes {
                     step("Trade pays your town.", "Deliver crates on a route.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), item("minecraft:gold_ingot", Spot.RIGHT)),
                     step("Level up with money.", "The fund pays at the bell.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), item("minecraft:emerald", Spot.RIGHT)))),
             new Scene("crews", List.of(
-                    step("Open the Hall's Work page.", "Each job has 0 to 4 blocks.", item("primordia:town_hall", Spot.LEFT), you(Spot.RIGHT)),
-                    step("Give a crew more blocks.", "More of the town works at that job.", kin(Spot.LEFT), item("minecraft:iron_axe", Spot.ABOVE_LEFT), kin(Spot.RIGHT), item("minecraft:iron_axe", Spot.ABOVE_RIGHT)),
+                    step("Place a building.", "Each one asks for citizens.", you(Spot.LEFT), item("primordia:town_hall", Spot.RIGHT)),
+                    step("Citizens take up the work.", "They choose it by themselves.", kin(Spot.LEFT), item("minecraft:iron_axe", Spot.ABOVE_LEFT), kin(Spot.RIGHT), item("minecraft:iron_axe", Spot.ABOVE_RIGHT)),
                     step("Pick a leader.", "A creature you befriended makes the crew better.", wild(Spot.LEFT), item("minecraft:gold_ingot", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("Order a whole crew.", "Point at who, then at the order.", you(Spot.LEFT), item("primordia:bone_whistle", Spot.ABOVE_LEFT), key("orders", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("crew_goals", List.of(
@@ -786,14 +786,14 @@ public final class JournalScenes {
                     step("Goods come home every dawn.", "To the chests by your Launch Pad.", item("primordia:outpost_kit", Spot.LEFT), item("minecraft:quartz", Spot.ABOVE_MID), item("minecraft:chest", Spot.RIGHT)),
                     step("Park your ship to carry more.", "It charges there for free.", kin(Spot.LEFT), item("primordia:launch_pad", Spot.MID), item("minecraft:chest", Spot.ABOVE_RIGHT)))),
             new Scene("colony_soldiers", List.of(
-                    step("Use the Outpost block.", "Open Soldiers and send some.", you(Spot.LEFT), item("primordia:outpost", Spot.MID), kin(Spot.RIGHT)),
-                    step("They are there at dawn.", "Up to 12 at one colony.", kin(Spot.LEFT), item("primordia:outpost", Spot.MID), kin(Spot.RIGHT)),
-                    step("Use food on the block.", "If it runs out, spice pays.", you(Spot.LEFT), item("minecraft:bread", Spot.ABOVE_LEFT), item("primordia:outpost", Spot.MID), kin(Spot.RIGHT)),
-                    step("They fight when raiders come.", "You need not be there.", kin(Spot.LEFT), item("primordia:outpost", Spot.MID), wild(Spot.RIGHT)))),
+                    step("Use the Outpost block.", "Open Soldiers and send some.", you(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), kin(Spot.RIGHT)),
+                    step("They are there at dawn.", "Up to 12 at one colony.", kin(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), kin(Spot.RIGHT)),
+                    step("Use food on the block.", "If it runs out, spice pays.", you(Spot.LEFT), item("minecraft:bread", Spot.ABOVE_LEFT), item("primordia:outpost_kit", Spot.MID), kin(Spot.RIGHT)),
+                    step("They fight when raiders come.", "You need not be there.", kin(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("colony_vehicles", List.of(
-                    step("Finish a Works at a colony.", "It builds your designs.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_LEFT), item("primordia:outpost", Spot.RIGHT)),
-                    step("Open Vehicles and press Build.", "Paid from the barrels there.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), item("primordia:outpost", Spot.RIGHT)),
-                    step("It hauls every dawn.", "Spice or minerals, as you pick.", item("minecraft:barrel", Spot.LEFT), item("primordia:outpost", Spot.MID), kin(Spot.RIGHT)))),
+                    step("Finish a Works at a colony.", "It builds your designs.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_LEFT), item("primordia:outpost_kit", Spot.RIGHT)),
+                    step("Open Vehicles and press Build.", "Paid from the barrels there.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), item("primordia:outpost_kit", Spot.RIGHT)),
+                    step("It hauls every dawn.", "Spice or minerals, as you pick.", item("minecraft:barrel", Spot.LEFT), item("primordia:outpost_kit", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("terraforming", List.of(
                     step("Stand climate devices by your colony.", "Within 48 blocks of it.", you(Spot.LEFT), item("primordia:air_pump", Spot.MID), item("primordia:outpost_kit", Spot.RIGHT)),
                     step("The gauges move every dawn.", "Bring all three close to 50.", item("primordia:heater", Spot.LEFT), item("minecraft:dirt", Spot.MID), item("minecraft:grass_block", Spot.RIGHT)),

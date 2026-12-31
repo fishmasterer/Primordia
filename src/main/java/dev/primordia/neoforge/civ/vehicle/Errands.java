@@ -230,6 +230,19 @@ public final class Errands {
         return aside(v, next[0] - v.getX(), next[1] - v.getZ(), t.round);
     }
 
+    /**
+     * Where a crew that can fly is to go now, or null for nowhere: on an errand where it is sent, or after its foe, and after its leader.
+     * A y above 0 says to stay in the air there, and not to land.
+     */
+    @Nullable static Vec3 flight(VehicleEntity v) {
+        ServerLevel level = (ServerLevel) v.level();
+        if (v.crewMode() == CrewOrders.Mode.FOLLOW) return v.crewLeader() == null || !(level.getPlayerByUUID(v.crewLeader()) instanceof ServerPlayer p) || p.isSpectator() ? null : Flier.after(v, p);
+        Trip t = v.crewMode() == CrewOrders.Mode.ERRAND ? v.trip() : null;
+        if (t == null || t.halted || t.deep) return null;
+        if (t.foe != null && level.getEntity(t.foe) instanceof LivingEntity foe) return new Vec3(foe.getX(), 0, foe.getZ());
+        return new Vec3(t.x, 0, t.z);
+    }
+
     /** After its leader, round what is between them, and stopping short of them. */
     static CrewOrders.Steer follow(VehicleEntity v, LivingEntity leader, WayFinder way, Detour round) {
         double dx = leader.getX() - v.getX(), dz = leader.getZ() - v.getZ();
@@ -281,7 +294,10 @@ public final class Errands {
         VehicleSavedData.get(server).setOut(v.getUUID(), out ? GlobalPos.of(level.dimension(), v.blockPosition()) : null);
         if (t.halted) return;
         if (out) hold(level, v.blockPosition());
-        if (t.there) stay(level, v, t, town);
+        if (out && v.aloft()) hold(level, BlockPos.containing(v.position().add(v.getDeltaMovement().multiply(30, 0, 30)))); // it is over the next chunk before it is asked again
+        if (t.there) {
+            if (!v.aloft()) stay(level, v, t, town);
+        }
         else travel(level, v, t, town);
     }
 
@@ -340,11 +356,11 @@ public final class Errands {
 
     private static void travel(ServerLevel level, VehicleEntity v, Trip t, Town town) {
         double far = Math.hypot(t.x - v.getX(), t.z - v.getZ());
-        if (far <= t.near() && (t.what != Errand.WELL || t.deep == down(level.getServer(), v, t))) {
+        if (far <= t.near() && !v.aloft() && (t.what != Errand.WELL || t.deep == down(level.getServer(), v, t))) {
             arrive(level, v, t, town);
             return;
         }
-        t.stuck = Math.hypot(v.getX() - t.wasX, v.getZ() - t.wasZ) < 0.5 ? t.stuck + 1 : Math.max(0, t.stuck - 1);
+        t.stuck = Math.hypot(v.getX() - t.wasX, v.getZ() - t.wasZ) < 0.5 && !(v.aloft() && Math.abs(v.getDeltaMovement().y) > 0.02) ? t.stuck + 1 : Math.max(0, t.stuck - 1);
         t.wasX = v.getX();
         t.wasZ = v.getZ();
         boolean rider = v.getPassengers().stream().anyMatch(e -> e instanceof ServerPlayer);
@@ -391,6 +407,7 @@ public final class Errands {
     }
 
     private static double seconds(MinecraftServer server, VehicleEntity v, Trip t, double far) {
+        if (v.flies() != null) return ErrandRules.seconds(far, VehicleRules.speedOn(v.design(), VehicleRules.Ground.AIR));
         if (t.driven > 0 && !sea(v)) {
             double road = (double) t.paved / t.driven;
             return ErrandRules.seconds(far, VehicleRules.speedOn(v.design(), VehicleRules.Ground.ROAD)) * road + ErrandRules.seconds(far, VehicleRules.speedOn(v.design(), VehicleRules.Ground.ROUGH)) * (1 - road);
@@ -638,7 +655,7 @@ public final class Errands {
     private static Optional<Component> way(ServerLevel level, VehicleEntity v, BlockPos post) {
         if (sea(v)) return Optional.empty(); // whether there is water by it is seen there
         CoastRules.Land land = RivalCities.land(level.getChunkSource().getGenerator(), level.getChunkSource().randomState(), level);
-        return ErrandRules.seaBetween(land, v.getX(), v.getZ(), post.getX(), post.getZ()) ? Optional.of(Notify.text("civ.errands.sea_between", Notify.text("civ.errands.the_post"))) : Optional.empty();
+        return v.flies() == null && ErrandRules.seaBetween(land, v.getX(), v.getZ(), post.getX(), post.getZ()) ? Optional.of(Notify.text("civ.errands.sea_between", Notify.text("civ.errands.the_post"))) : Optional.empty();
     }
 
     private static String key(BlockPos at) {
@@ -748,7 +765,7 @@ public final class Errands {
     private static Optional<Component> way(ServerLevel level, VehicleEntity v, Site s) {
         if (sea(v)) return Optional.of(Notify.text("civ.errands.well_by_land"));
         CoastRules.Land land = RivalCities.land(level.getChunkSource().getGenerator(), level.getChunkSource().randomState(), level);
-        return ErrandRules.seaBetween(land, v.getX(), v.getZ(), s.x(), s.z()) ? Optional.of(Notify.text("civ.errands.sea_between", s.kind().displayName)) : Optional.empty();
+        return v.flies() == null && ErrandRules.seaBetween(land, v.getX(), v.getZ(), s.x(), s.z()) ? Optional.of(Notify.text("civ.errands.sea_between", s.kind().displayName)) : Optional.empty();
     }
 
     /** The price of what a trader is sent for, and that this player can pay it for the town. */
@@ -915,7 +932,7 @@ public final class Errands {
                 SiegeRules.Gate gate = nearestGate(c, half, v);
                 at = new double[]{c.x() + gate.dx * (half + ErrandRules.GAP) + 0.5, c.z() + gate.dz * (half + ErrandRules.GAP) + 0.5};
             }
-            if (ErrandRules.seaBetween(land, v.getX(), v.getZ(), at[0], at[1])) return Optional.of(Notify.text("civ.errands.sea_between", c.name()));
+            if (v.flies() == null && ErrandRules.seaBetween(land, v.getX(), v.getZ(), at[0], at[1])) return Optional.of(Notify.text("civ.errands.sea_between", c.name()));
         }
         to[0] = at[0];
         to[1] = at[1];
@@ -952,7 +969,7 @@ public final class Errands {
     /** Why this crew can't be sent anywhere now. */
     private static Optional<Component> unfit(ServerPlayer p, VehicleEntity v) {
         if (!enabled() || !Vehicles.mayUse(p, v) || v.town() == null || v.knockedOut() || v.refitting()) return Optional.of(Notify.text("civ.errands.not_now"));
-        if (v.aloft()) return Optional.of(Notify.text("civ.vehicles.land_first"));
+        if (v.aloft() && !Flier.crewed(v)) return Optional.of(Notify.text("civ.vehicles.land_first"));
         if (v.driver() == null || v.driver() instanceof ServerPlayer) return Optional.of(Notify.text("civ.errands.no_crew"));
         if (!VehicleRules.canDrive(v.design(), dev.primordia.neoforge.form.Movement.drawnHeight(v.driver()))) return Optional.of(Notify.text("civ.errands.too_heavy"));
         return Optional.empty();

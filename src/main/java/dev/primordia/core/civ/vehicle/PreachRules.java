@@ -3,12 +3,11 @@ package dev.primordia.core.civ.vehicle;
 import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.mood.TownMood;
-import dev.primordia.core.civ.rival.LoyaltySource;
 import dev.primordia.core.civ.rival.CityRace;
 import dev.primordia.core.civ.rival.CitySafety;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
-import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.WayIn;
 import dev.primordia.core.sim.Resource;
 
 import java.util.List;
@@ -16,7 +15,7 @@ import java.util.List;
 /**
  * Winning a city's people over with vehicles that preach, as Spore's cultural vehicles do. It is counted by citizen: the
  * town's Influence bar there is how near those it has swayed are to being as many as those who still keep to their city. Vehicles are stronger together than one by one, the
- * city's mood and ways say how hard its people are to sway, and those who were preached to drift back in time.
+ * city's Mood says how hard its people are to win over, and those who were preached to drift back in time.
  */
 public final class PreachRules {
     private PreachRules() {}
@@ -28,28 +27,35 @@ public final class PreachRules {
 
     /** How a crowd takes it, by its city's mood. */
     public enum Crowd {
-        ANGRY, INDIFFERENT, DANCING
+        ANGRY, INDIFFERENT, DANCING,
+        /** So happy with its city that few listen and many turn on the preachers. */
+        PROUD
     }
 
     public static Crowd crowd(double mood) {
         FleetTuning t = FleetTuning.now();
+        if (WayIn.influence(TownMood.lit(mood)) == WayIn.SHUT) return Crowd.PROUD;
         return mood < t.angryBelow() ? Crowd.ANGRY : mood >= t.dancingFrom() ? Crowd.DANCING : Crowd.INDIFFERENT;
     }
 
-    /** The mood of a rival city with quiet roads. */
+    /** A rival city's Mood, 0 to 100: food, homes, what entertains it, whether it was beaten lately, and its ways. How safe its roads are is told by its Defenders and its own line. */
     public static double mood(RivalCity c, long today) {
-        return mood(c, today, CitySafety.QUIET);
+        return TownMood.target(rows(c, today));
     }
 
-    /** A rival city's mood, 0 to 100, from what it has: food, homes, what entertains it, whether it was beaten lately, and how safe it is ({@link CitySafety}). */
-    public static double mood(RivalCity c, long today, double safety) {
-        return TownMood.target(rows(c, today, safety));
+    /** What makes that Mood, line by line. */
+    public static List<TownMood.Row> rows(RivalCity c, long today) {
+        return rows(c, today, CivTuning.now().bars().crowd().ways().getOrDefault(c.trait(), 0));
     }
 
-    /** What makes that mood, line by line. */
-    public static List<TownMood.Row> rows(RivalCity c, long today, double safety) {
+    private static List<TownMood.Row> rows(RivalCity c, long today, int ways) {
         boolean beaten = c.lastDefeatDay() >= 0 && today - c.lastDefeatDay() < RivalCityRules.RECENT_DEFEAT;
-        return TownMood.forCity((double) c.amount(Resource.FOOD) / Math.max(1, RivalCityRules.upkeep(c)), c.citizens(), c.housing(), beaten, entertainment(c), CitySafety.mood(safety));
+        return TownMood.forCity((double) c.amount(Resource.FOOD) / Math.max(1, RivalCityRules.upkeep(c)), c.citizens(), c.housing(), beaten, entertainment(c), ways);
+    }
+
+    /** What a city ruled from another holds against its ruler or for them, 0 to 100: its Mood without its ways, and how safe it is kept ({@link CitySafety}). */
+    public static double ruled(RivalCity c, long today, double safety) {
+        return Math.max(0, Math.min(100, TownMood.target(rows(c, today, 0)) + CitySafety.mood(safety)));
     }
 
     /** Its buildings that entertain. */
@@ -60,14 +66,14 @@ public final class PreachRules {
     /**
      * Citizens won over in a minute with someone playing, before the city turns any back.
      *
-     * @param voices the voice of each vehicle's fittings, 1 or 2; none counts for nothing
+     * @param voices the voice of each vehicle's fittings, 1 or 2; none counts for nothing, and no more than the best few do ({@link CrowdTuning#most})
      * @param raised whether a held city makes the town's preachers a step better
      */
     public static double strength(List<Integer> voices, boolean raised) {
         FleetTuning t = FleetTuning.now();
         double sum = 0;
         int n = 0;
-        for (int v : voices) {
+        for (int v : voices.stream().sorted(java.util.Comparator.reverseOrder()).limit(people().most()).toList()) {
             if (v <= 0) continue;
             sum += 1 + t.tier() * (v - 1 + (raised ? 1 : 0));
             n++;
@@ -75,20 +81,29 @@ public final class PreachRules {
         return n == 0 ? 0 : t.strength() * sum * (1 + t.together() * (n - 1));
     }
 
-    /** How easily this city's people are swayed: its mood, and what its ways make of preaching. */
-    public static double ease(double mood, RivalTrait trait, boolean lessRenowned) {
-        return TownMood.sway(mood) * trait.multiplier(LoyaltySource.PREACHING, lessRenowned);
-    }
+    private static CrowdTuning people() { return CivTuning.now().bars().crowd(); }
 
-    /** Citizens who go back to their own ways in a minute. */
-    public static double turnedBack(int entertainment) {
+    /** How easily a city's people are won over, by its Mood. Nothing else about it counts. */
+    public static double ease(double mood) { return people().wins().get(TownMood.lit(mood)); }
+
+    /** The share of its strength a vehicle preaches with while nobody plays: none at a city that Influence isn't fully open to, which listens to a player only. */
+    public static double unattended(double mood) { return WayIn.influence(TownMood.lit(mood)) == WayIn.OPEN ? FleetTuning.now().sets().unattended() : 0; }
+
+    /** The share of the listeners who turn on the preachers. */
+    public static double hostile(double mood) { return people().hostile().get(TownMood.lit(mood)); }
+
+    /** The part of its hull each vehicle loses to them in so many seconds, 0 to 1. */
+    public static double damage(double mood, int seconds) { return people().damage() * hostile(mood) * seconds / 60; }
+
+    /** Citizens who go back to their own ways in a minute: more the happier their city is. */
+    public static double turnedBack(double mood) {
         FleetTuning t = FleetTuning.now();
-        return t.turnBack() + t.turnBackEach() * Math.max(0, entertainment);
+        return t.turnBack() + t.turnBackEach() * TownMood.lit(mood);
     }
 
     /** Hundredths of a citizen the town has after a tick of preaching this strong: never more than {@code room}, but no fewer for being over it already. */
-    public static int after(int swayed, double strength, double ease, int entertainment, int room) {
-        return after(swayed, (strength * ease - turnedBack(entertainment)) * FleetTuning.now().tickSeconds() / 60, room);
+    public static int after(int swayed, double strength, double ease, double mood, int room) {
+        return after(swayed, (strength * ease - turnedBack(mood)) * FleetTuning.now().tickSeconds() / 60, room);
     }
 
     /** The same after so many citizens came over at once, or went back. */

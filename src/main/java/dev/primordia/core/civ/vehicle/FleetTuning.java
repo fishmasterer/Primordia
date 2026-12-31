@@ -20,7 +20,7 @@ import java.util.Map;
  * @param tier          how much stronger each step of a better fitting is
  * @param tickSeconds   how often preaching is counted, in seconds
  * @param turnBack      citizens a city turns back in a minute
- * @param turnBackEach  and this many more for each building that entertains
+ * @param turnBackEach  and this many more for each lit pip of its Mood
  * @param reach         how far from a city's edge its people can hear, in blocks
  * @param angryBelow    a crowd is angry when its city's mood is under this
  * @param dancingFrom   and dances from this up

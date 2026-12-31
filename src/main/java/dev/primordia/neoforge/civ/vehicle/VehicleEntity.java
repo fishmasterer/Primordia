@@ -5,6 +5,7 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.core.civ.vehicle.AirRules;
 import dev.primordia.core.civ.vehicle.Handling;
 import dev.primordia.core.civ.vehicle.RailRules;
+import dev.primordia.core.civ.vehicle.Suspension;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
 import dev.primordia.core.civ.vehicle.VehiclePart;
@@ -385,6 +386,10 @@ public class VehicleEntity extends LivingEntity implements Decked {
         stalls = design.frame() == null ? List.of() : dev.primordia.core.civ.vehicle.FrameStats.stalls(design.frame().layout());
         length = design.frame() == null ? new double[]{-size * dev.primordia.core.civ.vehicle.VehicleMesh.frame(design.chassis()).hl(), size * dev.primordia.core.civ.vehicle.VehicleMesh.frame(design.chassis()).hl()}
                 : dev.primordia.core.civ.vehicle.FrameStats.length(design.frame().layout());
+        wheels = rolls() ? Suspension.wheels(design) : List.of();
+        lifts = new double[wheels.size()];
+        liftsWas = lifts;
+        high = new double[0];
         reach = top = 0;
         for (double[] b : hull) {
             reach = Math.max(reach, Math.max(Math.hypot(b[0], b[2]), Math.max(Math.hypot(b[3], b[5]), Math.max(Math.hypot(b[0], b[5]), Math.hypot(b[3], b[2])))));
@@ -560,6 +565,13 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     /** Whether enough troops walk with it to push a heavy one that has no engine, whoever drives, and to lift it over a block. */
     private boolean pushed;
+    /** Whom a crew under {@code FOLLOW} goes after. */
+    @Nullable UUID crewLeader() {
+        return crewLeader;
+    }
+
+    /** Its crew in the air. */
+    private final Flier flier = new Flier();
     /** How high a step they lift it over. */
     private double heave = 1;
 
@@ -572,7 +584,16 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     private void steps() {
         var step = getAttribute(Attributes.STEP_HEIGHT);
-        if (step != null) step.setBaseValue(pushed ? Math.max(heave, stats.stepHeight()) : stats.stepHeight());
+        double own = rolls() ? Math.max(CLIMBS, stats.stepHeight()) : stats.stepHeight();
+        if (step != null) step.setBaseValue(pushed ? Math.max(heave, own) : own);
+    }
+
+    /** How high a step anything on wheels goes up: a block, so that natural ground never stops it, and no fence or wall. */
+    private static final double CLIMBS = 1;
+
+    /** Whether it goes on land, on wheels or legs, and never flies. */
+    private boolean rolls() {
+        return flies == null && design.chassis().domain == VehiclePart.Domain.LAND;
     }
 
     /** Troops of its own side work it in an assault: it goes where {@link #driveAt} says, and {@code pushed} by several even when it is heavy, over steps as high as {@code lift}. */
@@ -854,6 +875,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (flies != null && fly(input)) return;
         boolean sea = flies != null || design.chassis().domain == VehiclePart.Domain.SEA;
         if (railCar) ground = sampleGround();
+        boolean player = getControllingPassenger() != null;
         double target = 0;
         if (knockedOut()) target = 0;
         else if (getControllingPassenger() instanceof Player p && VehicleRules.canDrive(design, dev.primordia.neoforge.form.Movement.drawnHeight(p))) {
@@ -865,6 +887,8 @@ public class VehicleEntity extends LivingEntity implements Decked {
                 && driver() instanceof LivingEntity d && !(d instanceof Player) && (pushed || VehicleRules.canDrive(design, dev.primordia.neoforge.form.Movement.drawnHeight(d)))) {
             target = VehicleRules.speedOn(design, ground) / 20.0 * (1 + skill().speed()) * crewThrottle();
         }
+        boolean rolling = rolls() && !isInWater();
+        if (rolling && way() != Handling.Way.LEGS) target *= Suspension.pull(climbed / Math.max(0.05, went) * Math.signum(target));
         float yaw = getYRot() * Mth.DEG_TO_RAD;
         Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
         Vec3 v = getDeltaMovement();
@@ -875,7 +899,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         double next = along + Mth.clamp(target - along, -accel * 2, accel);
         // A boat with someone at the helm runs on, and slides a little through its turns.
         boolean glides = sea && flies == null && isInWater() && getControllingPassenger() != null;
-        if (target == 0) next = glides ? Math.abs(along) < 0.004 ? 0 : along * Handling.COAST : next * 0.85;
+        if (target == 0) next = glides ? Math.abs(along) < 0.004 ? 0 : along * Handling.COAST : rolling && player && !knockedOut() ? Math.abs(along) < 0.004 ? 0 : along * Handling.ROLL_ON : next * 0.85;
         if (rail != null && roll(rail, fwd, next)) return;
         if (railCar) next = Mth.clamp(next, -RailRules.CRAWL / 20, RailRules.CRAWL / 20);
         double side = glides ? (v.x * fwd.z - v.z * fwd.x) * Handling.DRIFT : 0;
@@ -896,9 +920,20 @@ public class VehicleEntity extends LivingEntity implements Decked {
             if (to.dx != 0) setDeltaMovement(d.x, d.y, Mth.clamp(Mth.floor(getZ()) + 0.5 - getZ(), -0.05, 0.05));
             else setDeltaMovement(Mth.clamp(Mth.floor(getX()) + 0.5 - getX(), -0.05, 0.05), d.y, d.z);
         }
+        Vec3 before = position();
         move(MoverType.SELF, getDeltaMovement());
-        if (horizontalCollision) setDeltaMovement(getDeltaMovement().multiply(0.2, 1, 0.2));
+        double got = (getX() - before.x) * fwd.x + (getZ() - before.z) * fwd.z;
+        climbed += (getY() - before.y - climbed) * 0.1;
+        went += (Math.abs(got) - went) * 0.1;
+        // Along a wall or a tree it scrapes on; what it runs straight into stops it.
+        if (horizontalCollision) {
+            double keeps = rolling && Math.abs(got) > Math.abs(next) * 0.5 ? 0.95 : 0.2;
+            setDeltaMovement(getDeltaMovement().multiply(keeps, 1, keeps));
+        }
     }
+
+    /** How far up and how far along it goes in a tick, over the last half second or so: how steep its way is. */
+    private double climbed, went;
 
     /** Whether this driver holds the key that digs. */
     private boolean digs(Player p) {
@@ -1087,6 +1122,19 @@ public class VehicleEntity extends LivingEntity implements Decked {
     private boolean fly(Vec3 input) {
         boolean helm = getControllingPassenger() instanceof Player p && !knockedOut() && VehicleRules.canDrive(design, dev.primordia.neoforge.form.Movement.drawnHeight(p));
         boolean storm = level().isThundering(), closed = AirRules.shut(shut, getX(), getZ());
+        dev.primordia.core.civ.vehicle.AirPilot.Order told = null;
+        double keys = input.z, top = design.frame().stats().airSpeed();
+        if (!helm && !level().isClientSide && Flier.crewed(this)) { // its crew gives the orders a pilot's keys would
+            told = flier.order(this, turnRate(), getDeltaMovement().horizontalDistance() * 20);
+            lift = told == null ? 0 : told.lift();
+            helm = true;
+            top *= 1 + skill().speed();
+            if (aloft && told != null) {
+                keys = told.on() ? 1 : 0;
+                setYRot(skill().turned(getYRot(), told.yaw()));
+                yBodyRot = yHeadRot = getYRot();
+            }
+        }
         float yaw = getYRot() * Mth.DEG_TO_RAD;
         Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)), v = getDeltaMovement();
         double along = v.x * fwd.x + v.z * fwd.z;
@@ -1097,8 +1145,8 @@ public class VehicleEntity extends LivingEntity implements Decked {
             if (!helm || lift <= 0 || !stands || !AirRules.lifts(flies, along * 20, storm, closed)) return false;
             aloft = true;
         }
-        double want = AirRules.ahead(flies, design.frame().stats().airSpeed(), input.z, helm, along * 20) / 20;
-        if (flies == AirRules.Kind.PLANE && helm) want = Handling.pitched(want * 20, design.frame().stats().airSpeed(), lift > 0 && high() >= flies.ceiling ? 0 : lift) / 20;
+        double want = AirRules.ahead(flies, top, keys, helm, along * 20) / 20;
+        if (flies == AirRules.Kind.PLANE && helm) want = Handling.pitched(want * 20, top, lift > 0 && high() >= flies.ceiling ? 0 : lift) / 20;
         double next = along + Mth.clamp(want - along, -0.02, 0.02);
         double climb = knockedOut() ? -AirRules.DROP : AirRules.climb(flies, next * 20, high(), lift, helm, storm, closed);
         double vy = v.y + Mth.clamp(climb / 20 - v.y, -0.03, 0.03);
@@ -1295,7 +1343,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     private Handling.Way way() {
         if (aloft) return flies == AirRules.Kind.PLANE ? Handling.Way.PLANE : Handling.Way.BALLOON;
-        if (stats.stepHeight() >= 1) return Handling.Way.LEGS;
+        if (stats.stepHeight() >= 1) return Handling.Way.LEGS; // by its parts, whatever it climbs
         return flies == null && design.chassis().domain == VehiclePart.Domain.SEA ? Handling.Way.BOAT : Handling.Way.WHEELS;
     }
 
@@ -1344,6 +1392,43 @@ public class VehicleEntity extends LivingEntity implements Decked {
         return length;
     }
 
+    /** Where its wheels are, on land; client: how far each is off its place to stand on its own ground, now and a tick ago. */
+    private List<Suspension.Wheel> wheels = List.of();
+    private double[] lifts = {}, liftsWas = {}, high = {};
+
+    /** Client: how far the wheels are off their places this far into the tick, in blocks, by their parts' cells. */
+    public java.util.Map<Integer, Float> lifts(float partial) {
+        java.util.Map<Integer, Float> out = new java.util.HashMap<>();
+        for (int i = 0; i < wheels.size() && i < lifts.length; i++) if (wheels.get(i).cell() >= 0) out.put(wheels.get(i).cell(), (float) Mth.lerp(partial, liftsWas[i], lifts[i]));
+        return out;
+    }
+
+    /** The ground beside its foot, as a wheel finds it. */
+    private double groundAt(double x, double z, double from) {
+        Vec3 at = new Vec3(x, 0, z).yRot(-getYRot() * Mth.DEG_TO_RAD);
+        double most = getY() + from + CLIMBS + 0.05;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int y = Mth.floor(most); y >= Mth.floor(getY() + from - 1.5); y--) {
+            var shape = level().getBlockState(p.set(Mth.floor(getX() + at.x), y, Mth.floor(getZ() + at.z))).getCollisionShape(level(), p);
+            if (shape.isEmpty()) continue;
+            double top = y + shape.max(net.minecraft.core.Direction.Axis.Y);
+            return top > most ? Suspension.Ground.WALL : top - getY();
+        }
+        return Suspension.Ground.HOLE;
+    }
+
+    /** Client: a tick on its wheels over the ground. Where someone walks its decks they stand on them level, and a viewer who asked for that sees it level too. */
+    private void ride(boolean level) {
+        // One that stands still needs no new look at the ground but now and then, for a block that was dug from under it.
+        if (high.length != wheels.size() || getX() != xo || getY() != yo || getZ() != zo || getYRot() != lastYaw || dev.primordia.neoforge.util.Ticks.every(this, 10))
+            high = Suspension.stands(this::groundAt, wheels, size);
+        Handling.Lie to = Suspension.lie(wheels, high);
+        body.ride(level ? new Handling.Lie(0, 0, to.rise()) : to, yo, getY());
+        body.lift(Suspension.sunk(wheels, high, body.at(1), middle()));
+        liftsWas = lifts;
+        lifts = Suspension.travel(wheels, high, body.at(1), middle());
+    }
+
     /** Client: how hard it turns, -1 (left) to 1 (right), as those aboard show it. */
     public double turns(float partial) {
         return Mth.lerp(partial, turnsWas, turns);
@@ -1374,7 +1459,17 @@ public class VehicleEntity extends LivingEntity implements Decked {
         else slope = 0;
         if (slope != 0) to = new Handling.Lie(slope, 0, 0);
         // Whoever walks its decks stands on them as they lie level, so it hardly tips under them.
-        if (to != Handling.Lie.LEVEL && !hull.isEmpty() && level().players().stream().anyMatch(p -> p.getVehicle() == null && p.getY() > getY() + 0.2 && onDecks(p.position()) && distanceToHull(p.position()) < 0.3)) to = to.times(0.12);
+        boolean rides = !wheels.isEmpty() && !isInWater() && !knockedOut() && !railed();
+        boolean walked = (to != Handling.Lie.LEVEL || rides) && !hull.isEmpty() && level().players().stream().anyMatch(p -> p.getVehicle() == null && p.getY() > getY() + 0.2 && onDecks(p.position()) && distanceToHull(p.position()) < 0.3);
+        if (rides && !walked) {
+            ride(steady);
+            return;
+        }
+        if (lifts.length > 0) {
+            lifts = new double[lifts.length];
+            liftsWas = lifts;
+        }
+        if (walked) to = to.times(0.12);
         body.tick(to);
     }
 
