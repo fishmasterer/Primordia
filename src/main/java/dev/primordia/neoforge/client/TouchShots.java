@@ -348,7 +348,7 @@ final class TouchShots {
             p.serverLevel().setBlock(CHEST.north(), Blocks.SHORT_GRASS.defaultBlockState(), 2);
         });
         step(20, () -> {});
-        tap(place(() -> new Vec3(-0.5, -59.7, 2.5)));
+        tap(place(() -> new Vec3(-0.5, -59.3, 2.6))); // the grass's upper part: lower, the finger points at the ground before the chest
         check("a tap on grass opens the chest behind it", () -> mc.screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen);
         step(4, () -> { if (mc.player.containerMenu != mc.player.inventoryMenu) mc.player.closeContainer(); });
         server(mc, p -> {

@@ -1,5 +1,8 @@
 package dev.primordia.core;
 
+import java.util.UUID;
+import dev.primordia.core.voyage.TerraRules.Stage;
+import dev.primordia.core.voyage.Beats;
 import dev.primordia.core.faction.Relation;
 import dev.primordia.core.faction.RelationLedger;
 import dev.primordia.core.faction.Stance;
@@ -37,6 +40,7 @@ public final class EmpireTests {
         wars();
         rules();
         jobs();
+        beats();
         System.out.println("Empire tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -357,6 +361,51 @@ public final class EmpireTests {
         check("a Minstrel cools without visits, never below nothing", EmpireRules.bored(minstrel, 10, 6) && !EmpireRules.bored(minstrel, 10, 5) && !EmpireRules.bored(minstrel, 0, 60) && !EmpireRules.bored(trader, 10, 60));
     }
 
+    /** The four goals of the stage: when a town moves on, whose star a colony makes, and which jobs help. */
+    static void beats() {
+        var none = Beats.Now.NOTHING;
+        check("begins at the first", Beats.reached(none, Beats.Beat.COLONY) == Beats.Beat.COLONY);
+        check("a first sale", Beats.reached(now(true, false, Stage.BARREN, 0), Beats.Beat.COLONY) == Beats.Beat.NEIGHBOURS);
+        check("a friend alone isn't enough", Beats.reached(now(true, true, Stage.SHELTERED, 1), Beats.Beat.COLONY) == Beats.Beat.NEIGHBOURS);
+        check("a friend and a Settled world", Beats.reached(now(true, true, Stage.SETTLED, 1), Beats.Beat.COLONY) == Beats.Beat.EMPIRE);
+        check("four stars, whatever came before", Beats.reached(now(false, false, Stage.BARREN, 4), Beats.Beat.COLONY) == Beats.Beat.CROSSING);
+        var lit = new Beats.Now(false, false, 0, Stage.BARREN, 0, java.util.Set.of(), "", "", true, 2, false);
+        check("the Kiln lit: the last, whatever came before", Beats.reached(lit, Beats.Beat.COLONY) == Beats.Beat.WAKING && Beats.goal(Beats.Beat.WAKING, lit).have() == 2);
+        for (Beats.Beat b : Beats.Beat.values()) {
+            check("never back from " + b, Beats.reached(none, b) == b);
+            check("its id is kept", Beats.Beat.byId(b.id).orElseThrow() == b);
+        }
+
+        UUID a = new UUID(0, 1), z = new UUID(0, 2);
+        var stars = Beats.settled(List.of(new Beats.Colony(1, a, Stage.BARREN, 1), new Beats.Colony(2, a, Stage.SHELTERED, 5), new Beats.Colony(2, z, Stage.LIVING, 9),
+                new Beats.Colony(3, a, Stage.SETTLED, 5), new Beats.Colony(3, z, Stage.SETTLED, 4), new Beats.Colony(4, a, Stage.SHELTERED, 1), new Beats.Colony(4, a, Stage.SETTLED, 2)));
+        check("a Barren world makes no star yours, the best world does, then the first to come: " + stars, stars.equals(java.util.Map.of(2, z, 3, z, 4, a)));
+
+        var home = new Beats.Giver(true, false, false);
+        var stranger = new Beats.Giver(false, false, false);
+        var ally = new Beats.Giver(false, true, true);
+        EmpireJob salt = new EmpireJob(EmpireJob.Kind.DELIVER, "moonsalt", 32, 80, 5), cure = new EmpireJob(EmpireJob.Kind.CURE, "x", 1, 1_200, 7);
+        EmpireJob settle = new EmpireJob(EmpireJob.Kind.TERRAFORM, "x", 2, 1_500, 6).withBase(Stage.SETTLED.ordinal()), theirs = new EmpireJob(EmpireJob.Kind.TERRAFORM, "x", 2, 2_000, 8).withBase(3);
+        EmpireJob chart = new EmpireJob(EmpireJob.Kind.CHART, "5", 1, 800, 5), defend = new EmpireJob(EmpireJob.Kind.DEFEND, "p|gloam", 1, 900, 7);
+        check("a world of the town's own is told from theirs", settle.raisesOwn() && !theirs.raisesOwn());
+        var grows = new Beats.Now(false, false, 0, Stage.BARREN, 0, java.util.Set.of("emberpepper"), "", "", false, 0, false);
+        check("first goal: a spice the colony has", Beats.helps(Beats.Beat.COLONY, none, stranger, salt, "gloam") && !Beats.helps(Beats.Beat.COLONY, grows, stranger, salt, "gloam")
+                && !Beats.helps(Beats.Beat.COLONY, none, stranger, cure, "gloam"));
+        var friend = now(true, true, Stage.SHELTERED, 1);
+        check("second: what warms an empire, until one is a friend", Beats.helps(Beats.Beat.NEIGHBOURS, none, stranger, cure, "gloam") && !Beats.helps(Beats.Beat.NEIGHBOURS, none, home, cure, "gloam")
+                && !Beats.helps(Beats.Beat.NEIGHBOURS, none, stranger, salt, "gloam") && !Beats.helps(Beats.Beat.NEIGHBOURS, friend, stranger, cure, "gloam"));
+        check("and a world raised, until one is Settled", Beats.helps(Beats.Beat.NEIGHBOURS, friend, home, settle, "gloam") && !Beats.helps(Beats.Beat.NEIGHBOURS, now(true, false, Stage.SETTLED, 1), home, settle, "gloam"));
+        check("third: stars to settle, and allies to make", Beats.helps(Beats.Beat.EMPIRE, friend, home, chart, "gloam") && Beats.helps(Beats.Beat.EMPIRE, friend, stranger, cure, "gloam")
+                && !Beats.helps(Beats.Beat.EMPIRE, friend, ally, cure, "gloam"));
+        check("fourth: the Gloam beaten, even for an ally", Beats.helps(Beats.Beat.CROSSING, friend, ally, defend, "gloam") && !Beats.helps(Beats.Beat.CROSSING, friend, ally, defend, "other"));
+        check("last: the Gloam beaten and friends made, and no more stars to chart", Beats.helps(Beats.Beat.WAKING, friend, ally, defend, "gloam") && Beats.helps(Beats.Beat.WAKING, friend, stranger, cure, "gloam")
+                && !Beats.helps(Beats.Beat.WAKING, friend, home, chart, "gloam"));
+    }
+
+    private static Beats.Now now(boolean sold, boolean friend, Stage best, int stars) {
+        return new Beats.Now(sold, friend, 0, best, stars, java.util.Set.of(), "", "", false, 0, false);
+    }
+
     static void jobs() {
         List<EmpireJob> choices = new ArrayList<>();
         for (int i = 0; i < 12; i++) choices.add(new EmpireJob(EmpireJob.Kind.CHART, "" + i, 1, 10, 5));
@@ -370,6 +419,20 @@ public final class EmpireTests {
             check("three jobs of three kinds: " + open, open.stream().map(EmpireJob::kind).distinct().count() == 3);
             check("the same draw each time", EmpireJob.next(seed, 0, choices, List.of()).equals(EmpireJob.next(seed, 0, choices, List.of())));
         }
+        java.util.function.Predicate<EmpireJob> chart = j -> j.kind() == EmpireJob.Kind.CHART;
+        boolean one = true, room = true;
+        for (long seed = 0; seed < 200; seed++) {
+            List<EmpireJob> open = new ArrayList<>();
+            for (int i = 0; i < 12; i++) {
+                if (open.size() == EmpireJob.OPEN) open.remove((int) Math.floorMod(seed + i, EmpireJob.OPEN));
+                while (open.size() < EmpireJob.OPEN) open.add(EmpireJob.next(seed, i * 3 + open.size(), choices, open, chart).orElseThrow());
+                one &= open.stream().anyMatch(chart);
+                room &= open.stream().anyMatch(chart.negate());
+            }
+        }
+        check("of three open jobs one helps, whichever is handed in", one);
+        check("and never all three", room);
+        check("none that helps: the usual draw", EmpireJob.next(5, 0, choices, List.of(), j -> false).equals(EmpireJob.next(5, 0, choices, List.of())));
         check("nothing left to offer, nothing offered", EmpireJob.next(1, 1, choices.subList(12, 13), choices.subList(12, 13)).isEmpty());
         check("a count stops at what was asked", new EmpireJob(EmpireJob.Kind.CORSAIRS, "near", 2, 1, 1).counted(5).done() == 2);
         deadlines();

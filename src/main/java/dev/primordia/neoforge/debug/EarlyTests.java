@@ -1,5 +1,8 @@
 package dev.primordia.neoforge.debug;
 
+import dev.primordia.core.journal.JournalExtras;
+import dev.primordia.core.progress.StageBadges;
+import dev.primordia.neoforge.data.Journals;
 import dev.primordia.core.home.HomeFinds;
 import dev.primordia.core.progress.DnaRewards;
 import dev.primordia.core.stage.Stage;
@@ -119,7 +122,20 @@ final class EarlyTests {
                 give(p, Items.CAMPFIRE, 1);
                 return "You have three eggs, snow and a campfire";
             }));
+            case "egg_calling" -> then(creature(p, 1), () -> then(eggLand(p), () -> {
+                give(p, Items.BELL, 1);
+                give(p, Items.CHEST, 1);
+                give(p, Items.WHITE_WOOL, 32);
+                return "You have three eggs, a bell, a chest and wool";
+            }));
+            case "egg_lines" -> then(creature(p, 1), () -> then(eggLand(p, List.of("fur")), () -> {
+                give(p, Items.COMPARATOR, 1);
+                give(p, Items.REDSTONE, 32);
+                give(p, Items.REDSTONE_LAMP, 3);
+                return "You have three eggs with a furry parent, snow, a comparator, redstone and lamps";
+            }));
             case "nest_raid" -> then(nest(p), () -> TestTools.raid(p, "nest"));
+            case "stage_badges" -> then(creature(p, 1), () -> badges(p, 1));
             case "found_tribe" -> Stages.leadsTribe(p) ? NO + "you lead a tribe already. Use Start as a new player" : SkipToTribe.run(p) == 1 ? "You are ready to found a tribe, and carry what it takes" : NO + "the Creature stage could not be finished here";
             case "kin" -> then(tribe(p), () -> kin(p));
             case "camp_ground" -> then(tribe(p), () -> {
@@ -170,6 +186,20 @@ final class EarlyTests {
         if (StageSkip.run(p, Stage.TIDE_POOL) == 0) return NO + "there is no room for a pool here";
         Evolution.set(p, Evolution.get(p).addDna(100));
         return "You are a Spawnling in a pool";
+    }
+
+    /** Three badges brought to their next tier, or to this many short of it. */
+    static String badges(ServerPlayer p, int short_) {
+        for (String tally : new String[]{JournalExtras.POOL_HUNTS, JournalExtras.FOSSILS, JournalExtras.RAIDS_HELD}) {
+            var badge = StageBadges.get(switch (tally) {
+                case JournalExtras.POOL_HUNTS -> StageBadges.POOL_HUNTS;
+                case JournalExtras.FOSSILS -> StageBadges.FOSSILS_DUG;
+                default -> StageBadges.NEST_RAIDS;
+            }).orElseThrow();
+            int now = Journals.get(p).extras().tally(tally);
+            for (int want = badge.next(now) - short_; now < want; now++) Journals.tally(p, tally);
+        }
+        return short_ > 0 ? "You are one short of three badges" : "Three badges reach their next tier in a few seconds";
     }
 
     /** Three wild creatures of one kind beside a player, in the open if there is any near. */
@@ -253,12 +283,14 @@ final class EarlyTests {
     }
 
     /** Three eggs of one kind, what to put round them, and the parts the land can give. */
-    private static String eggLand(ServerPlayer p) {
+    private static String eggLand(ServerPlayer p) { return eggLand(p, List.of()); }
+
+    private static String eggLand(ServerPlayer p, List<String> lines) {
         EvolutionData d = Evolution.get(p);
         for (var g : dev.primordia.core.breeding.LandGift.values()) d = d.unlock(g.part);
         Evolution.set(p, d);
         var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(java.util.UUID.randomUUID());
-        for (int i = 0; i < 3; i++) p.getInventory().placeItemBackInInventory(dev.primordia.neoforge.breeding.EggBlockEntity.stackFor(new dev.primordia.neoforge.breeding.EggData(body, "", List.of())));
+        for (int i = 0; i < 3; i++) p.getInventory().placeItemBackInInventory(dev.primordia.neoforge.breeding.EggBlockEntity.stackFor(new dev.primordia.neoforge.breeding.EggData(body, "", List.of(), "", lines)));
         give(p, Items.SNOW_BLOCK, 16);
         give(p, Items.WATER_BUCKET, 2);
         return "You have three eggs, snow and water, and have found fur, gill slits, glowing eyes and a spark gland";

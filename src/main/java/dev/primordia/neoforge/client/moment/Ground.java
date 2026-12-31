@@ -28,7 +28,7 @@ import java.util.UUID;
  * right of one who looks at it from outside, z towards them. The bodies on it are this client's own, and nobody can touch them.
  */
 public final class Ground {
-    private static final int FIRST_ID = -7_930_000, IDS = 9_000;
+    private static final int FIRST_ID = -7_950_000, IDS = 9_000;
     private static int nextId = FIRST_ID;
 
     final ClientLevel level;

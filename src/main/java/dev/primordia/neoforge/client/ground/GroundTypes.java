@@ -151,6 +151,15 @@ final class GroundTypes extends RenderType {
      * A second coat over a body that was just drawn: the same shader as the body's, so the same depth to the last bit, and only
      * where the body itself was drawn.
      */
+    /**
+     * Plants that are seen through ({@code LivePlants.clearView}): the land's own pictures, mixed with what is behind them. Nothing of them is
+     * written to the depth: the game's own translucent type writes even their empty pixels there, and a chest, a sign or water drawn after
+     * them was then hidden behind grass that was hardly to be seen.
+     */
+    static final RenderType THINNED = create("primordia_thinned_plants", DefaultVertexFormat.BLOCK, VertexFormat.Mode.QUADS, 4096, false, true,
+            CompositeState.builder().setShaderState(RENDERTYPE_TRANSLUCENT_SHADER).setTextureState(BLOCK_SHEET_MIPPED).setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setLightmapState(LIGHTMAP).setWriteMaskState(COLOR_WRITE).createCompositeState(false));
+
     static final Function<ResourceLocation, RenderType> COAT = Util.memoize(t -> create("primordia_body_coat", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, false,
             CompositeState.builder().setShaderState(RENDERTYPE_ENTITY_CUTOUT_NO_CULL_SHADER).setTextureState(new TextureStateShard(t, false, false)).setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                     .setCullState(NO_CULL).setLightmapState(LIGHTMAP).setOverlayState(OVERLAY).setWriteMaskState(COLOR_WRITE).setDepthTestState(EQUAL_DEPTH_TEST)

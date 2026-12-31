@@ -803,9 +803,14 @@ public final class Armies {
 
     /** A party that is home takes along up to {@code n} of the garrison who are well, first those of a troop it has, and never more than the garrison spares. */
     public static Party filled(MinecraftServer server, Party p, int n) {
+        return filled(server, p, n, PartyWits.spares(Garrisons.of(server, p.town()).roster().fit(Garrisons.day(server, p.town())), Garrisons.most(server, p.town())));
+    }
+
+    /** The same where the garrison lets {@code most} go: a player who chooses how many may leave nobody at home. */
+    public static Party filled(MinecraftServer server, Party p, int n, int most) {
         long day = Garrisons.day(server, p.town());
         Roster at = Garrisons.of(server, p.town()).roster(), with = p.roster();
-        int left = Math.min(n, PartyWits.spares(at.fit(day), Garrisons.most(server, p.town())));
+        int left = Math.min(n, most);
         if (left <= 0) return p;
         List<Squad> from = at.stacks().stream().sorted(java.util.Comparator.comparing(s -> p.roster().stacks().stream().noneMatch(o -> Roster.alike(o, s)))).toList();
         for (Squad s : from) {

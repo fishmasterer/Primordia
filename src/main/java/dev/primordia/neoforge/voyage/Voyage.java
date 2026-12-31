@@ -178,6 +178,7 @@ public final class Voyage {
         TerraChunks.register(modBus);
         ColonyThreats.register();
         Sicknesses.register();
+        SpaceGoals.register();
         Escorts.register();
         Ferries.register();
         SickBays.register();
@@ -190,6 +191,7 @@ public final class Voyage {
         ShipPlans.register(modBus);
         Galaxies.register();
         dev.primordia.neoforge.voyage.space.Deep.register(modBus);
+        dev.primordia.neoforge.voyage.headquarters.Stations.register(modBus);
         Landings.register();
         PlanetLife.register();
         dev.primordia.neoforge.voyage.people.PlanetPeoples.register();
@@ -470,6 +472,7 @@ public final class Voyage {
     /** The goal tracker in Voyage, and for a town member who has finished Civilization and not yet placed the pad. */
     /** What the Voyage guide needs to know about a player and their team. */
     public static dev.primordia.core.voyage.VoyageGuide.State guideState(ServerPlayer p) {
+        dev.primordia.core.voyage.Beats.Now now = SpaceGoals.now(p);
         boolean pad = town(p).map(t -> Data.get(p.server).pad(t.id()).isPresent()).orElse(false);
         boolean ship = Data.get(p.server).ship(p.getUUID()).map(r -> r.body() != null).orElse(false);
         boolean done = dev.primordia.neoforge.data.Evolution.get(p).stages().completed().contains(Stage.VOYAGE);
@@ -482,7 +485,7 @@ public final class Voyage {
                 Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.SPICE_SOLD),
                 Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.JOB_DONE),
                 Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.STAR_CHARTED),
-                Deeds.count(p, dev.primordia.api.event.DeedEvent.STAR_CHARTED), rift(p), Kiln.left(p), Deeds.rank(p), done);
+                Deeds.count(p, dev.primordia.api.event.DeedEvent.STAR_CHARTED), rift(p), Kiln.left(p), Deeds.rank(p), SpaceGoals.beat(p, now), now, done);
     }
 
     /** How far a pilot is toward the drive the heart of the galaxy opens to. */
@@ -500,48 +503,13 @@ public final class Voyage {
                 dev.primordia.core.voyage.DriveLicences.lastStars(Galaxies.galaxy(server).size()));
     }
 
-    /** The Voyage stage's pinned line: the Kiln. */
+    /** The Voyage stage's pinned line: the goal of the town's beat. */
     public static Optional<dev.primordia.core.progress.CreatureGoals.Goal> stageGoal(ServerPlayer p) {
         return dev.primordia.core.voyage.VoyageGuide.stageGoal(guideState(p));
     }
 
     public static java.util.List<dev.primordia.core.progress.CreatureGoals.Goal> goals(ServerPlayer p) {
-        // Off a planet with life: the stage's road (VoyageGuide), counted for the whole team.
-        java.util.List<dev.primordia.core.progress.CreatureGoals.Goal> out = new java.util.ArrayList<>(
-                dev.primordia.core.voyage.VoyageGuide.steps(guideState(p)));
-        // On a planet with life, the tracker walks through its firsts: survey, the apex, the Waymark.
-        Planets.entryAt(p.level()).filter(e -> !e.getValue().life().isNone()).ifPresent(e -> {
-            out.clear();
-            var firsts = Data.get(p.server).firsts(p.getUUID(), e.getKey());
-            if (e.getValue().ring() == 0) { // the Kiln: the Keeper, then the hearth
-                out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Defeat the Keeper, or calm it with Glow, Dance, Flare and Call",
-                        firsts.contains(dev.primordia.core.voyage.SurveyRules.APEX) ? 1 : 0, 1));
-                out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Use the hearth to rekindle the Kiln",
-                        firsts.contains(dev.primordia.core.voyage.SurveyRules.WAYMARK) && PlanetLife.kilnLit(p) ? 1 : 0, 1)); // lit for another town, it is still to do for this one
-                return;
-            }
-            var ids = PlanetLife.speciesIds(p.serverLevel(), e.getValue());
-            String name = e.getValue().name();
-            out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Survey " + name + "'s species with a Survey Lens",
-                    dev.primordia.core.voyage.SurveyRules.surveyed(firsts, ids), ids.size()));
-            if (e.getValue().life().hasWaymark() && !e.getValue().life().hasApex()) { // a dead world: no species, no apex
-                out.clear();
-                out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Found an outpost on " + name + " and raise the planet to Living",
-                        firsts.contains(dev.primordia.core.voyage.SurveyRules.LIVING) ? 1 : 0, 1));
-                out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Take the mark from " + name + "'s Waymark",
-                        firsts.contains(dev.primordia.core.voyage.SurveyRules.WAYMARK) ? 1 : 0, 1));
-            } else if (e.getValue().life().hasWaymark()) {
-                out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Defeat or calm the apex of " + name,
-                        firsts.contains(dev.primordia.core.voyage.SurveyRules.APEX) ? 1 : 0, 1));
-                out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Take the mark from " + name + "'s Waymark",
-                        firsts.contains(dev.primordia.core.voyage.SurveyRules.WAYMARK) ? 1 : 0, 1));
-            }
-        });
-        // A new pilot's first flights come first, but for a sick planet.
-        StoryFlights.goal(p).ifPresent(g -> out.add(0, g));
-        // A sick planet the town may cure comes first, wherever the pilot is.
-        Sicknesses.forTown(p).ifPresent(s -> out.add(0, dev.primordia.core.voyage.VoyageGuide.sickStep(s)));
-        return out;
+        return SpaceGoals.lines(p);
     }
 
     // ---- the ship ---------------------------------------------------------------------------------------------

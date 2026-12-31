@@ -70,6 +70,7 @@ public class CreatureEggItem extends Item {
         }
         if (!data.parents().isEmpty()) lines.add(Notify.text("breeding.creature_egg_item.laid_by", data.parents()).withStyle(ChatFormatting.GRAY));
         for (String n : data.notes()) lines.add(Notify.text("breeding.creature_egg_item.mutation", n).withStyle(ChatFormatting.LIGHT_PURPLE));
+        for (String id : data.lines()) lines.add(Notify.text("breeding.land." + id + ".line").withStyle(ChatFormatting.AQUA));
         lines.add(Notify.text("breeding.creature_egg_item.place_incubate_moss_nest").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

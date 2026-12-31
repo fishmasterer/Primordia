@@ -211,14 +211,19 @@ public final class TradeRoutes {
     }
 
     private static Optional<Delivered> deliver(MinecraftServer server, UUID cityId, Town town, String item, int extra, boolean door) {
+        return isOpen(server, cityId, town.id()) ? deliver(server, cityId, town, item, extra, door, 1) : Optional.empty();
+    }
+
+    /** Without asking for an open route, which a hero needs only at a city the town doesn't hold. {@code size} is what it is worth beside a crate of a cart's. */
+    private static Optional<Delivered> deliver(MinecraftServer server, UUID cityId, Town town, String item, int extra, boolean door, double size) {
         Optional<RivalCity> c = RivalCityData.get(server).get(cityId);
-        if (c.isEmpty() || !isOpen(server, cityId, town.id()) || dev.primordia.neoforge.civ.war.Sieges.shut(server, cityId)) return Optional.empty(); // besieged, nothing gets in
+        if (c.isEmpty() || dev.primordia.neoforge.civ.war.Sieges.shut(server, cityId)) return Optional.empty(); // besieged, nothing gets in
         int done = doneToday(server, cityId, town.id());
         if (TradeRoute.left(grade(server, cityId, town), done, Doors.more(server, cityId) + extra) <= 0) return Optional.empty();
         CityMarket market = CityMarket.of(server, c.get(), town.id());
         if (door) market = market.tolled(town.id());
-        int paid = market.pays(item);
-        Delivered d = count(server, c.get(), town, item, market.band(item), paid);
+        int paid = (int) Math.round(market.pays(item) * size);
+        Delivered d = count(server, c.get(), town, item, market.band(item), paid, size);
         market.moved(item, 1);
         Money.earnFund(server, town.id(), paid, MoneyRules.CRATES);
         Doors.passed(server, c.get(), 1, door && Doors.toll(server, c.get(), town.id()) > 0 ? dev.primordia.core.civ.rival.DoorRules.toll(paid) : 0);
@@ -230,12 +235,16 @@ public final class TradeRoutes {
      * A crate the town bought there a few days ago wins no loyalty, as one of the city's speciality doesn't.
      */
     static Delivered count(MinecraftServer server, RivalCity c, Town town, String item, dev.primordia.core.civ.rival.PriceBand band, int paid) {
+        return count(server, c, town, item, band, paid, 1);
+    }
+
+    private static Delivered count(MinecraftServer server, RivalCity c, Town town, String item, dev.primordia.core.civ.rival.PriceBand band, int paid, double size) {
         UUID cityId = c.id();
         int done = doneToday(server, cityId, town.id());
         TradeRoute.Worth w = TradeRoute.worth(item, band, Markets.broughtBack(server, c, town.id(), item) ? item : c.speciality());
         boolean holds = RivalCityData.get(server).existing(cityId, town.id()).filter(s -> s.holds()).isPresent();
-        int worth = w.loyalty() == 0 ? 0 : TradeRace.hundredths(TradeRace.value(band), 1 + RivalMinds.held(server, town), RivalCities.relation(server, c, town));
-        int gained = w.loyalty() == 0 ? 0 : holds ? RivalCities.addLoyalty(server, cityId, town.id(), w.loyalty(), w.source()) : RivalCities.add(server, c, town, worth, w.source());
+        int worth = w.loyalty() == 0 ? 0 : TradeRace.hundredths(size * TradeRace.value(band), 1 + RivalMinds.held(server, town), RivalCities.relation(server, c, town));
+        int gained = w.loyalty() == 0 ? 0 : holds ? RivalCities.addLoyalty(server, cityId, town.id(), (int) Math.round(w.loyalty() * size), w.source()) : RivalCities.add(server, c, town, worth, w.source());
         if (holds && worth > 0) Races.push(server, cityId, dev.primordia.core.civ.rival.Bar.TRADE, town.id(), worth); // a rival who leads there falls back by what it is worth
         RivalCities.warm(server, cityId, town.id(), RivalCityRules.DELIVERY, "a delivery");
         long online = online(server, town.id());
@@ -248,6 +257,41 @@ public final class TradeRoutes {
         dev.primordia.neoforge.civ.travel.Waystations.cratePassed(server, town, c); // posts on the way grow (roads design, step 6)
         TradeDeals.delivered(server, cityId, town, item);
         return new Delivered(w, gained, paid);
+    }
+
+    /** What a hero would bring to a city from the town's Market: which good, how many of it, and by how many hundredths of a point it moves the Trade bar there. */
+    public record Load(String item, int n, int moves) {}
+
+    /** What a hero who carries so many {@code crates}, where a cart has 6, would bring to a city now; empty if the Market has no full load of anything. */
+    public static Optional<Load> load(MinecraftServer server, RivalCity c, Town town, double crates) {
+        int n = Math.max(1, (int) Math.round(TradeRoute.CRATE * crates / CART));
+        return pick(server, marketStores(server, town), c.id(), town, n).map(item -> {
+            TradeRoute.Worth w = TradeRoute.worth(item, CityMarket.of(server, c, town.id()).band(item), Markets.broughtBack(server, c, town.id(), item) ? item : c.speciality());
+            int by = w.loyalty() == 0 ? 0 : TradeRace.hundredths(crates / CART * TradeRace.value(w.band()), 1 + RivalMinds.held(server, town), RivalCities.relation(server, c, town));
+            return new Load(item, n, by);
+        });
+    }
+
+    /** The crates of a cart that {@link TradeRace#value} is worth. */
+    private static final double CART = 6;
+
+    /**
+     * A hero's delivery of a day, taken from the town's Market. It counts as one of the route's, and at a city the town holds, where whoever leads the
+     * Trade bar is a rival, it pulls them back. Returns by how many hundredths of a point the bar moved; empty if nothing could be delivered.
+     */
+    public static Optional<Integer> hero(MinecraftServer server, RivalCity c, Town town, double crates) {
+        Load l = load(server, c, town, crates).orElse(null);
+        if (l == null) return Optional.empty();
+        var bar = dev.primordia.core.civ.rival.Bar.TRADE;
+        int was = Races.stands(server, c.id(), town.id(), bar);
+        if (deliver(server, c.id(), town, l.item, 0, true, crates / CART).isEmpty()) return Optional.empty();
+        take(marketStores(server, town), l.item, l.n);
+        return Optional.of(Races.stands(server, c.id(), town.id(), bar) - was);
+    }
+
+    /** What a hero would have delivered is gone. */
+    public static void lose(MinecraftServer server, RivalCity c, Town town, double crates) {
+        load(server, c, town, crates).ifPresent(l -> take(marketStores(server, town), l.item, l.n));
     }
 
     /** Crates that still count for a town's route today, with what its door lets through. */
@@ -349,15 +393,19 @@ public final class TradeRoutes {
 
     /** The full crate in these stores that the city pays a town most for now: of two alike, what it wants, then the first by name. */
     public static Optional<String> pick(MinecraftServer server, List<Container> stores, UUID city, Town town) {
+        return pick(server, stores, city, town, TradeRoute.CRATE);
+    }
+
+    private static Optional<String> pick(MinecraftServer server, List<Container> stores, UUID city, Town town, int n) {
         Optional<RivalCity> c = RivalCityData.get(server).get(city);
         if (c.isEmpty()) return Optional.empty();
         CityMarket market = CityMarket.of(server, c.get(), town.id());
         java.util.Comparator<String> best = java.util.Comparator.comparing(market::band);
-        return crates(stores).stream().max(best.thenComparing(i -> c.get().wants().contains(i)).thenComparing(java.util.Comparator.reverseOrder()));
+        return crates(stores, n).stream().max(best.thenComparing(i -> c.get().wants().contains(i)).thenComparing(java.util.Comparator.reverseOrder()));
     }
 
-    /** Every item these stores hold a full crate of. */
-    private static List<String> crates(List<Container> stores) {
+    /** Every item these stores hold {@code n} of, which is a full crate for a cart. */
+    private static List<String> crates(List<Container> stores, int n) {
         Map<String, Integer> have = new HashMap<>();
         for (Container ct : stores)
             for (int i = 0; i < ct.getContainerSize(); i++) {
@@ -365,7 +413,7 @@ public final class TradeRoutes {
                 if (!s.isEmpty() && s.getMaxStackSize() >= TradeRoute.CRATE)
                     have.merge(BuiltInRegistries.ITEM.getKey(s.getItem()).toString(), s.getCount(), Integer::sum);
             }
-        return have.entrySet().stream().filter(e -> e.getValue() >= TradeRoute.CRATE).map(Map.Entry::getKey).toList();
+        return have.entrySet().stream().filter(e -> e.getValue() >= n).map(Map.Entry::getKey).toList();
     }
 
     public static void take(List<Container> stores, String item, int n) {

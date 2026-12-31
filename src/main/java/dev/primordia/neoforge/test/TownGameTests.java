@@ -4018,8 +4018,8 @@ public final class TownGameTests {
         int max = dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint() + 2;
         for (int cx = (post.getX() - max) >> 4; cx <= (post.getX() + max) >> 4; cx++)
             for (int cz = (post.getZ() - max) >> 4; cz <= (post.getZ() + max) >> 4; cz++) { level.setChunkForced(cx, cz, true); level.getChunk(cx, cz); }
-        // Level ground there, so the test doesn't hang on whatever terrain the test world has at that spot.
-        int half = dev.primordia.core.civ.rival.RivalCityLayout.footprint(dev.primordia.core.civ.CitySize.VILLAGE);
+        // Level ground there, so the test doesn't hang on whatever terrain the test world has at that spot, nor on what another test built: all that is looked at, which is all a city may grow to.
+        int half = max;
         for (int x = -half; x <= half; x++)
             for (int z = -half; z <= half; z++) {
                 for (int y = 0; y <= 16; y++) level.setBlock(post.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);
@@ -5694,7 +5694,7 @@ public final class TownGameTests {
                     && p.getInventory().countItem(dev.primordia.neoforge.voyage.Voyage.KILN_FIRE_ITEM.get()) == 1, "A Starseed and a Kiln Fire");
             helper.assertTrue(dev.primordia.neoforge.stage.Lineage.rows(p).stream().anyMatch(r -> r.mark() == dev.primordia.core.lineage.LineageRules.Mark.KINDLER
                     && r.detail().contains("calmed")), "The Kindler mark is on the Lineage");
-            helper.assertTrue(Stages.progress(p).completed().contains(Stage.VOYAGE), "Voyage is finished");
+            helper.assertTrue(!Stages.progress(p).completed().contains(Stage.VOYAGE), "Voyage goes on: five worlds to wake");
             helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.waymarks(p) == 5, "The hearth isn't a Waymark mark");
 
             // Once only.
