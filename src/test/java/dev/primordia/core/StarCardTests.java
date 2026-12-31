@@ -34,6 +34,8 @@ public final class StarCardTests {
     private static int passed, failed;
     private static JsonObject lang;
     private static ToDoubleFunction<String> body, title;
+    /** The longest name a star's world has. */
+    private static String world;
 
     public static void main(String[] args) throws IOException {
         lang = JsonParser.parseString(Files.readString(ASSETS.resolve("lang/en_us.json"))).getAsJsonObject();
@@ -41,6 +43,7 @@ public final class StarCardTests {
         title = font("title", 12, body);
         leads();
         String star = longest(starNames(), title), of = longest(empires(), body), spice = longest(java.util.Arrays.stream(Spice.values()).map(s -> lang.get("item.primordia." + s.id).getAsString()).toList(), body);
+        world = longest(starNames(), body) + " VIII";
         for (double[] size : SIZES) lay(size[0], size[1], star, of, spice);
         System.out.println("StarCardTests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -146,7 +149,7 @@ public final class StarCardTests {
     /** Every line whose key starts so, with the longest there can be put in. */
     private static List<String> lines(String start, String spice) {
         List<String> out = new ArrayList<>();
-        for (String k : lang.keySet()) if (k.startsWith(P + start)) out.add(lang.get(k).getAsString().replaceAll("%(\\d\\$)?s", k.contains("trade.craves") || k.endsWith("second.trade") ? spice : "88"));
+        for (String k : lang.keySet()) if (k.startsWith(P + start)) out.add(lang.get(k).getAsString().replaceAll("%(\\d\\$)?s", k.contains("trade.craves") || k.endsWith("second.trade") ? spice : k.contains("second.hq.") ? world : "88"));
         check("there are lines at " + start, !out.isEmpty());
         return out;
     }

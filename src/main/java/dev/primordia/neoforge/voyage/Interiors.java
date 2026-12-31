@@ -563,6 +563,7 @@ public final class Interiors {
         boolean seated = p.isPassenger();
         int seat = seated ? ship.seatOf(p) : 0;
         float yaw = p.getYRot() - ship.getYRot(), pitch = p.getXRot();
+        Docking.stays(ship); // with nobody left out there its chunk goes, and a docked ship would be taken for gone
         if (seated) {
             ShipTools.release(p);
             p.stopRiding();

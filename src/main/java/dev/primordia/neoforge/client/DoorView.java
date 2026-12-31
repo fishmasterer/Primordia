@@ -230,6 +230,15 @@ public final class DoorView {
 
     // ---- what the server says -----------------------------------------------------------------------------------
 
+    /** The line for the docking hatch of the rooms this player is in, or empty while the server hasn't said. */
+    static java.util.Optional<String> hatchLine() {
+        return here == null ? java.util.Optional.empty() : java.util.Optional.of("primordia.ui.voyage.look.hatch" + switch (here.hatch()) {
+            case DoorPayloads.Here.STATION -> ".station";
+            case DoorPayloads.Here.SHUT -> ".shut";
+            default -> "";
+        });
+    }
+
     public static void here(DoorPayloads.Here msg) {
         here = msg;
     }

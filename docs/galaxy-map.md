@@ -12,6 +12,7 @@ Rules:
 - Your own stars are gold on your own map, whatever colour your town has to others.
 - A name shows a bar only for a way that is above 0. Force belongs to one star. Trade and Influence are filled with an empire as a whole, so they show at its star nearest to yours, and at the picked one.
 - The Trade Post that pays best today is marked in gold ("Pays 320 for Emberpepper") and named at the top right, where a click shows it. It is where the whole hold brings most, or with no spice aboard, what waits in your colonies (`core/voyage/BestPost`). Only prices you could know count: of the spices your colonies give, and those you saw at a post today, or ever with a Price Radio. Posts at war with you, and stars not on your map, are left out.
+- A star with the headquarters of an empire you have met flies a flag in that empire's colour, and its name says whether that is a station or a city. The foot, the side panel and the star's card name the world it is on or beside, once the star is charted. An empire you haven't met has no mark (`StarCards.empire` sends `Hq` and `HqAt` only for those you have).
 - What to light never moves the view. Names of stars that matter to nobody are left out from far off.
 - The dotted red circle is where the Gloam's space begins; it goes once your town has lit the Kiln.
 - Pictures: `./gradlew runClient -Pshots=galaxy`, at most once a release.

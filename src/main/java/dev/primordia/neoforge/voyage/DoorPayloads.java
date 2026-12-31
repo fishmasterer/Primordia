@@ -34,13 +34,17 @@ public final class DoorPayloads {
     /**
      * Server → client, to whoever is in a ship's rooms: where its door is and whether it stands open. A door that is shut has
      * {@code state} say why ({@link ShipDoor.State}, by its place).
+     *
+     * @param hatch where their docking hatch leads now: {@link #SHUT}, {@link #SHIP} or {@link #STATION}
      */
-    public record Here(ShipDoor.Frame door, int state) implements CustomPacketPayload {
+    public record Here(ShipDoor.Frame door, int state, int hatch) implements CustomPacketPayload {
+        public static final int SHUT = 0, SHIP = 1, STATION = 2;
         public static final Type<Here> TYPE = named("ship_door_here");
         public static final StreamCodec<FriendlyByteBuf, Here> STREAM_CODEC = StreamCodec.of((b, m) -> {
             frame(b, m.door);
             b.writeByte(m.state);
-        }, b -> new Here(frame(b), b.readByte()));
+            b.writeByte(m.hatch);
+        }, b -> new Here(frame(b), b.readByte(), b.readByte()));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

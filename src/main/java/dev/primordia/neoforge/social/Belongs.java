@@ -9,6 +9,7 @@ import dev.primordia.neoforge.tribe.RivalCamps;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.voyage.ColonyThreats;
 import dev.primordia.neoforge.voyage.ShipPowers;
+import dev.primordia.neoforge.voyage.headquarters.HqVisits;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -22,7 +23,7 @@ public final class Belongs {
     /** Server: a player's, a tribe's or a city's, a soldier of any side, a shipmate, or sent by any of them. */
     public static boolean toSomebody(CreatureEntity c) {
         return c.isTame() || c.groupOwner().isPresent() || c.aboard() != null || RivalCamps.unwonMember(c) || CityFolk.is(c) || Armies.madeHere(c)
-                || ImpressEncounter.spokenTo(c) || Alliances.sent(c) || ColonyThreats.raids(c) || ShipPowers.called(c);
+                || ImpressEncounter.spokenTo(c) || Alliances.sent(c) || ColonyThreats.raids(c) || ShipPowers.called(c) || HqVisits.staff(c);
     }
 
     /** Server: whether this player can't befriend it. A creature may win a few of a free tribe over, who stay with their tribe ({@link EarlyDeeds}). */

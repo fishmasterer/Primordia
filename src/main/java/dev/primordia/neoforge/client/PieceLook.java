@@ -32,7 +32,7 @@ final class PieceLook {
         if (state.getBlock() instanceof dev.primordia.neoforge.voyage.AddOns.AddOnBlock a) return Optional.of(Component.translatable("primordia.ui.voyage.look.addon." + a.what.id));
         if (state.getBlock() instanceof Interiors.DeckBlock)
             return Interiors.LampBlock.at(mc.level, at) instanceof BlockPos lamp && mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && Interiors.LampBlock.used(mc.player, hit) ? Optional.of(Component.translatable("primordia.ui.voyage.look.lamps." + mc.level.getBlockState(lamp).getValue(Interiors.LampBlock.LAMPS).next().name().toLowerCase(java.util.Locale.ROOT), mc.options.keyUse.getTranslatedKeyMessage())) : Optional.empty();
-        return looked(mc, at, state).map(p -> Component.translatable(PieceHints.use(p), mc.options.keyUse.getTranslatedKeyMessage()));
+        return looked(mc, at, state).map(p -> Component.translatable(p == Rooms.Piece.HATCH ? DoorView.hatchLine().orElse(PieceHints.use(p)) : PieceHints.use(p), mc.options.keyUse.getTranslatedKeyMessage()));
     }
 
     /** The piece at this place as it reads: a seat set before a station reads as that station. */

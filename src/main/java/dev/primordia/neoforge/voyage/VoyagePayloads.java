@@ -647,9 +647,10 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    public record AskDock() implements CustomPacketPayload {
+    /** @param boosts whether that key boosts too, where there is nothing to dock with */
+    public record AskDock(boolean boosts) implements CustomPacketPayload {
         public static final Type<AskDock> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_ask_dock"));
-        public static final StreamCodec<ByteBuf, AskDock> STREAM_CODEC = StreamCodec.unit(new AskDock());
+        public static final StreamCodec<ByteBuf, AskDock> STREAM_CODEC = ByteBufCodecs.BOOL.map(AskDock::new, AskDock::boosts);
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
