@@ -1400,6 +1400,30 @@ public final class CreatureLook {
                 drawn.add(i);
                 continue;
             }
+            if (MobPieces.is(p.partId())) {
+                boolean onHead = p.seg() >= HEAD_SEG;
+                int key = MOB_SEATS + 64 * i;
+                double alarm = face.downed() ? 0 : Math.max(threat ? HeadPieces.alarm(attack) : 0, Math.max(life.windup(), 0.8 * life.hurt()));
+                Frame middle = headFrame;
+                if (!onHead) {
+                    Vec3 ahead = spine.tangentAt(p.seg()), up = BodyMesher.radialDir(ahead, 0);
+                    middle = new Frame(spine.pointAt(p.seg()), up.cross(ahead).normalize(), up, ahead);
+                }
+                mounts.put(i, MobPieces.draw(this, out, art, p, (seg, angle, nth) -> {
+                    if (MobPieces.FUSE.equals(dev.primordia.core.part.PartTiers.baseOf(p.partId())) && !onHead && seg > 0.7 && Math.cos(Math.toRadians(angle)) < -0.8) { // under the front of the body it is on the breast, and looks ahead
+                        Frame under = surface(spine, 0.8, 180);
+                        Vec3 up = under.y().scale(-1);
+                        Frame breast = new Frame(under.o().add(up.scale(3 * PX)), up.cross(under.z()).normalize(), under.z(), under.y());
+                        return kit == null ? breast : seat(key + nth, breast, () -> onHide(out, posedAt.get()[1], skullFrom, breast));
+                    }
+                    Frame at = onHead ? headSurface(headFrame, head, seg, angle) : surface(spine, seg, angle);
+                    return kit == null ? at : seat(key + nth, at, () -> onHead ? onSkull(out, skullFrom, skullTo, at, headFrame) : onHide(out, posedAt.get()[1], posedAt.get()[2], at));
+                }, middle, new MobPieces.Mood(t, alarm, moving, life.rest(), life.celebrate()), kit == null ? 1 : clamp(across("chest") / (15 * PX), 0.7, 1.45),
+                        stretch(p.shape(), PartSlot.DETAIL, false), seed ^ i));
+                own(owners, out, i);
+                drawn.add(i);
+                continue;
+            }
             if (troop.worn().get(p.partId()) == TroopBody.Fit.SHIELD && headTo > headFrom) {
                 Vec3 ahead = new Vec3(hz.x(), 0, hz.z()).normalize();
                 int from = out.size();
@@ -2244,6 +2268,9 @@ public final class CreatureLook {
         for (double[] b : met) if (b[0] <= Math.max(best, 0) + gap) best = Math.max(best, b[1]);
         return new Frame(f.o().add(f.y().scale(best)), f.x(), f.y(), f.z());
     }
+
+    /** Where the seats of {@link MobPieces} begin in {@link #seats}: they may have many each. */
+    private static final int MOB_SEATS = 1 << 20;
 
     /** How far each part that stands on a sculpted body is from its frame, along the frame's axes: by twice its place in the list, and one more for its mirror image. */
     private final Map<Integer, Vec3> seats = new java.util.concurrent.ConcurrentHashMap<>();

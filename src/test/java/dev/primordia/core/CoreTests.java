@@ -111,6 +111,7 @@ public final class CoreTests {
         check("a mob's own part is taught by that mob and no other", own && RealParts.PARTS.get("primordia:warden_chest").orElseThrow().unlock().where().equals("minecraft:warden"));
         check("its hint names the mob", RealParts.PARTS.get("primordia:axolotl_gills").orElseThrow().unlock().hint().startsWith("Hunt an axolotl")
                 && RealParts.PARTS.get("primordia:horns_goat").orElseThrow().unlock().hint().startsWith("Hunt a goat"));
+        MobBalanceTests.run();
         check("a first warden always leaves a sample", dev.primordia.core.progress.MobParts.chance("minecraft:warden", false) == 1);
         check("a vanilla mob has parts", !dev.primordia.core.progress.MobParts.of("minecraft:spider").isEmpty());
         check("no sample on a high roll", dev.primordia.core.progress.MobParts.pick(java.util.List.of("primordia:leg_insect"), 0.99, 0) == null);
@@ -3511,7 +3512,7 @@ public final class CoreTests {
         // Every stat part has three tiers; ears, antennae, barbels, eyes and head and torso forms have none (tiers spec), nor do gills, lungs, slime and lures: a body has them or it hasn't.
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             var all = files.filter(f -> f.toString().endsWith(".json")).toList();
-            var looks = java.util.regex.Pattern.compile("(antennae|detail_antennae|chin_barbels|ear_plates|ears_.*|eyes_.*|head_.*|torso_.*|kit_home_.*|gill_slits|lung_sac|slime_skin|side_line|lure_light|axolotl_gills|warden_horns|warden_chest)\\.json");
+            var looks = java.util.regex.Pattern.compile("(antennae|detail_antennae|chin_barbels|ear_plates|ears_.*|eyes_.*|head_.*|torso_.*|kit_home_.*|gill_slits|lung_sac|slime_skin|side_line|lure_light|axolotl_gills|warden_horns|warden_chest|wither_heads|bee_stinger|mooshroom_caps|fox_brush)\\.json");
             boolean right = true;
             int tiered = 0;
             for (var f : all) {
