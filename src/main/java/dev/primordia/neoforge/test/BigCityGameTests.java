@@ -103,8 +103,27 @@ public final class BigCityGameTests {
         data.forTestsRings(Rings.WIDE);
         List<UUID> ring = List.of();
         try {
+            // As the game does it: the land is read elsewhere, and the server never waits for it. It finds the same cities.
+            var search = RivalCities.forTestsSearch(server, town);
+            int turns = 1;
+            long worst = 0, limit = System.nanoTime() + 60_000_000_000L;
+            for (boolean done = false; !done; turns++) {
+                long began = System.nanoTime();
+                done = search.getAsBoolean();
+                worst = Math.max(worst, System.nanoTime() - began);
+                helper.assertTrue(began < limit, "The search comes to an end");
+                java.util.concurrent.locks.LockSupport.parkNanos(200_000);
+            }
+            ring = data.atlas(town.id());
+            var spread = ring.stream().map(id -> data.get(id).orElseThrow()).map(c -> c.name() + " " + c.x() + " " + c.z() + " " + c.trait() + " " + c.ground()).toList();
+            LOG.info("A ring of big cities a spot at a time: {} turns, the longest {} ms", turns, worst / 1_000_000);
+            helper.assertTrue(turns > ring.size(), "It stops for each spot's land: " + turns);
+            for (UUID id : ring) RivalCityWorld.forget(server, id);
+            helper.assertTrue(data.atlas(town.id()).isEmpty(), "Forgotten, to be found again in one go");
             long from = System.nanoTime();
             ring = RivalCities.ensureRing(server, town);
+            var whole = ring.stream().map(id -> data.get(id).orElseThrow()).map(c -> c.name() + " " + c.x() + " " + c.z() + " " + c.trait() + " " + c.ground()).toList();
+            helper.assertTrue(whole.equals(spread), "The same cities either way: " + spread + " and " + whole);
             LOG.info("A ring of big cities took {} ms", (System.nanoTime() - from) / 1_000_000);
             List<RivalCity> cities = new ArrayList<>();
             for (UUID id : ring) cities.add(data.get(id).orElseThrow());
