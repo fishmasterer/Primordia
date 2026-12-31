@@ -23,7 +23,7 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
 - A Trade Post also sells 4 lots a day of its own planet's spice.
 - As in Spore, each post buys only three spices, never its own, each at one of ten steps from 0.6 to 3 times its
   worth, and draws all three again every day from the world seed (`SpiceRules.wants`): the same for everyone, so nobody
-  can reroll it. A tenth less for each lot sold there lately (floor 40%, clearing by a third each dawn), which is ours
+  can reroll it. 4% less for each lot sold there lately (floor 40% at 15 lots, half of it clearing each dawn), which is ours
   because several towns sell to one post; a quarter more for an ally. A post asks half its spice's worth for its own
   spice. What an empire craves counts for gifts only.
 - A colony's route may be set to any post but its own spice's. It sells on the dawns that post buys the spice; until
@@ -403,7 +403,8 @@ Warden. Datapacks add more; a chain needs 3 to 5 live, non-hunt steps.
 mission, with fairness rules for many players. At each dawn a town with someone online may find one planet with life in
 its reach (the planets of the stars it charted, and the home star's) fallen sick: one in three dawns, never while one is
 sick there already, never within 3 days of the last nor the day after a raid, and only for a town that has a colony or a member who has landed on 3 planets. Colony worlds can fall sick too, but only for a town with a
-colony there, so no town's colony is put at stake by another's roll. A sanctuary (`docs/young-worlds.md`) never falls sick. Every town with a colony there is told, any of
+colony there, so no town's colony is put at stake by another's roll. A sanctuary (`docs/young-worlds.md`) never falls sick, nor does
+a planet with all three rows of plants and animals full; two make it half as likely (`docs/colonies.md`, "Rows"). Every town with a colony there is told, any of
 them may cure it, and a day counts only once someone of each has been online. Their blights are separate
 (`docs/colonies.md`). One species is ill, and the town hears of it (brief H makes this an incoming call from whoever
 holds the star). While anyone is on that planet its sick creatures come out in herds of 2 to 4 a short walk away, every
@@ -540,6 +541,34 @@ allied ships have even places on one circle, and any that still come too near gi
 
 Shooting one down is the deed `ship_downed` with that empire (`ally_ship_downed` with its allies), for the shooter's
 town only. Nothing here is saved.
+
+### Freighters between the stars
+
+`core/voyage/errand` (pure) and `neoforge/voyage/Errands`, saved in `primordia_errands`. The merchant above is local
+traffic. A freighter is a real load: 4 lots of a star's spice, on its way to a star that buys it, of the same empire or
+one it isn't at war with. Every number is a first value for playtests.
+
+- **Where it is** follows from the errands' own clock: 5 minutes out from a planet, 2 between stars, 5 in. The clock
+  runs only while someone is on, so nothing lands and nothing is lost on an empty server. It is a ship only within 160
+  blocks of a pilot; every pilot at that star sees it on the strip.
+- **When one leaves.** Once a minute at most one starts, from the empires near a pilot: 3 trips an empire, 24 a server,
+  one load a day to a star. A star with a pilot and no freighter comes first.
+- **Landing** lowers that spice's price there by about a fifth for the day, as lots sold do (`ErrandRules.counts`
+  follows `SpiceRules.GLUT_STEP`).
+- **Lost**, its post is short: for up to 3 days it buys that spice whatever it buys that day, for no less than its worth
+  and a quarter more, until a load lands or that much is sold there. A post runs short once in 3 days at most.
+- **Hail** (`ShipHails`, Y or the action wheel, within 96 blocks): buy a lot out of its hold at the price of the post it
+  came from, ask where it is going (the star goes on your map) or for news, all of it true, or demand its load.
+- **Demand.** Once it has struck (alone, shield down, hull at 40% or less) it hands over half its load and its strongbox,
+  as terms do. Before that it refuses, and at a star of its own empire interceptors come in 30 seconds. Robbing it is the
+  deed `ship_robbed`; empires at war with its owner like it a little (`shared_enemy`, half). One that jumps away has
+  got away, and lands its load.
+- **Raiders** find one trip in four, part of the way, and only while a pilot is at the same star: one Corsair for a
+  new captain, two later. The freighter waits where it is. Beaten, its empire feels `ship_helped` for every town there,
+  and the nearest pilot gets a lot. With no pilot near for 3 minutes, half of them get away and half are lost. Not
+  helping costs nothing. Never on Peaceful.
+- **Not a nuisance:** a ship calls a pilot once a visit to a star, in one line of chat, never in a fight and never from
+  an empire that is after them.
 
 ### Taking a star by war
 

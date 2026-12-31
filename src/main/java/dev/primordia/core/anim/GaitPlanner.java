@@ -40,6 +40,9 @@ public final class GaitPlanner {
         }
     }
 
+    /** How long a step is, of the legs' mean reach. */
+    static final double STEP = 0.8;
+
     private GaitPlanner() {}
 
     public static List<Leg> extractLegs(Genome genome, PartLookup parts) {
@@ -65,7 +68,7 @@ public final class GaitPlanner {
         if (legs.isEmpty()) return new GaitPlan(Gait.CRAWL, 1.0, List.of(), 0);
 
         double meanReach = legs.stream().mapToDouble(Leg::reach).average().orElse(0);
-        double stepLength = 0.8 * meanReach;
+        double stepLength = STEP * meanReach;
 
         if (legs.size() == 1) {
             return new GaitPlan(Gait.HOP, 0.5, List.of(new LegPhase(legs.get(0), 0)), stepLength);
