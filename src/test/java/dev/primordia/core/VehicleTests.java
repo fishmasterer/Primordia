@@ -50,6 +50,7 @@ public final class VehicleTests {
     private static int passed, failed;
 
     public static void main(String[] args) {
+        flights();
         giantCharm();
         padCamera();
         wrecks();
@@ -146,6 +147,57 @@ public final class VehicleTests {
         check("and doesn't swing past where it heads", best.turned(10, 10.5f) == 10.5f);
         check("a ram driven a tenth harder opens a gate a tenth sooner, and men on foot don't", Math.abs(dev.primordia.core.civ.war.SiegeRules.gateTick(0, true, true, true, 20, 0.1) / dev.primordia.core.civ.war.SiegeRules.gateTick(0, true, true, true, 20) - 1.1) < 1e-9
                 && dev.primordia.core.civ.war.SiegeRules.gateTick(0, true, true, false, 20, 0.1) == dev.primordia.core.civ.war.SiegeRules.gateTick(0, true, true, false, 20));
+    }
+
+    /** A crew's flight over a land whose height is {@code land} at each x, from x 0 to {@code far} along x: where it lands, the least it cleared and the ticks it took. */
+    private static double[] flight(dev.primordia.core.civ.vehicle.AirRules.Kind k, double top, double far, float yaw, java.util.function.IntToDoubleFunction land) {
+        double x = 0, z = 0, y = land.applyAsDouble(0) + 0.5, v = k == dev.primordia.core.civ.vehicle.AirRules.Kind.PLANE ? 5 : 0, least = 99;
+        var sight = new dev.primordia.core.civ.vehicle.AirPilot.Sight();
+        for (int tick = 1; tick < 6000; tick++) {
+            double rad = Math.toRadians(yaw), high = y - land.applyAsDouble((int) Math.floor(x)), rise = -99;
+            for (int i = 0; i <= dev.primordia.core.civ.vehicle.AirPilot.looks(k); i++) rise = Math.max(rise, land.applyAsDouble((int) Math.floor(x - Math.sin(rad) * i)));
+            rise = sight.see(rise) - y;
+            var o = dev.primordia.core.civ.vehicle.AirPilot.fly(new dev.primordia.core.civ.vehicle.AirPilot.Air(k, far - x, -z, Math.hypot(far - x, z), true, yaw, v, high, rise, 4, 2));
+            yaw = o.yaw();
+            v += Math.max(-0.4, Math.min(0.4, dev.primordia.core.civ.vehicle.AirRules.ahead(k, top, o.on() ? 1 : 0, true, v) - v));
+            x -= Math.sin(rad) * v / 20;
+            z += Math.cos(rad) * v / 20;
+            y += dev.primordia.core.civ.vehicle.AirRules.climb(k, v, high, o.lift(), true, false, false) / 20;
+            double over = y - land.applyAsDouble((int) Math.floor(x));
+            if (over <= 0) return new double[]{Math.hypot(far - x, z), least, tick, over};
+            if (x > 30 && x < far - 60) least = Math.min(least, over);
+        }
+        return new double[]{999, least, 6000, 0};
+    }
+
+    private static void flights() {
+        var balloon = dev.primordia.core.civ.vehicle.AirRules.Kind.BALLOON;
+        var plane = dev.primordia.core.civ.vehicle.AirRules.Kind.PLANE;
+        java.util.function.IntToDoubleFunction flat = x -> 64, hill = x -> 64 + 25 * Math.max(0, 1 - Math.abs(x - 150) / 60.0), wall = x -> x >= 140 && x < 150 ? 84 : 64;
+        for (float yaw : new float[]{-90, 90, 0}) for (var land : List.of(flat, hill, wall)) {
+            double[] b = flight(balloon, 6, 300, yaw, land), p = flight(plane, 12, 300, yaw, land);
+            check("a balloon comes down where it was sent, over whatever is between: " + java.util.Arrays.toString(b), b[0] <= 4 && b[1] > 1 && b[3] > -0.5);
+            check("a plane comes down near there, and hits nothing: " + java.util.Arrays.toString(p), p[0] < 30 && p[1] > 1 && p[3] > -0.5);
+            check("and is the faster", p[2] < b[2]);
+        }
+        check("nobody takes off in a storm, under a shut sky or for next door", !dev.primordia.core.civ.vehicle.AirPilot.leaves(balloon, 99, true, false) && !dev.primordia.core.civ.vehicle.AirPilot.leaves(balloon, 99, false, true)
+                && !dev.primordia.core.civ.vehicle.AirPilot.leaves(balloon, 10, false, false) && dev.primordia.core.civ.vehicle.AirPilot.leaves(balloon, 99, false, false));
+        // Two cities' skies that lie across one another on the way.
+        var skies = List.of(new dev.primordia.core.civ.vehicle.AirRules.Shut(100, 0, 40), new dev.primordia.core.civ.vehicle.AirRules.Shut(120, 50, 40, 30));
+        double x = 0, z = 5, went = 0;
+        boolean kept = true;
+        while (Math.hypot(200 - x, 10 - z) > 1 && went < 1000) {
+            double[] n = dev.primordia.core.civ.vehicle.AirPilot.next(skies, x, z, 200, 10);
+            double d = Math.max(1e-6, Math.hypot(n[0] - x, n[1] - z));
+            x += (n[0] - x) / d;
+            z += (n[1] - z) / d;
+            went++;
+            kept &= !dev.primordia.core.civ.vehicle.AirRules.shut(skies, x, z);
+        }
+        check("it goes round shut skies the short way: " + went, kept && went > 200 && went < 245);
+        double[] by = dev.primordia.core.civ.vehicle.AirPilot.outside(skies, 100, -30);
+        check("for a place under one it lands just outside: " + java.util.Arrays.toString(by), !dev.primordia.core.civ.vehicle.AirRules.shut(skies, by[0], by[1]) && Math.hypot(by[0] - 100, by[1] + 30) < 16);
+        check("and out of one it is in it may go any way", dev.primordia.core.civ.vehicle.AirPilot.next(List.of(skies.get(0)), 100, 0, 300, 0)[0] == 300);
     }
 
     static RivalCity city(int citizens, int foodDays, RivalTrait trait, List<TownBuilding> buildings, long beaten) {

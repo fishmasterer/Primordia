@@ -400,7 +400,7 @@ option `civ.air` off; then the parts aren't shown, and what was built stays and 
   blocks outside it unless their own town is fighting a siege of it. The pilot's game is told of the skies within 72 blocks
   once a second and slides along their edge.
 - **Storms**: nothing takes off, and balloons come down.
-- **On the ground only**: opening the hold, trade, preaching, banners, refits and crew orders.
+- **On the ground only**: opening the hold, trade, preaching, banners and refits. A crew flies and takes orders in the air: `docs/vehicle-orders.md`.
 - **Beaten** in a siege, it sinks with its riders and lies knocked out where it lands. Elsewhere it breaks up as any vehicle
   does, and its riders fall slowly.
 
