@@ -1,0 +1,53 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "cloth": "primordia:block/capital/cloth",
+  "particle": "primordia:block/capital/cloth"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cloth",
+     "tintindex": 0,
+     "cullface": "north"
+    },
+    "south": {
+     "texture": "#cloth",
+     "tintindex": 0,
+     "cullface": "south"
+    },
+    "east": {
+     "texture": "#cloth",
+     "tintindex": 0,
+     "cullface": "east"
+    },
+    "west": {
+     "texture": "#cloth",
+     "tintindex": 0,
+     "cullface": "west"
+    },
+    "up": {
+     "texture": "#cloth",
+     "tintindex": 0,
+     "cullface": "up"
+    },
+    "down": {
+     "texture": "#cloth",
+     "tintindex": 0,
+     "cullface": "down"
+    }
+   }
+  }
+ ]
+}

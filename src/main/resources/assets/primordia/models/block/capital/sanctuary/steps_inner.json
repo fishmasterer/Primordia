@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/inner_stairs",
+ "textures": {
+  "bottom": "primordia:block/capital/sanctuary/smooth",
+  "top": "primordia:block/capital/sanctuary/smooth",
+  "side": "primordia:block/capital/sanctuary/steps"
+ }
+}

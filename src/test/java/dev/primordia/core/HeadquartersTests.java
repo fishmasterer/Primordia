@@ -7,12 +7,17 @@ import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.StarPlanets;
 import dev.primordia.core.galaxy.SystemLayout;
+import dev.primordia.core.voyage.headquarters.FestivalPlan;
+import dev.primordia.core.voyage.headquarters.GrovePlan;
 import dev.primordia.core.voyage.headquarters.CapitalSites;
 import dev.primordia.core.voyage.headquarters.HqKind;
 import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlan;
 import dev.primordia.core.voyage.headquarters.HqPlace;
 import dev.primordia.core.voyage.headquarters.HqSites;
+import dev.primordia.core.voyage.headquarters.KeepPlan;
+import dev.primordia.core.voyage.headquarters.Livery;
+import dev.primordia.core.voyage.headquarters.SanctuaryPlan;
 import dev.primordia.core.voyage.headquarters.HqState;
 import dev.primordia.core.voyage.headquarters.station.FarStation;
 import dev.primordia.core.voyage.headquarters.station.StationMoves;
@@ -29,6 +34,10 @@ public final class HeadquartersTests {
         kinds();
         models();
         broken();
+        capital("the Keep", KeepPlan::plan, KeepPlan::seatAlone, KeepPlan.SEAT_GROUND);
+        capital("the Sanctuary", SanctuaryPlan::plan, SanctuaryPlan::seatAlone, SanctuaryPlan.SEAT_GROUND);
+        capital("the Grove", GrovePlan::plan, GrovePlan::seatAlone, GrovePlan.SEAT_GROUND);
+        capital("the Festival", FestivalPlan::plan, FestivalPlan::seatAlone, FestivalPlan.SEAT_GROUND);
         far();
         standing();
         sites();
@@ -69,6 +78,50 @@ public final class HeadquartersTests {
         check("a place that is missing is named", new HqPlan(q.form(), q.blocks(), q.spots(), q.places().stream().filter(r -> r.place() != HqPlace.YARD).toList(), q.air()).problems().contains("needs one box for YARD"));
     }
 
+    interface City {
+        HqPlan plan(HqModels.Dress dress, String other, HqState state, Set<Integer> gunsOut);
+    }
+
+    interface Seat {
+        dev.primordia.core.civ.CityBuilder.Plan plan(HqModels.Dress dress, String other, HqState state);
+    }
+
+    /** A capital is the same place however things stand with it, and cheap to have near; and its Seat can stand alone. */
+    static void capital(String name, City city, Seat seat, HqPlan.Box ground) {
+        HqModels.Dress dress = new HqModels.Dress("red", 7);
+        HqPlan busy = city.plan(dress, "red", HqState.BUSY, Set.of());
+        for (HqState state : HqState.values()) {
+            HqPlan p = city.plan(dress, "light_blue", state, state == HqState.ATTACKED ? Set.of(0, 1, 2, 3) : Set.of());
+            check(name + " keeps its spots and places when " + state, p.spots().equals(busy.spots()) && p.places().equals(busy.places()));
+            // Its gate is shut in an attack, so there one lands, but walks in only once it is over.
+            if (state != HqState.ATTACKED) check("everyone can be reached at " + name + " when " + state + ": " + p.problems(), p.problems().isEmpty());
+        }
+        int[] data = {0};
+        busy.blocks().forEach((x, y, z, b) -> {
+            for (String with : new String[]{"campfire", "barrel", "furnace", "smoker", "_bed[", "skull", "_banner", "chest", "lectern", "hopper"}) if (!b.startsWith("primordia:") && b.contains(with)) data[0]++;
+        });
+        // The room a city has in the world, as the thread that lays it gives it.
+        Set<String> strange = new java.util.TreeSet<>();
+        busy.blocks().forEach((x, y, z, b) -> {
+            if (!b.startsWith("primordia:")) return;
+            String id = b.substring(10).split("\\[")[0];
+            if (!id.startsWith("capital_") && Livery.SETS.values().stream().noneMatch(set -> id.startsWith(set + "_") && Livery.PIECES.contains(id.substring(set.length() + 1)))) strange.add(id);
+        });
+        check(name + " is built of blocks there are: " + strange, strange.isEmpty());
+        int[] over = {0};
+        busy.blocks().forEach((x, y, z, b) -> {
+            if (Math.abs(x) > 88 || y < -16 || y > 96 || z < -88 || z > 148) over[0]++;
+        });
+        check(name + " keeps to the room a city has: " + over[0] + " outside", over[0] == 0);
+        check(name + " has few blocks that hold data: " + data[0], data[0] <= 600);
+        int[] out = {0};
+        seat.plan(dress, "red", HqState.BUSY).forEach((x, y, z, b) -> {
+            if (!ground.holds(x, y, z)) out[0]++;
+        });
+        check("the Seat of " + name + " keeps to its ground by itself: " + out[0] + " outside", out[0] == 0);
+    }
+
+    /** What is drawn of the Trader's station from far off, and what moves on it. */
     /** What is drawn of each station from far off, what moves on it, and what stands on what. */
     static void far() {
         for (HqKind k : HqKind.values()) if (k.form == HqKind.Form.STATION) far(k);

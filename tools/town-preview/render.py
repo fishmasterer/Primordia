@@ -96,7 +96,7 @@ def quads(block, st):
         f = st.get('facing', 'north')
         lo, hi = {'north': ((1, -12, 14), (15, 14, 16)), 'south': ((1, -12, 0), (15, 14, 2)), 'west': ((14, -12, 1), (16, 14, 15)), 'east': ((0, -12, 1), (2, 14, 15))}[f]
         plain = (lo, hi, DYES[name[:-12]])
-    elif name.endswith('_banner'):
+    elif name.endswith('_banner') and name[:-7] in DYES:
         plain = ((1, 2, 7), (15, 28, 9), DYES[name[:-7]])
     elif name.endswith('_sign'):
         plain = ((1, 5, 7), (15, 13, 9), 0xA9834F)

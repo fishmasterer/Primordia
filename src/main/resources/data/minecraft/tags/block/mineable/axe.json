@@ -48,6 +48,20 @@
     "primordia:herb_cabinet",
     "primordia:recorder",
     "primordia:price_radio",
-    "primordia:watch_bell"
+    "primordia:watch_bell",
+    "primordia:capital_panel",
+    "primordia:grove_smooth",
+    "primordia:grove_wall",
+    "primordia:grove_band",
+    "primordia:grove_column",
+    "primordia:grove_trim",
+    "primordia:grove_roof",
+    "primordia:grove_roof_slope",
+    "primordia:grove_slope",
+    "primordia:grove_steps",
+    "primordia:grove_floor",
+    "primordia:grove_paving",
+    "primordia:grove_lamp",
+    "primordia:grove_finial"
   ]
 }
