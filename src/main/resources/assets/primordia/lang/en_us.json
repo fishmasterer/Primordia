@@ -2001,6 +2001,8 @@
   "primordia.msg.civ.heroes.duty.stop.deaf": "Its people won't listen now.",
   "primordia.msg.civ.heroes.duty.stop.no_stage": "Your town needs a stage vehicle that nobody uses.",
   "primordia.msg.civ.heroes.duty.stop.no_goods": "Your Market's chests have no full load of one item.",
+  "primordia.msg.civ.heroes.duty.stop.no_gain": "Alone they would win nobody over there. Go and play yourself.",
+  "primordia.msg.civ.heroes.sent.none": "%s performed at %s, but as many of its people went back to their own ways.",
   "primordia.msg.civ.heroes.duty.stop.no_lead": "Nobody is winning the city this way.",
   "primordia.msg.civ.heroes.duty.stop.crews": "They crew a ship.",
   "primordia.msg.civ.heroes.duty.stop.governs": "They govern.",

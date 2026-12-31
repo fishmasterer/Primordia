@@ -629,7 +629,8 @@ public final class CaptainGameTests {
             if (at.p.serverLevel().getEntity(at.id()) instanceof CreatureEntity c) CreatureStorage.store(at.p, c, true);
             Heroes.townDawn(server, town);
             int fell = data.race(ours.id()).at(Bar.TRADE, free.id());
-            helper.assertTrue(fell < 7_000 && data.race(ours.id()).at(Bar.TRADE, town) == 0, "The lead falls and the town takes none at home: " + fell);
+            // 8 times 4 crates over 2 cities plus 6, and half as much again since it wants sand: 6 points, or up to twice that where the town is liked.
+            helper.assertTrue(fell <= 6_400 && fell >= 5_800 && data.race(ours.id()).at(Bar.TRADE, town) == 0, "The lead falls and the town takes none at home: " + fell);
 
             // A stage vehicle does the same for the people.
             String play = Duty.errand(HeroErrand.PERFORM, ours.id(), 0).asked();
@@ -642,6 +643,9 @@ public final class CaptainGameTests {
             helper.assertTrue(Duties.give(at.p, at.id(), play), "With one they go");
             Heroes.townDawn(server, town);
             helper.assertTrue(data.race(ours.id()).at(Bar.SWAY, free.id()) < 5_000, "Its people are won back: " + data.race(ours.id()));
+
+            // Alone they win nobody over where more drift back.
+            helper.assertTrue(dev.primordia.neoforge.civ.vehicle.Preaching.heroMoves(server, ours, at.town, 1) > 0 && dev.primordia.neoforge.civ.vehicle.Preaching.heroMoves(server, free, at.town, 0.1) < 0, "Only at home does nobody drift back");
 
             // Called back they are home at the next dawn; on guard they count among the Defenders.
             helper.assertTrue(Duties.give(at.p, at.id(), "relieve") && at.now().duty().x() == 0, "Called back");

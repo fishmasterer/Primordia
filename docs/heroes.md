@@ -163,7 +163,8 @@ city on the Atlas for 3 days, from Send to a city on the hero's list of duties. 
 
 - **When.** Everything happens at a dawn of the town's: the fund pays 100, the day's work is done and the hero learns. After the third they walk home and are there at the next dawn. Called back, they are home at the next dawn too.
 - **What it moves.** Trade counts as one of the route's deliveries of the day. At a city that is free or a rival's, Trade and Influence rise for the town as by its own carts and stages, a rival's lead first falling. At a city
-  the town holds they only pull back whoever leads (`Races.push` by the holder), so the screen offers them only while somebody does. Citizens don't drift back from a city where a hero performs.
+  the town holds they only pull back whoever leads (`Races.push` by the holder), so the screen offers them only while somebody does. What a performer wins has the city's drift of a day taken off,
+  so alone they win nobody over where more drift back; at home nobody does.
 - **How many.** One out from 2 cities, two from 4 and three from 6, for the whole town.
 - **Risk.** A hostile city (Standing -50) lets nobody trade or perform. Below 0 each day has 1 chance in 6 that they are run out: they come home hurt and the day's goods are lost. No hero dies of it.
 - **What it leaves out.** The stage vehicle isn't driven there and can't be harmed: like a captain's body, the trip is unseen. A crew sent with a real vehicle is `docs/vehicle-orders.md`.

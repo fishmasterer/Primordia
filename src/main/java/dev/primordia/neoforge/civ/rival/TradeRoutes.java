@@ -285,9 +285,14 @@ public final class TradeRoutes {
         var bar = dev.primordia.core.civ.rival.Bar.TRADE;
         int was = Races.stands(server, c.id(), town.id(), bar);
         boolean holds = RivalCityData.get(server).existing(c.id(), town.id()).filter(CityStanding::holds).isPresent();
+        var before = RivalCityData.get(server).race(c.id());
         if (deliver(server, c.id(), town, l.item, 0, true, crates / CART).isEmpty()) return Optional.empty();
         take(marketStores(server, town), l.item, l.n);
-        if (holds) Races.push(server, c.id(), bar, town.id(), l.moves);
+        if (holds) {
+            // The loyalty it wins there has pulled the lead back already ({@link RivalCityRules#add}): a hero's delivery counts once, by the race's own sum.
+            RivalCityData.get(server).setRace(c.id(), before);
+            Races.push(server, c.id(), bar, town.id(), l.moves);
+        }
         return Optional.of(Races.stands(server, c.id(), town.id(), bar) - was);
     }
 

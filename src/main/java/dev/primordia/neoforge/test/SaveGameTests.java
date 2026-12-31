@@ -433,6 +433,27 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /** Heroes saved before any could be sent to a city still do what they did, and one who is sent is saved as such. */
+    @GameTest(template = "floor", batch = "save")
+    public static void heroesFromBeforeErrandsKeepTheirDuties(GameTestHelper helper) throws Exception {
+        var in = helper.getLevel().registryAccess();
+        var loader = dev.primordia.neoforge.civ.hero.Heroes.Data.FACTORY.deserializer();
+        var data = loader.apply(SaveCorpus.read(SaveCorpus.root().resolve("0.45-hand-built-errands/world/primordia_heroes.snbt")), in);
+        var said = data.get().heroes().values().stream().map(h -> h.name() + " " + h.duty().asked()).sorted().toList();
+        var city = net.minecraft.core.UUIDUtil.uuidFromIntArray(new int[]{9, 9, 9, 9});
+        helper.assertTrue(said.size() == 3 && said.get(0).equals("Governs govern:" + city) && said.get(1).equals("Guards guard:100,-40") && said.get(2).startsWith("Helps help:"), "As they were: " + said);
+        CompoundTag now = data.save(new CompoundTag(), in);
+        helper.assertTrue(now.getInt("DataVersion") == dev.primordia.neoforge.save.SaveFormats.HEROES.current(), "Saved as the version of today: " + now.getInt("DataVersion"));
+        for (var e : dev.primordia.core.civ.hero.HeroErrand.values()) {
+            CompoundTag sent = now.copy();
+            CompoundTag duty = sent.getList("Heroes", Tag.TAG_COMPOUND).getCompound(0).getCompound("Duty");
+            duty.putString("Kind", e.duty.name());
+            duty.putInt("X", 2);
+            helper.assertTrue(loader.apply(sent, in).get().heroes().values().stream().anyMatch(h -> h.duty().errand().equals(java.util.Optional.of(e)) && h.duty().x() == 2), "Sent to " + e);
+        }
+        helper.succeed();
+    }
+
     /** What an older world kept of a hero's skills, a player's trade rank and their carving comes to the same on their sheet. */
     @GameTest(template = "floor", batch = "save")
     public static void oldSkillsComeToTheSameOnTheSheet(GameTestHelper helper) throws Exception {

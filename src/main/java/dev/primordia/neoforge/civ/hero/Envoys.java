@@ -94,6 +94,7 @@ final class Envoys {
         String no = shut(server, t, c, e, null);
         if (!no.isEmpty()) return no;
         if (e == HeroErrand.TRADE && TradeRoutes.load(server, c, t, e.worth(level(server, h, e))).isEmpty()) return "no_goods";
+        if (e == HeroErrand.PERFORM && does(server, t, h, c, e) <= 0) return "no_gain";
         if (Money.fund(server, t.id()) < pay()) return "fund";
         return Captains.away(server, h) || Governance.body(p, h) != null ? "" : "not_with_you";
     }
@@ -178,6 +179,7 @@ final class Envoys {
         Heroes.duty(server, h.id(), Duty.errand(e, c.id(), left));
         if (!nothing) Heroes.learn(server, h.id(), skill(server, h, e), HeroRules.DAY);
         if (nothing) tell(server, h, "civ.heroes.sent.idle", h.name(), c.name());
+        else if (e == HeroErrand.PERFORM && moved <= 0) tell(server, h, "civ.heroes.sent.none", h.name(), c.name());
         else if (e != HeroErrand.KEEP) {
             String who = RivalCityData.get(server).race(c.id()).lead(e.bar).map(CityRace.Lead::who).filter(w -> !w.equals(t.id())).flatMap(w -> Races.name(server, w)).orElse("");
             int now = Races.stands(server, c.id(), t.id(), e.bar), by = Math.round(Math.abs(moved) / (float) CityRace.POINT);

@@ -241,7 +241,7 @@ public final class Preaching {
                 if (c == null) continue;
                 Sermon s = sermons.get().get(key(t.id(), c.id()));
                 CityStanding at = data.existing(c.id(), t.id()).orElse(null);
-                if (s == null && (at == null || at.holds() || at.progress(PreachRules.ROUTE, PreachRules.SWAYED) == 0 || dev.primordia.neoforge.civ.hero.Heroes.performs(server, t.id(), id))) continue; // nobody drifts back from a hero who plays there
+                if (s == null && (at == null || at.holds() || at.progress(PreachRules.ROUTE, PreachRules.SWAYED) == 0 || dev.primordia.neoforge.civ.hero.Heroes.performs(server, t.id(), id))) continue; // a day of a hero's has the drift in it
                 ServerLevel level = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
                         net.minecraft.resources.ResourceLocation.parse(c.dim())));
                 List<VehicleEntity> preachers = s == null || level == null || at != null && at.holds() ? List.of() : heard(level, s);
@@ -322,14 +322,16 @@ public final class Preaching {
      * Influence bar, before what holds it back there.
      */
     public static int heroMoves(MinecraftServer server, RivalCity c, Town t, double share) {
-        return PreachRules.exact((int) Math.round(100 * heroCitizens(server, c, t, share)), c.citizens());
+        int won = (int) Math.round(100 * heroCitizens(server, c, t, share));
+        return won < 0 ? -PreachRules.exact(-won, c.citizens()) : PreachRules.exact(won, c.citizens());
     }
 
+    /** The same in citizens, less those who drift back in the day: below 0 where more do than one hero wins, so that nobody wins a content city from afar. */
     private static double heroCitizens(MinecraftServer server, RivalCity c, Town t, double share) {
         boolean raised = Vehicles.fleet(server, t.id()).purposes().contains(FrameStats.Purpose.MISSIONARY);
         // At home its people come back to the town rather than away from it.
         double back = RivalCityData.get(server).existing(c.id(), t.id()).filter(CityStanding::holds).isPresent() ? 0 : PreachRules.turnedBack(PreachRules.entertainment(c));
-        return Math.max(0, PreachRules.strength(List.of(1), raised) * ease(server, t, c) - back) * share * DAY_MINUTES;
+        return (PreachRules.strength(List.of(1), raised) * ease(server, t, c) * share - back) * DAY_MINUTES;
     }
 
     /** A day of time played, which is what passes between a town's dawns. */
