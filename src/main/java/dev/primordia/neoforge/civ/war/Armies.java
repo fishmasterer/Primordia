@@ -232,14 +232,14 @@ public final class Armies {
     /** A player's party is made of these from now on, {@code more} of whom have just been hired. Those bring food for their first days. */
     static void join(ServerPlayer p, Town t, Roster roster, int more) {
         put(p, t, roster, of(p).map(Party::captives).orElse(Captives.NONE), false);
-        of(p).ifPresent(x -> Data.get(p.server).put(x.withFood(x.food() + (RosterRules.eats(x.mouths()) - RosterRules.eats(x.mouths() - more)) * RosterRules.PACK_DAYS, x.hungry())));
+        of(p).ifPresent(x -> Data.get(p.server).put(x.withFood(x.food() + (eats(p.server, x) - RosterRules.eats(x.mouths() - more, RosterRules.free(x.roster().size() - more, before(p.server, x)))) * RosterRules.PACK_DAYS, x.hungry())));
     }
 
     /** A player's party is made of these from now on, with these captives. It packs food for its first days from the town's store, if it stands by it. */
     static void put(ServerPlayer p, Town t, Roster roster, Captives captives, boolean home) {
         MinecraftServer server = p.server;
         Party now = of(p).orElseGet(() -> new Party(UUID.randomUUID(), t.id(), Party.Leader.player(p.getUUID()), Roster.NONE, State.MARCH, dim(p.level()), p.getX(), p.getZ(), 0, 0, 0, Captives.NONE)).with(roster).with(captives);
-        int pack = RosterRules.eats(now.mouths()) * RosterRules.PACK_DAYS;
+        int pack = eats(server, now) * RosterRules.PACK_DAYS;
         if (home) {
             if (roster.isEmpty()) Tribes.storeFood(server, t.id(), now.food());
             else if (now.food() < pack) now = now.withFood(now.food() + Tribes.takeFood(server, t.id(), pack - now.food()), now.hungry());
@@ -272,9 +272,29 @@ public final class Armies {
     }
 
     /** What a party eats at dawn, with what its best at Providing spares. */
+    /** How many of a town's troops who are out are fed before a party is: its other parties take their turn by id. */
+    public static int before(MinecraftServer server, Party p) {
+        return all(server).stream().filter(x -> x.town().equals(p.town()) && x.id().compareTo(p.id()) < 0).mapToInt(x -> x.roster().size()).sum();
+    }
+
+    /** How many of a town's troops are out. */
+    public static int out(MinecraftServer server, UUID town) {
+        return all(server).stream().filter(x -> x.town().equals(town)).mapToInt(x -> x.roster().size()).sum();
+    }
+
+    /** What a party eats a day by itself: its town's free guard is counted among those who are out first. */
+    public static int eats(MinecraftServer server, Party p) {
+        return RosterRules.eats(p.mouths(), RosterRules.free(p.roster().size(), before(server, p)));
+    }
+
+    /** The whole days so much food lasts a party. */
+    public static int days(MinecraftServer server, Party p, int food) {
+        return RosterRules.days(food, p.mouths(), RosterRules.free(p.roster().size(), before(server, p)));
+    }
+
     private static int needs(MinecraftServer server, Party p) {
         double less = SquadTuning.now().townWages() > 0 ? 0 : PartySkills.gift(server, p, Boon.WAGES); // where nobody is paid, who keeps them for less feeds them for less
-        return (int) Math.ceil(RosterRules.eats(p.mouths()) * (1 - less) / (1 + SkillRules.food(PartySkills.best(server, p, Skill.PROVIDING)) + PartySkills.gift(server, p, Boon.FOOD)));
+        return (int) Math.ceil(eats(server, p) * (1 - less) / (1 + SkillRules.food(PartySkills.best(server, p, Skill.PROVIDING)) + PartySkills.gift(server, p, Boon.FOOD)));
     }
 
     /** Dawn of a town's online day for those of its troops who are out: they are paid, eat, mend, and some leave a party that is hungry or too big. */
