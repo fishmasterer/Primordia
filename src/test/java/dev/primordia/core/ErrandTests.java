@@ -29,6 +29,7 @@ public final class ErrandTests {
         captains();
         harbour();
         loads();
+        ways();
         System.out.println("ErrandTests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -233,6 +234,27 @@ public final class ErrandTests {
         check("part of it back leaves the rest", took.gave("t", "a", "x", 7).taken("t", "a").get(0).count() == 3 && took.gave("t", "a", "x", 10).taken("t", "a").isEmpty() && took.gave("t", "a", "x", 10).taken("t", "b").size() == 1);
         check("they look for it no longer than they say", took.pass(ErrandRules.WANTED - 20, Set.of()).taken().size() == 2 && took.pass(ErrandRules.WANTED, Set.of()).taken().isEmpty());
         check("and beaten, or paid, not at all", took.forgave("t", "a").taken().size() == 1 && took.back("t", "a", "x").taken().size() == 1);
+    }
+
+    /** The way through a system: round the sun, and where a pilot can follow. */
+    private static void ways() {
+        boolean ends = true, clear = true, low = true, slow = true;
+        for (int i = 0; i < 24; i++) for (double near : new double[]{500, 2300}) {
+            double t = i * Math.PI / 12;
+            double[] a = {100 + near, 160, 50}, b = {100 + Math.cos(t) * 3900, 0, 50 + Math.sin(t) * 3900}, was = a;
+            for (int k = 0; k <= 300; k++) {
+                double[] at = dev.primordia.core.voyage.fight.FleetRules.way(100, 50, a, b, k / 300.0);
+                clear &= Math.hypot(at[0] - 100, at[2] - 50) >= near - 1;
+                low &= Math.abs(at[1]) < dev.primordia.core.galaxy.SystemLayout.HEIGHT;
+                slow &= Math.hypot(at[0] - was[0], at[2] - was[2]) < 3 * ErrandRules.LEG / 300.0; // a ship on its way does 3 blocks a tick at most
+                if (k == 0 || k == 300) ends &= Math.hypot(at[0] - (k == 0 ? a : b)[0], at[2] - (k == 0 ? a : b)[2]) < 0.01 && Math.abs(at[1] - (k == 0 ? a : b)[1]) < 0.01;
+                was = at;
+            }
+        }
+        check("a ship starts and ends where it should", ends);
+        check("it goes round the sun", clear);
+        check("a pilot can follow it all the way", low);
+        check("at a speed it can keep", slow);
     }
 
     private static void check(String what, boolean ok) {

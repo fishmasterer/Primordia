@@ -83,7 +83,7 @@ public final class ErrandGameTests {
         }
 
         private void force(boolean on) {
-            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) deep.setChunkForced((at.getX() >> 4) + x, (at.getZ() >> 4) + z, on);
+            for (int x = -2; x <= 1; x++) for (int z = -1; z <= 1; z++) deep.setChunkForced((at.getX() >> 4) + x, (at.getZ() >> 4) + z, on);
         }
 
         void run(Consumer<Scene> what) {

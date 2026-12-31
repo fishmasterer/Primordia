@@ -464,9 +464,9 @@ public final class Errands {
         Vec3 a = dock != null ? dock : new Vec3(body.x(), body.y(), body.z());
         double[] gate = Deep.layout(server, s).arrival(other.x() - s.x(), other.y() - s.y());
         double out = leg.leaving() ? leg.along() : 1 - leg.along(); // 0 at the planet, 1 where it jumps
-        // It climbs over the middle of the system, clear of the sun, as the star's own merchant does.
-        double over = Math.sin(Math.PI * out) * Deep.bodies(server, s).get(0).radius() * 1.8 + (dock != null ? 0 : body.radius() * (1 - out));
-        return Optional.of(new Place(s.address(), new Vec3(a.x + (gate[0] - a.x) * out, a.y + (gate[1] - a.y) * out + over, a.z + (gate[2] - a.z) * out)));
+        SystemLayout.Body sun = Deep.bodies(server, s).get(0);
+        double[] at = FleetRules.way(sun.x(), sun.z(), new double[]{a.x, a.y + (dock != null ? 0 : body.radius()), a.z}, gate, out);
+        return Optional.of(new Place(s.address(), new Vec3(at[0], at[1], at[2])));
     }
 
     /** Every empire's freighter flying where this player is, for the strip: x, y, z and 2, or 3 for one in trouble. */

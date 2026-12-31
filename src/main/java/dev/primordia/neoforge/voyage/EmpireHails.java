@@ -463,6 +463,10 @@ public final class EmpireHails {
         return t;
     }
 
+    public static boolean forTestsHasPact(MinecraftServer server, UUID town, String empireId) {
+        return pact(server, town, empireId);
+    }
+
     /** A town has, or hasn't, a pact with an empire. */
     public static void forTestsPact(MinecraftServer server, UUID town, String empireId, boolean on) {
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
