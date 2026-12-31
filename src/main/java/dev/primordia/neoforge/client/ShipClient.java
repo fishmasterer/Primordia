@@ -308,9 +308,9 @@ public final class ShipClient {
             glowLevel = 1;
             if (whole) HurtLooks.draw(s, HelmClient.inside(s) ? ShipCockpit.drawn(s) : s.laid(), partial, pose, buffers);
             pose.popPose();
-            // One of the two draws the gangway between them.
-            if (s.docked() > s.getId() && s.level().getEntity(s.docked()) instanceof ShipEntity other)
-                s.collar().ifPresent(a -> other.collar().ifPresent(b -> {
+            // One of the two draws the sleeve between them; a ship that is boarded isn't docked itself, so its boarders' does.
+            if (s.docked() != 0 && s.docked() != s.getId() && s.level().getEntity(s.docked()) instanceof ShipEntity other && (other.docked() != s.getId() || s.docked() > s.getId()))
+                s.collar().ifPresent(a -> other.joint().ifPresent(b -> {
                     pose.pushPose();
                     var at = s.getPosition(partial);
                     pose.translate(-at.x, -at.y, -at.z);
@@ -332,12 +332,12 @@ public final class ShipClient {
             pose.translate(a.x, a.y, a.z);
             pose.mulPose(Axis.YP.rotation((float) Math.atan2(d.x, d.z)));
             pose.mulPose(Axis.XP.rotation((float) -Math.atan2(d.y, d.horizontalDistance())));
-            pipe(buffers.getBuffer(RenderType.entityCutoutNoCull(TUBE)), pose, 0.7f, 0, len, light, overlay);
+            pipe(buffers.getBuffer(RenderType.entityCutoutNoCull(TUBE)), pose, 0.9f, 0, len, light, overlay);
             VertexConsumer rings = buffers.getBuffer(RenderType.entityCutoutNoCull(RING));
             int n = Math.max(1, Math.round(len / 2));
             for (int i = 0; i <= n; i++) {
                 float z = i * len / n;
-                pipe(rings, pose, 0.82f, Math.max(0, z - 0.12f), Math.min(len, z + 0.12f), light, overlay);
+                pipe(rings, pose, 1f, Math.max(0, z - 0.12f), Math.min(len, z + 0.12f), light, overlay);
             }
             pose.popPose();
         }

@@ -236,12 +236,12 @@ public final class DoorView {
 
     public static void view(DoorPayloads.View msg) {
         // A door that is open and stays so is never shut between: the threads that draw chunks would see it, and show it for a moment.
-        boolean on = msg.inside() && !msg.fade() && !broken;
+        int on = msg.fade() || broken ? Doorways.NOTHING : msg.hereOpen();
         drop();
-        if (!on) open(false);
+        if (on != Doorways.clientOpen) open(Doorways.NOTHING);
         ClientPacketListener c = mc().getConnection();
         if (c == null || mc().level == null) {
-            open(false);
+            open(Doorways.NOTHING);
             return;
         }
         if (msg.fade()) return;
@@ -253,7 +253,7 @@ public final class DoorView {
             level.setGameTime(mc().level.getGameTime());
             far = new Far(msg, level);
             if (!mc().getMainRenderTarget().isStencilEnabled()) mc().getMainRenderTarget().enableStencil();
-            open(msg.inside());
+            open(on);
         } catch (RuntimeException e) {
             fail(e);
         }
@@ -269,7 +269,7 @@ public final class DoorView {
 
     private static void shut() {
         drop();
-        open(false);
+        open(Doorways.NOTHING);
     }
 
     private static void drop() {
@@ -281,15 +281,24 @@ public final class DoorView {
     /** The door's outline is not drawn while it stands open: there is nothing to see there but the way through. */
     @SubscribeEvent
     public static void outline(RenderHighlightEvent.Block e) {
-        if (Doorways.clientOpen && mc().level != null && mc().level.getBlockState(e.getTarget().getBlockPos()).is(Interiors.DOOR.get())) e.setCanceled(true);
+        if (mc().level != null && Doorways.openHere(mc().level.getBlockState(e.getTarget().getBlockPos()))) e.setCanceled(true);
     }
 
     /** The door's own blocks are there or not, for walking and for the eye. */
-    private static void open(boolean now) {
+    private static void open(int now) {
         if (Doorways.clientOpen == now) return;
         Doorways.clientOpen = now;
-        ShipDoor.Frame f = here != null ? here.door() : far != null && far.view.inside() ? far.view.here() : null;
-        if (f == null || mc().level == null) return;
+        if (far != null && far.view.inside()) redraw(far.view.here());
+        else if (opened != null) redraw(opened);
+        if (here != null) redraw(here.door());
+        opened = now == Doorways.NOTHING ? null : far != null && far.view.inside() ? far.view.here() : opened;
+    }
+
+    /** The doorway that was opened last, to be drawn again when it shuts. */
+    @Nullable private static ShipDoor.Frame opened;
+
+    private static void redraw(ShipDoor.Frame f) {
+        if (mc().level == null) return;
         double[] a = f.at(-1, -1, 0), b = f.at(0, 1, 3);
         mc().levelRenderer.setBlocksDirty((int) Math.floor(Math.min(a[0], b[0])) - 1, (int) a[1] - 1, (int) Math.floor(Math.min(a[2], b[2])) - 1,
                 (int) Math.floor(Math.max(a[0], b[0])) + 1, (int) b[1] + 1, (int) Math.floor(Math.max(a[2], b[2])) + 1);
@@ -396,6 +405,9 @@ public final class DoorView {
         if (far == null || far.view.view() != msg.view()) return;
         go = msg;
         goFor = WAIT;
+        // From one ship's rooms into another's the world stays the same: nothing is made anew, so it is done now, before the server's own place comes.
+        LocalPlayer p = mc().player;
+        if (p != null && mc().level != null && mc().level.dimension().location().equals(msg.to())) arrive(mc().level, p, null);
     }
 
     private static void fail(Throwable e) {
@@ -453,7 +465,7 @@ public final class DoorView {
             bridge = null;
         }
         if (here != null && !Interiors.is(mc().level)) here = null;
-        if (grace > 0 && --grace == 0 && far == null) open(false);
+        if (grace > 0 && --grace == 0 && far == null) open(Doorways.NOTHING);
         said(p);
         Far f = far;
         if (f != null) {
@@ -530,11 +542,19 @@ public final class DoorView {
      */
     @SubscribeEvent
     public static void cloned(ClientPlayerNetworkEvent.Clone e) {
-        Far f = far;
         DoorPayloads.Go step = go;
-        if (f == null || step == null || f.view.view() != step.view() || !(e.getNewPlayer().level() instanceof ClientLevel l) || !l.dimension().location().equals(step.to())) return;
+        if (far == null || step == null || far.view.view() != step.view() || !(e.getNewPlayer().level() instanceof ClientLevel l) || !l.dimension().location().equals(step.to())) return;
+        arrive(l, e.getOldPlayer(), e.getNewPlayer());
+    }
+
+    /**
+     * Gives the place they come to the blocks already seen, and works out where they stand, look and move there.
+     *
+     * @param n the player as they are made anew in another world, or null when it is the same one
+     */
+    private static void arrive(ClientLevel l, LocalPlayer o, @Nullable LocalPlayer n) {
+        Far f = far;
         try {
-            LocalPlayer o = e.getOldPlayer(), n = e.getNewPlayer();
             ShipDoor.Frame a = f.view.here(), b = f.view.there();
             int cx = SectionPos.blockToSectionCoord(b.x()), cz = SectionPos.blockToSectionCoord(b.z()), reach = mc().options.getEffectiveRenderDistance() - 1;
             l.getChunkSource().updateViewCenter(cx, cz);
@@ -549,14 +569,17 @@ public final class DoorView {
             double[] speed = a.turned(b, v.x, v.y, v.z);
             float yaw = a.yaw(b, o.getYRot()), yawO = a.yaw(b, o.yRotO);
             kept = new double[]{at[0], at[1], at[2], was[0], was[1], was[2], speed[0], speed[1], speed[2], yaw, yawO, o.getXRot(), o.xRotO};
-            place(n);
+            if (n != null) place(n);
             if (bridge != null && bridge != f) bridge.close();
             bridge = f;
             bridged = 0;
             far = null; // the world it showed is the one stood in now
             // Into the rooms they stand in the door's own blocks: those stay open until the server says how it is.
-            grace = f.view.inside() ? 0 : WAIT;
-            open(grace > 0);
+            int behind = f.view.farOpen();
+            grace = behind == Doorways.NOTHING ? 0 : WAIT;
+            opened = b;
+            open(behind);
+            redraw(b);
             settling = true;
             transit = 0;
             last = null;
@@ -626,6 +649,7 @@ public final class DoorView {
             packs.add(d.pack);
         }
         if (f.todo.isEmpty()) return;
+        Doorways.farOpen = f.view.farOpen();
         if (worker == null) {
             worker = Executors.newSingleThreadExecutor(r -> {
                 Thread t = new Thread(r, "Primordia ship door");
@@ -861,8 +885,8 @@ public final class DoorView {
         Matrix4f view = new Matrix4f(e.getModelViewMatrix()), proj = new Matrix4f(e.getProjectionMatrix());
         Vec3 eye = e.getCamera().getPosition();
         ShipDoor.Frame a = f.view.here(), b = f.view.there();
-        boolean land = f.view.inside();
-        double side = a.out(eye.x, eye.z) * (land ? -1 : 1); // how far this side of the doorway the eye is
+        boolean outward = f.view.inside(), land = outward && !f.level.dimension().equals(Interiors.KEY);
+        double side = a.out(eye.x, eye.z) * (outward ? -1 : 1); // how far this side of the doorway the eye is
         if (settling && side > 0.12) settling = false;
         boolean in = !settling && ShipDoor.fills(side, transit > 0, a.holds(eye.x, eye.y - 1.6, eye.z, 0.1));
         if (settling || side <= 0 && !in) return;
@@ -902,7 +926,7 @@ public final class DoorView {
             // 3. The other place, turned as its doorway lies.
             Matrix4f v = new Matrix4f(view).rotateY((float) -a.turn(b));
             Vec3 there = vec(a.through(b, eye.x, eye.y, eye.z));
-            Vector3f n = new Vector3f((float) b.ox(), 0, (float) b.oz()).mul(land ? 1 : -1);
+            Vector3f n = new Vector3f((float) b.ox(), 0, (float) b.oz()).mul(outward ? 1 : -1);
             Vector3f through = new Vector3f((float) (b.x() - there.x), (float) (b.y() - there.y), (float) (b.z() - there.z));
             if (land && f.level.dimension().location().equals(FarLand.over())) {
                 // The land far off, behind the land that was sent: then nothing of it is near either.
@@ -1018,7 +1042,7 @@ public final class DoorView {
     /** The chunks of the land outside that the open doorway draws as they really are, by {@link ChunkPos#asLong}: empty when none is. */
     public static Set<Long> landDrawn() {
         Far f = far;
-        if (f == null || !f.view.inside()) return Set.of();
+        if (f == null || !f.view.inside() || f.level.dimension().equals(Interiors.KEY)) return Set.of();
         Set<Long> out = new HashSet<>();
         for (SectionPos s : f.built.keySet()) out.add(ChunkPos.asLong(s.x(), s.z()));
         return out;

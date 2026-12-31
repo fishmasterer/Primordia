@@ -641,6 +641,18 @@ public class MakerGameTests {
                     "Our hatch leads into the prize");
             dev.primordia.neoforge.voyage.Boarding.forTestsLeave(p);
             helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.plotOf(p) == own, "And its door back into our own ship");
+            // Drawn in, the two hatches are one doorway, walked through both ways.
+            dev.primordia.neoforge.voyage.Docking.forTestsArrive(server);
+            helper.assertTrue(mine.docked() == c.getId(), "Joined, our ship holds still");
+            dev.primordia.neoforge.voyage.Interiors.toHatchForTests(p, own);
+            InteriorGameTests.walk(helper, p, "into the prize");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.plotOf(p) == plot, "In the prize");
+            InteriorGameTests.walk(helper, p, "home");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.plotOf(p) == own, "And home");
+            InteriorGameTests.walk(helper, p, "into the prize again");
+            dev.primordia.neoforge.voyage.Boarding.forTestsLetGo(mine);
+            helper.assertTrue(mine.docked() == 0 && dev.primordia.neoforge.voyage.Interiors.plotOf(p) == own, "Let go, with everyone back aboard first");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsRejoin(p, mine, c), "The same boarding is joined again");
             mine.teleportTo(mine.getX() + 60, mine.getY(), mine.getZ());
             dev.primordia.neoforge.voyage.Boarding.forTestsSecond(server);
             helper.assertTrue(!dev.primordia.neoforge.voyage.Boarding.forTestsThroughHatch(p, own), "Fly off and the collar breaks");
