@@ -1,7 +1,11 @@
 package dev.primordia.core;
 
 import dev.primordia.core.civ.crew.CrewGoals;
+import dev.primordia.core.civ.CityPlan;
+import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.crew.CrewSeats;
 import dev.primordia.core.civ.crew.CrewShares;
+import dev.primordia.core.tribe.HutKind;
 import dev.primordia.core.civ.crew.HouseNames;
 import dev.primordia.core.civ.crew.Specialty;
 import dev.primordia.core.job.AutoCounts;
@@ -30,6 +34,7 @@ public final class CrewTests {
         needs();
         bodies();
         held();
+        seats();
         leaders();
         houseNames();
         goals();
@@ -128,6 +133,51 @@ public final class CrewTests {
         check("a number you hold is kept, and the rest is shared out", t.get(Roles.GUARD) == 17 && sum(t) == 50);
         t = CrewShares.targets(needs(5, 9, false, 0), ALL, Map.of(Roles.GUARD, 9), Set.of(Roles.GUARD), Map.of(), Map.of());
         check("holding more than there are leaves none for the others", t.get(Roles.GUARD) == 9 && sum(t) == 9);
+    }
+
+    private static TownBuilding.Placed built(TownBuilding b, int at, int level) {
+        return new TownBuilding.Placed(b, CityPlan.plots(3).get(at), new java.util.UUID(0, at), true, false, false, "", level);
+    }
+
+    private static Map<String, Integer> asked(int members, double days, boolean raid, TownBuilding... has) {
+        List<TownBuilding.Placed> placed = new java.util.ArrayList<>();
+        for (int i = 0; i < has.length; i++) placed.add(built(has[i], i, 1));
+        return CrewSeats.targets(needs(members, days, raid, 3), ALL, Map.of(), Set.of(), CrewSeats.asks(placed, Map.of(), Map.of()), Map.of());
+    }
+
+    static void seats() {
+        String miner = JobCatalogue.MINER, hauler = JobCatalogue.HAULER, crier = JobCatalogue.CRIER, healer = JobCatalogue.HEALER;
+        boolean all = true, positive = true;
+        for (int n = 0; n <= 220; n++) for (double days : new double[]{0.5, 9}) for (boolean raid : new boolean[]{false, true})
+            for (TownBuilding[] has : new TownBuilding[][]{{}, {TownBuilding.WORKS}, TownBuilding.values()}) {
+                var t = asked(n, days, raid, has);
+                all &= sum(t) == n;
+                positive &= t.values().stream().allMatch(v -> v >= 0);
+            }
+        check("whatever a town has built, everyone finds work", all);
+        check("and no count is below zero", positive);
+        var t = asked(40, 9, false);
+        check("without buildings they bring food in and build", t.get(miner) + t.get(hauler) + t.get(crier) + t.get(Roles.TRADER) + t.get(Roles.GUARD) == 0 && t.get(Roles.BUILDER) > 1);
+        t = asked(40, 9, false, TownBuilding.WORKS, TownBuilding.BARRACKS, TownBuilding.MARKET, TownBuilding.TEMPLE, TownBuilding.PLAYHOUSE);
+        check("each building gets what it asks for", t.get(miner) == 3 && t.get(hauler) == 2 && t.get(Roles.GUARD) == 4 && t.get(Roles.TRADER) == 3 && t.get(healer) == 2 && t.get(crier) == 2);
+        t = asked(9, 9, false, TownBuilding.WORKSHOP, TownBuilding.WORKS);
+        check("the Works fills its five before the Workshop gets one", t.get(miner) == 3 && t.get(hauler) == 2);
+        t = asked(40, 1, false, TownBuilding.MARKET, TownBuilding.PLAYHOUSE, TownBuilding.WORKS);
+        check("short of food, half go after it and nobody trades or plays", t.get(Roles.GATHERER) + t.get(Roles.HUNTER) + t.get(JobCatalogue.FISHER) >= 20 && t.get(Roles.TRADER) + t.get(crier) == 0);
+        t = asked(40, 9, true, TownBuilding.BARRACKS);
+        check("in a raid a quarter stand guard, those of the Barracks among them", t.get(Roles.GUARD) == 10);
+        check("a Granary sends more after food", food(asked(40, 9, false, TownBuilding.GRANARY)) > food(asked(40, 9, false)));
+        var asks = CrewSeats.asks(List.of(), Map.of(HutKind.WATCH_POST.id(), 2, HutKind.MENDER.id(), 1), Map.of(miner, 1));
+        check("the tribe's huts and a tool on a board ask too", CrewSeats.asked(asks, Roles.GUARD) == 2 && CrewSeats.asked(asks, healer) == 1 && CrewSeats.asked(asks, miner) == 1);
+        check("a building of a higher level asks for more", CrewSeats.asked(CrewSeats.asks(List.of(built(TownBuilding.WORKS, 0, 3)), Map.of(), Map.of()), miner) > 3);
+        t = CrewSeats.targets(needs(40, 9, false, 0), ALL, Map.of(Roles.GUARD, 9), Set.of(Roles.GUARD), List.of(), Map.of(Roles.BUILDER, 2));
+        check("a number held in an older world is kept, and only those with arms build", t.get(Roles.GUARD) == 9 && t.get(Roles.BUILDER) == 2 && sum(t) == 40);
+        check("the page can say which building asks", CrewSeats.buildings(miner).equals(List.of(TownBuilding.WORKS, TownBuilding.WORKSHOP)) && CrewSeats.buildings(Roles.HUNTER).equals(List.of(TownBuilding.GRANARY))
+                && CrewSeats.buildings(Roles.BUILDER).isEmpty());
+    }
+
+    private static int food(Map<String, Integer> t) {
+        return CrewShares.FOOD.stream().mapToInt(t::get).sum();
     }
 
     static void leaders() {
