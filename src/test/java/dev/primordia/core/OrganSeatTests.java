@@ -41,8 +41,8 @@ final class OrganSeatTests {
 
     static void run() {
         var still = new CreatureRig.Motion(0, 0, 0, 0);
-        List<String> off = new ArrayList<>(), loose = new ArrayList<>(), unsaved = new ArrayList<>();
-        int tried = 0, onLimb = 0;
+        List<String> off = new ArrayList<>(), loose = new ArrayList<>(), unsaved = new ArrayList<>(), uneven = new ArrayList<>();
+        int tried = 0, onLimb = 0, twins = 0;
         for (String kit : HomeBodies.ALL) {
             Genome g = HomeBodies.wear(LookPreview.starter(new Paint(0x5A3E30, 0xC8A878, 0x3A2A28, "solid")), kit, P);
             g = GenomeEdits.addPart(g, P.get("primordia:acid_sac").orElseThrow());
@@ -79,6 +79,12 @@ final class OrganSeatTests {
                     var now = drawn(put, l, rig, still);
                     double near = 9;
                     for (var m : PartDrag.mounts(now, organ)) near = Math.min(near, m.drawn().distanceTo(hit.point()));
+                    var both = PartDrag.mounts(now, organ);
+                    if (both.size() == 2) {
+                        twins++;
+                        Vec3 l1 = both.get(0).drawn(), r1 = both.get(1).drawn();
+                        if (new Vec3(-l1.x(), l1.y(), l1.z()).distanceTo(r1) > 0.13) uneven.add(String.format("%s box %d %s: %.2f", kit.substring(14), i, dir, new Vec3(-l1.x(), l1.y(), l1.z()).distanceTo(r1)));
+                    }
                     if (near > 0.13) off.add(String.format("%s box %d %s: %.2f", kit.substring(14), i, dir, near));
                     // It goes with what it is on: no nearer and no farther in mid stride.
                     if (hitLimb && onLimb % 4 == 0) {
@@ -97,7 +103,8 @@ final class OrganSeatTests {
             }
         }
         check("organs were put on enough spots (" + tried + ", " + onLimb + " on legs)", tried > 150 && onLimb > 30);
-        check("an organ goes where it is dragged, on any part of the body: " + off.size() + " of " + tried + " are off " + off.subList(0, Math.min(16, off.size())), off.size() <= tried * 0.03);
+        check("an organ goes where it is dragged, on any part of the body: " + off.size() + " of " + tried + " are off " + off.subList(0, Math.min(16, off.size())), off.size() <= tried * 0.02);
+        check("and its twin sits alike on the other side: " + uneven.size() + " of " + twins + " do not " + uneven.subList(0, Math.min(16, uneven.size())), uneven.size() <= twins * 0.02);
         check("and a walking leg takes it along: " + loose, loose.isEmpty());
         check("and it can be saved " + unsaved, unsaved.isEmpty());
     }

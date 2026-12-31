@@ -1,0 +1,22 @@
+{
+ "model": "primordia:parts/mouth_long_bill",
+ "slot": "mouth",
+ "socket": "spine_end",
+ "complexity": 6,
+ "cost": 45,
+ "tiers": 3,
+ "reach": 0.5,
+ "stats": {
+  "attack": 1,
+  "perception": 3
+ },
+ "diet": "omnivore",
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_beach"
+ },
+ "display": {
+  "type": "primordia:call",
+  "power": 2
+ }
+}

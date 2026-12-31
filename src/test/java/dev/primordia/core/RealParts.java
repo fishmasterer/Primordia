@@ -101,7 +101,7 @@ final class RealParts {
         for (String id : dev.primordia.core.look.KinWear.ids()) map.computeIfAbsent(id, k -> art(k, k));
         for (String name : new java.io.File("src/main/resources/assets/primordia/parts").list((d, n) -> n.contains("_apex_"))) // drawn for one apex, and no part (ApexLook)
             map.put("primordia:" + name, art("primordia:" + name, "primordia:" + name));
-        for (String name : new java.io.File("src/main/resources/assets/primordia/parts").list((d, n) -> n.endsWith("_sea"))) // a mouth as a swimmer wears it (SeaFace)
+        for (String name : new java.io.File("src/main/resources/assets/primordia/parts").list((d, n) -> n.endsWith("_sea") || n.startsWith("mouth_basic_home_"))) // a mouth as a swimmer wears it (SeaFace), or a home body (HomeFace)
             map.put("primordia:" + name, art("primordia:" + name, "primordia:" + name));
         return ArtLookup.of(map);
     }

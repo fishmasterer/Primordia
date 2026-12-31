@@ -70,7 +70,11 @@ public final class MinecraftActs {
             if (e.getEntity() instanceof ServerPlayer p && !e.isCanceled() && e.getItemStack().is(Items.MAP)) teach(p, Skill.SCOUTING, ScoutRules.MAP);
         });
         WorldClock.everyPlayer(20, MinecraftActs::walked);
-        bus.addListener(EventPriority.LOWEST, (BabyEntitySpawnEvent e) -> { if (e.getCausedByPlayer() instanceof ServerPlayer p) teach(p, Skill.PROVIDING, SkillRules.BRED); });
+        bus.addListener(EventPriority.LOWEST, (BabyEntitySpawnEvent e) -> {
+            if (!(e.getCausedByPlayer() instanceof ServerPlayer p)) return;
+            teach(p, Skill.PROVIDING, SkillRules.BRED);
+            dev.primordia.neoforge.progress.Progression.bred(p, net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getParentA().getType()).toString());
+        });
         bus.addListener(EventPriority.LOWEST, (AnimalTameEvent e) -> { if (e.getTamer() instanceof ServerPlayer p) teach(p, Skill.BEFRIENDING, SkillRules.TAMED); });
         bus.addListener((TradeWithVillagerEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) teach(p, Skill.TRADING, SkillRules.VILLAGER); });
         // Minecraft thanks everybody who helped to beat a raid with this.

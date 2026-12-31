@@ -18,7 +18,6 @@ import kit  # noqa: E402
 from kit import (Part, finish, sh, dark, pl, chain, horn, grey, fix, leg_bones,  # noqa: E402
                  HI, LIGHT, MID, SHADOW, DEEP, BASE, ACCENT, DETAIL, TOOTH, HORN_SH)
 from heads import snout, jaw, flat_teeth, BITE  # noqa: E402
-from limbs import skin_wing, hem, limb  # noqa: E402
 
 # Signature materials: (top, side, underside).
 CRUST = ((0x57, 0x4C, 0x50), (0x3A, 0x32, 0x36), (0x24, 0x1E, 0x22))
@@ -111,44 +110,6 @@ def hollow_bones(t):
 # ------------------------------------------------------------------------------------------------ Magma Treads
 # Leg: thigh and shin stretch to the solved leg; the foot's ground is y = 0.
 
-def magma_treads(t):
-    """A pillar leg in a crust boot: a wide flat sole that glows underneath and round its rim, three stub toes, and a
-    hot collar at the ankle. II adds a shin guard and two outrigger toes; III adds a knee vent and a heel spur, and
-    the cracks climb the shin."""
-    p = Part(name("magma_treads", t))
-
-    def shin(face, x, y, fw, fh):
-        if face in ("north", "east", "west", "south") and t >= 3 and h3(x, y) % 6 == 0:
-            return lit(EMBER, 190)
-        return None
-
-    def sole(face, x, y, fw, fh):
-        if face == "down":
-            return lit(EMBER_HI if h3(x, y) % 3 == 0 else EMBER, 240)
-        if face != "up" and y == fh - 1:
-            return lit(EMBER if x % 2 else EMBER_LO, 220)
-        if face == "up" and h3(x, y) % (9 - 2 * t) == 0:
-            return lit(EMBER_LO, 160)
-        return None
-
-    k = leg_bones(p, (4, 6, 4), (3, 6, 3), lo_paint=mat(CRUST, shin))
-    p.box("ik_upper", [-2.5, -3, -2.5], [5, 3, 5], sh(BASE))
-    p.box("ik_foot", [-3.5, 0, -4], [7, 2, 7], mat(CRUST, sole))
-    p.box("ik_foot", [-2, 2, -2], [4, 1, 4], mat(CRUST, lambda f, x, y, fw, fh: lit(EMBER_HI, 240) if f != "up" and f != "down" else None))
-    for x in (-3, -1, 1):
-        p.box("ik_foot", [x, 0, -5.5], [2, 1, 2], mat(CRUST, lambda f, xx, y, fw, fh: lit(EMBER, 220) if f == "north" else None))
-    if t >= 2:
-        p.box("ik_lower", [-2, k - 4, -2.5], [4, 3, 1], mat(CRUST, lambda f, x, y, fw, fh: lit(EMBER, 200) if f == "north" and y == fh - 1 else None))
-        for s in (-1, 1):
-            p.box("ik_foot", [s * 3.5 - 1 + (0.5 if s > 0 else -0.5), 0, -2], [2, 1, 3], mat(CRUST, sole),
-                  rotation=[0, s * -24, 0], pivot=[s * 3.5, 0, -1])
-    if t >= 3:
-        p.box("ik_lower", [-1, k - 1, -3.5], [2, 2, 2], mat(CRUST, lambda f, x, y, fw, fh: lit(EMBER_HI, 255) if f in ("north", "up") else None),
-              rotation=[-25, 0, 0], pivot=[0, k, -2])
-        p.box("ik_foot", [-0.5, 1, 2.5], [1, 1, 2], horn(), rotation=[-25, 0, 0], pivot=[0, 1.5, 2.5])
-    finish(p, "LEG", 0.85, "nether1", view="nleg", glow=True)
-
-
 # ------------------------------------------------------------------------------------------------ Fungal Maw
 # Mouth socket: the head's lower front edge. +Y up into the head, -Z forward.
 
@@ -191,48 +152,7 @@ def fungal_maw(t):
     finish(p, "MOUTH", 0.3, "nether2", view="nmouth", diet="HERBIVORE", min_w=64, glow=True)
 
 
-# ------------------------------------------------------------------------------------------------ Thermal Sails
-
-def thermal_sails(t):
-    """A short, broad wing of skin on dark ribs. The trailing edge is burnt through to a glowing ember hem, and
-    the skin is pocked with scorch holes. The hem widens with the tier (2, 3, 4 pixels); II adds a wrist claw, III a
-    second claw and ember beads along the fingers."""
-    p = Part(name("thermal_sails", t))
-    p.tight = True
-    at = {"root": (0, 0), "elbow": (7, 3), "wrist": (13, -2), "knuckle": (20, -1), "tip1": (27, 4), "tip2": (23, 15), "tip3": (13, 17), "flank": (0, 12)}
-    wide = 1 + t
-    edge = hem([at[n] for n in ("tip1", "tip2", "tip3", "flank")], 2.8)
-
-    def web(x, z):
-        d = edge(x, z)
-        if d < 0:
-            return None
-        if d < wide:
-            return ("fixed", EMBER_HI if d < 1.2 else EMBER if d < wide - 1 else EMBER_LO)
-        a, b = int(x), int(z)
-        if h3(a, b) % 23 == 0 and min(math.dist(at[n], (x, z)) for n in at) > 3:
-            return None
-        return (MID if (a + b) % 5 else SHADOW, ACCENT)
-
-    skin_wing(p, at, web, lambda x, z: 90 if 0 <= edge(x, z) < wide else 0)
-
-    def bead(face, x, y, fw, fh):
-        return lit(EMBER, 200) if t >= 3 and face == "up" and x % 4 == 2 else None
-    p.box("wing_arm", [-1, -1.5, -1.5], [2, 3, 3], sh(BASE))
-    limb(p, "wing_arm", at["root"], at["elbow"], 2, 2, sh(BASE))
-    limb(p, "wing_fore", at["elbow"], at["wrist"], 2, 2, mat(CRUST))
-    limb(p, "wing_finger_1", at["wrist"], at["knuckle"], 1, 1, mat(CRUST, bead))
-    limb(p, "wing_tip", at["knuckle"], at["tip1"], 1, 1, mat(CRUST, bead))
-    for i in (2, 3):
-        limb(p, f"wing_finger_{i}", at["wrist"], at[f"tip{i}"], 1, 1, mat(CRUST, bead), over=-wide)
-    if t >= 2:
-        p.box("wing_hand", [13, 0, -4], [1, 1, 2], horn(), rotation=[0, -25, 0], pivot=[13, 0, -2])
-    if t >= 3:
-        p.box("wing_fore", [6, -0.5, 3], [1, 1, 3], horn(), rotation=[0, 20, 0], pivot=[7, 0, 3])
-    finish(p, "WING", 0.75, "nether2", 0.62, 40, True, view="top", min_w=64, glow=True)
-
-
-ALL = [hollow_bones, magma_treads, fungal_maw, thermal_sails]
+ALL = [hollow_bones, fungal_maw]
 
 if __name__ == "__main__":
     os.makedirs(kit.OUT, exist_ok=True)

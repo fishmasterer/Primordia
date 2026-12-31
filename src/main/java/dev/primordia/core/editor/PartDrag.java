@@ -141,11 +141,20 @@ public final class PartDrag {
         int last = spine.size() - 1, i = (int) Math.min(last - 1, at.seg() * last);
         Vec3 a = spine.get(i), b = spine.get(i + 1), middle = a.add(b.sub(a).scale(at.seg() * last - i)), ahead = b.sub(a).normalize();
         double turn = at.angleDeg(), side = Math.sin(Math.toRadians(turn)) * point.distanceTo(middle);
-        boolean one = Math.abs(side) <= ONE_MIDDLE;
+        // Not off the side of a thin tail or a snout, all of which is near the middle: put there, it stays there.
+        boolean one = Math.abs(side) <= ONE_MIDDLE && (hit == null || Math.abs(out(on.get(hit.box()), hit.point()).x()) < 0.7);
         if (one) turn = Math.cos(Math.toRadians(turn)) >= 0 ? 0 : 180;
         PartPlacement placed = new PartPlacement(p.partId(), at.seg(), !one && !oneSide && turn > 180 ? 360 - turn : turn, p.offset(), p.scale(), !one && !oneSide, p.shape());
         // Off the body it follows along the hide nearest the mouse; how far out that is, the look finds.
         return withOffset(placed, OrganSeat.offset(point, middle, BodyMesher.radialDir(ahead, turn), ahead));
+    }
+
+    /** The way the face of a box looks that a point on it is on. */
+    private static Vec3 out(OrientedBox b, Vec3 p) {
+        Vec3 d = p.sub(b.center());
+        double x = d.dot(b.ax()) / b.hx(), y = d.dot(b.ay()) / b.hy(), z = d.dot(b.az()) / b.hz();
+        double ox = Math.abs(x), oy = Math.abs(y), oz = Math.abs(z);
+        return ox >= oy && ox >= oz ? b.ax().scale(Math.signum(x)) : oy >= oz ? b.ay().scale(Math.signum(y)) : b.az().scale(Math.signum(z));
     }
 
     /** Whether a point on the head's art is well behind the skull itself. */
