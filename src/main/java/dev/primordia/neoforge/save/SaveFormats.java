@@ -269,6 +269,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_space_beats} (SpaceGoals.Data): the furthest beat of the Voyage stage each town has reached. */
+    public static final Migrations<CompoundTag> SPACE_BEATS = Versioned.nbt("space_beats")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_colony_moods} (ColonyMoods.Data): how each colony's people feel. */
     public static final Migrations<CompoundTag> COLONY_MOODS = Versioned.nbt("colony_moods")
             .step(0, Versioned.introduced())
@@ -553,6 +558,7 @@ public final class SaveFormats {
             .step(12, SaveFormats::voyageOldMarks)
             .step(13, SaveFormats::voyageLedger)
             .step(14, SaveFormats::voyageKilnTowns)
+            .step(15, SaveFormats::voyageWoken)
             .build();
 
     /** Chunk attachment {@code primordia:painted_biomes} (Tinting): the biomes a ship painted, by cells four blocks square. */
@@ -699,6 +705,14 @@ public final class SaveFormats {
         CompoundTag kiln = in.getCompound("Kiln");
         if (!kiln.contains("Lit")) kiln.put("Lit", new net.minecraft.nbt.ListTag());
         if (!kiln.contains("EveryTown")) kiln.putBoolean("EveryTown", lit);
+        in.put("Kiln", kiln);
+        return in;
+    }
+
+    /** v16 (the last goal): the {@code Kiln} keeps the Gloam's worlds each town has {@code Woken}. None were written down before, and whoever had finished the stage has. */
+    static CompoundTag voyageWoken(CompoundTag in) {
+        CompoundTag kiln = in.getCompound("Kiln");
+        if (!kiln.contains("Woken")) kiln.put("Woken", new CompoundTag());
         in.put("Kiln", kiln);
         return in;
     }
@@ -1999,6 +2013,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_tribe_rivalry} (TribeRivalry): open challenges and friendship offers between tribes. */
     public static final Migrations<CompoundTag> TRIBE_RIVALRY = Versioned.nbt("tribe_rivalry")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_colony_posts} (ColonyPosts): the soldiers each town has at its colonies, those on the way, and their food. */
+    public static final Migrations<CompoundTag> COLONY_POSTS = Versioned.nbt("colony_posts")
             .step(0, Versioned.introduced())
             .build();
 

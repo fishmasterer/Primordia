@@ -797,6 +797,11 @@ public final class JournalScenes {
                     step("Build it with your Town Blueprint.", "Paid from your town's stockpile.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("Goods come home every dawn.", "To the chests by your Launch Pad.", item("primordia:outpost_kit", Spot.LEFT), item("minecraft:quartz", Spot.ABOVE_MID), item("minecraft:chest", Spot.RIGHT)),
                     step("Park your ship to carry more.", "It charges there for free.", kin(Spot.LEFT), item("primordia:launch_pad", Spot.MID), item("minecraft:chest", Spot.ABOVE_RIGHT)))),
+            new Scene("colony_soldiers", List.of(
+                    step("Use the Outpost block.", "Open Soldiers and send some.", you(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), kin(Spot.RIGHT)),
+                    step("They are there at dawn.", "Up to 12 at one colony.", kin(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), kin(Spot.RIGHT)),
+                    step("Use food on the block.", "If it runs out, spice pays.", you(Spot.LEFT), item("minecraft:bread", Spot.ABOVE_LEFT), item("primordia:outpost_kit", Spot.MID), kin(Spot.RIGHT)),
+                    step("They fight when raiders come.", "You need not be there.", kin(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("terraforming", List.of(
                     step("Stand climate devices by your colony.", "Within 48 blocks of it.", you(Spot.LEFT), item("primordia:air_pump", Spot.MID), item("primordia:outpost_kit", Spot.RIGHT)),
                     step("The gauges move every dawn.", "Bring all three close to 50.", item("primordia:heater", Spot.LEFT), item("minecraft:dirt", Spot.MID), item("minecraft:grass_block", Spot.RIGHT)),
@@ -849,8 +854,12 @@ public final class JournalScenes {
             new Scene("eggs", List.of(
                     step("Crouch-feed two of a kind.", "Adults of the same species.", wild(Spot.LEFT), item("minecraft:apple", Spot.ABOVE_MID), wild(Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)),
                     step("Keep their egg warm.", "Moss, a Nest or a fire.", item("primordia:creature_egg", Spot.LEFT), item("minecraft:moss_block", Spot.MID), item("minecraft:campfire", Spot.RIGHT)),
-                    step("The land gives it a part.", "In snow it grows fur.", item("primordia:creature_egg", Spot.LEFT), item("minecraft:snow_block", Spot.MID), item("minecraft:ice", Spot.RIGHT)),
+                    step("What is near changes it.", "In snow it grows fur.", item("primordia:creature_egg", Spot.LEFT), item("minecraft:snow_block", Spot.MID), item("minecraft:ice", Spot.RIGHT)),
                     step("You raise the hatchling.", "Feed it to grow it up.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:apple", Spot.ABOVE_MID)))),
+            new Scene("hatchery", List.of(
+                    step("Snow gives it fur.", "In its first third.", item("minecraft:snow_block", Spot.LEFT), item("primordia:creature_egg", Spot.MID), item("minecraft:ice", Spot.RIGHT)),
+                    step("Fire makes it slim.", "In its second third. Cold makes it bulky.", item("primordia:creature_egg", Spot.LEFT), item("minecraft:campfire", Spot.RIGHT)),
+                    step("A bell calls a Guard.", "In its last third, it hears work.", item("primordia:creature_egg", Spot.LEFT), item("minecraft:bell", Spot.RIGHT)))),
             new Scene("remains", List.of(
                     step("Take a part from remains.", "Look at it and right-click.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:bone", Spot.ABOVE_RIGHT)),
                     step("Your journal learns it.", "After a clean kill, or from a friend.", you(Spot.LEFT), item("primordia:journal", Spot.RIGHT)),

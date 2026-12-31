@@ -9,6 +9,7 @@ import dev.primordia.core.lineage.Path;
 import dev.primordia.core.lineage.YourPast;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.progress.StageGoals.Style;
+import dev.primordia.core.progress.StageBadges;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.voyage.Badges;
 import dev.primordia.core.voyage.Badges.Badge;
@@ -32,6 +33,7 @@ public final class DeedTests {
         yourPast();
         powers();
         badges();
+        early();
         ranks();
         names();
         System.out.println("Deed tests: " + passed + " passed, " + failed + " failed");
@@ -154,6 +156,32 @@ public final class DeedTests {
         check("each deed has its badge: " + deeds, deeds.equals(ids));
         check("tiers pay 20, 40 and 80", Badges.dna(1) == 20 && Badges.dna(2) == 40 && Badges.dna(3) == 80 && Badges.dna(0) == 0 && Badges.dna(4) == 0);
         check("a tier is worth its number", Badges.points(0) == 0 && Badges.points(1) == 1 && Badges.points(2) == 3 && Badges.points(3) == 6);
+    }
+
+    /** The badges and feats of the stages before Voyage. */
+    static void early() throws Exception {
+        Set<String> ids = new HashSet<>();
+        String lang = Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        int order = -1;
+        for (StageBadges.Of o : StageBadges.ALL) {
+            Badge b = o.badge();
+            check(b.id() + " is there once, and is none of Voyage's", ids.add(b.id()) && StageBadges.get(b.id()).orElse(null) == b && Badges.get(b.id()).isEmpty());
+            check(b.id() + " has three tiers that climb", b.tiers().size() == Badges.TIERS && 0 < b.tiers().get(0) && b.tiers().get(0) < b.tiers().get(1) && b.tiers().get(1) < b.tiers().get(2));
+            check(b.id() + " has its words", lang.contains("\"primordia.ui.badge." + b.id() + "\"") && lang.contains("\"primordia.ui.badge." + b.id() + ".how\""));
+            check(b.id() + " stands with its stage, in order", Stage.order(o.stage()) >= order && Stage.order(o.stage()) < Stage.order(Stage.VOYAGE));
+            order = Stage.order(o.stage());
+        }
+        for (String stage : java.util.List.of(Stage.TIDE_POOL, Stage.CREATURE, Stage.TRIBE, Stage.CIVILIZATION))
+            check(stage + " has three badges or more", StageBadges.ALL.stream().filter(o -> o.stage().equals(stage)).count() >= 3);
+        check("a family of fourteen and all five rivals are the most there are", StageBadges.get(StageBadges.TRIBE_SIZE).orElseThrow().top() <= dev.primordia.core.tribe.TribeRules.MAX_MEMBERS
+                && StageBadges.get(StageBadges.RIVALS_FRIENDS).orElseThrow().top() == 5 && StageBadges.get(StageBadges.TOWN_LEVEL).orElseThrow().top() == dev.primordia.core.civ.TownLevel.MAX
+                && StageBadges.get(StageBadges.CROWN_LANDS).orElseThrow().top() == dev.primordia.core.crown.Crown.Land.values().length);
+        int all = StageBadges.ALL.size() * (StageBadges.dna(1) + StageBadges.dna(2) + StageBadges.dna(3));
+        check("they pay less than a tenth of a grown creature's DNA: " + all, all * 10 < 14_000);
+        for (StageBadges.Feat f : StageBadges.Feat.values()) check(f + " has its advancement", Files.exists(java.nio.file.Path.of("src/main/resources/data/primordia/advancement/" + f.path() + ".json")));
+        check("never fell and never hunted", StageBadges.creature(0, 0).size() == 2 && StageBadges.creature(1, 0).equals(java.util.List.of(StageBadges.Feat.NO_KILLS)) && StageBadges.creature(2, 3).isEmpty());
+        check("all rivals one way, or no feat", StageBadges.tribe(5, 0, 5).orElseThrow() == StageBadges.Feat.NO_RAIDS && StageBadges.tribe(0, 5, 5).orElseThrow() == StageBadges.Feat.ALL_RAIDS
+                && StageBadges.tribe(4, 1, 5).isEmpty() && StageBadges.tribe(4, 0, 5).isEmpty() && StageBadges.tribe(0, 0, 0).isEmpty());
     }
 
     static void ranks() {

@@ -39,7 +39,6 @@ import dev.primordia.neoforge.skill.Learning;
 import dev.primordia.neoforge.skill.Skills;
 import dev.primordia.neoforge.skill.Talents;
 import dev.primordia.neoforge.stage.Stages;
-import dev.primordia.core.stage.StageFlow;
 import dev.primordia.core.genome.Genome;
 import java.util.Arrays;
 import dev.primordia.neoforge.network.PartyPayload;
@@ -194,7 +193,7 @@ public final class HeroDesk {
 
     /** The skill page: the player's own sheet and those of their heroes, or nobody before there is a body to learn with. */
     public static SkillPagePayload skills(ServerPlayer p) {
-        String stage = StageFlow.furthest(Stages.current(p), Stages.progress(p).completed());
+        String stage = Stages.furthest(p);
         List<SkillPagePayload.Person> all = new ArrayList<>();
         List<Skill> open = Arrays.stream(Skill.values()).filter(s -> Learning.open(p, s)).toList();
         Genome own = Forms.genome(p).orElse(null);

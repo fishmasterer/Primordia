@@ -5,7 +5,9 @@ import dev.primordia.core.faction.DeedTuning;
 import dev.primordia.core.faction.Memories;
 import dev.primordia.core.faction.Memory;
 import dev.primordia.core.voyage.EmpireDeeds;
+import dev.primordia.core.voyage.StarMemory;
 import dev.primordia.core.voyage.Temperament;
+import dev.primordia.core.voyage.talk.TalkRules;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -148,6 +150,35 @@ public final class MemoryTests {
                 && !Memories.pushedTooFar(new java.util.ArrayList<>(List.of(1L, 10L)), 45));
     }
 
+    /** What others remember of a star taken by force, and what an empire makes of how the town won Civilization. */
+    static void stars() {
+        String star = EmpireDeeds.TOOK_THEIR_STAR;
+        for (String t : List.of("trader", "devout", "envoy", "warlike")) {
+            var row = DeedKind.row(star, t);
+            double own = t.equals("warlike") ? 3 : -6;
+            check(t + " feels a star taken by force", row.worth(StarMemory.heard(row, false, false)) == own);
+            check(t + ", an ally of the loser, feels it more", Math.abs(row.worth(StarMemory.heard(row, true, false)) + 12) < 1e-9);
+            check(t + " halves a grudge for mercy, never praise", row.worth(StarMemory.heard(row, false, true)) == (own < 0 ? -3 : 3) && Math.abs(row.worth(StarMemory.heard(row, true, true)) + 6) < 1e-9);
+        }
+        var row = DeedKind.row(star, "trader");
+        java.util.Map<String, Memory> m = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < 9; i++) Memories.add(m, star, row, 1, 4, "");
+        check("each star counts in full the same day, to -30 at most: " + m, m.get(star).value() == -30);
+        Memories.fade(m, k -> row, true, java.util.Set.of());
+        check("it fades a tenth of a point a day", m.get(star).value() == -29.9);
+        String[] who = {"warlike", "trader", "devout", "builder", "scholar", "warden", "minstrel", "envoy"};
+        int[][] first = {{12, -6, -12, -3, -6, -12, -6, -12}, {-6, 0, 12, 3, 6, 6, 12, 6}, {0, 12, -3, 6, 3, 0, 3, 6}, {-3, 6, 6, 6, 6, 6, 6, 12}};
+        String[] ways = {EmpireDeeds.WON_FORCE, EmpireDeeds.WON_INFLUENCE, EmpireDeeds.WON_TRADE, EmpireDeeds.WON_UNION};
+        for (int w = 0; w < ways.length; w++) for (int i = 0; i < who.length; i++) {
+            check(who[i] + " and " + ways[w], DeedKind.feels(ways[w], who[i]) == first[w][i] && DeedKind.row(ways[w], who[i]).decay() == 0.5);
+            // Nobody goes to war over how you won Civilization, whatever your philosophy.
+            var t = Temperament.of(who[i]);
+            check(who[i] + " never starts a war over " + ways[w], t.start() + first[w][i] - TalkRules.FIT_MOST > t.declaresAt());
+        }
+        check("a union comes before the way most cities were won, and no way at all is no memory", StarMemory.firstMeeting(dev.primordia.core.lineage.Path.AGGRESSIVE, true).equals(java.util.Optional.of(EmpireDeeds.WON_UNION))
+                && StarMemory.firstMeeting(dev.primordia.core.lineage.Path.AGGRESSIVE, false).equals(java.util.Optional.of(EmpireDeeds.WON_FORCE)) && StarMemory.firstMeeting(dev.primordia.core.lineage.Path.NONE, false).isEmpty());
+    }
+
     static void kinds() throws Exception {
         String lang = Files.readString(Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
         boolean files = true, names = true, rows = true;
@@ -157,6 +188,7 @@ public final class MemoryTests {
             boolean ours = k.equals(EmpireDeeds.OLD_STANDING) || k.equals(EmpireDeeds.OLD_GRUDGE) || k.equals(EmpireDeeds.DECREE);
             if (!ours && DeedKind.of(k).byTemperament().isEmpty()) { rows = false; System.out.println("  no temperament row: " + k); }
         }
+        stars();
         check("every kind has a tuning file", files && DeedKind.REGISTRY.all().size() == EmpireDeeds.LIST.size());
         check("every kind has a name", names);
         check("every kind is felt its own way by at least one temperament", rows);

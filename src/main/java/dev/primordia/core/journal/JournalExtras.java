@@ -28,6 +28,8 @@ public record JournalExtras(Set<String> unread, Map<String, String> notes, List<
     public static final String DEATHS = "deaths", COMPANIONS_LOST = "companions_lost";
     /** Deeds a Nest's level goals ask for ({@code NestGrowth}). */
     public static final String FOSSILS = "fossils", MIGRATIONS = "migrations", BORN_FRIENDS = "born_friends";
+    /** What the badges of the earlier stages count and nothing else keeps ({@link dev.primordia.core.progress.StageBadges}). */
+    public static final String POOL_HUNTS = "pool_hunts", RAIDS_HELD = "raids_held", VEHICLES_BUILT = "vehicles_built";
 
     /** The longest note, in characters, and how many notes and pins are kept. */
     public static final int NOTE_MAX = 160, NOTES_MAX = 200, PINS_MAX = 6;

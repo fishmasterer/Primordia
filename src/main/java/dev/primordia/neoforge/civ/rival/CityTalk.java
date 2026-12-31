@@ -21,6 +21,7 @@ import dev.primordia.neoforge.civ.war.Ransoms;
 import dev.primordia.neoforge.civ.war.Recruits;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.core.money.MoneyRules;
+import dev.primordia.neoforge.network.CityOfferPayload;
 import dev.primordia.neoforge.network.CityTalkPayload;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.util.Notify;
@@ -166,11 +167,41 @@ public final class CityTalk {
             notes = new ArrayList<>(notes);
             notes.add(Notify.text("civ.letters.visit"));
             send(p, new CityTalkPayload(LETTER, c.id().toString(), Notify.text("civ.letters.title", c.name()), Component.literal(said), notes,
-                    acts.stream().filter(a -> byLetter(a.id())).toList(), relation(p, c), feeling(p, c)));
+                    acts.stream().filter(a -> byLetter(a.id())).toList(), relation(p, c), feeling(p, c), Optional.empty(), gifts(p, c, acts)));
             return;
         }
         Listeners.listen(p, speaker);
-        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(Civilizations.chief(p.server, c)), Component.literal(said), notes, acts, relation(p, c), feeling(p, c)));
+        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(Civilizations.chief(p.server, c)), Component.literal(said), notes, acts, relation(p, c), feeling(p, c), Optional.of(seat(p.server, c)), gifts(p, c, acts)));
+    }
+
+    /** Who speaks for the city by its bell, and what the city is. */
+    private static CityTalkPayload.Seat seat(net.minecraft.server.MinecraftServer server, RivalCity c) {
+        int cities = Civilizations.of(server, c.id()).map(n -> (int) n.cities().stream().filter(id -> RivalCities.holder(server, id).isEmpty()).count()).orElse(1);
+        String about = c.size().displayName + ", level " + c.level() + ".";
+        return new CityTalkPayload.Seat(speaks(server, c), Civilizations.rulerIn(server, c) ? "Ruler" : "Governor", c.name(), cities > 1 ? about + " Its nation holds " + cities + " cities." : about);
+    }
+
+    /** The name of whoever leads the city, if it is they who stand by its bell. */
+    private static String speaks(net.minecraft.server.MinecraftServer server, RivalCity c) {
+        String name = Civilizations.rulerIn(server, c) || !Civilizations.isSeat(server, c.id()) ? dev.primordia.neoforge.civ.war.Leaders.name(server, c.id()) : "";
+        return name.isEmpty() ? Civilizations.chief(server, c) : name;
+    }
+
+    /** The gifts it can be given now, from the giver's own purse, for the page that has the word for it. */
+    private static List<CityTalkPayload.Tile> gifts(ServerPlayer p, RivalCity c, List<CityTalkPayload.Action> acts) {
+        Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
+        if (t.isEmpty() || acts.stream().noneMatch(a -> a.id().equals(GIFT) && a.enabled())) return List.of();
+        boolean treaty = Dealings.treaty(p.server, c.id(), t.get().id());
+        int now = relation(p, c), have = Money.balance(p);
+        List<CityTalkPayload.Tile> out = new ArrayList<>();
+        List<Integer> gifts = CityDealings.gifts();
+        for (int i = 0; i < gifts.size(); i++) {
+            int by = CityDealings.giftRelation(i, treaty);
+            boolean can = have >= gifts.get(i);
+            out.add(new CityTalkPayload.Tile(GIFT, GIFT + ":" + i, Money.number(gifts.get(i)), "+" + by, can ? "Standing goes from " + now + " to " + Math.min(100, now + by) + "." : "You have " + sum(have) + ".",
+                    "Give " + Money.number(gifts.get(i)), can));
+        }
+        return out;
     }
 
     /** How the city feels about the player's town, for the face under the speaker. */
@@ -198,7 +229,7 @@ public final class CityTalk {
         }
         if (speaker != null) acts.add(action(BARGAIN, "Bargain", sum > 0 ? "Pay what it wants in goods as well as credits." : "Lay credits and goods on the table, and ask for a war, an end to trade or goods of its own.",
                 rank.isPresent() ? rank : Bargains.open(p, c, t) ? Optional.empty() : Optional.of(Notify.text("civ.bargain.rested", c.name()))));
-        acts.add(action(GIFT, "Gift", "From your own purse. One a day from " + t.name() + ".",
+        acts.add(action(GIFT, "Gift", "One a day from " + t.name() + ", from your own purse. It has " + sum(Money.balance(p)) + ".",
                 Demands.noGifts(server, c, t) ? Optional.of(Notify.text("civ.dealings.no_gifts", c.name())) : Dealings.gaveToday(server, c.id(), t.id()) ? Optional.of(Notify.text("civ.dealings.gave_today", c.name())) : Optional.empty()));
         Optional<Component> word = rank.isPresent() ? rank
                 : Dealings.spokeToday(server, c.id(), t.id()) ? Optional.of(Notify.text("civ.dealings.spoke_today", c.name())) : Optional.empty();
@@ -221,6 +252,7 @@ public final class CityTalk {
                             .or(() -> Civilizations.isSeat(server, c.id()) ? Optional.empty() : Optional.of(Dealings.askRuler(server, c, t)))));
             acts.add(action(HIRE, "Pay for a raid", "It raids a weaker city at dawn for " + sum(CityDealings.tribute(c.level())) + ".", Dealings.hireRefusal(p, c, t)));
         }
+        if (speaker != null && sum <= 0) buys(p, c, t).ifPresent(acts::add);
         // Both kinds of trade share a page, for the same reason.
         if (speaker != null && sum <= 0 && offer.isEmpty() && TradeAgreements.enabled()) acts.add(action(TRADES, "Trade", TradeAgreements.line(server, c, t).isPresent() ? "Your trade agreement, and your own caravans." : "An agreement between your lands, and your own caravans.", Optional.empty()));
         else route(p, c, t, rank).ifPresent(acts::add);
@@ -468,7 +500,7 @@ public final class CityTalk {
             if (e != null) Recruits.openCity(p, c, e);
             return;
         }
-        if (e != null && ownAct(p, c, t, e, action)) return;
+        if (e != null && (ownAct(p, c, t, e, action) || buying(p, c, t, e, action))) return;
         if (!Dealings.open(p.server, c, t)) {
             if (action.equals(BACK)) RivalCityWorld.chiefUsed(p, c.id(), e);
             return;
@@ -642,12 +674,7 @@ public final class CityTalk {
                 acts.add(new CityTalkPayload.Action(ROUTE, free ? "Open trade route (free)" : "Open trade route (" + routeCost() + ")", hint, no.isEmpty()));
                 if (relation < dev.primordia.core.civ.rival.TradeRoute.OPENS) notes.add(Component.literal("A route opens " + AtlasView.opensWhen(dev.primordia.core.civ.rival.TradeRoute.OPENS) + "."));
             }
-            if (TradeDeals.forSale(server, c, t)) {
-                int least = CityPrice.offers().get(0);
-                Optional<CityPrice.Refusal> no = TradeDeals.offerRefusal(p, c, t, least);
-                acts.add(new CityTalkPayload.Action(PRICE, "Offer to buy " + c.name(), no.map(r -> TradeDeals.words(r, c, t, least).getString())
-                        .orElse("Name a price. It joins your town as a Partner if it takes it."), no.isEmpty()));
-            }
+            buys(p, c, t).ifPresent(acts::add);
             Workshops.way(p, c, t).ifPresent(acts::add);
             PlayerCaravans.way(p, c, t).ifPresent(acts::add);
             if (first != null) said = first;
@@ -668,34 +695,64 @@ public final class CityTalk {
                 : CityVoices.title(speaker.getServer(), c, dev.primordia.core.civ.rival.Voice.Role.KEEPER);
     }
 
-    /** The keeper's screen while it hears an offer for the city: the prices the town may name, and a way back. */
-    private static void price(ServerPlayer p, RivalCity c, Town t, Entity speaker) {
-        List<Component> notes = new ArrayList<>();
-        List<CityTalkPayload.Action> acts = new ArrayList<>();
-        List<Integer> offers = CityPrice.offers();
-        notes.add(Component.literal("It won't name its price, but your deliveries bring it down. Your town's fund pays, or your own purse if the fund can't. If " + c.name()
-                + " says no you keep your money, but Trade there falls to " + dev.primordia.core.civ.rival.MoveTuning.now().after() + " and it thinks less of you. Well over the price pleases it."));
-        TradeDeals.status(p.server, c, t).ifPresent(st -> notes.add(Component.literal(st)));
-        int refused = TradeDeals.refused(p.server, c.id(), t.id());
-        for (int i = 0; i < offers.size(); i++) {
-            int n = offers.get(i);
-            String hint = TradeDeals.offerRefusal(p, c, t, n).map(r -> TradeDeals.words(r, c, t, n).getString())
-                    .orElse(i == refused ? "Refused." : i < refused ? "Lower still." : "Not tried.");
-            acts.add(new CityTalkPayload.Action(OFFER + i, "Offer " + Money.number(n) + " [money]", hint, TradeDeals.offerRefusal(p, c, t, n).isEmpty()));
-        }
-        acts.add(new CityTalkPayload.Action(BACK, "Not now", "Back to the market.", true));
-        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), keeperName(speaker, c),
-                Component.literal("So " + t.name() + " would buy all of " + c.name() + ". What will you give for it?"), notes, acts, relation(p, c), feeling(p, c)));
+    /** The table where the town offers for the city: the sums it may name, and what {@code speaker} says. */
+    private static void table(ServerPlayer p, RivalCity c, Town t, Entity speaker, @javax.annotation.Nullable CityPrice.Answer answer) {
+        Net.send(p, offers(p, c, t, speaker, answer));
     }
 
-    /** What the keeper says to an offer. */
-    private static Component answer(CityPrice.Answer a, RivalCity c, Town t) {
-        return Component.literal(switch (a) {
+    /** What the table shows, once {@code answer} is given to an offer or before one is made. */
+    public static CityOfferPayload offers(ServerPlayer p, RivalCity c, Town t, Entity speaker, @javax.annotation.Nullable CityPrice.Answer answer) {
+        var server = p.server;
+        List<Integer> offers = CityPrice.offers();
+        boolean sold = answer != null && answer.sold;
+        // Too little money is told at each sum. Anything else holds for them all.
+        String no = sold ? "" : TradeDeals.offerRefusal(p, c, t, offers.getFirst()).filter(r -> r != CityPrice.Refusal.MONEY).map(r -> TradeDeals.words(r, c, t, 0).getString()).orElse("");
+        String name = RivalCityWorld.CHIEF.equals(speaker.getPersistentData().getString(RivalCityWorld.TAG_ROLE)) ? speaks(server, c) : keeperName(speaker, c).getString();
+        String said = answer == null ? "So " + t.name() + " would buy all of " + c.name() + ". What will you give for it?" : answer(answer, c, t);
+        return new CityOfferPayload(speaker.getId(), name, c.name(), Money.fund(server, t.id()), Money.balance(p), Money.reach(p, t.id()), offers, TradeDeals.refused(server, c.id(), t.id()),
+                sold ? -1 : TradeDeals.hint(server, c, t), dev.primordia.core.civ.rival.MoveTuning.now().after(), said,
+                answer == null ? CityOfferPayload.ASKS : !sold ? CityOfferPayload.REFUSED : answer == CityPrice.Answer.GENEROUS ? CityOfferPayload.GLAD : CityOfferPayload.SOLD, no);
+    }
+
+    /** For pictures: a full Trade bar, some money and the table, with a city's ruler or governor. Returns whether {@code e} is one. */
+    public static boolean forTestsOffer(ServerPlayer p, Entity e) {
+        if (!RivalCityWorld.CHIEF.equals(e.getPersistentData().getString(RivalCityWorld.TAG_ROLE))) return false;
+        Optional<RivalCity> c = RivalCityWorld.cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));
+        Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
+        if (c.isEmpty() || t.isEmpty()) return false;
+        p.teleportTo(e.getX() + 2, e.getY(), e.getZ());
+        RivalCities.setBar(p.server, c.get().id(), t.get().id(), dev.primordia.core.civ.rival.Bar.TRADE, RivalCityRules.JOIN, "test");
+        Money.earnFund(p.server, t.get().id(), Math.max(0, CityPrice.offers().get(2) + 1_900 - Money.fund(p.server, t.get().id())), "test");
+        return buying(p, c.get(), t.get(), e, PRICE);
+    }
+
+    /** Sitting down to buy the city, or an offer for it. Returns whether it was one of those and came to anything. */
+    private static boolean buying(ServerPlayer p, RivalCity c, Town t, Entity e, String action) {
+        if (action.equals(PRICE) && TradeDeals.forSale(p.server, c, t)) {
+            table(p, c, t, e, null);
+            return true;
+        }
+        if (!action.startsWith(OFFER) || action.length() != OFFER.length() + 1) return false;
+        Optional<CityPrice.Answer> a = TradeDeals.offer(p, c, t, action.charAt(OFFER.length()) - '0');
+        a.ifPresent(x -> table(p, c, t, e, x));
+        return a.isPresent();
+    }
+
+    /** The word that opens the table, once Trade there is full. */
+    private static Optional<CityTalkPayload.Action> buys(ServerPlayer p, RivalCity c, Town t) {
+        if (!TradeDeals.forSale(p.server, c, t)) return Optional.empty();
+        int least = CityPrice.offers().getFirst();
+        return Optional.of(action(PRICE, "Buy the city", "Offer for all of " + c.name() + ". It won't name its price.", TradeDeals.offerRefusal(p, c, t, least).map(r -> TradeDeals.words(r, c, t, least))));
+    }
+
+    /** What the city says to an offer. */
+    private static String answer(CityPrice.Answer a, RivalCity c, Town t) {
+        return switch (a) {
             case SOLD -> "Done. " + c.name() + " is " + t.name() + "'s partner from today.";
             case GENEROUS -> "That is more than we hoped for! " + c.name() + " will remember " + t.name() + "'s open hand.";
             case LOW -> "No, that's too little. Trade with us a while longer, then offer more.";
             case INSULT -> "Is that what you think " + c.name() + " is worth? My people will hear of this.";
-        });
+        };
     }
 
     /** The keeper's screen of the nearest rival city to the player's town, with {@code speaker} standing in for the keeper. */
@@ -787,7 +844,6 @@ public final class CityTalk {
         switch (action) {
             case ROUTE -> { if (!open) TradeRoutes.open(p, c.id()); }
             case SIGN -> { if (open) TradeDeals.payShortage(p, c, town.get()); }
-            case PRICE -> { if (TradeDeals.forSale(p.server, c, town.get())) { price(p, c, town.get(), e); return; } }
             case BACK -> {}
             case MARKET -> {
                 if (MarketDesk.closed(p, c, town.get()).isEmpty()) {
@@ -809,9 +865,8 @@ public final class CityTalk {
                     if (PlayerCaravans.act(p, c, town.get(), e, action)) return;
                     break;
                 }
-                if (!action.startsWith(OFFER) || action.length() != OFFER.length() + 1) return;
-                Optional<CityPrice.Answer> a = TradeDeals.offer(p, c, town.get(), action.charAt(OFFER.length()) - '0');
-                if (a.isPresent()) { keeper(p, c, e, answer(a.get(), c, town.get())); return; }
+                if (buying(p, c, town.get(), e, action)) return;
+                if (!action.equals(PRICE) && !action.startsWith(OFFER)) return;
             }
         }
         keeper(p, c, e);

@@ -410,6 +410,7 @@ public final class Primordia {
         dev.primordia.neoforge.tribe.CrewOrders.register();
         dev.primordia.neoforge.tribe.TownPeople.register();
         dev.primordia.neoforge.tribe.TribeGoals.register();
+        dev.primordia.neoforge.progress.StageDeeds.register();
         dev.primordia.neoforge.progress.FoundingSteps.register();
         dev.primordia.neoforge.civ.CivHints.register();
         dev.primordia.neoforge.civ.CivLessons.register();
@@ -650,6 +651,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.TribeSwapPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.BargainPayload.TYPE, dev.primordia.neoforge.network.BargainPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.BargainScreen.open(msg)));
+        r.playToClient(dev.primordia.neoforge.network.CityOfferPayload.TYPE, dev.primordia.neoforge.network.CityOfferPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.CityOfferScreen.open(msg)));
         r.playToClient(dev.primordia.neoforge.network.BargainNoPayload.TYPE, dev.primordia.neoforge.network.BargainNoPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.BargainScreen.refused(msg.why())));
         r.playToServer(dev.primordia.neoforge.network.BargainOfferPayload.TYPE, dev.primordia.neoforge.network.BargainOfferPayload.STREAM_CODEC,

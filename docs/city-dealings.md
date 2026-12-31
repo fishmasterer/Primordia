@@ -10,6 +10,10 @@ stopping trade and buying the city do. Rules:
 row of words; the chosen one says what it does, or in red why not now, and the gold button (or a second click) says it. It holds up to 10 of them. A letter shows the player
 alone, reading. The same screen serves market keepers, chiefs of tribes, the bearer of an army, wellspring guards, crews and the people of planet cities.
 
+**A ruler or governor** has the city's name and level at the top left, their own name over their head, and their Standing at the top right with its four largest
+reasons (three in a narrow window; the mouse over them tells all). Gift shows its three sums as tiles under the word, each with what it does to Standing
+(`CityTalkPayload.Seat`, `CityTalkPayload.Tile`).
+
 | Deal | Who | What it does |
 | --- | --- | --- |
 | Gift | any member, own purse, one a day for the town | 1,000, 2,000 or 4,000 for relation +10, +20 or +40; a third of that under a treaty |

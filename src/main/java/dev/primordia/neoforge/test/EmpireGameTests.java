@@ -170,8 +170,8 @@ public final class EmpireGameTests {
             // An embassy is paid for and warms them each dawn.
             helper.assertTrue(!Empires.act(p, place, "embassy", "", false), "No embassy for nothing");
             Money.earn(p, EmpireRules.EMBASSY_PRICE, "test");
-            helper.assertTrue(!Empires.act(p, place, "embassy", "", false), "Nor without a badge for it");
-            dev.primordia.neoforge.voyage.Deeds.forTestsBadge(p, "alliance", 3);
+            helper.assertTrue(!Empires.act(p, place, "embassy", "", false), "Nor before a first alliance");
+            dev.primordia.neoforge.voyage.Deeds.forTestsBadge(p, "alliance", 1);
             helper.assertTrue(Empires.act(p, place, "embassy", "", false) && Money.balance(p) == 0, "An embassy is paid for");
             helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Embassies.ITEM.get()) == 1 && !dev.primordia.neoforge.voyage.Embassies.forTestsOpen(server, town.id(), id), "It is a building to stand by them");
             dev.primordia.neoforge.voyage.Embassies.forTestsOld(server, town.id(), id);
@@ -473,6 +473,16 @@ public final class EmpireGameTests {
             helper.assertTrue(says(board).get(1).equals("fleet.none") && says(board).get(3).startsWith("gloam.war"), "Alone, at war: " + board);
             helper.assertTrue(!Relations.ledger(server).known(Side.town(town.id()), Empire.side(gloam)), "Looking at the board meets nobody");
 
+            // The map's part about the town's own nation: nothing yet, then a star by its colony on a Sheltered world.
+            String world = "primordia:scald";
+            var nation = dev.primordia.neoforge.voyage.Jumps.chart(p, body).getCompound("Nation");
+            helper.assertTrue(nation.getInt("Need") == 4 && nation.getIntArray("Counts").length == 0 && nation.getString("Town").endsWith(town.id().toString()), "No star yet: " + nation);
+            dev.primordia.neoforge.voyage.Climates.forTestsLevel(server, world, 1);
+            dev.primordia.neoforge.voyage.Voyage.Data.get(server).putOutpost(dev.primordia.core.voyage.Outpost.found(town.id(), world, world, 0, 64, 0, 1));
+            nation = dev.primordia.neoforge.voyage.Jumps.chart(p, body).getCompound("Nation");
+            int[] counts = nation.getIntArray("Counts");
+            helper.assertTrue(counts.length == 1 && nation.getCompound("Worlds").getString("" + counts[0]).equals("sheltered"), "One star, by its Sheltered world: " + nation);
+
             stand(p, town, gloam, 0, Stance.NEUTRAL);
             stand(p, town, ally, 80, Stance.ALLIED);
             EmpireShips.forTestsSecond(p);
@@ -480,6 +490,8 @@ public final class EmpireGameTests {
             helper.assertTrue(says(board).get(1).equals("fleet.one") && says(board).get(3).equals("gloam.peace") && board.getString("Odds").equals("calm"), "A friend, and peace: " + board);
             helper.succeed();
         } finally {
+            dev.primordia.neoforge.voyage.Voyage.Data.get(server).forTestsRemoveOutpost(town.id(), "primordia:scald");
+            dev.primordia.neoforge.voyage.Climates.forTestsForget(server, "primordia:scald");
             if (ship != null) ship.discard();
             forget(p, town, ally);
         }

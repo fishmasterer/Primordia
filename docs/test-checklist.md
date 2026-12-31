@@ -95,6 +95,36 @@ In its second third, fire or cold round an egg shapes the hatchling's build.
 - [ ] Hurry a third egg once, then put both the campfire and the snow by it.
   - **Should happen:** It says that fire and cold cancel out.
 
+### Eggs and work
+
+In its last third, the work an egg hears gives the hatchling a head start in a Nest job.
+
+**Set it up:** Three eggs, a bell, a chest and wool.
+
+- [ ] Set an egg down and press Hurry the egg twice. Put the bell close by and ring it every two seconds, ten times.
+  - **Should happen:** A note rises from the egg each time it counts.
+- [ ] Use the egg with an empty hand.
+  - **Should happen:** It says it hears enough to become a Guard.
+- [ ] Press Hurry the egg.
+  - **Should happen:** It hatches, and a message says it has 5 of the 10 days that make it Seasoned.
+- [ ] With a second egg, open and close the chest as often as you ring the bell.
+  - **Should happen:** It says it hears too many kinds of work to choose one.
+- [ ] With a third, put wool between it and the bell, then ring.
+  - **Should happen:** No notes rise.
+
+### Badges before Space
+
+Your first stages have badges of their own.
+
+**Set it up:** A grown creature that is one short of three badges.
+
+- [ ] Open your Journal, then Badges under Story.
+  - **Should happen:** Each badge shows how far you are, how it is earned and what its three tiers pay.
+- [ ] Press Earn three.
+  - **Should happen:** One message says three badge tiers were earned, and your DNA goes up.
+- [ ] Open Badges again.
+  - **Should happen:** Small hunter, Bone digger and Nest guard have one more tier.
+
 ### Level camp
 
 Kin fill the holes and cut the bumps of their camp, and the ground under its huts.
