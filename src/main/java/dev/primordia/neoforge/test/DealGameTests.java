@@ -146,6 +146,12 @@ public final class DealGameTests {
             Empires.forTestsPactBar(server, town.id(), id, 100);
             helper.assertTrue(Empires.act(p, place, "star", "4", false), "The top offer");
             helper.assertTrue((EmpireLand.TOWN + town.id()).equals(EmpireRealms.forTestsLand(server).get(star)) && Money.balance(p) == 0, "Buys the star, for " + offers[4]);
+            var told = dev.primordia.neoforge.voyage.VoyageMoments.forTestsSent(p);
+            helper.assertTrue(told.size() == 1 && told.get(0).what() == dev.primordia.core.moment.VoyageBeats.Kind.STAR && told.get(0).level() == dev.primordia.core.moment.LightRing.Light.TRADE.ordinal(), "Its scene is sent, once: " + told.size());
+            helper.assertTrue(!told.get(0).takesView() && !dev.primordia.neoforge.civ.rival.CityMoments.forTestsOffered(p), "Only its card to somebody at home, who may be fighting");
+            var bytes = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            dev.primordia.neoforge.network.VoyageMomentPayload.STREAM_CODEC.encode(bytes, told.get(0));
+            helper.assertTrue(bytes.readableBytes() < 64_000 && dev.primordia.neoforge.network.VoyageMomentPayload.STREAM_CODEC.decode(bytes).equals(told.get(0)), "It arrives as it was sent, and is small");
             helper.assertTrue(Standing.forTestsMemories(server, town.id(), id).containsKey(EmpireDeeds.GOOD_OFFER), "Gladly");
         } finally {
             forget(p, town, id);

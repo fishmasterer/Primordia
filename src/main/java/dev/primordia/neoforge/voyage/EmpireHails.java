@@ -248,6 +248,7 @@ public final class EmpireHails {
         EmpireRealms.give(server, star, town, how.equals("bought"));
         Empires.addNews(server, new EmpirePolitics.Event(EmpirePolitics.Kind.STAR_GIVEN, empireId, EmpireLand.TOWN + town, EmpireLand.STAR + star, WorldClock.day(server)));
         Empires.tell(server, town, Notify.Tone.NEWS, "voyage.hail.star_" + how, Empires.get(empireId).map(Empire::name).orElse("?"), Galaxies.galaxy(server).star(star).map(Star::name).orElse("?"));
+        if (!how.equals("ceded")) VoyageMoments.starWon(server, town, empireId, star, how);
     }
 
     /**
@@ -261,6 +262,7 @@ public final class EmpireHails {
         Optional<Integer> star = EmpireLand.border(Galaxies.galaxy(server), EmpireRealms.land(server), realm, List.of(at.address()));
         star.ifPresent(s -> {
             gain(server, town, empireId, s, "ceded");
+            VoyageMoments.ceded(server, town, empireId, List.of(s));
             Standing.feel(server, town, empireId, EmpireDeeds.TOOK_STAR);
         });
         return star.isPresent();

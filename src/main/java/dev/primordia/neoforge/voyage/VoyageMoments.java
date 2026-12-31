@@ -3,18 +3,37 @@ package dev.primordia.neoforge.voyage;
 import dev.primordia.core.civ.Anthem;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.moment.VoyageBeats.Kind;
+import dev.primordia.core.galaxy.Charting;
+import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.StarSystem;
+import dev.primordia.core.galaxy.SystemLayout;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.moment.LightRing.Light;
+import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.core.voyage.Vents;
+import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.Anthems;
+import dev.primordia.neoforge.civ.TownLooks;
+import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.CityMoments;
 import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.data.GenomeCodecs;
+import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.network.VoyageMomentPayload;
 import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.voyage.people.PeopleMembers;
+import dev.primordia.neoforge.worldgen.PlanetLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
@@ -72,6 +91,89 @@ public final class VoyageMoments {
             }
         }
     }
+
+    // ---- a star ---------------------------------------------------------------------------------------------------
+
+    /** An empire's star is a town's: {@code how} is bought, won or given. */
+    static void starWon(MinecraftServer server, UUID town, String empireId, int star, String how) {
+        Light way = how.equals("bought") ? Light.TRADE : how.equals("won") ? Light.FORCE : Light.INFLUENCE;
+        CompoundTag extra = new CompoundTag();
+        Empires.get(empireId).ifPresent(e -> {
+            var yard = EmpireYards.offers(server, empireId, e);
+            extra.putString("Theirs", yard.get(way == Light.TRADE ? 0 : yard.size() - 1).encode());
+        });
+        put(extra, "People", Optional.of(EmpireRealms.body(server.overworld(), empireId)));
+        star(server, town, star, way, empireId, extra);
+    }
+
+    /** A planet's people have brought a town their star. */
+    static void starJoined(MinecraftServer server, UUID town, String planet, int star) {
+        CompoundTag extra = new CompoundTag();
+        for (ServerLevel l : server.getAllLevels()) if (l instanceof PlanetLevel at && Voyage.dim(l).equals(planet)) put(extra, "People", PeopleMembers.body(at));
+        star(server, town, star, Light.INFLUENCE, "", extra);
+    }
+
+    /** An empire gives up these stars of its own accord: one card for all of them. */
+    static void ceded(MinecraftServer server, UUID town, String empireId, List<Integer> stars) {
+        Town t = TownSavedData.get(server).get(town).orElse(null);
+        if (t == null || stars.isEmpty()) return;
+        CompoundTag extra = new CompoundTag();
+        extra.putString("Of", Empires.get(empireId).map(Empire::name).orElse("?"));
+        extra.putInt("Stars", stars.size());
+        String name = Galaxies.galaxy(server).star(stars.get(0)).map(Star::name).orElse("?");
+        for (ServerPlayer p : EmpireHails.online(server, town))
+            send(p, new VoyageMomentPayload(Kind.CEDED.ordinal(), false, p.blockPosition(), name, Light.FORCE.ordinal(), false, town, "", extra));
+    }
+
+    /**
+     * Everyone of the town who is on is told. Who is in space may see it from above the star, and who is where it was decided sees that first:
+     * on a world of that star, or for one that was bought, of any star of whoever sold it.
+     */
+    private static void star(MinecraftServer server, UUID town, int address, Light way, String empireId, CompoundTag extra) {
+        Town t = TownSavedData.get(server).get(town).orElse(null);
+        Star star = Galaxies.galaxy(server).star(address).orElse(null);
+        if (t == null || star == null) return;
+        List<ServerPlayer> on = EmpireHails.online(server, town).stream().filter(p -> p.isAlive() && !p.isSpectator()).toList();
+        if (on.isEmpty()) return;
+        StarSystem system = StarSystem.of(star);
+        extra.putInt("Kind", star.kind().ordinal());
+        extra.putLong("Seed", SystemLayout.seed(star));
+        extra.putIntArray("Worlds", system.packWorlds());
+        extra.putIntArray("Giants", system.packGiants());
+        extra.putIntArray("Gone", WorldBreaker.gone(server, address).stream().mapToInt(Integer::intValue).toArray());
+        extra.putString("Dye", PrimordiaConfig.get(PrimordiaConfig.TOWN_LOOKS) ? TownLooks.now(server, t).colour() : "cyan");
+        String tune = tune(server, t);
+        for (ServerPlayer p : on) {
+            CompoundTag own = extra.copy();
+            // Worlds its own team hasn't charted are told of as the map tells of them: that they are there.
+            if (Galaxies.known(p).get(address) == Charting.State.CHARTED) own.put("Balls", Landings.balls(server, star));
+            Voyage.flown(p).ifPresent(s -> own.putString("Ours", s.design().encode()));
+            // They stand in front, and the others who are there behind them.
+            ListTag heroes = new ListTag();
+            java.util.stream.Stream.concat(java.util.stream.Stream.of(p), on.stream().filter(q -> q != p && q.level() == p.level() && q.distanceTo(p) < NEAR))
+                    .map(Forms::genome).flatMap(Optional::stream).limit(4).forEach(g -> tag(g).ifPresent(heroes::add));
+            own.put("Heroes", heroes);
+            boolean space = Galaxies.orbiting(p).isPresent();
+            Optional<Star> under = space ? Optional.empty() : Landings.star(server, Voyage.dim(p.serverLevel()));
+            boolean there = shots || under.filter(s -> s.address() == address || way == Light.TRADE && EmpireRealms.empireAt(server, s.address()).filter(empireId::equals).isPresent()).isPresent();
+            send(p, new VoyageMomentPayload(Kind.STAR.ordinal(), there, p.blockPosition(), star.name(), way.ordinal(), space || there, town, tune, own));
+        }
+    }
+
+    /** Development only: the scene of an empire's star, as if it was won where this player is. */
+    public static void forShotsStar(ServerPlayer p, Light way) {
+        UUID town = Voyage.town(p).map(Town::id).orElseThrow();
+        String id = EmpireRealms.realms(p.server).keySet().iterator().next();
+        shots = true;
+        starWon(p.server, town, id, EmpireRealms.realms(p.server).get(id).home(), way == Light.TRADE ? "bought" : way == Light.FORCE ? "won" : "given");
+        shots = false;
+    }
+
+    private static boolean shots;
+
+    private static void put(CompoundTag to, String key, Optional<Genome> g) { g.flatMap(VoyageMoments::tag).ifPresent(t -> to.put(key, t)); }
+
+    private static Optional<Tag> tag(Genome g) { return GenomeCodecs.GENOME.encodeStart(NbtOps.INSTANCE, g).result(); }
 
     // ---- who is there -------------------------------------------------------------------------------------------
 

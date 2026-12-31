@@ -3,6 +3,7 @@ package dev.primordia.core;
 import dev.primordia.core.civ.Ending;
 import dev.primordia.core.anim.CityPoses;
 import dev.primordia.core.moment.CityBeats;
+import dev.primordia.core.moment.StarBeats;
 import dev.primordia.core.moment.EndingBeats;
 import dev.primordia.core.moment.Cut;
 import dev.primordia.core.anim.GrantPoses;
@@ -55,6 +56,7 @@ public final class MomentTests {
         ring();
         founding();
         cities();
+        stars();
         voyage();
         endings();
         System.out.println(passed + " passed, " + failed + " failed");
@@ -137,6 +139,54 @@ public final class MomentTests {
         check("the Gloam's ring alone runs inward, from its edge to its middle", closes && was < 0.001 && !dark.passed(0, 1, 1.5) && dark.passed(49.9, 0, 2) && dark.passed(0, 1, 9)
                 && java.util.Arrays.stream(LightRing.Light.values()).filter(LightRing.Light::inward).count() == 1);
         check("a level short of Living runs a ring of 48 or 96 blocks", VoyageBeats.risesFar(0) == 0 && VoyageBeats.risesFar(1) == 48 && VoyageBeats.risesFar(2) == 96);
+    }
+
+    /** A star is won: its worlds apart, the ring over each before the card is read, the ships few enough, and people who stand clear of each other. */
+    private static void stars() {
+        var r = new java.util.Random(4);
+        boolean apart = true, lit = true, inside = true, few = true, steady = true;
+        for (int n = 0; n < 300; n++) {
+            int[] giants = new int[r.nextInt(3)], worlds = new int[r.nextInt(7)];
+            for (int i = 0; i < giants.length; i++) giants[i] = 3 + 3 * i | r.nextInt(16) << 4 | r.nextInt(360) << 8;
+            for (int i = 0; i < worlds.length; i++) {
+                boolean moon = giants.length > 0 && r.nextInt(3) == 0;
+                worlds[i] = i + 1 | (moon ? 1 + r.nextInt(giants.length) : 0) << 4 | (moon ? 1 : 0) << 7 | r.nextInt(360) << 8;
+            }
+            int[] gone = worlds.length > 2 ? new int[]{1} : new int[0];
+            var bodies = StarBeats.bodies(worlds, giants, gone);
+            few &= bodies.size() == worlds.length + giants.length - gone.length && bodies.stream().noneMatch(b -> gone.length > 0 && b.world() == 1);
+            for (var a : bodies) for (var b : bodies) if (a != b && a.orbit() != b.orbit()) apart &= a.orbit() < 1 || b.orbit() < 1 || Math.abs(a.orbit() - b.orbit()) > 0.2;
+            for (boolean whole : new boolean[]{true, false}) for (var b : bodies) {
+                double at = b.passed(StarBeats.ring(whole));
+                lit &= at >= StarBeats.ring(whole).starts() && at + 0.5 < VoyageBeats.Kind.STAR.length - 0.4;
+                inside &= Math.hypot(b.x(), b.y()) + b.size() * 0.3 < StarBeats.FAR + 0.2;
+            }
+            double[] on = StarBeats.looks(bodies, 5), next = StarBeats.looks(bodies, 5.05);
+            steady &= Math.abs(Math.hypot(on[0], on[1]) - 1) < 1e-9 && Math.hypot(on[0] - next[0], on[1] - next[1]) < 0.01;
+        }
+        check("a star's worlds each have an orbit, but for those that are broken", few && apart);
+        check("the ring lights each of them before its card goes", lit && inside);
+        check("the view over it turns slowly", steady);
+        check("its ring is over before its scene is", StarBeats.ring(true).over(7.7) && StarBeats.ring(false).over(7.7) && StarBeats.SHORT_SETS_OUT >= VoyageBeats.Kind.STAR.from(false));
+        check("a tall window stands further off", StarBeats.off(0.5, 6) > StarBeats.off(1.8, 6) && StarBeats.off(1.8, 6) < 6);
+        for (var way : new LightRing.Light[]{LightRing.Light.FORCE, LightRing.Light.INFLUENCE, LightRing.Light.TRADE}) {
+            boolean ok = true, both = false;
+            for (double s = -0.5; s <= 4; s += 0.05) {
+                var all = StarBeats.ships(way, s, false, true);
+                both |= all.stream().anyMatch(x -> x.ours()) && all.stream().anyMatch(x -> !x.ours());
+                ok &= !all.isEmpty() && all.size() <= 12 && StarBeats.ships(way, s, true, true).size() <= 6 && StarBeats.ships(way, s, false, false).stream().allMatch(x -> x.ours())
+                        && all.stream().allMatch(x -> Math.hypot(x.toRight(), x.toAway()) > 1e-6 && x.away() > -4 && Math.hypot(x.right(), x.away()) > 0.9);
+                for (var a : all) for (var b : all) ok &= a == b || Math.hypot(a.right() - b.right(), a.away() - b.away()) > 0.25;
+            }
+            check(way + "'s ships are few enough, apart and clear of the sun", ok && both);
+            var people = new java.util.ArrayList<>(StarBeats.theirs(way, false));
+            people.addAll(StarBeats.ours(way, false));
+            people.add(StarBeats.hero(way));
+            boolean stand = true, view = true;
+            for (var a : people) for (var b : people) stand &= a == b || Math.hypot(a.x() - b.x(), a.z() - b.z()) > 1;
+            for (double t = 0; t <= StarBeats.OVER; t += 0.1) for (var a : people) view &= StarBeats.eye(way, t)[0][2] - a.z() > 2.5;
+            check(way + "'s people stand apart, and none in the view's way", stand && view && StarBeats.theirs(way, true).size() < StarBeats.theirs(way, false).size());
+        }
     }
 
     /** A city changes hands: its pictures, its crowds and its light, for each way of winning it. */

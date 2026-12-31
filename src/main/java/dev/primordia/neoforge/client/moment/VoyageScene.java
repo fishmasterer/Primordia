@@ -2,6 +2,7 @@ package dev.primordia.neoforge.client.moment;
 
 import dev.primordia.core.fx.FxPen;
 import dev.primordia.core.moment.View;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -20,6 +21,18 @@ interface VoyageScene {
 
     /** Things made of blocks, from the camera. */
     default void props(FxPen pen, Vec3 cam, double t) {}
+
+    /** Darkens the picture before any light is drawn, where the scene is at night. */
+    default void night() {}
+
+    /** Things with depth of their own, after the light. {@code o} as in {@link #lights}. */
+    default void solids(Vec3 o, double t) {}
+
+    /** Over the whole picture, under the card and the bars. */
+    default void overlay(GuiGraphics g, double t) {}
+
+    /** The scene is over, however it ended. */
+    default void ended() {}
 
     /** How far round its place creatures and players who are really there are left out of the picture, for bodies of its own; 0 leaves everyone in. */
     default double alone() { return 0; }

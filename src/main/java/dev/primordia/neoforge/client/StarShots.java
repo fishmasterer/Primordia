@@ -1,18 +1,24 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.galaxy.StarChart;
+import dev.primordia.core.moment.LightRing;
+import dev.primordia.core.moment.LightRing.Light;
+import dev.primordia.core.moment.StarBeats;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.Yards;
 import dev.primordia.neoforge.voyage.Galaxies;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
+import net.minecraft.network.chat.Component;
 
 import java.util.List;
 
-/** Pictures of the card for a star ({@link StarCard}) from the title screen: {@code -Pshots=star}, and in the galaxy map's own set. */
+/** Pictures of the card for a star ({@link StarCard}) and of a star just won ({@link StarWonView}) from the title screen: {@code -Pshots=star}, and in the galaxy map's own set. */
 final class StarShots {
     private StarShots() {}
 
@@ -29,9 +35,75 @@ final class StarShots {
             new Shot("phone-shut", 4, "NEUTRAL", -20, -1, 0, 0, 1, false, false));
     private static int at, ticks, waited;
 
+    /** A star just won, from above it, at one second of its scene. */
+    private static final class Won extends Screen {
+        private static final LightRing RING = StarBeats.ring(true);
+        private final double t;
+        private final StarWonView view;
+
+        Won(CompoundTag star, Light way, double t) {
+            super(Component.empty());
+            this.t = t;
+            view = new StarWonView(star, way, RING, 0x169C9C, false);
+        }
+
+        @Override
+        public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {}
+
+        @Override
+        public void render(GuiGraphics g, int mouseX, int mouseY, float partial) { view.draw(g, t); }
+
+        @Override
+        public void removed() { view.close(); }
+    }
+
+    private record Over(Light way, double t) {}
+
+    private static final List<Over> WON = List.of(new Over(Light.TRADE, 5.9), new Over(Light.FORCE, 5.9), new Over(Light.INFLUENCE, 5.9), new Over(Light.TRADE, 5), new Over(Light.INFLUENCE, 7));
+
+    /** A made-up star with three worlds and a giant with a moon, and its ships. */
+    private static CompoundTag won() {
+        CompoundTag t = new CompoundTag();
+        t.putLong("Seed", 77);
+        t.putIntArray("Giants", new int[]{6 | 3 << 4 | 300 << 8});
+        t.putIntArray("Worlds", new int[]{1 | 40 << 8, 3 | 215 << 8, 5 | 130 << 8, 6 | 1 << 4 | 1 << 7 | 60 << 8});
+        CompoundTag balls = new CompoundTag();
+        for (int i = 0; i < 4; i++) {
+            CompoundTag one = new CompoundTag();
+            one.putIntArray("Look", (i % 2 == 0 ? dev.primordia.core.galaxy.deep.BallLook.HOME : dev.primordia.core.galaxy.deep.BallLook.plain(0xB0603A, 0x6E3A28, 0xB0603A)).pack());
+            one.putLong("Seed", 5 + i);
+            balls.put("" + i, one);
+        }
+        t.put("Balls", balls);
+        List<ShipLayout> yard = Yards.offers(42, "nova", dev.primordia.core.voyage.ship.Makers.ids().getFirst(), 0xC0A040);
+        t.putString("Ours", yard.getLast().encode());
+        t.putString("Theirs", yard.getFirst().encode());
+        return t;
+    }
+
+    private static boolean won(Minecraft mc) {
+        Over o = WON.get(at - ALL.size());
+        switch (++ticks) {
+            case 5 -> {
+                mc.options.guiScale().set(2);
+                mc.resizeDisplay();
+            }
+            case 10 -> mc.setScreen(new Won(won(), o.way, o.t));
+            case 60 -> DevShots.shot(mc, "star-won-" + (at - ALL.size() + 1) + "-" + o.way.name().toLowerCase(java.util.Locale.ROOT));
+            case 64 -> {
+                mc.setScreen(new TitleScreen());
+                at++;
+                ticks = 0;
+            }
+            default -> {}
+        }
+        return at >= ALL.size() + WON.size();
+    }
+
     /** One tick of them; whether all are taken. */
     static boolean run(Minecraft mc) {
-        if (at >= ALL.size()) return true;
+        if (at >= ALL.size() + WON.size()) return true;
+        if (at >= ALL.size()) return won(mc);
         if (mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) mc.setScreen(new TitleScreen());
         if (ticks == 0 && at == 0 && !(mc.screen instanceof TitleScreen) && !(mc.screen instanceof HailScreen)) return false;
         Shot s = ALL.get(at);
@@ -61,7 +133,7 @@ final class StarShots {
             }
             default -> {}
         }
-        return at >= ALL.size();
+        return false;
     }
 
     /** The made-up map, with how the town stands with whoever holds its last star written over it. */

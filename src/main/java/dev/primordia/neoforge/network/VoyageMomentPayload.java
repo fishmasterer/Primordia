@@ -3,6 +3,7 @@ package dev.primordia.neoforge.network;
 import dev.primordia.core.moment.VoyageBeats;
 import dev.primordia.neoforge.Primordia;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -17,11 +18,15 @@ import java.util.UUID;
  * @param first  whether it is the whole one
  * @param at     where: the ship's ground, or the Outpost block
  * @param planet the planet's name
- * @param level  the planet's level, for LIFE
- * @param fact   what its last line goes by. LANDING: home hangs in this sky. COLONY: it stands on a vent. LIFE: its air was the danger
+ * @param level  the planet's level, for LIFE. STAR and CEDED: which {@link dev.primordia.core.moment.LightRing.Light} won it. {@code planet} is the star's name there
+ * @param fact   what its last line goes by. LANDING: home hangs in this sky. COLONY: it stands on a vent. LIFE: its air was the danger. STAR: they are in space, or where
+ *               it was decided, so it may take their view
  * @param townId the town, and {@code tune} its anthem, or ""
+ * @param extra  STAR: its system, ships and people ({@code VoyageMoments}); CEDED: whose they were, and how many; else empty
  */
-public record VoyageMomentPayload(int kind, boolean first, BlockPos at, String planet, int level, boolean fact, UUID townId, String tune) implements CustomPacketPayload {
+public record VoyageMomentPayload(int kind, boolean first, BlockPos at, String planet, int level, boolean fact, UUID townId, String tune, CompoundTag extra) implements CustomPacketPayload {
+    public VoyageMomentPayload(int kind, boolean first, BlockPos at, String planet, int level, boolean fact, UUID townId, String tune) { this(kind, first, at, planet, level, fact, townId, tune, new CompoundTag()); }
+
     public static final Type<VoyageMomentPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "voyage_moment"));
     public static final StreamCodec<FriendlyByteBuf, VoyageMomentPayload> STREAM_CODEC = StreamCodec.of((b, m) -> {
         b.writeVarInt(m.kind);
@@ -32,7 +37,8 @@ public record VoyageMomentPayload(int kind, boolean first, BlockPos at, String p
         b.writeBoolean(m.fact);
         b.writeUUID(m.townId);
         b.writeUtf(m.tune);
-    }, b -> new VoyageMomentPayload(b.readVarInt(), b.readBoolean(), b.readBlockPos(), b.readUtf(), b.readVarInt(), b.readBoolean(), b.readUUID(), b.readUtf()));
+        b.writeNbt(m.extra);
+    }, b -> new VoyageMomentPayload(b.readVarInt(), b.readBoolean(), b.readBlockPos(), b.readUtf(), b.readVarInt(), b.readBoolean(), b.readUUID(), b.readUtf(), java.util.Objects.requireNonNullElseGet(b.readNbt(), CompoundTag::new)));
 
     public VoyageBeats.Kind what() { return VoyageBeats.Kind.values()[Math.clamp(kind, 0, VoyageBeats.Kind.values().length - 1)]; }
 
@@ -41,6 +47,8 @@ public record VoyageMomentPayload(int kind, boolean first, BlockPos at, String p
         return switch (what()) {
             case LANDING -> true;
             case COLONY -> first;
+            case STAR -> fact;
+            case CEDED -> false;
             case LIFE -> level == dev.primordia.core.voyage.TerraRules.Stage.LIVING.ordinal();
         };
     }
