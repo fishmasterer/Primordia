@@ -112,9 +112,11 @@ public final class VehicleTests {
         check("a crate is a trader, a ram a war vehicle and a mast a preacher, before the vehicle editor too",
                 FleetRules.purpose(d(CART, WHEELS, CARGO_CRATE)) == Purpose.TRADER && FleetRules.purpose(d(WAGON, WHEELS, RAM, CARGO_CRATE)) == Purpose.MILITARY
                         && FleetRules.purpose(d(CART, WHEELS, BANNER_MAST)) == Purpose.MISSIONARY);
-        check("6 vehicles for each city and its hall, 1 for each house, and 2 harvesters apart", FleetRules.most(false, 0, 0) == 6 && FleetRules.most(false, 1, 5) == 17 && FleetRules.most(true, 0, 9) == 2);
-        check("never more than 24, but harvesters go on", FleetRules.most(false, 6, 30) == 24 && FleetRules.most(true, 6, 30) == 14);
-        check("the last fits, one more doesn't, and a town over its limit builds no more", FleetRules.room(false, 6, 0, 1) && !FleetRules.room(false, 7, 0, 1) && !FleetRules.room(false, 30, 1, 1));
+        check("6 vehicles of a kind for each city and its hall, 1 for each house, and 2 harvesters apart", FleetRules.most(false, 0, 0) == 6 && FleetRules.most(false, 1, 5) == 17 && FleetRules.most(true, 0, 9) == 2);
+        check("never more than 36, but harvesters go on", FleetRules.most(false, 6, 30) == 36 && FleetRules.most(true, 6, 30) == 14);
+        check("the last fits, one more doesn't, a town over its limit builds no more, and with no limit it always may", new FleetRules.Limit(6, 7).room() && !new FleetRules.Limit(7, 7).room() && !new FleetRules.Limit(30, 13).room() && new FleetRules.Limit(30, -1).room());
+        check("carts go on land, boats at sea and planes in the air, before the vehicle editor too", FleetRules.domain(d(CART, WHEELS)) == VehiclePart.Domain.LAND && FleetRules.domain(d(SKIFF, SAIL)) == VehiclePart.Domain.SEA
+                && FleetRules.domain(VehicleDesign.framed(VehicleStarter.PLANE.layout(VehicleLooks.DEFAULT))) == VehiclePart.Domain.AIR && FleetRules.domain(VehicleDesign.framed(VehicleStarter.BARGE_STARTER.layout(VehicleLooks.DEFAULT))) == VehiclePart.Domain.SEA);
         var crate = d(CART, WHEELS, CARGO_CRATE);
         var full = VehicleRules.cost(crate);
         var less = FleetRules.cost(crate, List.of(Purpose.TRADER));

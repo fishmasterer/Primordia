@@ -1,11 +1,16 @@
 package dev.primordia.neoforge.civ.vehicle;
 
 import dev.primordia.core.civ.vehicle.DesignEntry;
+import dev.primordia.core.civ.vehicle.FleetRules;
+import dev.primordia.core.civ.vehicle.FrameStats;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
+import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.util.Notify;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -123,24 +128,49 @@ public final class WorkshopPayloads {
     }
 
     /**
-     * What the town has: vehicles and those that harvest, each with the most it may have (-1 for no limit), and what its
-     * cities are best at, as {@code Purpose} ordinals.
+     * What the town has: vehicles that go on land, on water and in the air, and apart from them those that harvest. {@code each} is the
+     * most it may have of each kind, {@code most} of the three together, and {@code mostHarvesters} of those that harvest, each -1 for no
+     * limit. {@code best} is what its cities are best at, as {@code Purpose} ordinals. A player's {@code own} vehicles have the one limit, {@code most}.
      */
-    public record Fleet(int vehicles, int most, int harvesters, int mostHarvesters, List<Integer> best) {
-        public static final Fleet NONE = new Fleet(0, -1, 0, -1, List.of());
-        public static final StreamCodec<ByteBuf, Fleet> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Fleet::vehicles, ByteBufCodecs.VAR_INT, Fleet::most,
-                ByteBufCodecs.VAR_INT, Fleet::harvesters, ByteBufCodecs.VAR_INT, Fleet::mostHarvesters, ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(16)), Fleet::best, Fleet::new);
+    public record Fleet(int land, int sea, int air, int each, int most, int harvesters, int mostHarvesters, List<Integer> best) {
+        private static final StreamCodec<ByteBuf, List<Integer>> BEST = ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(16));
+        public static final Fleet NONE = new Fleet(0, 0, 0, -1, -1, 0, -1, List.of());
+        public static final StreamCodec<ByteBuf, Fleet> STREAM_CODEC = StreamCodec.of((buf, f) -> {
+            for (int n : new int[]{f.land(), f.sea(), f.air(), f.each(), f.most(), f.harvesters(), f.mostHarvesters()}) ByteBufCodecs.VAR_INT.encode(buf, n);
+            BEST.encode(buf, f.best());
+        }, buf -> new Fleet(ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
+                ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), BEST.decode(buf)));
 
-        public int have(boolean harvester) {
-            return harvester ? harvesters : vehicles;
+        /** All of them but those that harvest. */
+        public int vehicles() {
+            return land + sea + air;
         }
 
-        public int most(boolean harvester) {
-            return harvester ? mostHarvesters : most;
+        /** How many of a kind there are, and may be. */
+        public FleetRules.Limit limit(VehiclePart.Domain kind) {
+            return new FleetRules.Limit(switch (kind) {
+                case SEA -> sea;
+                case AIR -> air;
+                default -> land;
+            }, each);
         }
 
-        public boolean room(boolean harvester) {
-            return most(harvester) < 0 || have(harvester) < most(harvester);
+        /** Whether there is room for one more of any kind, as far as the limit on all of them goes. */
+        public boolean room() {
+            return new FleetRules.Limit(vehicles(), most).room();
+        }
+
+        /** Why the town can't have one more vehicle like this, if it can't. */
+        public Optional<MutableComponent> full(VehicleDesign d) {
+            if (FleetRules.purpose(d) == FrameStats.Purpose.HARVESTER)
+                return new FleetRules.Limit(harvesters, mostHarvesters).room() ? Optional.empty() : Optional.of(Notify.text("civ.vehicles.limit_harvesters", harvesters, mostHarvesters));
+            if (!room()) return Optional.of(Notify.text("civ.vehicles.limit", vehicles(), most));
+            FleetRules.Limit l = limit(FleetRules.domain(d));
+            return l.room() ? Optional.empty() : Optional.of(Notify.text(switch (FleetRules.domain(d)) {
+                case SEA -> "civ.vehicles.limit_sea";
+                case AIR -> "civ.vehicles.limit_air";
+                default -> "civ.vehicles.limit_land";
+            }, l.have(), l.most()));
         }
 
         public java.util.Set<dev.primordia.core.civ.vehicle.FrameStats.Purpose> purposes() {

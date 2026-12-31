@@ -231,10 +231,13 @@ A mast and a rig count only while the vehicle is loaded, not knocked out, and no
 `FleetRules.purpose` says what any design is for, old ones too: a weapon makes it Military, else a mast, horn or stage Missionary,
 else a tap rig, bore head, reaper, drill, saw or net Harvester, else a crate or a pen Trader.
 
-- **Limit.** For each city a town holds, its own counted, it may have 1 vehicle [Spore], 5 more for the hall [Spore, from its
-  wiki] and 1 for each finished house [ours; Spore 3], up to 24 in all [ours]. It may have 2 harvesters a city, counted apart [Spore]. What its
-  Workshops and siege camps are building counts. A town over its limit keeps what it has and builds no more. `Vehicles.fleet` and
-  `Vehicles.full` answer for the world; the server setting `vehicleLimits` turns it off.
+- **Limit.** Land, sea and air vehicles each have a limit of their own [ours]. For each city a town holds, its own counted, that is 1 [Spore's
+  code], 5 more for the hall [a wiki on Spore] and 1 for each finished house [ours; the wiki has 3]. The three kinds together never pass 36 [ours].
+  Harvesters are counted apart, whatever they go on, 2 a city [Spore's code]. What its Workshops and siege camps are building counts.
+  A town over a limit keeps what it has, all of it works, and it builds no more of that kind until it is under. `Vehicles.limits` gives how many a
+  town has and may have of each kind (none in the air until it can build there), `Vehicles.fleet` the totals and `Vehicles.full` why there is no
+  room; the server setting `vehicleLimits` turns it off. The numbers are in `civ_tuning.json`, section `vehicles`.
+- **Old worlds.** A vehicle saved before this counts by the design it was built from, else as a land vehicle, until it loads and shows its own.
 - **What a held city is best at.** Martial: Military. Devout: Missionary. Merchant: Trader. Builder: Harvester. Hermit: nothing. New
   vehicles of that kind cost a quarter less at the Workshop, and a Devout city also makes the town's preachers a step better.
   Refits and siege camps cost the same as ever.

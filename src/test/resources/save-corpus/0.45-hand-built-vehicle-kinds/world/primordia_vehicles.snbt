@@ -1,0 +1,85 @@
+{
+    DataVersion: 6,
+    Garages: [
+        {
+            Designs: [
+                {
+                    Author: "",
+                    Code: "v3|m1|Biplane|9c6b3c,e8dcc0||v_twin_tail=200;v_light_wheel=1014,301,1034,303;v_long_timber=201,203;v_double_wing=1044,304,1144,314;v_gilded_propeller=205;v_pennant=211;v_bench=212;v_long_bolt=213;v_boiler=214",
+                    Created: 0L,
+                    Id: [I; 0, 0, 7, 2],
+                    Locked: 0b,
+                    Name: "Biplane",
+                    Updated: 0L
+                }
+            ],
+            Player: [I; 0, 0, 5, 1]
+        }
+    ],
+    Posts: [],
+    Towns: [
+        {
+            Builds: [
+                {
+                    Dim: "minecraft:overworld",
+                    Harvests: 0b,
+                    Pos: [I; 100, 64, 100]
+                }
+            ],
+            Fleet: [
+                {
+                    Design: [I; 0, 0, 7, 1],
+                    Harvests: 0b,
+                    Id: [I; 0, 0, 8, 1],
+                    Name: "Longship"
+                },
+                {
+                    Design: [I; 0, 0, 7, 2],
+                    Harvests: 0b,
+                    Id: [I; 0, 0, 8, 2],
+                    Name: "Biplane"
+                },
+                {
+                    Design: [I; 0, 0, 7, 3],
+                    Harvests: 0b,
+                    Id: [I; 0, 0, 8, 3],
+                    Name: "Cart"
+                },
+                {
+                    Harvests: 0b,
+                    Id: [I; 0, 0, 8, 4],
+                    Name: "Stray"
+                },
+                {
+                    Design: [I; 0, 0, 7, 1],
+                    Harvests: 1b,
+                    Id: [I; 0, 0, 8, 5],
+                    Name: "Trawler"
+                }
+            ],
+            Lost: [],
+            Shelf: [
+                {
+                    Author: "",
+                    Code: "v3|m1|Longship|9c6b3c,e8dcc0||v_stern=100,300;v_hull=200,101,201,301,102,202,302,103,203,303,104,204,304,205;v_shields=0013,4011,0023,4021,0043,4041;v_leaf_oars=0034,403;v_round_bow=105,305;v_high_bow=206;v_pennant=110,310;v_post_lamp_gilded=210;v_cushions=211,214;v_striped_sail=213",
+                    Created: 0L,
+                    Id: [I; 0, 0, 7, 1],
+                    Locked: 0b,
+                    Name: "Longship",
+                    Updated: 0L
+                },
+                {
+                    Author: "",
+                    Code: "v3|m1|Cart|9c6b3c,e8dcc0||v_spare_wheel=2012;v_light_wheel=0024,402;v_flat_bed=102,202,302;v_small_wheel=0034,403;v_low_timber=103,203,303;v_crate=112;v_square_flag=212;v_sacks=312;v_post_lamp_copper=113;v_cushions=213;v_railing=3131",
+                    Created: 0L,
+                    Id: [I; 0, 0, 7, 3],
+                    Locked: 0b,
+                    Name: "Cart",
+                    Updated: 0L
+                }
+            ],
+            Town: [I; 0, 0, 6, 1],
+            Wrecks: []
+        }
+    ]
+}
