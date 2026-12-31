@@ -32,6 +32,11 @@ public final class FoodChains {
         /** A kill it has smelt, and until when it makes for it (scavengers). */
         @Nullable Vec3 carrion;
         long carrionUntil;
+        /** The way its herd runs from a player, all of it the same. */
+        @Nullable Vec3 heading;
+        /** Its herd has just turned, until when. */
+        long turnedUntil;
+        boolean swerves;
         long satedUntil, retryAt, chaseUntil, lastCall = -1000;
         /** Game time it last broke away from a losing fight. */
         long routedAt = -100000;
@@ -298,7 +303,7 @@ public final class FoodChains {
             x += m.getX();
             z += m.getZ();
         }
-        double[] to = FoodChain.fleePoint(x / herd.size(), z / herd.size(), hunter.getX(), hunter.getZ());
+        double[] to = FoodChain.fleePoint(x / herd.size(), z / herd.size(), hunter.getX(), hunter.getZ(), inTheWay(caller, hunter));
         // A hunter after a young one also has the grown member nearest that young one to deal with.
         CreatureEntity after = hunter instanceof CreatureEntity h && h.foodChain().prey instanceof CreatureEntity p ? p : null;
         CreatureEntity guardian = after != null && after.isBaby() && sameHerd(caller, after) ? HerdLives.guardian(after, FoodChain.ALARM_RANGE) : null;
@@ -312,6 +317,7 @@ public final class FoodChains {
             boolean was = s.balled();
             s.threat = hunter;
             s.panicUntil = now + FoodChain.PANIC_TICKS;
+            s.heading = new Vec3(to[0] - x / herd.size(), 0, to[1] - z / herd.size()).normalize();
             s.ballSize = 0;
             if (m.isAquatic() && way(m) != SeaLife.Way.CREEP && !(way(m) == SeaLife.Way.HIDE && HerdFleeGoal.cover(m) != null) && herd.size() > 2) {
                 s.ballPlace = herd.indexOf(m);
@@ -327,11 +333,59 @@ public final class FoodChains {
         }
     }
 
+    /**
+     * A player has struck {@code hit}, or killed it: if it is one of a wild herd of plant-eaters, the herd runs together.
+     * One on its own, and any that eats meat, stands and fights as before.
+     */
+    public static void struck(CreatureEntity hit, net.minecraft.server.level.ServerPlayer by) {
+        if (hit.isTame() || hit.wildMark() == null || !hit.isWildHerbivore() || HerdRhythmGoal.herdKey(hit) == null) return;
+        CreatureEntity caller = null;
+        int herd = 0;
+        for (CreatureEntity m : herd(hit, FoodChain.ALARM_RANGE)) {
+            if (!inChain(m)) continue;
+            herd++;
+            if (caller == null || m == hit) caller = m;
+        }
+        if (caller != null && herd >= (hit.isAlive() ? 2 : 1)) alarm(caller, by);
+    }
+
+    /** Where the companions of the player it runs from (or of the companion's owner) stand, for a herd to turn from. */
+    static List<double[]> inTheWay(CreatureEntity c, LivingEntity from) {
+        LivingEntity owner = from instanceof CreatureEntity m && m.isTame() ? m.getOwner() : from;
+        if (!(owner instanceof net.minecraft.world.entity.player.Player)) return List.of();
+        return c.level().getEntitiesOfClass(CreatureEntity.class, c.getBoundingBox().inflate(FoodChain.TURN_AHEAD),
+                m -> m != from && m.isTame() && m.getOwner() == owner && !m.isDowned()).stream().map(m -> new double[] {m.getX(), m.getZ()}).toList();
+    }
+
+    private static final int TURNS_AGAIN = 16;
+
+    /** {@code c} runs from a player, and that player or one of their companions is in its way: its whole herd turns with it. */
+    static void turn(CreatureEntity c, LivingEntity from) {
+        State mine = c.foodChain();
+        long now = c.level().getGameTime();
+        if (mine.heading == null || now < mine.turnedUntil) return;
+        List<double[]> by = new java.util.ArrayList<>(inTheWay(c, from));
+        by.add(new double[] {from.getX(), from.getZ()});
+        double x = c.getX(), z = c.getZ();
+        double[] to = FoodChain.fleePoint(x, z, x - mine.heading.x, z - mine.heading.z, by);
+        Vec3 heads = new Vec3(to[0] - x, 0, to[1] - z).normalize();
+        if (heads.dot(mine.heading) > 0.99) return;
+        for (CreatureEntity m : herd(c, FoodChain.ALARM_RANGE)) {
+            State s = m.foodChain();
+            if (s.threat != from || s.heading == null || s.balled()) continue;
+            s.heading = heads;
+            s.turnedUntil = now + TURNS_AGAIN;
+            s.fleeTo = m.position().add(heads.scale(FoodChain.FLEE_DISTANCE));
+            s.swerves = true;
+        }
+    }
+
     /** Something startled this one creature (a sudden move beside it): it bolts from {@code from} on its own. */
     public static void spook(CreatureEntity c, LivingEntity from) {
         State s = c.foodChain();
         s.threat = from;
         s.fleeTo = null;
+        s.heading = null;
         s.ballSize = 0;
         s.panicUntil = c.level().getGameTime() + FoodChain.PANIC_TICKS / 2;
     }
@@ -354,6 +408,7 @@ public final class FoodChains {
         s.prey = null;
         s.threat = by;
         s.fleeTo = null;
+        s.heading = null;
         s.ballSize = 0;
         s.panicUntil = now + dev.primordia.core.companion.PackTactics.ROUT_TICKS;
         c.setTarget(null);
@@ -371,6 +426,7 @@ public final class FoodChains {
         State s = c.foodChain();
         s.threat = null;
         s.fleeTo = null;
+        s.heading = null;
         s.panicUntil = 0;
     }
 
@@ -389,6 +445,7 @@ public final class FoodChains {
         if (s.threat != null && (now >= s.panicUntil || !s.threat.isAlive())) {
             s.threat = null;
             s.fleeTo = null;
+        s.heading = null;
         }
         if (s.leadsFrom > 0 && now >= s.leadsFrom) HerdLives.succeed(c);
         if (s.carrion != null) feast(c, s, now);

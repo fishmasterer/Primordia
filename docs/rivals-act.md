@@ -124,7 +124,18 @@ neighbour it dislikes, a Devout one holds festivals and a Merchant trades.
 
 - **Choosing.** Two dawns before a move lands (sooner with a Watchtower) `MoveRules` says how many nations move. They are taken in the order of Spore's score. Each picks a way by its lean and by how open the doors of its target are. A town alone sees one raid and one visit of preachers, once it has a Works. At 2 and 3 cities the newest city is the target, at 4 and 5 two different ones, from 6 the one with the fewest Defenders.
 - **Peaceful towns** are attacked only for something they did. Preachers and carts come to them as to anybody.
-- **Carrying out.** `newDay` hands what is due to a `Carry`. Nothing calls `newDay` yet: `RivalMinds` still acts as before until there is one.
+- **Carrying out.** Each dawn `newDay` hands what is due to `RivalMoves.act`, and `CityEvent.RivalMove` says how a party on the road fared. This is the only way rival nations act against a player's side outside a realm war: by itself (`RivalMinds`) a city goes only for other rival cities, and a festival pulls at nobody's. With `rivalAims` off the old acts come back and no moves are chosen.
+- **A warning** goes to the town's News when a move is told (CHOSEN): who comes, where to and by which way.
 - **Stages.** A nation is seen on EYES, CHOSEN, ROAD, LEADING and LAST_PUSH, and ends as BEATEN or DROPPED. Each change posts `RivalEvent.Moved` once it is saved. `RivalPlans.against(town)` and `at(target)` answer the same at any time. A party on the road isn't saved, so after a restart it sets out again.
+- **A Dead Calm** over the city it sets out from puts a move off by a day.
 - **After a beating** its nation leaves that place out of the next two rounds. After a raid that won, its next Force move there is a storm.
-- **Introductions.** After its first city a town gets a visit (`visit`, `spoken`), then the first move (`firstMove`): that nation, that city, that way. Towns that held a city before v3 get neither.
+- **Introductions.** After its first city a town gets a visit from the nearest nation's ruler, who stands at its Hall (`RulerVisits`, `visit`, `spoken`) for three days at most, then the first move (`firstMove`): that nation, that city, that way. Towns that held a city before v3 get neither.
+- **Two at once.** On the third dawn at 4 cities, or the dawn after the first flight once the lessons say so (`Ready.flown`), two nations press two cities by two ways. Nobody else moves until then. If no two nations can, it is tried for 3 more dawns and then let go. From that day the two are allies (`RealmPacts.stand`), and at the first dawn at 6 cities so are the other nations that have no ally, two and two, the largest first. With realm wars off there are no alliances.
+- **The last city.** From 6 cities, a nation with one city left and a Standing of 20 or more asks for a treaty, once. At -50 or less, when the town's army is 3 times its Defenders, it gives in on 1 dawn in 4: the ruler stands at the Hall and the city is the town's the dawn after, as one won by Trade. An offer of a treaty stands for 3 days. `RivalEvent.Offered` is posted when either begins and ends.
+
+## Shoring up
+
+When a town wins a city, the nearest city to it that no town holds makes the same way a little harder for 6 days (`ShoreRules`, `Shoring`): 15%
+more Defenders counted after Force, 10 more Mood after Influence, or its own nation's 2 deliveries a day of 6 points after Trade. A second time by
+the same way adds as much again and then no more; another way takes its place. Cities that only came along with another count as one. Its card
+says so, and `RivalEvent.Shored` is posted when it begins, grows and ends. Saved as `Shores` in `primordia_rival_acts` v3.

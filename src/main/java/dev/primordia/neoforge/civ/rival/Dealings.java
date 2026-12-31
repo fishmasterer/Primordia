@@ -60,6 +60,7 @@ public final class Dealings {
                         .then(Commands.literal("pay").executes(c -> answer(c, true)))
                         .then(Commands.literal("refuse").executes(c -> answer(c, false))))));
         Offers.register();
+        RivalMoves.register();
     }
 
     public static boolean enabled() {
@@ -678,6 +679,7 @@ public final class Dealings {
         if (sum > 0) out.add(c.name() + " demands " + Money.text(sum).getString() + " of " + t.name() + ". Days left to answer: " + get(server, c.id(), t.id(), CityDealings.DEMAND_LEFT) + ".");
         pact(server, c.id(), t.id()).ifPresentOrElse(o -> out.add("It stands with " + t.name() + " against " + Civilizations.label(server, o) + "."),
                 () -> { if (treaty(server, c.id(), t.id())) out.add("A treaty stands between " + c.name() + " and " + t.name() + "."); });
+        Shoring.line(server, c).ifPresent(out::add);
         TradeAgreements.line(server, c, t).ifPresent(out::add);
         Offers.line(server, c, t).ifPresent(out::add);
         out.addAll(Demands.lines(server, c, t));

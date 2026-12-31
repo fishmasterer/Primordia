@@ -30,6 +30,9 @@ public class WindupMeleeGoal extends MeleeAttackGoal {
     }
 
     @Override
+    public boolean canUse() { return !creature.temper().hangsBack(creature.getTarget()) && super.canUse(); }
+
+    @Override
     public void start() {
         super.start();
         if (ashore(mob.getTarget())) mob.getNavigation().stop();

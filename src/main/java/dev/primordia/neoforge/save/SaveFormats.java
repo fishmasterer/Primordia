@@ -899,11 +899,12 @@ public final class SaveFormats {
         return in;
     }
 
-    /** v3 (moves are chosen days ahead): {@code Plans}, none yet. {@code Old} says that towns which hold a city by now need no introduction to them. */
+    /** v3 (moves are chosen days ahead, and cities shore up): {@code Shores} and {@code Plans}, none yet. {@code Old} says that towns which hold a city by now need no introduction to them. */
     static CompoundTag rivalPlans(CompoundTag in) {
         CompoundTag plans = new CompoundTag();
         plans.putBoolean("Old", true);
         in.put("Plans", plans);
+        in.put("Shores", new CompoundTag());
         return in;
     }
 
