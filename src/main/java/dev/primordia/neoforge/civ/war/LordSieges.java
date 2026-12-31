@@ -416,7 +416,7 @@ public final class LordSieges {
         RivalActs.holder(server, c.id()).ifPresent(t -> {
             // Those of its garrison who are left are the lord's city's to keep, until they are bought back or let go.
             CityCaptives.taken(server, by, t, c, data.get(c.id()).map(x -> x.roster().garrison()).orElse(List.of()));
-            RivalCities.leave(server, c.id(), t.id(), 0, "taken by " + by.name());
+            RivalCities.leave(server, c.id(), t.id(), 0, "taken by " + by.name(), dev.primordia.neoforge.civ.rival.Races.nation(server, by.id()), dev.primordia.core.civ.rival.Bar.FORCE);
             RivalActs.tell(server, t, Notify.text("civ.lord_siege.lost", c.name(), lords.isEmpty() ? net.minecraft.network.chat.Component.literal(by.name()) : Roamers.who(server, lords.get(0))).withStyle(ChatFormatting.RED));
         });
         RivalCity now = data.get(c.id()).orElseThrow();

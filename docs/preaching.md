@@ -8,28 +8,28 @@ Numbers: `civ_tuning.json`, section `vehicles`.
 
 Park a vehicle with a horn, drum, harp or stage, and no weapon, within 24 blocks of a rival city's edge. Stay aboard, or have a guard
 crew work it or go there by itself (`docs/vehicle-orders.md`). Citizens come out to listen, day or night. Playing for them (below) is what
-wins them over. Left to itself, with a crew or with you just sitting there, a vehicle does half of what the table says every 10 seconds (a **tick**).
+wins them over. Left to itself, with a crew or with you just sitting there, a vehicle does half of what the table says. It is counted every 10 seconds.
 
 | What | Number | From |
 | --- | --- | --- |
-| Citizens one small horn, drum or harp wins in a tick | 0.15 | Spore |
+| Citizens one small horn, drum or harp wins in a minute | 0.15 | Spore's number, our minute |
 | Left to itself | x0.5 | ours |
 | All of them together, for each vehicle after the first | +15% | Spore's number; how it is added is ours |
 | A big horn, gong, organ or stage | x1.5 | ours |
 | A held Devout city | one step better, +0.5 | ours |
 | The city's mood (`TownMood.sway`) | x1.5 angry to x0.5 joyful | ours |
 | Its trait | Devout x1.5, Hermit x0.5, a Builder city of more Renown x0.5 | as other Influence |
-| Turned back in a tick, preaching or not | 0.02, and 0.02 for each Temple or Playhouse | ours |
+| Turned back in a minute, preaching or not | 0.06, and 0.05 for each Temple or Playhouse | ours |
 | What the city thinks of the town, for each citizen won over | -1 relation | Spore |
-| How long a tick is | 10 seconds | ours |
 
 Outshining and the Welcoming mark count as they do for all Influence.
 
-**The Influence bar is the share of the city that leans to you.** Preaching moves it by citizens; festivals, landmarks and visitors move
+**The Influence bar is full when half the city leans to you**, as in Spore: as many as still keep to their own ways. Somebody else's lead
+has to be won back first. Preaching moves the bar by citizens; festivals, landmarks and visitors move
 it as before. Only those won by preaching drift back, so `CityStanding.progress("preach", "swayed")` keeps how many they are, in
 hundredths of a citizen. At 100 the city joins as Kindred.
 
-A city turns the same number back whoever plays, so two Temples or Playhouses are more than one small horn can win against by itself.
+A city turns the same number back whoever plays, so one small horn left to itself wins next to nothing in most cities. Playing for the crowd is what does it.
 
 ## Playing for the crowd
 
@@ -41,8 +41,8 @@ the calls for both.
   beats and where it rests. Low notes are the drum's, middle ones the horn's and high ones the flute's. A half has 3 to 6 notes and goes at the tune's own
   tempo, no quicker than the dusk ritual. The whole tune goes at a hard song's speed (4 ticks a step).
 - **Stars**: two calls played back well are one star, three are two and all four three.
-- **Each star wins 1.5 citizens at once**, times what the town's vehicles there are good for beside one small horn, times the city's
-  mood and ways as in the table. Three stars with one horn are five minutes of a whole tick rate. The cap, the -1 relation and
+- **Each star wins 0.75 citizens at once**, times what the town's vehicles there are good for beside one small horn, times the city's
+  mood and ways as in the table. Three stars with one horn are a quarter of an hour of what the horn does with someone playing. The cap, the -1 relation and
   the drifting back are the same as for any citizen won by preaching.
 - **Again the same day** pays less: 100%, 75%, 50%, then 25% each time, for each town, city and online day. A set counts once its first call is over.
 - One set at a time for each vehicle, and for each town at a city. Getting off, driving out of reach, or the city no longer listening
