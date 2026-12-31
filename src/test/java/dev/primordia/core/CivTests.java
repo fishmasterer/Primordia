@@ -270,6 +270,7 @@ public final class CivTests {
         rivalActRules();
         rivalGrowth();
         dealtRing();
+        rivalMoves();
         governorRules();
         signalRules();
         charterRules();
@@ -3885,6 +3886,27 @@ public final class CivTests {
                 && !RivalActRules.canAbsorb(20, 11, 200) && !RivalActRules.canAbsorb(20, 5, 300));
         check("the nearest absorbable city", RivalActRules.absorbTarget(java.util.List.of(new RivalActRules.Partner<>("a", false, true, 10),
                 new RivalActRules.Partner<>("b", false, false, 90), new RivalActRules.Partner<>("c", false, false, 50))).orElse("").equals("c"));
+    }
+
+    static void rivalMoves() {
+        var F = Bar.FORCE; var I = Bar.SWAY; var T = Bar.TRADE;
+        check("moves: one at a time until 4 cities, then two", MoveRules.atOnce(1) == 1 && MoveRules.atOnce(3) == 1 && MoveRules.atOnce(4) == 2 && MoveRules.atOnce(8) == 2);
+        check("moves: every 3 dawns, 4 on easy and 2 on hard", MoveRules.gap(dev.primordia.core.civ.CivDifficulty.NORMAL) == 3 && MoveRules.gap(dev.primordia.core.civ.CivDifficulty.EASY) == 4 && MoveRules.gap(dev.primordia.core.civ.CivDifficulty.HARD) == 2);
+        check("moves: chosen a dawn before the town is warned, sooner with a Watchtower", !MoveRules.choose(7, 10, 0) && MoveRules.choose(8, 10, 0) && MoveRules.choose(6, 10, 2) && !MoveRules.choose(5, 10, 2));
+        check("moves: a friend never attacks, and nobody does with fewer than the Defenders", MoveRules.force(50, 10, 0) == MoveRules.Door.SHUT && MoveRules.force(9, 10, -10) == MoveRules.Door.SHUT
+                && MoveRules.force(10, 10, -10) == MoveRules.Door.HALF && MoveRules.force(20, 10, -10) == MoveRules.Door.OPEN);
+        var third = java.util.Map.of(F, 1 / 3.0, I, 1 / 3.0, T, 1 / 3.0);
+        var doors = java.util.Map.of(F, MoveRules.Door.SHUT, I, MoveRules.Door.OPEN, T, MoveRules.Door.HALF);
+        var n = new java.util.EnumMap<Bar, Integer>(Bar.class);
+        for (int i = 0; i < 3000; i++) n.merge(MoveRules.way(third, doors, i / 3000.0).orElseThrow(), 1, Integer::sum);
+        check("moves: an open door counts twice a half open one, and a shut one never: " + n, !n.containsKey(F) && Math.abs(n.get(I) - 2000) < 3 && Math.abs(n.get(T) - 1000) < 3);
+        check("moves: none with every door shut, and one at the very end of the roll", MoveRules.way(third, java.util.Map.of(), 0.5).isEmpty() && MoveRules.way(third, doors, 1).isPresent());
+        check("moves: a nation goes only by the ways it leans to", MoveRules.way(java.util.Map.of(T, 1.0), doors, 0.1).orElseThrow() == T && MoveRules.way(java.util.Map.of(F, 1.0), doors, 0.1).isEmpty());
+        var town = new java.util.UUID(1, 1); var city = new java.util.UUID(2, 2);
+        var m = new RivalMove(new java.util.UUID(3, 3), town, city, I, 8, 10);
+        check("moves: the stages of one in their order", MoveRules.stage(m, 8, 0, false, false, 0) == RivalMove.Stage.EYES && MoveRules.stage(m, 9, 0, false, false, 0) == RivalMove.Stage.CHOSEN
+                && MoveRules.stage(m, 10, 0, true, false, 0) == RivalMove.Stage.ROAD && MoveRules.stage(m, 11, 0, true, true, 40) == RivalMove.Stage.LEADING && MoveRules.stage(m, 12, 0, true, true, 75) == RivalMove.Stage.LAST_PUSH);
+        check("moves: a first town never comes to the last push", MoveRules.stage(new RivalMove(m.from(), town, town, I, 8, 10), 12, 0, true, true, 90) == RivalMove.Stage.LEADING);
     }
 
     static void dealtRing() {
