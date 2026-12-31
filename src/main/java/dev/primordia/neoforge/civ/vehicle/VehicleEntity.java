@@ -560,6 +560,13 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     /** Whether enough troops walk with it to push a heavy one that has no engine, whoever drives, and to lift it over a block. */
     private boolean pushed;
+    /** Whom a crew under {@code FOLLOW} goes after. */
+    @Nullable UUID crewLeader() {
+        return crewLeader;
+    }
+
+    /** Its crew in the air. */
+    private final Flier flier = new Flier();
     /** How high a step they lift it over. */
     private double heave = 1;
 
@@ -1110,6 +1117,19 @@ public class VehicleEntity extends LivingEntity implements Decked {
     private boolean fly(Vec3 input) {
         boolean helm = getControllingPassenger() instanceof Player p && !knockedOut() && VehicleRules.canDrive(design, dev.primordia.neoforge.form.Movement.drawnHeight(p));
         boolean storm = level().isThundering(), closed = AirRules.shut(shut, getX(), getZ());
+        dev.primordia.core.civ.vehicle.AirPilot.Order told = null;
+        double keys = input.z, top = design.frame().stats().airSpeed();
+        if (!helm && !level().isClientSide && Flier.crewed(this)) { // its crew gives the orders a pilot's keys would
+            told = flier.order(this, turnRate(), getDeltaMovement().horizontalDistance() * 20);
+            lift = told == null ? 0 : told.lift();
+            helm = true;
+            top *= 1 + skill().speed();
+            if (aloft && told != null) {
+                keys = told.on() ? 1 : 0;
+                setYRot(skill().turned(getYRot(), told.yaw()));
+                yBodyRot = yHeadRot = getYRot();
+            }
+        }
         float yaw = getYRot() * Mth.DEG_TO_RAD;
         Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)), v = getDeltaMovement();
         double along = v.x * fwd.x + v.z * fwd.z;
@@ -1120,8 +1140,8 @@ public class VehicleEntity extends LivingEntity implements Decked {
             if (!helm || lift <= 0 || !stands || !AirRules.lifts(flies, along * 20, storm, closed)) return false;
             aloft = true;
         }
-        double want = AirRules.ahead(flies, design.frame().stats().airSpeed(), input.z, helm, along * 20) / 20;
-        if (flies == AirRules.Kind.PLANE && helm) want = Handling.pitched(want * 20, design.frame().stats().airSpeed(), lift > 0 && high() >= flies.ceiling ? 0 : lift) / 20;
+        double want = AirRules.ahead(flies, top, keys, helm, along * 20) / 20;
+        if (flies == AirRules.Kind.PLANE && helm) want = Handling.pitched(want * 20, top, lift > 0 && high() >= flies.ceiling ? 0 : lift) / 20;
         double next = along + Mth.clamp(want - along, -0.02, 0.02);
         double climb = knockedOut() ? -AirRules.DROP : AirRules.climb(flies, next * 20, high(), lift, helm, storm, closed);
         double vy = v.y + Mth.clamp(climb / 20 - v.y, -0.03, 0.03);
