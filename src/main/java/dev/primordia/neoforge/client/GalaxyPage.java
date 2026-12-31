@@ -262,7 +262,7 @@ final class GalaxyPage {
             f.say(Tidepool.title(Tidepool.fitTitle(font, Tidepool.tr("voyage.map.title"), (int) (w * 0.5))), EDGE, 9, WHITE, 0);
             int need = nation.getInt("Need");
             if (!narrow() && !clues && need > 0) f.say(Component.literal(Tidepool.fit(font, Tidepool.tr(counts.size() < need ? "voyage.map.goal" : "voyage.map.goal.met", need), (int) (w * 0.5))), EDGE, 24, SOFT, 0);
-            List<String> nations = marks.drawTally(f, font, mx, my);
+            List<String> nations = marks.drawTally(f, font, mx, my, null);
             overNations = nations != null && my > (narrow() ? 34 : 48);
             if (nations != null) tip = split(font, nations);
             String cut = foot(f, font);

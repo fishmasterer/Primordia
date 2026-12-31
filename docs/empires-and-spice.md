@@ -586,8 +586,9 @@ Calls added: `welcome`, `friendly` and `alliance` (`Calls.Kind`), with their lin
 | Spore does | We do | Why it differs |
 | --- | --- | --- |
 | 3 interceptors rise when you reach a star of an empire hostile to or at war with you | the same, 3, in the star's space | one flight a visit for each town, however many of it come; the visit ends 5 seconds after its last ship leaves |
+| Allies' ships fight beside you | each takes one interceptor on itself, the oldest the oldest, and the rest go for the pilots | so an ally counts for one whoever flies best |
 | They leave when you are beaten, make peace or leave | the same | crippled ships are left alone |
-| A planet's own ships circle it, defend it, and one is rebuilt every 30 s | the same: 2 to 4 by the highest rank present (our numbers) | never more than 8 ships about one place; each town the planet fights meets a set of its own, by its own rank, and towns at peace share one that fights nobody |
+| A planet's own ships circle it, defend it, and one is rebuilt every 30 s | the same: 2, and 3 at stars past a level 4 drive's hop from home (our numbers) | never more than 8 ships about one place; each town the planet fights meets a set of its own, and towns at peace share one that fights nobody |
 | They fight those the empire is hostile to, or who shot first | the same | what one town did is never held against another there |
 | Attacking a planet calls 3 interceptors after 30 s | the same | one call a visit |
 | Merchants fly from planet to planet unarmed, and drop no money | the same, 5 minutes a trip and 1 on the ground (our numbers) | worked out from the seed and the clock, so everyone sees the same ship |
@@ -623,8 +624,16 @@ one it isn't at war with. Every number is a first value for playtests.
   new captain, two later. The freighter waits where it is. Beaten, its empire feels `ship_helped` for every town there,
   and the nearest pilot gets a lot. With no pilot near for 3 minutes, half of them get away and half are lost. Not
   helping costs nothing. Never on Peaceful.
+- **Escort one** (`ESCORT` with `star#trip` for a target; `Errands.asks`, a `Jobs.source`). One of an empire's freighters at a time asks for
+  company: on its board, or hailed on its way out from its star, if your drive reaches where it is going. It waits up to a day. Within 96
+  blocks it comes alongside and flies as any escort does (`Escorts`), with one Corsair on the way for a new captain and two later. Seen in,
+  its load lands at once. Lost, its post goes short and the empire remembers a `job_failed`. Leave it, and it goes on alone. 900, +6.
+- **Rescue one** (`DISTRESS`, `star#trip`). Now and then, once a day at most, a freighter at a star within your drive's jump calls: raiders
+  are on it, and it holds out 10 minutes. The job opens if the board has room, and helping counts without it too. 900, +6, beside the thanks above.
+- A job goes without a word against you when its freighter lands, leaves or is lost before you came.
 - **Not a nuisance:** a ship calls a pilot once a visit to a star, in one line of chat, never in a fight and never from
-  an empire that is after them.
+  an empire that is after them. The client's `shipRadio` narrows it: `ALL`, `HELP` (ships in trouble, and allies) or `MINE` (only those of a
+  job your town has open).
 
 ### Taking a star by war
 
@@ -715,6 +724,12 @@ hail before can still be done, by the same acts and the same server checks; the 
   galaxy of 300 stars (0.49 of its radius in any), so the way to the Kiln is about 7 hops with 2 or 3 stops at their stars, 17 energy, and
   interceptors at each while at war. Spore's drives fail near the Grox the same way; the numbers are ours. Where the stars lie
   too thinly the hop is as long as it takes, so the Kiln can be reached in every galaxy. Picking it on the map plots the route.
+- **The stops** (`core/voyage/fight/StopRules`, `neoforge/voyage/GloamStops`), for a town at war with them. Three interceptors rise for one
+  pilot, one more for each other pilot of the town, 5 at most. While one flies within 64 blocks the drive charges at a fifth of its speed,
+  40 seconds for a plain one, and a hit still sets it back by half; one that is stopped or beaten doesn't hold it. Nothing fills the tank
+  but a base of the town's own. Every ally sends a ship for the trip, 5 at most whatever the pilot's badges, and one lost comes again after
+  the next dawn. Beaten, a stop stays clear for the town until dawn (`GloamStops.beaten`); with one of them taken whole, for three dawns
+  (`GloamStops.taken`, for boarding to call). Clear stops are kept in memory: a restart brings the interceptors back.
 - **The heart** is the inner half of it, with the Kiln in the middle. A drive below level 4 makes no hop further in there; any
   drive may leave, and home is free as ever. The level 5 drive hops 1.4 times as far there. This is the only gate to the
   Kiln: Waymarks' marks used to be one, and now pay DNA, a badge and a relic.

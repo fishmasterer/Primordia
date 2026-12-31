@@ -214,6 +214,16 @@ swimming into things. A bite while sprint-swimming is a **strike** and lands 1.5
 here). A Shellmite's **shell** halves a bite unless you have fangs or a snout barb to crack it, so those found parts
 matter beyond the diet. A bitten Glimmerfry that survives **darts** away from the biter, so a school is chased down.
 
+**Things to open** (`core/tidepool/PoolFinds`, `neoforge/tidepool/PoolFind`), Spore's food that is too big, its eggs and its ice. One lies 6 to 12
+blocks from a Spawnling at a time, the next no sooner than 2 minutes after the last was opened, so they add little to the pace of growing. Only
+Spawnlings can touch them, they are never saved, and each who helped in the last 10 seconds has their own roll for the part.
+
+| Find | From step | By force | Without |
+| --- | --- | --- | --- |
+| Lump of food (of your diet) | 0 | 3 cracks. At steps 0 and 1 a plain bite only shoves it: charge it (1), or have fangs or a snout barb (1). From step 2 any bite cracks it. 5 bits in all | Swimmers that eat such food come to it from 8 blocks and gnaw a crack off every 4 seconds: eat its crumbs |
+| Eggs | 1 | 3 bites, a bit each | Keep within 3 blocks for 20 seconds: two hatch, and there is a roll for the part of their kind (Glimmerfry; Shellmite from step 2, Bloatfin from 3) |
+| Ice (cold water only) | 1 | 3 charges at step 4, or with fangs or a barb. 3 bits and a roll for the part of who is in it | Stay against it for 9 seconds, or zap it twice. Under the open sky it melts by day |
+
 **A part at every step** (`SwimParts.OFFERS`, `neoforge/tidepool/PartOffers`). Each step from 1 to 4 offers one of two parts, a hunter's or a
 grazer's, unlocked free: fangs or back spikes, a jet fin or quills, a snout barb or a spark gland, a sucker mouth or an ink sac. A small card at the right
 edge shows both until you pick with the third or fourth ability key, which do nothing else in the sea. Choices wait, oldest first, and are
