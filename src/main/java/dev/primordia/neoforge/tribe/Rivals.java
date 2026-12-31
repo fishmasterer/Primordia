@@ -84,6 +84,7 @@ public final class Rivals {
         RivalCamps.register();
         CampFight.register();
         EarlyPeoples.register();
+        EarlyDeeds.register();
         Villages.register();
         NetherCamps.register();
         RivalRaids.register();
@@ -982,6 +983,7 @@ public final class Rivals {
         Optional<RivalTribe> found = RivalSavedData.get(p.server).at(dim, pos.getX(), pos.getY(), pos.getZ());
         if (found.isEmpty()) return false;
         RivalTribe r = found.get();
+        if (EarlyDeeds.use(p, r, held)) return true;
         if (held.isEmpty() && p.isShiftKeyDown() && VillageRaids.start(p, r)) return true;
         if (Pledges.use(p, r, held)) return true;
         if (!mayDeal(p, r)) {
