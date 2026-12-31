@@ -60,13 +60,14 @@ public final class CrewGameTests {
                 friends.add(c);
                 helper.assertTrue(Tribes.adopt(p, c), "Friend " + i + " joins");
             }
-            helper.assertFalse(TribeRoles.setShare(p, tribe.id(), JobCatalogue.HAULER, 4), "A tribe without a town has no crews");
             Town town = Towns.found(p, hall, "Crewford").orElseThrow();
             UUID id = town.id();
-            helper.assertTrue(TribeRoles.setShare(p, id, JobCatalogue.HAULER, 4), "The leader sets a share");
-            helper.assertTrue(TribeRoles.work(p.server, now(p, id)).auto(), "Setting a share turns Auto on");
+            // Shares as a world from before citizens chose their work has them.
+            Crews.share(p.server, id, JobCatalogue.HAULER, 4);
+            TribeRoles.recheck(p.server, now(p, id));
             long many = at(now(p, id), JobCatalogue.HAULER);
-            TribeRoles.setShare(p, id, JobCatalogue.HAULER, 0);
+            Crews.share(p.server, id, JobCatalogue.HAULER, 0);
+            TribeRoles.recheck(p.server, now(p, id));
             helper.assertTrue(many >= 1 && at(now(p, id), JobCatalogue.HAULER) == 0, "Four blocks of haulers was " + many + ", none is none");
             helper.assertTrue(at(now(p, id), Roles.IDLE) == 0, "The rest take other work");
 
@@ -90,15 +91,61 @@ public final class CrewGameTests {
             helper.assertTrue(back.get().equals(data.get()) && back.get().towns().get(id).leaders().get(CrewShares.group(Roles.HUNTER)).equals(lead.getUUID()),
                     "Shares and leaders are saved");
 
-            helper.assertTrue(TribeRoles.setTarget(p, id, Roles.GATHERER, 1) && TribeRoles.work(p.server, now(p, id)).isLocked(Roles.GATHERER), "A number of your own is held");
+            helper.assertFalse(TribeRoles.setTarget(p, id, Roles.GATHERER, 1) || TribeRoles.setAuto(p, id, false), "Nobody sets a town's numbers any more");
             TribeRoles.setLeader(p, id, CrewShares.group(Roles.HUNTER), null);
             helper.assertTrue(Crews.leaders(p.server, now(p, id)).isEmpty(), "Nobody leads any more");
-            for (String job : dev.primordia.core.tribe.RoleSkills.JOBS) TribeRoles.setTarget(p, id, job, 0);
-            helper.assertTrue(at(now(p, id), Roles.IDLE) == 6, "Every number held at nothing leaves them free");
-            TribeRoles.putToWork(p, id);
-            helper.assertTrue(at(now(p, id), Roles.IDLE) == 0, "Put them to work gives each a job");
+            var work = dev.primordia.neoforge.tribe.TribeWorkData.get(p.server);
+            for (String job : dev.primordia.core.tribe.RoleSkills.JOBS) work.put(work.of(now(p, id)).withChiefTarget(job, 0));
+            TribeRoles.recheck(p.server, now(p, id));
+            helper.assertTrue(at(now(p, id), Roles.IDLE) == 6, "Numbers held in an older world are kept");
+            helper.assertTrue(Crews.view(p.server, now(p, id)).crews().stream().allMatch(c -> c.asked() == dev.primordia.neoforge.network.TownCrewsPayload.Crew.YOURS), "and shown as the player's own");
+            helper.assertTrue(TribeRoles.letChoose(p, id), "One button lets go of them all");
+            helper.assertTrue(at(now(p, id), Roles.IDLE) == 0 && Crews.of(p.server, id).shares().isEmpty() && work.of(now(p, id)).locked().isEmpty(), "Everyone finds work again");
         } finally {
             friends.forEach(CreatureEntity::discard);
+            TownGameTests.cleanUp(helper, tribe);
+        }
+        helper.succeed();
+    }
+
+    /** Citizens find their work from the buildings, and the player gives a job only to those they know by name. */
+    @GameTest(template = "floor", batch = "town_crews", timeoutTicks = 100)
+    public static void citizensFillTheJobsTheBuildingsAskFor(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = TownGameTests.chief(helper, p);
+        Stages.completeCurrent(p);
+        var hall = TownGameTests.hall(helper, p);
+        CreatureEntity friend = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1, 1, 1));
+        List<UUID> came = new ArrayList<>();
+        try {
+            friend.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+            friend.tame(p);
+            helper.assertTrue(Tribes.adopt(p, friend), "A friend joins");
+            UUID id = Towns.found(p, hall, "Workford").orElseThrow().id();
+            Tribes.storeFood(p.server, id, 500);
+            var before = now(p, id).members().stream().map(m -> m.id()).toList();
+            var houses = dev.primordia.neoforge.civ.TownSavedData.get(p.server);
+            for (int i = 1; i < 4; i++) houses.addBuilding(id, new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, dev.primordia.core.civ.CityPlan.plots(2).get(i), UUID.randomUUID(), true));
+            for (int i = 0; i < 9; i++) Tribes.moveIn(p.server, id, "", helper.absolutePos(new BlockPos(1 + i % 3, 1, 1 + i / 3)));
+            now(p, id).members().stream().map(m -> m.id()).filter(m -> !before.contains(m)).forEach(came::add);
+            helper.assertTrue(!came.isEmpty() && came.stream().noneMatch(m -> TribeRoles.known(now(p, id), m)), "Newcomers move in, whom nobody knows by name: " + came.size());
+            TribeRoles.recheck(p.server, now(p, id));
+            helper.assertTrue(at(now(p, id), JobCatalogue.MINER) == 0 && at(now(p, id), Roles.IDLE) == 0, "Nobody mines without a Works, and nobody is idle");
+
+            houses.addBuilding(id, new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.WORKS, dev.primordia.core.civ.CityPlan.plots(2).get(0), UUID.randomUUID(), true));
+            TribeRoles.recheck(p.server, now(p, id));
+            helper.assertTrue(at(now(p, id), JobCatalogue.MINER) == 3 && at(now(p, id), JobCatalogue.HAULER) == 2, "A Works fills its five places: " + TribeRoles.work(p.server, now(p, id)).targets());
+
+            helper.assertFalse(TribeRoles.pin(p, id, came.get(0), Roles.BUILDER), "A newcomer isn't given a job");
+            helper.assertTrue(TribeRoles.pin(p, id, friend.getUUID(), JobCatalogue.MINER) && TribeRoles.roleOf(now(p, id), friend.getUUID()).equals(JobCatalogue.MINER), "A friend is");
+            helper.assertTrue(at(now(p, id), JobCatalogue.MINER) == 3, "and the others fill in round them");
+            var work = dev.primordia.neoforge.tribe.TribeWorkData.get(p.server);
+            work.put(work.of(now(p, id)).withPin(came.get(0), Roles.BUILDER));
+            TribeRoles.recheck(p.server, now(p, id));
+            helper.assertTrue(work.of(now(p, id)).pins().keySet().equals(java.util.Set.of(friend.getUUID())), "A job an older world gave a newcomer is let go");
+        } finally {
+            came.forEach(c -> { if (helper.getLevel().getEntity(c) != null) helper.getLevel().getEntity(c).discard(); });
+            friend.discard();
             TownGameTests.cleanUp(helper, tribe);
         }
         helper.succeed();
