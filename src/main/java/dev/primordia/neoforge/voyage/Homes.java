@@ -190,17 +190,17 @@ public final class Homes {
         Bond had = HeadquartersData.get(p.server).bond(town.id(), empire).orElse(null);
         Component said;
         if (had != null) {
-            said = Notify.text("voyage.home.said_" + had.id());
-            notes.add(Notify.text("voyage.home.has_" + had.id(), had == Bond.UNION ? HomeRules.SHIPS : HomeRules.SHARE));
+            said = Notify.text("voyage.home.said." + had.id());
+            notes.add(Notify.text("voyage.home.has." + had.id(), had == Bond.UNION ? HomeRules.SHIPS : HomeRules.SHARE));
         } else {
             said = Notify.text("voyage.home.said");
             for (Bond b : Bond.values()) {
                 Optional<String> no = lacks(p.server, town.id(), empire, b);
-                notes.add(Notify.text("voyage.home.bar_" + b.id(), bar(p.server, town.id(), empire, b)));
+                notes.add(Notify.text("voyage.home.bar." + b.id(), bar(p.server, town.id(), empire, b)));
                 boolean paid = b == Bond.UNION || Money.payer(p, town.id(), HomeRules.PRICE).isPresent();
                 Component hint = no.isPresent() ? Notify.text("voyage.home.no." + b.id() + "." + no.get(), HomeRules.STANDING)
-                        : paid ? Notify.text("voyage.home.has_" + b.id(), b == Bond.UNION ? HomeRules.SHIPS : HomeRules.SHARE) : Notify.text("voyage.empire.no_money", Money.text(HomeRules.PRICE));
-                acts.add(new CityTalkPayload.Action(SIGN + b.id(), Notify.text("voyage.home.sign_" + b.id(), Money.text(HomeRules.PRICE)).getString(), hint.getString(), no.isEmpty() && paid));
+                        : paid ? Notify.text("voyage.home.has." + b.id(), b == Bond.UNION ? HomeRules.SHIPS : HomeRules.SHARE) : Notify.text("voyage.empire.no_money", Money.text(HomeRules.PRICE));
+                acts.add(new CityTalkPayload.Action(SIGN + b.id(), Notify.text("voyage.home.sign." + b.id(), Money.text(HomeRules.PRICE)).getString(), hint.getString(), no.isEmpty() && paid));
             }
         }
         acts.add(new CityTalkPayload.Action(BACK, Notify.text("voyage.table.back").getString(), "", true));
@@ -228,7 +228,7 @@ public final class Homes {
         if (b == Bond.PARTNERSHIP && !Money.payForTown(p, town.id(), HomeRules.PRICE, MoneyRules.STAR)) return;
         d.bind(town.id(), empire, b);
         int home = EmpireRealms.realms(p.server).get(empire).home();
-        Empires.tell(p.server, town.id(), Notify.Tone.NEWS, "voyage.home.signed_" + b.id(), p.getGameProfile().getName(), Empires.get(empire).map(Empire::name).orElse("?"),
+        Empires.tell(p.server, town.id(), Notify.Tone.NEWS, "voyage.home.signed." + b.id(), p.getGameProfile().getName(), Empires.get(empire).map(Empire::name).orElse("?"),
                 Galaxies.galaxy(p.server).star(home).map(Star::name).orElse("?"));
         HqFights.field(p.server, home).ifPresentOrElse(at -> VoyageMoments.homeWon(p.server, town.id(), at, b == Bond.PARTNERSHIP ? Light.TRADE : Light.INFLUENCE, p),
                 () -> VoyageMoments.starWon(p.server, town.id(), empire, home, b == Bond.PARTNERSHIP ? "bought" : "given"));
