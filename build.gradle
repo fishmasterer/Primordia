@@ -516,6 +516,13 @@ tasks.register('shipFightTests', JavaExec) {
     mainClass = 'dev.primordia.core.ShipFightTests'
 }
 tasks.named('check') { dependsOn 'shipFightTests' }
+tasks.register('crossingTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the Crossing board: the trip to the Kiln, its fights and its lines.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.CrossingTests'
+}
+tasks.named('check') { dependsOn 'crossingTests' }
 tasks.register('galaxyTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free galaxy, drive range and charting tests.'
@@ -571,6 +578,13 @@ tasks.register('dealTests', JavaExec) {
     mainClass = 'dev.primordia.core.DealTests'
 }
 tasks.named('check') { dependsOn 'dealTests' }
+tasks.register('errandTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the empires\' freighters: where one is, what its landing and its loss do, and how many fly.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.ErrandTests'
+}
+tasks.named('check') { dependsOn 'errandTests' }
 tasks.register('memoryTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of standing made of memories: caps, repeats, fading, peace and old worlds.'

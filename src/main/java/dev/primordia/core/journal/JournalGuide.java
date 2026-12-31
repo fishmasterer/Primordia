@@ -23,7 +23,7 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "jump", "swaphands", "evade", "style", "orders", "party", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "mark", "look", "cut", "boost", "giveup", "team", "skills", "heavy", "burrow", "testmenu");
+            "sneak", "jump", "swaphands", "evade", "style", "orders", "party", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "mark", "hail", "look", "cut", "boost", "giveup", "team", "skills", "heavy", "burrow", "testmenu");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -250,7 +250,7 @@ public final class JournalGuide {
                     "In a town, citizens find their own work from the buildings you place (see Crews). Each tool on a job board asks for one more: a pickaxe for a Miner, who fills the Town Chests with stone, a note block for a Crier, who entertains the town.")),
             new Page("huts", "Huts", List.of(
                     "Pick a hut on the Totem's Huts page and click the ground where it should stand. It takes some food, and less if there are logs and stone in the Totem's stores or a chest beside it. A crafted Hut Stake does the same on foot.",
-                    "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA.",
+                    "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA. Kin with nothing to do then level the ground round it.",
                     "A Den makes room for 4 more members (2 Dens at most). From the second hut on, each one grows your tribe's land.",
                     "To move a hut, sneak and use an empty hand on it, twice. It comes down and you get its stake back, to place again for no food.",
                     "Members sleep in a Den's straw beds and mend overnight, eat at the Larder at dawn, rest at the Mender's Hut when hurt and drum at the Drum Circle for Strength. A Watch Post shoots at raiders and monsters, with your Guards at its foot.",
@@ -1033,7 +1033,9 @@ public final class JournalGuide {
             new Page("empires", "Spice and Trade Posts", List.of(
                     "Every planet grows a spice. Your colony gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
                     "Each post buys three spices, never its own, and refuses the rest. Which three, and what each pays, changes every day, and prices drop as you sell. The first sale of each spice pays DNA.",
-                    "Many empires share the galaxy, each with its own temper and stars. Gifts of spice raise your standing with one. Talk to its envoy, or hail it from the galaxy map, for trade, jobs and treaties.")),
+                    "Many empires share the galaxy, each with its own temper and stars. Gifts of spice raise your standing with one. Talk to its envoy, or hail it from the galaxy map, for trade, jobs and treaties.",
+                    "Freighters carry spice between empires' stars. In space, fly up to one and press [key:hail] to buy from it, ask where it is bound or hear news. Where a load lands the price drops. Where one is lost, the post pays more.",
+                    "Raiders may find a freighter while you are at its star. Beat them and its empire thinks better of you. You can rob one too, once it is alone and badly hurt, but its empire won't forget it.")),
             new Page("hailing", "Talking with empires", List.of(
                     "At a star an empire holds, press Hail on the galaxy map. Its envoy at a Trade Post opens the same talk. The first of your town to speak to an empire makes first contact, and is named there.",
                     "The first time, choose how to greet them: friendly, proud or plain. Each kind of empire takes it its own way. The speaker's mood shows in its eyes, how it stands and what it says.",
@@ -1150,10 +1152,14 @@ public final class JournalGuide {
             new Page("eggs", "Eggs", List.of(
                     "Crouch and feed two adult companions of the same species. They find each other and lay an egg, sometimes two or three.",
                     "Place the egg to incubate it. Moss, a Nest or a fire beside it halves the wait.",
-                    "An egg takes one part from the land in its first third: fur from snow or ice, gills from water, glowing eyes from the dark, a spark gland from lightning close by. You must have found that part.",
-                    "Cold and water cancel each other out, and so do cold and fire. Right-click an egg with an empty hand to see what it takes and how long it has left.",
-                    "In its second third, warmth shapes its build. By a fire it grows slimmer and quicker; in snow or ice, bulkier and tougher, but slower to hatch. A Nest or moss only warms it. Its own young take after its parents, not its egg.",
+                    "Where you place it matters: snow, fire and the work it hears all change what hatches. See Hatchery.",
                     "Whoever places an egg raises the hatchling, so eggs can be traded. A hatchling is fragile until it grows up: feed it to speed that up.")),
+            new Page("hatchery", "Hatchery", List.of(
+                    "Right-click an egg with an empty hand to see how long it has left and what it is taking up. What it lies among changes it in each third of its time: first a part, then its build, then a job. Each crack in the shell ends a third.",
+                    "First third: snow or ice gives it fur, water gives it gills, the dark gives it glowing eyes and lightning close by gives it a spark gland. You must have found that part. Cold and water cancel each other out, and so do cold and fire.",
+                    "Second third: by a fire it grows slimmer and quicker; in snow or ice, bulkier and tougher, but slower to hatch. A Nest or moss only warms it. Its own young take after its parents, not its egg.",
+                    "Last third: work it hears within 8 blocks gives it a head start in that Nest job. A bell calls a Guard, chests a Hauler, crops or a composter a Gatherer, and building a Builder.",
+                    "Arrows and kills call a Hunter, note blocks and horns a Scout, and eating a Healer. The loudest wins, so wool between them keeps other work out. Redstone can ring a bell for you.")),
             new Page("remains", "Remains", List.of(
                     "A creature you bring down leaves remains. Look at its head, middle or rear and right-click to take that part. Sneak and right-click to feed on it.",
                     "A part from a clean kill, or from an alpha or bigger, goes into that species' body outline in your journal. Creatures you befriend teach you their parts too.",
@@ -1230,7 +1236,7 @@ public final class JournalGuide {
                     new Group("pack", "pack", "pack_fight", "creature_care", "team"),
                     new Group("body", "skills", "levels", "elements", "sea", "caves", "abilities", "style", "stealth"),
                     new Group("fight", "fighting", "made_weapons", "evade", "bosses", "downed", "apex"),
-                    new Group("home", "migration", "eggs", "remains", "handy"),
+                    new Group("home", "migration", "eggs", "hatchery", "remains", "handy"),
                     new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether")),
             new Chapter("tribe",
                     new Group("kin", "tribe", "kin", "jobs", "outfits"),

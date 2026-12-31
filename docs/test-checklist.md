@@ -95,6 +95,38 @@ In its second third, fire or cold round an egg shapes the hatchling's build.
 - [ ] Hurry a third egg once, then put both the campfire and the snow by it.
   - **Should happen:** It says that fire and cold cancel out.
 
+### Eggs and work
+
+In its last third, the work an egg hears gives the hatchling a head start in a Nest job.
+
+**Set it up:** Three eggs, a bell, a chest and wool.
+
+- [ ] Set an egg down and press Hurry the egg twice. Put the bell close by and ring it every two seconds, ten times.
+  - **Should happen:** A note rises from the egg each time it counts.
+- [ ] Use the egg with an empty hand.
+  - **Should happen:** It says it hears enough to become a Guard.
+- [ ] Press Hurry the egg.
+  - **Should happen:** It hatches, and a message says it has 5 of the 10 days that make it Seasoned.
+- [ ] With a second egg, open and close the chest as often as you ring the bell.
+  - **Should happen:** It says it hears too many kinds of work to choose one.
+- [ ] With a third, put wool between it and the bell, then ring.
+  - **Should happen:** No notes rise.
+
+### Level camp
+
+Kin fill the holes and cut the bumps of their camp, and the ground under its huts.
+
+**Set it up:** Your camp as one from before this, with bumps and holes round its Totem. Best on a hillside.
+
+- [ ] Use the Totem. Pick Level the camp, then Level it.
+  - **Should happen:** A message says they start. Not now leaves the camp as it is, and you can still pick it later.
+- [ ] Put a few blocks of your own on a bump, then watch the Totem.
+  - **Should happen:** Kin with nothing to do walk to the bumps and holes, dig and fill. The ground under your blocks stays.
+- [ ] Wait for the message that the camp is level, then dig a hole.
+  - **Should happen:** They leave your hole alone.
+- [ ] Place a hut on a slope and press Finish builds.
+  - **Should happen:** They fill the gaps under it, then even out the ground round it.
+
 ### Soldiers eat in place of pay
 
 Your fighters are your first soldiers, your Houses raise more, and all of them eat from your store.

@@ -542,6 +542,34 @@ allied ships have even places on one circle, and any that still come too near gi
 Shooting one down is the deed `ship_downed` with that empire (`ally_ship_downed` with its allies), for the shooter's
 town only. Nothing here is saved.
 
+### Freighters between the stars
+
+`core/voyage/errand` (pure) and `neoforge/voyage/Errands`, saved in `primordia_errands`. The merchant above is local
+traffic. A freighter is a real load: 4 lots of a star's spice, on its way to a star that buys it, of the same empire or
+one it isn't at war with. Every number is a first value for playtests.
+
+- **Where it is** follows from the errands' own clock: 5 minutes out from a planet, 2 between stars, 5 in. The clock
+  runs only while someone is on, so nothing lands and nothing is lost on an empty server. It is a ship only within 160
+  blocks of a pilot; every pilot at that star sees it on the strip.
+- **When one leaves.** Once a minute at most one starts, from the empires near a pilot: 3 trips an empire, 24 a server,
+  one load a day to a star. A star with a pilot and no freighter comes first.
+- **Landing** lowers that spice's price there by about a fifth for the day, as lots sold do (`ErrandRules.counts`
+  follows `SpiceRules.GLUT_STEP`).
+- **Lost**, its post is short: for up to 3 days it buys that spice whatever it buys that day, for no less than its worth
+  and a quarter more, until a load lands or that much is sold there. A post runs short once in 3 days at most.
+- **Hail** (`ShipHails`, Y or the action wheel, within 96 blocks): buy a lot out of its hold at the price of the post it
+  came from, ask where it is going (the star goes on your map) or for news, all of it true, or demand its load.
+- **Demand.** Once it has struck (alone, shield down, hull at 40% or less) it hands over half its load and its strongbox,
+  as terms do. Before that it refuses, and at a star of its own empire interceptors come in 30 seconds. Robbing it is the
+  deed `ship_robbed`; empires at war with its owner like it a little (`shared_enemy`, half). One that jumps away has
+  got away, and lands its load.
+- **Raiders** find one trip in four, part of the way, and only while a pilot is at the same star: one Corsair for a
+  new captain, two later. The freighter waits where it is. Beaten, its empire feels `ship_helped` for every town there,
+  and the nearest pilot gets a lot. With no pilot near for 3 minutes, half of them get away and half are lost. Not
+  helping costs nothing. Never on Peaceful.
+- **Not a nuisance:** a ship calls a pilot once a visit to a star, in one line of chat, never in a fight and never from
+  an empire that is after them.
+
 ### Taking a star by war
 
 `core/voyage/fight/StarWar` (pure), `neoforge/voyage/StarWars` (whose stars they are) and
