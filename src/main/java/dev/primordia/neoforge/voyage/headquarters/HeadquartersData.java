@@ -140,6 +140,7 @@ public final class HeadquartersData extends SavedData {
     }
 
     public void hire(UUID player, String empire, long until) {
+        hired.values().removeIf(day -> day <= until - dev.primordia.core.voyage.headquarters.OwnRules.WING_DAYS); // those that are over
         hired.put(player + "|" + empire, until);
         setDirty();
     }

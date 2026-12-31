@@ -416,8 +416,10 @@ public final class CityVisits {
 
     /** What a city's market keeper has of the city's own. */
     public static void goods(ServerPlayer pl, Entity e) {
-        if (e instanceof CreatureEntity m && roleOf(m).equals(KEEPER) && pl.level() instanceof PlanetLevel l)
-            PlanetCitizens.cityOf(m).ifPresent(c -> keeper(pl, m, l.dimension().location().toString(), cities(pl.server, l.dimension().location().toString()).cities().get(c.index())));
+        if (!(e instanceof CreatureEntity m) || !roleOf(m).equals(KEEPER) || !(pl.level() instanceof PlanetLevel l)) return;
+        String planet = l.dimension().location().toString();
+        Cities all = cities(pl.server, planet);
+        if (all != null) PlanetCitizens.cityOf(m).ifPresent(c -> keeper(pl, m, planet, all.cities().get(c.index())));
     }
 
     /** The place of an empire's headquarters that somebody keeps: its Exchange, for a city's market keeper. */

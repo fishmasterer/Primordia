@@ -172,7 +172,8 @@ public final class OwnPlaces {
     /** A ship of theirs flies with whoever hires it, as an ally's would. */
     private static List<Offer> warHall(ServerPlayer p, Town town, String empire) {
         Empire e = Empires.get(empire).orElse(null);
-        if (e == null || Empires.relation(p.server, town.id(), empire).stance() == Stance.ALLIED || EmpireShips.lent(p).contains(empire)) return List.of(); // an ally's comes for nothing
+        if (e == null || Empires.relation(p.server, town.id(), empire).stance() == Stance.ALLIED || EmpireShips.lent(p).contains(empire)
+                || EmpireShips.lent(p).size() >= Deeds.fleet(p)) return List.of(); // an ally's comes for nothing, and nobody's is sent home for a hired one
         return List.of(new Offer("wing", Notify.text("voyage.own.wing", Money.text(OwnRules.WING)), Notify.text("voyage.own.wing_hint", OwnRules.WING_DAYS), OwnRules.WING, MoneyRules.HEADQUARTERS, () -> {
             HeadquartersData.get(p.server).hire(p.getUUID(), empire, WorldClock.day(p.server) + OwnRules.WING_DAYS);
             EmpireShips.lend(p, empire, e);

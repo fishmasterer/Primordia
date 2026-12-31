@@ -78,7 +78,7 @@ in `primordia_headquarters`.
   worth, and tires of one as a post does (kept in `Empires.Data.glut` under `exchange|<empire>`). The ship may stand anywhere at the
   headquarters. A city's market keeper has the city's own goods too.
 - **A Trader's Floor** (their own place): the whole hold at the best price any post of that empire pays today, never under the Exchange's,
-  once in 3 days for a town (`Floor` in `primordia_headquarters`), with the same tiring.
+  once in 3 days for a town (`Used` in `primordia_headquarters`), with the same tiring.
 - **The place only its kind has** (`OwnRules`, `neoforge/voyage/OwnPlaces`), from 40 Standing. Once in 3 days for a town, or once for
   good at the Council and the Shrine. The day is kept in `Used`:
   | Kind | Place | Does |

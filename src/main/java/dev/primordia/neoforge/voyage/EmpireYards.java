@@ -109,6 +109,7 @@ public final class EmpireYards {
         int i = EmpireHails.index(arg);
         if (i < 0 || i >= offers.size()) return false;
         ShipLayout l = offers.get(i);
+        if (no.isEmpty() && HqMarket.elsewhere(p, town, empireId, l.shipClass())) no = Optional.of("yard_headquarters");
         if (no.isEmpty()) no = ship(p, l, found, money);
         if (refused(p, e, no)) return false;
         if (!Money.pay(p, Yards.shipPrice(l), MoneyRules.SHIP)) return false;

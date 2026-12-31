@@ -39,6 +39,11 @@ public final class HqMarket {
         return "exchange|" + empire;
     }
 
+    /** Whether what a sale was made at is an Exchange, and no post. */
+    static boolean exchange(String place) {
+        return place.startsWith("exchange|");
+    }
+
     private static ShipEntity hold(ServerPlayer p) {
         return Cargo.shipOf(p).or(() -> Voyage.Data.get(p.server).ship(p.getUUID()).flatMap(r -> Voyage.findBody(p.server, r)).filter(s -> s.level() == p.level() && s.distanceTo(p) <= NEAR)).orElse(null);
     }

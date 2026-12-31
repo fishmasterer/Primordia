@@ -14198,7 +14198,7 @@
   "primordia.msg.voyage.own.none.builder": "There is nothing left here that you can't build already.",
   "primordia.msg.voyage.own.none.scholar": "You have every chart of the way already, or no ship to take it.",
   "primordia.msg.voyage.own.none.envoy": "You are at war with nobody who would listen.",
-  "primordia.msg.voyage.own.none.warlike": "Their ship flies with you already.",
+  "primordia.msg.voyage.own.none.warlike": "Our ship flies with you already, or your fleet has no room for one.",
   "primordia.msg.voyage.own.none.devout": "Nobody you have met holds anything against you.",
   "primordia.msg.voyage.own.none.warden": "Nothing is ready to plant out.",
   "primordia.msg.voyage.own.none.minstrel": "Nobody aboard your ship is an engineer or a gunner with something left to learn.",

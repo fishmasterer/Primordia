@@ -785,7 +785,7 @@ public final class Empires {
         Standing.feel(p.server, town, empireId, EmpireDeeds.TRADE_DONE, 1, p);
         EmpireDeals.sold(p, town, empireId, e, s.id, sold);
         NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.SPICE_SOLD, s.id, sold));
-        NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.TRADE_POST, place));
+        if (!HqMarket.exchange(place)) NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.TRADE_POST, place));
         if (d.firstSales.computeIfAbsent(p.getUUID(), k -> new LinkedHashSet<>()).add(s.id))
             Progression.giveDna(p, SpiceRules.FIRST_SALE_DNA, "the first sale of a spice");
     }
