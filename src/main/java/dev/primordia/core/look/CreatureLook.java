@@ -1442,7 +1442,7 @@ public final class CreatureLook {
 
         int armPairs = 0;
         // Arms with art: upper and lower arm stretch between the swung joints; the hand keeps its pixels and its
-        // fingers follow the grip (open as the arm reaches, snapping shut at the end of a strike).
+        // fingers move by the clips of its own art (ArmGrip).
         for (int i = 0; i < placements.size(); i++) {
             PartPlacement p = placements.get(i);
             PartArt art = arts.get(p.partId());
@@ -1465,7 +1465,9 @@ public final class CreatureLook {
                     mount = new Mount(Hold.SOCKET, rest, side, kit.size(), shifted(rest, p.offset(), side, kit.size()));
                 }
                 held.add(mount);
-                arm(out, art, spine, rig, p, def, angle, k, motion, swing, on == null ? null : mount.drawn());
+                // A tool is in the right hand of the first pair (BodyMesher.holdPoint).
+                boolean holds = face.holding() && armPairs == 1 && (!p.mirror() || angle <= 180);
+                arm(out, art, spine, rig, p, def, angle, k, motion, swing, on == null ? null : mount.drawn(), holds);
             }
             mounts.put(i, held);
             own(owners, out, i);
@@ -1928,11 +1930,11 @@ public final class CreatureLook {
     /**
      * One arm from its art: ik_upper and ik_lower stretch between the shoulder, elbow and wrist that
      * {@link BodyMesher#armJoints} swings; the hand bone (with any grip_* fingers) is placed at the wrist, its -Y
-     * along the forearm and its front (-Z) toward the palm. The grip clip runs from open (0) to closed (1). A sculpted body
+     * along the forearm and its front (-Z) toward the palm. How the hand moves is {@link ArmGrip}'s. A sculpted body
      * gives its own shoulder ({@code sculptedShoulder}); otherwise the arm joins the side of the chest box.
      */
     private void arm(List<OrientedBox> out, PartArt art, BodyMesher.Spine spine, CreatureRig rig, PartPlacement p, PartDefinition def,
-                     double angleDeg, int side, CreatureRig.Motion motion, double attack, Vec3 sculptedShoulder) {
+                     double angleDeg, int side, CreatureRig.Motion motion, double attack, Vec3 sculptedShoulder, boolean holding) {
         double seg = clamp(p.seg(), 0, 1);
         Vec3 fwd = spine.tangentAt(seg);
         Vec3 radial = BodyMesher.radialDir(fwd, angleDeg);
@@ -1959,9 +1961,8 @@ public final class CreatureLook {
         // The hand bone's pivot lands on the wrist.
         Vec3 hp = hand.pivot();
         Vec3 o = j.wrist().sub(x.scale(hp.x() * PX)).sub(y.scale(hp.y() * PX)).add(z.scale(hp.z() * PX));
-        Map<String, Vec3> pose = new HashMap<>();
-        PartAnim.Clip grip = art.anim().clip("grip");
-        if (grip != null) add(pose, grip.sampleFraction(j.angles().grip()), 1);
+        Map<String, Vec3> pose = ArmGrip.pose(art.anim(), j.angles().grip(), attack, (motion == null ? 0 : motion.timeSeconds()) + ArmGrip.start(seed, side),
+                motion == null ? 1 : 1 - motion.moving(), holding);
         posePart(out, art, new Frame(o, x, y, z), pose, b -> art.geo().under(b, "hand"));
     }
 

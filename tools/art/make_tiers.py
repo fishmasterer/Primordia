@@ -204,17 +204,18 @@ def add_leg(T):
 
 
 def add_arm(T):
-    """Forearm spines at tier 2, an elbow blade at tier 3."""
-    lo = T.bones.get("ik_lower")
+    """Forearm spines at tier 2, an elbow blade at tier 3. They stand on the outside of the forearm, on the bone that rides along with it:
+    of ik_lower itself the game draws only the first cube."""
+    lo, on = T.bones.get("ik_lower"), "ik_lower_plus" if "ik_lower_plus" in T.bones else "ik_lower"
     if not lo or not lo.get("cubes"):
         return
-    x0, x1, y0, y1, z0, z1 = bbox(lo["cubes"])
+    x0, x1, y0, y1, z0, z1 = bbox([c for c in lo["cubes"] + T.bones[on].get("cubes", []) if min(c["size"]) > 0 and "rotation" not in c])
     h = y1 - y0
-    for k in (0.35, 0.7):
-        T.cube("ik_lower", [-0.5, y0 + h * k, z1], [1, 1, 2], horn)
+    for k in (0.3, 0.6) if T.t == 2 else (0.2, 0.45, 0.7):
+        T.cube(on, [-0.5, y0 + h * k, z0 - 2], [1, 1, 3], horn, [26, 0, 0], [0, y0 + h * k, z0])
     if T.t == 3:
-        T.cube("ik_lower", [-0.5, y1 - 2, z1], [1, 2, 3], horn)
-        T.cube("ik_lower", [-0.5, y1 - 1, z1 + 3], [1, 1, 2], horn)
+        T.cube(on, [-1, y1 - 3, z0 - 2], [2, 2, 3], horn, [30, 0, 0], [0, y1 - 2, z0])
+        T.cube(on, [-0.5, y1 - 2.6, z0 - 4], [1, 1, 3], horn, [30, 0, 0], [0, y1 - 2, z0])
 
 
 def add_mouth(T):
