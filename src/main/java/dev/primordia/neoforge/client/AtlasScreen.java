@@ -198,17 +198,13 @@ public class AtlasScreen extends Screen implements Slides {
         s.rebuildWidgets();
     }
 
-    /** Talk to its ruler, and to the city it wants. */
+    /** Talk to its ruler, and send a hero to the city it wants. */
     private FinePress[] nationPresses() {
         List<FinePress> out = new ArrayList<>();
         nation.of().places().stream().filter(p -> p.role() == AtlasNationPayload.Role.SEAT).findFirst()
                 .ifPresent(p -> out.add(FinePress.word(Tidepool.tr(narrow() ? "atlas.nation.talk.short" : "atlas.nation.talk", nation.of().ruler()), () -> talk(CityTalk.to(p.x(), p.z())))));
         nation.of().move().filter(m -> !m.first()).flatMap(m -> things.stream().filter(t -> t.is() == Is.CITY && nation.target(t.x(), t.z())).findFirst())
-                .ifPresent(t -> out.add(FinePress.gold(Tidepool.tr("atlas.nation.go", t.name()), () -> {
-                    choose(null);
-                    picked = t;
-                    closer();
-                })));
+                .ifPresent(t -> out.add(FinePress.gold(Tidepool.tr("atlas.nation.send", t.name()), () -> HeroPickScreen.askSend(t.x(), t.z()))));
         return out.toArray(FinePress[]::new);
     }
 
