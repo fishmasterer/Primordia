@@ -493,7 +493,12 @@ public final class Capitals {
             m.setYHeadRot(s.yaw());
             m.restrictTo(foot, passer ? 6 : 1);
             String role = u == HqPlan.Use.LEADER ? CityVisits.CHIEF : u == HqPlan.Use.GUARD ? CityVisits.GUARD
-                    : u == HqPlan.Use.KEEPER && plan.placeAt(s.x(), s.y(), s.z()).filter(HqPlace.EXCHANGE::equals).isPresent() ? CityVisits.KEEPER : "";
+                    : u == HqPlan.Use.KEEPER ? plan.placeAt(s.x(), s.y(), s.z()).map(x -> switch (x) {
+                        case EXCHANGE -> CityVisits.KEEPER;
+                        case YARD -> CityVisits.YARD;
+                        case OWN -> CityVisits.OWN;
+                        default -> "";
+                    }).orElse("") : "";
             if (!role.isEmpty()) m.getPersistentData().getCompound(PlanetCitizens.TAG).putString(CityVisits.ROLE, role);
             out.put(i, m.getUUID());
         }

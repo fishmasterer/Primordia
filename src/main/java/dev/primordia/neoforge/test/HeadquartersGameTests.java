@@ -278,6 +278,52 @@ public final class HeadquartersGameTests {
                 }).thenSucceed();
     }
 
+    /** Each kind's own place does for a town what its keeper says, and is paid once in a while. */
+    @GameTest(template = "floor", batch = "headquarters_own", timeoutTicks = 400)
+    public static void ownPlacesDoWhatTheySay(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerPlayer p = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        var town = dev.primordia.neoforge.civ.Towns.found(p, TownGameTests.hall(helper, p), "Ownling").orElseThrow();
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        List<String> known = EmpireRealms.realms(server).keySet().stream().filter(id -> dev.primordia.neoforge.voyage.Empires.get(id).filter(e -> !e.core()).isPresent()).sorted().limit(3).toList();
+        String host = known.get(0), foe = known.get(1), sore = known.get(2);
+        java.util.function.BiConsumer<String, Stance> standing = (id, stance) -> dev.primordia.neoforge.faction.Relations.restore(server, dev.primordia.core.faction.Side.town(town.id()),
+                dev.primordia.core.voyage.Empire.side(id), new dev.primordia.core.faction.Relation(stance == Stance.WAR ? -60 : 45, stance, 0, -1, 0));
+        standing.accept(host, Stance.NEUTRAL);
+        standing.accept(foe, Stance.WAR);
+        standing.accept(sore, Stance.NEUTRAL);
+        java.util.function.Function<HqKind, List<String>> has = k -> dev.primordia.neoforge.voyage.OwnPlaces.forTestsOffers(p, k, host);
+        java.util.function.BiPredicate<HqKind, String> does = (k, id) -> dev.primordia.neoforge.voyage.OwnPlaces.forTestsDo(p, k, host, id);
+
+        helper.assertTrue(has.apply(HqKind.BUILDER).size() == 6 && does.test(HqKind.BUILDER, "gloam_tank") && dev.primordia.neoforge.voyage.Voyage.found(p).contains("maker:gloam:tank")
+                && has.apply(HqKind.BUILDER).size() == 5, "The Foundry sells what no yard does, each once: " + has.apply(HqKind.BUILDER));
+
+        helper.assertTrue(has.apply(HqKind.ENVOY).equals(List.of(foe)) && does.test(HqKind.ENVOY, foe) && has.apply(HqKind.ENVOY).isEmpty(), "The Council ends the war: " + has.apply(HqKind.ENVOY));
+
+        dev.primordia.neoforge.voyage.Standing.forTestsFeel(server, town.id(), sore, dev.primordia.core.voyage.EmpireDeeds.TRIBUTE_WITHHELD, 1);
+        int before = dev.primordia.neoforge.voyage.Standing.forTestsTotal(server, town.id(), sore);
+        helper.assertTrue(has.apply(HqKind.DEVOUT).contains(sore) && !has.apply(HqKind.DEVOUT).contains(host) && does.test(HqKind.DEVOUT, sore)
+                && dev.primordia.neoforge.voyage.Standing.forTestsTotal(server, town.id(), sore) > before, "The Shrine has a grudge forgotten: " + has.apply(HqKind.DEVOUT));
+
+        helper.assertTrue(does.test(HqKind.WARLIKE, "wing") && dev.primordia.neoforge.voyage.EmpireShips.forTestsFleet(p).contains(host), "The War Hall lends a ship");
+        dev.primordia.neoforge.voyage.EmpireShips.forTestsSecond(p);
+        helper.assertTrue(dev.primordia.neoforge.voyage.EmpireShips.forTestsFleet(p).contains(host) && has.apply(HqKind.WARLIKE).isEmpty(), "Which stays without an alliance, and one is enough");
+        dev.primordia.neoforge.voyage.headquarters.HeadquartersData.get(server).hire(p.getUUID(), host, 0);
+        dev.primordia.neoforge.voyage.EmpireShips.forTestsSecond(p);
+        helper.assertTrue(!dev.primordia.neoforge.voyage.EmpireShips.forTestsFleet(p).contains(host), "Until its days are over");
+
+        helper.assertTrue(does.test(HqKind.WARDEN, "set0") && p.getInventory().countItem(net.minecraft.world.item.Items.OAK_SAPLING) == 8, "The Garden gives a set of plants");
+        helper.assertTrue(has.apply(HqKind.SCHOLAR).isEmpty() && has.apply(HqKind.MINSTREL).isEmpty(), "Without a ship there is nothing to chart for, and nobody to teach");
+        var data = dev.primordia.neoforge.voyage.Voyage.Data.get(server);
+        data.putShip(dev.primordia.core.voyage.ShipRecord.fresh(p.getUUID(), dev.primordia.core.voyage.Hull.DART));
+        helper.assertTrue(has.apply(HqKind.SCHOLAR).equals(List.of("charts")) && does.test(HqKind.SCHOLAR, "charts") && has.apply(HqKind.SCHOLAR).isEmpty(), "The Archive charts the way, once: " + has.apply(HqKind.SCHOLAR));
+        int centre = Galaxies.galaxy(server).centre().address();
+        helper.assertTrue(!Galaxies.Data.get(server).charted(town.id()).contains(centre), "But for the Kiln's own star");
+        helper.succeed();
+    }
+
     // ---- cities -----------------------------------------------------------------------------------------------
 
     /** The home world of an empire whose headquarters is a city, level and wooded, with nobody on it yet. */
@@ -363,6 +409,8 @@ public final class HeadquartersGameTests {
                     p.teleportTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 2.5);
                     PlanetPeoples.forTestsTick(server);
                     helper.assertTrue(Capitals.forTestsShown(level, city(server, level)).stream().anyMatch(m -> m.distanceToSqr(stand.getCenter()) < 4), "The leader is there");
+                    helper.assertTrue(java.util.stream.Stream.of(HqPlace.EXCHANGE, HqPlace.YARD, HqPlace.OWN).allMatch(x -> Capitals.forTestsShown(level, city(server, level)).stream()
+                            .anyMatch(m -> dev.primordia.neoforge.voyage.people.CityVisits.keeps(m).filter(x::equals).isPresent())), "So is who keeps the Exchange, the Yard and their own place");
                     end(server, level, p, helper, round);
                 }).thenSucceed();
     }

@@ -169,9 +169,19 @@ public final class HqVisits {
         return here(p).filter(h -> (HqPeople.leads(h, e) || dev.primordia.neoforge.voyage.people.CityVisits.leads(e)) && open(p, h.empire(), HqPlace.SEAT));
     }
 
+    /** A player speaks to whoever keeps the Exchange, the Yard or the place only this kind has. Whether that was all there is to say. */
+    public static boolean keeper(ServerPlayer p, Here h, HqPlace place, net.minecraft.world.entity.Entity keeper) {
+        if (!open(p, h.empire(), place)) return true;
+        if (dev.primordia.neoforge.voyage.HqMarket.buys(h, place)) dev.primordia.neoforge.voyage.HqMarket.talk(p, h, place, keeper);
+        else if (place == HqPlace.OWN) dev.primordia.neoforge.voyage.OwnPlaces.talk(p, h, keeper);
+        else if (place == HqPlace.YARD) Empires.open(p, dev.primordia.neoforge.voyage.Galaxies.STAR + h.star());
+        else return false;
+        return true;
+    }
+
     /** The place somebody keeps in a headquarters. */
     public static Optional<HqPlace> keeps(Here h, net.minecraft.world.entity.Entity e) {
-        return HqPeople.keeps(h, e).or(() -> dev.primordia.neoforge.voyage.people.CityVisits.keeps(e) ? Optional.of(HqPlace.EXCHANGE) : Optional.empty());
+        return HqPeople.keeps(h, e).or(() -> dev.primordia.neoforge.voyage.people.CityVisits.keeps(e));
     }
 
     /** The empire at whose headquarters a ship lies, at a berth or landed before a city, while it holds it. */

@@ -175,10 +175,8 @@ final class HqPeople {
             case LEADER -> HqVisits.leader(p, h, m);
             case KEEPER -> {
                 HqPlace place = h.plan().placeAt(s.x(), s.y(), s.z()).orElse(HqPlace.DOCK);
-                if (!HqVisits.open(p, h.empire(), place)) return;
-                if (dev.primordia.neoforge.voyage.HqMarket.buys(h, place)) dev.primordia.neoforge.voyage.HqMarket.talk(p, h, place, m);
-                else if (place == HqPlace.YARD) Empires.open(p, Galaxies.STAR + h.star());
-                else if (place == HqPlace.DOCK && dev.primordia.neoforge.voyage.Commissions.owed(p, h.empire())) Notify.bar(p, Notify.Tone.NEWS, "voyage.commission.dock_says");
+                if (HqVisits.keeper(p, h, place, m)) return;
+                if (place == HqPlace.DOCK && dev.primordia.neoforge.voyage.Commissions.owed(p, h.empire())) Notify.bar(p, Notify.Tone.NEWS, "voyage.commission.dock_says");
                 else Notify.bar(p, Notify.Tone.NOTE, place == HqPlace.DOCK ? "voyage.headquarters.dock_says" : "voyage.headquarters.keeper_says", who);
             }
             case ENVOY -> Notify.bar(p, Notify.Tone.NOTE, "voyage.headquarters.envoy_says", who, HqVisits.empire(h.empire()));

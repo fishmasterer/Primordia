@@ -15,6 +15,7 @@ import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlan;
 import dev.primordia.core.voyage.headquarters.HqPlace;
 import dev.primordia.core.voyage.headquarters.HqSites;
+import dev.primordia.core.voyage.headquarters.OwnRules;
 
 import java.util.List;
 import java.util.Optional;
@@ -164,7 +165,14 @@ public final class HeadquartersTests {
         check("the first lot at its worth", ExchangeRules.pays(salt.base, 0) == salt.base);
         check("the next at less", ExchangeRules.pays(salt.base, 0, 2) < 2 * salt.base && ExchangeRules.pays(salt.base, 0, 2) == ExchangeRules.pays(salt.base, 0) + ExchangeRules.pays(salt.base, 1));
         check("a post's good day pays more", ExchangeRules.floor(salt, 3 * salt.base) == 3 * salt.base && ExchangeRules.floor(salt, 0) == salt.base);
-        check("the Floor rests three days", ExchangeRules.rest(-1, 5) == 0 && ExchangeRules.rest(5, 5) == 3 && ExchangeRules.rest(5, 8) == 0);
+        check("an own place rests three days", OwnRules.rest(HqKind.TRADER, -1, 5) == 0 && OwnRules.rest(HqKind.TRADER, 5, 5) == 3 && OwnRules.rest(HqKind.TRADER, 5, 8) == 0);
+        check("a Council and a Shrine do it once", OwnRules.rest(HqKind.ENVOY, 5, 500) == -1 && OwnRules.rest(HqKind.DEVOUT, -1, 5) == 0);
+        var sizes = dev.primordia.core.voyage.FoodWeb.Size.values();
+        java.util.Set<String> plants = new java.util.HashSet<>();
+        for (var set : OwnRules.SETS) for (int i = 0; i < sizes.length; i++) {
+            var plant = dev.primordia.core.voyage.FoodWeb.plant(set.get(i)).orElse(null);
+            check("a set has a small plant, a bush and a tree, all its own: " + set.get(i), plant != null && plant.size() == sizes[i] && plants.add(plant.species()));
+        }
     }
 
     private static void check(String what, boolean ok) {

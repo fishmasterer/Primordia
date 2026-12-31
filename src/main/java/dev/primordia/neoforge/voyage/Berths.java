@@ -131,7 +131,7 @@ public final class Berths {
             Optional<Job> job = Job.byId(b.job()).filter(j -> open.contains(j) && !taken.contains(j) && CrewWork.pips(j, can) > 0);
             job.ifPresent(taken::add);
             kept.add(b);
-            out.add(new Mate(b.id(), b.owner(), seen.name, seen.body, can, job, job.map(j -> CrewWork.pips(j, can)).orElse(0), b.fed() == day(server)));
+            out.add(new Mate(b.id(), b.owner(), seen.name, seen.body, can, job, job.map(j -> OwnPlaces.pips(server, b.id(), j, CrewWork.pips(j, can))).orElse(0), b.fed() == day(server)));
         }
         if (kept.size() < store.berths.size()) {
             store.berths.clear();

@@ -11,9 +11,6 @@ import dev.primordia.core.voyage.SpiceRules;
 public final class ExchangeRules {
     private ExchangeRules() {}
 
-    /** Days between two sales on a Trader's Floor. */
-    public static final int FLOOR_DAYS = 3;
-
     /** What a lot fetches, of a spice sold here lately so many times. */
     public static int pays(int worth, int glut) {
         return Math.max(1, (int) Math.round(worth * SpiceRules.glutFactor(glut)));
@@ -29,10 +26,5 @@ public final class ExchangeRules {
     /** The worth of a lot on the Floor: the best price a post pays today, and never less than the Exchange's. */
     public static int floor(Spice s, int best) {
         return Math.max(s.base, best);
-    }
-
-    /** Days until the Floor is open to a town again, 0 if it is now. */
-    public static long rest(long last, long day) {
-        return last < 0 ? 0 : Math.max(0, FLOOR_DAYS - (day - last));
     }
 }

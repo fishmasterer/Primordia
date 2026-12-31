@@ -157,7 +157,7 @@ public final class EmpireShips {
 
     private static void second(ServerPlayer p, EmpireRealms.Data d, @Nullable Town town, String key, String empireId) {
         Empire e = Empires.get(empireId).orElse(null);
-        if (town == null || e == null || Empires.relation(p.server, town.id(), empireId).stance() != Stance.ALLIED) {
+        if (town == null || e == null || Empires.relation(p.server, town.id(), empireId).stance() != Stance.ALLIED && !OwnPlaces.hired(p, town.id(), empireId)) {
             d.lent.remove(key);
             d.setDirty();
             sendHome(p, empireId);

@@ -38,8 +38,12 @@ public final class HeadquartersData extends SavedData {
     private final Map<String, int[]> bars = new TreeMap<>();
     /** By town and empire: the commission done that its leader has yet to pay. */
     private final Map<String, String> owed = new TreeMap<>();
-    /** By town and empire: the day the town last sold on its Trader's Floor. */
-    private final Map<String, Long> floor = new TreeMap<>();
+    /** By town and empire: the day the town last had something of the place only that headquarters has. */
+    private final Map<String, Long> used = new TreeMap<>();
+    /** By player and empire: the day a hired ship goes home. */
+    private final Map<String, Long> hired = new TreeMap<>();
+    /** Shipmates a Stage has taught, as their id and the job. */
+    private final java.util.Set<String> trained = new java.util.TreeSet<>();
     /** The empires whose station found no free place when somebody last came. */
     private final java.util.Set<String> none = new java.util.TreeSet<>();
     /** The day this world got headquarters; -1 until it is known. */
@@ -120,13 +124,32 @@ public final class HeadquartersData extends SavedData {
         setDirty();
     }
 
-    /** The day a town last sold on a Trader's Floor, or -1. */
-    public long floor(UUID town, String empire) {
-        return floor.getOrDefault(town + "|" + empire, -1L);
+    /** The day a town last had something of an empire's own place, or -1. */
+    public long used(UUID town, String empire) {
+        return used.getOrDefault(town + "|" + empire, -1L);
     }
 
-    public void floored(UUID town, String empire, long day) {
-        floor.put(town + "|" + empire, day);
+    public void use(UUID town, String empire, long day) {
+        used.put(town + "|" + empire, day);
+        setDirty();
+    }
+
+    /** The day an empire's hired ship leaves a player: 0 if none was. */
+    public long hired(UUID player, String empire) {
+        return hired.getOrDefault(player + "|" + empire, 0L);
+    }
+
+    public void hire(UUID player, String empire, long until) {
+        hired.put(player + "|" + empire, until);
+        setDirty();
+    }
+
+    public boolean trained(UUID mate, dev.primordia.core.voyage.ship.CrewWork.Job job) {
+        return trained.contains(mate + "|" + job.id());
+    }
+
+    public void train(UUID mate, dev.primordia.core.voyage.ship.CrewWork.Job job) {
+        trained.add(mate + "|" + job.id());
         setDirty();
     }
 
@@ -193,8 +216,14 @@ public final class HeadquartersData extends SavedData {
         tag.put("Commissions", full);
         tag.put("Owed", due);
         CompoundTag last = new CompoundTag();
-        floor.forEach(last::putLong);
-        tag.put("Floor", last);
+        used.forEach(last::putLong);
+        tag.put("Used", last);
+        CompoundTag until = new CompoundTag();
+        hired.forEach(until::putLong);
+        tag.put("Hired", until);
+        ListTag taught = new ListTag();
+        for (String t : trained) taught.add(net.minecraft.nbt.StringTag.valueOf(t));
+        tag.put("Trained", taught);
         ListTag without = new ListTag();
         none.forEach(e -> without.add(net.minecraft.nbt.StringTag.valueOf(e)));
         tag.put("NoPlace", without);
@@ -220,8 +249,11 @@ public final class HeadquartersData extends SavedData {
         CompoundTag full = up.getCompound("Commissions"), due = up.getCompound("Owed");
         for (String k : full.getAllKeys()) d.bars.put(k, java.util.Arrays.copyOf(full.getIntArray(k), NONE.length));
         for (String k : due.getAllKeys()) d.owed.put(k, due.getString(k));
-        CompoundTag last = up.getCompound("Floor");
-        for (String k : last.getAllKeys()) d.floor.put(k, last.getLong(k));
+        CompoundTag last = up.getCompound("Used");
+        for (String k : last.getAllKeys()) d.used.put(k, last.getLong(k));
+        CompoundTag until = up.getCompound("Hired");
+        for (String k : until.getAllKeys()) d.hired.put(k, until.getLong(k));
+        for (Tag t : up.getList("Trained", Tag.TAG_STRING)) d.trained.add(t.getAsString());
         for (Tag t : up.getList("NoPlace", Tag.TAG_STRING)) d.none.add(t.getAsString());
         if (up.contains("Since")) d.since = up.getLong("Since");
         return d;

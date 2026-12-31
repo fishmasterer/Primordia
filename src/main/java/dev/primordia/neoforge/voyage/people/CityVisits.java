@@ -89,6 +89,8 @@ public final class CityVisits {
     private CityVisits() {}
 
     static final String ROLE = "Role", CHIEF = "chief", KEEPER = "keeper", GUARD = "guard";
+    /** Those of an empire's headquarters only: who keeps its Yard, and the place only its kind has. */
+    static final String YARD = "yard", OWN = "own";
     static final String HUNTER = "PrimordiaCityPack", T_TEAM = "Team";
     static final String GOODS = "PrimordiaCityGoods";
     /** Talk-screen buttons. */
@@ -365,10 +367,10 @@ public final class CityVisits {
         if (all == null) return;
         City c = all.cities().get(found.get().index());
         // An empire's leader at its headquarters.
-        var home = leads(m) || keeps(m) ? Capitals.here(pl) : Optional.<dev.primordia.neoforge.voyage.headquarters.HqVisits.Here>empty();
+        var home = leads(m) || keeps(m).isPresent() ? Capitals.here(pl) : Optional.<dev.primordia.neoforge.voyage.headquarters.HqVisits.Here>empty();
         if (home.isPresent()) {
             if (leads(m)) dev.primordia.neoforge.voyage.headquarters.HqVisits.leader(pl, home.get(), m);
-            else dev.primordia.neoforge.voyage.HqMarket.talk(pl, home.get(), dev.primordia.core.voyage.headquarters.HqPlace.EXCHANGE, m);
+            else dev.primordia.neoforge.voyage.headquarters.HqVisits.keeper(pl, home.get(), keeps(m).get(), m);
             return;
         }
         switch (roleOf(m)) {
@@ -412,10 +414,15 @@ public final class CityVisits {
             PlanetCitizens.cityOf(m).ifPresent(c -> keeper(pl, m, l.dimension().location().toString(), cities(pl.server, l.dimension().location().toString()).cities().get(c.index())));
     }
 
-    /** Whether somebody is the market keeper of an empire's headquarters. */
-    public static boolean keeps(Entity e) {
-        return e instanceof CreatureEntity m && roleOf(m).equals(KEEPER) && e.level() instanceof PlanetLevel l
-                && PlanetCitizens.cityOf(m).filter(c -> Capitals.of(l.dimension().location().toString(), c) != null).isPresent();
+    /** The place of an empire's headquarters that somebody keeps: its Exchange, for a city's market keeper. */
+    public static Optional<dev.primordia.core.voyage.headquarters.HqPlace> keeps(Entity e) {
+        if (!(e instanceof CreatureEntity m) || !(e.level() instanceof PlanetLevel l) || PlanetCitizens.cityOf(m).filter(c -> Capitals.of(l.dimension().location().toString(), c) != null).isEmpty()) return Optional.empty();
+        return switch (roleOf(m)) {
+            case KEEPER -> Optional.of(dev.primordia.core.voyage.headquarters.HqPlace.EXCHANGE);
+            case YARD -> Optional.of(dev.primordia.core.voyage.headquarters.HqPlace.YARD);
+            case OWN -> Optional.of(dev.primordia.core.voyage.headquarters.HqPlace.OWN);
+            default -> Optional.empty();
+        };
     }
 
     /** Whether somebody is the chief of an empire's headquarters. */

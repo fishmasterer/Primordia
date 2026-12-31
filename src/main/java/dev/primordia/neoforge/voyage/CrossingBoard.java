@@ -93,7 +93,7 @@ public final class CrossingBoard {
     }
 
     /** The way there from where the player is. */
-    private static Optional<CrossingRules.Trip> trip(ServerPlayer p, ShipRecord r) {
+    static Optional<CrossingRules.Trip> trip(ServerPlayer p, ShipRecord r) {
         ShipStats s = r.stats();
         return CrossingRules.trip(Galaxies.galaxy(p.server), Galaxies.at(p), s.reach(), s.ring(), s.tank(), s.powerMade(), colonies(p, Voyage.town(p).orElse(null)));
     }

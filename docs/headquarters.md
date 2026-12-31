@@ -79,5 +79,16 @@ in `primordia_headquarters`.
   headquarters. A city's market keeper has the city's own goods too.
 - **A Trader's Floor** (their own place): the whole hold at the best price any post of that empire pays today, never under the Exchange's,
   once in 3 days for a town (`Floor` in `primordia_headquarters`), with the same tiring.
+- **The place only its kind has** (`OwnRules`, `neoforge/voyage/OwnPlaces`), from 40 Standing. Once in 3 days for a town, or once for
+  good at the Council and the Shrine. The day is kept in `Used`:
+  | Kind | Place | Does |
+  | --- | --- | --- |
+  | Builder | Foundry | the licence of one of the Gloam's modules, for twice what a yard asks for its class |
+  | Scholar | Archive | charts every star on the way the player's ship would take to the Kiln, but for the Kiln's own: 1,600 |
+  | Envoy | Council | ends one of the town's wars for half of `Deals.peacePrice`; never the Gloam's |
+  | Warlike | War Hall | one of their ships flies with a player for 3 days, as an ally's does (`Hired`): 1,600 |
+  | Devout | Shrine | another empire forgets the worst thing it holds against the town: free |
+  | Warden | Garden | 8 each of a small plant, a bush and a tree, the plants of a food row: 800 |
+  | Minstrel | Stage | the player's engineer or gunner works at 3 pips from then on (`Trained`): 1,600 |
 - **Yard**: licences and ships of class C are sold only here, while the empire has a headquarters. Other yards of theirs say so.
 - **An ally's ship** at a berth, or on a city's ground, is filled and mended free, as at a post of theirs (`ShipTools.postAt`). Others pay a post's price.

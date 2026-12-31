@@ -7,6 +7,7 @@ import dev.primordia.core.voyage.SpiceRules;
 import dev.primordia.core.voyage.headquarters.ExchangeRules;
 import dev.primordia.core.voyage.headquarters.HqKind;
 import dev.primordia.core.voyage.headquarters.HqPlace;
+import dev.primordia.core.voyage.headquarters.OwnRules;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.CityTalkPayload;
@@ -27,7 +28,8 @@ import java.util.UUID;
 public final class HqMarket {
     private HqMarket() {}
 
-    private static final String SELL = "headquarters_sell:", FLOOR = "headquarters_floor", GOODS = "headquarters_goods", BYE = "headquarters_bye" + CityTalkPayload.CLOSES;
+    private static final String SELL = "headquarters_sell:", FLOOR = "headquarters_floor", GOODS = "headquarters_goods";
+    static final String BYE = "headquarters_bye" + CityTalkPayload.CLOSES;
     /** In blocks: the ship may stand this far off, at its berth or on its pad. */
     private static final double NEAR = 260;
     private static final int MOST = 64;
@@ -78,7 +80,7 @@ public final class HqMarket {
                 acts.add(new CityTalkPayload.Action(SELL + s.id, Notify.text("voyage.exchange.sell", name, Money.text(ExchangeRules.pays(s.base, glut))).getString(),
                         (n == 0 ? Notify.text("voyage.exchange.none", SpiceRules.LOT) : Notify.text("voyage.exchange.sell_hint", n * SpiceRules.LOT, Money.text(ExchangeRules.pays(s.base, glut, n)))).getString(), n > 0));
             }
-            if (dev.primordia.neoforge.voyage.people.CityVisits.keeps(keeper)) acts.add(new CityTalkPayload.Action(GOODS, Notify.text("voyage.exchange.goods").getString(), Notify.text("voyage.exchange.goods_hint").getString(), true));
+            if (dev.primordia.neoforge.voyage.people.CityVisits.keeps(keeper).isPresent()) acts.add(new CityTalkPayload.Action(GOODS, Notify.text("voyage.exchange.goods").getString(), Notify.text("voyage.exchange.goods_hint").getString(), true));
         } else {
             long rest = rest(p.server, town.id(), h.empire());
             said = Notify.text(rest > 0 ? "voyage.exchange.floor_shut" : "voyage.exchange.floor_said", rest);
@@ -91,7 +93,7 @@ public final class HqMarket {
                 notes.add(Notify.text("voyage.exchange.floor_row", n * SpiceRules.LOT, Component.translatable(Empires.item(s).getDescriptionId()), Money.text(pays)));
             }
             acts.add(new CityTalkPayload.Action(FLOOR, Notify.text("voyage.exchange.floor_sell", Money.text(all)).getString(),
-                    Notify.text(all == 0 ? "voyage.exchange.none" : "voyage.exchange.floor_hint", all == 0 ? SpiceRules.LOT : ExchangeRules.FLOOR_DAYS).getString(), all > 0 && rest == 0));
+                    Notify.text(all == 0 ? "voyage.exchange.none" : "voyage.exchange.floor_hint", all == 0 ? SpiceRules.LOT : OwnRules.REST).getString(), all > 0 && rest == 0));
         }
         acts.add(new CityTalkPayload.Action(BYE, Notify.text("voyage.commission.bye").getString(), "", true));
         Component title = keeper.getCustomName() == null ? HqVisits.name(h.kind(), place) : keeper.getCustomName();
@@ -99,7 +101,7 @@ public final class HqMarket {
     }
 
     private static long rest(MinecraftServer server, UUID town, String empire) {
-        return ExchangeRules.rest(HeadquartersData.get(server).floor(town, empire), WorldClock.day(server));
+        return OwnRules.rest(HqKind.TRADER, HeadquartersData.get(server).used(town, empire), WorldClock.day(server));
     }
 
     /** A button on a keeper's talk was pressed: checked again here. Whether it was one. */
@@ -120,7 +122,7 @@ public final class HqMarket {
         else if (rest(p.server, town.id(), h.empire()) == 0) {
             boolean any = false;
             for (Spice s : Spice.values()) any |= sell(p, town.id(), h.empire(), hold, s, ExchangeRules.floor(s, best(p.server, town.id(), h.empire(), s)));
-            if (any) HeadquartersData.get(p.server).floored(town.id(), h.empire(), WorldClock.day(p.server));
+            if (any) HeadquartersData.get(p.server).use(town.id(), h.empire(), WorldClock.day(p.server));
         }
         talk(p, h, place, e);
         return true;
