@@ -134,7 +134,8 @@ public final class ColonyThreats {
         for (Outpost x : Voyage.Data.get(server).outposts(o.town()).values()) if (Climates.awake(server, x)) founded.put(Climates.landKey(x), x.founded());
         Threats.today(server.overworld().getSeed(), o.town().toString(), today, founded, lastTrouble(server, o.town()),
                         Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.PIRATES_B_GONE) ? dev.primordia.core.voyage.StagePower.RARER : 1)
-                .filter(c -> c.colony().equals(Climates.landKey(o))).ifPresent(c -> strike(server, o, c.kind()));
+                .filter(c -> c.colony().equals(Climates.landKey(o)))
+                .filter(c -> Threats.comes(c.kind(), Climates.stage(server, o.planet()), server.overworld().getSeed(), o.planet(), today, Climates.world(server, o.planet()).rows())).ifPresent(c -> strike(server, o, c.kind()));
     }
 
     /** The day a town's colonies were last under threat, or a planet in its reach fell sick. */

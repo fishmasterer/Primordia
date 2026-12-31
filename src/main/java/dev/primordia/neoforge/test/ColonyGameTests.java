@@ -18,6 +18,7 @@ import dev.primordia.core.voyage.Threats;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.voyage.Climates;
+import dev.primordia.neoforge.voyage.ColonyMoods;
 import dev.primordia.neoforge.voyage.ColonyThreats;
 import dev.primordia.neoforge.voyage.Empires;
 import dev.primordia.neoforge.voyage.Outposts;
@@ -187,6 +188,46 @@ public final class ColonyGameTests {
             helper.assertTrue(second.key().equals(o.key()) && !ColonyGovernors.place(second).equals(place) && Heroes.governorOf(server, town, ColonyGovernors.place(second)).isEmpty(), "A new one of the same number has nobody");
         } finally {
             forget(server, recipe, o);
+        }
+        helper.succeed();
+    }
+
+    /** A colony's mood: it starts in the middle, moves only while someone of its town is on, halves what it makes when Angry, and goes with the colony. */
+    @GameTest(template = "floor", batch = "colony_mood", timeoutTicks = 200)
+    public static void aColonyHasAMood(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        var p = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        var town = HeroGameTests.town(helper, p, "Moodport");
+        PlanetRecipe recipe = moon("mood", 47);
+        String id = recipe.id().dimension();
+        RuntimePlanets.make(server, recipe);
+        var plots = dev.primordia.core.civ.CityPlan.plots(dev.primordia.core.voyage.ColonyRules.RINGS);
+        var hall = plots.stream().filter(x -> !x.neighbours(dev.primordia.core.voyage.ColonyRules.RINGS).isEmpty()).findFirst().orElseThrow();
+        var works = hall.neighbours(dev.primordia.core.voyage.ColonyRules.RINGS).get(0);
+        Outpost o = colony(server, id, town.id(), 0, 1), away = colony(server, id, UUID.randomUUID(), 300, 2);
+        try {
+            for (Outpost x : List.of(o, away)) {
+                Outposts.add(server, x, new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.TEMPLE, hall, UUID.randomUUID(), true));
+                Outposts.add(server, x, new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.WORKSHOP, works, UUID.randomUUID(), true));
+            }
+            o = Voyage.Data.get(server).outposts(town.id()).get(o.key());
+            helper.assertTrue(ColonyMoods.of(server, o) == 50, "It starts in the middle");
+            int content = Outposts.forTestsSpice(server, o);
+            helper.assertTrue(content > 1, "It makes spice: " + content);
+            for (int i = 0; i < 2; i++) for (Outpost x : List.of(o, away)) Outposts.forTestsDawn(server, x, 1);
+            helper.assertTrue(ColonyMoods.of(server, o) == 49, "A Works beside its Hall sours it: " + ColonyMoods.of(server, o));
+            CompoundTag screen = ColonyDesk.screen(p, o);
+            helper.assertTrue(screen.getDouble("Mood") == 49 && screen.getDouble("MoodHeads") == 49 && screen.getList("MoodRows", Tag.TAG_COMPOUND).size() == 3, "Its screen says so and why");
+            ColonyMoods.forTestsSet(server, o, 10);
+            helper.assertTrue(Outposts.forTestsSpice(server, o) == Math.round(content / 2f), "Angry, it makes half: " + Outposts.forTestsSpice(server, o) + " of " + content);
+            ColonyMoods.forTestsSet(server, away, 10);
+            Outposts.forTestsDawn(server, away, 1);
+            helper.assertTrue(ColonyMoods.of(server, away) == 10, "One whose town is away stays as it is");
+            Outposts.forTestsForget(server, town.id());
+            helper.assertTrue(ColonyMoods.of(server, o) == 50, "Its mood goes with it");
+        } finally {
+            forget(server, recipe, o, away);
         }
         helper.succeed();
     }
