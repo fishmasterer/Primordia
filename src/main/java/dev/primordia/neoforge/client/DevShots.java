@@ -943,6 +943,7 @@ public final class DevShots {
 
     /** On to the next part of the release scene, with the keys, the camera and the screen as at the start. */
     private static void releaseNext(Minecraft mc) {
+        dev.primordia.neoforge.client.moment.MomentPlayer.stop();
         mc.setScreen(null);
         mc.options.keyUp.setDown(false);
         mc.options.hideGui = false;
@@ -997,7 +998,10 @@ public final class DevShots {
                 shot(mc, "release-up-from-the-helm");
                 com.mojang.logging.LogUtils.getLogger().info("Shots: after the inside key the player is at {} in {}, riding {}", mc.player.position(), mc.level.dimension().location(), mc.player.getVehicle());
             }
-            case 85 -> releaseNext(mc);
+            case 85 -> { // and out again: the parts after this one want the open world
+                c.sendCommand("execute in minecraft:overworld run tp @s 0.5 -60 0.5");
+                releaseNext(mc);
+            }
             default -> { }
         }
     }
@@ -1958,6 +1962,8 @@ public final class DevShots {
             });
         }
         if (tick == 20) {
+            // The new body may have just come out of the part before's editor: its scene holds the controls, and keeps the mod's screens shut.
+            dev.primordia.neoforge.client.moment.MomentPlayer.stop();
             mc.options.guiScale().set(3);
             mc.resizeDisplay();
             var yard = devYard();
@@ -1976,7 +1982,12 @@ public final class DevShots {
             if (mc.screen instanceof ShipBuilderScreen s) s.devShow(dart, "SHIPS", null, 0, 0, 0);
             return;
         }
-        if (!(mc.screen instanceof ShipBuilderScreen s) || tick < 40) return;
+        if (tick < 40) return;
+        if (!(mc.screen instanceof ShipBuilderScreen s)) { // never wait for a screen that will not come
+            com.mojang.logging.LogUtils.getLogger().warn("Shots: the ship builder is not open but {}, so its pictures are left out", mc.screen);
+            done(mc);
+            return;
+        }
         int n = (tick - 40) / 16, t = (tick - 40) % 16;
         if (n < 11) {
             if (t == 10) shot(mc, "first-" + (n + 1) + "-step");
