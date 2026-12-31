@@ -280,6 +280,7 @@ for _apex in ("mire", "ravager", "scree", "wreck"):
         EVENTS[f"GRANT_{_apex.upper()}_{_way.upper()}"] = (f"grant.{_apex}.{_way}", _text, [(f"primordia:grant/{_apex}_{_way}", 1, 1, 1)], {"stream": True})
 
 # A city changes hands (tools/sounds/cities.py): the ring of light that runs out over it, core/moment/LightRing.java.
+EVENTS["CITY_SEAL"] = ("city.seal", "A treaty is sealed", [("primordia:city/seal", 1, 1, 1)], {})
 for _way in ("force", "influence", "trade"):
     EVENTS[f"CITY_RING_{_way.upper()}"] = (f"city.ring.{_way}", "Light runs through the streets", [(f"primordia:city/ring_{_way}", 1, 1, 1)], {})
 

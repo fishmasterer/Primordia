@@ -1957,7 +1957,8 @@ public final class VehicleGameTests {
             var be = yard(helper, p);
             var data = VehicleSavedData.get(server);
             VehicleDesign crate = design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE);
-            int most = Vehicles.fleet(server, t.id()).most();
+            int most = Vehicles.fleet(server, t.id()).each();
+            helper.assertTrue(most == 6 && Vehicles.fleet(server, t.id()).most() == 36, "Six of a kind for a city, 36 in all: " + most);
             for (int i = 1; i < most; i++) data.addVehicle(t.id(), UUID.randomUUID(), "Parked");
             UUID rig = UUID.randomUUID();
             data.addVehicle(t.id(), rig, "Rig");
@@ -1966,15 +1967,25 @@ public final class VehicleGameTests {
             var no = Vehicles.startBuild(p, be, t.id(), crate);
             helper.assertTrue(no.isEmpty(), "A harvester is counted apart, so the last vehicle fits: " + no);
             helper.assertTrue(Vehicles.fleet(server, t.id()).vehicles() == most && Vehicles.full(server, t.id(), crate).isPresent(), "One being built counts, so one more doesn't");
+            VehicleDesign boat = design(VehiclePart.SKIFF, VehiclePart.SAIL), plane = VehicleDesign.framed(dev.primordia.core.civ.vehicle.VehicleStarter.PLANE.layout(VehicleLooks.DEFAULT));
+            helper.assertTrue(Vehicles.full(server, t.id(), boat).isEmpty() && Vehicles.full(server, t.id(), plane).isEmpty(), "Boats and planes have limits of their own");
+            var limits = Vehicles.limits(server, t.id());
+            helper.assertTrue(limits.toString().equals("{LAND=Limit[have=6, most=6], SEA=Limit[have=0, most=6], AIR=Limit[have=0, most=0]}"), "What the town screen shows, with no air vehicles before four cities: " + limits);
             helper.assertTrue(Vehicles.full(server, t.id(), parts(design(VehiclePart.CART, VehiclePart.WHEELS), at("v_tap_rig", 2, 1, 3))).isEmpty(), "A second harvester does");
             var saved = VehicleSavedData.FACTORY.deserializer().apply(data.save(new net.minecraft.nbt.CompoundTag(), level.registryAccess()), level.registryAccess());
-            helper.assertTrue(saved.count(t.id(), false) == most && saved.count(t.id(), true) == 1, "The counts are saved");
+            helper.assertTrue(saved.count(t.id(), dev.primordia.core.civ.vehicle.VehiclePart.Domain.LAND) == most && saved.count(t.id(), true) == 1, "The counts are saved");
 
             noYard(helper);
             helper.assertTrue(Vehicles.fleet(server, t.id()).vehicles() == most - 1, "A Workshop that is broken builds nothing");
             RivalCities.join(server, c.id(), t.id(), HeldKind.PARTNER, 100);
             var f = Vehicles.fleet(server, t.id());
-            helper.assertTrue(f.most() == Math.min(24, most + 6 + RivalCityData.get(server).get(c.id()).orElseThrow().count(TownBuilding.HOUSE)) && f.mostHarvesters() == 4, "A held city makes room for 6 more, 1 for each house and 2 harvesters: " + f.most());
+            helper.assertTrue(f.each() == Math.min(36, most + 6 + RivalCityData.get(server).get(c.id()).orElseThrow().count(TownBuilding.HOUSE)) && f.mostHarvesters() == 4, "A held city makes room for 6 more, 1 for each house and 2 harvesters: " + f.each());
+            for (int i = 0; i < 40; i++) {
+                UUID id = UUID.randomUUID();
+                data.addVehicle(t.id(), id, "Boat");
+                data.setDomain(t.id(), id, dev.primordia.core.civ.vehicle.VehiclePart.Domain.SEA);
+            }
+            helper.assertTrue(data.fleet(t.id()).size() == most + 40 && Vehicles.full(server, t.id(), boat).isPresent() && Vehicles.full(server, t.id(), crate).isPresent(), "A town over 36 keeps them all and builds no kind");
             helper.assertTrue(f.purposes().equals(java.util.Set.of(dev.primordia.core.civ.vehicle.FrameStats.Purpose.TRADER)), "And a Merchant one is best at traders");
         } finally {
             RivalCityWorld.forget(server, c.id());

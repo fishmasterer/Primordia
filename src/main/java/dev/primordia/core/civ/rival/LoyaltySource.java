@@ -27,7 +27,21 @@ public enum LoyaltySource {
     PUSHBACK("a rival's pull", false, Bar.SWAY),
     DECAY("no route for days", false, Bar.TRADE),
     ROUTE_CUT("the route was cut", false, Bar.TRADE),
-    REBELLION("unrest", false, Bar.FORCE);
+    REBELLION("unrest", false, Bar.FORCE),
+    /** One of the city's own tribes is the town's now, by its goods, its songs or its spears. */
+    TRIBE_GOODS("a tribe of theirs you traded with", true, Bar.TRADE),
+    TRIBE_SONGS("a tribe of theirs you sang with", true, Bar.SWAY),
+    TRIBE_FIGHT("a tribe of theirs you beat", true, Bar.FORCE);
+
+    /** What winning one of a city's tribes this way is. */
+    public static LoyaltySource tribe(Bar bar) {
+        return switch (bar) {
+            case TRADE -> TRIBE_GOODS;
+            case SWAY -> TRIBE_SONGS;
+            case FORCE -> TRIBE_FIGHT;
+        };
+    }
+
 
     public final String words;
     /** A gain the trait multiplier applies to; losses are never scaled. */

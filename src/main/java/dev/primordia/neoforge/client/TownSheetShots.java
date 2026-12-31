@@ -82,6 +82,10 @@ final class TownSheetShots {
             new Shot("small-goods-fund", mc -> TownGoodsScreen.show("money")),
             new Shot("large-food", mc -> { size(mc, 1600, 900, 2); open(mc); TownSheetScreen.show(Kind.FOOD.name()); }),
             new Shot("large-town", mc -> TownSheetScreen.show("town")),
+            new Shot("square-party", mc -> { open(mc); square(mc, dev.primordia.core.moment.SquareShow.Kind.PARTY); }),
+            new Shot("square-riot", mc -> square(mc, dev.primordia.core.moment.SquareShow.Kind.RIOT)),
+            new Shot("square-riot-later", mc -> { }),
+            new Shot("square-coins", mc -> { square(mc, dev.primordia.core.moment.SquareShow.Kind.NONE); square(mc, dev.primordia.core.moment.SquareShow.Kind.COINS); }),
             new Shot("recap", mc -> mc.setScreen(null)), // the stage's card has waited for the screens to close
             new Shot("recap-2", mc -> { }));
 
@@ -143,6 +147,11 @@ final class TownSheetShots {
                 LOG.error("Shots: the server's part failed", e);
             }
         });
+    }
+
+    /** Shows what a street party and a riot put in the square, from above. */
+    private static void square(Minecraft mc, dev.primordia.core.moment.SquareShow.Kind kind) {
+        if (mc.screen instanceof TownSheetScreen s) dev.primordia.neoforge.client.moment.SquareScene.told(new dev.primordia.neoforge.network.SquarePayload(s.place(), kind.ordinal()));
     }
 
     private static void open(Minecraft mc) {

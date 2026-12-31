@@ -18,6 +18,7 @@ vehicles, gifts and grand acts. Numbers are in the `income` section of `data/pri
 | A Partner's caravans | 100 a day while the route runs | ours |
 | A crate brought to another player's town | 100, or 150 for one it wants, and 50 to the town that takes it | ours |
 | A good fetched from a wellspring | 50, on top of the good. A full load of 20 brings 1,000 and the smallest 100 | Spore |
+| A rival's raid on the town beaten, with a member who struck a raider | A tenth of what a dawn brings the town, 100 at least (`raid_share`, `raid_least`). Pillager raids pay nothing | ours |
 | A crate a city takes | the good's usual price, 60 to 200, times 0.3 to 3 by how much of it the city has (`docs/city-prices.md`), times the difficulty's pay | ours: no source gives Spore's |
 
 | What it pays for | Costs |

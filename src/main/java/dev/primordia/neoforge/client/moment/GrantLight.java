@@ -85,6 +85,16 @@ final class GrantLight extends RenderType {
         }
     }
 
+    /** One square of a picture made of light that faces the view, so far right and up from its middle. */
+    static void pixel(Vec3 at, double right, double up, double size, int rgb, double k) {
+        if (k < 0.01) return;
+        int c = argb(rgb, k);
+        corner(at, right - size / 2, up - size / 2, c);
+        corner(at, right - size / 2, up + size / 2, c);
+        corner(at, right + size / 2, up + size / 2, c);
+        corner(at, right + size / 2, up - size / 2, c);
+    }
+
     /** One spark: a square of light, as everything here is made of squares, with a little glow about it. */
     static void spark(Vec3 at, double size, int hot, int rgb, double k) {
         if (k < 0.01) return;

@@ -12,6 +12,7 @@ import dev.primordia.core.civ.TownStyle;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.TradeRace;
 import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.sim.Resource;
@@ -213,7 +214,7 @@ public final class TradeRoutes {
         Optional<RivalCity> c = RivalCityData.get(server).get(cityId);
         if (c.isEmpty() || !isOpen(server, cityId, town.id()) || dev.primordia.neoforge.civ.war.Sieges.shut(server, cityId)) return Optional.empty(); // besieged, nothing gets in
         int done = doneToday(server, cityId, town.id());
-        if (TradeRoute.left(grade(server, cityId, town), done - extra, Doors.more(server, cityId)) <= 0) return Optional.empty();
+        if (TradeRoute.left(grade(server, cityId, town), done, Doors.more(server, cityId) + extra) <= 0) return Optional.empty();
         CityMarket market = CityMarket.of(server, c.get(), town.id());
         if (door) market = market.tolled(town.id());
         int paid = market.pays(item);
@@ -232,7 +233,10 @@ public final class TradeRoutes {
         UUID cityId = c.id();
         int done = doneToday(server, cityId, town.id());
         TradeRoute.Worth w = TradeRoute.worth(item, band, Markets.broughtBack(server, c, town.id(), item) ? item : c.speciality());
-        int gained = w.loyalty() == 0 ? 0 : RivalCities.addLoyalty(server, cityId, town.id(), w.loyalty(), w.source(), false);
+        boolean holds = RivalCityData.get(server).existing(cityId, town.id()).filter(s -> s.holds()).isPresent();
+        int gained = w.loyalty() == 0 ? 0 : holds ? RivalCities.addLoyalty(server, cityId, town.id(), w.loyalty(), w.source(), false)
+                : RivalCities.add(server, c, town, (int) Math.round(TradeRace.hundredths(TradeRace.value(band), 1 + RivalMinds.held(server, town), RivalCities.relation(server, c, town))
+                        * c.trait().multiplier(w.source(), false)), w.source());
         RivalCities.warm(server, cityId, town.id(), RivalCityRules.DELIVERY, "a delivery");
         long online = online(server, town.id());
         put(server, cityId, town.id(), TradeRoute.DAY, (int) online);
@@ -312,7 +316,7 @@ public final class TradeRoutes {
                 from.add(v.get().hold());
                 from.addAll(stores);
             }
-            while (left(server, c.get(), town) + extra > 0) {
+            while (TradeRoute.left(grade(server, cityId, town), doneToday(server, cityId, town.id()), Doors.more(server, cityId) + extra) > 0) {
                 Optional<String> item = pick(server, from, cityId, town);
                 if (item.isEmpty() || deliver(server, cityId, town, item.get(), extra).isEmpty()) break;
                 take(from, item.get(), TradeRoute.CRATE);

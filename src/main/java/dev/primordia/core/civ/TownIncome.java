@@ -85,4 +85,10 @@ public final class TownIncome {
     public static int goods(int n) {
         return money(IncomeTuning.now().good() * Math.max(0, n));
     }
+
+    /** What beating a rival's raid brings, by what a dawn brings the town, in this world's money: something done in person is worth a part of a day. */
+    public static int raidBeaten(double dawn) {
+        IncomeTuning t = IncomeTuning.now();
+        return (int) Math.max(money(t.raidLeast()), Math.round(t.raidShare() * dawn));
+    }
 }

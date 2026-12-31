@@ -482,7 +482,10 @@ public final class Festivals {
             if (c.isEmpty() || st.isEmpty() || !st.get().met() || st.get().holds()) continue;
             boolean guest = s.guests.contains(id);
             if (!guest && !InfluenceRules.inRange(data.rings().usual(Influence.distance(t, c.get())))) continue;
-            int got = Influence.gain(server, t, c.get(), InfluenceRules.share(full, guest), source, renown);
+            // What is sold at a Fair counts as goods brought there do, not as a feast, and most of all to the city whose people bought it.
+            int worth = s.kind == InfluenceRules.Kind.FAIR ? Math.round(dev.primordia.core.civ.rival.TradeRace.hundredths(dev.primordia.core.civ.rival.TradeRace.fair(s.sold),
+                    1 + RivalCities.held(server, t), RivalCities.relation(server, c.get(), t)) / (float) dev.primordia.core.civ.rival.CityRace.POINT) : full;
+            int got = Influence.gain(server, t, c.get(), InfluenceRules.share(worth, guest || s.kind == InfluenceRules.Kind.FAIR && id.equals(s.rival)), source, renown);
             if (guest) {
                 RivalCities.putProgress(server, id, t.id(), Influence.ROUTE, Influence.HONOURED,
                         RivalCities.progress(server, id, t.id(), Influence.ROUTE, Influence.HONOURED) + 1);
