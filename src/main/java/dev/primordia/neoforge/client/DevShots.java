@@ -2662,8 +2662,25 @@ public final class DevShots {
             }
             case 610 -> shot(mc, "empires-11-talk-ask");
             case 615 -> { if (!StarShots.run(mc)) tick--; } // the card for a star, all of it
-            case 616 -> mc.setScreen(new TitleScreen());
-            case 630 -> {
+            // War or peace with the Gloam, in a wide window and in the smallest.
+            case 616 -> {
+                mc.options.guiScale().set(2);
+                mc.resizeDisplay();
+                mc.setScreen(new WarPeaceScreen(dev.primordia.neoforge.voyage.GloamPeace.devScreen(false), null, null));
+            }
+            case 625 -> shot(mc, "peace-1-war-wide");
+            case 626 -> mc.setScreen(new WarPeaceScreen(dev.primordia.neoforge.voyage.GloamPeace.devScreen(true), null, null));
+            case 632 -> shot(mc, "peace-2-peace-wide");
+            case 633 -> {
+                mc.options.guiScale().set(4);
+                mc.resizeDisplay();
+                mc.setScreen(new WarPeaceScreen(dev.primordia.neoforge.voyage.GloamPeace.devScreen(false), null, null));
+            }
+            case 640 -> shot(mc, "peace-3-war-small");
+            case 641 -> mc.setScreen(new WarPeaceScreen(dev.primordia.neoforge.voyage.GloamPeace.devScreen(true), null, null));
+            case 647 -> shot(mc, "peace-4-peace-small");
+            case 650 -> mc.setScreen(new TitleScreen());
+            case 665 -> {
                 if (!RELEASE) {
                     mc.stop();
                     return;

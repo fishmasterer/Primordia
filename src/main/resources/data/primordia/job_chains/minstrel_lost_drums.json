@@ -1,0 +1,20 @@
+{
+  "title": "The Drum Ship",
+  "temperament": "minstrel",
+  "steps": [
+    {
+      "kind": "escort",
+      "text": "The drums travel in their own ship. If they go, so does the show."
+    },
+    {
+      "kind": "corsairs",
+      "text": "Corsairs have learned to like our drums. Teach them to like something else."
+    },
+    {
+      "kind": "round",
+      "text": "And now the tour. Three worlds, and spice for every party."
+    }
+  ],
+  "money": 4500,
+  "standing": 9
+}

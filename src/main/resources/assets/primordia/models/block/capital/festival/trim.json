@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "side": "primordia:block/capital/festival/trim",
+  "end": "primordia:block/capital/festival/trim_top"
+ }
+}

@@ -1,0 +1,25 @@
+{
+ "variants": {
+  "axis=x,part=rod": {
+   "model": "primordia:block/capital/banner_rod"
+  },
+  "axis=x,part=middle": {
+   "model": "primordia:block/capital/banner_middle"
+  },
+  "axis=x,part=end": {
+   "model": "primordia:block/capital/banner_end"
+  },
+  "axis=z,part=rod": {
+   "model": "primordia:block/capital/banner_rod",
+   "y": 90
+  },
+  "axis=z,part=middle": {
+   "model": "primordia:block/capital/banner_middle",
+   "y": 90
+  },
+  "axis=z,part=end": {
+   "model": "primordia:block/capital/banner_end",
+   "y": 90
+  }
+ }
+}

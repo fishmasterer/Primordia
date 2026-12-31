@@ -229,6 +229,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_contracts} (TribeContracts.Data): each tribe's contract, and what each player's tribe has earned by them. */
+    public static final Migrations<CompoundTag> CONTRACTS = Versioned.nbt("contracts")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_meeting_stones} (MeetingStones.Data): where each tribe of the sea and the caves comes to trade. */
     public static final Migrations<CompoundTag> MEETING_STONES = Versioned.nbt("meeting_stones")
             .step(0, Versioned.introduced())
@@ -856,6 +861,9 @@ public final class SaveFormats {
     /** World data {@code primordia_spire} (Spire). */
     public static final Migrations<CompoundTag> SPIRE = Versioned.nbt("spire")
             .step(0, Versioned.introduced())
+            // Version 2: how each stage ended, and which members were away. A town that finished before has neither, which is how
+            // Endings knows it: whether it used a last act tells which ending it was, and that is kept in another file.
+            .step(1, d -> d)
             .build();
 
     /** World data {@code primordia_towns} (TownSavedData). */

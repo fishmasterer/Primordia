@@ -2,6 +2,11 @@ package dev.primordia.core;
 
 import dev.primordia.core.civ.Ending;
 import dev.primordia.core.anim.CityPoses;
+import dev.primordia.core.anim.ActPoses;
+import dev.primordia.core.civ.act.GrandAct;
+import dev.primordia.core.fx.ActFx;
+import dev.primordia.core.fx.LightPen;
+import dev.primordia.core.moment.ActBeats;
 import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.CityFront;
 import dev.primordia.core.civ.rival.RivalAims;
@@ -9,6 +14,7 @@ import dev.primordia.core.civ.rival.RivalShow;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.fx.GateFx;
 import dev.primordia.core.moment.CityBeats;
+import dev.primordia.core.moment.CrossBeats;
 import dev.primordia.core.moment.GreetBeats;
 import dev.primordia.core.moment.RaidBeats;
 import dev.primordia.core.moment.KilnBeats;
@@ -18,6 +24,7 @@ import dev.primordia.core.moment.EndingBeats;
 import dev.primordia.core.moment.Cut;
 import dev.primordia.core.anim.GrantPoses;
 import dev.primordia.core.fx.GrantFx;
+import dev.primordia.core.voyage.EndingGifts;
 import dev.primordia.core.moment.FallenStone;
 import dev.primordia.core.moment.GrantBeats;
 import dev.primordia.core.moment.Founding;
@@ -32,6 +39,7 @@ import dev.primordia.core.moment.SleepStage;
 import dev.primordia.core.moment.Spots;
 import dev.primordia.core.moment.SquareShow;
 import dev.primordia.core.moment.Staged;
+import dev.primordia.core.moment.Turn;
 import dev.primordia.core.moment.View;
 
 import java.util.ArrayList;
@@ -61,17 +69,21 @@ public final class MomentTests {
         sleep();
         sleepShell();
         square();
+        turns();
         giantOnLand();
         grants();
         ring();
         founding();
         cities();
+        acts();
         fronts();
         shows();
         stars();
         greetings();
         raids();
+        crossings();
         kiln();
+        rest();
         wakes();
         voyage();
         endings();
@@ -278,6 +290,12 @@ public final class MomentTests {
         }
     }
 
+    /** Whoever hangs still in the air by flight of their own sees a moment, as whoever sits in a still ship does. */
+    private static void rest() {
+        check("one who stands, or hangs still in a ship or by their own flight, is at rest", VoyageBeats.rests(true, false, 0.01) && VoyageBeats.rests(false, true, 0));
+        check("one who falls or flies on isn't", !VoyageBeats.rests(false, false, 0) && !VoyageBeats.rests(false, true, 0.04));
+    }
+
     /** The Kiln is lit: cold until each fire's second, everyone apart and out of the view's way, and the light past every star before the card is read. */
     private static void kiln() {
         double end = VoyageBeats.Kind.KILN.length;
@@ -373,6 +391,37 @@ public final class MomentTests {
         check("crates stand for the share, a quarter at most", RaidBeats.crates(0, 60) == 0 && RaidBeats.crates(1, 400) == 1 && RaidBeats.crates(15, 60) == RaidBeats.CRATES && RaidBeats.crates(60, 60) == RaidBeats.CRATES && RaidBeats.crates(8, 64) == 4 && RaidBeats.crates(3, 0) == 0);
         check("a crate goes up once", RaidBeats.crate(1, 0) < 0 && RaidBeats.crate(0, 0) == 0 && RaidBeats.crate(0, RaidBeats.RISES) < 0);
         check("a raider falls all the way", RaidBeats.falls(0) == 0 && RaidBeats.falls(RaidBeats.FALLS) == 1 && RaidBeats.falls(9) == 1);
+    }
+
+    /** The way to the Kiln: allies come up beside the pilot or turn back, and the Gloam's ships leave the way open. */
+    private static void crossings() {
+        for (int n = 1; n <= 5; n++) {
+            boolean apart = true, smooth = true, seen = true;
+            List<GreetBeats.Ship> was = List.of(), wasBack = CrossBeats.back(n, 0);
+            for (double t = 0; t <= CrossBeats.LENGTH; t += 0.05) {
+                var all = CrossBeats.fleet(n, t);
+                var home = CrossBeats.back(n, t);
+                for (var ships : List.of(all, home)) for (int i = 0; i < ships.size(); i++) {
+                    var a = ships.get(i);
+                    apart &= Math.abs(a.right()) >= 12;
+                    for (var b : ships) apart &= a == b || Math.hypot(a.right() - b.right(), a.ahead() - b.ahead()) > 5;
+                }
+                smooth &= all.size() >= was.size() && home.size() <= wasBack.size();
+                for (int i = 0; i < was.size(); i++) smooth &= Math.abs(all.get(i).ahead() - was.get(i).ahead()) < 14;
+                for (int i = 0; i < home.size(); i++) smooth &= Math.hypot(home.get(i).right() - wasBack.get(i).right(), home.get(i).ahead() - wasBack.get(i).ahead()) < 6;
+                if (t > 5.1 && t < 10) seen &= all.size() == n && all.stream().allMatch(s -> s.ahead() > Math.abs(s.right()) * 0.7);
+                was = all;
+                wasBack = home;
+            }
+            check(n + " allies come up one after another, seen by the pilot and clear of them", apart && smooth && seen);
+            check(n + " allies have all turned back when it is over", CrossBeats.back(n, 0).size() == n && CrossBeats.back(n, CrossBeats.backLength(n) + 0.01).isEmpty());
+        }
+        for (boolean few : new boolean[]{false, true}) {
+            var lane = CrossBeats.lane(few);
+            check("the Gloam's lane is open down the middle, and at most 8 ships" + (few ? ", or 4" : ""), lane.size() <= (few ? 4 : 8) && lane.stream().allMatch(s -> Math.abs(s[0]) >= 18 && s[2] > 30));
+            check("they look on until the pilot is past", !CrossBeats.laneOver(0, 0, 1, few) && !CrossBeats.laneOver(lane.get(lane.size() - 1)[2], 150, 30, few) && CrossBeats.laneOver(180, 180, 30, few) && CrossBeats.laneOver(0, 0, 91, few));
+        }
+        check("their eyes are dim until somebody fires", CrossBeats.eyes(3, false) < 0.4 && CrossBeats.eyes(3, true) == 1);
     }
 
     /** A city changes hands: its pictures, its crowds and its light, for each way of winning it. */
@@ -475,7 +524,15 @@ public final class MomentTests {
         check("an arc goes from the top to its city, over the land", a[0] == 0 && a[1] == top && Math.abs(b[0] - 90) < 0.001 && Math.abs(b[1] - 20) < 0.001 && m[1] > 30);
         boolean poses = true;
         for (double t = 0; t <= EndingBeats.LENGTH; t += 0.1) poses &= dev.primordia.core.anim.EndingPoses.hero(t) != null && dev.primordia.core.anim.EndingPoses.town(2, t) != null && dev.primordia.core.anim.EndingPoses.ruler(1, 3, t) != null;
+        for (dev.primordia.core.moment.LightRing.Light way : dev.primordia.core.moment.LightRing.Light.values()) for (double s = 0; s <= dev.primordia.core.anim.EndingPoses.GLAD; s += 0.25) poses &= dev.primordia.core.anim.EndingPoses.street(way, 1, s) != null;
         check("everyone has a pose at every moment", poses);
+        // What each gives the Voyage.
+        check("a city sends by how it came in", EndingGifts.items(false, true, false, false) == 4 && EndingGifts.items(false, true, true, false) == 2 && EndingGifts.items(false, true, true, true) == 0
+                && EndingGifts.items(false, false, false, false) == 1 && EndingGifts.items(true, true, false, false) == 2);
+        check("a last act's cities came in on one day", EndingGifts.together(java.util.Map.of("a", 3L, "b", 9L, "c", 9L, "d", 12L)).equals(java.util.Set.of("b", "c"))
+                && EndingGifts.together(java.util.Map.of("a", 3L, "b", 9L)).equals(java.util.Set.of("b")) && EndingGifts.together(java.util.Map.<String, Long>of()).isEmpty());
+        check("all of them send no more than fits", EndingGifts.fits(4, 22, 0, 256) == 2 && EndingGifts.fits(4, 24, 0, 256) == 0 && EndingGifts.fits(4, 0, 255, 256) == 1 && EndingGifts.fits(4, 0, 300, 256) == 0);
+        check("an ally comes along three times, and never on the way home", EndingGifts.along(Ending.UNION, 2, false) && !EndingGifts.along(Ending.UNION, 3, false) && !EndingGifts.along(Ending.UNION, 0, true) && !EndingGifts.along(Ending.LAST_ACT, 0, false));
         for (Ending e : Ending.values()) check(e + " is known by its id", Ending.byId(e.id).orElseThrow() == e);
     }
 
@@ -815,6 +872,69 @@ public final class MomentTests {
         return out;
     }
 
+    /** The grand acts: when each thing comes, and that what is drawn stays within its bounds. */
+    private static void acts() {
+        check("the strike sets out while the call is still seen", ActBeats.SETS_OUT < ActBeats.CALL && ActPoses.call(ActBeats.SETS_OUT) != null && ActPoses.call(ActBeats.POSE) == null);
+        check("the line goes up, then goes out from the ground up", ActBeats.head(0.5) == 0 && ActBeats.head(2) == 1 && ActBeats.foot(2) == 0 && ActBeats.foot(3) == 1);
+        check("every stone lands within the strike", ActBeats.lands(ActBeats.STONES - 1) < ActBeats.STRIKE - 1);
+        int most = 0;
+        for (double from = 0; from < 40; from += 0.05) {
+            int in = 0;
+            for (int i = 0; i < 12; i++) if (ActBeats.flash(i) >= from && ActBeats.flash(i) < from + 1) in++;
+            most = Math.max(most, in);
+        }
+        check("lightning never flashes more than three times in a second: " + most, most <= 3);
+        check("a flash is seen when it strikes and gone soon after", ActBeats.flashes(ActBeats.flash(2) + 0.01) != null && ActBeats.flashes(ActBeats.flash(2) + 0.4) == null && ActBeats.flashes(1) == null && ActBeats.flashes(ActBeats.flash(5) + 0.01)[0] == 5);
+        double[][] gates = {{0, 36, 0, 1}, {-36, 0, -1, 0}, {0, -36, 0, -1}, {36, 0, 1, 0}};
+        for (GrandAct a : GrandAct.values()) {
+            check(a + " stays while it is told of, and goes when it isn't", ActBeats.stays(a, 100, 0.9) == 1 && !ActBeats.over(a, 100, 2) && ActBeats.over(a, 100, 12) && !ActBeats.over(a, 2, 12));
+            if (a.kind == GrandAct.Kind.LAST || a == GrandAct.HARD_HULLS) continue;
+            boolean[] fine = {true};
+            int[] n = new int[2], top = new int[2];
+            var place = new ActFx.Place(0, 0, 0, 40, 12, a == GrandAct.STONEFALL ? new double[][]{{10, 5}, {-12, 8}} : gates, false, false, false, (x, z) -> Math.hypot(x, z) > 9 && Math.hypot(x, z) < 30 ? 8 : 1);
+            var solid = new dev.primordia.core.fx.FxPen() {
+                @Override
+                protected void side(String block, float[] p, float u0, float v0, float u1, float v1, int argb, boolean bright) {
+                    n[0]++;
+                    for (float f : p) fine[0] &= Math.abs(f) < 200;
+                }
+            };
+            LightPen light = new LightPen() {
+                private void lit(double k, double... at) {
+                    if (k < 0.01) return;
+                    n[1]++;
+                    for (double d : at) fine[0] &= Math.abs(d) < 200;
+                }
+
+                @Override
+                public void glow(double x, double y, double z, double r, int rgb, double k) { lit(k, x, y, z, r); }
+
+                @Override
+                public void spark(double x, double y, double z, double size, int hot, int rgb, double k) { lit(k, x, y, z, size); }
+
+                @Override
+                public void ring(double x, double y, double z, double r, double wide, double high, int rgb, double k) { lit(k, x, y, z, r); }
+
+                @Override
+                public void beam(double ax, double ay, double az, double bx, double by, double bz, double wide, int rgb, double k, double far) { lit(k, ax, ay, az, bx, by, bz); }
+
+                @Override
+                public void pixel(double x, double y, double z, double right, double up, double size, int rgb, double k) { fine[0] &= Math.abs(x) + Math.abs(y) + Math.abs(z) < 300; }
+            };
+            for (double t = 0; t < 60; t += 0.1) {
+                n[0] = n[1] = 0;
+                ActFx.solids(solid, a, place, t, 1);
+                ActFx.lights(light, a, place, t, 1);
+                for (int i = 0; i < 2; i++) top[i] = Math.max(top[i], n[i]);
+            }
+            check(a + " is seen, near its city, with at most 400 bits of light: " + top[0] / 6 + " solids, " + top[1], fine[0] && top[0] + top[1] > 0 && top[1] <= 400 && top[0] / 6 <= 800);
+        }
+        double[][] four = {{0, 60, 0, 1}, {-60, 0, -1, 0}, {0, -60, 0, -1}, {60, 0, 1, 0}};
+        ActFx.nearest(four, 90, 10);
+        check("what happens at one gate happens at the one nearest to whoever looks, and the way out goes with it", four[0][0] == 60 && four[0][2] == 1 && four[3][0] == -60);
+        check("the plate that turns a blow stands towards it", ActFx.plate(1, 0) == 10 && ActFx.plate(0, 1) != ActFx.plate(0, -1) && ActFx.plate(-1, -0.01) < 20);
+    }
+
     private static void sleepShell() {
         int left = 0, standing = 0;
         boolean fits = true, nears = true;
@@ -840,6 +960,19 @@ public final class MomentTests {
         for (int i = 0; i < SquareShow.COINS; i++) for (double t = 0; t < 6; t += 0.05) above &= SquareShow.coin(i, t)[1] >= -1e-9;
         check("coins hop and never sink, and are gone before the scene is", above && SquareShow.coin(SquareShow.COINS - 1, SquareShow.Kind.COINS.seconds())[2] == 0);
         check("a kind nobody knows is none", SquareShow.Kind.of(99) == SquareShow.Kind.NONE && SquareShow.Kind.of(-1) == SquareShow.Kind.NONE);
+    }
+
+    private static void turns() {
+        var all = java.util.EnumSet.allOf(Turn.class);
+        check("of all that want the top middle one has it", all.stream().filter(t -> t.has(all)).count() == 1 && Turn.SCENE.has(all));
+        var founding = java.util.EnumSet.of(Turn.FOUNDING);
+        check("the founding card shows when it is alone", Turn.FOUNDING.has(founding) && Turn.reading(founding));
+        founding.add(Turn.BEFRIENDING);
+        check("it waits for a befriending, and there is nothing to read then", !Turn.FOUNDING.may(founding) && Turn.BEFRIENDING.has(founding) && !Turn.reading(founding));
+        var after = java.util.EnumSet.of(Turn.MOMENT, Turn.FOUNDING, Turn.SHIP_KEYS);
+        check("the card after a scene goes before the founding's, and that before a ship's keys", Turn.MOMENT.has(after) && !Turn.FOUNDING.has(after) && !Turn.SHIP_KEYS.has(after));
+        check("a large title goes before the recap and the founding card", !Turn.FOUNDING.may(java.util.EnumSet.of(Turn.TITLE)) && !Turn.RECAP.may(java.util.EnumSet.of(Turn.TITLE)));
+        check("nothing is read under an open screen", !Turn.reading(java.util.EnumSet.of(Turn.SCREEN, Turn.RECAP)));
     }
 
     private static void check(String name, boolean ok) {

@@ -67,6 +67,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.home.HomeFindsData.NAME, SaveFormats.HOME_FINDS, dev.primordia.neoforge.home.HomeFindsData.FACTORY);
         world(dev.primordia.neoforge.tribe.EarlyPeoples.Data.NAME, SaveFormats.EARLY_PEOPLES, dev.primordia.neoforge.tribe.EarlyPeoples.Data.FACTORY);
         world(dev.primordia.neoforge.tribe.EarlyDeeds.Data.NAME, SaveFormats.CREATURE_DEEDS, dev.primordia.neoforge.tribe.EarlyDeeds.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.rival.TribeContracts.Data.NAME, SaveFormats.CONTRACTS, dev.primordia.neoforge.civ.rival.TribeContracts.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.Safety.Data.NAME, SaveFormats.CITY_SAFETY, dev.primordia.neoforge.civ.rival.Safety.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.Troubles.Data.NAME, SaveFormats.CITY_TROUBLES, dev.primordia.neoforge.civ.rival.Troubles.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.Unrest.Data.NAME, SaveFormats.CITY_UNREST, dev.primordia.neoforge.civ.rival.Unrest.Data.FACTORY);

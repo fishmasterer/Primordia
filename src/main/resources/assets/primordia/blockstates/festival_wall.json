@@ -1,0 +1,18 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "primordia:block/capital/festival/wall_0"
+   },
+   {
+    "model": "primordia:block/capital/festival/wall_1"
+   },
+   {
+    "model": "primordia:block/capital/festival/wall_2"
+   },
+   {
+    "model": "primordia:block/capital/festival/wall_3"
+   }
+  ]
+ }
+}

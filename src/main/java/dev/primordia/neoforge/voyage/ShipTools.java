@@ -293,6 +293,7 @@ public final class ShipTools {
         Optional<Town> town = RivalCities.townOf(server, ship.owner());
         if (town.isEmpty()) return false;
         if (parkedHome(level, ship, town.get())) return true;
+        if (dev.primordia.neoforge.voyage.headquarters.HqVisits.port(level, ship).map(e -> Empires.relation(server, town.get().id(), e).stance()).filter(Stance.ALLIED::equals).isPresent()) return true;
         for (Voyage.Site site : Empires.Data.get(server).sites.values()) {
             if (!site.dim().equals(Voyage.dim(level)) || !Voyage.parkedAt(ship, level, site.pos())) continue;
             Optional<String> empire = Empires.Data.get(server).planetOfPost(site.dim(), site.pos()).flatMap(p -> Empires.postEmpire(server, p));
@@ -321,7 +322,7 @@ public final class ShipTools {
         for (Voyage.Site site : d.sites.values())
             if (site.dim().equals(Voyage.dim(level)) && Voyage.parkedAt(ship, level, site.pos()))
                 return d.planetOfPost(site.dim(), site.pos()).flatMap(p -> Empires.postEmpire(level.getServer(), p));
-        return Optional.empty();
+        return dev.primordia.neoforge.voyage.headquarters.HqVisits.port(level, ship);
     }
 
     /** On the town's own pad or at one of its outposts. */

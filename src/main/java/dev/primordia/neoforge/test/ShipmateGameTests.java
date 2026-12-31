@@ -120,6 +120,9 @@ public class ShipmateGameTests {
             Job first = jobs.get(0).orElseThrow(), other = jobs.get(1).orElseThrow();
             helper.assertTrue(Berths.forTestsGive(p, third, first).isEmpty() && crew(p, plot).equals(List.of(moss, third)) && has(p, pip), "Fern takes Pip's job and bunk: " + crew(p, plot));
             helper.assertTrue(Berths.forTestsGive(p, moss, first).isEmpty() && Berths.mates(p.server, plot).stream().map(Berths.Mate::job).toList().equals(List.of(Optional.of(first), Optional.of(other))), "Moss and Fern trade");
+            dev.primordia.neoforge.voyage.headquarters.HeadquartersData.get(p.server).train(moss, first);
+            Berths.forTestsForget(plot);
+            helper.assertTrue(Berths.mates(p.server, plot).get(0).pips() == 3, "A Stage makes one as good as can be at its job");
             helper.assertTrue(Berths.forTestsGive(p, moss, first).isPresent() && Berths.forTestsGive(p, UUID.randomUUID(), first).isPresent() && crew(p, plot).equals(List.of(moss, third)), "Nothing changes for one that has it, or that isn't theirs");
             helper.assertTrue(Berths.forTestsHome(p, third).isEmpty() && Berths.forTestsAdd(p, pip).isEmpty() && CreatureStorage.get(p.server).size(p.getUUID()) == 3, "Pip is back, and everyone is in storage, once");
 

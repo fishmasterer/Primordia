@@ -520,8 +520,19 @@ public final class Outposts {
 
     /** Spice a colony makes a dawn as things stand: in full at the town's best colony at its star, half at its others there. */
     static int spiceADawn(MinecraftServer server, Outpost o) {
+        int made = spiceInPeace(server, o);
+        return made > 0 && unrest(server, o) > 0 ? dev.primordia.core.voyage.fight.StarWar.half(made) : made;
+    }
+
+    /** The same where no star was just won by war. */
+    static int spiceInPeace(MinecraftServer server, Outpost o) {
         int own = spiceOwn(server, o);
         return own == 0 ? 0 : Math.max(ColonyMoods.oldFloor(server, o), own);
+    }
+
+    /** Dawns the colony still makes half for, as its star was just won by war ({@link StarWars#unrest}). */
+    public static int unrest(MinecraftServer server, Outpost o) {
+        return StarWars.unrest(server, o.town(), StarWars.star(server, o.planet()));
     }
 
     /** The same without what an old colony keeps for a while of what it made before. */
@@ -584,7 +595,7 @@ public final class Outposts {
         boolean online = Climates.anyOnline(server, members);
         int stored = Empires.stored(server, o.town(), o.key());
         // Its haulers come in first: spice to the store, minerals to the chests by the Outpost block.
-        var haul = dev.primordia.neoforge.civ.vehicle.ColonyVehicles.dawn(server, o, name, Climates.vents(server, o.planet()), mineral.isPresent(), spiceADawn(server, o), online);
+        var haul = dev.primordia.neoforge.civ.vehicle.ColonyVehicles.dawn(server, o, name, Climates.vents(server, o.planet()), mineral.isPresent(), spiceInPeace(server, o), online);
         stored = Math.max(stored, Math.min(ColonyRules.spiceRoom(o), stored + haul.spice()));
         int in = Math.min(haul.minerals(), dev.primordia.core.voyage.CargoLink.ARRIVALS - dev.primordia.core.voyage.CargoLink.count(CargoLinks.of(server, o).in()));
         if (in > 0) d.putCargo(o.town(), o.key(), CargoLinks.of(server, o).arrive(Map.of(Minerals.set(mineral.get()).piece().getId().toString(), in)));

@@ -172,6 +172,7 @@ final class Envoys {
                 var done = TradeRoutes.hero(server, c, t, worth);
                 nothing = done.isEmpty();
                 moved = done.orElse(0);
+                if (!nothing) dev.primordia.neoforge.civ.CivLessons.carried(server, t.id(), c.name(), 0);
             }
             case PERFORM -> moved = Preaching.hero(server, c, t, worth);
             case KEEP -> {}

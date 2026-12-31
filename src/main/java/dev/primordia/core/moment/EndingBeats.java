@@ -19,6 +19,8 @@ public final class EndingBeats {
     /** The last banner climbs from here until the look begins. */
     public static final double CLIMBS = 0.8;
     /** How high the light stands: over the Spire's gold, or over the roof of a Hall. */
+    /** The colour of a union, where one colour stands for all of its rulers'. */
+    public static final int UNITED = 0xFFF0C8;
     public static final double SPIRE_TOP = 17, HALL_TOP = 14;
     /** The most rulers that stand in the ring, and how far out. */
     public static final int RULERS = 8;

@@ -96,6 +96,7 @@ public final class EmpireDeals {
         String key = Empires.key(town, empireId) + "|ally";
         if (r.stance() != Stance.NEUTRAL) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.ask.not_now", e.name(), r.meter()); return Optional.empty(); }
         if (r.meter() < Deals.ALLY_FLOOR) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.ask.not_friendly", e.name(), r.meter()); return Optional.empty(); }
+        if (GloamPeace.at(server, town)) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.ask.gloam_peace", e.name()); return Optional.empty(); }
         if (askedToday(server, key)) { Notify.bar(p, Notify.Tone.NOTE, "voyage.deal.asked_today", e.name()); return Optional.empty(); }
         markToday(server, key);
         Boolean forced = rolled.get().get();
@@ -122,32 +123,20 @@ public final class EmpireDeals {
 
     // ---- peace ------------------------------------------------------------------------------------------------
 
-    private static String gloamLots(UUID town, String empireId) {
-        return Talks.mark("gloam_lots", town, empireId);
-    }
-
-    /** The lots of spice a town has given the Gloam in this war. */
-    static long lotsGiven(MinecraftServer server, UUID town, String empireId) {
-        return EmpireRealms.Data.get(server).marks.getOrDefault(gloamLots(town, empireId), 0L);
-    }
-
-    /** A lot was given to the Gloam at war. Returns what peace costs now, or empty when it was as low as it goes. */
-    static Optional<Integer> gloamLot(MinecraftServer server, UUID town, String empireId) {
-        long had = lotsGiven(server, town, empireId);
-        if (Deals.gloamPeace(had) <= Deals.GLOAM_LEAST) return Optional.empty();
-        EmpireRealms.Data d = EmpireRealms.Data.get(server);
-        d.marks.put(gloamLots(town, empireId), had + 1);
-        d.setDirty();
-        return Optional.of(Deals.gloamPeace(had + 1));
-    }
-
-    /** The five sums peace may be offered for, at the highest rank of the town's members who are on. The Gloam have one price. */
-    static int[] peaceOffers(ServerPlayer p, UUID town, String empireId, Empire e) {
-        if (e.core()) return new int[]{Deals.gloamPeace(lotsGiven(p.server, town, empireId))};
+    /** The five sums peace may be offered for, at the highest rank of the town's members who are on. The Gloam have one price, in {@link GloamPeace}. */
+    static int[] peaceOffers(ServerPlayer p, UUID town) {
         int rank = Deeds.topRank(p.server, town, q -> true);
         int[] out = new int[Deals.PEACE_OFFERS.length];
         for (int i = 0; i < out.length; i++) out[i] = Deals.peaceOffer(i, rank);
         return out;
+    }
+
+    /** What an empire would take for peace today, and call it a fair price. */
+    static int peacePrice(MinecraftServer server, UUID town, String empireId) {
+        Relation r = Empires.relation(server, town, empireId);
+        long days = Math.max(0, (WorldClock.now(server) - r.stanceSince()) / 24000);
+        int own = (int) EmpireRealms.townStars(server).values().stream().filter(town::equals).count(), theirs = EmpireLand.of(EmpireRealms.land(server), empireId).size();
+        return Deals.peacePrice(days, own, theirs, StarWars.taken(server, town, empireId), r.meter(), Deeds.topRank(server, town, q -> true));
     }
 
     /**
@@ -157,26 +146,21 @@ public final class EmpireDeals {
     static Optional<String> peace(ServerPlayer p, UUID town, String empireId, Empire e, int index) {
         MinecraftServer server = p.server;
         Relation r = Empires.relation(server, town, empireId);
-        int[] offers = peaceOffers(p, town, empireId, e);
+        int[] offers = peaceOffers(p, town);
         if (index < 0 || index >= offers.length) index = 0;
         if (r.stance() != Stance.WAR) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.ask.not_now", e.name(), r.meter()); return Optional.empty(); }
         if (Empires.changedToday(server, r)) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.ask.too_soon", e.name(), r.meter()); return Optional.empty(); }
         int sum = offers[index];
-        // The Gloam's price is a town's to pay, so the fund may.
-        var payer = e.core() ? Money.payer(p, town, sum) : Optional.<dev.primordia.core.money.Bank.Payer>empty();
-        if (sum > 0 && !(e.core() ? Money.payForTown(p, town, sum, MoneyRules.PEACE) : Money.pay(p, sum, MoneyRules.PEACE))) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_money", Money.text(sum)); return Optional.empty(); }
+        if (sum > 0 && !Money.pay(p, sum, MoneyRules.PEACE)) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_money", Money.text(sum)); return Optional.empty(); }
         int rank = Deeds.topRank(server, town, q -> true);
-        long days = Math.max(0, (WorldClock.now(server) - r.stanceSince()) / 24000);
-        int own = (int) EmpireRealms.townStars(server).values().stream().filter(town::equals).count(), theirs = EmpireLand.of(EmpireRealms.land(server), empireId).size();
-        Deals.PeaceAnswer answer = e.core() ? Deals.PeaceAnswer.HONOURED : Deals.peaceAnswer(sum, Deals.peacePrice(days, own, theirs, StarWars.taken(server, town, empireId), r.meter(), rank), index == offers.length - 1, rank);
+        Deals.PeaceAnswer answer = Deals.peaceAnswer(sum, peacePrice(server, town, empireId), index == offers.length - 1, rank);
         if (answer.peace) {
             Optional<String> refusal = Empires.ask(server, town, empireId, EmpireRules.Ask.PEACE, p, true);
             if (refusal.isPresent()) {
-                if (sum > 0) refund(p, town, sum, payer, MoneyRules.PEACE); // nothing was agreed, so nothing is kept
+                if (sum > 0) Money.earn(p, sum, MoneyRules.PEACE); // nothing was agreed, so nothing is kept
                 Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.ask." + refusal.get(), e.name(), r.meter());
                 return Optional.empty();
             }
-            if (EmpireRealms.Data.get(server).marks.remove(gloamLots(town, empireId)) != null) EmpireRealms.Data.get(server).setDirty();
             // The slate is wiped; what is left is the war, and how they were paid for the peace.
             Standing.feel(server, town, empireId, answer == Deals.PeaceAnswer.HONOURED ? EmpireDeeds.GOOD_OFFER : EmpireDeeds.BAD_OFFER, 1, p);
         } else Standing.feel(server, town, empireId, EmpireDeeds.BAD_OFFER, 1, p);
@@ -185,7 +169,7 @@ public final class EmpireDeals {
     }
 
     /** Gives a sum back to whichever paid it: the town fund, or else this player's purse. */
-    private static void refund(ServerPlayer p, UUID town, int sum, Optional<dev.primordia.core.money.Bank.Payer> payer, String reason) {
+    static void refund(ServerPlayer p, UUID town, int sum, Optional<dev.primordia.core.money.Bank.Payer> payer, String reason) {
         if (payer.equals(Optional.of(dev.primordia.core.money.Bank.Payer.FUND))) Money.earnFund(p.server, town, sum, reason);
         else Money.earn(p, sum, reason);
     }
@@ -398,8 +382,7 @@ public final class EmpireDeals {
         t.put("GiftLeft", new IntArrayTag(giftsLeft(server, town, empireId, e)));
         t.putString("AllyChance", Deals.allyWord(Deals.allyChance(r.meter())));
         t.putBoolean("AllyAsked", askedToday(server, Empires.key(town, empireId) + "|ally"));
-        if (r.stance() == Stance.WAR) t.put("PeaceOffers", new IntArrayTag(peaceOffers(p, town, empireId, e)));
-        t.putBoolean("GloamPeace", e.core() && r.stance() == Stance.WAR);
+        if (r.stance() == Stance.WAR && !e.core()) t.put("PeaceOffers", new IntArrayTag(peaceOffers(p, town)));
         t.putInt("Spend", Money.reach(p, town)); // the purse, or the town fund for a star
         t.putInt("PactsHeld", pactsHeld(server, town));
         t.putInt("PactCap", Deals.pactCap(Deeds.rank(p)));

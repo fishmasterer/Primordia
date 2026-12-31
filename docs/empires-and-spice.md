@@ -183,12 +183,14 @@ Where each kind is fired today:
 | `declare_war`, `make_peace` | every other empire met hears you started a war or made peace |
 | `beat_them`, `shared_enemy` | a war party of theirs beaten; one of an empire they are at war with |
 | `ally_of_enemy`, `gloam_ally`, `sided`, `sided_against` | as the old fixed numbers were |
+| `gloam_peace` | peace with the Gloam: -20 with every other empire met, held while it lasts, then it fades by 0.5 a day |
 | `took_star` | a star ceded to you after three beaten war parties, or taken by war (never decays) |
 | `took_their_star` | a star taken by war from somebody else: every other empire met hears. -6, -12 for the loser's allies, +3 for Warlike ones, to -30 at most, fading 0.1 a day. Halved if the town stopped or spared more of the loser's ships over that star than it sank in this war (`StarMemory`, `StarWars.ship`) |
-| `won_force`, `won_influence`, `won_trade`, `won_union` | once, when an empire first meets the town: how it won most of its cities (`Philosophy.civilization`), fading 0.5 a day. On top of the philosophy's fit. An empire the town had met already is told nothing. `won_union` waits for the stage's ending to be kept |
+| `won_force`, `won_influence`, `won_trade`, `won_union` | once, when an empire first meets the town: how it won most of its cities (`Philosophy.civilization`), fading 0.5 a day. On top of the philosophy's fit. An empire the town had met already is told nothing. After a union it is `won_union`, and for the first empire ever met `union_ended` instead |
 | `city_razed` | a city destroyed after it raised its white flag; its allies feel it too |
 | `uplifted` | a town's Monolith brought a people to space: every empire it has met hears |
 | `raised_us` | the young empire that Monolith made remembers its town (never decays) |
+| `union_ended` | the town ended its Civilization stage in a union: the first empire it ever meets, once |
 | `deal_broken` | an ally's ship lost |
 | `building_broken` | a block of their post broken (once a day) |
 | `tool_good`, `tool_bad` | a climate tool used within 64 blocks of their post (good when it pushes toward life), or a weapon fired there; sized by `ShipPart.standing` |
@@ -202,8 +204,8 @@ meeting are gone: repeats, fading and fit do their work.
 
 **Territory** (`core/galaxy/EmpireLand`). Each dawn an empire may settle a free star within a level 2 drive's reach
 of its own, up to 8. In a war between two generated empires the stronger takes a border star every second day, up
-to 12. Nobody loses its home star. A town's stars are those it was sold, given or ceded, and those where it has the
-most colonies (`EmpireRealms.territory` is where colonies on stars plug in). A town's stars and colonies are never
+to 12. Nobody loses its home star. A town's stars are those it was sold, given or ceded, and those no empire
+holds where it has the best colonies (`StarClaim`): on the planet at the highest level, then with most buildings, then founded first. A town's stars and colonies are never
 taken.
 
 **Hailing.** At a star an empire holds, the galaxy map has a Hail button; an envoy at a Trade Post opens the same
@@ -291,8 +293,7 @@ the empire's **wealth tier**, 1 to 4 from the stars it holds (1, 2 to 3, 4 to 6,
   insult. These distances grow with rank as the offers do. All but the first leave a small `bad_offer`. The top offer is always taken, and none is free. The rank is the
   highest of the town's members who are on, where Spore reads the one player's level. Stars taken in the war count in
   Spore too: that comes with taking a star by war.
-- **Peace with the Gloam** has one price at every rank: 60,000 credits, less 1,000 for each lot of spice given to them
-  in that war, never under 30,000 (`Deals.gloamPeace`). It is always taken, and the town fund may pay it.
+- **Peace with the Gloam** isn't an offer but one price at every rank (`Deals.gloamPeace`), bought on their own screen: see below.
 - **They sue.** From the third beaten war party an empire may sue for peace, by its own chance (lower for those that
   fight), and always by the fifth: a call offering its own sum. Take it, and the war ends, they pay you the sum and a
   tribute of spice, and cede a star; refuse, and the war goes on.
@@ -397,6 +398,12 @@ while fewer than two of the town can fly. They are no steps of a chain, for the 
 
 ### Jobs that fail, six more kinds, and chains (brief J2)
 
+**Bounties** (`BOUNTY`, a star; `core/voyage/fight/Bounties`, `BountyHunts`). Once a town has lit the Kiln, empires offer a
+price on a named Corsair flagship at one of the 12 charted stars nearest them that nobody holds: 8,000, +8, one open at a time
+and none more the day one is beaten. The captain's name comes from the star and the world's seed. The flagship and a gunship meet
+the first pilot of the town to fly there, and go when nobody of the town is within 220 blocks for 15 seconds; they are there
+again, whole, for whoever comes back. Shot down, taken or let go for what it had, the flagship counts. The gunship alone does not.
+
 **Deadlines** (`EmpireJob.deadline`, `neoforge/voyage/JobDeeds`). An empire's Deliver and Round jobs give 6 days, a
 Defend job 2 (the raid comes on the last); the rest have none, and neither do your town's own jobs or the written
 favours. A day counts only at a dawn after someone of the town was online (memory-only: a restart loses at most a
@@ -444,8 +451,8 @@ your town's too, but by one at a time for each world. It goes if your last colon
 `{kind, text}`, `money`, `standing`). An empire offers the chains written for its temperament, one step at a time,
 each step drawn from what it could ask now and told in the step's words (on hover when other jobs share the board).
 After the last step it pays `money` and remembers a `job_done` of size `standing`. A failed step ends the chain; it
-can be offered again 10 days later (`JobChain.AGAIN`). Six ship: Warlike, Scholar, Trader, Builder, Devout and
-Warden. Datapacks add more; a chain needs 3 to 5 live, non-hunt steps.
+can be offered again 10 days later (`JobChain.AGAIN`). An empire with a headquarters gives and pays them there instead
+(docs/headquarters.md, Commissions). Sixteen ship, two for each temperament. Datapacks add more; a chain needs 3 to 5 live, non-hunt steps.
 
 | Spore | Primordia | Difference, and why |
 | --- | --- | --- |
@@ -760,8 +767,15 @@ Kiln is given the Rift drive's licence at login (`Deeds.oldMarks`).
 - Their war party also meets a pilot landing on a ring 3 planet, once a day.
 - They never come onto Living land, and never for a town that has rekindled the Kiln. Lighting it is each town's own
   (`PlanetLife.kilnLit`): that town finds their stars free and their cordon gone, and every other town still meets them.
-- They alone take gifts from an enemy, at half worth. Peace at -9 lifts the cordon. Allying with them costs 40 with
-  every other empire and ends those alliances.
+- They alone take gifts from an enemy, at half worth.
+- **War or peace** (`core/voyage/fight/PeaceRules`, `neoforge/voyage/GloamPeace`, `client/WarPeaceScreen`). They are hailed from anywhere, as
+  the place `GloamPeace.PLACE`, and at their own stars the hail opens the same screen. Peace has one open price: `Deals.gloamPeace`, 60,000, less
+  1,000 for each lot of spice given to them since the last peace, never under 30,000. A leader of the town makes it, from the fund or their own purse.
+  While it lasts nobody waits at the stops, the tank fills and the drive charges as anywhere, there are no raids and no cordon. But every allied
+  ship stays at home, nobody new allies with the town, and every other empire holds `gloam_peace` against it: 20 standing, in full while it lasts.
+  Alliances already made are kept. It ends when a leader ends it, a day after it was made at the soonest, or at once when someone of the town
+  hits a ship of theirs. The allies' ships come back at the next dawn and the 20 fades by 0.5 a day. Nobody allies with the Gloam; a town that did in
+  an older world is at peace with them.
 
 ## What waits at the Kiln
 

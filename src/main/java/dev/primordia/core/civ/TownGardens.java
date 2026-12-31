@@ -51,6 +51,13 @@ public final class TownGardens {
         return true;
     }
 
+    /** Whether any of a ward's plots has ground in this box, both ends counted, as offsets from the Hall. */
+    public static boolean touches(List<CityPlan.Plot> ward, int minX, int minZ, int maxX, int maxZ) {
+        for (CityPlan.Plot p : ward)
+            if (p.minX() <= maxX && p.minX() + CityPlan.PLOT > minX && p.minZ() <= maxZ && p.minZ() + CityPlan.PLOT > minZ) return true;
+        return false;
+    }
+
     /** A ward's field: a grass rim left alone, two channels across, and a crop to each quarter of the field. */
     public static List<Cell> field(List<CityPlan.Plot> ward) {
         int[] m = ward.get(0).wardMin();

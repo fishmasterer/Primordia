@@ -12,6 +12,68 @@ isn't there yet.
 model takes its kind's place with one line in `HqModels`; raise its version when its blocks change, and stations that stand
 are laid again.
 
+## The Keep
+
+`KeepPlan`, drawn with `Mason`: the capital of a warlike empire, 161 across with a landing field for four ships in front. One
+straight way runs from the field through a cleft in the great wall, past the Exchange (west) and Envoys' Row (east), over the
+parade ground and up a stair to the Seat between two horns. The War Hall lies west of the parade ground, the pit and the
+barracks east. The bays in the great wall are three waiting berths and the Yard. Four guns stand at the corners.
+
+`plan(dress)` is an everyday Keep. `plan(dress, other, state, gunsOut)` is the same place, with the same spots and boxes, as
+it looks when attacked (red lights, gate and bay doors shut, smoke from the guns that are out, and a white cloth between the
+horns once all four are), won (`other` is the winner's colour: their cloth and light on the Seat, hangars for them, the War
+Hall dark) or partnered (cloth of both by turns). `seatAlone` is the Seat on its rock without the city, for a world where the
+old city has to stay; it keeps to `SEAT_GROUND`.
+
+All four capitals stand on `Capital`, which holds the frame they share (the field in the south, the way north along x = 0, the
+four guns' order) and what happens to any of them when attacked or won: `cloth`, `alarm`, `smoke`, `House`. Each has the same
+four doors in: `plan(dress)`, `plan(dress, other, state, gunsOut)`, `seatAlone` and `SEAT_GROUND`.
+
+## The Sanctuary
+
+`SanctuaryPlan`: the capital of a devout empire. White terraces on a hill, and one unbroken stair from the gate towers to the
+hall under the spire, which has a halo round it. No wall in front: the ships wait on open courts. Its own place is the Shrine,
+an open flower west of the stair with a shaft of light standing in it that is seen day and night. Pale cyan light, blue roofs.
+
+## The Grove
+
+`GrovePlan`: the capital of a warden empire. The Seat is a room inside a great hollow tree, lit through the split in its bark.
+Its own place is the Garden, a tall cage of pale boughs in blossom west of the way, with beds from several worlds. The Exchange
+is a ring of mushrooms round a pool, the ships wait under the first trees of the forest, and the edge is ragged, as a wood's is. Green
+light, and green belongs to this empire alone.
+
+## The Festival
+
+`FestivalPlan`: the capital of a minstrel empire. The one way in runs under an arch of lamps, between striped tents and straight
+over the Stage in the middle of its great bowl; the Seat is a round hall before a fan of eleven plumes. Its own place is the
+Stage. The guns are four great horns. When attacked the tents' curtains fall and close the way.
+
+## A capital's own blocks
+
+Each city is built of fourteen blocks of its own: stone, wall, carved band, column, trim, coping, roof, roof slope, steps, floor
+(with an inlaid tile), paving in flags 8 wide for wide ground, window, lamp and finial. `CapitalBlocks` registers them as
+`keep_*`, `sanctuary_*`, `grove_*` and `festival_*`, and `goods(kind)` is what that empire's market can sell. `capital_cloth`,
+`capital_panel` and `capital_banner` are shared, take their colour from a `dye` state and have no item.
+
+A plan is still drawn in common blocks. At its end `dress()` hands `Livery` a table of what each of those becomes, and `Livery`
+works out from the neighbours what a drawing should not have to say: which way a roof slopes and where it turns, coping
+beside it, finials on free tops, joints in the paving, and wool that hangs one thick into banners. `alarm` runs after that, so
+it names the new lamp.
+
+All pictures, models, names, loot tables and tags come from `tools/art/make_capitals.py`. Change a set there and run it again.
+
+## The other three stations
+
+All four share `station/Kit` (gates, guns, stalls, halls, doors). `LensStation` is the Scholar's: a great eye turned on their
+world, with a tower of books behind it. `WorksStation` is the Builder's: a scaffold round a half-built ship you walk in through.
+`RoundStation` is the Envoy's: a garden ring round a round table, eight equal arms in eight colours, and guns under white caps.
+
+`HqModels.plan(kind, dress, other, state, gunsOut)` is a station as things stand (`HqState`): attacked (red `station_alarm`
+lights, doors shut on the way to the Seat, a smoking wreck for each gun that is out; once all four are, the doors open and the
+lights by the leader's window burn white), conquered (the winner's colour, their own place dark) or partnered (cloth of both by
+turns). Spots and boxes never change. `StationMoves.of` takes the same state for what the client draws. Who stands about, and
+which ships wait, is for the server to say.
+
 ## A station in the world
 
 `neoforge/voyage/headquarters/Stations`. The first time anyone is at an empire's home star, the first place in `HqSites`
@@ -19,6 +81,10 @@ where nobody has a block, a claim or a ship is taken and saved (`primordia_headq
 without touching a build. The blocks are laid a chunk at a time near players, and each chunk of the Deep remembers the
 version it has (chunk attachment `station_chunk`). The room a station keeps (`HqPlan.STATION`) is held: nobody builds or
 breaks there. In its boxes of air one breathes and has weight. The strip along the top of the screen shows where it is.
+
+**Berths** (`HqBerths`): a pilot whose collar is within 24 blocks of a free berth is told so once, and the key that docks with
+ships docks there, by `Docking.dockAt`. The hatch then leads onto the Dock and back. At war the Dock is shut to them. Without a
+collar one flies up and walks in by an open berth.
 
 ## A city in the world
 
@@ -37,6 +103,62 @@ in `primordia_headquarters`.
 - It is laid a chunk at a time, nearest to a player first, never over a player, a ship, a vehicle or a pet. The land is graded
   24 blocks round it. A destroyed one is laid again as a ruin, and its ground is free once all of that has come down.
 - Its people stand at the model's spots. The leader and the Exchange's keeper talk as a city's chief and keeper do.
+
+## Being a guest
+
+`neoforge/voyage/headquarters/HqVisits`, for cities and stations alike.
+
+- **Doors** (`HqRules`): at war nothing is open. Below 0 Standing the Dock and the Exchange are. From 0 the Yard, Envoys' Row and
+  the leader's hall open too, from 40 the kind's own place, and to an ally everything. A place that isn't open can't be walked
+  into: who tries is back where they last stood by right, told what it opens at. It goes by the model's box for the place, not
+  by its doors, so each player meets their own. While a white flag is up over a capital, or once its empire has lost it, nothing is shut.
+- **Being received**: the first of a town to speak to the leader is received for all of it (`Received` in
+  `primordia_headquarters`, by town and empire). `Since` is the day the world got headquarters. A town that had met the empire
+  before that day counts as received while its Standing is 0 or more. Then the leader deals as an envoy does (`Empires.open`).
+- **Who is in a station** (`HqPeople`): each at their spot while a player is within 56 blocks, never saved. The keepers of the
+  Exchange and the Yard deal as an envoy does. The Row has an envoy of each written empire the host isn't at war with, as far as its doors go.
+
+## Commissions
+
+`core/voyage/headquarters/CommissionRules`, `neoforge/voyage/Commissions`. They are the empires' chains of jobs
+(`data/primordia/job_chains`, docs/empires-and-spice.md), given and paid by the leader in person.
+
+- An empire with a headquarters at its home star, or with one to come, no longer starts a chain on its board. Its leader gives one
+  from 20 Standing or with a pact, once the envoy's favours are done. One at a time for a town, and 3 days' rest after a failure.
+- The steps are ordinary jobs on the empire's board. The first takes the place of a job nobody has begun; each next one comes at
+  once when the last is handed in, if one of its kind can be asked.
+- After the last step the leader owes the town (`Owed` in `primordia_headquarters`) and pays when spoken to. If the empire loses
+  its home first, the town is paid where it is.
+- Each one paid is counted (`Commissions`: how many, then the bars Trade, Force and Influence) and adds 25 to the bar that most of
+  its steps fit. The bars do nothing yet: winning a headquarters will read them.
+- Those done come round again after the others. A chain that was under way in an older world goes on as it was.
+- An empire with no headquarters to go to offers and pays its chains by its board, as before.
+
+## What each place does
+
+- **Exchange** (`ExchangeRules`, `neoforge/voyage/HqMarket`): buys all seven spices every day out of the ship's hold, at plain
+  worth, and tires of one as a post does (kept in `Empires.Data.glut` under `exchange|<empire>`). The ship may stand anywhere at the
+  headquarters. A city's market keeper has the city's own goods too, and the
+  blocks it is built of (`CapitalBlocks.goods`), 16 for 100.
+- **A Trader's Floor** (their own place): the whole hold at the best price any post of that empire pays today, never under the Exchange's,
+  once in 3 days for a town (`Used` in `primordia_headquarters`), with the same tiring.
+- **The place only its kind has** (`OwnRules`, `neoforge/voyage/OwnPlaces`), from 40 Standing. Once in 3 days for a town, or once for
+  good at the Council and the Shrine. The day is kept in `Used`:
+  | Kind | Place | Does |
+  | --- | --- | --- |
+  | Builder | Foundry | the licence of one of the Gloam's modules, for twice what a yard asks for its class |
+  | Scholar | Archive | charts every star on the way the player's ship would take to the Kiln, but for the Kiln's own: 1,600 |
+  | Envoy | Council | ends one of the town's wars for half of `Deals.peacePrice`; never the Gloam's |
+  | Warlike | War Hall | one of their ships flies with a player for 3 days, as an ally's does (`Hired`): 1,600 |
+  | Devout | Shrine | another empire forgets the worst thing it holds against the town: free |
+  | Warden | Garden | 8 each of a small plant, a bush and a tree, the plants of a food row: 800 |
+  | Minstrel | Stage | the player's engineer or gunner works at 3 pips from then on (`Trained`): 1,600 |
+- **Yard**: licences and ships of class C are sold only here, while the empire has a headquarters. Other yards of theirs say so.
+- **Envoys' Row** (`neoforge/voyage/EnvoysRow`): a word with an envoy is the town's first meeting with their empire. The Row's keeper
+  opens an ally's Embassy for 1,600, no badge asked. It has no building, like those of older worlds; the town's envoy stands in it.
+- **The war table**: an ally may ask the leader who the empire is at war with and where its freighters are. War fleets come on it
+  when they fly between stars.
+- **An ally's ship** at a berth, or on a city's ground, is filled and mended free, as at a post of theirs (`ShipTools.postAt`). Others pay a post's price.
 
 ## The Trader's station, the Port
 
