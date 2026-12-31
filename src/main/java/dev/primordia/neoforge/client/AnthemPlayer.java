@@ -33,12 +33,15 @@ public final class AnthemPlayer {
 
     /** The tick a tune breaks off at as a city is lost. */
     public static final int BREAKS = 52;
+    /** The ticks before that in which it goes out under the sound of it breaking. */
+    public static final int FADES = 20;
 
     /** A tune under way. {@code at} is null for one played to its writer alone. */
     private static final class Tune {
         final List<Anthem.Hit> hits;
         final Vec3 at;
         final boolean horn;
+        boolean breaks;
         int tick, next;
 
         Tune(List<Anthem.Hit> hits, Vec3 at, boolean horn) {
@@ -60,7 +63,11 @@ public final class AnthemPlayer {
     public static void broken(AnthemPayloads.Play msg) {
         if (muted(msg.place())) return;
         PLAYING.removeIf(t -> !t.horn);
-        Anthem.decode(msg.tune()).ifPresent(a -> PLAYING.add(new Tune(a.hits().stream().filter(h -> h.tick() < BREAKS).toList(), msg.pos().getCenter(), false)));
+        Anthem.decode(msg.tune()).ifPresent(a -> {
+            Tune t = new Tune(a.hits().stream().filter(h -> h.tick() < BREAKS).toList(), msg.pos().getCenter(), false);
+            t.breaks = true;
+            PLAYING.add(t);
+        });
     }
 
     /** Plays a tune to its writer, in place of any that sounds. */
@@ -100,6 +107,7 @@ public final class AnthemPlayer {
     private static void sound(Minecraft mc, Tune t, Anthem.Hit h) {
         double near = t.at == null ? 1 : 1 - mc.player.position().distanceTo(t.at) / (Anthem.RANGE + 8.0);
         float volume = (float) (h.volume() * near * PrimordiaClientConfig.ANTHEM_VOLUME.get() / 100);
+        if (t.breaks) volume *= Math.clamp((BREAKS - h.tick()) / (float) FADES, 0, 1);
         if (volume < 0.01f) return;
         mc.getSoundManager().play(new SimpleSoundInstance(ResourceLocation.parse(h.sound()), SoundSource.RECORDS, volume, h.pitch(),
                 SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true));

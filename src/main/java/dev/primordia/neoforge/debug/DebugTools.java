@@ -19,6 +19,7 @@ import dev.primordia.neoforge.civ.TownBuildings;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.civ.influence.Visitors;
+import dev.primordia.neoforge.civ.rival.Opinions;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -316,7 +317,7 @@ public final class DebugTools {
             cities.get(id).ifPresent(city -> {
                 var s = cities.standing(id, t.id(), data.onlineDays(t.id()));
                 out.add("  city " + city.name() + ": relation " + RivalCities.relation(server, city, t) + ", " + (s.holds() ? "loyalty " + s.loyalty() : dev.primordia.core.civ.rival.AtlasView.bars(s.bars()))
-                        + s.held().map(h -> ", held " + h.kind()).orElse("") + (Relations.atWar(server, Side.town(t.id()), Side.city(id)) ? ", AT WAR" : "")
+                        + s.held().map(h -> ", held " + h.kind()).orElse("")
                         + (full ? ", at " + city.x() + " " + city.y() + " " + city.z() + ", trait " + city.trait() + ", level " + city.level()
                         + ", citizens " + city.citizens() + ", wants " + city.wants() : ""));
             });
@@ -624,9 +625,9 @@ public final class DebugTools {
                     RivalCities.setLoyalty(server, id, town.get().id(), value, "debug");
                     c.getSource().sendSuccess(() -> Component.literal(city.get().name() + " loyalty set to " + value), true);
                 } else {
-                    int now = Relations.get(server, Side.town(town.get().id()), Side.city(id)).meter();
+                    int now = Opinions.of(server, id, town.get().id());
                     RivalCities.addRelation(server, id, town.get().id(), value - now, "debug");
-                    int after = Relations.get(server, Side.town(town.get().id()), Side.city(id)).meter();
+                    int after = Opinions.of(server, id, town.get().id());
                     c.getSource().sendSuccess(() -> Component.literal(city.get().name() + " meter " + now + " -> " + after), true);
                 }
                 return 1;

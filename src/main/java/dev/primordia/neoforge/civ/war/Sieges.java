@@ -20,16 +20,15 @@ import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.civ.war.Walls;
 import dev.primordia.core.companion.ChampionRules;
-import dev.primordia.core.faction.Side;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.rival.Opinions;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
-import dev.primordia.neoforge.faction.Relations;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -911,13 +910,13 @@ public final class Sieges {
             dev.primordia.neoforge.civ.Diplomacy.callAllies(server, h.id(), "civ.player_sieges.ally_besieged", h.name(), t.name());
         });
         // Declaring: the city to -40 at most, those it trades with -20, as in Spore (4.1).
-        int meter = Relations.get(server, Side.town(t.id()), Side.city(c.id())).meter();
+        int meter = Opinions.of(server, c.id(), t.id());
         if (meter > SiegeRules.DECLARE_CITY) RivalCities.addRelation(server, c.id(), t.id(), SiegeRules.DECLARE_CITY - meter, "declared a siege");
-        for (UUID other2 : RivalCityData.get(server).atlas(t.id()))
-            if (dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).trades(c.id(), other2)) RivalCities.addRelation(server, other2, t.id(), SiegeRules.DECLARE_PARTNERS, "besieged a city it trades with");
+        for (UUID other2 : Opinions.apiece(server, RivalCityData.get(server).atlas(t.id()).stream().filter(o -> dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).trades(c.id(), o)).toList(), c.id()))
+            RivalCities.addRelation(server, other2, t.id(), SiegeRules.DECLARE_PARTNERS, "besieged a city it trades with");
         // A castle is its lord's: the city they rule takes it as done to itself.
         RivalCityData.get(server).lord(c.id()).ifPresent(l -> {
-            int with = Relations.get(server, Side.town(t.id()), Side.city(l)).meter();
+            int with = Opinions.of(server, l, t.id());
             if (with > SiegeRules.DECLARE_CITY) RivalCities.addRelation(server, l, t.id(), SiegeRules.DECLARE_CITY - with, "besieged its lord's castle");
         });
         RivalCities.attacked(server, c.id(), t.id());

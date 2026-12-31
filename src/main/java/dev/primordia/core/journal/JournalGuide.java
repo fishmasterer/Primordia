@@ -259,8 +259,8 @@ public final class JournalGuide {
                     "An Armoury arms your hunters and guards. A club's third hit stuns, an axe hits two foes, a spear is thrown and stops a charge. Pick their weapons on the Work page. Use the Armoury with an empty hand to hang the weapon you wear as a design.",
                     "The Drum Circle has a drum, a flute and a horn, so you needn't bring them to a rival, and kin who play along answer calls you miss.",
                     "The chief crafts a Chief's Staff from sticks, a bone block, a feather and a gold nugget, and uses it on the Totem once. From then on kin near you or the Totem work faster and take less from blows.",
-                    "Put down an Alarm Drum on your land. When a raid comes a guard strikes it, or you do, and every grown member takes a weapon and defends the camp.",
-                    "Keep logs in the Totem's stores. The firepit burns 2 each dusk, and breakfast cooked on a stoked fire heals more. Fire also keeps night prowlers away.",
+                    "Put an Alarm Drum on your land: when a raid comes, every grown member takes a weapon. Keep logs in the Totem's stores: a fire each dusk makes a better breakfast and keeps prowlers away.",
+                    "Hand a giant's bone to a hunter or guard to make them your bone bearer. Their club stuns, their axe strikes and their spear stops everyone round them. There is one champion at a time, and the bone always comes back.",
                     "Show, on the Totem's Camp page, is how grand your tribe looks: weapons, instruments, outfits, members and the staff. New rivals start out liking a tribe with more of it, and give in to its staff.")),
             new Page("camp_rooms", "A camp inside a mountain", List.of(
                     "Your camp can be anywhere: inside a mountain, on a cliff or under a dome. It is every floor your kin can walk to from the Totem. They open wooden doors by themselves.",
@@ -576,8 +576,8 @@ public final class JournalGuide {
                     "Your blow is your body's. A sword, an axe or a mace in your hand adds a little, half a point at most. To hit harder, grow better claws, teeth or horns, and learn Claws by fighting.",
                     "From the Creature stage you can shape a weapon that your body wears: at your Nest open the editor, then Shape weapon. Bone ones come first. A tribe opens iron, a town diamond, and a rival city won netherite.",
                     "A made weapon counts whatever is in your hand, and then a sword adds nothing. Looting, Fire Aspect and Knockback on a held one still work, and so do shields and tools.",
-                    "Enchanted books go onto a made weapon too. Put the weapon on, then sneak and use the book on an anvil. It costs the book and 5 experience levels for each level of it.",
-                    "A weapon holds two books, and only one that adds damage: Sharpness, Smite or Bane of Arthropods, or Power on a shooter. Up to level III counts. Knockback, Fire Aspect and Flame go on as well.",
+                    "Enchanted books go on too. Wear the weapon, then sneak and use the book on an anvil, for 5 experience levels a level. It holds two, and one that adds damage: Sharpness, Smite, Bane of Arthropods, or Power on a shooter.",
+                    "A blade of giant's bone sleeps. Parry, sidestep a blow or knock a big foe down to wake it, and your next Heavy move is a giant's: all the way round you, or straight through a crowd. Bosses fall sooner, but take no more damage.",
                     "Rival chiefs, giants and the apex are fights for your body. Arrows do half to a chief and never fill a stagger bar. All you have learnt and wear adds 60% at most.")),
             new Page("levels", "Levels and focus", List.of(
                     "All you do counts toward your level as well. Each level gives you a focus point to place, and every fourth an attribute point. Press [key:skills]: the top right says how many wait.",
@@ -604,7 +604,7 @@ public final class JournalGuide {
             new Page("giants", "Giants", List.of(
                     "From level 2, a giant of a local species now and then wanders in. You feel it first: heavy footfalls, a tremor, and wild creatures running from it.",
                     "A giant roams for a few days and hits hard. It never notices a sneaking player, and players Allied with its species may walk beside it.",
-                    "Fill its stagger bar to knock it down. Felled, it leaves DNA, a part sample and bones, and its meat makes your tribe's next dusk feast a great one. Or play to it and lead it home: raiders turn back that night. It leaves at dawn.",
+                    "Fill its stagger bar to knock it down. Felled, it leaves DNA, a part sample, a great feast for your tribe and a giant's bone for each hunter. Or play to it and lead it home: raiders turn back that night. It leaves at dawn.",
                     "Giants come back in the Civilization stage and go for vehicles too. A vehicle with a horn, drum, harp or stage can charm one: for 90 seconds it follows you, spares your town and breaks the gates of a city you besiege.",
                     "In open sea, a Drifting Giant swims a slow loop and harms nobody who lets it be. Hurt it, and its tail sends out a wave: dash through it. It won't follow you out of the water, but then the fight is over.",
                     "In high caves, a Burrowing Giant sinks into the floor and comes up elsewhere. At half health it does so under whoever stays far off: when the ground shakes, step aside. A floor somebody laid stops it, but it shakes you off.")),

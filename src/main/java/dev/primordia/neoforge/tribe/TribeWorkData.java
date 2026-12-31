@@ -181,6 +181,12 @@ public final class TribeWorkData extends SavedData {
             g.hunts().forEach((m, n) -> h.putInt(m.toString(), n));
             c.put("Hunts", h);
         }
+        g.champion().ifPresent(x -> {
+            CompoundTag h = new CompoundTag();
+            h.putUUID("Member", x.member());
+            h.putString("Giant", x.giant());
+            c.put("Champion", h);
+        });
         return c;
     }
 
@@ -241,8 +247,10 @@ public final class TribeWorkData extends SavedData {
                 // a hand-edited key: skip it
             }
         }
+        CompoundTag ch = c.getCompound("Champion");
+        var champion = ch.hasUUID("Member") ? java.util.Optional.of(new TribeGear.Champion(ch.getUUID("Member"), ch.getString("Giant"))) : java.util.Optional.<TribeGear.Champion>empty();
         return new TribeGear(jobs, c.getBoolean("Staff"), c.getBoolean("FreeSpear"), drums, c.getBoolean("ToArms"),
                 TribeOrder.parse(c.getString("Before")), demanded, c.contains("Fueled") ? c.getLong("Fueled") : -1,
-                readSpots(c, "Pins"), c.getInt("Smoked"), hunts, designs);
+                readSpots(c, "Pins"), c.getInt("Smoked"), hunts, designs, champion);
     }
 }

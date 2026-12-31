@@ -9385,11 +9385,20 @@
       }
     ]
   },
+  "city.anthem_breaks": {
+    "subtitle": "subtitles.primordia.city.anthem_breaks",
+    "sounds": [
+      {
+        "name": "primordia:civ/anthem_breaks",
+        "weight": 12
+      }
+    ]
+  },
   "city.seal": {
     "subtitle": "subtitles.primordia.city.seal",
     "sounds": [
       {
-        "name": "primordia:city/seal",
+        "name": "primordia:civ/seal",
         "weight": 12
       }
     ]
@@ -9398,7 +9407,7 @@
     "subtitle": "subtitles.primordia.city.ring.force",
     "sounds": [
       {
-        "name": "primordia:city/ring_force",
+        "name": "primordia:civ/ring_force",
         "weight": 12
       }
     ]
@@ -9407,7 +9416,7 @@
     "subtitle": "subtitles.primordia.city.ring.influence",
     "sounds": [
       {
-        "name": "primordia:city/ring_influence",
+        "name": "primordia:civ/ring_influence",
         "weight": 12
       }
     ]
@@ -9416,7 +9425,7 @@
     "subtitle": "subtitles.primordia.city.ring.trade",
     "sounds": [
       {
-        "name": "primordia:city/ring_trade",
+        "name": "primordia:civ/ring_trade",
         "weight": 12
       }
     ]

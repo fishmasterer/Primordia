@@ -63,7 +63,7 @@ public final class KinWear {
     }
 
     /** The tools that are sculpted, and held by {@link ToolHold}; others are drawn as the item they are. */
-    public static final java.util.Set<String> SCULPTED = java.util.Set.of("tribe_mallet", "tribe_spear", "tribe_war_spear", "tribe_club", "tribe_axe",
+    public static final java.util.Set<String> SCULPTED = java.util.Set.of("tribe_mallet", "tribe_spear", "tribe_war_spear", "tribe_club", "tribe_axe", "giant_club", "giant_axe", "giant_war_spear",
             "tribe_healer_staff", "tribe_fishing_spear", "tribe_chief_staff");
 
     /** Whether someone dressed for a job already has this tool of it on, so that it isn't drawn a second time. */
