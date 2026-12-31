@@ -3102,7 +3102,25 @@ public final class TownGameTests {
         dev.primordia.neoforge.money.Money.earnFund(server, town.id(), CityPrice.offers().get(4) - purse + 1, "test");
         int held = dev.primordia.neoforge.money.Money.fund(server, town.id());
         int relation = dev.primordia.neoforge.civ.rival.RivalCities.relation(server, city, town);
+        // The table: five sums, and never the price.
+        var ruler = new net.minecraft.world.entity.decoration.ArmorStand(helper.getLevel(), p.getX(), p.getY(), p.getZ());
+        helper.getLevel().addFreshEntity(ruler);
+        ruler.getPersistentData().putUUID(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_CITY, cityId);
+        ruler.getPersistentData().putString(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_ROLE, "chief");
+        var table = dev.primordia.neoforge.civ.rival.CityTalk.offers(p, city, town, ruler, null);
+        helper.assertTrue(table.no().isEmpty() && table.refused() == -1 && table.hint() == -1 && table.fund() == held && table.offers().equals(CityPrice.offers()) && !table.sold(), "Any of the five can be offered: " + table);
+        var bytes = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), server.registryAccess());
+        dev.primordia.neoforge.network.CityOfferPayload.STREAM_CODEC.encode(bytes, table);
+        helper.assertTrue(dev.primordia.neoforge.network.CityOfferPayload.STREAM_CODEC.decode(bytes).equals(table) && bytes.readableBytes() == 0, "It arrives as it was sent");
+        var talk = new dev.primordia.neoforge.network.CityTalkPayload(1, "c", net.minecraft.network.chat.Component.literal("t"), net.minecraft.network.chat.Component.literal("s"), List.of(), List.of(), 34, List.of("+20 a gift"),
+                Optional.of(new dev.primordia.neoforge.network.CityTalkPayload.Seat("Illi", "Ruler", city.name(), "City, level 3.")), List.of(new dev.primordia.neoforge.network.CityTalkPayload.Tile("gift", "gift:1", "2,000", "+20", "Standing goes from 34 to 54.", "Give 2,000", true)));
+        dev.primordia.neoforge.network.CityTalkPayload.STREAM_CODEC.encode(bytes, talk);
+        helper.assertTrue(dev.primordia.neoforge.network.CityTalkPayload.STREAM_CODEC.decode(bytes).equals(talk) && bytes.readableBytes() == 0, "And so does a talk with a ruler");
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, ruler.getId(), dev.primordia.neoforge.civ.rival.CityTalk.PRICE);
+        helper.assertTrue(data.existing(cityId, town.id()).orElseThrow().bar(Bar.TRADE) == 100, "Sitting down costs nothing");
         var low = dev.primordia.neoforge.civ.rival.TradeDeals.offer(p, city, town, 0).orElseThrow();
+        table = dev.primordia.neoforge.civ.rival.CityTalk.offers(p, city, town, ruler, low);
+        helper.assertTrue(table.refused() == 0 && !table.no().isEmpty() && table.mood() == dev.primordia.neoforge.network.CityOfferPayload.REFUSED, "The refusal is on the table, and why there is no second offer yet");
         helper.assertTrue(low == CityPrice.Answer.INSULT, "The least offer for a great city is an insult: " + low);
         var s = data.existing(cityId, town.id()).orElseThrow();
         helper.assertTrue(!s.holds() && s.bar(Bar.TRADE) == 50 && dev.primordia.neoforge.money.Money.fund(server, town.id()) == held, "Refused: no money gone, but the bar falls to 50");
@@ -3120,6 +3138,7 @@ public final class TownGameTests {
         int price = CityPrice.offers().get(4);
         relation = dev.primordia.neoforge.civ.rival.RivalCities.relation(server, city, town);
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeDeals.offer(p, city, town, 4).orElseThrow()== CityPrice.Answer.GENEROUS, "The highest offer buys it");
+        ruler.discard();
         helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.relation(server, city, town) >= Math.min(100, relation + 60), "And 16,000 over the price is remembered");
         s = data.existing(cityId, town.id()).orElseThrow();
         helper.assertTrue(s.held().map(h -> h.kind() == dev.primordia.core.civ.rival.HeldKind.PARTNER).orElse(false) && s.loyalty() == 100, "It joins as a Partner");

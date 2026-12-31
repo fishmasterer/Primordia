@@ -66,6 +66,10 @@ A refusal costs no money, but Trade falls back to 50 (ours). What was refused is
 fund pays, or the buyer's own purse if the fund can't. The contracts at 25, 50 and 75 are as before; the third earns the keeper's word on which offer would do.
 In worlds from before this, what earlier deliveries were paid is reckoned at 70 each.
 
+**The table** (`client/CityOfferScreen` over `Hall`, `CityOfferPayload`) opens from Buy the city, a word of the ruler, a governor or the market keeper once Trade is full.
+The five offers lie on it as piles of coins. Under each stands Refused, Lower still, Fund too small or Not tried, and the city's answer is said over the table.
+The price never reaches the client; only the keeper's word, once the third contract is kept, tells which offer would do. The picture: `./gradlew runClient -Pshots=bargain`.
+
 The twelve grand acts are in [grand-acts.md](grand-acts.md). What else a town may agree on with a city, at its chief, is in [city-dealings.md](city-dealings.md).
 
 ## Old saves
