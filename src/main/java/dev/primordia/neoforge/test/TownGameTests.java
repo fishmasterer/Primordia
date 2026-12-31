@@ -4146,10 +4146,30 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.rival.CityMoments.forTestsOffered(p), "The leader is shown the end of the stage");
         helper.assertTrue(dev.primordia.neoforge.civ.Skyfall.Data.get(server).pending(town.id()), "A star will fall");
         helper.assertFalse(dev.primordia.neoforge.civ.Union.press(p), "Once only");
+        gifts(helper, town, 3 * 4 + (free.size() - 3));
+        var empires = dev.primordia.neoforge.voyage.EmpireRealms.realms(server).keySet().stream().filter(e -> dev.primordia.neoforge.voyage.Empires.get(e).isPresent()).limit(2).toList();
+        for (String e : empires) dev.primordia.neoforge.voyage.Sanctuaries.forTestsMeet(p, town.id(), e);
+        var first = dev.primordia.neoforge.voyage.Standing.forTestsMemories(server, town.id(), empires.get(0)).get(dev.primordia.core.voyage.EmpireDeeds.UNION_ENDED);
+        helper.assertTrue(first != null && first.value() >= dev.primordia.core.voyage.EndingGifts.WARMER, "The first empire has heard of the union: " + first);
+        helper.assertFalse(dev.primordia.neoforge.voyage.Standing.forTestsMemories(server, town.id(), empires.get(1)).containsKey(dev.primordia.core.voyage.EmpireDeeds.UNION_ENDED), "The next has not");
         dev.primordia.neoforge.civ.Spire.Data.get(server).forget(town.id());
         dev.primordia.neoforge.civ.Skyfall.Data.get(server).forget(town.id());
         cleanUp(helper, tribe);
         helper.succeed();
+    }
+
+    /** The dawn's goods from a town's cities: none without a Launch Pad, and then so many. */
+    private static void gifts(GameTestHelper helper, Town town, int items) {
+        var server = helper.getLevel().getServer();
+        var V = dev.primordia.neoforge.voyage.Voyage.Data.get(server);
+        java.util.function.IntSupplier lies = () -> V.depot(town.id()).values().stream().mapToInt(Integer::intValue).sum();
+        int before = lies.getAsInt();
+        dev.primordia.neoforge.voyage.EndingGifts.dawn(server);
+        helper.assertTrue(lies.getAsInt() == before, "No pad, no goods");
+        V.setPad(town.id(), new dev.primordia.neoforge.voyage.Voyage.Site(town.hall().dim(), new BlockPos(town.hall().x(), town.hall().y(), town.hall().z())));
+        dev.primordia.neoforge.voyage.EndingGifts.dawn(server);
+        helper.assertTrue(lies.getAsInt() - before == items, "The cities send " + items + ": " + V.depot(town.id()));
+        dev.primordia.neoforge.voyage.EndingGifts.forTestsClear(server, town.id());
     }
 
     @GameTest(template = "floor", batch = "town_spire", timeoutTicks = 100)
@@ -4203,6 +4223,7 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.Spire.forTestsUse(p, stone);
         helper.assertTrue(dev.primordia.neoforge.civ.Spire.raised(server, town.id()), "The leader raised the last banner");
         helper.assertTrue(dev.primordia.neoforge.civ.Endings.of(server, town.id()).equals(java.util.Optional.of(dev.primordia.core.civ.Ending.EVERY_CITY)), "Won one by one");
+        gifts(helper, town, Math.min(24, 4 * dev.primordia.neoforge.civ.Spire.count(server, town).banners()));
         helper.assertTrue(dev.primordia.neoforge.civ.Endings.colour(server, town) == (net.minecraft.world.item.DyeColor.byName(dev.primordia.neoforge.civ.TownLooks.now(server, town).colour(), net.minecraft.world.item.DyeColor.WHITE).getTextureDiffuseColor() & 0xFFFFFF), "The light on the Spire is the town's colour");
         helper.assertTrue(level.getBlockState(last).getBlock() instanceof net.minecraft.world.level.block.WallBannerBlock, "Its banner hangs");
         helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, dev.primordia.neoforge.civ.Spire.RAISED), "The advancement");

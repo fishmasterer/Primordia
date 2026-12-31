@@ -89,6 +89,10 @@ final class EarlyTests {
                 CivTests.friends(p, 3);
                 return TestTools.boss(p, "desert");
             });
+            case "apex_arena" -> then(creature(p, 0), () -> {
+                String said = dev.primordia.neoforge.arena.TestFights.start(p, "badlands");
+                return said.isEmpty() ? "The badlands apex waits in its arena" : said;
+            });
             case "giants" -> then(creature(p, 4), () -> {
                 CivTests.friends(p, 3);
                 return TestTools.boss(p, "giant");

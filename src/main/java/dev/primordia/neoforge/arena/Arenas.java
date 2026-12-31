@@ -18,8 +18,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
@@ -108,6 +111,16 @@ public final class Arenas {
         return begin(land, coming, handlers.apply(land), challenge);
     }
 
+    /** Starts one that counts for nothing ({@link TestFights}). With {@code lends}, whoever brings too few companions gets some for the fight. */
+    static Answer beginTest(Map<ServerPlayer, List<UUID>> coming, Challenges.Challenge challenge, boolean lends) {
+        Answer how = begin(coming, challenge);
+        if (how != Answer.COMING) return how;
+        Arena a = of(coming.keySet().iterator().next());
+        a.test = true;
+        a.lends = lends;
+        return how;
+    }
+
     private static Answer begin(ArenaLand land, Map<ServerPlayer, List<UUID>> coming, ArenaHandler handler, @Nullable Challenges.Challenge challenge) {
         if (coming.isEmpty() || coming.size() > ArenaPlan.PLAYERS) throw new IllegalArgumentException("One to four players, not " + coming.size());
         for (ServerPlayer p : coming.keySet()) {
@@ -151,7 +164,7 @@ public final class Arenas {
 
     /** The challenge that goes on at a place in the arena world. */
     @Nullable
-    private static Arena at(Level level, BlockPos pos) {
+    static Arena at(Level level, BlockPos pos) {
         for (Arena a : state.get().arenas) if (a.spot != null && a.spot.level() == level && a.holds(pos)) return a;
         return null;
     }
@@ -231,8 +244,8 @@ public final class Arenas {
         a.outside.remove(p.getUUID());
         boolean fell = state.get().fallen.remove(p.getUUID());
         if (!came) return;
-        if (a.phase != Arena.Phase.OVER) lost(p);
-        ArenaPacks.home(p, a.level(), pack);
+        if (a.phase != Arena.Phase.OVER && !a.test) lost(p);
+        ArenaPacks.home(p, a.level(), pack, !a.test);
         Fields.bringBelongings(p, a.level());
         Forms.standUp(p);
         p.removeAllEffects();
@@ -241,6 +254,10 @@ public final class Arenas {
         if (fell) p.setHealth(Math.max(1, p.getMaxHealth() * (float) dev.primordia.core.companion.CompanionRules.REVIVE_HEALTH));
         p.clearFire();
         p.setAirSupply(p.getMaxAirSupply());
+        TestKept kept = a.kept.remove(p.getUUID());
+        if (kept == null) return;
+        kept.giveBack(p);
+        Notify.event(p, "creature", "progress.arena.test.over");
     }
 
     private static void lost(ServerPlayer p) {
@@ -347,7 +364,7 @@ public final class Arenas {
     /** The fight is decided. Everyone stays a moment, and is then taken home. */
     static void over(Arena a, boolean won) {
         if (a.phase == Arena.Phase.OVER) return;
-        if (!won) a.players().forEach(Arenas::lost);
+        if (!won && !a.test) a.players().forEach(Arenas::lost);
         a.to(Arena.Phase.OVER);
         a.ticks = won ? -ArenaRules.WON : -BEATEN;
         if (a.challenge != null) Challenges.over(server(a), a, won);
@@ -430,6 +447,8 @@ public final class Arenas {
             p.stopFallFlying();
             List<CreatureEntity> pack = new ArrayList<>();
             for (UUID c : a.players.get(id)) if (p.serverLevel().getEntity(c) instanceof CreatureEntity it && ArenaPacks.mayCome(p, it)) pack.add(it);
+            if (a.test) p.closeContainer();
+            TestKept kept = a.test ? TestKept.of(p) : null;
             FieldTrip.start(p, from);
             state.get().moving.add(id);
             try {
@@ -445,6 +464,12 @@ public final class Arenas {
             a.arrived.add(id);
             a.atTheDoor.put(id, p.getActiveEffects().stream().map(net.minecraft.world.effect.MobEffectInstance::new).toList());
             p.removeAllEffects();
+            if (kept != null) {
+                a.kept.put(id, kept);
+                kept.save(p);
+                if (p.isCreative()) p.setGameMode(GameType.SURVIVAL); // or the apex wouldn't fight them
+                if (a.land == ArenaLand.CITY) p.addEffect(breath());
+            }
             List<ArenaPlan.Spot> spots = a.plan.pack(a.places.get(id));
             List<UUID> came = new ArrayList<>();
             for (CreatureEntity c : pack) {
@@ -452,8 +477,15 @@ public final class Arenas {
                 if (ArenaPacks.send(p, a.spot.level(), c, a.at(s.x() + 0.5, s.y(), s.z() + 0.5), 180)) came.add(c.getUUID());
             }
             a.players.put(id, came);
+            if (a.lends) for (int i = came.size(); i < ArenaRules.pack(a.group); i++) {
+                ArenaPlan.Spot s = spots.get(i);
+                ArenaPacks.lend(p, a.spot.level(), a.at(s.x() + 0.5, s.y(), s.z() + 0.5), 180, i, a.land == ArenaLand.CITY);
+            }
         }
     }
+
+    /** In a test nobody needs a body made for the water. */
+    static MobEffectInstance breath() { return new MobEffectInstance(MobEffects.WATER_BREATHING, MobEffectInstance.INFINITE_DURATION, 0, false, false); }
 
     /** Stands someone at their place, looking to the apex. */
     private static void toStart(Arena a, ServerPlayer p) {
