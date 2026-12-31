@@ -88,6 +88,7 @@ public class TownHallBlock extends BaseEntityBlock {
             Optional<TownFounding.Refusal> r = Towns.placeRefusal(p, level, ctx.getClickedPos());
             if (r.isPresent()) {
                 dev.primordia.neoforge.util.Notify.bar(p, Towns.refusal(r.get()));
+                dev.primordia.neoforge.entity.NestBlock.resyncHeld(p);
                 return null;
             }
             if (!TownSites.accepted(p, level, ctx.getClickedPos(), Towns.ledBy(p).isPresent())) {

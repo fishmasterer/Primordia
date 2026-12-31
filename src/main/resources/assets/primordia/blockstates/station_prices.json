@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "primordia:block/station/prices_0"
+      },
+      {
+        "model": "primordia:block/station/prices_1"
+      },
+      {
+        "model": "primordia:block/station/prices_2"
+      }
+    ]
+  }
+}
