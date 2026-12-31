@@ -37,8 +37,8 @@ public final class Garrisons {
         return c.lastDefeatDay() < 0 ? days : (int) Math.max(0, Math.min(days, c.lastDay() - c.lastDefeatDay() - SHAKEN));
     }
 
-    /** So many of a city's eights are its best: 40 troops. */
-    static final int BEST = 5;
+    /** So many of a city's eights are its best: 8 troops, about half of a level 4 city's. */
+    static final int BEST = 1;
 
     /** The rank a city of this level trains its {@code nth} eight to: Levies in a village, Guards from level 2, the {@link #BEST} first Veterans from level 4; a Martial city is one better, but only one of level 5 has Elites. */
     public static Squad.Rank rank(int level, RivalTrait trait, int nth) {
@@ -87,15 +87,18 @@ public final class Garrisons {
     }
 
     /**
-     * The garrison {@code days} dawns later. Of a city that has shrunk one leaves each dawn, the least trained first. Otherwise
+     * The garrison {@code days} dawns later. Where nobody holds the city and it is at peace ({@code free}), some of those above what it
+     * keeps by itself leave each dawn, the least trained first ({@link dev.primordia.core.civ.war.CityDefence#leave}). Otherwise
      * the recruits join, as far as there is room. Those at home drill, until they are as good as their city trains them.
      *
      * @param recruits whom its voices gave
      * @param next     what a troop of its people can become
      */
-    public static List<Squad> dawn(RivalCity c, int days, Collection<Troop> recruits, Function<Troop, List<Troop>> next) {
+    public static List<Squad> dawn(RivalCity c, int days, boolean free, Collection<Troop> recruits, Function<Troop, List<Troop>> next) {
         List<Squad> now = new ArrayList<>(c.roster().garrison());
-        for (int over = Math.min(days, c.roster().size() - c.guardsAtMost()); over > 0; over--) {
+        int goes = 0, over = free ? c.roster().size() - c.resting() : 0;
+        for (int d = 0; d < days; d++) goes += dev.primordia.core.civ.war.CityDefence.leave(over - goes);
+        for (; goes > 0; goes--) {
             Squad least = now.stream().filter(s -> !c.roster().out(s.id())).min(java.util.Comparator.comparing(Squad::rank).thenComparing(Squad::size)).orElse(null);
             if (least == null) break;
             put(now, dev.primordia.core.civ.war.RosterRules.fewer(least, 1));
