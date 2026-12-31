@@ -8,6 +8,7 @@ import dev.primordia.core.voyage.VoidRules;
 import dev.primordia.core.voyage.VoyageRules;
 import dev.primordia.core.voyage.fight.FleetRules;
 import dev.primordia.core.voyage.fight.SpacingRules;
+import dev.primordia.core.voyage.fight.StopRules;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.util.Notify;
@@ -92,6 +93,42 @@ public final class EmpireShips {
             if (place++ < share) second(p, d, town, key, id);
             else sendHome(p, id); // more pilots came: it waits its turn
         }
+        guests(p, d, town, mine, allies, place);
+    }
+
+    /** In the Gloam's space at war every ally sends a ship for the trip, {@link StopRules#ALLIES} in all, over the fleet's limit. One lost comes again after the next dawn. */
+    private static void guests(ServerPlayer p, EmpireRealms.Data d, @Nullable Town town, String mine, java.util.Set<String> allies, int place) {
+        boolean stop = town != null && GloamStops.at(p).isPresent();
+        if (stop) for (String id : allies) {
+            if (place >= StopRules.ALLIES) break;
+            Empire e = Empires.get(id).orElse(null);
+            if (e == null || StarInfluence.snubbed(p.server, town.id(), id) || d.lent.contains(mine + id) || java.util.Objects.equals(d.shipLost.get(mine + id), WorldClock.day(p.server))) continue;
+            place++;
+            AllyShip s = flying(p).get(id);
+            if (s != null && s.isAlive() && !s.isRemoved() && s.level() == p.level() && s.distanceTo(p) < 96) continue;
+            join(p, id, e).ifPresent(g -> g.guest = true);
+        }
+        for (var x : List.copyOf(flying(p).entrySet())) if (x.getValue().guest && (!stop || !allies.contains(x.getKey()))) sendHome(p, x.getKey());
+    }
+
+    /** The allied ships that fight beside this town's pilots here, the oldest first. */
+    static List<AllyShip> beside(ServerLevel level, UUID town) {
+        List<AllyShip> out = new java.util.ArrayList<>();
+        for (ServerPlayer p : level.players())
+            if (Voyage.town(p).filter(t -> t.id().equals(town)).isPresent())
+                for (AllyShip s : flying(p).values()) if (s.isAlive() && !s.isRemoved() && s.level() == level && s.distanceTo(p) <= FleetRules.TAKES_WITHIN) out.add(s);
+        out.sort(java.util.Comparator.comparingInt(Entity::getId));
+        return out;
+    }
+
+    /** The allied ship that takes this interceptor on itself, or null for one that is left to the pilots: the oldest ship takes the oldest. */
+    @Nullable
+    static AllyShip takes(Voids.CorsairEntity c, ServerLevel level) {
+        if (c.against == null || !c.intercepting()) return null;
+        List<AllyShip> allies = beside(level, c.against).stream().filter(a -> a.distanceTo(c) <= VoidRules.CORSAIR_LEASH).toList();
+        if (allies.isEmpty()) return null;
+        long before = level.getEntitiesOfClass(Voids.CorsairEntity.class, c.getBoundingBox().inflate(FleetRules.TAKES_WITHIN), o -> o.getId() < c.getId() && c.against.equals(o.against) && o.intercepting()).size();
+        return before < allies.size() ? allies.get((int) before) : null;
     }
 
     /** How many pilots with allied ships are about the same place as this one, themselves among them. */
@@ -216,6 +253,8 @@ public final class EmpireShips {
         int lifeTicks = -1;
         /** A ship being escorted ({@link Escorts}), not one lent to fight. */
         boolean convoy;
+        /** Sent only for the trip through the Gloam's space. */
+        boolean guest;
         /** Its hull and guns against an ordinary ship's. */
         double strength = 1;
         private DustParticleOptions colour = new DustParticleOptions(new Vector3f(0.5f, 0.9f, 0.8f), 1.2f);
@@ -315,7 +354,10 @@ public final class EmpireShips {
                 return;
             }
             alone = 0;
-            if (foe != null || convoy) return;
+            if (convoy) return;
+            // The interceptor that is after this ship comes first: it is the one it took on.
+            for (Voids.CorsairEntity c : level.getEntitiesOfClass(Voids.CorsairEntity.class, getBoundingBox().inflate(VoidRules.CORSAIR_LEASH), c -> c.intercepting() && c.hostileTo(p) && getUUID().equals(c.quarry))) foe = c;
+            if (foe != null) return;
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(VoidRules.CORSAIR_RANGE), this::hostile))
                 if (foe == null || e.distanceToSqr(p) < foe.distanceToSqr(p)) foe = e;
         }
@@ -353,6 +395,11 @@ public final class EmpireShips {
 
     public static Optional<AllyShip> forTestsJoin(ServerPlayer p, String empireId) {
         return join(p, empireId, Empires.get(empireId).orElseThrow());
+    }
+
+    /** Every allied ship of this pilot's gone. */
+    public static void forTestsHome(ServerPlayer p) {
+        for (String id : List.copyOf(flying(p).keySet())) sendHome(p, id);
     }
 
     public static void forTestsSecond(ServerPlayer p) {

@@ -2,8 +2,8 @@
 
 Every empire but the Gloam has one headquarters, at its home star: a city on its home world or a station in the Deep beside
 it, by its temperament (`core/voyage/headquarters/HqKind`). The design is `space-remaster/headquarters.md` in the project's
-files. Built so far: stations and cities, with a plain stand-in for every
-model that isn't there yet.
+files. Built so far: stations and cities, with a real model for the Trader's station and a plain stand-in for every model that
+isn't there yet.
 
 ## A model
 
@@ -55,3 +55,16 @@ in `primordia_headquarters`.
   before that day counts as received while its Standing is 0 or more. Then the leader deals as an envoy does (`Empires.open`).
 - **Who is in a station** (`HqPeople`): each at their spot while a player is within 56 blocks, never saved. The keepers of the
   Exchange and the Yard deal as an envoy does. The Row has an envoy of each written empire the host isn't at war with, as far as its doors go.
+
+## The Trader's station, the Port
+
+`core/voyage/headquarters/station`. A merchant's balance: `PortStation` builds the hub, beam, docks and halls on a `Canvas`,
+`PortRooms` furnishes them and marks who stands where. The empire's colour is only on cloth (`station_band`, tinted by the
+client); brass and pale hull are the same for every Trader. The blocks are `neoforge/voyage/headquarters/StationBlocks`, and
+their pictures come from `tools/art/make_station.py`.
+
+`neoforge/client/StationView` draws what isn't blocks, so none of it costs the server anything:
+
+- **From far off**, the same plan in cells of two blocks (`FarStation`), for each column whose own blocks haven't come yet.
+- **What moves** (`StationMoves`): the ring of weights, the needles, two dishes and four guns, turned by the clock.
+- **Its light**: the Deep lights everything evenly, so within 220 blocks that is dimmed and the lamps show.

@@ -71,7 +71,9 @@ final class EarlyTests {
         return Optional.ofNullable(switch (id) {
             case "hatching" -> hatching(p);
             case "tide_pool" -> tidePool(p);
-            case "editor" -> then(nest(p), () -> {
+            case "pool_finds" -> then(tidePool(p), () -> finds(p));
+            case "editor", "editor_play" -> then(nest(p), () -> {
+                if (id.equals("editor_play")) give(p, Items.PAPER, 8);
                 EvolutionData d = Evolution.get(p);
                 for (String part : PartDataLoader.INSTANCE.all().keySet()) d = d.unlock(part);
                 Evolution.set(p, d.addDna(1000));
@@ -102,6 +104,10 @@ final class EarlyTests {
             });
             case "low_finds" -> then(creature(p, 0), () -> find(p, "crystal_chamber"));
             case "low_tribes" -> then(creature(p, 3), () -> low(p, "sea"));
+            case "creature_peoples" -> then(creature(p, 1), () -> {
+                var ahead = p.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, p.getYRot()).scale(40));
+                return "The " + dev.primordia.neoforge.tribe.EarlyPeoples.forTests(p.serverLevel(), net.minecraft.core.BlockPos.containing(ahead), 5).name() + " settle 40 blocks ahead";
+            });
             case "sea_home" -> then(creature(p, 3), () -> {
                 String no = dev.primordia.neoforge.tribe.SeaCamp.foundFor(p);
                 return no.isEmpty() ? "Your tribe stands on the sea floor" : NO + no;
@@ -200,6 +206,12 @@ final class EarlyTests {
             for (int want = badge.next(now) - short_; now < want; now++) Journals.tally(p, tally);
         }
         return short_ > 0 ? "You are one short of three badges" : "Three badges reach their next tier in a few seconds";
+    }
+
+    static String finds(ServerPlayer p) {
+        if (!Stages.isSpawnling(p)) return NO + "only a Spawnling can open them";
+        dev.primordia.neoforge.tidepool.PoolFind.showAll(p);
+        return "A lump of food, eggs and ice are in the water before you";
     }
 
     /** Three wild creatures of one kind beside a player, in the open if there is any near. */

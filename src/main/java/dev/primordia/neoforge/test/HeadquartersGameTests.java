@@ -14,6 +14,7 @@ import dev.primordia.core.planetgen.PlanetRoller;
 import dev.primordia.core.voyage.headquarters.HqKind;
 import dev.primordia.core.faction.Stance;
 import dev.primordia.core.voyage.headquarters.HqPlace;
+import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlan;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.voyage.EmpireRealms;
@@ -57,6 +58,24 @@ public final class HeadquartersGameTests {
     private static Star star(MinecraftServer server, int which) {
         return EmpireRealms.realms(server).values().stream().map(r -> Galaxies.galaxy(server).star(r.home()).orElseThrow())
                 .filter(s -> Stations.forTestsDue(server, s)).skip(which).findFirst().orElseThrow();
+    }
+
+    /** Every block of every model is one the game has, in a state it has. */
+    @GameTest(template = "floor")
+    public static void modelsAreMadeOfRealBlocks(GameTestHelper helper) {
+        java.util.Set<String> all = new java.util.TreeSet<>();
+        for (HqKind k : HqKind.values()) HqModels.plan(k, new HqModels.Dress("light_blue", 1)).blocks().forEach((x, y, z, b) -> all.add(b));
+        for (String b : all) {
+            var s = dev.primordia.neoforge.work.Building.stateOf(b);
+            helper.assertTrue(s.isPresent(), "No such block: " + b);
+            for (var named : dev.primordia.core.work.Blueprint.states(b).entrySet())
+                helper.assertTrue(s.get().getProperties().stream().anyMatch(q -> q.getName().equals(named.getKey()) && value(s.get(), q).equals(named.getValue())), "No such state: " + b);
+        }
+        helper.succeed();
+    }
+
+    private static <T extends Comparable<T>> String value(net.minecraft.world.level.block.state.BlockState s, net.minecraft.world.level.block.state.properties.Property<T> p) {
+        return p.getName(s.getValue(p));
     }
 
     /** What somebody built in space before there were stations stays, and the station stands elsewhere. */

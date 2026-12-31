@@ -23,7 +23,14 @@ public final class ChampionRules {
         /** A rival tribe's: one phase, and a rally at half health. */
         TRIBE,
         /** A city's, by its bell in a siege: two phases, and it yields at a quarter. */
-        CITY
+        CITY,
+        /** A ship's that is boarded, at its helm: one phase, a call to its crew at half health, and it yields at a quarter. */
+        CAPTAIN,
+        /** The same aboard the biggest ships: two phases, as a city's chief. */
+        BIG_CAPTAIN;
+
+        /** Whether it fights in two phases. */
+        public boolean twoPhases() { return this == CITY || this == BIG_CAPTAIN; }
     }
 
     // ---- the fight --------------------------------------------------------------------------------------------

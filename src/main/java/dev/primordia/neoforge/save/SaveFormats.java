@@ -224,6 +224,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_creature_deeds} (EarlyDeeds.Data): what each player did as a creature to each free tribe and to each civilization's carts. */
+    public static final Migrations<CompoundTag> CREATURE_DEEDS = Versioned.nbt("creature_deeds")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_meeting_stones} (MeetingStones.Data): where each tribe of the sea and the caves comes to trade. */
     public static final Migrations<CompoundTag> MEETING_STONES = Versioned.nbt("meeting_stones")
             .step(0, Versioned.introduced())
@@ -919,11 +924,21 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> RIVAL_ACTS = Versioned.nbt("rival_acts")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::rivalMinds)
+            .step(2, SaveFormats::rivalPlans)
             .build();
 
     /** v2 (rival cities choose whom to go for): {@code Minds}, the side each went for last and its nemesis. Nobody has one until the next dawn. */
     static CompoundTag rivalMinds(CompoundTag in) {
         in.put("Minds", new CompoundTag());
+        return in;
+    }
+
+    /** v3 (moves are chosen days ahead, and cities shore up): {@code Shores} and {@code Plans}, none yet. {@code Old} says that towns which hold a city by now need no introduction to them. */
+    static CompoundTag rivalPlans(CompoundTag in) {
+        CompoundTag plans = new CompoundTag();
+        plans.putBoolean("Old", true);
+        in.put("Plans", plans);
+        in.put("Shores", new CompoundTag());
         return in;
     }
 

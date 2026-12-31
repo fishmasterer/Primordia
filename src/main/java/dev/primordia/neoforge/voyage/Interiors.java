@@ -368,6 +368,7 @@ public final class Interiors {
             BlockState st = p.level().getBlockState(e.getPos());
             if (Boarding.hostile(plotOf(p))) { // aboard a prize no item is used on anything: no eggs, frames, stands or blocks
                 e.setUseItem(net.neoforged.neoforge.common.util.TriState.FALSE);
+                if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) PrizeCrew.force(p, e.getPos());
                 if (!isShell(st)) e.setCanceled(true);
                 return;
             }
@@ -1255,7 +1256,11 @@ public final class Interiors {
         int plot = plotOf(p);
         if (Boarding.hostile(plot)) { // a prize's door leads back out; the rest of its pieces aren't ours (yet)
             if (piece == Rooms.Piece.DOOR || piece == Rooms.Piece.HATCH) Boarding.leave(p, plot);
-            else Notify.bar(p, Notify.Tone.NOTE, "voyage.board.not_ours");
+            else Notify.bar(p, Notify.Tone.NOTE, switch (piece) {
+                case HELM, DASH -> "voyage.crew.use_helm";
+                case CONSOLE -> "voyage.crew.use_engines";
+                default -> "voyage.board.not_ours";
+            });
             return;
         }
         if (piece == Rooms.Piece.HATCH && Boarding.throughHatch(p, plot)) return; // its collar is joined to a prize

@@ -88,7 +88,7 @@ public final class CitySheets {
         boolean besieged = dev.primordia.neoforge.civ.war.Sieges.shut(server, c.id()); // then nothing comes in
         double tribes = dev.primordia.neoforge.tribe.Villages.share(server, c.id());
         double market = Markets.fed(server, c);
-        RivalCityRules.Step step = still ? new RivalCityRules.Step(c, RivalCityRules.Action.IDLE) : RivalCityRules.day(c, today + 1, besieged, tribes, market, Safety.parts(server, c, 1).sum());
+        RivalCityRules.Step step = still ? new RivalCityRules.Step(c, RivalCityRules.Action.IDLE) : RivalCityRules.day(c, today + 1, besieged, tribes, market, Safety.parts(server, c, 1).sum(), RivalActs.mostLevel(server, c));
         RivalCity next = step.city();
         List<Shown> out = new ArrayList<>();
 

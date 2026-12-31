@@ -141,9 +141,12 @@ public final class CrewWork {
         return (int) by(pips, 10, 20, 30, 0);
     }
 
-    /** Gunner: how many times as long the turrets take between volleys that a creature fires. A player's own are never slowed. */
+    /** From this many pips an engineer has the shield refill after half the wait ({@link Combat#calmSeconds}), as a player at the engine station does. */
+    public static final int STEADIES = 2;
+
+    /** Gunner: how many times as long the turrets take between volleys that a creature fires. One of three pips fires as fast as a player. */
     public static double volley(int pips) {
-        return by(pips, 2, 1.5, 1.25, 1);
+        return by(pips, 2, 1.5, 1, 1);
     }
 
     /** Loader: stacks carried into the hold each second. */

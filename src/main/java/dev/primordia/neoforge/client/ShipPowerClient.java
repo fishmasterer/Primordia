@@ -5,6 +5,8 @@ import dev.primordia.core.voyage.BeltRules;
 import dev.primordia.core.voyage.ship.PowerRules;
 import dev.primordia.core.voyage.ship.PowerSystem;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.PrimordiaClientConfig;
+import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.ShipHails;
@@ -52,6 +54,8 @@ public final class ShipPowerClient {
 
     private static final int INK = 0xB0081420, LINE = 0xFF2A4666, GOLD = 0xFFF2C14E, TEAL = 0xFF7FE3D4, TEXT = 0xFFE4EEF8, DIM = 0xFF8AA4BC, EMPTY = 0xFF24435A, KNOCKED = 0xFFE05A4A;
     private static final int COLUMN = 21, WIDE = PowerSystem.values().length * COLUMN + 7;
+    /** Which ships may call, as the server was last told; -1 off a ship. */
+    private static int radio = -1;
     /** For the Controlify bridge: aboard a ship; at its helm; and where its power is shared out. */
     public static boolean aboard() {
         Player p = Minecraft.getInstance().player;
@@ -94,6 +98,9 @@ public final class ShipPowerClient {
         if (now != ship || at != seat) satAt = Util.getMillis();
         ship = now;
         seat = at;
+        int set = now == null ? -1 : PrimordiaConfig.get(PrimordiaClientConfig.SHIP_RADIO).ordinal(); // told anew each time you board
+        if (set != radio && set >= 0) PacketDistributor.sendToServer(new ShipHails.Radio(set));
+        radio = set;
         int side = 0, pips = 0;
         while (LEFT.consumeClick()) side--;
         while (RIGHT.consumeClick()) side++;
@@ -108,7 +115,7 @@ public final class ShipPowerClient {
         if (now == null) return;
         if (inside) PacketDistributor.sendToServer(new VoyagePayloads.GoInside());
         if (dock) PacketDistributor.sendToServer(new VoyagePayloads.AskDock());
-        if (mark && now.getControllingPassenger() == p) PacketDistributor.sendToServer(new VoyagePayloads.Mark());
+        if (mark && (at == 0 || at == dev.primordia.core.voyage.BeltRules.GUNNER)) PacketDistributor.sendToServer(new VoyagePayloads.Mark());
         if (hail) PacketDistributor.sendToServer(new ShipHails.Ask());
         if (move) PacketDistributor.sendToServer(new VoyagePayloads.NextSeat());
         if (!now.engineer(p)) return;

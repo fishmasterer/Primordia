@@ -122,7 +122,8 @@ public final class JournalGuide {
                     "In the Tide Pool you start as a tiny Spawnling. Eat kelp, seagrass and sea pickles for plants, or catch fish and micro-swimmers for meat. To catch one, sprint and swim into it mouth first: you bite by yourself, and harder than with a click.",
                     "Every bite grows you. Five growth steps take you to full size, and each step pays DNA and opens new swim parts. To wear them, press [key:stance] to call a mate and swim to it: the Swim Editor opens.",
                     "A swimmer may drop the part it wears when caught. A Ringfin's spark gland zaps all near you with [key:ability1]. A Bloatfin's ink sac hides you in a stinging cloud with [key:ability2]. A Leechling's sucker mouth rides bigger swimmers.",
-                    "What you eat most sets your first mouth on land: mostly plants makes a plant eater, mostly meat a meat eater, and a mix an omnivore. Your swim parts come ashore with you and change: the spark makes your next bite stun.")),
+                    "What you eat most sets your first mouth on land: mostly plants makes a plant eater, mostly meat a meat eater, and a mix an omnivore. Your swim parts come ashore with you and change: the spark makes your next bite stun.",
+                    "Some food is too big to swallow. Charge it, bite it with fangs, or let a hunter gnaw it and eat the crumbs. Eggs feed you, but hatch if you keep near for 20 seconds. Ice in cold water melts against you. Eggs and ice may give a part.")),
             new Page("tidepool_ashore", "Leave the pool", List.of(
                     "At full size, swim to the shore and climb out onto dry ground. Hold [key:sneak] there and you crawl ashore as a creature, with legs and the mouth your meals chose.",
                     "Crawling ashore pays 60 DNA and ends the Tide Pool. Before full size, a Spawnling out of water dries out and washes back to its pool.",
@@ -858,12 +859,12 @@ public final class JournalGuide {
                     "You have a hand in it. Robbed roads and raided tribes make a city's people angrier with its ruler. Beaten robbers and full markets calm them. A lord of the ruler's near by, or a siege, keeps them quiet for now.",
                     "If lords took a city from you and it rises, your leader can ask its governor within 30 days to have it back. That is war with that ruler. A city you took by force can rise against you too, unless enough of your troops guard it.")),
             new Page("siege_vehicles", "Siege vehicles", List.of(
-                    "Use your War Banner to open the siege camp. It has four plots, each for ladders, a ram, a siege tower, a catapult, a war vehicle from your blueprints or one you brought. They are built one after another, faster with more troops in the camp.",
-                    "A ram breaks a gate, and a catapult hits engines, then gates. Your troops raise ladders on plain walls, and so can you. Stand at the top or guards push it off. A siege tower takes you over to the winch: 10 seconds there open the gate.",
-                    "An engine warns you first: a line for a bolt, a ring on the ground for a stone or fire. Bring a crewed catapult: one hit silences an engine for 8 seconds, and three knock it out. Its crew mends it in a minute, but not during the assault.",
-                    "Engines pick vehicles before people, even an empty one: park a spare in range as a decoy. Before the assault the crews shoot only at vehicles and at what your camp builds, which sets the work back. Knock out what you can with catapults.",
-                    "A ram or tower at the wall brings out the city's war wagon, once, from a side gate. Knock it out or bring down its crew. Whoever you beat in an assault stays down.",
-                    "A vehicle beaten in a siege or raid is only knocked out. It is towed home after the fight. Use it by a Vehicle Workshop to mend it on the pad for a quarter of its cost. One only damaged mends free at home in 5 minutes.")),
+                    "Machines break what is built and people take what is held, so bring both. Each machine makes your soldiers count for more, but with no soldiers it takes nothing. The city's card says how many soldiers to bring.",
+                    "Open the siege camp with your War Banner. Its four plots each hold ladders, a ram, a siege tower, a catapult, a war vehicle from your blueprints or one you brought. More troops in the camp build faster.",
+                    "Keep 4 of your own on foot close beside a vehicle. With fewer, guards climb on, beat its crew and wreck it. Your soldiers do the same to theirs. A war vehicle with seats and no engine carries a squad to the wall.",
+                    "A ram breaks a gate, and a catapult hits engines, then gates. A siege tower takes you over to the winch. Once people hold the gate, rams drive in. When no defender is left, break the Hall's doors with a ram, stones or blows.",
+                    "The city's engines pick vehicles before people. One hit from a crewed catapult silences an engine for 8 seconds, three knock it out. A ram or tower at the wall brings out the city's war wagon, once.",
+                    "A vehicle beaten in a siege is only knocked out and is towed home, unless your War Banner falls: then it is a wreck. Mend it by a Vehicle Workshop for a quarter of its cost. In your own town it mends free.")),
             new Page("last_stand", "A city's last stand", List.of(
                     "Defenders who lose heart run to the Hall. If a tenth of the garrison got there, their governor leads them in a last fight there. You go in with up to 11 of yours, against 16 at the most. Beat them all and the city is yours.",
                     "Their governor fights among them, and yields when beaten. The fight goes on until the others are beaten too. If a minute passes without a blow, the city has held out.",
@@ -940,7 +941,7 @@ public final class JournalGuide {
                     "A town may plant a War Banner by a gate to assault a city: work the gate open, then hold the square. A city taken pays your town for ten days, then is free and remembers. A city another team likes can't be taken.")),
             new Page("kiln", "The Kiln", List.of(
                     "The Kiln is the cold forge at the centre of the galaxy, for your town to rekindle. No drive below level 4 goes into the heart of the Gloam's space. Chart 25 stars, and any empire not at war with you sells a Rift drive licence.",
-                    "An ally gives you the licence for nothing, and so do 100 stars. Fit the drive, mend and charge, then pick the Kiln on the galaxy map and warp star by star. Drives reach less there, and at war with the Gloam, interceptors wait.",
+                    "An ally gives you the licence for nothing, and so do 100 stars. Fit the drive, mend and charge, then pick the Kiln on the map and warp star by star. Drives reach less there. At war with the Gloam, interceptors wait and hold your drive back.",
                     "It is airless, hot, cold and dark at once, so wear the parts the planets gave you: your body's cover is on the map.",
                     "The Keeper wakes at the hearth. It asks for Glow, Dance, Flare and Call in turn, so a body with a display part from every planet can calm it. Or fight it. Then use the hearth to light the Kiln for your town: the Gloam let it pass.",
                     "Rekindling gives you a Kiln Fire to carry home, the Kindler mark on your Lineage, and the Starseed. Use it by water on any world to hatch your next generation there. It is never used up. The galaxy stays open to play in.",
@@ -982,7 +983,7 @@ public final class JournalGuide {
                     "A teammate in the second seat is the gunner. One in the third seat works the tools once they have finished Civilization. Flying alone, you do it all. Weapons hurt another team only in a war between your towns.",
                     "Hold use with the Lift beam to lift a creature or item aboard. Creatures take bay slots. Attack sets the last one down. Parked at your pad or an outpost, use it over bare ground to swap creatures with Storage.",
                     "Seen from behind, the white cross is where a shot lands and the small square is the way the ship goes. The dash shows where you are, how high, and the places near you. Use a Survey scanner to find more of them.",
-                    "In a fight a panel shows the other ship's shield and hull. Its shield takes hits first. With the shield down, shoot on to destroy it, or press [key:mark] to aim at its engines and knock out every pip to disable it. Then you can board it.")),
+                    "In a fight a panel shows the other ship's shield and hull. Shields go down first. Then shoot on to destroy it, or press [key:mark] to aim at its engines and wear out every pip. Beat its friends or they restart. Once stopped, board it.")),
             new Page("space_weapons", "Weapon parts from space", List.of(
                     "Ships that fight back sometimes teach you a weapon part when you shoot them down. Stripping a hulk always does, until you know them all. Add them to your creature in the editor like any other part.",
                     "Four are made to kill: the Beam organ and Rail spine shoot, the Arm edge cuts and the Arm breaker knocks shields aside. Four only stun and glow blue: the Stun gland and Shock fan shoot, the Arm shock jabs and the Shock horn sweeps.",
@@ -1039,7 +1040,7 @@ public final class JournalGuide {
                     "It never works on a planet where anybody has a colony, claimed land, dug or built, where anybody is or left a ship, or where another town has a job or an adventure is on. An empire's planet can only be broken by a town at war with it.",
                     "Break the world an empire lives on and it loses that star. Empires that know your town and hold a star nearby never forget it, and Wardens least of all. Only the Gloam are pleased.")),
             new Page("empires", "Spice and Trade Posts", List.of(
-                    "Every planet grows a spice. Your colony gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
+                    "Every planet grows a spice. Your colony gathers it each dawn: collect it at the Outpost block and sell it at a Trade Post, the pavilion near a landing zone, by the lot of 4. Only your best colony at each star pays in full, others half.",
                     "Each post buys three spices, never its own, and refuses the rest. Which three, and what each pays, changes every day, and prices drop as you sell. The first sale of each spice pays DNA.",
                     "Many empires share the galaxy, each with its own temper and stars. Gifts of spice raise your standing with one. Talk to its envoy, or hail it from the galaxy map, for trade, jobs and treaties.",
                     "Freighters carry spice between empires' stars. In space, fly up to one and press [key:hail] to buy from it, ask where it is bound or hear news. Where a load lands the price drops. Where one is lost, the post pays more.",
@@ -1071,11 +1072,18 @@ public final class JournalGuide {
                     "With every city taken or gone, the star is your town's. Cities you spared pay your town fund each dawn. An empire that has lost enough may give up all its stars at once. A star you buy keeps half its cities.",
                     "When one empire raids another you can see it: three ships over the world its people live on. They leave you alone. Shoot all three down and the raid fails, even one your own town paid for.")),
             new Page("raiders", "Corsairs, raids and the Gloam", List.of(
-                    "Corsairs raid the sky, more often round far stars. Shoot them down, or fly off until they give up. The first leaves its Ward shield for your Shipyard. All raiders are tougher and pay more the higher your team's best rank there.",
+                    "Corsairs raid the sky, more often round far stars. Shoot them down, or fly off until they give up. The first leaves its Ward shield for your Shipyard. Ships are tougher and pay more the farther from home, and a big empire's more still.",
                     "A colony may be raided, or a blight may drive its creatures mad: never two days running or while your whole team is away. Full food rows stop blights. Get there in 5 minutes. 2 Watchtowers, 8 tier II soldiers or an Uber Turret settle it.",
                     "The Gloam hold the Kiln. At war with them, their raiders meet you by their border and on the outer planets, once a day, and their cordon bars the Kiln's hearth until you beat it or make peace. They never come onto Living land.",
                     "An empire at war with your town, or one that hates it, sends three interceptors when you reach its star. Fly out or make peace and they go. Its planets have guard ships, which leave you be unless you shoot first.",
                     "Some raiders you beat leave a hulk adrift: see Makers, licences and hulks.")),
+            new Page("boarding", "Boarding a ship", List.of(
+                    "Shoot out a raider's engines with its shield empty and it hangs adrift. Take its terms, or board it: hold use at its door, or bring a ship with a Docking collar close, hold still for 4 seconds and walk over through your hatch.",
+                    "Its crew fight you: deckhands come in ones and twos, a bulwark stands in a doorway, a marksman shoots from the far end of a room. Nobody dies. Beaten, they sit down and are out of it. A hard knock into a wall staggers them.",
+                    "The captain holds the helm. Get onto the bridge and bring them down to a quarter of their health: they yield, and the ship is yours to claim or strip.",
+                    "The engineer mends the engines: in a minute on a small ship, two on the biggest. Go near and they run, shutting doors. Stand by the engines or the Core for 5 seconds with no crew near to hold it. Hold use to force a door.",
+                    "Fall and you wake outside at half health with all you carry, and may go back once, or twice with a medic at work aboard your ship. Bring two companions each. No player's ship can ever be boarded.",
+                    "All aboard at the end share the strongbox and the price. Come alongside to sell the ship to that star's yard or an ally's, keep it, or strip it for a part. A pirate taken counts as two for jobs. An empire not at war with you minds.")),
             new Page("money", "Your purse", List.of(
                     "Cities and empires price things in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page, your Town Hall or any envoy.",
                     "You earn them by selling spice and by doing jobs. You spend them on market goods, spice, licences, ships, embassies and stars.",
@@ -1272,7 +1280,7 @@ public final class JournalGuide {
                     new Group("ground", "small_finds", "sickness", "planet_tools", "gear", "space_weapons", "terraforming", "adventures"),
                     new Group("peoples", "tribes", "planet_cities", "planet_peoples", "friendly_tools"),
                     new Group("trade", "colonies", "colony_soldiers", "empires", "empire_jobs", "money"),
-                    new Group("empires", "hailing", "diplomacy", "star_war", "raiders"),
+                    new Group("empires", "hailing", "diplomacy", "star_war", "raiders", "boarding"),
                     new Group("end", "deeds", "ranks", "past_powers", "world_breaker", "kiln")),
             new Chapter("journal", new Group("", "journal", "catalogue")));
 

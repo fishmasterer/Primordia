@@ -321,8 +321,8 @@ storage. So a ship can't lose, hurt or double one, and an old save has no notes 
 
 | Job | Skill it takes | Where | What it does with one, two and three pips |
 | --- | --- | --- | --- |
-| Engineer | Builder | Engine Board, else the Engine Console or the reactor | what is knocked out mends 1.5, 2 and 2.5 times as fast; a player at the engine station does better and takes its place |
-| Gunner | the better of Guard and Hunter | Gunner's Desk, else the Dashboard | with a pilot, no player at the guns and nothing marked, the turrets fire back at whoever is after the ship or its pilot, waiting 2, 1.5 and 1.25 times as long between volleys as a player's. It never fires first |
+| Engineer | Builder | Engine Board, else the Engine Console or the reactor | what is knocked out mends 1.5, 2 and 2.5 times as fast; a player at the engine station does better and takes its place. From two pips a shield also refills after 3 quiet seconds instead of 6 |
+| Gunner | the better of Guard and Hunter | Gunner's Desk, else the Dashboard | with a pilot, no player at the guns and nothing marked, the turrets fire back at whoever is after the ship or its pilot, waiting 2 and 1.5 times as long between volleys as a player's, and no longer than one with three pips. It never fires first |
 | Loader | Hauler | Ship Hold | 1, 2 and 4 stacks a second of what a player with the Hold right throws down within 6 blocks of the landed ship go into the hold |
 | Cook | Gatherer | Stove; needs a Galley | keeps 16 plain meals in the Larder from the hold, if its owner has the Hold right, and food eaten aboard fills 5, 10 and 15% more |
 | Lookout | Scout | Chart Table, else the Dashboard | the scanner reads 1.15, 1.3 and 1.5 times as far, and a hostile ship within 96, 128 and 160 blocks is called out once |
@@ -564,7 +564,7 @@ page depends on it, and nothing of it is saved.
 
 ![Two ships docked](ship-docked.png)
 
-### Boarding an adrift AI ship (boarding brief B2, step 1)
+### Boarding an adrift AI ship (boarding brief B2)
 
 `Boarding` (memory-only, beside the ship entity). An AI ship that is adrift (`docs/shipyard.md`, "Adrift and terms") can
 be boarded by the team that holds its claim. Hold use on it: 6 seconds at its bay door once it has settled on the ground,
@@ -585,8 +585,9 @@ ships never take (`BoardRules.FIRST_PLOT`). The rest of the claiming team goes i
   never teleports in after its owner.
 - Aboard a prize nobody places or breaks a block and nothing opens. Players never hurt players there.
 - A boarder who would fall is thrown out at half health, with all they carry: into their own ship's rooms if it is near,
-  else where they came in. Each may go back once. Logging out puts them out too.
-- Its door leads back out. With nobody of the party inside for 10 seconds, or after 10 minutes, the boarding is repelled:
+  else where they came in. Each may go back once, and once more while a medic is at work aboard the ship whose collar is
+  joined (`BoardRules.returns`). Logging out puts them out too.
+- Its door leads back out. With nobody of the party inside for 10 seconds, or after 10 to 20 minutes by the ship's class, the boarding is repelled:
   the ship mends and gets away, and that team can't board it again. Its plot is cleared a minute later, and at once when
   the server stops. At most 4 boardings are on at once (server option `boardings`); another prize's hatch is sealed.
 - **By collar.** A pilot whose ship has a docking collar holds within 10 blocks of an adrift prize, at under a fifth of its
@@ -597,7 +598,63 @@ ships never take (`BoardRules.FIRST_PLOT`). The rest of the claiming team goes i
   or torn away, the collar breaks and those aboard leave by the prize's door.
 - As the server starts, any boarding plot a stop it didn't live through left drawn is cleared, so no walkable prize outlasts
   its boarding.
-- Step 1 has no crew: the rooms are empty. Crew, the captain and taking the ship come in the next steps.
+
+#### Its crew
+
+`CrewPlan` (pure) says who they are, how strong and where they stand; `PrizeCrew` runs them. They are the owning empire's own
+people, and a few wild kinds of the home world for Corsairs, shrunk where a body wouldn't pass a doorway. They come to their
+places as the first boarder goes in. Before that, whoever starts to force the way is told how many are aboard and how the
+party near the ship stands against the captain ("Outmatched", "Even", "Strong", by Might).
+
+| Crew | Class A, B, C | What it does |
+| --- | --- | --- |
+| Deckhand | 2, 2, 3 | comes at whoever it sees or hears; falls back a room once, at half health |
+| Bulwark | 0, 1, 2 | stands in a doorway on the way to the helm, and leaves it only for whoever hurts it from out of reach |
+| Marksman | 0, 1, 2 | aims for three quarters of a second and shoots from up to 16 blocks; gives way a room when closed with |
+| Engineer | 1, 1, 1 | has the engines back in 60, 90 or 120 seconds of work, and then the ship gets away; runs from a boarder within 5 blocks, shutting up to 2 doorways behind it |
+| Honour guard | 0, 0, 2 | by the captain |
+| Captain | 1, 1, 1 | a champion (`ChampionRules.Kind.CAPTAIN`) at the helm. Only someone within 7 blocks of it can start the fight; after that it reaches 13, as every champion's ring does. At half health a class A or B captain calls the crew, and those who can walk there run to the helm and hold it. Class C's has two phases, as a city's chief |
+
+- **Nobody dies.** One of the crew with no health left sits down, can't be hurt and does nothing more. The captain yields at
+  a quarter of its health. That wins the ship: three seconds on the boarders are out, and it lies there as a hulk to claim or
+  strip.
+- **How strong.** Health and attack grow with the owners' strength step, up to 1.6 times (`CrewPlan.grown`; the hull grows
+  eightfold). Never with the number of boarders, but for the captain, who has the champions' co-op scaling.
+- **Holding a place.** A player within 3 blocks of the engines or the Core for 5 seconds, with none of the crew in sight within
+  7, holds it. The engines held, the engineer's clock is over. The Core held, every shut door opens and marksmen lose 4 blocks of reach.
+- **A shut door** is a copper grate over the doorway. Holding use on it for 5 seconds opens it. None is ever shut on someone in it.
+- **The engineer's clock** runs only while its body is at the engines, with no boarder within 5 blocks in its sight and somebody aboard.
+- **Shot from afar**, a deckhand, bulwark or honour guard goes for whoever did it for 4 seconds after each hit, or steps out of sight
+  if there is a ladder between them. Fire and poison hurt the crew for 10 seconds after a boarder's own blow, and not otherwise.
+- **Going out and in again.** The crew keep their health and places. With nobody aboard for 15 seconds the captain is whole again.
+- **How long.** At most 10, 15 or 20 minutes by class, with a warning a minute before. From the moment the captain kneels nothing
+  takes the ship away again. If none of them is online by then, it goes to scrappers at once and the money is theirs.
+- **Steam.** Once, as a player comes to the engines, a line of up to 4 blocks along one side of that room glows red for 2 seconds,
+  and then a pipe bursts along it (5 damage).
+- **Close quarters** (`CloseRules`, `docs/pack-tactics.md`) hold only in these rooms, not aboard an adventure's wreck.
+- `./gradlew boardTests` checks where the crew stand in every ship that is flown, and how long taking one lasts: about 1 to 1.5
+  minutes for class A, 2 for B and 4 for C with two companions, not counting the time a party stops to eat or look round.
+  It models no damage taken, so whether a boarding is too hard is for play to say.
+- If the server stops, the crew are gone with the boarding: none that loads from disk is let in (`PrimordiaPrizeCrew`).
+
+#### What it gives
+
+`PrizeRules` (pure) has the numbers, `Prizes` gives them out. It saves nothing but two marks a player, so that the first ship is explained once (`board:met`, `board:first`).
+
+- **At once**: the strongbox (`DropRules.strongbox`, three times what the same ship drops when it is shot down), split between everyone who
+  was aboard when the captain yielded, online or not; its whole cargo in cases, stolen goods for the team they were stolen from first. A pirate's ship counts as one beaten,
+  and twice for an empire's job that wants pirates beaten at that star.
+- **The ship** lies there as a hulk for 5 minutes, for whoever led the boarding and those who were aboard at the end, not the rest of their team. It isn't saved, so it is lost to a party that flies off. Sell, claim or strip (`docs/shipyard.md`, hulks).
+- **Selling.** The best offer of the yard that holds that star and those of the town's allies. A quarter of a new ship's price, half of that for the wreck and
+  half by the hull it had left; an empire at war with the owner pays a quarter more. Never the owner's yard, its ally's, the Gloam's or one at war with the seller, and one
+  a day at each. Scrappers give half. Every prize a town sold in the last 7 days takes a fifth off the next, down to 40%. Split as the strongbox is. A
+  server that stops forgets what was sold.
+- **Stripping** teaches each of them who is online one module they can't build yet. A Gloam ship teaches one of the Gloam's own modules first, which no yard sells.
+- **What empires make of it.** An empire's ship taken outside a war is remembered (`ship_taken`), and its allies feel `ally_ship_downed`. At war a flagship counts as a war
+  party beaten. Whoever holds a star likes a pirate taken there (`corsair_taken`).
+  A Gloam interceptor taken at a stop keeps the stop clear for three dawns (`GloamStops.taken`).
+- `./gradlew boardTests` keeps two prizes a day between half of what flown spice pays and all of it, in the second beat and the last.
+- **The first time** a player is near a ship they could board they are told how, by whether their ship has a collar, and what for (`Prizes.meets`).
 
 ## When things go wrong
 

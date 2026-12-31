@@ -285,7 +285,9 @@ public final class BossUnstick {
         // The way round may be longer than it looks for one: a slim boss stops in a nook near its target instead.
         lookFurther(true);
         Area area = walk(level, boss.blockPosition(), t);
-        if (area.reached) { // there is a way: it is on it, or waiting its turn beside the target
+        // Right under the edge of a ledge two or more up, a search counts it as there while its blows still fall a hand's breadth short: it stood below them for good.
+        boolean under = !moved && !boss.inStrikeReach(t, 0) && t.getY() - boss.getY() > 1.5 && boss.distanceTo(t) < 6;
+        if (area.reached && !under) { // there is a way: it is on it, or waiting its turn beside the target
             if (moved || boss.distanceTo(t) < 6) stuck.reset();
             else boss.getNavigation().recomputePath();
             return;
