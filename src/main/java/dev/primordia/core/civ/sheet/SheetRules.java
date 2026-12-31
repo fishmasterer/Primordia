@@ -54,13 +54,15 @@ public final class SheetRules {
      * @param people who eat from it, those a Granary's own cooks feed left out
      * @param troops the garrison's
      * @param captives those in its Jail, who eat with the troops
+     * @param away   its troops on the road, who are not among {@code troops} and are counted first among those who eat nothing
      */
-    public static SheetRow food(int now, int cap, Map<String, Integer> in, int people, int troops, int captives) {
+    public static SheetRow food(int now, int cap, Map<String, Integer> in, int people, int troops, int captives, int away) {
         List<Cause> out = new ArrayList<>();
         in.forEach((from, n) -> { if (n > 0) out.add(Cause.of("food." + from, n)); });
-        int eat = TribeRules.upkeep(people), march = RosterRules.eatsHome(troops, 0), held = RosterRules.eatsHome(troops, captives) - march;
+        int eat = TribeRules.upkeep(people), march = RosterRules.eatsHome(troops, 0, away), held = RosterRules.eatsHome(troops, captives, away) - march;
         if (eat > 0) out.add(Cause.of("food.people", -eat, people));
         if (march > 0) out.add(Cause.of("food.troops", -march, troops));
+        else if (troops > 0) out.add(Cause.of("food.troops.free", 0, troops)); // the first few cost the town nothing
         if (held > 0) out.add(Cause.of("food.captives", -held, captives));
         double sum = out.stream().mapToDouble(Cause::n).sum(), to = Math.max(0, Math.min(Math.max(cap, now), now + sum));
         // The store can't go below nothing or above what it holds.

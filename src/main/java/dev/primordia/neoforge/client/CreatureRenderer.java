@@ -430,6 +430,14 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                 poseStack.mulPose(Axis.ZP.rotationDegrees((float) CreatureRig.keel(motion)));
             }
             if (scale != 1.0f) poseStack.scale(scale, scale, scale);
+            CreatureRig.Hang hang = downed ? null : rig.hang(motion, entity.getBbWidth() / 2 / scale);
+            if (hang != null) { // on a ladder it is tipped up to walk on it
+                poseStack.translate(0, pose.bodyHeight() + hang.up(), -hang.back());
+                poseStack.mulPose(Axis.XP.rotation((float) -hang.pitch()));
+                poseStack.translate(0, -pose.bodyHeight(), 0);
+            }
+            double lean = downed ? 0 : rig.lean(motion);
+            if (Math.abs(lean) > 1e-3) poseStack.mulPose(Axis.ZP.rotation((float) lean)); // into a turn, about its feet
             // Winged bodies ride their wingbeats in flight (nose up on each downstroke, a flare to land) and bank into turns.
             double pitch = this.pitch + rig.flightPitch(motion);
             double roll = rig.flightRoll(motion);
