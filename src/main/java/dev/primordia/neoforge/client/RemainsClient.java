@@ -76,7 +76,7 @@ public final class RemainsClient {
 
         @Override
         public boolean shouldRender(RemainsEntity e, net.minecraft.client.renderer.culling.Frustum view, double x, double y, double z) {
-            return !dev.primordia.neoforge.client.moment.GrantMoment.leavesOut(e) && !dev.primordia.neoforge.client.moment.CityMoment.leavesOut(e) && super.shouldRender(e, view, x, y, z);
+            return !dev.primordia.neoforge.client.moment.GrantMoment.leavesOut(e) && !dev.primordia.neoforge.client.moment.CityMoment.leavesOut(e) && !dev.primordia.neoforge.client.moment.EndingMoment.leavesOut(e) && super.shouldRender(e, view, x, y, z);
         }
 
         @Override

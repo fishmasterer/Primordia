@@ -1014,4 +1014,26 @@ public final class SaveGameTests {
         helper.assertTrue(back.colourVariant() == 4242, "The newer record still loads: colour " + back.colourVariant());
         helper.succeed();
     }
+
+    /** A stage that ended before the game kept how stays ended, and is known as old; one that ends now is kept with who was away. */
+    @GameTest(template = "floor")
+    public static void howAStageEndedIsKept(GameTestHelper helper) throws Exception {
+        var reg = helper.getLevel().registryAccess();
+        var factory = dev.primordia.neoforge.civ.Spire.Data.FACTORY;
+        CompoundTag old = SaveCorpus.read(SaveCorpus.root().resolve("0.46-hand-built-endings/world/primordia_spire.snbt"));
+        var d = factory.deserializer().apply(old, reg);
+        java.util.UUID town = new java.util.UUID(1, 0), member = new java.util.UUID(3, 4);
+        CompoundTag now = d.save(new CompoundTag(), reg);
+        helper.assertTrue(d.raised(town) && d.stone(town).isPresent() && now.getCompound("Raised").getLong(town.toString()) == 41 && now.getCompound("Endings").isEmpty() && !now.contains("Absent"),
+                "Finished on the same day, with nothing made up: " + now);
+        now.getCompound("Endings").putString(town.toString(), "union");
+        CompoundTag away = new CompoundTag();
+        net.minecraft.nbt.ListTag ids = new net.minecraft.nbt.ListTag();
+        ids.add(net.minecraft.nbt.StringTag.valueOf(member.toString()));
+        away.put(town.toString(), ids);
+        now.put("Absent", away);
+        CompoundTag again = factory.deserializer().apply(now.copy(), reg).save(new CompoundTag(), reg);
+        helper.assertTrue(again.equals(now), "Read and written the same: " + again);
+        helper.succeed();
+    }
 }

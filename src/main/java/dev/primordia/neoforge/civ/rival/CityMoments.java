@@ -51,15 +51,19 @@ public final class CityMoments {
     /** Ticks a player's game may wait for a quiet moment to begin, and what a scene takes with some to spare. */
     private static final int WAITS = 20 * 20 + 40, TAKES = (int) (CityBeats.LENGTH * 20) + 20;
 
-    private record Won(UUID town, UUID city, Bar way, String was) {}
+    /** @param quiet whether the end of the stage is shown instead of it */
+    private record Won(UUID town, UUID city, Bar way, String was, boolean quiet) {}
 
     private record Lost(UUID city, UUID town, UUID by, Bar way, String was) {}
+
+    private record Offer(long until, int takes) {}
 
     private static final class State {
         final List<Won> won = new ArrayList<>();
         final List<Lost> lost = new ArrayList<>();
         /** Until when each player may begin one, and until when nothing hurts them. */
-        final Map<UUID, Long> offered = new HashMap<>(), safe = new HashMap<>();
+        final Map<UUID, Offer> offered = new HashMap<>();
+        final Map<UUID, Long> safe = new HashMap<>();
         int scenes, falls; // sent in all, for tests
     }
 
@@ -81,7 +85,28 @@ public final class CityMoments {
         Bar way = HeldKind.byId(kind).flatMap(Bar::of).orElse(null); // one that came with its neighbours, or by charter, has no scene
         RivalCity c = RivalCityData.get(server).get(city).orElse(null);
         if (way == null || c == null || c.castle()) return;
-        STATE.get().won.add(new Won(town, city, way, level(server, c).map(l -> flies(l, c)).orElse("")));
+        STATE.get().won.add(new Won(town, city, way, level(server, c).map(l -> flies(l, c)).orElse(""), false));
+    }
+
+    /**
+     * The cities this town has won in this tick have no scene of their own, because its stage ends with them ({@link dev.primordia.neoforge.civ.Endings}).
+     * Whoever lost one still sees it fall.
+     * @return the dye each of them flew
+     */
+    public static Map<UUID, String> quiet(UUID town) {
+        Map<UUID, String> out = new HashMap<>();
+        STATE.get().won.replaceAll(w -> {
+            if (!w.town.equals(town)) return w;
+            out.put(w.city, w.was);
+            return new Won(w.town, w.city, w.way, w.was, true);
+        });
+        return out;
+    }
+
+    /** This player's game is told of a scene that takes so many ticks, and may begin it. */
+    public static void offer(ServerPlayer p, int takes) {
+        STATE.get().offered.put(p.getUUID(), new Offer(WorldClock.now(p.server) + WAITS, takes));
+        STATE.get().scenes++;
     }
 
     private static void tick(MinecraftServer server) {
@@ -91,11 +116,11 @@ public final class CityMoments {
         s.won.clear();
         s.lost.clear();
         if (!won.isEmpty()) {
-            won.stream().map(Won::town).distinct().forEach(t -> show(server, t, won.stream().filter(w -> w.town.equals(t)).toList()));
+            won.stream().filter(w -> !w.quiet).map(Won::town).distinct().forEach(t -> show(server, t, won.stream().filter(w -> !w.quiet && w.town.equals(t)).toList()));
         }
         for (Lost l : lost) falls(server, l, won);
         long now = WorldClock.now(server);
-        s.offered.values().removeIf(until -> now > until);
+        s.offered.values().removeIf(o -> now > o.until);
         s.safe.values().removeIf(until -> now > until);
     }
 
@@ -116,8 +141,7 @@ public final class CityMoments {
             if (c == null || there.isEmpty()) continue;
             CityMomentPayload m = scene(server, t, c, w, many, there);
             for (ServerPlayer p : there) {
-                STATE.get().offered.put(p.getUUID(), WorldClock.now(server) + WAITS);
-                STATE.get().scenes++;
+                offer(p, TAKES);
                 Net.send(p, m);
             }
         }
@@ -169,7 +193,10 @@ public final class CityMoments {
     public static void watches(ServerPlayer p, boolean on) {
         State s = STATE.get();
         if (!on) s.safe.remove(p.getUUID());
-        else if (s.offered.remove(p.getUUID()) != null) s.safe.put(p.getUUID(), WorldClock.now(p.server) + TAKES);
+        else {
+            Offer o = s.offered.remove(p.getUUID());
+            if (o != null) s.safe.put(p.getUUID(), WorldClock.now(p.server) + o.takes);
+        }
     }
 
     /** Whether nothing hurts this player, because their screen shows a scene. */
@@ -189,7 +216,7 @@ public final class CityMoments {
                 .map(c -> Math.hypot(p.getX() - c.x() - 0.5, p.getZ() - c.z() - 0.5)).orElse(Double.MAX_VALUE);
     }
 
-    private static float far(RivalCity c) { return Math.clamp(c.reach() + 6, 40, 70); }
+    public static float far(RivalCity c) { return Math.clamp(c.reach() + 6, 40, 70); }
 
     private static String tune(MinecraftServer server, Town t) { return Anthems.on() ? Anthems.of(server, t.id()).map(Anthem::encode).orElse("") : ""; }
 

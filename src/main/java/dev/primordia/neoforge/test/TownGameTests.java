@@ -4048,7 +4048,11 @@ public final class TownGameTests {
         helper.assertFalse(dev.primordia.neoforge.civ.TownsMenu.act(p, "offer", "unite") || dev.primordia.neoforge.civ.Spire.raised(server, town.id()), "It asks first");
         helper.assertTrue(dev.primordia.neoforge.civ.TownsMenu.act(p, "yes", "unite"), "Then it is made");
         helper.assertTrue(dev.primordia.neoforge.civ.Spire.raised(server, town.id()) && dev.primordia.neoforge.stage.Transitions.has(p, dev.primordia.neoforge.civ.Spire.RAISED), "The stage is over, with no Spire");
-        helper.assertTrue(free.stream().allMatch(id -> data.existing(id, town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false)), "Every ally joined");
+        for (int i = 0; i < free.size(); i++) helper.assertTrue(data.existing(free.get(i), town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false) == i < 3
+                && (i < 3 || dev.primordia.neoforge.civ.rival.Dealings.treaty(server, free.get(i), town.id())), "Every ally stays an ally, and none joins: " + i);
+        helper.assertTrue(dev.primordia.neoforge.civ.Endings.of(server, town.id()).equals(java.util.Optional.of(dev.primordia.core.civ.Ending.UNION)) && !dev.primordia.neoforge.civ.Endings.old(server, town.id()), "Kept as a union");
+        helper.assertTrue(dev.primordia.neoforge.civ.Spire.count(server, town).allied() == free.size() - 3, "Their own banners hang with the rest");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.CityMoments.forTestsOffered(p), "The leader is shown the end of the stage");
         helper.assertTrue(dev.primordia.neoforge.civ.Skyfall.Data.get(server).pending(town.id()), "A star will fall");
         helper.assertFalse(dev.primordia.neoforge.civ.Union.press(p), "Once only");
         dev.primordia.neoforge.civ.Spire.Data.get(server).forget(town.id());
@@ -4107,6 +4111,7 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.Spire.goal(server, town).text().startsWith("Raise the last banner"), "The goal says to raise it");
         dev.primordia.neoforge.civ.Spire.forTestsUse(p, stone);
         helper.assertTrue(dev.primordia.neoforge.civ.Spire.raised(server, town.id()), "The leader raised the last banner");
+        helper.assertTrue(dev.primordia.neoforge.civ.Endings.of(server, town.id()).equals(java.util.Optional.of(dev.primordia.core.civ.Ending.EVERY_CITY)), "Won one by one");
         helper.assertTrue(level.getBlockState(last).getBlock() instanceof net.minecraft.world.level.block.WallBannerBlock, "Its banner hangs");
         helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, dev.primordia.neoforge.civ.Spire.RAISED), "The advancement");
         helper.assertTrue(dev.primordia.neoforge.civ.Skyfall.Data.get(server).pending(town.id()), "A star will fall");

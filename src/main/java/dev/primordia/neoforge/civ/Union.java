@@ -2,10 +2,10 @@ package dev.primordia.neoforge.civ;
 
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.primordia.core.civ.Ending;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.UnionRules;
 import dev.primordia.core.civ.rival.CityStanding;
-import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.neoforge.civ.rival.FreeCities;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -131,14 +131,10 @@ public final class Union {
         return true;
     }
 
-    /** Every allied city that is free, and no other town's ally too, joins the town, and the stage ends as it does when the last banner goes up. */
+    /** The stage ends. Every ally stays an ally, in its own colour and with its own ruler. */
     private static void unite(ServerPlayer leader, Town t) {
-        MinecraftServer server = leader.server;
-        List<UUID> join = new ArrayList<>();
-        atlas(server, t).forEach((id, s) -> { if (s == UnionRules.Stand.ALLIED && !RivalCities.heldByAnother(server, id, t.id())
-                && !dev.primordia.neoforge.civ.rival.Dealings.hasAlly(server, id, t.id())) join.add(id); });
-        for (UUID id : join) RivalCities.join(server, id, t.id(), HeldKind.JOINED, 100);
-        Spire.ended(leader, t, Spire.Data.get(server).stone(t.id()).filter(s -> s.dim().equals(t.hall().dim())).map(Spire.Stone::pos)
-                .orElse(new net.minecraft.core.BlockPos(t.hall().x(), t.hall().y(), t.hall().z())), true);
+        List<UUID> allies = new ArrayList<>();
+        atlas(leader.server, t).forEach((id, s) -> { if (s == UnionRules.Stand.ALLIED) allies.add(id); });
+        Spire.ended(leader, t, Spire.foot(leader.server, t), Ending.UNION, false, Map.of(), allies);
     }
 }

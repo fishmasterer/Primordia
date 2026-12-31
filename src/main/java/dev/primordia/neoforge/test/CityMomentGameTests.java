@@ -170,4 +170,34 @@ public final class CityMomentGameTests {
             helper.succeed();
         });
     }
+
+    /** A last act that ends the stage: its cities have no scene of their own, and the town that loses one still sees it fall. */
+    @GameTest(template = "floor", batch = "city_moment_quiet", timeoutTicks = 200)
+    public static void aStageThatEndsHasOneSceneForItAll(GameTestHelper helper) {
+        Field f = Field.of(helper, 66_000);
+        var server = f.p.server;
+        ServerPlayer q = TestPlayers.survival(helper);
+        q.moveTo(f.p.position());
+        Town theirs = new Town(UUID.randomUUID(), q.getUUID(), "Loserton", f.town.hall(), TownStyle.MERCANTILE, 14, 0);
+        TownSavedData.get(server).put(theirs);
+        helper.assertTrue(RivalCities.join(server, f.city.id(), theirs.id(), HeldKind.PARTNER, 80), "Theirs first");
+        helper.runAfterDelay(3, () -> {
+            CityMoments.watches(q, true); // their own scene is over with
+            CityMoments.watches(q, false);
+            int falls = CityMoments.forTestsFalls();
+            RivalCities.leave(server, f.city.id(), theirs.id(), 0, "taken", f.town.id(), Bar.FORCE);
+            helper.assertTrue(f.wins(f.city, HeldKind.OCCUPIED), "Taken");
+            helper.assertTrue(CityMoments.quiet(f.town.id()).keySet().equals(java.util.Set.of(f.city.id())), "Only what was won now");
+            helper.runAfterDelay(3, () -> {
+                try {
+                    helper.assertTrue(!CityMoments.forTestsOffered(f.p), "No scene of the city");
+                    helper.assertTrue(CityMoments.forTestsFalls() == falls + 1, "The loser sees it fall, and the winner doesn't: " + (CityMoments.forTestsFalls() - falls));
+                } finally {
+                    TownSavedData.get(server).remove(theirs.id());
+                    f.over();
+                }
+                helper.succeed();
+            });
+        });
+    }
 }
