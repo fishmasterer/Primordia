@@ -177,8 +177,11 @@ public final class ShipHails {
                         : Money.balance(p) < price ? "no_money" : "";
                 out.add(button("buy", no.isEmpty() ? "buy" : no, no.isEmpty(), Money.text(price).getString(), SpiceRules.LOT));
                 out.add(button("bound", "bound", true));
-                if (ErrandRules.joinable(x, Errands.book(server).clock()))
-                    out.add(button("escort", Errands.wantsEscort(server, x) ? "escort" : "escorted", Errands.wantsEscort(server, x), Errands.star(server, x.to())));
+                if (ErrandRules.joinable(x, Errands.book(server).clock())) {
+                    boolean far = Galaxies.galaxy(server).star(x.to()).filter(to -> to.distance(Galaxies.at(p)) > Jumps.reach(p)).isPresent();
+                    String hint = !Errands.wantsEscort(server, x) ? "escorted" : far ? "escort_far" : "escort";
+                    out.add(button("escort", hint, hint.equals("escort"), Errands.star(server, x.to())));
+                }
             }
             out.add(button("news", "news", true));
         }

@@ -22,7 +22,6 @@ import dev.primordia.neoforge.voyage.Errands;
 import dev.primordia.neoforge.voyage.Escorts;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Jobs;
-import dev.primordia.neoforge.voyage.Jumps;
 import dev.primordia.neoforge.voyage.ShipHails;
 import dev.primordia.neoforge.voyage.Voids.CorsairEntity;
 import dev.primordia.neoforge.voyage.space.Deep;
@@ -111,6 +110,12 @@ public final class ErrandGameTests {
         String place() { return Galaxies.STAR + to.address(); }
 
         int pays() { return Empires.pays(server, r.town.id(), place(), spice); }
+
+        /** To the star it is bound for, as a jump would. */
+        void toOther() {
+            var sun = Deep.bodies(server, to).get(0);
+            r.flyTo(deep, BlockPos.containing(sun.x() + sun.radius() + 60, sun.y(), sun.z()));
+        }
 
         void second() { Errands.forTestsSecond(server, r.p); }
 
@@ -248,7 +253,7 @@ public final class ErrandGameTests {
                 s.second();
                 helper.assertTrue(Errands.forTestsShip(1) == null && Errands.marks(s.r.p).isEmpty(), "And is not also on its own way");
                 int usual = s.pays();
-                Galaxies.forTestsOrbit(s.r.p, s.to.address());
+                s.toOther();
                 Escorts.forTestsSecond(s.r.p);
                 var ambush = Escorts.forTestsAmbush(s.r.p);
                 helper.assertTrue(ambush.size() == 1, "One Corsair comes for it, for a new pilot: " + ambush.size());
@@ -287,14 +292,13 @@ public final class ErrandGameTests {
         new Scene(helper, false).run(s -> {
             Jobs.forTestsPut(s.server, s.r.town.id(), s.empire, List.of());
             ErrandBook flying = Errands.forTestsBook(s.server);
-            Galaxies.forTestsOrbit(s.r.p, s.to.address());
+            s.toOther();
             Errands.forTestsRadio(s.r.p, ErrandRules.Radio.MINE);
-            helper.assertTrue(!Errands.forTestsDistress(s.r.p), "A radio set to jobs only hears nothing");
+            helper.assertTrue(!Errands.forTestsDistress(s.r.p, 26), "A radio set to jobs only hears nothing");
             Errands.forTestsRadio(s.r.p, ErrandRules.Radio.HELP);
-            int reach = Jumps.reach(s.r.p);
-            helper.assertTrue(s.from.distance(s.to) <= reach, "The two stars are a jump apart: " + s.from.distance(s.to) + " of " + reach);
-            helper.assertTrue(Errands.forTestsDistress(s.r.p), "Else it calls");
-            helper.assertTrue(!Errands.forTestsDistress(s.r.p), "Once");
+            helper.assertTrue(!Errands.forTestsDistress(s.r.p, 1), "Nothing calls from further than a jump");
+            helper.assertTrue(Errands.forTestsDistress(s.r.p, 26), "Else it calls");
+            helper.assertTrue(!Errands.forTestsDistress(s.r.p, 26), "Once");
             List<EmpireJob> open = jobs(s);
             helper.assertTrue(open.stream().anyMatch(j -> j.kind() == EmpireJob.Kind.DISTRESS && j.target().equals(ErrandRules.target(s.from.address(), 1))), "It is among their jobs: " + open);
 
@@ -312,8 +316,8 @@ public final class ErrandGameTests {
 
             Errands.forTestsSet(s.server, flying);
             Jobs.forTestsPut(s.server, s.r.town.id(), s.empire, List.of());
-            Galaxies.forTestsOrbit(s.r.p, s.to.address());
-            helper.assertTrue(Errands.forTestsDistress(s.r.p), "Another day it calls again");
+            s.toOther();
+            helper.assertTrue(Errands.forTestsDistress(s.r.p, 26), "Another day it calls again");
             int before = s.meter();
             Errands.forTestsSet(s.server, flying.land(1));
             s.second();

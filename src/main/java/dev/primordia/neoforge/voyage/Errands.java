@@ -198,7 +198,7 @@ public final class Errands {
         Data d = Data.get(server);
         for (ErrandBook.Short s : d.get().shorts())
             if (s.on() && Spice.byId(s.spice()).filter(x -> plenty(server, s.star(), x)).isPresent()) d.update(b -> b.filled(s.star(), s.spice()));
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) if (server.overworld().getRandom().nextInt(ErrandRules.CALLS) == 0) distress(p);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) if (server.overworld().getRandom().nextInt(ErrandRules.CALLS) == 0) distress(p, Jumps.reach(p));
         Set<Integer> here = new HashSet<>();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) here.add(Galaxies.at(p).address());
         ErrandRules.next(d.get(), stops(server, here), here, EmpireLand.REACH, (a, b) -> Empires.between(server, a, b) != Stance.WAR,
@@ -630,7 +630,7 @@ public final class Errands {
     }
 
     /** A freighter one jump from a pilot calls for help: once a day, never in a fight. Whether one did. */
-    private static boolean distress(ServerPlayer p) {
+    private static boolean distress(ServerPlayer p, double reach) {
         MinecraftServer server = p.server;
         Star here = Deep.systemOf(p).orElse(null);
         Town town = Voyage.town(p).orElse(null);
@@ -642,7 +642,7 @@ public final class Errands {
         for (Errand e : d.get().out()) {
             Place at = place(server, e, clock).orElse(null);
             Star there = at == null ? null : Galaxies.galaxy(server).star(at.star).orElse(null);
-            if (there == null || at.star == here.address() || here.distance(there) > Jumps.reach(p) || troubled(e) || Escorts.trips(server).contains(e.id())) continue;
+            if (there == null || at.star == here.address() || here.distance(there) > reach || troubled(e) || Escorts.trips(server).contains(e.id())) continue;
             if (lives.get().containsKey(e.id()) || !pilots(server, at.star).isEmpty() || !answers(p, ship, town.id(), e, true)) continue;
             calledOn.get().put(p.getUUID(), today);
             Live v = new Live();
@@ -709,8 +709,8 @@ public final class Errands {
         look(server);
     }
 
-    public static boolean forTestsDistress(ServerPlayer p) {
-        return distress(p);
+    public static boolean forTestsDistress(ServerPlayer p, double reach) {
+        return distress(p, reach);
     }
 
     public static void forTestsRadio(ServerPlayer p, ErrandRules.Radio r) {

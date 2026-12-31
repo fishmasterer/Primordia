@@ -9946,6 +9946,7 @@
   "primordia.msg.voyage.ship_hail.hint.no_money": "You can't afford it",
   "primordia.msg.voyage.ship_hail.hint.bound": "Where it is going, what the load is worth there today, and the star marked on your map",
   "primordia.msg.voyage.ship_hail.hint.escort": "See it safely to %s for pay. It keeps beside you and jumps when you do, and Corsairs come for it once.",
+  "primordia.msg.voyage.ship_hail.hint.escort_far": "%s is further than your drive jumps",
   "primordia.msg.voyage.ship_hail.hint.escorted": "Somebody has promised to see it in already, or it has its hands full",
   "primordia.msg.voyage.ship_hail.hint.news": "One thing it has heard. Ask again for another.",
   "primordia.msg.voyage.ship_hail.hint.demand": "It hands over half its load and its strongbox only when it is alone, its shield down and its hull under 40%%. Before that it refuses, and in its own space interceptors come in %s seconds. They will remember it.",
