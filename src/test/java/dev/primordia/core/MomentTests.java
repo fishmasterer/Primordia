@@ -11,6 +11,7 @@ import dev.primordia.core.moment.FallenStone;
 import dev.primordia.core.moment.GrantBeats;
 import dev.primordia.core.moment.Founding;
 import dev.primordia.core.moment.LightRing;
+import dev.primordia.core.moment.VoyageBeats;
 import dev.primordia.core.moment.Logo;
 import dev.primordia.core.moment.Opening;
 import dev.primordia.core.moment.Place;
@@ -54,6 +55,7 @@ public final class MomentTests {
         ring();
         founding();
         cities();
+        voyage();
         endings();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -114,6 +116,27 @@ public final class MomentTests {
         LightRing ring = new LightRing(0, 64, 0, Founding.RING, Founding.LANDS, 2.6);
         check("a line is drawn once the ring has passed, and all are before the card", Founding.drawn(ring, new double[]{5, 1, 5, 5, 4, 5}, 0, 1, 0, Founding.LANDS) == 0
                 && Founding.drawn(ring, new double[]{10, 14, -18, 10, 14, -10}, 0, 1, 0, Founding.CARD) == 1);
+    }
+
+    /** The space stage's moments keep to their times, whole or short. */
+    static void voyage() {
+        for (var k : VoyageBeats.Kind.values()) for (boolean first : new boolean[]{true, false}) {
+            double from = k.from(first), card = k.cardAt(first);
+            check(k + " leaves time to read its card", from >= 0 && card >= from && k.length - card >= 1.4);
+            if (k.turns < 0) continue;
+            LightRing r = k.ring(0, 64, 0, first);
+            check(k + "'s ring runs inside its scene", r.starts() >= from && r.over(k.length) && r.lasts() >= 1.5 && r.passed(k.far - 1, 0, k.length));
+        }
+        LightRing dark = new LightRing(0, 64, 0, 50, 1, 3, LightRing.Light.GLOAM.inward());
+        boolean closes = true;
+        double was = 50;
+        for (double t = 1; t < 5; t += 0.05) {
+            closes &= dark.radius(t) <= was + 1e-9;
+            was = dark.radius(t);
+        }
+        check("the Gloam's ring alone runs inward, from its edge to its middle", closes && was < 0.001 && !dark.passed(0, 1, 1.5) && dark.passed(49.9, 0, 2) && dark.passed(0, 1, 9)
+                && java.util.Arrays.stream(LightRing.Light.values()).filter(LightRing.Light::inward).count() == 1);
+        check("a level short of Living runs a ring of 48 or 96 blocks", VoyageBeats.risesFar(0) == 0 && VoyageBeats.risesFar(1) == 48 && VoyageBeats.risesFar(2) == 96);
     }
 
     /** A city changes hands: its pictures, its crowds and its light, for each way of winning it. */
