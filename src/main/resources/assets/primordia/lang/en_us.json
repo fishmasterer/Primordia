@@ -9212,6 +9212,7 @@
   "primordia.msg.tribe.pledge.load": "The %s take the load. Loads: %s of %s.",
   "primordia.msg.tribe.pledge.song": "The %s loved it. Songs: %s of %s.",
   "primordia.msg.tribe.pledge.won": "The %1$s are won over. %3$s rises for %2$s at %4$s. Tribes won there: %5$s of %6$s.",
+  "primordia.msg.tribe.pledge.won_only": "The %1$s of %4$s are won over. Tribes won there: %5$s of %6$s.",
   "primordia.msg.tribe.pledge.play.tip": "Play each instrument the chief calls for. Two good songs win them over, and your Influence at %s rises.",
   "primordia.msg.tribe.pledge.play.hold": "Hold an instrument they listen to: %s.",
   "primordia.msg.tribe.pledge.load.ask": "Give %s %s",

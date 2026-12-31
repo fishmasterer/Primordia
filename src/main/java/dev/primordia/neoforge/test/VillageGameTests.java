@@ -163,6 +163,10 @@ public final class VillageGameTests {
         });
     }
 
+    private static int bar(MinecraftServer server, RivalCity c, Town t, Bar way) {
+        return RivalCityData.get(server).race(c.id()).at(way, t.id()) / dev.primordia.core.civ.rival.CityRace.POINT;
+    }
+
     /** A town wins a city's tribes with songs, with what they are short of or with a raid, each once, and the city's bar for that way moves. */
     @GameTest(template = "floor", batch = "village_won")
     public static void aTownWinsACitysTribes(GameTestHelper helper) {
@@ -187,10 +191,10 @@ public final class VillageGameTests {
             helper.assertTrue(p.getInventory().countItem(item) == two, "They bring " + two + " " + lacks);
             Pledges.forTestsLoad(p, all[0]);
             helper.assertTrue(Pledges.of(server, all[0].id(), t.id()).loads() == 1 && p.getInventory().countItem(item) == two - PledgeRules.LOAD, "One load is handed over");
-            helper.assertTrue(RivalCityData.get(server).standing(c.id(), t.id(), 0).bar(Bar.TRADE) == 0, "and moves nothing yet");
+            helper.assertTrue(bar(server, c, t, Bar.TRADE) == 0, "and moves nothing yet");
             Pledges.forTestsLoad(p, all[0]);
             helper.assertTrue(Pledges.of(server, all[0].id(), t.id()).way().equals(java.util.Optional.of(Bar.TRADE)), "The second wins them");
-            helper.assertTrue(RivalCityData.get(server).standing(c.id(), t.id(), 0).bar(Bar.TRADE) == 11, "A third of a third: " + RivalCityData.get(server).standing(c.id(), t.id(), 0).bar(Bar.TRADE));
+            helper.assertTrue(bar(server, c, t, Bar.TRADE) == 11, "A third of a third: " + bar(server, c, t, Bar.TRADE));
             helper.assertTrue(VillageRaids.forTestsRefusal(p, all[0]).isPresent() && VillageRaids.forTestsRefusal(p, all[1]).isEmpty(), "Nobody raids friends, but may raid the others");
             Pledges.forTestsLoad(p, all[0]);
             helper.assertTrue(p.getInventory().countItem(item) == 3, "They take no more");
@@ -200,12 +204,14 @@ public final class VillageGameTests {
                 for (int i = 0; i < 4; i++) RivalMusic.forTestsAnswer(p, true);
                 helper.assertTrue(Pledges.of(server, all[1].id(), t.id()).songs() == song + 1, "A good song counts: " + Pledges.of(server, all[1].id(), t.id()));
             }
-            helper.assertTrue(RivalCityData.get(server).standing(c.id(), t.id(), 0).bar(Bar.SWAY) == 11, "Songs move Influence: " + RivalCityData.get(server).standing(c.id(), t.id(), 0).bar(Bar.SWAY));
+            helper.assertTrue(bar(server, c, t, Bar.SWAY) == 11, "Songs move Influence: " + bar(server, c, t, Bar.SWAY));
             VillageRaids.forTestsRaid(p, all[2], 451);
             helper.assertTrue(Pledges.won(server, c.id(), t.id()).equals(Map.of(Bar.TRADE, 1, Bar.SWAY, 1, Bar.FORCE, 1)), "A raid is the third way: " + Pledges.won(server, c.id(), t.id()));
-            helper.assertTrue(RivalCityData.get(server).standing(c.id(), t.id(), 0).bar(Bar.FORCE) == 11 && Math.abs(Pledges.share(server, c.id(), t.id(), Bar.FORCE) - 1 / 3.0) < 1e-9, "and moves Force");
+            helper.assertTrue(bar(server, c, t, Bar.FORCE) == 11 && Math.abs(Pledges.share(server, c.id(), t.id(), Bar.FORCE) - 1 / 3.0) < 1e-9, "and moves Force");
             helper.assertTrue(Pledges.forTestsReadsBack(server), "Kept as written");
+            helper.assertTrue(Pledges.next(server, c.id(), t).isEmpty(), "None is left to win");
             Pledges.forget(server, t.id());
+            helper.assertTrue(Pledges.next(server, c.id(), t).isPresent(), "To a new town all are");
             helper.assertTrue(Pledges.won(server, c.id(), t.id()).isEmpty(), "A town that is gone has won nobody");
         });
     }

@@ -4,11 +4,13 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.civ.rival.CityRace;
 import dev.primordia.core.civ.rival.PledgeRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.core.tribe.TribeMarket;
 import dev.primordia.neoforge.civ.rival.ConquestTowns;
+import dev.primordia.neoforge.civ.rival.Races;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.save.SaveBackups;
@@ -180,18 +182,23 @@ public final class Pledges {
         if (now.won() && !was.won()) Villages.city(server, r.id()).ifPresent(c -> {
             Bar bar = now.way().orElseThrow();
             int all = Villages.of(server, c.id()).size(), ours = won(server, c.id(), t.id()).values().stream().mapToInt(Integer::intValue).sum();
-            Notify.eventAll(server, RivalCities.members(server, t), "town", "tribe.pledge.won", r.name(), t.name(), Component.literal(bar.displayName), c.name(), ours, all);
-            push(server, c, t, bar, all);
+            // Nothing moves where an ally of theirs leads that bar, and the bar's own words say so.
+            boolean moves = moved(Races.tribeWon(server, c.id(), t.id(), bar, all));
+            Notify.eventAll(server, RivalCities.members(server, t), "town", moves ? "tribe.pledge.won" : "tribe.pledge.won_only", r.name(), t.name(), Component.literal(bar.displayName), c.name(), ours, all);
         });
         return now;
     }
 
-    /** The city's bar moves. */
-    private static void push(MinecraftServer server, RivalCity c, Town t, Bar bar, int tribes) {
-        // INTERIM until Races.tribeWon is on main.
-        dev.primordia.neoforge.civ.rival.RivalCityData data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
-        dev.primordia.core.civ.rival.CityStanding st = data.standing(c.id(), t.id(), 0);
-        data.put(st.withBar(bar, st.bar(bar) + 33 / Math.max(1, tribes)));
+    private static boolean moved(CityRace.Push p) { return p.gained() > 0 || p.off() > 0; }
+
+    /**
+     * The nearest tribe of a city that a town can still win, so that the city's bar moves by it: the first step to that city. Empty where none is left,
+     * at a city the town holds, and at one it can't win.
+     */
+    public static Optional<RivalTribe> next(MinecraftServer server, UUID city, Town t) {
+        if (RivalCities.holder(server, city).filter(t.id()::equals).isPresent() || ConquestTowns.refusal(server, t.id(), city).isPresent()) return Optional.empty();
+        return Villages.of(server, city).stream().filter(r -> !of(server, r.id(), t.id()).won())
+                .min(java.util.Comparator.comparingDouble(r -> t.hall() == null ? 0 : Math.hypot(r.camp().x() - t.hall().x(), r.camp().z() - t.hall().z())));
     }
 
     /** A town or a tribe is gone. */
