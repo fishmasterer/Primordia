@@ -446,6 +446,7 @@ public final class ShipFightTests {
             double times = FightModel.secondsToStop(s, step, g[0], g[1]) / FightModel.secondsToDown(s, step, g[0]), left = FightModel.hullStopped(s, step, g[0], g[1]);
             String how = k.id + " at step " + step + " with " + g[0] + " cannon and " + g[1] + " lance";
             check(how + " takes about half again as long to stop as to sink (" + times + ")", times >= FightModel.STOPS_LEAST && times <= FightModel.STOPS_MOST);
+            check(how + " can be stopped twice more after its engines start again", 1 - (1 - left) * (1 + 2 * dev.primordia.core.voyage.fight.AimRules.PATCHED) > 0);
             check(how + " is stopped with hull left (" + left + "), above where its kind runs unless it is a merchant", left > 0.2 && (k == ShipKind.MERCHANT || k == ShipKind.RAIDER || left > s.runAt()));
         }
         var R = dev.primordia.core.voyage.fight.AdriftRules.class;

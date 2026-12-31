@@ -83,8 +83,8 @@ public final class Turrets {
         }
         if (mark.isEmpty()) return false;
         LivingEntity t = mark.get();
-        // Just hit by this crew: the volley waits its turn, and costs nothing. On a ship nobody else's hits hold it up.
-        if (t instanceof ShipEntity foe ? foe.struckBy(by) : t.invulnerableTime > 10) return false;
+        // Just hit: the volley waits its turn, and costs nothing. On a ship only the turrets' own last hit holds it up.
+        if (t instanceof ShipEntity foe ? foe.struckByTurret(by) : t.invulnerableTime > 10) return false;
         List<Mount> mounts = mounts(ship);
         List<ShipPart> kinds = mounts.stream().map(m -> m.gun().tool()).distinct().toList();
         // Turrets of one kind fire together, and the kinds take turns: a hit is one kind of damage.

@@ -482,6 +482,9 @@ public class MakerGameTests {
             helper.assertTrue(one > 0 && Math.abs(full - c.shieldPool() - 3 * one) < 0.01, "Three shooters, three hits: " + (full - c.shieldPool()) + " of " + one + " each");
             c.hurt(new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(a), P), 5);
             helper.assertTrue(Math.abs(full - c.shieldPool() - 3 * one) < 0.01, "But no shooter lands two at once");
+            helper.assertTrue(c.invulnerableTime > 10, "A hit that landed holds off what isn't a ship's");
+            c.hurt(new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(TestPlayers.mock(helper)), dev.primordia.core.voyage.ShipPart.STATIC_LANCE), 1);
+            helper.assertTrue(c.invulnerableTime > 10, "And a lance bolt its shield stops leaves it so");
 
             Voids.CorsairEntity d = Voids.forTestsCorsair(y.level, y.pad.above(8).east(12));
             dev.primordia.neoforge.voyage.ShipEntity mine = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(TestPlayers.mock(helper), y.level, y.pad.above(20).east(8), ShipLayout.starter(Hull.DART));

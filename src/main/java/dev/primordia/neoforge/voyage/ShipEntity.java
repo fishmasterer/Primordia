@@ -901,6 +901,7 @@ public class ShipEntity extends LivingEntity implements Decked {
         super.removePassenger(e);
         if (level().isClientSide) return;
         seat(e, -1);
+        Marks.left(e);
         tellAble();
     }
 
@@ -1937,9 +1938,9 @@ public class ShipEntity extends LivingEntity implements Decked {
      */
     private final java.util.Map<UUID, Integer> hitBy = new java.util.HashMap<>(), hitByTurret = new java.util.HashMap<>();
 
-    /** Whether this player's crew hit it within the moment a struck thing is safe from them. */
-    boolean struckBy(Entity shooter) {
-        return lately(hitBy, shooter) || lately(hitByTurret, shooter);
+    /** Whether this player's turrets hit it within the moment a struck thing is safe from them. Their own guns don't count. */
+    boolean struckByTurret(Entity shooter) {
+        return lately(hitByTurret, shooter);
     }
 
     private boolean lately(java.util.Map<UUID, Integer> by, Entity shooter) {
@@ -1952,8 +1953,11 @@ public class ShipEntity extends LivingEntity implements Decked {
         Entity shooter = source.getEntity();
         if (level().isClientSide || shooter == null || !(source instanceof ShipShot || shooter instanceof ShipEntity)) return struck(source, amount);
         var by = source instanceof ShipShot shot && shot.turret ? hitByTurret : hitBy;
+        int was = invulnerableTime;
         if (!lately(by, shooter)) invulnerableTime = 0;
-        if (!struck(source, amount)) return false;
+        boolean hit = struck(source, amount);
+        if (invulnerableTime == 0) invulnerableTime = was; // it did no damage: whoever hit it before is held off as they were
+        if (!hit) return false;
         by.put(shooter.getUUID(), tickCount);
         if (by.size() > 16) by.values().removeIf(t -> tickCount - t > 200);
         return true;

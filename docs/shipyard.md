@@ -414,7 +414,7 @@ disabled and boarded too (design 4.9), for Gloam prizes.
 A player's ship is never adrift.
 
 **Escorts first.** While another ship of its party (the same side's, near enough to fight and with someone to fight, within 64
-blocks) is still in the fight, a stopped ship is only covered: it isn't adrift, and its engines start again after 10 seconds. Beat the
+blocks) is still in the fight, a stopped ship is only covered: it isn't adrift, and its engines start again after 10 seconds. They wear out five times as fast from then on (`AimRules.PATCHED`), so it can be stopped again without sinking it. Beat the
 others in that time and it goes adrift at once. A ship that runs, has struck, or is stopped itself covers nobody.
 
 The claim: the team (the player's town, or the player with no town) that did the most system damage to it in the last

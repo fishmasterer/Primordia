@@ -74,6 +74,9 @@ public final class AimRules {
         return (float) (maxHull * ENGINE_TOUGHNESS / Math.max(1, pips));
     }
 
+    /** The share of a pip's wear that engines take once they stopped and were started again under cover, so a ship can be stopped again and not only sunk. */
+    public static final double PATCHED = 0.2;
+
     /** A weapon's cooldown with this aim, in ticks. */
     public static int cooldown(int ticks, Aim aim) {
         return aim == Aim.HULL ? ticks : (int) Math.ceil(ticks / RATE);

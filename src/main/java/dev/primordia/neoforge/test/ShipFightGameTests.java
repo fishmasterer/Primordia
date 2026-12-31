@@ -97,6 +97,8 @@ public final class ShipFightGameTests {
             helper.assertTrue(Marks.aimOf(gunner, b) == AimRules.Aim.ENGINES, "Their own mark, aimed at its engines");
             helper.assertTrue(Marks.of(rig.ship).filter(m -> m.target().equals(a.getUUID()) && m.aim() == AimRules.Aim.HULL).isPresent() && Marks.aimOf(rig.p, b) == AimRules.Aim.HULL, "The pilot's stays");
             helper.assertTrue(Marks.markedBy(rig.level, b).contains(gunner) && !Marks.markedBy(rig.level, b).contains(rig.p), "And terms are the gunner's to hear");
+            gunner.stopRiding();
+            helper.assertTrue(!Marks.markedBy(rig.level, b).contains(gunner), "Off the ship, their mark is gone");
         } finally {
             a.discard();
             b.discard();

@@ -447,6 +447,8 @@ public final class Voids {
         private int strainedAt;
         /** The tick its engines stopped while its party covered it, or -1. */
         private int coveredAt = -1;
+        /** Its engines were started again under cover, and wear out sooner now. */
+        private boolean patched;
 
         /** Its engines want the pips it takes to stop a ship of its class, whatever ship it flies. */
         @Override
@@ -474,16 +476,21 @@ public final class Voids {
 
         /** Wears its engines by a hit worth this much damage to the hull, which takes out a pip for each share of its hull ({@link dev.primordia.core.voyage.fight.AimRules#pipStrain}). */
         private void strainEngines(float worth, boolean em) {
-            float pip = dev.primordia.core.voyage.fight.AimRules.pipStrain(getMaxHealth(), AdriftRules.stopPips(kind.shipClass));
+            float pip = pipStrain();
             strainedAt = tickCount;
             strained += worth;
             while (strained >= pip && knock(ENGINES, em)) strained -= pip;
             strained = Math.min(strained, pip); // with every pip out there is nothing more to wear
         }
 
+        private float pipStrain() {
+            float pip = dev.primordia.core.voyage.fight.AimRules.pipStrain(getMaxHealth(), AdriftRules.stopPips(kind.shipClass));
+            return patched ? (float) (pip * dev.primordia.core.voyage.fight.AimRules.PATCHED) : pip;
+        }
+
         /** How worn its next engine pip is, 0 to 1. */
         float strain() {
-            return enginesOut() ? 0 : Math.min(1, strained / dev.primordia.core.voyage.fight.AimRules.pipStrain(getMaxHealth(), AdriftRules.stopPips(kind.shipClass)));
+            return enginesOut() ? 0 : Math.min(1, strained / pipStrain());
         }
 
         /** Whether it is out of the fight: beaten, stopped or getting away. */
@@ -1061,10 +1068,11 @@ public final class Voids {
             if (!corsair()) acquire(level);
             checkAdrift(null);
             // Covered by its party, its engines start again; left alone a while, what wore at them is mended.
-            if (coveredAt >= 0 && !enginesOut()) coveredAt = -1;
+            if (coveredAt >= 0 && !(enginesOut() && escorted())) coveredAt = -1;
             else if (coveredAt >= 0 && AdriftRules.restarts(tickCount - coveredAt)) {
                 coveredAt = -1;
                 fix(ENGINES);
+                patched = true;
                 strained = 0;
             }
             if (tickCount - strainedAt >= dev.primordia.core.voyage.fight.AimRules.QUIET_SECONDS * 20) strained = 0;

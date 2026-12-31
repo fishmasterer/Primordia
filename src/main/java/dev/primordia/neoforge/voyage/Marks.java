@@ -31,7 +31,7 @@ public final class Marks {
     /** A mark: the target, and the aim. */
     public record Mark(UUID target, Aim aim) {}
 
-    private static final ServerScoped<Map<UUID, Mark>> marks = ServerScoped.of(HashMap::new); // memory-only: a ship's mark, by the ship, and a gunner's own, by the player
+    private static final ServerScoped<Map<UUID, Mark>> marks = ServerScoped.perPlayer(HashMap::new); // memory-only: a ship's mark, by the ship, and a gunner's own, by the player until they log out
     private static final DustParticleOptions RING = new DustParticleOptions(new Vector3f(1f, 0.85f, 0.2f), 1.0f);
 
     /** The pilot pressed the mark key. */
@@ -101,6 +101,11 @@ public final class Marks {
         return own(p, ship).or(() -> of(ship));
     }
 
+    /** Someone got off a ship: a mark of their own stays with its guns. */
+    static void left(Entity e) {
+        marks.get().remove(e.getUUID());
+    }
+
     /** The aim of whoever fired this hit at this ship: a system only if the shooter's ship has it marked. */
     public static Aim aimOf(@Nullable Entity shooter, ShipEntity at) {
         if (!(shooter instanceof ServerPlayer p) || !(p.getVehicle() instanceof ShipEntity ship) || !aimable(at)) return Aim.HULL;
@@ -144,7 +149,9 @@ public final class Marks {
     public static java.util.List<ServerPlayer> markedBy(ServerLevel level, ShipEntity target) {
         java.util.List<ServerPlayer> out = new java.util.ArrayList<>();
         for (var e : marks.get().entrySet())
-            if (e.getValue().target().equals(target.getUUID()) && level.getEntity(e.getKey()) instanceof ServerPlayer p) out.add(p);
+            if (e.getValue().target().equals(target.getUUID()) && level.getEntity(e.getKey()) instanceof ServerPlayer p) {
+                if (p.getVehicle() instanceof ShipEntity s && gunner(p, s)) out.add(p);
+            }
             else if (e.getValue().target().equals(target.getUUID()) && level.getEntity(e.getKey()) instanceof ShipEntity s && s.getControllingPassenger() instanceof ServerPlayer sp)
                 out.add(sp);
         return out;
