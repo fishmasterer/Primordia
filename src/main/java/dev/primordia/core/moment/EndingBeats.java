@@ -36,7 +36,7 @@ public final class EndingBeats {
     }
 
     /** When the arc of light to the i-th of n cities sets out from the top, and it flies for {@link #FLIES} seconds. */
-    public static double arc(int i, int n) { return OPENS + 0.5 + i * Math.min(0.4, 3.2 / Math.max(1, n)); }
+    public static double arc(int i, int n) { return OPENS + 0.5 + i * Math.min(0.4, 1.5 / Math.max(1, n)); }
 
     public static final double FLIES = 1.4;
 
@@ -50,7 +50,7 @@ public final class EndingBeats {
     public static LightRing ring(double x, double y, double z, double sight) { return new LightRing(x, y, z, sight, OPENS + 0.15, CARD - OPENS - 0.8); }
 
     /** When the i-th ruler's beam goes up. The last is up before the card comes. */
-    public static double beam(int i, int n) { return OPENS + 0.4 + i * Math.min(0.6, 3.6 / Math.max(1, n)); }
+    public static double beam(int i, int n) { return OPENS + 0.5 + i * Math.min(0.35, 3.6 / Math.max(1, n)); }
 
     /** When all of them have met and turned white. */
     public static double meets(int n) { return beam(Math.max(0, n - 1), n) + 0.9; }
@@ -176,11 +176,11 @@ public final class EndingBeats {
         return View.at(spot(at[0] + eye[0], at[1] + eye[1], at[2] + eye[2]), spot(at[0] + to[0], at[1] + to[1], at[2] + to[2]), fov).outside().bars(1).faded(black, 0);
     }
 
-    /** The colour of the air and how thick it lies: a warm dawn over every city won, and night over the other two. */
+    /** The colour of the air and how thick it lies: a warm dawn over every city won, and night over the other two. It comes as the view rises; until then the sky is the hour's own. */
     public static int air(Ending e) { return e == Ending.EVERY_CITY ? 0xF0A070 : 0x0A1030; }
 
     public static double airs(Ending e, double t) {
-        double night = Ease.soft(STARS - 0.3, STARS + 1, t);
-        return e == Ending.EVERY_CITY ? 0.16 : 0.42 + 0.1 * night;
+        double night = Ease.soft(STARS - 0.3, STARS + 1, t), comes = Ease.soft(OPENS - 0.2, OPENS + 1.3, t);
+        return comes * (e == Ending.EVERY_CITY ? 0.16 : 0.42 + 0.1 * night);
     }
 }
