@@ -1,0 +1,292 @@
+{
+    DataVersion: 16,
+    Beacons: [
+        {
+            Dim: "minecraft:the_end",
+            Player: [I; -1073508479, 1466843163, -1811564343, -1103520559],
+            Pos: -195713066827576L
+        }
+    ],
+    Beaten: {
+        b485cf85-36bb-4402-b914-871e1808c760: [
+            {
+                Colour: 10103332,
+                Day: 0,
+                Name: "Corsair"
+            }
+        ]
+    },
+    Climates: [],
+    Depots: {},
+    Drives: {
+        b485cf85-36bb-4402-b914-871e1808c760: [
+            "corsair",
+            "board:first"
+        ]
+    },
+    FindsLit: [],
+    Firsts: [
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-city-lives/0",
+            Player: [I; 1590524848, -341359711, -1347415323, -379861836]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-giant/0",
+            Player: [I; 1443952100, -1328788358, -1250355545, -651697002]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-sanctuary2029/0",
+            Player: [I; -1360419978, -1727053563, -1935474910, -60807576]
+        }
+    ],
+    GiantsFell: {},
+    Kiln: {
+        EveryTown: 0b,
+        Lit: [],
+        LitBy: "",
+        LitDay: -1L,
+        Players: {},
+        Towns: {},
+        Used: {},
+        Woken: {}
+    },
+    LastPlot: 3,
+    Learnt: {
+        1bd55c86-44e2-402b-ba2c-51aa7cd19ec5: [
+            "colony:world"
+        ],
+        b485cf85-36bb-4402-b914-871e1808c760: [
+            "fight:terms"
+        ],
+        c0038f81-576e-401b-9405-b8c9be399cd1: [
+            "colony:world"
+        ],
+        ff099678-2afd-43b9-8ab3-23a97f11b9bf: [
+            "fight:beam",
+            "fight:lance",
+            "fight:lance:done",
+            "fight:terms"
+        ]
+    },
+    Ledger: [
+        {
+            Lines: [
+                {
+                    Buys: {},
+                    Colony: 1b,
+                    Day: 0L,
+                    Name: "Test Moon",
+                    Place: "colony:primordia:galaxy/gametest-sanctuary2029/0",
+                    Price: 0,
+                    Sells: "frostclove",
+                    Stock: 0
+                }
+            ],
+            Who: [I; -1360419978, -1727053563, -1935474910, -60807576]
+        }
+    ],
+    Outposts: [],
+    Pads: {
+        5beff862-98fd-4fd4-a2f0-f25049e156e4: {
+            Dim: "minecraft:overworld",
+            Pos: -2115860287415160891L
+        }
+    },
+    Plates: {
+        2b66644b-7dcd-4b2c-9b29-b19f33ef7d17: 48,
+        58d600e0-b069-4457-adbb-994aec1c9526: 48
+    },
+    Plots: [
+        {
+            Dim: "primordia:deep",
+            Owner: [I; -1266299003, 918242306, -1189837026, 403228512],
+            Plot: 1,
+            Pos: 55193010028486980L,
+            Shape: "m1|Heron|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314,323;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 264446500, -1635825855, -1380918989, -366843480],
+            Plot: 2,
+            Pos: -2115864410584285242L,
+            Shape: "m1|Heron|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; -1355924061, 157763827, -2061042038, 1262887800],
+            Plot: 3,
+            Pos: -2115867709118955578L,
+            Shape: "m1|Wayfarer|-,-|lift_beam|landing_gear=101,201,203;tool_mount=202;ember_engine=111,311,221;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;cabin=222;tank=223"
+        }
+    ],
+    Relics: {
+        Found: {},
+        Paid: {},
+        Spots: {}
+    },
+    Returns: [],
+    Rooms: [
+        {
+            Journey: [
+                {
+                    Sky: 7907327,
+                    World: ""
+                }
+            ],
+            Larder: {
+                Items: []
+            },
+            Lockers: [],
+            Log: [],
+            Plot: 2,
+            Since: 0
+        }
+    ],
+    Ships: [
+        {
+            Hangar: [
+                {
+                    Body: [I; 1364515826, 1167673702, -1686987203, -1623179022],
+                    Crippled: 0b,
+                    Design: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222",
+                    Energy: 3,
+                    Generation: 1,
+                    Towed: -1L
+                }
+            ],
+            Out: 0,
+            Owner: [I; 1590524848, -341359711, -1347415323, -379861836]
+        },
+        {
+            Hangar: [
+                {
+                    Body: [I; 412011998, 1255686161, -1764253524, 1313270954],
+                    Charge: 97,
+                    Crippled: 0b,
+                    Design: "m1|Dart|-,-|lift_beam|landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222",
+                    Energy: 2,
+                    Generation: 1,
+                    Specimens: [
+                        {
+                            Entity: {
+                                AbsorptionAmount: 0.0f,
+                                Age: 0,
+                                Air: 300s,
+                                ArmorDropChances: [
+                                    0.085f,
+                                    0.085f,
+                                    0.085f,
+                                    0.085f
+                                ],
+                                ArmorItems: [
+                                    {},
+                                    {},
+                                    {},
+                                    {}
+                                ],
+                                Brain: {
+                                    memories: {}
+                                },
+                                CanPickUpLoot: 0b,
+                                DeathTime: 0s,
+                                FallDistance: 0.0f,
+                                FallFlying: 0b,
+                                Fire: -1s,
+                                ForcedAge: 0,
+                                HandDropChances: [
+                                    0.085f,
+                                    0.085f
+                                ],
+                                HandItems: [
+                                    {},
+                                    {}
+                                ],
+                                Health: 10.0f,
+                                HurtByTimestamp: 0,
+                                HurtTime: 0s,
+                                InLove: 0,
+                                Invulnerable: 0b,
+                                LeftHanded: 0b,
+                                Motion: [
+                                    0.0d,
+                                    0.0d,
+                                    0.0d
+                                ],
+                                NeoForgeData: {},
+                                OnGround: 0b,
+                                PersistenceRequired: 1b,
+                                PortalCooldown: 0,
+                                Pos: [
+                                    -7697457.5275452845d,
+                                    -57.660274820869056d,
+                                    7758905.206183629d
+                                ],
+                                Rotation: [
+                                    2.4859922f,
+                                    0.0f
+                                ],
+                                Saddle: 0b,
+                                UUID: [I; 1336229937, 1139625943, -1131632203, 1356279881],
+                                attributes: [
+                                    {
+                                        base: 1.0d,
+                                        id: "minecraft:generic.fall_damage_multiplier"
+                                    },
+                                    {
+                                        base: 0.25d,
+                                        id: "minecraft:generic.movement_speed"
+                                    },
+                                    {
+                                        base: 0.08d,
+                                        id: "minecraft:generic.gravity"
+                                    },
+                                    {
+                                        base: 0.0d,
+                                        id: "minecraft:generic.oxygen_bonus"
+                                    }
+                                ],
+                                id: "minecraft:pig"
+                            },
+                            From: "",
+                            Id: [I; 1336229937, 1139625943, -1131632203, 1356279881],
+                            Name: "Pig",
+                            Slots: 3
+                        }
+                    ],
+                    Towed: -1L
+                }
+            ],
+            Out: 0,
+            Owner: [I; 1657025977, 258491295, -1503212009, 2033608939]
+        }
+    ],
+    SmallTaken: [],
+    TeamFinds: [
+        {
+            Done: [
+                "giant_fed:-1"
+            ],
+            Planet: "primordia:galaxy/gametest-giant/0",
+            Team: [I; 2082830859, 573786347, -1709791740, 1590479087]
+        },
+        {
+            Done: [
+                "giant_fed:-1"
+            ],
+            Planet: "primordia:galaxy/gametest-giant/0",
+            Team: [I; 1443952100, -1328788358, -1250355545, -651697002]
+        }
+    ],
+    UberTurrets: {},
+    WalkPlans: {},
+    Waymarks: {}
+}

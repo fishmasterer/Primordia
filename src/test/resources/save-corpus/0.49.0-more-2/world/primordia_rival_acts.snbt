@@ -1,0 +1,53 @@
+{
+    DataVersion: 3,
+    AbsorbedBy: {},
+    Festivals: {},
+    LastAct: {
+        125b0a6a-68d2-4967-91a3-fe6dc50d1b50: 6L
+    },
+    Minds: {
+        125b0a6a-68d2-4967-91a3-fe6dc50d1b50: {
+            Last: [I; -386993310, 1105346811, -2111484305, 1373936245],
+            Left: 0,
+            Round: 0L
+        },
+        b9b21116-af18-7bda-538b-965705b8a0fb: {
+            Left: 6,
+            Nemesis: [I; -1179512554, -1355349920, 51764684, -1725536263],
+            Round: 1L
+        }
+    },
+    Partner: {
+        b9b21116-af37-0060-0315-ddcc992667f9: [I; -1179512554, -1357349926, 1401656919, 95985915]
+    },
+    Pending: {
+        125b0a6a-68d2-4967-91a3-fe6dc50d1b50: {
+            Due: 8L,
+            Target: [I; -1223010661, -730446329, -1458679870, -1518580334]
+        }
+    },
+    Plans: {
+        Old: 0b,
+        Towns: {
+            d27e0936-d425-4650-b82d-d180220bbe00: {
+                Alone: {},
+                Asked: {},
+                Four: -1L,
+                Knows: 0b,
+                Last: 0b,
+                Moves: [],
+                Next: -1L,
+                Pair: 0b,
+                Raided: [],
+                Skips: []
+            }
+        }
+    },
+    Shores: {
+        b9b21116-af18-7bda-538b-965705b8a0fb: {
+            Times: 1,
+            Until: 7L,
+            Way: "FORCE"
+        }
+    }
+}

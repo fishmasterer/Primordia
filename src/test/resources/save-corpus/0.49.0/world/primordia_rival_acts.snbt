@@ -1,0 +1,77 @@
+{
+    DataVersion: 3,
+    AbsorbedBy: {},
+    Festivals: {},
+    LastAct: {},
+    Minds: {
+        10bc979c-124a-308b-dcaf-cd3f467c2f80: {
+            Left: 100,
+            Round: 1L
+        },
+        36162a6f-945b-7a09-671e-221c11ec3ed6: {
+            Left: 100,
+            Round: 1L
+        },
+        72851de2-92f0-7233-25a6-7c61ae7cf248: {
+            Left: 100,
+            Round: 1L
+        },
+        97deb0b6-152f-827a-3764-3c6ed711ac1b: {
+            Left: 100,
+            Round: 1L
+        },
+        d44da429-13b5-3861-1e27-72f9a9eb7c0e: {
+            Left: 100,
+            Round: 1L
+        },
+        f9a736fc-95c6-81df-a895-c7d6755b8b64: {
+            Left: 100,
+            Nemesis: [I; 907422319, -1805944311, 1730028060, 300695254],
+            Round: 1L
+        },
+        f9a736fc-95e5-0665-5820-0f4c08c95262: {
+            Left: 100,
+            Round: 1L
+        }
+    },
+    Partner: {},
+    Pending: {},
+    Plans: {
+        Old: 0b,
+        Towns: {
+            be75326c-8342-48ac-a2b3-d4b6f30aae58: {
+                Alone: {},
+                Asked: {},
+                Came: {
+                    City: [I; 1673266075, -1214299670, -1447201502, -812668967],
+                    Day: 4L,
+                    Over: 1b,
+                    Ruler: [I; -1346963030, 1912883273, -1472160135, 1385433490],
+                    Way: "TRADE"
+                },
+                First: {
+                    City: [I; 1673266075, -1214299670, -1447201502, -812668967],
+                    From: [I; -1346963030, 1912883273, -1472160135, 1385433490],
+                    Move: [I; 427065346, -2119742959, -2117807054, 616109415],
+                    Over: 0b,
+                    Way: "TRADE"
+                },
+                Four: -1L,
+                Knows: 0b,
+                Last: 0b,
+                Moves: [],
+                Next: 9L,
+                Pair: 0b,
+                Raided: [],
+                Skips: []
+            }
+        }
+    },
+    Shores: {
+        f9a736fc-95c6-81df-a895-c7d6755b8b64: {
+            Times: 1,
+            Until: 6L,
+            Way: "TRADE"
+        }
+    }
+}

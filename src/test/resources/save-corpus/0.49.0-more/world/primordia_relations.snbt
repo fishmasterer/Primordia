@@ -1,0 +1,45 @@
+{
+    DataVersion: 2,
+    Loyalty: [
+        {
+            Members: [
+                {
+                    Id: "c4c14aa5-6396-4331-9ce8-53f017fb16fc",
+                    Value: 50
+                },
+                {
+                    Id: "9c09ccb9-f576-4013-9669-45b99285d10b",
+                    Value: 50
+                }
+            ],
+            Team: "team:fcc8dc11-5200-4f77-adbf-7209d9ea3970"
+        },
+        {
+            Members: [
+                {
+                    Id: "f1c3851d-b543-4671-8f9d-82463d7de9ae",
+                    Value: 50
+                },
+                {
+                    Id: "bce9de9f-ffff-4ca2-b887-3f9953db7d68",
+                    Value: 50
+                }
+            ],
+            Team: "team:a1b71adc-7799-4e92-bc48-0f8e23787b20"
+        }
+    ],
+    Relations: [
+        {
+            A: "nation:39f05f16-5ee9-1085-894e-64184845a702",
+            B: "town:0a208732-4520-4adb-8c6f-38dfedaf051f",
+            Meter: -80,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "nation:86c7f464-984f-4863-b471-faad238942de",
+            B: "town:228df0c5-903d-417e-b0be-25adc688f05a",
+            Meter: -15,
+            Stance: "NEUTRAL"
+        }
+    ]
+}

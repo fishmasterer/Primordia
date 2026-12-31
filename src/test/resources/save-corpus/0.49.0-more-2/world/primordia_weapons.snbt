@@ -1,0 +1,143 @@
+{
+    DataVersion: 2,
+    Books: {
+        34621676-64a6-4fb8-af25-71f04e0b28ef: {
+            Designs: [
+                "hooked_rake.100/plain_cuff.100/forearm.100/no_spur.100"
+            ],
+            Points: {
+                stout_bone: 6.2d
+            },
+            Stamina: 110.0d,
+            Weapons: []
+        },
+        91b27d58-c9f8-4e11-9d8e-d82680abb0d8: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "needle_teeth.106/plain_brow.91/short_jaw.105/stub_hinge.91",
+                    From: "Ka of Foeholm",
+                    Id: [I; 444658559, -1275247200, -1709177839, 2072213729],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "nippers.98/wrapped_brow.103/broad_jaw.108/stub_hinge.94",
+                    From: "Ka of Foeholm",
+                    Id: [I; -110437157, -749450077, -1343158831, 1858513966],
+                    Quality: "inferior",
+                    Won: 1b
+                },
+                {
+                    Design: "nippers.106/wrapped_brow.110/broad_jaw.92/plain_hinge.104",
+                    From: "Ka of Foeholm",
+                    Id: [I; 1474321162, 616385102, -2014867411, 581741620],
+                    Quality: "fine",
+                    Won: 1b
+                },
+                {
+                    Design: "splinters.91/plain_muzzle.104/reed_barrel.101/plain_sac.109",
+                    From: "Ka of Foeholm",
+                    Id: [I; -1539270240, -768521666, -1502177494, -1406452597],
+                    Quality: "inferior",
+                    Won: 1b
+                },
+                {
+                    Design: "knob.100/plain_cuff.104/short_bone.100/stub_spur.98",
+                    From: "Ka of Foeholm",
+                    Id: [I; 1233245514, 1590182153, -1135381336, -1945728750],
+                    Quality: "inferior",
+                    Won: 1b
+                },
+                {
+                    Design: "nippers.107/plain_brow.109/short_jaw.107/stub_hinge.105",
+                    From: "Ka of Foeholm",
+                    Id: [I; -349519909, -2070657189, -1858490024, 593186957],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        ae7e840f-c20d-47c3-9662-d08bdbbc1660: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "needle_teeth.90/wrapped_brow.104/broad_jaw.101/plain_hinge.91",
+                    From: "Foeholm",
+                    Id: [I; 1801110589, -1662957657, -1936828857, 1097844438],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        af015af1-251d-4d80-98a3-d57e5e395999: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "thorn_dart.93/plain_muzzle.91/reed_barrel.103/plain_sac.93",
+                    From: "Foeholm",
+                    Id: [I; 1380528128, -52277464, -1451908694, -1814380844],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        cc072730-618a-4e1b-91a6-915175bf85df: {
+            Designs: [],
+            Points: {
+                twin_spur: 160.0d
+            },
+            Stamina: 130.0d,
+            Weapons: []
+        },
+        d9d4fa5b-45c3-4f72-9a9e-58109b3ce06a: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "fin_blade.105/wrapped_collar.109/whip_tail.95/plain_root.101",
+                    From: "Robbers from Foeholm",
+                    Id: [I; -497897166, -89112040, -2074599590, 1561944276],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "grinders.95/plain_brow.109/broad_jaw.101/stub_hinge.105",
+                    From: "Robbers from Foeholm",
+                    Id: [I; -1725684509, 1812614211, -2054374485, -616576980],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "grinders.103/plain_brow.97/short_jaw.91/stub_hinge.96",
+                    From: "Robbers from Foeholm",
+                    Id: [I; 1786785111, 1955022055, -1149019393, -828709026],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        f21ce5ac-8fa2-498a-8497-2a655fd704e5: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "tail_knot.98/wrapped_collar.106/whip_tail.106/plain_root.98",
+                    From: "Foeholm",
+                    Id: [I; 97952076, -818790089, -1689994285, -1298130721],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        }
+    },
+    Chiefs: []
+}

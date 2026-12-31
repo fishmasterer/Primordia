@@ -1,0 +1,13 @@
+{
+    DataVersion: 1,
+    Towns: {
+        8635154a-0efb-4122-806c-444df911f49f: {
+            Last: {
+                rescued: 0L
+            },
+            Points: {
+                mercy: 3
+            }
+        }
+    }
+}

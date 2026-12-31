@@ -1,0 +1,109 @@
+{
+    DataVersion: 5,
+    Buildings: [
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 0,
+            Kind: "workshop",
+            Level: 1,
+            Order: [I; 2114707497, 13321048, -2127049716, 1973652964],
+            Quarter: "NORTH_EAST",
+            Town: [I; -242071824, 1913473204, -1393579881, -1989470001]
+        },
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 0,
+            Kind: "workshop",
+            Level: 1,
+            Order: [I; -636241131, 945637269, -1451518128, -1429737203],
+            Quarter: "NORTH_EAST",
+            Town: [I; 1163950586, -1390591644, -1889105329, -970792379]
+        }
+    ],
+    Ledgers: [],
+    Looks: {},
+    Moods: [],
+    OnlineDays: {},
+    Posts: [
+        {
+            Dim: "minecraft:overworld",
+            Id: [I; 702035770, -1475657517, -1272636634, -748080913],
+            Kind: "crossing",
+            LastVisit: 0L,
+            OwnChunk: 1b,
+            Pos: [I; -7697457, -54, 7759023],
+            Town: [I; -242071824, 1913473204, -1393579881, -1989470001]
+        }
+    ],
+    Towns: [
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 3L,
+            Hall: [I; -7697447, -59, 7758865],
+            Id: [I; 1573116894, -991541414, -1119469553, 1926596576],
+            Leader: [I; -1000053700, 490751774, -1160805603, -1276814732],
+            Level: 0,
+            Name: "Saltmere",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697435, -59, 7758865],
+            Id: [I; 2100954485, 505957563, -1119720775, 939325127],
+            Leader: [I; 1238368375, 1591234503, -1585090081, 1103970023],
+            Level: 0,
+            Name: "Brackwater",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697495, -59, 7758904],
+            Id: [I; 1116034454, 1065045638, -2128672019, -1826798199],
+            Leader: [I; 1492123384, 1279019420, -1275309484, -704936312],
+            Level: 0,
+            Name: "Shardmoor",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697471, -59, 7758969],
+            Id: [I; -903003642, -841201404, -1885136491, -1037254261],
+            Leader: [I; 1434305452, -481933405, -1883686985, -1925524104],
+            Level: 0,
+            Name: "Chestford",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 14,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697459, -59, 7759021],
+            Id: [I; -242071824, 1913473204, -1393579881, -1989470001],
+            Leader: [I; 655917817, -973123737, -2038593398, 1458606127],
+            Level: 0,
+            Name: "Wheelby",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 14,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697459, -59, 7759321],
+            Id: [I; 1163950586, -1390591644, -1889105329, -970792379],
+            Leader: [I; -1191627749, 663833454, -1430944338, 1406040489],
+            Level: 0,
+            Name: "Oakmere",
+            Style: "MERCANTILE"
+        }
+    ],
+    Version: 2
+}

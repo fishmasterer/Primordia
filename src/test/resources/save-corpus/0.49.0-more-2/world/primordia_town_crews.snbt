@@ -1,0 +1,14 @@
+{
+    DataVersion: 1,
+    Towns: {
+        52e0471b-8119-4b74-90b4-fe3eb3553858: {
+            Leaders: {
+                "crew/hunter": "6bd18de5-5c12-424b-882b-9516e764a69c"
+            },
+            Shares: {
+                hauler: 0
+            },
+            Standings: {}
+        }
+    }
+}

@@ -1,0 +1,239 @@
+{
+    DataVersion: 6,
+    Begun: [
+        [I; -848828911, -1864351114, -1381128538, 904567819],
+        [I; 1731513439, 703744571, -1176839508, 347291881],
+        [I; -1280298623, -1942139311, -1728149716, -278963667]
+    ],
+    Heroes: [
+        {
+            Id: [I; -2084171726, -10858794, -1306478041, -423879126],
+            Kind: "COMPANION",
+            Name: "Busy",
+            Owner: [I; -1341178754, -540718303, -1363514497, 231594147],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 0.0d
+                },
+                Skills: {}
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; 965063132, 17514551, -1739073731, 563341414],
+            Kind: "COMPANION",
+            Name: "Droun",
+            Owner: [I; 1731513439, 703744571, -1176839508, 347291881],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 0.0d
+                },
+                Skills: {}
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; 1658166872, -1845474741, -1225181714, 1853304038],
+            Kind: "COMPANION",
+            Name: "Biap",
+            Owner: [I; -848828911, -1864351114, -1381128538, 904567819],
+            Pay: 20,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 2,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        building: 1,
+                        claws: 1,
+                        healing: 1,
+                        leading: 2,
+                        providing: 1,
+                        scouting: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 758.0d
+                },
+                Skills: {
+                    building: 26.206708268330733d,
+                    leading: 150.0d,
+                    scouting: 1.8390243902439023d
+                },
+                Today: {
+                    Day: 6L,
+                    Learnt: {
+                        scouting: 2
+                    }
+                }
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; -211143812, 1664961776, -1673601004, -184325827],
+            Kind: "COMPANION",
+            Name: "Dreep",
+            Owner: [I; -848828911, -1864351114, -1381128538, 904567819],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 45.0d
+                },
+                Skills: {
+                    scouting: 5.1421052631578945d
+                },
+                Today: {
+                    Day: 6L,
+                    Learnt: {
+                        scouting: 10
+                    }
+                }
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; 962041055, 1214664338, -1659274937, -500816276],
+            Kind: "COMPANION",
+            Name: "Lag",
+            Owner: [I; -848828911, -1864351114, -1381128538, 904567819],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 9.0d
+                },
+                Skills: {
+                    scouting: 1.6512195121951216d
+                },
+                Today: {
+                    Day: 6L,
+                    Learnt: {
+                        scouting: 6
+                    }
+                }
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; -1265090516, 392121014, -1621522391, -966122085],
+            Kind: "COMPANION",
+            Name: "Path",
+            Owner: [I; -1280298623, -1942139311, -1728149716, -278963667],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 11.0d
+                },
+                Skills: {
+                    scouting: 1.9585365853658536d
+                },
+                Today: {
+                    Day: 6L,
+                    Learnt: {
+                        scouting: 11
+                    }
+                }
+            },
+            Unpaid: 0
+        }
+    ],
+    Hired: {}
+}

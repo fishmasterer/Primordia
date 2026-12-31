@@ -1,0 +1,237 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 5070,
+        lifetime_dna: 4970,
+        stages: {
+            completed: [
+                "tribe",
+                "civilization",
+                "creature"
+            ],
+            creature: {
+                goals: {
+                    apex_dealt: 1b
+                }
+            },
+            lineage: [
+                {
+                    day: 3L,
+                    detail: "Hatched on land",
+                    mark: "LANDBORN",
+                    stage: "tide_pool"
+                },
+                {
+                    body: {
+                        author: "c464643c-1d40-471e-bacf-831db3e55a74",
+                        format: 1,
+                        id: "e2b55543-1bc5-47c4-a9b0-23064042836c",
+                        name: "test-mock-player",
+                        parts: [
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.25d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.75d
+                            },
+                            {
+                                part: "primordia:mouth_basic",
+                                seg: 1.0d
+                            },
+                            {
+                                angle: 30.0d,
+                                mirror: 1b,
+                                part: "primordia:eyes_basic",
+                                seg: 0.95d
+                            }
+                        ],
+                        spine: {
+                            length: 1.2d,
+                            segments: [
+                                {
+                                    radius: 0.25d,
+                                    t: 0.0d
+                                },
+                                {
+                                    pitch: -5.0d,
+                                    radius: 0.4d,
+                                    t: 0.5d
+                                },
+                                {
+                                    pitch: 10.0d,
+                                    radius: 0.25d,
+                                    t: 1.0d
+                                }
+                            ]
+                        }
+                    },
+                    day: 3L,
+                    detail: "0 friendly acts, 0 hunts",
+                    mark: "ADAPTIVE",
+                    stage: "creature"
+                },
+                {
+                    body: {
+                        author: "c464643c-1d40-471e-bacf-831db3e55a74",
+                        format: 1,
+                        id: "e2b55543-1bc5-47c4-a9b0-23064042836c",
+                        name: "test-mock-player",
+                        parts: [
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.25d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.75d
+                            },
+                            {
+                                part: "primordia:mouth_basic",
+                                seg: 1.0d
+                            },
+                            {
+                                angle: 30.0d,
+                                mirror: 1b,
+                                part: "primordia:eyes_basic",
+                                seg: 0.95d
+                            }
+                        ],
+                        spine: {
+                            length: 1.2d,
+                            segments: [
+                                {
+                                    radius: 0.25d,
+                                    t: 0.0d
+                                },
+                                {
+                                    pitch: -5.0d,
+                                    radius: 0.4d,
+                                    t: 0.5d
+                                },
+                                {
+                                    pitch: 10.0d,
+                                    radius: 0.25d,
+                                    t: 1.0d
+                                }
+                            ]
+                        }
+                    },
+                    day: 3L,
+                    detail: "No other city won",
+                    mark: "SETTLER",
+                    stage: "civilization"
+                }
+            ]
+        },
+        unlocked: [
+            "primordia:leg_stout",
+            "primordia:ears_round",
+            "primordia:ears_long",
+            "primordia:eyes_basic",
+            "primordia:ears_pointed",
+            "primordia:mouth_basic"
+        ]
+    },
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "625cd995-dbc2-427b-9ab7-ffdbeddd5780",
+                    format: 1,
+                    id: "ca78f71a-47e5-49a8-8e27-142f565cb5d4",
+                    name: "test-mock-player",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        book_given: 1b,
+        chronicle: [
+            {
+                detail: "early",
+                kind: "met",
+                subject: "Early"
+            },
+            {
+                detail: "later",
+                kind: "met",
+                subject: "Later"
+            }
+        ],
+        data_version: 3,
+        extras: {
+            tallies: {
+                stat.since: -1
+            },
+            unread: [
+                "species:early",
+                "species:later",
+                "chronicle"
+            ]
+        },
+        learned: [
+            "prompt:fresh_species"
+        ],
+        species: {
+            early: {
+                name: "Early",
+                study: 0
+            },
+            later: {
+                name: "Later",
+                study: 0
+            }
+        }
+    }
+}

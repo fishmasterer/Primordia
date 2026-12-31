@@ -1,0 +1,113 @@
+{
+    DataVersion: 1,
+    Bets: {
+        ae8b04c6-0647-4940-b6d0-f5d08f874b3d: 40
+    },
+    Day: 0L,
+    Open: {
+        7240f756-c5d2-434f-8356-76ba73c6c603: {
+            City: [I; 1916860246, -976075953, -2091485510, 1942406659],
+            Day: 0L,
+            Lords: 1,
+            Prize: {
+                Design: "maul_fist.95/ridge_cuff.104/braced_bone.94/weight_spur.101",
+                Quality: "plain"
+            },
+            Rivals: [
+                {
+                    From: "Testholm",
+                    Grade: 5,
+                    Name: "Kroreez",
+                    Species: [I; 369265286, -110278001, -1181534926, -245929784]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 4,
+                    Name: "Soth",
+                    Species: [I; 369265286, -110278001, -1181534926, -245929784]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 3,
+                    Name: "Shoseen",
+                    Species: [I; 369265286, -110278001, -1181534926, -245929784]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 3,
+                    Name: "Chiachesh",
+                    Species: [I; 369265286, -110278001, -1181534926, -245929784]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 3,
+                    Name: "Siareen",
+                    Species: [I; 369265286, -110278001, -1181534926, -245929784]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 3,
+                    Name: "Cheth",
+                    Species: [I; 369265286, -110278001, -1181534926, -245929784]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 3,
+                    Name: "Reesh",
+                    Species: [I; 369265286, -110278001, -1181534926, -245929784]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Kreez",
+                    Species: [I; 369265286, -110278001, -1181534926, -245929784]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Riash",
+                    Species: [I; 369265286, -110278001, -1181534926, -245929784]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Shosiath",
+                    Species: [I; 369265286, -110278001, -1181534926, -245929784]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Pochiash",
+                    Species: [I; 369265286, -110278001, -1181534926, -245929784]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Seresh",
+                    Species: [I; 369265286, -110278001, -1181534926, -245929784]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Cheeshiath",
+                    Species: [I; 369265286, -110278001, -1181534926, -245929784]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Sheeriak",
+                    Species: [I; 369265286, -110278001, -1181534926, -245929784]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 1,
+                    Name: "Rez",
+                    Species: [I; 369265286, -110278001, -1181534926, -245929784]
+                }
+            ],
+            Seed: 2558368667726819052L
+        }
+    },
+    Practised: {},
+    Won: {}
+}

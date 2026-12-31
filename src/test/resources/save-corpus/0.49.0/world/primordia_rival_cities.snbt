@@ -1,0 +1,292 @@
+{
+    DataVersion: 13,
+    Atlas: {
+        1521121c-ea48-4991-b56c-1d2f458f5486: [
+            "5d427e50-329a-4f8f-b34a-021d08524636",
+            "2349b399-9319-446e-aa7a-7e773d87ae36"
+        ]
+    },
+    Castles: [],
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house"
+            ],
+            Citizens: 40,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/5d427e50-329a-4f8f-b34a-021d08524636",
+                    Hurt: [L;],
+                    Id: [I; 1669382663, -910609477, -2049907681, -1860275976],
+                    Rank: "VETERAN",
+                    Size: 8,
+                    Species: [I; 1081652101, 61686638, -1539468483, 1831886725],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/5d427e50-329a-4f8f-b34a-021d08524636",
+                    Hurt: [L;],
+                    Id: [I; -1753513847, 180566840, -1880447022, 430826126],
+                    Rank: "VETERAN",
+                    Size: 5,
+                    Species: [I; 1081652101, 61686638, -1539468483, 1831886725],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            Id: [I; 1564638800, 848973711, -1286995427, 139609654],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Ironwatch",
+            Pos: [I; -7657471, -59, 7773800],
+            RingLevel: 2,
+            Speciality: "minecraft:wheat",
+            Species: [I; 1081652101, 61686638, -1539468483, 1831886725],
+            StockFOOD: 900L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "MARTIAL",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "grasping",
+                        "loyal"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "generous",
+                        "loyal"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "fierce",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "gentle",
+                        "loyal"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        },
+        {
+            Buildings: [
+                "house"
+            ],
+            Citizens: 40,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/2349b399-9319-446e-aa7a-7e773d87ae36",
+                    Hurt: [L;],
+                    Id: [I; -1136031198, -563855893, -1463248307, 208106975],
+                    Rank: "VETERAN",
+                    Size: 8,
+                    Species: [I; -777622667, 517751784, -1816333750, -689141919],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/2349b399-9319-446e-aa7a-7e773d87ae36",
+                    Hurt: [L;],
+                    Id: [I; 835708876, 1026635424, -1510921988, 67974160],
+                    Rank: "VETERAN",
+                    Size: 5,
+                    Species: [I; -777622667, 517751784, -1816333750, -689141919],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            Id: [I; 592032665, -1827060626, -1434812809, 1032302134],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Coldharbour",
+            Pos: [I; -7657171, -59, 7773800],
+            RingLevel: 2,
+            Speciality: "minecraft:wheat",
+            Species: [I; -777622667, 517751784, -1816333750, -689141919],
+            StockFOOD: 900L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "MARTIAL",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "generous",
+                        "fierce"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "fierce",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "gentle",
+                        "loyal"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "gentle",
+                        "sly"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    Conquest: [],
+    Far: {},
+    FarCastles: [],
+    FarOn: 1b,
+    GarrisonSize: 2,
+    Halves: {},
+    Lords: {},
+    MetTowns: {
+        01d6a407-c74e-414e-bf55-5372cd046047: [
+            "d642f41b-16a4-4d7f-b8fd-bfe5edb85775",
+            "03f867bf-ab91-4e66-9088-a15c7fa42c92",
+            "87824528-cbc8-4df2-88d6-6c91e8c02b80",
+            "c01e4017-5373-4790-8a15-a80934f2c99f",
+            "80dad8c6-a308-4058-825d-1e7a9d15d825",
+            "d0caa466-4519-4242-ab53-e0c9ea173c6a"
+        ],
+        03f867bf-ab91-4e66-9088-a15c7fa42c92: [
+            "d642f41b-16a4-4d7f-b8fd-bfe5edb85775",
+            "01d6a407-c74e-414e-bf55-5372cd046047",
+            "87824528-cbc8-4df2-88d6-6c91e8c02b80",
+            "c01e4017-5373-4790-8a15-a80934f2c99f",
+            "80dad8c6-a308-4058-825d-1e7a9d15d825",
+            "d0caa466-4519-4242-ab53-e0c9ea173c6a"
+        ],
+        80dad8c6-a308-4058-825d-1e7a9d15d825: [
+            "d642f41b-16a4-4d7f-b8fd-bfe5edb85775",
+            "03f867bf-ab91-4e66-9088-a15c7fa42c92",
+            "01d6a407-c74e-414e-bf55-5372cd046047",
+            "87824528-cbc8-4df2-88d6-6c91e8c02b80",
+            "c01e4017-5373-4790-8a15-a80934f2c99f",
+            "d0caa466-4519-4242-ab53-e0c9ea173c6a"
+        ],
+        87824528-cbc8-4df2-88d6-6c91e8c02b80: [
+            "d642f41b-16a4-4d7f-b8fd-bfe5edb85775",
+            "03f867bf-ab91-4e66-9088-a15c7fa42c92",
+            "01d6a407-c74e-414e-bf55-5372cd046047",
+            "c01e4017-5373-4790-8a15-a80934f2c99f",
+            "80dad8c6-a308-4058-825d-1e7a9d15d825",
+            "d0caa466-4519-4242-ab53-e0c9ea173c6a"
+        ],
+        c01e4017-5373-4790-8a15-a80934f2c99f: [
+            "d642f41b-16a4-4d7f-b8fd-bfe5edb85775",
+            "03f867bf-ab91-4e66-9088-a15c7fa42c92",
+            "01d6a407-c74e-414e-bf55-5372cd046047",
+            "87824528-cbc8-4df2-88d6-6c91e8c02b80",
+            "80dad8c6-a308-4058-825d-1e7a9d15d825",
+            "d0caa466-4519-4242-ab53-e0c9ea173c6a"
+        ],
+        d0caa466-4519-4242-ab53-e0c9ea173c6a: [
+            "03f867bf-ab91-4e66-9088-a15c7fa42c92",
+            "01d6a407-c74e-414e-bf55-5372cd046047",
+            "87824528-cbc8-4df2-88d6-6c91e8c02b80",
+            "c01e4017-5373-4790-8a15-a80934f2c99f",
+            "80dad8c6-a308-4058-825d-1e7a9d15d825"
+        ]
+    },
+    MopUp: {},
+    Nodes: {},
+    Races: [
+        {
+            City: [I; -749190952, -473937287, -1730339121, -3487399],
+            FORCE: {
+                At: 6000,
+                Who: [I; -1750083005, -1807154009, 1581443859, -1824971316]
+            }
+        }
+    ],
+    RacesMoved: {},
+    Rings: "WIDE",
+    Settled: [],
+    Shelves: {},
+    Shown: {},
+    Standings: [
+        {
+            Attacked: 0b,
+            City: [I; 1564638800, 848973711, -1286995427, 139609654],
+            CutSince: -1L,
+            Events: [
+                {
+                    Amount: -30,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "you broke your oath to it"
+                },
+                {
+                    Amount: 40,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "test"
+                },
+                {
+                    Amount: 15,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "test"
+                }
+            ],
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: -1L,
+            Loyalty: 0,
+            Met: 0b,
+            NoVisitorsUntil: -1L,
+            Progress: {},
+            Town: [I; 354488860, -364361327, -1251205841, 1167021190],
+            Treaty: 0b
+        }
+    ],
+    Version: 1,
+    Works: {}
+}

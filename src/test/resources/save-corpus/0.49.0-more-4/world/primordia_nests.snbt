@@ -1,0 +1,227 @@
+{
+    DataVersion: 2,
+    Nests: [
+        {
+            Biome: "minecraft:plains",
+            Dim: "minecraft:overworld",
+            Food: 33,
+            Form: "nest",
+            Level: 3,
+            Living: [
+                {
+                    Body: {
+                        author: "42daa03b-6b64-48fd-9f95-c23bacda1211",
+                        format: 1,
+                        id: "d3aa0dfd-77e8-4929-98ac-f8b4e9e081f2",
+                        name: "Starter",
+                        parts: [
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.25d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.75d
+                            },
+                            {
+                                part: "primordia:mouth_basic",
+                                seg: 1.0d
+                            },
+                            {
+                                angle: 30.0d,
+                                mirror: 1b,
+                                part: "primordia:eyes_basic",
+                                seg: 0.95d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:arm_grasper",
+                                seg: 0.8d
+                            }
+                        ],
+                        spine: {
+                            length: 1.2d,
+                            segments: [
+                                {
+                                    radius: 0.25d,
+                                    t: 0.0d
+                                },
+                                {
+                                    pitch: -5.0d,
+                                    radius: 0.4d,
+                                    t: 0.5d
+                                },
+                                {
+                                    pitch: 10.0d,
+                                    radius: 0.25d,
+                                    t: 1.0d
+                                }
+                            ]
+                        }
+                    },
+                    Days: {
+                        builder: 2
+                    },
+                    Id: [I; -289514104, -54443249, -1843677718, -1531251688],
+                    Name: "Starter",
+                    Pinned: 1b,
+                    Role: "builder",
+                    Working: "builder"
+                }
+            ],
+            Owner: [I; 1121624123, 1801734397, -1617575365, -1394994671],
+            Pos: -2115857813514256443L,
+            ResidentCap: 4,
+            Yard: {
+                Deeds: {
+                    Beds: 0,
+                    Built: 0,
+                    GuardNights: 0,
+                    Hatched: 0,
+                    Leads: 0,
+                    RaidsHeld: 0,
+                    Thrived: 0
+                },
+                Land: {
+                    builder: {
+                        "minecraft:oak_log": 9
+                    }
+                },
+                MealDay: -1L,
+                Morning: {
+                    "minecraft:oak_log": 12
+                },
+                Store: [
+                    {
+                        Item: {
+                            count: 12,
+                            id: "minecraft:oak_log"
+                        },
+                        Slot: 0b
+                    }
+                ],
+                Watched: 1880
+            }
+        },
+        {
+            Biome: "minecraft:plains",
+            Dim: "minecraft:overworld",
+            Food: 6,
+            Form: "nest",
+            Level: 2,
+            Living: [
+                {
+                    Body: {
+                        author: "c67cfd89-7aab-48dc-ba52-d9a2b902a2d8",
+                        format: 1,
+                        id: "fdf14e67-6711-4139-b841-f666f09db957",
+                        name: "Starter",
+                        parts: [
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.25d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.75d
+                            },
+                            {
+                                part: "primordia:mouth_basic",
+                                seg: 1.0d
+                            },
+                            {
+                                angle: 30.0d,
+                                mirror: 1b,
+                                part: "primordia:eyes_basic",
+                                seg: 0.95d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:arm_grasper",
+                                seg: 0.8d
+                            }
+                        ],
+                        spine: {
+                            length: 1.2d,
+                            segments: [
+                                {
+                                    radius: 0.25d,
+                                    t: 0.0d
+                                },
+                                {
+                                    pitch: -5.0d,
+                                    radius: 0.4d,
+                                    t: 0.5d
+                                },
+                                {
+                                    pitch: 10.0d,
+                                    radius: 0.25d,
+                                    t: 1.0d
+                                }
+                            ]
+                        }
+                    },
+                    Id: [I; -1180686194, -2091433118, -1088902156, -825956772],
+                    Name: "Starter",
+                    Pinned: 1b,
+                    Role: "hunter",
+                    Working: "hunter"
+                }
+            ],
+            Owner: [I; -964887159, 2058045660, -1168975454, -1191009576],
+            Pos: -2115877604723236923L,
+            ResidentCap: 3,
+            Yard: {
+                Brought: {
+                    food: 6,
+                    "minecraft:bone": 1,
+                    "minecraft:leather": 1
+                },
+                Deeds: {
+                    Beds: 0,
+                    Built: 0,
+                    GuardNights: 0,
+                    Hatched: 0,
+                    Leads: 0,
+                    RaidsHeld: 0,
+                    Thrived: 0
+                },
+                Land: {
+                    hunter: {
+                        "minecraft:beef": 10,
+                        "minecraft:bone": 5,
+                        "minecraft:leather": 5
+                    }
+                },
+                MealDay: -1L,
+                Store: [
+                    {
+                        Item: {
+                            count: 1,
+                            id: "minecraft:leather"
+                        },
+                        Slot: 0b
+                    },
+                    {
+                        Item: {
+                            count: 1,
+                            id: "minecraft:bone"
+                        },
+                        Slot: 1b
+                    }
+                ],
+                Watched: 40
+            }
+        }
+    ]
+}

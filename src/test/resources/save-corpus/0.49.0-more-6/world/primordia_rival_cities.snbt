@@ -1,0 +1,228 @@
+{
+    DataVersion: 13,
+    Atlas: {
+        1d2b3348-1e7d-412f-893a-39e32e8f1202: [
+            "2b8901f2-2b53-4c11-b792-ffd2ad23e13d"
+        ]
+    },
+    Castles: [],
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house",
+                "market",
+                "watchtower",
+                "temple"
+            ],
+            Citizens: 45,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/2b8901f2-2b53-4c11-b792-ffd2ad23e13d",
+                    Hurt: [L;],
+                    Id: [I; -622476096, -739495513, -1392298864, 2142791098],
+                    Rank: "GUARD",
+                    Size: 8,
+                    Species: [I; 1725720022, 1118521052, -1472457609, -237419567],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/2b8901f2-2b53-4c11-b792-ffd2ad23e13d",
+                    Hurt: [L;],
+                    Id: [I; 1902212056, -101502846, -1819425738, -1538345929],
+                    Rank: "GUARD",
+                    Size: 6,
+                    Species: [I; 1725720022, 1118521052, -1472457609, -237419567],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            Id: [I; 730399218, 726879249, -1215103022, -1390157507],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Dunhollow",
+            Pos: [I; -7697431, -59, 7758917],
+            RingLevel: 2,
+            Speciality: "minecraft:wheat",
+            Species: [I; 1725720022, 1118521052, -1472457609, -237419567],
+            StockFOOD: 500L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "BUILDER",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "fierce",
+                        "grasping"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "gentle",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "grasping",
+                        "gentle"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "grasping",
+                        "gentle"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    Conquest: [],
+    Far: {},
+    FarCastles: [],
+    FarOn: 1b,
+    GarrisonSize: 2,
+    Halves: {},
+    Lords: {},
+    MetTowns: {
+        01d6a407-c74e-414e-bf55-5372cd046047: [
+            "d642f41b-16a4-4d7f-b8fd-bfe5edb85775",
+            "03f867bf-ab91-4e66-9088-a15c7fa42c92",
+            "87824528-cbc8-4df2-88d6-6c91e8c02b80",
+            "c01e4017-5373-4790-8a15-a80934f2c99f",
+            "80dad8c6-a308-4058-825d-1e7a9d15d825",
+            "d0caa466-4519-4242-ab53-e0c9ea173c6a"
+        ],
+        03f867bf-ab91-4e66-9088-a15c7fa42c92: [
+            "d642f41b-16a4-4d7f-b8fd-bfe5edb85775",
+            "01d6a407-c74e-414e-bf55-5372cd046047",
+            "87824528-cbc8-4df2-88d6-6c91e8c02b80",
+            "c01e4017-5373-4790-8a15-a80934f2c99f",
+            "80dad8c6-a308-4058-825d-1e7a9d15d825",
+            "d0caa466-4519-4242-ab53-e0c9ea173c6a"
+        ],
+        410e97c0-ffff-4a71-b1db-8797c20ae6d1: [
+            "c01e4017-5373-4790-8a15-a80934f2c99f",
+            "80dad8c6-a308-4058-825d-1e7a9d15d825",
+            "dd0b4e98-dfda-4610-b759-f8fb3ced9474",
+            "b4170c52-12a0-4ed3-be4d-bd8d7443626a"
+        ],
+        80dad8c6-a308-4058-825d-1e7a9d15d825: [
+            "d642f41b-16a4-4d7f-b8fd-bfe5edb85775",
+            "03f867bf-ab91-4e66-9088-a15c7fa42c92",
+            "01d6a407-c74e-414e-bf55-5372cd046047",
+            "87824528-cbc8-4df2-88d6-6c91e8c02b80",
+            "c01e4017-5373-4790-8a15-a80934f2c99f",
+            "d0caa466-4519-4242-ab53-e0c9ea173c6a"
+        ],
+        87824528-cbc8-4df2-88d6-6c91e8c02b80: [
+            "d642f41b-16a4-4d7f-b8fd-bfe5edb85775",
+            "03f867bf-ab91-4e66-9088-a15c7fa42c92",
+            "01d6a407-c74e-414e-bf55-5372cd046047",
+            "c01e4017-5373-4790-8a15-a80934f2c99f",
+            "80dad8c6-a308-4058-825d-1e7a9d15d825",
+            "d0caa466-4519-4242-ab53-e0c9ea173c6a"
+        ],
+        b4170c52-12a0-4ed3-be4d-bd8d7443626a: [
+            "03f867bf-ab91-4e66-9088-a15c7fa42c92",
+            "01d6a407-c74e-414e-bf55-5372cd046047",
+            "87824528-cbc8-4df2-88d6-6c91e8c02b80",
+            "c01e4017-5373-4790-8a15-a80934f2c99f",
+            "80dad8c6-a308-4058-825d-1e7a9d15d825",
+            "d0caa466-4519-4242-ab53-e0c9ea173c6a",
+            "dd0b4e98-dfda-4610-b759-f8fb3ced9474"
+        ],
+        c01e4017-5373-4790-8a15-a80934f2c99f: [
+            "d642f41b-16a4-4d7f-b8fd-bfe5edb85775",
+            "03f867bf-ab91-4e66-9088-a15c7fa42c92",
+            "01d6a407-c74e-414e-bf55-5372cd046047",
+            "87824528-cbc8-4df2-88d6-6c91e8c02b80",
+            "80dad8c6-a308-4058-825d-1e7a9d15d825",
+            "d0caa466-4519-4242-ab53-e0c9ea173c6a"
+        ],
+        d0caa466-4519-4242-ab53-e0c9ea173c6a: [
+            "03f867bf-ab91-4e66-9088-a15c7fa42c92",
+            "01d6a407-c74e-414e-bf55-5372cd046047",
+            "87824528-cbc8-4df2-88d6-6c91e8c02b80",
+            "c01e4017-5373-4790-8a15-a80934f2c99f",
+            "80dad8c6-a308-4058-825d-1e7a9d15d825"
+        ],
+        d557a8b0-3917-4a10-b825-779407bb91c2: [],
+        dd0b4e98-dfda-4610-b759-f8fb3ced9474: [
+            "03f867bf-ab91-4e66-9088-a15c7fa42c92",
+            "01d6a407-c74e-414e-bf55-5372cd046047",
+            "87824528-cbc8-4df2-88d6-6c91e8c02b80",
+            "c01e4017-5373-4790-8a15-a80934f2c99f",
+            "80dad8c6-a308-4058-825d-1e7a9d15d825",
+            "d0caa466-4519-4242-ab53-e0c9ea173c6a"
+        ]
+    },
+    MopUp: {},
+    Nodes: {},
+    Races: [
+        {
+            City: [I; -749190952, -473937287, -1730339121, -3487399],
+            FORCE: {
+                At: 6000,
+                Who: [I; -1750083005, -1807154009, 1581443859, -1824971316]
+            }
+        }
+    ],
+    RacesMoved: {},
+    Rings: "WIDE",
+    Settled: [],
+    Shelves: {},
+    Shown: {
+        2b8901f2-2b53-4c11-b792-ffd2ad23e13d: [I; 0, 0, 0]
+    },
+    Standings: [
+        {
+            Attacked: 0b,
+            City: [I; 730399218, 726879249, -1215103022, -1390157507],
+            CutSince: -1L,
+            Events: [
+                {
+                    Amount: 15,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "test"
+                }
+            ],
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: -1L,
+            Loyalty: 0,
+            Met: 1b,
+            NoVisitorsUntil: -1L,
+            Progress: {
+                tavern: {
+                    hired: 1
+                }
+            },
+            Town: [I; 489370440, 511525167, -1992672797, 781128194],
+            Treaty: 0b
+        }
+    ],
+    Version: 1,
+    Works: {}
+}

@@ -1,0 +1,105 @@
+{
+    DataVersion: 1,
+    Cities: {
+        1ddc36ba-6c47-4132-ac0c-71a791457987: {
+            Orders: [],
+            Shown: [
+                {
+                    Kind: "playhouse",
+                    Ready: 0L,
+                    Ward: 5
+                },
+                {
+                    Kind: "back_street",
+                    Ready: 0L,
+                    Ward: 11
+                },
+                {
+                    Kind: "jail",
+                    Ready: 0L,
+                    Ward: 7
+                }
+            ]
+        },
+        7d431da3-b083-83b0-9503-3c116927ed89: {
+            Orders: [],
+            Shown: [
+                {
+                    Kind: "playhouse",
+                    Ready: 0L,
+                    Ward: 3
+                },
+                {
+                    Kind: "back_street",
+                    Ready: 0L,
+                    Ward: 10
+                },
+                {
+                    Kind: "jail",
+                    Ready: 0L,
+                    Ward: 8
+                }
+            ]
+        },
+        7d431da3-b092-c5f3-6cc8-5fcc32ded108: {
+            Orders: [],
+            Shown: [
+                {
+                    Kind: "playhouse",
+                    Ready: 0L,
+                    Ward: 3
+                },
+                {
+                    Kind: "back_street",
+                    Ready: 0L,
+                    Ward: 10
+                },
+                {
+                    Kind: "jail",
+                    Ready: 0L,
+                    Ward: 8
+                }
+            ]
+        },
+        b9b21116-af18-7bda-538b-965705b8a0fb: {
+            Orders: [],
+            Shown: [
+                {
+                    Kind: "playhouse",
+                    Ready: 0L,
+                    Ward: 3
+                },
+                {
+                    Kind: "back_street",
+                    Ready: 0L,
+                    Ward: 10
+                },
+                {
+                    Kind: "jail",
+                    Ready: 0L,
+                    Ward: 8
+                }
+            ]
+        },
+        b9b21116-af37-0060-0315-ddcc992667f9: {
+            Orders: [],
+            Shown: [
+                {
+                    Kind: "playhouse",
+                    Ready: 0L,
+                    Ward: 5
+                },
+                {
+                    Kind: "back_street",
+                    Ready: 0L,
+                    Ward: 11
+                },
+                {
+                    Kind: "jail",
+                    Ready: 0L,
+                    Ward: 7
+                }
+            ]
+        }
+    }
+}

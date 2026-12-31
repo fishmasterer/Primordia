@@ -1,0 +1,145 @@
+{
+    DataVersion: 13,
+    Atlas: {},
+    Castles: [],
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house",
+                "house",
+                "house",
+                "house",
+                "house",
+                "house",
+                "house",
+                "house",
+                "market",
+                "granary",
+                "barracks",
+                "watchtower",
+                "temple",
+                "workshop"
+            ],
+            Citizens: 40,
+            Colour: 15457455,
+            Dim: "minecraft:overworld",
+            Dwelling: "water",
+            Garrison: [
+                {
+                    Home: "city/604740ea-a204-98e7-a3e1-aa7329eb4f0c",
+                    Hurt: [L;],
+                    Id: [I; 763293466, 652819276, -1734368969, -1414231630],
+                    Rank: "VETERAN",
+                    Size: 7,
+                    Species: [I; -234343174, 1879618080, -1740003174, 1371596612],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Ground: {
+                Open: "WALLED",
+                Shape: "HARBOUR_FORT",
+                Turn: 0
+            },
+            GuardBonus: 0,
+            Id: [I; 1615282410, -1576757017, -1545491853, 703287052],
+            LastDay: 0L,
+            LastDefeat: -1L,
+            Level: 4,
+            Met: 0b,
+            Name: "Venbarrow",
+            Pos: [I; -7697518, 31, 7830944],
+            RingLevel: 4,
+            Speciality: "minecraft:prismarine_shard",
+            Species: [I; -234343174, 1879618080, -1740003174, 1371596612],
+            StockFOOD: 720L,
+            StockFUEL: 0L,
+            StockMATERIALS: 80L,
+            StockWEALTH: 20L,
+            Trait: "DEVOUT",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "grasping",
+                        "loyal"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "grasping",
+                        "fierce"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "sly",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "generous",
+                        "loyal"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:coal",
+                "minecraft:glass",
+                "minecraft:iron_ingot"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    Conquest: [],
+    Far: {},
+    FarCastles: [],
+    FarOn: 1b,
+    GarrisonSize: 2,
+    Halves: {},
+    Lords: {},
+    MetTowns: {
+        42855596-3f7b-4e86-811f-0aed931d4589: [
+            "5dc3dbde-c4e6-475a-bd46-400f72d587e0",
+            "7d3a0575-1e28-4cbb-bd42-6ab937fcf6c7"
+        ],
+        5dc3dbde-c4e6-475a-bd46-400f72d587e0: [
+            "7d3a0575-1e28-4cbb-bd42-6ab937fcf6c7"
+        ],
+        6c46593e-c87f-416a-8118-51be945ad405: [],
+        b34ea127-bb6a-453f-aba2-5e8fd4098d84: []
+    },
+    MopUp: {},
+    Nodes: {},
+    Races: [],
+    RacesMoved: {},
+    Rings: "WIDE",
+    Settled: [
+        "604740ea-a204-98e7-a3e1-aa7329eb4f0c"
+    ],
+    Shelves: {},
+    Shown: {
+        604740ea-a204-98e7-a3e1-aa7329eb4f0c: [I; 339, 0, 0]
+    },
+    Standings: [],
+    Version: 1,
+    Works: {
+        604740ea-a204-98e7-a3e1-aa7329eb4f0c: {
+            Due: -1L,
+            Kept: [L;],
+            Part: 2,
+            Read: 0b,
+            To: "CITY"
+        }
+    }
+}

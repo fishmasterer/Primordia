@@ -1,0 +1,57 @@
+{
+    DataVersion: 1,
+    Chiefs: {
+        79c242a3-f658-41d5-8938-4d930001e202: {
+            Next: 0L,
+            Open: {
+                Prize: "crackers.91/wrapped_brow.101/slim_jaw.107/plain_hinge.107",
+                Quality: "plain",
+                Rivals: [
+                    {
+                        From: "Nybo Tribe",
+                        Grade: 1,
+                        Name: "Kraibrouk",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Velelvin Tribe",
+                        Grade: 2,
+                        Name: "Riwap",
+                        Species: [I; -510266997, 695268120, -1479241680, 1542383804]
+                    },
+                    {
+                        From: "Quarholm Tribe",
+                        Grade: 2,
+                        Name: "Zizosh",
+                        Species: [I; 1335291525, 1867000418, -544141566, -784889887]
+                    },
+                    {
+                        From: "Vorix Tribe",
+                        Grade: 3,
+                        Name: "Zeezath",
+                        Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                    },
+                    {
+                        From: "Yarix Tribe",
+                        Grade: 3,
+                        Name: "Dihil",
+                        Species: [I; 1335291525, 1867000418, -544141566, -784889887]
+                    },
+                    {
+                        From: "Nybo Tribe",
+                        Grade: 1,
+                        Name: "Chahia",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Velelvin Tribe",
+                        Grade: 4,
+                        Name: "Wivok",
+                        Species: [I; -510266997, 695268120, -1479241680, 1542383804]
+                    }
+                ],
+                Seed: -4249936028540992785L
+            }
+        }
+    }
+}

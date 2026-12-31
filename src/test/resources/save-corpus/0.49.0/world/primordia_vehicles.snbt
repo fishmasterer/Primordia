@@ -1,0 +1,193 @@
+{
+    DataVersion: 7,
+    Garages: [
+        {
+            Designs: [
+                {
+                    Author: "",
+                    By: [I; -1921289653, -147503073, -1435108365, 1647779295],
+                    Code: "v2|Dust hauler|cart|wheels@under,cargo_crate@deck|6b5a3e|c9a227|1|",
+                    Created: 1L,
+                    Id: [I; 655703091, 2077313856, -1285184429, 387933361],
+                    Locked: 0b,
+                    Name: "Dust hauler",
+                    Updated: 1L
+                }
+            ],
+            Player: [I; -1921289653, -147503073, -1435108365, 1647779295]
+        }
+    ],
+    Posts: [],
+    Towns: [
+        {
+            Builds: [],
+            Fleet: [
+                {
+                    Domain: "land",
+                    Harvests: 0b,
+                    Id: [I; -1193360632, -1264697338, -2091400539, -1181861485],
+                    Name: "Gone off"
+                }
+            ],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 1290130692, -1453702159, -1708424304, -1616493900],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; -665123653, -1710863241, -2079847308, 369926435],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [
+                {
+                    Cargo: [
+                        "3 Wheat"
+                    ],
+                    Code: "v3|m1|Hauler|9c6b3c,e8dcc0||v_beam=202,204;v_wheel=1034,303;v_bed=203;v_crate=213;v_bench=214",
+                    Day: 0L,
+                    Dim: "minecraft:overworld",
+                    How: "Hauler was killed",
+                    Id: [I; 807070714, -411220514, -1359729629, -1299852245],
+                    Plate: {
+                        Built: 0L,
+                        Far: 0.0d,
+                        Fights: 0,
+                        Loads: 0,
+                        Rebuilt: 0
+                    },
+                    Pos: [I; -7697482, -20, 7759055]
+                },
+                {
+                    Cargo: [],
+                    Code: "v3|m1|Hauler|9c6b3c,e8dcc0||v_beam=202,204;v_wheel=1034,303;v_bed=203;v_crate=213;v_bench=214",
+                    Day: 0L,
+                    Dim: "minecraft:overworld",
+                    How: "Hauler was killed",
+                    Id: [I; -1531496564, -89373658, -1970841501, -1694337099],
+                    Plate: {
+                        Built: 0L,
+                        Far: 0.0d,
+                        Fights: 0,
+                        Loads: 0,
+                        Rebuilt: 0
+                    },
+                    Pos: [I; -7697482, -20, 7759055]
+                },
+                {
+                    Cargo: [
+                        "40 Wheat"
+                    ],
+                    Code: "v3|m1|Hauler|9c6b3c,e8dcc0||v_beam=202,204;v_wheel=1034,303;v_bed=203;v_crate=213;v_bench=214",
+                    Day: 0L,
+                    Dim: "minecraft:overworld",
+                    How: "Hauler was killed",
+                    Id: [I; -1689386381, -298629401, -1290186104, -1731191963],
+                    Plate: {
+                        Built: 0L,
+                        Far: 0.0d,
+                        Fights: 0,
+                        Loads: 0,
+                        Rebuilt: 0
+                    },
+                    Pos: [I; -7697482, -20, 7759055]
+                }
+            ],
+            Shelf: [],
+            Town: [I; 1087245587, 1010125311, -2055310602, -664610082],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 1198639663, -1323742491, -2102495717, 1140420483],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 1053909110, 110641504, -2032580234, -505167446],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 1548230490, 1354125055, -1705656851, -1312663503],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 1897808484, -522237894, -1544140701, 62065546],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 1708225818, -1568848509, -1363495381, -479895541],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [
+                {
+                    Domain: "land",
+                    Harvests: 0b,
+                    Id: [I; 183922310, -1574613347, -2105780787, -47623955],
+                    Name: "Thrower",
+                    Seen: {
+                        Dim: "primordia:galaxy/gametest-boltham/0",
+                        Pos: [I; 2, 100, -24]
+                    }
+                }
+            ],
+            Lost: [],
+            Shelf: [],
+            Town: [I; -1344613851, 1326334971, -1119932199, 511632752],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 1848517816, 959925691, -1556894455, 235389940],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [
+                {
+                    Domain: "land",
+                    Harvests: 0b,
+                    Id: [I; 1035930836, -185053854, -2118639260, 1393665031],
+                    Name: "Cart",
+                    Seen: {
+                        Dim: "primordia:galaxy/gametest-wheelwick/0",
+                        Pos: [I; 2, 100, -24]
+                    }
+                }
+            ],
+            Lost: [],
+            Shelf: [],
+            Town: [I; -350352919, -1645000749, -1421583731, 134091524],
+            Wrecks: []
+        }
+    ]
+}

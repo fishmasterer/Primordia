@@ -1,0 +1,101 @@
+{
+    DataVersion: 7,
+    Garages: [
+        {
+            Designs: [
+                {
+                    Author: "test-mock-player",
+                    By: [I; 1110849086, 1930907150, -1260582471, -1849523488],
+                    Code: "v2|Test|cart|wheels@under,ram@front|9c6b3c|e8dcc0|1|",
+                    Created: 0L,
+                    Id: [I; 1294960444, -1216069430, -1964488130, -1829810517],
+                    Locked: 0b,
+                    Name: "Test",
+                    Updated: 0L
+                }
+            ],
+            Player: [I; 1110849086, 1930907150, -1260582471, -1849523488]
+        }
+    ],
+    Posts: [],
+    Towns: [
+        {
+            Builds: [],
+            Fleet: [
+                {
+                    Design: [I; 1799392337, -484555145, -2140409972, 1336930500],
+                    Domain: "land",
+                    Harvests: 0b,
+                    Id: [I; -914506484, -1951775347, -1653593018, -1201642030],
+                    Name: "Stage"
+                }
+            ],
+            Lost: [],
+            Shelf: [
+                {
+                    Author: "",
+                    Code: "v3|m1|Stage wagon|9c6b3c,e8dcc0||v_wheel=0024,402;v_low_timber=102,202,302,103,203,303;v_bench=212;v_stage=122",
+                    Created: 0L,
+                    Id: [I; 1799392337, -484555145, -2140409972, 1336930500],
+                    Locked: 0b,
+                    Name: "Stage wagon",
+                    Updated: 0L
+                }
+            ],
+            Town: [I; 529553209, 895501062, -1858166220, -671421872],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 1743321191, -835564536, -1565375058, 131685177],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; -649356555, 1337478671, -2145720205, -476562361],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 1469222463, 2003192228, -1752723520, 1395733500],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [
+                {
+                    Cargo: [
+                        "12 Wheat"
+                    ],
+                    Code: "v2|Rover|cart|wheels@under,cargo_crate@deck|9c6b3c|e8dcc0|1|",
+                    Day: 0L,
+                    Dim: "minecraft:overworld",
+                    How: "Rover was killed while fighting test-mock-player",
+                    Id: [I; 1758165585, 554386732, -1094208882, 1874002407],
+                    Plate: {
+                        Built: 0L,
+                        Far: 0.0d,
+                        Fights: 1,
+                        Loads: 0,
+                        Rebuilt: 0
+                    },
+                    Pos: [I; -7697518, -20, 7759536]
+                }
+            ],
+            Own: 1b,
+            Shelf: [],
+            Town: [I; 2060692383, 1548699797, -1914612865, -2006381543],
+            Wrecks: []
+        }
+    ]
+}

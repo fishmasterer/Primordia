@@ -1,0 +1,175 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 405,
+        lifetime_dna: 305,
+        stages: {
+            creature: {
+                goals: {
+                    apex_calmed: 1b,
+                    apex_dealt: 1b,
+                    hunts: {
+                        befriended: [
+                            "BADLANDS"
+                        ],
+                        dealt: [
+                            "BADLANDS"
+                        ]
+                    }
+                },
+                social_acts: 10
+            }
+        },
+        unlocked: [
+            "primordia:mouth_basic",
+            "primordia:mouth_tusks",
+            "primordia:eyes_basic",
+            "primordia:ears_long",
+            "primordia:leg_armored",
+            "primordia:leg_stout",
+            "primordia:ears_pointed",
+            "primordia:ears_round"
+        ]
+    },
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "011c58ac-fb44-49ef-9206-d759079d6e87",
+                    format: 1,
+                    id: "375ec80e-27bc-499b-af5c-dbbba1083023",
+                    name: "test-mock-player",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                body: {
+                    author: "011c58ac-fb44-49ef-9206-d759079d6e87",
+                    evolution: {
+                        dnaSpent: 210,
+                        generation: 2
+                    },
+                    format: 1,
+                    id: "375ec80e-27bc-499b-af5c-dbbba1083023",
+                    name: "test-mock-player",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_fast",
+                            seg: 0.5d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        book_given: 1b,
+        chronicle: [
+            {
+                detail: "discover/evolve",
+                kind: "milestone",
+                subject: "New Look"
+            },
+            {
+                detail: "2",
+                kind: "evolved",
+                subject: "test-mock-player"
+            }
+        ],
+        data_version: 3,
+        dna_by_source: {
+            other: 50
+        },
+        extras: {
+            tallies: {
+                stat.since: -1
+            },
+            unread: [
+                "chronicle"
+            ]
+        }
+    }
+}

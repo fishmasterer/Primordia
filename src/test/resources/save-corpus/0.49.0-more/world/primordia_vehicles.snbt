@@ -1,0 +1,61 @@
+{
+    DataVersion: 7,
+    Garages: [],
+    Posts: [
+        {
+            Dim: "minecraft:overworld",
+            Fills: 1b,
+            Name: "",
+            Only: [
+                "minecraft:wheat"
+            ],
+            Owner: [I; -1813351481, -547074341, -1168058796, -155839095],
+            Pos: [I; -7697510, -20, 7758957]
+        },
+        {
+            Dim: "minecraft:overworld",
+            Fills: 0b,
+            Name: "",
+            Only: [],
+            Owner: [I; -1813351481, -547074341, -1168058796, -155839095],
+            Pos: [I; -7697506, -20, 7758927]
+        }
+    ],
+    Towns: [
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 716919000, 1899054305, -1414423928, 2088779936],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; -1250511573, -1901506775, -1863622706, -866060125],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [
+                {
+                    Domain: "land",
+                    Harvests: 0b,
+                    Id: [I; 448766464, -649575378, -1932578108, 1772748130],
+                    Name: "Hauler",
+                    Out: {
+                        Dim: "minecraft:overworld",
+                        Pos: [I; -7697506, -20, 7758951]
+                    }
+                }
+            ],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 1459740455, 1582583267, -1148771782, -2125375672],
+            Wrecks: []
+        }
+    ]
+}

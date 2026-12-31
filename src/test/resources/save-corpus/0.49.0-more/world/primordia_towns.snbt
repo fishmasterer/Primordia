@@ -1,0 +1,76 @@
+{
+    DataVersion: 5,
+    Buildings: [],
+    Ledgers: [],
+    Looks: {},
+    Moods: [
+        {
+            Angry: 0,
+            Civic: 0,
+            CivicCount: 0,
+            Low: 0,
+            Mood: 32.3616d,
+            Promise: {
+                Day: 7L,
+                Source: "FOOD",
+                Value: -20
+            },
+            Timed: {
+                FestivalDay: -1L,
+                FestivalStars: 0,
+                PartyDay: -1L,
+                RaidBeaten: 0b,
+                RaidDay: -1L
+            },
+            Town: [I; -1707986752, 1447775749, -1239503862, 1698751270],
+            Unrest: {
+                Cause: "FOOD",
+                Days: 0,
+                Held: 0b,
+                Kind: "CALM",
+                Since: -1L,
+                Value: 0
+            }
+        }
+    ],
+    OnlineDays: {
+        9a3230c0-564b-4e05-b61e-ac0a6540e326: 7L
+    },
+    Posts: [],
+    Towns: [
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 3L,
+            Hall: [I; -7697447, -59, 7758865],
+            Id: [I; 1573116894, -991541414, -1119469553, 1926596576],
+            Leader: [I; -1000053700, 490751774, -1160805603, -1276814732],
+            Level: 0,
+            Name: "Saltmere",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697435, -59, 7758865],
+            Id: [I; 2100954485, 505957563, -1119720775, 939325127],
+            Leader: [I; 1238368375, 1591234503, -1585090081, 1103970023],
+            Level: 0,
+            Name: "Brackwater",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697495, -59, 7758878],
+            Id: [I; -1707986752, 1447775749, -1239503862, 1698751270],
+            Leader: [I; -800599110, -1737341820, -1850535972, -1097728407],
+            Level: 0,
+            Name: "Moodhold",
+            Style: "MERCANTILE"
+        }
+    ],
+    Version: 2
+}

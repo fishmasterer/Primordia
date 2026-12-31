@@ -1,0 +1,13 @@
+{
+    DataVersion: 1,
+    Towns: {
+        4fe199a4-f3db-4edb-a8ed-a0f54ac6f55c: {
+            Last: {
+                solved_trouble: 0L
+            },
+            Points: {
+                giving: 5
+            }
+        }
+    }
+}

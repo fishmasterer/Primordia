@@ -1,0 +1,240 @@
+{
+    DataVersion: 6,
+    Begun: [
+        [I; 1088422518, -715505058, -1926641685, -1767807352],
+        [I; 1734550641, -305643198, -1682759746, -2073590326]
+    ],
+    Heroes: [
+        {
+            Id: [I; 932786558, 496324482, -1923720046, -1529047245],
+            Kind: "COMPANION",
+            Name: "Louboum",
+            Owner: [I; 1734550641, -305643198, -1682759746, -2073590326],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 0.0d
+                },
+                Skills: {}
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; 2082480406, 1484473020, -1404949622, 1417453141],
+            Kind: "COMPANION",
+            Name: "Padrath",
+            Owner: [I; 1734550641, -305643198, -1682759746, -2073590326],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 0.0d
+                },
+                Skills: {}
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; -32476211, -908374482, -1429719621, -1228302977],
+            Kind: "COMPANION",
+            Name: "Babriath",
+            Owner: [I; 1734550641, -305643198, -1682759746, -2073590326],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 0.0d
+                },
+                Skills: {}
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; 433051392, -1570094432, -1993883656, -1547492703],
+            Kind: "COMPANION",
+            Name: "Breeg",
+            Owner: [I; 1088422518, -715505058, -1926641685, -1767807352],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 0.0d
+                },
+                Skills: {}
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; 1266612824, -672315277, -1965527456, 1679420580],
+            Kind: "COMPANION",
+            Name: "Droup",
+            Owner: [I; 1088422518, -715505058, -1926641685, -1767807352],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 0.0d
+                },
+                Skills: {}
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; 686629010, 778128845, -2051778595, -1202155128],
+            Kind: "COMPANION",
+            Name: "Pag",
+            Owner: [I; 1391735852, -471707706, -1773762662, 1165238804],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 0.0d
+                },
+                Skills: {
+                    providing: 300.0d
+                }
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; 365400779, 830161165, -1618932203, 914545100],
+            Kind: "COMPANION",
+            Name: "Jeeg",
+            Owner: [I; 1391735852, -471707706, -1773762662, 1165238804],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 0.0d
+                },
+                Skills: {
+                    providing: 300.0d
+                }
+            },
+            Unpaid: 0
+        }
+    ],
+    Hired: {
+        28e74298-7be2-4a6d-89cb-8f431b935bf4: 0L
+    }
+}

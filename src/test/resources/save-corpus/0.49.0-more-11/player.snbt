@@ -1,0 +1,32 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 19615,
+        lifetime_dna: 20015,
+        stages: {
+            creature: {
+                goals: {
+                    style: "ADAPTIVE"
+                }
+            }
+        },
+        unlocked: [
+            "primordia:eyes_basic",
+            "primordia:ears_long",
+            "primordia:ears_round",
+            "primordia:leg_stout",
+            "primordia:mouth_basic",
+            "primordia:ears_pointed"
+        ]
+    },
+    "primordia:journal": {
+        book_given: 1b,
+        data_version: 3,
+        extras: {
+            tallies: {
+                stat.since: -1,
+                vehicles_built: 1
+            }
+        }
+    }
+}

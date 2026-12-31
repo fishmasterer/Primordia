@@ -1,0 +1,986 @@
+{
+    "primordia:battle_trip": {
+        barricades: 3,
+        data_version: 1,
+        dim: "minecraft:overworld",
+        stakes: 1,
+        turn: 30.0f,
+        x: -7697435.5d,
+        y: -58.0d,
+        z: 7759254.5d
+    },
+    "primordia:captain_gear": {
+        data_version: 1,
+        given: {
+            jump_pack: 2
+        },
+        on: [
+            {
+                kind: "jump_pack",
+                tier: 2
+            }
+        ]
+    },
+    "primordia:eaten": {
+        data_version: 1,
+        meal: "tea",
+        out: 1b
+    },
+    "primordia:elements": {
+        data_version: 1,
+        dry: 0.36666666666666664d,
+        greeted: 1b
+    },
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 5570,
+        lifetime_dna: 5470,
+        stages: {
+            completed: [
+                "civilization",
+                "creature",
+                "tribe"
+            ],
+            creature: {
+                goals: {
+                    apex_dealt: 1b
+                }
+            },
+            lineage: [
+                {
+                    detail: "Hatched on land",
+                    mark: "LANDBORN",
+                    stage: "tide_pool"
+                },
+                {
+                    body: {
+                        author: "ab784800-7274-4f46-9ad9-77b999064255",
+                        format: 1,
+                        id: "0b27deb7-9e75-4c26-bc7b-29896bce6a06",
+                        name: "test-mock-player",
+                        parts: [
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.25d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.75d
+                            },
+                            {
+                                part: "primordia:mouth_basic",
+                                seg: 1.0d
+                            },
+                            {
+                                angle: 30.0d,
+                                mirror: 1b,
+                                part: "primordia:eyes_basic",
+                                seg: 0.95d
+                            }
+                        ],
+                        spine: {
+                            length: 1.2d,
+                            segments: [
+                                {
+                                    radius: 0.25d,
+                                    t: 0.0d
+                                },
+                                {
+                                    pitch: -5.0d,
+                                    radius: 0.4d,
+                                    t: 0.5d
+                                },
+                                {
+                                    pitch: 10.0d,
+                                    radius: 0.25d,
+                                    t: 1.0d
+                                }
+                            ]
+                        }
+                    },
+                    detail: "0 friendly acts, 0 hunts",
+                    mark: "ADAPTIVE",
+                    stage: "creature"
+                },
+                {
+                    body: {
+                        author: "ab784800-7274-4f46-9ad9-77b999064255",
+                        format: 1,
+                        id: "0b27deb7-9e75-4c26-bc7b-29896bce6a06",
+                        name: "test-mock-player",
+                        parts: [
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.25d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.75d
+                            },
+                            {
+                                part: "primordia:mouth_basic",
+                                seg: 1.0d
+                            },
+                            {
+                                angle: 30.0d,
+                                mirror: 1b,
+                                part: "primordia:eyes_basic",
+                                seg: 0.95d
+                            }
+                        ],
+                        spine: {
+                            length: 1.2d,
+                            segments: [
+                                {
+                                    radius: 0.25d,
+                                    t: 0.0d
+                                },
+                                {
+                                    pitch: -5.0d,
+                                    radius: 0.4d,
+                                    t: 0.5d
+                                },
+                                {
+                                    pitch: 10.0d,
+                                    radius: 0.25d,
+                                    t: 1.0d
+                                }
+                            ]
+                        }
+                    },
+                    detail: "No other city won",
+                    mark: "SETTLER",
+                    stage: "civilization"
+                },
+                {
+                    body: {
+                        author: "ab784800-7274-4f46-9ad9-77b999064255",
+                        format: 1,
+                        id: "0b27deb7-9e75-4c26-bc7b-29896bce6a06",
+                        name: "test-mock-player",
+                        parts: [
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.25d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.75d
+                            },
+                            {
+                                part: "primordia:mouth_basic",
+                                seg: 1.0d
+                            },
+                            {
+                                angle: 30.0d,
+                                mirror: 1b,
+                                part: "primordia:eyes_basic",
+                                seg: 0.95d
+                            }
+                        ],
+                        spine: {
+                            length: 1.2d,
+                            segments: [
+                                {
+                                    radius: 0.25d,
+                                    t: 0.0d
+                                },
+                                {
+                                    pitch: -5.0d,
+                                    radius: 0.4d,
+                                    t: 0.5d
+                                },
+                                {
+                                    pitch: 10.0d,
+                                    radius: 0.25d,
+                                    t: 1.0d
+                                }
+                            ]
+                        }
+                    },
+                    detail: "Rekindled the Kiln, calmed the Keeper",
+                    mark: "KINDLER",
+                    stage: "voyage"
+                }
+            ]
+        },
+        unlocked: [
+            "primordia:leg_stout",
+            "primordia:ears_round",
+            "primordia:ears_long",
+            "primordia:eyes_basic",
+            "primordia:ears_pointed",
+            "primordia:mouth_basic"
+        ]
+    },
+    "primordia:form": {
+        data_version: 2,
+        founder: {
+            author: "868fb382-f4dd-432d-a348-0015a896e432",
+            format: 1,
+            id: "380dbd68-21b8-410f-92b3-b713602be8c9",
+            name: "Skitter",
+            paint: {
+                accent: "#A040C0",
+                base: "#2E2A44",
+                detail: "#101018",
+                pattern: "spots"
+            },
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.15d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.5d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.85d
+                },
+                {
+                    part: "primordia:mouth_crusher",
+                    scale: 0.9d,
+                    seg: 1.0d
+                },
+                {
+                    part: "primordia:mammoth_pelt",
+                    seg: 0.5d
+                },
+                {
+                    part: "primordia:lithic_shell",
+                    seg: 0.5d
+                },
+                {
+                    part: "primordia:abyssal_hide",
+                    seg: 0.5d
+                },
+                {
+                    part: "primordia:scoria_crust",
+                    seg: 0.5d
+                },
+                {
+                    part: "primordia:mammoth_pelt",
+                    seg: 0.5d
+                },
+                {
+                    part: "primordia:abyssal_hide",
+                    seg: 0.5d
+                },
+                {
+                    part: "primordia:mammoth_pelt",
+                    seg: 0.5d
+                }
+            ],
+            spine: {
+                length: 1.8d,
+                segments: [
+                    {
+                        radius: 0.25d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: -5.0d,
+                        radius: 0.4d,
+                        t: 0.5d
+                    },
+                    {
+                        pitch: 10.0d,
+                        radius: 0.25d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        genome: {
+            author: "868fb382-f4dd-432d-a348-0015a896e432",
+            format: 1,
+            id: "380dbd68-21b8-410f-92b3-b713602be8c9",
+            name: "Skitter",
+            paint: {
+                accent: "#A040C0",
+                base: "#2E2A44",
+                detail: "#101018",
+                pattern: "spots"
+            },
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.15d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.5d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.85d
+                },
+                {
+                    part: "primordia:mouth_crusher",
+                    scale: 0.9d,
+                    seg: 1.0d
+                },
+                {
+                    part: "primordia:mammoth_pelt",
+                    seg: 0.5d
+                },
+                {
+                    part: "primordia:lithic_shell",
+                    seg: 0.5d
+                },
+                {
+                    part: "primordia:abyssal_hide",
+                    seg: 0.5d
+                },
+                {
+                    part: "primordia:scoria_crust",
+                    seg: 0.5d
+                },
+                {
+                    part: "primordia:mammoth_pelt",
+                    seg: 0.5d
+                },
+                {
+                    part: "primordia:abyssal_hide",
+                    seg: 0.5d
+                },
+                {
+                    part: "primordia:mammoth_pelt",
+                    seg: 0.5d
+                }
+            ],
+            spine: {
+                length: 1.8d,
+                segments: [
+                    {
+                        radius: 0.25d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: -5.0d,
+                        radius: 0.4d,
+                        t: 0.5d
+                    },
+                    {
+                        pitch: 10.0d,
+                        radius: 0.25d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        species: "380dbd68-21b8-410f-92b3-b713602be8c9",
+        stage: "creature"
+    },
+    "primordia:home": [
+        {
+            dimension: "minecraft:overworld",
+            pos: [I; -7697470, -59, 7758761]
+        }
+    ],
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "cd67e611-90e0-4276-adad-a6a635ea9c0b",
+                    evolution: {
+                        generation: 2
+                    },
+                    format: 1,
+                    id: "628e63df-d3a0-4360-8528-d85029e2a1d1",
+                    name: "test-mock-player",
+                    paint: {
+                        accent: "#A6DCBD",
+                        base: "#74903C",
+                        detail: "#1A1E12",
+                        pattern: "belly"
+                    },
+                    parts: [
+                        {
+                            part: "primordia:fin_tail",
+                            scale: 0.8923389328089181d,
+                            seg: 0.0d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            scale: 1.0892657205838423d,
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.607949924609283d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            scale: 1.1278331049713417d,
+                            seg: 0.897734203872132d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            scale: 0.8d,
+                            seg: 0.3d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            scale: 0.8d,
+                            seg: 0.7d
+                        },
+                        {
+                            angle: 100.0d,
+                            mirror: 1b,
+                            part: "primordia:arm_claw",
+                            seg: 0.75d
+                        }
+                    ],
+                    spine: {
+                        length: 0.8254188019249654d,
+                        segments: [
+                            {
+                                radius: 0.157d,
+                                t: 0.0d
+                            },
+                            {
+                                radius: 0.251d,
+                                t: 0.5d
+                            },
+                            {
+                                radius: 0.184d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                body: {
+                    author: "cd67e611-90e0-4276-adad-a6a635ea9c0b",
+                    evolution: {
+                        generation: 2
+                    },
+                    format: 1,
+                    id: "628e63df-d3a0-4360-8528-d85029e2a1d1",
+                    name: "test-mock-player",
+                    paint: {
+                        accent: "#A6DCBD",
+                        base: "#74903C",
+                        detail: "#1A1E12",
+                        pattern: "belly"
+                    },
+                    parts: [
+                        {
+                            part: "primordia:fin_tail",
+                            scale: 0.8923389328089181d,
+                            seg: 0.0d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            scale: 1.0892657205838423d,
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.607949924609283d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            scale: 1.1278331049713417d,
+                            seg: 0.897734203872132d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            scale: 0.8d,
+                            seg: 0.3d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            scale: 0.8d,
+                            seg: 0.7d
+                        },
+                        {
+                            angle: 100.0d,
+                            mirror: 1b,
+                            part: "primordia:arm_claw",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:detail_tail_club",
+                            seg: 0.0d
+                        },
+                        {
+                            part: "primordia:acid_sac",
+                            seg: 0.62d
+                        }
+                    ],
+                    spine: {
+                        length: 0.8254188019249654d,
+                        segments: [
+                            {
+                                radius: 0.157d,
+                                t: 0.0d
+                            },
+                            {
+                                radius: 0.251d,
+                                t: 0.5d
+                            },
+                            {
+                                radius: 0.184d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        chronicle: [
+            {
+                detail: "Forager",
+                kind: "stage",
+                subject: "tide_pool"
+            },
+            {
+                detail: "stages/ashore",
+                kind: "milestone",
+                subject: "Ashore"
+            },
+            {
+                detail: "discover/migration",
+                kind: "milestone",
+                subject: "On the Move"
+            },
+            {
+                detail: "discover/whistle",
+                kind: "milestone",
+                subject: "Pack Leader"
+            },
+            {
+                detail: "discover/egg",
+                kind: "milestone",
+                subject: "Next Generation"
+            },
+            {
+                detail: "stages/ready",
+                kind: "milestone",
+                subject: "Your Kind Is Ready"
+            },
+            {
+                detail: "Adaptive",
+                kind: "stage",
+                subject: "creature"
+            },
+            {
+                detail: "feat/never_fell",
+                kind: "milestone",
+                subject: "Never fell"
+            },
+            {
+                detail: "feat/no_kills",
+                kind: "milestone",
+                subject: "Clean claws"
+            },
+            {
+                detail: "tribe",
+                kind: "founded",
+                subject: "test-mock-player Tribe"
+            },
+            {
+                detail: "stages/founded",
+                kind: "milestone",
+                subject: "A Tribe Is Born"
+            },
+            {
+                detail: "stages/united",
+                kind: "milestone",
+                subject: "The Tribe Stands"
+            },
+            {
+                detail: "town",
+                kind: "founded",
+                subject: "test-mock-player Town"
+            },
+            {
+                day: 1L,
+                detail: "discover/city_won",
+                kind: "milestone",
+                subject: "A City Joins"
+            },
+            {
+                day: 1L,
+                detail: "won by force",
+                kind: "city",
+                subject: "Wyrhaven"
+            },
+            {
+                day: 1L,
+                detail: "stages/star_core",
+                kind: "milestone",
+                subject: "Skyfall"
+            },
+            {
+                day: 1L,
+                detail: "Settler",
+                kind: "stage",
+                subject: "civilization"
+            },
+            {
+                day: 1L,
+                detail: "stages/launch",
+                kind: "milestone",
+                subject: "Lift-off"
+            }
+        ],
+        data_version: 3,
+        dna_by_source: {
+            other: 390,
+            tribe: 250
+        },
+        extras: {
+            tallies: {
+                pool_hunts: 4,
+                stat.money_earned: 500,
+                stat.sieges_won: 1,
+                stat.vehicles_lost: 1
+            },
+            unread: [
+                "page:town_carried",
+                "chronicle",
+                "page:winning"
+            ]
+        },
+        learned: [
+            "prompt:ashore",
+            "page:wellsprings",
+            "lesson:wellspring",
+            "page:winning",
+            "lesson:vehicle",
+            "page:town_sheet",
+            "lesson:begun",
+            "lesson:town",
+            "lesson:city",
+            "page:vehicles",
+            "lesson:begun_nation"
+        ]
+    },
+    "primordia:left_things": {
+        data_version: 1,
+        stacks: [
+            {
+                count: 7,
+                id: "minecraft:oak_log"
+            },
+            {
+                count: 3,
+                id: "minecraft:apple"
+            }
+        ]
+    },
+    "primordia:nest_progress": {
+        data_version: 1,
+        issued_at: 7455L,
+        required_pack: 1,
+        scent_level: 2,
+        scents_up_to: 2,
+        site_dim: "minecraft:overworld",
+        site_x: -7697590,
+        site_z: 7758470
+    },
+    "primordia:old_bones": {
+        bones: [
+            {
+                at: {
+                    dimension: "minecraft:overworld",
+                    pos: [I; -7697484, -58, 7758825]
+                },
+                body: {
+                    author: "e3325a9a-e8b1-44c8-9b03-cd2399800f0e",
+                    format: 1,
+                    id: "2071417c-c7a5-41fe-857e-cdfc520c67a2",
+                    name: "Starter",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                },
+                id: "f1f3f573-7abe-47bf-bd57-b6a065d88b76",
+                kept: [
+                    {
+                        slot: 0,
+                        stack: {
+                            count: 1,
+                            id: "minecraft:diamond_pickaxe"
+                        }
+                    },
+                    {
+                        slot: 20,
+                        stack: {
+                            count: 33,
+                            id: "minecraft:iron_ingot"
+                        }
+                    },
+                    {
+                        slot: 22,
+                        stack: {
+                            count: 33,
+                            id: "minecraft:iron_ingot"
+                        }
+                    },
+                    {
+                        slot: 38,
+                        stack: {
+                            count: 1,
+                            id: "minecraft:iron_chestplate"
+                        }
+                    },
+                    {
+                        slot: 40,
+                        stack: {
+                            count: 7,
+                            id: "minecraft:torch"
+                        }
+                    }
+                ],
+                y: -58.0d
+            },
+            {
+                at: {
+                    dimension: "minecraft:overworld",
+                    pos: [I; -7697480, -58, 7758829]
+                },
+                body: {
+                    author: "e3325a9a-e8b1-44c8-9b03-cd2399800f0e",
+                    format: 1,
+                    id: "2071417c-c7a5-41fe-857e-cdfc520c67a2",
+                    name: "Starter",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                },
+                id: "912663c2-3902-45fa-a0c6-5602c5261635",
+                kept: [
+                    {
+                        slot: 3,
+                        stack: {
+                            count: 4,
+                            id: "minecraft:bread"
+                        }
+                    }
+                ],
+                y: -58.0d
+            }
+        ],
+        data_version: 1
+    },
+    "primordia:party_goods": {
+        data_version: 1,
+        party: [I; -1140939457, -1928442967, -1276876043, 566507653],
+        rows: [
+            {
+                count: 2L,
+                item: {
+                    id: "minecraft:bread"
+                },
+                mc: 3955
+            },
+            {
+                count: 5L,
+                item: {
+                    id: "minecraft:cooked_cod"
+                },
+                mc: 3955
+            },
+            {
+                count: 5L,
+                item: {
+                    id: "minecraft:golden_apple"
+                },
+                mc: 3955
+            },
+            {
+                count: 5L,
+                item: {
+                    id: "minecraft:rotten_flesh"
+                },
+                mc: 3955
+            },
+            {
+                count: 5L,
+                item: {
+                    id: "minecraft:apple"
+                },
+                kept: 1b,
+                mc: 3955
+            }
+        ],
+        town: [I; -1936788143, -1438953684, -2005606554, -1440385556]
+    },
+    "primordia:tide_pool": {
+        data_version: 2,
+        parent: {
+            author: "118bb3d1-4e3b-4a6d-9329-727749b8d218",
+            format: 1,
+            id: "8329c4fc-3d42-4cc6-9cc6-3df79f5400fc",
+            name: "test-mock-player",
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.25d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.75d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    seg: 1.0d
+                },
+                {
+                    angle: 30.0d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    seg: 0.95d
+                }
+            ],
+            spine: {
+                length: 1.2d,
+                segments: [
+                    {
+                        radius: 0.25d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: -5.0d,
+                        radius: 0.4d,
+                        t: 0.5d
+                    },
+                    {
+                        pitch: 10.0d,
+                        radius: 0.25d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        pool: {
+            dimension: "minecraft:overworld",
+            pos: [I; -7697435, -59, 7759007]
+        }
+    }
+}

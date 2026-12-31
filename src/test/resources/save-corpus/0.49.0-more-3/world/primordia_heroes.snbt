@@ -1,0 +1,53 @@
+{
+    DataVersion: 6,
+    Begun: [],
+    Heroes: [
+        {
+            Id: [I; 311819611, 1219972585, -1329452411, 887183366],
+            Kind: "COMPANION",
+            Name: "Leeg",
+            Owner: [I; 2060237955, -888453653, -1565937525, 1650505550],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        scouting: 1,
+                        tactics: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 357.0d
+                },
+                Skills: {
+                    claws: 11.715533980582524d,
+                    scouting: 1.497560975609756d,
+                    tactics: 11.896709816612729d
+                },
+                Today: {
+                    Day: 0L,
+                    Learnt: {
+                        claws: 99,
+                        scouting: 8,
+                        tactics: 250
+                    }
+                }
+            },
+            Unpaid: 0
+        }
+    ],
+    Hired: {}
+}

@@ -1,0 +1,70 @@
+{
+    DataVersion: 1,
+    Intake: {},
+    MilestonesPaid: {},
+    Tribes: [
+        {
+            Chief: [I; -494243990, 1738689748, -1394403186, 1983439178],
+            Copy: {
+                Abilities: [],
+                Diet: "OMNIVORE",
+                Style: "KINDRED"
+            },
+            Dens: 0,
+            Dim: "minecraft:overworld",
+            FinishedHuts: 2,
+            Food: 0,
+            FoundedDay: 0L,
+            FreeHatched: 0,
+            Id: [I; -586461544, -539343344, -1218840325, 1022202996],
+            JoinCounter: 0L,
+            Larders: 0,
+            Members: [],
+            Name: "Oak Tribe",
+            NextFreeHatch: 2000L,
+            Peak: 0,
+            StarvingDays: 0,
+            Totem: [I; -7697445, -59, 7758802]
+        },
+        {
+            Chief: [I; -1669366096, 720849632, -1430904757, -1695420057],
+            Copy: {
+                Abilities: [],
+                Diet: "OMNIVORE",
+                Style: "KINDRED"
+            },
+            Dens: 0,
+            Dim: "minecraft:overworld",
+            FinishedHuts: 2,
+            Food: 0,
+            FoundedDay: 0L,
+            FreeHatched: 0,
+            Id: [I; -181724978, -1033679422, -2056842929, 1287112654],
+            JoinCounter: 2L,
+            Larders: 0,
+            Members: [
+                {
+                    Family: 1b,
+                    Home: "NORTH_EAST:0:2",
+                    Id: [I; -46627751, 473714476, -1089757764, 1377047697],
+                    Joined: 1L,
+                    Kind: "KIN",
+                    Role: "idle"
+                },
+                {
+                    Home: "NORTH_EAST:0:2",
+                    Id: [I; -959811954, 24923482, -1830739193, -1192990276],
+                    Joined: 2L,
+                    Kind: "KIN",
+                    Role: "idle"
+                }
+            ],
+            Name: "Oak Tribe",
+            NextFreeHatch: 2000L,
+            Peak: 2,
+            StarvingDays: 0,
+            Totem: [I; -7697469, -59, 7758841]
+        }
+    ],
+    Version: 1
+}

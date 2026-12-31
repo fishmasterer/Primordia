@@ -1,0 +1,206 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: 0,
+    Air: 300s,
+    ArmorDropChances: [
+        0.085f,
+        0.085f,
+        0.085f,
+        0.085f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {}
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    CustomName: '"Krorosh"',
+    DeathTime: 0s,
+    FallDistance: 0.0f,
+    FallFlying: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    HandDropChances: [
+        0.085f,
+        0.085f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 18.0f,
+    HurtByTimestamp: 0,
+    HurtTime: 0s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 0b,
+    Motion: [
+        0.0d,
+        -0.0784000015258789d,
+        0.0d
+    ],
+    NeoForgeData: {
+        PrimordiaBodyPlan: "worker",
+        PrimordiaPractice: {
+            builder: 600L
+        },
+        PrimordiaPracticeAt: 134058L,
+        PrimordiaServedDay: 1L
+    },
+    OnGround: 1b,
+    PersistenceRequired: 1b,
+    PortalCooldown: 0,
+    Pos: [
+        -7697546.883711054d,
+        -57.0d,
+        7765286.033225175d
+    ],
+    PrimordiaCreature: {
+        bond: {
+            favourite: "minecraft:rabbit",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 150261L, 0L, 0L, -9223372036854775808L, 0L]
+        },
+        colour_variant: -1,
+        data_version: 2,
+        genome: {
+            author: "cd67e611-90e0-4276-adad-a6a635ea9c0b",
+            evolution: {
+                generation: 2
+            },
+            format: 1,
+            id: "628e63df-d3a0-4360-8528-d85029e2a1d1",
+            name: "test-mock-player",
+            paint: {
+                accent: "#A6DCBD",
+                base: "#74903C",
+                detail: "#1A1E12",
+                pattern: "belly"
+            },
+            parts: [
+                {
+                    part: "primordia:fin_tail",
+                    scale: 0.8923389328089181d,
+                    seg: 0.0d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    scale: 1.0892657205838423d,
+                    seg: 1.0d
+                },
+                {
+                    angle: 30.607949924609283d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    scale: 1.1278331049713417d,
+                    seg: 0.897734203872132d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.3d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.7d
+                },
+                {
+                    angle: 100.0d,
+                    mirror: 1b,
+                    part: "primordia:arm_claw",
+                    seg: 0.75d
+                },
+                {
+                    part: "primordia:detail_tail_club",
+                    seg: 0.0d
+                },
+                {
+                    part: "primordia:acid_sac",
+                    seg: 0.62d
+                }
+            ],
+            spine: {
+                length: 0.8254188019249654d,
+                segments: [
+                    {
+                        radius: 0.157d,
+                        t: 0.0d
+                    },
+                    {
+                        radius: 0.251d,
+                        t: 0.5d
+                    },
+                    {
+                        radius: 0.184d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        group_owner: "settlement:d27e0936-d425-4650-b82d-d180220bbe00",
+        order: "follow",
+        tribe_tool: "tribe_mallet",
+        work: {
+            job: "builder",
+            post: [I; -7697555, -60, 7765281]
+        }
+    },
+    PrimordiaGivenName: "Krorosh",
+    Rotation: [
+        303.40662f,
+        0.0f
+    ],
+    Sitting: 0b,
+    UUID: [I; 173989644, 946685682, -1092544852, -409470007],
+    attributes: [
+        {
+            base: 18.0d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 5.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 0.26d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 13.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        }
+    ],
+    id: "primordia:creature"
+}

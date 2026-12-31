@@ -1,0 +1,226 @@
+{
+    DataVersion: 1,
+    Intake: {},
+    MilestonesPaid: {},
+    Tribes: [
+        {
+            Chief: [I; 553883150, 1400981460, -2051997725, 1199454384],
+            Copy: {
+                Abilities: [],
+                Diet: "HERBIVORE",
+                Style: "KINDRED"
+            },
+            Dens: 0,
+            Dim: "minecraft:overworld",
+            FinishedHuts: 0,
+            Food: 0,
+            FoundedDay: 0L,
+            FreeHatched: 4,
+            Id: [I; -1080257909, 1127892427, -1392435257, -1498165461],
+            JoinCounter: 0L,
+            Larders: 0,
+            Members: [],
+            Name: "Pen Tribe",
+            NextFreeHatch: 9223372036854775807L,
+            Peak: 0,
+            StarvingDays: 0,
+            Totem: [I; -7697437, -59, 7758772]
+        },
+        {
+            Chief: [I; 2022915079, -1655747654, -1724046493, -976962158],
+            Copy: {
+                Abilities: [],
+                Diet: "HERBIVORE",
+                Style: "KINDRED"
+            },
+            Dens: 0,
+            Dim: "minecraft:overworld",
+            FinishedHuts: 0,
+            Food: 8,
+            FoundedDay: 0L,
+            FreeHatched: 4,
+            Id: [I; -1508231397, -1860418990, -1304623309, -1140589072],
+            JoinCounter: 0L,
+            Larders: 0,
+            Members: [],
+            Name: "Pen Tribe",
+            NextFreeHatch: 9223372036854775807L,
+            Peak: 0,
+            StarvingDays: 0,
+            Totem: [I; -7697521, -59, 7758785]
+        },
+        {
+            Chief: [I; -1448187450, -1386397181, -1737023621, -565123971],
+            Copy: {
+                Abilities: [],
+                Diet: "HERBIVORE",
+                Style: "KINDRED"
+            },
+            Dens: 0,
+            Dim: "minecraft:overworld",
+            FinishedHuts: 0,
+            Food: 0,
+            FoundedDay: 0L,
+            FreeHatched: 4,
+            Id: [I; -699081721, 970083975, -1704793202, -967219640],
+            JoinCounter: 0L,
+            Larders: 0,
+            Members: [],
+            Name: "Pen Tribe",
+            NextFreeHatch: 9223372036854775807L,
+            Peak: 0,
+            StarvingDays: 0,
+            Totem: [I; -7697509, -59, 7758785]
+        },
+        {
+            Chief: [I; 1281982043, -708358374, -1647225464, 896075574],
+            Copy: {
+                Abilities: [],
+                Diet: "HERBIVORE",
+                Style: "KINDRED"
+            },
+            Dens: 0,
+            Dim: "minecraft:overworld",
+            FinishedHuts: 0,
+            Food: 0,
+            FoundedDay: 0L,
+            FreeHatched: 4,
+            Id: [I; 207929259, -1732293138, -1440254574, -2077097945],
+            JoinCounter: 0L,
+            Larders: 0,
+            Members: [],
+            Name: "Pen Tribe",
+            NextFreeHatch: 9223372036854775807L,
+            Peak: 0,
+            StarvingDays: 0,
+            Totem: [I; -7697497, -59, 7758785]
+        },
+        {
+            Chief: [I; 1958181371, 1933657760, -1231978670, 579284596],
+            Copy: {
+                Abilities: [],
+                Diet: "OMNIVORE",
+                Style: "KINDRED"
+            },
+            Dens: 0,
+            Dim: "minecraft:overworld",
+            FinishedHuts: 2,
+            Food: 0,
+            FoundedDay: 0L,
+            FreeHatched: 0,
+            Id: [I; 1124950900, 450053750, -1182509772, 1073496962],
+            JoinCounter: 0L,
+            Larders: 0,
+            Members: [],
+            Name: "Oak Tribe",
+            NextFreeHatch: 2000L,
+            Peak: 0,
+            StarvingDays: 0,
+            Totem: [I; -7697493, -59, 7759205]
+        },
+        {
+            Chief: [I; -848828911, -1864351114, -1381128538, 904567819],
+            Copy: {
+                Abilities: [
+                    "primordia:swim"
+                ],
+                Body: {
+                    author: "cd67e611-90e0-4276-adad-a6a635ea9c0b",
+                    evolution: {
+                        generation: 2
+                    },
+                    format: 1,
+                    id: "628e63df-d3a0-4360-8528-d85029e2a1d1",
+                    name: "test-mock-player",
+                    paint: {
+                        accent: "#A6DCBD",
+                        base: "#74903C",
+                        detail: "#1A1E12",
+                        pattern: "belly"
+                    },
+                    parts: [
+                        {
+                            part: "primordia:fin_tail",
+                            scale: 0.8923389328089181d,
+                            seg: 0.0d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            scale: 1.0892657205838423d,
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.607949924609283d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            scale: 1.1278331049713417d,
+                            seg: 0.897734203872132d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            scale: 0.8d,
+                            seg: 0.3d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            scale: 0.8d,
+                            seg: 0.7d
+                        }
+                    ],
+                    spine: {
+                        length: 0.8254188019249654d,
+                        segments: [
+                            {
+                                radius: 0.157d,
+                                t: 0.0d
+                            },
+                            {
+                                radius: 0.251d,
+                                t: 0.5d
+                            },
+                            {
+                                radius: 0.184d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                },
+                Diet: "OMNIVORE",
+                Style: "NONE"
+            },
+            Dens: 0,
+            Dim: "minecraft:overworld",
+            FinishedHuts: 0,
+            Food: 300,
+            FoundedDay: 0L,
+            FreeHatched: 0,
+            Id: [I; -763492042, -735754672, -1204956800, 571194880],
+            JoinCounter: 2L,
+            Larders: 0,
+            Members: [
+                {
+                    Id: [I; -831646659, -1838723999, -1372554035, 631912514],
+                    Joined: 1L,
+                    Kind: "COMPANION",
+                    Role: "idle"
+                },
+                {
+                    Id: [I; 1506920711, 818038398, -1356919129, 1816125706],
+                    Joined: 2L,
+                    Kind: "COMPANION",
+                    Role: "idle"
+                }
+            ],
+            Name: "test-mock-player Tribe",
+            NextFreeHatch: 123513L,
+            Peak: 2,
+            StarvingDays: 0,
+            Totem: [I; -7697555, -60, 7765281]
+        }
+    ],
+    Version: 1
+}

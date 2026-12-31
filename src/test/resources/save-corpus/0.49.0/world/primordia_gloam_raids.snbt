@@ -1,0 +1,11 @@
+{
+    DataVersion: 1,
+    Towns: {
+        c00c538f-09a7-45dc-894b-3fd488333aad: {
+            Colony: "",
+            Day: 0L,
+            Wins: 1,
+            Won: 0L
+        }
+    }
+}

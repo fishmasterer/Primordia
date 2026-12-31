@@ -1,0 +1,57 @@
+{
+    DataVersion: 3,
+    Parties: [
+        {
+            Captives: [
+                {
+                    Home: "city/5a6a06d5-7a58-443c-9ee5-5bec39b09cd0",
+                    Hurt: [L;],
+                    Id: [I; 1469201830, 1216562791, -1899472539, -1563837827],
+                    Rank: "LEVY",
+                    Size: 2,
+                    Species: [I; 1479116717, 478628652, -1459146043, -2001715616],
+                    Troop: "meadow_levy",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Dim: "minecraft:overworld",
+            Food: 3000,
+            Hungry: 0,
+            Id: [I; -930545300, -763082693, -1868090134, -1102240360],
+            Leader: [I; -1850573480, -906473967, -1651582938, -2136231720],
+            LedBy: "PLAYER",
+            Spirit: 0.7017470082261632d,
+            Stacks: [
+                {
+                    Home: "settlement/274d7d3b-23dc-4765-80f0-076f58bc1f79",
+                    Hurt: [L;],
+                    Id: [I; 941272272, -1951576498, -1494802404, -1255587564],
+                    Rank: "LEVY",
+                    Size: 8,
+                    Species: [I; -2016501471, 1341474245, -2087647327, -2073771574],
+                    Troop: "prongs",
+                    Unpaid: 0,
+                    Xp: 194
+                }
+            ],
+            State: "MARCH",
+            Town: [I; 659389755, 601638757, -2131753105, 1488723833],
+            Willing: [
+                {
+                    Home: "city/5a6a06d5-7a58-443c-9ee5-5bec39b09cd0",
+                    Hurt: [L;],
+                    Id: [I; 1226743163, -1505542068, -1619756754, 824321933],
+                    Rank: "LEVY",
+                    Size: 2,
+                    Species: [I; 959500420, 883901876, -1779592518, -639538479],
+                    Troop: "meadow_levy",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            X: -7697432.0d,
+            Z: 7758751.0d
+        }
+    ]
+}

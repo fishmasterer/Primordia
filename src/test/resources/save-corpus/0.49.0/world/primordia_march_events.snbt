@@ -1,0 +1,30 @@
+{
+    DataVersion: 1,
+    Players: {
+        12efe4e5-c794-4813-82d9-073d1695d4c5: {
+            Asks: "hunt",
+            Last: {
+                hunt: 0L
+            },
+            Next: 4L,
+            Since: 0L
+        },
+        98ff0a08-c1d3-4b84-8910-c028a8b9dc95: {
+            Asks: "debt",
+            City: "87f9d6f5-9e5a-18f5-22e2-ceef3d019832",
+            Last: {
+                debt: 0L
+            },
+            Next: 2L,
+            Since: 0L
+        },
+        d36650c5-2e07-499e-a416-8d948ab001b1: {
+            Asks: "hunt",
+            Last: {
+                hunt: 0L
+            },
+            Next: 4L,
+            Since: 0L
+        }
+    }
+}

@@ -1,0 +1,41 @@
+{
+    DataVersion: 1,
+    Placed: {},
+    Towns: {
+        01b9690c-9b7b-4d7e-9b70-78edfd294458: {
+            Done: -1,
+            Edge: 0,
+            Gates: [],
+            Hall: [I; -7697519, -59, 7758969],
+            Yes: 1b
+        },
+        12e5c403-01bd-4c6b-9060-77adb4e8b888: {
+            Done: -1,
+            Edge: 0,
+            Gates: [],
+            Hall: [I; -7697435, -59, 7758956],
+            Yes: 1b
+        },
+        50dcd465-66f6-4be5-903b-a374cb926b1c: {
+            Done: -1,
+            Edge: 0,
+            Gates: [],
+            Hall: [I; -7697483, -59, 7758969],
+            Yes: 1b
+        },
+        93768b92-f583-4bf8-96ea-aec25b8652ed: {
+            Done: -1,
+            Edge: 0,
+            Gates: [],
+            Hall: [I; -7697495, -59, 7758969],
+            Yes: 1b
+        },
+        c00c538f-09a7-45dc-894b-3fd488333aad: {
+            Done: -1,
+            Edge: 0,
+            Gates: [],
+            Hall: [I; -7697507, -59, 7758969],
+            Yes: 1b
+        }
+    }
+}

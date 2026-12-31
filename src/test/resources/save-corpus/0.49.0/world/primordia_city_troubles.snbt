@@ -1,0 +1,22 @@
+{
+    DataVersion: 1,
+    Cities: {
+        8c5149c4-235f-406b-8253-92a2362de30f: {
+            Open: [],
+            Solved: [
+                {
+                    By: "Helpford",
+                    Day: 0L,
+                    Kind: "HUNGER",
+                    Town: "4fe199a4-f3db-4edb-a8ed-a0f54ac6f55c"
+                },
+                {
+                    By: "Helpford",
+                    Day: 0L,
+                    Kind: "GUARDS",
+                    Town: "4fe199a4-f3db-4edb-a8ed-a0f54ac6f55c"
+                }
+            ]
+        }
+    }
+}

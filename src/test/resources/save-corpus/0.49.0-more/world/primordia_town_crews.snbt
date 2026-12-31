@@ -1,0 +1,16 @@
+{
+    DataVersion: 1,
+    Towns: {
+        d27e0936-d425-4650-b82d-d180220bbe00: {
+            Leaders: {},
+            Shares: {},
+            Standings: {
+                builder: {
+                    Better: -1L,
+                    Goals: 9,
+                    Specialty: ""
+                }
+            }
+        }
+    }
+}

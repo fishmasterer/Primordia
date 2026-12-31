@@ -1,0 +1,23 @@
+{
+    DataVersion: 1,
+    Towns: {
+        31161efb-9b49-4d85-b269-7c2bc5da069b: "neighbours",
+        334d0e28-be7c-4653-82cc-7ab4d59c32c1: "colony",
+        47687687-a013-405e-a659-392774cb0b49: "colony",
+        5593630b-1955-4085-bb3d-58d2a9cd92b6: "colony",
+        56a7d359-ee73-4538-a316-054322b64bb0: "colony",
+        59c6b1bc-40ed-4c8c-9751-081a27fb6b3e: "colony",
+        5c53a858-dbe7-4c1e-8143-69e1a2296fe6: "colony",
+        665fe36a-a8c5-4552-ab64-1bbca1efe8f5: "colony",
+        705a7339-05ff-41a7-8563-568e8e7865b5: "colony",
+        70b68c8d-de00-4582-9ba7-418ca86117b2: "neighbours",
+        aa8de225-f242-4805-aaee-07961c8e49fe: "colony",
+        b57428c7-8c98-47df-9be0-e061ce3f5b3d: "neighbours",
+        b64f6dc3-9ab3-4247-8f07-546bceabc006: "colony",
+        c3cf6525-d99d-4b1a-aa2e-8ad494f429bc: "colony",
+        c7bcfcb6-1fc7-4dd7-83e2-48687dabf64d: "colony",
+        cbaa693e-d99c-42f7-a8d9-24d2ba710655: "colony",
+        eb3179d9-eb9f-4d9d-add2-e22755995c2c: "colony",
+        f0c33484-e4fd-4dda-9483-174179118973: "colony"
+    }
+}

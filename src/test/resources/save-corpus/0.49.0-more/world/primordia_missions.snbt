@@ -1,0 +1,18 @@
+{
+    DataVersion: 1,
+    Towns: {
+        3d1fa1da-3748-4800-9e87-be1bd773218e: [
+            {
+                At: -2115854240100986940L,
+                Due: 2L,
+                From: 0,
+                Giver: "66d4996c-b1c0-b800-25c4-169cf7a3f819",
+                Kind: "ESCORT",
+                Sprung: 1b,
+                State: "ACTIVE",
+                Target: "",
+                Window: 0L
+            }
+        ]
+    }
+}

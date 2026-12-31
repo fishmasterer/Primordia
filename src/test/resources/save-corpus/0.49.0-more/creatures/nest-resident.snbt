@@ -1,0 +1,200 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: 0,
+    Air: 300s,
+    ArmorDropChances: [
+        0.085f,
+        0.085f,
+        0.085f,
+        0.085f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {}
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    CustomName: '"Drian"',
+    DeathTime: 0s,
+    FallDistance: 0.03108263f,
+    FallFlying: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    HandDropChances: [
+        0.085f,
+        0.085f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 39.6f,
+    HurtByTimestamp: 0,
+    HurtTime: 0s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 0b,
+    Motion: [
+        -0.04844357626587563d,
+        -0.02797436666473651d,
+        0.08008917061511224d
+    ],
+    NeoForgeData: {},
+    OnGround: 0b,
+    Owner: [I; -1117176432, -1268691254, -1169667103, 1174472902],
+    PersistenceRequired: 0b,
+    PortalCooldown: 0,
+    Pos: [
+        -7697502.16593238d,
+        7.7980603975227325d,
+        7759262.41333964d
+    ],
+    PrimordiaCreature: {
+        bond: {
+            favourite: "minecraft:melon_slice",
+            lived: "4|0",
+            times: [L; 0L, -4611686018427387904L, 160L, 0L, 46568L, 0L, 0L, -9223372036854775808L, 0L]
+        },
+        colour_variant: -1,
+        data_version: 2,
+        genome: {
+            author: "bd693d90-b461-4eca-ba48-4be1460108c6",
+            format: 1,
+            id: "523f7060-6c0b-4ddb-864d-60dee0fe22fc",
+            name: "Starter",
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.25d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.75d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    seg: 1.0d
+                },
+                {
+                    angle: 30.0d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    seg: 0.95d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:arm_grasper",
+                    seg: 0.8d
+                },
+                {
+                    angle: 92.0d,
+                    mirror: 1b,
+                    part: "primordia:gill_slits",
+                    seg: 0.88d
+                }
+            ],
+            spine: {
+                length: 1.2d,
+                segments: [
+                    {
+                        radius: 0.25d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: -5.0d,
+                        radius: 0.4d,
+                        t: 0.5d
+                    },
+                    {
+                        pitch: 10.0d,
+                        radius: 0.25d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        kept_at: -2115874306186915839L,
+        moult_day: 0L,
+        nest: {
+            pin: "hunter",
+            role: "hunter"
+        },
+        order: "nest",
+        work: {
+            carried: [
+                {
+                    count: 1,
+                    id: "minecraft:cod"
+                }
+            ],
+            job: "idle"
+        }
+    },
+    PrimordiaGivenName: "Drian",
+    Rotation: [
+        32.53441f,
+        0.0f
+    ],
+    Sitting: 0b,
+    UUID: [I; 1587353523, -383957321, -1600288092, 730998692],
+    attributes: [
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.step_height"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 0.0d,
+            id: "primordia:prowess"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 39.6d,
+            id: "minecraft:generic.max_health"
+        }
+    ],
+    id: "primordia:creature"
+}
