@@ -1,0 +1,10 @@
+{
+    DataVersion: 1,
+    Towns: {
+        9735615d-13ce-48eb-b098-4103fbb7c460: {
+            market: 0,
+            park: 0,
+            temple: 0
+        }
+    }
+}

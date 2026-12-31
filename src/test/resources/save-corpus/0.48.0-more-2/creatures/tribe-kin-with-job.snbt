@@ -1,0 +1,206 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: 0,
+    Air: 300s,
+    ArmorDropChances: [
+        0.085f,
+        0.085f,
+        0.085f,
+        0.085f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {}
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    CustomName: '"Chiakreez"',
+    DeathTime: 0s,
+    FallDistance: 0.0f,
+    FallFlying: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    HandDropChances: [
+        0.085f,
+        0.085f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 12.0f,
+    HurtByTimestamp: 0,
+    HurtTime: 0s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 0b,
+    Motion: [
+        0.0d,
+        -0.0784000015258789d,
+        0.0d
+    ],
+    NeoForgeData: {
+        PrimordiaBodyPlan: "worker",
+        PrimordiaPractice: {
+            builder: 600L
+        },
+        PrimordiaPracticeAt: 133742L,
+        PrimordiaServedDay: 1L
+    },
+    OnGround: 1b,
+    PersistenceRequired: 1b,
+    PortalCooldown: 0,
+    Pos: [
+        -7697445.289822604d,
+        -60.0d,
+        7765117.352330165d
+    ],
+    PrimordiaCreature: {
+        bond: {
+            favourite: "minecraft:beetroot",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 150359L, 0L, 0L, -9223372036854775808L, 0L]
+        },
+        colour_variant: -1,
+        data_version: 2,
+        genome: {
+            author: "b1284a3f-c936-43c4-9091-714b91363096",
+            evolution: {
+                generation: 2
+            },
+            format: 1,
+            id: "e577d541-cb50-48cf-8e6f-451b2c490690",
+            name: "test-mock-player",
+            paint: {
+                accent: "#D97370",
+                base: "#CC4F83",
+                detail: "#23151B",
+                pattern: "stripes"
+            },
+            parts: [
+                {
+                    part: "primordia:fin_tail",
+                    scale: 0.9624983169869676d,
+                    seg: 0.0d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    scale: 0.9089795142193959d,
+                    seg: 1.0d
+                },
+                {
+                    angle: 49.23228333317897d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    scale: 1.0418164782515111d,
+                    seg: 0.8750936127332621d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.3d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.7d
+                },
+                {
+                    angle: 100.0d,
+                    mirror: 1b,
+                    part: "primordia:arm_claw",
+                    seg: 0.75d
+                },
+                {
+                    part: "primordia:detail_tail_club",
+                    seg: 0.0d
+                },
+                {
+                    part: "primordia:acid_sac",
+                    seg: 0.62d
+                }
+            ],
+            spine: {
+                length: 0.9541653442213434d,
+                segments: [
+                    {
+                        radius: 0.094d,
+                        t: 0.0d
+                    },
+                    {
+                        radius: 0.199d,
+                        t: 0.5d
+                    },
+                    {
+                        radius: 0.133d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        group_owner: "settlement:dcf86d2a-1be4-4583-bab9-07cd2f711c77",
+        order: "follow",
+        tribe_tool: "tribe_mallet",
+        work: {
+            job: "builder",
+            post: [I; -7697452, -60, 7765089]
+        }
+    },
+    PrimordiaGivenName: "Chiakreez",
+    Rotation: [
+        28.05191f,
+        27.62088f
+    ],
+    Sitting: 0b,
+    UUID: [I; -1210877079, 233393256, -1486237918, -1599193863],
+    attributes: [
+        {
+            base: 12.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 16.0d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 0.27d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 5.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 13.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        }
+    ],
+    id: "primordia:creature"
+}

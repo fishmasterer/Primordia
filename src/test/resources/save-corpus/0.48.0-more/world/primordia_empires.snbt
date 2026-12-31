@@ -1,0 +1,75 @@
+{
+    DataVersion: 1,
+    AllyGifts: [],
+    Beaten: {},
+    CordonDay: {},
+    CordonFirsts: [],
+    FirstSales: {
+        b876277e-334e-4090-92e1-fc4bf63aadc5: [
+            "moonsalt"
+        ]
+    },
+    Glut: {
+        "exchange|primordia:realm_1|moonsalt": [L; 2L, 0L]
+    },
+    LastDawn: 0L,
+    News: [
+        {
+            A: "primordia:vashti",
+            B: "",
+            Day: 0L,
+            Kind: "STAR_SETTLED",
+            Planet: "#202"
+        },
+        {
+            A: "primordia:vashti",
+            B: "",
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#202"
+        },
+        {
+            A: "primordia:korrund",
+            B: "town:0c2c2490-19be-4f20-beda-66711c30d935",
+            Day: 0L,
+            Kind: "STAR_GIVEN",
+            Planet: "#225"
+        },
+        {
+            A: "primordia:realm_1",
+            B: "town:3cd2bdac-fbda-4385-8cff-118d410d3477",
+            Day: 0L,
+            Kind: "STAR_GIVEN",
+            Planet: "#239"
+        }
+    ],
+    Owners: {
+        "primordia:brumal": "primordia:korrund",
+        "primordia:hush": "primordia:vashti",
+        "primordia:loft": "primordia:vashti",
+        "primordia:scald": "primordia:korrund",
+        "primordia:selke": "primordia:lumen",
+        "primordia:verdance": "primordia:tessellate"
+    },
+    PartyDay: {},
+    Sites: {
+        "primordia:hush": {
+            Dim: "minecraft:the_nether",
+            Pos: -264475423460769663L
+        }
+    },
+    Stock: {},
+    Stores: {
+        "0e7af07f-5cea-418b-a9b9-de33d8a95f6d|primordia:galaxy/gametest-away/0": [L; 15L, 0L],
+        "11d1d59a-e89f-46f9-bf3c-32071cf5eeb0|primordia:galaxy/gametest-kit-spot/0": [L; 4L, 0L],
+        "24098ab3-99a8-411a-9b12-466a1eb0796b|primordia:galaxy/gametest-shared/0": [L; 0L, 0L],
+        "24098ab3-99a8-411a-9b12-466a1eb0796b|primordia:galaxy/gametest-shared/0#2": [L; 0L, 0L],
+        "30c79ab8-e65b-4f94-a7b9-977c35d13577|primordia:galaxy/gametest-shared/0": [L; 0L, 0L],
+        "34e0e6be-3e75-4ac4-af78-65ebcfb599e7|primordia:galaxy/gametest-builds/0": [L; 0L, 0L],
+        "56097479-5505-4bd4-9c14-50baf0001e71|primordia:galaxy/gametest-swap/0": [L; 0L, 0L],
+        "863e04c0-9645-4a28-acf0-05ed12a907e1|primordia:galaxy/gametest-cargo/0": [L; 0L, 0L],
+        "863e04c0-9645-4a28-acf0-05ed12a907e1|primordia:galaxy/gametest-cargo/0#2": [L; 0L, 0L],
+        "afa5d08d-8e3d-412c-b130-a886daa11b21|primordia:galaxy/gametest-climate/0": [L; 0L, 0L],
+        "f55fa3cd-46f1-4860-a7ac-8ca12b581f1f|primordia:galaxy/gametest-marks11765/0": [L; 0L, 0L]
+    }
+}

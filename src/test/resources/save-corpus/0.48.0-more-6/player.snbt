@@ -1,0 +1,259 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 431,
+        lifetime_dna: 331,
+        stages: {
+            creature: {
+                goals: {
+                    apex_dealt: 1b,
+                    hunts: {
+                        clawed: [
+                            "JUNGLE"
+                        ],
+                        dealt: [
+                            "JUNGLE"
+                        ],
+                        defeated: [
+                            "JUNGLE"
+                        ]
+                    }
+                },
+                predator_acts: 1
+            }
+        },
+        unlocked: [
+            "primordia:mouth_basic",
+            "primordia:arm_claw",
+            "primordia:eyes_basic",
+            "primordia:ears_long",
+            "primordia:ears_pointed",
+            "primordia:leg_stout",
+            "primordia:leg_fast",
+            "primordia:ears_round"
+        ]
+    },
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "139bf41f-7a87-4402-9988-80dd0d086285",
+                    format: 1,
+                    id: "fb370764-bb50-43e4-b51b-a325d306c919",
+                    name: "test-mock-player",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                },
+                day: 1L
+            }
+        ],
+        book_given: 1b,
+        chronicle: [
+            {
+                day: 1L,
+                detail: "stages/ready",
+                kind: "milestone",
+                subject: "Your Kind Is Ready"
+            },
+            {
+                day: 1L,
+                detail: "Landborn",
+                kind: "stage",
+                subject: "tide_pool"
+            },
+            {
+                day: 1L,
+                detail: "Adaptive",
+                kind: "stage",
+                subject: "creature"
+            },
+            {
+                day: 1L,
+                detail: "feat/never_fell",
+                kind: "milestone",
+                subject: "Never fell"
+            },
+            {
+                day: 1L,
+                detail: "feat/no_kills",
+                kind: "milestone",
+                subject: "Clean claws"
+            },
+            {
+                day: 1L,
+                detail: "stages/united",
+                kind: "milestone",
+                subject: "The Tribe Stands"
+            },
+            {
+                day: 1L,
+                detail: "town",
+                kind: "founded",
+                subject: "Oakmere"
+            },
+            {
+                day: 1L,
+                detail: "Settler",
+                kind: "stage",
+                subject: "civilization"
+            },
+            {
+                day: 1L,
+                detail: "stages/launch",
+                kind: "milestone",
+                subject: "Lift-off"
+            },
+            {
+                day: 1L,
+                detail: "efd449cd-74fa-67a9-6fbc-b9c7a78396e5",
+                kind: "met",
+                subject: "Drupid"
+            },
+            {
+                day: 1L,
+                detail: "efd449cd-74fa-67a9-6fbc-b9c7a78396e5",
+                kind: "hunted",
+                subject: "Drupid"
+            },
+            {
+                day: 1L,
+                detail: "feba2d74-f4e7-c808-3507-d17272a43b45",
+                kind: "met",
+                subject: "Jorra"
+            },
+            {
+                day: 1L,
+                detail: "feba2d74-f4e7-c808-3507-d17272a43b45",
+                kind: "hunted",
+                subject: "Jorra"
+            },
+            {
+                day: 1L,
+                detail: "137d2e2c-351d-3e9c-8b33-1ee0ee515153",
+                kind: "met",
+                subject: "Snador"
+            },
+            {
+                day: 1L,
+                detail: "137d2e2c-351d-3e9c-8b33-1ee0ee515153",
+                kind: "hunted",
+                subject: "Snador"
+            },
+            {
+                day: 1L,
+                detail: "64d38918-b9d7-5d6c-f3df-28541d2fc301",
+                kind: "met",
+                subject: "Kelmel"
+            },
+            {
+                day: 1L,
+                detail: "64d38918-b9d7-5d6c-f3df-28541d2fc301",
+                kind: "hunted",
+                subject: "Kelmel"
+            },
+            {
+                day: 1L,
+                detail: "01f375d4-9391-ade2-738f-cb7d01fc36a5",
+                kind: "met",
+                subject: "Yarsa"
+            },
+            {
+                day: 1L,
+                detail: "01f375d4-9391-ade2-738f-cb7d01fc36a5",
+                kind: "hunted",
+                subject: "Yarsa"
+            }
+        ],
+        data_version: 3,
+        dna_by_source: {
+            hunting: 5
+        },
+        extras: {
+            tallies: {
+                stat.since: -1
+            },
+            unread: [
+                "species:efd449cd-74fa-67a9-6fbc-b9c7a78396e5",
+                "species:feba2d74-f4e7-c808-3507-d17272a43b45",
+                "page:town_carried",
+                "chronicle",
+                "species:64d38918-b9d7-5d6c-f3df-28541d2fc301",
+                "species:137d2e2c-351d-3e9c-8b33-1ee0ee515153",
+                "species:01f375d4-9391-ade2-738f-cb7d01fc36a5"
+            ]
+        },
+        species: {
+            01f375d4-9391-ade2-738f-cb7d01fc36a5: {
+                first_met_day: 1L,
+                hunted: 1,
+                name: "Yarsa",
+                study: 0
+            },
+            137d2e2c-351d-3e9c-8b33-1ee0ee515153: {
+                first_met_day: 1L,
+                hunted: 1,
+                name: "Snador",
+                study: 0
+            },
+            64d38918-b9d7-5d6c-f3df-28541d2fc301: {
+                first_met_day: 1L,
+                hunted: 1,
+                name: "Kelmel",
+                study: 0
+            },
+            efd449cd-74fa-67a9-6fbc-b9c7a78396e5: {
+                first_met_day: 1L,
+                hunted: 1,
+                name: "Drupid",
+                study: 0
+            },
+            feba2d74-f4e7-c808-3507-d17272a43b45: {
+                first_met_day: 1L,
+                hunted: 1,
+                name: "Jorra",
+                study: 0
+            }
+        }
+    }
+}

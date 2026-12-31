@@ -1,0 +1,113 @@
+{
+    DataVersion: 1,
+    Bets: {
+        333ef323-160b-4044-8b21-a1e0a7105919: 40
+    },
+    Day: 0L,
+    Open: {
+        a25e7225-83fa-423a-9b21-bde5474c61f3: {
+            City: [I; -1570868699, -2080751046, -1692287515, 1196188147],
+            Day: 0L,
+            Lords: 1,
+            Prize: {
+                Design: "maul_tail.109/plate_collar.107/braced_tail.103/fin_root.102",
+                Quality: "plain"
+            },
+            Rivals: [
+                {
+                    From: "Testholm",
+                    Grade: 5,
+                    Name: "Cheeshok",
+                    Species: [I; 1145676545, 520572205, -1206800327, 718028443]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 4,
+                    Name: "Piashek",
+                    Species: [I; 1145676545, 520572205, -1206800327, 718028443]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 3,
+                    Name: "Seeshoth",
+                    Species: [I; 1145676545, 520572205, -1206800327, 718028443]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 3,
+                    Name: "Chesh",
+                    Species: [I; 1145676545, 520572205, -1206800327, 718028443]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 3,
+                    Name: "Krokrian",
+                    Species: [I; 1145676545, 520572205, -1206800327, 718028443]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 3,
+                    Name: "Siakroth",
+                    Species: [I; 1145676545, 520572205, -1206800327, 718028443]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 3,
+                    Name: "Chiarok",
+                    Species: [I; 1145676545, 520572205, -1206800327, 718028443]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Son",
+                    Species: [I; 1145676545, 520572205, -1206800327, 718028443]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Chiapok",
+                    Species: [I; 1145676545, 520572205, -1206800327, 718028443]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Sereesh",
+                    Species: [I; 1145676545, 520572205, -1206800327, 718028443]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Cheesheez",
+                    Species: [I; 1145676545, 520572205, -1206800327, 718028443]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Sheechez",
+                    Species: [I; 1145676545, 520572205, -1206800327, 718028443]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Siaz",
+                    Species: [I; 1145676545, 520572205, -1206800327, 718028443]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Peshiaz",
+                    Species: [I; 1145676545, 520572205, -1206800327, 718028443]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 1,
+                    Name: "Pechiaz",
+                    Species: [I; 1145676545, 520572205, -1206800327, 718028443]
+                }
+            ],
+            Seed: -8745264716881186456L
+        }
+    },
+    Practised: {},
+    Won: {}
+}

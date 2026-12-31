@@ -1,0 +1,164 @@
+{
+    DataVersion: 7,
+    Garages: [],
+    Posts: [],
+    Towns: [
+        {
+            Builds: [],
+            Fleet: [
+                {
+                    Design: [I; 153923623, -2062136555, -2118851143, -1941647195],
+                    Domain: "land",
+                    Harvests: 0b,
+                    Id: [I; -906200423, -209696430, -1332722781, 97571320],
+                    Name: "Stage"
+                }
+            ],
+            Lost: [],
+            Shelf: [
+                {
+                    Author: "",
+                    Code: "v3|m1|Stage wagon|9c6b3c,e8dcc0||v_wheel=0024,402;v_low_timber=102,202,302,103,203,303;v_bench=212;v_stage=122",
+                    Created: 0L,
+                    Id: [I; 153923623, -2062136555, -2118851143, -1941647195],
+                    Locked: 0b,
+                    Name: "Stage wagon",
+                    Updated: 0L
+                }
+            ],
+            Town: [I; 846312234, 1372603214, -1547716635, 737109605],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [
+                {
+                    Domain: "land",
+                    Harvests: 0b,
+                    Id: [I; 2078303804, -1742583845, -1451298146, 234261862],
+                    Name: "Gone off"
+                }
+            ],
+            Lost: [],
+            Shelf: [],
+            Town: [I; -1608097199, 750078796, -1419226025, -2070087244],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 2058222142, 557467150, -1207440568, -1042334952],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [
+                {
+                    Cargo: [
+                        "3 Wheat"
+                    ],
+                    Code: "v3|m1|Hauler|9c6b3c,e8dcc0||v_beam=202,204;v_wheel=1034,303;v_bed=203;v_crate=213;v_bench=214",
+                    Day: 1L,
+                    Dim: "minecraft:overworld",
+                    How: "Hauler was killed",
+                    Id: [I; -370997870, -420853183, -1801774459, 2124648506],
+                    Plate: {
+                        Built: 0L,
+                        Far: 0.0d,
+                        Fights: 0,
+                        Loads: 0,
+                        Rebuilt: 0
+                    },
+                    Pos: [I; -7697470, -20, 7759263]
+                },
+                {
+                    Cargo: [],
+                    Code: "v3|m1|Hauler|9c6b3c,e8dcc0||v_beam=202,204;v_wheel=1034,303;v_bed=203;v_crate=213;v_bench=214",
+                    Day: 1L,
+                    Dim: "minecraft:overworld",
+                    How: "Hauler was killed",
+                    Id: [I; -86768108, 1765494647, -2023637207, 290459224],
+                    Plate: {
+                        Built: 0L,
+                        Far: 0.0d,
+                        Fights: 0,
+                        Loads: 0,
+                        Rebuilt: 0
+                    },
+                    Pos: [I; -7697470, -20, 7759263]
+                },
+                {
+                    Cargo: [
+                        "40 Wheat"
+                    ],
+                    Code: "v3|m1|Hauler|9c6b3c,e8dcc0||v_beam=202,204;v_wheel=1034,303;v_bed=203;v_crate=213;v_bench=214",
+                    Day: 1L,
+                    Dim: "minecraft:overworld",
+                    How: "Hauler was killed",
+                    Id: [I; 2782356, -41990952, -1321764705, -1946263923],
+                    Plate: {
+                        Built: 0L,
+                        Far: 0.0d,
+                        Fights: 0,
+                        Loads: 0,
+                        Rebuilt: 0
+                    },
+                    Pos: [I; -7697470, -20, 7759263]
+                }
+            ],
+            Shelf: [],
+            Town: [I; -1068484949, 1548570437, -1886917316, -1174026941],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 1469450614, -184008295, -1123774385, 982076430],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 1085254759, -1345894213, -1778885582, -2052375363],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 1342705727, 2141012711, -1690354843, -51425438],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; -110536221, 1244349460, -1245154634, 1292204980],
+            Wrecks: []
+        },
+        {
+            Builds: [
+                {
+                    Dim: "minecraft:overworld",
+                    Domain: "land",
+                    Harvests: 0b,
+                    Pos: [I; -7697506, -20, 7759282]
+                }
+            ],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 597149196, 632178606, -1240807324, 1720767982],
+            Wrecks: []
+        }
+    ]
+}

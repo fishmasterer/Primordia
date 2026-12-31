@@ -1,0 +1,57 @@
+{
+    DataVersion: 1,
+    Chiefs: {
+        0e79e3b7-5b30-49db-b211-f67c0379f540: {
+            Next: 0L,
+            Open: {
+                Prize: "needle_teeth.109/wrapped_brow.109/broad_jaw.98/stub_hinge.107",
+                Quality: "fine",
+                Rivals: [
+                    {
+                        From: "Velelvin Tribe",
+                        Grade: 1,
+                        Name: "Her",
+                        Species: [I; -510266997, 695268120, -1479241680, 1542383804]
+                    },
+                    {
+                        From: "Vorix Tribe",
+                        Grade: 2,
+                        Name: "Pag",
+                        Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                    },
+                    {
+                        From: "Nybo Tribe",
+                        Grade: 2,
+                        Name: "Brouk",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Orwold Tribe",
+                        Grade: 1,
+                        Name: "Kraichais",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Yarix Tribe",
+                        Grade: 4,
+                        Name: "Haidaith",
+                        Species: [I; 1335291525, 1867000418, -544141566, -784889887]
+                    },
+                    {
+                        From: "Velelvin Tribe",
+                        Grade: 3,
+                        Name: "Levek",
+                        Species: [I; -510266997, 695268120, -1479241680, 1542383804]
+                    },
+                    {
+                        From: "Vorix Tribe",
+                        Grade: 3,
+                        Name: "Pu",
+                        Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                    }
+                ],
+                Seed: 8464986125621537201L
+            }
+        }
+    }
+}

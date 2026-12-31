@@ -1,0 +1,53 @@
+{
+    DataVersion: 6,
+    Begun: [],
+    Heroes: [
+        {
+            Id: [I; 186611597, 966082939, -1976956191, 2121973284],
+            Kind: "COMPANION",
+            Name: "Briath",
+            Owner: [I; 487533332, -1139654205, -1537648604, 784971362],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        scouting: 1,
+                        tactics: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 306.0d
+                },
+                Skills: {
+                    claws: 7.415625d,
+                    scouting: 2.3245283018867924d,
+                    tactics: 11.896709816612729d
+                },
+                Today: {
+                    Day: 0L,
+                    Learnt: {
+                        claws: 42,
+                        scouting: 14,
+                        tactics: 250
+                    }
+                }
+            },
+            Unpaid: 0
+        }
+    ],
+    Hired: {}
+}

@@ -1,0 +1,173 @@
+{
+    DataVersion: 2,
+    Books: {
+        17b346a4-fc99-4106-8bf8-07b737140832: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "long_hook.100/plain_cuff.100/forearm.100/no_spur.100",
+                    From: "test",
+                    Id: [I; -463894700, 1898333046, -1652517803, 83665862],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "nippers.100/plain_brow.100/broad_jaw.100/plain_hinge.100",
+                    From: "test",
+                    Id: [I; 941743911, -2105392615, -1726061756, 1540838322],
+                    Quality: "plain",
+                    Wearer: [I; 397624996, -57065210, -1946679369, 924059698],
+                    Won: 1b
+                }
+            ]
+        },
+        1ba74806-002f-4e32-a102-5f392e98069c: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "thorn_dart.100/plain_muzzle.100/reed_barrel.100/plain_sac.100",
+                    From: "test",
+                    Id: [I; 678808022, -307802297, -2046498908, -794561318],
+                    Quality: "plain",
+                    Wearer: [I; 1863237435, 342444931, -1968838519, 1450125077],
+                    Won: 1b
+                }
+            ]
+        },
+        1df2d605-b91f-4ec9-9016-8e6576177f6f: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "grinders.100/plain_brow.100/broad_jaw.100/plain_hinge.100",
+                    From: "test",
+                    Id: [I; 1862942997, -1692382471, -1671142422, 910031886],
+                    Quality: "plain",
+                    Wearer: [I; 494999309, -1364374835, -1236382027, -1446059273],
+                    Won: 1b
+                }
+            ]
+        },
+        44141ff4-0d68-4748-9ad2-24cc3228073a: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: []
+        },
+        7f76a825-6f70-43de-878d-1405df26f97a: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "thorn_dart.100/plain_muzzle.100/reed_barrel.100/plain_sac.100",
+                    From: "test",
+                    Id: [I; -480865497, 109201446, -1173190149, 467854976],
+                    Quality: "plain",
+                    Wearer: [I; 2138482725, 1869628382, -2020797435, -551093894],
+                    Won: 1b
+                }
+            ]
+        },
+        8f8bdce8-ba95-44d2-bd60-e927b0f2afb7: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "pellet.100/plain_muzzle.100/reed_barrel.100/plain_sac.100",
+                    From: "test",
+                    Id: [I; 1945223927, -1628025116, -1158700314, -949362540],
+                    Quality: "plain",
+                    Wearer: [I; -1886659352, -1164622638, -1117722329, -1326272585],
+                    Won: 1b
+                }
+            ]
+        },
+        986f4b50-f6af-4f4b-946a-801518f14ecd: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "needle_teeth.100/wrapped_brow.102/broad_jaw.96/stub_hinge.94",
+                    From: "Foeholm",
+                    Id: [I; -448970826, -1413201329, -1078510013, -1970669938],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        a6ac4ffc-6964-467e-81e2-07c6657c9885: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "splinters.100/plain_muzzle.100/reed_barrel.100/plain_sac.100",
+                    From: "test",
+                    Id: [I; 637447906, -771145167, -1378083983, 775676252],
+                    Quality: "plain",
+                    Wearer: [I; -1498656772, 1768179326, -2115893306, 1702664325],
+                    Won: 1b
+                }
+            ]
+        },
+        b664181f-b270-4b50-8999-4ec673cf3682: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "splinters.100/plain_muzzle.100/reed_barrel.100/plain_sac.100",
+                    From: "test",
+                    Id: [I; -1800041080, 861947507, -1975678750, -1695488642],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "long_hook.100/plain_cuff.100/forearm.100/no_spur.100",
+                    From: "test",
+                    Id: [I; 212213777, 420431751, -1265232002, 149601141],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        f325a47e-13d5-4d1e-9a5d-8b8b6a72d026: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "sting.100/plain_collar.102/whip_tail.107/plain_root.90",
+                    From: "Foeholm",
+                    Id: [I; -1552478951, 166413244, -1911563459, -1990458076],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        f59554c1-0381-4d4b-8ef2-e18ee8aeb619: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "fangs.100/plain_brow.100/broad_jaw.100/plain_hinge.100",
+                    From: "test",
+                    Id: [I; 199247727, -1612627393, -1845330830, 911127445],
+                    Quality: "plain",
+                    Wearer: [I; -174762815, 58805579, -1896685170, -391203303],
+                    Won: 1b
+                }
+            ]
+        }
+    },
+    Chiefs: []
+}

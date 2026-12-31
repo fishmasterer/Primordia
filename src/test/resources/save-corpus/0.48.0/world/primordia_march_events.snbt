@@ -1,0 +1,22 @@
+{
+    DataVersion: 1,
+    Players: {
+        4f6eab74-132f-4505-9bb9-2c5608732ce6: {
+            Asks: "quarrel",
+            Last: {
+                quarrel: 0L
+            },
+            Next: 3L,
+            Since: 0L
+        },
+        e0512b03-240e-406b-abe4-0a578dbff234: {
+            Asks: "debt",
+            City: "2b6d5705-190c-345f-592c-8c5215892fe4",
+            Last: {
+                debt: 0L
+            },
+            Next: 4L,
+            Since: 0L
+        }
+    }
+}

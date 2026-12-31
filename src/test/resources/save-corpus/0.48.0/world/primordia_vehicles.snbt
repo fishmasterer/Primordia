@@ -1,0 +1,228 @@
+{
+    DataVersion: 7,
+    Garages: [],
+    Posts: [
+        {
+            Dim: "minecraft:overworld",
+            Fills: 1b,
+            Name: "",
+            Only: [],
+            Owner: [I; -1322759617, -919190588, -1869516469, -1858719594],
+            Pos: [I; -7697443, -59, 7765100]
+        },
+        {
+            Dim: "minecraft:overworld",
+            Fills: 0b,
+            Name: "",
+            Only: [],
+            Owner: [I; -1322759617, -919190588, -1869516469, -1858719594],
+            Pos: [I; -7697407, -60, 7765100]
+        }
+    ],
+    Towns: [
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 1834788668, -1323479452, -1277276044, 7334631],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 7214448, 1183993215, -2042417395, -1309263113],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 1616884192, 15090299, -2121720954, -1530353803],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [
+                {
+                    Domain: "land",
+                    Harvests: 0b,
+                    Id: [I; 1956001589, -362790611, -1341447241, 1671114434],
+                    Name: "Great wagon",
+                    Seen: {
+                        Dim: "minecraft:overworld",
+                        Pos: [I; -7697447, -59, 7765100]
+                    }
+                },
+                {
+                    Domain: "land",
+                    Harvests: 0b,
+                    Id: [I; 130587015, -636269872, -1412211876, -1920087359],
+                    Name: "Hauler",
+                    Seen: {
+                        Dim: "minecraft:overworld",
+                        Pos: [I; -7697447, -59, 7765100]
+                    }
+                }
+            ],
+            Lost: [
+                {
+                    Cargo: [
+                        "40 Wheat"
+                    ],
+                    Code: "v3|m1|Old Reliable|cc4f83,d97370||v_boiler=200;v_great_wheel=0014,401,0044,404;v_flat_bed=101,201,301,102,202,302;v_low_timber=103,203,303,104,204,304;v_step_ladder=205;v_crate=111,312;v_awning=211;v_barrels=311;v_sacks=112;v_square_flag=212;v_railing=1133,3131;v_bench=213;v_post_lamp_gilded=114,314",
+                    Day: 1L,
+                    Dim: "minecraft:overworld",
+                    How: "Old Reliable was killed",
+                    Id: [I; 1666363082, -348566732, -1109673951, -274856712],
+                    Plate: {
+                        Built: 0L,
+                        Far: 0.0d,
+                        Fights: 0,
+                        Loads: 0,
+                        Rebuilt: 0
+                    },
+                    Pos: [I; -7697412, -60, 7765095]
+                }
+            ],
+            Shelf: [],
+            Town: [I; -587698902, 467944835, -1162278963, 795942007],
+            Wrecks: [
+                {
+                    Code: "v3|m1|Old Reliable|cc4f83,d97370||v_boiler=200;v_great_wheel=0014,401,0044,404;v_flat_bed=101,201,301,102,202,302;v_low_timber=103,203,303,104,204,304;v_step_ladder=205;v_crate=111,312;v_awning=211;v_barrels=311;v_sacks=112;v_square_flag=212;v_railing=1133,3131;v_bench=213;v_post_lamp_gilded=114,314",
+                    Dim: "minecraft:overworld",
+                    Id: [I; 1440892601, 70993772, -1079117094, -796809021],
+                    Items: [
+                        {
+                            count: 40,
+                            id: "minecraft:wheat"
+                        },
+                        {
+                            count: 4,
+                            id: "minecraft:iron_ingot"
+                        },
+                        {
+                            count: 3,
+                            id: "minecraft:copper_ingot"
+                        },
+                        {
+                            count: 2,
+                            id: "minecraft:redstone"
+                        },
+                        {
+                            count: 31,
+                            id: "minecraft:oak_planks"
+                        },
+                        {
+                            count: 12,
+                            id: "minecraft:stick"
+                        },
+                        {
+                            count: 2,
+                            id: "minecraft:chest"
+                        },
+                        {
+                            count: 4,
+                            id: "minecraft:white_wool"
+                        },
+                        {
+                            count: 1,
+                            id: "minecraft:barrel"
+                        },
+                        {
+                            count: 1,
+                            id: "minecraft:string"
+                        },
+                        {
+                            count: 2,
+                            id: "minecraft:gold_nugget"
+                        },
+                        {
+                            count: 1,
+                            id: "minecraft:glowstone_dust"
+                        }
+                    ],
+                    Pos: [I; -7697412, -60, 7765095],
+                    Since: 144863L,
+                    Until: 312863L,
+                    Vehicle: [I; 1666363082, -348566732, -1109673951, -274856712],
+                    Y: -60.0d,
+                    Yaw: 0.0f
+                }
+            ]
+        },
+        {
+            Builds: [],
+            Fleet: [
+                {
+                    Domain: "land",
+                    Harvests: 0b,
+                    Id: [I; -2054915293, -332447117, -1497340516, -2059834219],
+                    Name: "Rover",
+                    Seen: {
+                        Dim: "minecraft:overworld",
+                        Pos: [I; -7697447, -59, 7765100]
+                    }
+                },
+                {
+                    Domain: "land",
+                    Harvests: 1b,
+                    Id: [I; -1689259240, 581258784, -1135575487, -1130312481],
+                    Name: "Farm wagon",
+                    Seen: {
+                        Dim: "minecraft:overworld",
+                        Pos: [I; -7697344, -60, 7765071]
+                    }
+                },
+                {
+                    Domain: "land",
+                    Harvests: 0b,
+                    Id: [I; -973590415, 1503086671, -1993198848, 1347772875],
+                    Name: "Stock wagon",
+                    Seen: {
+                        Dim: "minecraft:overworld",
+                        Pos: [I; -7697334, -60, 7765071]
+                    }
+                },
+                {
+                    Domain: "land",
+                    Harvests: 1b,
+                    Id: [I; 1983101800, -1347009050, -1319856791, -567314726],
+                    Name: "Logging wagon",
+                    Seen: {
+                        Dim: "minecraft:overworld",
+                        Pos: [I; -7697325, -60, 7765071]
+                    }
+                },
+                {
+                    Domain: "land",
+                    Harvests: 0b,
+                    Id: [I; -322670595, 444744969, -1913723766, -1343548873],
+                    Name: "Caravan",
+                    Seen: {
+                        Dim: "minecraft:overworld",
+                        Pos: [I; -7697337, -60, 7765118]
+                    }
+                },
+                {
+                    Domain: "land",
+                    Harvests: 1b,
+                    Id: [I; -780266125, 2052278660, -2045850111, -565189733],
+                    Name: "Road wagon",
+                    Seen: {
+                        Dim: "minecraft:overworld",
+                        Pos: [I; -7697328, -60, 7765118]
+                    }
+                }
+            ],
+            Lost: [],
+            Own: 1b,
+            Shelf: [],
+            Town: [I; -1322759617, -919190588, -1869516469, -1858719594],
+            Wrecks: []
+        }
+    ]
+}

@@ -1,0 +1,31 @@
+{
+    DataVersion: 5,
+    Sieges: [
+        {
+            Banner: [I; -7682458, -59, 7758694],
+            Builds: [],
+            City: [I; -804569403, -1585771076, -309639097, -271839099],
+            Declared: 0L,
+            Dim: "minecraft:overworld",
+            Engines: [],
+            Food: [I; 4, 4],
+            GateEAST: 0.0d,
+            GateNORTH: 0.0d,
+            GateSOUTH: 0.0d,
+            GateWEST: 0.0d,
+            Harbour: [I;],
+            Ladders: [],
+            Meter: 1.0d,
+            Nights: 1,
+            OpenEAST: 0b,
+            OpenNORTH: 0b,
+            OpenSOUTH: 0b,
+            OpenWEST: 0b,
+            Phase: "CAPTAIN",
+            Seen: -1L,
+            Town: [I; -995785177, 1749961412, -2013850438, 971098267],
+            War: 1b
+        }
+    ],
+    Worn: []
+}

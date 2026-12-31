@@ -1,0 +1,16 @@
+{
+    DataVersion: 1,
+    Cities: {
+        8d7dfcb1-2f7e-4a89-b379-fb3570107762: {
+            Rows: 0,
+            Spot: {
+                Depth: 14,
+                Front: 2,
+                Width: 19,
+                X: -7682106,
+                Z: 7759021
+            },
+            Y: -61
+        }
+    }
+}

@@ -1,0 +1,129 @@
+{
+    DataVersion: 13,
+    Atlas: {
+        4dec91f9-0230-41b3-ad03-60610e19e7c3: [
+            "20a7069f-c6b7-4957-b743-e912d883bd11"
+        ],
+        d1369c85-93d4-43b6-a534-56e37ce3bef0: []
+    },
+    Castles: [],
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house",
+                "market",
+                "workshop"
+            ],
+            Citizens: 24,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Founded: "MERCHANT",
+            Garrison: [
+                {
+                    Home: "city/20a7069f-c6b7-4957-b743-e912d883bd11",
+                    Hurt: [L;],
+                    Id: [I; -645035486, -1857603895, -1844809432, 1541773036],
+                    Rank: "GUARD",
+                    Size: 8,
+                    Species: [I; -1523209397, -964211752, -1691644977, -2122521396],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            Id: [I; 547817119, -961066665, -1220286190, -662455023],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Gatewick",
+            Pos: [I; -7684434, -59, 7759217],
+            RingLevel: 2,
+            Speciality: "minecraft:wheat",
+            Species: [I; -1523209397, -964211752, -1691644977, -2122521396],
+            StockFOOD: 0L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "MARTIAL",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "fierce",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "fierce",
+                        "grasping"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "generous",
+                        "fierce"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "fierce",
+                        "generous"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    Conquest: [],
+    Far: {},
+    FarCastles: [],
+    FarOn: 1b,
+    GarrisonSize: 2,
+    Halves: {},
+    Lords: {},
+    MetTowns: {
+        4f3dd60e-0117-4560-b209-3eb63ad3ea55: [
+            "d9af00a3-746c-4cad-b4b6-34b71f809e7a",
+            "95677098-d009-4c0d-8796-d1a2db10cadd",
+            "8ffd217b-e4b3-4848-9425-3c8789d26fea"
+        ],
+        651452bf-542c-4af9-b6ae-613d69b6a313: [],
+        8ffd217b-e4b3-4848-9425-3c8789d26fea: [
+            "d9af00a3-746c-4cad-b4b6-34b71f809e7a",
+            "95677098-d009-4c0d-8796-d1a2db10cadd"
+        ]
+    },
+    MopUp: {},
+    Nodes: {},
+    Races: [
+        {
+            City: [I; -19716378, -690667289, -1657677002, 838438003],
+            FORCE: {
+                At: 3000,
+                Who: [I; -611207692, 64150521, -24550785, 1770489734]
+            }
+        }
+    ],
+    RacesMoved: {},
+    Rings: "WIDE",
+    Settled: [],
+    Shelves: {},
+    Shown: {},
+    Standings: [],
+    Version: 1,
+    Works: {}
+}

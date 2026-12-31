@@ -1,0 +1,12 @@
+{
+    DataVersion: 1,
+    Players: {
+        81efe1f9-01c3-44fe-a8fd-6830037fbfb3: {
+            Last: {
+                share: 0L
+            },
+            Next: 4L,
+            Since: 0L
+        }
+    }
+}

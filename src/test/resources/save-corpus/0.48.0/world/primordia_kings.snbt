@@ -1,0 +1,11 @@
+{
+    DataVersion: 1,
+    Kings: [
+        {
+            Day: 0L,
+            Id: [I; -1792127376, 2117943502, -1820423756, -1078984131],
+            Name: "test-mock-player",
+            Route: "KINDRED"
+        }
+    ]
+}

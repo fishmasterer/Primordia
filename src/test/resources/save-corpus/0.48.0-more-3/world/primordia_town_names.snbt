@@ -1,0 +1,13 @@
+{
+    DataVersion: 1,
+    Towns: {
+        62868069-0973-46f1-ba43-8b2d774ebcd4: {
+            Last: {
+                kept_word: 0L
+            },
+            Points: {
+                faith: -4
+            }
+        }
+    }
+}

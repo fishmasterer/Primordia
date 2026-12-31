@@ -1,0 +1,152 @@
+{
+    DataVersion: 13,
+    Atlas: {
+        f70dccbd-3281-4bf8-b22a-0859e135c456: [
+            "ec6c336c-aed9-47b3-8f8a-a71fd9eaf2c9"
+        ]
+    },
+    Castles: [],
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house",
+                "market",
+                "watchtower",
+                "temple"
+            ],
+            Citizens: 45,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/ec6c336c-aed9-47b3-8f8a-a71fd9eaf2c9",
+                    Hurt: [L;],
+                    Id: [I; 191319390, 1861759617, -1097528639, 1174549701],
+                    Rank: "GUARD",
+                    Size: 8,
+                    Species: [I; -1963589727, -1051243758, -1710934824, -1139898450],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/ec6c336c-aed9-47b3-8f8a-a71fd9eaf2c9",
+                    Hurt: [L;],
+                    Id: [I; 793134669, 300039494, -1421013895, 1089106481],
+                    Rank: "GUARD",
+                    Size: 6,
+                    Species: [I; -1963589727, -1051243758, -1710934824, -1139898450],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            Id: [I; -328453268, -1361492045, -1886738657, -638913847],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Dunhollow",
+            Pos: [I; -7697407, -59, 7758735],
+            RingLevel: 2,
+            Speciality: "minecraft:wheat",
+            Species: [I; -1963589727, -1051243758, -1710934824, -1139898450],
+            StockFOOD: 500L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "BUILDER",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "grasping",
+                        "fierce"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "generous",
+                        "fierce"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "loyal",
+                        "grasping"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "fierce",
+                        "sly"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    Conquest: [],
+    Far: {},
+    FarCastles: [],
+    FarOn: 1b,
+    GarrisonSize: 2,
+    Halves: {},
+    Lords: {},
+    MetTowns: {},
+    MopUp: {},
+    Nodes: {},
+    Races: [],
+    RacesMoved: {},
+    Rings: "WIDE",
+    Settled: [],
+    Shelves: {},
+    Shown: {
+        ec6c336c-aed9-47b3-8f8a-a71fd9eaf2c9: [I; 0, 0, 0]
+    },
+    Standings: [
+        {
+            Attacked: 0b,
+            City: [I; -328453268, -1361492045, -1886738657, -638913847],
+            CutSince: -1L,
+            Events: [
+                {
+                    Amount: 15,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "test"
+                }
+            ],
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: -1L,
+            Loyalty: 0,
+            Met: 1b,
+            NoVisitorsUntil: -1L,
+            Progress: {
+                gang: {
+                    done: 2,
+                    times: 2
+                },
+                voices: {
+                    captain: -3
+                }
+            },
+            Town: [I; -150090563, 847334392, -1305868199, -516570026],
+            Treaty: 0b
+        }
+    ],
+    Version: 1,
+    Works: {}
+}

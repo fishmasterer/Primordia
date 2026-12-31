@@ -1,0 +1,63 @@
+{
+    DataVersion: 3,
+    AbsorbedBy: {},
+    Festivals: {},
+    LastAct: {},
+    Minds: {
+        0553c4bf-1a0c-f6eb-1e12-12f8394cf560: {
+            Left: 100,
+            Round: 1L
+        },
+        0553c4bf-1a1c-392e-f5d7-36b30303d8df: {
+            Left: 100,
+            Round: 1L
+        },
+        2aad5792-9c4c-0732-2fcf-d30561e1af33: {
+            Left: 100,
+            Round: 1L
+        },
+        8c75ddd9-1ce3-0697-a101-5e6d002b8e7c: {
+            Left: 100,
+            Nemesis: [I; -924528308, 460848833, 1602861234, -1665383954],
+            Round: 1L
+        },
+        8c75ddd9-1d01-8b1d-508b-a5e29399557a: {
+            Left: 100,
+            Round: 1L
+        },
+        c8e4d14c-1b77-fec1-5f89-b8b29cbc41ee: {
+            Left: 100,
+            Round: 1L
+        },
+        c8e4d14c-1b87-4104-374e-dc6d6673256d: {
+            Left: 100,
+            Round: 1L
+        }
+    },
+    Partner: {},
+    Pending: {},
+    Plans: {
+        Old: 0b,
+        Towns: {
+            7f13d21a-e952-4569-a44e-87a58827d9b7: {
+                Alone: {},
+                Asked: {},
+                Four: 1L,
+                Knows: 1b,
+                Last: 0b,
+                Moves: [],
+                Next: 6L,
+                Pair: 1b,
+                Raided: [],
+                Skips: []
+            }
+        }
+    },
+    Shores: {
+        c8e4d14c-1b77-fec1-5f89-b8b29cbc41ee: {
+            Times: 1,
+            Until: 6L,
+            Way: "TRADE"
+        }
+    }
+}

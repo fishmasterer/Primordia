@@ -1,0 +1,41 @@
+{
+    DataVersion: 1,
+    Tribes: [
+        {
+            Tribe: [I; 1214774624, 803029115, -1941562551, -1537429690],
+            fighter: {
+                author: "b228b1e5-890a-4d7d-b59f-14f83c73d9d8",
+                format: 1,
+                id: "fc024065-fb3b-463b-aabe-36dac37ecd88",
+                name: "Starter",
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        seg: 0.25d
+                    }
+                ],
+                spine: {
+                    length: 1.2d,
+                    segments: [
+                        {
+                            radius: 0.25d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: -5.0d,
+                            radius: 0.4d,
+                            t: 0.5d
+                        },
+                        {
+                            pitch: 10.0d,
+                            radius: 0.25d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            }
+        }
+    ]
+}

@@ -1,0 +1,12 @@
+{
+    DataVersion: 7,
+    BeatenAtDrum: {
+        b5e4ced9-1fbf-4a03-9fea-021019e1446b: 2L
+    },
+    LastRaid: {},
+    LastThief: {},
+    Owed: [],
+    Rivals: [],
+    SpoilsOwed: [],
+    Version: 1
+}

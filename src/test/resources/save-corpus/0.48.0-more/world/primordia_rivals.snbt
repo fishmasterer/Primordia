@@ -1,0 +1,154 @@
+{
+    DataVersion: 7,
+    LastRaid: {},
+    LastThief: {},
+    Owed: [
+        {
+            Dna: 150,
+            Player: [I; 1766231216, 40649688, -1880838167, -1093907709]
+        }
+    ],
+    Rivals: [
+        {
+            Camp: [I; -7697506, -59, 7759035],
+            ChiefDownUntil: 0L,
+            Colour: 9794886,
+            Diet: "OMNIVORE",
+            Dim: "minecraft:overworld",
+            Food: 40,
+            Goodwill: 7,
+            Id: [I; 145248898, 1152272220, -1896430826, 1240553647],
+            Index: 0,
+            Meeting: {
+                Deed: "FOOD",
+                DeedDay: 0L,
+                LoadDay: -1L,
+                Loads: 0,
+                LostDay: -1L,
+                Met: 0b,
+                MetDay: -1L,
+                Pact: 0b,
+                Row: 1,
+                SongDay: -1L,
+                Songs: 0,
+                Visits: 0
+            },
+            Members: 6,
+            Name: "Vorix Tribe",
+            Raid: [I; 0, 0],
+            Seed: 6095535684822407732L,
+            Size: 6,
+            Species: [I; 595410215, 1466731751, 913059240, -405316081],
+            Totem: 1b,
+            Trade: {
+                Settle: "NOTHING",
+                Started: 0b
+            },
+            TrialRetryAt: -1L,
+            TrialsPassed: 0,
+            Tribe: [I; 1292707521, 1373327180, -1859825532, 678271977]
+        },
+        {
+            Camp: [I; -7697648, -2147483648, 7758763],
+            ChiefDownUntil: 0L,
+            Colour: 9729094,
+            Diet: "OMNIVORE",
+            Dim: "minecraft:overworld",
+            Food: 40,
+            Goodwill: 0,
+            Id: [I; 12573395, -655079965, -1785634733, 233095019],
+            Index: 1,
+            Members: 8,
+            Name: "Nybo Tribe",
+            Raid: [I; 0, 0],
+            Seed: -950493569563945399L,
+            Size: 8,
+            Species: [I; -1250148307, 294999453, -22040874, 1921957609],
+            Totem: 1b,
+            Trade: {
+                Settle: "NOTHING",
+                Started: 0b
+            },
+            TrialRetryAt: -1L,
+            TrialsPassed: 0,
+            Tribe: [I; 1292707521, 1373327180, -1859825532, 678271977]
+        },
+        {
+            Camp: [I; -7697320, -2147483648, 7758930],
+            ChiefDownUntil: 0L,
+            Colour: 11504466,
+            Diet: "OMNIVORE",
+            Dim: "minecraft:overworld",
+            Food: 40,
+            Goodwill: 0,
+            Id: [I; 903328929, 1866813035, -1859774967, 105498003],
+            Index: 2,
+            Members: 8,
+            Name: "Yarix Tribe",
+            Raid: [I; 0, 0],
+            Seed: -7996522823950298530L,
+            Size: 8,
+            Species: [I; 1335291525, 1867000418, -544141566, -784889887],
+            Totem: 1b,
+            Trade: {
+                Settle: "NOTHING",
+                Started: 0b
+            },
+            TrialRetryAt: -1L,
+            TrialsPassed: 0,
+            Tribe: [I; 1292707521, 1373327180, -1859825532, 678271977]
+        },
+        {
+            Camp: [I; -7697614, -2147483648, 7758851],
+            ChiefDownUntil: 0L,
+            Colour: 14667941,
+            Diet: "OMNIVORE",
+            Dim: "minecraft:overworld",
+            Food: 40,
+            Goodwill: 0,
+            Id: [I; 1710305964, -1184348720, -1242333291, 1669977391],
+            Index: 3,
+            Members: 10,
+            Name: "Velelvin Tribe",
+            Raid: [I; 0, 0],
+            Seed: 3404191995372899955L,
+            Size: 10,
+            Species: [I; -510266997, 695268120, -1479241680, 1542383804],
+            Totem: 1b,
+            Trade: {
+                Settle: "NOTHING",
+                Started: 0b
+            },
+            TrialRetryAt: -1L,
+            TrialsPassed: 0,
+            Tribe: [I; 1292707521, 1373327180, -1859825532, 678271977]
+        },
+        {
+            Camp: [I; -7697672, -2147483648, 7759077],
+            ChiefDownUntil: 0L,
+            Colour: 14667941,
+            Diet: "OMNIVORE",
+            Dim: "minecraft:overworld",
+            Food: 40,
+            Goodwill: 0,
+            Id: [I; 1255042078, -1630975765, -1193566456, 1658025576],
+            Index: 4,
+            Members: 12,
+            Name: "Elreach Tribe",
+            Raid: [I; 0, 0],
+            Seed: -3641837259013453176L,
+            Size: 12,
+            Species: [I; -510266997, 695268120, -1479241680, 1542383804],
+            Totem: 1b,
+            Trade: {
+                Settle: "NOTHING",
+                Started: 0b
+            },
+            TrialRetryAt: -1L,
+            TrialsPassed: 0,
+            Tribe: [I; 1292707521, 1373327180, -1859825532, 678271977]
+        }
+    ],
+    SpoilsOwed: [],
+    Version: 1
+}

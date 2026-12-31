@@ -1,0 +1,51 @@
+{
+    DataVersion: 2,
+    Day: -1L,
+    Home: [],
+    Out: [
+        {
+            City: [I; -1038796775, 1621387997, 1294727615, -237588422],
+            Dim: "minecraft:overworld",
+            Food: 0,
+            HideX: -7697811.5d,
+            HideZ: 7764895.5d,
+            Id: [I; 378016676, -535671496, -2008084433, 1760758913],
+            Inside: 0L,
+            Kind: "CART",
+            Loot: {
+                Crates: 2,
+                From: [I; -492659961, 1740242884, -1586427869, -985200903],
+                Item: "minecraft:white_wool",
+                To: [I; -1038796775, 1621387997, 1294727615, -237588422]
+            },
+            Name: "Wyrthorpe Tribe",
+            Purpose: {
+                Goal: "deliver",
+                Since: 133583L,
+                Target: [I; -1038796775, 1621387997, 1294727615, -237588422],
+                X: -7697767.6720674215d,
+                Z: 7764852.915413027d
+            },
+            SetOut: 1L,
+            Stacks: [
+                {
+                    Home: "city/c2153819-60a4-6add-4d2b-f9bff1d6b03a",
+                    Hurt: [L;],
+                    Id: [I; -732746225, -518371871, -1716376143, -1062481740],
+                    Rank: "LEVY",
+                    Size: 2,
+                    Species: [I; -1220710574, 1897935057, -1753826321, 1425778446],
+                    Troop: "shellbacks",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Until: 0L,
+            X: -7697791.067853212d,
+            Z: 7764875.901077032d
+        }
+    ],
+    Rested: {},
+    Trouble: [],
+    Walked: {}
+}

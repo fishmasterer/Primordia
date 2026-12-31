@@ -1,0 +1,14 @@
+{
+    DataVersion: 1,
+    Banks: [
+        {
+            Credits: 0,
+            Last: -1L,
+            Online: 1L,
+            Rests: {},
+            Standing: {},
+            Tribe: [I; 2039652479, -835698010, -1766603725, -248253523]
+        }
+    ],
+    Hires: []
+}

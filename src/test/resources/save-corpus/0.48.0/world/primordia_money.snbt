@@ -1,0 +1,277 @@
+{
+    DataVersion: 2,
+    Changed: {},
+    Funds: {
+        0aa79822-817d-4d61-98c2-eb9bb4b18a25: {
+            Balance: 1000,
+            Log: [
+                {
+                    Amount: 1000,
+                    Day: 0L,
+                    Reason: "founding",
+                    To: "",
+                    Who: ""
+                }
+            ]
+        },
+        2ec1c12c-f39a-491e-9cf4-067071eae951: {
+            Balance: 12000,
+            Log: [
+                {
+                    Amount: 30000,
+                    Day: 0L,
+                    Reason: "debug",
+                    To: "",
+                    Who: ""
+                },
+                {
+                    Amount: -4000,
+                    Day: 0L,
+                    Reason: "grand_act",
+                    To: "",
+                    Who: "test-mock-player"
+                },
+                {
+                    Amount: 4000,
+                    Day: 0L,
+                    Reason: "grand_act",
+                    To: "",
+                    Who: ""
+                },
+                {
+                    Amount: -2000,
+                    Day: 0L,
+                    Reason: "grand_act",
+                    To: "",
+                    Who: "test-mock-player"
+                },
+                {
+                    Amount: -16000,
+                    Day: 0L,
+                    Reason: "grand_act",
+                    To: "",
+                    Who: "test-mock-player"
+                }
+            ]
+        },
+        35a17574-4934-46c1-b4db-3cbda3577680: {
+            Balance: 1000,
+            Log: [
+                {
+                    Amount: 1000,
+                    Day: 0L,
+                    Reason: "founding",
+                    To: "",
+                    Who: ""
+                }
+            ]
+        },
+        46002592-58fe-4d56-9b6d-f3f3eb304a87: {
+            Balance: 1000,
+            Log: [
+                {
+                    Amount: 1000,
+                    Day: 0L,
+                    Reason: "founding",
+                    To: "",
+                    Who: ""
+                }
+            ]
+        },
+        7441280b-8d64-47ca-aa5b-6bea8896a9c0: {
+            Balance: 1000,
+            Log: [
+                {
+                    Amount: 1000,
+                    Day: 0L,
+                    Reason: "founding",
+                    To: "",
+                    Who: ""
+                }
+            ]
+        },
+        99c2c0f0-4822-4252-9e54-439640986ac8: {
+            Balance: 1900,
+            Log: [
+                {
+                    Amount: 1000,
+                    Day: 0L,
+                    Reason: "founding",
+                    To: "",
+                    Who: ""
+                },
+                {
+                    Amount: 900,
+                    Day: 0L,
+                    Reason: "city_favour",
+                    To: "",
+                    Who: ""
+                }
+            ]
+        },
+        aaaf8bef-3761-417b-b388-97c0944d8c92: {
+            Balance: 1000,
+            Log: [
+                {
+                    Amount: 1000,
+                    Day: 0L,
+                    Reason: "founding",
+                    To: "",
+                    Who: ""
+                }
+            ]
+        },
+        b17592a3-6568-4b0c-bd73-81de1d8d4f86: {
+            Balance: 1000,
+            Log: [
+                {
+                    Amount: 1000,
+                    Day: 0L,
+                    Reason: "founding",
+                    To: "",
+                    Who: ""
+                }
+            ]
+        },
+        df8f3e46-a6a5-4161-a160-88f0e7d7abd8: {
+            Balance: 1000,
+            Log: [
+                {
+                    Amount: 1000,
+                    Day: 0L,
+                    Reason: "founding",
+                    To: "",
+                    Who: ""
+                }
+            ]
+        },
+        e12be871-1dd3-4685-a0dd-deb00b4a1fa5: {
+            Balance: 1000,
+            Log: [
+                {
+                    Amount: 1000,
+                    Day: 0L,
+                    Reason: "founding",
+                    To: "",
+                    Who: ""
+                }
+            ]
+        },
+        e8990e83-5676-4e77-862d-0d94cc167cc6: {
+            Balance: 1000,
+            Log: [
+                {
+                    Amount: 1000,
+                    Day: 0L,
+                    Reason: "founding",
+                    To: "",
+                    Who: ""
+                }
+            ]
+        },
+        e8d47dde-67af-4e15-92f5-e0e047642b58: {
+            Balance: 1000,
+            Log: [
+                {
+                    Amount: 1000,
+                    Day: 0L,
+                    Reason: "founding",
+                    To: "",
+                    Who: ""
+                }
+            ]
+        },
+        f8f17063-2adf-4fbd-8cf1-200dea2efb8a: {
+            Balance: 1000,
+            Log: [
+                {
+                    Amount: 1000,
+                    Day: 0L,
+                    Reason: "founding",
+                    To: "",
+                    Who: ""
+                }
+            ]
+        }
+    },
+    Purses: {},
+    Told: [
+        "c709c5f7-b6cf-4227-89ba-8110286bbd3c",
+        "64fe3bfd-28dc-4449-a254-cae3f878ea5d",
+        "7605f693-6be5-4efd-bd27-8e5f4d5974e5",
+        "087cd175-d1ac-42e9-8493-4ca7a5c938f2",
+        "309d1da3-2614-4dfb-9873-d6b0c58b3520",
+        "9a1607b9-9f44-469b-850e-782067cf59cc",
+        "5d33478d-efe7-4068-a626-2cd2851bc28b",
+        "ffa6aeed-1ae1-4475-ad3a-017c508b38fc",
+        "5e36a110-c543-4f5c-8a81-13ac2368a46a",
+        "fc982fbb-bdf3-4e03-9dec-936846f4a9a3",
+        "779c0c91-f6ad-438b-b337-9b2f38bceb10",
+        "cc3748ff-2fc2-401a-bd6f-dfa9a55c7275",
+        "98ae5c0d-065c-40e0-8591-37bc7ce5914b",
+        "1dec0a66-62ba-4142-8e8a-45d41c5d7ef7",
+        "6ec77b31-10a3-4bb8-98d6-9828627358be",
+        "4b6df4e4-b458-439a-8ec6-f36ecd9ed788",
+        "3a26ef96-8b41-49a0-bcf2-e8ad86cba51b",
+        "fefe0b63-4f32-4a63-b293-d5189cab0169",
+        "c74176dd-7903-4a36-bf06-28362169c7a2",
+        "9bdc9d22-ed87-4b28-a649-b33766c0b4b8",
+        "a84454e4-c72f-42a8-acc8-d8e2d30eaacc",
+        "e7c73494-a3fa-4479-8783-2c02a76d43fd",
+        "7a5b399f-4848-499e-a801-e5d87cf1ccfa",
+        "86092714-592f-4c47-944d-a393b515e3cf",
+        "6a3f5def-d379-4ce5-91ae-6f1d097ac12e",
+        "a310e77f-f7d5-47f7-93db-dde7b5f4005a",
+        "5bb33c72-ba6e-4b86-9b03-2b341e9df4fb",
+        "8a9394f0-6c7d-42e2-b2ca-73ee2eb52293",
+        "45837b4b-81a4-49b4-85db-1bbf32eba33b",
+        "2a152b34-f70f-4e7c-a532-c5500244efb2",
+        "fb1f8078-5675-4ee2-88e1-fd7aae882823",
+        "846570a3-6349-42bb-9c3d-efd0e535f839",
+        "922d8d4e-df3d-413e-965d-14f96ff52058",
+        "39dd156c-1fc7-4ed6-b5e0-311efdb053c6",
+        "a07b7d67-8fca-4c44-9422-a7e858d10ae9",
+        "48a2c883-4fee-4d5f-8067-d07fdd068ed2",
+        "95e5f48d-281a-4671-87a3-50d9a95029b4",
+        "b5de8a1b-eca4-43f0-aca7-d8ad97c1b9ac",
+        "0aa89d8f-8050-4670-a8f3-626fea2ad4cb",
+        "72010919-ce64-43b2-adfc-aeac58337c82",
+        "5ebddb31-12c7-4b72-a7d5-f63cbed5351f",
+        "03c7021f-cf1c-4e93-acdc-c36402820dac",
+        "67a69e7d-34d3-42ac-be10-4f71b5ba0ab0",
+        "42217620-ba11-40df-a209-8395ca4745b3",
+        "dc711269-3532-4d31-96d8-c54f52ff41b5",
+        "9727935e-b496-4183-8126-182e6832caa8",
+        "6d83b7ae-f40b-479c-8d92-4c6507cd9aac",
+        "aacf6bc1-f3c7-4d44-ba4a-be16fbc83812",
+        "279f034f-c483-4d8b-af8a-3f4b9b8fea2f",
+        "16c878d7-5270-4552-9eaa-cb60e791e1af",
+        "809d65e5-3e56-43e9-97ac-1ce5e9fe57e4",
+        "7f6f5cf6-f7e3-4916-8727-135720541eac",
+        "85ae5fff-d3b4-4499-85b4-95fe0b37ca70",
+        "52610886-c132-4c2f-bac9-8fb63fa31cf3",
+        "9a57c123-48f5-4d9d-bd12-ba7c6e17cfa2",
+        "6b4ae48b-fcc6-4294-bc34-1bd400a10716",
+        "0a7a19a9-8445-4ef4-bd0c-ae08631c96f1",
+        "2097eaf8-83d5-4db2-ad8c-5ef78211e6d0",
+        "fa3cc5dd-df37-442c-9ae4-9dfab227efb8",
+        "c7b9922a-b5e0-4635-808d-4b1e3482028d",
+        "2b2587eb-e5dc-43ef-92e1-9aed71c606e8",
+        "9266786e-90bd-47ff-bde4-d6f901f2640c",
+        "35143174-4cad-44d8-8f16-26a7f8fa3148",
+        "58a6a3e9-507a-46ff-9b35-9aaac8a244ca",
+        "3a85db58-c327-485c-8e94-de09abe0ca66",
+        "30075624-704f-422a-9d7b-16d1a21a6aca",
+        "bb536d3a-9ec1-4762-bd03-24f44058325d",
+        "076033e3-6924-48c9-ad66-56dbe1d5df8c",
+        "5f0a867e-e078-487e-9660-dafcf077939e",
+        "54b14aa5-d3f8-4b93-9f9c-0dcda243f42a",
+        "2267cf3a-f79a-4517-b628-3939e3b02d08",
+        "68cfd947-3fbb-4ee3-ba74-6a3d81eb383b",
+        "2313d2eb-d6c2-4bfc-bf5b-f20fc71509d7",
+        "c1e1a783-66de-4bc4-84b4-ac78b345e2b0",
+        "fdd433c6-7291-45ec-9f56-4c9235e6d525",
+        "2a10cffa-a09e-4a0c-88d5-dc8cd68ae0cd",
+        "75a18c78-e3af-4f1c-a209-459493f661bb"
+    ]
+}

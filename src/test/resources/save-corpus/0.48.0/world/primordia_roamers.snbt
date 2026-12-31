@@ -1,0 +1,95 @@
+{
+    DataVersion: 2,
+    Day: -1L,
+    Home: [],
+    Out: [
+        {
+            City: [I; -1038796775, 1621387997, 1294727615, -237588422],
+            Dim: "minecraft:overworld",
+            Food: 10,
+            HideX: -7697670.5d,
+            HideZ: 7764758.5d,
+            Id: [I; 249842856, -622704252, -1536421285, -53688689],
+            Inside: 0L,
+            Kind: "LORD",
+            Name: "Yoyu",
+            Pack: {
+                Captives: [],
+                Crates: {},
+                Money: 1400,
+                Stops: {}
+            },
+            Purpose: {
+                Goal: "patrol",
+                Since: 133243L,
+                Target: [I; -1038796775, 1623388003, -55164619, -2059110600],
+                X: -7697343.3053047955d,
+                Z: 7766242.989032747d
+            },
+            SetOut: 1L,
+            Stacks: [
+                {
+                    Home: "city/c2153819-60a4-6add-4d2b-f9bff1d6b03a",
+                    Hurt: [L;],
+                    Id: [I; -641908992, 256328587, -1961726280, -1096681131],
+                    Rank: "LEVY",
+                    Size: 63,
+                    Species: [I; -1220710574, 1897935057, -1753826321, 1425778446],
+                    Troop: "meadow_levy",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/c2153819-60a4-6add-4d2b-f9bff1d6b03a",
+                    Hurt: [L;],
+                    Id: [I; 979493297, 783502285, -1801512757, -526178904],
+                    Rank: "GUARD",
+                    Size: 20,
+                    Species: [I; -1220710574, 1897935057, -1753826321, 1425778446],
+                    Troop: "platebearers",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/c2153819-60a4-6add-4d2b-f9bff1d6b03a",
+                    Hurt: [L;],
+                    Id: [I; 584310683, -1056944453, -1373649167, -1343292065],
+                    Rank: "VETERAN",
+                    Size: 15,
+                    Species: [I; -1220710574, 1897935057, -1753826321, 1425778446],
+                    Troop: "domeguard",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/c2153819-60a4-6add-4d2b-f9bff1d6b03a",
+                    Hurt: [L;],
+                    Id: [I; 333108579, -1061600431, -1193743757, 1951766858],
+                    Rank: "ELITE",
+                    Size: 12,
+                    Species: [I; -1220710574, 1897935057, -1753826321, 1425778446],
+                    Troop: "gatekeepers",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/c2153819-60a4-6add-4d2b-f9bff1d6b03a",
+                    Hurt: [L;],
+                    Id: [I; -1803708232, -926791956, -1528601683, -1144457359],
+                    Rank: "CHAMPION",
+                    Size: 10,
+                    Species: [I; -1220710574, 1897935057, -1753826321, 1425778446],
+                    Troop: "wallwarden",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Until: 0L,
+            X: -7697788.211902142d,
+            Z: 7764873.100718021d
+        }
+    ],
+    Rested: {},
+    Trouble: [],
+    Walked: {}
+}

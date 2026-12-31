@@ -1,0 +1,232 @@
+{
+    DataVersion: 2,
+    Towns: {
+        01c75906-66ad-47c9-9e74-92a9937d38fc: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Waiting: [
+                {
+                    City: "3723c7c6-6efb-b157-64b0-9f3f4a66903c",
+                    Count: 2
+                }
+            ]
+        },
+        032a9472-6fd8-499c-ad75-41643b58bd2f: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {
+                c195c1a2-f0e6-45ee-b85c-0dbb6e71e233: {
+                    Days: 5,
+                    Good: "gatherer",
+                    Job: "gatherer"
+                }
+            },
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        108983f9-081e-49c1-9de3-19fad52f419e: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        13b6ffd9-4d8e-4871-b3f4-d43fc52b8c59: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        256addc4-8b10-460e-a835-7759a41ea83c: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        2c18675c-e7d8-46c1-91ed-47aa3fddaff2: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        4684cbf2-1361-4c7c-9e1d-7018ddb5a856: {
+            Kept: [
+                "dig"
+            ],
+            Lived: {},
+            Names: {
+                "NORTH_EAST:0:2": {
+                    Nth: 2,
+                    Word: "clay"
+                }
+            },
+            People: {
+                89d4f411-6ea1-40c2-9e8a-bf84a1fb6f09: {
+                    City: "8a14b250-58c8-4304-d2c3-c63a7dc04f6d",
+                    Days: 0,
+                    Good: "miner",
+                    Job: ""
+                }
+            },
+            Size: "VILLAGE",
+            Waiting: [
+                {
+                    City: "8a14b250-58c8-4304-d2c3-c63a7dc04f6d",
+                    Count: 4
+                }
+            ]
+        },
+        4c2001e8-1a40-4d5a-99eb-ebf0a5ddd353: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        614bbf80-a02a-4695-a9dc-c0bdf4f30168: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {
+                051a4263-4b6f-4964-ac7f-5a0cab6d34d5: {
+                    City: "c82c3093-651e-8c0b-c3ba-0feee139b100",
+                    Days: 0,
+                    Good: "",
+                    Job: ""
+                },
+                36eed848-8b45-4e73-adab-2bec51b4ccb7: {
+                    City: "c82c3093-651e-8c0b-c3ba-0feee139b100",
+                    Days: 0,
+                    Good: "",
+                    Job: ""
+                },
+                88b2ba83-3781-49ed-9e62-6110146aa1c9: {
+                    City: "c82c3093-651e-8c0b-c3ba-0feee139b100",
+                    Days: 0,
+                    Good: "",
+                    Job: ""
+                }
+            },
+            Size: "VILLAGE",
+            Waiting: [
+                {
+                    City: "c82c3093-651e-8c0b-c3ba-0feee139b100",
+                    Count: 6
+                }
+            ]
+        },
+        6a03c0a0-bd07-4d12-8e6f-40499448cea6: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        763fdd5e-69ff-4dae-a252-b28625b81897: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        9751ea11-0e12-446f-91ac-009e6dbe9b9c: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Waiting: [
+                {
+                    Count: 1
+                },
+                {
+                    Count: 1
+                }
+            ]
+        },
+        a72eb4b6-6c37-4b06-9766-54bcf339aeb6: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        aac099db-dc51-430b-afd7-afabcd810dac: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        ae442bb6-b8bf-4f64-831d-4d0bc2dd805e: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        b5c5838a-e3a7-4603-b6e3-472d174ea61a: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        baf97016-1b45-4e54-985f-283198788895: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        bfaec611-ffc4-446b-bb7d-0daeeac7d8c2: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        d3a950d2-db3e-469f-b73a-f7ade51b0f36: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        ea37ef31-3c7e-41cf-b131-bd8c004c2953: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        f0265ca6-a724-407e-be1b-827df5137ff9: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        }
+    }
+}

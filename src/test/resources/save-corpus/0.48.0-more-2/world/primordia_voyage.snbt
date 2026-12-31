@@ -1,0 +1,127 @@
+{
+    DataVersion: 16,
+    Beacons: [],
+    Beaten: {},
+    Climates: [
+        {
+            Day: 0L,
+            Devices: [],
+            Gauges: [I; 40, 48, 84, 3, 34, 22],
+            Granted: 3,
+            Lands: [],
+            Level: 2,
+            Marked: [I; 0, 0, 0],
+            Marks: [
+                {
+                    Sum: [
+                        0.0d,
+                        0.25d,
+                        1.0d
+                    ],
+                    Team: [I; 1992953389, -1404024156, -1580943298, 915878008]
+                }
+            ],
+            Owed: [
+                0.0d,
+                0.25d,
+                1.0d
+            ],
+            Planet: "primordia:galaxy/gametest-neighbours4230/0",
+            Pushes: [
+                {
+                    Day: 0L,
+                    Gauge: "heat",
+                    Team: [I; 1992953389, -1404024156, -1580943298, 915878008]
+                },
+                {
+                    Day: 0L,
+                    Gauge: "air",
+                    Team: [I; 1992953389, -1404024156, -1580943298, 915878008]
+                }
+            ],
+            Resting: 0,
+            Rooted: 0,
+            Round: 1b,
+            Tint: [I; 210, 220, 0],
+            TintDay: -1L,
+            Unfilled: 0,
+            Wet: 1b
+        }
+    ],
+    Depots: {},
+    Drives: {},
+    FindsLit: [],
+    Firsts: [],
+    GiantsFell: {},
+    Kiln: {
+        EveryTown: 0b,
+        Lit: [],
+        LitBy: "",
+        LitDay: -1L,
+        Players: {},
+        Towns: {},
+        Used: {},
+        Woken: {}
+    },
+    LastPlot: 2,
+    Learnt: {},
+    Ledger: [],
+    Outposts: [],
+    Pads: {
+        22c4fbdd-fc60-4914-a7a1-7e7ddf60771c: {
+            Dim: "minecraft:overworld",
+            Pos: -2115840496206286907L
+        }
+    },
+    Plates: {
+        56adff48-d871-4df4-8ee6-89284e5ee7ea: 48
+    },
+    Plots: [
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; -1741152552, 2077770898, -1138882592, -1614293523],
+            Plot: 1,
+            Pos: -2115871007654264890L,
+            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "primordia:deep",
+            Owner: [I; 636399874, 119226772, -1873527586, -774539045],
+            Plot: 2,
+            Pos: 3472532816527360L,
+            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        }
+    ],
+    Relics: {
+        Found: {},
+        Paid: {},
+        Spots: {}
+    },
+    Returns: [],
+    Rooms: [
+        {
+            Journey: [],
+            Larder: {
+                Items: []
+            },
+            Lockers: [],
+            Log: [
+                {
+                    Block: "minecraft:stone",
+                    Name: "test-mock-player",
+                    Placed: 0b,
+                    When: 599L,
+                    Who: [I; -1741152552, 2077770898, -1138882592, -1614293523]
+                }
+            ],
+            Plot: 1,
+            Since: -1
+        }
+    ],
+    Ships: [],
+    SmallTaken: [],
+    TeamFinds: [],
+    UberTurrets: {},
+    WalkPlans: {},
+    Waymarks: {}
+}

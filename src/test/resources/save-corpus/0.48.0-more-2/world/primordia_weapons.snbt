@@ -1,0 +1,66 @@
+{
+    DataVersion: 2,
+    Books: {
+        30728354-d3fe-4bd4-8bbf-7344b62f306e: {
+            Designs: [
+                "hooked_rake.100/plain_cuff.100/forearm.100/no_spur.100"
+            ],
+            Points: {
+                slim_bone: 6.2d
+            },
+            Stamina: 110.0d,
+            Weapons: []
+        },
+        3e319b77-3d81-47ab-a80f-c451282a0c2d: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "thorn_dart.98/wrapped_muzzle.94/short_barrel.97/plain_sac.92",
+                    From: "Vorix Tribe",
+                    Id: [I; -1197293309, 1584155649, -1703808627, -592138277],
+                    Quality: "inferior",
+                    Won: 1b
+                }
+            ]
+        },
+        780a12f5-4b38-4738-808e-3ac4ec8be6eb: {
+            Designs: [],
+            Points: {
+                twin_spur: 160.0d
+            },
+            Stamina: 130.0d,
+            Weapons: []
+        },
+        8da6c862-d7ac-4495-bfaa-3db8b1414dd1: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "sting.102/plain_collar.108/short_tail.102/stub_root.99",
+                    From: "Foeholm",
+                    Id: [I; 986361620, 644762269, -1213998606, -1497196620],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        a61bb87f-b05b-4c0d-9f44-386c42f2df5c: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "grinders.103/plain_brow.110/broad_jaw.110/stub_hinge.109",
+                    From: "Velelvin Tribe",
+                    Id: [I; 570431104, -1878047607, -1978402144, -1201781209],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        }
+    },
+    Chiefs: []
+}

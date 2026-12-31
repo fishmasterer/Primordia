@@ -1,0 +1,252 @@
+{
+    DataVersion: 13,
+    Atlas: {},
+    Castles: [],
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Army: {
+                Home: 0b,
+                Id: [I; -1618503329, 1282688020, -1188673928, -231009531],
+                Squads: [
+                    [I; 734005155, -1408419492, -1568956918, -1270450983]
+                ],
+                Town: [I; -1239453919, 1680623858, -1101178076, 155855960],
+                X: -7693610.882595433d,
+                Z: 7758747.957319053d
+            },
+            Buildings: [
+                "house"
+            ],
+            Citizens: 4,
+            Colour: 13122098,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/022d8152-c4ed-466d-b5db-bd09917c011b",
+                    Hurt: [L;],
+                    Id: [I; 734005155, -1408419492, -1568956918, -1270450983],
+                    Rank: "LEVY",
+                    Size: 8,
+                    Species: [I; -1492048860, -505591176, -1985639020, 1671821747],
+                    Troop: "meadow_levy",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/022d8152-c4ed-466d-b5db-bd09917c011b",
+                    Hurt: [L;],
+                    Id: [I; -1649945154, -1562952779, -1521708514, 674790484],
+                    Rank: "LEVY",
+                    Size: 1,
+                    Species: [I; -1492048860, -505591176, -1985639020, 1671821747],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            Id: [I; 36536658, -991082899, -1243890423, -1854144229],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 1,
+            Met: 1b,
+            Name: "Foeholm",
+            Pos: [I; -7693459, -59, 7758709],
+            RingLevel: 1,
+            Speciality: "minecraft:wheat",
+            Species: [I; -1492048860, -505591176, -1985639020, 1671821747],
+            StockFOOD: 0L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "BUILDER",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "fierce",
+                        "loyal"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "grasping",
+                        "fierce"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "generous",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "grasping",
+                        "fierce"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        },
+        {
+            Buildings: [
+                "house"
+            ],
+            Citizens: 4,
+            Colour: 13122098,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/c203d834-46f5-43a5-a61e-09e0d364838e",
+                    Hurt: [L;],
+                    Id: [I; -976534139, -1736360730, -1972496890, 1024026331],
+                    Rank: "LEVY",
+                    Size: 8,
+                    Species: [I; -1492048860, -505591176, -1985639020, 1671821747],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/c203d834-46f5-43a5-a61e-09e0d364838e",
+                    Hurt: [L;],
+                    Id: [I; -1539658998, -1838203914, -2055267131, -742721222],
+                    Rank: "LEVY",
+                    Size: 1,
+                    Species: [I; -1492048860, -505591176, -1985639020, 1671821747],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            Id: [I; -1039935436, 1190478757, -1507980832, -748387442],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 1,
+            Met: 1b,
+            Name: "Foeholm",
+            Pos: [I; -7693059, -59, 7758709],
+            RingLevel: 1,
+            Speciality: "minecraft:wheat",
+            Species: [I; -1492048860, -505591176, -1985639020, 1671821747],
+            StockFOOD: 0L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "BUILDER",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "gentle",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "loyal",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "grasping",
+                        "loyal"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "gentle",
+                        "grasping"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    Conquest: [],
+    Far: {},
+    FarCastles: [],
+    FarOn: 1b,
+    GarrisonSize: 2,
+    Halves: {},
+    Lords: {},
+    MetTowns: {},
+    MopUp: {},
+    Nodes: {},
+    Races: [],
+    RacesMoved: {},
+    Rings: "WIDE",
+    Settled: [],
+    Shelves: {},
+    Shown: {},
+    Standings: [
+        {
+            Attacked: 0b,
+            City: [I; 36536658, -991082899, -1243890423, -1854144229],
+            CutSince: -1L,
+            Events: [
+                {
+                    Amount: 5,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "you cleared out robbers on its road"
+                }
+            ],
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: -1L,
+            Loyalty: 0,
+            Met: 0b,
+            NoVisitorsUntil: -1L,
+            Progress: {},
+            Town: [I; -1239453919, 1680623858, -1101178076, 155855960],
+            Treaty: 0b
+        },
+        {
+            Attacked: 0b,
+            City: [I; -1039935436, 1190478757, -1507980832, -748387442],
+            CutSince: -1L,
+            Events: [
+                {
+                    Amount: 5,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "you cleared out robbers on its road"
+                }
+            ],
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: -1L,
+            Loyalty: 0,
+            Met: 0b,
+            NoVisitorsUntil: -1L,
+            Progress: {},
+            Town: [I; -1239453919, 1680623858, -1101178076, 155855960],
+            Treaty: 0b
+        }
+    ],
+    Version: 1,
+    Works: {}
+}

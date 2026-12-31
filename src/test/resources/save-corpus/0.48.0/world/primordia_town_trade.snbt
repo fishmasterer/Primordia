@@ -1,0 +1,16 @@
+{
+    DataVersion: 1,
+    MeterGained: {
+        "1c6135b8-767a-4ebd-b15c-31fca14332e6>62233233-cd32-4e54-8302-18174df1782b": [L; 0L, 1L]
+    },
+    Received: {
+        62233233-cd32-4e54-8302-18174df1782b: [L; 0L, 1L]
+    },
+    RouteDone: {
+        "1c6135b8-767a-4ebd-b15c-31fca14332e6>62233233-cd32-4e54-8302-18174df1782b": [L; 0L, 1L]
+    },
+    Routes: [
+        "1c6135b8-767a-4ebd-b15c-31fca14332e6>62233233-cd32-4e54-8302-18174df1782b"
+    ],
+    Wants: {}
+}

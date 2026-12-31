@@ -1,0 +1,179 @@
+{
+    DataVersion: 13,
+    Atlas: {},
+    Castles: [],
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house",
+                "house",
+                "house",
+                "house",
+                "market",
+                "granary",
+                "barracks"
+            ],
+            Citizens: 30,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/f27d394f-cd00-47a6-883f-347a4bc6d3c3",
+                    Hurt: [L;],
+                    Id: [I; 810188014, 1729641281, -1098550413, 108439232],
+                    Rank: "LEVY",
+                    Size: 8,
+                    Species: [I; 544000379, -503036863, -1621312982, -1437702286],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/f27d394f-cd00-47a6-883f-347a4bc6d3c3",
+                    Hurt: [L;],
+                    Id: [I; -930236111, -163629646, -1767564074, 148632990],
+                    Rank: "LEVY",
+                    Size: 1,
+                    Species: [I; 544000379, -503036863, -1621312982, -1437702286],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Ground: {
+                Open: "KEPT",
+                Shape: "HARBOUR_FORT",
+                Turn: 1
+            },
+            GuardBonus: 0,
+            Id: [I; -226674353, -855619674, -2009123718, 1271321539],
+            LastDay: 0L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 0b,
+            Name: "Mireham",
+            Pos: [I; -7697482, -59, 7693087],
+            RingLevel: 1,
+            Speciality: "minecraft:wheat",
+            Species: [I; 544000379, -503036863, -1621312982, -1437702286],
+            StockFOOD: 216L,
+            StockFUEL: 0L,
+            StockMATERIALS: 20L,
+            StockWEALTH: 5L,
+            Trait: "BUILDER",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "grasping",
+                        "gentle"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "sly",
+                        "gentle"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "grasping",
+                        "gentle"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "gentle",
+                        "grasping"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    Conquest: [],
+    Far: {},
+    FarCastles: [],
+    FarOn: 1b,
+    GarrisonSize: 2,
+    Halves: {
+        f27d394f-cd00-47a6-883f-347a4bc6d3c3: [I; 100, 153]
+    },
+    Lords: {},
+    MetTowns: {
+        256addc4-8b10-460e-a835-7759a41ea83c: [
+            "2c18675c-e7d8-46c1-91ed-47aa3fddaff2",
+            "763fdd5e-69ff-4dae-a252-b28625b81897"
+        ],
+        763fdd5e-69ff-4dae-a252-b28625b81897: [
+            "2c18675c-e7d8-46c1-91ed-47aa3fddaff2"
+        ],
+        a72eb4b6-6c37-4b06-9766-54bcf339aeb6: [
+            "763fdd5e-69ff-4dae-a252-b28625b81897",
+            "256addc4-8b10-460e-a835-7759a41ea83c",
+            "ea37ef31-3c7e-41cf-b131-bd8c004c2953",
+            "4c2001e8-1a40-4d5a-99eb-ebf0a5ddd353"
+        ],
+        b5c5838a-e3a7-4603-b6e3-472d174ea61a: [
+            "a72eb4b6-6c37-4b06-9766-54bcf339aeb6",
+            "108983f9-081e-49c1-9de3-19fad52f419e"
+        ],
+        bfaec611-ffc4-446b-bb7d-0daeeac7d8c2: [
+            "b5c5838a-e3a7-4603-b6e3-472d174ea61a"
+        ],
+        dc433e4e-109a-47af-a9e3-0ea2c44505d1: [
+            "bfaec611-ffc4-446b-bb7d-0daeeac7d8c2",
+            "6efebc07-8872-479c-9821-082c71259858"
+        ],
+        dd8164f4-6568-4632-8eef-7a71c4611a88: [
+            "bfaec611-ffc4-446b-bb7d-0daeeac7d8c2",
+            "6efebc07-8872-479c-9821-082c71259858",
+            "dc433e4e-109a-47af-a9e3-0ea2c44505d1"
+        ],
+        ea37ef31-3c7e-41cf-b131-bd8c004c2953: [
+            "2c18675c-e7d8-46c1-91ed-47aa3fddaff2",
+            "763fdd5e-69ff-4dae-a252-b28625b81897",
+            "256addc4-8b10-460e-a835-7759a41ea83c",
+            "4c2001e8-1a40-4d5a-99eb-ebf0a5ddd353"
+        ]
+    },
+    MopUp: {},
+    Nodes: {},
+    Races: [
+        {
+            City: [I; -94992200, -1905375931, -2140789045, 1368593859],
+            FORCE: {
+                At: 6000,
+                Who: [I; 1350209113, 1062888283, -902052661, -1316152688]
+            }
+        }
+    ],
+    RacesMoved: {},
+    Rings: "WIDE",
+    Settled: [],
+    Shelves: {},
+    Shown: {
+        f27d394f-cd00-47a6-883f-347a4bc6d3c3: [I; 0, 1, 5]
+    },
+    Standings: [],
+    Version: 1,
+    Works: {
+        f27d394f-cd00-47a6-883f-347a4bc6d3c3: {
+            Due: 3L,
+            Kept: [L;],
+            Part: 0,
+            Read: 0b,
+            To: "TOWN"
+        }
+    }
+}
