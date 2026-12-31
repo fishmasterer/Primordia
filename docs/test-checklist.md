@@ -112,6 +112,21 @@ In its last third, the work an egg hears gives the hatchling a head start in a N
 - [ ] With a third, put wool between it and the bell, then ring.
   - **Should happen:** No notes rise.
 
+### Eggs, redstone and family
+
+A comparator reads an egg's thirds, and a part taken two generations in a row stays in the family.
+
+**Set it up:** Three eggs that had a furry parent, snow, a comparator and lamps.
+
+- [ ] Hold an egg and read its tooltip.
+  - **Should happen:** It says a parent took fur as an egg, and that it stays in the family if taken again.
+- [ ] Set it down with four snow blocks round it. Put a comparator beside it, pointing away, and a line of redstone and lamps behind.
+  - **Should happen:** The redstone reaches 5 blocks.
+- [ ] Press Hurry the egg, twice.
+  - **Should happen:** At each crack the redstone reaches further: 10 blocks, then 15.
+- [ ] Press Hurry the egg again.
+  - **Should happen:** It hatches with fur, and a message says that it can pass it on.
+
 ### Badges before Space
 
 Your first stages have badges of their own.
