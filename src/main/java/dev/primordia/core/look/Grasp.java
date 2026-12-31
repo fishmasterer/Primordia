@@ -113,6 +113,64 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
     }
 
     /**
+     * How the main arm brings something small to the mouth of a body that holds itself like {@code body}: {@link FightPose.Ch#ARM}, {@code OUT},
+     * {@code BEND} and {@code IN}, and how far the head comes down to meet it. Found once for each look; null for a body without arms.
+     */
+    public static double[] toMouth(Genome g, PartLookup parts, CreatureRig rig, CreatureLook look, FightPose body) {
+        double[] found = known(look, "to the mouth", k -> {
+            double[] best = null;
+            double least = 1e9;
+            for (double head = 0; head < 0.7; head += 0.15) {
+                double[] v = {0.4, 0, 0.8, 0.4};
+                FightPose at = body.with(FightPose.Ch.OWN, 1).with(FightPose.Ch.GRIP, 1).with(FightPose.Ch.HAFT, 1).plus(FightPose.Ch.HEAD, head);
+                CreatureRig.Motion m = as(at);
+                CreatureRig.Pose pose = rig.pose(m, CreatureRig.FLAT, look.lift());
+                CreatureLook.Mesh mesh = look.mesh(parts, rig, pose, m, 0, FaceInput.NONE);
+                Grasp grasp = of(g, parts, rig, pose, m, 0, look, mesh);
+                if (grasp.right == null) return new double[0];
+                BodyMesher.Spine spine = new BodyMesher.Spine(pose.spine());
+                int i = 0;
+                while (!parts.get(g.parts().get(i).partId()).map(d -> d.slot().is(PartSlot.ARM)).orElse(false)) i++;
+                PartPlacement p = g.parts().get(i);
+                PartDefinition def = parts.get(p.partId()).orElseThrow();
+                int side = p.mirror() && p.angleDeg() > 180 ? 1 : 0;
+                List<CreatureLook.Mount> on = mesh.mounts().get(i);
+                CreatureLook.Mount mount = on == null || side >= on.size() ? null : on.get(side);
+                double[] fist = look.art(p.partId()) == null ? new double[]{2, 1, 2} : fist(look.art(p.partId()).geo());
+                double radius = g.maxRadius(), thick = ItemHold.size(ItemHold.Kind.SMALL, radius);
+                Vec3 to = grasp.jaws.at.add(grasp.jaws.along.scale(grasp.jaws.room + 0.05 * thick)).add(grasp.jaws.palm.scale(0.1 * thick));
+                java.util.function.ToDoubleFunction<double[]> off = x -> {
+                    CreatureRig.Motion now = as(at.with(FightPose.Ch.ARM, x[0]).with(FightPose.Ch.OUT, x[1]).with(FightPose.Ch.BEND, x[2]).with(FightPose.Ch.IN, x[3]));
+                    Vec3 food = ItemHold.of(ItemHold.Kind.SMALL, hand(spine, rig, p, def, side, now, 0, look, fist, mount), ItemHold.Where.HAND, radius, 0, 0).point(8, 8, 8);
+                    return food.sub(to).length() + 0.004 * (x[1] * x[1] + x[3] * x[3]);
+                };
+                double was = off.applyAsDouble(v);
+                double[][] ends = {{-0.8, 2.9}, {-0.6, 0.6}, {-1.2, 1.5}, {-0.3, 1.5}};
+                for (double step = 0.4; step > 0.01; step *= 0.6) for (int round = 0; round < 4; round++) for (int c = 0; c < 4; c++) for (int way = -1; way <= 1; way += 2) {
+                    double[] x = v.clone();
+                    x[c] = Math.max(ends[c][0], Math.min(ends[c][1], x[c] + way * step));
+                    double d = off.applyAsDouble(x);
+                    if (d < was) {
+                        was = d;
+                        v = x;
+                    }
+                }
+                if (was + 0.02 * head < least) {
+                    least = was + 0.02 * head;
+                    best = new double[]{v[0], v[1], v[2], v[3], head};
+                }
+            }
+            return best;
+        });
+        return found.length == 0 ? null : found;
+    }
+
+    private static CreatureRig.Motion as(FightPose p) {
+        CreatureRig.Motion m = new CreatureRig.Motion(0, 0, 0, 0);
+        return m.withLife(m.life().fighting(p, null));
+    }
+
+    /**
      * Where the fist of an arm's model is, in its pixels: how far past the wrist, how far out of the palm, and how far the fingers go on from
      * there. The fingers (bones {@code grip_*}) begin there; an arm with none holds with the whole of its hand.
      */

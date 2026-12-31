@@ -3014,6 +3014,11 @@ public final class CoreTests {
         check("claws dig soft blocks like a stone shovel", dev.primordia.core.companion.CompanionRules.mineSpeed(false, false, 1, true, true) == 4.0 && C != null);
         check("claws help a little on hard blocks", dev.primordia.core.companion.CompanionRules.mineSpeed(false, false, 1, true, false) == 1.5);
         check("claws don't change tool speed", dev.primordia.core.companion.CompanionRules.mineSpeed(true, true, 1, true, true) == 1.0);
+        var arm = new PartPlacement("primordia:arm_grasper", 0.7, 100, Vec3.ZERO, 1, true);
+        var none = RealParts.species(1, 3, 1).withParts(List.of());
+        check("a pair of arms is two hands, one arm one, a mouth none", dev.primordia.core.companion.CompanionRules.hands(none.withParts(List.of(arm)), RealParts.PARTS) == 2
+                && dev.primordia.core.companion.CompanionRules.hands(none.withParts(List.of(new PartPlacement("primordia:arm_grasper", 0.7, 100, Vec3.ZERO, 1, false))), RealParts.PARTS) == 1
+                && dev.primordia.core.companion.CompanionRules.hands(none, RealParts.PARTS) == 0);
         check("short legs step like a player", dev.primordia.core.companion.CompanionRules.stepHeight(0.5) == 0.6);
         check("long legs step a full block", dev.primordia.core.companion.CompanionRules.stepHeight(0.9) == 1.0);
         check("legless bodies step like a player", dev.primordia.core.companion.CompanionRules.stepHeight(0) == 0.6);

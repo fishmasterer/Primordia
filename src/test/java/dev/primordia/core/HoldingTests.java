@@ -1,8 +1,10 @@
 package dev.primordia.core;
 
 import dev.primordia.core.anim.BodyMesher;
+import dev.primordia.core.anim.Clip;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.FightPose;
+import dev.primordia.core.anim.HandMoves;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.RigAnimator;
 import dev.primordia.core.anim.Vec3;
@@ -50,7 +52,31 @@ public final class HoldingTests {
         return n;
     }
 
+    /** What a body does with its hands goes round without a jump, ends where it began, and is the work of one arm. */
+    private static void motions() {
+        double[] mouth = {1, 0, 0.8, 0.5, 0.2};
+        for (boolean arms : new boolean[]{true, false}) {
+            double[] to = arms ? mouth : null;
+            for (Clip c : new Clip[]{HandMoves.pick(arms, 0), HandMoves.axe(arms), HandMoves.shovel(arms), HandMoves.eat(to), HandMoves.drink(to), HandMoves.poise(arms), HandMoves.draw(arms), HandMoves.level(arms),
+                    HandMoves.guard(arms), HandMoves.raise(to)}) for (FightPose.Ch ch : FightPose.Ch.values())
+                check(Math.abs(c.at(c.from).get(ch) - c.at(c.end).get(ch)) < 0.12, c.name + " goes round without a jump: " + ch + " " + c.at(c.from).get(ch) + " " + c.at(c.end).get(ch));
+            for (Clip c : new Clip[]{HandMoves.slash(arms, false), HandMoves.slash(arms, true), HandMoves.place(arms), HandMoves.toss(arms), HandMoves.hurl(arms), HandMoves.loose(arms)}) for (FightPose.Ch ch : FightPose.Ch.values())
+                check(ch == FightPose.Ch.OWN || Math.abs(c.at(c.end).get(ch)) < 1e-6, c.name + " ends at ease: " + ch);
+        }
+        for (Clip c : new Clip[]{HandMoves.pick(true, 0), HandMoves.axe(true), HandMoves.shovel(true), HandMoves.eat(mouth), HandMoves.drink(mouth), HandMoves.slash(true, false), HandMoves.place(true)}) {
+            double main = 0, other = 0;
+            for (double t = 0; t < c.end; t += 0.5) {
+                main += Math.abs(c.at(t + 0.5).get(FightPose.Ch.ARM) - c.at(t).get(FightPose.Ch.ARM));
+                other += Math.abs(c.at(t + 0.5).get(FightPose.Ch.ARM_LEFT) - c.at(t).get(FightPose.Ch.ARM_LEFT));
+            }
+            check(main > 1.3 * other, c.name + " is the work of one arm: " + main + " " + other);
+            FightPose a = c.at(3), b = c.mirrored().at(3);
+            check(a.get(FightPose.Ch.ARM) == b.get(FightPose.Ch.ARM_LEFT) && a.get(FightPose.Ch.TWIST) == -b.get(FightPose.Ch.TWIST), c.name + " may be done with the other hand");
+        }
+    }
+
     public static void main(String[] args) {
+        motions();
         int hands = 0, jaws = 0;
         for (int k = 0; k < 40; k++) {
             Genome g = RealParts.species(1 + k / 8, k % 9, k % 4);
