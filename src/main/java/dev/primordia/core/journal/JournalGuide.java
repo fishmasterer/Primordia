@@ -260,7 +260,7 @@ public final class JournalGuide {
                     "The Drum Circle has a drum, a flute and a horn, so you needn't bring them to a rival, and kin who play along answer calls you miss.",
                     "The chief crafts a Chief's Staff from sticks, a bone block, a feather and a gold nugget, and uses it on the Totem once. From then on kin near you or the Totem work faster and take less from blows.",
                     "Put an Alarm Drum on your land: when a raid comes, every grown member takes a weapon. Keep logs in the Totem's stores: a fire each dusk makes a better breakfast and keeps prowlers away.",
-                    "Hand a giant's bone to a hunter or guard to make them your champion. Their club stuns, their axe strikes and their spear stops everyone round them. There is one champion at a time, and the bone always comes back.",
+                    "Hand a giant's bone to a hunter or guard to make them your bone bearer. Their club stuns, their axe strikes and their spear stops everyone round them. There is one champion at a time, and the bone always comes back.",
                     "Show, on the Totem's Camp page, is how grand your tribe looks: weapons, instruments, outfits, members and the staff. New rivals start out liking a tribe with more of it, and give in to its staff.")),
             new Page("camp_rooms", "A camp inside a mountain", List.of(
                     "Your camp can be anywhere: inside a mountain, on a cliff or under a dome. It is every floor your kin can walk to from the Totem. They open wooden doors by themselves.",

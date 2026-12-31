@@ -493,11 +493,12 @@ public final class WeaponGameTests {
 
         behind.discard();
         before.discard();
-        LivingEntity again = target(helper, 4, 6.8);
+        LivingEntity again = target(helper, 4, 6.8), tailed = target(helper, 4, 3.2); // one behind, or the body swipes in front instead
         PlayerHeavy.resetForTest(p);
         slam(helper, p);
-        helper.assertTrue(again.getHealth() == 100, "And the next is an ordinary one");
+        helper.assertTrue(again.getHealth() == 100 && tailed.getHealth() < 100, "And the next is an ordinary one");
         again.discard();
+        tailed.discard();
         other.discard();
         helper.succeed();
     }

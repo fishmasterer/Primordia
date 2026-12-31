@@ -1,7 +1,7 @@
 # Giant's bone
 
 What a felled giant is worth, in every stage (Sky, 31 Dec 2026): a blade that sleeps until its wearer fights well, and then makes one Heavy move a giant's. It adds no key and no
-move. Rules: `core/weapon/GiantBone`, tested by `./gradlew weaponTests`. In the world: `neoforge/weapon/GiantBones`, and for a tribe's champion `neoforge/tribe/GiantArms`. None of
+move. Rules: `core/weapon/GiantBone`, tested by `./gradlew weaponTests`. In the world: `neoforge/weapon/GiantBones`, and for a tribe's bone bearer `neoforge/tribe/GiantArms`. None of
 the numbers has been playtested.
 
 ## The bone
@@ -33,7 +33,9 @@ The next Heavy move, whichever the body has, and then it sleeps:
 - No block changes. The ground thrown up is only seen.
 - **A companion** who wears one makes every third of its own part moves a giant's.
 
-## The champion
+## The bone bearer
+
+In code the `Champion`; players never read that word here, since to them it is a rival chief who has been struck.
 
 The chief uses a bone on a grown hunter or guard of a tribe with an Armoury. Whatever weapon their job takes is then of giant's bone (`giant_club`, `giant_axe`, `giant_war_spear`), and what
 only it does takes in every foe within 3.5 blocks: the club's stun, the axe's second blow and the set spear. Never a player.

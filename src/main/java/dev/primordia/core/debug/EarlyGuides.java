@@ -85,7 +85,7 @@ final class EarlyGuides {
                     List.of(new Shortcut("Another giant", "test boss giant", "A roaming giant. In deep water a drifting one, in a high cave a burrowing one"), HEAL, GOD, CLEAR)),
             new Guide("giant_bone", "Giant's bone", BODY, NEXT, "A blade that sleeps until you fight well, and then makes one Heavy move a giant's.",
                     "A Nest, every part unlocked, two giant's bones and what a weapon costs.",
-                    List.of(step("Give your creature claws in the editor at the Nest, then open Shape weapon. On Blade, pick Cut and then Giant's claws. Make it and wear it.", "It is pale with dark tips. Making it takes one giant's bone."),
+                    List.of(step("Give your creature claws at the Nest. In Shape weapon, pick Blade, Cut, then Giant's claws. Make it and wear it.", "It is pale with dark tips. Making it takes one giant's bone."),
                             step("Press Alpha. Parry it, or sidestep its blows, three times.", "Above the hotbar the bone stirs, then wakes. Sparks rise round you."),
                             step("Press your Heavy key beside several creatures.", "It hits all the way round. The ground flies up, and small ones are thrown down."),
                             step("Press it again when it is ready.", "It is your plain Heavy move. The bone sleeps again."),

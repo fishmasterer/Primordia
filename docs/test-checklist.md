@@ -623,7 +623,7 @@ A blade that sleeps until you fight well, and then makes one Heavy move a giant'
 
 **Set it up:** A Nest, every part unlocked, two giant's bones and what a weapon costs.
 
-- [ ] Give your creature claws in the editor at the Nest, then open Shape weapon. On Blade, pick Cut and then Giant's claws. Make it and wear it.
+- [ ] Give your creature claws at the Nest. In Shape weapon, pick Blade, Cut, then Giant's claws. Make it and wear it.
   - **Should happen:** It is pale with dark tips. Making it takes one giant's bone.
 - [ ] Press Alpha. Parry it, or sidestep its blows, three times.
   - **Should happen:** Above the hotbar the bone stirs, then wakes. Sparks rise round you.

@@ -273,6 +273,7 @@ public final class TribeToolsGameTests {
         huts(helper, t, dev.primordia.core.tribe.HutKind.ARMOURY);
         d.put(d.of(t).withGear(d.of(t).gear().withPick(Roles.HUNTER, Weapon.AXE)));
         TribeRoles.recheck(server, t);
+        t = TribeSavedData.get(server).get(t.id()).orElseThrow();
         helper.assertTrue(dev.primordia.neoforge.tribe.GiantArms.give(p, t, c, held) && p.getInventory().countItem(bone) == 0, "given");
         helper.assertTrue(c.tribeTool().equals(Weapon.AXE.giantTool()) && next.tribeTool().equals(Weapon.AXE.tool()), "it alone holds a giant axe: " + c.tribeTool() + ", " + next.tribeTool());
         var saved = d.save(new CompoundTag(), helper.getLevel().registryAccess());

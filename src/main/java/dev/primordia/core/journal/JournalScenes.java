@@ -419,7 +419,7 @@ public final class JournalScenes {
             new Scene("giants", List.of(
                     step("The ground shakes.", "Wild creatures run from it.", wild(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Sneak past it.", "It never notices a sneaking player.", you(Spot.LEFT), key("sneak", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
-                    step("Or fell it.", "DNA, a part sample and bones.", you(Spot.LEFT), item("minecraft:bone", Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_RIGHT)))),
+                    step("Or fell it.", "DNA, a part sample and a bone.", you(Spot.LEFT), item("minecraft:bone", Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_RIGHT)))),
             new Scene("wild_events", List.of(
                     step("A warning first.", "Ten seconds to get ready.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Light keeps the Lurker off.", "Stand by torches or a campfire.", you(Spot.LEFT), item("minecraft:torch", Spot.RIGHT)),
