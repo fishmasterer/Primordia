@@ -50,7 +50,7 @@ public final class ColonyRules {
     public static Optional<String> effect(TownBuilding kind) {
         return Optional.ofNullable(switch (kind) {
             case HOUSE -> "+1 lot a day, and 2 more colonists for each of the first 10";
-            case MARKET -> "The route home carries 2 more lots a day, for up to 3 Markets";
+            case MARKET -> "The spice route may name two posts and sells at the better one. The route home carries 2 more lots a day, for up to 3 Markets";
             case GRANARY -> "Stores 32 lots instead of 8 while the route catches up";
             case WORKSHOP -> "The colony's Works: makes spice within 48 blocks of a spice vent, more on better land and beside a House, with 5 colonists to run it. Opens the Shipyard here";
             case TEMPLE -> "The colony's Hall: lifts its mood, more for each House beside it and less for each Works";

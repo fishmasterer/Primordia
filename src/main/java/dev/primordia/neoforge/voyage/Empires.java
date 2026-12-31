@@ -1251,12 +1251,18 @@ public final class Empires {
         Data.get(server).setDirty();
     }
 
-    /** A colony's route sells lots at a planet's post at {@link SpiceRules#BY_ROUTE} of the counter's price. The money, or 0 if it won't trade or doesn't buy that spice. */
-    static int sellByRoute(MinecraftServer server, UUID town, String postPlanet, Spice s, int lots) {
+    /** What a route gets for a lot at a planet's post today: 0 if the post's empire won't trade with the town, or doesn't buy that spice today. */
+    static int routePays(MinecraftServer server, UUID town, String postPlanet, Spice s) {
         String empireId = postEmpire(server, postPlanet, town).orElse(null);
         if (empireId == null || !EmpireRules.trades(relation(server, town, empireId).stance())) return 0;
+        int pays = pays(server, town, postPlanet, s);
+        return pays == 0 ? 0 : SpiceRules.byRoute(pays);
+    }
+
+    /** A colony's route sells lots at a planet's post at {@link SpiceRules#BY_ROUTE} of the counter's price. The money, or 0 if it won't trade or doesn't buy that spice. */
+    static int sellByRoute(MinecraftServer server, UUID town, String postPlanet, Spice s, int lots) {
+        if (routePays(server, town, postPlanet, s) == 0) return 0; // this post doesn't buy it: the spice waits
         Data d = Data.get(server);
-        if (pays(server, town, postPlanet, s) == 0) return 0; // this post doesn't buy it: the spice waits
         int paid = 0;
         boolean haggler = Deeds.townHolds(server, town, dev.primordia.core.voyage.StagePower.SPICE_SAVANT); // only on what colonies make, so nothing bought can be sold back at a profit
         for (int i = 0; i < lots; i++) {

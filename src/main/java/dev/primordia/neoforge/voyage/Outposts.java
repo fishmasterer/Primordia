@@ -597,23 +597,24 @@ public final class Outposts {
         PostHints.dawn(server, o, members);
         if (day.sent() > 0) town(server, o).ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS,
                 "voyage.outpost.sent", name, day.sent() * ColonyRules.LOT));
-        if (!o.sells().isEmpty()) sell(server, o);
+        if (!o.buyers().isEmpty()) sell(server, o);
         ColonyThreats.dawn(server, current(server, o), today);
     }
 
-    /** The route sells every whole lot of spice in the store to the Trade Post chosen for it. The money goes to the town's fund. */
+    /** The route sells every whole lot of spice in the store to the Trade Post chosen for it, or with a Market to the one of two that pays more today. The money goes to the town's fund. */
     static void sell(MinecraftServer server, Outpost o) {
         var spice = Climates.spice(server, o.planet());
         int had = Empires.stored(server, o.town(), o.key()), lots = had / dev.primordia.core.voyage.SpiceRules.LOT;
         if (spice.isEmpty() || lots == 0) return;
-        int paid = Empires.sellByRoute(server, o.town(), o.sells(), spice.get(), lots);
+        String post = o.buyers().stream().max(java.util.Comparator.comparingInt(x -> Empires.routePays(server, o.town(), x, spice.get()))).orElse("");
+        int paid = Empires.sellByRoute(server, o.town(), post, spice.get(), lots);
         if (paid <= 0) return; // at war with the post's empire, or it has gone: the spice waits
         Empires.setStored(server, o, had - lots * dev.primordia.core.voyage.SpiceRules.LOT);
         Money.earnFund(server, o.town(), paid, MoneyRules.ROUTE);
-        NeoForge.EVENT_BUS.post(new dev.primordia.api.event.SpiceRouteEvent(server, o.town(), o.planet(), o.sells(), spice.get().id, lots, paid));
+        NeoForge.EVENT_BUS.post(new dev.primordia.api.event.SpiceRouteEvent(server, o.town(), o.planet(), post, spice.get().id, lots, paid));
         town(server, o).ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, "voyage.outpost.route_sold",
                 Climates.name(o.planet()), lots * dev.primordia.core.voyage.SpiceRules.LOT,
-                net.minecraft.network.chat.Component.translatable(Empires.item(spice.get()).getDescriptionId()), Climates.name(o.sells()), Money.text(paid)));
+                net.minecraft.network.chat.Component.translatable(Empires.item(spice.get()).getDescriptionId()), Climates.name(post), Money.text(paid)));
     }
 
     /**
@@ -833,6 +834,7 @@ public final class Outposts {
         t.putInt("Number", o.number());
         t.putLong("Founded", o.founded());
         t.putString("Sells", o.sells());
+        if (!o.also().isEmpty()) t.putString("SellsToo", o.also());
         t.putLong("Threat", o.threat());
         return t;
     }
@@ -857,10 +859,12 @@ public final class Outposts {
         BlockPos pos = BlockPos.of(t.getLong("Pos"));
         return Optional.of(new Outpost(t.getUUID("Town"), t.getString("Planet"), t.getString("Dim"), pos.getX(), pos.getY(), pos.getZ(),
                 buildings, colonists, t.getInt("Waiting"), t.getLong("Day"),
-                t.getInt("Number"), t.getLong("Founded"), t.getString("Sells"), t.getLong("Threat")));
+                t.getInt("Number"), t.getLong("Founded"), t.getString("Sells"), t.getLong("Threat"), t.getString("SellsToo")));
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------
+
+    public static Outpost forTestsSaved(Outpost o) { return read(write(o)).orElseThrow(); }
 
     public static void forTestsShipSecond(ServerLevel level, ShipEntity ship) {
         shipSecond(level, ship);

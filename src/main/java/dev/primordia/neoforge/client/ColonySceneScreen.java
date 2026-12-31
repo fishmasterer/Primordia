@@ -47,15 +47,25 @@ public final class ColonySceneScreen extends ColonyViewScreen {
 
     private ListTag posts() { return data.getList("Posts", Tag.TAG_COMPOUND); }
 
-    private int sellingTo() {
-        for (int i = 0; i < posts().size(); i++) if (posts().getCompound(i).getString("Planet").equals(data.getString("Sells"))) return i;
+    private int post(String planet) {
+        for (int i = 0; i < posts().size(); i++) if (posts().getCompound(i).getString("Planet").equals(planet)) return i;
         return -1;
     }
 
-    /** Moves the route on to the next post, round past "nowhere". */
-    private void nextPost() {
-        int at = sellingTo() + 1;
-        send("sell", at >= posts().size() ? "" : posts().getCompound(at).getString("Planet"));
+    /** The post that the route sells to today: with two, the one that pays more. */
+    private int sellingTo() {
+        int a = post(data.getString("Sells")), b = post(data.getString("SellsToo"));
+        return b >= 0 && (a < 0 || posts().getCompound(b).getInt("Pays") > posts().getCompound(a).getInt("Pays")) ? b : a;
+    }
+
+    /** Moves the route's first or second buyer on to the next post, past the other one's and round past "nowhere"; the first has no "nowhere" while there is a second. */
+    private void nextPost(boolean second) {
+        String mine = data.getString(second ? "SellsToo" : "Sells"), other = data.getString(second ? "Sells" : "SellsToo");
+        int at = post(mine) + 1;
+        if (!second && !other.isEmpty() && at >= posts().size()) at = 0;
+        if (at < posts().size() && at == post(other)) at++;
+        if (!second && !other.isEmpty() && at >= posts().size()) at = 0;
+        send(second ? "sell_also" : "sell", at >= posts().size() ? "" : posts().getCompound(at).getString("Planet"));
     }
 
     /** What the best post pays today for a dawn's spice, brought by hand or by a route; a route that is set counts for itself. */
@@ -154,7 +164,9 @@ public final class ColonySceneScreen extends ColonyViewScreen {
             case "spice" -> {
                 does = FinePress.gold(Tidepool.tr("voyage.colony.collect"), () -> send("collect", ""));
                 does.active = data.getInt("Stored") > 0;
-                if (spice() && !posts().isEmpty()) beside.add(tip(FinePress.word(tr("route"), this::nextPost).colour(WHITE), Component.literal(Tidepool.tr("voyage.colony.sell_tip"))));
+                if (spice() && !posts().isEmpty()) beside.add(tip(FinePress.word(tr("route"), () -> nextPost(false)).colour(WHITE), Component.literal(Tidepool.tr("voyage.colony.sell_tip"))));
+                if (spice() && posts().size() > 1 && data.getBoolean("TwoPosts") && !data.getString("Sells").isEmpty())
+                    beside.add(tip(FinePress.word(tr("route_second"), () -> nextPost(true)).colour(WHITE), Component.literal(tr("route_second_tip"))));
             }
             case "world" -> does = FinePress.gold(tr("see_world"), () -> go(ColonyScreen.PLANET));
             case "quiet" -> {
@@ -330,7 +342,14 @@ public final class ColonySceneScreen extends ColonyViewScreen {
         String first = tr("spice", data.getInt("Stored"), data.getInt("Room"));
         if (data.contains("FallsTo")) first += " " + Tidepool.tr(data.getInt("Swaps") > 0 ? "voyage.colony.falls_swap" : "voyage.colony.falls", data.getInt("FallsTo"));
         else if (data.getBoolean("SecondAtStar")) first += " " + tr("second");
-        int at = sellingTo();
+        int at = sellingTo(), one = post(data.getString("Sells")), two = post(data.getString("SellsToo"));
+        if (one >= 0 && two >= 0) {
+            CompoundTag best = posts().getCompound(at), rest = posts().getCompound(at == one ? two : one);
+            boolean none = best.getInt("Pays") == 0;
+            facts(f, first, data.contains("FallsTo") ? GOLD : WHITE, none ? tr("route_neither", best.getString("Name"), rest.getString("Name"))
+                    : tr("route_better", best.getString("Name"), Tidepool.number(best.getInt("Pays")), rest.getString("Name"), Tidepool.number(rest.getInt("Pays"))), none ? BAD : GOOD);
+            return;
+        }
         CompoundTag post = at < 0 ? new CompoundTag() : posts().getCompound(at);
         boolean stalled = at >= 0 && post.getInt("Pays") == 0;
         facts(f, first, data.contains("FallsTo") ? GOLD : WHITE, at < 0 ? tr("route_none") : stalled ? Tidepool.tr("voyage.colony.sells_none", post.getString("Name"))
