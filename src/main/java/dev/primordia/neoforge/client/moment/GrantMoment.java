@@ -72,6 +72,8 @@ public final class GrantMoment implements Moment {
     private final double[][] marks;
     /** Where the one stands whom this client watches: its own player, or else the first of them. */
     private final double[] mark;
+    /** Where the apex is until the power lands: x and z on the stage, and its yaw from it. */
+    private final double[] lies;
     private final double from;
     private final CreatureEntity apex, spirit;
     private final List<CreatureEntity> foes = new ArrayList<>();
@@ -91,7 +93,8 @@ public final class GrantMoment implements Moment {
         double size = dev.primordia.core.progress.StageGoals.Rank.APEX.scale;
         stage = new GrantBeats.Stage(m.x(), m.y(), m.z(), m.yaw(), GrantBeats.grown(move.body, size));
         apex = body(m.apex(), size, 0);
-        place(apex, stage.at(0, 0, 0), stage.yaw() + (friend ? 0 : -65)); // one that is dead lies across the picture
+        lies = friend ? new double[3] : GrantBeats.lies(move.body);
+        place(apex, stage.at(lies[0], 0, lies[1]), stage.yaw() + lies[2]);
         spirit = friend ? null : body(m.apex(), size * 1.2, 1);
         double[] b = GrantBeats.beside(move.body, friend);
         if (spirit != null) {
@@ -352,11 +355,11 @@ public final class GrantMoment implements Moment {
         if (spirit != null && t >= GrantBeats.LANDS) spirit(buffers, cam, t, pt, end);
         GrantLight.begin(buffers, e.getCamera());
         if (t < GrantBeats.LANDS) {
-            Vec3 heart = friend ? spot(0, 1.9, 1.5, cam) : spot(0.1, 1.1, 0.6, cam);
+            Vec3 heart = friend ? spot(0, 1.9, 1.5, cam) : spot(lies[0] + 0.1, 1.1, lies[1] + 0.6, cam);
             double wakes = Ease.soft(0.7, GrantBeats.FLOWS, t), goes = 1 - 0.75 * Ease.soft(GrantBeats.LANDS - 1.2, GrantBeats.LANDS, t);
             GrantLight.glow(heart, (friend ? 2.4 : 1.9) * big * (0.7 + 0.3 * wakes), light.mid(), 0.42 * wakes * goes);
             GrantLight.glow(heart, 0.9 * big, light.hot(), 0.35 * wakes * goes);
-            for (int i = 0; i < 46; i++) rises(i, friend ? 0 : 0.1, 0.2, 1.9, t, wakes, cam);
+            for (int i = 0; i < 46; i++) rises(i, friend ? 0 : lies[0] + 0.1, 0.2, 1.9, t, wakes, cam);
             for (int c = 0; c < cast.size() && c < marks.length; c++) flows(c, heart, t, cam);
         } else blow(t, end, cam);
         GrantLight.end();
@@ -365,7 +368,7 @@ public final class GrantMoment implements Moment {
     /** Sparks that float up about the apex. */
     private void rises(int i, double x, double y, double wide, double t, double k, Vec3 cam) {
         double life = 1.6 + 1.4 * hash(i, 1), u = (t / life + hash(i, 2)) % 1, an = 6.283 * hash(i, 3), r = wide * Math.sqrt(hash(i, 4));
-        Vec3 p = spot(x + Math.cos(an) * r + 0.12 * Math.sin(t * 2 + i), y + u * 3.2, Math.sin(an) * r + 0.6, cam);
+        Vec3 p = spot(x + Math.cos(an) * r + 0.12 * Math.sin(t * 2 + i), y + u * 3.2, lies[1] + Math.sin(an) * r + 0.6, cam);
         GrantLight.spark(p, (0.05 + 0.07 * hash(i, 5)) * stage.grown(), light.hot(), i % 3 == 0 ? light.cold() : light.mid(), k * Math.sin(Math.PI * u) * 0.9);
     }
 

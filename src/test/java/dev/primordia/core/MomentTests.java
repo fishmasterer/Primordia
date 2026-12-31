@@ -632,6 +632,14 @@ public final class MomentTests {
             }
             check("every moment of the " + body + (friend ? " befriended" : " beaten") + " can be drawn, " + most + " sides at most", fine && most > 50);
         }
+        for (var e : GrantSight.apexes().entrySet()) {
+            double under = GrantSight.lies(e.getValue(), e.getKey())[0];
+            check(e.getKey() + " lies on the ground when it is beaten and not in it: " + under, under < 0.2);
+            for (boolean friend : new boolean[]{true, false}) for (double high : GrantSight.HEIGHTS) for (double t : new double[]{2.4, 4, 8.5}) {
+                double hidden = GrantSight.hidden(GrantSight.frame(e.getValue(), e.getKey(), friend, LookPreview.starter(dev.primordia.core.genome.Paint.DEFAULT), high, t));
+                check(e.getKey() + " leaves a player " + high + " high to be seen, friend " + friend + " at " + t + ": " + hidden, hidden < 0.2);
+            }
+        }
         check("it starts and ends in the dark", GrantBeats.view(flat, true, new double[]{0, 4.9}, 1, 0, 0).black() > 0.99 && GrantBeats.view(flat, true, new double[]{0, 4.9}, 1, GrantBeats.LENGTH, 0).black() > 0.99);
     }
 

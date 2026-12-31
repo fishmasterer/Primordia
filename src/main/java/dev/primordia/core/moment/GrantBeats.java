@@ -68,6 +68,18 @@ public final class GrantBeats {
     /** The apex behind the one who makes its move: x and z from them, and its yaw and theirs from the stage's. */
     public static double[] beside(String body, boolean friend) { return friend ? CASTS.get(body).friend : CASTS.get(body).beaten; }
 
+    /**
+     * Where one that was beaten lies, over x and z, and its yaw from the stage's: across the picture, with its face to the view. One with great
+     * antlers or blades lies further from the player, who would be hidden behind them.
+     */
+    public static double[] lies(String body) {
+        return switch (body) {
+            case "hart" -> new double[]{1.4, -1.8, -65};
+            case "mantis" -> new double[]{1.7, -2.1, -65};
+            default -> new double[]{0, 0, -65};
+        };
+    }
+
     private static final double[][][] MARKS = {{{0, 4.9}}, {{-1.8, 5}, {1.8, 5}}, {{-3.1, 4.8}, {0, 5.7}, {3.1, 4.8}}, {{-4, 4.6}, {-1.5, 5.9}, {1.6, 5.9}, {4.1, 4.6}}};
 
     /** Where each of so many players stands. */
