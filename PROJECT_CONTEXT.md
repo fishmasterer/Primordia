@@ -97,6 +97,8 @@ Your past page: `core/lineage/YourPast`), one word for how anyone sees you (stan
 
 A player who dies leaves their old bones, which keep what they carried until they dig them up (`docs/old-bones.md`, `neoforge/remains/OldBones`, player data `old_bones`).
 
+The Journal's Your records page has numbers of every stage (`docs/records.md`, `core/journal/LifeStats`, `neoforge/progress/PlayerStats`).
+
 The Journal's Catalogue (`docs/catalogue.md`) reads what the other systems keep and writes down only what they
 don't: ships, vehicles, outfits and buildings a player came near.
 

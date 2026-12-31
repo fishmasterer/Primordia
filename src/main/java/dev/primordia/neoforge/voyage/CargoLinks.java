@@ -113,7 +113,7 @@ final class CargoLinks {
             if (d.cargo(town, other).to().equals(key)) d.putCargo(town, other, d.cargo(town, other).withTo(""));
     }
 
-    /** What the Cargo tab shows. */
+    /** What the Send goods page shows. */
     static CompoundTag screen(MinecraftServer server, Outpost o) {
         CargoLink link = of(server, o);
         CompoundTag t = new CompoundTag();

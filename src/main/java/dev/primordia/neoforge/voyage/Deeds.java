@@ -101,6 +101,11 @@ public final class Deeds {
         return count(p.server, p.getUUID(), badge);
     }
 
+    /** The same for a badge of the stages before Voyage: the most it ever was. */
+    public static int earlyCount(ServerPlayer p, String badge) {
+        return StageBadges.get(badge).flatMap(b -> Data.get(p.server).peek(p.getUUID()).map(r -> r.count(b))).orElse(0);
+    }
+
     /** The same for someone who may not be on. */
     static int count(MinecraftServer server, UUID player, String badge) {
         return Badges.get(badge).flatMap(b -> Data.get(server).peek(player).map(r -> r.count(b))).orElse(0);
@@ -255,6 +260,7 @@ public final class Deeds {
         if (b == null || amount <= 0) return false;
         Data d = Data.get(p.server);
         Row r = d.of(p.getUUID());
+        if (!b.distinct()) dev.primordia.neoforge.progress.PlayerStats.deed(p, deed, r.count(b), amount); // the Records page goes on past the last tier
         if (r.count(b) >= b.top()) return false;
         if (b.distinct()) {
             if (!r.subjects.computeIfAbsent(deed, k -> new LinkedHashSet<>()).add(subject)) return false;

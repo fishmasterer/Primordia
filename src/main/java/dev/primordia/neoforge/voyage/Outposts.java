@@ -10,6 +10,7 @@ import dev.primordia.core.sim.Resource;
 import dev.primordia.core.stage.StageRules;
 import dev.primordia.core.voyage.ColonyIncome;
 import dev.primordia.core.voyage.ColonyRules;
+import dev.primordia.core.voyage.HomeStar;
 import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.voyage.ShipRecord;
@@ -175,6 +176,7 @@ public final class Outposts {
         if (t.isPresent() && dev.primordia.neoforge.voyage.people.PlanetPeoples.near(level, pos, dev.primordia.core.galaxy.people.PeopleRules.NO_COLONY))
             return Optional.of(ColonyRules.Refusal.PEOPLE);
         String dim = Voyage.dim(level);
+        var planet = Planets.entryAt(level);
         double nearest = -1;
         int here = 0;
         for (Outpost o : Voyage.Data.get(p.server).allOutposts()) {
@@ -183,8 +185,11 @@ public final class Outposts {
             double d = o.distanceSq(pos.getX(), pos.getZ());
             if (nearest < 0 || d < nearest) nearest = d;
         }
-        return ColonyRules.refusal(t.isPresent(), StageRules.allows(Voyage.holdings(p), StageRules.Feature.VOYAGE_TOOLS),
-                Planets.entryAt(level).isPresent(), here >= Climates.stageAt(level).colonies, nearest);
+        boolean tools = StageRules.allows(Voyage.holdings(p), StageRules.Feature.VOYAGE_TOOLS);
+        if (planet.isPresent() && Climates.homeStar(planet.get().getKey())) // each town has room of its own here
+            return ColonyRules.refusal(t.isPresent(), tools, true, false, -1).or(() -> HomeStar.refusal(Climates.colonies(p.server, planet.get().getKey()), t.orElseThrow().id(),
+                    Climates.stageAt(level), pos.getX(), pos.getZ(), planet.get().getValue().edge()));
+        return ColonyRules.refusal(t.isPresent(), tools, planet.isPresent(), here >= Climates.stageAt(level).colonies, nearest);
     }
 
     /**
@@ -259,6 +264,12 @@ public final class Outposts {
 
     static String refusalKey(ColonyRules.Refusal r) {
         return "voyage.outpost.no." + r.name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** The home star's planets but this one, by name: where to go when it has no ground left. */
+    static String otherHomePlanets(ServerLevel level) {
+        String here = Planets.entryAt(level).map(Map.Entry::getKey).orElse("");
+        return Climates.homePlanets().stream().filter(id -> !id.equals(here)).map(Climates::name).collect(java.util.stream.Collectors.joining(", "));
     }
 
     /** The outpost is this pilot's way back in: they wake there, and any Landing Beacon of theirs here is taken up. */
@@ -605,23 +616,24 @@ public final class Outposts {
         PostHints.dawn(server, o, members);
         if (day.sent() > 0) town(server, o).ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS,
                 "voyage.outpost.sent", name, day.sent() * ColonyRules.LOT));
-        if (!o.sells().isEmpty()) sell(server, o);
+        if (!o.buyers().isEmpty()) sell(server, o);
         ColonyThreats.dawn(server, current(server, o), today);
     }
 
-    /** The route sells every whole lot of spice in the store to the Trade Post chosen for it. The money goes to the town's fund. */
+    /** The route sells every whole lot of spice in the store to the Trade Post chosen for it, or with a Market to the one of two that pays more today. The money goes to the town's fund. */
     static void sell(MinecraftServer server, Outpost o) {
         var spice = Climates.spice(server, o.planet());
         int had = Empires.stored(server, o.town(), o.key()), lots = had / dev.primordia.core.voyage.SpiceRules.LOT;
         if (spice.isEmpty() || lots == 0) return;
-        int paid = Empires.sellByRoute(server, o.town(), o.sells(), spice.get(), lots);
+        String post = o.buyers().stream().max(java.util.Comparator.comparingInt(x -> Empires.routePays(server, o.town(), x, spice.get()))).orElse("");
+        int paid = Empires.sellByRoute(server, o.town(), post, spice.get(), lots);
         if (paid <= 0) return; // at war with the post's empire, or it has gone: the spice waits
         Empires.setStored(server, o, had - lots * dev.primordia.core.voyage.SpiceRules.LOT);
         Money.earnFund(server, o.town(), paid, MoneyRules.ROUTE);
-        NeoForge.EVENT_BUS.post(new dev.primordia.api.event.SpiceRouteEvent(server, o.town(), o.planet(), o.sells(), spice.get().id, lots, paid));
+        NeoForge.EVENT_BUS.post(new dev.primordia.api.event.SpiceRouteEvent(server, o.town(), o.planet(), post, spice.get().id, lots, paid));
         town(server, o).ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, "voyage.outpost.route_sold",
                 Climates.name(o.planet()), lots * dev.primordia.core.voyage.SpiceRules.LOT,
-                net.minecraft.network.chat.Component.translatable(Empires.item(spice.get()).getDescriptionId()), Climates.name(o.sells()), Money.text(paid)));
+                net.minecraft.network.chat.Component.translatable(Empires.item(spice.get()).getDescriptionId()), Climates.name(post), Money.text(paid)));
     }
 
     /**
@@ -745,22 +757,25 @@ public final class Outposts {
         public InteractionResult useOn(UseOnContext ctx) {
             if (!(ctx.getPlayer() instanceof ServerPlayer p) || !(ctx.getLevel() instanceof ServerLevel level))
                 return InteractionResult.sidedSuccess(ctx.getLevel().isClientSide);
-            BlockPos pos = ctx.getClickedPos().relative(ctx.getClickedFace());
-            if (level.getBlockEntity(ctx.getClickedPos()) instanceof dev.primordia.neoforge.entity.NestBlockEntity nest) { // the colony's block stands on the Nest
-                pos = ctx.getClickedPos().above();
-                if (!PlanetNests.mayFound(p, nest)) {
-                    Notify.bar(p, Notify.Tone.DANGER, "voyage.outpost.no.nest");
-                    return InteractionResult.FAIL;
-                }
-            }
-            if (!level.getBlockState(pos).canBeReplaced()) return InteractionResult.FAIL;
-            Optional<ColonyRules.Refusal> no = found(p, level, pos);
-            if (no.isPresent()) {
-                Notify.bar(p, Notify.Tone.DANGER, refusalKey(no.get()));
-                return InteractionResult.FAIL;
-            }
+            if (!KitSpot.use(p, KitSpot.of(level, ctx.getClickedPos(), ctx.getClickedFace()))) return InteractionResult.FAIL;
             if (!p.getAbilities().instabuild) ctx.getItemInHand().shrink(1);
             return InteractionResult.SUCCESS;
+        }
+
+        /** Used on nothing near: it founds where its light stands. */
+        @Override
+        public net.minecraft.world.InteractionResultHolder<ItemStack> use(Level level, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
+            ItemStack kit = player.getItemInHand(hand);
+            if (Planets.entryAt(level).isEmpty()) return net.minecraft.world.InteractionResultHolder.pass(kit);
+            if (!(player instanceof ServerPlayer p)) return net.minecraft.world.InteractionResultHolder.consume(kit);
+            if (!KitSpot.use(p, KitSpot.of(p).orElse(null))) return net.minecraft.world.InteractionResultHolder.fail(kit);
+            if (!p.getAbilities().instabuild) kit.shrink(1);
+            return net.minecraft.world.InteractionResultHolder.success(kit);
+        }
+
+        @Override
+        public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity holder, int slot, boolean selected) {
+            if (holder instanceof ServerPlayer p && p.tickCount % KitSpot.EVERY == 0 && (selected || p.getOffhandItem() == stack)) KitSpot.tell(p);
         }
 
         @Override
@@ -838,6 +853,7 @@ public final class Outposts {
         t.putInt("Number", o.number());
         t.putLong("Founded", o.founded());
         t.putString("Sells", o.sells());
+        if (!o.also().isEmpty()) t.putString("SellsToo", o.also());
         t.putLong("Threat", o.threat());
         return t;
     }
@@ -862,10 +878,12 @@ public final class Outposts {
         BlockPos pos = BlockPos.of(t.getLong("Pos"));
         return Optional.of(new Outpost(t.getUUID("Town"), t.getString("Planet"), t.getString("Dim"), pos.getX(), pos.getY(), pos.getZ(),
                 buildings, colonists, t.getInt("Waiting"), t.getLong("Day"),
-                t.getInt("Number"), t.getLong("Founded"), t.getString("Sells"), t.getLong("Threat")));
+                t.getInt("Number"), t.getLong("Founded"), t.getString("Sells"), t.getLong("Threat"), t.getString("SellsToo")));
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------
+
+    public static Outpost forTestsSaved(Outpost o) { return read(write(o)).orElseThrow(); }
 
     public static void forTestsShipSecond(ServerLevel level, ShipEntity ship) {
         shipSecond(level, ship);

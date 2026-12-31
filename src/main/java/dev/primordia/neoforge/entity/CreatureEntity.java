@@ -225,6 +225,9 @@ public class CreatureEntity extends TamableAnimal {
         if (!s.equals(entityData.get(CRATES))) entityData.set(CRATES, s);
     }
 
+    /** Server: a load that isn't its own goods, such as an egg it stole: one item id, "" for none. */
+    public void showLoad(String item) { entityData.set(CRATES, item); }
+
     public long moultedOn() { return moultedOn; }
 
     public void setMoultedOn(long day) { moultedOn = day; }
@@ -1267,11 +1270,13 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Monster.class, 10.0f, 1.0, 1.3, e -> isBaby()));
         // The wild food chain: a herd that hears the alarm runs together, and a hungry meat-eater stalks other herds.
         goalSelector.addGoal(3, new dev.primordia.neoforge.wild.HerdFleeGoal(this));
+        goalSelector.addGoal(2, new dev.primordia.neoforge.nest.EggThieves.ThiefGoal(this)); // nothing else takes its mind off an egg
         goalSelector.addGoal(2, new AnswerGoal(this)); // out of the way of a wind-up, or braced for it
         goalSelector.addGoal(3, new RetreatGoal(this)); // a badly hurt companion falls back to its owner
         goalSelector.addGoal(3, new ShooterGoal(this)); // with a ranged part: keep a distance and a clear line
         goalSelector.addGoal(3, new PlaceGoal(this)); // its place around a boss
         goalSelector.addGoal(4, new StalkGoal(this)); // low and still while its owner stalks
+        goalSelector.addGoal(4, new AlertGoal(this)); // stares at danger its owner hasn't noticed
         goalSelector.addGoal(4, new WindupMeleeGoal(this, 1.2, true));
         goalSelector.addGoal(6, new dev.primordia.neoforge.wild.HuntGoal(this));
         // Towards players: a warning before it turns on you, and the curious ones come over to look.
@@ -1347,7 +1352,14 @@ public class CreatureEntity extends TamableAnimal {
         targetSelector.addGoal(3, new HurtByTargetGoal(this));
         // Hunt order: go after hostile mobs nearby (not creepers, like a wolf). The Nest order guards its Nest from them.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Monster.class, 10, true, false,
-                e -> (isTame() && order == Order.HUNT && !isDowned() && !(e instanceof Creeper) && !PackStalk.leaves(this, e)) || NestKeeping.guards(this, e)));
+                e -> (isTame() && order == Order.HUNT && !isDowned() && !(e instanceof Creeper) && !PackStalk.leaves(this, e)) || NestKeeping.guards(this, e)) {
+            /** Vanilla fixes how far it notices when the goal is made, before the creature has its parts: a hunter goes by its own senses. */
+            @Override
+            protected void findTarget() {
+                targetConditions.range(order == Order.HUNT ? getFollowDistance() : dev.primordia.core.part.Stats.BASE.perception());
+                super.findTarget();
+            }
+        });
         // Wild meat-eaters sometimes hunt animals; a city's people and soldiers, wild by that name too, don't.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 20, true, false, this::attacksNow));
         targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Animal.class, 200, true, false,

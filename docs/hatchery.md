@@ -2,7 +2,7 @@
 
 What an egg takes from the place it hatches in. In the first third of its time the land gives it one part, in the
 second warmth shapes its build, and in the last the work it hears gives it a job. Redstone can run the place, and a part can be
-bred into a family. Still to come: raiders who carry eggs off.
+bred into a family. Raiders may carry an egg off, and it can always be won back.
 
 ## Part one: the land gives a part
 
@@ -62,15 +62,29 @@ An egg in its last third listens as a sculk sensor does (`EggEars`, a vanilla `G
   breeds true: the part belongs to the body from then on, and its young inherit it by the usual rules (`Inheritance`). The generation
   after can take something new. The body's limits stay the same, so a line can't gather parts without end. Builds and jobs don't breed true.
 
-Code: rules in `core/breeding/LandGift`, `EggBuild` and `EggCalling`, the world's side in `neoforge/breeding/LandGifts`, the egg in `EggBlockEntity`.
+## Part five: egg thieves
+
+- A Nest raid (`docs/nest.md`) may bring one that is after an egg: the last of the raiders, never the leader, and never in a player's first raid.
+  It needs `mobGriefing`. It goes for the egg nearest to where it appears, within 20 blocks of the Nest (8 up or down), if its keeper is the raid's owner.
+- It takes an egg within 2 blocks with nothing solid between, so walls, glass and shut doors keep an egg. After 45 seconds without one it goes for the food.
+- A Turtle Egg or Sniffer Egg (block tag `primordia:thief_decoys`) counts as an egg. The thief takes one and is gone.
+- With the egg it glows, carries it on its back and runs at its plain walking pace until it is 56 blocks from the Nest, or for a minute. In a Den it goes back the way it came.
+- Beaten or won over, it drops the egg as an item that goes on from where it was (`stackAsItIs`, vanilla's `block_entity_data`). The item can't burn or despawn.
+- Otherwise it sets the egg down and becomes one of the wild. The egg has at least 5 minutes left and goes on taking up what it lies among. Breaking it
+  gives an item that goes on too. If an adult of the species that took it is within 16 blocks as it hatches, the young one is wild. If not, it is its keeper's.
+- A comparator's signal goes out as the egg is taken, so redstone can sound a bell or shut the thief in. One shut in sets the egg down after its minute.
+- The egg is saved on the thief. If its chunk or the world closes, it sets the egg down when it is next loaded.
+
+Code: rules in `core/breeding/LandGift`, `EggBuild` and `EggCalling`, and `core/nest/EggThiefRules`, the world's side in `neoforge/breeding/LandGifts`, the egg in `EggBlockEntity`, the thieves in `neoforge/nest/EggThieves`.
 
 ## Saves
 
 An egg's block entity has an optional `Land` tag. An egg set down before this has none, and hatches as it was laid. A hatchling
 with a gift or a changed build has `PrimordiaLand` in its persistent data. An older game ignores both.
+An egg that thieves have or had has an optional `TakenBy`, and a thief on the run `PrimordiaStolenEgg` in its persistent data.
 
 ## Tests
 
-`BreedingTests.landGifts` and `eggBuilds`, `BreedingGameTests.fireSlimsAnEggAfterSnow`, `BreedingGameTests.snowGivesAnEggFur` and `lightningGivesAnEggASpark`. By hand: "Eggs and the land", "Eggs and warmth", "Eggs and work" and "Eggs, redstone and family" in the Test menu.
+`BreedingTests.landGifts`, `eggBuilds` and `eggThieves`, three in batch `nest_thief` of `NestGameTests`, `BreedingGameTests.fireSlimsAnEggAfterSnow`, `BreedingGameTests.snowGivesAnEggFur` and `lightningGivesAnEggASpark`. By hand: "Eggs and the land", "Eggs and warmth", "Eggs and work", "Eggs, redstone and family" and "Egg thieves" in the Test menu.
 
 The egg is a solid block to fluids (`forceSolidOn`), so water flows round it instead of washing it away: `waterFlowsRoundAnEgg`.

@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.client;
 
 import com.mojang.logging.LogUtils;
+import dev.primordia.neoforge.client.moment.VoyageMoment;
 import dev.primordia.neoforge.network.HudStatePayload;
 import dev.primordia.neoforge.test.FirstSpaceScene;
 import dev.primordia.neoforge.voyage.Empires;
@@ -37,6 +38,8 @@ final class FirstSpaceShots {
     private static final Logger LOG = LogUtils.getLogger();
     /** How long a step done for the player may take to show, and how long a picture waits after a change of size. */
     private static final int AFTER_FORCE = 400, SETTLE = 30, RESIZE = 12;
+    /** Ticks between two pictures of a scene that plays, and the longest one is waited for. */
+    private static final int SCENE = 30, LONGEST = 600;
 
     /**
      * One step. {@code begin} starts it, {@code keys} runs each tick until it is over, {@code done} is asked of the server, and {@code force}
@@ -49,6 +52,8 @@ final class FirstSpaceShots {
     /** The window as it was before, and how long the way home has taken. */
     private static int wide, high, leaving;
     private static boolean forced;
+    /** How long this step's scene has played. */
+    private static int scene, played;
     /** Ticks since the step was over, or -1 while it runs. */
     private static int over = -1;
     /** The last step the server has called done. Written by its thread. */
@@ -73,10 +78,11 @@ final class FirstSpaceShots {
         t++;
         if (over < 0) {
             tried(s, s.keys);
+            if (VoyageMoment.due()) played++; // a scene before the step is seen to be done is not the step's fault
             int n = step;
             if (t % 10 == 0) server(mc, p -> { if (s.done.test(p)) met = n; });
             if (met == step) over = 0;
-            else if (!forced && t >= s.limit) {
+            else if (!forced && t >= s.limit + played) {
                 hung++;
                 LOG.warn("Space shots: step {} \"{}\" hung after {} ticks, so it is done for the player", step + 1, s.name, t);
                 forced = true;
@@ -89,9 +95,15 @@ final class FirstSpaceShots {
             }
             return false;
         }
+        String name = String.format("space-%02d-%s", step + 1, s.name.replace(' ', '-'));
+        // A scene is played to its end, or the next step would cut it off.
+        if (VoyageMoment.due() && scene < LONGEST) {
+            if (scene == 0) release(mc);
+            if (++scene % SCENE == 0) DevShots.shot(mc, name + "-scene-" + scene / SCENE);
+            return false;
+        }
         over++;
         if (over == 1) release(mc);
-        String name = String.format("space-%02d-%s", step + 1, s.name.replace(' ', '-'));
         if (over == SETTLE) {
             DevShots.shot(mc, name + "-computer");
             HudStatePayload hud = ClientState.hud;
@@ -168,6 +180,22 @@ final class FirstSpaceShots {
         }));
         // The tracker looks again every few seconds: long enough for the next goal to be told.
         add("the next goal", 300, () -> mc.setScreen(null), none, p -> t > 120, none);
+        // The colony again, with a few buildings up.
+        add("a colony that stands", 400, () -> server(mc, FirstSpaceScene::toColony), () -> {
+            if (t % 80 == 60) server(mc, FirstSpaceScene::build);
+        }, FirstSpaceScene::stands, () -> server(mc, FirstSpaceScene::build));
+        for (String page : new String[]{"spice", "world", "build", "quiet"})
+            add("the colony " + page, 200, () -> server(mc, FirstSpaceScene::useColony), () -> {
+                if (t > 20 && mc.screen instanceof ColonySceneScreen s && !s.chosen().equals(page)) s.show(page);
+            }, p -> t > 30 && mc.screen instanceof ColonySceneScreen s && s.chosen().equals(page), () -> server(mc, FirstSpaceScene::useColony));
+        for (String kind : new String[]{"workshop", "house", "watchtower"})
+            add("what to build " + kind, 200, () -> { if (mc.screen instanceof ColonySceneScreen s) s.send("plan", ""); }, () -> {
+                if (mc.screen instanceof ColonyBuildScreen s && !s.chosen().equals(kind)) s.show(kind);
+            }, p -> t > 30 && mc.screen instanceof ColonyBuildScreen s && s.chosen().equals(kind), none);
+        add("a living world", 200, () -> {
+            mc.setScreen(null);
+            server(mc, FirstSpaceScene::live);
+        }, none, p -> t > 40 || VoyageMoment.due(), none);
     }
 
     private static void toBuyer(ServerPlayer p) {
@@ -198,6 +226,7 @@ final class FirstSpaceShots {
         t = 0;
         over = -1;
         forced = false;
+        scene = played = 0;
         LOG.info("Space shots: step {} \"{}\"", step + 1, STEPS.get(step).name);
         tried(STEPS.get(step), STEPS.get(step).begin);
     }

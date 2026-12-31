@@ -59,7 +59,8 @@ public final class VoyageMoment implements Moment {
     }
 
     /** Each kind's scene. A new one is put in here. */
-    private static final Map<VoyageBeats.Kind, Maker> SCENES = new EnumMap<>(VoyageBeats.Kind.class);
+    private static final Map<VoyageBeats.Kind, Maker> SCENES = new EnumMap<>(Map.of(VoyageBeats.Kind.LANDING, LandingScene::of, VoyageBeats.Kind.COLONY, ColonyScene::of,
+            VoyageBeats.Kind.LIFE, LifeScene::of));
 
     static {
         SCENES.put(VoyageBeats.Kind.STAR, StarScene::make);
@@ -354,6 +355,9 @@ public final class VoyageMoment implements Moment {
 
     public static boolean on() { return now != null; }
 
+    /** Whether a scene plays or is about to, for the picture sets. */
+    public static boolean due() { return now != null || waiting != null; }
+
     /** Which second of one plays, or -1. For pictures of it. */
     public static double playing() { return now == null ? -1 : now.seconds; }
 
@@ -370,6 +374,9 @@ public final class VoyageMoment implements Moment {
     public static boolean leavesOut(Entity e) { return near(e) && !(e instanceof Player) && !actor(e); }
 
     public static boolean hides(Player p) { return near(p); }
+
+    /** How much higher than it stands this ship is drawn now. */
+    public static double lift(Entity ship, float partial) { return now != null && now.scene instanceof LandingScene l ? l.lift(ship, now.seconds + partial / 20) : 0; }
 
     // ---- what is drawn --------------------------------------------------------------------------------------------
 

@@ -288,12 +288,12 @@ public final class CivLessons {
     private static CivLesson.Nation nation(ServerPlayer p, Town t) {
         return new CivLesson.Nation(won(p.server, t).map(c -> {
             int dx = c.x() - p.getBlockX(), dz = c.z() - p.getBlockZ();
-            return new CivLesson.Won(c.name(), (int) Math.round(Math.hypot(dx, dz)), AtlasView.direction(dx, dz), seenTo(p.server, t, c));
+            return new CivLesson.Won(c.name(), (int) Math.round(Math.hypot(dx, dz)), AtlasView.direction(dx, dz), seenTo(p.server, t, c), CityPlanning.builds(p, t, c));
         }), RivalPlans.visit(p.server, t.id()).map(v -> {
             int dx = v.x() - p.getBlockX(), dz = v.z() - p.getBlockZ();
             return new CivLesson.Visit(v.ruler(), (int) Math.round(Math.hypot(dx, dz)), AtlasView.direction(dx, dz), v.over());
         }), RivalPlans.firstMove(p.server, t.id()).filter(m -> m.stage().filter(s -> s == RivalMove.Stage.EYES).isEmpty()).flatMap(m -> RivalCityData.get(p.server).get(m.city()).map(c -> // nobody is told of one they only have in mind
-                new CivLesson.Move(m.nation(), c.name(), m.way(), m.stage().filter(s -> s == RivalMove.Stage.CHOSEN).isPresent(), m.over(), sendable(p, t, c.id())))), RivalPlans.knows(p.server, t.id()), reach(p, t));
+                new CivLesson.Move(m.nation(), c.name(), m.way(), m.stage().filter(s -> s == RivalMove.Stage.CHOSEN).isPresent(), m.over(), sendable(p, t, c.id())))), RivalPlans.knows(p.server, t.id()), RivalPlans.awaited(p.server, t), reach(p, t));
     }
 
     /** Whether the player has a hero free to go to a city where none of the town's is at work. Public for tests. */

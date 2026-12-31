@@ -1132,7 +1132,7 @@ public final class CivTests {
         var G = CivLesson.GOVERN; var R = CivLesson.RULER; var H = CivLesson.HOLD;
         java.util.function.Function<CivLesson.Nation, CivLesson.Facts> nation = n -> new CivLesson.Facts(rung, java.util.Optional.empty(), 1, 1, ready, true, ready, true, 1, 32, java.util.Optional.empty(), true, 1,
                 true, java.util.Optional.empty(), java.util.Optional.empty(), n);
-        java.util.function.BiFunction<Integer, Boolean, CivLesson.Nation> won = (d, governed) -> new CivLesson.Nation(java.util.Optional.of(new CivLesson.Won("Aurmark", d, "south-east", governed)),
+        java.util.function.BiFunction<Integer, Boolean, CivLesson.Nation> won = (d, governed) -> new CivLesson.Nation(java.util.Optional.of(new CivLesson.Won("Aurmark", d, "south-east", governed, true)),
                 java.util.Optional.empty(), java.util.Optional.empty());
         java.util.function.Function<Boolean, CivLesson.Nation> visit = heard -> new CivLesson.Nation(won.apply(10, true).won(), java.util.Optional.of(new CivLesson.Visit("Marrowen of Kessia", 1240, "south-east", heard)), java.util.Optional.empty());
         java.util.function.Function<CivLesson.Move, CivLesson.Nation> move = m -> new CivLesson.Nation(won.apply(10, true).won(), visit.apply(true).visit(), java.util.Optional.of(m));
@@ -1147,6 +1147,8 @@ public final class CivTests {
         check("then their move, until it is over", CivLesson.open(nation.apply(move.apply(first)), done::contains).orElseThrow() == H && !H.finished(nation.apply(move.apply(first)))
                 && H.finished(nation.apply(move.apply(new CivLesson.Move("Kessia", "Aurmark", Bar.TRADE, false, true, true)))));
         check("at its Hall what to do, and far off the way there", says.apply(G, nation.apply(won.apply(10, false))).startsWith("Use Aurmark's Hall") && says.apply(G, nation.apply(won.apply(1240, false))).endsWith("1240 blocks south-east"));
+        var ruined = nation.apply(new CivLesson.Nation(java.util.Optional.of(new CivLesson.Won("Hintermoorwick", 10, "south-east", false, false)), java.util.Optional.empty(), java.util.Optional.empty()));
+        check("a city in ruins is only governed", says.apply(G, ruined).contains("hero") && !says.apply(G, ruined).contains("place a building"));
         check("the ruler's name and the way", says.apply(R, nation.apply(visit.apply(false))).startsWith("Hear Marrowen of Kessia out"));
         check("a move is announced", says.apply(H, nation.apply(move.apply(first))).contains("Atlas"));
         for (Bar b : Bar.values()) for (boolean hero : new boolean[]{true, false})
@@ -1154,11 +1156,15 @@ public final class CivTests {
 
         done.add(H);
         var O = CivLesson.ROUTE; var S = CivLesson.SAIL;
-        java.util.function.Function<CivLesson.Reach, CivLesson.Facts> reach = r -> nation.apply(new CivLesson.Nation(won.apply(10, true).won(), java.util.Optional.empty(), java.util.Optional.empty(), false, r));
+        java.util.function.Function<CivLesson.Reach, CivLesson.Facts> reach = r -> nation.apply(new CivLesson.Nation(won.apply(10, true).won(), java.util.Optional.empty(), java.util.Optional.empty(), false, true, r));
         java.util.function.BiFunction<Integer, Integer, CivLesson.Facts> sea = (d, boats) -> reach.apply(new CivLesson.Reach(java.util.Optional.of("Aurmark"), true, java.util.Optional.of(new CivLesson.Shore(d, "north-west")), boats));
         var inland = reach.apply(new CivLesson.Reach(java.util.Optional.of("Aurmark"), false, java.util.Optional.empty(), 0));
         check("then goods that go without them", CivLesson.open(inland, done::contains).orElseThrow() == O && !O.finished(inland));
         check("a route first, then a crew", says.apply(O, inland).startsWith("Open a trade route with Aurmark") && says.apply(O, sea.apply(300, 0)).startsWith("Send a crew to Aurmark"));
+        var unvisited = nation.apply(new CivLesson.Nation(won.apply(10, true).won(), java.util.Optional.empty(), java.util.Optional.empty(), false, false, inland.nation().reach()));
+        var came = nation.apply(new CivLesson.Nation(won.apply(10, true).won(), visit.apply(false).visit(), java.util.Optional.empty(), false, true, inland.nation().reach()));
+        check("no ruler who could come holds nothing up", CivLesson.open(unvisited, l -> l.ordinal() <= G.ordinal()).orElseThrow() == O);
+        check("one who could is waited for, and goes first once there", CivLesson.open(inland, l -> l.ordinal() <= G.ordinal()).isEmpty() && CivLesson.open(came, l -> l.ordinal() <= G.ordinal()).orElseThrow() == R);
         done.add(O);
         check("then a boat, where there is a shore", CivLesson.open(sea.apply(1240, 0), done::contains).orElseThrow() == S && CivLesson.open(inland, done::contains).isEmpty());
         check("the way to the water, the Workshop by it, then the crossing", says.apply(S, sea.apply(1240, 0)).endsWith("1240 blocks north-west") && says.apply(S, sea.apply(10, 0)).contains("here")

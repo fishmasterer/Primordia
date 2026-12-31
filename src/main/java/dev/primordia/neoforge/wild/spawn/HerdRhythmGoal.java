@@ -50,7 +50,7 @@ public final class HerdRhythmGoal extends Goal {
 
     /** Land wildlife living free right now: not in a fight, downed or being impressed (schools have WaterLifeGoal). */
     public static boolean applies(CreatureEntity c) {
-        return c.isAlive() && livesFree(c) && !c.isAquatic()
+        return c.isAlive() && livesFree(c) && !dev.primordia.neoforge.nest.Raids.raiding(c) && !c.isAquatic()
                 && !c.isDowned() && c.getTarget() == null && !c.impress().active() && !c.isPassenger() && !c.isLeashed()
                 && !c.isNoAi() && (c.isAmphibious() || !c.isInWaterOrBubble());
     }

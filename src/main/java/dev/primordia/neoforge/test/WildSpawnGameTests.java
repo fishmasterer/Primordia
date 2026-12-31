@@ -959,7 +959,8 @@ public final class WildSpawnGameTests {
             long tick = helper.getTick();
             if (tick < 900 || tick < 3500 && range[1] - range[0] <= 1.5) return;
             level.setDayTime(time);
-            String how = seen[1] + " of " + seen[0] + " looks at the surface, over " + (range[1] - range[0]) + " blocks";
+            String how = seen[1] + " of " + seen[0] + " looks at the surface, over " + (range[1] - range[0]) + " blocks, at " + level.getDayTime() + (level.isNight() ? " by night" : " by day")
+                    + school.stream().map(c -> ", " + c.blockPosition().toShortString() + " after " + c.getTarget() + (dev.primordia.neoforge.wild.spawn.WaterLifeGoal.applies(c) ? "" : " kept from its life in the water")).collect(java.util.stream.Collectors.joining());
             helper.assertTrue(seen[1] < seen[0] / 3, "A school keeps under the surface: " + how);
             helper.assertTrue(range[1] - range[0] > 1.5, "It goes up and down: " + how);
             helper.succeed();
