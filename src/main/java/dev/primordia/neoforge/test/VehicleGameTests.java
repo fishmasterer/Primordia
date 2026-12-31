@@ -334,6 +334,7 @@ public final class VehicleGameTests {
         List<VehicleEntity> all = new java.util.ArrayList<>();
         try {
             VehicleSavedData data = VehicleSavedData.get(level.getServer());
+            helper.assertTrue(Vehicles.view(p, workshop).first(), "A town without a vehicle is guided to its first");
             // One from before parts, one of parts and one that lies knocked out.
             for (String name : List.of("Near", "Second", "Down")) {
                 VehicleDesign d = design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE).withName(name);
@@ -352,6 +353,7 @@ public final class VehicleGameTests {
             var open = Vehicles.view(p, workshop);
             WorkshopPayloads.Open.STREAM_CODEC.encode(buf, open);
             helper.assertTrue(WorkshopPayloads.Open.STREAM_CODEC.decode(buf).equals(open), "The list gets to the player");
+            helper.assertTrue(!open.first(), "A town with vehicles is not guided");
 
             VehicleDesign renamed = second.design().withName("Renamed");
             helper.assertTrue(Vehicles.startRefit(p, workshop, t.id(), second.getUUID(), second.design()).isPresent(), "Nothing changed");

@@ -65,6 +65,11 @@ can't build, change, scrap or tow there meanwhile. Nothing of this is saved.
   and Enter place a part without the mouse.
 - **On a controller.** Bumpers change the list. The stick goes along the shelf and A takes a part up. Up or down on the d-pad goes
   between the shelf and the vehicle, where the stick goes from part to part. X does what the pin offers, or else undoes; Y undoes.
+- **The first vehicle.** For a town that has none the Workshop opens the editor with a guide (`FirstVehicle`), not the Yard. It offers three
+  ready frames: a stage wagon, a trade cart and a war cart. Then it offers what moves it, where the driver sits and the part that gives it its job,
+  each see-through in its place with the shelf open at it, and last the price. What is next is read off the design, so parts fitted any other way
+  count too, and the pick locks nothing. The price says how much iron there is still to smelt, and a design left there is there again until the
+  game is closed. Leave goes to the Yard, which has everything as ever. A Field Workshop has no guide.
 - **Leave** goes back to the Yard. With changes that aren't kept it takes a second press, and "Keep design" saves them.
 - **Half a screen.** Under 400 fine pixels across, the part's line stands over the lists' names and the search is one word.
 

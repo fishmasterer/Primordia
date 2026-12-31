@@ -2,6 +2,7 @@ package dev.primordia.neoforge.client;
 
 import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.vehicle.DesignEntry;
+import dev.primordia.core.civ.vehicle.FirstVehicle;
 import dev.primordia.core.civ.vehicle.FleetRules;
 import dev.primordia.core.civ.vehicle.FleetTuning;
 import dev.primordia.core.civ.vehicle.FrameStats;
@@ -18,6 +19,7 @@ import dev.primordia.core.civ.vehicle.VehicleParts;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.vehicle.VehicleTuning;
 import dev.primordia.core.voyage.ship.ShipCost;
+import dev.primordia.core.voyage.ship.ShipFixes;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.ShipLayout.Placed;
 import dev.primordia.core.voyage.ship.Snap;
@@ -86,6 +88,16 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
     private record Tried(BlockPos pos, ShipLayout design, ShipLayout kept, VehicleDesign start, @Nullable UUID mine, @Nullable WorkshopPayloads.Lost lost) {}
     @Nullable private static Tried tried;
 
+    /** Whether the guide to a town's first vehicle is on ({@link FirstVehicle}), the frame picked in it, and the step the shelf was last opened for. */
+    private boolean guided;
+    @Nullable private FirstVehicle.Frame frame;
+    @Nullable private FirstVehicle.Step shownFor;
+    private final List<FinePress> frames = new ArrayList<>();
+
+    /** What the guide was left with, so that it goes on from there: iron may have to be smelted first. */
+    private record Draft(BlockPos pos, @Nullable FirstVehicle.Frame frame, ShipLayout design) {}
+    @Nullable private static Draft draft;
+
     VehicleEditorScreen(WorkshopPayloads.Open msg, VehicleDesign start, @Nullable WorkshopPayloads.Mine mine, @Nullable WorkshopPayloads.Lost lost) {
         super(Tidepool.tr("vehicle.editor.title"), msg.pos(), mine == null ? ShipLayout.empty("") : start.layout(), start.layout(), Tab.ALL.get(0));
         YardView.at(msg.pos());
@@ -97,6 +109,18 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         nameValue = lost != null ? lost.name() : start.name();
         kept = current();
         tried = null;
+    }
+
+    /** The editor with the guide to a town's first vehicle: on an empty pad, or with what was left there. */
+    static VehicleEditorScreen first(WorkshopPayloads.Open msg) {
+        VehicleEditorScreen s = new VehicleEditorScreen(msg, VehicleDesign.framed(ShipLayout.empty("")), null, null);
+        s.guided = true;
+        if (draft != null && draft.pos().equals(msg.pos())) {
+            s.frame = draft.frame();
+            s.design = draft.design();
+            s.nameValue = draft.design().name();
+        }
+        return s;
     }
 
     /** The editor as it was before a trial from it at this Workshop, or null when there was none. */
@@ -111,6 +135,10 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         s.design = t.design();
         s.nameValue = t.design().name();
         s.kept = t.kept();
+        if (msg.first() && draft != null && draft.pos().equals(msg.pos()) && draft.design().equals(t.design())) {
+            s.guided = true;
+            s.frame = draft.frame();
+        }
         return s;
     }
 
@@ -122,6 +150,10 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
     void refresh(WorkshopPayloads.Open msg) {
         open = msg;
         costOf = null;
+        if (guided && !msg.first()) { // the town has one now
+            guided = false;
+            checked = null;
+        }
         if (!msg.pad().worker().isEmpty()) {
             toYard(Tidepool.tr("vehicle.yard.worker", msg.pad().worker()));
             return;
@@ -187,6 +219,10 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
     List<Line> check() {
         ShipLayout l = design;
         List<Line> out = new ArrayList<>();
+        FirstVehicle.Step step = step();
+        String part = step == null ? null : offers().part(step);
+        if (part != null) out.add(new Line(Tidepool.tr("vehicle.first." + step.id()), false, null, null, null, false, "", () -> Optional.of(
+                new ShipFixes.Fix(ShipFixes.How.ADD, part, null, null, Tidepool.tr("vehicle.first.fit", Entry.of(part).title().toLowerCase(Locale.ROOT))))));
         if (mine != null && FrameStats.domain(l) != FrameStats.domain(from)) out.add(new Line(VehicleRules.refitProblems(was, made(), air()).get(0), true, null, null, null, false, "", Optional::empty));
         if (open.own()) l.modules().stream().filter(p -> armed(VehicleParts.spec(p).orElse(null))).findFirst().ifPresent(p -> out.add(new Line(Tidepool.tr("vehicle.editor.unarmed.line"), true, p, null, null, false, "", Optional::empty)));
         for (VehicleCheck.Issue i : VehicleCheck.of(l, air())) out.add(new Line(i.text(), i.error(), i.where(), null, null, false, "", () -> VehicleCheck.fix(i, l)));
@@ -209,7 +245,7 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
 
     @Override
     boolean dirty() {
-        return !current().equals(kept);
+        return !guided && !current().equals(kept);
     }
 
     @Override
@@ -274,6 +310,7 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
     @Override
     public void removed() {
         super.removed();
+        if (guided) draft = new Draft(open.pos(), frame, current());
         PacketDistributor.sendToServer(new Action(open.pos(), Action.LEAVE, "", Optional.empty()));
     }
 
@@ -287,6 +324,98 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         }
         if (ticks % 10 == 0 && main != null) main.active = canRefit();
         calm();
+    }
+
+    // ---- the first vehicle ------------------------------------------------------------------------------------
+
+    /** What the guide asks for now, or null while it is away. */
+    @Nullable
+    private FirstVehicle.Step step() {
+        return guided ? FirstVehicle.next(design) : null;
+    }
+
+    /** The frame whose parts are offered. Whoever starts from a part of their own is offered a cart's. */
+    private FirstVehicle.Frame offers() {
+        return frame == null ? FirstVehicle.Frame.TRADE : frame;
+    }
+
+    private void frame(@Nullable FirstVehicle.Frame f) {
+        frame = f;
+        Tidepool.click();
+        unpick();
+        ShipLayout next = f == null ? ShipLayout.empty("") : f.layout(YardScreen.looks());
+        nameValue = VehicleDesign.framed(next).name();
+        change(next);
+    }
+
+    /** The shelf opens at what the step is about, once for each, and the frames to pick stand at the left. */
+    @Override
+    void build() {
+        FirstVehicle.Step step = step();
+        if (step != shownFor) {
+            shownFor = step;
+            String part = step == null ? null : offers().part(step);
+            if (part != null) {
+                group = tabOf(part);
+                searching = false;
+                searched = "";
+                shelfOf = null;
+            }
+        }
+        super.build();
+        frames.clear();
+        if (step != FirstVehicle.Step.FRAME) return;
+        for (FirstVehicle.Frame f : FirstVehicle.Frame.values()) {
+            FinePress b = FinePress.key("", Tidepool.tr("vehicle.first.frame." + f.id()), () -> frame(f));
+            frames.add(addRenderableWidget(b.at(YardDraw.EDGE + FRAME_PICTURE + 6, FRAMES + f.ordinal() * frameStep() + frameStep() / 2 - 5)));
+        }
+    }
+
+    private static final double FRAMES = 50;
+    private static final int FRAME_PICTURE = 34;
+
+    /** From one frame's picture to the next: closer where the screen is low. */
+    private double frameStep() {
+        return Math.min(FRAME_PICTURE + 4, (h - 84 - FRAMES) / FirstVehicle.Frame.values().length);
+    }
+
+    @Override
+    boolean pins() {
+        return step() != FirstVehicle.Step.FRAME && super.pins();
+    }
+
+    @Override
+    boolean lit(int i) {
+        FirstVehicle.Step step = step();
+        return super.lit(i) || step != null && carried == null && i < shelf.size() && shelf.get(i).module() != null && shelf.get(i).module().equals(offers().part(step));
+    }
+
+    /** The guide's own words at the left. Returns the line after. */
+    private double guide(Fine f, FirstVehicle.Step step, double x, double y, double room) {
+        f.say(YardDraw.text(Tidepool.tr("vehicle.first.title") + "  " + (step.ordinal() + 1) + "/" + FirstVehicle.Step.values().length), x, y, YardDraw.GOLD, 0);
+        y += 11;
+        if (step == FirstVehicle.Step.FRAME) {
+            f.say(YardDraw.text(Tidepool.tr("vehicle.first.frame")), x, y, YardDraw.WHITE, 0);
+            VehicleLooks looks = YardScreen.looks();
+            int size = (int) Math.min(FRAME_PICTURE, frameStep() - 2);
+            for (FirstVehicle.Frame one : FirstVehicle.Frame.values())
+                pictures.draw(f.g, one, (int) x + FRAME_PICTURE / 2, (int) (FRAMES + (one.ordinal() + 0.5) * frameStep()), size, (g, cx, cy, px) -> ShipPreview.still(g, one.whole(looks), cx, cy, px, looks.accent()));
+            return y;
+        }
+        if (step != FirstVehicle.Step.BUILD) return y + 2;
+        int iron = FirstVehicle.smelt(cost().pay(), YardDraw.have(open, "minecraft:iron_ingot"));
+        boolean free = minecraft.player != null && minecraft.player.getAbilities().instabuild;
+        y = iron > 0 && !free ? YardDraw.lines(f, Tidepool.tr("vehicle.first.smelt", iron), x, y, room, YardDraw.BAD) : YardDraw.lines(f, Tidepool.tr("vehicle.first.build"), x, y, room, YardDraw.WHITE);
+        return YardDraw.lines(f, Tidepool.tr("vehicle.editor.fine.upkeep", CivTuning.money(VehicleRules.UPKEEP_MONEY)), x, y, room, YardDraw.SOFT) + 3;
+    }
+
+    /** Lights the button once there is nothing left to fit. */
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.render(g, mouseX, mouseY, partialTick);
+        if (step() != FirstVehicle.Step.BUILD || main == null || !main.active || paintSlot >= 0) return;
+        int c = 150 + (int) (90 * Math.sin(net.minecraft.Util.getMillis() / 220.0)) << 24 | 0xFFD65A;
+        g.renderOutline(main.getX() - 1, main.getY() - 1, main.getWidth() + 2, main.getHeight() + 2, c);
     }
 
     // ---- the parts --------------------------------------------------------------------------------------------
@@ -351,7 +480,14 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         }
         shelf.sort(Comparator.comparingInt((Entry e) -> Tab.ALL.indexOf(tabOf(e.module()))).thenComparingInt(e -> tabOf(e.module()).groups().indexOf(group(e.module())))
                 .thenComparing(e -> PartSection.of(e.module(), spec(e))));
-        row.show(shelf.stream().map(e -> new CardRow.Card(e.module(), e.title(), heading(group(e.module())), !unlock(e).isEmpty(), false, (g, cx, cy, size) -> paintThumb(g, e, cx, cy, size))).toList(), 0);
+        row.show(shelf.stream().map(e -> new CardRow.Card(e.module(), e.title(), heading(group(e.module())), !unlock(e).isEmpty(), false, (g, cx, cy, size) -> paintThumb(g, e, cx, cy, size))).toList(), offered());
+    }
+
+    /** Where the part that the guide offers stands on the shelf, or the first. */
+    private int offered() {
+        String part = step() == null ? null : offers().part(step());
+        for (int i = 0; part != null && i < shelf.size(); i++) if (part.equals(shelf.get(i).module())) return i;
+        return 0;
     }
 
     @Override
@@ -493,6 +629,7 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         out.add(drive);
         out.add(FinePress.word(Tidepool.tr("voyage.editor.mode.paint"), () -> openPaint(0)));
         out.add(back);
+        if (guided && step() != FirstVehicle.Step.FRAME) out.add(FinePress.word(Tidepool.tr("vehicle.first.other"), () -> frame(null)));
         if (dirty() && sound()) out.add(FinePress.word(Tidepool.tr("vehicle.editor.keep"), this::keep));
         out.add(FinePress.word(Tidepool.tr(leaving > 0 ? "vehicle.editor.leave_anyway" : "vehicle.editor.leave"), this::onClose));
         return out;
@@ -548,9 +685,15 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
     void left(Fine f, @Nullable Entry e, double mx, double my) {
         FrameStats s = stats();
         double x = YardDraw.EDGE, y = 24, room = Math.min(w * 0.4, 190);
+        FirstVehicle.Step step = step();
+        if (step == FirstVehicle.Step.FRAME) {
+            guide(f, step, x, y, room);
+            return;
+        }
         f.say(YardDraw.text(Tidepool.tr("vehicle.yard.for." + s.purpose().name().toLowerCase(Locale.ROOT))), x, y, s.purpose() == FrameStats.Purpose.NONE ? YardDraw.SOFT : YardDraw.GOOD, 0);
         YardDraw.bars(f, s, then(e), x, 39);
         y = 39 + 3 * YardDraw.LINE + 3;
+        if (step != null) y = guide(f, step, x, y, room);
         String waits = sound() ? waits() : "";
         if (!waits.isEmpty()) y = YardDraw.lines(f, waits, x, y, room, YardDraw.BAD) + 2;
         numbersTo = 0;
@@ -669,9 +812,21 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         super.padGroup(by);
     }
 
-    /** Up or down on the pad goes from the shelf to the vehicle and back. */
+    @Override
+    public boolean padPick() {
+        if (!(getFocused() instanceof FinePress b) || !frames.contains(b)) return super.padPick();
+        b.onPress();
+        return true;
+    }
+
+    /** Up or down on the pad goes through the frames while there is one to pick, and after that from the shelf to the vehicle and back. */
     @Override
     public void padDeck(int by) {
+        if (paintSlot < 0 && carried == null && !frames.isEmpty()) {
+            setFocused(frames.get(Math.floorMod((frames.contains(getFocused()) ? frames.indexOf(getFocused()) : by > 0 ? -1 : 0) + by, frames.size())));
+            Tidepool.click();
+            return;
+        }
         if (paintSlot >= 0 || carried != null || design.modules().isEmpty()) return;
         onVehicle = !onVehicle;
         byKeys = true;
@@ -747,6 +902,13 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
     int stock(int slot) {
         VehicleLooks l = YardScreen.looks();
         return slot == 0 ? l.paint() : l.accent();
+    }
+
+    /** Development screenshots: the guide with nothing picked, or with a frame and so many of its parts fitted. */
+    void devFirst(@Nullable FirstVehicle.Frame f, int fitted) {
+        guided = true;
+        frame(f);
+        for (int i = 0; i < fitted; i++) mend();
     }
 
     // ---- for pictures -----------------------------------------------------------------------------------------

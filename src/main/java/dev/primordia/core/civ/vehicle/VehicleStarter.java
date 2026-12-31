@@ -92,7 +92,7 @@ public enum VehicleStarter {
         this.parts = read(parts);
     }
 
-    private static List<Placed> read(String all) {
+    static List<Placed> read(String all) {
         List<Placed> out = new ArrayList<>();
         for (String one : all.split(";")) {
             String[] w = one.strip().split(" ");

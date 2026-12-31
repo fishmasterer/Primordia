@@ -9,6 +9,7 @@ import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.vehicle.FirstVehicle;
 import dev.primordia.core.civ.vehicle.FleetRules;
 import dev.primordia.core.civ.vehicle.Errand;
 import dev.primordia.core.civ.vehicle.ErrandRules;
@@ -72,6 +73,7 @@ public final class VehicleTests {
         preaching();
         sets();
         errands();
+        first();
         System.out.println("Vehicle tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -803,6 +805,23 @@ public final class VehicleTests {
             int cost = VehicleRules.cost(d).values().stream().mapToInt(n -> n).sum();
             check(k + " is mended with what it is made of, for about a quarter", VehicleRules.cost(d).containsKey(mend.getKey()) && mend.getValue() * 10 >= cost / 4 && mend.getValue() * 10 <= cost / 4 + 11);
         }
+    }
+
+    /** The guide's three frames: taking each part it offers, where the editor puts it, ends with a vehicle that can be built and pulled. */
+    private static void first() {
+        check("an empty pad asks for a frame", FirstVehicle.next(ShipLayout.empty("")) == FirstVehicle.Step.FRAME);
+        for (FirstVehicle.Frame f : FirstVehicle.Frame.values()) for (boolean mirror : new boolean[]{true, false}) {
+            ShipLayout l = f.layout(VehicleLooks.DEFAULT);
+            for (FirstVehicle.Step s : List.of(FirstVehicle.Step.MOVE, FirstVehicle.Step.SEAT, FirstVehicle.Step.JOB)) {
+                check(f + " asks for " + s, FirstVehicle.next(l) == s);
+                l = f.fitted(l, s, mirror);
+            }
+            var stats = dev.primordia.core.civ.vehicle.FrameStats.of(l);
+            check(f + " is ready to build", FirstVehicle.next(l) == FirstVehicle.Step.BUILD && stats.purpose() == f.purpose);
+            if (mirror) check(f + " is what its picture shows", l.equals(f.whole(VehicleLooks.DEFAULT)));
+            if (mirror) check(f + " is sound and light: " + dev.primordia.core.civ.vehicle.VehicleCheck.of(l, false) + " " + stats, dev.primordia.core.civ.vehicle.VehicleCheck.builds(l, false) && !stats.needsPull() && stats.speed() >= 5);
+        }
+        check("iron short by what is lacking", FirstVehicle.smelt(java.util.Map.of("minecraft:iron_ingot", 8), 3) == 5 && FirstVehicle.smelt(java.util.Map.of("minecraft:iron_ingot", 8), 9) == 0 && FirstVehicle.smelt(java.util.Map.of(), 0) == 0);
     }
 
     private static void padCamera() {
