@@ -1126,7 +1126,9 @@ public final class CivTests {
             if (dev.primordia.neoforge.civ.rival.Bargains.forTestsPromises(p, c, t)) return enemy;
             if (!x.id().equals(enemy.get().id())) built(server, t, x, x.size()).ifPresent(o -> meet(server, t, o));
         }
-        return enemy.filter(x -> dev.primordia.neoforge.civ.rival.Bargains.forTestsPromises(p, c, t));
+        if (dev.primordia.neoforge.civ.rival.Bargains.forTestsPromises(p, c, t)) return enemy;
+        LOG.warn("No bargain to set up with {}", dev.primordia.neoforge.civ.rival.Bargains.forTestsWhy(p, c, enemy.get(), t));
+        return Optional.empty();
     }
 
     private static String bargain(ServerPlayer p, Town t, RivalCity c, RivalCity enemy) {
