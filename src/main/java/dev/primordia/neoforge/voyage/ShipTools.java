@@ -116,7 +116,9 @@ public final class ShipTools {
             if (ctx.player() instanceof ServerPlayer p) Marks.press(p);
         }));
         r.playToServer(VoyagePayloads.AskDock.TYPE, VoyagePayloads.AskDock.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
-            if (ctx.player() instanceof ServerPlayer p) Docking.press(p);
+            if (!(ctx.player() instanceof ServerPlayer p)) return;
+            if (msg.boosts()) Docking.pressOrBoost(p);
+            else Docking.press(p);
         }));
         r.playToClient(VoyagePayloads.Ride.TYPE, VoyagePayloads.Ride.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideClient.ride(msg)));

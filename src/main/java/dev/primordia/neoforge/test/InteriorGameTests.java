@@ -189,7 +189,7 @@ public class InteriorGameTests {
     public static void whatADoorwaySendsArrives(GameTestHelper helper) {
         ShipDoor.Frame a = ShipDoor.placed(new ShipDoor.Frame(3.35, 1, 0.5, 1, 0), 1234.5, 64, -4321.25, 37), b = ShipDoor.inWall(2000.5, 70, 3000.5, 90);
         var loc = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("primordia", "aboard");
-        var here = again(dev.primordia.neoforge.voyage.DoorPayloads.Here.STREAM_CODEC, new dev.primordia.neoforge.voyage.DoorPayloads.Here(a, 4));
+        var here = again(dev.primordia.neoforge.voyage.DoorPayloads.Here.STREAM_CODEC, new dev.primordia.neoforge.voyage.DoorPayloads.Here(a, 4, 2));
         helper.assertTrue(here.state() == 4 && here.door().x() == a.x() && here.door().y() == a.y() && here.door().z() == a.z() && Math.abs(here.door().ox() - a.ox()) < 1e-6 && Math.abs(here.door().oz() - a.oz()) < 1e-6
                 && Math.abs(Math.hypot(here.door().ox(), here.door().oz()) - 1) < 1e-12, "Where a door is");
         var view = again(dev.primordia.neoforge.voyage.DoorPayloads.View.STREAM_CODEC, new dev.primordia.neoforge.voyage.DoorPayloads.View(7, true, a, b, loc, loc, -99L, 12345, true, 2, 1));

@@ -85,6 +85,8 @@ public class ShipEntity extends LivingEntity implements Decked {
 
     /** The entity id of the ship it is docked to, or 0 ({@link Docking}). */
     private static final EntityDataAccessor<Integer> DATA_DOCKED = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    /** How long the sleeve from its collar to the doorway of the berth it lies at is, or 0. */
+    private static final EntityDataAccessor<Float> DATA_SLEEVE = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
 
     /** Whether it is crippled: no hull left, slow and out of the fight. */
     private static final EntityDataAccessor<Boolean> DATA_CRIPPLED = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
@@ -626,6 +628,7 @@ public class ShipEntity extends LivingEntity implements Decked {
         b.define(DATA_ABLE, new CompoundTag());
         b.define(DATA_WORK, "");
         b.define(DATA_DOCKED, 0);
+        b.define(DATA_SLEEVE, 0f);
         b.define(DATA_CRIPPLED, false);
         b.define(DATA_AUTO, false);
         b.define(DATA_SHIELD, -1f);
@@ -709,6 +712,16 @@ public class ShipEntity extends LivingEntity implements Decked {
 
     public void setDocked(int other) {
         entityData.set(DATA_DOCKED, other);
+        if (other == 0) entityData.set(DATA_SLEEVE, 0f);
+    }
+
+    /** The sleeve between its collar and a berth's doorway, straight out of the collar, in blocks. */
+    public float sleeve() {
+        return entityData.get(DATA_SLEEVE);
+    }
+
+    public void setSleeve(float blocks) {
+        entityData.set(DATA_SLEEVE, blocks);
     }
 
     /** Whether the autopilot flies it. */
@@ -766,6 +779,7 @@ public class ShipEntity extends LivingEntity implements Decked {
             Notify.bar(sp, Notify.Tone.NOTE, "voyage.ship.being_built");
             return InteractionResult.CONSUME;
         }
+        if (whistled(sp)) return InteractionResult.CONSUME;
         if (player.isSecondaryUseActive()) {
             if (Hangars.mayHold(sp, this)) Holds.open(sp, this, null);
             else if (Hangars.openFor(sp, this)) return InteractionResult.CONSUME;
@@ -774,6 +788,11 @@ public class ShipEntity extends LivingEntity implements Decked {
         }
         board(sp);
         return InteractionResult.CONSUME;
+    }
+
+    /** A Bone Whistle used on the ship opens the box, to choose who comes along. */
+    private boolean whistled(ServerPlayer p) {
+        return !p.isSecondaryUseActive() && p.getMainHandItem().is(dev.primordia.neoforge.Primordia.BONE_WHISTLE.get()) && ShipBox.open(p, this);
     }
 
     /** Whether a player who clicked the ship here was looking at its bay door. */
@@ -786,7 +805,7 @@ public class ShipEntity extends LivingEntity implements Decked {
     }
 
     InteractionResult useDoor(Player player) {
-        if (player instanceof ServerPlayer p) Interiors.door(p, this);
+        if (player instanceof ServerPlayer p && !whistled(p)) Interiors.door(p, this);
         return level().isClientSide ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
     }
 

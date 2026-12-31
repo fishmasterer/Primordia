@@ -118,7 +118,7 @@ public final class ShipClient {
     /** Who crews the ship they are in: an open screen shows the change. */
     public static void shipmates(dev.primordia.neoforge.voyage.VoyagePayloads.Shipmates msg) {
         if (Minecraft.getInstance().screen instanceof ShipmatesScreen open) open.refresh(msg.tag());
-        else Minecraft.getInstance().setScreen(new ShipmatesScreen(msg.tag()));
+        else if (msg.tag().contains("Rooms")) Minecraft.getInstance().setScreen(new ShipmatesScreen(msg.tag())); // else it answers a screen that has closed
     }
 
     /** The ship's stove: a screen opens, or an open one hears what was cooked. */
@@ -319,9 +319,17 @@ public final class ShipClient {
                     pose.pushPose();
                     var at = s.getPosition(partial);
                     pose.translate(-at.x, -at.y, -at.z);
-                    gangway(pose, buffers, a[0], b[0], light, overlay);
+                    gangway(pose, buffers, a[0], b[0], 0.9f, light, overlay);
                     pose.popPose();
                 }));
+            // At a berth it reaches from the collar to the doorway in the wall, as wide as that.
+            if (s.docked() == s.getId() && s.sleeve() > 0) s.collar().ifPresent(a -> {
+                pose.pushPose();
+                var at = s.getPosition(partial);
+                pose.translate(-at.x, -at.y, -at.z);
+                gangway(pose, buffers, a[0], a[0].add(a[1].subtract(a[0]).normalize().scale(s.sleeve())), 1.3f, light, overlay);
+                pose.popPose();
+            });
             super.render(s, yaw, partial, pose, buffers, light);
         }
 
@@ -329,7 +337,7 @@ public final class ShipClient {
                 RING = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/block/ship_console_side.png");
 
         /** The tube two docked ships' crews cross by, from collar to collar, with a ring every two blocks. */
-        static void gangway(PoseStack pose, MultiBufferSource buffers, net.minecraft.world.phys.Vec3 a, net.minecraft.world.phys.Vec3 b, int light, int overlay) {
+        static void gangway(PoseStack pose, MultiBufferSource buffers, net.minecraft.world.phys.Vec3 a, net.minecraft.world.phys.Vec3 b, float r, int light, int overlay) {
             var d = b.subtract(a);
             float len = (float) d.length();
             if (len < 0.05f) return;
@@ -337,12 +345,12 @@ public final class ShipClient {
             pose.translate(a.x, a.y, a.z);
             pose.mulPose(Axis.YP.rotation((float) Math.atan2(d.x, d.z)));
             pose.mulPose(Axis.XP.rotation((float) -Math.atan2(d.y, d.horizontalDistance())));
-            pipe(buffers.getBuffer(RenderType.entityCutoutNoCull(TUBE)), pose, 0.9f, 0, len, light, overlay);
+            pipe(buffers.getBuffer(RenderType.entityCutoutNoCull(TUBE)), pose, r, 0, len, light, overlay);
             VertexConsumer rings = buffers.getBuffer(RenderType.entityCutoutNoCull(RING));
             int n = Math.max(1, Math.round(len / 2));
             for (int i = 0; i <= n; i++) {
                 float z = i * len / n;
-                pipe(rings, pose, 1f, Math.max(0, z - 0.12f), Math.min(len, z + 0.12f), light, overlay);
+                pipe(rings, pose, r + 0.1f, Math.max(0, z - 0.12f), Math.min(len, z + 0.12f), light, overlay);
             }
             pose.popPose();
         }

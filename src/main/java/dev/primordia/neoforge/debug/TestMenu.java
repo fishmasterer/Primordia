@@ -198,7 +198,10 @@ final class TestMenu {
                 go("Nearest city", "test go city", "It is built whole if it isn't yet, which takes a while"), go("Another city", "test go sister", "One under the ruler of another city"),
                 go("War Banner", "test go banner", "Your siege camp"), go("Atlas", "test town atlas", "Opens your map of cities"),
                 go("Start valley", "test go valley", "The ledge this world began on, before dawn. Only in a world made since start valleys"), go("Hail an empire", "test go empire", "The first empire on the line"));
-        return new Tab("Go somewhere", List.of(new Section("On your own world", own), new Section("Story planets", planets), new Section("Generated planets near you", made), new Section("Stars near you (in your ship)", stars),
+        return new Tab("Go somewhere", List.of(new Section("On your own world", own),
+                new Section("An empire's headquarters (with your ship)", List.of(go("A station", "test go hq_station", "Beside the nearest one, at the helm. That empire likes you after"),
+                        go("A city", "test go hq_city", "Over the nearest one, at the helm. That empire likes you after"))),
+                new Section("Story planets", planets), new Section("Generated planets near you", made), new Section("Stars near you (in your ship)", stars),
                 new Section("Space events", events)));
     }
 

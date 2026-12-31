@@ -101,7 +101,7 @@ final class StarCard {
             return;
         }
         int ships = empires.getInt("Ships"), beaten = empires.getCompound("Force").getInt("" + address), trade = e.getInt("Trade");
-        boolean home = e.getInt("Home") == address, gave = e.getBoolean("Gave");
+        boolean home = e.getInt("Home") == address, hq = home && !e.getString("Hq").isEmpty(), gave = e.getBoolean("Gave");
         Door force = StarBars.force(ships);
         ways.add(new Way(Bar.FORCE, Bar.FORCE.displayName, beaten, force, tr("tag.force", ships, StarBars.SHIPS_OPEN), beaten > 0 ? tr("hint.force.some", beaten) : tr("hint.force"), beaten > 0,
                 tr(war ? "first.force.war" : "first.force.peace"), tr(force == Door.OPEN ? "second.force.open" : "second.force", StarBars.SHIPS_OPEN)));
@@ -109,7 +109,7 @@ final class StarCard {
         Door sway = home || gave ? Door.SHUT : StarBars.influence(stance, meter);
         String why = home ? "home" : gave ? "gave" : word(sway);
         ways.add(new Way(Bar.SWAY, Bar.SWAY.displayName, home || gave ? 0 : e.getInt("Influence"), sway, tr("tag.influence." + why),
-                sway == Door.OPEN ? tr("hint.influence.open", e.getInt("InfluenceDay")) : tr(home || gave ? "hint.none" : "hint.influence"), sway == Door.OPEN, tr("first.influence." + why), tr("second.influence." + (home || gave ? "none" : "all"))));
+                sway == Door.OPEN ? tr("hint.influence.open", e.getInt("InfluenceDay")) : tr(home || gave ? "hint.none" : "hint.influence"), sway == Door.OPEN, tr("first.influence." + why), hq ? visit(e) : tr("second.influence." + (home || gave ? "none" : "all"))));
 
         Door sell = home ? Door.SHUT : StarBars.trade(stance, meter, trade >= 0);
         boolean full = sell == Door.OPEN && trade >= StarBars.FULL;
@@ -117,7 +117,7 @@ final class StarCard {
         String craved = Spice.byId(e.getString("Craves")).map(HailScreen::spiceName).orElse("");
         ways.add(new Way(Bar.TRADE, Bar.TRADE.displayName, home ? 0 : Math.max(0, trade), sell, sell == Door.OPEN && !full && !craved.isEmpty() ? tr("tag.trade.craves", craved) : tr("tag.trade." + how),
                 full ? tr("hint.trade.full") : sell == Door.OPEN ? tr(e.getBoolean("Route") ? "hint.trade.route" : "hint.trade.pact_day", Math.max(1, e.getInt("TradeDay"))) : tr(home ? "hint.none" : "hint.trade"), sell == Door.OPEN,
-                tr("first.trade." + how, StarBars.FULL - trade, EmpireRules.PACT_MIN), home ? tr("second.influence.none") : full ? tr("second.trade.full") : craved.isEmpty() ? tr("second.trade.plain") : tr("second.trade", craved)));
+                tr("first.trade." + how, StarBars.FULL - trade, EmpireRules.PACT_MIN), hq ? visit(e) : home ? tr("second.influence.none") : full ? tr("second.trade.full") : craved.isEmpty() ? tr("second.trade.plain") : tr("second.trade", craved)));
         picked = StarBars.leading(ways.stream().mapToInt(Way::full).toArray(), ways.stream().map(Way::door).toArray(Door[]::new));
     }
 
@@ -125,6 +125,18 @@ final class StarCard {
     static boolean winnable(CompoundTag empires, String holder) {
         CompoundTag e = empires.getCompound("Empires").getCompound(holder);
         return e.getBoolean("Met") && !e.getBoolean("Core") && e.contains("Trade", Tag.TAG_INT);
+    }
+
+    /** Where an empire's headquarters is: a station or a city, and at which world once the star has been charted. */
+    static String headquarters(CompoundTag e) {
+        String key = "voyage.map.hq." + e.getString("Hq"), at = e.getString("HqAt");
+        return at.isEmpty() ? Tidepool.tr(key) + "." : Tidepool.tr(key + ".at", at);
+    }
+
+    /** As above, as what else there is to do about a home star. */
+    private static String visit(CompoundTag e) {
+        String key = "second.hq." + e.getString("Hq"), at = e.getString("HqAt");
+        return at.isEmpty() ? tr(key) : tr(key + ".at", at);
     }
 
     /** What the last one like it had picked, after the map was sent again. */
@@ -339,6 +351,7 @@ final class StarCard {
         c.gap(3);
         c.words(Tidepool.tr("voyage.win.title"), Glass.GOLD);
         if (e.getInt("Home") == star) {
+            if (!e.getString("Hq").isEmpty()) c.words(headquarters(e), Glass.BRIGHT);
             c.words(Tidepool.tr("voyage.win.home"), Glass.TEXT);
         } else {
             Door t = StarBars.trade(stance, meter, trade >= 0);

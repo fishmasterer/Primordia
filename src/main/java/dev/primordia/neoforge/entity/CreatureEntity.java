@@ -4318,7 +4318,7 @@ public class CreatureEntity extends TamableAnimal {
         java.util.Set<java.util.UUID> counted = new java.util.HashSet<>();
         for (ServerLevel level : player.server.getAllLevels()) {
             for (CreatureEntity c : level.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(CreatureEntity.class),
-                    c -> c.isAlive() && !c.arenaCopy() && c.groupOwner().isEmpty() && c.isOwnedBy(player) && c.order().inPack())) {
+                    c -> c.isAlive() && !c.arenaCopy() && c.groupOwner().isEmpty() && player.getUUID().equals(c.getOwnerUUID()) && c.order().inPack())) {
                 counted.add(c.getUUID());
             }
         }

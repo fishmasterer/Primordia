@@ -335,6 +335,10 @@ public final class Galaxies {
             one.putBoolean("Met", e.angle() != 0 || e.core());
             one.putInt("Meter", e.core() ? -100 : e.temperament().start() * 3);
             one.putString("Stance", e.core() ? "WAR" : e.trait().equals("trader") ? "ALLIED" : "NEUTRAL");
+            dev.primordia.core.galaxy.EmpireLand.of(land, id).stream().filter(known::containsKey).findFirst().ifPresent(home -> dev.primordia.core.voyage.headquarters.HqKind.of(e.trait()).ifPresent(k -> {
+                one.putInt("Home", home);
+                one.putString("Hq", k.form.name().toLowerCase(java.util.Locale.ROOT));
+            }));
             met.put(id, one);
         });
         teams.put(dev.primordia.core.galaxy.EmpireLand.TOWN + town, EmpireRealms.team("Saltmere", town, dev.primordia.core.galaxy.EmpireLand.of(land, dev.primordia.core.galaxy.EmpireLand.TOWN + town).size()));

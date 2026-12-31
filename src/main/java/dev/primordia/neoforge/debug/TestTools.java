@@ -108,7 +108,7 @@ public final class TestTools {
             new String[]{"test egg [lightning]", "the nearest egg is a third further along, or lightning strikes beside it"},
             new String[]{"test find <" + String.join("|", EarlyTests.FINDS) + ">", "a find on the sea floor or in the rock under you, or the cave apex's hall"},
             new String[]{"test event <" + String.join("|", EarlyTests.EVENTS) + ">", "one of the wild's events, if the land suits it"},
-            new String[]{"test go <hall|city|sister|market|banner|valley|ship|empire>", "go to your Town Hall, the nearest rival city, another city under its ruler, one that trades, your War Banner, the ledge this world began on or your ship, or hail an empire"},
+            new String[]{"test go <hall|city|sister|market|banner|valley|ship|empire|hq_station|hq_city>", "go to your Town Hall, the nearest rival city, another city under its ruler, one that trades, your War Banner, the ledge this world began on or your ship, hail an empire, or fly to the headquarters of one"},
             new String[]{"test born <land|water|underground>", "your species is born to that element"},
             new String[]{"test clocks <full|empty>", "you and your pack have all your breath and wet, or none left"},
             new String[]{"test town size <village|town|city|great_city>", "bring your town, or a new one, to a size: level, buildings and citizens"},

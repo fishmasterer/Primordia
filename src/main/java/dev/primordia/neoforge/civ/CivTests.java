@@ -1590,13 +1590,14 @@ public final class CivTests {
 
     // ---- shortcuts -----------------------------------------------------------------------------------------------------
 
-    public static final List<String> PLACES = List.of("hall", "city", "sister", "market", "banner", "valley", "ship", "empire"), ACTS = List.of("stock", "arrive", "atlas", "war_map", "camp", "good_name", "bad_name");
+    public static final List<String> PLACES = List.of("hall", "city", "sister", "market", "banner", "valley", "ship", "empire", "hq_station", "hq_city"), ACTS = List.of("stock", "arrive", "atlas", "war_map", "camp", "good_name", "bad_name");
     public static final List<String> SIZES = CitySize.TOWNS.stream().map(s -> s.name().toLowerCase(java.util.Locale.ROOT)).toList();
 
     public static String go(ServerPlayer p, String where) {
         if (!PLACES.contains(where)) return NO + "use one of " + String.join(", ", PLACES);
         if (where.equals("ship")) return SpaceTests.toShip(p);
         if (where.equals("empire")) return SpaceTests.hail(p);
+        if (where.startsWith("hq_")) return SpaceTests.headquarters(p, dev.primordia.core.voyage.headquarters.HqKind.Form.valueOf(where.substring(3).toUpperCase(java.util.Locale.ROOT)));
         if (where.equals("valley")) { // no town needed
             ServerLevel home = p.server.overworld();
             var f = dev.primordia.neoforge.start.StartWorld.valley(home);

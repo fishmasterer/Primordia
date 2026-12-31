@@ -58,6 +58,22 @@ public final class HelmClient {
         return p != null && p.getVehicle() instanceof ShipEntity;
     }
 
+    /** For a key whose own is a ship's key too at first, as O is for the party and for docking: aboard, the ship's goes first. */
+    private static IKeyConflictContext gives(KeyMapping mine) {
+        KeyMapping[] ships = {ShipPowerClient.SEAT, ShipPowerClient.INSIDE, ShipPowerClient.DOCK, ShipPowerClient.MARK, ShipPowerClient.HAIL};
+        return new IKeyConflictContext() {
+            @Override
+            public boolean isActive() {
+                return !aboard() || java.util.Arrays.stream(ships).noneMatch(k -> k.getKey().equals(mine.getKey()));
+            }
+
+            @Override
+            public boolean conflicts(IKeyConflictContext other) {
+                return other != ABOARD;
+            }
+        };
+    }
+
     private static IKeyConflictContext where(java.util.function.BooleanSupplier here) {
         return new IKeyConflictContext() {
             @Override
@@ -116,6 +132,7 @@ public final class HelmClient {
             e.register(k);
         }
         for (KeyMapping k : new KeyMapping[]{EvadeClient.EVADE, PlayerFormClient.ABILITY[0], PlayerFormClient.ABILITY[1], PlayerFormClient.STYLE_ABILITY}) k.setKeyConflictContext(AFOOT);
+        for (KeyMapping k : new KeyMapping[]{PlayerFormClient.PARTY, PlayerFormClient.SKILLS, PlayerFormClient.STANCE, PlayerFormClient.HEAVY, PlayerFormClient.BURROW}) k.setKeyConflictContext(gives(k));
         e.register(LOOK);
         GiveUpClient.GIVE_UP.setKeyConflictContext(DOWNED);
         e.register(GiveUpClient.GIVE_UP);
@@ -132,6 +149,13 @@ public final class HelmClient {
         while (CUT.consumeClick()) cut = true;
         while (BOOST.consumeClick()) boost = true;
         while (AUTO.consumeClick()) if (p != null && p.getVehicle() instanceof ShipEntity s) auto(!s.auto());
+        // One key for both, as a player may set it: it docks where there is something to dock with, and boosts elsewhere.
+        boolean docks = boost && flies && ShipPowerClient.DOCK.consumeClick();
+        if (docks) {
+            while (ShipPowerClient.DOCK.consumeClick()) { }
+            boost = false;
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.VoyagePayloads.AskDock(true));
+        }
         if (!flies) {
             autoWas = false;
             looking = back = false;
