@@ -59,7 +59,7 @@ public final class KinLineUp {
                     r.quad(c, new Vec3[]{new Vec3(x, 0, z), new Vec3(x + 1, 0, z), new Vec3(x + 1, 0, z + 1), new Vec3(x, 0, z + 1)}, null, null, (x + z & 1) == 0 ? 0x9DB06A : 0x95A862, 1, false);
                 for (OrientedBox b : boxes) r.box(c, b, skin, 0x888888, false);
                 String tool = d.on() ? KinWear.tool(d.job()) : "";
-                if (!tool.isEmpty()) hold(r, c, tool, ToolHold.of(of.genome(), PARTS, rig, look, tool).now(BodyMesher.holdPoint(of.genome(), PARTS, rig, rig.pose(still, CreatureRig.FLAT), still, 0), rig.pose(still, CreatureRig.FLAT), still), KinWear.toolSize(g.maxRadius()));
+                if (!tool.isEmpty()) hold(r, c, tool, ToolHold.of(of.genome(), PARTS, rig, look, tool).now(dev.primordia.core.look.Grasp.hold(of.genome(), PARTS, rig, rig.pose(still, CreatureRig.FLAT), still, 0, look), rig.pose(still, CreatureRig.FLAT), still), KinWear.toolSize(g.maxRadius()));
             }
         }
         r.save(a[0]);

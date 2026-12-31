@@ -375,6 +375,7 @@ public final class RigAnimator {
 
     private void tickLife(Cues c, Move m, double effective, GaitPlanner.GaitPlan plan, double bodyLength) {
         npc = c.npc();
+        tickHands();
         prevHurt = hurt;
         // Snap into the flinch on the hit, ease out as the red flash fades.
         double hurtTarget = Math.max(0, Math.min(1, c.hurtTime() / 10.0));
@@ -490,6 +491,28 @@ public final class RigAnimator {
         return this;
     }
 
+    private FightPose hands = FightPose.NONE, handed = FightPose.NONE, prevHanded = FightPose.NONE;
+    private double[] grips = {0, 0}, shut = {0, 0}, prevShut = {0, 0};
+    private double handsQuick;
+
+    /**
+     * Told before each tick: what its hands do ({@link HandMoves}), how much of the way there they go in a tick, and whether there is
+     * something in the right and the left one.
+     */
+    public void hands(FightPose now, double quick, boolean right, boolean left) {
+        hands = now;
+        handsQuick = quick;
+        grips = new double[]{right ? 1 : 0, left ? 1 : 0};
+    }
+
+    private void tickHands() {
+        prevHanded = handed;
+        handed = handed.to(hands, handsQuick);
+        if (hands == FightPose.NONE && handed.faint()) handed = FightPose.NONE;
+        prevShut = shut;
+        shut = new double[]{shut[0] + (grips[0] - shut[0]) * 0.4, shut[1] + (grips[1] - shut[1]) * 0.4};
+    }
+
     /** The life layer at a frame. */
     public Life life(float pt) {
         if (dying >= 0) {
@@ -507,6 +530,10 @@ public final class RigAnimator {
         if (proud) body = body.plus(PROUD, (1 - body.get(FightPose.Ch.ON)) * (1 - Math.min(1, lerp(pt, prevRest, rest) + lerp(pt, prevEat, eat))));
         if (bare) body = body.with(FightPose.Ch.BARE, 1);
         if (said != FightPose.NONE || prevSaid != FightPose.NONE) body = body.plus(prevSaid.to(said, pt), 1 - body.get(FightPose.Ch.ON));
+        if (handed != FightPose.NONE || prevHanded != FightPose.NONE) body = body.plus(prevHanded.to(handed, pt), 1 - body.get(FightPose.Ch.ON));
+        double right = lerp(pt, prevShut[0], shut[0]), left = lerp(pt, prevShut[1], shut[1]);
+        if (right > 0.01) body = body.with(FightPose.Ch.GRIP, right);
+        if (left > 0.01) body = body.with(FightPose.Ch.GRIP_LEFT, left);
         if (toiling != FightPose.NONE || prevToiling != FightPose.NONE) body = body.plus(prevToiling.to(toiling, pt), 1 - body.get(FightPose.Ch.ON));
         return new Life(lerp(pt, prevHurt, hurt), lerp(pt, prevEat, eat), lerp(pt, prevWork, work), lerp(pt, prevCelebrate, celebrate),
                 lerp(pt, prevRest, rest), Math.max(0, shake), lerp(pt, prevHealth, health), lerp(pt, prevHappy, happy), npc && talk == BodyTalk.NONE && toil == Activity.NONE,

@@ -89,7 +89,7 @@ public final class EyeSight {
             out.eyes.add(new Eye(at, size, e.stream().filter(EyeSight::iris).findFirst().map(OrientedBox::az).orElse(null)));
         }
         if (KinWear.SCULPTED.contains(tool)) {
-            ToolHold.Held held = ToolHold.of(g, parts, rig, look, tool).now(BodyMesher.holdPoint(g, parts, rig, pose, still, 0), pose, still);
+            ToolHold.Held held = ToolHold.of(g, parts, rig, look, tool).now(Grasp.hold(g, parts, rig, pose, still, 0, look), pose, still);
             for (OrientedBox b : ToolHold.boxes(held, tool, KinWear.toolSize(g.maxRadius()))) out.blocks.add(Block.of(b));
         }
         return out;
