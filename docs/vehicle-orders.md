@@ -68,6 +68,21 @@ have to be 18 blocks apart, or both would serve it at one spot, and each needs r
 
 The server setting `vehicleOrders` turns it off; the whistle then goes through follow, work and climb down.
 
+## What a driver adds
+
+A town's own creature drives a little better for its body and its bond, each up to a tenth [ours; Sky chose it]:
+
+| What | From nothing at | To all of it at | Does |
+| --- | --- | --- | --- |
+| Speed | 0.20 | 0.32 | the vehicle's top speed |
+| Height | 1 block | 2.4 blocks | what its ram does to a gate |
+| Sight | 8 blocks | 18 blocks | how far off it finds foes, for its own shots and when it goes for them |
+| Bond | 20 | 100 | how fast it turns |
+
+`DriverSkill` holds the rules, and the `drivers` section of `civ_tuning.json` the most each adds. The page that asks who drives shows what each
+would add to that vehicle. A player at the helm and rival crews add nothing. It never changes what a vehicle counts for in an army, what a load
+pays, or how long a trip takes that nobody watches.
+
 ## How they look at it
 
 Whoever is the first aboard steers. A bar stands before them, where their own limbs reach: arms if they have them, else the front legs;
