@@ -363,12 +363,12 @@ public final class JournalGuide {
                     "After ten goals met under a leader, a crew picks one of two specialities and keeps it for good. Read both first. Hunters may become Trappers, who let their catch go.",
                     "Try this: give your gatherers a leader, and a goal each morning. Guards, healers, traders, scouts, criers and street diggers have no goals.")),
             new Page("mood", "Your citizens' mood", List.of(
-                    "Your citizens' mood is Loyalty on the town sheet, from 0 to 100. Click it to see all that moves it. Each dawn after one of you was on, it goes a fifth of the way to where life in your town puts it.",
+                    "Mood on the town sheet says how your citizens feel, from 0 to 100. Click it to see all that moves it. Each dawn after one of you was on, it goes a fifth of the way to where life in your town puts it.",
                     "Six things make it: food in store, a bed for everyone, a Playhouse or Temple for every 10 citizens, a Fountain, Statue or Garden for every 5, parties, and what stands beside what. Works earn money but sour it.",
                     "From 80 your town is Joyful and works faster. Under 50 it works slower, and below 20 it is Angry and works a quarter slower. What it earns stays the same until there is a party or a riot.",
                     "Left Angry for a day, or Weary for three, some citizens stop work and stand round the Hall with signs from noon to dusk. Use one to hear what they want. The leader can sneak-use one to promise it, but must keep it within 2 days.",
                     "After three days of protest the town riots, and its money is halved until the second dusk.",
-                    "A street party costs 20 food and 1,500 [money], once every 3 days. Click Loyalty on the town sheet to hold one, or set a cake down by the Hall. It lifts the mood, sends protesters home and doubles that day's money while the mood is over 50.")),
+                    "A street party costs 20 food and 1,500 [money], once every 3 days. Click Mood on the town sheet to hold one, or set a cake down by the Hall. It lifts the mood, sends protesters home and doubles that day's money while the mood is over 50.")),
             new Page("townsfolk", "Newcomers", List.of(
                     "People come to live in your empty Houses by themselves. One comes each dawn, one more for every 10 empty places, and two more to a Joyful town. They walk in by the south avenue.",
                     "Nobody comes while the food store is empty, while the town is Weary or Angry, or for 2 days after a lost raid. If the store stays empty for 2 days, one citizen leaves each day until there is food.",
