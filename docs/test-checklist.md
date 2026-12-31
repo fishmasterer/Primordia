@@ -48,6 +48,23 @@ See your creature dance, and send a picture of it.
 - [ ] Press Postcard, then leave the editor.
   - **Should happen:** One paper is gone and you have a map with the picture on it. It hangs in an item frame.
 
+### Free tribes and carts
+
+Rob a free tribe or a cart as a creature, or make friends, and they remember it later.
+
+**Set it up:** A creature body, with a free tribe settling 40 blocks ahead.
+
+- [ ] Go to the camp and use its barrel with a member close by.
+  - **Should happen:** They chase you, and remember a thief.
+- [ ] Press Free tribe for another camp. Use the barrel with nobody within 6 blocks.
+  - **Should happen:** Food drops at your feet, once a day.
+- [ ] Greet a member with an empty hand and win it over.
+  - **Should happen:** It stays with its tribe. Use Next dawn twice, winning one over each day: then they are friends, and feed you at their Totem.
+- [ ] Press Hunters and strike them until they all fall.
+  - **Should happen:** The tribe thanks you with food and a part to learn from.
+- [ ] Press Cart, and beat the cart that rolls by.
+  - **Should happen:** Its guards throw spears. Food and a crate drop. Use the crate on a free tribe's Totem as a gift.
+
 ### Companions keep up
 
 Companions that follow you find you again after a sea, a glide or a death.

@@ -596,6 +596,7 @@ Calls added: `welcome`, `friendly` and `alliance` (`Calls.Kind`), with their lin
 Ships that fly themselves keep out of each other (`SpacingRules`, `Spacing`): a planet's ships, a raid's and a pilot's
 allied ships have even places on one circle, and any that still come too near give way, the newer to the older.
 
+Taking one by boarding outside a war is `ship_taken`, and taking a pirate at a star pleases its holder (`corsair_taken`).
 Shooting one down is the deed `ship_downed` with that empire (`ally_ship_downed` with its allies), for the shooter's
 town only. Nothing here is saved.
 

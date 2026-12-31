@@ -2902,7 +2902,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!level().isClientSide && (runs() || presence())) return false;
         // Tribe guards, hunters and raiders leave the Tide Pool's small life alone (Spawnlings and micro-swimmers).
         if (!level().isClientSide && dev.primordia.neoforge.tidepool.TidePool.protectedFromGroups(this, target)) return false;
-        if (target instanceof CreatureEntity out && out.isKnockedOut()) return false;
+        if (target instanceof CreatureEntity out && (out.isKnockedOut() || out.yielded)) return false;
         if (ownerIsWooing(target) || leash.returning()) return false;
         if (!level().isClientSide && arena != null && arena.trial() != null && !arena.trial().tests(target)) return false;
         if (!dev.primordia.neoforge.PrimordiaConfig.creaturePvp() && isTame()) {
@@ -2940,6 +2940,25 @@ public class CreatureEntity extends TamableAnimal {
         if (super.isOwnedBy(entity)) return true;
         return groupOwner != null && entity instanceof Player p && !level().isClientSide
                 && dev.primordia.neoforge.ownership.Ownership.canCommand(p, this);
+    }
+
+    /** It gave up a fight for good (memory-only: whoever does is never saved). */
+    private boolean yielded;
+
+    public boolean hasYielded() { return yielded; }
+
+    /** It sits down with its hands up: it does nothing more, and nobody can hurt it. */
+    public void yieldFight() {
+        yielded = true;
+        combat.cancel();
+        champion.over();
+        setTarget(null);
+        getNavigation().stop();
+        removeAllEffects();
+        clearFire();
+        setInSittingPose(true);
+        setNoAi(true);
+        setInvulnerable(true);
     }
 
     public Optional<dev.primordia.core.ownership.Owner> groupOwner() { return Optional.ofNullable(groupOwner); }
