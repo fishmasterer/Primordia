@@ -199,16 +199,43 @@ public final class EmpireMinds {
 
     static EmpireTurns.Turn turn(MinecraftServer server, String id) {
         EmpireTurns.World w = world(server);
-        EmpireTurns.Turn t = EmpireTurns.turn(w, id, WorldClock.day(server));
+        // What it picked is done by ships it sends, once they land (Errands); tests share one world, and there it is done at once.
+        EmpireMind.Decision picked = EmpireTurns.decide(w, id, WorldClock.day(server));
+        EmpireMind.Choice act = picked.choice().filter(c -> !EmpireMind.town(c.target())).orElse(null);
+        boolean sent = act != null && !dev.primordia.neoforge.util.SharedTestWorld.is(server) && Errands.carries(server, id, act);
+        EmpireTurns.Turn t = new EmpireTurns.Turn(picked, act == null || sent ? List.of() : EmpireTurns.apply(w, id, act, WorldClock.day(server)));
         t.decision().choice().filter(c -> EmpireMind.town(c.target())).ifPresent(c -> towardTown(server, w, id, c));
+        done(server, t.events());
+        return t;
+    }
+
+    /** Ships sent on an empire's turn have landed: what it picked is done now, if it still can be. */
+    static void lands(MinecraftServer server, dev.primordia.core.voyage.errand.Errand e) {
+        EmpireTurns.World w = world(server);
+        String holder = w.land.get(e.to());
+        if (!w.realms.containsKey(e.empire()) || w.starsOf(e.empire()).isEmpty()) return;
+        EmpireMind.Act act = switch (e.kind()) {
+            case SETTLERS -> holder == null && !w.closed(e.to()) && !Errands.aground(server, e.to()) ? EmpireMind.Act.SETTLE : null;
+            case BUILDERS -> e.empire().equals(holder) && w.raw(e.to()) && !Errands.aground(server, e.to()) ? EmpireMind.Act.DEVELOP : null;
+            case FLEET -> e.other().equals(holder) && !w.raw(e.to()) && w.stance(e.empire(), holder) != dev.primordia.core.faction.Stance.ALLIED
+                    && w.raids.stream().noneMatch(r -> r.star() == e.to()) ? EmpireMind.Act.RAID : null;
+            case ENVOY -> w.realms.containsKey(e.other()) && w.stance(e.empire(), e.other()) != dev.primordia.core.faction.Stance.WAR ? EmpireMind.Act.ALLY : null;
+            case FREIGHT, PATROL -> null;
+        };
+        if (act == null) return;
+        Errands.done(server, e.empire(), e.kind());
+        done(server, EmpireTurns.apply(w, e.empire(), new EmpireMind.Choice(act, e.to(), e.other().isEmpty() ? e.empire() : e.other(), 0), WorldClock.day(server)));
+    }
+
+    /** What acts did is saved, shown on the worlds they changed, and told. */
+    private static void done(MinecraftServer server, List<EmpirePolitics.Event> events) {
         EmpireRealms.Data.get(server).setDirty();
         Relations.data(server).setDirty();
         // A world somebody has been to is raised now; one nobody has seen is, when it is first landed on (Landings.open).
-        for (EmpirePolitics.Event ev : t.events()) if (ev.kind() == EmpirePolitics.Kind.DEVELOPED)
+        for (EmpirePolitics.Event ev : events) if (ev.kind() == EmpirePolitics.Kind.DEVELOPED)
             EmpireRealms.raisedPlanet(server, EmpireLand.star(ev.planet())).filter(p -> dev.primordia.neoforge.worldgen.RuntimePlanets.recipe(server, p).isPresent())
                     .ifPresent(p -> Climates.raise(server, p));
-        Empires.happened(server, t.events());
-        return t;
+        Empires.happened(server, events);
     }
 
     /** What an act toward a town comes to ({@link TowardTown}): a call, a declaration, or a raid on one of its colonies. */

@@ -21,7 +21,11 @@ public enum Turn {
     MOMENT,
     FOUNDING,
     /** The keys of a ship, just after sitting down. */
-    SHIP_KEYS;
+    SHIP_KEYS,
+    /** A siege, a raid or a boss, as long as its red bar is up. It covers nothing itself: only a call waits for it. */
+    FIGHT,
+    /** An empire that calls. */
+    CALL;
 
     /** Whether nothing that goes before it wants the place. */
     public boolean may(Set<Turn> wanting) {

@@ -259,7 +259,7 @@ public final class JournalScenes {
                     step("Put a Works by a House.", "It pays at every dawn.", kin(Spot.LEFT), item("minecraft:bricks", Spot.MID), item("minecraft:white_bed", Spot.RIGHT)),
                     step("Build a vehicle, then go.", "The nearest city is your first.", you(Spot.LEFT), item("primordia:vehicle_workshop", Spot.MID), item("minecraft:white_banner", Spot.RIGHT)))),
             new Scene("anthem", List.of(
-                    step("Write your town's tune.", "The town sheet, Loyalty, then Anthem.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:note_block", Spot.RIGHT)),
+                    step("Write your town's tune.", "The town sheet, Mood, then Anthem.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:note_block", Spot.RIGHT)),
                     step("Or play it in.", "8 to 16 note blocks by an Anthem Stand.", you(Spot.LEFT), item("minecraft:note_block", Spot.MID), item("primordia:anthem_stand", Spot.RIGHT)),
                     step("Hear it at the bell.", "And at festivals, and when you come home.", item("minecraft:bell", Spot.LEFT), you(Spot.MID), kin(Spot.RIGHT)))),
             new Scene("winning", List.of(
@@ -330,7 +330,7 @@ public final class JournalScenes {
                     step("Meet it by dusk.", "The crew works better tomorrow.", kin(Spot.LEFT), item("minecraft:wheat", Spot.ABOVE_LEFT), bar(0.9, Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Ten goals make a speciality.", "Pick one of two. The crew keeps it.", wild(Spot.LEFT), item("minecraft:gold_ingot", Spot.ABOVE_LEFT), kin(Spot.RIGHT)))),
             new Scene("mood", List.of(
-                    step("Click Loyalty on the town sheet.", "It lists what lifts it and what hurts it.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), bar(0.6, Spot.ABOVE_MID)),
+                    step("Click Mood on the town sheet.", "It lists what lifts it and what hurts it.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), bar(0.6, Spot.ABOVE_MID)),
                     step("Food, beds and fun.", "These keep citizens happy.", item("minecraft:bread", Spot.LEFT), item("minecraft:red_bed", Spot.MID), item("minecraft:jukebox", Spot.RIGHT)),
                     step("Listen to protesters.", "Use one to hear what they want.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("Throw a street party.", "Set a cake down by the Hall.", you(Spot.LEFT), item("minecraft:cake", Spot.MID), kin(Spot.RIGHT)))),
@@ -631,6 +631,11 @@ public final class JournalScenes {
                     step("Three players or more?", "Share the work of leading.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("Give each an office.", "Marshal, Envoy or Treasurer.", item("minecraft:iron_sword", Spot.LEFT), item("minecraft:writable_book", Spot.MID), item("minecraft:emerald", Spot.RIGHT)),
                     step("They act for the town.", "Each in one area only.", kin(Spot.LEFT), item("primordia:war_banner", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
+            new Scene("endings", List.of(
+                    step("See the three ways to finish.", "On the Towns page, from 6 cities.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("primordia:spire_stone", Spot.RIGHT)),
+                    step("Win every city yourselves.", "Then raise the last banner.", you(Spot.LEFT), item("minecraft:white_banner", Spot.MID), item("primordia:spire_stone", Spot.RIGHT)),
+                    step("Or pay for a last act.", "Every city left joins in one night.", item("minecraft:bell", Spot.LEFT), item("minecraft:white_banner", Spot.MID), kin(Spot.RIGHT)),
+                    step("Or make them all your allies.", "Each keeps its ruler and colour.", you(Spot.LEFT), item("minecraft:poppy", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
             new Scene("spire", List.of(
                     step("Win the cities on your Atlas.", "Each one is a banner.", item("primordia:atlas", Spot.LEFT), item("minecraft:white_banner", Spot.MID), wild(Spot.RIGHT)),
                     step("Build the Unity Spire.", "Its Blueprint is at the Town Hall.", item("primordia:town_blueprint", Spot.LEFT), item("primordia:spire_stone", Spot.MID), you(Spot.RIGHT)),

@@ -217,7 +217,7 @@ bars over the scene, drawn at two dots per GUI pixel. The pack column and the Cr
 ### The top middle
 
 One thing at a time has the top middle of the screen, and the rest wait with all of their time left. `core/moment/Turn` has the order: a staged scene, an open
-screen, a song, a befriending, a large title, the recap of a stage, the card after a scene, the founding card, a ship's keys. `client/Turns` knows who wants it. Anything new that
+screen, a song, a befriending, a large title, the recap of a stage, the card after a scene, the founding card, a ship's keys, a fight with a red bar, an empire's call. `client/Turns` knows who wants it. Anything new that
 shows there gets a place in `Turn`, asks `Turns.may` before it draws or counts its time, and starts at `Hud.cardTop()`.
 
 - **Boss bars and dangers never wait.** They have the top, and what has its turn goes under them.
@@ -225,6 +225,10 @@ shows there gets a place in `Turn`, asks `Turns.may` before it draws or counts i
   and the goals also step aside for a card.
 - **A talk that somebody else begins** (`Turns.talk`) waits until the player has closed what they have open, and a line says who waits. The answer to a
   press in a talk, on the map or in the party's screen opens at once.
+- **An empire's call** comes last: it waits for a siege, a raid or a boss too. The goals of the space stage also step aside for those and for a scene.
+- **Large words** (a title and the line under it) are Minecraft's own while they fit. Otherwise `client/Titles` draws them: the line under in several, and all
+  of it smaller or higher, over the chat and left of the pop-ups (`core/text/TitleFit`).
+- **The recap of a stage** waits while they fly a ship under a sky, so that a launch is seen.
 - Words over the hotbar (a prompt, what a mood means) go above the action bar's line (`Hud.overLine`).
 - Founding a tribe or a town puts the social stance away, as in that stance any wild creature near by begins a befriending.
 - Naming a new friend waits up to a minute for a scene, a fight or a screen to be over.

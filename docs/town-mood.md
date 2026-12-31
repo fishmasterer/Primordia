@@ -3,7 +3,7 @@
 How the citizens of a player's town feel, 0 to 100, with 50 as neutral. The rules are in `core/civ/mood`
 (`TownMood`: what makes a mood and what it does; `MoodState`: what is kept from day to day). The world side is
 `neoforge/civ/Moods`. Players see it as one of five
-faces, and as **Loyalty** on the town sheet (`docs/town-sheet.md`), which lists what makes it.
+faces, and as **Mood** on the town sheet (`docs/town-sheet.md`), which lists what makes it.
 
 Mood is never spent. Cheer, which the bell spent until December 2026, is money now (`docs/town-income.md`).
 

@@ -313,29 +313,29 @@ public final class VillageGameTests {
         });
     }
 
-    /** A search that asks for land still being read is stopped, never kept waiting, and is told once it is run again. How many turns a real one takes is up to how fast that goes. */
+    /** A search never waits for land that is still being read, however long that takes, and goes on once it is there. */
     @GameTest(template = "floor", batch = "village_places")
-    public static void aSearchNeverWaitsForLand(GameTestHelper helper) {
+    public static void aSearchNeverWaitsForTheLand(GameTestHelper helper) {
         var land = new dev.primordia.neoforge.util.LandReads();
-        var read = new java.util.concurrent.CountDownLatch(1);
-        java.util.function.Supplier<Integer> ask = () -> land.ask(List.of("here"), -1, () -> {
+        var held = new java.util.concurrent.CountDownLatch(1);
+        java.util.function.BooleanSupplier ask = () -> land.ask(List.of("here"), false, () -> {
             try {
-                read.await();
+                return held.await(60, java.util.concurrent.TimeUnit.SECONDS);
             } catch (InterruptedException e) {
-                return -1;
+                return false;
             }
-            return 7;
         });
-        boolean stopped = false;
-        try {
-            ask.get();
-        } catch (dev.primordia.neoforge.util.LandReads.NotYet e) {
-            stopped = true;
+        for (int i = 0; i < 2; i++) {
+            boolean waits = false;
+            try {
+                ask.getAsBoolean();
+            } catch (dev.primordia.neoforge.util.LandReads.NotYet e) {
+                waits = true;
+            }
+            helper.assertTrue(waits && !land.ready(), "It is told to come again");
         }
-        boolean early = land.ready();
-        read.countDown();
-        helper.assertTrue(stopped && !early, "It is stopped while its land is read");
-        helper.succeedWhen(() -> helper.assertTrue(land.ready() && ask.get() == 7, "It is told once that is done"));
+        held.countDown();
+        helper.succeedWhen(() -> helper.assertTrue(land.ready() && ask.getAsBoolean(), "And then has its answer"));
     }
 
     /** Looking for places round a real city finds dry ones at the right distance, or gives them up for good. */

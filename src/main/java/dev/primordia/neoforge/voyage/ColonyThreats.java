@@ -8,6 +8,7 @@ import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.voyage.PostRules;
+import dev.primordia.neoforge.civ.vehicle.ColonyVehicles;
 import dev.primordia.neoforge.civ.war.ColonyPosts;
 import dev.primordia.core.tribe.TribeUpgrades;
 import dev.primordia.core.voyage.Threats;
@@ -217,7 +218,7 @@ public final class ColonyThreats {
         int towers = o.count(TownBuilding.WATCHTOWER);
         boolean watch = towers > 0 && Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.ARMS_DEALER); // the Watchtowers stage power
         return towers + (watch ? dev.primordia.core.voyage.StagePower.WATCHTOWERS_MORE : 0) + (PlanetNests.guarded(server, o) ? 1 : 0)
-                + (trained(server, o, TribeUpgrades.COLONISTS_HOLD) ? 1 : 0) + ColonyPosts.turrets(server, o);
+                + (trained(server, o, TribeUpgrades.COLONISTS_HOLD) ? 1 : 0) + ColonyPosts.turrets(server, o) + ColonyVehicles.turrets(server, o);
     }
 
     /** Whether somebody lives at a colony and its town's colonists are trained to this tier. */
@@ -256,6 +257,12 @@ public final class ColonyThreats {
     /** Its soldiers met what nobody else came to meet. Nothing befalls them while their whole town is away. */
     private static void unseen(MinecraftServer server, Outpost o, List<UUID> members) {
         if (Climates.anyOnline(server, members)) ColonyPosts.unseen(server, o, Climates.name(o.planet()), Threats.party(Climates.stage(server, o.planet())));
+    }
+
+    /** Whether a colony is under attack with somebody there to see it. */
+    public static boolean fighting(Outpost o) {
+        Strike s = strikes.get().get(Climates.landKey(o));
+        return s != null && s.party != null;
     }
 
     /** Whether something is at a colony, or on its way there. */
@@ -318,7 +325,13 @@ public final class ColonyThreats {
             return true;
         }
         if (!near.isEmpty()) s.idle = 0;
+        ColonyVehicles.meet(level, o, alive);
         if (s.seconds % 2 == 0) shoot(level, o, alive, s);
+        else {
+            Map<LivingEntity, Double> hits = new HashMap<>();
+            ColonyVehicles.volley(level, o, alive, c -> TURRET_HURT, hits);
+            hits.forEach((c, n) -> c.hurt(level.damageSources().generic(), n.floatValue()));
+        }
         for (CreatureEntity g : level.getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(core).inflate(TURRET_REACH),
                 g -> dev.primordia.neoforge.nest.NestJobs.lives(g) && members.contains(g.getOwnerUUID()) && dev.primordia.neoforge.nest.NestJobs.defends(g)))
             fights(g, alive);
@@ -436,6 +449,7 @@ public final class ColonyThreats {
             return true;
         }
         if (!near.isEmpty()) s.idle = 0;
+        ColonyVehicles.meet(level, o, alive);
         if (s.seconds % 2 == 0) shoot(level, o, alive, s);
         else ColonyPosts.volley(level, o, alive, c -> TURRET_HURT * Voids.toughness(c)); // between the turrets' shots, so that neither blow swallows the other
         Vec3 home = core.getCenter();

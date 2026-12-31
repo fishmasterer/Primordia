@@ -68,7 +68,7 @@ are short, so they are one plain list: `new Group("", ...)`.
 | Town | Battles (`battles`) | Meeting an army, fighting, orders, captives |
 | Town | Sieges (`sieges`) | Laying a siege and how it ends, engines, the last stand |
 | Town | Other players' towns (`towns`) | Alliances and wars between players |
-| Town | The last goal (`end`) | The Unity Spire and after |
+| Town | The last goal (`end`) | The three ways to finish, the Unity Spire and after |
 | Space | First steps (`first`) | The ship, flying, the map, landing |
 | Space | Your ship (`ship`) | Building, powering and boarding ships |
 | Space | On a planet (`ground`) | Finds, hazards, gear, tools |
@@ -141,6 +141,15 @@ The same rules, with what a won city brings. `CivLesson.Nation` holds what they 
 `ROUTE` is told by `Errands` and `Envoys` (`CivLessons.carried`). The shore is the nearest water 2 deep on the town's loaded land, looked for once a minute.
 
 Rivals time their first visit and first move by `CivLessons.townDone`. `HOLD` has no toast: a move against a city has messages of its own.
+
+## The end of the stage
+
+`CivLesson.ENDINGS` opens at 6 cities, the town's own counted (`EndingChoice.open`), with one toast, a line and a light over the Spire Stone where one stands. It is
+done once the player has looked at the three ways side by side. It waits only for a lesson up to `HOLD` that is open, and goes ahead of
+routes, sailing and flying, so a town that never got to those still hears how its stage can end.
+
+After that the tracker's lines come from `EndingChoice.goals`, with their words in `core/civ/EndingSteps`: what the town works toward, for a union the city that needs
+least, and a last act as soon as it can be called and paid. Nothing pops up for those. Their page is `endings`.
 
 ## One system at a time
 

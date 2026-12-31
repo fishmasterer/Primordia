@@ -33,7 +33,9 @@ public enum CivLesson {
     /** A boat built by the water, and a first landing with it. Passed over while the town has no shore. */
     SAIL("boats"),
     /** Something that flies, at four cities: one flight, landed safely. */
-    FLY("what_flies");
+    FLY("what_flies"),
+    /** The ways the stage can end, from the sixth city on, seen side by side. It goes ahead of the three before it, and waits for none that never had its moment. */
+    ENDINGS("endings");
 
     /** Blocks a player drives before a vehicle is theirs. */
     public static final int DRIVE = 32;
@@ -141,6 +143,14 @@ public enum CivLesson {
         }
     }
 
+    /**
+     * The ways the stage can end, once the town is large enough to see them.
+     *
+     * @param stone the Unity Spire's stone stands, and shows them too
+     * @param seen  the player has looked at them
+     */
+    public record End(boolean stone, boolean seen) {}
+
     /** How far a building of the lesson is. {@link #ALONE} is a Works with no House beside it. */
     public enum Site { NONE, RAISING, ALONE, READY }
 
@@ -162,9 +172,16 @@ public enum CivLesson {
      * @param picked   the way the player picked there
      * @param doorstep the nearest of that city's own tribes that the town can still win over, which is the first step to it
      * @param nation   what there is once a city is won
+     * @param end      the ways the stage can end
      */
     public record Facts(TownSteps.State town, Optional<Spring> spring, int springs, int houses, Site works, boolean paid, Site yard, boolean afford, int vehicles, int driven,
-                        Optional<CivGuide.City> city, boolean flag, int held, boolean walked, Optional<Bar> picked, Optional<String> doorstep, Nation nation) {
+                        Optional<CivGuide.City> city, boolean flag, int held, boolean walked, Optional<Bar> picked, Optional<String> doorstep, Nation nation, Optional<End> end) {
+        /** With the end of the stage still far off. */
+        public Facts(TownSteps.State town, Optional<Spring> spring, int springs, int houses, Site works, boolean paid, Site yard, boolean afford, int vehicles, int driven,
+                     Optional<CivGuide.City> city, boolean flag, int held, boolean walked, Optional<Bar> picked, Optional<String> doorstep, Nation nation) {
+            this(town, spring, springs, houses, works, paid, yard, afford, vehicles, driven, city, flag, held, walked, picked, doorstep, nation, Optional.empty());
+        }
+
         /** With no tribe left to win at the city. */
         public Facts(TownSteps.State town, Optional<Spring> spring, int springs, int houses, Site works, boolean paid, Site yard, boolean afford, int vehicles, int driven,
                      Optional<CivGuide.City> city, boolean flag, int held, boolean walked, Optional<Bar> picked) {
@@ -185,6 +202,7 @@ public enum CivLesson {
             case ROUTE -> f.nation.reach.to.isPresent();
             case SAIL -> f.nation.reach.shore.isPresent() || f.nation.reach.boats > 0;
             case FLY -> f.nation.reach.sky;
+            case ENDINGS -> f.end.isPresent();
         };
     }
 
@@ -198,6 +216,7 @@ public enum CivLesson {
             case GOVERN -> f.nation.won.filter(Won::governed).isPresent();
             case RULER -> f.nation.visit.filter(Visit::heard).isPresent();
             case HOLD -> f.nation.move.filter(Move::over).isPresent();
+            case ENDINGS -> f.end.filter(End::seen).isPresent();
         };
     }
 
@@ -208,7 +227,7 @@ public enum CivLesson {
             case TOWN -> f.works == Site.READY;
             case VEHICLE -> f.vehicles > 0;
             case CITY -> f.flag;
-            case GOVERN -> finished(f);
+            case GOVERN, ENDINGS -> finished(f);
             case RULER, HOLD -> f.nation.knows || finished(f);
             case ROUTE -> f.nation.knows && f.nation.reach.open;
             case SAIL -> f.nation.reach.boats > 0;
@@ -216,9 +235,13 @@ public enum CivLesson {
         };
     }
 
-    /** The one open now: the first that isn't {@code done}, if its moment has come. Only a wellspring or a shore that isn't there is passed over. */
+    /**
+     * The one open now: the first that isn't {@code done}, if its moment has come. Only a wellspring or a shore that isn't there is passed over. Seeing how
+     * the stage can end takes a glance, so {@link #ENDINGS} waits for nothing but a lesson up to {@link #HOLD} that is open.
+     */
     public static Optional<CivLesson> open(Facts f, Predicate<CivLesson> done) {
-        return Arrays.stream(values()).filter(l -> !done.test(l) && !((l == WELLSPRING || l == SAIL) && !l.moment(f))).findFirst().filter(l -> l.moment(f));
+        Optional<CivLesson> next = Arrays.stream(values()).filter(l -> !done.test(l) && !((l == WELLSPRING || l == SAIL) && !l.moment(f))).findFirst().filter(l -> l.moment(f));
+        return next.filter(l -> l.ordinal() <= HOLD.ordinal()).or(() -> Optional.of(ENDINGS).filter(l -> !done.test(l) && l.moment(f))).or(() -> next);
     }
 
     /** The next thing to do for it, in one line. Hungry citizens go ahead of any of them. */
@@ -257,6 +280,7 @@ public enum CivLesson {
                     : f.nation.reach.flown >= FLIGHT ? goal("Come down gently") : new Goal("Fly 200 blocks, then land", f.nation.reach.flown, FLIGHT);
             case SAIL -> goal(f.nation.reach.boats > 0 ? "Sail your boat to another shore and step off" : f.nation.reach.shore.map(s -> s.distance <= AT_SHORE
                     ? "Put a Vehicle Workshop here with its pad on the water, and build a boat" : "Build a boat by the water: " + s.distance + " blocks " + s.direction).orElseThrow());
+            case ENDINGS -> goal(f.end.orElseThrow().stone ? "Use the Spire Stone to see the ways this stage can end" : "Press How will it end? on the Towns page to see the ways to finish");
         };
     }
 

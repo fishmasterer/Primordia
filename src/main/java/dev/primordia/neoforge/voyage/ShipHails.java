@@ -11,6 +11,7 @@ import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.EmpireRules;
 import dev.primordia.core.voyage.Spice;
 import dev.primordia.core.voyage.SpiceRules;
+import dev.primordia.core.voyage.errand.Captains;
 import dev.primordia.core.voyage.errand.Errand;
 import dev.primordia.core.voyage.errand.ErrandBook;
 import dev.primordia.core.voyage.errand.ErrandRules;
@@ -44,8 +45,8 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Hailing an empire's freighter in flight: what it carries and where to, its load at the post's price, a true piece of news,
- * and demanding the load of one that is beaten. The key (or the action wheel) hails the one on the pilot's line, else the
+ * Hailing an empire's ship in flight: what it is out for and where to, a freighter's load at the post's price, a true piece of
+ * news, and making one that is beaten give up its load or turn back. The key (or the action wheel) hails the one on the pilot's line, else the
  * nearest; "use" does on foot. Everything is checked again here at every press.
  */
 public final class ShipHails {
@@ -121,9 +122,9 @@ public final class ShipHails {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** Whether a ship is one to talk to: an empire's freighter, still flying. */
+    /** Whether a ship is one to talk to: an empire's freighter or another ship on an errand, still flying. */
     static boolean hails(CorsairEntity c) {
-        return c.duty == CorsairEntity.Duty.TRADE && !c.corsair() && c.isAlive() && !c.leaving() && !c.gaveUp();
+        return (c.duty == CorsairEntity.Duty.TRADE || c.duty == CorsairEntity.Duty.WING) && !c.corsair() && c.isAlive() && !c.leaving() && !c.gaveUp();
     }
 
     /** The hail key was pressed. */
@@ -156,28 +157,31 @@ public final class ShipHails {
         MinecraftServer server = p.server;
         Errand x = Errands.of(c).orElse(null);
         Relation r = Empires.relation(server, town.id(), c.empire());
-        boolean foe = EmpireFleets.hostile(server, town.id(), c.empire());
+        boolean foe = EmpireFleets.hostile(server, town.id(), c.empire()) || Errands.fights(c, town.id());
         CompoundTag look = new CompoundTag();
         look.putInt("Colour", e.colour());
         Genome body = EmpireRealms.body(server.overworld(), c.empire());
         dev.primordia.neoforge.data.GenomeCodecs.GENOME.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, body).result().ifPresent(g -> look.put("Body", g));
         List<Component> notes = new ArrayList<>();
         if (x != null) {
-            notes.add(Notify.text("voyage.ship_hail.load", x.lots(), Errands.spice(x)));
+            notes.add(Notify.text("voyage.ship_hail.captain", Errands.captain(server, x)));
+            notes.add(x.freight() ? Notify.text("voyage.ship_hail.load", x.lots(), Errands.spice(x))
+                    : Notify.text("voyage.ship_hail.out." + x.kind().id, Empires.get(x.other()).map(Empire::name).orElse("")));
             notes.add(Notify.text("voyage.ship_hail.way", Errands.star(server, x.from()), Errands.star(server, x.to())));
         } else notes.add(Notify.text("voyage.ship_hail.local"));
-        if (said == null) said = Notify.text(foe ? "voyage.ship_hail.foe" : x != null && Errands.troubled(x) ? "voyage.ship_hail.help" : x == null ? "voyage.ship_hail.hello_local" : "voyage.ship_hail.hello",
-                p.getGameProfile().getName(), x == null ? "" : Errands.star(server, x.to()));
+        if (said == null) said = greeting(p, town, x, foe);
 
         List<CityTalkPayload.Action> out = new ArrayList<>();
         if (!foe) {
-            if (x != null) {
+            if (x != null && x.freight() && Spice.byId(x.spice()).isPresent()) {
                 int price = price(server, town, x);
                 String no = x.lots() <= 0 ? "empty" : !EmpireRules.trades(r.stance()) ? "no_trade" : Cargo.shipOf(p).filter(s -> Cargo.fits(s, item(x), SpiceRules.LOT)).isEmpty() ? "no_room"
                         : Money.balance(p) < price ? "no_money" : "";
                 out.add(button("buy", no.isEmpty() ? "buy" : no, no.isEmpty(), Money.text(price).getString(), SpiceRules.LOT));
-                out.add(button("bound", "bound", true));
-                if (ErrandRules.joinable(x, Errands.book(server).clock())) {
+            }
+            if (x != null) {
+                out.add(button("bound", x.freight() ? "bound" : "bound_other", true));
+                if (x.kind() != Errand.Kind.PATROL && ErrandRules.joinable(x, Errands.book(server).clock())) {
                     boolean far = Galaxies.galaxy(server).star(x.to()).filter(to -> to.distance(Galaxies.at(p)) > Jumps.reach(p)).isPresent();
                     String hint = !Errands.wantsEscort(server, x) ? "escorted" : far ? "escort_far" : "escort";
                     out.add(button("escort", hint, hint.equals("escort"), Errands.star(server, x.to())));
@@ -185,8 +189,19 @@ public final class ShipHails {
             }
             out.add(button("news", "news", true));
         }
-        out.add(button("demand", "demand", true, FleetRules.HELP_SECONDS));
-        return new Talk(c.getId(), look, Notify.text("voyage.fleet.merchant", e.name()), said, notes, out);
+        if (x == null || x.freight()) out.add(button("demand", "demand", true, FleetRules.HELP_SECONDS));
+        else if (!x.kind().armed() && c.duty == CorsairEntity.Duty.TRADE) out.add(button("turn_back", "turn_back", true, FleetRules.HELP_SECONDS));
+        return new Talk(c.getId(), look, x == null || x.freight() ? Notify.text("voyage.fleet.merchant", Errands.bare(e)) : Notify.text("voyage.fleet.of", Errands.bare(e), Errands.what(x)), said, notes, out);
+    }
+
+    /** What a captain opens with: trouble first, then what this town last did to them, then where they are going. */
+    private static Component greeting(ServerPlayer p, Town town, @Nullable Errand x, boolean foe) {
+        String you = p.getGameProfile().getName();
+        if (x != null && !foe && Errands.troubled(x)) return Notify.text("voyage.ship_hail.help", you);
+        if (x == null) return Notify.text(foe ? "voyage.ship_hail.foe" : "voyage.ship_hail.hello_local", you);
+        String to = Errands.star(p.server, x.to());
+        return Errands.book(p.server).remembered(town.id().toString(), x).map(d -> (Component) Notify.text("voyage.ship_hail." + (foe ? "foe." : "again.") + d.id, you, to))
+                .orElseGet(() -> foe ? Notify.text("voyage.ship_hail.foe", you) : Notify.text(x.freight() ? "voyage.ship_hail.hello" : "voyage.ship_hail.hello." + x.kind().id, you, to));
     }
 
     /** A button and what it does, or why it can't be pressed now. */
@@ -212,17 +227,17 @@ public final class ShipHails {
             return;
         }
         Errand x = Errands.of(c).orElse(null);
-        boolean foe = EmpireFleets.hostile(p.server, town.id(), c.empire());
+        boolean foe = EmpireFleets.hostile(p.server, town.id(), c.empire()) || Errands.fights(c, town.id());
         switch (act) {
-            case "buy" -> { if (x != null && !foe) open(p, c, buy(p, town, c, x)); }
+            case "buy" -> { if (x != null && x.freight() && Spice.byId(x.spice()).isPresent() && !foe) open(p, c, buy(p, town, c, x)); }
             case "bound" -> {
                 if (x == null || foe) return;
                 Talks.tell(p.server, town.id(), x.to());
-                open(p, c, bound(p, town, x));
+                open(p, c, x.freight() && Spice.byId(x.spice()).isPresent() ? bound(p, town, x) : Notify.text("voyage.ship_hail.bound_other", Errands.star(p.server, x.to())));
             }
             case "escort" -> { if (x != null && !foe) open(p, c, Notify.text(Errands.escort(p, town.id(), x) ? "voyage.ship_hail.escort_yes" : "voyage.ship_hail.escort_no")); }
             case "news" -> { if (!foe) open(p, c, news(p, c)); }
-            case "demand" -> demand(p, town, c, x);
+            case "demand", "turn_back" -> { if (c.duty == CorsairEntity.Duty.TRADE) demand(p, town, c, x); }
             default -> { }
         }
     }
@@ -236,6 +251,7 @@ public final class ShipHails {
         Cargo.put(hold, item(x), SpiceRules.LOT);
         dev.primordia.neoforge.civ.rival.Markets.spice(p, item(x), 1, price);
         Errands.sold(c, x, 1);
+        Errands.remember(p.server, town.id(), x, Captains.Deed.TRADED);
         Standing.feel(p.server, town.id(), c.empire(), EmpireDeeds.TRADE_DONE, 1, p);
         return Notify.text("voyage.ship_hail.sold", SpiceRules.LOT, Errands.spice(x), Money.text(price));
     }
@@ -262,8 +278,12 @@ public final class ShipHails {
             if (!other.equals(c.empire()) && Empires.between(server, c.empire(), other) == Stance.WAR)
                 Empires.get(other).filter(e -> !e.core()).ifPresent(e -> all.add(Notify.text("voyage.ship_hail.news.war", e.name())));
         for (Errand e : Errands.book(server).out())
-            if (e.empire().equals(c.empire()) && !Errands.of(c).filter(e::equals).isPresent())
+            if (e.freight() && e.empire().equals(c.empire()) && !Errands.of(c).filter(e::equals).isPresent())
                 all.add(Notify.text("voyage.ship_hail.news.load", Errands.spice(e), Errands.star(server, e.to())));
+        for (Errand e : Errands.book(server).out())
+            if (e.kind().act && !Errands.of(c).filter(e::equals).isPresent())
+                all.add(Notify.text("voyage.ship_hail.news." + e.kind().id, Empires.get(e.empire()).map(Errands::first).orElse(""), Errands.star(server, e.to()),
+                        Empires.get(e.other()).map(Empire::name).orElse("")));
         if (all.isEmpty()) return Notify.text("voyage.ship_hail.news.quiet");
         return all.get(Math.floorMod(asked.get().merge(p.getUUID(), 1, Integer::sum), all.size()));
     }

@@ -24,7 +24,7 @@ It says only what the game does today. When a rule of the trip changes (allies t
 It shows the way as a dotted line (gold, then pink in the Gloam's space), the odds, the drive, and a box for each line. It opens on the first weak one.
 
 - The gold button raises the picked line: go to the star where a colony would fill the tank before your first wait (`Trip.station`), go to an ally or the empire that likes you best, or go home to the Shipyard. A strong line needs none, and then "Set out now" is the gold one.
-- "Set out now" is there whenever the drive is strong enough. With a weaker one the top right says what it needs.
+- "Set out now" is there whenever the drive is strong enough. With a weaker one the top right says what it needs. When the drive is right and the ship still can't go (no route through stars you know, or it is there already), the button is grey and the top right says why.
 - The Gloam line hails them from wherever you are and opens the War or peace screen (`GloamPeace`). At peace the Fleet line has no button: nobody comes, and nobody new allies.
 - Up to two allied ships are drawn beside yours. A narrow window leaves them out, with the long sentences.
 - Not built yet, because the game does not do it: Depots themselves, and stops that stay clear until dawn.
