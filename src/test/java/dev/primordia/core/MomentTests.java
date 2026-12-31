@@ -168,7 +168,7 @@ public final class MomentTests {
         check("the ring lights each of them before its card goes", lit && inside);
         check("the view over it turns slowly", steady);
         check("its ring is over before its scene is", StarBeats.ring(true).over(7.7) && StarBeats.ring(false).over(7.7) && StarBeats.SHORT_SETS_OUT >= VoyageBeats.Kind.STAR.from(false));
-        check("a tall window stands further off", StarBeats.off(0.5, 6) > StarBeats.off(1.8, 6) && StarBeats.off(1.8, 6) < 6);
+        check("a tall window stands further off", StarBeats.off(0.5, 6) > StarBeats.off(1.8, 6) && StarBeats.off(1.8, 6) < 7.5);
         for (var way : new LightRing.Light[]{LightRing.Light.FORCE, LightRing.Light.INFLUENCE, LightRing.Light.TRADE}) {
             boolean ok = true, both = false;
             for (double s = -0.5; s <= 4; s += 0.05) {

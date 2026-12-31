@@ -90,9 +90,9 @@ public final class StarBeats {
     // ---- the view ---------------------------------------------------------------------------------------------------
 
     /** How far off the view stands: near enough for the ring to fill the picture, whatever its shape. {@code wide} is its width over its height. */
-    public static double off(double wide, double t) { return (5.9 - 0.5 * Ease.soft(OVER, VoyageBeats.Kind.STAR.length, t)) * Math.max(1, 1.7 / Math.max(0.4, wide)); }
+    public static double off(double wide, double t) { return (7.2 - 0.5 * Ease.soft(OVER, VoyageBeats.Kind.STAR.length, t)) * Math.max(1, 1.7 / Math.max(0.4, wide)); }
 
-    /** The way it looks, x and y: with the furthest world near the front, to the left of the sun, and turning slowly. */
+    /** The way it looks, x and y: with the furthest world near the front, to the right of the sun, as the ships come from the left, and turning slowly. */
     public static double[] looks(List<Body> bodies, double t) {
         double a = bodies.stream().filter(b -> b.world < 0 || b.round[0] == 0 && b.round[1] == 0).max(Comparator.comparingDouble(Body::orbit)).map(b -> Math.atan2(b.y, b.x)).orElse(0.0);
         a += Math.PI + 0.85 + 0.03 * (t - OVER);
@@ -147,7 +147,7 @@ public final class StarBeats {
     /** The way the freighters take, 0 to 1: right of the sun, and behind it. */
     private static double[] lane(double u) {
         double v = 1 - u;
-        double[] a = {-1.9, -3.4}, b = {-0.4, -2.3}, c = {0.9, -0.9};
+        double[] a = {-3.4, -2.6}, b = {-1.3, -2.1}, c = {0.9, -0.9};
         return new double[]{v * v * a[0] + 2 * u * v * b[0] + u * u * c[0], v * v * a[1] + 2 * u * v * b[1] + u * u * c[1]};
     }
 
