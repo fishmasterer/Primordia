@@ -29,7 +29,7 @@ public record CityDefence(int soldiers, int citizens, int towers, int engines, i
     /** Its Defenders. */
     public int sum() {
         Weights w = now();
-        double all = soldiers + citizens * w.citizen + towers * w.tower + engines * w.engine + iron * w.iron + snow * w.snow;
+        double all = soldiers + citizens * w.citizen + towers * w.tower + engines * w.engine + Math.min(iron, w.ironMost) * w.iron + Math.min(snow, w.snowMost) * w.snow;
         return (int) Math.round(all * switch (wall) {
             case NONE -> 1;
             case PALISADE -> w.palisade;
@@ -50,6 +50,7 @@ public record CityDefence(int soldiers, int citizens, int towers, int engines, i
 
     /**
      * @param citizen   what one of each counts for, a soldier being 1
+     * @param ironMost  the most iron golems that count, and snow golems after them: they can be farmed
      * @param palisade  what a wall makes of all that
      * @param garrison  what a city of each level keeps by itself
      * @param traits    and how many times that by its trait
@@ -59,15 +60,15 @@ public record CityDefence(int soldiers, int citizens, int towers, int engines, i
      * @param mood      Influence is open to so many lit pips of Mood, and half open to {@code halfMood}
      * @param standing  Trade is open from this Standing, and half open from {@code halfStanding}
      */
-    public record Weights(double citizen, double tower, double engine, double iron, double snow, double palisade, double stone, List<Integer> garrison, Map<RivalTrait, Double> traits, double leave,
+    public record Weights(double citizen, double tower, double engine, double iron, double snow, int ironMost, int snowMost, double palisade, double stone, List<Integer> garrison, Map<RivalTrait, Double> traits, double leave,
                           double vehicle, double open, double half, int mood, int halfMood, int standing, int halfStanding) {
-        public static final Weights USUAL = new Weights(0.05, 4, 8, 4, 1, 1.33, 1.67, List.of(6, 12, 20, 32, 45),
+        public static final Weights USUAL = new Weights(0.05, 4, 8, 4, 1, 3, 3, 1.33, 1.67, List.of(6, 12, 20, 32, 45),
                 Map.of(RivalTrait.MARTIAL, 1.6, RivalTrait.DEVOUT, 0.5, RivalTrait.MERCHANT, 1.0, RivalTrait.BUILDER, 1.7, RivalTrait.HERMIT, 0.8), 0.25, 5, 2, 1.5, 2, 3, 20, 0);
 
         public Weights {
             garrison = List.copyOf(garrison);
             traits = Map.copyOf(traits);
-            if (citizen < 0 || tower < 0 || engine < 0 || iron < 0 || snow < 0 || vehicle < 0) throw new IllegalArgumentException("nothing that defends can count below 0");
+            if (citizen < 0 || tower < 0 || engine < 0 || iron < 0 || snow < 0 || ironMost < 0 || snowMost < 0 || vehicle < 0) throw new IllegalArgumentException("nothing that defends can count below 0");
             if (palisade < 1 || stone < palisade) throw new IllegalArgumentException("a wall helps, and stone no less than a palisade");
             if (garrison.isEmpty() || garrison.stream().anyMatch(n -> n < 1)) throw new IllegalArgumentException("every city keeps somebody");
             if (leave <= 0 || leave > 1) throw new IllegalArgumentException("leave is above 0 and at most 1");
@@ -87,7 +88,7 @@ public record CityDefence(int soldiers, int citizens, int towers, int engines, i
                 String key = t.name().toLowerCase(java.util.Locale.ROOT);
                 if (d.getAsJsonObject("traits").has(key)) traits.put(t, d.getAsJsonObject("traits").get(key).getAsDouble());
             }
-            return new Weights(of(d, "citizen", u.citizen), of(d, "tower", u.tower), of(d, "engine", u.engine), of(d, "iron_golem", u.iron), of(d, "snow_golem", u.snow),
+            return new Weights(of(d, "citizen", u.citizen), of(d, "tower", u.tower), of(d, "engine", u.engine), of(d, "iron_golem", u.iron), of(d, "snow_golem", u.snow), (int) of(d, "iron_golems_most", u.ironMost), (int) of(d, "snow_golems_most", u.snowMost),
                     of(d, "palisade", u.palisade), of(d, "stone", u.stone), garrison, traits, of(d, "leave", u.leave), of(d, "vehicle", u.vehicle),
                     of(d, "force_open", u.open), of(d, "force_half", u.half), (int) of(d, "mood_open", u.mood), (int) of(d, "mood_half", u.halfMood),
                     (int) of(d, "standing_open", u.standing), (int) of(d, "standing_half", u.halfStanding));

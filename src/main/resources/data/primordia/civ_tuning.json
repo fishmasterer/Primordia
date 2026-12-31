@@ -28,6 +28,8 @@
       "engine": 8,
       "iron_golem": 4,
       "snow_golem": 1,
+      "iron_golems_most": 3,
+      "snow_golems_most": 3,
       "palisade": 1.33,
       "stone": 1.67,
       "garrison": [6, 12, 20, 32, 45],

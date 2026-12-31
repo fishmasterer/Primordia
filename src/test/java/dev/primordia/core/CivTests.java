@@ -2106,6 +2106,7 @@ public final class CivTests {
         var none = dev.primordia.core.civ.rival.RivalCityLayout.Wall.NONE; var palisade = dev.primordia.core.civ.rival.RivalCityLayout.Wall.PALISADE; var stone = dev.primordia.core.civ.rival.RivalCityLayout.Wall.STONE;
         check("a soldier is one and twenty citizens another", CityDefence.of(6, 20, 0, 0, 0, 0, none).sum() == 7);
         check("a tower is 4, an engine 8, an iron golem 4 and a snow golem 1", CityDefence.of(0, 0, 1, 1, 1, 1, none).sum() == 17);
+        check("golems count up to 3 of each, so that no farm of them makes a town safe", CityDefence.of(0, 0, 0, 0, 50, 50, none).sum() == 15);
         check("a palisade makes a third more of it, and stone two", CityDefence.of(30, 0, 0, 0, 0, 0, palisade).sum() == 40 && CityDefence.of(30, 0, 0, 0, 0, 0, stone).sum() == 50);
         check("nobody there is nothing", CityDefence.of(0, 0, 0, 0, 0, 0, stone).sum() == 0 && CityDefence.of(-3, 0, 0, 0, 0, 0, none).sum() == 0);
         check("Force is open from twice the Defenders and half open from one and a half", WayIn.force(40, 20) == WayIn.OPEN && WayIn.force(39, 20) == WayIn.HALF && WayIn.force(30, 20) == WayIn.HALF
