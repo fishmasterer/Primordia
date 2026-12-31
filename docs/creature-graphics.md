@@ -124,7 +124,7 @@ graphics card. Set `LP_NUM_THREADS=2` on such a computer, or the drawing takes e
 ## Finer parts
 
 Sky, 27 Dec 2026: "why cant our creatures and parts look as good as the apexes?" The answer is drawn by
-`tools/art/redesign/fine.py` and the `fine_` files beside it: ten mouths, five pairs of eyes, nine legs, all 24 bodies of the home
+`tools/art/redesign/fine.py` and the `fine_` files beside it: ten mouths, five pairs of eyes, 29 legs, all 24 bodies of the home
 planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, tail blade, tail fan and holding paw.
 
 - **Finer**: `"primordia:grain": 1.5` in a part's `geo.json` says its numbers count the sheet's pixels, at one and a half to a pixel of
@@ -144,6 +144,9 @@ planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, t
   have them. `big_eye` in `fine_eyes.py` makes those with an iris of their own drawing: one as wide as the eye fills it and stays while the pupil moves,
   a pupil may be a bar, a slit or several cubes, and `lash` rides on the upper lid. Sky picked 14 of 16 on 31 Dec 2026 and turned down the
   cuttlefish's wavy pupil and a fly's eye of chequered facets with a spot.
+- **Feet** (`fine_feet.py`; Sky, 31 Dec 2026): a few big smooth shapes in proportion to the leg. A first paw was "too polygonal compared to the rest of the body", the next "so chonky".
+  Toes are bones (`toe`, `prop` and the like) that `core/look/FootMotion` moves by where the foot is in its step (`core/anim/Tread`): they lift, spread and push off, webs open in water, talons
+  close in the air. No box of a foot goes under the ground while it is down. `toe_joints.py` gave toes to the older feet without changing how they look.
 - **Eyes of wild species** are of their kind of animal (`WildDesigns.eyed`): owl and hawk eyes on birds, frog eyes on amphibians. A new eye goes into
   `EYES` and `LATE_EYES` there, so that no biome's animals change with it.
 - **Iris colours** are an animal's ambers, browns, greens and greys. The eyes that are mostly iris (a bone `hues`) have fuller ones too: blue, jade, violet, red.

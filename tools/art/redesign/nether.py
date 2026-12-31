@@ -110,44 +110,6 @@ def hollow_bones(t):
 # ------------------------------------------------------------------------------------------------ Magma Treads
 # Leg: thigh and shin stretch to the solved leg; the foot's ground is y = 0.
 
-def magma_treads(t):
-    """A pillar leg in a crust boot: a wide flat sole that glows underneath and round its rim, three stub toes, and a
-    hot collar at the ankle. II adds a shin guard and two outrigger toes; III adds a knee vent and a heel spur, and
-    the cracks climb the shin."""
-    p = Part(name("magma_treads", t))
-
-    def shin(face, x, y, fw, fh):
-        if face in ("north", "east", "west", "south") and t >= 3 and h3(x, y) % 6 == 0:
-            return lit(EMBER, 190)
-        return None
-
-    def sole(face, x, y, fw, fh):
-        if face == "down":
-            return lit(EMBER_HI if h3(x, y) % 3 == 0 else EMBER, 240)
-        if face != "up" and y == fh - 1:
-            return lit(EMBER if x % 2 else EMBER_LO, 220)
-        if face == "up" and h3(x, y) % (9 - 2 * t) == 0:
-            return lit(EMBER_LO, 160)
-        return None
-
-    k = leg_bones(p, (4, 6, 4), (3, 6, 3), lo_paint=mat(CRUST, shin))
-    p.box("ik_upper", [-2.5, -3, -2.5], [5, 3, 5], sh(BASE))
-    p.box("ik_foot", [-3.5, 0, -4], [7, 2, 7], mat(CRUST, sole))
-    p.box("ik_foot", [-2, 2, -2], [4, 1, 4], mat(CRUST, lambda f, x, y, fw, fh: lit(EMBER_HI, 240) if f != "up" and f != "down" else None))
-    for x in (-3, -1, 1):
-        p.box("ik_foot", [x, 0, -5.5], [2, 1, 2], mat(CRUST, lambda f, xx, y, fw, fh: lit(EMBER, 220) if f == "north" else None))
-    if t >= 2:
-        p.box("ik_lower", [-2, k - 4, -2.5], [4, 3, 1], mat(CRUST, lambda f, x, y, fw, fh: lit(EMBER, 200) if f == "north" and y == fh - 1 else None))
-        for s in (-1, 1):
-            p.box("ik_foot", [s * 3.5 - 1 + (0.5 if s > 0 else -0.5), 0, -2], [2, 1, 3], mat(CRUST, sole),
-                  rotation=[0, s * -24, 0], pivot=[s * 3.5, 0, -1])
-    if t >= 3:
-        p.box("ik_lower", [-1, k - 1, -3.5], [2, 2, 2], mat(CRUST, lambda f, x, y, fw, fh: lit(EMBER_HI, 255) if f in ("north", "up") else None),
-              rotation=[-25, 0, 0], pivot=[0, k, -2])
-        p.box("ik_foot", [-0.5, 1, 2.5], [1, 1, 2], horn(), rotation=[-25, 0, 0], pivot=[0, 1.5, 2.5])
-    finish(p, "LEG", 0.85, "nether1", view="nleg", glow=True)
-
-
 # ------------------------------------------------------------------------------------------------ Fungal Maw
 # Mouth socket: the head's lower front edge. +Y up into the head, -Z forward.
 
@@ -255,7 +217,7 @@ def soul_howl(t):
     finish(p, "DETAIL", 0.4, "nether2", 0.86, 180, False, view="nthroat", min_w=64, glow=True)
 
 
-ALL = [hollow_bones, magma_treads, fungal_maw, warp_gland, soul_howl]
+ALL = [hollow_bones, fungal_maw, warp_gland, soul_howl]
 
 if __name__ == "__main__":
     os.makedirs(kit.OUT, exist_ok=True)

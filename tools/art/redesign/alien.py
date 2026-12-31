@@ -182,19 +182,6 @@ def arm_tentacle():
     finish(p, "ARM", 0.9, "alien", 0.8, 105, True)
 
 
-def leg_tentacle():
-    """Three soft strands in place of a leg, one thick and two thin, that spread and curl where they meet the ground."""
-    p = Part("leg_tentacle")
-    k = leg_bones(p, (4, 7, 4), (3, 7, 3), up_paint=sh(BASE), lo_paint=suckers())
-    p.box("ik_lower", [-2, k - 2, -2], [4, 2, 4], sh(BASE))
-    p.box("ik_foot", [-1.5, 0, -1.5], [3, 1, 3], sh(ACCENT))
-    for i, a in enumerate((0, 72, 144, 216, 288)):
-        p.box("ik_foot", [-0.5, 0, -5], [1, 1, 4], suckers(), rotation=[0, a, 0], pivot=[0, 0, 0])
-        r = math.radians(a)
-        p.box("ik_foot", [-0.5 - math.sin(r) * 5, 0, -0.5 - math.cos(r) * 5], [1, 2, 1], sh(DETAIL))
-    finish(p, "LEG", 0.85, "alien", view="side")
-
-
 def eyes_almond():
     """Tall and dark, all pupil, with one small glint: it gives nothing away."""
     p = eye_part("eyes_almond", 8)
@@ -223,7 +210,7 @@ def eyes_beads():
     finish(p, "EYES", 0.12, "alien", 0.95, 30, True, view="mouth", min_w=64, glow=True)
 
 
-ALL = [mouth_muzzle, mouth_grin, mouth_ring, mouth_petals, mouth_tendrils, mouth_small, mouth_siphon, arm_tentacle, leg_tentacle,
+ALL = [mouth_muzzle, mouth_grin, mouth_ring, mouth_petals, mouth_tendrils, mouth_small, mouth_siphon, arm_tentacle,
        eyes_almond, eyes_dot, eyes_beads] + alien_bodies.KITS + alien_bodies.LIMBS + home_bodies.KITS
 
 if __name__ == "__main__":
