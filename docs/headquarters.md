@@ -24,6 +24,29 @@ horns once all four are), won (`other` is the winner's colour: their cloth and l
 Hall dark) or partnered (cloth of both by turns). `seatAlone` is the Seat on its rock without the city, for a world where the
 old city has to stay; it keeps to `SEAT_GROUND`.
 
+All four capitals stand on `Capital`, which holds the frame they share (the field in the south, the way north along x = 0, the
+four guns' order) and what happens to any of them when attacked or won: `cloth`, `alarm`, `smoke`, `House`. Each has the same
+four doors in: `plan(dress)`, `plan(dress, other, state, gunsOut)`, `seatAlone` and `SEAT_GROUND`.
+
+## The Sanctuary
+
+`SanctuaryPlan`: the capital of a devout empire. White terraces on a hill, and one unbroken stair from the gate towers to the
+hall under the spire, which has a halo round it. No wall in front: the ships wait on open courts. Its own place is the Shrine,
+an open flower west of the stair with a shaft of light standing in it that is seen day and night. Pale cyan light, blue roofs.
+
+## The Grove
+
+`GrovePlan`: the capital of a warden empire. The Seat is a room inside a great hollow tree, lit through the split in its bark.
+Its own place is the Garden, a round cage of boughs west of the way with beds from several worlds. The Exchange is a ring of
+red mushrooms round a pool, the ships wait under the first trees of the forest, and the edge is ragged, as a wood's is. Green
+light, and green belongs to this empire alone.
+
+## The Festival
+
+`FestivalPlan`: the capital of a minstrel empire. The one way in runs under an arch of lamps, between striped tents and straight
+over the Stage in the middle of its great bowl; the Seat is a round hall before a fan of eleven plumes. Its own place is the
+Stage. The guns are four great horns. When attacked the tents' curtains fall and close the way.
+
 ## A station in the world
 
 `neoforge/voyage/headquarters/Stations`. The first time anyone is at an empire's home star, the first place in `HqSites`

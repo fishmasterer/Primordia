@@ -7,6 +7,8 @@ import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.StarPlanets;
 import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.voyage.headquarters.Capital;
+import dev.primordia.core.voyage.headquarters.FestivalPlan;
+import dev.primordia.core.voyage.headquarters.GrovePlan;
 import dev.primordia.core.voyage.headquarters.HqKind;
 import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlan;
@@ -29,6 +31,8 @@ public final class HeadquartersTests {
         broken();
         capital("the Keep", KeepPlan::plan, KeepPlan::seatAlone, KeepPlan.SEAT_GROUND);
         capital("the Sanctuary", SanctuaryPlan::plan, SanctuaryPlan::seatAlone, SanctuaryPlan.SEAT_GROUND);
+        capital("the Grove", GrovePlan::plan, GrovePlan::seatAlone, GrovePlan.SEAT_GROUND);
+        capital("the Festival", FestivalPlan::plan, FestivalPlan::seatAlone, FestivalPlan.SEAT_GROUND);
         sites();
         System.out.println("Headquarters tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -87,6 +91,12 @@ public final class HeadquartersTests {
         busy.blocks().forEach((x, y, z, b) -> {
             for (String with : new String[]{"campfire", "barrel", "furnace", "smoker", "_bed[", "skull", "_banner", "chest", "lectern", "hopper"}) if (b.contains(with)) data[0]++;
         });
+        // The room a city has in the world, as the thread that lays it gives it.
+        int[] over = {0};
+        busy.blocks().forEach((x, y, z, b) -> {
+            if (Math.abs(x) > 88 || y < -16 || y > 96 || z < -88 || z > 148) over[0]++;
+        });
+        check(name + " keeps to the room a city has: " + over[0] + " outside", over[0] == 0);
         check(name + " has few blocks that hold data: " + data[0], data[0] <= 600);
         int[] out = {0};
         seat.plan(dress, "red", Capital.State.BUSY).forEach((x, y, z, b) -> {

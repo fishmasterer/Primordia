@@ -32,6 +32,8 @@ public final class HqModels {
     static {
         MODELS.put(HqKind.WARLIKE, new Entry(KeepPlan::plan, 2));
         MODELS.put(HqKind.DEVOUT, new Entry(SanctuaryPlan::plan, 2));
+        MODELS.put(HqKind.WARDEN, new Entry(GrovePlan::plan, 2));
+        MODELS.put(HqKind.MINSTREL, new Entry(FestivalPlan::plan, 2));
         for (HqKind k : HqKind.values()) MODELS.putIfAbsent(k, new Entry(k.form == HqKind.Form.STATION ? HqStandIn::station : HqStandIn::city, STAND_IN));
     }
 
