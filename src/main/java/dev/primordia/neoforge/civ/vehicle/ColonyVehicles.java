@@ -289,10 +289,31 @@ public final class ColonyVehicles {
         return TownSavedData.get(server).get(town).map(t -> RivalCities.members(server, t)).orElse(List.of());
     }
 
-    /** While the colony is loaded: a vehicle that is ready is stood by its Works. */
+    /** How far apart vehicles stand on the street before the Works, and how many places there are. */
+    private static final int APART = 6, BERTHS = 6;
+
+    /** Where a colony's vehicle stands: on the street before the first Works, on the side of the Outpost block. The first place nothing stands in, from its own on. */
+    private static BlockPos berth(ServerLevel level, Outpost o, int own) {
+        int[] by = works(o).stream().findFirst().orElse(new int[]{o.x(), o.z()});
+        int x = by[0] + (o.x() < by[0] ? -1 : 1) * (CityPlan.PLOT / 2 + 2);
+        BlockPos first = null;
+        for (int k = 0; k < BERTHS; k++) {
+            int i = (own + k) % BERTHS;
+            BlockPos at = new BlockPos(x, o.y(), by[1] + (i % 2 == 0 ? 1 : -1) * (i + 1) / 2 * APART);
+            if (first == null) first = at;
+            if (level.getEntitiesOfClass(VehicleEntity.class, new net.minecraft.world.phys.AABB(at).inflate(1.5, 4, 1.5)).isEmpty()) return at;
+        }
+        return first;
+    }
+
+    /** Every few seconds while the colony is loaded: a vehicle that is ready is stood by its Works. */
     public static void tick(ServerLevel level, Outpost o) {
         MinecraftServer server = level.getServer();
         Data data = Data.get(server);
+        // A vehicle rebuilt with more or less hold brings more or less.
+        data.of(o).all().forEach((id, was) -> {
+            if (level.getEntity(id) instanceof VehicleEntity v && v.holdSlots() != was.slots()) data.put(o, data.of(o).with(id, new Built(was.job(), v.holdSlots())));
+        });
         Build b = data.of(o).build().filter(Build::ready).orElse(null);
         if (b == null) return;
         VehicleDesign d = VehicleDesign.decode(b.code()).orElse(null);
@@ -301,10 +322,7 @@ public final class ColonyVehicles {
             VehicleSavedData.get(server).endBuild(place(level, o));
             return;
         }
-        int[] by = works(o).stream().findFirst().orElse(new int[]{o.x(), o.z()});
-        // On the street before the Works, on the side of the Outpost block.
-        int x = by[0] + Integer.signum(o.x() - by[0]) * (CityPlan.PLOT / 2 + 2), z = by[1];
-        BlockPos at = new BlockPos(x, o.y(), z);
+        BlockPos at = berth(level, o, data.of(o).all().size());
         if (!level.isPositionEntityTicking(at)) return;
         VehicleEntity v = Vehicles.spawn(level, at, d, o.town(), 0);
         if (v == null) return;
