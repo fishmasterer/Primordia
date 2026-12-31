@@ -95,6 +95,7 @@ public final class EmpireDeals {
         String key = Empires.key(town, empireId) + "|ally";
         if (r.stance() != Stance.NEUTRAL) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.ask.not_now", e.name(), r.meter()); return Optional.empty(); }
         if (r.meter() < Deals.ALLY_FLOOR) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.ask.not_friendly", e.name(), r.meter()); return Optional.empty(); }
+        if (GloamPeace.at(server, town)) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.ask.gloam_peace", e.name()); return Optional.empty(); }
         if (askedToday(server, key)) { Notify.bar(p, Notify.Tone.NOTE, "voyage.deal.asked_today", e.name()); return Optional.empty(); }
         markToday(server, key);
         Boolean forced = rolled.get().get();
@@ -293,7 +294,7 @@ public final class EmpireDeals {
         t.put("GiftLeft", new IntArrayTag(giftsLeft(server, town, empireId, e)));
         t.putString("AllyChance", Deals.allyWord(Deals.allyChance(r.meter())));
         t.putBoolean("AllyAsked", askedToday(server, Empires.key(town, empireId) + "|ally"));
-        if (r.stance() == Stance.WAR) t.put("PeaceOffers", new IntArrayTag(peaceOffers(p, town)));
+        if (r.stance() == Stance.WAR && !e.core()) t.put("PeaceOffers", new IntArrayTag(peaceOffers(p, town)));
         t.putInt("Spend", Money.reach(p, town)); // the purse, or the town fund for a star
         t.putInt("PactsHeld", pactsHeld(server, town));
         t.putInt("PactCap", Deals.pactCap(Deeds.rank(p)));

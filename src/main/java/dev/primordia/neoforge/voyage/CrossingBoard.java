@@ -81,7 +81,7 @@ public final class CrossingBoard {
         List<String> allies = new ArrayList<>();
         String mine = p.getUUID() + "|";
         for (String key : EmpireRealms.Data.get(p.server).lent) {
-            if (!key.startsWith(mine)) continue;
+            if (!key.startsWith(mine) || town != null && GloamPeace.grounded(p.server, town.id())) continue;
             Empires.get(key.substring(mine.length())).ifPresent(e -> allies.add(e.name()));
         }
 

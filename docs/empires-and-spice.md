@@ -181,6 +181,7 @@ Where each kind is fired today:
 | `declare_war`, `make_peace` | every other empire met hears you started a war or made peace |
 | `beat_them`, `shared_enemy` | a war party of theirs beaten; one of an empire they are at war with |
 | `ally_of_enemy`, `gloam_ally`, `sided`, `sided_against` | as the old fixed numbers were |
+| `gloam_peace` | peace with the Gloam: -20 with every other empire met, held while it lasts, then it fades by 0.5 a day |
 | `took_star` | a star ceded to you after three beaten war parties, or taken by war (never decays) |
 | `city_razed` | a city destroyed after it raised its white flag; its allies feel it too |
 | `uplifted` | a town's Monolith brought a people to space: every empire it has met hears |
@@ -689,8 +690,15 @@ Kiln is given the Rift drive's licence at login (`Deeds.oldMarks`).
 - Their war party also meets a pilot landing on a ring 3 planet, once a day.
 - They never come onto Living land, and never for a town that has rekindled the Kiln. Lighting it is each town's own
   (`PlanetLife.kilnLit`): that town finds their stars free and their cordon gone, and every other town still meets them.
-- They alone take gifts from an enemy, at half worth. Peace at -9 lifts the cordon. Allying with them costs 40 with
-  every other empire and ends those alliances.
+- They alone take gifts from an enemy, at half worth.
+- **War or peace** (`core/voyage/fight/PeaceRules`, `neoforge/voyage/GloamPeace`, `client/WarPeaceScreen`). They are hailed from anywhere, as
+  the place `GloamPeace.PLACE`, and at their own stars the hail opens the same screen. Peace has one open price: `PeaceRules.PRICE`, 24,000, less
+  500 for each lot of spice given to them since the last peace, never under 12,000. A leader of the town makes it, from the fund or their own purse.
+  While it lasts nobody waits at the stops, the tank fills and the drive charges as anywhere, there are no raids and no cordon. But every allied
+  ship stays at home, nobody new allies with the town, and every other empire holds `gloam_peace` against it: 20 standing, in full while it lasts.
+  Alliances already made are kept. It ends when a leader ends it, a day after it was made at the soonest, or at once when someone of the town
+  hits a ship of theirs. The allies' ships come back at the next dawn and the 20 fades by 0.5 a day. Nobody allies with the Gloam; a town that did in
+  an older world is at peace with them.
 
 ## What waits at the Kiln
 

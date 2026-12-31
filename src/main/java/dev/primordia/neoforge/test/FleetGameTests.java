@@ -10,12 +10,14 @@ import dev.primordia.core.galaxy.EmpireGen;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.voyage.fight.FleetRules;
+import dev.primordia.core.voyage.fight.PeaceRules;
 import dev.primordia.core.galaxy.TestPlanets;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.voyage.Deeds;
 import dev.primordia.neoforge.voyage.EmpireFleets;
 import dev.primordia.neoforge.voyage.EmpireShips;
+import dev.primordia.neoforge.voyage.GloamPeace;
 import dev.primordia.neoforge.voyage.GloamStops;
 import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.Empires;
@@ -34,6 +36,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.UUID;
 import java.util.List;
 
 /** The empires' own ships: interceptors at a hostile star, and the ships that circle a planet and defend it. */
@@ -170,6 +173,83 @@ public final class FleetGameTests {
                 EmpireFleets.forTestsClear();
                 EmpireFleets.forTestsSecond(r.p);
                 helper.assertTrue(EmpireFleets.forTestsFlight(r.p).isEmpty(), "Nobody rises on the next visit");
+            } finally {
+                clean.run();
+            }
+        }).thenSucceed();
+    }
+
+    /** Peace with the Gloam: cheaper for spice, allies go home, others think less of the town, nobody new allies, and a shot at them ends it. */
+    @GameTest(template = "floor", batch = "fleet_peace", timeoutTicks = PATIENCE, skyAccess = true)
+    public static void peaceWithTheGloam(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel deep = Deep.level(server);
+        String gloam = Empires.core().orElseThrow().getKey(), friend = empire(server);
+        String other = EmpireRealms.realms(server).keySet().stream().filter(id -> !id.equals(gloam) && !id.equals(friend)).findFirst().orElseThrow();
+        var g = Galaxies.galaxy(server);
+        Star star = g.stars().stream().filter(s -> g.gloam(s) && s.role() == Star.Role.NONE).findFirst().orElseThrow();
+        double[] in = Deep.layout(server, star).arrival(1, 0);
+        BlockPos at = BlockPos.containing(in[0], in[1], in[2]);
+        var r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        UUID town = r.town.id();
+        boolean had = deep.getForcedChunks().contains(ChunkPos.asLong(at));
+        deep.setChunkForced(at.getX() >> 4, at.getZ() >> 4, true);
+        r.p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        Runnable clean = () -> {
+            EmpireFleets.forTestsClear();
+            GloamStops.forTestsClear();
+            EmpireShips.forTestsHome(r.p);
+            r.cleanUp();
+            Empires.forTestsForget(server, town, r.p.getUUID());
+            if (!had) deep.setChunkForced(at.getX() >> 4, at.getZ() >> 4, false);
+        };
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ready(deep, at), "Waiting for the place to load")).thenExecute(() -> {
+            try {
+                r.flyTo(deep, at);
+                EmpireFleets.forTestsClear();
+                GloamStops.forTestsClear();
+                stand(r, gloam, -80, Stance.WAR);
+                stand(r, friend, 80, Stance.ALLIED);
+                stand(r, other, 40, Stance.NEUTRAL);
+                EmpireShips.forTestsSecond(r.p);
+                EmpireFleets.forTestsSecond(r.p);
+                helper.assertTrue(EmpireShips.forTestsFlying(r.p, friend).isPresent() && !EmpireFleets.forTestsFlight(r.p).isEmpty(), "At war an ally flies with you and interceptors rise");
+
+                // Hailed from anywhere, with a lot of spice for them.
+                dev.primordia.neoforge.voyage.Cargo.put(r.ship, Empires.item(dev.primordia.core.voyage.Spice.values()[0]), dev.primordia.core.voyage.SpiceRules.LOT);
+                helper.assertTrue(Empires.act(r.p, GloamPeace.PLACE, "gift", "", true), "They take a lot of spice from an enemy");
+                int price = GloamPeace.forTestsPrice(server, town);
+                helper.assertTrue(price == PeaceRules.PRICE - PeaceRules.A_LOT, "Peace is cheaper for it: " + price);
+                helper.assertTrue(!Empires.act(r.p, GloamPeace.PLACE, "gift", "", true), "An empty hold gives nothing");
+                int short_ = dev.primordia.neoforge.money.Money.balance(r.p);
+                if (short_ < price) helper.assertTrue(!Empires.act(r.p, GloamPeace.PLACE, "peace", "", true) && !GloamPeace.forTestsAt(server, town), "Nobody gets it for less");
+                dev.primordia.neoforge.money.Money.earn(r.p, price, "test");
+                int purse = dev.primordia.neoforge.money.Money.balance(r.p), thought = Empires.relation(server, town, other).meter();
+                helper.assertTrue(Empires.act(r.p, GloamPeace.PLACE, "peace", "", true) && GloamPeace.forTestsAt(server, town), "The price buys it");
+                helper.assertTrue(dev.primordia.neoforge.money.Money.balance(r.p) == purse - price, "At the price said");
+
+                EmpireShips.forTestsSecond(r.p);
+                EmpireFleets.forTestsSecond(r.p);
+                helper.assertTrue(EmpireShips.forTestsFlying(r.p, friend).isEmpty(), "The ally's ship went home");
+                helper.assertTrue(EmpireFleets.forTestsFlight(r.p).stream().noneMatch(c -> c.isAlive() && !c.isRemoved() && c.hostileTo(r.p)), "Nobody fights at the stop");
+                helper.assertTrue(!GloamStops.holdsBack(r.p, r.ship), "And nothing holds the drive");
+                helper.assertTrue(Empires.relation(server, town, friend).stance() == Stance.ALLIED, "An alliance made before is kept");
+                helper.assertTrue(Empires.relation(server, town, other).meter() == thought - 20, "Others think less of the town: " + thought + " to " + Empires.relation(server, town, other).meter());
+                dev.primordia.neoforge.voyage.Standing.forTestsDawn(server);
+                helper.assertTrue(dev.primordia.neoforge.voyage.Standing.forTestsMemories(server, town, other).get(dev.primordia.core.voyage.EmpireDeeds.GLOAM_PEACE).value() == -20, "And don't forget while it lasts");
+                helper.assertTrue(Empires.ask(server, town, other, dev.primordia.core.voyage.EmpireRules.Ask.ALLY).filter("gloam_peace"::equals).isPresent(), "Nobody new allies with it");
+                helper.assertTrue(GloamPeace.forTestsScreen(r.p).getBoolean("Peace") && !Empires.act(r.p, GloamPeace.PLACE, "war", "", true), "It can't be ended the day it was made");
+
+                // A shot ends it at once.
+                GloamPeace.forTestsStruck(r.p, town);
+                EmpireShips.forTestsSecond(r.p);
+                helper.assertTrue(!GloamPeace.forTestsAt(server, town) && EmpireShips.forTestsFlying(r.p, friend).isEmpty(), "Firing on them is war, and the ally isn't back yet");
+                helper.assertTrue(GloamPeace.forTestsPrice(server, town) == PeaceRules.PRICE, "The next peace costs the whole price");
+                GloamPeace.forTestsAgeStance(server, town);
+                EmpireShips.forTestsSecond(r.p);
+                helper.assertTrue(EmpireShips.forTestsFlying(r.p, friend).isPresent(), "The next dawn it is");
+                dev.primordia.neoforge.voyage.Standing.forTestsDawn(server);
+                helper.assertTrue(dev.primordia.neoforge.voyage.Standing.forTestsMemories(server, town, other).get(dev.primordia.core.voyage.EmpireDeeds.GLOAM_PEACE).value() == -19.5, "And the others begin to forget");
             } finally {
                 clean.run();
             }

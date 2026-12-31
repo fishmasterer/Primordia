@@ -154,7 +154,8 @@ public final class MemoryTests {
         for (String k : EmpireDeeds.LIST) {
             if (!Files.exists(Path.of("src/main/resources/data/primordia/empire_deeds/" + k + ".json"))) { files = false; System.out.println("  no tuning file: " + k); }
             if (!lang.contains("\"primordia.ui.voyage.heard." + k + "\"")) { names = false; System.out.println("  no name: " + k); }
-            boolean ours = k.equals(EmpireDeeds.OLD_STANDING) || k.equals(EmpireDeeds.OLD_GRUDGE) || k.equals(EmpireDeeds.DECREE);
+            boolean ours = k.equals(EmpireDeeds.OLD_STANDING) || k.equals(EmpireDeeds.OLD_GRUDGE) || k.equals(EmpireDeeds.DECREE)
+                    || k.equals(EmpireDeeds.GLOAM_PEACE); // the price of that peace is the same with everyone, and the screen names it
             if (!ours && DeedKind.of(k).byTemperament().isEmpty()) { rows = false; System.out.println("  no temperament row: " + k); }
         }
         check("every kind has a tuning file", files && DeedKind.REGISTRY.all().size() == EmpireDeeds.LIST.size());

@@ -237,6 +237,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         pointer(TroopScreen.class);
         pointer(HailScreen.class);
         pointer(dev.primordia.neoforge.client.ShipHailScreen.class);
+        pointer(dev.primordia.neoforge.client.WarPeaceScreen.class);
         pointer(dev.primordia.neoforge.client.ColonyScreen.class);
     }
 

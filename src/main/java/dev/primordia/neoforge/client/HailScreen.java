@@ -279,6 +279,10 @@ public class HailScreen extends Screen implements Busy {
 
     private List<Option> options() {
         List<Option> out = new ArrayList<>();
+        if (data.contains("Gloam")) { // with the Gloam there is only war or peace, on a screen of its own
+            out.add(new Option("gloam", Tidepool.tr("voyage.peace.option"), Tidepool.tr("voyage.peace.option_line"), ""));
+            return out;
+        }
         boolean allied = data.getString("Stance").equals("ALLIED");
         CompoundTag no = data.getCompound("No"), asks = data.getCompound("Asks?");
         if (data.contains("Pact")) out.add(new Option("", Tidepool.tr("voyage.hail.pact"), Tidepool.tr("voyage.deal.pact_bar", data.getInt("Pact")), ""));
@@ -287,7 +291,7 @@ public class HailScreen extends Screen implements Busy {
                 : new Option("embassy", Tidepool.tr("voyage.talk.embassy"), Tidepool.tr("voyage.talk.embassy_line", Tidepool.money(EmpireRules.EMBASSY_PRICE)), whyNo(no.getString("embassy"))));
         out.add(allied ? new Option("end", Tidepool.tr(breaking ? "voyage.deal.end_confirm" : "voyage.envoy.end"), Tidepool.tr("voyage.hail.end_line"), whyNo(asks.getString("END_ALLIANCE")))
                 : new Option("ally", Tidepool.tr("voyage.envoy.ally"), Tidepool.tr("voyage.deal.ally_line", Tidepool.tr("voyage.deal.chance." + data.getString("AllyChance"))),
-                        data.getBoolean("AllyAsked") ? Tidepool.tr("voyage.deal.why_asked") : war() ? whyNo("not_now") : ""));
+                        data.getBoolean("AllyAsked") ? Tidepool.tr("voyage.deal.why_asked") : war() ? whyNo("not_now") : asks.getString("ALLY").equals("gloam_peace") ? whyNo("gloam_peace") : ""));
         out.add(new Option("ship", Tidepool.tr(data.getBoolean("Ship") ? "voyage.hail.ship_send" : "voyage.hail.ship"), Tidepool.tr("voyage.hail.ship_line"), whyNo(no.getString("ship"))));
         out.add(data.contains("StarOffers") ? new Option("star", Tidepool.tr("voyage.talk.star"), Tidepool.tr("voyage.deal.star_line", Tidepool.money(data.getInt("StarWorth"))),
                 data.getBoolean("StarAsked") ? Tidepool.tr("voyage.deal.why_asked") : whyNo(no.getString("star")))
@@ -525,6 +529,7 @@ public class HailScreen extends Screen implements Busy {
                     rebuildWidgets();
                 }
             }
+            case "gloam" -> PacketDistributor.sendToServer(new VoyagePayloads.EnvoyAct(dev.primordia.neoforge.voyage.GloamPeace.PLACE, "open", ""));
             default -> send(act, "");
         }
     }

@@ -6680,12 +6680,10 @@ public final class TownGameTests {
             helper.assertTrue(Evolution.get(p).dna() == dna + dev.primordia.core.voyage.EmpireRules.CORDON_DNA + dev.primordia.core.voyage.Badges.dna(1), "Breaking the cordon pays DNA the first time, and the badge for beating the Gloam");
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.Data.get(server).beaten(town.id(), gloam) == 0, "The cordon is not a war party");
 
-            // An alliance with the Gloam costs you everyone else.
+            // Nobody allies with the Gloam, whatever they think of the town.
             dev.primordia.neoforge.faction.Relations.restore(server, townSide, dev.primordia.core.voyage.Empire.side(gloam),
                     new dev.primordia.core.faction.Relation(80, dev.primordia.core.faction.Stance.NEUTRAL, 0, 0, 0));
-            int was = dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId).meter();
-            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.ask(server, town.id(), gloam, dev.primordia.core.voyage.EmpireRules.Ask.ALLY).isEmpty(), "The Gloam ally at 70");
-            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId).meter() == Math.max(-100, was + dev.primordia.core.voyage.EmpireRules.GLOAM_ALLY), "And every other empire turns from you");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.ask(server, town.id(), gloam, dev.primordia.core.voyage.EmpireRules.Ask.ALLY).isPresent(), "The Gloam make peace and nothing more");
             helper.succeed();
         } finally {
             p.getInventory().clearContent();
