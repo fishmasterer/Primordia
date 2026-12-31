@@ -126,7 +126,7 @@ public final class WorldSight {
     /** A spot a little ahead of a party, so that it looks where it goes and tells no more than that. */
     private static int[] ahead(Roamer r) {
         double dx = r.purpose().x() - r.x(), dz = r.purpose().z() - r.z(), far = Math.hypot(dx, dz), k = far < 1 ? 0 : Math.min(1, 24 / far);
-        return new int[]{(int) (r.x() + dx * k), (int) (r.z() + dz * k)};
+        return new int[]{(int) Math.round(r.x() + dx * k), (int) Math.round(r.z() + dz * k)};
     }
 
     /** Somebody who looks out: how far, and whether from a wall, where neither woods nor small numbers hide anyone. */

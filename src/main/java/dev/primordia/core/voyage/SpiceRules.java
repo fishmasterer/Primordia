@@ -42,6 +42,8 @@ public final class SpiceRules {
     public static final int STOCK_PER_DAY = 4;
     /** Spice a colony gathers by hand each dawn, and the most its store holds; each Works makes room for as much again. */
     public static final int GATHERED = 2, STORE = 16;
+    /** What they find on top at each level of the planet. */
+    private static final int[] MORE_GATHERED = {0, 1, 2, 4};
     /** Spice a new colony has in its store: a lot to sell the day after it is founded. */
     public static final int FIRST = LOT;
     /** What a post pays for spice a colony's route brings, as a share of the day's price. */
@@ -134,7 +136,7 @@ public final class SpiceRules {
      */
     public static int gathers(Optional<Spice> spice, TerraRules.Stage stage) {
         if (spice.isEmpty() || spice.get() == Spice.DUSTROOT && stage != TerraRules.Stage.LIVING) return 0;
-        return GATHERED + stage.lots;
+        return GATHERED + MORE_GATHERED[stage.ordinal()];
     }
 
     /** The store after {@code days} dawns: it fills and then rests, and nothing is thrown away. */

@@ -15,14 +15,14 @@ public final class FieldCommand {
     private FieldCommand() {}
 
     /** {@code ATTACK} names one of the enemy by their body, {@code ATTACK_GROUP} a group on the map, {@code PLAN} the plan for all the captains, and {@code HORN} has the horn sound while the armies form up. */
-    public enum Say { GO, ATTACK, FACE, SHAPE, FOLLOW, CHARGE, HOLD, FALL_BACK, RETREAT, SHOTS, OWN_CALL, ATTACK_GROUP, ADVANCE, ROUND_LEFT, ROUND_RIGHT, RESERVE, PLAN, HORN }
+    public enum Say { GO, ATTACK, FACE, SHAPE, FOLLOW, CHARGE, HOLD, FALL_BACK, RETREAT, SHOTS, OWN_CALL, ATTACK_GROUP, ADVANCE, ROUND_LEFT, ROUND_RIGHT, RESERVE, PLAN, HORN, MACHINES_GO, MACHINES_UNLOAD, MACHINES_BACK }
 
     /** The plans a player picks from, the three simple ones first. Leaving the field is an order, not a plan. */
     public static final List<Plan> PLANS = List.of(Plan.WALL_AND_SHOOT, Plan.PUSH_TOGETHER, Plan.ALL_FORWARD, Plan.TAKE_THE_HILL,
             Plan.HOLD_THE_CROSSING, Plan.RIDERS_FIRST, Plan.WEAR_THEM_DOWN, Plan.RING);
 
-    /** Groups there are to pick: the seven sorts of troop. The eighth is kept for engines. */
-    public static final int GROUPS = 7, ALL = (1 << GROUPS) - 1;
+    /** Groups there are to pick: the seven sorts of troop. The eighth is a siege's machines ({@link #MACHINES}). */
+    public static final int GROUPS = 7, ALL = (1 << GROUPS) - 1, MACHINES = 1 << GROUPS;
     /** Blocks an order reaches from the one who gives it, and a drawn line's narrowest and widest. */
     public static final double REACH = 64, NARROW = 3, WIDEST = 64;
     /** Blocks between two groups side by side, and from the line to those who shoot over it. */

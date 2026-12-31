@@ -4,9 +4,7 @@ import dev.primordia.api.event.DeedEvent;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.VoidRules;
 import dev.primordia.core.voyage.ship.ModuleVariant;
-import dev.primordia.core.voyage.ship.Modules;
 import dev.primordia.core.voyage.ship.ShipLayout;
-import dev.primordia.core.voyage.ship.Yards;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.voyage.space.Deep;
@@ -73,13 +71,19 @@ public final class Hulks {
     }
 
     static Optional<HulkEntity> leave(ServerLevel level, Vec3 at, float yaw, ShipLayout design, ServerPlayer by) {
+        return leave(level, at, yaw, design, by.getUUID());
+    }
+
+    /** The same for someone who may not be online. */
+    static Optional<HulkEntity> leave(ServerLevel level, Vec3 at, float yaw, ShipLayout design, UUID by) {
         HulkEntity h = HULK.get().create(level);
         if (h == null) return Optional.empty();
         h.dress(design);
-        h.by = by.getUUID();
+        h.by = by;
         h.moveTo(at.x, at.y, at.z, yaw, 0);
         level.addFreshEntity(h);
-        Notify.chat(by, Notify.Tone.NEWS, "voyage.hulk.left", design.name());
+        ServerPlayer p = level.getServer().getPlayerList().getPlayer(by);
+        if (p != null) Notify.chat(p, Notify.Tone.NEWS, "voyage.hulk.left", design.name());
         return Optional.of(h);
     }
 
@@ -89,11 +93,21 @@ public final class Hulks {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.hulk.not_yours");
             return;
         }
-        Net.send(p, new VoyagePayloads.Hulk(h.getId(), h.design().encode(), Hangars.room(p), Yards.teaches(h.design(), Voyage.found(p)).orElse(""), h.left));
+        Prizes.Offer o = h.prize == null ? null : Prizes.offer(p, p.serverLevel(), h.position(), h.prize);
+        Net.send(p, new VoyagePayloads.Hulk(h.getId(), h.design().encode(), Hangars.room(p), Prizes.teaches(h.design(), Voyage.found(p)).orElse(""), h.left,
+                o == null ? "" : Prizes.buyer(o), o == null ? 0 : o.price()));
     }
 
-    /** Claims or strips a hulk. Whether it was done; then the hulk is gone. */
+    /** What becomes of a hulk. */
+    public enum Choice { CLAIM, STRIP, SELL }
+
     public static boolean decide(ServerPlayer p, int id, boolean claim) {
+        return decide(p, id, claim ? Choice.CLAIM : Choice.STRIP);
+    }
+
+    /** Claims, strips or sells a hulk; only a ship taken by boarding sells. Whether it was done; then the hulk is gone. */
+    public static boolean decide(ServerPlayer p, int id, Choice choice) {
+        boolean claim = choice == Choice.CLAIM;
         if (!(p.level().getEntity(id) instanceof HulkEntity h) || h.isRemoved()) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.hulk.gone");
             return false;
@@ -106,20 +120,30 @@ public final class Hulks {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.hail.no.yard_hangar");
             return false;
         }
+        if (choice == Choice.SELL && h.prize == null) return false;
         ServerLevel level = p.serverLevel();
         h.discard();
+        if (choice == Choice.SELL) {
+            Prizes.sell(p, level, h.position(), h.prize, h.design().name());
+            level.playSound(null, h.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1, 0.7f);
+            return true;
+        }
         if (claim) {
             Hangars.arrive(p, ShipRecord.fresh(p.getUUID(), h.design()).withCrippled(true).withOwed(dev.primordia.core.voyage.ship.ShipCost.of(h.design()))); // nobody paid for it, so it scraps for nothing
             Notify.chat(p, Notify.Tone.NEWS, "voyage.hulk.claimed", h.design().name());
             level.playSound(null, h.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1, 0.7f);
         } else {
-            Optional<ModuleVariant> v = Yards.teaches(h.design(), Voyage.found(p)).flatMap(Modules::get);
-            if (v.isPresent()) {
-                Voyage.Data.get(p.server).addDrive(p.getUUID(), v.get().unlock());
-                Notify.chat(p, Notify.Tone.NEWS, "voyage.hulk.stripped", v.get().name());
+            if (h.prize != null) {
+                if (!Prizes.taught(p, h.prize, h.design())) Notify.chat(p, Notify.Tone.NOTE, "voyage.prize.stripped_none"); // its cargo is theirs already
             } else {
-                VoidRules.corsairLoot(Voids.random(level)).forEach((item, n) -> p.getInventory().placeItemBackInInventory(Voids.stack(item, n)));
-                Notify.chat(p, Notify.Tone.NOTE, "voyage.hulk.scrap");
+                Optional<ModuleVariant> v = Prizes.teaches(h.design(), Voyage.found(p)).flatMap(dev.primordia.core.voyage.ship.Modules::get);
+                if (v.isPresent()) {
+                    Voyage.Data.get(p.server).addDrive(p.getUUID(), v.get().unlock());
+                    Notify.chat(p, Notify.Tone.NEWS, "voyage.hulk.stripped", v.get().name());
+                } else {
+                    VoidRules.corsairLoot(Voids.random(level)).forEach((item, n) -> p.getInventory().placeItemBackInInventory(Voids.stack(item, n)));
+                    Notify.chat(p, Notify.Tone.NOTE, "voyage.hulk.scrap");
+                }
             }
             dev.primordia.neoforge.progress.SpaceParts.teach(p);
             level.sendParticles(ParticleTypes.EXPLOSION, h.getX(), h.getY() + 0.5, h.getZ(), 3, 0.8, 0.4, 0.8, 0);
@@ -135,6 +159,8 @@ public final class Hulks {
      */
     public static class HulkEntity extends ShipEntity {
         @Nullable private UUID by;
+        /** What it is worth, if it was taken by boarding: only then does anyone buy it. */
+        @Nullable Prizes.Prize prize;
         private int left = LASTS;
         /** Who has been asked since they came near. */
         private final Set<UUID> asked = new HashSet<>();
@@ -144,6 +170,7 @@ public final class Hulks {
         }
 
         boolean isFor(ServerPlayer p) {
+            if (prize != null) return p.getUUID().equals(by) || prize.party().contains(p.getUUID()); // whoever took it, not their whole team
             return by != null && Hangars.together(p.server, by, p.getUUID());
         }
 

@@ -26,6 +26,8 @@ public final class PopUps<T> {
         /** How long it has been here, how long it has been leaving (-1 while it stays), and how long it stays once it has arrived. */
         public long age, leaving = -1;
         private long until;
+        /** The side has no room for it yet: its time starts when it has. */
+        public boolean waits;
 
         private Item(String key, Notice.Rank rank, T what, long stay) {
             this.key = key;
@@ -37,12 +39,14 @@ public final class PopUps<T> {
         public boolean stays() { return leaving < 0; }
 
         private void leave() {
+            waits = false;
             if (leaving < 0) leaving = 0;
         }
 
         private boolean gone() { return leaving >= OUT_MS; }
 
         private void pass(long ms) {
+            if (waits) return;
             age += ms;
             if (leaving >= 0) leaving += ms;
             else if (age >= until) leave();
