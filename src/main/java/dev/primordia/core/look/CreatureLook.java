@@ -926,6 +926,8 @@ public final class CreatureLook {
         Vec3 dir = body.tangentAt(0).scale(-1);
         double cyc = motion == null ? 0 : motion.cyclePhase();
         double bend = motion == null ? 0 : motion.bend();
+        dev.primordia.core.anim.Flow flow = motion == null ? dev.primordia.core.anim.Flow.NONE : motion.flow();
+        double run = flow.run() * moving, trails = flow == dev.primordia.core.anim.Flow.NONE ? 0 : 1;
         Vec3 joint = back.add(dir.scale(PX)); // overlap 1 px
         // Carried lower the more hurt the body is (like a Minecraft wolf's), tucked on a flinch, low when resting,
         // high when celebrating.
@@ -956,8 +958,11 @@ public final class CreatureLook {
                     + 0.45 * Math.sin(2 * Math.PI * 2.4 * t - lag) * glee
                     // Asleep it wraps round toward the head on the sleeping tailRight, the tip flicking in dreams.
                     - 0.85 * sleepSide * life.rest() + (k == Kind.TAIL3 ? 0.3 * dreaming * Math.sin(2 * Math.PI * 4 * t) : 0);
-            Vec3 d = BodyMesher.rotate(dir, tailRight, -tilt * follow);   // tip up
-            double round = (wag * (1 - 0.7 * fight.get(FightPose.Ch.ON)) + 0.6 * bend) * follow + 0.5 * fight.get(FightPose.Ch.CURL);
+            // It hangs back in a leap and flies up in a drop, streams out level behind a run, and the tip whips after each bound.
+            boolean end3 = k == Kind.TAIL3;
+            double whip = (end3 ? flow.riseTip() : flow.rise()) * 0.8 + run * (0.1 + 0.05 * flow.gallop()) * Math.sin(2 * Math.PI * (2 - flow.gallop()) * cyc - (end3 ? 2.4 : 1.3));
+            Vec3 d = BodyMesher.rotate(dir, tailRight, -(tilt * (1 - 0.6 * run) * follow + whip * (1 - 0.7 * fight.get(FightPose.Ch.ON))));   // tip up
+            double round = (wag * (1 - 0.7 * fight.get(FightPose.Ch.ON)) + 0.6 * (trails == 0 ? bend : end3 ? flow.tip() : flow.mid())) * follow + 0.5 * fight.get(FightPose.Ch.CURL);
             d = BodyMesher.rotate(d, Vec3.UP, round).normalize();
             tailRight = BodyMesher.rotate(tailRight, Vec3.UP, round).normalize();
             Vec3 end = joint.add(d.scale(p.d * PX));
@@ -1067,7 +1072,7 @@ public final class CreatureLook {
                         life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW), life.celebrate(),
                         motion == null ? 0 : rig.flight(motion), life.rest(), seed ^ 0x51C7));
                 double flick = Quirks.earFlick(seed, t) * (1 - life.rest());
-                Vec3 ear = new Vec3(30 * life.hurt() + 20 * life.rest() - 10 * life.celebrate() + 8 * moving, 0, 18 * flick);
+                Vec3 ear = new Vec3(30 * life.hurt() + 20 * life.rest() - 10 * life.celebrate() + 8 * moving + 14 * run + 30 * flow.rise() + 60 * flow.sink(), 0, 18 * flick);
                 for (GeoModel.Bone b : kit.art().geo().bones()) if (b.name().startsWith("ear")) bp.merge(b.name(), ear, Vec3::add);
             }
             posedAt.get()[1] = out.size();
