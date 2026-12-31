@@ -92,6 +92,9 @@ public final class GrandActTests {
         check("a long row turns by whole pages", ActRow.first(0, 4) == 0 && ActRow.first(3, 4) == 0 && ActRow.first(3, 9) == 0 && ActRow.first(4, 9) == 4 && ActRow.first(8, 9) == 8);
         check("sparks go up and start again", ActRow.sparks(0).size() == ActRow.sparks(99).size() && ActRow.sparks(1).get(0)[1] != ActRow.sparks(0).get(0)[1]);
         check("a town has the acts of its marks, the nearest first", GrandActRules.given(List.of(Mark.AGGRESSIVE, Mark.KINDRED, Mark.FORAGER)).equals(List.of(GrandAct.DEAD_CALM, GrandAct.GOOD_WORD, GrandAct.BROKEN_GATES)));
+        Map<GrandAct, Long> ready = Map.of(GrandAct.DARK_SKY, 15L, GrandAct.STONEFALL, 13L); // both called on day 10
+        check("one big act in five days, and the small ones by themselves", GrandActRules.rest(GrandAct.BROKEN_GATES, ready, 11) == 4 && GrandActRules.rest(GrandAct.BROKEN_GATES, ready, 15) == 0
+                && GrandActRules.rest(GrandAct.STONEFALL, ready, 11) == 2 && GrandActRules.rest(GrandAct.GOOD_WORD, ready, 11) == 0);
         List<Optional<Bar>> won = java.util.Collections.nCopies(5, Optional.of(Bar.TRADE));
         check("and the last act of its way with enough cities", GrandActRules.lasts(Held.of(won)).equals(List.of(GrandAct.GRAND_BARGAIN)) && GrandActRules.lasts(Held.of(won.subList(0, 4))).isEmpty());
     }

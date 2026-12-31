@@ -10,12 +10,12 @@ of `data/primordia/civ_tuning.json`, before the money scale. Server setting: `gr
 | Hard Hulls | Stalker | 1 | 2,000 | 3 days | For 60 seconds nothing harms your town's vehicles | the same |
 | Stonefall | Hunter | 2 | 4,000 | 3 days | 4 buildings fall, half the guards are down until tomorrow, whoever it has on the road is called back. A giant there loses 60% of its health | Every engine is out and each gate is at least 75% broken |
 | Broken Gates | Aggressive | 4 | 16,000 | 5 days | Takes the city: Occupied, in unrest, wrecked. A giant there dies. Every other free city you have met thinks 90 worse of you | In a war for another town's city: gates open, engines out, guards down |
-| Quiet Day | Grazer | 1 | 2,000 | 3 days | Your town's mood is 60 at least, a protest or riot ends, people near the Hall are healed, your vehicles are mended | the same |
-| Good Word | Kindred | 2 | 4,000 | 3 days | For 2 days the city's opinion of you is 50 at least (a pact still goes by its true one) | |
+| Quiet Day | Grazer | 1 | 2,000 | 3 days | For 2 days your town's mood is 60 at least and nobody protests. Every rival's Influence in your cities is halved at once, people near the Hall are healed, your vehicles are mended | the same |
+| Good Word | Kindred | 2 | 4,000 | 3 days | For 3 days the city's opinion of you is 50 at least (a pact still goes by its true one) | |
 | Dark Sky | Welcoming | 4 | 16,000 | 5 days | For 2 days its mood is 20 at most, and nobody there drives preachers off | For 120 seconds guards and engines stop, and guards don't hold the square |
 | Dead Calm | Forager, Landborn | 1 | 2,000 | 3 days | For 1 day it earns, builds and sends nothing | Engines and vehicles stop for 120 seconds; guards fight on |
-| Fat Purse | Adaptive | 2 | 4,000 | 3 days | For 2 days it sends out no raiders, preachers or traders | For one night the war wagon and skiffs stay in and no relief comes in a war between towns |
-| Golden Week | Industrious | 4 | 16,000 | 5 days | Fills the Trade bar (+100; a Hermit city: half) | |
+| Fat Purse | Adaptive | 2 | 4,000 | 3 days | For 2 days it sends out no raiders, preachers or traders, and nobody else's goods move its Trade bar | For one night the war wagon and skiffs stay in and no relief comes in a war between towns |
+| Golden Week | Industrious | 4 | 16,000 | 5 days | Fills your Trade bar, whoever led it and whatever the city thinks of you. Your first offer within 7 days costs a quarter less | |
 | The Last March | most cities won by Force | 6 | 12,000 a city | once ever | Takes every city left: Occupied, loyalty 50, wrecked | |
 | The Great Chorus | by Influence | 6 | 12,000 a city | once ever | Takes every city left: Befriended, loyalty 100 | |
 | The Grand Bargain | by Trade | 6 | 12,000 a city | once ever | Takes every city left: Partners, loyalty 100 | |
@@ -48,14 +48,14 @@ the client shows it (`ActMoment`), the seconds are in `core/moment/ActBeats` and
 | Hard Hulls | Plates of light close round each vehicle | A faint shell and a glint; a plate lights where it turned a blow; it flickers for the last 5 seconds |
 | Stonefall | The sky reddens and 14 burning stones fall, on the buildings that come down first | Smoke over what fell, until the next dawn |
 | Broken Gates | All gates shake, then burst at once | Dust at the gates for a day |
-| Quiet Day | One bell and a soft ring; people lie down where it passes; doves come | The doves, until dusk or rain. Run at one and it flies off |
+| Quiet Day | One bell and a soft ring; people lie down where it passes; doves come | The doves, by day and not in rain. Run at one and it flies off |
 | Good Word | Four lines of notes go through the streets, people look up and nod | Warm windows, and a line of notes every 20 seconds |
 | Dead Calm | The wind runs once round the wall and stops; it goes quiet and grey | Motes that hang in the air and straight smoke |
 | Fat Purse | Four purses drop before the great gate | Three guards sit there counting, and sleep there by night |
 | Dark Sky | A black cloud closes over the city like a lid, with lightning | The cloud, and a flash every 15 seconds |
 | Golden Week | Beams of gold light, falling coins, five wagons roll in | Bunting and stalls on the square for a day |
 
-Stonefall, Broken Gates, Quiet Day and Golden Week are kept as running for a day only for their signs. The city's buildings are held up
+Stonefall and Broken Gates are kept as running for a day only for their signs. A Golden Week runs until the first offer, but its stalls stay a day. The city's buildings are held up
 until the stones land (`CityLooks.hold`). A Broken Gates that takes the city leaves its red rings out, because the scene for a city won
 by Force follows. The last acts have the call, and scenes of their own.
 
@@ -69,9 +69,10 @@ for one: they can't be aimed at another player's home. So there is no Spire or s
 
 - **Spore's:** which earlier stage gives which, the cities needed (a nation's first city counts, so the town does here), the
   prices, that a last one works once, and the rests of 3 and 5 minutes, with one of our days for a minute. Also the Dark Sky's 120
-  seconds (2 days on the map), the Good Word's 90 (rounded up to 2 days), the 90 that Broken Gates costs with everyone, and a full
+  seconds (2 days on the map), the 90 that Broken Gates costs with everyone, and a full
   bar for the Golden Week. Its files give no label for those four numbers: the reading is from what a guide says each does.
-- **Ours:** the rests of Hard Hulls and Dead Calm (we couldn't read them; they have the rest of the others at their price), how
+- **Ours:** the Good Word's 3 days (Spore's 90 seconds would be 2; it takes 3 to fill a bar and make the offer), that a town may call one
+  of the three 16,000 acts in any 5 days, the quarter off after a Golden Week, the rests of Hard Hulls and Dead Calm (we couldn't read them; they have the rest of the others at their price), how
   long those two and the Fat Purse last, how many buildings Stonefall brings down, the mood and opinion numbers, and the vote.
 - **Different on purpose.** Spore's bribe makes a city's vehicles fight each other. A city here has few, so ours keeps them in.
 - **Marks.** Any member's lineage marks count for the whole town, from the first dawn they are on as a member (the

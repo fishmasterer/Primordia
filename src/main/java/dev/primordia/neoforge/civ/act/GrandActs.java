@@ -13,6 +13,7 @@ import dev.primordia.core.civ.act.GrandAct;
 import dev.primordia.core.civ.act.GrandActRules;
 import dev.primordia.core.civ.act.GrandActTuning;
 import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.civ.rival.CityRace;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.LoyaltySource;
@@ -276,7 +277,7 @@ public final class GrandActs {
         });
         long today = online(server, t.id());
         for (Waiting w : acts.waiting()) if (w.act() == act) return Optional.of(Notify.text("civ.acts.waits", city(server, w.city())));
-        long rest = acts.ready().getOrDefault(act, 0L) - today;
+        long rest = GrandActRules.rest(act, acts.ready(), today);
         if (rest > 0) return Optional.of(Notify.text("civ.acts.rests", rest));
         if (act.last()) {
             if (votes.get().containsKey(t.id())) return Optional.of(Notify.text("civ.acts.voting"));
@@ -337,8 +338,13 @@ public final class GrandActs {
     static int goldenGain(MinecraftServer server, Town t, RivalCity c) {
         CityStanding s = RivalCityData.get(server).existing(c.id(), t.id()).orElse(null);
         if (s == null || !s.met() || RivalActs.absorbedAway(server, c.id(), t.id())) return 0;
-        return RivalCityRules.addLoyalty(s, RivalCityData.get(server).race(c.id()), c, GrandActTuning.now().whole("golden_week_trade"), LoyaltySource.GRAND_ACT, false,
-                RivalCities.relation(server, c, t), RivalCityRules.JOIN, false, true, online(server, t.id())).delta();
+        return golden(server, t, c) - s.bar(Bar.TRADE);
+    }
+
+    /** How far the town's Trade bar at a city is after a Golden Week, whoever led it and whatever the city thinks of the town. */
+    private static int golden(MinecraftServer server, Town t, RivalCity c) {
+        int had = RivalCityData.get(server).existing(c.id(), t.id()).map(s -> s.bar(Bar.TRADE)).orElse(0);
+        return Math.min(RivalCityRules.JOIN, had + GrandActTuning.now().whole("golden_week_trade"));
     }
 
     static int price(MinecraftServer server, Town t, GrandAct act) {
@@ -383,7 +389,7 @@ public final class GrandActs {
             case DEAD_CALM -> new Object[]{n.whole("dead_calm_days"), n.whole("dead_calm_seconds")};
             case FAT_PURSE -> new Object[]{n.whole("fat_purse_days")};
             case DARK_SKY -> new Object[]{n.whole("dark_sky_days"), n.whole("dark_sky_seconds")};
-            case QUIET_DAY -> new Object[]{n.whole("quiet_day_mood")};
+            case QUIET_DAY -> new Object[]{n.whole("quiet_day_mood"), n.whole("quiet_day_days")};
             case GOLDEN_WEEK -> new Object[]{n.whole("golden_week_trade")};
             default -> new Object[0];
         };
@@ -470,7 +476,7 @@ public final class GrandActs {
                     tell(server, t, Notify.Tone.NEWS, "hard_hulls", who, seconds);
                 } else {
                     quietDay(server, t);
-                    run(server, t, act, null, 1); // only its sign: the doves stay for the day
+                    run(server, t, act, null, GrandActTuning.now().whole("quiet_day_days"));
                     tell(server, t, Notify.Tone.NEWS, "quiet_day", who, t.name());
                 }
             }
@@ -503,6 +509,11 @@ public final class GrandActs {
     /** Protests end, the mood is lifted to its floor, and members and citizens near the Hall are healed. */
     private static void quietDay(MinecraftServer server, Town t) {
         Moods.quiet(server, t, GrandActTuning.now().get("quiet_day_mood"));
+        RivalCityData data = RivalCityData.get(server);
+        for (UUID city : data.atlas(t.id())) if (data.existing(city, t.id()).map(CityStanding::holds).orElse(false)) {
+            CityRace race = data.race(city);
+            race.lead(Bar.SWAY).filter(l -> !l.who().equals(t.id())).ifPresent(l -> data.setRace(city, race.set(Bar.SWAY, l.who(), (int) (l.at() * GrandActTuning.now().get("quiet_day_rival_influence")))));
+        }
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(t.hall().dim())));
         if (level == null) return;
         BlockPos hall = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
@@ -564,8 +575,10 @@ public final class GrandActs {
                 tell(server, t, Notify.Tone.NEWS, "strikes." + act.id, who, c.name(), n.whole(act.id + "_days"));
             }
             case GOLDEN_WEEK -> {
-                run(server, t, act, c.id(), 1); // only its sign: the bunting stays up for a day
-                tell(server, t, Notify.Tone.NEWS, "golden_week", who, c.name(), RivalCities.addLoyalty(server, c.id(), t.id(), n.whole("golden_week_trade"), LoyaltySource.GRAND_ACT, false));
+                int gain = goldenGain(server, t, c);
+                run(server, t, act, c.id(), n.whole("golden_week_days")); // until the first offer
+                RivalCities.setBar(server, c.id(), t.id(), Bar.TRADE, golden(server, t, c), LoyaltySource.GRAND_ACT.words);
+                tell(server, t, Notify.Tone.NEWS, "golden_week", who, c.name(), gain);
             }
             default -> { }
         }
@@ -613,6 +626,7 @@ public final class GrandActs {
         for (Running r : of(server, town).running()) {
             long left = r.until() - clock(server, r.act());
             if (left <= 0) continue;
+            if (r.act() == GrandAct.GOLDEN_WEEK && left < GrandActTuning.now().whole("golden_week_days")) continue; // the stalls are there for its first day
             if (r.city().isPresent()) RivalCityData.get(server).get(r.city().get()).ifPresent(c -> sign(server, c, r.act()));
             else if (r.act() == GrandAct.HARD_HULLS) hulls(server, town, left / 20.0, false);
             else if (r.act() == GrandAct.QUIET_DAY && !WorldClock.isNight(server)) TownSavedData.get(server).get(town).ifPresent(t -> level(server, t.hall().dim()).filter(l -> !l.isRaining())
@@ -677,6 +691,27 @@ public final class GrandActs {
     /** Whether a city sends nobody out: a Fat Purse or a Dead Calm. */
     public static boolean staysIn(MinecraftServer server, UUID city) {
         return runs(server, GrandAct.FAT_PURSE, city) || calm(server, city);
+    }
+
+    /** Whether another town's Fat Purse keeps the goods of {@code who}, a town or a nation, from counting in a city. */
+    public static boolean paidOff(MinecraftServer server, UUID city, UUID who) {
+        for (UUID town : Data.get(server).get().keySet()) if (!town.equals(who) && runs(server, town, GrandAct.FAT_PURSE, city)) return true;
+        return false;
+    }
+
+    /** Whether a Quiet Day still holds a town's mood up. */
+    public static boolean quiet(MinecraftServer server, UUID town) {
+        return runs(server, town, GrandAct.QUIET_DAY, null);
+    }
+
+    /** What share of its usual price a city asks of a town: less for the first offer after a Golden Week. */
+    public static double priceShare(MinecraftServer server, UUID city, UUID town) {
+        return runs(server, town, GrandAct.GOLDEN_WEEK, city) ? GrandActTuning.now().get("golden_week_first_offer") : 1;
+    }
+
+    /** A town has made a city its offer: that was the one a Golden Week made cheaper. */
+    public static void offered(MinecraftServer server, UUID city, UUID town) {
+        if (runs(server, town, GrandAct.GOLDEN_WEEK, city)) change(server, town, a -> a.withRunning(a.running().stream().filter(r -> r.act() != GrandAct.GOLDEN_WEEK || !r.city().equals(Optional.of(city))).toList()));
     }
 
     /** Whether a city's work stands still: a Dead Calm. */
@@ -916,6 +951,9 @@ public final class GrandActs {
     public static void forTestsPast(MinecraftServer server, UUID town, UUID member, Mark... marks) {
         change(server, town, a -> a.withPast(WorldCodecs.with(a.past(), member, List.of(marks))));
     }
+
+    /** As if every act of a town had rested. */
+    public static void forTestsRested(MinecraftServer server, UUID town) { change(server, town, a -> a.withReady(Map.of())); }
 
     /** What the screen for picking one shows. */
     public static dev.primordia.neoforge.network.ActRowPayload forTestsRows(ServerPlayer p, Town t) { return ActRows.of(p, t); }

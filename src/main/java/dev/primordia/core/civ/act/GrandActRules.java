@@ -66,6 +66,17 @@ public final class GrandActRules {
         return today + act.rest();
     }
 
+    /**
+     * How many days a town has to wait for an act: for its own rest, and for a big one after any other big one too.
+     * {@code ready} is the online day each act may be called again.
+     */
+    public static long rest(GrandAct act, Map<GrandAct, Long> ready, long today) {
+        long left = ready.getOrDefault(act, 0L) - today;
+        if (act.big()) for (var e : ready.entrySet())
+            if (e.getKey().big()) left = Math.max(left, e.getValue() - e.getKey().rest() + GrandActTuning.now().whole("big_act_one_in_days") - today);
+        return Math.max(0, left);
+    }
+
     /** The acts its earlier stages gave a town, those for the fewest cities first. */
     public static List<GrandAct> given(Collection<Mark> marks) {
         return java.util.Arrays.stream(GrandAct.values()).filter(a -> !a.last() && a.past.stream().anyMatch(marks::contains))

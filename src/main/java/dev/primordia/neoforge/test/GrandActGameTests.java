@@ -166,6 +166,9 @@ public final class GrandActGameTests {
             data.put(data.standing(f.city(), t.id(), 0).metNow());
             helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.GOLDEN_WEEK, f.city()), "A Golden Week");
             CityStanding s = data.existing(f.city(), t.id()).orElseThrow();
+            helper.assertTrue(GrandActs.priceShare(server, f.city(), t.id()) == 0.75, "The first offer is cheaper");
+            GrandActs.offered(server, f.city(), t.id());
+            helper.assertTrue(GrandActs.priceShare(server, f.city(), t.id()) == 1, "And only the first");
             helper.assertTrue(s.bar(Bar.TRADE) == 100 && s.bar(Bar.SWAY) == 0 && !s.holds(), "All of the Trade bar and no other, so the city is for sale: " + s.bars());
         } finally {
             GrandActs.forget(server, t.id());
@@ -220,6 +223,9 @@ public final class GrandActGameTests {
             helper.assertFalse(GrandActs.forTestsCall(p, t, GrandAct.STONEFALL, city), "Not again until it has rested");
             helper.assertTrue(GrandActs.of(server, t.id()).running().stream().anyMatch(r -> r.act() == GrandAct.STONEFALL && r.until() == WorldClock.day(server) + 1), "Its smoke stays until the next dawn");
 
+            helper.assertTrue(GrandActs.paidOff(server, city, UUID.randomUUID()) && !GrandActs.paidOff(server, city, t.id()), "Nobody else's goods count there");
+            helper.assertFalse(GrandActs.forTestsCall(p, t, GrandAct.BROKEN_GATES, city), "One big act in five days");
+            GrandActs.forTestsRested(server, t.id());
             int before = RivalCities.relation(server, data.get(other).orElseThrow(), t);
             helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.BROKEN_GATES, city), "Broken Gates");
             helper.assertTrue(data.existing(city, t.id()).orElseThrow().held().orElseThrow().kind() == HeldKind.OCCUPIED && CityLooks.standing(server, data.get(city).orElseThrow()) == 0, "takes the city, wrecked");

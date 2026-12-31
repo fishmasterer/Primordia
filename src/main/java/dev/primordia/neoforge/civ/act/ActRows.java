@@ -6,10 +6,10 @@ import dev.primordia.core.civ.act.GrandAct;
 import dev.primordia.core.civ.act.GrandActRules;
 import dev.primordia.core.civ.act.GrandActTuning;
 import dev.primordia.core.civ.mood.MoodState;
+import dev.primordia.core.civ.mood.TownMood;
 import dev.primordia.core.civ.rival.Bar;
-import dev.primordia.core.civ.rival.MarketRules;
 import dev.primordia.core.civ.rival.RivalCity;
-import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.WayIn;
 import dev.primordia.core.lineage.LineageRules.Mark;
 import dev.primordia.core.social.Reputation;
 import dev.primordia.neoforge.civ.Moods;
@@ -62,7 +62,7 @@ final class ActRows {
         MinecraftServer server = p.server;
         Optional<MutableComponent> no = GrandActs.refusal(server, t, act);
         GrandActs.TownActs acts = GrandActs.of(server, t.id());
-        long rest = acts.ready().getOrDefault(act, 0L) - GrandActs.online(server, t.id());
+        long rest = GrandActRules.rest(act, acts.ready(), GrandActs.online(server, t.id()));
         State state = no.isEmpty() ? State.READY : held.all() + 1 < act.cities() && acts.last().filter(u -> u.act() == act).isEmpty() ? State.CITIES
                 : acts.waiting().stream().anyMatch(w -> w.act() == act) ? State.WAITS : rest > 0 ? State.RESTS : State.NO;
         int price = GrandActs.price(server, t, act);
@@ -79,7 +79,7 @@ final class ActRows {
                 List.of(new Change(say("what.cities"), number(held.all() + 1), number(held.all() + 1 + cities.size()), false))));
         if (act == GrandAct.QUIET_DAY) {
             MoodState m = Moods.of(server, t.id());
-            List<Change> out = new ArrayList<>(List.of(new Change(say("what.mood"), number(Math.round(m.mood())), number(Math.max(Math.round(m.mood()), n.whole("quiet_day_mood"))), false)));
+            List<Change> out = new ArrayList<>(List.of(new Change(say("what.mood"), pips(TownMood.lit(m.mood())), pips(TownMood.lit(Math.max(m.mood(), n.get("quiet_day_mood")))), false)));
             if (m.unrest().kind() != MoodState.Kind.CALM) out.add(new Change(say("what.protest"), side("goes_on"), side("over"), false));
             return List.of(new Place(NOWHERE, "", home(act), out));
         }
@@ -94,7 +94,7 @@ final class ActRows {
         return act.kind == GrandAct.Kind.HOME ? home(act) : does(act, say("a_city"));
     }
 
-    private static Component home(GrandAct act) { return act == GrandAct.HARD_HULLS ? sentence(act, GrandActTuning.now().whole("hard_hulls_seconds")) : sentence(act); }
+    private static Component home(GrandAct act) { return act == GrandAct.HARD_HULLS ? sentence(act, GrandActTuning.now().whole("hard_hulls_seconds")) : sentence(act, GrandActTuning.now().whole("quiet_day_days")); }
 
     private static Component does(GrandAct act, Object c) {
         GrandActTuning n = GrandActTuning.now();
@@ -113,16 +113,20 @@ final class ActRows {
             case GOOD_WORD -> {
                 int to = Math.max(relation, n.whole("good_word_relation"));
                 List<Change> out = new ArrayList<>(List.of(new Change(say("what.standing"), standing(relation), standing(to), false)));
-                if (!MarketRules.trades(relation) && MarketRules.trades(to)) out.add(new Change(say("what.trade"), side("shut"), side("open"), false));
+                WayIn was = WayIn.trade(relation), then = WayIn.trade(to);
+                if (was != then) out.add(new Change(say("what.trade"), side(was), side(then), false));
                 yield out;
             }
             case GOLDEN_WEEK -> {
                 int now = RivalCityData.get(server).existing(c.id(), t.id()).map(s -> s.bar(Bar.TRADE)).orElse(0);
-                yield List.of(new Change(say("what.trade"), number(now), number(now + GrandActs.goldenGain(server, t, c)), false));
+                yield List.of(new Change(say("what.trade"), number(now), number(now + GrandActs.goldenGain(server, t, c)), false),
+                        new Change(say("what.first_offer"), side("full_price"), side("quarter_off"), false));
             }
             case DARK_SKY -> {
-                long mood = Math.round(GrandActs.mood(server, c));
-                yield List.of(new Change(say("what.mood"), number(mood), number(Math.min(mood, n.whole("dark_sky_mood"))), false));
+                int mood = TownMood.lit(GrandActs.mood(server, c)), then = Math.min(mood, TownMood.lit(n.get("dark_sky_mood")));
+                List<Change> out = new ArrayList<>(List.of(new Change(say("what.mood"), pips(mood), pips(then), false)));
+                if (WayIn.influence(mood) != WayIn.influence(then)) out.add(new Change(say("what.influence"), side(WayIn.influence(mood)), side(WayIn.influence(then)), false));
+                yield out;
             }
             case STONEFALL -> {
                 int guards = c.guards(WorldClock.day(server)), stand = CityLooks.standingCount(server, c);
@@ -144,6 +148,11 @@ final class ActRows {
     private static Component say(String key) { return Notify.text("civ.acts.row." + key); }
 
     private static Side side(String key) { return new Side(say("side." + key), -1); }
+
+    private static Side side(WayIn way) { return side(way.name().toLowerCase(java.util.Locale.ROOT)); }
+
+    /** A Mood, by how many of its five pips are lit. */
+    private static Side pips(int lit) { return new Side(Notify.text("civ.acts.row.side.of_five", lit), -1); }
 
     private static Side number(long n) { return new Side(Component.literal(Long.toString(n)), -1); }
 

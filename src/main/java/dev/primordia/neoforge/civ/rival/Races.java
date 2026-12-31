@@ -10,6 +10,7 @@ import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.TradeRace;
 import dev.primordia.core.faction.Side;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.act.GrandActs;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.util.Notices;
 import dev.primordia.neoforge.util.Notify;
@@ -55,6 +56,7 @@ public final class Races {
     public static CityRace.Push push(MinecraftServer server, UUID city, Bar bar, UUID who, int hundredths) {
         RivalCityData data = RivalCityData.get(server);
         CityRace race = data.race(city);
+        if (bar == Bar.TRADE && GrandActs.paidOff(server, city, who)) return new CityRace.Push(race, 0, 0, Optional.empty(), false);
         if (who.equals(owner(server, city))) {
             CityRace after = race.defend(bar, hundredths);
             data.setRace(city, after);

@@ -16,6 +16,7 @@ import dev.primordia.core.sim.Resource;
 import dev.primordia.core.money.Bank;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.act.GrandActs;
 import dev.primordia.neoforge.money.Money;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -220,9 +221,10 @@ public final class TradeDeals {
             return Optional.empty();
         }
         long online = TownSavedData.get(server).onlineDays(town.id());
-        CityPrice.Answer answer = CityPrice.answer(price, CityPrice.usual(c.level(), c.trait()) * CityPrice.mood(town.id(), c.id(), online));
+        CityPrice.Answer answer = CityPrice.answer(price, CityPrice.usual(c.level(), c.trait()) * CityPrice.mood(town.id(), c.id(), online) * GrandActs.priceShare(server, c.id(), town.id()));
         if (answer.sold && !buy(p, c, town, price)) return Optional.empty();
         put(server, c.id(), town.id(), CityPrice.OFFER_DAY, (int) (online + 1));
+        GrandActs.offered(server, c.id(), town.id());
         if (answer.relation() != 0) RivalCities.warm(server, c.id(), town.id(), answer.relation(), answer.sold ? "a generous price" : "a poor offer");
         if (answer.sold) p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1, 1);
         return Optional.of(answer);
@@ -248,7 +250,7 @@ public final class TradeDeals {
             if (asked(server, c.id(), town.id())) out.add(c.name() + " has heard your offer for today.");
             else {
                 out.add(c.name() + " can be bought. Your leader or a steward may make one offer a day.");
-                if (done(server, c.id(), town.id(), 3)) out.add(CityPrice.hint(CityPrice.mood(town.id(), c.id(), online)));
+                if (done(server, c.id(), town.id(), 3)) out.add(CityPrice.hint(CityPrice.mood(town.id(), c.id(), online) * GrandActs.priceShare(server, c.id(), town.id())));
             }
         }
         return out.isEmpty() ? Optional.empty() : Optional.of(String.join(" ", out));

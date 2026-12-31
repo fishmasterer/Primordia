@@ -779,6 +779,7 @@ public final class RivalCities {
         long online = TownSavedData.get(server).onlineDays(town);
         CityStanding s = data.standing(city, town, online);
         if (hundredths > 0 && !s.holds() && Races.leadsAnAlly(server, c, source.bar, town, true)) return 0;
+        if (hundredths > 0 && !s.holds() && source.bar == Bar.TRADE && dev.primordia.neoforge.civ.act.GrandActs.paidOff(server, city, town)) return 0; // another town's Fat Purse
         // Courting a city another town holds: each bar stops at the challenge cap (rival multiplayer design, step 6).
         int most = !s.holds() && Contest.courtingHeld(server, city, town) ? dev.primordia.core.civ.rival.ContestRules.CHALLENGE_CAP : RivalCityRules.JOIN;
         RivalCityRules.Applied a = RivalCityRules.add(s, data.race(city), hundredths, source, relation(server, c, t), most,
