@@ -51,30 +51,6 @@ def dawn_edge(face, x, y, fw, fh):
 
 # ================================================================================================ Mycel (Verdance)
 
-def mycel_mantle():
-    """A colony growing on the back like fungus on a trunk: round caps stepped down the spine, brackets shelving out of
-    both flanks at different heights, and a few young mushrooms standing at the shoulders. All of it is lit from under
-    the rims, so it sees by its own light where there is none."""
-    p = Part("mycel_mantle")
-    for i, (z, w, d, y) in enumerate(((-8, 8, 5, 0), (-4, 10, 7, 1), (3, 7, 5, 0))):
-        b = p.bone(f"cap{i}", pivot=(0, 0, z), rotation=[-7, 0, (i % 2 * 2 - 1) * 4])
-        p.box(b, [-w / 2 + 1, y - 0.5, z + 1], [w - 2, 1, d - 1], mat(GILL, gills))
-        p.box(b, [-w / 2, y + 0.5, z], [w, 1, d], mat(CAP, gills))
-        p.box(b, [-w / 2 + 1, y + 1.5, z + 1], [w - 2, 1, d - 2], mat(CAP, gills))
-        p.box(b, [-w / 2 + 2.5, y + 2.5, z + 2], [w - 5, 1, d - 4], mat(CAP))
-        for s in (-1, 1):
-            low = -2 if (i + (s > 0)) % 2 else -4
-            p.box(b, [s * 5.5 - 2, low, z + 1], [4, 1, 4], mat(CAP, gills), rotation=[0, s * 8, s * -12], pivot=[s * 4, low, z + 3])
-            p.box(b, [s * 5 - 1.5, low - 1, z + 1.5], [3, 1, 3], mat(GILL, gills), rotation=[0, s * 8, s * -12], pivot=[s * 4, low, z + 3])
-    for i, (x, z, hgt, lean) in enumerate(((-2.5, -7.5, 4, 14), (1.5, -8, 3, -16), (2.5, 4.5, 3, -22))):
-        tip = chain(p, f"shroom{i}_", "socket", (x, 1, z), [(hgt, 1, 1, [-8, 0, lean])], lambda j, n: mat(GILL))
-        p.box(tip, [x - 1.5, hgt + 0.5, z - 1.5], [3, 1, 3], mat(CAP, gills))
-        p.box(tip, [x - 0.5, hgt + 1.5, z - 0.5], [1, 1, 1], mat(CAP))
-    p.clip("brace", 1.0, {f"cap{i}": [(0, [0, 0, 0]), (0.2, [-7, 0, 0]), (0.8, [-7, 0, 0]), (1, [0, 0, 0])] for i in range(3)})
-    p.clip("idle", 3.4, {"cap1": [(0, [0, 0, 0]), (1.7, [-2, 0, 0]), (3.4, [0, 0, 0])]}, loop=True)
-    finish(p, "BODY", 0.3, "ring", 0.5, 0, False, min_w=64, glow=True)
-
-
 def mycel_lures():
     """Two thin stalks that arc up and hang forward, each ending in a round fruiting light: they bob in the dark, and
     what comes to look is either a friend or a meal."""
@@ -216,7 +192,7 @@ def aerial_beak():
     finish(p, "MOUTH", 0.3, "ring", view="nmouth", diet="OMNIVORE", min_w=64)
 
 
-ALL = [mycel_mantle, mycel_lures, mycel_creepers, mycel_snare, aerial_sails, aerial_plumes, aerial_talons, aerial_beak]
+ALL = [mycel_lures, mycel_creepers, mycel_snare, aerial_sails, aerial_plumes, aerial_talons, aerial_beak]
 
 if __name__ == "__main__":
     os.makedirs(kit.OUT, exist_ok=True)
