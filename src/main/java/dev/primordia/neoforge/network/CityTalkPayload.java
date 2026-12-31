@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Server → client: a rival city's chief or market keeper talks (playtest 19 Dec: the chief's words were a hard-to-read
@@ -17,15 +18,36 @@ import java.util.List;
  * {@code said} is its speech, {@code notes} what the player can see or do there, and {@code actions} its buttons
  * (each press goes back as a {@link CityTalkActionPayload}). {@code relation} is how its city feels about the player's
  * town, drawn as a face, and {@code feeling} the reasons shown on hover; empty when the speaker has no such feeling.
+ * {@code seat} is there when a city's own ruler or governor talks, and {@code tiles} are the sums an action can be done for.
  */
 public record CityTalkPayload(int entity, String city, Component title, Component said, List<Component> notes,
-                              List<Action> actions, int relation, List<String> feeling) implements CustomPacketPayload {
+                              List<Action> actions, int relation, List<String> feeling, Optional<Seat> seat, List<Tile> tiles) implements CustomPacketPayload {
     /** As many buttons as the screen has room for. */
-    public static final int MAX_ACTIONS = 10;
+    public static final int MAX_ACTIONS = 12;
     /** The longest an action's id may be: a word or two and a place's own id. */
     public static final int MAX_ID = 80;
     /** An action id ending in this closes the screen once pressed (starting a song you then play in the world, a goodbye). */
     public static final String CLOSES = "!";
+
+    /** Who leads a city: their name and what they are, and a line about the city. */
+    public record Seat(String name, String role, String city, String about) {}
+
+    /**
+     * One of the choices of an action, shown under it while it is picked, and sent back by its own id.
+     *
+     * @param of     the action's id
+     * @param sum    what it costs
+     * @param gain   what it does, such as "+20"
+     * @param says   what it does, in a sentence, or why it can't be done
+     * @param button what the gold button says for it
+     */
+    public record Tile(String of, String id, String sum, String gain, String says, String button, boolean enabled) {}
+
+    private static final int MAX_TILES = 6;
+
+    public CityTalkPayload(int entity, String city, Component title, Component said, List<Component> notes, List<Action> actions, int relation, List<String> feeling) {
+        this(entity, city, title, said, notes, actions, relation, feeling, Optional.empty(), List.of());
+    }
 
     /** A talk with somebody whose feelings aren't shown. */
     public CityTalkPayload(int entity, String city, Component title, Component said, List<Component> notes, List<Action> actions) {
@@ -57,6 +79,24 @@ public record CityTalkPayload(int entity, String city, Component title, Componen
         b.writeVarInt(m.relation + 1_000);
         b.writeVarInt(Math.min(m.feeling.size(), 16));
         for (int i = 0; i < Math.min(m.feeling.size(), 16); i++) b.writeUtf(m.feeling.get(i), 256);
+        b.writeBoolean(m.seat.isPresent());
+        m.seat.ifPresent(s -> {
+            b.writeUtf(s.name, 128);
+            b.writeUtf(s.role, 64);
+            b.writeUtf(s.city, 64);
+            b.writeUtf(s.about, 256);
+        });
+        int tiles = Math.min(m.tiles.size(), MAX_TILES);
+        b.writeVarInt(tiles);
+        for (Tile t : m.tiles.subList(0, tiles)) {
+            b.writeUtf(t.of, MAX_ID);
+            b.writeUtf(t.id, MAX_ID);
+            b.writeUtf(t.sum, 64);
+            b.writeUtf(t.gain, 64);
+            b.writeUtf(t.says, 512);
+            b.writeUtf(t.button, 128);
+            b.writeBoolean(t.enabled);
+        }
     }
 
     private static CityTalkPayload read(RegistryFriendlyByteBuf b) {
@@ -73,7 +113,11 @@ public record CityTalkPayload(int entity, String city, Component title, Componen
         int relation = b.readVarInt() - 1_000, f = Math.min(b.readVarInt(), 16);
         List<String> feeling = new ArrayList<>();
         for (int i = 0; i < f; i++) feeling.add(b.readUtf(256));
-        return new CityTalkPayload(entity, city, title, said, List.copyOf(notes), List.copyOf(actions), relation, List.copyOf(feeling));
+        Optional<Seat> seat = b.readBoolean() ? Optional.of(new Seat(b.readUtf(128), b.readUtf(64), b.readUtf(64), b.readUtf(256))) : Optional.empty();
+        int m = Math.min(b.readVarInt(), MAX_TILES);
+        List<Tile> tiles = new ArrayList<>();
+        for (int i = 0; i < m; i++) tiles.add(new Tile(b.readUtf(MAX_ID), b.readUtf(MAX_ID), b.readUtf(64), b.readUtf(64), b.readUtf(512), b.readUtf(128), b.readBoolean()));
+        return new CityTalkPayload(entity, city, title, said, List.copyOf(notes), List.copyOf(actions), relation, List.copyOf(feeling), seat, List.copyOf(tiles));
     }
 
     @Override

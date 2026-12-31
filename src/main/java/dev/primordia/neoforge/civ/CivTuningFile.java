@@ -53,7 +53,7 @@ public final class CivTuningFile extends SimplePreparableReloadListener<String> 
     /** Puts a file's numbers to use: the server's own, and on a client what its server sent. */
     public static void use(String json) {
         List<String> problems = new ArrayList<>();
-        Map<String, Double> mood = new LinkedHashMap<>(), look = new LinkedHashMap<>(), levels = new LinkedHashMap<>(), vehicles = new LinkedHashMap<>(), springs = new LinkedHashMap<>(), acts = new LinkedHashMap<>(), difficulty = new LinkedHashMap<>(), missions = new LinkedHashMap<>(), rivals = new LinkedHashMap<>(), offers = new LinkedHashMap<>(), demands = new LinkedHashMap<>(), bargain = new LinkedHashMap<>(), income = new LinkedHashMap<>(), market = new LinkedHashMap<>(), sieges = new LinkedHashMap<>(), squads = new LinkedHashMap<>(), wounds = new LinkedHashMap<>(), battles = new LinkedHashMap<>(), courage = new LinkedHashMap<>(), skill = new LinkedHashMap<>(), drivers = new LinkedHashMap<>();
+        Map<String, Double> mood = new LinkedHashMap<>(), look = new LinkedHashMap<>(), levels = new LinkedHashMap<>(), vehicles = new LinkedHashMap<>(), springs = new LinkedHashMap<>(), acts = new LinkedHashMap<>(), difficulty = new LinkedHashMap<>(), missions = new LinkedHashMap<>(), rivals = new LinkedHashMap<>(), offers = new LinkedHashMap<>(), demands = new LinkedHashMap<>(), bargain = new LinkedHashMap<>(), income = new LinkedHashMap<>(), market = new LinkedHashMap<>(), sieges = new LinkedHashMap<>(), squads = new LinkedHashMap<>(), wounds = new LinkedHashMap<>(), battles = new LinkedHashMap<>(), courage = new LinkedHashMap<>(), skill = new LinkedHashMap<>(), drivers = new LinkedHashMap<>(), heroes = new LinkedHashMap<>();
         try {
             JsonObject root = JsonParser.parseString(json).getAsJsonObject();
             section(root, "mood", mood, problems);
@@ -61,6 +61,7 @@ public final class CivTuningFile extends SimplePreparableReloadListener<String> 
             section(root, "levels", levels, problems);
             section(root, "vehicles", vehicles, problems);
             section(root, "drivers", drivers, problems);
+            section(root, "heroes", heroes, problems);
             section(root, "acts", acts, problems);
             section(root, "wellsprings", springs, problems);
             section(root, "difficulty", difficulty, problems);
@@ -87,6 +88,7 @@ public final class CivTuningFile extends SimplePreparableReloadListener<String> 
         dev.primordia.core.civ.LevelTuning.use(dev.primordia.core.civ.LevelTuning.read(levels, problems));
         dev.primordia.core.civ.vehicle.FleetTuning.use(dev.primordia.core.civ.vehicle.FleetTuning.read(vehicles, problems));
         dev.primordia.core.civ.vehicle.DriverSkill.Tuning.use(dev.primordia.core.civ.vehicle.DriverSkill.Tuning.read(drivers, problems));
+        dev.primordia.core.civ.hero.ErrandTuning.use(dev.primordia.core.civ.hero.ErrandTuning.read(heroes, problems));
         dev.primordia.core.civ.act.GrandActTuning.use(dev.primordia.core.civ.act.GrandActTuning.read(acts, problems));
         dev.primordia.core.civ.WellspringTuning.use(dev.primordia.core.civ.WellspringTuning.read(springs, problems));
         dev.primordia.core.civ.CivDifficulty.use(difficulty, problems);

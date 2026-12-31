@@ -8,14 +8,10 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The Voyage stage's guidance, as {@link dev.primordia.core.civ.CivGuide} is the town's: the whole stage in one pinned
- * line (the Kiln), and under it the next few things a new pilot hasn't done yet, in the
- * order the stage teaches them. Everything counts for the team: a step one teammate has done is done for all, so a
- * crew reads the same road. On a planet with life, the planet's own firsts take over the tracker (in {@code Voyage}).
- * Pure.
- *
- * <p>Steps that wait on features still landing (sick planets, more empire jobs, wild events) get a line here when
- * they merge; see {@code docs/guidance.md}.
+ * The Voyage stage's guidance, as {@link dev.primordia.core.civ.CivGuide} is the town's: the goal of the
+ * town's beat ({@link Beats}) in one pinned line, and under it the next few things to do for it. Everything counts for
+ * the team: a step one teammate has done is done for all, so a crew reads the same road. What feeds no goal (surveys,
+ * Waymarks, relics, badges) is a side activity and gets no line. Pure. See {@code docs/guidance.md}.
  */
 public final class VoyageGuide {
     private VoyageGuide() {}
@@ -44,10 +40,12 @@ public final class VoyageGuide {
      * @param rift        how far they are toward the drive the heart of the galaxy opens to
      * @param kindling    uses of the Kindling they have left
      * @param rank        their pilot rank
-     * @param done        the Kiln is rekindled for this player: the galaxy is theirs to play in
+     * @param beat        the beat their town is on
+     * @param now         how their town stands by the goals
+     * @param done        this player has finished the stage: the galaxy is theirs to play in
      */
     public record State(boolean pad, boolean ship, boolean lens, int drive, int landed, int surveyed, int outposts, int empiresMet, int spiceSold,
-                        int jobsDone, int charted, int stars, Rift rift, int kindling, int rank, boolean done) {}
+                        int jobsDone, int charted, int stars, Rift rift, int kindling, int rank, Beats.Beat beat, Beats.Now now, boolean done) {}
 
     /**
      * A sick planet the team must cure: it goes above every other step, wherever the pilot is.
@@ -64,10 +62,10 @@ public final class VoyageGuide {
         return new Goal("Cure " + s.planet() + ": destroy its sick creatures with ship weapons (" + days + ")", s.destroyed(), Math.max(1, s.need()));
     }
 
-    /** The pinned line: the point of the stage. Empty before the pad, and once the Kiln is lit. */
+    /** The pinned line: the goal of the town's beat. Empty before the pad, and once the stage is finished. */
     public static Optional<Goal> stageGoal(State s) {
         if (s.done() || !s.pad()) return Optional.empty();
-        return Optional.of(new Goal("Goal: reach the Kiln at the heart of the galaxy and rekindle it", 0, 1));
+        return Optional.of(Beats.goal(s.beat(), s.now()));
     }
 
     /** How a pilot gets past their own star. */
@@ -91,16 +89,48 @@ public final class VoyageGuide {
             return out;
         }
         if (s.done()) return after(s);
-        if (s.landed() == 0) out.add(new Goal("Land on a planet: at the helm, open the galaxy map and pick one", 0, 1));
-        if (s.surveyed() == 0) out.add(new Goal(s.lens() ? "Survey a planet's creature: look at it and use the Survey Lens"
-                : "Craft a Survey Lens: a spyglass, an amethyst shard and 3 copper ingots", 0, 1));
-        if (s.landed() > 0 && s.outposts() == 0) out.add(new Goal("Found an outpost: craft an Outpost Kit and use it on a planet", 0, 1));
-        if (s.empiresMet() == 0) out.add(new Goal(meetEmpire(s.drive()), 0, 1));
-        if (s.spiceSold() == 0) out.add(new Goal("Sell spice to an envoy at a Trade Post", 0, 1));
-        if (s.empiresMet() > 0 && s.jobsDone() == 0) out.add(new Goal("Do a job for an empire: Jobs, when you hail it", 0, 1));
-        if (s.charted() == 0) out.add(new Goal(s.drive() < 2 ? FAR_DRIVE : "Warp to a dim star to chart it", 0, 1));
-        out.add(toTheKiln(s));
+        Beats.Now n = s.now();
+        switch (s.beat()) {
+            case COLONY -> {
+                if (s.landed() == 0) out.add(new Goal("Land on a planet: at the helm, open the galaxy map and pick one", 0, 1));
+                else if (s.outposts() == 0) out.add(FOUND);
+                if (s.empiresMet() == 0) out.add(new Goal(meetEmpire(s.drive()), 0, 1));
+                out.add(new Goal("Load your colony's spice into your ship and sell it to an envoy at a Trade Post", 0, 1));
+            }
+            case NEIGHBOURS -> {
+                if (s.empiresMet() == 0) out.add(new Goal(meetEmpire(s.drive()), 0, 1));
+                else if (!n.friend()) out.add(new Goal("Get an empire to Friendly: do its jobs, bring gifts and sell it spice",
+                        Math.max(0, Math.min(FRIENDLY, n.standing())), FRIENDLY));
+                if (s.outposts() == 0) out.add(FOUND);
+                else if (!n.settled()) out.add(new Goal("Raise a colony's world to Settled: its climate, then plants and animals", n.best().ordinal(), TerraRules.Stage.SETTLED.ordinal()));
+                if (s.charted() == 0) out.add(firstWarp(s));
+            }
+            case EMPIRE -> {
+                if (!n.bare().isEmpty()) out.add(new Goal("Raise " + n.bare() + " to Sheltered: then its star is yours", 0, 1));
+                if (!n.ally().isEmpty()) out.add(new Goal("Open an embassy with " + n.ally() + ": then their home star counts too", 0, 1));
+                if (s.charted() == 0) out.add(firstWarp(s));
+                else if (n.bare().isEmpty()) out.add(new Goal("Found a colony at another star and raise its world to Sheltered", 0, 1));
+                out.add(new Goal("Or buy a star: sign a trade pact, and make an offer when its bar is full", 0, 1));
+            }
+            case CROSSING -> out.add(toTheKiln(s));
+            case WAKING -> {
+                if (s.kindling() > 0 || !n.living()) out.add(new Goal("Fly to a planet of one of the Gloam's stars and use the Kindling over it", 0, 1));
+                if (n.living()) out.add(new Goal("Raise a planet of the Gloam's stars to Living: every Living one counts now", 0, 1));
+            }
+        }
+        // The drive is the only lock: whoever has it may go, whatever the beat.
+        if (s.rift() == Rift.FITTED && s.beat().compareTo(Beats.Beat.CROSSING) < 0) {
+            while (out.size() >= MAX_STEPS) out.remove(out.size() - 1);
+            out.add(toTheKiln(s));
+        }
         return out.size() > MAX_STEPS ? List.copyOf(out.subList(0, MAX_STEPS)) : out;
+    }
+
+    private static final Goal FOUND = new Goal("Found an outpost: craft an Outpost Kit and use it on a planet", 0, 1);
+    private static final int FRIENDLY = dev.primordia.core.social.Reputation.Band.FRIENDLY.floor();
+
+    private static Goal firstWarp(State s) {
+        return new Goal(s.drive() < 2 ? FAR_DRIVE : "Warp to a dim star to chart it", 0, 1);
     }
 
     /** The road to the heart of the galaxy: earn the Rift drive, fit it, go. */
@@ -115,7 +145,7 @@ public final class VoyageGuide {
         };
     }
 
-    /** What there is to do once the Kiln burns: as in Spore, the galaxy stays open and the forge's gift is for using. */
+    /** What there is to do once the stage is finished: as in Spore, the galaxy stays open and the forge's gift is for using. */
     static List<Goal> after(State s) {
         List<Goal> out = new ArrayList<>();
         if (s.kindling() > 0) out.add(new Goal("Wake worlds: use the Kindling over a planet", Kindling.CHARGES - s.kindling(), Kindling.CHARGES));

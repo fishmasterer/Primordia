@@ -46,6 +46,8 @@ public final class DevShots {
     static final boolean PAINT = "paint".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=galaxy}: the galaxy map from the title screen, with a made-up team's stars: near, far and in flight. */
     static final boolean GALAXY = "galaxy".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=star}: the card for a star, each way and at both sizes ({@link StarShots}). */
+    static final boolean STAR = "star".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=colony}: Hush from the same spot at each level, then both tabs of a colony's screen there. */
     static final boolean COLONY = "colony".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=deeds}: the journal's Deeds tab, the philosophy's recap card and the map's line, from the title screen. */
@@ -480,6 +482,10 @@ public final class DevShots {
             if (!ShapeShots.done && ShapeShots.run(mc, tick)) mc.stop();
             return;
         }
+        if (STAR) {
+            if (StarShots.run(mc)) mc.stop();
+            return;
+        }
         if (SCENES) {
             if (SceneShots.run(mc, tick)) mc.stop();
             return;
@@ -658,7 +664,7 @@ public final class DevShots {
             case 687 -> mc.setScreen(new CampScreen(new dev.primordia.neoforge.network.OpenTotemPayload(net.minecraft.core.BlockPos.ZERO, true,
                     "Bramble Tribe", "", "Social", "Rally", 140, 0, 0, 0, 6, 12, 80, 200, false, 0, 1L, true, 20,
                     java.util.List.of(new dev.primordia.neoforge.network.OpenTotemPayload.Member("Bramble", true, 20, 20)),
-                    dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, 95, 0,
+                    dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, 95, 0, false,
                     new dev.primordia.neoforge.network.TribeHudPayload.Powers("seas_bounty", true, "wild_kin", false)), dev.primordia.core.tribe.CampShots.Page.CAMP));
             case 705 -> shot(mc, "after-11-totem-tabs");
             case 707 -> {
@@ -943,6 +949,7 @@ public final class DevShots {
 
     /** On to the next part of the release scene, with the keys, the camera and the screen as at the start. */
     private static void releaseNext(Minecraft mc) {
+        dev.primordia.neoforge.client.moment.MomentPlayer.stop();
         mc.setScreen(null);
         mc.options.keyUp.setDown(false);
         mc.options.hideGui = false;
@@ -997,7 +1004,10 @@ public final class DevShots {
                 shot(mc, "release-up-from-the-helm");
                 com.mojang.logging.LogUtils.getLogger().info("Shots: after the inside key the player is at {} in {}, riding {}", mc.player.position(), mc.level.dimension().location(), mc.player.getVehicle());
             }
-            case 85 -> releaseNext(mc);
+            case 85 -> { // and out again: the parts after this one want the open world
+                c.sendCommand("execute in minecraft:overworld run tp @s 0.5 -60 0.5");
+                releaseNext(mc);
+            }
             default -> { }
         }
     }
@@ -1958,6 +1968,8 @@ public final class DevShots {
             });
         }
         if (tick == 20) {
+            // The new body may have just come out of the part before's editor: its scene holds the controls, and keeps the mod's screens shut.
+            dev.primordia.neoforge.client.moment.MomentPlayer.stop();
             mc.options.guiScale().set(3);
             mc.resizeDisplay();
             var yard = devYard();
@@ -1976,7 +1988,12 @@ public final class DevShots {
             if (mc.screen instanceof ShipBuilderScreen s) s.devShow(dart, "SHIPS", null, 0, 0, 0);
             return;
         }
-        if (!(mc.screen instanceof ShipBuilderScreen s) || tick < 40) return;
+        if (tick < 40) return;
+        if (!(mc.screen instanceof ShipBuilderScreen s)) { // never wait for a screen that will not come
+            com.mojang.logging.LogUtils.getLogger().warn("Shots: the ship builder is not open but {}, so its pictures are left out", mc.screen);
+            done(mc);
+            return;
+        }
         int n = (tick - 40) / 16, t = (tick - 40) % 16;
         if (n < 11) {
             if (t == 10) shot(mc, "first-" + (n + 1) + "-step");
@@ -2555,7 +2572,8 @@ public final class DevShots {
                 if (mc.screen instanceof HailScreen s) s.devTab(4);
             }
             case 610 -> shot(mc, "empires-11-talk-ask");
-            case 615 -> mc.setScreen(new TitleScreen());
+            case 615 -> { if (!StarShots.run(mc)) tick--; } // the card for a star, all of it
+            case 616 -> mc.setScreen(new TitleScreen());
             case 630 -> {
                 if (!RELEASE) {
                     mc.stop();
@@ -2585,7 +2603,7 @@ public final class DevShots {
                 int[] some = {31, 4, 6, 1, 12, 1, 2, 1, 0, 0, 2, 3, 0, 44, 3, 0, 5, 0, 1, 0, 2, 0, 7, 13};
                 for (int i = 0; i < some.length; i++) counts.set(i, some[i]);
                 ShipClient.deedPage(new dev.primordia.core.journal.DeedPage("scholar",
-                        java.util.List.of(path, dev.primordia.core.lineage.Path.PEACEFUL, path, path), true, 24, counts));
+                        java.util.List.of(path, dev.primordia.core.lineage.Path.PEACEFUL, path, path), true, 24, counts, java.util.List.of()));
                 var snap = dev.primordia.core.journal.JournalPages.snapshot(dev.primordia.core.journal.Journal.EMPTY, 900, java.util.Map.of(), java.util.List.of(), java.util.Set.of())
                         .withStage(dev.primordia.core.stage.Stage.VOYAGE, dev.primordia.core.journal.JournalPages.YouCard.NONE);
                 mc.setScreen(new JournalScreen(snap));

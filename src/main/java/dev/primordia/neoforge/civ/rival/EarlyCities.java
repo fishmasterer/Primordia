@@ -5,6 +5,7 @@ import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.CityShape;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.rival.CityGround;
+import dev.primordia.core.civ.rival.DealRules;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.Rings;
@@ -191,9 +192,10 @@ public final class EarlyCities {
         MinecraftServer server = level.getServer();
         long today = WorldClock.day(server);
         int village = RivalCityRules.BANDS.get(0).level();
-        List<RivalCity> out = List.of(
-                RivalCities.create(level, seed, new int[]{first.x(), first.z()}, village, today),
-                RivalCities.create(level, seed * 0x9E3779B97F4A7C15L + 1, new int[]{second.x(), second.z()}, village, today));
+        // They are the nearest cities of the first town, so each is open to a way of its own.
+        long other = seed * 0x9E3779B97F4A7C15L + 1;
+        RivalCity one = RivalCities.create(level, seed, new int[]{first.x(), first.z()}, village, today).dealt(DealRules.trait(seed, List.of()));
+        List<RivalCity> out = List.of(one, RivalCities.create(level, other, new int[]{second.x(), second.z()}, village, today).dealt(DealRules.trait(other, List.of(one.trait()))));
         out.forEach(RivalCityData.get(server)::put);
         Civilizations.ensure(server, out);
         return out;

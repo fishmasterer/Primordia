@@ -78,7 +78,7 @@ public final class GrandActRules {
     }
 
     /** The acts the tracker may name, the most pressing first (docs/grand-acts.md, "When one would help"). */
-    public static final List<GrandAct> PRESSING = List.of(GrandAct.HARD_HULLS, GrandAct.STONEFALL, GrandAct.QUIET_DAY, GrandAct.FAT_PURSE,
+    public static final List<GrandAct> PRESSING = List.of(GrandAct.HARD_HULLS, GrandAct.STONEFALL, GrandAct.DEAD_CALM, GrandAct.QUIET_DAY, GrandAct.FAT_PURSE,
             GrandAct.GOOD_WORD, GrandAct.BROKEN_GATES, GrandAct.DARK_SKY, GrandAct.GOLDEN_WEEK);
 
     /** How many days a rival has to lead at one of the town's cities before the tracker names a Fat Purse. */

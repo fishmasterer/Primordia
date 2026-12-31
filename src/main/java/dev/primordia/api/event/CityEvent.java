@@ -81,6 +81,23 @@ public abstract class CityEvent extends Event {
         }
     }
 
+    /** A rival nation's move on a city the town holds, or on the town itself, has been decided: one that was under way, by road or as a raid. */
+    public static final class RivalMove extends CityEvent {
+        /** The city that sent it. */
+        public final UUID from;
+        /** The way it went by, "TRADE", "SWAY" or "FORCE". */
+        public final String bar;
+        /** Whether it got through; else it was stopped or beaten. */
+        public final boolean landed;
+
+        public RivalMove(MinecraftServer s, UUID city, UUID town, UUID from, String bar, boolean landed) {
+            super(s, city, town);
+            this.from = from;
+            this.bar = bar;
+            this.landed = landed;
+        }
+    }
+
     /** The town's leader raised the last banner on its Unity Spire: the Civilization stage is done. {@link #getCity()} is the town. */
     public static final class SpireRaised extends CityEvent {
         public SpireRaised(MinecraftServer s, UUID town) { super(s, town, town); }

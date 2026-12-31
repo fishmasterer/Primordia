@@ -1,0 +1,60 @@
+{
+  "default": {
+    "base": 3,
+    "repeat": 0,
+    "min": 0,
+    "max": 3,
+    "decay": 0.5,
+    "size": 1
+  },
+  "by_temperament": {
+    "builder": {
+      "base": 6,
+      "repeat": 0,
+      "min": 0,
+      "max": 6,
+      "decay": 0.5,
+      "size": 1
+    },
+    "devout": {
+      "base": -3,
+      "repeat": 0,
+      "min": -3,
+      "max": 0,
+      "decay": 0.5,
+      "size": 1
+    },
+    "envoy": {
+      "base": 6,
+      "repeat": 0,
+      "min": 0,
+      "max": 6,
+      "decay": 0.5,
+      "size": 1
+    },
+    "trader": {
+      "base": 12,
+      "repeat": 0,
+      "min": 0,
+      "max": 12,
+      "decay": 0.5,
+      "size": 1
+    },
+    "warden": {
+      "base": 0,
+      "repeat": 0,
+      "min": 0,
+      "max": 0,
+      "decay": 0.5,
+      "size": 1
+    },
+    "warlike": {
+      "base": 0,
+      "repeat": 0,
+      "min": 0,
+      "max": 0,
+      "decay": 0.5,
+      "size": 1
+    }
+  }
+}

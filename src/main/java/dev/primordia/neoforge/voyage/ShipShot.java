@@ -10,9 +10,16 @@ import net.minecraft.world.damagesource.DamageSource;
  */
 public final class ShipShot extends BossWeakness.Ranged {
     public final ShipPart weapon;
+    /** A turret fired it: its hits and the crew's own shots are never lost to each other. */
+    public final boolean turret;
 
     public ShipShot(DamageSource s, ShipPart weapon) {
+        this(s, weapon, false);
+    }
+
+    public ShipShot(DamageSource s, ShipPart weapon, boolean turret) {
         super(s);
         this.weapon = weapon;
+        this.turret = turret;
     }
 }

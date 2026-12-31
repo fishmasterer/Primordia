@@ -41,6 +41,7 @@ import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalRoads;
+import dev.primordia.neoforge.civ.rival.TradeDeals;
 import dev.primordia.neoforge.civ.vehicle.GiantSongs;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.civ.vehicle.Vehicles;
@@ -555,7 +556,7 @@ public final class GrandActs {
                 run(server, t, act, c.id(), 1); // only its sign: smoke until its guards are back
                 // Half its guards, so a siege that opens tonight still has a fight in it, and no lasting gloom: that is the Dark Sky's.
                 RivalCityData.get(server).get(c.id()).ifPresent(x -> RivalCityData.get(server).put(x.withHurt(x.guards(today) / 2, today + 1, today)));
-                RivalRoads.recall(c.id());
+                RivalRoads.recall(server, c.id());
                 area(server, c).ifPresent(a -> GiantSongs.blow(a.level(), a.box(), t.id(), n.get("stonefall_giant")));
                 RivalCities.addRelation(server, c.id(), t.id(), RoadParties.ATTACKED, "you brought Stonefall on it");
                 tell(server, t, Notify.Tone.NEWS, "strikes.stonefall", who, c.name(), fell);
@@ -571,12 +572,13 @@ public final class GrandActs {
             }
             case DEAD_CALM, FAT_PURSE -> {
                 run(server, t, act, c.id(), n.whole(act.id + "_days"));
-                RivalRoads.recall(c.id());
+                RivalRoads.recall(server, c.id());
                 tell(server, t, Notify.Tone.NEWS, "strikes." + act.id, who, c.name(), n.whole(act.id + "_days"));
             }
             case GOLDEN_WEEK -> {
                 int gain = goldenGain(server, t, c);
                 run(server, t, act, c.id(), n.whole("golden_week_days")); // until the first offer
+                TradeDeals.cheaper(server, c.id(), t.id());
                 RivalCities.setBar(server, c.id(), t.id(), Bar.TRADE, golden(server, t, c), LoyaltySource.GRAND_ACT.words);
                 tell(server, t, Notify.Tone.NEWS, "golden_week", who, c.name(), gain);
             }
@@ -598,7 +600,7 @@ public final class GrandActs {
         CityLooks.wreck(server, c.id());
         show(server, t, c, GrandAct.BROKEN_GATES, 0, List.of(), true);
         run(server, t, GrandAct.BROKEN_GATES, c.id(), 1); // only its sign: dust at the gates
-        RivalRoads.recall(c.id());
+        RivalRoads.recall(server, c.id());
         area(server, c).ifPresent(a -> GiantSongs.blow(a.level(), a.box(), t.id(), 1));
         int cost = GrandActTuning.now().whole("broken_gates_relation");
         RivalCityData data = RivalCityData.get(server);
@@ -726,7 +728,7 @@ public final class GrandActs {
 
     /** A rival city's mood, which a Dark Sky over it holds down. */
     public static double mood(MinecraftServer server, RivalCity c) {
-        double mood = PreachRules.mood(c, WorldClock.day(server));
+        double mood = dev.primordia.neoforge.civ.rival.Shoring.mood(server, c.id(), PreachRules.mood(c, WorldClock.day(server)));
         return dark(server, c.id()) ? Math.min(mood, GrandActTuning.now().get("dark_sky_mood")) : mood;
     }
 

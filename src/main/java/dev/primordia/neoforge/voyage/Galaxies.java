@@ -351,6 +351,15 @@ public final class Galaxies {
         }
         empires.put("News", news);
         t.put("Empires", empires);
+        CompoundTag nation = new CompoundTag(), worlds = new CompoundTag();
+        int[] own = land.entrySet().stream().filter(e -> e.getValue().endsWith(town.toString())).mapToInt(Map.Entry::getKey).toArray();
+        nation.putInt("Need", dev.primordia.core.voyage.Beats.STARS);
+        nation.putString("Town", dev.primordia.core.galaxy.EmpireLand.TOWN + town);
+        nation.putIntArray("Counts", java.util.Arrays.stream(own).limit(3).toArray());
+        for (int a : own) worlds.putString("" + a, a % 2 == 0 ? "settled" : "sheltered");
+        nation.put("Worlds", worlds);
+        if (own.length > 1) nation.putIntArray("Routes", new int[]{own[0], own[own.length - 1]});
+        t.put("Nation", nation);
         CompoundTag scan = new CompoundTag();
         for (var r : dev.primordia.core.galaxy.StarPlanets.roll(g, last)) {
             CompoundTag read = Landings.read(r, 0.4);

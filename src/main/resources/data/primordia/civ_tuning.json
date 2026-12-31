@@ -1,10 +1,8 @@
 {
   "money_scale": 1,
   "bars": {
-    "price_per_level": 3000,
-    "merchant_price": 1.25,
-    "price_roll": [0.85, 1.15],
-    "offers": [0.5, 0.75, 1.0, 1.25, 1.6],
+    "price": {"base": 500, "building": 1440, "tower": 1000, "mult": 1.1, "alone": 0.6667, "past_trade": 4000, "least": 2000, "most": 16000, "generous": [[8000, 4, 1], [16000, 6, 2]]},
+    "offers": [4000, 8000, 16000, 24000, 32000],
     "price_band": 1200,
     "opinion_step": 10,
     "low_offer_steps": -1,
@@ -43,6 +41,7 @@
       "standing_open": 20,
       "standing_half": 0
     },
+    "moves": {"raid_from": 1, "raid_force": 30, "force_falls": 40, "delivery": 6, "visit_minutes": 20, "visit_share": 0.5, "after": 50, "refused_loyalty": -20, "refused_standing": -10, "sells_itself_under": 25},
     "crowd": {
       "wins": [2, 1.6, 1.25, 1, 0.5, 0.2],
       "hostile": [0, 0, 0.05, 0.15, 0.4, 0.7],
@@ -380,6 +379,23 @@
     "rest_days": 3,
     "thanks": 3
   },
+  "heroes": {
+    "errand_days": 3,
+    "errand_pay_a_day": 100,
+    "first_out_from_cities": 2,
+    "second_out_from_cities": 4,
+    "third_out_from_cities": 6,
+    "trade_crates": 4,
+    "trade_crates_able": 6,
+    "trade_crates_best": 8,
+    "perform_share": 0.5,
+    "perform_share_able": 0.6,
+    "perform_share_best": 0.75,
+    "guard_defenders": 3,
+    "guard_defenders_able": 5,
+    "guard_defenders_best": 8,
+    "cold_city_cut_short": 0.1667
+  },
   "rivals": {
     "per_city": 2,
     "per_spring": 0.5,
@@ -405,7 +421,16 @@
     "major_hawk": 0.5,
     "major_preacher": 0.5,
     "large_hawk": 0.3334,
-    "large_preacher": 0.3333
+    "large_preacher": 0.3333,
+    "grow_least": 3,
+    "grow_ahead": 1,
+    "grow_from": 2,
+    "grow_until": 6,
+    "grow_others": 4,
+    "peer_from": 4,
+    "rise_first": 0,
+    "rise": 1,
+    "rise_last": 2
   },
   "sieges": {
     "gate_palisade": 200,

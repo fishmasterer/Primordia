@@ -90,6 +90,13 @@ public class EggBlock extends BaseEntityBlock {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    /** A comparator reads which third it is in: 5, 10 or 15. */
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) { return true; }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) { return 5 * (state.getValue(HATCH) + 1); }
+
     /** Breaking an egg gives the same egg back (incubation starts over). */
     @Override
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {

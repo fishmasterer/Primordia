@@ -6,6 +6,9 @@ import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.act.GrandActs;
 import dev.primordia.neoforge.client.moment.ActMoment;
 import dev.primordia.neoforge.client.moment.CityMoment;
+import dev.primordia.neoforge.client.moment.VoyageMoment;
+import dev.primordia.neoforge.voyage.VoyageMoments;
+import dev.primordia.core.moment.LightRing;
 import com.mojang.logging.LogUtils;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.TownBuilding;
@@ -651,6 +654,18 @@ final class VehicleShots {
             free(p);
             CityMoment.forShotsWhole = false;
         }));
+        // A star won, each way, where it was decided and from above (docs/space-moments.md).
+        s.step(5, null, () -> VoyageMoment.forShotsWhole = true);
+        for (var way : List.of(LightRing.Light.TRADE, LightRing.Light.FORCE, LightRing.Light.INFLUENCE)) {
+            s.step(100, null, () -> server(mc, p -> from(p, 0, 1, -RING - 40, 0, 2, 0)));
+            s.step(1, null, () -> server(mc, p -> VoyageMoments.forShotsStar(p, way)));
+            for (double at : new double[]{1.2, 3.1, 6}) {
+                s.await(() -> VoyageMoment.playing() >= at, 600);
+                s.step(1, "star-" + way.name().toLowerCase(java.util.Locale.ROOT) + "-" + (int) at, () -> { });
+            }
+            s.await(() -> !VoyageMoment.on(), 600);
+        }
+        s.step(5, null, () -> VoyageMoment.forShotsWhole = false);
     }
 
     /** Every grand act that falls on a city, from before its great gate: in the middle of its strike, and its sign (docs/grand-acts.md). */

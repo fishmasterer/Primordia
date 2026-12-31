@@ -13,6 +13,7 @@ import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.Races;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.RivalPlans;
 import dev.primordia.neoforge.civ.rival.WaysIn;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.civ.war.SiegeActs;
@@ -68,7 +69,11 @@ public final class ActCalls {
             case GOOD_WORD -> way == Bar.TRADE && shut(server, t, goal, act, way);
             case BROKEN_GATES -> way == Bar.FORCE && shut(server, t, goal, act, way);
             case DARK_SKY -> way == Bar.SWAY && shut(server, t, goal, act, way);
-            case GOLDEN_WEEK -> way == Bar.TRADE && on(server, t, goal, act) && fund >= act.price() + CityPrice.offers(goal.level(), goal.trait()).stream().mapToInt(x -> x).min().orElse(0);
+            case GOLDEN_WEEK -> way == Bar.TRADE && on(server, t, goal, act) && fund >= act.price() + CityPrice.offers().stream().mapToInt(x -> x).min().orElse(0);
+            case DEAD_CALM -> {
+                List<UUID> from = RivalPlans.announced(server, t.id());
+                yield !from.isEmpty() && GrandActs.targets(server, t, act).stream().anyMatch(c -> from.contains(c.id()));
+            }
             default -> false;
         };
     }

@@ -341,6 +341,8 @@ public final class Jobs {
         EmpireRealms.Board b = d.boards.computeIfAbsent(Empires.key(town, giver), k -> new EmpireRealms.Board());
         // A sickness cured by someone else takes its Cure job with it (a failed one tells: cureFailed).
         if (b.open.removeIf(j -> j.kind() == EmpireJob.Kind.CURE && j.done() < j.need() && Sicknesses.at(server, j.target()).isEmpty())) d.setDirty();
+        // One to raise a world of the town's own goes with the last of its colonies there.
+        if (b.open.removeIf(j -> j.raisesOwn() && j.done() < j.need() && !SpaceGoals.livesOn(server, town, j.target()))) d.setDirty();
         List<EmpireJob> favours = Empires.get(giver).map(Empire::favours).orElse(List.of());
         if (b.done < favours.size()) { // the written ones first, one at a time
             if (b.open.isEmpty()) {
@@ -354,20 +356,29 @@ public final class Jobs {
         List<EmpireJob> choices = choices(server, town, giver, here, b.serial);
         if (finished != null) choices = choices.stream().filter(c -> c.kind() != finished.kind() || !c.target().equals(finished.target())).toList();
         long seed = Empires.seed(server) ^ Empires.key(town, giver).hashCode() * 0x9E3779B97F4A7C15L;
+        java.util.function.Predicate<EmpireJob> helps = SpaceGoals.helps(server, town, giver);
+        // What is happening now comes first.
+        if (!giver.equals(TOWN)) for (Source s : SOURCES) for (EmpireJob j : s.now(server, town, giver)) {
+            if (finished == null || !finished.same(j)) put(server, town, giver, b, j, choices, helps);
+        }
+        if (b.open.size() >= EmpireJob.OPEN) return b.open;
+        boolean kept = kept(b, choices, helps);
+        // Stories and lessons are about the giver's worlds, never the town's own.
+        List<EmpireJob> told = kept ? List.of() : choices.stream().filter(c -> !c.raisesOwn()).toList();
         // A strong ally's lesson, when one is drawn.
-        JobDeeds.lesson(server, town, giver, b, choices, seed).ifPresent(j -> {
+        JobDeeds.lesson(server, town, giver, b, told, seed).ifPresent(j -> {
             b.serial++;
             b.open.add(started(server, town, giver, j).offered().withChain(j.chain(), ""));
             d.setDirty();
         });
         // A chain's next step takes a place first, if one is due.
-        JobDeeds.chainStep(server, town, giver, b, choices, seed).ifPresent(j -> {
+        JobDeeds.chainStep(server, town, giver, b, told, seed).ifPresent(j -> {
             b.serial++;
             b.open.add(started(server, town, giver, j).offered().withChain(j.chain(), j.text()));
             d.setDirty();
         });
         while (b.open.size() < EmpireJob.OPEN) {
-            Optional<EmpireJob> next = EmpireJob.next(seed, b.serial, choices, b.open);
+            Optional<EmpireJob> next = EmpireJob.next(seed, b.serial, choices, b.open, helps);
             if (next.isEmpty()) break;
             b.serial++;
             EmpireJob j = started(server, town, giver, next.get());
@@ -377,9 +388,65 @@ public final class Jobs {
         return b.open;
     }
 
+    /**
+     * Jobs that come from what is happening in the galaxy, such as a freighter that wants an escort. Asked whenever an
+     * empire has a free place for a town, before any other job is drawn, so nobody keeps a second list of jobs.
+     */
+    @FunctionalInterface
+    public interface Source {
+        /** What this empire would ask of this town now, the most pressing first. Why it asks goes in each job's text. */
+        List<EmpireJob> now(MinecraftServer server, UUID town, String empire);
+    }
+
+    private static final List<Source> SOURCES = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Adds a source of jobs. Call it once, while the mod loads. */
+    public static void source(Source s) {
+        SOURCES.add(s);
+    }
+
+    /**
+     * An empire asks a town for a job at once, as a ship does when it is hailed; {@code why} is shown in its own words. False, with
+     * nothing changed, if the town is at war with it or still has its written favours to do, the job is open already, or there is no free place.
+     * The last place is refused while it is kept for a job that helps the town's goal ({@link SpaceGoals}).
+     */
+    public static boolean offer(MinecraftServer server, UUID town, String empire, EmpireJob job, String why) {
+        Empire e = Empires.get(empire).orElse(null);
+        if (e == null || e.core() || Empires.relation(server, town, empire).stance() == dev.primordia.core.faction.Stance.WAR) return false;
+        EmpireRealms.Board b = EmpireRealms.Data.get(server).boards.computeIfAbsent(Empires.key(town, empire), k -> new EmpireRealms.Board());
+        if (b.done < e.favours().size()) return false;
+        return put(server, town, empire, b, job.withChain("", why), choices(server, town, empire, null, b.serial), SpaceGoals.helps(server, town, empire));
+    }
+
+    /** Takes back a job an empire offered, when what it was about is over. Nobody minds. True if it was open. */
+    public static boolean over(MinecraftServer server, UUID town, String empire, EmpireJob job) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        EmpireRealms.Board b = d.boards.get(Empires.key(town, empire));
+        if (b == null || !b.open.removeIf(j -> j.same(job) && j.done() < j.need())) return false;
+        d.setDirty();
+        Empires.dismissJob(JobDeeds.key(empire, job));
+        return true;
+    }
+
+    /** Whether the last free place is kept: no open job helps the town's goal, and there is one that would. */
+    private static boolean kept(EmpireRealms.Board b, List<EmpireJob> choices, java.util.function.Predicate<EmpireJob> helps) {
+        return b.open.size() == EmpireJob.OPEN - 1 && b.open.stream().noneMatch(helps)
+                && choices.stream().anyMatch(c -> helps.test(c) && b.open.stream().noneMatch(c::same));
+    }
+
+    /** Opens a job if there is a place for it. */
+    private static boolean put(MinecraftServer server, UUID town, String giver, EmpireRealms.Board b, EmpireJob job, List<EmpireJob> choices,
+                               java.util.function.Predicate<EmpireJob> helps) {
+        if (b.open.size() >= EmpireJob.OPEN || b.open.stream().anyMatch(job::same) || !helps.test(job) && kept(b, choices, helps)) return false;
+        b.serial++;
+        b.open.add(started(server, town, giver, job).offered());
+        EmpireRealms.Data.get(server).setDirty();
+        return true;
+    }
+
     private static EmpireJob started(MinecraftServer server, UUID town, String giver, EmpireJob j) {
         if (!giver.equals(TOWN)) j = j.paying(EmpireMinds.means(server, giver).quirk().jobPay); // a stingy empire pays less, a generous one more
-        if (j.kind() == EmpireJob.Kind.TERRAFORM) return j.withBase(TERRAFORM_TO);
+        if (j.kind() == EmpireJob.Kind.TERRAFORM && !j.raisesOwn()) return j.withBase(TERRAFORM_TO);
         return j.kind() == EmpireJob.Kind.CHART && j.target().isEmpty() ? j.withBase(Galaxies.Data.get(server).charted(town).size()) : j;
     }
 
@@ -413,6 +480,7 @@ public final class Jobs {
                 .sorted(Comparator.comparingDouble(r -> from.distance(g.star(r.home()).orElseThrow()))).limit(3)
                 .forEach(r -> out.add(new EmpireJob(EmpireJob.Kind.CONTACT, r.id(), 1, 1_000, 6)));
         if (realm != null) theirs(server, town, giver, realm, charted, out);
+        SpaceGoals.raise(server, town, giver).filter(j -> out.stream().noneMatch(j::same)).ifPresent(out::add);
         return out;
     }
 
@@ -551,6 +619,7 @@ public final class Jobs {
         if (j.kind() == EmpireJob.Kind.DELIVER) Cargo.shipOf(p).ifPresent(ship -> Cargo.take(ship, Empires.item(Spice.byId(j.target()).orElseThrow()), j.need()));
         if (j.kind().hunt()) Hunts.takeAll(p, Hunts.key(town, giver, j));
         int money = j.kind() == EmpireJob.Kind.ROUND ? JobDeeds.roundBonus(j) : j.kind().crew() ? CrewRules.last(j) : j.pay(); // these paid a part at each stop
+        if (j.kind() == EmpireJob.Kind.DELIVER) SpaceGoals.sold(p.server, town);
         List<ServerPlayer> crew = Crews.with(p, town);
         Money.earn(p, money, MoneyRules.JOB);
         open.remove(index);
@@ -558,6 +627,7 @@ public final class Jobs {
         d.boards.get(Empires.key(town, giver)).done++;
         d.setDirty();
         if (!giver.equals(TOWN)) Standing.feel(p.server, town, giver, EmpireDeeds.JOB_DONE, j.standing(), p);
+        if (!giver.equals(TOWN)) EmpireDeals.mission(p.server, town, giver);
         if (!j.chain().isEmpty()) JobDeeds.chainDone(p, town, giver, j);
         open(p.server, town, giver, Galaxies.at(p), j);
         Notify.news(p, Notify.Tone.NEWS, giver.equals(TOWN) ? "voyage.job.done_town" : "voyage.job.done", Money.text(j.kind().crew() ? money : j.pay()), Empires.get(giver).map(Empire::name).orElse(""), j.standing());
@@ -598,6 +668,7 @@ public final class Jobs {
 
     private static ListTag rows(ServerPlayer p, UUID town, String giver, List<EmpireJob> jobs, boolean mine) {
         ListTag out = new ListTag();
+        java.util.function.Predicate<EmpireJob> helps = SpaceGoals.helps(p.server, town, giver);
         for (EmpireJob j : jobs) {
             String name = switch (j.kind()) {
                 case SURVEY, TERRAFORM, CURE -> planetName(j.target());
@@ -614,6 +685,7 @@ public final class Jobs {
                 default -> star(Galaxies.galaxy(p.server), j.target()).map(Star::name).orElse(j.target());
             };
             CompoundTag row = row(j, name, mine ? progress(p, town, giver, j) : 0);
+            if (mine && helps.test(j)) row.putBoolean("Helps", true);
             if (j.kind().hunt() && mine) row.put("Marks", Hunts.marks(p.server, town, j));
             // Where it starts or ends, for the line that tells it.
             if (j.kind() == EmpireJob.Kind.BRING) row.putString("Where", planetName(fetchTo(j)));

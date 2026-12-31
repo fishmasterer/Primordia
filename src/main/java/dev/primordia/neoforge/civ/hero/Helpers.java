@@ -36,6 +36,7 @@ final class Helpers {
         if (h.duty().kind().leads()) return "leads";
         if (h.duty().kind() == Duty.Kind.CARAVAN) return "caravan";
         if (h.duty().kind() == Duty.Kind.HELP) return "helps";
+        if (h.duty().errand().isPresent()) return "sent";
         if (h.duty().kind() == Duty.Kind.GOVERN) return "governs";
         if (Fainting.recovers(p.server, p.getUUID(), h.id())) return "hurt";
         if (Money.fund(p.server, t.id()) < Troubles.price(p.server)) return "fund";

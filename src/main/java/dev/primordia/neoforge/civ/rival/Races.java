@@ -39,6 +39,11 @@ public final class Races {
         return RivalCities.holder(server, city).orElseGet(() -> nation(server, city));
     }
 
+    /** How a bar stands for a town, in hundredths of a point: above 0 what it leads by, below 0 what somebody else does. */
+    public static int stands(MinecraftServer server, UUID city, UUID town, Bar bar) {
+        return RivalCityData.get(server).race(city).lead(bar).map(l -> l.who().equals(town) ? l.at() : -l.at()).orElse(0);
+    }
+
     /** What to call whoever leads; empty if they are gone. */
     public static Optional<String> name(MinecraftServer server, UUID who) {
         Optional<Town> t = TownSavedData.get(server).get(who);

@@ -1,0 +1,14 @@
+{
+    DataVersion: 1,
+    Posts: [
+        {
+            Town: [I; 1, 2, 3, 4],
+            Colony: "primordia:hush",
+            Here: [{Id: [I; 11, 2, 3, 4], Rank: "LEVY", Troop: "sand_levy", Size: 6, Hurt: [L; 7L], Species: [I; 9, 8, 7, 6], Home: "settlement/9bc60616-d395-487c-8dc6-ec0470d839a6", Xp: 120, Unpaid: 0}],
+            Coming: [{Id: [I; 12, 2, 3, 4], Rank: "LEVY", Troop: "sand_levy", Size: 2, Hurt: [L; ], Species: [I; 9, 8, 7, 6], Home: "settlement/9bc60616-d395-487c-8dc6-ec0470d839a6", Xp: 120, Unpaid: 0}],
+            Leaving: [{Id: [I; 13, 2, 3, 4], Rank: "LEVY", Troop: "sand_levy", Size: 1, Hurt: [L; ], Species: [I; 9, 8, 7, 6], Home: "settlement/9bc60616-d395-487c-8dc6-ec0470d839a6", Xp: 120, Unpaid: 0}],
+            Food: 42,
+            Hungry: 1
+        }
+    ]
+}

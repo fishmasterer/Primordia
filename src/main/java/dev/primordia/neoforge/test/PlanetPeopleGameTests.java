@@ -18,6 +18,7 @@ import dev.primordia.neoforge.voyage.ShipTools;
 import dev.primordia.neoforge.voyage.Specimens;
 import dev.primordia.neoforge.voyage.people.PeopleDeals;
 import dev.primordia.neoforge.voyage.people.PeopleMembers;
+import dev.primordia.neoforge.voyage.people.PeopleStars;
 import dev.primordia.neoforge.voyage.people.PlanetPeoples;
 import dev.primordia.neoforge.voyage.people.PlanetPeoplesData;
 import dev.primordia.neoforge.worldgen.PlanetLevel;
@@ -347,5 +348,44 @@ public final class PlanetPeopleGameTests {
 
     private static ShipLayout dart() {
         return ShipLayout.starter(Hull.DART).with(ShipPart.LIFT_BEAM);
+    }
+
+    /** A people whose every camp is a town's friend brings it their star, if nobody holds it, for as long as they live there. */
+    @GameTest(template = "floor", batch = "planet_peoples", timeoutTicks = 100)
+    public static void aFriendlyPeopleBringsItsStar(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        MinecraftServer server = p.server;
+        TownGameTests.chief(helper, p);
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        var town = dev.primordia.neoforge.civ.Towns.found(p, TownGameTests.hall(helper, p), "Kinwell").orElseThrow();
+        var land = dev.primordia.neoforge.voyage.EmpireRealms.forTestsLand(server);
+        var g = dev.primordia.neoforge.voyage.Galaxies.galaxy(server);
+        var free = g.stars().stream().filter(s -> !land.containsKey(s.address()) && s.address() != g.home().address() && !g.gloam(s)).findFirst().orElseThrow();
+        String planet = dev.primordia.core.galaxy.StarPlanets.id(free.address(), 0).dimension(), team = PlanetPeoples.team(server, p.getUUID());
+        String ours = dev.primordia.core.galaxy.EmpireLand.TOWN + town.id();
+        PlanetPeople found = PeopleRules.found(tribeWorld("people-star")).orElseThrow();
+        PlanetPeople people = new PlanetPeople(planet, found.seed(), found.day(), found.camps(), found.bonds());
+        try {
+            PlanetPeoples.forTestsPut(server, people);
+            PeopleStars.dawn(server);
+            helper.assertTrue(!land.containsKey(free.address()) && PeopleStars.bar(server, planet, team).orElse(-1) == 0, "Strangers bring nothing");
+            PlanetPeoples.forTestsPut(server, people.withAllies(List.of(team)));
+            land.put(free.address(), dev.primordia.core.galaxy.EmpireLand.TOWN + java.util.UUID.randomUUID());
+            PeopleStars.dawn(server);
+            helper.assertTrue(!ours.equals(land.get(free.address())), "Nor a star somebody holds");
+            land.remove(free.address());
+            PeopleStars.dawn(server);
+            helper.assertTrue(ours.equals(land.get(free.address())) && PeopleStars.bar(server, planet, team).orElse(-1) == 100, "Friends bring their star");
+            helper.assertTrue(dev.primordia.neoforge.voyage.VoyageMoments.forTestsSent(p).stream().filter(m -> m.what() == dev.primordia.core.moment.VoyageBeats.Kind.STAR).count() == 1, "And its scene, once");
+            PeopleStars.dawn(server);
+            helper.assertTrue(dev.primordia.neoforge.voyage.VoyageMoments.forTestsSent(p).stream().filter(m -> m.what() == dev.primordia.core.moment.VoyageBeats.Kind.STAR).count() == 1, "Not at every dawn");
+            PlanetPeoples.forTestsForget(server, planet);
+            PeopleStars.dawn(server);
+            helper.assertTrue(!land.containsKey(free.address()), "Which is nobody's once they are gone");
+        } finally {
+            PlanetPeoples.forTestsForget(server, planet);
+            land.remove(free.address());
+        }
+        helper.succeed();
     }
 }

@@ -222,7 +222,10 @@ public final class Talks {
                 if (ev.kind() != EmpirePolitics.Kind.WAR || Empires.get(ev.b()).isEmpty() || Empires.get(ev.a()).isEmpty()) continue;
                 if (!Relations.ledger(server).known(a, Empire.side(ev.b()))) continue;
                 Relation r = Relations.get(server, a, Empire.side(ev.b()));
-                if (r.stance() != Stance.WAR && r.meter() >= TalkRules.PLEA_MIN) callTown(server, t.id(), ev.b(), Calls.Kind.PLEA, ev.a(), 0);
+                if (r.stance() != Stance.WAR && r.meter() >= TalkRules.PLEA_MIN) {
+                    callTown(server, t.id(), ev.b(), Calls.Kind.PLEA, ev.a(), 0);
+                    if (r.stance() == Stance.ALLIED) StarInfluence.asked(server, t.id(), ev.b());
+                }
             }
         }
     }
@@ -293,11 +296,13 @@ public final class Talks {
         boolean done;
         if (act.equals("answer")) {
             if (call == null) return false; // only they can open this channel
+            boolean stranger = !EmpireRealms.Data.get(p.server).contacts.containsKey(Empires.key(town.id(), empireId));
             EmpireHails.meet(p, town.id(), empireId, e, EmpireDeeds.SPOKE);
             String other = Empires.get(call.arg()).map(Empire::name).orElse("");
             pending.get().remove(p.getUUID());
             CompoundTag t = Empires.screen(p, place);
             Say say = TalkRules.honest(call.kind().say, call.kind() == Calls.Kind.WAR ? -1 : call.kind() == Calls.Kind.PEACE ? 1 : call.delta());
+            if (stranger && (call.kind() == Calls.Kind.WELCOME || call.kind() == Calls.Kind.GREET)) say = FirstMeetings.says(p.server, town.id(), empireId).orElse(say);
             speak(t, p, town.id(), empireId, e, say, call.delta(), call.kind() == Calls.Kind.GREET || call.kind() == Calls.Kind.GIFT || call.kind() == Calls.Kind.SIEGE ? call.arg() : "", other);
             if (call.kind() != Calls.Kind.PLEA && call.kind() != Calls.Kind.SUE && call.kind() != Calls.Kind.ALLIANCE && call.kind() != Calls.Kind.DEMAND && call.kind() != Calls.Kind.PURSE) { calls.remove(call); EmpireRealms.Data.get(p.server).setDirty(); }
             Net.send(p, new VoyagePayloads.Envoy(t));
@@ -379,9 +384,11 @@ public final class Talks {
             case "plea_yes", "plea_no" -> {
                 Calls.Call call = Calls.from(waiting(server, p.getUUID()), empireId).filter(c -> c.kind() == Calls.Kind.PLEA).orElse(null);
                 if (call == null) return false;
-                // The town answers once: the plea goes from every pilot of it.
-                for (ServerPlayer q : EmpireHails.online(server, town))
-                    waiting(server, q.getUUID()).removeIf(c -> c.kind() == Calls.Kind.PLEA && c.empire().equals(empireId) && c.arg().equals(call.arg()));
+                // The town answers once: the plea goes from every pilot of it, on or not.
+                TownSavedData.get(server).get(town).ifPresent(t -> {
+                    for (UUID m : dev.primordia.neoforge.civ.rival.RivalCities.members(server, t))
+                        waiting(server, m).removeIf(c -> c.kind() == Calls.Kind.PLEA && c.empire().equals(empireId) && c.arg().equals(call.arg()));
+                });
                 waiting(server, p.getUUID()).remove(call);
                 d.setDirty();
                 int before = Empires.relation(server, town, empireId).meter();
@@ -390,6 +397,7 @@ public final class Talks {
                     if (Relations.ledger(server).known(Side.town(town), Empire.side(call.arg())))
                         Standing.feel(server, town, call.arg(), EmpireDeeds.SIDED_AGAINST, 1, p);
                 }
+                StarInfluence.answered(p, town, empireId, act.equals("plea_yes"));
                 int delta = Empires.relation(server, town, empireId).meter() - before;
                 pending.get().put(p.getUUID(), new Reply(empireId, TalkRules.reply(act, true, delta, false, false), delta));
                 otherName.get().put(p.getUUID(), Empires.get(call.arg()).map(Empire::name).orElse(""));
@@ -503,6 +511,12 @@ public final class Talks {
         return out;
     }
 
+    /** Somebody told a town of a star: it is on its map from now on. */
+    static void tell(MinecraftServer server, UUID town, int star) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        if (d.told.computeIfAbsent(town.toString(), k -> new TreeSet<>()).add(star)) d.setDirty();
+    }
+
     /** The stars empires have told a town of: on its map as seen, whether or not it has flown near. */
     static Set<Integer> told(MinecraftServer server, UUID town) {
         return EmpireRealms.Data.get(server).told.getOrDefault(town.toString(), Set.of());
@@ -520,7 +534,7 @@ public final class Talks {
         Reply reply = pending.get().remove(p.getUUID());
         if (reply != null && !reply.empire.equals(empireId)) reply = null;
         String star = EmpireRealms.starOf(server, place).map(Star::name).orElse("");
-        Say say = reply != null ? reply.say : first ? Say.GREET_FIRST : Say.GREET;
+        Say say = reply != null ? reply.say : first ? FirstMeetings.says(server, town, empireId).orElse(Say.GREET_FIRST) : Say.GREET;
         String other = Optional.ofNullable(otherName.get().remove(p.getUUID())).orElse("");
         CompoundTag talk = speak(t, p, town, empireId, e, say, reply == null ? 0 : reply.delta, star, other);
         talk.putBoolean("NoEffect", reply != null && reply.noEffect && reply.delta == 0);
@@ -577,6 +591,11 @@ public final class Talks {
     /** A call that came in this many days ago. */
     public static void forTestsCall(ServerPlayer p, String empireId, Calls.Kind kind, int daysAgo) {
         waiting(p.server, p.getUUID()).add(new Calls.Call(empireId, kind, WorldClock.day(p.server) - daysAgo, "", 0));
+    }
+
+    /** An empire calls for help against another now. */
+    public static void forTestsPlea(ServerPlayer p, String empireId, String foe) {
+        waiting(p.server, p.getUUID()).add(new Calls.Call(empireId, Calls.Kind.PLEA, WorldClock.day(p.server), foe, 0));
     }
 
     public static void forTestsSecond(ServerPlayer p) {

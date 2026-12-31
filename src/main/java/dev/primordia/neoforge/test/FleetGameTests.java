@@ -15,6 +15,8 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.voyage.Deeds;
 import dev.primordia.neoforge.voyage.EmpireFleets;
+import dev.primordia.neoforge.voyage.EmpireShips;
+import dev.primordia.neoforge.voyage.GloamStops;
 import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.Empires;
 import dev.primordia.neoforge.voyage.Galaxies;
@@ -115,6 +117,65 @@ public final class FleetGameTests {
         }).thenSucceed();
     }
 
+    /** A stop on the way to the Kiln: interceptors hold the drive back and the tank stays as it is, an ally takes one, and beaten they stay away until dawn. */
+    @GameTest(template = "floor", batch = "fleet_stop", timeoutTicks = PATIENCE, skyAccess = true)
+    public static void aStopOfTheCrossing(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel deep = Deep.level(server);
+        String gloam = Empires.core().orElseThrow().getKey(), friend = empire(server);
+        var g = Galaxies.galaxy(server);
+        Star star = g.stars().stream().filter(s -> g.gloam(s) && s.role() == Star.Role.NONE).findFirst().orElseThrow();
+        double[] in = Deep.layout(server, star).arrival(1, 0);
+        BlockPos at = BlockPos.containing(in[0], in[1], in[2]);
+        var r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        boolean had = deep.getForcedChunks().contains(ChunkPos.asLong(at));
+        deep.setChunkForced(at.getX() >> 4, at.getZ() >> 4, true);
+        r.p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        Runnable clean = () -> {
+            EmpireFleets.forTestsClear();
+            GloamStops.forTestsClear();
+            EmpireShips.forTestsHome(r.p);
+            r.cleanUp();
+            Empires.forTestsForget(server, r.town.id(), r.p.getUUID());
+            if (!had) deep.setChunkForced(at.getX() >> 4, at.getZ() >> 4, false);
+        };
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ready(deep, at), "Waiting for the place to load")).thenExecute(() -> {
+            try {
+                r.flyTo(deep, at);
+                EmpireFleets.forTestsClear();
+                GloamStops.forTestsClear();
+                stand(r, gloam, -80, Stance.WAR);
+                stand(r, friend, 80, Stance.ALLIED);
+                EmpireShips.forTestsSecond(r.p);
+                var ally = EmpireShips.forTestsFlying(r.p, friend).orElseThrow();
+                EmpireFleets.forTestsSecond(r.p);
+                List<CorsairEntity> flight = EmpireFleets.forTestsFlight(r.p);
+                helper.assertTrue(flight.size() == FleetRules.INTERCEPTORS && flight.stream().allMatch(c -> c.step() == dev.primordia.core.voyage.fight.PlaceStrength.GLOAM), "Three rise, as strong as they always are: " + flight.size());
+                // Only the chunk the pilot is in is loaded here.
+                for (CorsairEntity c : flight) c.setPos(r.ship.position().add(20, 5, 0));
+                flight.forEach(Voids::forTestsSecond);
+                helper.assertTrue(flight.stream().filter(c -> Voids.forTestsTarget(c) == ally).count() == 1 && flight.stream().filter(c -> Voids.forTestsTarget(c) == r.ship).count() == 2, "The ally takes one, and two go for the pilot: " + flight.stream().map(c -> (Voids.forTestsTarget(c) == ally ? "ally" : Voids.forTestsTarget(c) == r.ship ? "pilot" : String.valueOf(Voids.forTestsTarget(c))) + " " + (int) c.distanceTo(ally) + " " + (int) c.distanceTo(r.ship)).toList());
+                CorsairEntity its = flight.stream().filter(c -> Voids.forTestsTarget(c) == ally).findFirst().orElseThrow();
+                helper.assertTrue(EmpireShips.forTestsFights(ally, its), "And fights the one it took");
+                helper.assertTrue(GloamStops.holdsBack(r.p, r.ship), "They hold its drive back");
+
+                flight.get(0).discard();
+                Voids.forTestsEmptyShield(flight.get(1));
+                Voids.forTestsWearEngines(flight.get(1));
+                EmpireFleets.forTestsSecond(r.p);
+                helper.assertTrue(GloamStops.holdsBack(r.p, r.ship) && !GloamStops.forTestsIsClear(r.p), "One left still does");
+                flight.get(2).discard();
+                EmpireFleets.forTestsSecond(r.p);
+                helper.assertTrue(!GloamStops.holdsBack(r.p, r.ship) && GloamStops.forTestsIsClear(r.p), "All beaten or stopped, the way is free and the stop clear");
+                EmpireFleets.forTestsClear();
+                EmpireFleets.forTestsSecond(r.p);
+                helper.assertTrue(EmpireFleets.forTestsFlight(r.p).isEmpty(), "Nobody rises on the next visit");
+            } finally {
+                clean.run();
+            }
+        }).thenSucceed();
+    }
+
     /** A planet's own ships circle it in peace, fight whoever fires first, and bring interceptors. */
     @GameTest(template = "floor", batch = "fleet_planet", timeoutTicks = PATIENCE, skyAccess = true)
     public static void aPlanetsShipsDefendIt(GameTestHelper helper) {
@@ -185,8 +246,8 @@ public final class FleetGameTests {
         var r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
         for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) level.setChunkForced((OVER.getX() >> 4) + x, (OVER.getZ() >> 4) + z, true);
         r.p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-        Deeds.forTestsRank(r.p, dev.primordia.core.voyage.Ranks.MAX);
         Runnable clean = () -> {
+            EmpireFleets.forTestsGuardsLeast = 0;
             EmpireFleets.forTestsClear();
             r.cleanUp();
             Empires.owners(server).remove(id);
@@ -198,9 +259,10 @@ public final class FleetGameTests {
                 r.flyTo(level, OVER);
                 Empires.owners(server).put(id, "primordia:vashti");
                 stand(r, "primordia:vashti", 0, Stance.NEUTRAL);
+                EmpireFleets.forTestsGuardsLeast = 4;
                 EmpireFleets.forTestsSecond(r.p);
                 List<CorsairEntity> guards = EmpireFleets.forTestsGuards(r.p);
-                helper.assertTrue(guards.size() == 4, "Four circle it for an old captain: " + guards.size());
+                helper.assertTrue(guards.size() == 4, "Four circle it: " + guards.size());
                 for (CorsairEntity c : guards) c.setPos(guards.get(0).position()); // the worst clump there can be
                 EmpireFleets.forTestsSecond(r.p);
                 for (int t = 0; t < 400; t++) for (CorsairEntity c : guards) c.travel(net.minecraft.world.phys.Vec3.ZERO);
@@ -231,9 +293,9 @@ public final class FleetGameTests {
         }
     }
 
-    /** Two towns at one planet: each fights ships as tough as its own rank makes them, and a town at peace is left alone. */
+    /** Two towns at one planet: each fights ships of its own, as tough as the place and never as its rank, and a town at peace is left alone. */
     @GameTest(template = "floor", batch = "fleet_two_towns", timeoutTicks = PATIENCE, skyAccess = true)
-    public static void eachTownFightsShipsOfItsOwnRank(GameTestHelper helper) {
+    public static void eachTownFightsShipsOfItsOwn(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         String empire = "primordia:vashti";
         PlanetRecipe recipe = TestPlanets.moon(new PlanetId("gametest-towns" + helper.getLevel().getGameTime(), 0), 72);
@@ -265,7 +327,7 @@ public final class FleetGameTests {
                 var calm = EmpireFleets.forTestsGuards(old.p);
                 var war = EmpireFleets.forTestsGuards(fresh.p);
                 helper.assertTrue(!calm.isEmpty() && !war.isEmpty() && calm.stream().noneMatch(war::contains), "Each has ships of its own to meet: " + calm.size() + " and " + war.size());
-                helper.assertTrue(war.stream().allMatch(c -> c.step() == 0 && c.hostileTo(fresh.p) && !c.hostileTo(old.p)), "The newcomer's are a newcomer's, and fight nobody else");
+                helper.assertTrue(war.stream().allMatch(c -> c.step() == 0 && c.hostileTo(fresh.p) && !c.hostileTo(old.p)), "The newcomer's are as the place has them, and fight nobody else");
                 helper.assertTrue(calm.stream().noneMatch(c -> c.hostileTo(fresh.p) || c.hostileTo(old.p)), "The old captain's fight nobody");
 
                 // The newcomer fires on the calm ones: they keep to their own fight, already on them.
@@ -275,8 +337,10 @@ public final class FleetGameTests {
                 helper.assertTrue(calm.stream().noneMatch(c -> c.hostileTo(old.p)), "One town's shot is never held against another");
                 one.invulnerableTime = 0;
                 one.hurt(old.p.damageSources().playerAttack(old.p), 1);
-                helper.assertTrue(calm.stream().allMatch(c -> c.step() == dev.primordia.core.voyage.fight.DropRules.MAX_STEP && c.hostileTo(old.p) && !c.hostileTo(fresh.p)), "The old captain's own shot brings an old captain's fight, theirs alone");
-                helper.assertTrue(war.stream().allMatch(c -> c.step() == 0), "And the newcomer's stay as they were");
+                helper.assertTrue(calm.stream().allMatch(c -> c.step() == 0 && c.hostileTo(old.p) && !c.hostileTo(fresh.p)), "The old captain's own shot brings a fight that is theirs alone, no tougher for their rank");
+                var g = Galaxies.galaxy(server);
+                for (var s : List.of(g.home(), g.role(dev.primordia.core.galaxy.Star.Role.FAR)))
+                    helper.assertTrue(Voids.forTestsStrength(server, s, null) == dev.primordia.core.voyage.fight.PlaceStrength.step(s.distance(g.home()), 0), "By the star's place: " + s.name());
             } finally {
                 clean.run();
             }

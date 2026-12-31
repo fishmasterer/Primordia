@@ -23,6 +23,7 @@ creature stage graphics too? Not just the creature editor".
 - **Plants that stand in the view's way thin out and lean aside** (`LivePlants.clearView`), on your own screen only: in first person what stands
   higher than your eyes within 3 blocks of them, all but gone within 1.7; from behind, what stands between the camera and your body, less and
   less of it toward the body. A small body in tall grass sees where it goes and is as well hidden from others as before.
+  They are drawn after the chests and signs and leave no mark in the depth, so nothing behind them is hidden.
 - **From behind a small body the view stands over its back** (`client/SmallView`): up to a block higher than the game's own for the lowest eyes,
   and as the game's from eyes 1.5 blocks up. Never into a block.
 - **Rearing up to look** (`core/anim/Lookout`, `form/Lookouts`): hold Rear up (Caps Lock, a button on the phone) and any body on land goes up on

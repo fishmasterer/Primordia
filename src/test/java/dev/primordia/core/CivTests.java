@@ -269,6 +269,9 @@ public final class CivTests {
         wounds();
         townRaidRules();
         rivalActRules();
+        rivalGrowth();
+        dealtRing();
+        rivalMoves();
         governorRules();
         signalRules();
         charterRules();
@@ -1015,14 +1018,13 @@ public final class CivTests {
                 && next.get(1).text().equals("Visit a rival city: 330 blocks east (use your Atlas)") && next.get(2).text().startsWith("Level 2 needs money"));
         check("goal lines fit two HUD lines", next.stream().allMatch(g -> g.text().length() <= 80) && pinned.text().length() <= 80);
 
-        var met = new dev.primordia.core.civ.CivGuide.City("Elvale", RivalTrait.HERMIT, true, false, Bar.TRADE, 0, 100, false, false, false, 420, "north");
+        var met = new dev.primordia.core.civ.CivGuide.City("Elvale", RivalTrait.MARTIAL, true, false, Bar.TRADE, 0, 100, false, false, false, 420, "north");
         var builtUp = new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 450, List.of(met, near));
         var win = dev.primordia.core.civ.CivGuide.steps(builtUp);
         check("a met city comes before an unmet one, with one named way in", win.get(0).text().equals("Win Elvale with festivals: first build a Temple from the Town Hall"));
         check("450 is not enough money for level 2, which asks 500", win.get(1).text().startsWith("Level 2 needs money") && win.get(1).have() == 450 && win.get(1).need() == 500);
-        check("a Merchant city is won by trade, a Martial one by force",
-                dev.primordia.core.civ.CivGuide.firstMove(RivalTrait.MERCHANT, false).startsWith("by trade") && dev.primordia.core.civ.CivGuide.firstMove(RivalTrait.MARTIAL, true).startsWith("by force")
-                        && dev.primordia.core.civ.CivGuide.firstMove(RivalTrait.DEVOUT, true).contains("invite"));
+        for (var e : java.util.Map.of(RivalTrait.MERCHANT, Bar.TRADE, RivalTrait.BUILDER, Bar.TRADE, RivalTrait.DEVOUT, Bar.FORCE, RivalTrait.HERMIT, Bar.FORCE, RivalTrait.MARTIAL, Bar.SWAY).entrySet())
+            check("the way named first is the easiest there: " + e.getKey(), CivGuide.firstMove(e.getKey(), true).equals(CivGuide.firstMove(e.getValue())));
 
         var going = new dev.primordia.core.civ.CivGuide.City("Ashford", RivalTrait.MERCHANT, true, false, Bar.TRADE, 35, 100, true, false, false, 330, "east");
         var prog = dev.primordia.core.civ.CivGuide.city(new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 450, List.of(met, going))).orElseThrow();
@@ -2206,6 +2208,27 @@ public final class CivTests {
                 && doors.best() == Bar.SWAY && doors.needed(true) == 30 && doors.needed(false) == 40);
         check("of two that are as open the one that needs no more than going there is named", new dev.primordia.core.civ.rival.Doors(20, 40, 20, 90).best() == Bar.FORCE);
 
+        // A rival's moves on what a town holds, as the balance of rivals has them.
+        var moves = dev.primordia.core.civ.rival.MoveTuning.now();
+        check("the moves in the file are the usual ones", moves.equals(dev.primordia.core.civ.rival.MoveTuning.USUAL));
+        check("Force is open to a rival from twice the Defenders and half open from as many", moves.force(40, 20, -1) == WayIn.OPEN && moves.force(20, 20, -1) == WayIn.HALF && moves.force(19, 20, -1) == WayIn.SHUT);
+        check("and shut to one that thinks no ill of the town", moves.force(400, 20, 0) == WayIn.SHUT);
+        java.util.function.BiFunction<Integer, Integer, Integer> visits = (vehicles, pips) -> {
+            // One day in three, until the bar is full; 0 if it never is within a month.
+            double mood = pips * 20;
+            int bar = 0;
+            for (int day = 1; day <= 30; day++) {
+                if (day % 3 == 1) bar += moves.visit(vehicles, mood, 30);
+                if (bar >= dev.primordia.core.civ.rival.CityRace.FULL) return day;
+                bar = Math.max(0, bar - moves.drift(mood, 30));
+            }
+            return 0;
+        };
+        check("three vehicles take a city at no pips in 4 days, at 1 in 7 to 10, and never at 2: " + visits.apply(3, 0) + ", " + visits.apply(3, 1) + ", " + visits.apply(3, 2),
+                visits.apply(3, 0) == 4 && visits.apply(3, 1) >= 7 && visits.apply(3, 1) <= 10 && visits.apply(3, 2) == 0);
+        check("nobody listens at 4 pips", moves.visit(4, 80, 30) == 0);
+        check("four deliveries a day are 24 at no Standing, more at 60, none under 0", moves.trade(4, 0) == 2400 && moves.trade(4, 60) == 3840 && moves.trade(4, -1) == 0);
+
         // What a new city reads by its level, all of it counted: the balance's 6, 12, 20, 32 and 45 for a middling one.
         java.util.function.Function<RivalTrait, List<Integer>> read = t -> java.util.stream.IntStream.rangeClosed(1, 5).mapToObj(l -> city(l, t))
                 .map(x -> CityDefence.of(x.guards(0), x.citizens(), x.count(TownBuilding.WATCHTOWER), 0, 0, 0, dev.primordia.core.civ.rival.RivalCityLayout.Wall.of(x.size())).sum()).toList();
@@ -2595,33 +2618,20 @@ public final class CivTests {
                 && CityPrice.answer(v + band, v) == CityPrice.Answer.GENEROUS);
         check("up to the band under it is too low, more than that an insult", CityPrice.answer(v - band, v) == CityPrice.Answer.LOW
                 && CityPrice.answer(v - band - bit, v) == CityPrice.Answer.INSULT);
-        check("opinion moves 0, +20, -10 and -30", CityPrice.Answer.SOLD.relation() == 0 && CityPrice.Answer.GENEROUS.relation() == 20
-                && CityPrice.Answer.LOW.relation() == -10 && CityPrice.Answer.INSULT.relation() == -30);
-        check("five offers, a Merchant city's a quarter dearer", CityPrice.offers(2, RivalTrait.DEVOUT).size() == 5
-                && CityPrice.usual(2, RivalTrait.MERCHANT) == 1.25 * CityPrice.usual(2, RivalTrait.DEVOUT)
-                && CityPrice.offers(2, RivalTrait.DEVOUT).get(2) == Math.round(CityPrice.usual(2, RivalTrait.DEVOUT)));
-        var town = new java.util.UUID(3, 4);
-        boolean inside = true, moves = false, sells = true;
-        for (int day = 0; day < 400; day++) {
-            var city = new java.util.UUID(day % 7, 9);
-            double mood = CityPrice.mood(town, city, day);
-            inside &= mood >= 0.85 && mood < 1.15 && mood == CityPrice.mood(town, city, day);
-            moves |= Math.abs(mood - CityPrice.mood(town, city, day + 1)) > 0.05;
-            for (int level = 1; level <= 5; level++) sells &= CityPrice.answer(CityPrice.offers(level, RivalTrait.DEVOUT).get(4), CityPrice.usual(level, RivalTrait.DEVOUT) * mood).sold;
-        }
-        check("the hidden price is within 15% of the usual, the same twice in a day, and new the next", inside && moves);
-        check("the highest offer always buys the city", sells);
-        for (int level = 1; level <= 5; level++) {
-            var heard = java.util.EnumSet.noneOf(CityPrice.Answer.class);
-            for (int day = 0; day < 400; day++)
-                for (int offer : CityPrice.offers(level, RivalTrait.DEVOUT)) heard.add(CityPrice.answer(offer, CityPrice.usual(level, RivalTrait.DEVOUT) * CityPrice.mood(town, town, day)));
-            check("each of the four answers can happen at level " + level, heard.size() == CityPrice.Answer.values().length);
-        }
-        check("one offer a day, day 0 included", !CityPrice.asked(0, 0) && CityPrice.asked(1, 0) && !CityPrice.asked(1, 1));
+        double most = 16000 * tuning.moneyScale(), k = 1000 * tuning.moneyScale();
+        check("Standing moves 0, +20, -10 and -30", CityPrice.standing(v, v) == 0 && CityPrice.standing(v + band, v) == 20 && CityPrice.standing(v - band, v) == -10 && CityPrice.standing(v - band - bit, v) == -30);
+        check("8,000 over the price is +40 and +10 with its partners, 16,000 over +60 and +20", CityPrice.standing(24 * k, most) == 40 && CityPrice.partners(24 * k, most) == 10
+                && CityPrice.standing(32 * k, most) == 60 && CityPrice.partners(32 * k, most) == 20 && CityPrice.partners(8 * k, 2 * k) == 0);
+        check("five offers, from 4,000 to 32,000", CityPrice.offers().equals(java.util.stream.Stream.of(4, 8, 16, 24, 32).map(n -> (int) Math.round(n * k)).toList()));
+        java.util.function.BiFunction<Integer, Integer, Integer> buys = (buildings, cities) -> CityPrice.offers().get(CityPrice.enough(CityPrice.price(buildings, buildings / 8, cities, 0)));
+        check("4,000 buys a free village, 8,000 a free city or a nation's village, 16,000 anything: " + buys.apply(4, 1) + ", " + buys.apply(8, 1) + ", " + buys.apply(4, 2) + ", " + buys.apply(14, 6),
+                buys.apply(4, 1) == Math.round(4 * k) && buys.apply(8, 1) == Math.round(8 * k) && buys.apply(4, 2) == Math.round(8 * k) && buys.apply(30, 9) == Math.round(16 * k));
+        check("what the town traded there brings it down, by 4,000 at most and never under 2,000", CityPrice.price(8, 1, 2, 0) - CityPrice.price(8, 1, 2, Math.round(1000 * tuning.moneyScale())) > 999 * tuning.moneyScale()
+                && Math.abs(CityPrice.price(8, 1, 2, 0) - CityPrice.price(8, 1, 2, 1_000_000_000) - 4 * k) < 1e-6 && CityPrice.price(1, 0, 1, 1_000_000_000) == 2 * k);
         try {
-            dev.primordia.core.civ.CivTuning.use(com.google.gson.JsonParser.parseString("{\"bars\":{\"price_per_level\":500}}"));
+            dev.primordia.core.civ.CivTuning.use(com.google.gson.JsonParser.parseString("{\"bars\":{\"price\":{\"least\":500}}}"));
             var t = dev.primordia.core.civ.CivTuning.now();
-            check("a pack's file changes what it names and leaves the rest", t.bars().pricePerLevel() == 500 && t.bars().offers().equals(tuning.bars().offers()) && t.moneyScale() == tuning.moneyScale());
+            check("a pack's file changes what it names and leaves the rest", t.bars().price().least() == 500 && t.bars().offers().equals(tuning.bars().offers()) && t.moneyScale() == tuning.moneyScale());
             boolean refused = false;
             try { dev.primordia.core.civ.CivTuning.use(com.google.gson.JsonParser.parseString("{\"money_scale\":0}")); } catch (RuntimeException e) { refused = true; }
             check("a file with no sense in it is refused", refused);
@@ -3923,6 +3933,72 @@ public final class CivTests {
                 && !RivalActRules.canAbsorb(20, 11, 200) && !RivalActRules.canAbsorb(20, 5, 300));
         check("the nearest absorbable city", RivalActRules.absorbTarget(java.util.List.of(new RivalActRules.Partner<>("a", false, true, 10),
                 new RivalActRules.Partner<>("b", false, false, 90), new RivalActRules.Partner<>("c", false, false, 50))).orElse("").equals("c"));
+    }
+
+    static void rivalMoves() {
+        var F = Bar.FORCE; var I = Bar.SWAY; var T = Bar.TRADE;
+        check("moves: one at a time until 4 cities, then two", MoveRules.atOnce(1) == 1 && MoveRules.atOnce(3) == 1 && MoveRules.atOnce(4) == 2 && MoveRules.atOnce(8) == 2);
+        check("moves: every 3 dawns, 4 on easy and 2 on hard", MoveRules.gap(dev.primordia.core.civ.CivDifficulty.NORMAL) == 3 && MoveRules.gap(dev.primordia.core.civ.CivDifficulty.EASY) == 4 && MoveRules.gap(dev.primordia.core.civ.CivDifficulty.HARD) == 2);
+        check("moves: chosen a dawn before the town is warned, sooner with a Watchtower", !MoveRules.choose(7, 10, 0) && MoveRules.choose(8, 10, 0) && MoveRules.choose(6, 10, 2) && !MoveRules.choose(5, 10, 2));
+        var third = java.util.Map.of(F, 1 / 3.0, I, 1 / 3.0, T, 1 / 3.0);
+        var doors = java.util.Map.of(F, WayIn.SHUT, I, WayIn.OPEN, T, WayIn.HALF);
+        var n = new java.util.EnumMap<Bar, Integer>(Bar.class);
+        for (int i = 0; i < 3000; i++) n.merge(MoveRules.way(third, doors, i / 3000.0).orElseThrow(), 1, Integer::sum);
+        check("moves: an open door counts twice a half open one, and a shut one never: " + n, !n.containsKey(F) && Math.abs(n.get(I) - 2000) < 3 && Math.abs(n.get(T) - 1000) < 3);
+        check("moves: none with every door shut, and one at the very end of the roll", MoveRules.way(third, java.util.Map.of(), 0.5).isEmpty() && MoveRules.way(third, doors, 1).isPresent());
+        check("moves: a nation goes only by the ways it leans to", MoveRules.way(java.util.Map.of(T, 1.0), doors, 0.1).orElseThrow() == T && MoveRules.way(java.util.Map.of(F, 1.0), doors, 0.1).isEmpty());
+        var town = new java.util.UUID(1, 1); var city = new java.util.UUID(2, 2);
+        var m = new RivalMove(new java.util.UUID(4, 4), new java.util.UUID(3, 3), town, city, I, 8, 10);
+        check("moves: the stages of one in their order", MoveRules.stage(m, 8, 0, false, false, 0) == RivalMove.Stage.EYES && MoveRules.stage(m, 9, 0, false, false, 0) == RivalMove.Stage.CHOSEN
+                && MoveRules.stage(m, 10, 0, true, false, 0) == RivalMove.Stage.ROAD && MoveRules.stage(m, 11, 0, true, true, 40) == RivalMove.Stage.LEADING && MoveRules.stage(m, 12, 0, true, true, 75) == RivalMove.Stage.LAST_PUSH);
+        var norm = dev.primordia.core.civ.CivDifficulty.NORMAL;
+        check("moves: it sends more the more cities you have, and never over half of what defends its own", MoveRules.sends(1, 99, norm) == 8 && MoveRules.sends(3, 99, norm) == 20 && MoveRules.sends(4, 99, norm) == 36
+                && MoveRules.sends(6, 199, norm) == 50 && MoveRules.sends(6, 30, norm) == 15 && MoveRules.sends(1, 99, dev.primordia.core.civ.CivDifficulty.EASY) == 6 && MoveRules.sends(3, 99, dev.primordia.core.civ.CivDifficulty.HARD) == 25);
+        check("moves: crews and carts by your cities, and no carts to a first town", MoveRules.crews(1) == 1 && MoveRules.crews(7) == 4 && MoveRules.deliveries(1) == 0 && MoveRules.deliveries(2) == 2 && MoveRules.deliveries(6) == 4);
+        var D = dev.primordia.core.civ.rival.RivalAims.Leaning.DOVE;
+        check("moves: a city on its own goes by its trait, a nation by Spore's shares", MoveRules.lean(D, 1).equals(java.util.Map.of(T, 1.0)) && MoveRules.lean(D, 2).get(F) > 0 && Math.abs(MoveRules.lean(D, 3).values().stream().mapToDouble(x -> x).sum() - 1) < 1e-9);
+        check("moves: only from six cities, and only a nation with one left, comes with an offer", MoveRules.offer(5, 1, 50, 999, 1, 0).isEmpty() && MoveRules.offer(6, 2, 50, 999, 1, 0).isEmpty() && MoveRules.offer(6, 1, 0, 999, 1, 0).isEmpty());
+        check("moves: a friend asks for a treaty, and one who fears three times its Defenders gives in on some dawns", MoveRules.offer(6, 1, 20, 0, 40, 0.99).equals(java.util.Optional.of(MoveRules.Offer.TREATY))
+                && MoveRules.offer(6, 1, -50, 120, 40, 0.24).equals(java.util.Optional.of(MoveRules.Offer.GIVES_IN)) && MoveRules.offer(6, 1, -50, 120, 40, 0.25).isEmpty() && MoveRules.offer(6, 1, -50, 119, 40, 0).isEmpty() && MoveRules.offer(6, 1, -49, 120, 40, 0).isEmpty());
+        check("moves: a first town never comes to the last push", MoveRules.stage(new RivalMove(m.id(), m.from(), town, town, I, 8, 10), 12, 0, true, true, 90) == RivalMove.Stage.LEADING);
+    }
+
+    static void dealtRing() {
+        var all = java.util.EnumSet.allOf(Bar.class);
+        boolean each = true, kept = true;
+        for (long seed = 0; seed < 500; seed++) {
+            var near = new java.util.ArrayList<RivalTrait>();
+            for (int i = 0; i < DealRules.NEAREST; i++) near.add(DealRules.trait((seed * 31 + i) << 7, java.util.List.copyOf(near)));
+            each &= near.stream().map(DealRules::open).collect(java.util.stream.Collectors.toSet()).equals(all);
+            kept &= DealRules.trait(seed << 7, near) == RivalCityRules.trait(seed << 7);
+        }
+        check("dealing: the three nearest are each open to a different way", each);
+        check("dealing: the ones after them come from the seed as ever", kept);
+        check("dealing: it fills in round cities that stand there already", DealRules.trait(7, java.util.List.of(RivalTrait.BUILDER, RivalTrait.HERMIT)) == RivalTrait.MARTIAL);
+    }
+
+    static void rivalGrowth() {
+        var once = dev.primordia.core.civ.rival.ShoreRules.next(null, Bar.FORCE, 10);
+        var twice = dev.primordia.core.civ.rival.ShoreRules.next(once, Bar.FORCE, 12);
+        check("shoring up: 15% more Defenders each time, twice at most, for 6 days", dev.primordia.core.civ.rival.ShoreRules.defenders(20, once) == 23 && once.until() == 16
+                && dev.primordia.core.civ.rival.ShoreRules.defenders(20, dev.primordia.core.civ.rival.ShoreRules.next(twice, Bar.FORCE, 13)) == 26);
+        check("shoring up: it begins anew when it is over, and another way takes its place", dev.primordia.core.civ.rival.ShoreRules.next(once, Bar.FORCE, 16).times() == 1
+                && dev.primordia.core.civ.rival.ShoreRules.defenders(20, dev.primordia.core.civ.rival.ShoreRules.next(twice, Bar.TRADE, 13)) == 20);
+        check("shoring up: 10 Mood or 2 deliveries of 6", dev.primordia.core.civ.rival.ShoreRules.mood(95, new dev.primordia.core.civ.rival.ShoreRules.Shore(Bar.SWAY, 2, 9)) == 100 && dev.primordia.core.civ.rival.ShoreRules.mood(40, new dev.primordia.core.civ.rival.ShoreRules.Shore(Bar.SWAY, 1, 9)) == 50
+                && dev.primordia.core.civ.rival.ShoreRules.trade(new dev.primordia.core.civ.rival.ShoreRules.Shore(Bar.TRADE, 2, 9)) == 24 && dev.primordia.core.civ.rival.ShoreRules.trade(once) == 0);
+        check("rival growth: a nation holds at most the player's cities and one more, and 3 at least", RivalGrowth.ceiling(1) == 3 && RivalGrowth.ceiling(2) == 3 && RivalGrowth.ceiling(4) == 5);
+        check("rival growth: nobody grows while the player has only a town", !RivalGrowth.may(1, 1) && !RivalGrowth.may(0, 1));
+        check("rival growth: from 2 cities up to the ceiling", RivalGrowth.may(2, 2) && !RivalGrowth.may(2, 3) && RivalGrowth.may(4, 4) && !RivalGrowth.may(4, 5));
+        check("rival growth: nobody grows from 6 cities", RivalGrowth.may(5, 5) && !RivalGrowth.may(6, 1));
+        check("rival growth: only cities that stand alone until the player has 4", RivalGrowth.from(3, 2, 1) && !RivalGrowth.from(3, 2, 2) && RivalGrowth.from(4, 2, 2));
+        check("rival growth: a match for the player from 4 cities, if none has 3", RivalGrowth.wantsPeer(4, 2) && !RivalGrowth.wantsPeer(4, 3) && !RivalGrowth.wantsPeer(3, 2) && !RivalGrowth.wantsPeer(6, 2) && !RivalGrowth.wantsPeer(4, 0));
+        check("rival growth: levels rise with the player's cities, not with the days", RivalGrowth.level(1, 1, false) == 1 && RivalGrowth.level(2, 1, false) == 2 && RivalGrowth.level(5, 2, false) == 3
+                && RivalGrowth.level(6, 2, false) == 4 && RivalGrowth.level(6, 4, false) == 5);
+        check("rival growth: one city at the top until the player has 6", RivalGrowth.level(4, 4, false) == 5 && RivalGrowth.level(4, 4, true) == 4 && RivalGrowth.level(6, 4, true) == 5);
+        check("rival growth: a city at the limit pays for no level, and one past it keeps its own", RivalCityRules.levelCost(city(2, RivalTrait.DEVOUT).metNow(), 2).isEmpty()
+                && RivalCityRules.levelCost(city(2, RivalTrait.DEVOUT).metNow(), 3).isPresent() && RivalCityRules.levelCost(city(4, RivalTrait.DEVOUT).metNow(), 2).isEmpty());
+        check("rival growth: it takes in the weakest neighbour, the nearest on a tie", RivalGrowth.weakest(java.util.List.of(new RivalGrowth.Neighbour<>("strong", 9, 10), new RivalGrowth.Neighbour<>("far", 4, 300),
+                new RivalGrowth.Neighbour<>("near", 4, 200))).orElse("").equals("near") && RivalGrowth.weakest(java.util.List.<RivalGrowth.Neighbour<String>>of()).isEmpty());
     }
 
     static void governorRules() {

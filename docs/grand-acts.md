@@ -42,12 +42,13 @@ act, the cities for it and its price in the fund, and the act must be rested. `A
 | --- | --- |
 | Hard Hulls | A town vehicle near you is under half its health and was struck in the last 10 seconds |
 | Stonefall | You are in camp before a city whose gates are whole |
+| Dead Calm | A city it can reach has announced a move against you for the next dawn, which it puts off by a day |
 | Quiet Day | Mood under 50, or a protest or riot |
 | Fat Purse | A rival has led a bar at one of your cities for 2 days, and the act can reach a city of theirs |
 | Good Word, Broken Gates, Dark Sky | You picked Trade, Force or Influence for the city you work on, and that way is shut there |
 | Golden Week | You picked Trade, and the fund holds its price and the city's smallest offer |
 
-The days a rival has led are counted from when the world was last opened. Dead Calm gets its line once cities announce their moves.
+The days a rival has led are counted from when the world was last opened.
 
 ## What is seen
 

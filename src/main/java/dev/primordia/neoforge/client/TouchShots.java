@@ -348,7 +348,7 @@ final class TouchShots {
             p.serverLevel().setBlock(CHEST.north(), Blocks.SHORT_GRASS.defaultBlockState(), 2);
         });
         step(20, () -> {});
-        tap(place(() -> new Vec3(-0.5, -59.7, 2.5)));
+        tap(place(() -> new Vec3(-0.5, -59.3, 2.6))); // the grass's upper part: lower, the finger points at the ground before the chest
         check("a tap on grass opens the chest behind it", () -> mc.screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen);
         step(4, () -> { if (mc.player.containerMenu != mc.player.inventoryMenu) mc.player.closeContainer(); });
         server(mc, p -> {
@@ -501,7 +501,7 @@ final class TouchShots {
         close(mc);
         step(1, () -> mc.setScreen(new CampScreen(new dev.primordia.neoforge.network.OpenTotemPayload(BlockPos.ZERO, true,
                 "Bramble Tribe", "", "Social", "Rally", 140, 0, 0, 0, 6, 12, 80, 200, false, 0, 1L, true, 20,
-                List.of(new dev.primordia.neoforge.network.OpenTotemPayload.Member("Bramble", true, 20, 20)), dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, 95, 0,
+                List.of(new dev.primordia.neoforge.network.OpenTotemPayload.Member("Bramble", true, 20, 20)), dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, 95, 0, false,
                 new dev.primordia.neoforge.network.TribeHudPayload.Powers("seas_bounty", true, "wild_kin", false)), dev.primordia.core.tribe.CampShots.Page.CAMP)));
         shot(mc, "13-camp");
         close(mc);
