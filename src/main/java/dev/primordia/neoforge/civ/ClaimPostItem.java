@@ -21,8 +21,10 @@ public class ClaimPostItem extends BlockItem {
     @Override
     public InteractionResult place(BlockPlaceContext ctx) {
         if (ctx.getLevel() instanceof ServerLevel level && ctx.getPlayer() instanceof ServerPlayer p) {
-            if (!canPlace(ctx, getBlock().getStateForPlacement(ctx))) return InteractionResult.FAIL;
-            if (ClaimPosts.place(p, level, ctx.getClickedPos()).isEmpty()) return InteractionResult.FAIL;
+            if (!canPlace(ctx, getBlock().getStateForPlacement(ctx)) || ClaimPosts.place(p, level, ctx.getClickedPos()).isEmpty()) {
+                dev.primordia.neoforge.entity.NestBlock.resyncHeld(p);
+                return InteractionResult.FAIL;
+            }
             InteractionResult r = super.place(ctx);
             if (!r.consumesAction()) ClaimPosts.removed(level.getServer(), level, ctx.getClickedPos());
             return r;

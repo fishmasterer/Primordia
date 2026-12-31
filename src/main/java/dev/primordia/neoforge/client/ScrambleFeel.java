@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.companion.Pace;
 import dev.primordia.core.companion.Scramble;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaClientConfig;
@@ -23,6 +24,8 @@ public final class ScrambleFeel {
     private ScrambleFeel() {}
 
     private static final Scramble SCRAMBLE = new Scramble();
+    private static final Pace PACE = new Pace();
+    /** How fast it went before it met a wall. */
     private static double came;
 
     /** Whether your own body goes up a ledge just now. */
@@ -40,6 +43,8 @@ public final class ScrambleFeel {
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void climb(MovementInputUpdateEvent e) {
         if (!(e.getEntity() instanceof LocalPlayer p) || p != Minecraft.getInstance().player) return;
+        PACE.tick(p.getX(), p.getZ());
+        if (!p.horizontalCollision) came = PACE.speed();
         var self = ClientForms.self().orElse(null);
         var in = e.getInput();
         double left = in.leftImpulse, ahead = in.forwardImpulse, much = Math.hypot(left, ahead);
@@ -62,7 +67,6 @@ public final class ScrambleFeel {
                 if (!Double.isNaN(top) || !p.level().noCollision(p, p.getBoundingBox().move(ux * d, p.maxUpStep() + 0.01, uz * d))) break;
             }
         }
-        if (!p.horizontalCollision) came = Math.hypot(p.getX() - p.xo, p.getZ() - p.zo);
         double[] to = SCRAMBLE.tick(p.getY(), able && SCRAMBLE.along(left * cos - ahead * sin, ahead * cos + left * sin) > 0.5 * much);
         if (to != null) p.setDeltaMovement(to[0], to[1], to[2]);
     }
