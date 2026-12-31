@@ -223,40 +223,6 @@ def detail_sail():
 # ------------------------------------------------------------------------------------------------ tail tip
 # Like detail_tail_club: one tail_end bone at the tip of the tail, -Z pointing back along the tail.
 
-def detail_tail_spikes():
-    """A spiked tail tip: a short tapering tail end carrying four off-white spikes splayed out in an X, like a
-    stegosaur's. Swings with the tail and slams on attack."""
-    s = Sheet(32, 32)
-    paint_cube(s, 0, 0, 3, 3, 4, BASE)  # 14x7: the tail end
-
-    def spike(face, x, y, fw, fh):
-        if face == "up":
-            return lambda sh, px, py: sh.fixed(px, py, TOOTH)
-        return lambda sh, px, py: sh.fixed(px, py, TOOTH if y < fh // 2 else HORN_SH)
-    paint_cube(s, 0, 8, 1, 6, 1, BASE, override=spike)   # 4x7
-    paint_cube(s, 4, 8, 1, 6, 1, BASE, override=spike)
-    paint_cube(s, 8, 8, 1, 6, 1, BASE, override=spike)
-    paint_cube(s, 12, 8, 1, 6, 1, BASE, override=spike)
-
-    def band(face, x, y, fw, fh):
-        if face in ("east", "west", "up") and (x % 2 == 0):
-            return lambda sh, px, py: sh.grey(px, py, MID, ACCENT)
-        return None
-    paint_cube(s, 16, 0, 2, 2, 3, BASE, override=band)   # 10x5: the tip
-    folder = os.path.join(ROOT, "detail_tail_spikes")
-    s.save(folder)
-    write_geo(folder, geo("detail_tail_spikes", 32, 32, [
-        {"name": "socket", "pivot": [0, 0, 0]},
-        {"name": "tail_end", "parent": "socket", "pivot": [0, 0, 0], "cubes": [
-            cube([-1.5, -1.5, -4], [3, 3, 4], [0, 0]),
-            cube([-1, -1, -7], [2, 2, 3], [16, 0]),
-            cube([0.5, 1, -3.5], [1, 6, 1], [0, 8], pivot=[1, 1, -3], rotation=[-35, 0, -40]),
-            cube([-1.5, 1, -3.5], [1, 6, 1], [4, 8], pivot=[-1, 1, -3], rotation=[-35, 0, 40]),
-            cube([0.5, 1, -6], [1, 6, 1], [8, 8], pivot=[1, 1, -5.5], rotation=[-45, 0, -40]),
-            cube([-1.5, 1, -6], [1, 6, 1], [12, 8], pivot=[-1, 1, -5.5], rotation=[-45, 0, 40])]},
-    ]))
-
-
 # ------------------------------------------------------------------------------------------------ arms
 
 def arm_scythe():
@@ -318,7 +284,7 @@ def leg_insect():
 
 
 ALL = [mouth_mandibles, mouth_proboscis, detail_antlers, detail_crest, detail_antennae, detail_sail,
-       detail_tail_spikes, arm_scythe, leg_insect]
+       arm_scythe, leg_insect]
 
 if __name__ == "__main__":
     only = set(sys.argv[1:])

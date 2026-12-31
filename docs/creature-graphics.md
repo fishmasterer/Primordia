@@ -140,9 +140,13 @@ planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, t
 - **Small living eyes** (`LivingEye`): Sky turned down painted eyes ("creepy and soulless") and picked these from four designs on 27 Dec
   2026. A white, a dark pupil in a thin iris that slides over it, and lids of the creature's own hide. All of it follows from the time and the
   creature's seed: it blinks, glances about and looks at whoever stands close before it, and its lids show its mood. A part has them when its
-  model holds the bones `iris`, `pupil`, `lid`, `lid_line` and `lid_low` (`living_eye` in `fine.py`). The slit, spider, turret and stalk eyes
-  use them too; the fly's eye and the glowing eye have no pupil and keep their painted frames.
-- **Iris colours** are an animal's ambers, browns, greens and greys, never bright blue or cyan.
+  model holds the bones `iris`, `pupil`, `lid`, `lid_line` and `lid_low` (`living_eye` in `fine.py`). All eyes but the fly's
+  have them. `big_eye` in `fine_eyes.py` makes those with an iris of their own drawing: one as wide as the eye fills it and stays while the pupil moves,
+  a pupil may be a bar, a slit or several cubes, and `lash` rides on the upper lid. Sky picked 14 of 16 on 31 Dec 2026 and turned down the
+  cuttlefish's wavy pupil and a fly's eye of chequered facets with a spot.
+- **Eyes of wild species** are of their kind of animal (`WildDesigns.eyed`): owl and hawk eyes on birds, frog eyes on amphibians. A new eye goes into
+  `EYES` and `LATE_EYES` there, so that no biome's animals change with it.
+- **Iris colours** are an animal's ambers, browns, greens and greys. The eyes that are mostly iris (a bone `hues`) have fuller ones too: blue, jade, violet, red.
 - After `fine.py`, run `tools/art/make_tiers.py` with the parts' names for their levels 2 and 3.
 
 ## The coat every creature wears
