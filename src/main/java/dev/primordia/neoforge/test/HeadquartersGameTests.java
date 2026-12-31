@@ -261,7 +261,8 @@ public final class HeadquartersGameTests {
         helper.assertTrue(old.built() && !old.book().ruin(), "The common city stands");
         // A chest on every side, just past the old city's ground, in chunks the city itself has changed.
         int out = CityRules.held(old) + 1;
-        List<BlockPos> chests = new ArrayList<>();
+        List<BlockPos> chests = new ArrayList<>(), hut = new ArrayList<>();
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> cellar = new java.util.HashMap<>();
         for (int[] d : new int[][]{{out, 0}, {-out, 0}, {0, out}, {0, -out}}) {
             BlockPos at = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(old.x() + d[0], 0, old.z() + d[1]));
             level.setBlockAndUpdate(at, Blocks.CHEST.defaultBlockState());
@@ -279,6 +280,32 @@ public final class HeadquartersGameTests {
                     helper.assertTrue(level.getBlockState(new BlockPos(old.x(), old.y() + 2, old.z())).is(Blocks.BELL), "With its bell");
                     chests.forEach(b -> level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState()));
                     Capitals.forTestsForget(server, planet);
+                    // A hut of nothing but dirt, three blocks wide, and nothing else.
+                    for (int x = 0; x < 3; x++) for (int y = 0; y < 3; y++) for (int z = 0; z < 3; z++)
+                        if (x != 1 || y == 2 || z != 1) hut.add(chests.get(0).offset(x, y, z));
+                    hut.removeIf(b -> !level.getBlockState(b).canBeReplaced());
+                    hut.forEach(b -> level.setBlockAndUpdate(b, Blocks.DIRT.defaultBlockState()));
+                })
+                .thenWaitUntil(() -> {
+                    p.teleportTo(c.x() + 0.5, 300, c.z() + 0.5);
+                    helper.assertTrue(Capitals.forTestsAt(server, planet).isPresent(), "Waiting for the ground with a hut on it to be looked at");
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(hut.size() > 9 && !Capitals.forTestsAt(server, planet).orElseThrow().grown() && hut.stream().allMatch(b -> level.getBlockState(b).is(Blocks.DIRT)), "It stays the size it was for a hut of plain dirt");
+                    hut.forEach(b -> level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState()));
+                    Capitals.forTestsForget(server, planet);
+                    // A cellar dug in the ground, with its way in closed again.
+                    for (int y = 3; y <= 4; y++) cellar.put(chests.get(1).below(y), level.getBlockState(chests.get(1).below(y)));
+                    cellar.keySet().forEach(b -> level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState()));
+                })
+                .thenWaitUntil(() -> {
+                    p.teleportTo(c.x() + 0.5, 300, c.z() + 0.5);
+                    helper.assertTrue(Capitals.forTestsAt(server, planet).isPresent(), "Waiting for the ground with a cellar in it to be looked at");
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(!Capitals.forTestsAt(server, planet).orElseThrow().grown(), "It stays the size it was for a cellar");
+                    cellar.forEach(level::setBlockAndUpdate);
+                    Capitals.forTestsForget(server, planet);
                 })
                 .thenWaitUntil(() -> {
                     p.teleportTo(c.x() + 0.5, 300, c.z() + 0.5);
@@ -294,6 +321,32 @@ public final class HeadquartersGameTests {
                     helper.assertTrue(wrong[0] == 0, "Nothing of the old towers hangs over it: " + wrong[0]);
                     end(server, level, p, helper, round);
                 }).thenSucceed();
+    }
+
+    /** Ground made again on the side is the ground that stands, on worlds of every kind of life: a hut is told from it, and nothing else is taken for one. */
+    @GameTest(template = "floor", batch = "headquarters_fresh_ground", timeoutTicks = 60000)
+    public static void groundMadeAgainIsTheSame(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        List<String> wrong = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (int i = 0; i < PlanetRoller.looks() && seen.size() < 8; i++) {
+            var look = PlanetRoller.ofLook(i, 5);
+            if (i % Math.max(1, PlanetRoller.looks() / 8) != 0 || !seen.add(look.look())) continue;
+            PlanetId id = new PlanetId("990" + i, 0);
+            PlanetLevel level = (PlanetLevel) RuntimePlanets.make(server, look.recipe(id, "Again", PlanetFamily.BARREN));
+            for (int cx = 12; cx < 15; cx++) for (int cz = 12; cz < 15; cz++) {
+                var now = level.getChunk(cx, cz);
+                var was = dev.primordia.neoforge.worldgen.FreshGround.make(level, now.getPos()).join();
+                int n = 0;
+                String first = "";
+                for (BlockPos b : BlockPos.betweenClosed(cx << 4, level.getMinBuildHeight(), cz << 4, (cx << 4) + 15, level.getMaxBuildHeight() - 1, (cz << 4) + 15))
+                    if (dev.primordia.neoforge.worldgen.FreshGround.somebodys(now.getBlockState(b), was.getBlockState(b)) && n++ == 0) first = b.toShortString() + " " + now.getBlockState(b) + " for " + was.getBlockState(b);
+                if (n > 0) wrong.add(look.look() + ": " + n + " at " + first);
+            }
+            RuntimePlanets.drop(server, id);
+        }
+        helper.assertTrue(seen.size() >= 6 && wrong.isEmpty(), "Of " + seen + " these differ: " + wrong);
+        helper.succeed();
     }
 
     /** A chunk at the rim of what the test holds is never laid: its neighbours aren't loaded. */

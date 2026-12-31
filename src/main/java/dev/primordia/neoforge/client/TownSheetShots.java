@@ -81,7 +81,7 @@ final class TownSheetShots {
             new Shot("small-goods-fund", mc -> TownGoodsScreen.show("money")),
             new Shot("large-food", mc -> { size(mc, 1600, 900, 2); open(mc); TownSheetScreen.show(Kind.FOOD.name()); }),
             new Shot("large-town", mc -> TownSheetScreen.show("town")),
-            new Shot("square-party", mc -> { open(mc); square(mc, dev.primordia.core.moment.SquareShow.Kind.PARTY); }),
+            new Shot("square-party", mc -> { open(mc); after(mc, () -> square(mc, dev.primordia.core.moment.SquareShow.Kind.PARTY)); }),
             new Shot("square-riot", mc -> square(mc, dev.primordia.core.moment.SquareShow.Kind.RIOT)),
             new Shot("square-riot-later", mc -> { }),
             new Shot("square-coins", mc -> { square(mc, dev.primordia.core.moment.SquareShow.Kind.NONE); square(mc, dev.primordia.core.moment.SquareShow.Kind.COINS); }),

@@ -1,10 +1,12 @@
 package dev.primordia.core;
 
 import dev.primordia.core.faction.RelationRules;
+import dev.primordia.core.faction.Stance;
 import dev.primordia.core.voyage.Deals;
 import dev.primordia.core.voyage.EmpireRules;
 import dev.primordia.core.voyage.Ranks;
 import dev.primordia.core.voyage.SpaceTuning;
+import dev.primordia.core.voyage.StarBars;
 
 /** The comm screen's deals (brief H): prices, the alliance roll, the bar, star and peace offers, the pact cap. Dependency-free. */
 public final class DealTests {
@@ -15,6 +17,7 @@ public final class DealTests {
         gifts();
         alliance();
         bar();
+        ways();
         stars();
         peace();
         pacts();
@@ -74,6 +77,28 @@ public final class DealTests {
         for (int j = 0; j < 50; j++) slower &= Deals.barRate(j + 1) <= Deals.barRate(j);
         check("each jump slows it", slower);
         check("negative jumps clamp", Deals.barRate(-5) == 10);
+    }
+
+    /** The three ways to win a star, and their doors. */
+    static void ways() {
+        double lot = StarBars.lot(false, 0, 4);
+        check("a lot adds Civilization's sum: " + lot, Math.abs(lot - 0.8) < 1e-9);
+        check("what they crave counts half as much again, and so does a standing of 50", Math.abs(StarBars.lot(true, 0, 4) - 1.2) < 1e-9 && Math.abs(StarBars.lot(false, 50, 4) - 1.2) < 1e-9);
+        check("the more stars, the slower", StarBars.lot(false, 0, 8) < lot);
+        check("a mission is six lots", Math.abs(StarBars.mission(20, 4) - 6 * StarBars.lot(false, 20, 4)) < 1e-9);
+        double near = StarBars.dawn(java.util.OptionalDouble.of(4), 10), none = StarBars.dawn(java.util.OptionalDouble.empty(), 10);
+        check("a route is measured from its colony, and with none a pact fills half as fast as from home: " + near + ", " + none, near == Deals.barRate(4) && none == Deals.barRate(10) / 2);
+        check("a far route is never worse than none", StarBars.dawn(java.util.OptionalDouble.of(500), 0) == Deals.barRate(0) / 2);
+        check("Trade is open with a pact at 20, half open below, shut in the red and at war", StarBars.trade(Stance.NEUTRAL, 20, true) == StarBars.Door.OPEN && StarBars.trade(Stance.NEUTRAL, 19, true) == StarBars.Door.HALF
+                && StarBars.trade(Stance.NEUTRAL, 60, false) == StarBars.Door.HALF && StarBars.trade(Stance.NEUTRAL, -1, true) == StarBars.Door.SHUT && StarBars.trade(Stance.WAR, 60, true) == StarBars.Door.SHUT);
+        check("Force is open to three ships, half open to two", StarBars.force(StarBars.ships(true, 1)) == StarBars.Door.OPEN && StarBars.force(StarBars.ships(false, 2)) == StarBars.Door.OPEN
+                && StarBars.force(StarBars.ships(true, 0)) == StarBars.Door.HALF && StarBars.force(StarBars.ships(false, 0)) == StarBars.Door.SHUT);
+        check("a class C, a pair of guns or a class B with a good crew is strong", StarBars.strong(dev.primordia.core.voyage.ship.ShipClass.C, false, 0, 0) && StarBars.strong(dev.primordia.core.voyage.ship.ShipClass.A, true, 0, 0) && StarBars.strong(dev.primordia.core.voyage.ship.ShipClass.B, false, 2, 2)
+                && !StarBars.strong(dev.primordia.core.voyage.ship.ShipClass.B, false, 2, 1) && !StarBars.strong(dev.primordia.core.voyage.ship.ShipClass.A, false, 3, 3));
+        check("Influence is open to allies, half open at 40", StarBars.influence(Stance.ALLIED, 0) == StarBars.Door.OPEN && StarBars.influence(Stance.NEUTRAL, 40) == StarBars.Door.HALF
+                && StarBars.influence(Stance.NEUTRAL, 39) == StarBars.Door.SHUT && StarBars.influence(Stance.WAR, 90) == StarBars.Door.SHUT);
+        check("each city is its share, and a star with none has no bar", StarBars.cities(1, 2) == 50 && StarBars.cities(2, 2) == 100 && StarBars.cities(0, 0) == 0);
+        check("ten days as allies fill it, five for a generous one, and old alliances keep their days", StarBars.soFar(10, 1) == 100 && StarBars.soFar(5, 2) == 100 && StarBars.soFar(3, 1) == 30 && StarBars.soFar(40, 1) == 100);
     }
 
     static void stars() {

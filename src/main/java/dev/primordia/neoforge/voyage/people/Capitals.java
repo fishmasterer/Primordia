@@ -27,6 +27,7 @@ import dev.primordia.neoforge.voyage.headquarters.Capital;
 import dev.primordia.neoforge.voyage.headquarters.HeadquartersData;
 import dev.primordia.neoforge.voyage.headquarters.Stations;
 import dev.primordia.neoforge.work.Building;
+import dev.primordia.neoforge.worldgen.FreshGround;
 import dev.primordia.neoforge.worldgen.PlanetChanges;
 import dev.primordia.neoforge.worldgen.PlanetLevel;
 import net.minecraft.Util;
@@ -37,12 +38,17 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.decoration.BlockAttachedEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -55,11 +61,9 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -103,6 +107,8 @@ public final class Capitals {
     private static final ServerScoped<Map<String, Laying>> blocks = ServerScoped.of(HashMap::new); // memory-only: worked out from the model, by planet and ruin
     private static final ServerScoped<Map<String, Map<Integer, UUID>>> people = ServerScoped.of(HashMap::new); // memory-only: entities shown now, by city key and spot
     private static final ServerScoped<Map<String, Long>> fallen = ServerScoped.of(HashMap::new); // memory-only: a day long, by city key|spot
+
+    private static final ServerScoped<Map<String, Map<ChunkPos, CompletableFuture<ChunkAccess>>>> fresh = ServerScoped.of(HashMap::new); // memory-only: ground made again to look for builds, by planet, while it is looked at
 
     static void register() {
         WorldClock.every(PERIOD, Capitals::build);
@@ -160,11 +166,13 @@ public final class Capitals {
             if (free == null) return true;
             if (!free) continue;
             BlockPos at = new BlockPos(c.x(), c.started() ? c.y() : CapitalSites.height(level.recipe(), s), c.z());
+            fresh.get().remove(p.planet());
             data.put(p.planet(), new Capital(due.getKey(), due.getValue(), c.index(), at, s.turn(), room));
             PlanetCities.edit(server, p.planet(), c.index(), x -> x.builtTo(at.getY(), City.DONE));
             PlanetCities.relaid(level, p, c);
             return false;
         }
+        fresh.get().remove(p.planet());
         LOG.info("Primordia: the headquarters of {} on {} stays the size it is: there is no free ground round it", due.getKey(), p.planet());
         data.put(p.planet(), Capital.kept(due.getKey(), due.getValue(), c.index()));
         return false;
@@ -186,17 +194,35 @@ public final class Capitals {
             else chunks.add(now);
         }
         if (!all) return null;
-        // What the planet itself is made of here, by the chunks nobody has touched.
-        Set<Block> wild = new HashSet<>();
-        if (chunks.stream().anyMatch(PlanetChanges::maybeSomebodys)) for (LevelChunk ch : chunks) if (!PlanetChanges.maybeSomebodys(ch)) for (var section : ch.getSections()) if (!section.hasOnlyAir()) section.getStates().getAll(st -> wild.add(st.getBlock()));
+        for (LevelChunk ch : chunks) if (!level.areEntitiesLoaded(ch.getPos().toLong())) return null;
+        // Things that stand there and are no blocks: an armor stand, a picture, a chest cart.
+        AABB box = new AABB(b.x0(), level.getMinBuildHeight(), b.z0(), b.x1() + 1, level.getMaxBuildHeight(), b.z1() + 1);
+        for (Entity e : level.getEntitiesOfClass(Entity.class, box, e -> e instanceof ArmorStand || e instanceof BlockAttachedEntity || e instanceof AbstractMinecart || e instanceof Boat))
+            if (!c.started() || !CityRules.held(c, e.getX(), e.getZ())) return no(p, "something left there", e.getBlockX(), e.getBlockZ());
+        int held = CityRules.held(c);
+        List<LevelChunk> rim = new ArrayList<>();
         for (LevelChunk ch : chunks) {
             if (!PlanetChanges.maybeSomebodys(ch) || Stations.laid(ch) != 0) continue; // as the planet made it, or this capital's own, from before a crash lost its place
             // A chunk of the city that stands is changed by the city itself: nobody can build on its ground, but beyond that they can.
-            int held = CityRules.held(c), x0 = ch.getPos().getMinBlockX(), z0 = ch.getPos().getMinBlockZ();
-            if (!c.started() || x0 > c.x() + held || x0 + 15 < c.x() - held || z0 > c.z() + held || z0 + 15 < c.z() - held) return no(p, "changed ground", ch.getPos().getMinBlockX(), ch.getPos().getMinBlockZ());
-            for (int x = x0; x < x0 + 16; x++) for (int z = z0; z < z0 + 16; z++)
-                if (b.holds(x, 0, z) && !CityRules.held(c, x + 0.5, z + 0.5) && somebodys(ch, wild, x, z)) return no(p, "something built", x, z);
+            int x0 = ch.getPos().getMinBlockX(), z0 = ch.getPos().getMinBlockZ();
+            if (!c.started() || x0 > c.x() + held || x0 + 15 < c.x() - held || z0 > c.z() + held || z0 + 15 < c.z() - held) return no(p, "changed ground", x0, z0);
             for (BlockPos at : ch.getBlockEntities().keySet()) if (!CityRules.held(c, at.getX() + 0.5, at.getZ() + 0.5)) return no(p, "a block with something in it", at.getX(), at.getZ());
+            if (x0 < c.x() - held || x0 + 15 > c.x() + held || z0 < c.z() - held || z0 + 15 > c.z() + held) rim.add(ch);
+        }
+        // The city laid nothing past its own ground, so there each block must be what the planet makes there.
+        Map<ChunkPos, CompletableFuture<ChunkAccess>> made = fresh.get().computeIfAbsent(p.planet(), k -> new HashMap<>());
+        for (LevelChunk ch : rim) made.computeIfAbsent(ch.getPos(), at -> FreshGround.make(level, at));
+        for (LevelChunk ch : rim) if (!made.get(ch.getPos()).isDone()) return null;
+        for (LevelChunk ch : rim) {
+            ChunkAccess was;
+            try {
+                was = made.get(ch.getPos()).join();
+            } catch (RuntimeException e) {
+                LOG.error("Primordia: the ground at {} on {} could not be made again to look for builds", ch.getPos(), p.planet(), e);
+                return no(p, "ground that can't be told", ch.getPos().getMinBlockX(), ch.getPos().getMinBlockZ());
+            }
+            BlockPos hit = built(ch, was, c, b);
+            if (hit != null) return no(p, "something built or dug (" + ch.getBlockState(hit).getBlock() + " for " + was.getBlockState(hit).getBlock() + ")", hit.getX(), hit.getZ());
         }
         return true;
     }
@@ -206,18 +232,15 @@ public final class Capitals {
         return false;
     }
 
-    /** Whether anything in a column is of a kind the planet has none of. */
-    private static boolean somebodys(LevelChunk ch, Set<Block> wild, int x, int z) {
+    /** Somebody's work in a chunk, past the ground a city holds and within a box; null for none. */
+    @Nullable
+    private static BlockPos built(LevelChunk now, ChunkAccess was, City c, HqPlan.Box b) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        for (int i = 0; i < ch.getSections().length; i++) {
-            if (ch.getSection(i).hasOnlyAir()) continue;
-            int y0 = ch.getSectionYFromSectionIndex(i) << 4;
-            for (int y = y0; y < y0 + 16; y++) {
-                BlockState st = ch.getBlockState(at.set(x, y, z));
-                if (!st.isAir() && !wild.contains(st.getBlock()) && !RivalCityWorld.natural(st)) return true;
-            }
+        for (int x = now.getPos().getMinBlockX(); x <= now.getPos().getMaxBlockX(); x++) for (int z = now.getPos().getMinBlockZ(); z <= now.getPos().getMaxBlockZ(); z++) {
+            if (!b.holds(x, 0, z) || CityRules.held(c, x + 0.5, z + 0.5)) continue;
+            for (int y = now.getMinBuildHeight(); y < now.getMaxBuildHeight(); y++) if (FreshGround.somebodys(now.getBlockState(at.set(x, y, z)), was.getBlockState(at))) return at.immutable();
         }
-        return false;
+        return null;
     }
 
     // ---- its plan ---------------------------------------------------------------------------------------------
@@ -269,6 +292,7 @@ public final class Capitals {
 
     /** Lays the chunks nearest to each player that aren't laid yet, on every world with a capital somebody is on. */
     private static void build(MinecraftServer server) {
+        fresh.get().keySet().removeIf(k -> java.util.stream.StreamSupport.stream(server.getAllLevels().spliterator(), false).noneMatch(l -> !l.players().isEmpty() && l.dimension().location().toString().equals(k)));
         blocks.get().values().removeIf(b -> server.getTickCount() - b.used > KEPT && b.plan.isDone());
         for (var l : server.getAllLevels()) {
             if (!(l instanceof PlanetLevel level) || level.players().isEmpty() || !PlanetPeoples.on()) continue;
@@ -471,6 +495,7 @@ public final class Capitals {
 
     public static void forTestsForget(MinecraftServer server, String planet) {
         HeadquartersData.get(server).forget(planet);
+        fresh.get().remove(planet);
         drawn.get().remove(planet);
         blocks.get().keySet().removeIf(k -> k.startsWith(planet + "|"));
     }

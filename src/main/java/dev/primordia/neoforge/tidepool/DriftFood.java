@@ -248,6 +248,7 @@ public final class DriftFood {
     /** The DNA of a swimmer killed or driven off, once for each swimmer, whichever comes first. */
     private static void pay(ServerPlayer p, MicroSwimmer m) {
         if (!m.payOnce()) return;
+        dev.primordia.neoforge.data.Journals.tally(p, dev.primordia.core.journal.JournalExtras.POOL_HUNTS);
         Progression.giveDna(p, m.kind().dna, TidePool.DNA_HUNT);
         hunted.get().merge(p.getUUID(), m.kind().dna, Integer::sum);
         // Hunting together pays: teammates' Spawnlings close by get an assist share.

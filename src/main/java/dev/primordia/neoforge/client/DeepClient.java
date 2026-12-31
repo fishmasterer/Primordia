@@ -59,7 +59,7 @@ public final class DeepClient {
     /** Opens the galaxy map from the pilot's seat. */
     public static final KeyMapping MAP = new KeyMapping("key.primordia.galaxy_map", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, "key.categories.primordia");
 
-    private static final int GOLD = 0xFFF2C14E, TEAL = 0xFF7FE3D4, INK = 0xB0081420, TEXT = 0xFFE4EEF8, FOE = 0xFFFF9A7A;
+    private static final int GOLD = 0xFFF2C14E, TEAL = 0xFF7FE3D4, INK = 0xB0081420, TEXT = 0xFFE4EEF8, FOE = 0xFFFF9A7A, FREIGHT = 0xFFE8D9A0;
     /** The strip shows this much to each side, in degrees, over this many pixels. */
     private static final double SIDE = 80;
     private static final int HALF = 104;
@@ -139,6 +139,15 @@ public final class DeepClient {
         warpEnds = ticks == 0 ? 0 : now + ticks * 50L;
         warpTo = star;
         if (ticks > 0 && Minecraft.getInstance().screen instanceof GalaxyMapScreen) Minecraft.getInstance().setScreen(null);
+    }
+
+    /** Whether an empire's freighter is about near enough to hail. */
+    static boolean freighterNear() {
+        var p = net.minecraft.client.Minecraft.getInstance().player;
+        if (p == null) return false;
+        double far = dev.primordia.core.voyage.errand.ErrandRules.HAIL;
+        return !p.level().getEntitiesOfClass(dev.primordia.neoforge.voyage.Voids.CorsairEntity.class, p.getBoundingBox().inflate(far),
+                c -> c.getType() == dev.primordia.neoforge.voyage.Voids.EMPIRE_SHIP.get()).isEmpty();
     }
 
     public static void ships(int[] at) {
@@ -356,7 +365,16 @@ public final class DeepClient {
         }
         if (Util.getMillis() - shipsAt < 2000) for (int i = 0; i + 3 < ships.length; i += 4)
             marks.add(new Mark(turn(ships[i] - x, ships[i + 2] - z, yaw), Math.sqrt(Mth.square(ships[i] - x) + Mth.square(ships[i + 1] - y) + Mth.square(ships[i + 2] - z)),
-                    Tidepool.tr(ships[i + 3] == 1 ? "voyage.deep.friend" : "voyage.deep.ship"), ships[i + 3] == 1 ? TEAL : FOE, false, false, true));
+                    Tidepool.tr(switch (ships[i + 3]) {
+                        case 1 -> "voyage.deep.friend";
+                        case 2 -> "voyage.deep.freighter";
+                        case 3 -> "voyage.deep.attacked";
+                        default -> "voyage.deep.ship";
+                    }), switch (ships[i + 3]) {
+                        case 1 -> TEAL;
+                        case 2 -> FREIGHT;
+                        default -> FOE;
+                    }, false, false, true));
         marks.sort(Comparator.comparing(Mark::picked).thenComparing(Comparator.comparingDouble(Mark::far).reversed()));
 
         g.fill(mid - HALF, top, mid + HALF, top + 13, INK);

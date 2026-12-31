@@ -95,6 +95,66 @@ In its second third, fire or cold round an egg shapes the hatchling's build.
 - [ ] Hurry a third egg once, then put both the campfire and the snow by it.
   - **Should happen:** It says that fire and cold cancel out.
 
+### Eggs and work
+
+In its last third, the work an egg hears gives the hatchling a head start in a Nest job.
+
+**Set it up:** Three eggs, a bell, a chest and wool.
+
+- [ ] Set an egg down and press Hurry the egg twice. Put the bell close by and ring it every two seconds, ten times.
+  - **Should happen:** A note rises from the egg each time it counts.
+- [ ] Use the egg with an empty hand.
+  - **Should happen:** It says it hears enough to become a Guard.
+- [ ] Press Hurry the egg.
+  - **Should happen:** It hatches, and a message says it has 5 of the 10 days that make it Seasoned.
+- [ ] With a second egg, open and close the chest as often as you ring the bell.
+  - **Should happen:** It says it hears too many kinds of work to choose one.
+- [ ] With a third, put wool between it and the bell, then ring.
+  - **Should happen:** No notes rise.
+
+### Eggs, redstone and family
+
+A comparator reads an egg's thirds, and a part taken two generations in a row stays in the family.
+
+**Set it up:** Three eggs that had a furry parent, snow, a comparator and lamps.
+
+- [ ] Hold an egg and read its tooltip.
+  - **Should happen:** It says a parent took fur as an egg, and that it stays in the family if taken again.
+- [ ] Set it down with four snow blocks round it. Put a comparator beside it, pointing away, and a line of redstone and lamps behind.
+  - **Should happen:** The redstone reaches 5 blocks.
+- [ ] Press Hurry the egg, twice.
+  - **Should happen:** At each crack the redstone reaches further: 10 blocks, then 15.
+- [ ] Press Hurry the egg again.
+  - **Should happen:** It hatches with fur, and a message says that it can pass it on.
+
+### Badges before Space
+
+Your first stages have badges of their own.
+
+**Set it up:** A grown creature that is one short of three badges.
+
+- [ ] Open your Journal, then Badges under Story.
+  - **Should happen:** Each badge shows how far you are, how it is earned and what its three tiers pay.
+- [ ] Press Earn three.
+  - **Should happen:** One message says three badge tiers were earned, and your DNA goes up.
+- [ ] Open Badges again.
+  - **Should happen:** Small hunter, Bone digger and Nest guard have one more tier.
+
+### Level camp
+
+Kin fill the holes and cut the bumps of their camp, and the ground under its huts.
+
+**Set it up:** Your camp as one from before this, with bumps and holes round its Totem. Best on a hillside.
+
+- [ ] Use the Totem. Pick Level the camp, then Level it.
+  - **Should happen:** A message says they start. Not now leaves the camp as it is, and you can still pick it later.
+- [ ] Put a few blocks of your own on a bump, then watch the Totem.
+  - **Should happen:** Kin with nothing to do walk to the bumps and holes, dig and fill. The ground under your blocks stays.
+- [ ] Wait for the message that the camp is level, then dig a hole.
+  - **Should happen:** They leave your hole alone.
+- [ ] Place a hut on a slope and press Finish builds.
+  - **Should happen:** They fill the gaps under it, then even out the ground round it.
+
 ### Soldiers eat in place of pay
 
 Your fighters are your first soldiers, your Houses raise more, and all of them eat from your store.

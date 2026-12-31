@@ -244,12 +244,15 @@ public record HqPlan(HqKind.Form form, CityBuilder.Plan blocks, List<Spot> spots
     /** Blocks one walks through, by the ends of their names. */
     private static final List<String> THIN = List.of("air", "carpet", "banner", "torch", "lantern", "_sign", "_door", "rail", "pressure_plate", "button", "flower", "vine", "light");
 
+    /** Whole blocks whose names end as those do. */
+    private static final List<String> WHOLE = List.of("sea_lantern", "froglight", "shroomlight");
+
     /** Whether nothing is in the way at a block: nothing there, or something thin. */
     private boolean open(int x, int y, int z) {
         String b = blocks.get(x, y, z);
         if (b == null) return true;
         String id = b.contains("[") ? b.substring(0, b.indexOf('[')) : b;
-        return THIN.stream().anyMatch(id::endsWith);
+        return THIN.stream().anyMatch(id::endsWith) && WHOLE.stream().noneMatch(id::endsWith);
     }
 
     private static int floor(double v) {

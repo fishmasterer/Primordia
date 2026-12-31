@@ -5,8 +5,12 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.breeding.BreedingRules;
 import dev.primordia.core.breeding.EggBuild;
+import dev.primordia.core.breeding.EggCalling;
 import dev.primordia.core.breeding.LandGift;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.nest.NestRoles;
+import dev.primordia.core.nest.NestService;
+import dev.primordia.neoforge.nest.NestJobs;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.core.companion.Order;
 import dev.primordia.core.genome.PartPlacement;
@@ -32,13 +36,16 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.GameEventListener;
 
 import javax.annotation.Nullable;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 /** An incubating egg: what will hatch, who will raise it, and how far along it is. */
-public class EggBlockEntity extends BlockEntity {
+public class EggBlockEntity extends BlockEntity implements GameEventListener.Provider<EggEars> {
     /** Blocks within this range of the egg can keep it warm. */
     public static final int WARM_RANGE = 2;
 
@@ -61,6 +68,10 @@ public class EggBlockEntity extends BlockEntity {
     private final int[] buildSeen = new int[EggBuild.values().length];
     private boolean built;
     @Nullable private EggBuild build;
+    /** How often it heard each kind of work in its last third ({@link EggCalling}), and when it last did (memory only). */
+    private final Map<String, Integer> heard = new HashMap<>();
+    private final Map<String, Long> heardAt = new HashMap<>();
+    private final EggEars ears = new EggEars(this);
     /** Whether the cold slows it at the moment. */
     private boolean cold;
 
@@ -89,6 +100,8 @@ public class EggBlockEntity extends BlockEntity {
         this.built = false;
         this.build = null;
         this.cold = false;
+        this.heard.clear();
+        this.heardAt.clear();
         if (keeper instanceof ServerPlayer p) learn(p);
         setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
@@ -108,6 +121,52 @@ public class EggBlockEntity extends BlockEntity {
 
     /** What warmth made of its build, once its second third is over. */
     public Optional<EggBuild> build() { return Optional.ofNullable(build); }
+
+    /** The game hands an egg the sounds near it, as it does a sculk sensor. */
+    @Override
+    public EggEars getListener() { return ears; }
+
+    /** Whether it is in its last third. */
+    boolean listens() { return data != null && built && EggBuild.over(progress); }
+
+    /** Counts work it hears. False if it has just heard the same. */
+    boolean hear(ServerLevel level, String job) {
+        long now = level.getGameTime();
+        Long last = heardAt.get(job);
+        if (last != null && now - last < EggCalling.EVERY && now >= last) return false;
+        heardAt.put(job, now);
+        heard.merge(job, 1, Integer::sum);
+        puff(level, net.minecraft.core.particles.ParticleTypes.NOTE, 1);
+        setChanged();
+        return true;
+    }
+
+    /** How often it has heard a job. */
+    public int hears(String job) { return heard.getOrDefault(job, 0); }
+
+    /** The job it would hatch with now. */
+    public Optional<String> calling() { return EggCalling.of(heard); }
+
+    private static boolean canDo(Genome body, String job) {
+        var r = NestJobs.ratings(Optional.of(body), Map.of()).get(job);
+        return r != null && r.pips() > 0;
+    }
+
+    /** The body as it will hatch. */
+    private Genome shaped() {
+        Genome body = gifted();
+        return build == null ? body : build.shape(body, PartDataLoader.INSTANCE);
+    }
+
+    private Component callingLine() {
+        String job = EggCalling.loudest(heard).orElse(null);
+        if (data == null) return Component.empty();
+        if (job == null) return Notify.text("breeding.calling.nothing_yet");
+        if (EggCalling.muddled(heard)) return Notify.text("breeding.calling.muddled");
+        return Notify.text(!canDo(shaped(), job) ? "breeding.calling.cant" : calling().isPresent() ? "breeding.calling.enough" : "breeding.calling.more", jobName(job));
+    }
+
+    private static Component jobName(String job) { return Component.translatable("primordia.ui.journal.pack.job." + job); }
 
     private void learn(ServerPlayer p) {
         found = 0;
@@ -192,10 +251,9 @@ public class EggBlockEntity extends BlockEntity {
         boolean coldNow = !built && EggBuild.of(spot).orElse(null) == EggBuild.BULKIER;
         int minutes = Math.max(1, (int) Math.ceil(EggBuild.ticksLeft(progress, warmNow, coldNow) / 1200.0));
         var line = Notify.text("breeding.land.left", minutes).append(" ");
-        if (!settled) return line.append(landLine(spot));
-        if (!built) return line.append(buildLine(spot));
-        line.append(landLine(spot));
-        return build != null && changes(build) ? line.append(" ").append(Notify.text("breeding.build." + build.id + ".took")) : line;
+        if (!LandGift.over(progress)) return line.append(landLine(spot)); // lightning may have settled it already
+        if (!EggBuild.over(progress)) return line.append(buildLine(spot));
+        return line.append(callingLine());
     }
 
     private Component buildLine(LandGift.Spot spot) {
@@ -247,7 +305,7 @@ public class EggBlockEntity extends BlockEntity {
 
         int crack = Math.min(2, egg.progress * 3 / BreedingRules.INCUBATION_TICKS);
         if (crack != state.getValue(EggBlock.HATCH)) {
-            level.setBlock(pos, state.setValue(EggBlock.HATCH, crack), 2);
+            level.setBlock(pos, state.setValue(EggBlock.HATCH, crack), 3); // comparators are told too
             level.playSound(null, pos, PrimordiaSounds.EGG_CRACK.get(), SoundSource.BLOCKS, 0.7f, 0.9f + level.random.nextFloat() * 0.2f);
         }
         if (egg.progress >= BreedingRules.INCUBATION_TICKS) egg.hatch(server, pos);
@@ -283,13 +341,16 @@ public class EggBlockEntity extends BlockEntity {
         if (took != null) {
             LandGift.Given given = took.give(body, PartDataLoader.INSTANCE);
             body = given.body();
-            LandGifts.mark(c.getPersistentData(), took, given.was());
+            if (!d.lines().contains(took.id)) LandGifts.mark(c.getPersistentData(), took, given.was()); // else it is its own now, and its young's
         }
         Genome shaped = build == null ? body : build.shape(body, PartDataLoader.INSTANCE);
         EggBuild grew = shaped.equals(body) ? null : build;
         if (grew != null) LandGifts.markBuild(c.getPersistentData(), body.maxRadius());
         body = shaped;
         c.setGenome(body);
+        Genome grown = body;
+        String called = calling().filter(j -> canDo(grown, j)).orElse(null);
+        if (called != null) c.work.setDays(Map.of(called, EggCalling.DAYS));
         c.setDwelling(dev.primordia.core.dwell.Dwelling.byId(d.born()));
         c.hatchYoung(BreedingRules.GROWTH_TICKS);
         c.setPersistenceRequired();
@@ -309,8 +370,9 @@ public class EggBlockEntity extends BlockEntity {
                 if (!PartDataLoader.INSTANCE.get(p.partId()).map(dev.primordia.core.voyage.SurveyRules::apexOnly).orElse(false))
                     Progression.unlockPart(owner, p.partId());
             Notify.event(owner, "pack", Optional.of(body), "breeding.egg_block_entity.hatchling_has_hatched_fragile", d.genome().name());
-            if (took != null) Notify.event(owner, "pack", Optional.of(body), "breeding.land." + took.id + ".hatched");
+            if (took != null) Notify.event(owner, "pack", Optional.of(body), "breeding.land." + took.id + (d.lines().contains(took.id) ? ".true" : ".hatched"));
             if (grew != null) Notify.event(owner, "pack", Optional.of(body), "breeding.build." + grew.id + ".hatched");
+            if (called != null) Notify.event(owner, "pack", Optional.of(body), "breeding.calling.hatched", jobName(called), EggCalling.DAYS, NestService.DAYS);
             if (CreatureEntity.packSize(owner) > CreatureEntity.packLimit(owner)) {
                 if (Nests.hasRoom(owner)) {
                     Nests.sendHome(owner, c);
@@ -342,6 +404,9 @@ public class EggBlockEntity extends BlockEntity {
         if (build != null) land.putString("Build", build.id);
         land.putInt("BuildLooks", buildLooks);
         land.putIntArray("BuildSeen", buildSeen);
+        CompoundTag sounds = new CompoundTag();
+        heard.forEach(sounds::putInt);
+        land.put("Heard", sounds);
         tag.put("Land", land);
     }
 
@@ -363,6 +428,9 @@ public class EggBlockEntity extends BlockEntity {
         build = EggBuild.byId(land.getString("Build")).orElse(null);
         buildLooks = land.getInt("BuildLooks");
         read(land.getIntArray("BuildSeen"), buildSeen);
+        heard.clear();
+        CompoundTag sounds = land.getCompound("Heard");
+        for (String job : NestRoles.ALL) if (sounds.getInt(job) > 0) heard.put(job, sounds.getInt(job));
     }
 
     private static void read(int[] from, int[] into) {

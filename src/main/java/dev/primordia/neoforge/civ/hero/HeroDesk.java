@@ -39,7 +39,6 @@ import dev.primordia.neoforge.skill.Learning;
 import dev.primordia.neoforge.skill.Skills;
 import dev.primordia.neoforge.skill.Talents;
 import dev.primordia.neoforge.stage.Stages;
-import dev.primordia.core.stage.StageFlow;
 import dev.primordia.core.genome.Genome;
 import java.util.Arrays;
 import dev.primordia.neoforge.network.PartyPayload;
@@ -110,6 +109,10 @@ public final class HeroDesk {
             }
             case GOVERNORS -> {
                 Duties.governors(p, m.id());
+                yield false;
+            }
+            case SEND -> {
+                Duties.senders(p, m.id(), m.perk());
                 yield false;
             }
             case SKILLS -> {
@@ -194,7 +197,7 @@ public final class HeroDesk {
 
     /** The skill page: the player's own sheet and those of their heroes, or nobody before there is a body to learn with. */
     public static SkillPagePayload skills(ServerPlayer p) {
-        String stage = StageFlow.furthest(Stages.current(p), Stages.progress(p).completed());
+        String stage = Stages.furthest(p);
         List<SkillPagePayload.Person> all = new ArrayList<>();
         List<Skill> open = Arrays.stream(Skill.values()).filter(s -> Learning.open(p, s)).toList();
         Genome own = Forms.genome(p).orElse(null);
@@ -239,6 +242,7 @@ public final class HeroDesk {
         if (Fainting.recovers(p.server, p.getUUID(), id)) return "hurt";
         Duty.Kind duty = Heroes.get(p.server, id).map(h -> h.duty().kind()).orElse(Duty.Kind.NONE);
         if (duty.leads() && Captains.party(p.server, id).isEmpty()) return "returns";
+        if (Heroes.get(p.server, id).filter(h -> h.duty().errand().isPresent() && h.duty().x() <= 0).isPresent()) return "walks";
         if (duty != Duty.Kind.NONE) return duty.id();
         var home = TribeSavedData.get(p.server).withMember(id);
         if (home.isPresent()) return Crews.leaders(p.server, home.get()).containsValue(id) ? "leads" : "home";

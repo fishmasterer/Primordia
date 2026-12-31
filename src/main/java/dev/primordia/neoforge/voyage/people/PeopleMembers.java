@@ -104,7 +104,7 @@ public final class PeopleMembers {
     private static final ServerScoped<Map<String, Optional<Genome>>> bodies = ServerScoped.of(HashMap::new); // memory-only: made again from the recipe
 
     /** The body a planet's people wear. */
-    static Optional<Genome> body(PlanetLevel level) {
+    public static Optional<Genome> body(PlanetLevel level) {
         return bodies.get().computeIfAbsent(level.dimension().location().toString(), k -> level.recipe().character().people()
                 .flatMap(pp -> PeopleLook.of(level.recipe(), pp, PartDataLoader.INSTANCE))
                 .or(() -> dev.primordia.neoforge.voyage.StarWars.body(level)));

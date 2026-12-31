@@ -410,6 +410,7 @@ public final class Primordia {
         dev.primordia.neoforge.tribe.CrewOrders.register();
         dev.primordia.neoforge.tribe.TownPeople.register();
         dev.primordia.neoforge.tribe.TribeGoals.register();
+        dev.primordia.neoforge.progress.StageDeeds.register();
         dev.primordia.neoforge.progress.FoundingSteps.register();
         dev.primordia.neoforge.civ.CivHints.register();
         dev.primordia.neoforge.civ.CivLessons.register();
@@ -508,9 +509,11 @@ public final class Primordia {
     private static void datapackSync(OnDatapackSyncEvent e) {
         var payload = dev.primordia.neoforge.content.ContentPipeline.INSTANCE.syncPayload();
         var tuning = dev.primordia.neoforge.civ.CivTuningFile.payload();
+        var moves = dev.primordia.neoforge.form.MoveTuningFile.payload();
         e.getRelevantPlayers().forEach(p -> {
             dev.primordia.neoforge.network.Net.send(p, payload);
             dev.primordia.neoforge.network.Net.send(p, tuning);
+            dev.primordia.neoforge.network.Net.send(p, moves);
         });
     }
 
@@ -650,6 +653,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.TribeSwapPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.BargainPayload.TYPE, dev.primordia.neoforge.network.BargainPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.BargainScreen.open(msg)));
+        r.playToClient(dev.primordia.neoforge.network.CityOfferPayload.TYPE, dev.primordia.neoforge.network.CityOfferPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.CityOfferScreen.open(msg)));
         r.playToClient(dev.primordia.neoforge.network.BargainNoPayload.TYPE, dev.primordia.neoforge.network.BargainNoPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.BargainScreen.refused(msg.why())));
         r.playToServer(dev.primordia.neoforge.network.BargainOfferPayload.TYPE, dev.primordia.neoforge.network.BargainOfferPayload.STREAM_CODEC,
@@ -685,6 +690,8 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.WayMark.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.CityMomentPayload.TYPE, dev.primordia.neoforge.network.CityMomentPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.CityMoment.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.VoyageMomentPayload.TYPE, dev.primordia.neoforge.network.VoyageMomentPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.VoyageMoment.told(msg)));
         r.playToServer(dev.primordia.neoforge.network.CityMomentPayload.Watch.TYPE, dev.primordia.neoforge.network.CityMomentPayload.Watch.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer p) dev.primordia.neoforge.civ.rival.CityMoments.watches(p, msg.on()); }));
         r.playToServer(dev.primordia.neoforge.network.UseStyleAbilityPayload.TYPE, dev.primordia.neoforge.network.UseStyleAbilityPayload.STREAM_CODEC,
@@ -751,6 +758,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.blow(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.CivTuningPayload.TYPE, dev.primordia.neoforge.network.CivTuningPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.civ.CivTuningFile.use(msg.json())));
+        r.playToClient(dev.primordia.neoforge.network.MoveTuningPayload.TYPE, dev.primordia.neoforge.network.MoveTuningPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.form.MoveTuningFile.use(msg.json())));
         r.playToClient(dev.primordia.neoforge.network.SyncContentPayload.TYPE, dev.primordia.neoforge.network.SyncContentPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncContent(msg, ctx));
         r.playToClient(SyncEvolutionPayload.TYPE, SyncEvolutionPayload.STREAM_CODEC,
@@ -954,6 +963,7 @@ public final class Primordia {
     private static void reloadListeners(AddReloadListenerEvent e) {
         e.addListener(dev.primordia.neoforge.content.ContentPipeline.INSTANCE);
         e.addListener(new dev.primordia.neoforge.civ.CivTuningFile());
+        e.addListener(new dev.primordia.neoforge.form.MoveTuningFile());
     }
 
     /** Dev commands for M1: /primordia spawn <preset>, /primordia dna add <n>, /primordia parts. */
