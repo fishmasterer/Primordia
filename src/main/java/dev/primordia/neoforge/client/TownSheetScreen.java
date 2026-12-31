@@ -46,8 +46,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * The sheet of a town or a city (docs/town-sheet.md). The player's own town is seen from above, and each of its five numbers hangs over the place
- * it belongs to: the Houses, the Granary, the Hall, a Guard Post and the Barracks. A click on one says why it moves and what can be done about it.
+ * The sheet of a town or a city (docs/town-sheet.md). The player's own town is seen from above, and each of its four numbers hangs over the place
+ * it belongs to: the Houses, the Granary, the Hall and a Guard Post. A click on one says why it moves and what can be done about it.
  * Its governor and marshal stand in front, what needs the player is at the top left and the money at the top right. A city is too far off to be
  * seen, so its numbers are a list. The arrows by the name go to the cities the town holds.
  */
@@ -287,6 +287,10 @@ public final class TownSheetScreen extends PlaceScreen {
                 else main(acts, "loop.go.vehicles", () -> TownTabs.go(HallDoors.VEHICLES));
             }
             case CITIES -> {
+                for (String way : List.of("force", "sway", "trade")) if (l.getCompound("Ways").contains(way)) {
+                    String how = l.getCompound("Ways").getString(way);
+                    bits.add(bits.size() - 1, new Bit(Tidepool.tr("loop.tag.cities." + way + "." + how), how.equals("open") ? GOOD : how.equals("half") ? GOLD : SOFT, "", 0, List.of(), false));
+                }
                 acts.add(FinePress.plaque(TownTabs.pageLabel(HallDoors.WAR_MAP), () -> TownTabs.go(HallDoors.WAR_MAP)));
                 if (!l.contains("CityId")) {
                     main(acts, "loop.go.atlas", () -> TownTabs.go(HallDoors.ATLAS));
@@ -343,8 +347,7 @@ public final class TownSheetScreen extends PlaceScreen {
             case PEOPLE -> new double[]{-2, -10};
             case FOOD -> new double[]{-7, -6};
             case LOYALTY -> new double[]{0, 0};
-            case SECURITY -> new double[]{2, 10};
-            case MILITIA -> new double[]{-7, 6};
+            default -> new double[]{2, 10};
         };
     }
 
@@ -583,8 +586,8 @@ public final class TownSheetScreen extends PlaceScreen {
                     acts.add(b);
                 }
             }
-            case SECURITY -> acts.addAll(List.of(go(k, HallDoors.ARMY, false), go(k, HallDoors.JOBS, true)));
-            case MILITIA -> acts.add(go(k, HallDoors.ARMY, true));
+            case DEFENDERS -> acts.addAll(List.of(go(k, HallDoors.JOBS, false), go(k, HallDoors.ARMY, true)));
+            default -> {} // only a city has these
         }
         LoopStep step = stepOf(picked);
         if (step != null) advise(step, bits, acts);
@@ -959,6 +962,7 @@ public final class TownSheetScreen extends PlaceScreen {
         return switch (s.row().kind()) {
             case LOYALTY, SECURITY -> part < 0.35 ? BAD : part < 0.5 ? GOLD : GOOD;
             case FOOD -> s.subN() < 1 ? BAD : GOOD;
+            case DEFENDERS -> s.sub().endsWith("fall") ? BAD : SOFT;
             default -> SOFT;
         };
     }
