@@ -695,6 +695,16 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.WayMark.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.CityMomentPayload.TYPE, dev.primordia.neoforge.network.CityMomentPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.CityMoment.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.EndingPayload.TYPE, dev.primordia.neoforge.network.EndingPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.EndingMoment.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.FallingStarPayload.TYPE, dev.primordia.neoforge.network.FallingStarPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.FallingStar.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.SpireLightPayload.TYPE, dev.primordia.neoforge.network.SpireLightPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.SpireLight.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.EndingChoicePayload.TYPE, dev.primordia.neoforge.network.EndingChoicePayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.EndingsScreen.told(msg)));
+        r.playToServer(dev.primordia.neoforge.network.EndingChoicePayload.Press.TYPE, dev.primordia.neoforge.network.EndingChoicePayload.Press.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer p) dev.primordia.neoforge.civ.EndingChoice.press(p, msg.what()); }));
         r.playToClient(dev.primordia.neoforge.network.GatePayload.TYPE, dev.primordia.neoforge.network.GatePayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.GateScenes.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.RivalShowPayload.TYPE, dev.primordia.neoforge.network.RivalShowPayload.STREAM_CODEC,
