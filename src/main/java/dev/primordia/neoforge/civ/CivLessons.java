@@ -23,6 +23,7 @@ import dev.primordia.core.journal.InstinctPrompts;
 import dev.primordia.core.journal.InstinctPrompts.Prompt;
 import dev.primordia.core.progress.CreatureGoals.Goal;
 import dev.primordia.core.stage.Stage;
+import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.act.GrandActs;
 import dev.primordia.neoforge.civ.rival.Atlas;
@@ -41,6 +42,7 @@ import dev.primordia.neoforge.network.LessonPayload;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.progress.Prompts;
 import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.tribe.Pledges;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.server.MinecraftServer;
@@ -239,6 +241,11 @@ public final class CivLessons {
         return data.held(t.id()) > 0 || data.atlas(t.id()).stream().anyMatch(c -> data.race(c).bars(t.id()).most() > 0);
     }
 
+    /** The nearest of the tribes round the city to work on that the town can still win over. */
+    private static Optional<RivalTribe> doorstep(MinecraftServer server, Town t) {
+        return Towns.workOn(server, t).flatMap(c -> Pledges.next(server, c.id(), t));
+    }
+
     static CivLesson.Facts facts(ServerPlayer p, Town t) {
         MinecraftServer server = p.server;
         TownSavedData data = TownSavedData.get(server);
@@ -256,7 +263,8 @@ public final class CivLessons {
         return new CivLesson.Facts(guide.town(), spring(p, t), held(server, t).size(), (int) all.stream().filter(b -> b.done() && b.kind() == TownBuilding.HOUSE).count(), works,
                 since > 0 && data.onlineDays(t.id()) >= since, yard, Money.fund(server, t.id()) >= price,
                 fleet.count(t.id(), false) + fleet.count(t.id(), true), extras.tally(DRIVEN), city, flag(server, t), RivalCityData.get(server).held(t.id()),
-                Journals.get(p).hasLearned(CivLesson.CITY.walk()), way);
+                Journals.get(p).hasLearned(CivLesson.CITY.walk()), way,
+                way.flatMap(w -> doorstep(server, t)).map(RivalTribe::name));
     }
 
     // ---- each second ----------------------------------------------------------------------------------------------------
@@ -366,7 +374,11 @@ public final class CivLessons {
             if (f.spring().get().haul() == Haul.HOME) return Optional.of(LessonPayload.light(t.name(), t.hall().dim(), t.hall().x(), t.hall().z()));
             return site(p.server, t).map(s -> LessonPayload.light(s.kind().displayName, s.dim(), s.x(), s.z()));
         }
-        if (l == CivLesson.CITY && f.picked().isPresent()) return Towns.workOn(p.server, t).map(c -> LessonPayload.light(c.name(), c.dim(), c.x(), c.z()));
+        if (l == CivLesson.CITY && f.picked().isPresent()) {
+            Optional<RivalTribe> near = f.city().filter(c -> !c.started()).flatMap(c -> doorstep(p.server, t));
+            if (near.isPresent()) return near.map(r -> LessonPayload.light(r.name(), r.camp().dim(), r.camp().x(), r.camp().z()));
+            return Towns.workOn(p.server, t).map(c -> LessonPayload.light(c.name(), c.dim(), c.x(), c.z()));
+        }
         return Optional.empty();
     }
 

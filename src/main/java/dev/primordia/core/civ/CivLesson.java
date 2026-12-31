@@ -73,9 +73,16 @@ public enum CivLesson {
      * @param held     cities the town holds
      * @param walked   the walk through the rival city's card was seen
      * @param picked   the way the player picked there
+     * @param doorstep the nearest of that city's own tribes that the town can still win over, which is the first step to it
      */
     public record Facts(TownSteps.State town, Optional<Spring> spring, int springs, int houses, Site works, boolean paid, Site yard, boolean afford, int vehicles, int driven,
-                        Optional<CivGuide.City> city, boolean flag, int held, boolean walked, Optional<Bar> picked) {}
+                        Optional<CivGuide.City> city, boolean flag, int held, boolean walked, Optional<Bar> picked, Optional<String> doorstep) {
+        /** With no tribe left to win at the city. */
+        public Facts(TownSteps.State town, Optional<Spring> spring, int springs, int houses, Site works, boolean paid, Site yard, boolean afford, int vehicles, int driven,
+                     Optional<CivGuide.City> city, boolean flag, int held, boolean walked, Optional<Bar> picked) {
+            this(town, spring, springs, houses, works, paid, yard, afford, vehicles, driven, city, flag, held, walked, picked, Optional.empty());
+        }
+    }
 
     /** Whether it can begin, the ones before it being done. */
     boolean moment(Facts f) {
@@ -148,6 +155,16 @@ public enum CivLesson {
     private static Goal city(Facts f, CivGuide.City c) {
         if (f.picked.isEmpty()) return c.started() || f.walked ? CivGuide.work(c, true) : goal("See how to win " + c.name() + ": look at its card on your Atlas");
         if (c.started()) return CivGuide.work(c, true);
+        if (f.doorstep.isPresent()) return goal(doorstep(f.picked.get(), f.doorstep.get()));
         return goal("Win " + c.name() + " " + CivGuide.firstMove(f.picked.get()));
+    }
+
+    /** How to win a tribe over so that its city's bar for that way moves. */
+    private static String doorstep(Bar way, String tribe) {
+        return switch (way) {
+            case SWAY -> "Play for the " + tribe + ", as you did in Tribe";
+            case TRADE -> "Bring the " + tribe + " goods they are short of";
+            case FORCE -> "Beat the fighters of the " + tribe + " in a raid";
+        };
     }
 }
