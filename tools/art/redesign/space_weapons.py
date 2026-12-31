@@ -36,24 +36,6 @@ def power(t):
     return 40 + 20 * t
 
 
-def beam_organ(t):
-    """A ribbed barrel lying along the back, with a coral lens at the front. I: one lens. II: a coil behind it.
-    III: two small side barrels."""
-    p = Part(name("beam_organ", t))
-    p.box("socket", [-2.5, -0.5, -4], [5, 1, 8], sh(BASE))
-    b = p.bone("barrel", pivot=(0, 1, 3))
-    p.box(b, [-2, 0.5, -2], [4, 4, 6], rings(ACCENT, DETAIL, 3))
-    p.box(b, [-1.5, 1, -6], [3, 3, 4], mat(STEEL, seam(CORAL, power(t)) if t >= 2 else None))
-    p.box(b, [-1, 1.5, -7], [2, 2, 1], sh(BASE, glow_all(CORAL_HI, power(t))))
-    p.box(b, [-0.5, 4.5, -1], [1, 1, 4], sh(BASE, glow_all(CORAL, power(t))))
-    if t >= 3:
-        for s in (-1, 1):
-            p.box(b, [s * 3 - 1, 1, -4], [2, 2, 6], mat(STEEL))
-            p.box(b, [s * 3 - 0.5, 1.5, -5], [1, 1, 1], sh(BASE, glow_all(CORAL_HI, power(t))))
-    p.clip("flare", 0.8, {"barrel": [(0, [0, 0, 0]), (0.12, [-10, 0, 0]), (0.8, [0, 0, 0])]}, loop=False)
-    finish(p, "DETAIL", 0.45, "space_weapons", 0.55, 0, False, min_w=64, glow=True)
-
-
 def rail_spine(t):
     """Two long steel rails held clear of the back, with a bone spike lying ready between them. I: short rails.
     II: a third clamp. III: longer rails, lit inside."""
@@ -70,27 +52,6 @@ def rail_spine(t):
     p.box(b, [-1.5, 0.5, -2], [3, 1, 5], sh(BASE))
     p.clip("flare", 1.2, {"rails": [(0, [0, 0, 0]), (0.15, [-16, 0, 0]), (1.2, [0, 0, 0])]}, loop=False)
     finish(p, "DETAIL", 0.45, "space_weapons", 0.55, 0, False, min_w=64, glow=t >= 3)
-
-
-def stun_gland(t):
-    """A round gland with a blue charge swimming in it, held between two horn prongs that point forward. I: one gland.
-    II: a second lobe. III: a taller gland, brighter still."""
-    p = Part(name("stun_gland", t))
-
-    def charge(face, x, y, fw, fh):
-        return lit(VOLT if (x + y) % 2 else VOLT_HI, power(t)) if face != "down" and 0 < x < fw - 1 and 0 < y < fh - 1 else None
-
-    p.box("socket", [-2.5, -0.5, -3], [5, 1, 7], sh(BASE))
-    b = p.bone("gland", pivot=(0, 0, 0))
-    p.box(b, [-2.5, 0.5, -2], [5, 3 + (t == 3), 4], sh(DETAIL, charge))
-    if t >= 2:
-        p.box(b, [-1.5, 0.5, 2], [3, 3, 3], sh(DETAIL, charge))
-    for s in (-1, 1):
-        chain(p, "prong" + ("l" if s < 0 else "r"), b, (s * 2, 2, -2), [(3, 1, 1, [-70, 0, 0]), (3, 1, 1, [-14, 0, s * 12])], lambda i, n: horn() if i else sh(ACCENT))
-    p.box(b, [-0.5, 2, -4], [1, 1, 1], sh(BASE, glow_all(VOLT_HI, power(t))))
-    p.clip("idle", 3.0, {"gland": [(0, [0, 0, 0]), (1.5, [-3, 0, 0]), (3.0, [0, 0, 0])]}, loop=True)
-    p.clip("flare", 0.8, {"gland": [(0, [0, 0, 0]), (0.12, [-14, 0, 0]), (0.8, [0, 0, 0])]}, loop=False)
-    finish(p, "DETAIL", 0.45, "space_weapons", 0.6, 0, False, min_w=64, glow=True)
 
 
 def shock_fan(t):
@@ -182,7 +143,7 @@ def arm_shock(t):
 
 if __name__ == "__main__":
     os.makedirs(kit.OUT, exist_ok=True)
-    for fn in (beam_organ, rail_spine, stun_gland, shock_fan, shock_horn, arm_edge, arm_breaker, arm_shock):
+    for fn in (rail_spine, shock_fan, shock_horn, arm_edge, arm_breaker, arm_shock):
         for tier in (1, 2, 3):
             fn(tier)
     kit.write_manifest()

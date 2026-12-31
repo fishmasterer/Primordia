@@ -191,71 +191,6 @@ def fungal_maw(t):
     finish(p, "MOUTH", 0.3, "nether2", view="nmouth", diet="HERBIVORE", min_w=64, glow=True)
 
 
-# ------------------------------------------------------------------------------------------------ Warp Gland
-
-def warp_gland(t):
-    """A cluster of swollen warped sacs on the back, veined with light, with vine tendrils curling up from the biggest
-    and a violet bead at each tip. I: one big sac, one small, one tendril. II: three sacs, two tendrils. III: five
-    sacs, three tendrils, brighter veins."""
-    p = Part(name("warp_gland", t))
-
-    def sac(face, x, y, fw, fh):
-        if face == "up":
-            return lit(WARP[0], 110 + 40 * t) if x in (1, fw - 2) and 0 < y < fh - 1 else hide(WARP, 1)
-        if face != "down" and y == fh // 2 and x % 2 == 0:
-            return lit(WARP[0], 110 + 40 * t)
-        return None
-
-    p.box("socket", [-2.5, -0.5, -5], [5, 1, 10], sh(BASE))
-    big = p.bone("sac0", pivot=(0, 0, 0))
-    p.box(big, [-2, 0.5, -2], [4, 3, 4], mat(WARP, sac))
-    p.box(big, [-1.5, 3.5, -1.5], [3, 1, 3], mat(WARP, sac))
-    small = [(-3.5, 0, 2)] if t == 1 else [(-3.5, 0, 2), (3, 0, 2)] if t == 2 else [(-3.5, 0, 3), (3, 0, 2), (0.5, -2.5, 2), (0.5, 2.5, 2)]
-    for i, (z, x, hgt) in enumerate(small):
-        b = p.bone(f"sac{i + 1}", pivot=(x, 0, z))
-        p.box(b, [x - 1.5, 0.5, z - 1.5], [3, hgt, 3], mat(WARP, sac))
-    curls = [(0, 10)] if t == 1 else [(-1, 10), (1, -14)] if t == 2 else [(-1, 10), (1, -14), (0, 26)]
-    clips = {}
-    for i, (x, lean) in enumerate(curls):
-        chain(p, f"vine{i}_", big, (x, 4.5, 0.5 - i), [(3, 1, 1, [-18, 0, lean]), (2 + t, 1, 1, [34, 0, lean]), (2, 1, 1, [44, 0, 0])],
-              lambda j, n: mat(WARP) if j < n - 1 else mat(WARP, lambda f, xx, y, fw, fh: lit(ENDER, 255) if f == "up" or y == 0 else None))
-        clips[f"vine{i}_0"] = [(0, [0, 0, 0]), (1.0, [6, 0, 5]), (2.0, [0, 0, 0]), (3.0, [-6, 0, -5]), (4.0, [0, 0, 0])]
-    clips["sac0"] = [(0, [0, 0, 0]), (2.0, [3, 0, 0]), (4.0, [0, 0, 0])]
-    p.clip("idle", 4.0, clips, loop=True)
-    finish(p, "DETAIL", 0.45, "nether2", 0.55, 0, False, min_w=64, glow=True)
-
-
-# ------------------------------------------------------------------------------------------------ Soul Howl
-# Worn under the throat (angle 180): +Y points down and out of the neck, -Z toward the head.
-
-def soul_howl(t):
-    """A throat drum: a pale pouch bound in bone hoops, slit down each side, with soul light showing through the slits.
-    II adds a second lobe and a third hoop; III adds a bone resonator prong each side and the whole pouch glows."""
-    p = Part(name("soul_howl", t))
-
-    def pouch(face, x, y, fw, fh):
-        if face in ("east", "west") and x % 2 == 1 and 0 < y:
-            return lit(SOUL_HI if y % 2 else SOUL, 170 + 40 * t)
-        if t >= 3 and face == "up" and (x + y) % 2 == 0:
-            return lit(SOUL, 200)
-        return None
-
-    b = p.bone("drum", pivot=(0, 0, 2))
-    p.box(b, [-2.5, 0, -3], [5, 3, 6], sh(ACCENT, pouch))
-    if t >= 2:
-        p.box(b, [-2, 3, -2], [4, 2, 4], sh(ACCENT, pouch))
-    for z in ((-2, 1) if t == 1 else (-2.5, -0.5, 1.5)):
-        p.box(b, [-3, 0.5, z], [6, 1, 1], horn())
-        for s in (-1, 1):
-            p.box(b, [s * 3 - 0.5, 0, z], [1, 3, 1], horn())
-    if t >= 3:
-        for s in (-1, 1):
-            chain(p, f"prong{'l' if s < 0 else 'r'}_", b, (s * 3, 1, -2.5), [(3, 1, 1, [-70, 0, s * -20]), (3, 1, 1, [-20, 0, 0])], lambda j, n: horn())
-    p.clip("flare", 1.0, {"drum": [(0, [0, 0, 0]), (0.15, [-16, 0, 0]), (0.7, [-12, 0, 0]), (1, [0, 0, 0])]})
-    p.clip("idle", 3.0, {"drum": [(0, [0, 0, 0]), (1.5, [-4, 0, 0]), (3.0, [0, 0, 0])]}, loop=True)
-    finish(p, "DETAIL", 0.4, "nether2", 0.86, 180, False, view="nthroat", min_w=64, glow=True)
-
-
 # ------------------------------------------------------------------------------------------------ Thermal Sails
 
 def thermal_sails(t):
@@ -297,7 +232,7 @@ def thermal_sails(t):
     finish(p, "WING", 0.75, "nether2", 0.62, 40, True, view="top", min_w=64, glow=True)
 
 
-ALL = [hollow_bones, magma_treads, fungal_maw, warp_gland, soul_howl, thermal_sails]
+ALL = [hollow_bones, magma_treads, fungal_maw, thermal_sails]
 
 if __name__ == "__main__":
     os.makedirs(kit.OUT, exist_ok=True)
