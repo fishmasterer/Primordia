@@ -170,7 +170,8 @@ final class PlanetSkyEffects extends DimensionSpecialEffects.OverworldEffects {
         if (m == null) {
             // The game's moon: always opposite the sun, its phase by the day, so it is lit from where a sun would be for that.
             double phase = level.getMoonPhase() / 8.0;
-            SkyBalls.draw(tesselator, at, SkyBall.moon(0, HOME_MOON, turn + 0.5, 0), PlanetHeavens.onPath(turn + phase, 0), day, plain, discs, clear);
+            if (level.dimension().location().toString().equals(SkyBall.HOME_FROM)) SkyBalls.draw(tesselator, at, SkyBall.home(), SkyBall.HOME_SUN, day, plain, discs, clear);
+            else SkyBalls.draw(tesselator, at, SkyBall.moon(0, HOME_MOON, turn + 0.5, 0), PlanetHeavens.onPath(turn + phase, 0), day, plain, discs, clear);
         } else {
             PlanetCharacter.Sky sky = m.heavens();
             double[] toSun = PlanetHeavens.onPath(turn, 0);

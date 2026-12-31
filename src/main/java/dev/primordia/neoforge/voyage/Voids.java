@@ -273,6 +273,7 @@ public final class Voids {
         if (!(p.getVehicle() instanceof ShipEntity ship) || ship.crippled() || ship.getControllingPassenger() != p) return;
         Optional<Planet> planet = Planets.at(p.level());
         if (planet.isEmpty()) return;
+        if (Errands.patrolled(p)) return; // an empire's patrol is about
         Random r = random(p.serverLevel());
         if (r.nextDouble() >= VoidRules.corsairChance(planet.get().ring(), ship.stats().found())) return;
         Optional<BlockPos> beacon = Voyage.Data.get(p.server).beacon(p.getUUID(), Planets.dim(p.level()));
@@ -706,8 +707,10 @@ public final class Voids {
             GUARD,
             /** One of another empire's ships, come to raid the planet: an ally the town paid, or an enemy of its owner's. */
             RAID,
-            /** A merchant: it fights nobody. */
-            TRADE
+            /** A merchant, or another unarmed ship on an errand: it fights nobody. */
+            TRADE,
+            /** One of a war fleet's or a patrol's on its errand, or one that sees settlers in: it fights whoever fires on them ({@link Errands}). */
+            WING
         }
 
         /** The empire whose ship it is, or "" for a Corsair's and the Gloam's raiders. */
@@ -780,7 +783,7 @@ public final class Voids {
             this.spec = NpcShips.of(kind);
             var yard = e.core() ? List.<dev.primordia.core.voyage.ship.ShipLayout>of() : EmpireYards.offers(server, empireId, e);
             dress(yard.isEmpty() ? dev.primordia.core.voyage.ship.Yards.gloam(r) : yard.get(kind == ShipKind.MERCHANT ? yard.size() - 1 : 0));
-            setCustomName(Notify.text("voyage.fleet." + (duty == Duty.GUARD ? "guard" : duty == Duty.RAID ? "raid" : kind.id), e.name()));
+            setCustomName(Notify.text("voyage.fleet." + (duty == Duty.GUARD ? "guard" : duty == Duty.RAID ? "raid" : kind.id), Errands.bare(e)));
             arm();
         }
 
@@ -1010,7 +1013,10 @@ public final class Voids {
             int was = knockedPips();
             boolean hit = fight(source, amount);
             if (hit && source.getEntity() instanceof ServerPlayer by) {
-                if (!corsair()) EmpireFleets.struck(this, by);
+                if (!corsair()) {
+                    EmpireFleets.struck(this, by);
+                    Voyage.town(by).ifPresent(t -> Errands.struck(this, t.id())); // words alone don't count
+                }
                 lastBy = by.getUUID();
                 int now = knockedPips();
                 if (now > was) claim.hit(team(by), now - was, level().getGameTime()); // the claim counts system damage

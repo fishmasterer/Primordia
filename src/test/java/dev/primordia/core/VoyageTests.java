@@ -3,6 +3,7 @@ package dev.primordia.core;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.stage.StageRules;
 import dev.primordia.core.voyage.CrewRules;
+import dev.primordia.core.voyage.HomeStar;
 import dev.primordia.core.voyage.EmpireJob;
 import dev.primordia.core.voyage.Climate;
 import dev.primordia.core.voyage.Badges;
@@ -15,6 +16,7 @@ import dev.primordia.core.voyage.SpecimenRules;
 import dev.primordia.core.voyage.Temperament;
 import dev.primordia.core.voyage.BeltRules;
 import dev.primordia.core.civ.mood.TownMood;
+import dev.primordia.core.voyage.ColonyAdvice;
 import dev.primordia.core.voyage.ColonyIncome;
 import dev.primordia.core.voyage.ColonyMood;
 import dev.primordia.core.voyage.SpiceRules;
@@ -103,6 +105,7 @@ public final class VoyageTests {
         shipDesigns();
         shipParts();
         colonies();
+        homeStar();
         climate();
         marks();
         sculpting();
@@ -822,6 +825,13 @@ public final class VoyageTests {
         Outpost packed = o;
         for (int i = 0; i < 20; i++) packed = packed.add(stand(works, plots.get(i)));
         check("20 Works on a Living world made 84, and under 10 by the new rules without Houses", ColonyIncome.old(packed, moon, Living, vents, false, 0, 0, false) == 84 && ColonyIncome.made(packed, moon, Living, vents, false, 50, 2) < 10);
+        var tower = dev.primordia.core.civ.TownBuilding.WATCHTOWER;
+        check("a Works is shown by a House, a House by a Works and a Hall away from it", a.neighbours(ColonyRules.RINGS).contains(ColonyAdvice.spots(o.add(stand(B, a)), works, vents).get(0))
+                && a.neighbours(ColonyRules.RINGS).contains(ColonyAdvice.spots(alone, B, vents).get(0)) && !a.neighbours(ColonyRules.RINGS).contains(ColonyAdvice.spots(alone, hall, vents).get(0)));
+        check("no plot is shown twice, nor one that is built on", ColonyAdvice.spots(alone, tower, vents).size() == plots.size() - 1 && !ColonyAdvice.spots(alone, tower, vents).contains(a));
+        check("a colony opens on what needs the player most", ColonyAdvice.most(99, 100, true, 0, 3, T0) == ColonyAdvice.Step.WORLD && ColonyAdvice.most(75, 100, false, 0, 3, T0) == ColonyAdvice.Step.SPICE
+                && ColonyAdvice.most(74, 100, false, 0, 3, T0) == ColonyAdvice.Step.BUILD && ColonyAdvice.most(0, 0, false, 1, 0, T0) == ColonyAdvice.Step.QUIET
+                && ColonyAdvice.most(0, 100, false, 2, 0, T0) == ColonyAdvice.Step.WORLD && ColonyAdvice.most(0, 100, false, 2, 0, Living) == ColonyAdvice.Step.SPICE);
         java.util.function.ToDoubleFunction<Outpost> heads = x -> TownMood.target(ColonyMood.rows(x, T0, 0, 0));
         check("a Hall lifts the mood, more beside a House, and a Works lowers it, more beside a Hall", heads.applyAsDouble(o.add(stand(hall, a))) == 55
                 && heads.applyAsDouble(o.add(stand(hall, a)).add(stand(B, next))) == 58 && heads.applyAsDouble(alone) == 47
@@ -990,6 +1000,41 @@ public final class VoyageTests {
         check("a turret halves it and two stop it", Threats.loss(16, 1, false, 10) == 2 && Threats.loss(16, 2, false, 10) == 0 && Threats.loss(16, 2, true, 10) == 0);
         check("only blights come to Living land", Threats.at(Threats.Kind.RAID, TerraRules.Stage.LIVING) == Threats.Kind.BLIGHT && Threats.at(Threats.Kind.RAID, TerraRules.Stage.SETTLED) == Threats.Kind.RAID);
         check("full stakes risk the store", Threats.loss(16, 0, true, 1) == 16);
+    }
+
+    /** Room for newcomers: at the home star each town counts for itself, and its jobs pay the way out. */
+    static void homeStar() {
+        UUID first = new UUID(0, 1), later = new UUID(0, 2);
+        String hush = "primordia:hush";
+        var T0 = TerraRules.Stage.BARREN;
+        Outpost a = Outpost.found(first, hush, hush, 0, 64, 0, 1), a2 = Outpost.found(first, hush, hush, 600, 64, 0, 2).withNumber(2), b = Outpost.found(later, hush, hush, 100, 64, 0, 9);
+        List<Outpost> all = List.of(b, a2, a);
+        check("each town's oldest is awake at the home star", HomeStar.awake(all, a, T0, true) && HomeStar.awake(all, b, T0, true) && !HomeStar.awake(all, a2, T0, true));
+        check("anywhere else the oldest of all", HomeStar.awake(all, a, T0, false) && !HomeStar.awake(all, b, T0, false) && !HomeStar.awake(all, b, TerraRules.Stage.SETTLED, false));
+        check("a town doesn't fill a planet for another", HomeStar.refusal(List.of(a), later, T0, 96, 0, 1500).isEmpty());
+        check("but it fills its own room", HomeStar.refusal(List.of(a), first, T0, 700, 0, 1500).equals(Optional.of(ColonyRules.Refusal.TOWN_FULL))
+                && HomeStar.refusal(List.of(a), first, TerraRules.Stage.SETTLED, 700, 0, 1500).isEmpty());
+        check("96 blocks from another town, 256 from your own", HomeStar.refusal(List.of(a), later, T0, 95, 0, 1500).equals(Optional.of(ColonyRules.Refusal.TOWN_TOO_CLOSE))
+                && HomeStar.refusal(List.of(a), first, TerraRules.Stage.SETTLED, 255, 0, 1500).equals(Optional.of(ColonyRules.Refusal.TOWN_TOO_CLOSE)));
+        check("a planet with no ground left says so, and one with no edge never does", HomeStar.refusal(List.of(a), later, T0, 10, 0, 60).equals(Optional.of(ColonyRules.Refusal.NO_GROUND))
+                && HomeStar.refusal(List.of(a), later, T0, 10, 0, 0).equals(Optional.of(ColonyRules.Refusal.TOWN_TOO_CLOSE)));
+        for (TerraRules.Stage s : TerraRules.Stage.values()) check(s.title + " says whose room it is", s == TerraRules.Stage.SHELTERED || s.gives(true).contains("ach town"));
+
+        java.util.Set<String> planets = java.util.Set.of(hush, "primordia:selke", "primordia:the_end");
+        EmpireJob salt = new EmpireJob(EmpireJob.Kind.DELIVER, "moonsalt", 8, 16, 5), pepper = new EmpireJob(EmpireJob.Kind.DELIVER, "emberpepper", 8, 24, 5);
+        check("a first drive reaches the home star's spice and life", HomeStar.near(salt, planets) && HomeStar.near(new EmpireJob(EmpireJob.Kind.SURVEY, hush, 2, 16, 6), planets));
+        check("and nothing further", !HomeStar.near(pepper, planets) && !HomeStar.near(new EmpireJob(EmpireJob.Kind.SURVEY, "primordia:scald", 2, 24, 6), planets)
+                && !HomeStar.near(new EmpireJob(EmpireJob.Kind.CHART, "7", 1, 16, 5), planets) && !HomeStar.near(new EmpireJob(EmpireJob.Kind.CORSAIRS, "near", 3, 24, 6), planets));
+        EmpireJob begun = new EmpireJob(EmpireJob.Kind.CORSAIRS, "near", 3, 24, 6).counted(2);
+        check("the job with nothing done gives way", HomeStar.givesWay(List.of(pepper, begun)) == 0 && HomeStar.givesWay(List.of(begun, pepper, pepper)) == 2);
+        check("a planet two towns share is steady, one town's two colonies aren't", HomeStar.shared(all) && !HomeStar.shared(List.of(a, a2)) && !HomeStar.shared(List.of()));
+        Climate high = Climate.begin(hush, List.of(), 0).withGauges(50, 50, 50), steady = high;
+        for (int i = 0; i < 9; i++) steady = steady.steady().dawn(List.of(), 0, 1, false);
+        check("so nine dawns with no life leave it", steady.equals(high));
+
+        FoodWeb.Census herd = land(1, List.of(count("cow", 4), count("sheep", 5)), List.of(count("wolf", 4)), 0, 1);
+        check("a lift from the smallest herd empties the row, from a bigger one not", FoodWeb.filled(FoodWeb.rows(List.of(herd.without("cow", "")))) == 0
+                && FoodWeb.filled(FoodWeb.rows(List.of(herd.without("sheep", "")))) == 1 && herd.without("", "hunter").stalkers() == 0);
     }
 
     static void colonies() {

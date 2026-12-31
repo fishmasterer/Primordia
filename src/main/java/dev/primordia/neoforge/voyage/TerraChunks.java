@@ -251,7 +251,15 @@ public final class TerraChunks {
     static void refresh(MinecraftServer server, String planetId) {
         Planets.get(planetId).ifPresent(p -> {
             Queue q = queues.get().get(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(p.dimension())));
-            if (q != null) q.waiting.addAll(q.loaded);
+            if (q == null) return;
+            // Round its colonies first, where somebody may be watching it turn (VoyageMoments).
+            List<Outpost> near = Climates.colonies(server, planetId);
+            it.unimi.dsi.fastutil.longs.LongArrayList all = new it.unimi.dsi.fastutil.longs.LongArrayList(q.loaded);
+            Map<Long, Double> away = new HashMap<>();
+            for (long c : all) away.put(c, near.stream().mapToDouble(o -> o.distanceSq(ChunkPos.getX(c) * 16 + 8, ChunkPos.getZ(c) * 16 + 8)).min().orElse(0));
+            all.sort((a, b) -> Double.compare(away.get(a), away.get(b)));
+            q.waiting.clear();
+            q.waiting.addAll(all);
         });
     }
 

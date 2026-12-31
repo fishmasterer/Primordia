@@ -60,7 +60,7 @@ import java.util.UUID;
  * Nest raids. At night, while a level 2+ owner is within 128 blocks of their home Nest, there is a 10% chance
  * (never two nights running) that a species they've angered comes for the Nest's food. Raiders are announced 30
  * seconds ahead and take one stack of food if they reach the Nest. Beating them off or impressing their leader
- * pays DNA; allied wild creatures nearby join in. No blocks are harmed.
+ * pays DNA. After the first raid, one of them may go for an egg instead ({@link EggThieves}); allied wild creatures nearby join in. No blocks are harmed.
  */
 public final class Raids {
     private Raids() {}
@@ -81,6 +81,11 @@ public final class Raids {
         final long arriveAt;
         /** The side a Scout saw them on, as an angle in the x-z plane; NaN when nobody did, and they come from all round. */
         double side = Double.NaN;
+        /** Whether one of them may go for an egg: not in a player's first raid. The one that does, the egg it wants (null: none any more) and where it came from. */
+        public boolean wantsEggs;
+        @Nullable public CreatureEntity thief;
+        @Nullable public BlockPos egg;
+        Vec3 thiefFrom = Vec3.ZERO;
         public final List<CreatureEntity> raiders = new ArrayList<>();
         /** Drowned that came along to a Reef Nest: they don't count for how it ends, and leave with it. */
         public final List<Mob> pests = new ArrayList<>();
@@ -126,7 +131,8 @@ public final class Raids {
         });
         // Raiders left over from a raid that no longer exists (a restart) don't come back.
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
-            if (!e.getLevel().isClientSide() && e.getEntity().getTags().contains(RAIDER_TAG) && !raiderIds.get().contains(e.getEntity().getUUID())) {
+            if (!e.getLevel().isClientSide() && e.getEntity().getTags().contains(RAIDER_TAG) && !raiderIds.get().contains(e.getEntity().getUUID())
+                    && !(e.getEntity() instanceof CreatureEntity c && EggThieves.returns(c))) {
                 e.setCanceled(true);
             }
         });
@@ -197,6 +203,7 @@ public final class Raids {
         if (seen) warningTicks *= dev.primordia.core.nest.NestScouting.WARNING;
         Raid r = new Raid(owner.getUUID(), level.dimension(), nest.getBlockPos(), species, name, genome,
                 RaidRules.raiders(Evolution.get(owner).level()), WorldClock.now(owner.server) + warningTicks);
+        r.wantsEggs = NestFeatures.get(owner).lastRaidDay() != NestProgress.NEW.lastRaidDay();
         if (seen) r.side = level.getRandom().nextDouble() * Math.PI * 2;
         active.get().put(owner.getUUID(), r);
         Notify.Toast.of("alert.raid").title("nest.raids.raiders_are_coming_for", name)
@@ -209,6 +216,7 @@ public final class Raids {
 
     public static void tickAll(MinecraftServer server) {
         for (Raid r : List.copyOf(active.get().values())) tick(server, r);
+        EggThieves.tick(server);
     }
 
     private static void tick(MinecraftServer server, Raid r) {
@@ -252,7 +260,7 @@ public final class Raids {
         if (now > r.arriveAt + RaidRules.GIVE_UP_TICKS) { end(server, r, Outcome.GAVE_UP, nest); return; }
         for (int i = 0; i < r.raiders.size(); i++) {
             CreatureEntity c = r.raiders.get(i);
-            if (!c.isAlive() || c.isRemoved()) continue;
+            if (!c.isAlive() || c.isRemoved() || EggThieves.seeks(level, r, c, now)) continue; // a thief is the last of them, so taking it out here skips nobody
             if (c.position().distanceToSqr(centre) <= RaidRules.REACH * RaidRules.REACH) {
                 end(server, r, Outcome.FOOD_TAKEN, nest);
                 return;
@@ -378,6 +386,7 @@ public final class Raids {
             raiderIds.get().add(c.getUUID());
             level.addFreshEntity(c);
         }
+        EggThieves.arrive(level, r);
         if (r.raiders.isEmpty()) { // no water or no way for them to come by
             active.get().remove(r.owner);
             return;
@@ -446,6 +455,7 @@ public final class Raids {
 
     public static void stopping(MinecraftServer server) {
         for (Raid r : List.copyOf(active.get().values())) end(server, r, Outcome.CALLED_OFF, null);
+        EggThieves.stopping();
         reset();
     }
 
@@ -453,6 +463,22 @@ public final class Raids {
     public static void reset() {
         active.get().clear();
         raiderIds.get().clear();
+        EggThieves.reset();
+    }
+
+    /** {@code c} is no raider any more, and stays about as one of the wild. */
+    static void leaves(CreatureEntity c) {
+        c.removeTag(RAIDER_TAG);
+        raiderIds.get().remove(c.getUUID());
+    }
+
+    /** Whether {@code c} came with a Nest raid that is still about. */
+    public static boolean raiding(CreatureEntity c) { return raiderIds.get().contains(c.getUUID()); }
+
+    /** Whether {@code c} is on its way to an egg. */
+    static boolean wantsEgg(CreatureEntity c) {
+        for (Raid r : active.get().values()) if (r.thief == c && r.egg != null && r.routedAt < 0) return true;
+        return false;
     }
 
     static boolean isRaider(Entity e) {

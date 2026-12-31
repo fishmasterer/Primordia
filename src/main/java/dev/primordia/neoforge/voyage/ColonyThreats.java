@@ -714,7 +714,7 @@ public final class ColonyThreats {
     }
 
     public static boolean forTestsWaiting(Outpost o) {
-        return strikes.get().containsKey(Climates.landKey(o));
+        return waiting(o);
     }
 
     /** The raiders in the world for a colony's threat, or none before anybody got there. */

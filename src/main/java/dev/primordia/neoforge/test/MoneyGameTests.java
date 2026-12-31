@@ -207,6 +207,39 @@ public final class MoneyGameTests {
         helper.succeed();
     }
 
+    /** With a Market a route names two posts and sells at the one that pays more; without one the second doesn't count. */
+    @GameTest(template = "floor", batch = "money_route_two", timeoutTicks = 100)
+    public static void aMarketsRouteSellsAtTheBetterPost(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        UUID town = UUID.randomUUID();
+        String hush = "primordia:hush";
+        var spice = Empires.wants(server, hush).stream().filter(sp -> sp != dev.primordia.core.voyage.Spice.DUSTROOT).findFirst().orElseThrow();
+        // The first post is the planet's own, which never buys its spice: only Hush's pays.
+        Outpost plain = Outpost.found(town, spice.planet, spice.planet, 0, 100, 0, WorldClock.day(server)).withSells(spice.planet).withAlso(hush);
+        Outpost market = plain.add(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.MARKET, dev.primordia.core.civ.CityPlan.plots(dev.primordia.core.voyage.ColonyRules.RINGS).get(0), UUID.randomUUID(), true));
+        List<String> bought = new java.util.ArrayList<>();
+        java.util.function.Consumer<dev.primordia.api.event.SpiceRouteEvent> hear = e -> { if (e.getTown().equals(town)) bought.add(e.getPost()); };
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(hear);
+        try {
+            helper.assertTrue(plain.buyers().equals(List.of(spice.planet)) && market.buyers().equals(List.of(spice.planet, hush)), "Two posts take a Market");
+            Empires.forTestsClearGlut(server, hush);
+            Voyage.Data.get(server).putOutpost(plain);
+            Empires.forTestsStored(server, plain, 8);
+            Outposts.forTestsDawn(server, plain, 1);
+            helper.assertTrue(Money.fund(server, town) == 0 && bought.isEmpty(), "Without a Market the second post isn't tried");
+            Voyage.Data.get(server).putOutpost(market);
+            Outposts.forTestsDawn(server, market, 1);
+            helper.assertTrue(Money.fund(server, town) > 0 && bought.equals(List.of(hush)), "With one it sells there, and the sale names who bought: " + bought);
+            helper.assertTrue(Outposts.forTestsSaved(market).equals(market) && Outposts.forTestsSaved(plain.withAlso("")).also().isEmpty(), "Both posts are saved");
+        } finally {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(hear);
+            Outposts.forTestsForget(server, town);
+            Empires.forTestsForget(server, town, town);
+            Money.forget(server, town, town);
+        }
+        helper.succeed();
+    }
+
     /** Someone already in Civilization or Voyage hears once that prices changed; anyone earlier never needs to. */
     @GameTest(template = "floor", batch = "money_notice", timeoutTicks = 100)
     public static void theChangeIsToldOnce(GameTestHelper helper) {

@@ -72,6 +72,8 @@ public class EggBlockEntity extends BlockEntity implements GameEventListener.Pro
     private final Map<String, Integer> heard = new HashMap<>();
     private final Map<String, Long> heardAt = new HashMap<>();
     private final EggEars ears = new EggEars(this);
+    /** The species that carried it off from a Nest ({@code nest.EggThieves}), "" for none. */
+    private String takenBy = "";
     /** Whether the cold slows it at the moment. */
     private boolean cold;
 
@@ -100,11 +102,47 @@ public class EggBlockEntity extends BlockEntity implements GameEventListener.Pro
         this.built = false;
         this.build = null;
         this.cold = false;
+        this.takenBy = "";
         this.heard.clear();
         this.heardAt.clear();
         if (keeper instanceof ServerPlayer p) learn(p);
         setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    /** Raiders of {@code species} have it now: it has some time left yet, so that its keeper can come for it. */
+    public void takenBy(String species) {
+        takenBy = species;
+        progress = dev.primordia.core.nest.EggThiefRules.held(progress, BreedingRules.INCUBATION_TICKS);
+        setChanged();
+    }
+
+    public String takenBy() { return takenBy; }
+
+    /** Goes on from what an egg was elsewhere ({@code saveWithoutMetadata}, or an item's {@link #stackAsItIs}). */
+    public void resume(CompoundTag as, HolderLookup.Provider registries) {
+        loadCustomOnly(as, registries);
+        if (level == null) return;
+        setChanged();
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    /** Set down again from an item, by {@code by}: one won back from thieves goes on from where it was. */
+    public void setDown(ItemStack stack, EggData data, @Nullable Player by) {
+        start(data, by);
+        var as = stack.get(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA);
+        if (as == null || level == null) return;
+        resume(as.copyTag(), level.registryAccess());
+        takenBy = "";
+        keeper = by == null ? null : by.getUUID();
+        if (by instanceof ServerPlayer p) learn(p);
+    }
+
+    /** The egg as an item that goes on from where it was once it is set down. */
+    public ItemStack stackAsItIs(HolderLookup.Provider registries) {
+        ItemStack stack = stackFor(data);
+        saveToItem(stack, registries);
+        return stack;
     }
 
     /** Test hook: jump the incubation forward. */
@@ -326,6 +364,7 @@ public class EggBlockEntity extends BlockEntity implements GameEventListener.Pro
     public CreatureEntity hatch(ServerLevel level, BlockPos pos) {
         if (data == null) return null;
         EggData d = data;
+        boolean theirs = !takenBy.isEmpty() && dev.primordia.neoforge.nest.EggThieves.keep(level, pos, takenBy);
         data = null; // the block's drops are empty from here on
         level.removeBlock(pos, false);
         level.playSound(null, pos, PrimordiaSounds.EGG_HATCH_BIG.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
@@ -354,14 +393,20 @@ public class EggBlockEntity extends BlockEntity implements GameEventListener.Pro
         c.setDwelling(dev.primordia.core.dwell.Dwelling.byId(d.born()));
         c.hatchYoung(BreedingRules.GROWTH_TICKS);
         c.setPersistenceRequired();
-        if (owner != null) {
+        if (theirs) {
+            // Those who took it raise it: it is one of the wild, and can be won over like any other.
+        } else if (owner != null) {
             c.tame(owner);
         } else if (keeper != null) {
             c.setTame(true, true);
             c.setOwnerUUID(keeper);
         }
-        c.setOrder(Order.FOLLOW);
+        if (!theirs) c.setOrder(Order.FOLLOW);
         level.addFreshEntity(c);
+        if (theirs) {
+            if (owner != null) Notify.event(owner, "pack", Optional.of(body), "nest.thief.hatched_theirs", d.genome().name());
+            return c;
+        }
         dev.primordia.neoforge.nest.NestCare.hatched(level, pos, keeper);
 
         if (owner != null) {
@@ -394,6 +439,7 @@ public class EggBlockEntity extends BlockEntity implements GameEventListener.Pro
                 .result().ifPresent(t -> tag.put("Egg", t));
         if (keeper != null) tag.putUUID("Keeper", keeper);
         tag.putInt("Progress", progress);
+        if (!takenBy.isEmpty()) tag.putString("TakenBy", takenBy);
         CompoundTag land = new CompoundTag();
         land.putBoolean("Settled", settled);
         if (gift != null) land.putString("Gift", gift.id);
@@ -417,6 +463,7 @@ public class EggBlockEntity extends BlockEntity implements GameEventListener.Pro
                 .result().orElse(null) : null;
         keeper = tag.hasUUID("Keeper") ? tag.getUUID("Keeper") : null;
         progress = tag.getInt("Progress");
+        takenBy = tag.getString("TakenBy");
         CompoundTag land = tag.getCompound("Land");
         settled = !tag.contains("Land") || land.getBoolean("Settled"); // an egg set down before there was any of this hatches as it was laid
         gift = LandGift.byId(land.getString("Gift")).orElse(null);

@@ -88,8 +88,9 @@ public enum CivLesson {
      * The city the town won and should see to.
      *
      * @param governed a building was placed there, or a hero governs it
+     * @param builds   it takes a building now. One whose wards lie in ruins doesn't, and a hero can govern it all the same
      */
-    public record Won(String name, int distance, String direction, boolean governed) {}
+    public record Won(String name, int distance, String direction, boolean governed, boolean builds) {}
 
     /** The ruler who came because of the first city won, and whether they were heard. */
     public record Visit(String ruler, int distance, String direction, boolean heard) {}
@@ -130,8 +131,9 @@ public enum CivLesson {
      * What there is once a city is won.
      *
      * @param knows the town held a city before any of this came in, so no ruler comes and no first move
+     * @param awaited a ruler or their first move can come at a dawn. While none can, the lessons go on without them
      */
-    public record Nation(Optional<Won> won, Optional<Visit> visit, Optional<Move> move, boolean knows, Reach reach) {
+    public record Nation(Optional<Won> won, Optional<Visit> visit, Optional<Move> move, boolean knows, boolean awaited, Reach reach) {
         public static final Nation NONE = new Nation(Optional.empty(), Optional.empty(), Optional.empty());
 
         public Nation(Optional<Won> won, Optional<Visit> visit, Optional<Move> move) {
@@ -139,7 +141,7 @@ public enum CivLesson {
         }
 
         public Nation(Optional<Won> won, Optional<Visit> visit, Optional<Move> move, boolean knows) {
-            this(won, visit, move, knows, Reach.NONE);
+            this(won, visit, move, knows, true, Reach.NONE);
         }
     }
 
@@ -235,12 +237,20 @@ public enum CivLesson {
         };
     }
 
+    /** Whether the next one goes ahead of it: there is no wellspring or shore, or no ruler who could come. It opens as soon as there is. */
+    private boolean passed(Facts f) {
+        return switch (this) {
+            case WELLSPRING, SAIL -> !moment(f);
+            case RULER, HOLD -> !moment(f) && !f.nation.awaited;
+            default -> false;
+        };
+    }
+
     /**
-     * The one open now: the first that isn't {@code done}, if its moment has come. Only a wellspring or a shore that isn't there is passed over. Seeing how
-     * the stage can end takes a glance, so {@link #ENDINGS} waits for nothing but a lesson up to {@link #HOLD} that is open.
+     * The one open now: the first that isn't {@code done} or {@code passed} over, if its moment has come. Seeing how the stage can end takes a glance, so {@link #ENDINGS} waits for nothing but a lesson up to {@link #HOLD} that is open.
      */
     public static Optional<CivLesson> open(Facts f, Predicate<CivLesson> done) {
-        Optional<CivLesson> next = Arrays.stream(values()).filter(l -> !done.test(l) && !((l == WELLSPRING || l == SAIL) && !l.moment(f))).findFirst().filter(l -> l.moment(f));
+        Optional<CivLesson> next = Arrays.stream(values()).filter(l -> !done.test(l) && !l.passed(f)).findFirst().filter(l -> l.moment(f));
         return next.filter(l -> l.ordinal() <= HOLD.ordinal()).or(() -> Optional.of(ENDINGS).filter(l -> !done.test(l) && l.moment(f))).or(() -> next);
     }
 
@@ -265,7 +275,7 @@ public enum CivLesson {
             case GOVERN -> {
                 Won w = f.nation.won.orElseThrow();
                 yield goal(w.distance > AT_CITY ? w.name + " builds nothing by itself. See to it: " + w.distance + " blocks " + w.direction
-                        : "Use " + w.name + "'s Hall: place a building, or let a hero govern");
+                        : w.builds ? "Use " + w.name + "'s Hall: place a building, or let a hero govern" : w.name + " can't build yet. Use its Hall to let a hero govern");
             }
             case RULER -> {
                 Visit v = f.nation.visit.orElseThrow();

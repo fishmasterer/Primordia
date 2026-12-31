@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.nest.EggThiefRules;
 import dev.primordia.core.breeding.BreedingRules;
 import dev.primordia.core.breeding.Inheritance;
 import dev.primordia.core.breeding.EggBuild;
@@ -33,6 +34,7 @@ public final class BreedingTests {
         landGifts();
         eggBuilds();
         eggCallings();
+        eggThieves();
         System.out.println("BreedingTests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -229,6 +231,15 @@ public final class BreedingTests {
     }
 
     /** The hatchery, part three: the job an egg hears. */
+    static void eggThieves() {
+        check("thieves: never in a first raid, and never the leader alone", !EggThiefRules.comes(false, 5) && !EggThiefRules.comes(true, 1) && EggThiefRules.comes(true, 2));
+        int all = BreedingRules.INCUBATION_TICKS;
+        check("thieves: an egg they have keeps five minutes, and loses nothing before that", EggThiefRules.held(all - 1, all) == all - 6000 && EggThiefRules.held(4000, all) == 4000 && EggThiefRules.held(0, all) == 0);
+        check("thieves: that is still in its last third", EggThiefRules.held(all, all) >= all / 3 * 2);
+        check("thieves: they stop far off, or after a minute shut in", EggThiefRules.stops(56, 0) && EggThiefRules.stops(3, 1200) && !EggThiefRules.stops(55, 1199));
+        check("thieves: eggs out of their sight are further off than a Nest warms", EggThiefRules.NEAR > 2 && EggThiefRules.NEAR < dev.primordia.core.nest.RaidRules.SPAWN_MIN);
+    }
+
     static void eggCallings() {
         check("calling: nothing heard, no job", EggCalling.of(java.util.Map.of()).isEmpty() && EggCalling.loudest(java.util.Map.of()).isEmpty() && !EggCalling.muddled(java.util.Map.of()));
         check("calling: ten times is enough", EggCalling.of(java.util.Map.of("guard", 10)).orElse("").equals("guard") && EggCalling.of(java.util.Map.of("guard", 9)).isEmpty());
