@@ -28,6 +28,8 @@ import dev.primordia.neoforge.civ.rival.CityTalk;
 import dev.primordia.neoforge.civ.rival.Dealings;
 import dev.primordia.neoforge.civ.rival.Demands;
 import dev.primordia.neoforge.civ.rival.RivalActs;
+import dev.primordia.core.civ.rival.WayIn;
+import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.neoforge.civ.rival.Opinions;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -171,6 +173,35 @@ public final class CivilizationGameTests {
             helper.assertTrue(took == with + 15 && rest == with + 15, "Both as before: " + took + ", " + rest);
             Opinions.change(server, one, t.id(), 30);
             helper.assertTrue(Opinions.of(server, two, t.id()) == rest, "What the town does for its own is nothing to the rest");
+            helper.assertTrue(dev.primordia.neoforge.faction.Relations.data(server).sides(dev.primordia.core.faction.Side.CITY).isEmpty(), "No city has a number of its own: one written by mistake would be averaged away at the next load");
+        } finally {
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "civilizations_defenders")
+    public static void aCitysDefendersAndItsThreeWays(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p.getUUID(), AWAY);
+        try {
+            RivalCity c = city(helper, t, "Defended", 0, 20);
+            var made = dev.primordia.neoforge.civ.war.Defences.city(server, c.id()).orElseThrow();
+            int all = dev.primordia.neoforge.civ.war.Defences.ofCity(server, c.id());
+            helper.assertTrue(made.soldiers() == c.guards(0) && made.citizens() == 20 && all == made.sum() && all >= c.guards(0) + 1, "Its garrison and a few of its people: " + made + ", " + all);
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Defences.of(server, t.id()) >= 0 && dev.primordia.neoforge.civ.war.Defences.ofCity(server, t.id()) == 0, "A town is no city");
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Defences.holds(server, t.id()).isEmpty(), "No raid is announced");
+            // Who is laid up defends nothing.
+            RivalCityData.get(server).put(c.withHurt(3, 99999, 0));
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Defences.ofCity(server, c.id()) < all, "Fewer while three are hurt");
+            var ways = dev.primordia.neoforge.civ.rival.WaysIn.of(server, c.id(), t.id());
+            helper.assertTrue(ways.get(Bar.FORCE) == WayIn.SHUT, "A town with no soldiers has no way in by Force: " + ways);
+            setRelation(helper, c, t, 30);
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.WaysIn.of(server, c.id(), t.id()).get(Bar.TRADE) == WayIn.OPEN, "A friend may trade");
+            setRelation(helper, c, t, -30);
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.WaysIn.of(server, c.id(), t.id()).get(Bar.TRADE) == WayIn.SHUT, "Who it dislikes may not");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.WaysIn.of(server, UUID.randomUUID(), t.id()).values().stream().allMatch(w -> w == WayIn.SHUT), "No such city");
         } finally {
             cleanUp(helper, t);
         }
