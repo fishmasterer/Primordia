@@ -19,6 +19,7 @@ with no scene yet, or a player with staged moments off, gets its ring, its card 
 | `GREET` | `EmpireHails.meet`, at a town's first contact with an empire | Whoever spoke to it, and members near them. Over play, with no card | Never |
 | `KILN` | `PlanetLife.rekindle` and `useWaymark`, once a town lights it, before the forge speaks | Whoever lit it, and members within 96 blocks. The town's others, and the first time ever everyone who is on, get a gold star in their sky (`KilnFlare`) | Always |
 | `WOKEN` | `Kiln.use`, when the Kindling wakes one more of the Gloam's worlds, and `Kiln.finish` for whoever of the town wasn't there for the fifth | Members within 96 blocks of the ship. At the fifth the others get its card, whenever they are next on | The fifth. One to four play its last 3 seconds |
+| `RAID` | `ColonyThreats`, each second of a Gloam raid | Whoever is there for the fight: when they come, when a thief begins on the store, and when it is over. Over play, with a card the first time | Never |
 
 ## A star is won
 
@@ -47,6 +48,13 @@ or for its card where scenes are off (`VoyageMoment.then`).
 
 `core/moment/WakeBeats` and `client/WorldWokenView`, all of it over the whole screen: the beam, the white light that runs round the planet with green land behind
 it (`MapBodies.changing`, `BallLook.woken`), and those woken before it, lit behind. The green is only the scene's: the galaxy map shows a planet as its recipe has it.
+
+## The Gloam raid a colony
+
+`core/moment/RaidBeats` and `client/moment/RaidScene`. The `GLOAM` ring runs in from 48 blocks, and the lamps go out with it. That is only in the player's own light
+map (`RaidScene.dark`, read by `PlanetSkyEffects`): no block changes, 30% of the lamps' light is left and the night's own light is untouched. Raiders have
+red eyes. When a thief hangs over the store, crates go up a red beam: eight stand for a quarter of the store. Beaten, it falls past the houses and the lamps
+burn again one by one. If it got away with something, a low bell sounds and they stay out until the next dawn there, or 20 minutes at most.
 
 ## The shared frame
 

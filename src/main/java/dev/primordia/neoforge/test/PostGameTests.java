@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.neoforge.network.VoyageMomentPayload;
+import dev.primordia.core.moment.RaidBeats;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.Troop;
@@ -277,6 +279,7 @@ public final class PostGameTests {
                 helper.assertTrue(GloamRaids.forTestsLog(server, town).colony().isEmpty() && s.spice() < 60, "On its day it comes: " + s.spice());
                 p.teleportTo(s.level, 2.5, 100, 0.5, 0, 0);
                 for (int raid = 0; raid < 2; raid++) {
+                    int told = raids(p).size();
                     Climates.forTestsStrike(server, s.colony, Threats.Kind.GLOAM);
                     ColonyThreats.forTestsSecond(server);
                     var party = ColonyThreats.forTestsParty(s.colony);
@@ -285,6 +288,10 @@ public final class PostGameTests {
                         ColonyThreats.forTestsParty(s.colony).forEach(c -> { if (c.isAlive()) c.kill(); });
                         ColonyThreats.forTestsSecond(server);
                     }
+                    var seen = raids(p).subList(told, raids(p).size());
+                    helper.assertTrue(seen.get(0).level() == RaidBeats.Phase.COMES.ordinal() && seen.get(seen.size() - 1).level() == RaidBeats.Phase.WON.ordinal()
+                            && seen.stream().filter(m -> m.level() == RaidBeats.Phase.COMES.ordinal()).count() == 1 && !seen.get(seen.size() - 1).extra().getString("Theirs").isEmpty() && seen.stream().noneMatch(VoyageMomentPayload::takesView),
+                            "Whoever is there sees the dark come once, and the thief fall: " + seen);
                     helper.assertTrue(!ColonyThreats.forTestsWaiting(s.colony) && GloamRaids.forTestsLog(server, town).wins() == 1, "Beaten, and one counts a day: " + GloamRaids.forTestsLog(server, town));
                 }
                 helper.assertTrue(GloamRaids.forTestsRising(server, town, 3) == 3, "One win thins nothing");
@@ -293,6 +300,10 @@ public final class PostGameTests {
                 throw e;
             }
         }).thenExecute(end).thenSucceed();
+    }
+
+    private static List<VoyageMomentPayload> raids(ServerPlayer p) {
+        return dev.primordia.neoforge.voyage.VoyageMoments.forTestsSent(p).stream().filter(m -> m.what() == dev.primordia.core.moment.VoyageBeats.Kind.RAID).toList();
     }
 
     /** With somebody there they stand by the Outpost block, shoot at the raid, and those who fall are hurt after it. */

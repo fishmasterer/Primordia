@@ -7,6 +7,7 @@ import dev.primordia.neoforge.client.moment.CityMoment;
 import dev.primordia.neoforge.client.moment.VoyageMoment;
 import dev.primordia.neoforge.voyage.VoyageMoments;
 import dev.primordia.core.moment.LightRing;
+import dev.primordia.core.moment.RaidBeats;
 import com.mojang.logging.LogUtils;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.TownBuilding;
@@ -681,6 +682,12 @@ final class VehicleShots {
             s.await(() -> !VoyageMoment.on(), 600);
         }
         s.step(5, null, () -> VoyageMoment.forShotsWhole = false);
+        // A Gloam raid, over play. Its lamps go dark only on a planet: here are the ring, the eyes, the beam and the fall.
+        s.step(100, null, () -> server(mc, p -> from(p, 6, 5, -RING - 60, 0, 6, -RING - 40)));
+        for (var phase : List.of(RaidBeats.Phase.COMES, RaidBeats.Phase.PULLS, RaidBeats.Phase.WON)) {
+            s.step(1, null, () -> server(mc, p -> VoyageMoments.forShotsRaid(p, p.blockPosition().offset(-6, -5, 20), phase)));
+            for (int i = 1; i <= 2; i++) s.step(phase == RaidBeats.Phase.PULLS ? 45 : 24, "raid-" + phase.name().toLowerCase(java.util.Locale.ROOT) + "-" + i, () -> { });
+        }
     }
 
     /** The first two cities answer to nobody again. */

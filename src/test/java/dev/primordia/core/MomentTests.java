@@ -4,6 +4,7 @@ import dev.primordia.core.civ.Ending;
 import dev.primordia.core.anim.CityPoses;
 import dev.primordia.core.moment.CityBeats;
 import dev.primordia.core.moment.GreetBeats;
+import dev.primordia.core.moment.RaidBeats;
 import dev.primordia.core.moment.KilnBeats;
 import dev.primordia.core.moment.StarBeats;
 import dev.primordia.core.moment.WakeBeats;
@@ -61,6 +62,7 @@ public final class MomentTests {
         cities();
         stars();
         greetings();
+        raids();
         kiln();
         wakes();
         voyage();
@@ -274,6 +276,22 @@ public final class MomentTests {
             check(stand + " after " + heard + ": they come and go without jumps, apart and clear of the pilot", ok && open);
         }
         check("their light is out before they leave", GreetBeats.light(GreetBeats.LEAVE) == 0 && GreetBeats.light(0) == 0 && GreetBeats.light(6) > 0.99);
+    }
+
+    /** A Gloam raid over play: the dark comes in with its ring, leaves a floor of light, and lifts lamp by lamp. */
+    private static void raids() {
+        var ring = new LightRing(0, 0, 0, RaidBeats.FAR, LightRing.LEADS, LightRing.seconds(RaidBeats.FAR), true);
+        check("the lamps go out with the ring, and some light is left", RaidBeats.comes(ring, 0) == 0 && RaidBeats.comes(ring, ring.starts() + ring.lasts()) == 1 && RaidBeats.FLOOR >= 0.25);
+        for (int n : new int[]{0, 1, 7, RaidBeats.LAMPS}) {
+            boolean ok = RaidBeats.back(n, 0) > 0.99 && RaidBeats.back(n, RaidBeats.BACK) < 0.01;
+            for (double t = 0; t < RaidBeats.BACK; t += 0.05) ok &= RaidBeats.back(n, t + 0.05) <= RaidBeats.back(n, t) + 1e-9;
+            check(n + " lamps: they come back and stay", ok);
+        }
+        check("the nearest lamp burns first", RaidBeats.lit(0, 9, 0.6) == 1 && RaidBeats.lit(8, 9, 0.6) == 0);
+        check("the dark ends a way out", RaidBeats.reach(0) == 1 && RaidBeats.reach(RaidBeats.FAR) == 1 && RaidBeats.reach(RaidBeats.FAR + RaidBeats.FADES) == 0);
+        check("crates stand for the share, a quarter at most", RaidBeats.crates(0, 60) == 0 && RaidBeats.crates(1, 400) == 1 && RaidBeats.crates(15, 60) == RaidBeats.CRATES && RaidBeats.crates(60, 60) == RaidBeats.CRATES && RaidBeats.crates(8, 64) == 4 && RaidBeats.crates(3, 0) == 0);
+        check("a crate goes up once", RaidBeats.crate(1, 0) < 0 && RaidBeats.crate(0, 0) == 0 && RaidBeats.crate(0, RaidBeats.RISES) < 0);
+        check("a raider falls all the way", RaidBeats.falls(0) == 0 && RaidBeats.falls(RaidBeats.FALLS) == 1 && RaidBeats.falls(9) == 1);
     }
 
     /** A city changes hands: its pictures, its crowds and its light, for each way of winning it. */
