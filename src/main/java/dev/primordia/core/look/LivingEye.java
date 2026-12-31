@@ -16,12 +16,11 @@ import java.util.function.Function;
  *
  * <p>A part has living eyes when its model holds the pieces: bones {@code iris}, {@code pupil}, {@code lid}, {@code lid_line} and
  * {@code lid_low} with one cube each, which only say where their colours are on the sheet, and by their width how broad an iris and a pupil
- * are. Beads beside it ({@code beads}) go when it shuts. Sizes here are in pixels of an eye that is
- * {@link #W} wide and {@link #H} tall.
+ * are. An iris as wide as the eye fills it and stays, so only the pupil moves. A pupil may be of several cubes: they keep their places
+ * to one another. Hair on the upper lid ({@code lash}) goes up and down with it. Beads beside it ({@code beads}) go when it shuts. Sizes here are in pixels of the eye.
  */
 final class LivingEye {
-    static final double W = 4, H = 3;
-    private static final List<String> PIECES = List.of("iris", "pupil", "lid", "lid_line", "lid_low");
+    private static final List<String> PIECES = List.of("iris", "pupil", "lid", "lid_line", "lid_low", "lash");
     /** How far of its height the upper lid comes down; the lower one meets it there. */
     private static final double REACH = 0.84;
 
@@ -113,38 +112,65 @@ final class LivingEye {
      * @param size  the size of an eye pixel, in blocks
      * @param pad   how thick the hide behind it is, in blocks: an eye that stands off the head has no air under it
      * @param lidless whether nothing covers it while it is awake: it is nearly all iris then, as a fish's
-     * @param skin  a piece's place in the atlas, by its name
+     * @param skin  a cube's place in the atlas
      */
-    static void add(List<OrientedBox> out, OrientedBox white, double size, Look look, Vec3 target, double pad, boolean lidless, Function<String, Skin> skin) {
-        double w = 2 * white.hx() / size, half = w / 2, top = H / 2, front = white.hz() / size;
+    static void add(List<OrientedBox> out, PartArt art, OrientedBox white, double size, Look look, Vec3 target, double pad, boolean lidless, Function<GeoModel.Cube, Skin> skin) {
+        double w = 2 * white.hx() / size, h = 2 * white.hy() / size, half = w / 2, top = h / 2, front = white.hz() / size;
+        GeoModel.Cube eye = cube(art, "eye");
+        double k = eye.px().y() / eye.size().y(); // sheet pixels to one of the model's
         Vec3 to = target.sub(white.center());
         double f = Math.max(0.35 * to.length(), Math.max(1e-6, to.dot(white.az())));
         // What is behind an eye, it can't look at: the pupil comes back to the middle.
         double sees = clamp(1 + to.dot(white.az()) / Math.max(1e-6, to.length()), 0, 1);
-        double x = sees * clamp(to.dot(white.ax()) / f, -1, 1) * (half - 0.95), y = sees * clamp(to.dot(white.ay()) / f, -1, 1) * 0.5;
-        if (pad > 0.1 * size) box(out, white, size, 0, 0.1, -front - pad / size / 2 + 0.05, w + 0.2, H + 0.3, pad / size, 0, skin.apply("lid"));
+        double x = sees * clamp(to.dot(white.ax()) / f, -1, 1) * (half - 0.95), y = sees * clamp(to.dot(white.ay()) / f, -1, 1) * (top - 1);
+        Skin hide = skin.apply(cube(art, "lid"));
+        if (pad > 0.1 * size) box(out, white, size, 0, 0.1, -front - pad / size / 2 + 0.05, w + 0.2, h + 0.3, pad / size, 0, hide);
         if (look.up < 0.9) {
-            Skin iris = skin.apply("iris"), pupil = skin.apply("pupil");
-            double broad = lidless ? w - 0.9 : width(iris) > 1.5 ? 3 : 2.1, dark = 0.75 * width(pupil) * look.pupil;
-            rect(out, white, size, x, y, Math.max(broad, dark + 0.6), H, front + 0.03, half, iris);
-            rect(out, white, size, x, y - 0.1, dark, 2.2, front + 0.08, half, pupil);
+            GeoModel.Cube iris = cube(art, "iris");
+            List<GeoModel.Cube> pupil = art.geo().bone("pupil").orElseThrow().cubes();
+            double l = 1e9, r = -1e9, b = 1e9, t = -1e9;
+            for (GeoModel.Cube c : pupil) {
+                l = Math.min(l, c.origin().scale(k).x());
+                r = Math.max(r, c.origin().scale(k).x() + c.px().x());
+                b = Math.min(b, c.origin().scale(k).y());
+                t = Math.max(t, c.origin().scale(k).y() + c.px().y());
+            }
+            // It opens and closes across its narrow side; one that is as broad as it is tall, all round.
+            double kx = 0.75 * (r - l <= t - b ? look.pupil : 1), ky = 2.2 / 3 * (r - l >= t - b ? look.pupil : 1), dark = (r - l) * kx;
+            boolean full = iris.px().x() >= eye.px().x();
+            double broad = full ? w : lidless ? w - 0.9 : iris.px().x() > 1.5 ? iris.px().x() : 2.1;
+            rect(out, white, size, full ? 0 : x, full ? 0 : y, Math.max(broad, dark + 0.6), full || iris.px().y() <= 1 ? h : iris.px().y(), front + 0.03, half, top, skin.apply(iris));
+            if (full) { // it stays clear of the edge, so its shape is seen
+                x *= 0.6 * Math.max(0.4, half - dark / 2 - 0.2) / (half - 0.95);
+                y *= Math.max(0.1, top - (t - b) * ky / 2) / Math.max(0.1, top - 1) * 0.6;
+            }
+            for (GeoModel.Cube c : pupil) {
+                Vec3 mid = c.origin().scale(k).add(c.px().scale(0.5));
+                rect(out, white, size, x + (mid.x() - (l + r) / 2) * kx, y - 0.1 + (mid.y() - (b + t) / 2) * ky, c.px().x() * kx, c.px().y() * ky, front + 0.08, half, top, skin.apply(c));
+            }
         }
         if (lidless && look.up < 0.1) return;
-        double down = look.up * REACH * H, low = Math.max(look.low * (1 - REACH) * H, look.up > 0.9 ? (1 - REACH) * H : 0), lean = look.up > 0.8 ? 0 : look.tilt, deep = 0.9, lid = front - 0.15;
-        if (Math.abs(lean) < 1 || down <= 0.35) box(out, white, size, 0, top + 0.55 - (down + 0.55) / 2, lid, w + 0.4, Math.max(0.9, down + 0.55), deep, 0, skin.apply("lid"));
+        double down = look.up * REACH * h, low = Math.max(look.low * (1 - REACH) * h, look.up > 0.9 ? (1 - REACH) * h : 0), lean = look.up > 0.8 ? 0 : look.tilt, deep = 0.9, lid = front - 0.15;
+        if (Math.abs(lean) < 1 || down <= 0.35) box(out, white, size, 0, top + 0.55 - (down + 0.55) / 2, lid, w + 0.4, Math.max(0.9, down + 0.55), deep, 0, hide);
         else { // its upper edge stays level while the fold leans
-            box(out, white, size, 0, top + 0.1, lid - 0.02, w + 0.4, 0.9, deep, 0, skin.apply("lid"));
-            box(out, white, size, 0, top - 0.2 - (down - 0.35) / 2, lid, w + 0.4, down - 0.05, deep, lean, skin.apply("lid"));
+            box(out, white, size, 0, top + 0.1, lid - 0.02, w + 0.4, 0.9, deep, 0, hide);
+            box(out, white, size, 0, top - 0.2 - (down - 0.35) / 2, lid, w + 0.4, down - 0.05, deep, lean, hide);
         }
-        box(out, white, size, 0, top - down, lid + 0.03, w + 0.4, 0.38, deep, lean, skin.apply("lid_line"));
-        if (low > 0.12) box(out, white, size, 0, -top + low / 2 - 0.1, lid - 0.05, w + 0.1, low + 0.2, deep, 0, skin.apply("lid_low"));
+        box(out, white, size, 0, top - down, lid + 0.03, w + 0.4, 0.38, deep, lean, skin.apply(cube(art, "lid_line")));
+        art.geo().bone("lash").ifPresent(hair -> {
+            for (GeoModel.Cube c : hair.cubes()) {
+                Vec3 at = c.origin().scale(k).add(c.px().scale(0.5));
+                box(out, white, size, at.x(), top - down + at.y(), lid + 0.4 - at.z(), c.px().x(), c.px().y(), c.px().z(), lean, skin.apply(c));
+            }
+        });
+        if (low > 0.12) box(out, white, size, 0, -top + low / 2 - 0.1, lid - 0.05, w + 0.1, low + 0.2, deep, 0, skin.apply(cube(art, "lid_low")));
     }
 
-    private static double width(Skin s) { return s.uv()[22] - s.uv()[20]; }
+    private static GeoModel.Cube cube(PartArt art, String bone) { return art.geo().bone(bone).orElseThrow().cubes().get(0); }
 
     /** A flat piece on the white, cut off at its edges. */
-    private static void rect(List<OrientedBox> out, OrientedBox on, double size, double x, double y, double w, double h, double z, double half, Skin skin) {
-        double x0 = Math.max(-half, x - w / 2), x1 = Math.min(half, x + w / 2), y0 = Math.max(-H / 2, y - h / 2), y1 = Math.min(H / 2, y + h / 2);
+    private static void rect(List<OrientedBox> out, OrientedBox on, double size, double x, double y, double w, double h, double z, double half, double top, Skin skin) {
+        double x0 = Math.max(-half, x - w / 2), x1 = Math.min(half, x + w / 2), y0 = Math.max(-top, y - h / 2), y1 = Math.min(top, y + h / 2);
         if (x1 - x0 > 0.05 && y1 - y0 > 0.05) {
             box(out, on, size, (x0 + x1) / 2, (y0 + y1) / 2, z, x1 - x0, y1 - y0, 0.06, 0, skin);
             OrientedBox b = out.remove(out.size() - 1);

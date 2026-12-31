@@ -20,14 +20,19 @@ public record PartArt(String partId, GeoModel geo, Img texture, Img mask, Img gl
     /** The colours an iris may have: an animal's ambers, browns, greens and greys. */
     private static final int[] IRIS = {0xC98F2E, 0xB8742A, 0x7A4A22, 0xD0A038, 0x8C8A3A, 0x6F8794};
 
+    /** The colours of the eyes that are mostly iris (a bone {@code hues}): bright ones too, for they are what is seen of the face. */
+    private static final int[] HUES = {0xE09A18, 0x3C9A60, 0x3F88C4, 0xCC4A26, 0x7450B0, 0xDCBE2C, 0x24989A, 0xB43048, 0x8CB02C, 0xC8742A};
+
     /** A creature's own eye colour: drawn by its seed from those that aren't the colour of its hide. */
-    public static int iris(int hide, long seed) {
-        int from = (int) Math.floorMod(seed ^ seed >>> 17 ^ seed >>> 41, (long) IRIS.length);
-        for (int i = 0; i < IRIS.length; i++) {
-            int c = IRIS[(from + i) % IRIS.length], r = (c >> 16 & 255) - (hide >> 16 & 255), g = (c >> 8 & 255) - (hide >> 8 & 255), b = (c & 255) - (hide & 255);
+    public static int iris(int hide, long seed) { return iris(IRIS, hide, seed); }
+
+    private static int iris(int[] of, int hide, long seed) {
+        int from = (int) Math.floorMod(seed ^ seed >>> 17 ^ seed >>> 41, (long) of.length);
+        for (int i = 0; i < of.length; i++) {
+            int c = of[(from + i) % of.length], r = (c >> 16 & 255) - (hide >> 16 & 255), g = (c >> 8 & 255) - (hide >> 8 & 255), b = (c & 255) - (hide & 255);
             if (r * r + g * g + b * b > 70 * 70) return c;
         }
-        return IRIS[from];
+        return of[from];
     }
 
     /** Mask channel per pixel: 0 base, 1 accent, 2 detail, 3 fixed, 4 iris (white in the mask), -1 clear. */
@@ -83,7 +88,7 @@ public record PartArt(String partId, GeoModel geo, Img texture, Img mask, Img gl
      */
     public Img colour(int[][] ramps, String pattern, long seed) {
         boolean carry = !partId.contains("mouth") && !partId.contains("eyes");
-        int[] iris = Ramp.of(iris(ramps[0][Ramp.MID], seed));
+        int[] iris = Ramp.of(iris(geo.bone("hues").isPresent() ? HUES : IRIS, ramps[0][Ramp.MID], seed));
         Img out = new Img(texture.w(), texture.h());
         for (int y = 0; y < texture.h(); y++) {
             for (int x = 0; x < texture.w(); x++) {
