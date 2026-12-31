@@ -2543,6 +2543,7 @@ public class EditorScreen extends Screen implements Slides {
             if (!adds.isEmpty()) lines.add(adds);
             else if (lines.isEmpty() && changes.isEmpty()) lines.add(Tidepool.tr(part.stats().speed() != 0 || part.stats().jump() != 0 ? "editor.plays.small"
                     : part.moves().isEmpty() && part.diet() == dev.primordia.core.progress.Diet.NONE && part.abilities().isEmpty() ? "editor.plays.looks" : "editor.plays.same"));
+            dev.primordia.core.companion.SenseRules.of(part).ifPresent(s -> lines.add(Tidepool.tr(s.key())));
             lines.add(Tidepool.tr("editor.plays.adds_complexity", part.complexity()));
         }
         // Beside the panel, or under it where there is room for that.
