@@ -254,6 +254,8 @@ public final class GiftedWorldGameTests {
         FurnaceBlockEntity f = furnace(helper, new BlockPos(6, 2, 6), 2);
         BlockPos mid = new BlockPos(2, 3, 2), at = helper.absolutePos(mid);
         helper.startSequence().thenIdle(10).thenExecute(() -> {
+            // Until the new room is dark this is tried again each tick, and the coal burns on meanwhile.
+            TestLight.settle(level, helper.absolutePos(new BlockPos(0, 2, 0)), helper.absolutePos(new BlockPos(4, 5, 4)));
             helper.assertTrue(level.getMaxLocalRawBrightness(at) == 0, "It is dark: " + level.getMaxLocalRawBrightness(at));
             helper.assertTrue(Blocks.WHEAT.defaultBlockState().canSurvive(level, at), "Wheat stands in the dark");
             for (BlockPos b : BlockPos.betweenClosed(1, 3, 1, 3, 3, 3)) helper.setBlock(b, Blocks.WHEAT);
