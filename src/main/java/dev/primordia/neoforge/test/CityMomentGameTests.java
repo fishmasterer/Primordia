@@ -29,9 +29,13 @@ public final class CityMomentGameTests {
         static Field of(GameTestHelper helper, int offset) {
             RivalCity c = RivalCityGameTests.city(helper, offset);
             var level = helper.getLevel();
-            for (int i = 0; i < 400 && RivalCityWorld.lay(level, c) == null; i++) java.util.concurrent.locks.LockSupport.parkNanos(1_000_000); // its ground is read a bit at a time
+            var site = RivalCityWorld.lay(level, c);
+            for (int i = 0; i < 400 && site == null; i++) {
+                java.util.concurrent.locks.LockSupport.parkNanos(1_000_000); // its ground is read a bit at a time
+                site = RivalCityWorld.lay(level, c);
+            }
             c = RivalCityData.get(level.getServer()).get(c.id()).orElseThrow();
-            helper.assertTrue(c.placed(), "The city stands");
+            helper.assertTrue(c.placed(), "The city stands: " + site);
             ServerPlayer p = TestPlayers.survival(helper);
             TestPlayers.ready(p);
             Town t = new Town(UUID.randomUUID(), p.getUUID(), "Watchton", new Town.Hall(level.dimension().location().toString(), c.x() + 900, c.y(), c.z()), TownStyle.MERCANTILE, 14, 0);
@@ -57,6 +61,7 @@ public final class CityMomentGameTests {
         void over() {
             CityMoments.watches(p, false);
             RivalCityWorld.forget(p.server, city.id());
+            for (int up = 1; up <= 2; up++) p.serverLevel().removeBlock(new net.minecraft.core.BlockPos(city.x(), city.y() + up, city.z()), false); // its bell stone, so that the ground is free for another run
             TownSavedData.get(p.server).remove(town.id());
         }
     }
