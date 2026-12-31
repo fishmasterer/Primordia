@@ -7,7 +7,8 @@
  "cost": 60,
  "reach": 0.5,
  "stats": {
-  "perception": 3
+  "perception": 3,
+  "attack": 1
  },
  "unlock": {
   "type": "mob",
@@ -16,5 +17,8 @@
  "display": {
   "type": "primordia:glow",
   "power": 2
- }
+ },
+ "abilities": [
+  "primordia:intimidate"
+ ]
 }

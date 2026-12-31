@@ -205,3 +205,13 @@ glides there. Its feet, shadow and light go with it. Only the picture moves: way
 Left out: anyone ridden or riding, gliding, hanging, burrowed or on a battlefield, and players' own bodies. One that goes down stays where it was drawn. A foot that
 is inside a wall all the same stays level with the others (`LevelGround`). `KeepClearTests` stands wild species in every direction by a wall, a ledge, in a corner and on a
 hillside; `KeepClearPreview` draws them before and after.
+
+## Parts from Minecraft's mobs
+
+A mob you would know anywhere teaches a part of its own (`"unlock": {"type": "mob", "mob": "minecraft:fox"}`), drawn in `tools/art/redesign/fine_mobs.py`
+and moved by `core/look/MobPieces.java`. Its own part comes before the ones it shares with others (`MobParts.ownFirst`), and breeding two of a gentle kind
+teaches it for sure (`MobParts.bred`). `MobBalanceTests` compares each with every other part at tier I. A new one fails the tests if:
+
+- another part, or two others together, give the same or more for the same price and complexity;
+- it gives the same or more than a part that was worth having, for the same price or less;
+- it buys more of any stat per point of complexity than today's best detail or body part, since those can be stacked.
