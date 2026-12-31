@@ -9,6 +9,7 @@ import dev.primordia.core.voyage.EmpireRules;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.Spice;
 import dev.primordia.core.voyage.SpiceRules;
+import dev.primordia.core.voyage.talk.HailLayout;
 import dev.primordia.core.voyage.talk.Mood;
 import dev.primordia.neoforge.client.ui.CreaturePortrait;
 import dev.primordia.neoforge.client.ui.Theme;
@@ -51,7 +52,8 @@ import java.util.Map;
  */
 public class HailScreen extends Screen implements Busy {
     private static final Theme T = Theme.VOYAGE;
-    private static final int W = 420, H = 236, LEFT = 150, STAGE_H = 100, SAY_H = 46, TAB_H = 16, ROW = 13;
+    private static final int W = HailLayout.W, H = HailLayout.H, LEFT = HailLayout.LEFT, STAGE_H = HailLayout.STAGE_H, SAY_H = HailLayout.SAY_H, TAB_H = HailLayout.TAB_H,
+            ROW = HailLayout.ROW, BUY_W = HailLayout.BUY_W;
     /** The yard: a row for each licence, then one for each ship, then the tools under a line of their own. */
     private static final int LICENCE_H = 13, SHIP_H = 22, PRICE_W = 70;
     private static final int JOB_H = 37, OPTION_H = 19, ASK_W = 96, ASK_H = 21, END_W = 66;
@@ -458,7 +460,7 @@ public class HailScreen extends Screen implements Busy {
                 List<Row> rows = rows();
                 for (int i = 0; i < rows.size(); i++) {
                     if (!rows.get(i).spice.id.equals(data.getString("Native"))) continue;
-                    var b = button(Tidepool.tr("voyage.talk.buy", Tidepool.money(data.getInt("Asks"))), x + w - 62, top + 10 + i * ROW, 62, ROW - 1,
+                    var b = button(Tidepool.tr("voyage.talk.buy", Tidepool.number(data.getInt("Asks"))), x + w - BUY_W, top + 10 + i * ROW, BUY_W, ROW - 1,
                             trades && data.getInt("Stock") > 0 && data.getInt("Balance") >= data.getInt("Asks"), false, () -> send("buy", ""));
                     b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(Tidepool.tr("voyage.envoy.buy", Tidepool.money(data.getInt("Asks"))) + "\n"
                             + Tidepool.tr("voyage.talk.stock", data.getInt("Stock"), Tidepool.money(data.getInt("Balance"))))));
@@ -628,7 +630,7 @@ public class HailScreen extends Screen implements Busy {
             List<Row> rows = rows();
             for (int i = 0; i < rows.size(); i++) {
                 int y = top() + 10 + i * ROW;
-                boolean buy = rows.get(i).spice.id.equals(data.getString("Native")) && mx >= f.right() - 12 - 62;
+                boolean buy = rows.get(i).spice.id.equals(data.getString("Native")) && mx >= f.right() - 12 - BUY_W;
                 if (!buy && mx >= right() && mx < f.right() - 12 && my >= y && my < y + ROW) {
                     picked = rows.get(i).spice.id;
                     Tidepool.click();
@@ -830,7 +832,7 @@ public class HailScreen extends Screen implements Busy {
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
         if (!first() && !plea() && !offer() && !remote() && topic == Topic.MISSIONS) clueTip(g, mouseX, mouseY, x, w);
         // What they remember, in full, under the cursor.
-        int hy = f.y() + 24 + STAGE_H + 64;
+        int hy = f.y() + HailLayout.MEMORIES;
         List<Remembered> rows = remembered();
         if (rows.size() > 0 && overMemories(mouseX, mouseY)) {
             List<String> lines = new ArrayList<>();
@@ -844,11 +846,11 @@ public class HailScreen extends Screen implements Busy {
     private record Remembered(String text, int colour) {}
 
     /** Memory rows the left side shows at once, and how far down the list it is scrolled. */
-    private static final int MEMORY_ROWS = 2;
+    private static final int MEMORY_ROWS = HailLayout.MEMORY_ROWS;
     private int memoryScroll;
 
     private boolean overMemories(double mx, double my) {
-        int y = frame().y() + 24 + STAGE_H + 64;
+        int y = frame().y() + HailLayout.MEMORIES;
         return mx >= left() && mx < left() + LEFT && my >= y && my < y + MEMORY_ROWS * 9;
     }
 
@@ -1058,7 +1060,7 @@ public class HailScreen extends Screen implements Busy {
             boolean bad = s.getString("Id").equals("declares") || s.getString("Id").equals("breaks");
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.talk.next." + s.getString("Id"), s.getInt("Away"), s.getInt("At")), LEFT), x, y + i * 9, bad ? WARN : T.text(), false);
         }
-        y = frame().y() + 24 + STAGE_H + 64;
+        y = frame().y() + HailLayout.MEMORIES;
         List<Remembered> rows = remembered();
         memoryScroll = Math.max(0, Math.min(memoryScroll, rows.size() - MEMORY_ROWS));
         if (rows.isEmpty()) g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.talk.heard_none"), LEFT), x, y, T.muted(), false);
@@ -1091,23 +1093,23 @@ public class HailScreen extends Screen implements Busy {
     private void trade(GuiGraphics g, int x, int w) {
         int y = top();
         g.drawString(font, Tidepool.tr("voyage.envoy.col_spice"), x + 14, y, T.muted(), false);
-        g.drawString(font, Tidepool.tr("voyage.envoy.col_held"), x + 112, y, T.muted(), false);
-        g.drawString(font, Tidepool.tr("voyage.envoy.col_pays", SpiceRules.LOT), x + 140, y, T.muted(), false);
+        g.drawString(font, Tidepool.tr("voyage.envoy.col_held"), x + HailLayout.HOLD_X, y, T.muted(), false);
+        g.drawString(font, Tidepool.tr("voyage.envoy.col_pays", SpiceRules.LOT), x + HailLayout.PAYS_X, y, T.muted(), false);
         y += 10;
         String own = data.getString("Native"), craved = data.getString("Craves");
         // Spice trades through the ship's hold, as in Spore: with no ship near, the rows say so and nothing else changes.
         boolean near = !data.contains("HoldNear") || data.getBoolean("HoldNear");
         for (Row r : rows()) {
-            if (r.spice.id.equals(picked)) g.fill(x, y, x + w - (r.spice.id.equals(own) ? 64 : 0), y + ROW - 1, 0x40F2C14E);
+            if (r.spice.id.equals(picked)) g.fill(x, y, x + w - (r.spice.id.equals(own) ? BUY_W + 2 : 0), y + ROW - 1, 0x40F2C14E);
             g.fill(x + 2, y + 2, x + 10, y + 10, 0xFF12263E);
             g.fill(x + 3, y + 3, x + 9, y + 9, 0xFF000000 | r.spice.colour);
-            g.drawString(font, Tidepool.fit(font, spiceName(r.spice), 94), x + 14, y + 2, r.held > 0 ? T.text() : T.muted(), false);
-            g.drawString(font, near ? String.valueOf(r.held) : "—", x + 112, y + 2, r.held >= SpiceRules.LOT ? T.text() : T.muted(), false);
+            g.drawString(font, Tidepool.fit(font, spiceName(r.spice), HailLayout.HOLD_X - HailLayout.NAME_X - 4), x + HailLayout.NAME_X, y + 2, r.held > 0 ? T.text() : T.muted(), false);
+            g.drawString(font, near ? String.valueOf(r.held) : "—", x + HailLayout.HOLD_X, y + 2, r.held >= SpiceRules.LOT ? T.text() : T.muted(), false);
             int col = r.spice.id.equals(own) ? WARN : r.spice.id.equals(craved) ? GOOD : T.text();
-            g.drawString(font, r.pays == 0 ? "—" : Tidepool.number(r.pays) + (r.glut > 0 ? " ↓" : ""), x + 140, y + 2, r.pays == 0 ? T.muted() : col, false);
+            g.drawString(font, r.pays == 0 ? "—" : Tidepool.number(r.pays) + (r.glut > 0 ? " ↓" : ""), x + HailLayout.PAYS_X, y + 2, r.pays == 0 ? T.muted() : col, false);
             y += ROW;
         }
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr(!near ? "voyage.envoy.bring_ship" : data.getBoolean("Trades") ? "voyage.envoy.legend" : "voyage.talk.no_trade"), w), x, y + 1, near ? T.muted() : WARN, false);
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr(!near ? "voyage.envoy.bring_ship" : data.getBoolean("Trades") ? "voyage.envoy.legend" : "voyage.talk.no_trade"), w), x, frame().y() + HailLayout.legend(rows().size()), near ? T.muted() : WARN, false);
     }
 
     private void diplomacy(GuiGraphics g, int x, int w) {
