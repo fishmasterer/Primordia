@@ -198,8 +198,8 @@ def add(m):
         ('roller', 'Roller', drum('x', c, 7, -1, 11, 'engine', roll) + [b(11, 6, 6, 12.4, 10, 10, 'trim', roll)], 6, 8, 45, 5, 0.9, {'iron_ingot': 5}, IRON),
     ]
     for id, name, boxes, mass, hull, carry, top, rough, cost, skin in wheels:
-        part(id, name, 'wheels', mass, f'Carries {carry} weight. Up to {top + 2} speed on roads and {round(top * (0.75 + 0.25 * rough), 1):g} on rough ground.', boxes + axle, cost, join=['left'], hull=hull, carry=carry,
-             top=top, rough=rough, ways='ahead', soft=True, skin=skin, on=['land', 'air'], **{'is': 'wheels'})
+        part(id, name, 'wheels', mass, f'Carries {carry} weight. Up to {top + 2} speed on roads and {round(top * (0.75 + 0.25 * rough), 1):g} on rough ground.' + (' Climbs banks 2 blocks high.' if id == 'great_wheel' else ''), boxes + axle, cost, join=['left'], hull=hull, carry=carry,
+             **({'climb': 2} if id == 'great_wheel' else {}), top=top, rough=rough, ways='ahead', soft=True, skin=skin, on=['land', 'air'], **{'is': 'wheels'})
     hip = [4, 9, 8]
     def stride(k=22):
         return swing('drift', 'x', hip, k)
@@ -210,9 +210,10 @@ def add(m):
         ('post_leg', 'Pillar leg', [b(1.4, 3, 3.6, 9, 14, 12.4, 'hull', stride(14)), b(2.2, -4, 4.4, 8.2, 3, 11.6, 'hull', stride(14)), b(1.4, -5.5, 3.6, 9, -4, 12.6, 'engine', stride(14))], 5, 8, 35, 5, {'iron_ingot': 5}, IRON),
         ('spring_leg', 'Spring leg', [b(2.6, 9, 5.6, 7, 13, 10.4, 'engine', stride())] + [b(2.6 + i % 2 * 0.6, -3 + i * 3, 6 + i % 2 * 0.6, 7 - i % 2 * 0.6, -1.4 + i * 3, 10 - i % 2 * 0.6, 'engine', stride()) for i in range(4)] + [b(4, -4, 7.2, 5.6, 9, 8.8, 'trim', stride()), b(2, -5.5, 5, 7.6, -4, 11, 'hull', stride())], 2, 2, 20, 8, {'iron_ingot': 2, 'redstone': 2}, COPPER),
     ]
+    SPRY = ('spider_leg', 'spring_leg')  # the long one and the one that jumps
     for id, name, boxes, mass, hull, carry, top, cost, skin in legs_:
-        part(id, name, 'wheels', mass, f'Carries {carry} weight. Steps up a block and ignores the ground, at nine tenths of {top} speed.', [b(-4, 8, 6.5, 3, 11, 9.5, 'engine')] + boxes, cost, join=['left'], hull=hull,
-             carry=carry, top=top, rough=1, step=True, ways='ahead', soft=True, skin=skin, on=['land', 'air'], **{'is': 'legs'})
+        part(id, name, 'wheels', mass, f'Carries {carry} weight. Climbs banks {3 if id in SPRY else 2} blocks high and ignores the ground, at nine tenths of {top} speed.', [b(-4, 8, 6.5, 3, 11, 9.5, 'engine')] + boxes, cost, join=['left'], hull=hull,
+             carry=carry, climb=3 if id in SPRY else 2, top=top, rough=1, step=True, ways='ahead', soft=True, skin=skin, on=['land', 'air'], **{'is': 'legs'})
     def track(r, n, x0, x1, mat):
         z = [r + i * (32 - 2 * r) / (n - 1) for i in range(n)]
         out = [q for k in z for q in drum('x', [6, r - 1, k], r - 1.2, x0 + 1, x1 - 0.6, 'trim', spin('speed', 'x', [6, r - 1, k], 40), sides=2)]
@@ -227,8 +228,8 @@ def add(m):
         ('runner', 'Sledge runner', [b(4, -1, 2, 7, 1, 26, 'engine'), b(4, 0, 25, 7, 3, 29, 'engine'), b(4, 2, 28, 7, 7, 31, 'engine')] + [b(4.6, 1, z, 6.4, 8, z + 2, 'wood') for z in (4, 13, 22)] + [b(-3, 7, 3, 6.4, 9, 24.5, 'wood')], 3, 2, 40, 5, 0.9, {P: 3, 'iron_ingot': 1}, IRON),
     ]
     for id, name, boxes, mass, hull, carry, top, rough, cost, skin in tracks:
-        part(id, name, 'wheels', mass, f'Carries {carry} weight. Up to {top + 2} speed on roads and {round(top * (0.75 + 0.25 * rough), 1):g} on rough ground.', boxes, cost, join=['left'], size=[1, 1, 2], hull=hull, carry=carry,
-             top=top, rough=rough, ways='ahead', soft=True, skin=skin, on=['land', 'air'], **{'is': 'wheels'})
+        part(id, name, 'wheels', mass, f'Carries {carry} weight. Up to {top + 2} speed on roads and {round(top * (0.75 + 0.25 * rough), 1):g} on rough ground.' + (' Climbs banks 2 blocks high.' if id != 'runner' else ''), boxes, cost, join=['left'], size=[1, 1, 2], hull=hull, carry=carry,
+             **({'climb': 2} if id != 'runner' else {}), top=top, rough=rough, ways='ahead', soft=True, skin=skin, on=['land', 'air'], **{'is': 'wheels'})
 
     # Two axles in a frame, on the gauge of the game's rails.
     axles = [q for k in (6, 26) for q in drum('x', [8, 3, k], 3, 1.6, 3.2, 'engine', spin('speed', 'x', [8, 3, k], 60)) + drum('x', [8, 3, k], 3, 12.8, 14.4, 'engine', spin('speed', 'x', [8, 3, k], 60))

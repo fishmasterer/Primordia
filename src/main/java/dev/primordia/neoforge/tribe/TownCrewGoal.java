@@ -17,6 +17,7 @@ import java.util.EnumSet;
 import java.util.Optional;
 
 /**
+ * Kin with nothing of their own to do level their camp ({@link CampLeveller}), and once it is a town, citizens do the same there.
  * Citizens with nothing of their own to do level their town ({@link TownGroundLayer}): each walks to the nearest ground nobody
  * else is at, and what is within reach of its shovel is dug or filled while it works. With the ground done they stand by the
  * street or the Hall that is going up.
@@ -42,7 +43,8 @@ final class TownCrewGoal extends Goal {
     }
 
     private boolean find(Tribe t) {
-        job = c.getServer() == null ? null : TownGroundLayer.job(c.getServer(), t.id(), c.getUUID(), c.blockPosition()).orElse(null);
+        job = c.getServer() == null ? null : TownGroundLayer.job(c.getServer(), t.id(), c.getUUID(), c.blockPosition())
+                .or(() -> CampLeveller.job(c.getServer(), t, c.getUUID(), c.blockPosition())).orElse(null);
         look = 40;
         return job != null;
     }
@@ -100,6 +102,8 @@ final class TownCrewGoal extends Goal {
         c.getNavigation().stop();
         Activities.working(c, TribeRoles.roleOf(t.get(), c.getUUID()), Ladder.Rung.HELP_OUT, Tasks.LEVEL);
         c.workAt(Vec3.atCenterOf(at.below()), job.as());
-        if (job.digs()) TownGroundLayer.digs(c.getServer(), t.get().id(), c.getUUID(), at);
+        if (!job.digs()) return;
+        TownGroundLayer.digs(c.getServer(), t.get().id(), c.getUUID(), at);
+        CampLeveller.digs(t.get(), c.getUUID(), at, c.level().getGameTime());
     }
 }

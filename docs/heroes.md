@@ -146,7 +146,7 @@ there. A city's is away as a captain is. The place, and no other, gains by them:
 (`TownMood.Source.GOVERNOR`), and either their share more income.
 A governor whose player leaves the team, or whose city is lost, gives up the place. What a governor gives counts at each dawn of the town, whether or not their player is on. Others read them by `Heroes.governorOf`, `loyalty` and `income`.
 
-**A colony** (`neoforge/voyage/ColonyGovernors`) is governed as a city is, and its governor needn't be flown there. Their loyalty is its cheer, and their income its spice: 15% more a dawn at Providing 300 and half
+**A colony** (`neoforge/voyage/ColonyGovernors`) is governed as a city is, and its governor needn't be flown there. Their loyalty is added to its mood, as a town's, and their income its spice: 15% more a dawn at Providing 300 and half
 again at the most, and always at least 1. Goods don't grow. They are chosen on the hero's own list or on the Outpost block's screen, learn only while the colony is awake, and are free when it is gone. A colony is
 known to them by where it stands, since a new one takes the number of one that is gone. A hero who crews a ship governs nowhere, and a governor crews no ship.
 

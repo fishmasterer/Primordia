@@ -108,6 +108,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Thriving | A Nest whose three needs were all met at dawn: its residents work a quarter faster that day | bonus, buff |
 | Lead | A place a Nest's Scout tells you of at dawn; go there to follow it | quest, mission |
 | Seasoned | A creature with ten fed days in one Nest job: one more work pip there, for good | veteran (a tribe's word), mastery |
+| Hatchery | The place you make for an egg, and the Journal page on it: what it lies among gives it a part, a build and a job | incubator, nursery |
 | Work pips | One to three marks for how good a body is at a job | stars, skill level |
 | Auto | Nest residents without a pinned job share out what the Nest lacks; a tribe's Auto sets head counts from its needs. A town has no Auto: its citizens find their own work from its buildings | |
 | Nest level | 1 to 5, bought at the Nest (Grow Nest) with DNA and vanilla materials; sets how many live there and how far they roam. Each evolution level unlocks one | tier, upgrade |
@@ -354,7 +355,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Food web, row | The life that holds a planet's level: each row is a small plant, a bush, a tree, two grazers and a hunter, all of kinds no other row uses | ecosystem |
 | Spice vent | Where a planet's spice comes out of the ground; a Works within 48 blocks makes spice | geyser |
 | Works, Hall, Turret | What a Workshop, a Temple and a Watchtower are called at a colony (a town's own Works is another building, with no use there) | factory, entertainment |
-| Cheer (of a colony) | How its Halls feel about their neighbours; below 0 the colony makes half | happiness, morale |
+| Mood (of a colony) | How its people feel, 0 to 100, in a town's words; the unhappier, the slower it works | cheer, happiness, morale |
 | Uber Turret | Spore's: the big gun bought for a colony, which no raid gets past. One a colony | great gun, super turret |
 | Interceptor, Guard, Merchant (an empire's ships) | **Interceptors** rise to meet an enemy at an empire's star; its planets' **Guards** circle and defend them; **Merchants** fly unarmed between its planets | patrol, police, trader |
 | White flag, ruin (an empire's city) | A city bombed enough raises a **white flag**: hold your fire to take it, keep bombing to leave a **ruin** | surrender, capture point |
@@ -511,6 +512,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | The Gloam | The hostile half-machine empire round the Kiln, at war with everyone (name is a placeholder) | the enemy, the swarm |
 | Cordon | The Gloam's guard at the Kiln's hearth; the hearth can't be used while one of them stands | blockade, gate |
 | Kiln | The dying star forge at the centre of the galaxy map, Voyage's last place. Its hearth is used to rekindle it (name is a placeholder) | sun, core |
+| The Crossing | The trip through the Gloam's space to the Kiln, and the board on the galaxy map that says what it would be like now: your drive, then Way stations, Fleet, Ship and The Gloam | readiness, checklist |
 | Keeper | The Kiln's apex. It asks for Glow, Dance, Flare and Call in turn (name is a placeholder) | boss, guardian |
 | Starseed | Voyage's reward: used by water on any world, it starts a new generation there. Never used up (name is a placeholder) | seed, new game |
 | Forgeheart | The voice of the Kiln's forge, a being of its fire, that speaks once a town rekindles it (name is a placeholder; not the Keeper, the Kiln's apex) | god, creator |

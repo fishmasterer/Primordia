@@ -13,6 +13,7 @@
     "PlanetSeaMixin",
     "PlayerMixin",
     "PumpkinGolemMixin",
+    "VehicleLeavesMixin",
     "VehicleSpeedMixin",
     "HeldGroundFluidMixin",
     "StartTreesMixin"

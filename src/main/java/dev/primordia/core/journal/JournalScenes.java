@@ -236,7 +236,7 @@ public final class JournalScenes {
                     step("Click a number.", "The right side says why it moves.", you(Spot.LEFT), item("minecraft:bread", Spot.MID), item("minecraft:shield", Spot.RIGHT)),
                     step("Give idle builders work.", "Feast, Drill, Fields or Coin.", kin(Spot.LEFT), item("minecraft:wheat", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("town_carried", List.of(
-                    step("Kin become citizens.", "They keep their jobs.", kin(Spot.LEFT), item("primordia:town_hall", Spot.MID), kin(Spot.RIGHT)),
+                    step("Kin become citizens.", "Jobs you gave them stay.", kin(Spot.LEFT), item("primordia:town_hall", Spot.MID), kin(Spot.RIGHT)),
                     step("Fighters become soldiers.", "Your orders work as before.", kin(Spot.LEFT), item("minecraft:shield", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Your Totem and huts stay.", "So does your food store.", you(Spot.LEFT), item("primordia:totem", Spot.MID), item("minecraft:bread", Spot.RIGHT)))),
             new Scene("civ_start", List.of(
@@ -837,8 +837,12 @@ public final class JournalScenes {
             new Scene("eggs", List.of(
                     step("Crouch-feed two of a kind.", "Adults of the same species.", wild(Spot.LEFT), item("minecraft:apple", Spot.ABOVE_MID), wild(Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)),
                     step("Keep their egg warm.", "Moss, a Nest or a fire.", item("primordia:creature_egg", Spot.LEFT), item("minecraft:moss_block", Spot.MID), item("minecraft:campfire", Spot.RIGHT)),
-                    step("The land gives it a part.", "In snow it grows fur.", item("primordia:creature_egg", Spot.LEFT), item("minecraft:snow_block", Spot.MID), item("minecraft:ice", Spot.RIGHT)),
+                    step("What is near changes it.", "In snow it grows fur.", item("primordia:creature_egg", Spot.LEFT), item("minecraft:snow_block", Spot.MID), item("minecraft:ice", Spot.RIGHT)),
                     step("You raise the hatchling.", "Feed it to grow it up.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:apple", Spot.ABOVE_MID)))),
+            new Scene("hatchery", List.of(
+                    step("Snow gives it fur.", "In its first third.", item("minecraft:snow_block", Spot.LEFT), item("primordia:creature_egg", Spot.MID), item("minecraft:ice", Spot.RIGHT)),
+                    step("Fire makes it slim.", "In its second third. Cold makes it bulky.", item("primordia:creature_egg", Spot.LEFT), item("minecraft:campfire", Spot.RIGHT)),
+                    step("A bell calls a Guard.", "In its last third, it hears work.", item("primordia:creature_egg", Spot.LEFT), item("minecraft:bell", Spot.RIGHT)))),
             new Scene("remains", List.of(
                     step("Take a part from remains.", "Look at it and right-click.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:bone", Spot.ABOVE_RIGHT)),
                     step("Your journal learns it.", "After a clean kill, or from a friend.", you(Spot.LEFT), item("primordia:journal", Spot.RIGHT)),
