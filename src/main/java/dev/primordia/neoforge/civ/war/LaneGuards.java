@@ -69,7 +69,7 @@ final class LaneGuards {
                 if (Sieges.flat(a.position(), w.spot()) <= SIDE && !in || in && side(g, a.position()) == w.side()) behind++;
                 if (near(a.position(), w.spot()) || near(a.position(), w.hold())) here++;
             }
-            for (CreatureEntity c : foot) if (near(c.position(), w.hold())) held[i]++;
+            for (CreatureEntity c : foot) if (!Machines.busy(c) && near(c.position(), w.hold())) held[i]++;
             at[i] = here;
             // Whoever is inside anywhere can come at the gates from behind.
             if (w.kind() == Ways.Kind.GATE && w.lane().open() && inside >= AssaultLanes.TAKEN) behind = Math.max(behind, AssaultLanes.FORCE);

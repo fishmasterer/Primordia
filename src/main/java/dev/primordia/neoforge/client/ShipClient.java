@@ -196,7 +196,7 @@ public final class ShipClient {
 
     /** The Kiln's forge speaks. */
     public static void kilnScene(dev.primordia.neoforge.voyage.VoyagePayloads.KilnScene msg) {
-        net.minecraft.client.Minecraft.getInstance().setScreen(new KilnSceneScreen(msg.scene()));
+        dev.primordia.neoforge.client.moment.VoyageMoment.then(() -> net.minecraft.client.Minecraft.getInstance().setScreen(new KilnSceneScreen(msg.scene())));
     }
 
     private static java.util.Map<String, String> relics = java.util.Map.of();

@@ -660,7 +660,7 @@ public final class RivalPlans {
         for (List<RivalCity> nation : nations(server, t).values()) {
             RivalCity c = nation.get(0);
             if (s.asked.contains(c.id()) || Dealings.hasAlly(server, c.id(), t.id())) continue;
-            MoveRules.Offer offer = MoveRules.offer(yours, RivalActs.size(server, c.id()), RivalCities.relation(server, c, t), Defences.army(server, t), Defences.ofCity(server, c.id()), roll(server)).orElse(null);
+            MoveRules.Offer offer = MoveRules.offer(yours, RivalActs.size(server, c.id()), RivalCities.relation(server, c, t), Defences.against(server, t, c.id()).army(), Defences.ofCity(server, c.id()), roll(server)).orElse(null);
             if (offer == null) continue;
             open(server, t, s, c, offer, today);
             return;

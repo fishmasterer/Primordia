@@ -59,8 +59,23 @@ public final class KnockOuts {
         return Sieges.around(server, town, level, at, fighting) || TownRaids.around(server, town, level, at) || PlayerSieges.around(server, town, level, at);
     }
 
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Set<UUID>> AT_HOME = dev.primordia.neoforge.util.ServerScoped.of(java.util.HashSet::new); // memory-only: after a restart mending one costs what it does elsewhere
+
+    /** Whether a vehicle stands on its own town's land. */
+    private static boolean onOwnLand(ServerLevel level, VehicleEntity v) {
+        return v.town() != null && dev.primordia.neoforge.claim.Claims.ownerAt(level.getServer(), level.dimension(), v.blockPosition()).filter(o -> Owners.land(level.getServer(), v.town(), o)).isPresent();
+    }
+
+    /** The War Banner fell with a vehicle knocked out at the city's wall: it is lost there, and half its parts lie on the ground for its town to fetch. */
+    public static void lost(ServerLevel level, VehicleEntity v) {
+        Vehicles.wrecked(level, v, level.damageSources().generic());
+        v.discard();
+    }
+
     static void knockOut(ServerLevel level, VehicleEntity v) {
+        if (onOwnLand(level, v)) AT_HOME.get().add(v.getUUID());
         v.setHealth(1);
+        dev.primordia.neoforge.civ.war.Machines.thrown(level, v);
         if (!v.aloft()) v.ejectPassengers(); // from the air they ride it down
         v.setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE, null);
         v.setDeltaMovement(Vec3.ZERO);
@@ -70,10 +85,22 @@ public final class KnockOuts {
         tell(level.getServer(), v, "civ.vehicles.knocked_out");
     }
 
+    /** Whoever climbed on it has wrecked its wheels: it is knocked out wherever it stands. */
+    public static void boarded(ServerLevel level, VehicleEntity v) {
+        if (!v.knockedOut()) knockOut(level, v);
+    }
+
     /** One second of lying there: smoke, and the tow home once nobody fights here any more. */
     static void lying(ServerLevel level, VehicleEntity v) {
         if (!v.aloft() && v.isVehicle()) v.ejectPassengers();
         level.sendParticles(ParticleTypes.SMOKE, v.getX(), v.getY() + 0.8, v.getZ(), 4, 0.4, 0.2, 0.4, 0.01);
+        // One beaten as it defended its own town is up again after the fight, and mends there for nothing.
+        if (AT_HOME.get().contains(v.getUUID()) && level.getGameTime() - v.knockedAt() >= EngineRules.TOW_AFTER && !in(level.getServer(), level, v.town(), v.position(), true)) {
+            AT_HOME.get().remove(v.getUUID());
+            v.setKnockedOut(false);
+            tell(level.getServer(), v, "civ.vehicles.up_again");
+            return;
+        }
         if (v.town() == null || level.getGameTime() - v.knockedAt() < EngineRules.TOW_AFTER || v.aloft() || atHome(level, v)
                 || in(level.getServer(), level, v.town(), v.position(), true)) return;
         tow(level, v);

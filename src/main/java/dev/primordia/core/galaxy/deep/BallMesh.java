@@ -39,6 +39,25 @@ public final class BallMesh {
         }
     }
 
+    /** One ball where it is turned {@code way} to within an angle with this cosine, and another where it isn't. */
+    static BallMesh joined(BallMesh within, BallMesh without, double[] way, double cos) {
+        float[] at = new float[within.at.length + without.at.length];
+        int[] rgb = new int[within.size() + without.size()];
+        int n = 0;
+        for (BallMesh m : new BallMesh[]{within, without}) for (int i = 0; i < m.size(); i++) {
+            double x = 0, y = 0, z = 0;
+            for (int c = 0; c < 4; c++) {
+                x += m.at[i * 12 + c * 3];
+                y += m.at[i * 12 + c * 3 + 1];
+                z += m.at[i * 12 + c * 3 + 2];
+            }
+            if ((x * way[0] + y * way[1] + z * way[2]) / Math.sqrt(x * x + y * y + z * z) > cos != (m == within)) continue;
+            System.arraycopy(m.at, i * 12, at, n * 12, 12);
+            rgb[n++] = m.rgb[i];
+        }
+        return new BallMesh(java.util.Arrays.copyOf(at, n * 12), java.util.Arrays.copyOf(rgb, n));
+    }
+
     /** How bright a face is in the light it gets, -1 to 1, in steps, and the darkest a night gets. */
     static double shade(double lit) {
         return NIGHT + (1 - NIGHT) * Math.round(Math.pow(Grain.clamp((lit + 0.1) / 1.0), 0.72) * 12) / 12.0;
