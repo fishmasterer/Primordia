@@ -389,6 +389,7 @@ public final class Primordia {
         dev.primordia.neoforge.wild.FirstNeighbours.register();
         dev.primordia.neoforge.voice.Voices.register();
         dev.primordia.neoforge.form.Forms.register();
+        dev.primordia.neoforge.form.OffHand.register();
         dev.primordia.neoforge.remains.OldBones.register(modBus);
         dev.primordia.neoforge.dwell.PlayerElements.register();
         dev.primordia.neoforge.entity.Handling.register();
