@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.voyage.space;
 
 import dev.primordia.api.event.DeedEvent;
+import dev.primordia.core.galaxy.AutoRoute;
 import dev.primordia.core.galaxy.Charting;
 import dev.primordia.core.galaxy.DeepRules;
 import dev.primordia.core.galaxy.DriveRange;
@@ -20,6 +21,7 @@ import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.voyage.AddOns;
+import dev.primordia.neoforge.voyage.Autopilot;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Jumps;
 import dev.primordia.core.voyage.fight.StopRules;
@@ -150,6 +152,10 @@ public final class Warps {
         Optional<ShipRecord> rec = Voyage.flown(p);
         if (ship.isEmpty() || rec.isEmpty()) return refuse(p, "voyage.jump.not_pilot");
         if (warping(p)) return refuse(p, "voyage.warp.already");
+        if (AutoRoute.STATION.equals(target)) { // an empire's, at this star
+            if (!Deep.is(p.level()) || dev.primordia.neoforge.voyage.headquarters.Stations.of(p.server, here(p).address()).isEmpty()) return refuse(p, "voyage.jump.unknown");
+            return course(p, ship.get(), target);
+        }
         Optional<Star> to = starOf(p, target);
         if (to.isEmpty()) return refuse(p, "voyage.hop.unknown");
         Star from = here(p);
@@ -157,9 +163,7 @@ public final class Warps {
         if (from.address() == to.get().address()) {
             if (toStar) return refuse(p, "voyage.hop.already_there");
             if (Deep.layout(p.server, from).body(target).isEmpty()) return refuse(p, "voyage.jump.unknown");
-            Deep.course(p, target);
-            Notify.bar(p, Notify.Tone.NOTE, Deep.is(p.level()) ? "voyage.deep.course" : "voyage.deep.course_climb");
-            return true;
+            return course(p, ship.get(), target);
         }
         routes.get().remove(p.getUUID());
         Optional<String> no = refusal(p, target, ship.get(), from, to.get(), rec.get().fuel());
@@ -178,6 +182,14 @@ public final class Warps {
         }
         if (no.isPresent()) return refuse(p, no.get());
         return start(p, ship.get(), to.get(), toStar ? "" : target);
+    }
+
+    /** Marks something round this star as the course; an autopilot that is on goes there. */
+    private static boolean course(ServerPlayer p, ShipEntity ship, String target) {
+        Deep.course(p, target);
+        if (Autopilot.on(ship)) Autopilot.retarget(p, ship, target);
+        else Notify.bar(p, Notify.Tone.NOTE, Deep.is(p.level()) ? "voyage.deep.course" : "voyage.deep.course_climb", Autopilot.key());
+        return true;
     }
 
     /** A spool called off winds down over two ticks, so nobody hears a jump that never happened. */

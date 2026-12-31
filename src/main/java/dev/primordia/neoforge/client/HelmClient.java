@@ -46,7 +46,9 @@ public final class HelmClient {
     public static final KeyMapping LOOK = new KeyMapping("key.primordia.look_around", GLFW.GLFW_KEY_LEFT_ALT, "key.categories.primordia");
     /** Lets the throttle go to nothing, and boosts. On foot these keys are abilities. */
     public static final KeyMapping CUT = new KeyMapping("key.primordia.cut_throttle", GLFW.GLFW_KEY_X, "key.categories.primordia"),
-            BOOST = new KeyMapping("key.primordia.boost", GLFW.GLFW_KEY_R, "key.categories.primordia");
+            BOOST = new KeyMapping("key.primordia.boost", GLFW.GLFW_KEY_R, "key.categories.primordia"),
+            /** Turns the autopilot on and off, from any seat of someone who may fly. */
+            AUTO = new KeyMapping("key.primordia.autopilot", GLFW.GLFW_KEY_Z, "key.categories.primordia");
     /** The same key sidesteps on foot, and another gives up while downed: each counts only where it does something. */
     private static final IKeyConflictContext ABOARD = where(() -> !GiveUpClient.downed() && aboard()),
             AFOOT = where(() -> !GiveUpClient.downed() && !aboard()), DOWNED = where(GiveUpClient::downed);
@@ -80,6 +82,8 @@ public final class HelmClient {
     /** The pilot's look up or down when they began to look about: the ship goes on that way. */
     private static float pitch;
     private static long frameAt;
+    /** The autopilot had the ship last tick, and whether every key that steers has been let go since: only a new press takes the ship back. */
+    private static boolean autoWas, letGo;
 
     /** What {@link ShipEntity} asks of the pilot on this computer. */
     static final ShipEntity.Helm HELM = new ShipEntity.Helm() {
@@ -107,11 +111,11 @@ public final class HelmClient {
     @SubscribeEvent
     public static void keys(RegisterKeyMappingsEvent e) {
         LOOK.setKeyConflictContext(ABOARD);
-        for (KeyMapping k : new KeyMapping[]{CUT, BOOST}) {
+        for (KeyMapping k : new KeyMapping[]{CUT, BOOST, AUTO}) {
             k.setKeyConflictContext(ABOARD);
             e.register(k);
         }
-        for (KeyMapping k : new KeyMapping[]{EvadeClient.EVADE, PlayerFormClient.ABILITY[1], PlayerFormClient.STYLE_ABILITY}) k.setKeyConflictContext(AFOOT);
+        for (KeyMapping k : new KeyMapping[]{EvadeClient.EVADE, PlayerFormClient.ABILITY[0], PlayerFormClient.ABILITY[1], PlayerFormClient.STYLE_ABILITY}) k.setKeyConflictContext(AFOOT);
         e.register(LOOK);
         GiveUpClient.GIVE_UP.setKeyConflictContext(DOWNED);
         e.register(GiveUpClient.GIVE_UP);
@@ -127,11 +131,31 @@ public final class HelmClient {
         boolean cut = false, boost = false;
         while (CUT.consumeClick()) cut = true;
         while (BOOST.consumeClick()) boost = true;
+        while (AUTO.consumeClick()) if (p != null && p.getVehicle() instanceof ShipEntity s) auto(!s.auto());
         if (!flies) {
+            autoWas = false;
             looking = back = false;
             forwardWas = false;
             tapLeft = 0;
             return;
+        }
+        if (((ShipEntity) p.getVehicle()).auto()) {
+            // They look about as they like; any key that flies the ship takes it back.
+            boolean steers = p.input.forwardImpulse != 0 || p.input.leftImpulse != 0 || ShipEntity.climbKey.getAsBoolean() || ShipEntity.sinkKey.getAsBoolean();
+            if (!autoWas) letGo = false;
+            autoWas = looking = true;
+            back = false;
+            pitch = 0;
+            if (letGo && steers || cut || boost) {
+                auto(false);
+                letGo = false; // asked once
+            } else if (!steers) letGo = true;
+            return;
+        }
+        if (autoWas) {
+            autoWas = looking = was = false;
+            back = true;
+            ((ShipEntity) p.getVehicle()).takeOver();
         }
         // Minecraft's own way to sprint, double-tapping forward, boosts too, beside the boost key.
         boolean forward = Minecraft.getInstance().options.keyUp.isDown();
@@ -149,6 +173,11 @@ public final class HelmClient {
         if (looking && !was && !back) pitch = p.getXRot();
         if (looking) back = false;
         else if (was) back = true;
+    }
+
+    /** Asks for the autopilot, or to have the ship back. */
+    static void auto(boolean on) {
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.Autopilot.Press(on));
     }
 
     /** Lets the throttle go to nothing, from the action wheel. */

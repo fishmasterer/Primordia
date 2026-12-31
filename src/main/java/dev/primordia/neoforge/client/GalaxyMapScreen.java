@@ -1087,11 +1087,19 @@ public class GalaxyMapScreen extends Screen implements Slides {
         boolean home = here.role.equals(Star.Role.HOME.id) && !orbit;
         Holder held = owner(here).filter(h -> !h.id().startsWith(EmpireLand.TOWN)).orElse(null);
         hailing = !showEmpires && star == at && (home || held != null);
+        // An empire's station here is a course too. It shares the row with hailing them.
+        boolean port = !showEmpires && star == at && !readOnly && DeepClient.station() != null, both = hailing && port;
+        int part = both ? (w - 3) / 2 : w;
+        if (port) addRenderableWidget(Glass.button(Component.literal(Tidepool.fit(font, Tidepool.tr("voyage.chart.station"), part - 8)), b -> {
+            PacketDistributor.sendToServer(new VoyagePayloads.Jump(dev.primordia.core.galaxy.AutoRoute.STATION));
+            onClose();
+        }, x + w - part, y - 57, part, 16));
         if (hailing) {
-            String label = held == null ? Tidepool.tr("voyage.chart.town_jobs") : Tidepool.fit(font, Tidepool.tr("voyage.chart.hail", held.name()), w - 12);
+            String label = held == null ? Tidepool.tr("voyage.chart.town_jobs") : Tidepool.fit(font, Tidepool.tr("voyage.chart.hail", held.name()), part - 12);
             addRenderableWidget(Glass.button(Component.literal(label), b ->
-                    PacketDistributor.sendToServer(new VoyagePayloads.EnvoyAct(held == null ? Jobs.TOWN : EmpireLand.STAR + at, "open", "")), x, y - 57, w, 16));
+                    PacketDistributor.sendToServer(new VoyagePayloads.EnvoyAct(held == null ? Jobs.TOWN : EmpireLand.STAR + at, "open", "")), x, y - 57, part, 16));
         }
+        hailing |= port;
         winning = !showEmpires && system && winnable(stars.get(star));
         if (winning) addRenderableWidget(Glass.button(Component.literal(Tidepool.tr("voyage.win.open")), b -> openCard(null), x, y - (hailing ? 75 : 57), w, 16).primary());
         // The town's hunts: pick one to read its clues and see which stars they leave.

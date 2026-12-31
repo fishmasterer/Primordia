@@ -20,7 +20,7 @@ import java.util.List;
 public class ActionWheelScreen extends Screen implements PadWheel {
     static final int RING = 72, DEAD = 18, DISC = RING + 17;
 
-    enum Action { JOURNAL, STANCE, STYLE, HEAVY, APEX_MOVE, CHANGE_MOVE, EVADE, SHIP_POWER, PARTY, TEAM, ORDERS, CAMERA, MAP, CUT, SEAT, INSIDE, DOCK, HAIL, BELT, DARK, SLEEP, COOK, CRAFT }
+    enum Action { JOURNAL, STANCE, STYLE, HEAVY, APEX_MOVE, CHANGE_MOVE, EVADE, SHIP_POWER, PARTY, TEAM, ORDERS, CAMERA, MAP, CUT, AUTO, SEAT, INSIDE, DOCK, HAIL, BELT, DARK, SLEEP, COOK, CRAFT }
 
     private final List<Action> entries = new ArrayList<>();
     private final PadWheel.Aim aim = new PadWheel.Aim();
@@ -52,6 +52,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
         if (DeepClient.atHelm() || BattleOrdersClient.on() && !BattleHud.siege()) entries.add(Action.MAP);
         if (WalkClient.on()) entries.add(Action.DARK);
         if (mc.player != null && mc.player.getVehicle() instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v) entries.addAll(comforts(v));
+        if (aboard || mc.level != null && dev.primordia.neoforge.voyage.Interiors.is(mc.level)) entries.add(Action.AUTO); // from the rooms too: that is where one is while it flies
         if (!aboard) return;
         if (ShipPowerClient.pilot()) entries.add(Action.CUT);
         else entries.add(Action.SEAT); // the owner has the helm and stays there
@@ -110,6 +111,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
                     ? Tidepool.tr("actions.call_mate")
                     : Tidepool.tr(ClientState.socialStance ? "actions.stance_combat" : "actions.stance_social");
             case MAP -> Tidepool.tr(BattleOrdersClient.on() ? "actions.battle_map" : "actions.map");
+            case AUTO -> Tidepool.tr(DeepClient.auto() ? "actions.auto_off" : "actions.auto_on");
             default -> Tidepool.tr("actions." + a.name().toLowerCase(java.util.Locale.ROOT));
         };
     }
@@ -121,6 +123,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
             case CAMERA -> g.renderItem(new ItemStack(Items.SPYGLASS), x, y);
             case MAP -> g.renderItem(new ItemStack(Items.FILLED_MAP), x, y);
             case CUT -> g.renderItem(new ItemStack(Items.BARRIER), x, y);
+            case AUTO -> g.renderItem(new ItemStack(Items.COMPASS), x, y);
             case SEAT -> g.renderItem(new ItemStack(Items.SADDLE), x, y);
             case INSIDE -> g.renderItem(new ItemStack(Items.IRON_DOOR), x, y);
             case DOCK -> g.renderItem(new ItemStack(Items.LEAD), x, y);
@@ -241,6 +244,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
                 else DeepClient.openMap();
             }
             case CUT -> HelmClient.cut();
+            case AUTO -> HelmClient.auto(!DeepClient.auto());
             case SEAT -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.VoyagePayloads.NextSeat());
             case INSIDE -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.VoyagePayloads.GoInside());
             case DOCK -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.VoyagePayloads.AskDock());

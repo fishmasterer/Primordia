@@ -18,6 +18,7 @@ public final class DeepPayloads {
         r.playToClient(System.TYPE, System.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.DeepClient.system(msg.system())));
         r.playToClient(Course.TYPE, Course.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.DeepClient.course(msg.body())));
         r.playToClient(Warp.TYPE, Warp.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.DeepClient.warp(msg.ticks(), msg.star())));
+        r.playToClient(Auto.TYPE, Auto.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.DeepClient.auto(msg)));
         r.playToClient(Ships.TYPE, Ships.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.DeepClient.ships(msg.at())));
         r.playToClient(Pins.TYPE, Pins.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.DeepClient.pins(msg.pins())));
     }
@@ -49,6 +50,16 @@ public final class DeepPayloads {
         public static final Type<Warp> TYPE = new Type<>(id("deep_warp"));
         public static final StreamCodec<ByteBuf, Warp> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Warp::ticks, ByteBufCodecs.stringUtf8(64), Warp::star, Warp::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** The autopilot flies the ship you are in, to a body by its id ("" straight on), for about so many seconds more; or it doesn't. */
+    public record Auto(boolean on, String body, int seconds) implements CustomPacketPayload {
+        public static final Type<Auto> TYPE = new Type<>(id("deep_auto"));
+        public static final StreamCodec<ByteBuf, Auto> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.BOOL, Auto::on, ByteBufCodecs.stringUtf8(128), Auto::body, ByteBufCodecs.VAR_INT, Auto::seconds, Auto::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

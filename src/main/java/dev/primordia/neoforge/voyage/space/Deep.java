@@ -321,6 +321,7 @@ public final class Deep {
     private static void tick(MinecraftServer server) {
         int now = server.getTickCount();
         Warps.tick(server);
+        dev.primordia.neoforge.voyage.Autopilot.tick(server);
         for (ServerPlayer p : List.copyOf(server.getPlayerList().getPlayers())) {
             if (p.isRemoved()) continue;
             if (on() && !p.isDeadOrDying()) Jumps.piloting(p).filter(s -> !Warps.warping(p)).ifPresent(ship -> {
@@ -399,15 +400,25 @@ public final class Deep {
     }
 
     /** A ship climbing out of a planet's sky comes out beside its ball, facing away from it. */
-    private static boolean rise(ServerPlayer p, ShipEntity ship) {
+    public static Optional<ShipEntity> rise(ServerPlayer p, ShipEntity ship) {
         Optional<Ball> ball = ballOf(p.server, ship.level(), Jumps.homeDim(p));
-        if (ball.isEmpty()) return false;
+        if (ball.isEmpty()) return Optional.empty();
         BlockPos middle = middle(p, ship.level(), ball.get().body());
         double[] at = ball.get().layout().above(ball.get().body(),
                 SystemLayout.up(ship.getX() - middle.getX(), ship.getZ() - middle.getZ(), half(ball.get().body(), Planets.at(ship.level()))));
-        boolean up = Jumps.carry(p, ship, level(p.server), new Vec3(at[0], at[1], at[2]), (float) at[3], 0, 0).isPresent();
-        if (up) Galaxies.leaveOrbit(p);
+        Optional<ShipEntity> up = Jumps.carry(p, ship, level(p.server), new Vec3(at[0], at[1], at[2]), (float) at[3], 0, 0);
+        if (up.isPresent()) Galaxies.leaveOrbit(p);
         return up;
+    }
+
+    /** The body a level is the land of, by its id. */
+    public static Optional<String> overBody(ServerPlayer p, Level level) {
+        return ballOf(p.server, level, Jumps.homeDim(p)).map(b -> b.body().id());
+    }
+
+    /** Writes down where a ship is that no pilot's game flies, so that a pad can find it. */
+    public static void wasAt(ShipEntity ship) {
+        if (ship.owner() != null) DeepShips.get(ship.getServer()).put(ship.owner(), ship.getUUID(), ship.blockPosition());
     }
 
     /** How far each way from its middle a body's land is spread round its ball. */
