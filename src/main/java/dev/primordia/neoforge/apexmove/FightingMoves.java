@@ -51,6 +51,7 @@ final class FightingMoves {
                 ApexPowers.cry(p, PrimordiaSounds.APEX_WRECK_DOOR.get(), 1.5f, 1.1f);
             }
             case SCYTHE, TOSS, GRASS_FIRE -> { if (!HomeMoves.use(p, m)) return false; }
+            case STING, BOULDER, DROP -> { if (!FarMoves.use(p, m)) return false; }
             default -> { return false; }
         }
         Stealth.reveal(p, StealthRules.Reveal.ABILITY);

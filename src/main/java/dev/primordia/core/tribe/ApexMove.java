@@ -23,7 +23,13 @@ public enum ApexMove {
     FELL("FOREST", true, "hart"),
     TOSS("FOREST", false, "hart"),
     PRIDE_CALL("SAVANNA", true, "sun"),
-    GRASS_FIRE("SAVANNA", false, "sun");
+    GRASS_FIRE("SAVANNA", false, "sun"),
+    CLAMP("DESERT", true, "dune"),
+    STING("DESERT", false, "dune"),
+    SNOW_RAMP("SNOWY", true, "colossus"),
+    BOULDER("SNOWY", false, "colossus"),
+    VINE("JUNGLE", true, "stalker"),
+    DROP("JUNGLE", false, "stalker");
 
     /** The land of its apex ({@link dev.primordia.core.crown.Crown.Land}), as a save names it. */
     public final String land;
@@ -87,6 +93,22 @@ public enum ApexMove {
     public static final float GRASS_FIRE_DAMAGE = 7;
     public static final int GRASS_FIRE_BURNS = 4 * 20;
 
+    public static final double CLAMP_REACH = 5, STING_REACH = 5;
+    public static final float STING_DAMAGE = 14, STING_GREAT = 20;
+    public static final int STING_DOWN = 20;
+
+    public static final double SNOW_FAR = 25, SNOW_STEEP = 0.5;
+    public static final int SNOW_LASTS = 60 * 20, SNOW_CRUMBLES = 5 * 20, SNOW_EACH_TICK = 6;
+    public static final double BOULDER_FAR = 20, BOULDER_ROUND = 3;
+    public static final float BOULDER_DAMAGE = 8;
+    public static final int BOULDER_FREEZES = 35;
+
+    public static final double VINE_FAR = 28;
+    public static final int VINE_LONG = 28, VINE_LASTS = 120 * 20;
+    public static final double DROP_FAR = 20, DROP_HIGH = 5, DROP_ROUND = 2.5;
+    public static final float DROP_DAMAGE = 12;
+    public static final int DROP_TICKS = 16, DROP_DOWN = 20;
+
     /** What a greater foe (a rival chief, an alpha, a giant, an apex) takes of a wide blow, and how much of its stagger bar that fills. */
     public static final float GREAT_TAKES = 0.5f;
     public static final double GREAT_STAGGER = 0.25;
@@ -99,7 +121,7 @@ public enum ApexMove {
     public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
 
     /** Not where nothing may change or anyone go astray: an arena, a battlefield, a ship's rooms. */
-    public boolean staysOut() { return this == RAM || this == ANCHOR; }
+    public boolean staysOut() { return this == RAM || this == ANCHOR || this == CLAMP || this == SNOW_RAMP || this == VINE; }
 
     /** The move of this land's apex, dealt with this way, or null where there is none yet. */
     public static ApexMove of(String land, boolean befriended) {
@@ -131,6 +153,9 @@ public enum ApexMove {
         double a = Math.toRadians(yaw), along = -Math.sin(a) * dx + Math.cos(a) * dz, side = Math.cos(a) * dx + Math.sin(a) * dz;
         return along + half >= from && along - half < to && Math.abs(side) <= FURROW_WIDE / 2 + half;
     }
+
+    /** How high a ramp's top is a share {@code t} of the way along it, in half blocks over the block its maker stands in: no step of it is higher than half a block. */
+    public static int snowTop(double feet, double rise, double t) { return (int) Math.floor((feet + rise * t) * 2 + 1e-6); }
 
     /** Whether something so wide there is in a swing {@code arc} degrees wide that reaches {@code far} past a body {@code own} wide to each side. */
     public static boolean swept(double yaw, double dx, double dz, double half, double own, double far, double arc) {

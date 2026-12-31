@@ -90,6 +90,19 @@ public class EarthClod extends ThrowableItemProjectile {
         by.level().addFreshEntity(c);
     }
 
+    /** A player's Boulder ({@link dev.primordia.neoforge.apexmove.FarMoves#shatter}). */
+    private boolean move;
+
+    public static void throwMove(LivingEntity by, Vec3 at) {
+        EarthClod c = new EarthClod(Primordia.EARTH_CLOD.get(), by.level());
+        c.setOwner(by);
+        c.move = true;
+        c.setItem(new ItemStack(Items.PACKED_ICE));
+        c.setPos(by.getEyePosition().add(by.getLookAngle().multiply(1, 0, 1).normalize().scale(0.2 + by.getBbWidth() * 0.5)));
+        c.setDeltaMovement(SpitGlob.lob(c.position(), at));
+        by.level().addFreshEntity(c);
+    }
+
     @Override
     protected Item getDefaultItem() { return Items.DIRT; }
 
@@ -107,7 +120,9 @@ public class EarthClod extends ThrowableItemProjectile {
         var block = getItem().getItem() instanceof BlockItem b ? b.getBlock() : Blocks.DIRT;
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, block.defaultBlockState()), getX(), getY() + 0.2, getZ(), 40, 0.6, 0.3, 0.6, 0.1);
         level.playSound(null, getX(), getY(), getZ(), PrimordiaSounds.STOMP.get(), SoundSource.HOSTILE, 0.8f, 1.4f);
-        if (getOwner() instanceof LivingEntity by && thrownDamage >= 0) {
+        if (move) {
+            if (getOwner() instanceof net.minecraft.server.level.ServerPlayer p && p.level() == level) dev.primordia.neoforge.apexmove.FarMoves.shatter(p, level, position());
+        } else if (getOwner() instanceof LivingEntity by && thrownDamage >= 0) {
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(EarthThrow.RADIUS), this::canHitEntity)) {
                 if (!e.hurt(damageSources().mobProjectile(this, by), (float) thrownDamage)) continue;
                 Vec3 away = e.position().subtract(position());

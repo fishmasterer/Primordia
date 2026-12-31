@@ -191,7 +191,7 @@ public final class ApexPowers {
         for (var l : dev.primordia.core.crown.Crown.Land.values()) if (h.dealt().contains(l.name()))
             won.add(new ApexMovesPayload.Won(l.name(), h.befriended().contains(l.name()) ? ApexMovesPayload.FRIEND : h.defeated().contains(l.name()) ? ApexMovesPayload.BEATEN : ApexMovesPayload.UNKNOWN));
         if (nether.dealt()) won.add(new ApexMovesPayload.Won(ApexMovesPayload.NETHER, nether.calmed() ? ApexMovesPayload.FRIEND : ApexMovesPayload.BEATEN));
-        Net.send(p, new ApexMovesPayload(won, m == null ? -1 : m.ordinal(), unlocked(p), restLeft(p), r != null || HelpfulMoves.anchored(p)));
+        Net.send(p, new ApexMovesPayload(won, m == null ? -1 : m.ordinal(), unlocked(p), restLeft(p), r != null || HelpfulMoves.anchored(p) || Clamped.holds(p)));
     }
 
     // ---- asked for --------------------------------------------------------------------------------------------------
@@ -215,7 +215,8 @@ public final class ApexPowers {
         if (!unlocked(p)) return refuse(p, "locked");
         if (!Stages.allows(p, StageRules.Feature.ACTIVE_ABILITIES) || p.isSleeping()) return false;
         if (p.isPassenger()) return refuse(p, "riding");
-        if (m.staysOut() && fixed(p.level())) return refuse(p, "not_here", name(m));
+        if ((m.staysOut() || Clamped.holds(p)) && fixed(p.level())) return refuse(p, "not_here", name(m));
+        if (Clamped.holds(p)) return Clamped.drop(p);
         if (m == ApexMove.ANCHOR && HelpfulMoves.anchored(p)) return HelpfulMoves.haul(p);
         int left = restLeft(p);
         if (left > 0) return refuse(p, "rests", name(m), (left + 19) / 20);
@@ -228,7 +229,7 @@ public final class ApexPowers {
     /** Makes another of their moves the one that is ready. */
     public static boolean choose(ServerPlayer p, ApexMove m) {
         if (!earned(p).contains(m) || m == ready(p)) return false;
-        if (RUNS.get().containsKey(p.getUUID())) return refuse(p, "under_way");
+        if (RUNS.get().containsKey(p.getUUID()) || Clamped.holds(p)) return refuse(p, "under_way");
         if (!calm(p)) return refuse(p, "fighting", ApexMove.CALM / 20);
         if (HelpfulMoves.anchored(p)) HelpfulMoves.dropped(p);
         Move had = Evolution.get(p).goals().hunts().move();
@@ -269,6 +270,7 @@ public final class ApexPowers {
     /** Once a tick (also called by tests, whose mock players don't tick). */
     public static void tick(ServerPlayer p) {
         HelpfulMoves.anchorTick(p);
+        Clamped.tick(p);
         Run r = RUNS.get().get(p.getUUID());
         if (r == null) return;
         r.age++;
@@ -287,6 +289,7 @@ public final class ApexPowers {
         Run r = RUNS.get().get(p.getUUID());
         if (r != null) finish(r);
         if (HelpfulMoves.anchored(p)) HelpfulMoves.dropped(p);
+        Clamped.leave(p);
     }
 
     /** Sends a player along: their own game moves them, so it is told every tick. */

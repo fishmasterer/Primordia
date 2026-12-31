@@ -377,6 +377,111 @@ public final class ApexMoveGameTests {
         done(helper, p);
     }
 
+    /** A full chest goes along and comes down with all that was in it, also after a save; so does an animal. */
+    @GameTest(template = "floor", batch = "apex_move_clamp")
+    public static void clampCarriesAChest(GameTestHelper helper) {
+        ServerPlayer p = with(helper, ApexMove.CLAMP);
+        helper.setBlock(new BlockPos(4, UP, 5), Blocks.CHEST);
+        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getBlockEntity(new BlockPos(4, UP, 5));
+        chest.setItem(3, new ItemStack(Items.DIAMOND, 7));
+        aim(helper, p, new Vec3(4.5, UP + 0.4, 5.5));
+        helper.assertTrue(ApexPowers.use(p), "Up");
+        ticks(p, 2);
+        helper.assertBlockPresent(Blocks.AIR, new BlockPos(4, UP, 5));
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(12)).isEmpty() && p.getPassengers().size() == 1, "Nothing falls out, and it is seen");
+        var ops = helper.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+        var codec = dev.primordia.neoforge.apexmove.Clamped.CODEC;
+        p.setData(Primordia.CLAMPED, codec.parse(ops, codec.encodeStart(ops, p.getData(Primordia.CLAMPED)).getOrThrow()).getOrThrow());
+        p.moveTo(helper.absoluteVec(new Vec3(4.5, UP, 9.5)));
+        aim(helper, p, new Vec3(4.5, UP, 12.5));
+        helper.assertTrue(ApexPowers.use(p) && ApexPowers.restLeft(p) == ApexMove.HELPFUL_WAIT, "Down");
+        ticks(p, 1);
+        helper.assertTrue(helper.getBlockEntity(new BlockPos(4, UP, 12)) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c && c.getItem(3).getCount() == 7, "All of it is there");
+        helper.assertTrue(p.getPassengers().isEmpty() && p.getData(Primordia.CLAMPED).none(), "and no more with them");
+        ApexPowers.forTestsReset(p);
+        var pig = helper.spawn(net.minecraft.world.entity.EntityType.PIG, new BlockPos(4, UP, 7));
+        look(p, 180, 0);
+        aim(helper, p, pig.getBoundingBox().getCenter().subtract(helper.absoluteVec(Vec3.ZERO)));
+        helper.assertTrue(ApexPowers.use(p), "A pig");
+        ticks(p, 1);
+        helper.assertTrue(pig.getY() > p.getY() + 1, "is over their head");
+        ApexPowers.use(p);
+        helper.assertTrue(pig.getY() < p.getY() + 0.5 && pig.isAlive(), "and down again");
+        pig.discard();
+        done(helper, p);
+    }
+
+    /** Snow goes from their feet to a ledge, a vine comes down from it, and both are gone by themselves. */
+    @GameTest(template = "floor", batch = "apex_move_snow")
+    public static void snowRampAndVine(GameTestHelper helper) {
+        ServerPlayer p = with(helper, ApexMove.SNOW_RAMP);
+        for (int x = 1; x < 9; x++) for (int y = 0; y < 4; y++) helper.setBlock(new BlockPos(x, UP + y, 14), Blocks.STONE);
+        aim(helper, p, new Vec3(4.5, UP + 3.5, 14));
+        helper.assertTrue(ApexPowers.use(p), "Snow");
+        ticks(p, 30);
+        int last = 0;
+        for (int z = 3; z < 14; z++) {
+            int top = 0;
+            for (int y = 0; y < 5; y++) {
+                var s = helper.getBlockState(new BlockPos(4, UP + y, z));
+                if (s.is(Primordia.MELTING_SNOW.get())) top = 2 * y + (s.getValue(dev.primordia.neoforge.apexmove.MeltingSnowBlock.HALF) ? 1 : 2);
+            }
+            helper.assertTrue(top - last <= 1 && top >= last, "By half steps: " + last + " to " + top + " at " + z);
+            last = top;
+        }
+        helper.assertTrue(last >= 7, "Up to the ledge: " + last);
+        BlockPos piece = null;
+        for (int y = 0; y < 5; y++) if (helper.getBlockState(new BlockPos(4, UP + y, 12)).is(Primordia.MELTING_SNOW.get())) piece = new BlockPos(4, UP + y, 12);
+        BlockPos at = helper.absolutePos(piece);
+        for (int i = 0; i < 2; i++) helper.getLevel().getBlockState(at).tick(helper.getLevel(), at, helper.getLevel().random);
+        helper.assertBlockPresent(Blocks.AIR, piece);
+        for (int x = -3; x < 11; x++) for (int z = 0; z < 14; z++) for (int y = 0; y < 6; y++) helper.setBlock(new BlockPos(x, UP + y, z), Blocks.AIR);
+        ApexPowers.forTestsReset(p);
+        won(p, Hunts.NONE.withDealt("JUNGLE", true));
+        aim(helper, p, new Vec3(4.5, UP + 2.5, 14));
+        helper.assertTrue(ApexPowers.use(p), "A vine");
+        ticks(p, 10);
+        for (int y = 0; y < 5; y++) helper.assertBlockPresent(Primordia.CLIMBING_VINE.get(), new BlockPos(4, UP + y, 13));
+        done(helper, p);
+    }
+
+    /** One heavy strike; ice that freezes them; and a leap that ends on them. */
+    @GameTest(template = "floor", batch = "apex_move_sting", timeoutTicks = 200)
+    public static void stingBoulderAndDrop(GameTestHelper helper) {
+        ServerPlayer p = with(helper, ApexMove.STING);
+        CreatureEntity foe = creature(helper, 4.5, 5.5);
+        aim(helper, p, foe.getBoundingBox().getCenter().subtract(helper.absoluteVec(Vec3.ZERO)));
+        helper.assertTrue(ApexPowers.use(p), "Stung");
+        ticks(p, 10);
+        helper.assertTrue(lost(foe) > 5, "Hard: " + lost(foe));
+        ApexPowers.forTestsReset(p);
+        won(p, Hunts.NONE.withDealt("JUNGLE", false));
+        foe.setHealth(foe.getMaxHealth());
+        foe.moveTo(helper.absoluteVec(new Vec3(4.5, UP, 14)));
+        aim(helper, p, foe.getBoundingBox().getCenter().subtract(helper.absoluteVec(Vec3.ZERO)));
+        p.setOnGround(true);
+        helper.assertTrue(ApexPowers.use(p), "Leapt");
+        double high = 0;
+        for (int i = 0; i < ApexMove.DROP_TICKS + 2; i++) {
+            ticks(p, 1);
+            if (!ApexPowers.forTestsBusy(p)) break;
+            p.setPos(p.position().add(p.getDeltaMovement())); // a player's own game does this
+            high = Math.max(high, p.getY() - foe.getY());
+        }
+        helper.assertTrue(high > 3 && lost(foe) > 0 && p.distanceTo(foe) < 3, "Over and down: " + high + ", lost " + lost(foe) + ", " + p.distanceTo(foe));
+        ApexPowers.forTestsReset(p);
+        won(p, Hunts.NONE.withDealt("SNOWY", false));
+        p.moveTo(helper.absoluteVec(new Vec3(4.5, UP, 2.5)));
+        foe.setHealth(foe.getMaxHealth());
+        aim(helper, p, foe.getBoundingBox().getCenter().subtract(helper.absoluteVec(Vec3.ZERO)));
+        helper.assertTrue(ApexPowers.use(p), "Thrown");
+        ticks(p, 6);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(lost(foe) > 0 && foe.getTicksFrozen() > 0, "Frozen: " + lost(foe) + ", " + foe.getTicksFrozen());
+            done(helper, p);
+        });
+    }
+
     /** Rolling hits each once; shut in the shell nothing gets through but some of an apex's blow, and then it bursts. */
     @GameTest(template = "floor", batch = "apex_move_shell")
     public static void rollAndShell(GameTestHelper helper) {

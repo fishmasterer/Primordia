@@ -727,6 +727,9 @@ public final class TribeTests {
         check("and throws it to the side it stands on", ApexMove.aside(0, 1, 5) == 1 && ApexMove.aside(0, -1, 5) == -1);
         check("a swing takes what is in front, by its nearest side", ApexMove.swept(0, 0, 5, 0.4, 0.3, 5, 170) && !ApexMove.swept(0, 0, 6, 0.4, 0.3, 5, 170) && !ApexMove.swept(0, 0, -3, 0.4, 0.3, 5, 170)
                 && ApexMove.swept(90, -4, 0, 0.4, 0.3, 5, 20) && ApexMove.swept(0, 0.2, -0.2, 0.4, 0.3, 5, 10));
+        boolean gentle = true;
+        for (double rise : new double[] {-6, 0.5, 3, 9}) for (double on = 1; on < 20; on++) gentle &= Math.abs(ApexMove.snowTop(0.5, rise, on / 20) - ApexMove.snowTop(0.5, rise, (on - 1) / 20)) <= 1;
+        check("a ramp climbs by half blocks, from where they stand to where it goes", gentle && ApexMove.snowTop(0, 4, 0) == 0 && ApexMove.snowTop(0.5, 4, 1) == 9);
         check("to the right is more", Math.abs(ApexMove.bearing(0, -1, 0) - 90) < 1e-9 && Math.abs(ApexMove.bearing(170, 0, -1) - 10) < 1e-9);
         check("the same ore in another stone", ApexMove.ore("minecraft:deepslate_iron_ore").equals(ApexMove.ore("minecraft:iron_ore")) && !ApexMove.ore("minecraft:gold_ore").equals(ApexMove.ore("minecraft:iron_ore")));
     }

@@ -149,6 +149,12 @@ public final class ApexMoveClient {
             case SCYTHE -> Kind.SCYTHE;
             case FELL, TOSS -> Kind.TOSS;
             case PRIDE_CALL -> Kind.PRIDE;
+            case CLAMP -> Kind.CLAMP;
+            case STING -> Kind.STING;
+            case SNOW_RAMP -> Kind.AVALANCHE;
+            case BOULDER -> Kind.BOULDER;
+            case VINE -> Kind.SNARE;
+            case DROP -> Kind.DROP;
             case GRASS_FIRE -> Kind.SWAT;
         };
         long all = q.until - q.from, shuts = all - DOOR;

@@ -157,7 +157,8 @@ final class EarlyTests {
                 give(p, Items.WHEAT_SEEDS, 16);
                 give(p, Items.BONE_MEAL, 64);
                 give(p, Items.OAK_SAPLING, 4);
-                return "Every helpful move is yours, with seeds, saplings and bone meal to try them on";
+                give(p, Items.CHEST, 1);
+                return "Every helpful move is yours, with seeds, saplings, bone meal and a chest to try them on";
             });
             case "drum_posts" -> then(tribe(p), () -> drums(p, 1));
             case "drum_crews" -> then(tribe(p), () -> drums(p, 2));
