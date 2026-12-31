@@ -12,12 +12,15 @@ import dev.primordia.core.galaxy.people.CityRules;
 import dev.primordia.core.galaxy.people.PlanetPeople;
 import dev.primordia.core.planetgen.PlanetRoller;
 import dev.primordia.core.voyage.headquarters.HqKind;
+import dev.primordia.core.faction.Stance;
+import dev.primordia.core.voyage.headquarters.HqPlace;
 import dev.primordia.core.voyage.headquarters.HqPlan;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Planets;
 import dev.primordia.neoforge.voyage.headquarters.Capital;
+import dev.primordia.neoforge.voyage.headquarters.HqVisits;
 import dev.primordia.neoforge.voyage.headquarters.Stations;
 import dev.primordia.neoforge.voyage.people.Capitals;
 import dev.primordia.neoforge.voyage.people.EmpireCities;
@@ -35,6 +38,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -133,6 +137,71 @@ public final class HeadquartersGameTests {
                 .thenExecute(() -> {
                     helper.assertTrue(Stations.of(server, star.address()).orElseThrow().at().equals(first), "The same one");
                     held.forEach(c -> deep.setChunkForced(c.x, c.z, false));
+                }).thenSucceed();
+    }
+
+    /** In a station its people are at their places, a place that isn't open to a town can't be walked into, and the leader receives who is in good Standing. */
+    @GameTest(template = "floor", batch = "headquarters_visit", timeoutTicks = 12000)
+    public static void stationReceivesGuests(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel deep = Deep.level(server);
+        Star star = star(server, 2);
+        ServerPlayer p = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        var town = dev.primordia.neoforge.civ.Towns.found(p, TownGameTests.hall(helper, p), "Guestling").orElseThrow();
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        BlockPos first = Stations.forTestsSites(server, star).get(0);
+        HqPlan.Box round = new HqPlan.Box(-90, 0, -90, 90, 0, 90).moved(first.getX(), 0, first.getZ());
+        for (int x = round.x0() >> 4; x <= round.x1() >> 4; x++) for (int z = round.z0() >> 4; z <= round.z1() >> 4; z++) deep.setChunkForced(x, z, true);
+        p.teleportTo(deep, first.getX() + 0.5, first.getY() + 100, first.getZ() + 0.5, 0, 0);
+        HqPlan[] plan = new HqPlan[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    var s = Stations.of(server, star.address());
+                    plan[0] = s.map(x -> Stations.forTestsPlan(server, x)).orElse(null);
+                    helper.assertTrue(plan[0] != null, "Waiting for the model");
+                    for (HqPlan.Spot x : plan[0].spots()) if (x.use().stands()) helper.assertTrue(Stations.forTestsLaid(deep.getChunkAt(first.offset((int) Math.floor(x.x()), 0, (int) Math.floor(x.z()))), -1) != 0, "Waiting for it to be laid");
+                })
+                .thenExecute(() -> {
+                    String empire = Stations.of(server, star.address()).orElseThrow().empire();
+                    p.setGameMode(GameType.SURVIVAL);
+                    java.util.function.BiConsumer<Integer, Stance> standing = (meter, stance) -> dev.primordia.neoforge.faction.Relations.restore(server, dev.primordia.core.faction.Side.town(town.id()),
+                            dev.primordia.core.voyage.Empire.side(empire), new dev.primordia.core.faction.Relation(meter, stance, 0, 0, 0));
+                    java.util.function.Function<HqPlan.Spot, Vec3> in = s -> new Vec3(first.getX() + s.x(), first.getY() + s.y(), first.getZ() + s.z());
+                    java.util.function.Function<HqPlace, Vec3> at = place -> in.apply(plan[0].all(place == HqPlace.SEAT ? HqPlan.Use.LEADER : HqPlan.Use.KEEPER)
+                            .filter(s -> plan[0].placeAt(s.x(), s.y(), s.z()).orElse(null) == place).findFirst().orElseThrow());
+                    // Whether somebody who steps to a place from the dock is still there afterwards.
+                    java.util.function.Predicate<HqPlace> gets = place -> {
+                        var dock = at.apply(HqPlace.DOCK);
+                        p.teleportTo(dock.x, dock.y, dock.z);
+                        HqVisits.forTestsWalk(p);
+                        var to = at.apply(place);
+                        p.teleportTo(to.x, to.y, to.z);
+                        HqVisits.forTestsWalk(p);
+                        return p.position().distanceTo(to) < 0.5;
+                    };
+                    standing.accept(-5, Stance.NEUTRAL);
+                    helper.assertTrue(gets.test(HqPlace.EXCHANGE) && !gets.test(HqPlace.SEAT) && !gets.test(HqPlace.YARD), "Below 0 the Exchange is open, and no more");
+                    standing.accept(0, Stance.NEUTRAL);
+                    helper.assertTrue(gets.test(HqPlace.ROW) && !gets.test(HqPlace.OWN), "From 0 the Row too, but not their own place");
+                    helper.assertTrue(gets.test(HqPlace.SEAT), "And the leader's hall");
+                    var leader = HqVisits.forTestsShown(p, HqPlan.Use.LEADER);
+                    helper.assertTrue(leader != null && leader.distanceToSqr(at.apply(HqPlace.SEAT)) < 1, "The leader is there");
+                    helper.assertTrue(!HqVisits.received(server, town.id(), empire), "They are strangers yet");
+                    helper.assertTrue(p.interactOn(leader, net.minecraft.world.InteractionHand.MAIN_HAND).consumesAction(), "The leader is spoken to");
+                    helper.assertTrue(HqVisits.forTestsReceivedNow(server, town.id(), empire), "And has received the town");
+                    var d = dev.primordia.neoforge.voyage.EmpireRealms.Data.get(server);
+                    helper.assertTrue(d.contact(town.id(), empire).isPresent(), "Which has met the empire now");
+                    standing.accept(90, Stance.WAR);
+                    helper.assertTrue(java.util.Arrays.stream(HqPlace.values()).noneMatch(x -> HqVisits.open(p, empire, x)), "At war nothing is open");
+                    standing.accept(70, Stance.ALLIED);
+                    helper.assertTrue(gets.test(HqPlace.OWN), "To an ally everything is");
+                    BlockPos o = helper.absolutePos(BlockPos.ZERO);
+                    p.teleportTo(helper.getLevel(), o.getX(), o.getY() + 2, o.getZ(), 0, 0);
+                    HqVisits.forTestsShown(p, HqPlan.Use.LEADER);
+                    helper.assertTrue(leader.isRemoved(), "Nobody is left when nobody is there");
+                    for (int x = round.x0() >> 4; x <= round.x1() >> 4; x++) for (int z = round.z0() >> 4; z <= round.z1() >> 4; z++) deep.setChunkForced(x, z, false);
                 }).thenSucceed();
     }
 

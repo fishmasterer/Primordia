@@ -37,3 +37,17 @@ in `primordia_headquarters`.
 - It is laid a chunk at a time, nearest to a player first, never over a player, a ship, a vehicle or a pet. The land is graded
   24 blocks round it. A destroyed one is laid again as a ruin, and its ground is free once all of that has come down.
 - Its people stand at the model's spots. The leader and the Exchange's keeper talk as a city's chief and keeper do.
+
+## Being a guest
+
+`neoforge/voyage/headquarters/HqVisits`, for cities and stations alike.
+
+- **Doors** (`HqRules`): at war nothing is open. Below 0 Standing the Dock and the Exchange are. From 0 the Yard, Envoys' Row and
+  the leader's hall open too, from 40 the kind's own place, and to an ally everything. A place that isn't open can't be walked
+  into: who tries is back where they last stood by right, told what it opens at. It goes by the model's box for the place, not
+  by its doors, so each player meets their own. While a white flag is up over a capital, or once its empire has lost it, nothing is shut.
+- **Being received**: the first of a town to speak to the leader is received for all of it (`Received` in
+  `primordia_headquarters`, by town and empire). `Since` is the day the world got headquarters. A town that had met the empire
+  before that day counts as received while its Standing is 0 or more. Then the leader deals as an envoy does (`Empires.open`).
+- **Who is in a station** (`HqPeople`): each at their spot while a player is within 56 blocks, never saved. The keepers of the
+  Exchange and the Yard deal as an envoy does. The Row has an envoy of each written empire the host isn't at war with, as far as its doors go.

@@ -111,6 +111,7 @@ public final class Stations {
     public static void register(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
         WorldClock.every(PERIOD, Stations::tick);
+        HqVisits.register();
         NeoForge.EVENT_BUS.addListener((BlockEvent.BreakEvent e) -> {
             if (e.getLevel() instanceof Level l && refused(e.getPlayer(), l, e.getPos())) e.setCanceled(true);
         });
@@ -178,6 +179,15 @@ public final class Stations {
     public static Optional<Station> at(Level level, BlockPos p) {
         if (!Deep.is(level) || level.getServer() == null) return Optional.empty();
         return of(level.getServer(), dev.primordia.core.galaxy.SystemLayout.starAt(p.getX(), p.getZ())).filter(s -> s.keeps(p));
+    }
+
+    /** The station a player is in, while its empire holds the star and its model is ready. */
+    static Optional<HqVisits.Here> here(ServerPlayer p) {
+        Station s = at(p.level(), p.blockPosition()).orElse(null);
+        if (s == null) return Optional.empty();
+        int star = dev.primordia.core.galaxy.SystemLayout.starAt(p.getBlockX(), p.getBlockZ());
+        Ready m = EmpireRealms.empireAt(p.server, star, dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID()).map(dev.primordia.core.civ.Town::id).orElse(null)).filter(s.empire()::equals).isEmpty() ? null : model(p.server, s);
+        return m == null ? Optional.empty() : Optional.of(new HqVisits.Here(s.empire(), s.kind(), star, m.plan(), s.at()));
     }
 
     // ---- the clock --------------------------------------------------------------------------------------------

@@ -25,6 +25,7 @@ import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.StarWars;
 import dev.primordia.neoforge.voyage.headquarters.Capital;
 import dev.primordia.neoforge.voyage.headquarters.HeadquartersData;
+import dev.primordia.neoforge.voyage.headquarters.HqVisits;
 import dev.primordia.neoforge.voyage.headquarters.Stations;
 import dev.primordia.neoforge.work.Building;
 import dev.primordia.neoforge.worldgen.FreshGround;
@@ -241,6 +242,21 @@ public final class Capitals {
             for (int y = now.getMinBuildHeight(); y < now.getMaxBuildHeight(); y++) if (FreshGround.somebodys(now.getBlockState(at.set(x, y, z)), was.getBlockState(at))) return at.immutable();
         }
         return null;
+    }
+
+    /** The capital a player is in, while an empire lives in it and no white flag is up. */
+    public static Optional<HqVisits.Here> here(ServerPlayer p) {
+        if (!(p.level() instanceof PlanetLevel level)) return Optional.empty();
+        String planet = level.dimension().location().toString();
+        Capital cap = on(planet);
+        if (cap == null || !cap.holds(p.getX(), p.getZ())) return Optional.empty();
+        PlanetPeople pp = PlanetPeoples.of(p.server, planet).orElse(null);
+        if (pp == null || pp.cities().isEmpty() || pp.cities().get().cities().size() <= cap.city()) return Optional.empty();
+        City c = PlanetCities.now(p.server, pp, cap.city());
+        if (EmpireCities.holder(p.server, pp, c).filter(cap.empire()::equals).isEmpty() || EmpireCities.flagged(pp, c)) return Optional.empty();
+        HqPlan plan = plan(p.server, planet, cap);
+        LevelChunk ch = level.getChunkSource().getChunkNow(p.getBlockX() >> 4, p.getBlockZ() >> 4);
+        return plan == null || ch == null || Stations.laid(ch) == 0 ? Optional.empty() : Optional.of(new HqVisits.Here(cap.empire(), cap.kind(), StarWars.star(p.server, planet), plan, cap.at()));
     }
 
     // ---- its plan ---------------------------------------------------------------------------------------------

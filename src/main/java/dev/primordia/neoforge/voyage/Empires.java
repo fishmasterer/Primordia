@@ -337,7 +337,7 @@ public final class Empires {
         return out;
     }
 
-    static Stance between(MinecraftServer server, String a, String b) {
+    public static Stance between(MinecraftServer server, String a, String b) {
         return Relations.ledger(server).stance(Empire.side(a), Empire.side(b));
     }
 
