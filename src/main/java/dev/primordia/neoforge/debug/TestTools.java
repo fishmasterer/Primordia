@@ -532,6 +532,24 @@ public final class TestTools {
         return "A Nest beside you, a full party and creatures in your box. One of your party can grow a part";
     }
 
+    /** A full party of different bodies that trust their owner enough to take their own places in a stalk. */
+    public static String stalk(ServerPlayer p) {
+        String nest = nest(p, 3);
+        if (nest.startsWith(SpaceTests.NO)) return nest;
+        ServerLevel level = p.serverLevel();
+        for (int i = 0; i < 24 && CreatureEntity.packSize(p) < CreatureEntity.packLimit(p); i++) {
+            CreatureEntity c = Primordia.CREATURE.get().create(level);
+            if (c == null) return SpaceTests.NO + "it could not be made";
+            c.setGenome(WildSpawns.designFor(level, p.blockPosition(), level.getRandom().nextLong()));
+            c.moveTo(p.getX() + 1.5, p.getY(), p.getZ() + 1.5, p.getYRot(), 0);
+            c.tame(p);
+            c.addTag(TAG);
+            level.addFreshEntity(c);
+        }
+        for (CreatureEntity c : pack(p)) c.bond.add(dev.primordia.core.companion.Bond.Tier.FAMILIAR.from);
+        return "A Nest beside you and a full party that trusts you";
+    }
+
     /** One that has just come to trust a player whose party is full: it asks to come along. */
     static String friend(ServerPlayer p) {
         if (CreatureEntity.packSize(p) < CreatureEntity.packLimit(p)) return SpaceTests.NO + "your party still has room. Set the box test up first";

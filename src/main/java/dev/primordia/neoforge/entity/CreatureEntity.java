@@ -370,6 +370,8 @@ public class CreatureEntity extends TamableAnimal {
     /** Whose it is, as clients may know it: a {@link dev.primordia.core.tribe.Belonging} ordinal, kept up by the server. */
     private static final EntityDataAccessor<Byte> BELONGS =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BYTE);
+    /** Its {@link dev.primordia.core.anim.Personality} as its body gives it, plus 1; 0 while its seed picks it (a people's own). */
+    private static final EntityDataAccessor<Byte> TEMPERAMENT = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BYTE);
     /** Where the given name is saved on the entity's tag. */
     public static final String TAG_GIVEN_NAME = "PrimordiaGivenName";
     private static final String TAG_DRESS = "PrimordiaDress";
@@ -427,6 +429,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(BOUT, (byte) 0);
         builder.define(GIVEN_NAME, "");
         builder.define(BELONGS, (byte) 0);
+        builder.define(TEMPERAMENT, (byte) 0);
     }
 
     // ---- social ------------------------------------------------------------------------------------------
@@ -1267,6 +1270,7 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(3, new RetreatGoal(this)); // a badly hurt companion falls back to its owner
         goalSelector.addGoal(3, new ShooterGoal(this)); // with a ranged part: keep a distance and a clear line
         goalSelector.addGoal(3, new PlaceGoal(this)); // its place around a boss
+        goalSelector.addGoal(4, new StalkGoal(this)); // low and still while its owner stalks
         goalSelector.addGoal(4, new WindupMeleeGoal(this, 1.2, true));
         goalSelector.addGoal(6, new dev.primordia.neoforge.wild.HuntGoal(this));
         // Towards players: a warning before it turns on you, and the curious ones come over to look.
@@ -1283,6 +1287,7 @@ public class CreatureEntity extends TamableAnimal {
         dev.primordia.neoforge.tribe.TribeGoals.add(this, goalSelector, targetSelector);
         goalSelector.addGoal(5, new CreatureElements.WaitGoal(this)); // out of its element too long, it waits at the edge
         goalSelector.addGoal(5, new GiveRoomGoal(this)); // out of its owner's way while they work
+        goalSelector.addGoal(5, new MannerGoal(this)); // each walks with its owner in its own way
         goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, (float) CompanionRules.CATCH_UP_FROM, 2.0f) {
             /** Left behind, it runs until it is with its owner again. */
             @Override
@@ -1315,12 +1320,15 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
         targetSelector.addGoal(1, new ApexGuardGoal(this));
-        targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
+        targetSelector.addGoal(2, new OwnerHurtTargetGoal(this) {
+            @Override
+            public boolean canUse() { return !PackStalk.waits(CreatureEntity.this) && super.canUse(); } // out of a stalk each picks its own moment
+        });
         targetSelector.addGoal(2, new DefendTeammateGoal(this));
         targetSelector.addGoal(3, new HurtByTargetGoal(this));
         // Hunt order: go after hostile mobs nearby (not creepers, like a wolf). The Nest order guards its Nest from them.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Monster.class, 10, true, false,
-                e -> (isTame() && order == Order.HUNT && !isDowned() && !(e instanceof Creeper)) || NestKeeping.guards(this, e)));
+                e -> (isTame() && order == Order.HUNT && !isDowned() && !(e instanceof Creeper) && !PackStalk.leaves(this, e)) || NestKeeping.guards(this, e)));
         // Wild meat-eaters sometimes hunt animals; a city's people and soldiers, wild by that name too, don't.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 20, true, false, this::attacksNow));
         targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Animal.class, 200, true, false,
@@ -1458,6 +1466,7 @@ public class CreatureEntity extends TamableAnimal {
         }
         setBase(Attributes.SCALE, isTame() && !isAlpha() ? 1.0 : rank.scale); // an alpha stays as large as you met it
         applyBond();
+        temper.body(p);
     }
 
     private static final ResourceLocation LEVEL_ID = ResourceLocation.fromNamespaceAndPath("primordia", "owner_level");
@@ -1636,7 +1645,7 @@ public class CreatureEntity extends TamableAnimal {
             for (int i = 0; i < bags.getContainerSize(); i++) if (!bags.getItem(i).isEmpty()) in.add(bags.getItem(i).copy());
             bagItems = Optional.of(in);
         }
-        var bondRec = isTame() ? Optional.of(new CreatureRecord.Bond(bond.saveTimes(), bond.wantId(), bond.favourite(), pouchItems, bagItems, moultedOn)) : Optional.<CreatureRecord.Bond>empty();
+        var bondRec = isTame() ? Optional.of(new CreatureRecord.Bond(bond.saveTimes(), bond.wantId(), bond.favourite(), pouchItems, bagItems, moultedOn, temper.save())) : Optional.<CreatureRecord.Bond>empty();
         var workRec = work.job() == dev.primordia.core.work.Job.NONE && work.carriedCount() == 0 ? Optional.<CreatureRecord.Work>empty()
                 : Optional.of(new CreatureRecord.Work(work.job().id(), work.post(), work.carriedCopy()));
         return new CreatureRecord(
@@ -1707,6 +1716,7 @@ public class CreatureEntity extends TamableAnimal {
             int slot = 0;
             for (var stack : b.bags().orElse(java.util.List.of())) if (slot < bags.getContainerSize()) bags.setItem(slot++, stack.copy());
             moultedOn = b.moultedOn();
+            temper.load(b.lived());
             showCrates();
             applyBond();
         });
@@ -2094,6 +2104,7 @@ public class CreatureEntity extends TamableAnimal {
             lairLife.tick();
             threat.tick();
             leash.tick();
+            temper.tick();
             elements.tick();
             closedHide.tick();
             weakness.tick();
@@ -2524,6 +2535,16 @@ public class CreatureEntity extends TamableAnimal {
     public Set<String> abilities() { return abilities; }
 
     /** Spit, Roar, Lunge, Dash, taking off, stealth: the moves its parts give it (server). */
+    private final Temper temper = new Temper(this);
+
+    /** Its nature, and what it has lived through. */
+    public Temper temper() { return temper; }
+
+    void showTemperament(@Nullable dev.primordia.core.anim.Personality p) { entityData.set(TEMPERAMENT, (byte) (p == null ? 0 : p.ordinal() + 1)); }
+
+    /** Server: off a height on open wings, down on {@code to}. */
+    void dropOnto(net.minecraft.world.phys.Vec3 to) { moves.takeOff(to); }
+
     private final CreatureMoves moves = new CreatureMoves(this);
     private final CombatState combat = new CombatState(this);
     private final PartMoves partMoves = new PartMoves(this);
@@ -3065,7 +3086,7 @@ public class CreatureEntity extends TamableAnimal {
     /** A creature living at its Nest or in a tribe doesn't teleport to its owner (see also the follow goal in registerGoals). */
     @Override
     public boolean shouldTryTeleportToOwner() {
-        return followsOwner() && !elements.waits() && !ownerInAnotherPrize() && !LostCompanions.holdsBack(this) && super.shouldTryTeleportToOwner();
+        return followsOwner() && !elements.waits() && !PackStalk.reads(this) && !ownerInAnotherPrize() && !LostCompanions.holdsBack(this) && super.shouldTryTeleportToOwner();
     }
 
     /** Whether the owner is inside a boarded prize this creature isn't in: it only crosses by the door, with them. */
@@ -3347,6 +3368,7 @@ public class CreatureEntity extends TamableAnimal {
             setTarget(null);
             getNavigation().stop();
             bossDown = isTame() && spared();
+            temper.knockedOut(source);
             if (getOwner() instanceof ServerPlayer owner) {
                 Notify.alert(owner, Notify.text(bossDown ? "entity.creature_entity.down_gets_up_in_seconds" : "entity.creature_entity.down_feed_within_seconds", getName().getString(), downedTicks / 20).withStyle(net.minecraft.ChatFormatting.RED));
             }
@@ -3472,6 +3494,8 @@ public class CreatureEntity extends TamableAnimal {
         else if (hurt && !level().isClientSide && isAlive() && source.getEntity() instanceof LivingEntity beast
                 && dev.primordia.neoforge.wild.VanillaHunters.hunter(beast)) // or by a wild wolf or fox
             dev.primordia.neoforge.wild.FoodChains.alarm(this, beast);
+        else if (hurt && !level().isClientSide && source.getEntity() instanceof ServerPlayer p) // or struck by a player, dead or alive
+            dev.primordia.neoforge.wild.FoodChains.struck(this, p);
         if (hurt && !level().isClientSide && !isTame() && source.getEntity() instanceof ServerPlayer p
                 && !dev.primordia.neoforge.tidepool.TidePool.isMicroSwimmer(this) // tiny fish aren't a species you meet
                 && !dev.primordia.neoforge.contest.Championships.isFighter(this) && !dev.primordia.neoforge.civ.influence.FestivalGuests.isGuest(this)) { // and a friendly bout is no attack
@@ -3799,6 +3823,7 @@ public class CreatureEntity extends TamableAnimal {
         var owner = getOwner();
         boolean happy = isTame() && owner != null && owner.distanceToSqr(this) < 36;
         animator.seed(getUUID().getMostSignificantBits() ^ getUUID().getLeastSignificantBits()); // picks its temperament
+        if (entityData.get(TEMPERAMENT) > 0) animator.temperament(dev.primordia.core.anim.Personality.values()[Math.min(4, entityData.get(TEMPERAMENT)) - 1]); // unless its body does
         // A troop fights with the parts of its line, and stands ready for as long as there is a fight.
         if (squadMarks() != fightsAs) {
             fightsAs = squadMarks();
