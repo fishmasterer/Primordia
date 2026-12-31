@@ -260,6 +260,10 @@ public final class SpaceGoals {
         return helps(server, town, giver).test(j);
     }
 
+    public static void forTestsBeat(MinecraftServer server, UUID town, Beat beat) {
+        Data.get(server).update(m -> WorldCodecs.with(m, town, beat));
+    }
+
     public static void forTestsForget(MinecraftServer server, UUID town) {
         Data.get(server).update(m -> WorldCodecs.without(m, town));
     }

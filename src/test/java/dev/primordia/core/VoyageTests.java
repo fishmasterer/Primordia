@@ -360,6 +360,7 @@ public final class VoyageTests {
         driveLicences();
         posts();
         hauling();
+        gloamRaids();
         check("every voice carries in the Kiln, airless as it is", !kiln.silent() && kiln.hazards().contains("no_air"));
         var kilnPage = SurveyRules.page("primordia:kiln", kiln, List.of(), Set.of(SurveyRules.LANDED, SurveyRules.APEX, SurveyRules.APEX_CALMED), 1);
         check("the Kiln's page reads landing, Keeper seen, Keeper and rekindling", kilnPage.lines().size() == 4
@@ -1643,6 +1644,23 @@ public final class VoyageTests {
         check("creatures fill the pens first", SpecimenRules.itemSlots(27, 9, 9) == 27 && SpecimenRules.itemSlots(27, 9, 12) == 24);
         check("a creature fits beside the cargo", SpecimenRules.fits(9, 0, 3, 3, 3) && !SpecimenRules.fits(9, 0, 3, 4, 3));
         check("none fits a ship with no hold", !SpecimenRules.fits(0, 0, 0, 0, 3) && SpecimenRules.fits(0, 9, 0, 0, 3));
+    }
+
+    /** The Gloam's raids: how often, what stops one, what it takes and what beating them brings. */
+    static void gloamRaids() {
+        var one = Map.of("a", 1);
+        var two = Map.of("a", 2);
+        int near = 0, far = 0;
+        for (long day = 0; day < 4000; day++) {
+            if (dev.primordia.core.voyage.GloamRules.comes(3, "town", day, one).isPresent()) near++;
+            if (dev.primordia.core.voyage.GloamRules.comes(3, "town", day, two).isPresent()) far++;
+        }
+        check("one dawn in four a hop away, one in eight at two: " + near + ", " + far, near > 850 && near < 1150 && far > 400 && far < 600);
+        check("never further away", dev.primordia.core.voyage.GloamRules.comes(3, "town", 1, Map.of("a", 0)).isEmpty());
+        check("three hold them, one of it soldiers or a hero", dev.primordia.core.voyage.GloamRules.holds(3, 1) && !dev.primordia.core.voyage.GloamRules.holds(5, 0) && !dev.primordia.core.voyage.GloamRules.holds(2, 2));
+        check("turrets alone only halve the loss", dev.primordia.core.voyage.GloamRules.loss(16, 5, 0, false, 10) == 2 && dev.primordia.core.voyage.GloamRules.loss(16, 0, 0, false, 10) == 4 && dev.primordia.core.voyage.GloamRules.loss(16, 3, 1, false, 10) == 0);
+        check("three wins thin a stop", dev.primordia.core.voyage.GloamRules.thinned(3, 2) == 3 && dev.primordia.core.voyage.GloamRules.thinned(3, 3) == 2 && dev.primordia.core.voyage.GloamRules.thinned(1, 9) == 1);
+        check("they come to Living land too", Threats.at(Threats.Kind.GLOAM, TerraRules.Stage.LIVING) == Threats.Kind.GLOAM && Threats.comes(Threats.Kind.GLOAM, TerraRules.Stage.LIVING, 7, "p", 1, 3));
     }
 
     /** Haulers at a colony: a vent each, four at work, and none on a vent a Works has. */

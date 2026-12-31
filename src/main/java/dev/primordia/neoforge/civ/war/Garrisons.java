@@ -751,6 +751,7 @@ public final class Garrisons {
     public static void forget(MinecraftServer server, UUID town) {
         Armies.forgetTown(server, town);
         ColonyPosts.forget(server, town);
+        dev.primordia.neoforge.voyage.GloamRaids.forget(server, town);
         Payroll.forget(town);
         Muster.forget(server, town);
         Data d = Data.get(server);

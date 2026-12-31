@@ -64,9 +64,9 @@ public final class PostHints {
         return Towns.teamTown(p).filter(t -> Roles.may(p.server, t, p.getUUID(), TownRoles.Act.WAR_BANNER)).isPresent();
     }
 
-    /** The tracker's line for whichever is new, soldiers first. */
+    /** The tracker's line for whichever is new: a Gloam raid that is called, then soldiers. */
     public static Optional<CreatureGoals.Goal> goal(ServerPlayer p) {
-        return soldiersGoal(p).or(() -> !Journals.get(p).extras().isUnread(VEHICLES_MARK) || Towns.teamTown(p).filter(t -> !ColonyVehicles.any(p.server, t.id())).isEmpty() ? Optional.empty()
+        return GloamRaids.goal(p).or(() -> soldiersGoal(p)).or(() -> !Journals.get(p).extras().isUnread(VEHICLES_MARK) || Towns.teamTown(p).filter(t -> !ColonyVehicles.any(p.server, t.id())).isEmpty() ? Optional.empty()
                 : Optional.of(new CreatureGoals.Goal("Build a hauler at a colony: use its Outpost block and open Vehicles", 0, 1)));
     }
 

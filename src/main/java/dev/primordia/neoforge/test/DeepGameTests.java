@@ -304,7 +304,7 @@ public final class DeepGameTests {
                     };
                     Runnable wait = () -> { for (int i = 0; i < 6; i++) dev.primordia.neoforge.voyage.Depots.forTestsSecond(deep, s); };
                     java.util.function.BooleanSupplier full = () -> s.getHealth() == s.getMaxHealth() && Voyage.Data.get(server).ship(p.getUUID()).orElseThrow().fuel() == s.stats().tank();
-                    foe[0] = dev.primordia.neoforge.voyage.Voids.forTestsCorsair(deep, s.blockPosition().offset(0, 0, 30));
+                    foe[0] = dev.primordia.neoforge.voyage.Voids.forTestsCorsair(deep, s.blockPosition().offset(0, 0, Math.floorMod(s.getBlockZ(), 16) < 8 ? 8 : -8)); // in the ship's own chunk, which is held: one two chunks off isn't always found
                     c.after.add(foe[0]::discard);
                     low.run();
                     wait.run();
