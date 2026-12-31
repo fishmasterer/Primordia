@@ -192,7 +192,7 @@ public final class Stations {
 
     /** Whether an empire has its station at its star, or will: a place for it may still have to be found. */
     static boolean comes(MinecraftServer server, int star, String empire) {
-        return due(server, star).filter(d -> d.getKey().equals(empire)).isPresent() && (of(server, star).isPresent() || looking.get().getOrDefault(empire, 0) >= 0);
+        return due(server, star).filter(d -> d.getKey().equals(empire)).isPresent() && (of(server, star).isPresent() || !HeadquartersData.get(server).none(empire));
     }
 
     /** Whether a station's empire still holds its star, as this player's town sees it. */
@@ -253,6 +253,7 @@ public final class Stations {
         if (next >= sites.size()) {
             LOG.warn("Primordia: there is no free place for the station of {} at star {}", due.getKey(), star.address());
             looking.get().put(due.getKey(), -1);
+            HeadquartersData.get(server).none(due.getKey(), true);
             return;
         }
         BlockPos at = new BlockPos(sites.get(next).x(), sites.get(next).y(), sites.get(next).z());
@@ -486,8 +487,8 @@ public final class Stations {
     public static void forTestsNone(MinecraftServer server, String empire, boolean none) {
         int star = EmpireRealms.realms(server).get(empire).home();
         HeadquartersData.get(server).forget(star);
-        if (none) looking.get().put(empire, -1);
-        else looking.get().remove(empire);
+        HeadquartersData.get(server).none(empire, none);
+        looking.get().remove(empire);
     }
 
     /** The version laid in a chunk, set to another as if an older model stood there. */

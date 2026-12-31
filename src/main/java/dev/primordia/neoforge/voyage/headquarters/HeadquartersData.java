@@ -38,6 +38,8 @@ public final class HeadquartersData extends SavedData {
     private final Map<String, int[]> bars = new TreeMap<>();
     /** By town and empire: the commission done that its leader has yet to pay. */
     private final Map<String, String> owed = new TreeMap<>();
+    /** The empires whose station found no free place when somebody last came. */
+    private final java.util.Set<String> none = new java.util.TreeSet<>();
     /** The day this world got headquarters; -1 until it is known. */
     private long since = -1;
 
@@ -51,6 +53,7 @@ public final class HeadquartersData extends SavedData {
 
     void put(int star, Stations.Station s) {
         stations.put(star, s);
+        none.remove(s.empire());
         setDirty();
     }
 
@@ -115,6 +118,14 @@ public final class HeadquartersData extends SavedData {
         setDirty();
     }
 
+    boolean none(String empire) {
+        return none.contains(empire);
+    }
+
+    void none(String empire, boolean is) {
+        if (is ? none.add(empire) : none.remove(empire)) setDirty();
+    }
+
     long since() {
         return since;
     }
@@ -169,6 +180,9 @@ public final class HeadquartersData extends SavedData {
         owed.forEach(due::putString);
         tag.put("Commissions", full);
         tag.put("Owed", due);
+        ListTag without = new ListTag();
+        none.forEach(e -> without.add(net.minecraft.nbt.StringTag.valueOf(e)));
+        tag.put("NoPlace", without);
         return Versioned.stamp(tag, SaveFormats.HEADQUARTERS);
     }
 
@@ -191,6 +205,7 @@ public final class HeadquartersData extends SavedData {
         CompoundTag full = up.getCompound("Commissions"), due = up.getCompound("Owed");
         for (String k : full.getAllKeys()) d.bars.put(k, java.util.Arrays.copyOf(full.getIntArray(k), NONE.length));
         for (String k : due.getAllKeys()) d.owed.put(k, due.getString(k));
+        for (Tag t : up.getList("NoPlace", Tag.TAG_STRING)) d.none.add(t.getAsString());
         if (up.contains("Since")) d.since = up.getLong("Since");
         return d;
     }

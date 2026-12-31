@@ -23,6 +23,9 @@
     Commissions: {
         "00000000-0000-0001-0000-000000000002|primordia:vashti": [I; 3, 50, 0, 25]
     },
+    NoPlace: [
+        "primordia:tessellate"
+    ],
     Owed: {
         "00000000-0000-0001-0000-000000000002|primordia:korrund": "primordia:warlike_red_banner"
     },

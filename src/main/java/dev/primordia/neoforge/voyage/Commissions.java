@@ -174,7 +174,8 @@ public final class Commissions {
 
     /** Whether a commission is under way though none of its steps can be asked now. */
     private static boolean under(EmpireRealms.Board b) {
-        return b.chains.entrySet().stream().anyMatch(e -> e.getValue().step() > 0 && !e.getValue().finished() && JobChain.REGISTRY.get(e.getKey()).isPresent());
+        return b.chains.entrySet().stream().anyMatch(e -> e.getValue().step() > 0 && !e.getValue().finished()
+                && JobChain.REGISTRY.get(e.getKey()).filter(c -> e.getValue().step() < c.steps().size()).isPresent());
     }
 
     /** Where a commission goes on a board: -1 for a free place, the place of a job that makes room for it, or -2 if none does. */
