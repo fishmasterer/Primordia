@@ -542,6 +542,7 @@ public final class FoundationTests {
             Map.entry("Blueprints.OWN", "keyed by an id worked out from the plan's own blocks, so an entry is right on any server or client"),
             Map.entry("ClientGenomes.GENOMES", "client: genomes this client was sent, cleared on logout"),
             Map.entry("ClientGenomes.RIGS", "client: derived from GENOMES"),
+            Map.entry("Jobs.SOURCES", "registry: filled once while the mod loads, holds no state of a world"),
             Map.entry("SplitPads.IDS", "client: names of the controllers plugged into this computer, only loaded with Controlify"));
 
     static void noStaticServerState() {

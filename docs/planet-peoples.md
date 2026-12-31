@@ -160,7 +160,7 @@ dawn.
   companion, one for each team from each camp. Each Allied camp is also one free House's worth of colonists to the
   team's colony on the planet (`ColonyRules.colonists`).
 - **All camps Allied**: the people are the team's allies for good, each player there gets 150 DNA once and the badge
-  "Friend of the tribes", and the people cheer the team's ships. The DNA and badge are for being there when it
+  "Friend of the tribes", and the people cheer the team's ships. Their star is the town's if nobody holds it, while they live there (`PeopleStars`). The DNA and badge are for being there when it
   happens, by design: a teammate elsewhere has the alliance but not the prize.
 - **Raiding**: guards fight whoever strikes them. Beating the chief is a raid: the camp gives up half its store
   (carried off as bread, at most once a day), lies low without its chief for two days (until the next dawn if

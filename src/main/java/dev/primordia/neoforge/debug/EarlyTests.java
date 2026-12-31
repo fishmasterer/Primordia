@@ -119,6 +119,12 @@ final class EarlyTests {
                 give(p, Items.CAMPFIRE, 1);
                 return "You have three eggs, snow and a campfire";
             }));
+            case "egg_calling" -> then(creature(p, 1), () -> then(eggLand(p), () -> {
+                give(p, Items.BELL, 1);
+                give(p, Items.CHEST, 1);
+                give(p, Items.WHITE_WOOL, 32);
+                return "You have three eggs, a bell, a chest and wool";
+            }));
             case "nest_raid" -> then(nest(p), () -> TestTools.raid(p, "nest"));
             case "found_tribe" -> Stages.leadsTribe(p) ? NO + "you lead a tribe already. Use Start as a new player" : SkipToTribe.run(p) == 1 ? "You are ready to found a tribe, and carry what it takes" : NO + "the Creature stage could not be finished here";
             case "kin" -> then(tribe(p), () -> kin(p));
