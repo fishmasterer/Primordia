@@ -128,6 +128,7 @@ public final class RivalCityWorld {
         CityMoments.register();
         RulerVisits.register();
         Shoring.register();
+        RivalPlans.register();
         CityHands.register();
         Doors.register();
         Colosseums.register();

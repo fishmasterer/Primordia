@@ -292,6 +292,7 @@ public final class RivalActs {
         jobs.add(() -> Dealings.hiredRaids(server));
         jobs.add(() -> RivalMinds.newDay(server));
         jobs.add(() -> Shoring.newDay(server));
+        jobs.add(() -> RivalPlans.newDay(server));
         for (Town t : TownSavedData.get(server).all()) jobs.add(() -> peer(server, t, today));
         jobs.add(() -> TradeAgreements.newDay(server));
         jobs.add(() -> dev.primordia.neoforge.civ.war.RealmWars.newDay(server));
@@ -481,6 +482,7 @@ public final class RivalActs {
     /** A Devout city's festival: held cities nearby lose loyalty, unless their holder's landmarks reach them. */
     static boolean festival(MinecraftServer server, RivalCity c) {
         Data.get(server).festive(c.id(), WorldClock.day(server));
+        if (RivalMinds.enabled()) return true; // what is done against a player's cities is chosen days ahead ({@link RivalPlans})
         for (RivalCity o : RivalCityData.get(server).all()) {
             if (o.id().equals(c.id()) || !o.dim().equals(c.dim()) || RivalCityData.get(server).isCharter(o.id())) continue;
             Optional<Town> h = holder(server, o.id());

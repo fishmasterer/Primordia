@@ -22,6 +22,7 @@ import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.Diplomacy;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.influence.Influence;
+import dev.primordia.neoforge.civ.war.RealmWars;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.civ.war.TownRaids;
 import dev.primordia.neoforge.util.Notify;
@@ -125,6 +126,7 @@ public final class RivalMinds {
         UUID last = RivalActs.Data.get(server).lastTarget(c.id()).orElse(null);
         List<Side<Found>> sides = new ArrayList<>();
         for (Found f : sides(server, c, how)) {
+            if (f.town() != null && !(how == Leaning.HAWK && RealmWars.atWar(server, c.id(), f.town().id()))) continue; // outside a war, moves on players are chosen days ahead ({@link RivalPlans})
             int land = (int) f.places().stream().filter(Place::land).count();
             if (!but.contains(f.id()) && f.places().stream().anyMatch(Place::open))
                 sides.add(new Side<>(f, f.opinion(), f.strength(), f.springs(), f.cities(), land, f.places().size() - land, f.id().equals(last)));

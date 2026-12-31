@@ -86,15 +86,6 @@ public final class MoveRules {
     }
 
     /**
-     * The Force door as a rival sees it. It raids from as many as there are Defenders and storms only from twice as many, and nobody who thinks well of a
-     * town attacks it.
-     */
-    public static WayIn force(double sends, int defenders, int standing) {
-        if (standing >= 0 || sends <= 0 || sends < defenders) return WayIn.SHUT;
-        return sends >= 2.0 * defenders ? WayIn.OPEN : WayIn.HALF;
-    }
-
-    /**
      * Which way a nation goes: each way's share of its lean, times how open that door is.
      *
      * @param lean the share of each way, any sum

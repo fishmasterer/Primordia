@@ -1,6 +1,8 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.api.event.CityEvent;
 import dev.primordia.api.event.RivalEvent;
+import dev.primordia.neoforge.civ.rival.RivalMoves.Done;
 import dev.primordia.core.civ.CivDifficulty;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
@@ -55,12 +57,23 @@ public final class RivalPlans {
     /** How many days a ruler waits at the Hall to be spoken to. */
     public static final int STAYS = 3;
 
-    /** How a move went when it was carried out. {@code ROAD} says its party is on the way, and {@link #arrived} is called when it is there. */
-    public enum Result { LANDED, BEATEN, COULD_NOT_GO, ROAD }
+    /** Days after which a party on the road that nothing was heard of is given up. */
+    private static final int LOST = 3;
 
-    /** Carries out a move. {@code size} is what is sent: strength for Force, stage vehicles for Influence, the day's deliveries for Trade. */
+    /** Carries out a move ({@link RivalMoves#act}). */
     public interface Carry {
-        Result out(MinecraftServer server, RivalMove move, int size, boolean storm);
+        Done out(MinecraftServer server, RivalMove move, int size, boolean storm);
+    }
+
+    private static final Carry ACT = (server, m, size, storm) -> RivalMoves.act(server, m.from(), m.target(), new RivalMoves.Move(m.way(), size, storm));
+
+    static void register() {
+        NeoForge.EVENT_BUS.addListener((CityEvent.RivalMove e) -> Book.bar(e.bar).ifPresent(b -> arrived(e.getServer(), e.from, e.getTown(), e.getCity(), b, e.landed)));
+    }
+
+    /** A dawn: every town's. */
+    static void newDay(MinecraftServer server) {
+        for (Town t : List.copyOf(TownSavedData.get(server).all())) newDay(server, t, new Ready(true, true), ACT);
     }
 
     /** What a town has been told so far of its introductions. They open one at a time, so the ones here wait for the others. */
@@ -340,14 +353,18 @@ public final class RivalPlans {
         long today = TownSavedData.get(server).onlineDays(t.id());
         int yours = 1 + RivalCities.held(server, t), earlier = TownEffects.raidWarningDusks(TownSavedData.get(server).buildings(t.id()));
         for (Plan p : List.copyOf(s.plans)) {
+            if (p.state == State.ROAD && today >= p.move.lands() + LOST) end(server, s, p, Stage.DROPPED);
             boolean carts = p.state == State.DONE && p.move.way() == Bar.TRADE; // they run every day
             if (!s.plans.contains(p) || !stands(server, t, p) || p.state != State.WAITING && !carts || today < p.move.lands()) continue;
             if (GrandActs.calm(server, p.move.from())) { // a Dead Calm holds it up for a day
                 if (!carts) p.move = new RivalMove(p.move.id(), p.move.from(), p.move.town(), p.move.target(), p.move.way(), p.move.chosen(), today + 1);
                 continue;
             }
-            Result r = carry.out(server, p.move, size(server, t, p.move.from(), p.move.way(), yours), p.storm);
-            if (s.plans.contains(p)) went(server, s, p, r);
+            Done r = carry.out(server, p.move, size(server, t, p.move.from(), p.move.way(), yours), p.storm);
+            if (!s.plans.contains(p)) continue;
+            // Carts that already run go on until they lead nobody or the way is shut; one that is still on the road is no matter.
+            if (carts && (r != Done.COULD_NOT_GO || RivalCityData.get(server).get(p.move.from()).filter(c -> RivalCities.relation(server, c, t) < 0).isEmpty())) continue;
+            went(server, s, p, r);
         }
         if (yours > 1 && !s.knows && !introduce(server, t, s, ready, today)) {
             restage(server, t, s, today, earlier);
@@ -364,7 +381,7 @@ public final class RivalPlans {
         if (s == null || t == null) return;
         for (Plan p : List.copyOf(s.plans))
             if (p.state == State.ROAD && p.move.from().equals(from) && p.move.target().equals(target) && p.move.way() == way) {
-                went(server, s, p, landed ? Result.LANDED : Result.BEATEN);
+                went(server, s, p, landed ? Done.LANDED : Done.BEATEN);
                 break;
             }
         look(server, t);
@@ -376,11 +393,14 @@ public final class RivalPlans {
         if (s != null) restage(server, t, s, TownSavedData.get(server).onlineDays(t.id()), TownEffects.raidWarningDusks(TownSavedData.get(server).buildings(t.id())));
     }
 
-    private static void went(MinecraftServer server, Side s, Plan p, Result r) {
+    private static void went(MinecraftServer server, Side s, Plan p, Done r) {
         At at = new At(Races.nation(server, p.move.from()), p.move.target());
         switch (r) {
-            case ROAD -> p.state = State.ROAD;
-            case COULD_NOT_GO -> end(server, s, p, Stage.DROPPED);
+            case UNDER_WAY -> p.state = State.ROAD;
+            case COULD_NOT_GO -> {
+                if (p.move.firstTown()) s.alone.remove(p.move.way()); // it hasn't seen that yet
+                end(server, s, p, Stage.DROPPED);
+            }
             case BEATEN -> {
                 s.raided.remove(at);
                 end(server, s, p, Stage.BEATEN);
@@ -610,12 +630,10 @@ public final class RivalPlans {
 
     /** How open a town, or a city it holds, is to a nation. A town set Peaceful is attacked only for what it did; preachers and carts come to it as to any. */
     private static Map<Bar, WayIn> doors(MinecraftServer server, Town t, RivalCity from, @Nullable RivalCity target, int yours) {
-        int standing = RivalCities.relation(server, from, t);
         boolean raids = TownRaids.forTestsSummon || PrimordiaConfig.get(PrimordiaConfig.RAIDS) && PrimordiaConfig.hostileAllowed(server);
-        Map<Bar, WayIn> out = new EnumMap<>(Bar.class);
-        out.put(Bar.FORCE, raids && !RivalMinds.spared(server, from, t) ? MoveRules.force(size(server, t, from.id(), Bar.FORCE, yours), target == null ? Defences.of(server, t.id()) : Defences.ofCity(server, target.id()), standing) : WayIn.SHUT);
-        out.put(Bar.SWAY, WayIn.influence(TownMood.lit(target == null ? Moods.of(server, t.id()).mood() : GrandActs.mood(server, target))));
-        out.put(Bar.TRADE, target == null ? WayIn.SHUT : WayIn.trade(standing));
+        Map<Bar, WayIn> out = new EnumMap<>(WaysIn.toRival(server, target == null ? t.id() : target.id(), from.id(), size(server, t, from.id(), Bar.FORCE, yours)));
+        if (!raids || RivalMinds.spared(server, from, t)) out.put(Bar.FORCE, WayIn.SHUT);
+        if (target == null) out.put(Bar.TRADE, WayIn.SHUT);
         return out;
     }
 

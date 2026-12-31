@@ -3941,8 +3941,6 @@ public final class CivTests {
         check("moves: one at a time until 4 cities, then two", MoveRules.atOnce(1) == 1 && MoveRules.atOnce(3) == 1 && MoveRules.atOnce(4) == 2 && MoveRules.atOnce(8) == 2);
         check("moves: every 3 dawns, 4 on easy and 2 on hard", MoveRules.gap(dev.primordia.core.civ.CivDifficulty.NORMAL) == 3 && MoveRules.gap(dev.primordia.core.civ.CivDifficulty.EASY) == 4 && MoveRules.gap(dev.primordia.core.civ.CivDifficulty.HARD) == 2);
         check("moves: chosen a dawn before the town is warned, sooner with a Watchtower", !MoveRules.choose(7, 10, 0) && MoveRules.choose(8, 10, 0) && MoveRules.choose(6, 10, 2) && !MoveRules.choose(5, 10, 2));
-        check("moves: a friend never attacks, and nobody does with fewer than the Defenders", MoveRules.force(50, 10, 0) == WayIn.SHUT && MoveRules.force(9, 10, -10) == WayIn.SHUT
-                && MoveRules.force(10, 10, -10) == WayIn.HALF && MoveRules.force(20, 10, -10) == WayIn.OPEN);
         var third = java.util.Map.of(F, 1 / 3.0, I, 1 / 3.0, T, 1 / 3.0);
         var doors = java.util.Map.of(F, WayIn.SHUT, I, WayIn.OPEN, T, WayIn.HALF);
         var n = new java.util.EnumMap<Bar, Integer>(Bar.class);

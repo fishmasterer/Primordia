@@ -148,7 +148,7 @@ public final class RivalAimGameTests {
             RivalPlans.Carry carts = (s, m, size, storm) -> {
                 sent[0] = size;
                 Races.push(s, m.target(), m.way(), nation, 6 * size * dev.primordia.core.civ.rival.CityRace.POINT);
-                return RivalPlans.Result.LANDED;
+                return RivalMoves.Done.LANDED;
             };
             Runnable dawn = () -> {
                 TownSavedData.get(server).tickOnlineDay(t.id());
@@ -245,7 +245,7 @@ public final class RivalAimGameTests {
             RivalCities.join(server, won.id(), t.id(), HeldKind.JOINED, 100);
             Runnable dawn = () -> {
                 TownSavedData.get(server).tickOnlineDay(t.id());
-                RivalPlans.newDay(server, t, new RivalPlans.Ready(true, false), (s, m, size, storm) -> RivalPlans.Result.COULD_NOT_GO);
+                RivalPlans.newDay(server, t, new RivalPlans.Ready(true, false), (s, m, size, storm) -> RivalMoves.Done.COULD_NOT_GO);
             };
             helper.assertTrue(RulerVisits.forTestsAt(server, t).isEmpty(), "Nobody is there before");
             dawn.run();
@@ -271,7 +271,7 @@ public final class RivalAimGameTests {
         try {
             RivalCity trader = city(helper, t, "Oldmoor", RivalTrait.MERCHANT, AWAY + 14300, 36, 0), won = city(helper, t, "Ash", RivalTrait.BUILDER, AWAY + 14100, 10, 0);
             RivalCities.join(server, won.id(), t.id(), HeldKind.JOINED, 100);
-            RivalPlans.Carry none = (s, m, size, storm) -> RivalPlans.Result.COULD_NOT_GO;
+            RivalPlans.Carry none = (s, m, size, storm) -> RivalMoves.Done.COULD_NOT_GO;
             java.util.function.Consumer<RivalPlans.Ready> dawn = r -> {
                 TownSavedData.get(server).tickOnlineDay(t.id());
                 RivalPlans.newDay(server, t, r, none);
@@ -382,8 +382,8 @@ public final class RivalAimGameTests {
             var two = city(helper, t, "Reedvale", RivalTrait.BUILDER, AWAY + 300, 12, 100);
             for (var c : List.of(one, two)) RivalCities.join(server, c.id(), t.id(), HeldKind.JOINED, 60);
             RivalCities.addRelation(server, preacher.id(), t.id(), -60, "test");
-            helper.assertTrue(RivalActs.act(server, preacher, today), "It sends its preachers");
-            helper.assertTrue(data.existing(one.id(), t.id()).orElseThrow().loyalty() == 60 + AimTuning.now().preachHeld() && data.existing(two.id(), t.id()).orElseThrow().loyalty() == 60, "The nearest city grows less loyal");
+            RivalActs.act(server, preacher, today);
+            for (var c : List.of(one, two)) helper.assertTrue(data.existing(c.id(), t.id()).orElseThrow().loyalty() == 60, "By itself it does nothing to a player's cities");
 
             // The same cities, held by a town nobody is on for.
             var far = city(helper, off, "Saltshaw", RivalTrait.BUILDER, AWAY + 150, 12, 100);
@@ -392,6 +392,8 @@ public final class RivalAimGameTests {
             RivalCities.addRelation(server, preacher.id(), off.id(), -100, "test");
             RivalActs.act(server, preacher, today + 3);
             helper.assertTrue(data.existing(far.id(), off.id()).orElseThrow().loyalty() == 60, "A town with nobody on is left alone");
+            RivalPlans.newDay(server, off, new RivalPlans.Ready(true, true), (at, m, size, storm) -> RivalMoves.Done.LANDED);
+            helper.assertTrue(RivalPlans.against(server, off.id()).isEmpty(), "Nor is a move against it chosen");
 
             // A raid that was announced waits for a dusk when someone is on.
             var plan = TownRaids.Data.get(server).of(off.id());
