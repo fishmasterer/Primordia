@@ -70,7 +70,7 @@ public final class CityFx {
     }
 
     /** A flag on its pole, blown out to the east. */
-    private static void planted(FxPen pen, double x, double y, double z, double high, double wide, double deep, String cloth, double t) {
+    static void planted(FxPen pen, double x, double y, double z, double high, double wide, double deep, String cloth, double t) {
         pen.box(POLE, x, y + high / 2, z, 0.18, high, 0.18, 0, 0, 2, 1, false);
         pen.box(GOLD, x, y + high + 0.1, z, 0.28, 0.28, 0.28, 0.78, 0, 3, 1, false);
         int n = 9;
