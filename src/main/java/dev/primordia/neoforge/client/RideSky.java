@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.primordia.neoforge.client.ground.PackSky;
 import dev.primordia.core.voyage.ship.Lamps;
 import dev.primordia.core.voyage.ship.RideRules;
 import dev.primordia.neoforge.voyage.Interiors;
@@ -119,8 +120,12 @@ final class RideSky extends DimensionSpecialEffects {
         if (within) return false;
         RideRules.Place at = RideClient.place(partial);
         if (at == null || over() == null) {
-            DeepSky.draw(at == null ? view : turned(view, at), at == null ? 0 : at.x(), at == null ? 0 : at.y(), at == null ? 0 : at.z(), (ticks + partial) / 20.0, 0);
-            if (at != null && RideClient.now() != null) RideOutside.draw(level, turned(view, at), projection, at, partial, true);
+            Runnable draw = () -> {
+                DeepSky.draw(at == null ? view : turned(view, at), at == null ? 0 : at.x(), at == null ? 0 : at.y(), at == null ? 0 : at.z(), (ticks + partial) / 20.0, 0);
+                if (at != null && RideClient.now() != null) RideOutside.draw(level, turned(view, at), projection, at, partial, true);
+            };
+            if (PackSky.on()) PackSky.paint(PackSky.Over.ALL, draw);
+            else draw.run();
             return true;
         }
         dress(level);
@@ -132,7 +137,9 @@ final class RideSky extends DimensionSpecialEffects {
         } finally {
             within = false;
         }
-        RideOutside.draw(level, turned(view, at), projection, at, partial, false);
+        Runnable outside = () -> RideOutside.draw(level, turned(view, at), projection, at, partial, false);
+        if (PackSky.on()) PackSky.paint(PackSky.Over.CLOUDS, outside);
+        else outside.run();
         return true;
     }
 

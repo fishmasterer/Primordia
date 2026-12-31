@@ -2152,12 +2152,10 @@ public final class CreatureLook {
         for (int i = from, end = out.size(); i < end; i++) {
             OrientedBox b = out.get(i);
             if (b.skin() == null || b.skin().uv()[20] != at[20] || b.skin().uv()[21] != at[21]) continue;
-            double size = 2 * b.hy() / LivingEye.H;
+            double size = 2 * b.hy() / white.px().y();
             if (wide != 1) out.set(i, b = OrientedBox.skinned(b.center(), b.ax(), b.ay(), b.az(), b.hx() * wide, b.hy(), b.hz(), b.skin()));
-            LivingEye.add(out, b, size, look, target, nth < pads.size() ? pads.get(nth++) : 0, lidless, name -> {
-                GeoModel.Cube c = art.geo().bone(name).orElseThrow().cubes().get(0);
-                return Skin.box(sheetAt.get(p.partId())[0] + c.u(), sheetAt.get(p.partId())[1] + c.v(), c.px().x(), c.px().y(), c.px().z(), false);
-            });
+            LivingEye.add(out, art, b, size, look, target, nth < pads.size() ? pads.get(nth++) : 0, lidless,
+                    c -> Skin.box(sheetAt.get(p.partId())[0] + c.u(), sheetAt.get(p.partId())[1] + c.v(), c.px().x(), c.px().y(), c.px().z(), art.glow() != null));
         }
     }
 

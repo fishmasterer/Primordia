@@ -47,6 +47,7 @@ public final class DeepTests {
 
     public static void main(String[] args) {
         grid();
+        shapesOnTheScreen();
         everySystemFits();
         starSystems();
         homeSystem();
@@ -456,6 +457,18 @@ public final class DeepTests {
             check("no star jumps or pops: " + most + ", " + pop, most < 0.1 && pop < 0.1);
             before = moved / shown;
         }
+    }
+
+    /** What a shader pack's sky and a doorway are cut out by. */
+    private static void shapesOnTheScreen() {
+        var before = List.of(new float[]{-2, -2, 0, 4}, new float[]{2, -2, 0, 4}, new float[]{2, 2, 0, 4}, new float[]{-2, 2, 0, 4});
+        var flat = dev.primordia.core.look.ScreenShape.of(before);
+        check("a shape before the eye keeps its corners", flat.size() == 4 && flat.get(0)[0] == -0.5f && flat.get(2)[1] == 0.5f && flat.get(1)[2] == 0);
+        var behind = before.stream().map(c -> new float[]{c[0], c[1], c[2], -4}).toList();
+        check("one behind it is not seen", dev.primordia.core.look.ScreenShape.of(behind).isEmpty());
+        var across = List.of(new float[]{-2, -2, 3, 4}, new float[]{2, -2, 3, 4}, new float[]{2, 2, -5, 1}, new float[]{-2, 2, -5, 1});
+        var cut = dev.primordia.core.look.ScreenShape.of(across);
+        check("one that reaches past the eye is cut there", cut.size() == 4 && cut.stream().allMatch(c -> c[2] >= -1 && c[2] <= 1 && Float.isFinite(c[0]) && Float.isFinite(c[1])));
     }
 
     static void grid() {

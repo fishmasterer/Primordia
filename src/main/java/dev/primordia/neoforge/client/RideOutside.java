@@ -5,6 +5,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.math.Axis;
+import dev.primordia.neoforge.client.ground.PackPicture;
+import dev.primordia.neoforge.client.ground.PackSky;
 import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.core.voyage.ship.Land;
 import dev.primordia.core.voyage.ship.RideRules;
@@ -136,6 +138,7 @@ public final class RideOutside {
         RenderSystem.setShaderFogEnd(end);
         RenderSystem.setShaderColor(1, 1, 1, 1);
         RenderSystem.restoreProjectionMatrix();
+        if (PackSky.painting()) PackPicture.firm();
         // The rooms are nearer than all of it.
         RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
     }

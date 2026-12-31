@@ -66,6 +66,8 @@ public final class DevShots {
     static final boolean PEOPLE = "people".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=rooms}: the room inside a ship, furnished, from the door and from the far wall. */
     static final boolean ROOMS = "rooms".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=packs}: ships, space and planets' skies with a shader pack and without ({@link PackShots}). */
+    static final boolean PACKS = "packs".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=parts}: the creature editor's part list: just opened, scrolled, and while the body changes. */
     static final boolean PARTS = "parts".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=drag}: parts in the creature editor dragged and resized with the game's own mouse, on two bodies; the log says what each did. */
@@ -291,6 +293,10 @@ public final class DevShots {
                     screenFrom = tick + 1;
                 }
             }
+            return;
+        }
+        if (PACKS) {
+            PackShots.tick(mc, tick);
             return;
         }
         if (AIR) {

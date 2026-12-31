@@ -1677,6 +1677,15 @@ public final class Interiors {
             b.add(LAMPS);
         }
 
+        /**
+         * Its light is for the room. To whoever draws the block it is a plate like those round it: else its own underside would be drawn
+         * brighter than they are, as a second lamp beside the one that hangs over the middle of the room.
+         */
+        @Override
+        public int getLightEmission(BlockState s, BlockGetter level, BlockPos at) {
+            return level instanceof net.minecraft.world.level.BlockAndTintGetter && !(level instanceof net.minecraft.world.level.LevelReader) ? 0 : super.getLightEmission(s, level, at);
+        }
+
         /** Whether this is a use of the lamp: from below, with nothing in hand to put there. */
         public static boolean used(Player player, BlockHitResult hit) {
             return hit.getDirection() == net.minecraft.core.Direction.DOWN && player.getMainHandItem().isEmpty() && !player.isSpectator();
