@@ -569,7 +569,7 @@ public final class DoorView {
             double[] speed = a.turned(b, v.x, v.y, v.z);
             float yaw = a.yaw(b, o.getYRot()), yawO = a.yaw(b, o.yRotO);
             kept = new double[]{at[0], at[1], at[2], was[0], was[1], was[2], speed[0], speed[1], speed[2], yaw, yawO, o.getXRot(), o.xRotO};
-            if (n != null) place(n);
+            place(n != null ? n : o); // and again when the server's own place has come
             if (bridge != null && bridge != f) bridge.close();
             bridge = f;
             bridged = 0;
@@ -649,7 +649,6 @@ public final class DoorView {
             packs.add(d.pack);
         }
         if (f.todo.isEmpty()) return;
-        Doorways.farOpen = f.view.farOpen();
         if (worker == null) {
             worker = Executors.newSingleThreadExecutor(r -> {
                 Thread t = new Thread(r, "Primordia ship door");
@@ -695,6 +694,7 @@ public final class DoorView {
             SectionBufferBuilderPack with = pack;
             worker.execute(() -> {
                 SectionCompiler.Results r;
+                Doorways.farOpen = f.view.farOpen();
                 try {
                     r = compiler.compile(at, region, VertexSorting.DISTANCE_TO_ORIGIN, with);
                 } catch (Throwable t) {

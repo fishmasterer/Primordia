@@ -455,6 +455,7 @@ public final class Boarding {
                 Notify.bar(p, Notify.Tone.NOTE, "voyage.board.forcing.collar", n * 100 / BoardRules.Way.COLLAR.seconds);
                 continue;
             }
+            if (ShipTools.record(ship).isEmpty()) continue;
             Party b = on != null ? on : open(p, near, BoardRules.Way.COLLAR);
             if (b == null || !join(server, b, ship, near)) continue;
             level.playSound(null, ship.blockPosition(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.NEUTRAL, 1.2f, 0.6f);
@@ -496,6 +497,14 @@ public final class Boarding {
         Jumps.find(server, b.collarShip).ifPresent(s -> s.setDocked(0));
         b.collarShip = null;
         b.collarPlot = 0;
+    }
+
+    /** A ship is taken elsewhere or lost: its collar comes off, and those aboard leave by the prize's door. */
+    static void tornOff(ShipEntity ship) {
+        Party b = collaredTo(ship.getUUID());
+        if (b == null) return;
+        MinecraftServer server = ship.getServer();
+        broke(server, b, Jumps.find(server, b.prize).orElse(null));
     }
 
     /** A pilot lets go of the prize their collar is joined to: their party comes back aboard first. */
@@ -599,6 +608,10 @@ public final class Boarding {
             Jumps.hold((ServerLevel) ship.level(), ship.blockPosition());
             return;
         }
+        broke(server, b, prize);
+    }
+
+    private static void broke(MinecraftServer server, Party b, @Nullable ShipEntity prize) {
         unjoin(server, b);
         // Those who crossed by it now leave by the prize's door, beside it, not back into a ship that flew off.
         if (prize != null) {

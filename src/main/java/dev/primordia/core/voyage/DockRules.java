@@ -103,6 +103,22 @@ public final class DockRules {
         return true;
     }
 
+    /** The boxes of a ship's hull in the world as it lies there, drawn in a little so that touching isn't being in the way: x, y and z from, then to. */
+    public static List<double[]> hull(ShipLayout l, Pose at) {
+        double in = 0.1;
+        return HullWalk.boxes(l).stream().map(h -> {
+            double x0 = Double.MAX_VALUE, z0 = Double.MAX_VALUE, x1 = -Double.MAX_VALUE, z1 = -Double.MAX_VALUE;
+            for (int i = 0; i < 4; i++) {
+                double[] c = turned(h[i % 2 * 3], h[2 + i / 2 * 3], at.yaw);
+                x0 = Math.min(x0, c[0]);
+                x1 = Math.max(x1, c[0]);
+                z0 = Math.min(z0, c[1]);
+                z1 = Math.max(z1, c[1]);
+            }
+            return new double[]{at.x + x0 + in, at.y + h[1] + in, at.z + z0 + in, at.x + x1 - in, at.y + h[4] - in, at.z + z1 - in};
+        }).filter(b -> b[3] > b[0] && b[4] > b[1] && b[5] > b[2]).toList();
+    }
+
     /** How many ticks a ship takes from one pose to another. */
     public static int ticks(Pose from, Pose to) {
         double turn = Math.abs(wrap(to.yaw - from.yaw)) / 4;

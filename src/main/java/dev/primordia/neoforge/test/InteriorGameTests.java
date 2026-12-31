@@ -741,6 +741,9 @@ public class InteriorGameTests {
             w.a.setPos(w.a.position().add(0, 24, 0));
             Vec3 by = w.a.position().add(10, 0, 0);
             boolean[] shut = {false};
+            // The station's wall stands right behind its doorway, higher and wider than the ship.
+            for (BlockPos b : BlockPos.betweenClosed(BlockPos.containing(by).offset(1, -6, -12), BlockPos.containing(by).offset(1, 8, 12)))
+                if (b.getY() < by.y - 0.5 || b.getY() > by.y + 3 || Math.abs(b.getZ() + 0.5 - by.z) > 1.6) w.y.level.setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState());
             ShipDoor.Frame door = new ShipDoor.Frame(by.x, by.y, by.z, -1, 0);
             Docking.Berth berth = new Docking.Berth() {
                 @Override public String id() { return "test:1"; }
@@ -766,6 +769,7 @@ public class InteriorGameTests {
             helper.assertTrue(inside(p, own), "In the ship again");
             Docking.apart(w.a);
             Doorways.forTestsTick(server);
+            for (BlockPos b : BlockPos.betweenClosed(BlockPos.containing(by).offset(1, -6, -12), BlockPos.containing(by).offset(1, 8, 12))) w.y.level.removeBlock(b, false);
             helper.assertTrue(!Docking.taken(berth) && w.a.docked() == 0 && Doorways.forTestsDoor(p).isEmpty(), "Away again, and the hatch shut");
         } finally {
             w.cleanUp();

@@ -653,6 +653,8 @@ public class MakerGameTests {
             dev.primordia.neoforge.voyage.Boarding.forTestsLetGo(mine);
             helper.assertTrue(mine.docked() == 0 && dev.primordia.neoforge.voyage.Interiors.plotOf(p) == own, "Let go, with everyone back aboard first");
             helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsRejoin(p, mine, c), "The same boarding is joined again");
+            dev.primordia.neoforge.voyage.Docking.apart(mine);
+            helper.assertTrue(mine.docked() == 0 && !dev.primordia.neoforge.voyage.Boarding.forTestsThroughHatch(p, own), "Called elsewhere, a ship comes off its prize");
             mine.teleportTo(mine.getX() + 60, mine.getY(), mine.getZ());
             dev.primordia.neoforge.voyage.Boarding.forTestsSecond(server);
             helper.assertTrue(!dev.primordia.neoforge.voyage.Boarding.forTestsThroughHatch(p, own), "Fly off and the collar breaks");

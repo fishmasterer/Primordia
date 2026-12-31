@@ -85,8 +85,10 @@ public final class Doorways {
 
     /** What stands open before a player: neither, the bay door of the rooms they are in, or their hatch. */
     public static final int NOTHING = 0, DOOR = 1, HATCH = 2;
-    /** Set by this game's own client: what of the rooms it is in lets it through, and what is open in those seen through that. A server never reads them. */
-    public static volatile int clientOpen, farOpen;
+    /** Set by this game's own client: what of the rooms it is in lets it through. A server never reads it. */
+    public static volatile int clientOpen;
+    /** What is open in the rooms being built by {@link #meshing}, which alone sets and reads it. */
+    public static volatile int farOpen;
     /** Set by this game's own client: the thread that builds what is seen through a doorway, to which no door is in the way. */
     public static volatile Thread meshing;
 
@@ -612,8 +614,8 @@ public final class Doorways {
         double[] to = w.here.lands(w.there, at[0], at[1], at[2]);
         float yaw = w.here.yaw(w.there, p.getYRot());
         Vec3 by = vec(w.there.at(1.5, 0, 0));
-        Runnable go = () -> {
-            way.step.go(p, to, yaw);
+        java.util.function.Consumer<Pass> go = open -> {
+            open.step.go(p, to, yaw);
             for (CreatureEntity c : pack) if (c.isAlive() && !c.isRemoved()) CompanionRecall.bring(c, far, BlockPos.containing(by));
         };
         if (w.fade) {
@@ -623,12 +625,13 @@ public final class Doorways {
             to[1] = by.y;
             to[2] = by.z;
             Rides.through(p, Optional.empty(), () -> {
-                if (p.level().dimension() == w.near) go.run();
+                // It may have shut while the screen went dark.
+                if (p.level().dimension() == w.near && Interiors.plotOf(p) == w.plot) pass(p).filter(way::same).ifPresent(go);
             });
             return true;
         }
         Net.send(p, new DoorPayloads.Go(++counts.get()[1], w.view, w.far.location()));
-        go.run();
+        go.accept(way);
         Watch back = consider(server, p);
         here(server, p);
         if (back != null) back.last = null;
