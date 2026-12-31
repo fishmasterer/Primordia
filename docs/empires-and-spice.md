@@ -667,7 +667,7 @@ Kiln is given the Rift drive's licence at login (`Deeds.oldMarks`).
   refilled. The charges are a pool (`Kindling.Pools`): the player who lit the hearth and their town draw on it, and so
   does anyone who joins that town later. A player keeps their pool wherever they go, and lighting the hearth again makes
   a new pool only for someone who holds none, so leaving a town or founding another never makes fresh charges. One use over a planet raises it to Living at once: every gauge to 50 and every row of life counted, so it
-  holds without a census, with a wave of green running out from the ship. Refused over the Kiln itself, a planet that
+  holds without a census, with a white ring (life; green is Influence) running out from the ship. Refused over the Kiln itself, a planet that
   is Living already and anywhere that is not a planet (the home world, the Deep). It only moves gauges toward the middle,
   so another team's colony there loses nothing. Empires hear of it as a world raised.
 - The galaxy map's Kiln line says which town lit it first and on what day. The Gloam's rules after rekindling are as
