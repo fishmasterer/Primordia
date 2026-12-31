@@ -253,8 +253,8 @@ public final class GiftedWorldGameTests {
         for (BlockPos b : BlockPos.betweenClosed(1, 2, 1, 3, 2, 3)) helper.setBlock(b, Blocks.FARMLAND);
         FurnaceBlockEntity f = furnace(helper, new BlockPos(6, 2, 6), 2);
         BlockPos mid = new BlockPos(2, 3, 2), at = helper.absolutePos(mid);
-        helper.startSequence().thenIdle(10).thenExecute(() -> {
-            helper.assertTrue(level.getMaxLocalRawBrightness(at) == 0, "It is dark: " + level.getMaxLocalRawBrightness(at));
+        // Light is worked out on a thread of its own, which can take more than a few ticks on a busy machine.
+        helper.startSequence().thenIdle(10).thenWaitUntil(() -> helper.assertTrue(level.getMaxLocalRawBrightness(at) == 0, "It is dark: " + level.getMaxLocalRawBrightness(at))).thenExecute(() -> {
             helper.assertTrue(Blocks.WHEAT.defaultBlockState().canSurvive(level, at), "Wheat stands in the dark");
             for (BlockPos b : BlockPos.betweenClosed(1, 3, 1, 3, 3, 3)) helper.setBlock(b, Blocks.WHEAT);
             for (int i = 0; i < 300; i++) level.getBlockState(at).randomTick(level, at, level.random);
