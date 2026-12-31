@@ -133,7 +133,7 @@ public final class Sieges {
         NeoForge.EVENT_BUS.addListener(Sieges::breakBanner);
         // The vehicles: a crewed ram at a gate, a catapult stone on a wall post.
         NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.VehicleEvent.RamAtGate e) -> {
-            if (e.getVehicle().getServer() != null) ramAtGate(e.getVehicle().getServer(), e.getCity(), e.getGate());
+            if (e.getVehicle().getServer() != null) ramAtGate(e.getVehicle().getServer(), e.getCity(), e.getGate(), dev.primordia.neoforge.civ.vehicle.Drivers.ramming(e.getVehicle()));
         });
         NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.VehicleEvent.CatapultHit e) -> {
             if (e.getVehicle().level() instanceof ServerLevel l) catapultHit(l, e.getCity(), e.getPost(), e.getVehicle().getFirstPassenger() instanceof LivingEntity crew ? crew : null);
@@ -445,6 +445,8 @@ public final class Sieges {
         final int[] innerWinch = new int[4];
         final boolean[] innerOpen = new boolean[4];
         final long[] ramUntil = new long[4];
+        /** How much harder than usual each gate is rammed, for who drives the ram. Not saved: the next blow tells it again. */
+        final double[] ramHarder = new double[4];
         /** Ticks a ram has been at each gate without a break (memory-only). */
         final int[] ramFor = new int[4];
         /** The assault, in a siege on a city no other town holds (memory-only: the world closing calls it off), and how many besiegers there are as the garrison takes its lines. */
@@ -1190,7 +1192,7 @@ public final class Sieges {
                 if (g.atWinch(a, gate, g.ring())) atWinch = true;
             }
             if (storm) Storm.work(level, s, c, t, g, n, gate, false, attackers, now);
-            else s.gates[i] = SiegeRules.gateTick(s.gates[i], g.wall() == RivalCityLayout.Wall.STONE, atGate, now < n.ramUntil[i], SECOND);
+            else s.gates[i] = SiegeRules.gateTick(s.gates[i], g.wall() == RivalCityLayout.Wall.STONE, atGate, now < n.ramUntil[i], SECOND, n.ramHarder[i]);
             n.winch[i] = atWinch ? n.winch[i] + SECOND : 0;
             if (!s.open[i] && (s.gates[i] >= 1 || n.winch[i] >= SiegeRules.WINCH)) openGate(level, s, c, t, g, gate);
         }
@@ -1732,13 +1734,21 @@ public final class Sieges {
 
     /** A ram is working a city's gate: the gate it touches fills at the ram's rate for the next 2 seconds. */
     public static void ramAtGate(MinecraftServer server, UUID city, BlockPos at) {
+        ramAtGate(server, city, at, 0);
+    }
+
+    /** As above, so much harder: a share of what a ram does. */
+    private static void ramAtGate(MinecraftServer server, UUID city, BlockPos at, double harder) {
         Optional<Siege> s = Data.get(server).on(city);
         Optional<RivalCity> c = RivalCityData.get(server).get(city);
         if (s.isEmpty() || !s.get().fighting() || c.isEmpty()) return;
         Geo g = Geo.of(server, c.get());
         Night n = night(s.get(), c.get());
         for (SiegeRules.Gate gate : g.gates())
-            if (flat(Vec3.atBottomCenterOf(at), g.face(gate, 1)) <= SiegeRules.AT_GATE + 2) n.ramUntil[gate.ordinal()] = WorldClock.now(server) + 2 * SECOND;
+            if (flat(Vec3.atBottomCenterOf(at), g.face(gate, 1)) <= SiegeRules.AT_GATE + 2) {
+                n.ramUntil[gate.ordinal()] = WorldClock.now(server) + 2 * SECOND;
+                n.ramHarder[gate.ordinal()] = harder;
+            }
     }
 
     /** A giant charmed by a town is at a gate its town fights for: it breaks it as a ram does. */

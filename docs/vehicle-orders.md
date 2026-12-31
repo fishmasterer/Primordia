@@ -60,13 +60,34 @@ have to be 18 blocks apart, or both would serve it at one spot, and each needs r
   foot use (`WayPlan`, 64 blocks at a time), and by the town's roads on a long way. A gate or a bridge over its own height is no wall. A boat plans the same way
   over the water it floats on. So does a crew that follows you. With no way known it drives straight, backs off and tries beside what it met (`Detour`),
   and it stops before a drop. The finder knows only the vehicle and where that is to go, so rival nations' vehicles can use it too.
-- Crews never fly: one that can is driven on the ground, and takes no orders in the air. A land vehicle can't cross more than 128 blocks of open sea. A boat goes only to a city the sea comes near.
+- **A crew flies what can fly** (`Flier`, with the pure rules in `AirPilot`). It takes off for a place 24 blocks away or more in a balloon and 64 in
+  a plane, and drives to a nearer one. It keeps 6 blocks (a balloon) or 14 (a plane) over the highest ground ahead: a balloon climbs before a cliff, and a
+  plane circles up until it is over. It goes round shut skies the short way. For a place under one, as every walled city is, it lands just outside and
+  drives in. It obeys the same rules as a player (`AirRules`): a plane needs a road or water to take off from, and nothing takes off in a storm. A crew
+  that follows you flies when you do, and when you are far ahead. One whose order ends in the air comes down where it is. It takes orders in the air, but
+  nobody climbs down there. Seas are no bar to it, and unseen it takes as long as the way takes at its speed in the air. It counts as there only once it has landed.
+- A land vehicle can't cross more than 128 blocks of open sea. A boat goes only to a city the sea comes near.
 - **Nothing moves while no member of the town is on.**
 - On the way, preaching, or at a wellspring, a vehicle keeps its own chunk loaded with a ticket. `VehicleSavedData` keeps
   where such vehicles are (`Out`), so they are loaded and go on after a restart. The most there can be is the town's limit.
 - The order itself is saved on the vehicle (`Trip`, `Aggressive`).
 
 The server setting `vehicleOrders` turns it off; the whistle then goes through follow, work and climb down.
+
+## What a driver adds
+
+A town's own creature drives a little better for its body and its bond, each up to a tenth [ours; Sky chose it]:
+
+| What | From nothing at | To all of it at | Does |
+| --- | --- | --- | --- |
+| Speed | 0.20 | 0.32 | the vehicle's top speed |
+| Height | 1 block | 2.4 blocks | what its ram does to a gate |
+| Sight | 8 blocks | 18 blocks | how far off it finds foes, for its own shots and when it goes for them |
+| Bond | 20 | 100 | how fast it turns |
+
+`DriverSkill` holds the rules, and the `drivers` section of `civ_tuning.json` the most each adds. The page that asks who drives shows what each
+would add to that vehicle. A player at the helm and rival crews add nothing. It never changes what a vehicle counts for in an army, what a load
+pays, or how long a trip takes that nobody watches.
 
 ## How they look at it
 

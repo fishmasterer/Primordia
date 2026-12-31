@@ -1,7 +1,7 @@
 # Grand acts
 
 Spore's super weapons, under our own names. A town's leader or a steward calls them from anywhere: the Grand acts button on
-the Hall's Towns page, `/town act`, or the Spire Stone. Rules: `core/civ/act`, tested by `./gradlew actTests`. World side:
+the Hall's Towns page, `/town act`, or the Spire Stone ("Picking one" below). Rules: `core/civ/act`, tested by `./gradlew actTests`. World side:
 `neoforge/civ/act/GrandActs`, and `neoforge/civ/war/SiegeActs` for what they do to a siege. Numbers: the `acts` part
 of `data/primordia/civ_tuning.json`, before the money scale. Server setting: `grandActs`.
 
@@ -19,6 +19,19 @@ of `data/primordia/civ_tuning.json`, before the money scale. Server setting: `gr
 | The Last March | most cities won by Force | 6 | 12,000 a city | once ever | Takes every city left: Occupied, loyalty 50, wrecked | |
 | The Great Chorus | by Influence | 6 | 12,000 a city | once ever | Takes every city left: Befriended, loyalty 100 | |
 | The Grand Bargain | by Trade | 6 | 12,000 a city | once ever | Takes every city left: Partners, loyalty 100 | |
+
+## Picking one
+
+`ActRowScreen`, a place as the other Civilization screens are: the acts the town was given, nearest first, and a last one, each on a stone
+before the Hall. What stands on the stones and where is `core/civ/act/ActRow`; how each act stands, and what it would change, the server
+says (`ActRows`, `ActRowPayload`).
+
+- A stone has its way's colour once the town has the cities for it, and is grey before. Under it: Ready, the days it still rests, or the
+  cities it needs. "The last act" has no name until the town has enough cities for its way to be known.
+- An act that falls on a city has a row of cities. The strip over the words shows what would be different there, before and after.
+- Two lines say what it does, which earlier life gave it and how long it rests; for one that can't be called, what is in its way.
+- The gold button calls it (`/town act <act> <city>`) and closes the screen, so that the call is seen. For a last act it calls the vote.
+- A town of several players can have more than three: < and > turn the row.
 
 ## What is seen
 

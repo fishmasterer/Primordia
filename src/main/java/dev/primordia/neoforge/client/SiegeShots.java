@@ -5,8 +5,12 @@ import dev.primordia.core.civ.vehicle.VehicleLooks;
 import dev.primordia.core.civ.war.CampGround;
 import dev.primordia.core.civ.war.CampWork;
 import dev.primordia.neoforge.civ.war.SiegeCamp;
+import dev.primordia.neoforge.network.ActRowPayload;
 import dev.primordia.neoforge.network.CityTakenPayload;
+import dev.primordia.core.civ.act.GrandAct;
+import dev.primordia.core.lineage.LineageRules.Mark;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 
 import java.util.List;
@@ -29,6 +33,20 @@ final class SiegeShots {
     private static CityTakenPayload taken() {
         return new CityTakenPayload(java.util.UUID.randomUUID(), "Frostgate", 3, 340, List.of(620, 410, 95, 140), "Governor of Frostgate", ClientForms.self().map(f -> f.genome), List.of(), 0x3355AA, java.util.Optional.empty(),
                 List.of(new CityTakenPayload.Minds(List.of(), List.of()), new CityTakenPayload.Minds(List.of("Vessa"), List.of()), new CityTakenPayload.Minds(List.of(), List.of("Vessa"))));
+    }
+
+    /** A town's row of grand acts, with one that is ready, one at rest and two that need more cities. */
+    private static ActRowPayload acts() {
+        Component none = Component.empty();
+        List<ActRowPayload.Place> on = java.util.stream.Stream.of("Redcrag", "Korr", "Mossend", "Dunhollow").map(n -> new ActRowPayload.Place(java.util.UUID.randomUUID(), n,
+                Component.translatable("primordia.msg.civ.acts.row.does.good_word", n, 2), List.of(
+                new ActRowPayload.Change(Component.literal("Standing"), new ActRowPayload.Side(Component.literal("Wary"), 1), new ActRowPayload.Side(Component.literal("Friendly"), 3), false),
+                new ActRowPayload.Change(Component.literal("Trade"), new ActRowPayload.Side(Component.literal("shut"), -1), new ActRowPayload.Side(Component.literal("open"), -1), false)))).toList();
+        return new ActRowPayload(List.of(
+                new ActRowPayload.Row(GrandAct.DEAD_CALM, false, ActRowPayload.State.RESTS, 2, none, 2000, true, 3, java.util.Optional.of(Mark.FORAGER), none, List.of()),
+                new ActRowPayload.Row(GrandAct.GOOD_WORD, false, ActRowPayload.State.READY, 0, none, 4000, true, 3, java.util.Optional.of(Mark.KINDRED), none, on),
+                new ActRowPayload.Row(GrandAct.BROKEN_GATES, false, ActRowPayload.State.CITIES, 4, none, 16000, false, 5, java.util.Optional.of(Mark.AGGRESSIVE), none, List.of()),
+                new ActRowPayload.Row(GrandAct.LAST_MARCH, true, ActRowPayload.State.CITIES, 6, none, 12000, false, 0, java.util.Optional.empty(), none, List.of())), 2, 6400, true, false, java.util.Optional.empty());
     }
 
     private static String made(CampWork w) {
@@ -69,8 +87,15 @@ final class SiegeShots {
                 PartyScreen.forShots(PartyShots.held(false));
             }
             case 270 -> DevShots.shot(mc, "siege-9-party-held-small");
+            case 272 -> ActRowScreen.open(acts());
+            case 300 -> DevShots.shot(mc, "siege-10-acts-small");
+            case 302 -> {
+                PartyShots.size(mc, 1600, 960, 4);
+                ActRowScreen.open(acts());
+            }
+            case 330 -> DevShots.shot(mc, "siege-11-acts");
             default -> {}
         }
-        return tick > 280;
+        return tick > 340;
     }
 }

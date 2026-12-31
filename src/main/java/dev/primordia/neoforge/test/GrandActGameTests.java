@@ -32,6 +32,7 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.team.Teams;
 import net.minecraft.core.BlockPos;
+import dev.primordia.neoforge.network.ActRowPayload;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
@@ -199,6 +200,14 @@ public final class GrandActGameTests {
 
             RivalCities.addRelation(server, city, t.id(), -80, "test");
             helper.assertTrue(RivalCities.relation(server, data.get(city).orElseThrow(), t) < 0, "It dislikes the town");
+            var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
+            ActRowPayload.STREAM_CODEC.encode(buf, GrandActs.forTestsRows(p, t));
+            ActRowPayload rows = ActRowPayload.STREAM_CODEC.decode(buf);
+            helper.assertTrue(rows.rows().size() == 10 && rows.cities() == 4 && rows.may() && rows.rows().getLast().any() && rows.rows().getLast().state() == ActRowPayload.State.CITIES, "Every act and a last one to come: " + rows);
+            ActRowPayload.Row hulls = rows.rows().stream().filter(r -> r.act() == GrandAct.HARD_HULLS).findFirst().orElseThrow(), word = rows.rows().stream().filter(r -> r.act() == GrandAct.GOOD_WORD).findFirst().orElseThrow();
+            helper.assertTrue(hulls.state() == ActRowPayload.State.RESTS && hulls.n() == 3 && hulls.on().isEmpty() && word.state() == ActRowPayload.State.READY && word.pays(), "One rests and one is ready: " + hulls + word);
+            var standing = word.on().stream().filter(x -> x.city().equals(city)).findFirst().orElseThrow().changes().getFirst();
+            helper.assertTrue(standing.before().band() < standing.after().band(), "It says what would be different: " + standing);
             helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.GOOD_WORD, city) && RivalCities.relation(server, data.get(city).orElseThrow(), t) == 50, "A Good Word makes it a friend for a while");
 
             helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.FAT_PURSE, city) && GrandActs.staysIn(server, city) && !GrandActs.calm(server, city), "It sends nobody out");

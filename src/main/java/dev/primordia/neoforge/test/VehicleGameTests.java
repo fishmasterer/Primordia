@@ -706,6 +706,9 @@ public final class VehicleGameTests {
         helper.assertTrue(friend.getVehicle() == null && Drivers.busy(friend) && v.getFirstPassenger() == guard, "Then they walk over");
         helper.succeedWhen(() -> {
             helper.assertTrue(v.getFirstPassenger() == friend, "They take the helm");
+            double before = v.skill().turn();
+            friend.bond.add(dev.primordia.core.companion.Bond.MAX);
+            helper.assertTrue(v.skill().turn() >= before && v.skill().turn() == 0.1, "One as close as can be turns it a tenth quicker, not " + v.skill());
             helper.assertTrue(v.crewMode() == dev.primordia.core.civ.vehicle.CrewOrders.Mode.WORK, "The order goes on");
             helper.assertTrue(v.getControllingPassenger() == null, "No player drives it");
             Errands.act(p, friend, "crew:down");
@@ -759,6 +762,96 @@ public final class VehicleGameTests {
     @GameTest(template = "floor", batch = "vehicle_round_water", timeoutTicks = 700)
     public static void aCrewSailsRoundAMole(GameTestHelper helper) {
         goesRound(helper, design(VehiclePart.SKIFF, VehiclePart.OARS), true);
+    }
+
+    /** A crew takes a balloon up, over a tower that stands in the way, and down again where it was sent; in the air it takes orders, and nobody climbs down. */
+    @GameTest(template = "floor", batch = "vehicle_flies", timeoutTicks = 1600)
+    public static void aCrewFliesABalloonOverATower(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        var none = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        java.util.function.Consumer<Boolean> build = up -> {
+            for (int x = -3; x < 48; x++) for (int z = -3; z < 12; z++) for (int y = 40; y <= 50; y++) {
+                boolean tower = x >= 22 && x <= 25;
+                if (y == 40 || tower) level.setBlock(helper.absolutePos(new BlockPos(x, y, z)), up ? stone : none, 2 | 16);
+            }
+        };
+        build.accept(true);
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, true);
+        VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(3, 41, 4)),
+                VehicleDesign.framed(dev.primordia.core.civ.vehicle.VehicleStarter.BALLOON.layout(VehicleLooks.DEFAULT)), t.id(), -90);
+        var guard = crew(level, p, v);
+        var to = helper.absoluteVec(new net.minecraft.world.phys.Vec3(42.5, 41, 4.5));
+        p.moveTo(to.x, to.y + 14, to.z, 0, 89);
+        helper.assertTrue(Errands.forTestsTo(p, v, to.x, to.z).isEmpty(), "It sets out");
+        double[] most = {0};
+        boolean[] asked = {false};
+        helper.onEachTick(() -> {
+            most[0] = Math.max(most[0], helper.relativeVec(v.position()).y);
+            if (asked[0] || !v.aloft() || most[0] < 45) return;
+            asked[0] = true;
+            Errands.act(p, guard, "crew:down");
+            helper.assertTrue(guard.getVehicle() == v, "Nobody climbs down in the air");
+        });
+        helper.succeedWhen(() -> {
+            var at = helper.relativeVec(v.position());
+            helper.assertTrue(!v.aloft() && at.x > 36 && at.y > 40 && Errands.forTestsAt(v).endsWith("there"), "It lands where it was sent: " + at + ", as high as " + most[0] + ", " + v.aloft() + ", " + Errands.forTestsAt(v));
+            helper.assertTrue(most[0] > 51 && asked[0], "By going over the tower: " + most[0]);
+            helper.assertTrue(v.getHealth() == v.getMaxHealth(), "Whole");
+            guard.discard();
+            v.discard();
+            build.accept(false);
+            cleanUp(helper, t);
+        });
+    }
+
+    /** A crew runs a plane down a road until it lifts, and flies it on over the end of it. */
+    @GameTest(template = "floor", batch = "vehicle_flies_plane", timeoutTicks = 700)
+    public static void aCrewTakesAPlaneOffARoad(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        java.util.function.Consumer<net.minecraft.world.level.block.state.BlockState> road = is -> {
+            for (int x = -3; x < 60; x++) for (int z = 0; z < 9; z++) level.setBlock(helper.absolutePos(new BlockPos(x, 60, z)), is, 2 | 16);
+        };
+        road.accept(net.minecraft.world.level.block.Blocks.DIRT_PATH.defaultBlockState());
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, true);
+        VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(2, 61, 4)),
+                VehicleDesign.framed(dev.primordia.core.civ.vehicle.VehicleStarter.PLANE.layout(VehicleLooks.DEFAULT)), t.id(), -90);
+        var guard = crew(level, p, v);
+        var to = helper.absoluteVec(new net.minecraft.world.phys.Vec3(200.5, 61, 4.5));
+        helper.onEachTick(() -> p.moveTo(v.getX(), v.getY() + 8, v.getZ(), 0, 89)); // it is never out of sight
+        helper.assertTrue(Errands.forTestsTo(p, v, to.x, to.z).isEmpty(), "It sets out");
+        helper.succeedWhen(() -> {
+            var at = helper.relativeVec(v.position());
+            helper.assertTrue(v.aloft() && at.x > 75 && at.y > 66, "It is up and away: " + at + ", " + v.aloft() + ", " + v.getDeltaMovement());
+            guard.discard();
+            v.discard();
+            road.accept(net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            cleanUp(helper, t);
+        });
+    }
+
+    /** One whose order is taken from it in the air comes down softly, crew and all. */
+    @GameTest(template = "floor", batch = "vehicle_flies_down", timeoutTicks = 900)
+    public static void aCrewWithNoOrderLandsItsBalloon(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, true);
+        VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(4, 1, 4)),
+                VehicleDesign.framed(dev.primordia.core.civ.vehicle.VehicleStarter.BALLOON.layout(VehicleLooks.DEFAULT)), t.id(), 0);
+        var guard = crew(level, p, v);
+        v.setPos(v.getX(), v.getY() + 20, v.getZ());
+        v.setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.WORK, null);
+        double[] fastest = {0};
+        helper.onEachTick(() -> fastest[0] = Math.min(fastest[0], v.getDeltaMovement().y));
+        helper.runAfterDelay(20, () -> helper.succeedWhen(() -> {
+            helper.assertTrue(!v.aloft() && guard.getVehicle() == v, "It comes down with its crew: " + helper.relativeVec(v.position()));
+            helper.assertTrue(fastest[0] > -0.11 && v.getHealth() == v.getMaxHealth(), "Softly: " + fastest[0]);
+            guard.discard();
+            v.discard();
+            cleanUp(helper, t);
+        }));
     }
 
     @GameTest(template = "floor", batch = "vehicle_errand", timeoutTicks = 4000)
@@ -2514,5 +2607,47 @@ public final class VehicleGameTests {
             helper.assertTrue(!level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, v.getBoundingBox().inflate(4), i -> i.getItem().is(Items.IRON_INGOT)).isEmpty()
                     || dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(level.getServer()).own(p.getUUID()), "What was in it is not lost with the caravan");
         }).thenSucceed();
+    }
+
+    /** How high natural ground may be: hills and bumps a block at a time, after a level start. */
+    private static int rough(int x, int z) {
+        double in = Math.min(1, Math.max(0, z - 5) / 8.0);
+        return 4 + (int) Math.round(in * (2.2 * Math.sin((z - 5) / 7.5) + 1.2 * Math.sin(z / 3.1 + x / 4.0) + 0.8 * Math.sin(x / 2.7 + z / 9.0)));
+    }
+
+    /** How far along rough ground a vehicle with a crew gets in so many ticks, told to drive straight on. */
+    private static void overRoughGround(GameTestHelper helper, dev.primordia.core.civ.vehicle.VehicleStarter of, int ticks, double least) {
+        ServerLevel level = helper.getLevel();
+        var grass = net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState();
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        for (int x = -7; x <= 7; x++) for (int z = -5; z < 64; z++) for (int y = 0; y < 14; y++)
+            level.setBlock(helper.absolutePos(new BlockPos(x, 40 + y, z)), y <= rough(x, z) ? grass : air, 2 | 16);
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, true);
+        VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(0, 45, 0)), starter(of), t.id(), 0);
+        var guard = crew(level, p, v);
+        v.crewed(false, 1);
+        var to = helper.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 45, 200));
+        helper.onEachTick(() -> v.driveAt(to));
+        helper.runAfterDelay(ticks, () -> {
+            double far = helper.relativeVec(v.position()).z;
+            guard.discard();
+            v.discard();
+            for (int x = -7; x <= 7; x++) for (int z = -5; z < 64; z++) for (int y = 0; y < 14; y++)
+                level.setBlock(helper.absolutePos(new BlockPos(x, 40 + y, z)), air, 2 | 16);
+            cleanUp(helper, t);
+            helper.assertTrue(far > least, "It gets over blocks and bumps: " + of + " came " + far + " blocks in " + ticks + " ticks");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_rough_cart", timeoutTicks = 400)
+    public static void aCartDrivesOverRoughGround(GameTestHelper helper) {
+        overRoughGround(helper, dev.primordia.core.civ.vehicle.VehicleStarter.CART_STARTER, 300, 25);
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_rough_coach", timeoutTicks = 400)
+    public static void aCoachDrivesOverRoughGround(GameTestHelper helper) {
+        overRoughGround(helper, dev.primordia.core.civ.vehicle.VehicleStarter.CREW_WAGON, 300, 35);
     }
 }

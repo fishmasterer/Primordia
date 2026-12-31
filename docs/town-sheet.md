@@ -1,6 +1,6 @@
 # The town sheet
 
-The screen a player's town opens at its Hall, its Hall Desk, a Job Board or the Totem. It is step 5 of the Bannerlord plan: five
+The screen a player's town opens at its Hall, its Hall Desk, a Job Board or the Totem. It is step 5 of the Bannerlord plan: four
 numbers, each with what the next dawn does to it and why, and arrows by the name to the cities the town holds.
 
 | Row | What it is | What moves it |
@@ -8,8 +8,10 @@ numbers, each with what the next dawn does to it and why, and arrows by the name
 | People | citizens, of the most the town has room for | `Newcomers`, and hunger at dusk |
 | Food | the store, and how many days it lasts | yesterday's food by job, builders in the fields, Claim Posts, won tribes; citizens, troops and captives eat |
 | Loyalty | the town's mood (`docs/town-mood.md`) | a fifth of the way to its target at each dawn |
-| Security | how well its guards watch it, 0 to 100 | a fifth of the way to its target at each dawn |
-| Militia | citizens who arm when the bell rings | citizens and loyalty (`SquadRules.militia`), and the builders' drill |
+| Defenders | what stands between the town and a raid or a rival (`CityDefence`) | soldiers and guards at home, citizens, Watchtowers, engines, golems and the wall, as they stand |
+
+Defenders says whether they would hold against the raid that has been announced (`Defences.holds`). A town's Security and militia still do what they did and are no
+longer shown; a held or known city's sheet still has both.
 
 Rules: `core/civ/sheet`, tested by `./gradlew sheetTests`. World side: `neoforge/civ/TownSheets` and `civ/rival/CitySheets`; screen:
 `client/TownSheetScreen`. The rows are worked out with the rules that move the numbers (`Moods.tomorrow`, `RivalCities.keep`,
@@ -17,7 +19,7 @@ Rules: `core/civ/sheet`, tested by `./gradlew sheetTests`. World side: `neoforge
 
 ## Security
 
-The one new number. A town needs one guard on a post for every 6 citizens, 2 at least; past 40 citizens each counts half. It heads
+Worked out for every town, and not shown. A town needs one guard on a post for every 6 citizens, 2 at least; past 40 citizens each counts half. It heads
 for the share of them that it has. Guards without a post count a quarter. Only those at home that day count, so a party on the march leaves the town less safe.
 
 It only helps: at 0 everything is as it was before there was such a number. At 100 a lost raid carries off half as much
@@ -54,7 +56,7 @@ as the defaults, and its security starts where it is heading, so no format step 
 ## On the screen
 
 The player's own town is a place (`PlaceScreen`, `docs/tribe-screens.md`), seen from above. `Sites` in the sheet says what each number hangs over: the House, the
-Granary (or Market), Guard Post (or Watchtower) and Barracks nearest the Hall, and the Hall for Loyalty. A number without such a building hangs over a
+Granary (or Market), and Guard Post (or Watchtower, or Barracks) nearest the Hall, and the Hall for Loyalty. A number without such a building hangs over a
 spot of its own on the square. A click on a number, or on its building, says at the bottom why it moves, with buttons to what changes it. What needs the player is at the
 top left; the fund and the day's money at the top right. A city is too far off to be seen, so its numbers are a list.
 
@@ -62,7 +64,8 @@ Along the bottom stand the four steps of the stage (`core/civ/sheet/LoopStep`): 
 it. The screen opens on the step that needs the player most (`LoopStep.next`): Works first, then a wellspring, then a day that pays, then a vehicle for each
 city held and one more, and then cities. The two lines under the cards say what to do about the chosen step, and its gold button, or a second click on
 the card, goes there. `Loop` in the sheet carries all of it (`TownSheets.loop`). Works and the Workshop have the step's numbers over them; the city to work on,
-as the stage's goal picks it, hangs at the back of the picture. A city nobody has met shows its name and never its place. Mood shows five pips, 3 of them
+as the stage's goal picks it, hangs at the back of the picture. A city nobody has met shows its name and never its place. Under one that somebody has met, all three ways in are said to be open, half open or shut (`WaysIn`), and the step names the
+most open one: Force before Influence before Trade among equals. Mood shows five pips, 3 of them
 at 50 (`TownMood.lit`). An announced raid, a riot and somebody else who leads a bar at a city the town holds (from 20 of 100) stand in red at the top left. Vehicles are counted on land, at sea and in the air apart (`Vehicles.limits`). What is being built is under Build, and the war map under Cities.
 
 ## The first time
@@ -70,7 +73,7 @@ at 50 (`TownMood.lit`). An announced raid, a riot and somebody else who leads a 
 A player's first town teaches them what it earns by (`TownWalk`). With a Works or Playhouse blueprint in hand, a line goes from where it would stand to
 each building that would bring it something, with how much, and every other free plot says what a Works would earn there (`TownEffects.ties`, drawn by
 `TieLines`). The lines stay 5 seconds after it is placed. The first time the screen opens after that it waits at Income, then at Mood, with one line each. Choosing anything else, or closing it, ends
-that for good. Until the lesson is done, People, Food, Security, Militia and Cities say that they can wait, unless a number falls or there is a city to go to. The first
+that for good. Until the lesson is done, People, Food, Defenders and Cities say that they can wait, unless a number falls or there is a city to go to. The first
 dawn that pays is shown once over the Hall (`DawnPay`), when the player is near enough to read it.
 
 ## Goods

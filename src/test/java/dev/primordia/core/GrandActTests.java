@@ -16,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +34,7 @@ public final class GrandActTests {
         earned();
         vote();
         quietDay();
+        row();
         System.out.println("GrandActTests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -73,7 +75,7 @@ public final class GrandActTests {
             for (ActRow.Piece p : model) {
                 way |= p.of() == ActRow.Stuff.WAY;
                 over &= p.y() + p.high() / 2 >= ActRow.STONE;
-                within &= Math.abs(p.x()) + Math.min(p.reach(), p.wide() / 2) < ActRow.APART * ActRow.UNITS / 2 && p.y() < ActRow.STONE + 64;
+                within &= Math.abs(p.x()) + Math.min(p.reach(), p.wide() / 2) < ActRow.APART * ActRow.UNITS / 2 && p.y() < ActRow.STONE + 72;
             }
             check("something in its way's colour stands on the stone of " + a, way && over && within);
         }

@@ -21,7 +21,28 @@
     "trade_from": 0,
     "trade_deliveries_a_day": 7,
     "trade_fair_most": 10,
-    "tribes_head": 33
+    "tribes_head": 33,
+    "defenders": {
+      "citizen": 0.05,
+      "tower": 4,
+      "engine": 8,
+      "iron_golem": 4,
+      "snow_golem": 1,
+      "iron_golems_most": 3,
+      "snow_golems_most": 3,
+      "palisade": 1.33,
+      "stone": 1.67,
+      "garrison": [5, 8, 13, 14, 21],
+      "traits": {"martial": 1.6, "devout": 0.5, "merchant": 1, "builder": 1.7, "hermit": 0.8},
+      "leave": 0.25,
+      "vehicle": 5,
+      "force_open": 2,
+      "force_half": 1.5,
+      "mood_open": 2,
+      "mood_half": 3,
+      "standing_open": 20,
+      "standing_half": 0
+    }
   },
   "dealings": {
     "gifts": [1000, 2000, 4000],
@@ -193,6 +214,12 @@
     "diamonds": 4,
     "sight": 8,
     "earns": 50
+  },
+  "drivers": {
+    "speed": 0.1,
+    "ram": 0.1,
+    "sight": 0.1,
+    "turn": 0.1
   },
   "vehicles": {
     "per_city": 1,

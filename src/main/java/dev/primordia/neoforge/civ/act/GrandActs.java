@@ -917,6 +917,9 @@ public final class GrandActs {
         change(server, town, a -> a.withPast(WorldCodecs.with(a.past(), member, List.of(marks))));
     }
 
+    /** What the screen for picking one shows. */
+    public static dev.primordia.neoforge.network.ActRowPayload forTestsRows(ServerPlayer p, Town t) { return ActRows.of(p, t); }
+
     public static boolean forTestsCall(ServerPlayer p, Town t, GrandAct act, UUID city) {
         return call(p, t, act, city == null ? "go" : city.toString());
     }
