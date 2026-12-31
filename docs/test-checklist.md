@@ -65,6 +65,21 @@ What stands round an egg in its first third gives the hatchling one part.
 - [ ] Press Lightning by a third, new egg.
   - **Should happen:** Sparks fly, and it says it took a spark gland.
 
+### Eggs and warmth
+
+In its second third, fire or cold round an egg shapes the hatchling's build.
+
+**Set it up:** Three eggs, snow, and a campfire to put beside them.
+
+- [ ] Set an egg down and press Hurry the egg once. Put a lit campfire beside it, and use it with an empty hand.
+  - **Should happen:** It cracks. It says the fire is making it slimmer.
+- [ ] Press Hurry the egg twice.
+  - **Should happen:** It hatches, and a message says it is slimmer: quicker, but frailer.
+- [ ] Do the same with a new egg, but put four snow blocks round it instead.
+  - **Should happen:** It says the cold slows it down, with more minutes left. The hatchling is bulkier.
+- [ ] Hurry a third egg once, then put both the campfire and the snow by it.
+  - **Should happen:** It says that fire and cold cancel out.
+
 ### Soldiers eat in place of pay
 
 Your fighters are your first soldiers, your Houses raise more, and all of them eat from your store.
@@ -1452,6 +1467,8 @@ The ground is checked before a Town Hall goes down.
 
 - [ ] Place the Town Hall right beside your Totem, on flat ground, and use it.
   - **Should happen:** You can name your town and found it. No warning.
+- [ ] Name it and press Found. Watch, then wait for the cards.
+  - **Should happen:** A flame leaps from the Totem to the Hall and your kin cheer. Then a card says what came with you.
 - [ ] Or try it with a hill or water close by.
   - **Should happen:** It warns you how many plots are level and dry. Placing it again builds there anyway.
 - [ ] Wait a few minutes near the Hall.

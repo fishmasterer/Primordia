@@ -621,6 +621,8 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CITY_LAMPS_OUT = register("city.lamps.out");
     /** Lamps come back on. */
     public static final DeferredHolder<SoundEvent, SoundEvent> CITY_LAMPS_BACK = register("city.lamps.back");
+    /** A flame leaps to the Hall. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CITY_FLAME_LEAP = register("city.flame_leap");
     /** Redcrag Ravager stirs. */
     public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RAVAGER_IDLE = register("apex.ravager.idle");
     /** Redcrag Ravager calls far off. */

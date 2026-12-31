@@ -121,6 +121,7 @@ public final class TestGuides {
             new Guide("founding", "Founding a town", TOWN, NEXT, "The ground is checked before a Town Hall goes down.",
                     "A tribe that is ready to found a town, and a Town Hall to place. Only without a town: else use Start as a new player.",
                     List.of(step("Place the Town Hall right beside your Totem, on flat ground, and use it.", "You can name your town and found it. No warning."),
+                            step("Name it and press Found. Watch, then wait for the cards.", "A flame leaps from the Totem to the Hall and your kin cheer. Then a card says what came with you."),
                             step("Or try it with a hill or water close by.", "It warns you how many plots are level and dry. Placing it again builds there anyway."),
                             step("Wait a few minutes near the Hall.", "Citizens raise the big Hall north of the square. If something is in the way, a message says what and where.")),
                     List.of(DAWN, NIGHT)),
