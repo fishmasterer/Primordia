@@ -246,8 +246,11 @@ public final class TribeRoles {
         java.util.Map<String, Integer> huts = new java.util.HashMap<>();
         for (HutKind k : HutKind.values()) huts.put(k.id(), w.built(k));
         huts.put(HutKind.LARDER.id(), t.larders()); // larders are counted on the tribe
-        if (dev.primordia.neoforge.civ.TownSavedData.get(server).get(t.id()).isPresent()) huts.put(dev.primordia.core.job.JobDef.TOWN, 1);
         java.util.Set<String> held = new java.util.HashSet<>(w.pins().values());
+        if (dev.primordia.neoforge.civ.TownSavedData.get(server).get(t.id()).isPresent()) {
+            huts.put(dev.primordia.core.job.JobDef.TOWN, 1);
+            for (var a : Crews.asks(server, t.id(), w, t.larders())) held.add(a.job()); // a Barracks opens its job as a Watch Post does
+        }
         if (folds(server, t.id())) held.removeAll(JobFold.INTO.keySet()); // a pin from before the six jobs opens nothing
         return new RoleAssignment.Unlocks(t.copy().diet(), huts, held);
     }
@@ -364,7 +367,7 @@ public final class TribeRoles {
      */
     public static boolean setTarget(ServerPlayer p, UUID tribe, String role, int n) {
         Optional<Tribe> t = commandable(p, tribe, role);
-        if (t.isEmpty()) return false;
+        if (t.isEmpty() || TownSavedData.get(p.server).get(tribe).isPresent()) return false; // a town's citizens choose
         TribeWorkData data = TribeWorkData.get(p.server);
         data.put(data.of(t.get()).withChiefTarget(role, RoleAssignment.clampTarget(n, Tribes.maxMembers(p.server, tribe))));
         applyNow(p, t.get());
@@ -384,20 +387,9 @@ public final class TribeRoles {
     /** Turns Auto head counts on or off. */
     public static boolean setAuto(ServerPlayer p, UUID tribe, boolean on) {
         Optional<Tribe> t = commandable(p, tribe, Roles.GATHERER);
-        if (t.isEmpty()) return false;
+        if (t.isEmpty() || TownSavedData.get(p.server).get(tribe).isPresent()) return false; // a town's citizens choose
         TribeWorkData data = TribeWorkData.get(p.server);
         data.put(data.of(t.get()).withAuto(on));
-        applyNow(p, t.get());
-        return true;
-    }
-
-    /** Sets a town crew's share of the hands. Auto shares them out, so it goes on, and the job is no longer held at a number. */
-    public static boolean setShare(ServerPlayer p, UUID town, String job, int share) {
-        Optional<Tribe> t = commandable(p, town, job);
-        if (t.isEmpty() || TownSavedData.get(p.server).get(town).isEmpty() || !unlocks(p.server, t.get()).unlocked(job)) return false;
-        Crews.share(p.server, town, job, share);
-        TribeWorkData data = TribeWorkData.get(p.server);
-        data.put(data.of(t.get()).unlocked(job).withAuto(true));
         applyNow(p, t.get());
         return true;
     }
@@ -431,25 +423,29 @@ public final class TribeRoles {
                 && Crews.specialise(p.server, town, s.get());
     }
 
-    /** Puts everyone without a job to work: Auto goes on, and if some are still free the held numbers are let go. */
-    public static boolean putToWork(ServerPlayer p, UUID town) {
+    /** Lets a town's citizens choose their work: every number and share the player set before is let go. */
+    public static boolean letChoose(ServerPlayer p, UUID town) {
         Optional<Tribe> t = commandable(p, town, Roles.GATHERER);
-        if (t.isEmpty()) return false;
+        if (t.isEmpty() || TownSavedData.get(p.server).get(town).isEmpty()) return false;
         TribeWorkData data = TribeWorkData.get(p.server);
-        data.put(data.of(t.get()).withAuto(true));
+        Crews.letChoose(p.server, town);
+        data.put(data.of(t.get()).letChoose());
         applyNow(p, t.get());
-        if (idle(p.server, town) == 0) return true;
-        TribeWork w = data.of(t.get());
-        for (String job : w.locked()) w = w.unlocked(job);
-        data.put(w);
-        recheck(p.server, TribeSavedData.get(p.server).get(town).orElse(t.get()));
         return true;
+    }
+
+    /**
+     * Whether the player knows this member by name: befriended, hatched by them, or a hero. The one rule for whom the
+     * player may give a job; everyone else in a town finds their own.
+     */
+    public static boolean known(Tribe t, UUID member) {
+        return t.find(member).filter(TribeMember::known).isPresent();
     }
 
     /** Pins a member to a job (empty unpins). The pin applies at once and the tribe never moves the member. */
     public static boolean pin(ServerPlayer p, UUID tribe, UUID member, String job) {
         Optional<Tribe> t = TribeSavedData.get(p.server).get(tribe);
-        if (t.isEmpty() || !t.get().has(member) || !mayCommand(p, t.get())) return false;
+        if (t.isEmpty() || !t.get().has(member) || !mayCommand(p, t.get()) || !job.isEmpty() && !known(t.get(), member)) return false;
         if (p.serverLevel().getEntity(member) instanceof CreatureEntity c) job = folded(p.server, t.get(), c, job);
         if (!job.isEmpty() && (!RoleSkills.JOBS.contains(job) || !unlocks(p.server, t.get()).unlocked(job))) return false;
         TribeWorkData data = TribeWorkData.get(p.server);
@@ -567,7 +563,8 @@ public final class TribeRoles {
         if (level == null || !level.isLoaded(Tribes.totemPos(t))) return;
         TribeWorkData data = TribeWorkData.get(server);
         TribeWork w = data.of(t);
-        TribeWork cleaned = w.pinsOnly(t.members().stream().map(TribeMember::id).collect(java.util.stream.Collectors.toSet()));
+        // Newcomers to a town choose their own work, so a job picked for one in an older world is let go.
+        TribeWork cleaned = w.pinsOnly(t.members().stream().filter(TribeMember::known).map(TribeMember::id).collect(java.util.stream.Collectors.toSet()));
         if (folds(server, t.id())) {
             RoleAssignment.Unlocks open = unlocks(server, t);
             Map<String, List<String>> went = new HashMap<>();

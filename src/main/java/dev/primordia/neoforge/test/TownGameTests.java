@@ -4218,9 +4218,9 @@ public final class TownGameTests {
         helper.succeed();
     }
 
-    /** One rule for seats (Town Hall design): the Jobs tab always sets them, and each tool hung on a board adds one and locks it. */
+    /** Each tool hung on a board asks for one hand at its job, and a number held in an older world goes up by one. */
     @GameTest(template = "floor", batch = "town_jobs", timeoutTicks = 100)
-    public static void jobBoardsAddSeatsAndTheJobsTabStillSetsThem(GameTestHelper helper) {
+    public static void aToolOnAJobBoardAsksForOneHand(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
@@ -4235,9 +4235,11 @@ public final class TownGameTests {
         helper.assertTrue(!dev.primordia.neoforge.civ.JobBoards.governs(server, town.id()), "No board yet");
         dev.primordia.neoforge.civ.JobBoards.forTestsPlaced(p, at);
         helper.assertTrue(dev.primordia.neoforge.civ.JobBoards.governs(server, town.id()), "A board on town land counts");
-        helper.assertTrue(dev.primordia.neoforge.tribe.TribeRoles.setTarget(p, town.id(), G, 2) && now.get().target(G) == 2,
-                "The Jobs tab still sets seats with a board about");
-        var before = now.get().targets();
+        java.util.function.ToIntFunction<String> asked = job -> dev.primordia.core.civ.crew.CrewSeats.asked(
+                dev.primordia.neoforge.civ.Crews.asks(server, town.id(), now.get(), TribeSavedData.get(server).get(town.id()).orElseThrow().larders()), job);
+        java.util.Map<String, Integer> before = new java.util.HashMap<>();
+        for (String job : dev.primordia.core.job.JobCatalogue.tribeIds()) before.put(job, asked.applyAsInt(job));
+        work.put(now.get().withChiefTarget(G, 2)); // a number from an older world
 
         var hoe = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_HOE);
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, hoe);
@@ -4253,11 +4255,11 @@ public final class TownGameTests {
         var six = now.get();
         for (String job : java.util.List.of(dev.primordia.core.job.JobCatalogue.MINER, dev.primordia.core.job.JobCatalogue.CRIER,
                 dev.primordia.core.sim.Roles.BUILDER, dev.primordia.core.sim.Roles.HUNTER, dev.primordia.core.sim.Roles.TRADER))
-            helper.assertTrue(six.target(job) == before.getOrDefault(job, 0) + 1 && six.locked().contains(job), "One more seat per tool, locked: " + job + " " + six.targets());
+            helper.assertTrue(asked.applyAsInt(job) == before.get(job) + 1 && !six.locked().contains(job), "One more asked for per tool, and nothing held: " + job);
         helper.assertTrue(dev.primordia.neoforge.tribe.TribeRoles.rows(server, town.id()).stream().anyMatch(r -> r.role().equals(dev.primordia.core.job.JobCatalogue.MINER) && r.unlocked()),
                 "A town shows its own jobs, open");
         for (int i = 0; i < 5; i++) dev.primordia.neoforge.civ.JobBoards.forTestsTake(p, at); // the last tools hung come down first
-        helper.assertTrue(now.get().target(dev.primordia.core.job.JobCatalogue.MINER) == before.getOrDefault(dev.primordia.core.job.JobCatalogue.MINER, 0),
+        helper.assertTrue(asked.applyAsInt(dev.primordia.core.job.JobCatalogue.MINER) == before.get(dev.primordia.core.job.JobCatalogue.MINER),
                 "Taking a tool down takes its seat away");
 
         dev.primordia.neoforge.civ.JobBoards.forTestsTake(p, at);
@@ -6814,20 +6816,20 @@ public final class TownGameTests {
             helper.setBlock(TOTEM.above(), Primordia.TOTEM.get().defaultBlockState().setValue(dev.primordia.neoforge.tribe.TotemBlock.HALF,
                     net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
             ((dev.primordia.neoforge.tribe.TotemBlockEntity) helper.getBlockEntity(TOTEM)).setTribe(t.id());
-            boolean auto = dev.primordia.neoforge.tribe.TribeRoles.work(server, t).auto();
-            String flip = auto ? "off" : "on";
+            var held = dev.primordia.neoforge.tribe.TribeWorkData.get(server);
+            held.put(held.of(t).withAuto(false)); // as an older world may have it
             // By the Hall, more than 8 blocks from the Totem.
             p.moveTo(helper.absoluteVec(new Vec3(-3, 1, -3)));
             helper.assertTrue(p.distanceToSqr(totem.getCenter()) > 64 && p.distanceToSqr(hallBe.getBlockPos().getCenter()) <= 64, "Beside the Hall, out of the Totem's reach");
             helper.assertFalse(dev.primordia.neoforge.civ.HallDoors.covers(p, totem), "Not yet opened from the Hall");
-            dev.primordia.neoforge.tribe.Tribes.action(p, totem, dev.primordia.neoforge.network.TotemActionPayload.AUTO, flip);
-            helper.assertTrue(dev.primordia.neoforge.tribe.TribeRoles.work(server, t).auto() == auto, "Too far to set Auto at the Totem");
+            dev.primordia.neoforge.tribe.Tribes.action(p, totem, dev.primordia.neoforge.network.TotemActionPayload.LET_CHOOSE, "");
+            helper.assertFalse(dev.primordia.neoforge.tribe.TribeRoles.work(server, t).auto(), "Too far to reach the Totem");
 
             Towns.action(p, hallBe.getBlockPos(), dev.primordia.neoforge.network.TownHallActionPayload.DOOR, dev.primordia.neoforge.civ.HallDoors.JOBS);
             helper.assertTrue(dev.primordia.neoforge.civ.HallDoors.covers(p, totem) && dev.primordia.neoforge.civ.HallDoors.covers(p, totem.below()),
                     "The Hall's Jobs page reaches the Totem and its Nest");
-            dev.primordia.neoforge.tribe.Tribes.action(p, totem, dev.primordia.neoforge.network.TotemActionPayload.AUTO, flip);
-            helper.assertTrue(dev.primordia.neoforge.tribe.TribeRoles.work(server, t).auto() != auto, "Auto set from beside the Hall");
+            dev.primordia.neoforge.tribe.Tribes.action(p, totem, dev.primordia.neoforge.network.TotemActionPayload.LET_CHOOSE, "");
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeRoles.work(server, t).auto(), "The citizens may choose, from beside the Hall");
             helper.assertFalse(dev.primordia.neoforge.civ.HallDoors.covers(p, totem.east(3)), "Only that Totem and its Nest");
 
             p.moveTo(helper.absoluteVec(new Vec3(-30, 1, -30)));

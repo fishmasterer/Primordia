@@ -184,7 +184,7 @@ final class PeopleShots {
         TownSavedData.get(server).addBuilding(t.id(), new TownBuilding.Placed(TownBuilding.HOUSE, plots.get(5), UUID.randomUUID(), true));
         TownSavedData.get(server).addBuilding(t.id(), new TownBuilding.Placed(TownBuilding.GARDEN, plots.get(6), UUID.randomUUID(), true));
         Tribe now = TribeSavedData.get(server).get(t.id()).orElseThrow();
-        TribeRoles.setShare(p, t.id(), "builder", 3);
+        TownSavedData.get(server).addBuilding(t.id(), new TownBuilding.Placed(TownBuilding.WORKS, plots.get(7), UUID.randomUUID(), true));
         var friends = now.members().stream().filter(m -> !m.kin()).toList();
         TribeRoles.setLeader(p, t.id(), "crew/builder", friends.get(0).id());
         dev.primordia.neoforge.civ.Homes.move(server, t.id(), friends.get(0).id(), plots.get(4).key());

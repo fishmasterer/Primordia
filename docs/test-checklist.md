@@ -1549,16 +1549,18 @@ The leader gives members an office: Marshal, Envoy or Treasurer.
 
 ### Crews
 
-Citizens work in crews, with a share of the hands, a leader, a goal and a speciality.
+Citizens find their own work from your buildings, in crews with a leader, a goal and a speciality.
 
 **Set it up:** A town of 24 with three friends who can lead, early in the morning. Its builders are one goal short of a speciality.
 
-- [ ] Use the Hall, click People, then Work. Pick a crew and press + by its share.
-  - **Should happen:** You see the town from above, with a name over each crew. With Auto on, that crew's number goes up and others go down.
-- [ ] Pick Builders, then Choose a leader.
-  - **Should happen:** Your friends who can build stand in the street, with stars for how good they are. The crew works better with one.
-- [ ] Press More, then Set the goal. Then press Finish builds.
-  - **Should happen:** Goal met, and the crew can pick a speciality.
+- [ ] Use the Hall, click People, then Work, and pick the Miners.
+  - **Should happen:** It says how many your buildings ask for, or which building asks. There is no - or + to press.
+- [ ] Place a Works, press Finish builds, and look at the Miners after half a minute.
+  - **Should happen:** Your buildings ask for 3 more, and miners have taken it up.
+- [ ] Sneak-use the Bone Whistle on a citizen who moved in, then on a friend.
+  - **Should happen:** The first finds their own work. The friend gets the wheel of jobs.
+- [ ] Pick Builders and choose a leader. Press More, set the goal, then press Finish builds.
+  - **Should happen:** The crew works better with a leader. Goal met, and it can pick a speciality.
 - [ ] Hold the Bone Whistle, hold the order wheel's key and pick a crew on the inner ring.
   - **Should happen:** The outer ring has that crew's orders, and only that crew follows them.
 

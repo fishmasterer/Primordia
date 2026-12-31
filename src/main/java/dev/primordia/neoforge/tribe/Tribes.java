@@ -1164,12 +1164,6 @@ public final class Tribes {
                 try { TribeRoles.moveJob(p, id, text.substring(0, bar), Integer.parseInt(text.substring(bar + 1))); }
                 catch (NumberFormatException ignored) {}
             });
-            case dev.primordia.neoforge.network.TotemActionPayload.SHARE -> totem.tribe().ifPresent(id -> {
-                int colon = text.lastIndexOf(':'); // "job:blocks"
-                if (colon <= 0) return;
-                try { TribeRoles.setShare(p, id, text.substring(0, colon), Integer.parseInt(text.substring(colon + 1))); }
-                catch (NumberFormatException ignored) {}
-            });
             case dev.primordia.neoforge.network.TotemActionPayload.LEAD -> totem.tribe().ifPresent(id -> {
                 int bar = text.indexOf('|'); // "group|member-uuid", or "group|" for nobody
                 if (bar <= 0) return;
@@ -1178,7 +1172,7 @@ public final class Tribes {
             });
             case dev.primordia.neoforge.network.TotemActionPayload.GOAL -> totem.tribe().ifPresent(id -> TribeRoles.setGoal(p, id, text));
             case dev.primordia.neoforge.network.TotemActionPayload.SPECIALTY -> totem.tribe().ifPresent(id -> TribeRoles.specialise(p, id, text));
-            case dev.primordia.neoforge.network.TotemActionPayload.PUT_TO_WORK -> totem.tribe().ifPresent(id -> TribeRoles.putToWork(p, id));
+            case dev.primordia.neoforge.network.TotemActionPayload.LET_CHOOSE -> totem.tribe().ifPresent(id -> TribeRoles.letChoose(p, id));
             case dev.primordia.neoforge.network.TotemActionPayload.CALL -> {
                 totem.tribe().ifPresent(id -> CrewOrders.call(p, id, text));
                 return; // the page closed so the player can see them come
