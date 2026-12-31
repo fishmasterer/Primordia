@@ -107,6 +107,10 @@ public class ColonyScreen extends Screen implements Busy {
         if (tab == CARGO) {
             addRenderableWidget(TidepoolButton.tide(Component.literal("<"), b -> nextPlace(-1)).bounds(f.x() + 12, f.y() + LINK_Y, 18, Tidepool.BUTTON_H).theme(T).build());
             addRenderableWidget(TidepoolButton.tide(Component.literal(">"), b -> nextPlace(1)).bounds(f.right() - 12 - 18, f.y() + LINK_Y, 18, Tidepool.BUTTON_H).theme(T).build());
+            boolean from = data.getCompound("Cargo").getBoolean("FromHome");
+            addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr(from ? "voyage.colony.from_home_stop" : "voyage.colony.from_home")), b -> send("from_home", from ? "" : "on"))
+                    .bounds(f.right() - 12 - 170, y, 170, Tidepool.BUTTON_H).theme(T).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                            Tidepool.tr("voyage.colony.from_home_tip", ColonyRules.HOME_CHESTS, data.getCompound("Cargo").getInt("HomeHold"))))).build());
             return;
         }
         if (tab == VEHICLES) {
@@ -195,6 +199,7 @@ public class ColonyScreen extends Screen implements Busy {
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.colony.cargo_from", String.join(", ", from)), w), x, y, T.muted(), false);
             y += 11;
         }
+        if (c.getBoolean("FromHome")) y = line(g, Tidepool.tr("voyage.colony.from_home_packed", c.getInt("HomePacked"), c.getInt("HomeHold")), x, y, w, GOOD) + 1;
         String made = Tidepool.tr("voyage.colony.kin", data.getInt("Kin")) + ", " + Tidepool.tr("voyage.colony.lots", data.getInt("Lots"), data.getInt("Waiting"), data.getInt("Store"));
         g.drawString(font, Tidepool.fit(font, made, w), x, y, T.muted(), false);
         if (data.contains("Mineral")) g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.colony.mineral_tip", ColonyRules.MINERAL, Component.translatable(data.getString("Mineral")).getString()), w), x, y + 11, T.muted(), false);

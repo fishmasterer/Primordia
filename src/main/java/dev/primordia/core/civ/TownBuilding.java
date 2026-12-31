@@ -35,7 +35,9 @@ public enum TownBuilding {
     /** The Shaper's Hall ({@link dev.primordia.core.civ.road.ShapeRules}): earthwork orders and road tunnels. */
     SHAPER("shaper", "Shaper's Hall", District.WORKS, 120, 2000, "Orders earthworks on your land, and road tunnels. Needs Town size"),
     /** The Unity Spire (unity-spire-design.md): one per town, a hook for each city on the Atlas. */
-    SPIRE("spire", "Unity Spire", District.TEMPLE, 160, 3000, "Hangs a banner for each city that joins you");
+    SPIRE("spire", "Unity Spire", District.TEMPLE, 160, 3000, "Hangs a banner for each city that joins you"),
+    /** A colony's, never a town's ({@link dev.primordia.core.voyage.DepotRules}). */
+    DEPOT("depot", "Depot", District.WORKS, 40, 1500, "Only at a colony: fills and mends ships from orbit");
 
     /** The four districts (section 12): each quarter is named by the first building placed in it. */
     public enum District {
@@ -77,10 +79,12 @@ public enum TownBuilding {
         return Optional.empty();
     }
 
-    /** The next kind in the list, wrapping, for cycling on the blueprint. */
+    /** The next kind in the list a town may build, wrapping, for cycling on the blueprint. */
     public TownBuilding next(int step) {
         TownBuilding[] all = values();
-        return all[Math.floorMod(ordinal() + step, all.length)];
+        TownBuilding to = this;
+        do to = all[Math.floorMod(to.ordinal() + step, all.length)]; while (to.colonyOnly() && to != this);
+        return to;
     }
 
     /**
@@ -145,7 +149,7 @@ public enum TownBuilding {
     }
 
     /** Why a building can't go on a plot, checked in this order. */
-    public enum Refusal { NOT_LEADER, NO_PLOT, OUTSIDE_GRID, TAKEN, ONE_ONLY, SMALL, NO_BONE, NO_MINERALS, SHORT, BLOCKED }
+    public enum Refusal { NOT_LEADER, COLONY_ONLY, NO_PLOT, OUTSIDE_GRID, TAKEN, ONE_ONLY, SMALL, NO_BONE, NO_MINERALS, SHORT, BLOCKED }
 
     /** Whether it entertains the town's citizens: the Playhouse, and the Temple with its stage. */
     public boolean leisure() {
@@ -163,6 +167,11 @@ public enum TownBuilding {
     /** How many plain decorations it counts for: the World Garden, which takes eight kinds of planet to make, for as many as may count of one kind. */
     public int pleases() {
         return this == WORLD_GARDEN ? 5 : 1;
+    }
+
+    /** Built only at a colony, on another world. */
+    public boolean colonyOnly() {
+        return this == DEPOT;
     }
 
     /** Only one of this kind per town. */
@@ -187,6 +196,7 @@ public enum TownBuilding {
     /** The same, for a building filling the plot's whole ward when {@code ward}. */
     public static Optional<Refusal> refusal(TownBuilding kind, Optional<CityPlan.Plot> plot, boolean ward, int rings,
                                             java.util.Collection<Placed> placed, long materials, long money) {
+        if (kind.colonyOnly()) return Optional.of(Refusal.COLONY_ONLY);
         if (plot.isEmpty()) return Optional.of(Refusal.NO_PLOT);
         java.util.List<CityPlan.Plot> need = ward ? plot.get().ward().orElse(java.util.List.of(plot.get())) : java.util.List.of(plot.get());
         for (CityPlan.Plot p : need) if (p.ex() >= rings || p.ez() >= rings) return Optional.of(Refusal.OUTSIDE_GRID);

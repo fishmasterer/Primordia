@@ -206,7 +206,7 @@ public class PlannerScreen extends Screen implements Slides, Busy {
     }
 
     private List<TownBuilding> kinds() {
-        return town() ? List.of(TownBuilding.values()) : village() ? List.of() : CityPlans.BUILDS;
+        return town() ? java.util.Arrays.stream(TownBuilding.values()).filter(k -> !k.colonyOnly()).toList() : village() ? List.of() : CityPlans.BUILDS;
     }
 
     private BlockPos pos() {

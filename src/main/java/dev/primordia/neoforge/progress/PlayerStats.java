@@ -120,12 +120,38 @@ public final class PlayerStats {
         early(p, b, now, Stat.TRIBES_BEATEN, StageBadges.RIVALS_BEATEN);
         early(p, b, now, Stat.VEHICLES_BUILT, StageBadges.VEHICLES_BUILT);
         b.put(Stat.MIGRATIONS, x.tally(JournalExtras.MIGRATIONS));
-        b.put(Stat.COMPANIONS, snap.companions().size());
-        snap.companions().stream().max(java.util.Comparator.comparingInt(JournalPages.CompanionRow::bond))
-                .ifPresent(c -> b.put(Stat.BEST_BOND, c.bond(), false, c.name()));
+        companions(p, b, snap);
         people(p, b, snap);
         space(p, b);
         return b.build(Math.max(-1, x.tally(SINCE) - 1L));
+    }
+
+    /** Every companion once: those about, those in storage and those getting well (the Journal's list has only the first). */
+    private static void companions(ServerPlayer p, LifeStats.Builder b, JournalPages.Snapshot snap) {
+        var seen = new java.util.HashSet<String>();
+        int best = -1;
+        String name = "";
+        for (var c : snap.companions()) {
+            if (seen.add(c.id()) && c.bond() > best) {
+                best = c.bond();
+                name = c.name();
+            }
+        }
+        var storage = dev.primordia.neoforge.nest.CreatureStorage.get(p.server);
+        var away = new java.util.ArrayList<>(storage.of(p.getUUID()));
+        storage.recovering(p.getUUID()).forEach(r -> away.add(r.creature));
+        for (var tag : away) {
+            if (!tag.hasUUID("UUID") || !seen.add(tag.getUUID("UUID").toString())) continue;
+            var saved = dev.primordia.neoforge.entity.CreatureRecord.summary(tag);
+            var bond = new dev.primordia.core.companion.Bond();
+            bond.load(saved.bondTimes(), saved.want(), saved.favourite());
+            if (bond.value() > best) {
+                best = bond.value();
+                name = tag.getString(dev.primordia.neoforge.entity.CreatureEntity.TAG_GIVEN_NAME);
+            }
+        }
+        b.put(Stat.COMPANIONS, seen.size());
+        if (best >= 0) b.put(Stat.BEST_BOND, best, false, name);
     }
 
     /** What Minecraft keeps of everybody. */
