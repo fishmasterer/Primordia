@@ -5,13 +5,16 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
+import dev.primordia.core.civ.vehicle.VehicleLooks;
 import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.war.AssaultRules;
 import dev.primordia.core.civ.war.BlockadeRules;
 import dev.primordia.core.civ.war.CampGround;
 import dev.primordia.core.civ.war.CampWork;
+import dev.primordia.core.civ.war.ForceDoor;
 import dev.primordia.core.civ.war.GuardRules;
+import dev.primordia.core.civ.war.MachineRules;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.SiegeTuning;
@@ -252,11 +255,20 @@ public final class SiegeCamp {
         Party party = Armies.with(p).orElse(null);
         int troops = party == null ? 0 : party.roster().size(), held = party == null ? 0 : party.captives().size();
         var sent = Storm.on(p.server, s) ? SentStorm.forecast(p, s, c) : Optional.<dev.primordia.core.civ.war.LordSiegeRules.Forecast>empty();
+        ForceDoor door = new ForceDoor(party == null ? 0 : party.roster().fit(Garrisons.day(p.server, s.town)), machines(level, s, x -> true), Defences.ofCity(p.server, s.city), dev.primordia.neoforge.civ.rival.RivalCityWorld.wall(p.server, c));
+        boolean ramShort = MachineRules.fallsShort(g.wall() == dev.primordia.core.civ.rival.RivalCityLayout.Wall.STONE, false, machines(level, s, d -> d.has(VehiclePart.BOLT_THROWER) || d.has(VehiclePart.CATAPULT)), s.breach != null);
         return new State((int) Math.max(1, today - s.declaredDay + 1), g.walled(), s.walls >= 1 ? 0 : Math.max(1, share(1 - s.walls)), share(1 - s.gates[Blockade.gate(s, g).ordinal()]), s.food, s.holds,
                 inside, GuardRules.militia(inside), BlockadeRules.outlook(besiegers, CityTroops.strength(p.server, c)), Blockade.comesOut(level, s, c),
                 troops, party == null ? 0 : Armies.most(p, s.town), party == null ? 0 : troops - party.roster().fit(Garrisons.day(p.server, s.town)), party == null ? 0 : Armies.days(p.server, party, party.food()),
                 party == null ? 0 : RosterRules.morale(Armies.morale(p.server, party)),
-                sent.map(dev.primordia.core.civ.war.LordSiegeRules.Forecast::outlook).orElse(State.NOBODY), sent.map(dev.primordia.core.civ.war.LordSiegeRules.Forecast::fall).orElse(0));
+                sent.map(dev.primordia.core.civ.war.LordSiegeRules.Forecast::outlook).orElse(State.NOBODY), sent.map(dev.primordia.core.civ.war.LordSiegeRules.Forecast::fall).orElse(0),
+                door.lines(), ramShort);
+    }
+
+    /** How many war vehicles the camp has, those still being built among them, of the sort asked for. */
+    private static int machines(ServerLevel level, Sieges.Siege s, java.util.function.Predicate<VehicleDesign> sort) {
+        java.util.stream.Stream<VehicleDesign> there = s.party.stream().map(level::getEntity).filter(VehicleEntity.class::isInstance).map(VehicleEntity.class::cast).filter(v -> !v.knockedOut()).map(VehicleEntity::design);
+        return (int) java.util.stream.Stream.concat(there, s.builds.stream().flatMap(b -> b.design() != null ? java.util.stream.Stream.of(b.design()) : b.work() == null ? java.util.stream.Stream.empty() : b.work().design(VehicleLooks.DEFAULT).stream())).filter(MachineRules::machine).filter(sort).count();
     }
 
     private static int share(double of) {
@@ -451,6 +463,34 @@ public final class SiegeCamp {
         return CityGuards.ground(level, new net.minecraft.world.phys.Vec3(at[0], 0, at[2]));
     }
 
+    /** The plot a vehicle goes back to: the nearest on which no other stands. */
+    static net.minecraft.world.phys.Vec3 plotFor(ServerLevel level, Sieges.Siege s, VehicleEntity v) {
+        net.minecraft.world.phys.Vec3 best = null;
+        for (int i = 0; i < Sieges.places(level.getServer(), s); i++) {
+            BlockPos at = spot(level, s, i);
+            if (level.getEntitiesOfClass(VehicleEntity.class, new net.minecraft.world.phys.AABB(at).inflate(2), x -> x != v).isEmpty()) {
+                var mid = net.minecraft.world.phys.Vec3.atBottomCenterOf(at);
+                if (best == null || Sieges.flat(mid, v.position()) < Sieges.flat(best, v.position())) best = mid;
+            }
+        }
+        return best == null ? net.minecraft.world.phys.Vec3.atBottomCenterOf(s.banner) : best;
+    }
+
+    /** One second in the camp: a vehicle of the party that stands on a plot, and isn't knocked out, is mended there. */
+    static void mend(ServerLevel level, Sieges.Siege s) {
+        for (UUID id : s.party) {
+            if (!(level.getEntity(id) instanceof VehicleEntity v) || v.knockedOut() || v.getHealth() >= v.getMaxHealth()) continue;
+            for (int i = 0; i < Sieges.places(level.getServer(), s); i++)
+                if (Sieges.flat(net.minecraft.world.phys.Vec3.atBottomCenterOf(spot(level, s, i)), v.position()) <= ON_PLOT) {
+                    v.setHealth(Math.min(v.getMaxHealth(), v.getHealth() + v.getMaxHealth() / dev.primordia.core.civ.war.MachineTuning.now().plotMends()));
+                    break;
+                }
+        }
+    }
+
+    /** How near its middle a vehicle stands on a plot. */
+    private static final double ON_PLOT = 6;
+
     private static void frame(ServerLevel level, Sieges.Siege s, Build b, BlockPos at, int step) {
         double[] dir = RivalCityData.get(level.getServer()).get(s.city).map(c -> CampGround.dir(middle(s.banner), middle(gate(level, s, c)))).orElse(new double[]{0, 1});
         CampFrames.show(level, s.city, b.plot(), at, step, b.design() == null ? CampWork.LADDERS : b.work(), new double[]{-dir[0], -dir[1]}); // that way is from the gate to the camp
@@ -605,20 +645,27 @@ public final class SiegeCamp {
      * ({@link BlockadeRules#outlook}). {@code sally}: whether the garrison would come out against the camp as it stands. Then the player's own
      * party: its troops, how many it may have (0 without a party), the hurt, days of food and morale. {@code sent}: how it looks
      * if they storm without the player, as {@code outlook} or {@link #NOBODY}, and {@code fall}: about how many of them would fall.
+     * {@code force}: how the party and the camp's machines stand against its Defenders ({@link ForceDoor#lines}), and {@code ramShort}: whether a ram with no plates would be
+     * knocked out at its gate before that falls ({@link MachineRules#fallsShort}).
      */
     public record State(int day, boolean walled, int walls, int gate, int food, int holds, int inside, int militia, int outlook, boolean sally,
-                        int troops, int most, int hurt, int pack, int morale, int sent, int fall) {
+                        int troops, int most, int hurt, int pack, int morale, int sent, int fall,
+                        List<String> force, boolean ramShort) {
         /** There is nobody to send. */
         public static final int NOBODY = 5;
         static final StreamCodec<ByteBuf, State> STREAM_CODEC = StreamCodec.of((buf, m) -> {
             buf.writeBoolean(m.walled);
             buf.writeBoolean(m.sally);
+            LINES.encode(buf, m.force);
+            buf.writeBoolean(m.ramShort);
             for (int i : new int[]{m.day, m.walls, m.gate, m.food, m.holds, m.inside, m.militia, m.outlook, m.troops, m.most, m.hurt, m.pack, m.morale, m.sent, m.fall}) ByteBufCodecs.VAR_INT.encode(buf, i);
         }, buf -> {
             boolean walled = buf.readBoolean(), sally = buf.readBoolean();
+            List<String> force = LINES.decode(buf);
+            boolean ramShort = buf.readBoolean();
             int[] n = new int[15];
             for (int i = 0; i < n.length; i++) n[i] = ByteBufCodecs.VAR_INT.decode(buf);
-            return new State(n[0], walled, n[1], n[2], n[3], n[4], n[5], n[6], n[7], sally, n[8], n[9], n[10], n[11], n[12], n[13], n[14]);
+            return new State(n[0], walled, n[1], n[2], n[3], n[4], n[5], n[6], n[7], sally, n[8], n[9], n[10], n[11], n[12], n[13], n[14], force, ramShort);
         });
     }
 

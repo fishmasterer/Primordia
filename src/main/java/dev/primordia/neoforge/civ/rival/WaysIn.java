@@ -51,6 +51,7 @@ public final class WaysIn {
         RivalCity c = RivalCityData.get(server).get(city).orElse(null);
         Town t = TownSavedData.get(server).get(town).orElse(null);
         if (c == null || t == null) return Optional.empty();
-        return Optional.of(new Doors(Defences.ofCity(server, city), (int) Defences.army(server, t), GrandActs.mood(server, c), RivalCities.relation(server, c, t)));
+        var force = Defences.against(server, t, city);
+        return Optional.of(new Doors(force.defenders(), (int) force.soldiers(), force.working(), GrandActs.mood(server, c), RivalCities.relation(server, c, t)));
     }
 }

@@ -43,7 +43,7 @@ public record ErrandBook(long clock, long next, List<Errand> out, List<Landed> l
     /** A new trip, which takes the next number. */
     public ErrandBook start(Errand e) {
         List<Errand> o = new ArrayList<>(out);
-        o.add(new Errand(next, e.empire(), e.from(), e.to(), e.spice(), e.lots(), e.leaves(), e.trouble()));
+        o.add(new Errand(next, e.empire(), e.from(), e.to(), e.spice(), e.lots(), e.leaves(), e.trouble(), e.waited()));
         return new ErrandBook(clock, next + 1, o, landed, shorts);
     }
 

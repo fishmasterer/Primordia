@@ -2,6 +2,12 @@ package dev.primordia.core;
 
 import dev.primordia.core.civ.Ending;
 import dev.primordia.core.anim.CityPoses;
+import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.civ.rival.CityFront;
+import dev.primordia.core.civ.rival.RivalAims;
+import dev.primordia.core.civ.rival.RivalShow;
+import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.fx.GateFx;
 import dev.primordia.core.moment.CityBeats;
 import dev.primordia.core.moment.CrossBeats;
 import dev.primordia.core.moment.GreetBeats;
@@ -60,6 +66,8 @@ public final class MomentTests {
         ring();
         founding();
         cities();
+        fronts();
+        shows();
         stars();
         greetings();
         crossings();
@@ -69,6 +77,79 @@ public final class MomentTests {
         endings();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** What stands before each kind of rival's gate. */
+    private static void fronts() {
+        var kinds = new java.util.HashSet<CityFront.Kind>();
+        for (RivalTrait t : RivalTrait.values()) for (var l : RivalAims.Leaning.values()) kinds.add(CityFront.of(t, java.util.Optional.of(l)));
+        check("every kind of front is some rival's", kinds.size() == CityFront.Kind.values().length);
+        check("a Hermit and a Builder are that whatever they lean to", CityFront.of(RivalTrait.HERMIT, java.util.Optional.empty()) == CityFront.Kind.HERMIT
+                && CityFront.of(RivalTrait.BUILDER, java.util.Optional.of(RivalAims.Leaning.HAWK)) == CityFront.Kind.BUILDER && CityFront.of(RivalTrait.MERCHANT, java.util.Optional.of(RivalAims.Leaning.HAWK)) == CityFront.Kind.RAIDER);
+        for (var k : CityFront.Kind.values()) {
+            var day = CityFront.people(k, false, false);
+            check(k + ": few enough people, all near the gate, and the road clear", day.size() <= CityFront.MOST && CityFront.people(k, false, true).size() <= CityFront.MOST / 2
+                    && day.stream().allMatch(s -> s.z() > 0 && s.z() <= CityFront.DEEP) && day.stream().map(CityFront.Stand::nth).distinct().count() == day.size());
+            check(k + ": by night only a Raider has anyone out", CityFront.people(k, true, false).isEmpty() == (k != CityFront.Kind.RAIDER));
+            int[] sides = {0};
+            double[] far = {0, 0};
+            var pen = new dev.primordia.core.fx.FxPen() {
+                @Override
+                protected void side(String block, float[] p, float u0, float v0, float u1, float v1, int argb, boolean bright) {
+                    sides[0]++;
+                    for (int i = 0; i < 4; i++) {
+                        far[0] = Math.max(far[0], p[3 * i]);
+                        far[1] = Math.min(far[1], p[3 * i]);
+                    }
+                }
+            };
+            new GateFx(pen, 0, 0, 0, 1, 0, (x, z) -> 0, 3).front(k, null, "red"); // a gate to the east
+            check(k + ": its things stand outside whichever way the gate looks, and not too many", sides[0] > 100 && sides[0] < 6000 && far[0] <= CityFront.DEEP && far[1] > -1.5);
+            sides[0] = 0;
+            new GateFx(pen, 0, 0, 0, 0, 1, (x, z) -> Double.NaN, 3).front(k, CityFront.Kind.PREACHER, "red");
+            check(k + ": nothing hangs in the air where there is no ground", sides[0] == 0);
+        }
+    }
+
+    /** A rival's move, its scorn, and a neighbour that digs in. */
+    private static void shows() {
+        var flat = RivalShow.spots((x, z) -> 0);
+        check("a square has room for all a rival brings, apart and off the bell", flat.size() == RivalShow.PIECES && flat.stream().allMatch(a -> Math.hypot(a[0], a[1]) > 4 && flat.stream().allMatch(b -> a == b || Math.hypot(a[0] - b[0], a[1] - b[1]) >= 5)));
+        check("a full square has none", RivalShow.spots((x, z) -> Double.NaN).isEmpty());
+        check("each quarter won back takes a piece", RivalShow.pieces(1) == 4 && RivalShow.pieces(0.76) == 4 && RivalShow.pieces(0.75) == 3 && RivalShow.pieces(0.5) == 2 && RivalShow.pieces(0.01) == 1 && RivalShow.pieces(0) == 0);
+        boolean calm = true, few = true, own = true, ends = true;
+        double fastest = 0;
+        for (var w : RivalShow.What.values()) for (var way : Bar.values()) for (var kind : CityFront.Kind.values()) for (int amount = 0; amount <= 5; amount++) for (boolean night : new boolean[]{false, true}) {
+            java.util.Map<Integer, RivalShow.Actor> was = new java.util.HashMap<>();
+            for (double t = 0; t < (w.seconds > 0 ? w.seconds : 3); t += 0.05) {
+                var all = RivalShow.people(w, way, kind, amount, night, false, flat, t);
+                few &= all.size() <= CityFront.MOST && RivalShow.people(w, way, kind, amount, night, true, flat, t).size() <= CityFront.MOST / 2;
+                own &= all.stream().map(RivalShow.Actor::nth).distinct().count() == all.size();
+                for (var a : all) {
+                    var b = was.put(a.nth(), a);
+                    if (b != null) fastest = Math.max(fastest, Math.hypot(a.x() - b.x(), a.z() - b.z()) / 0.05);
+                    calm &= Double.isFinite(a.x() + a.z() + a.turn());
+                }
+            }
+            ends &= amount > 0 || w != RivalShow.What.LEADING || RivalShow.people(w, way, kind, 0, night, false, flat, 1).isEmpty();
+        }
+        check("few enough people in every show, each with a number of its own", few && own);
+        check("nobody jumps from place to place: " + fastest, calm && fastest < 7);
+        check("nothing settled, nobody there", ends);
+        check("a ring that lies still stays faint", java.util.stream.IntStream.range(0, 100).mapToDouble(i -> RivalShow.breath(i * 0.1)).allMatch(k -> k >= 0.249 && k <= 0.451));
+        var thrown = RivalShow.people(RivalShow.What.NEMESIS, Bar.FORCE, CityFront.Kind.RAIDER, 0, false, true, flat, RivalShow.ROARS);
+        boolean smooth = true, apart = true;
+        for (var kind : CityFront.Kind.values()) for (boolean angry : new boolean[]{false, true}) {
+            var was = dev.primordia.core.anim.GatePoses.rules(kind, angry, 0);
+            for (double t = 0.05; t < 8; t += 0.05) {
+                var now = dev.primordia.core.anim.GatePoses.rules(kind, angry, t);
+                for (var c : dev.primordia.core.anim.FightPose.Ch.values()) smooth &= Math.abs(now.get(c) - was.get(c)) < (c == dev.primordia.core.anim.FightPose.Ch.SPIN ? 13 : 0.25);
+                was = now;
+            }
+            for (var other : CityFront.Kind.values()) apart &= other == kind || !java.util.Arrays.equals(was.of(), dev.primordia.core.anim.GatePoses.rules(other, angry, 7.95).of());
+        }
+        check("every kind of ruler bears itself in its own way, and none of them jerks", smooth && apart);
+        check("a ruler is there with half the crowd too", thrown.stream().anyMatch(RivalShow.Actor::ruler));
     }
 
     /** The ring of light: it leaves from its middle, gets to the end, and never goes back over what it has passed. */

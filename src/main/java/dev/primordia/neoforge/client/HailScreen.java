@@ -9,6 +9,7 @@ import dev.primordia.core.voyage.EmpireRules;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.Spice;
 import dev.primordia.core.voyage.SpiceRules;
+import dev.primordia.core.voyage.talk.HailLayout;
 import dev.primordia.core.voyage.talk.Mood;
 import dev.primordia.neoforge.client.ui.CreaturePortrait;
 import dev.primordia.neoforge.client.ui.Theme;
@@ -51,7 +52,8 @@ import java.util.Map;
  */
 public class HailScreen extends Screen implements Busy {
     private static final Theme T = Theme.VOYAGE;
-    private static final int W = 420, H = 236, LEFT = 150, STAGE_H = 100, SAY_H = 46, TAB_H = 16, ROW = 13;
+    private static final int W = HailLayout.W, H = HailLayout.H, LEFT = HailLayout.LEFT, STAGE_H = HailLayout.STAGE_H, SAY_H = HailLayout.SAY_H, TAB_H = HailLayout.TAB_H,
+            ROW = HailLayout.ROW, BUY_W = HailLayout.BUY_W;
     /** The yard: a row for each licence, then one for each ship, then the tools under a line of their own. */
     private static final int LICENCE_H = 13, SHIP_H = 22, PRICE_W = 70;
     /** The edge of a job's card that helps the town's goal. */
@@ -248,6 +250,17 @@ public class HailScreen extends Screen implements Busy {
         return out;
     }
 
+    private static final String RELIC = "relic";
+
+    /** The relic in hand, which stands on the trade board as a last row of its own; empty without one. */
+    private static net.minecraft.world.item.ItemStack relic() {
+        var player = Minecraft.getInstance().player;
+        var hand = player == null ? net.minecraft.world.item.ItemStack.EMPTY : player.getMainHandItem();
+        return dev.primordia.neoforge.voyage.RelicHunt.RelicItem.id(hand).isPresent() ? hand : net.minecraft.world.item.ItemStack.EMPTY;
+    }
+
+    private int relicPrice() { return dev.primordia.core.voyage.Relics.price(data.getString("Trait")); }
+
     private Row pickedRow() {
         for (Row r : rows()) if (r.spice.id.equals(picked)) return r;
         return null;
@@ -442,29 +455,29 @@ public class HailScreen extends Screen implements Busy {
         if (remote() && topic != Topic.ASK) return;
         switch (topic) {
             case TRADE -> {
-                if (pickedRow() == null) {
-                    picked = "";
+                boolean relic = !relic().isEmpty();
+                if (pickedRow() == null && !(relic && picked.equals(RELIC))) {
+                    picked = relic ? RELIC : "";
                     for (Row r : rows()) if (r.held >= SpiceRules.LOT) { picked = r.spice.id; break; }
                 }
                 Row row = pickedRow();
                 boolean trades = data.getBoolean("Trades"), lot = row != null && row.held >= SpiceRules.LOT, buys = row != null && row.pays > 0;
                 int third = (w - 8) / 3;
-                button(Tidepool.tr("voyage.envoy.sell"), x, bottom, third, trades && lot && buys, true, () -> send("sell", picked));
-                button(Tidepool.tr("voyage.envoy.sell_all"), x + third + 4, bottom, third, trades && lot && buys, false, () -> send("sellall", picked));
-                button(Tidepool.tr("voyage.envoy.gift"), x + 2 * (third + 4), bottom, w - 2 * (third + 4), data.getBoolean("Gifts") && lot, false, () -> send("gift", picked));
-                // A relic in hand can be sold or given as a rare gift, on a row of its own above.
-                var player = net.minecraft.client.Minecraft.getInstance().player;
-                var hand = player == null ? net.minecraft.world.item.ItemStack.EMPTY : player.getMainHandItem();
-                if (dev.primordia.neoforge.voyage.RelicHunt.RelicItem.id(hand).isPresent()) {
-                    int half = (w - 4) / 2, above = bottom - Tidepool.BUTTON_H - 3;
-                    button(Tidepool.tr("voyage.envoy.relic_sell", Tidepool.money(dev.primordia.core.voyage.Relics.price(data.getString("Trait")))), x, above, half, trades, false, () -> send("relic_sell", ""));
-                    button(Tidepool.tr("voyage.envoy.relic_gift"), x + half + 4, above, w - half - 4, data.getBoolean("Gifts"), false, () -> send("relic_gift", ""));
+                // The buttons act on the row that is picked: a relic is sold, or given as a rare gift.
+                if (picked.equals(RELIC)) {
+                    int half = (w - 4) / 2;
+                    button(Tidepool.tr("voyage.envoy.relic_sell"), x, bottom, half, trades, true, () -> send("relic_sell", ""));
+                    button(Tidepool.tr("voyage.envoy.relic_gift"), x + half + 4, bottom, w - half - 4, data.getBoolean("Gifts"), false, () -> send("relic_gift", ""));
+                } else {
+                    button(Tidepool.tr("voyage.envoy.sell"), x, bottom, third, trades && lot && buys, true, () -> send("sell", picked));
+                    button(Tidepool.tr("voyage.envoy.sell_all"), x + third + 4, bottom, third, trades && lot && buys, false, () -> send("sellall", picked));
+                    button(Tidepool.tr("voyage.envoy.gift"), x + 2 * (third + 4), bottom, w - 2 * (third + 4), data.getBoolean("Gifts") && lot, false, () -> send("gift", picked));
                 }
                 // The local spice is bought on its own row of the board.
                 List<Row> rows = rows();
                 for (int i = 0; i < rows.size(); i++) {
                     if (!rows.get(i).spice.id.equals(data.getString("Native"))) continue;
-                    var b = button(Tidepool.tr("voyage.talk.buy", Tidepool.money(data.getInt("Asks"))), x + w - 62, top + 10 + i * ROW, 62, ROW - 1,
+                    var b = button(Tidepool.tr("voyage.talk.buy", Tidepool.number(data.getInt("Asks"))), x + w - BUY_W, top + 10 + i * ROW, BUY_W, ROW - 1,
                             trades && data.getInt("Stock") > 0 && data.getInt("Balance") >= data.getInt("Asks"), false, () -> send("buy", ""));
                     b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(Tidepool.tr("voyage.envoy.buy", Tidepool.money(data.getInt("Asks"))) + "\n"
                             + Tidepool.tr("voyage.talk.stock", data.getInt("Stock"), Tidepool.money(data.getInt("Balance"))))));
@@ -633,9 +646,16 @@ public class HailScreen extends Screen implements Busy {
         }
         if (topic == Topic.TRADE && !first() && !plea() && !offer() && !remote()) {
             List<Row> rows = rows();
+            int last = top() + 10 + rows.size() * ROW;
+            if (!relic().isEmpty() && mx >= right() && mx < f.right() - 12 && my >= last && my < last + ROW) {
+                picked = RELIC;
+                Tidepool.click();
+                rebuildWidgets();
+                return true;
+            }
             for (int i = 0; i < rows.size(); i++) {
                 int y = top() + 10 + i * ROW;
-                boolean buy = rows.get(i).spice.id.equals(data.getString("Native")) && mx >= f.right() - 12 - 62;
+                boolean buy = rows.get(i).spice.id.equals(data.getString("Native")) && mx >= f.right() - 12 - BUY_W;
                 if (!buy && mx >= right() && mx < f.right() - 12 && my >= y && my < y + ROW) {
                     picked = rows.get(i).spice.id;
                     Tidepool.click();
@@ -838,7 +858,7 @@ public class HailScreen extends Screen implements Busy {
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
         if (!first() && !plea() && !offer() && !remote() && topic == Topic.MISSIONS) clueTip(g, mouseX, mouseY, x, w);
         // What they remember, in full, under the cursor.
-        int hy = f.y() + 24 + STAGE_H + 64;
+        int hy = f.y() + HailLayout.MEMORIES;
         List<Remembered> rows = remembered();
         if (rows.size() > 0 && overMemories(mouseX, mouseY)) {
             List<String> lines = new ArrayList<>();
@@ -852,11 +872,11 @@ public class HailScreen extends Screen implements Busy {
     private record Remembered(String text, int colour) {}
 
     /** Memory rows the left side shows at once, and how far down the list it is scrolled. */
-    private static final int MEMORY_ROWS = 2;
+    private static final int MEMORY_ROWS = HailLayout.MEMORY_ROWS;
     private int memoryScroll;
 
     private boolean overMemories(double mx, double my) {
-        int y = frame().y() + 24 + STAGE_H + 64;
+        int y = frame().y() + HailLayout.MEMORIES;
         return mx >= left() && mx < left() + LEFT && my >= y && my < y + MEMORY_ROWS * 9;
     }
 
@@ -1066,7 +1086,7 @@ public class HailScreen extends Screen implements Busy {
             boolean bad = s.getString("Id").equals("declares") || s.getString("Id").equals("breaks");
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.talk.next." + s.getString("Id"), s.getInt("Away"), s.getInt("At")), LEFT), x, y + i * 9, bad ? WARN : T.text(), false);
         }
-        y = frame().y() + 24 + STAGE_H + 64;
+        y = frame().y() + HailLayout.MEMORIES;
         List<Remembered> rows = remembered();
         memoryScroll = Math.max(0, Math.min(memoryScroll, rows.size() - MEMORY_ROWS));
         if (rows.isEmpty()) g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.talk.heard_none"), LEFT), x, y, T.muted(), false);
@@ -1098,24 +1118,38 @@ public class HailScreen extends Screen implements Busy {
 
     private void trade(GuiGraphics g, int x, int w) {
         int y = top();
-        g.drawString(font, Tidepool.tr("voyage.envoy.col_spice"), x + 14, y, T.muted(), false);
-        g.drawString(font, Tidepool.tr("voyage.envoy.col_held"), x + 112, y, T.muted(), false);
-        g.drawString(font, Tidepool.tr("voyage.envoy.col_pays", SpiceRules.LOT), x + 140, y, T.muted(), false);
-        y += 10;
-        String own = data.getString("Native"), craved = data.getString("Craves");
         // Spice trades through the ship's hold, as in Spore: with no ship near, the rows say so and nothing else changes.
         boolean near = !data.contains("HoldNear") || data.getBoolean("HoldNear");
+        var relic = relic();
+        String line = Tidepool.tr(!near ? "voyage.envoy.bring_ship" : data.getBoolean("Trades") ? "voyage.envoy.legend" : "voyage.talk.no_trade");
+        boolean warns = !near || !data.getBoolean("Trades");
+        // A relic's row takes the line's place under the board, so a warning goes over it.
+        if (!relic.isEmpty() && warns) g.drawString(font, Tidepool.fit(font, line, w), x, y, WARN, false);
+        else {
+            g.drawString(font, Tidepool.tr("voyage.envoy.col_spice"), x + 14, y, T.muted(), false);
+            g.drawString(font, Tidepool.tr("voyage.envoy.col_held"), x + HailLayout.HOLD_X, y, T.muted(), false);
+            g.drawString(font, Tidepool.tr("voyage.envoy.col_pays", SpiceRules.LOT), x + HailLayout.PAYS_X, y, T.muted(), false);
+        }
+        y += 10;
+        String own = data.getString("Native"), craved = data.getString("Craves");
         for (Row r : rows()) {
-            if (r.spice.id.equals(picked)) g.fill(x, y, x + w - (r.spice.id.equals(own) ? 64 : 0), y + ROW - 1, 0x40F2C14E);
+            if (r.spice.id.equals(picked)) g.fill(x, y, x + w - (r.spice.id.equals(own) ? BUY_W + 2 : 0), y + ROW - 1, 0x40F2C14E);
             g.fill(x + 2, y + 2, x + 10, y + 10, 0xFF12263E);
             g.fill(x + 3, y + 3, x + 9, y + 9, 0xFF000000 | r.spice.colour);
-            g.drawString(font, Tidepool.fit(font, spiceName(r.spice), 94), x + 14, y + 2, r.held > 0 ? T.text() : T.muted(), false);
-            g.drawString(font, near ? String.valueOf(r.held) : "—", x + 112, y + 2, r.held >= SpiceRules.LOT ? T.text() : T.muted(), false);
+            g.drawString(font, Tidepool.fit(font, spiceName(r.spice), HailLayout.HOLD_X - HailLayout.NAME_X - 4), x + HailLayout.NAME_X, y + 2, r.held > 0 ? T.text() : T.muted(), false);
+            g.drawString(font, near ? String.valueOf(r.held) : "—", x + HailLayout.HOLD_X, y + 2, r.held >= SpiceRules.LOT ? T.text() : T.muted(), false);
             int col = r.spice.id.equals(own) ? WARN : r.spice.id.equals(craved) ? GOOD : T.text();
-            g.drawString(font, r.pays == 0 ? "—" : Tidepool.number(r.pays) + (r.glut > 0 ? " ↓" : ""), x + 140, y + 2, r.pays == 0 ? T.muted() : col, false);
+            g.drawString(font, r.pays == 0 ? "—" : Tidepool.number(r.pays) + (r.glut > 0 ? " ↓" : ""), x + HailLayout.PAYS_X, y + 2, r.pays == 0 ? T.muted() : col, false);
             y += ROW;
         }
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr(!near ? "voyage.envoy.bring_ship" : data.getBoolean("Trades") ? "voyage.envoy.legend" : "voyage.talk.no_trade"), w), x, y + 1, near ? T.muted() : WARN, false);
+        if (relic.isEmpty()) {
+            g.drawString(font, Tidepool.fit(font, line, w), x, frame().y() + HailLayout.legend(rows().size()), warns ? WARN : T.muted(), false);
+            return;
+        }
+        if (picked.equals(RELIC)) g.fill(x, y, x + w, y + ROW - 1, 0x40F2C14E);
+        g.fill(x + 3, y + 3, x + 9, y + 9, 0xFFF2C14E);
+        g.drawString(font, Tidepool.fit(font, relic.getHoverName().getString(), HailLayout.PAYS_X - HailLayout.NAME_X - 4), x + HailLayout.NAME_X, y + 2, T.text(), false);
+        g.drawString(font, Tidepool.number(relicPrice()), x + HailLayout.PAYS_X, y + 2, T.text(), false);
     }
 
     private void diplomacy(GuiGraphics g, int x, int w) {

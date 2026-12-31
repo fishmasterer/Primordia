@@ -859,12 +859,12 @@ public final class JournalGuide {
                     "You have a hand in it. Robbed roads and raided tribes make a city's people angrier with its ruler. Beaten robbers and full markets calm them. A lord of the ruler's near by, or a siege, keeps them quiet for now.",
                     "If lords took a city from you and it rises, your leader can ask its governor within 30 days to have it back. That is war with that ruler. A city you took by force can rise against you too, unless enough of your troops guard it.")),
             new Page("siege_vehicles", "Siege vehicles", List.of(
-                    "Use your War Banner to open the siege camp. It has four plots, each for ladders, a ram, a siege tower, a catapult, a war vehicle from your blueprints or one you brought. They are built one after another, faster with more troops in the camp.",
-                    "A ram breaks a gate, and a catapult hits engines, then gates. Your troops raise ladders on plain walls, and so can you. Stand at the top or guards push it off. A siege tower takes you over to the winch: 10 seconds there open the gate.",
-                    "An engine warns you first: a line for a bolt, a ring on the ground for a stone or fire. Bring a crewed catapult: one hit silences an engine for 8 seconds, and three knock it out. Its crew mends it in a minute, but not during the assault.",
-                    "Engines pick vehicles before people, even an empty one: park a spare in range as a decoy. Before the assault the crews shoot only at vehicles and at what your camp builds, which sets the work back. Knock out what you can with catapults.",
-                    "A ram or tower at the wall brings out the city's war wagon, once, from a side gate. Knock it out or bring down its crew. Whoever you beat in an assault stays down.",
-                    "A vehicle beaten in a siege or raid is only knocked out. It is towed home after the fight. Use it by a Vehicle Workshop to mend it on the pad for a quarter of its cost. One only damaged mends free at home in 5 minutes.")),
+                    "Machines break what is built and people take what is held, so bring both. Each machine makes your soldiers count for more, but with no soldiers it takes nothing. The city's card says how many soldiers to bring.",
+                    "Open the siege camp with your War Banner. Its four plots each hold ladders, a ram, a siege tower, a catapult, a war vehicle from your blueprints or one you brought. More troops in the camp build faster.",
+                    "Keep 4 of your own on foot close beside a vehicle. With fewer, guards climb on, beat its crew and wreck it. Your soldiers do the same to theirs. A war vehicle with seats and no engine carries a squad to the wall.",
+                    "A ram breaks a gate, and a catapult hits engines, then gates. A siege tower takes you over to the winch. Once people hold the gate, rams drive in. When no defender is left, break the Hall's doors with a ram, stones or blows.",
+                    "The city's engines pick vehicles before people. One hit from a crewed catapult silences an engine for 8 seconds, three knock it out. A ram or tower at the wall brings out the city's war wagon, once.",
+                    "A vehicle beaten in a siege is only knocked out and is towed home, unless your War Banner falls: then it is a wreck. Mend it by a Vehicle Workshop for a quarter of its cost. In your own town it mends free.")),
             new Page("last_stand", "A city's last stand", List.of(
                     "Defenders who lose heart run to the Hall. If a tenth of the garrison got there, their governor leads them in a last fight there. You go in with up to 11 of yours, against 16 at the most. Beat them all and the city is yours.",
                     "Their governor fights among them, and yields when beaten. The fight goes on until the others are beaten too. If a minute passes without a blow, the city has held out.",
@@ -1040,7 +1040,7 @@ public final class JournalGuide {
                     "It never works on a planet where anybody has a colony, claimed land, dug or built, where anybody is or left a ship, or where another town has a job or an adventure is on. An empire's planet can only be broken by a town at war with it.",
                     "Break the world an empire lives on and it loses that star. Empires that know your town and hold a star nearby never forget it, and Wardens least of all. Only the Gloam are pleased.")),
             new Page("empires", "Spice and Trade Posts", List.of(
-                    "Every planet grows a spice. Your colony gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
+                    "Every planet grows a spice. Your colony gathers it each dawn: collect it at the Outpost block and sell it at a Trade Post, the pavilion near a landing zone, by the lot of 4. Only your best colony at each star pays in full, others half.",
                     "Each post buys three spices, never its own, and refuses the rest. Which three, and what each pays, changes every day, and prices drop as you sell. The first sale of each spice pays DNA.",
                     "Many empires share the galaxy, each with its own temper and stars. Gifts of spice raise your standing with one. Talk to its envoy, or hail it from the galaxy map, for trade, jobs and treaties.",
                     "Freighters carry spice between empires' stars. In space, fly up to one and press [key:hail] to buy from it, ask where it is bound or hear news. Where a load lands the price drops. Where one is lost, the post pays more.",
@@ -1078,6 +1078,13 @@ public final class JournalGuide {
                     "Peace with the Gloam costs [money], less for each lot of spice you give them first. Nobody waits at their stars then. But your allies' ships go home, every empire thinks less of you and none will ally. Fire on them and it is over.",
                     "An empire at war with your town, or one that hates it, sends three interceptors when you reach its star. Fly out or make peace and they go. Its planets have guard ships, which leave you be unless you shoot first.",
                     "Some raiders you beat leave a hulk adrift: see Makers, licences and hulks. Once your town has lit the Kiln, empires offer bounties on Corsair captains: a flagship, with a gunship to guard it, at a star you have charted.")),
+            new Page("boarding", "Boarding a ship", List.of(
+                    "Shoot out a raider's engines with its shield empty and it hangs adrift. Take its terms, or board it: hold use at its door, or bring a ship with a Docking collar close, hold still for 4 seconds and walk over through your hatch.",
+                    "Its crew fight you: deckhands come in ones and twos, a bulwark stands in a doorway, a marksman shoots from the far end of a room. Nobody dies. Beaten, they sit down and are out of it. A hard knock into a wall staggers them.",
+                    "The captain holds the helm. Get onto the bridge and bring them down to a quarter of their health: they yield, and the ship is yours to claim or strip.",
+                    "The engineer mends the engines: in a minute on a small ship, two on the biggest. Go near and they run, shutting doors. Stand by the engines or the Core for 5 seconds with no crew near to hold it. Hold use to force a door.",
+                    "Fall and you wake outside at half health with all you carry, and may go back once, or twice with a medic at work aboard your ship. Bring two companions each. No player's ship can ever be boarded.",
+                    "All aboard at the end share the strongbox and the price. Come alongside to sell the ship to that star's yard or an ally's, keep it, or strip it for a part. A pirate taken counts as two for jobs. An empire not at war with you minds.")),
             new Page("money", "Your purse", List.of(
                     "Cities and empires price things in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page, your Town Hall or any envoy.",
                     "You earn them by selling spice and by doing jobs. You spend them on market goods, spice, licences, ships, embassies and stars.",
@@ -1274,7 +1281,7 @@ public final class JournalGuide {
                     new Group("ground", "small_finds", "sickness", "planet_tools", "gear", "space_weapons", "terraforming", "adventures"),
                     new Group("peoples", "tribes", "planet_cities", "planet_peoples", "friendly_tools"),
                     new Group("trade", "colonies", "colony_soldiers", "empires", "empire_jobs", "money"),
-                    new Group("empires", "hailing", "diplomacy", "star_war", "raiders"),
+                    new Group("empires", "hailing", "diplomacy", "star_war", "raiders", "boarding"),
                     new Group("end", "deeds", "ranks", "past_powers", "world_breaker", "kiln")),
             new Chapter("journal", new Group("", "journal", "catalogue")));
 

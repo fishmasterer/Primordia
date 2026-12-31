@@ -49,7 +49,7 @@ public record EmpireJob(Kind kind, String target, int need, int base, int done, 
         CURE("cure", true),
         /**
          * Fly beside one of their ships from their home star to the target star. {@code base} is the first day it may
-         * start, after one was lost.
+         * start, after one was lost. With "star#trip" for a target it is a freighter that is flying already ({@code errand.ErrandRules#target}).
          */
         ESCORT("escort", true),
         /** Carry one of their envoys from their home star to the target star (an address), in a free seat (parts-and-flight.md, passenger habs). */
@@ -76,6 +76,8 @@ public record EmpireJob(Kind kind, String target, int need, int base, int done, 
         ARMADA("armada", true),
         /** Two ships of the town fly side by side past each of three stars. Target "first|second|third"; {@code base} holds which are done. */
         SWEEP("sweep", true),
+        /** One of their freighters is under attack at a star: beat the raiders. Target "star#trip" ({@code errand.ErrandRules#target}). */
+        DISTRESS("distress", true),
         /** Bring down the Corsair flagship at the target star (an address), once the town has lit the Kiln ({@code fight.Bounties}). */
         BOUNTY("bounty", true);
 
