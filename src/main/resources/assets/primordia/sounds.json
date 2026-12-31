@@ -9305,6 +9305,86 @@
       }
     ]
   },
+  "grant.mire.friend": {
+    "subtitle": "subtitles.primordia.grant.mire.friend",
+    "sounds": [
+      {
+        "name": "primordia:grant/mire_friend",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.mire.beaten": {
+    "subtitle": "subtitles.primordia.grant.mire.beaten",
+    "sounds": [
+      {
+        "name": "primordia:grant/mire_beaten",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.ravager.friend": {
+    "subtitle": "subtitles.primordia.grant.ravager.friend",
+    "sounds": [
+      {
+        "name": "primordia:grant/ravager_friend",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.ravager.beaten": {
+    "subtitle": "subtitles.primordia.grant.ravager.beaten",
+    "sounds": [
+      {
+        "name": "primordia:grant/ravager_beaten",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.scree.friend": {
+    "subtitle": "subtitles.primordia.grant.scree.friend",
+    "sounds": [
+      {
+        "name": "primordia:grant/scree_friend",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.scree.beaten": {
+    "subtitle": "subtitles.primordia.grant.scree.beaten",
+    "sounds": [
+      {
+        "name": "primordia:grant/scree_beaten",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.wreck.friend": {
+    "subtitle": "subtitles.primordia.grant.wreck.friend",
+    "sounds": [
+      {
+        "name": "primordia:grant/wreck_friend",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "grant.wreck.beaten": {
+    "subtitle": "subtitles.primordia.grant.wreck.beaten",
+    "sounds": [
+      {
+        "name": "primordia:grant/wreck_beaten",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
   "apex.ravager.idle": {
     "subtitle": "subtitles.primordia.apex.ravager.idle",
     "sounds": [

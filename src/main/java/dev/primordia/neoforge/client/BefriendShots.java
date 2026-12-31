@@ -90,7 +90,7 @@ final class BefriendShots {
         }
     }
 
-    private static Genome body(String preset, long id) {
+    static Genome body(String preset, long id) {
         Genome g = Presets.ALL.get(preset).apply(new UUID(id, id));
         return GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:lure_light").orElseThrow());
     }

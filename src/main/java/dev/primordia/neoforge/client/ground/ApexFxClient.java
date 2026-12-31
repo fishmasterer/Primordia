@@ -9,6 +9,7 @@ import dev.primordia.core.fx.FxPen;
 import dev.primordia.core.fx.MireFx;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.client.moment.GrantMoment;
 import dev.primordia.neoforge.network.ApexFxPayload;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -145,7 +146,7 @@ public final class ApexFxClient {
             if (s.slack < 0 && s.since > ApexFxPayload.EVERY + 1) s.slack = 0;
             return s.slack >= 0 && s.slack++ >= MireFx.LETS_GO_TICKS;
         });
-        for (Entity a : world.entitiesForRendering()) if (a instanceof CreatureEntity c && c.deathTime > 0 && c.isApex() && c.fallsDead()) dies(c);
+        for (Entity a : world.entitiesForRendering()) if (a instanceof CreatureEntity c && c.deathTime > 0 && c.isApex() && c.fallsDead() && !GrantMoment.actor(c)) dies(c);
     }
 
     /** The world's pieces of one frame, by what they are drawn from. */
@@ -193,7 +194,7 @@ public final class ApexFxClient {
     @SubscribeEvent
     public static void draw(RenderLevelStageEvent e) {
         Minecraft mc = Minecraft.getInstance();
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || SHOWN.isEmpty() || mc.level == null || mc.level != world) return;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || SHOWN.isEmpty() && !GrantMoment.on() || mc.level == null || mc.level != world && !GrantMoment.on()) return;
         var buffers = mc.renderBuffers().bufferSource();
         // Minecraft's own Darkness hides what makes the moves and never the signs of them, or nobody could step aside.
         float fog = RenderSystem.getShaderFogStart(), fogEnds = RenderSystem.getShaderFogEnd();
@@ -237,6 +238,8 @@ public final class ApexFxClient {
             double age = s.age + partial;
             s.what.draw(pen, s.dye, at.x, at.y, at.z, s.what == ApexFx.TONGUE ? tongue(level, s, at, age, cam, partial) : s.v, age, s.id, s.open);
         }
+        pen.light = GrantMoment.light();
+        GrantMoment.props(pen, cam, partial);
         return pen;
     }
 

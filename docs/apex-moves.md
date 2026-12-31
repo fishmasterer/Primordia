@@ -14,5 +14,19 @@ https://claude.ai/artifact/5P7fUdDnUVUPNfJ9uXzZAA. Four of the thirteen apexes h
 - **Blocks.** Ram and Slates break only what the player could break there by hand. Fighting moves change no block. Ram and Anchor don't work in arenas, battlefields or ship rooms.
 - **Seen.** The player's body borrows the apex's own clip (`client/ApexMoveClient.borrow`), and the effects are the apex's own (`ApexFx`).
 
+## The granting
+
+The scene that plays right after the win, 10 seconds long, or shorter if skipped (hold Space). It teaches the move and says when it unlocks.
+
+- **Who.** Up to four of those who earned the move (there at the end, with a quarter share) are stood on marks before the apex. Anyone else in the arena stays put and sees it
+  happen. One scene for everybody, not one each. Those sent home earlier earn nothing.
+- **Safe.** From the win until the scene ends nothing in the arena can be hurt (`neoforge/arena/Grants`).
+- **Three beats.** The apex gives, its light flows across and lands in you, you do the move with the apex's spirit behind you, and the card comes up.
+- **Pure parts**: `core/moment/GrantBeats` (times, camera, marks, colours, and `find`, which looks for level ground with nothing in the camera's way),
+  `core/anim/GrantPoses` (bodies), `core/fx/GrantFx` (tongue, tunnel, ore, ball, anchor, shell). **On screen**: `client/moment/GrantMoment` and `GrantLight`.
+- **Sounds**: `tools/sounds/grants.py`, one for each scene.
+- **Film it**: `FILM_OUT=<folder> ./gradlew runClient -Pshots=grants`, with lines such as `SWAMP friend`, `COAST beaten` and `quit` in `<folder>/cmd`.
+
 To add an apex's pair: two entries in `ApexMove`, a case in `HelpfulMoves.use` and `FightingMoves.use`, a clip in `ApexMoveClient.borrow`, words under
-`primordia.ui.apex_move.*`, and two pictures in `tools/art/make_apex_moves.py`.
+`primordia.ui.apex_move.*`, and two pictures in `tools/art/make_apex_moves.py`. For its scenes: a cast in `GrantBeats`, clips in
+`GrantPoses`, props in `GrantFx` and two sounds.
