@@ -118,6 +118,7 @@ public final class StationView {
     private static void forget() {
         known = null;
         real = null;
+        found = null;
         if (far != null) far.close();
         far = null;
         moving.forEach(VertexBuffer::close);
@@ -175,6 +176,8 @@ public final class StationView {
 
     /** The columns whose own blocks are there, as {@link #far} was last made without; null before that. */
     @Nullable private static Set<FarStation.Column> real;
+    /** The columns that were there when they were last looked at, which may be all of them, and then nothing is made. */
+    @Nullable private static Set<FarStation.Column> found;
     @Nullable private static VertexBuffer far;
     private static List<VertexBuffer> moving = List.of();
     private static long looked;
@@ -218,9 +221,10 @@ public final class StationView {
     private static Set<FarStation.Column> there(Known k, Model m) {
         long now = Util.getMillis();
         ClientLevel level = Minecraft.getInstance().level;
-        if (real != null && now - looked < 250) return real;
+        if (found != null && now - looked < 250) return found;
         looked = now;
         Set<FarStation.Column> out = new HashSet<>();
+        found = out;
         if (level == null || !Deep.is(level)) return out;
         for (FarStation.Column c : m.far.keySet()) {
             var chunk = level.getChunkSource().getChunk((k.at.getX() >> 4) + c.x(), (k.at.getZ() >> 4) + c.z(), ChunkStatus.FULL, false);
