@@ -8,6 +8,7 @@ import dev.primordia.core.civ.vehicle.Handling;
 import dev.primordia.core.civ.vehicle.LegacyVehicles;
 import dev.primordia.core.civ.vehicle.Mount;
 import dev.primordia.core.civ.vehicle.PartSection;
+import dev.primordia.core.civ.vehicle.Terrain;
 import dev.primordia.core.civ.vehicle.VehicleCheck;
 import dev.primordia.core.civ.vehicle.VehicleCheck.Code;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
@@ -111,6 +112,16 @@ public final class VehicleFrameTests {
             check("the balloon's rider sits clear of its gas bag", VehicleParts.spec(bag).filter(p -> p.bag() > 0).isEmpty()
                     || bag.cells().stream().noneMatch(c -> c.x() == bench.x() && Math.abs(c.z() - bench.z()) <= 1));
         check("there is a starter for every purpose", for_.size() == FrameStats.Purpose.values().length);
+        ShipLayout wagon = VehicleStarter.WAGON_STARTER.layout(VehicleLooks.DEFAULT), cart = VehicleStarter.CART_STARTER.layout(VehicleLooks.DEFAULT);
+        check("great wheels climb 2 and plain ones 1", Terrain.climbs(wagon) == 2 && Terrain.climbs(cart) == 1 && !Terrain.overloaded(cart));
+        ShipLayout still = wagon.withModules(wagon.modules().stream().filter(p -> VehicleParts.spec(p).filter(s -> s.pull() > 0).isEmpty()).toList());
+        check("with no engine it is too heavy to climb", Terrain.climbs(still) == 1 && Terrain.overloaded(still));
+        ShipLayout sprung = cart.withModules(cart.modules().stream().map(p -> VehicleParts.spec(p).filter(s -> s.group() == Group.WHEELS).isPresent() ? new Placed("v_spring_leg", p.x(), p.y(), p.z(), p.turn(), p.flip()) : p)
+                .filter(p -> VehicleParts.spec(p).filter(s -> s.group() == Group.TRADE).isEmpty()).toList());
+        check("spring legs climb 3", Terrain.climbs(sprung) == 3);
+        ShipLayout coach = VehicleStarter.CREW_WAGON.layout(VehicleLooks.DEFAULT);
+        check("a long vehicle rolls over a wider gap, and speed helps", Terrain.spans(coach) == 5 && Terrain.leaps(coach) >= 5 && Terrain.leaps(cart) == 3 && Terrain.leap(8, true) < Terrain.leap(8, false));
+        check("a short vehicle rolls over gaps as wide as its box", Terrain.spans(cart) == 2);
         check("the crew wagon seats six", FrameStats.of(VehicleStarter.CREW_WAGON.layout(VehicleLooks.DEFAULT)).seats() == 6);
     }
 

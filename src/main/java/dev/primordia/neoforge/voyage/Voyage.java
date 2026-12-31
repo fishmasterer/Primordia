@@ -488,7 +488,7 @@ public final class Voyage {
     }
 
     /** How far a pilot is toward the drive the heart of the galaxy opens to. */
-    private static dev.primordia.core.voyage.VoyageGuide.Rift rift(ServerPlayer p) {
+    static dev.primordia.core.voyage.VoyageGuide.Rift rift(ServerPlayer p) {
         var rift = dev.primordia.core.voyage.DriveLicences.RIFT;
         return Jumps.drive(p) >= rift.drive().ring ? dev.primordia.core.voyage.VoyageGuide.Rift.FITTED
                 : ShipRules.available(rift.drive(), found(p)) ? dev.primordia.core.voyage.VoyageGuide.Rift.LICENSED

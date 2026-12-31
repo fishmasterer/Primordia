@@ -627,6 +627,7 @@ public final class Jobs {
         d.boards.get(Empires.key(town, giver)).done++;
         d.setDirty();
         if (!giver.equals(TOWN)) Standing.feel(p.server, town, giver, EmpireDeeds.JOB_DONE, j.standing(), p);
+        if (!giver.equals(TOWN)) EmpireDeals.mission(p.server, town, giver);
         if (!j.chain().isEmpty()) JobDeeds.chainDone(p, town, giver, j);
         open(p.server, town, giver, Galaxies.at(p), j);
         Notify.news(p, Notify.Tone.NEWS, giver.equals(TOWN) ? "voyage.job.done_town" : "voyage.job.done", Money.text(j.kind().crew() ? money : j.pay()), Empires.get(giver).map(Empire::name).orElse(""), j.standing());

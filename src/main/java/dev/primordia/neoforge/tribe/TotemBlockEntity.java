@@ -42,6 +42,10 @@ public class TotemBlockEntity extends BaseContainerBlockEntity implements net.mi
         final it.unimi.dsi.fastutil.longs.LongSet placed = new it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet(), refused = new it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet();
         /** The way its gate looks (a quarter turn count from north), -1 until there is a rival to look toward. */
         int front = -1;
+        /** What its chief said about levelling its ground ({@link CampLeveller}). */
+        int level = CampLeveller.UNASKED;
+        /** What of the camp's plan is level, by name: it isn't dug a second time. */
+        final it.unimi.dsi.fastutil.longs.LongSet levelled = new it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet();
     }
 
     final Camp camp = new Camp();
@@ -73,6 +77,8 @@ public class TotemBlockEntity extends BaseContainerBlockEntity implements net.mi
         if (!camp.placed.isEmpty()) tag.putLongArray("CampThings", camp.placed.toLongArray());
         if (!camp.refused.isEmpty()) tag.putLongArray("CampRefused", camp.refused.toLongArray());
         if (camp.front >= 0) tag.putInt("CampFront", camp.front);
+        if (camp.level != CampLeveller.UNASKED) tag.putInt("CampLevel", camp.level);
+        if (!camp.levelled.isEmpty()) tag.putLongArray("CampLevelled", camp.levelled.toLongArray());
         ContainerHelper.saveAllItems(tag, items, registries);
     }
 
@@ -86,6 +92,9 @@ public class TotemBlockEntity extends BaseContainerBlockEntity implements net.mi
         camp.refused.clear();
         for (long p : tag.getLongArray("CampRefused")) camp.refused.add(p);
         camp.front = tag.contains("CampFront") ? tag.getInt("CampFront") & 3 : -1;
+        camp.level = tag.getInt("CampLevel");
+        camp.levelled.clear();
+        for (long p : tag.getLongArray("CampLevelled")) camp.levelled.add(p);
         items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag, items, registries);
     }

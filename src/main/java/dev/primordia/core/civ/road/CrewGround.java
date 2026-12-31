@@ -31,6 +31,61 @@ public final class CrewGround {
             public boolean wet(int x, int z) {
                 return swims && g.wet(x, z);
             }
+
+            @Override
+            public int up() {
+                return g.up();
+            }
+
+            @Override
+            public boolean bank(int x, int z) {
+                return g.bank(x, z);
+            }
+        };
+    }
+
+    /** As a vehicle finds it that rolls over gaps up to {@code wide} blocks: what is no wider, with a rim on both sides, is as high as the lower rim, and dry. */
+    public static Footing.Ground spanned(Footing.Ground g, int wide) {
+        return new Footing.Ground() {
+            /** The height of the rims, or UNKNOWN where there is no gap to roll over. */
+            private int rim(int x, int z, int y) {
+                for (int k = 0; k < 2; k++) {
+                    int dx = 1 - k, dz = k;
+                    for (int a = 1; a <= wide; a++) {
+                        int one = g.y(x - dx * a, z - dz * a);
+                        if (one == UNKNOWN) break;
+                        if (one < y + 2) continue;
+                        for (int b = 1; a + b - 1 <= wide; b++) {
+                            int two = g.y(x + dx * b, z + dz * b);
+                            if (two == UNKNOWN) break;
+                            if (two >= y + 2 && Math.abs(one - two) <= 1) return Math.min(one, two);
+                        }
+                        break;
+                    }
+                }
+                return UNKNOWN;
+            }
+
+            @Override
+            public int y(int x, int z) {
+                int y = g.y(x, z), rim = y == UNKNOWN ? UNKNOWN : rim(x, z, y);
+                return rim == UNKNOWN ? y : rim;
+            }
+
+            @Override
+            public boolean wet(int x, int z) {
+                return g.wet(x, z) && rim(x, z, g.y(x, z)) == UNKNOWN;
+            }
+
+            @Override
+            public int up() {
+                return g.up();
+            }
+
+            @Override
+            public boolean bank(int x, int z) {
+                return g.bank(x, z);
+            }
         };
     }
 

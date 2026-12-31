@@ -114,6 +114,7 @@ public final class EmpireRealms {
         Talks.register();
         Standing.register();
         EmpireMinds.register();
+        EmpireDeals.register();
         Temperament.REGISTRY.validator((id, t, all, problem) -> t.likes().keySet().forEach(f -> {
             if (dev.primordia.core.voyage.Philosophy.byId(f).isEmpty()) problem.accept("unknown philosophy " + f);
         }));

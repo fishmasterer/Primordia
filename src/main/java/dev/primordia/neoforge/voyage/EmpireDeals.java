@@ -13,6 +13,7 @@ import dev.primordia.core.voyage.Deals;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.EmpireRules;
+import dev.primordia.core.voyage.StarBars;
 import dev.primordia.core.voyage.talk.Calls;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.money.Money;
@@ -192,6 +193,62 @@ public final class EmpireDeals {
         return EmpireRealms.Data.get(server).pacts.getOrDefault(Empires.key(town, empireId), 0) / 100;
     }
 
+    /** The shortest route each pact sold along since the last dawn, in jumps. */
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<String, Double>> routes =
+            dev.primordia.neoforge.util.ServerScoped.of(java.util.HashMap::new); // memory-only: read at the next dawn; a restart between counts that day as one with no route
+
+    static void register() {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.SpiceRouteEvent e) -> {
+            MinecraftServer server = e.getServer();
+            Star from = star(server, e.getPlanet()), to = star(server, e.getPost());
+            if (from != null && to != null) Empires.postEmpire(server, e.getPost()).ifPresent(id ->
+                    routes.get().merge(Empires.key(e.getTown(), id), from.distance(to) / dev.primordia.core.galaxy.DriveRange.of(1), Math::min));
+        });
+    }
+
+    @javax.annotation.Nullable
+    private static Star star(MinecraftServer server, String planet) {
+        return Landings.star(server, planet).or(() -> Planets.get(planet).map(p -> Galaxies.galaxy(server).role(p.starRole()))).orElse(null);
+    }
+
+    /** Adds to a pact's bar while Trade is open; when it fills, the empire calls to say a star is for sale. */
+    static void trade(MinecraftServer server, UUID town, String empireId, double by) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        String key = Empires.key(town, empireId);
+        Integer was = d.pacts.get(key);
+        Relation r = Empires.relation(server, town, empireId);
+        int full = (int) (Deals.BAR_FULL * 100);
+        if (was == null || was >= full || StarBars.trade(r.stance(), r.meter(), true) != StarBars.Door.OPEN) return;
+        int now = (int) Math.min(full, was + Math.round(by * 100));
+        d.pacts.put(key, now);
+        d.setDirty();
+        if (now >= full) Talks.callTown(server, town, empireId, Calls.Kind.SALE, "", 0);
+    }
+
+    private static int stars(MinecraftServer server, UUID town) {
+        return (int) EmpireRealms.townStars(server).values().stream().filter(town::equals).count();
+    }
+
+    /** Spice sold by hand to an empire: so many lots a day fill its pact's bar. */
+    static void sold(MinecraftServer server, UUID town, String empireId, Empire e, String spice, int lots) {
+        if (!EmpireHails.pact(server, town, empireId)) return;
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        String key = Talks.mark("lots", town, empireId);
+        // The day and the lots of it in one number: a day of lots is far fewer than a thousand.
+        long today = WorldClock.day(server), kept = d.marks.getOrDefault(key, -1L);
+        int had = kept / 1000 == today && kept >= 0 ? (int) (kept % 1000) : 0, count = Math.min(lots, StarBars.LOTS_A_DAY - had);
+        if (count <= 0) return;
+        d.marks.put(key, today * 1000 + had + count);
+        d.setDirty();
+        trade(server, town, empireId, count * StarBars.lot(spice.equals(e.craves()), Empires.relation(server, town, empireId).meter(), stars(server, town)));
+    }
+
+    /** A mission done for an empire fills both of its bars. */
+    static void mission(MinecraftServer server, UUID town, String empireId) {
+        trade(server, town, empireId, StarBars.mission(Empires.relation(server, town, empireId).meter(), stars(server, town)));
+        StarInfluence.mission(server, town, empireId);
+    }
+
     /** What {@link #fill} did. */
     enum Fill { NO_PACT, FULL, FILLED }
 
@@ -208,7 +265,7 @@ public final class EmpireDeals {
     }
 
     /**
-     * A dawn: every pact of a town with someone on fills its bar by the route's day and remembers the day's trade;
+     * A dawn: every pact of a town with someone on fills its bar by the day's best route and remembers the day's trade;
      * when a bar fills, the empire calls to say a star is for sale. Old asks are forgotten.
      */
     static void dawn(MinecraftServer server) {
@@ -231,12 +288,11 @@ public final class EmpireDeals {
             Empire e = Empires.get(empireId).orElse(null);
             Town t = TownSavedData.get(server).get(town).orElse(null);
             if (e == null || t == null || EmpireHails.online(server, town).isEmpty()) continue; // the anti-grind contract
-            int was = x.getValue(), now = (int) Math.min(Deals.BAR_FULL * 100, was + Math.round(Deals.barRate(jumps(server, empireId)) * 100));
-            d.pacts.put(x.getKey(), now);
+            Double route = routes.get().get(x.getKey());
+            trade(server, town, empireId, StarBars.dawn(route == null ? java.util.OptionalDouble.empty() : java.util.OptionalDouble.of(route), jumps(server, empireId)));
             Standing.feel(server, town, empireId, EmpireDeeds.TRADE_DONE, 1, null);
-            if (was < Deals.BAR_FULL * 100 && now >= Deals.BAR_FULL * 100)
-                Talks.callTown(server, town, empireId, Calls.Kind.SALE, "", 0);
         }
+        routes.get().clear();
         d.setDirty();
         demands(server);
         purses(server);
@@ -254,7 +310,7 @@ public final class EmpireDeals {
 
     /**
      * An offer for a star ({@code index} of the five), once its pact's bar is full: sold, or refused and the bar
-     * goes back to empty. Money is only taken on a sale. Returns the act the speaker answers, or empty.
+     * goes back to half. Money is only taken on a sale. Returns the act the speaker answers, or empty.
      */
     static Optional<String> star(ServerPlayer p, UUID town, String empireId, Empire e, Star s, int index) {
         MinecraftServer server = p.server;
@@ -270,7 +326,7 @@ public final class EmpireDeals {
         // A sale is paid first: if the money can't be taken, nothing is spent, not even the bar.
         if (answer.sold && !Money.payForTown(p, town, sum, MoneyRules.STAR)) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_money", Money.text(sum)); return Optional.empty(); }
         markToday(server, asked);
-        d.pacts.put(key, 0); // a sale spends the bar, and any refusal sets it back
+        d.pacts.put(key, answer.sold ? 0 : StarBars.AFTER_REFUSAL * 100); // a sale spends the bar, and any refusal sets it back
         d.setDirty();
         if (answer.sold) {
             EmpireHails.gain(server, town, empireId, s.address(), "bought");
