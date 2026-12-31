@@ -68,7 +68,7 @@ in `primordia_headquarters`.
 - After the last step the leader owes the town (`Owed` in `primordia_headquarters`) and pays when spoken to. If the empire loses
   its home first, the town is paid where it is.
 - Each one paid is counted (`Commissions`: how many, then the bars Trade, Force and Influence) and adds 25 to the bar that most of
-  its steps fit. The bars do nothing yet: winning a headquarters will read them.
+  its steps fit. The bars win the empire's home (below).
 - Those done come round again after the others. A chain that was under way in an older world goes on as it was.
 - An empire with no headquarters to go to offers and pays its chains by its board, as before.
 
@@ -96,6 +96,23 @@ in `primordia_headquarters`.
 - **The war table**: an ally may ask the leader who the empire is at war with and where its freighters are. War fleets come on it
   when they fly between stars.
 - **An ally's ship** at a berth, or on a city's ground, is filled and mended free, as at a post of theirs (`ShipTools.postAt`). Others pay a post's price.
+
+## Winning an empire at home
+
+`core/voyage/headquarters/HomeRules`, `neoforge/voyage/Homes`. The leader says how the two stand, and signs there.
+
+| | Partnership (Trade) | Union (Influence) |
+| --- | --- | --- |
+| First | the town has bought one of their stars, if they hold another | they have given it one, if they hold more than two |
+| Bar | commissions of trade 25, lots sold by hand at the Exchange as for a pact, ten a day | other commissions 25, a day as allies 4, a call for help answered 10 |
+| At 100 | 20 Standing and 80,000, from the fund or a purse | an alliance |
+| Brings | 16 spice of their home world each dawn someone is on; every post of theirs fills and mends free, and counts as a way station on the Crossing board | two of their ships fly with each pilot |
+| Both | their home counts as one star (`SpaceGoals.stars`), and every place at the headquarters is open | the same |
+
+- The empire lives on and keeps its home, so any number of towns can have either. A town has one or the other with an empire, for good.
+- It rests while the two are at war, and while the empire has lost its home.
+- `Bonds` and `Lots` in `primordia_headquarters` keep it, by town and empire.
+- Winning by Force is the star war at their home star, as before.
 
 ## The Trader's station, the Port
 

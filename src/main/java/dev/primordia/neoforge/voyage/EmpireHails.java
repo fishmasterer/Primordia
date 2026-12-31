@@ -297,6 +297,7 @@ public final class EmpireHails {
                 // An embassy's day and fading memories are Standing.dawn's.
                 if (!on) continue;
                 if (r.stance() == Stance.ALLIED) StarInfluence.dawn(server, t.id(), x.getValue());
+                Homes.dawn(server, t.id(), x.getValue(), r);
             }
         }
         // A town that is gone holds nothing.

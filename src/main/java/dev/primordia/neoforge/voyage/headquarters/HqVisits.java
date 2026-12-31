@@ -80,7 +80,8 @@ public final class HqVisits {
     /** Whether a place is open to a player. To someone of no town, what is open to anybody. */
     public static boolean open(ServerPlayer p, String empire, HqPlace place) {
         Relation r = RivalCities.townOf(p.server, p.getUUID()).map(t -> Empires.relation(p.server, t.id(), empire)).orElse(null);
-        return r == null ? HqRules.open(place, -1, Stance.NEUTRAL) : HqRules.open(place, r.meter(), r.stance());
+        if (r == null) return HqRules.open(place, -1, Stance.NEUTRAL);
+        return HqRules.open(place, r.meter(), r.stance()) || r.stance() != Stance.WAR && RivalCities.townOf(p.server, p.getUUID()).filter(t -> dev.primordia.neoforge.voyage.Homes.bond(p.server, t.id(), empire).isPresent()).isPresent();
     }
 
     private static void walk(ServerPlayer p) {

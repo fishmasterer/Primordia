@@ -10,6 +10,7 @@ import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.voyage.headquarters.CapitalSites;
 import dev.primordia.core.voyage.headquarters.CommissionRules;
 import dev.primordia.core.voyage.headquarters.ExchangeRules;
+import dev.primordia.core.voyage.headquarters.HomeRules;
 import dev.primordia.core.voyage.headquarters.HqKind;
 import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlan;
@@ -36,6 +37,7 @@ public final class HeadquartersTests {
         doors();
         commissions();
         exchange();
+        homes();
         capitals();
         System.out.println("Headquarters tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -198,6 +200,22 @@ public final class HeadquartersTests {
             var plant = dev.primordia.core.voyage.FoodWeb.plant(set.get(i)).orElse(null);
             check("a set has a small plant, a bush and a tree, all its own: " + set.get(i), plant != null && plant.size() == sizes[i] && plants.add(plant.species()));
         }
+    }
+
+    /** What a bond needs, one thing at a time, and that nobody can buy a home without having bought a star. */
+    private static void homes() {
+        var trade = HomeRules.Bond.PARTNERSHIP;
+        var union = HomeRules.Bond.UNION;
+        var neutral = dev.primordia.core.faction.Stance.NEUTRAL;
+        var allied = dev.primordia.core.faction.Stance.ALLIED;
+        check("not before a star is bought", HomeRules.lacks(trade, false, 100, 90, neutral).orElse("").equals("door"));
+        check("nor with the bar half full", HomeRules.lacks(trade, true, 99, 90, neutral).orElse("").equals("bar"));
+        check("nor below a pact's standing", HomeRules.lacks(trade, true, 100, HomeRules.STANDING - 1, neutral).orElse("").equals("standing"));
+        check("then it can be signed", HomeRules.lacks(trade, true, 100, HomeRules.STANDING, neutral).isEmpty());
+        check("a union is for allies", HomeRules.lacks(union, true, 100, 100, neutral).orElse("").equals("standing") && HomeRules.lacks(union, true, 100, 40, allied).isEmpty());
+        check("neither in a war", HomeRules.lacks(union, true, 100, 100, dev.primordia.core.faction.Stance.WAR).orElse("").equals("war"));
+        check("four commissions fill a bar", 4 * CommissionRules.WORTH == 100);
+        check("ten lots a day alone take a week or more", HomeRules.lots(10, true, 100, 4) * 7 < 200 && HomeRules.lots(10, false, 20, 4) * 7 < 100);
     }
 
     private static void check(String what, boolean ok) {

@@ -112,6 +112,7 @@ public final class CrossingBoard {
     private static Set<Integer> colonies(ServerPlayer p, Town town) {
         Set<Integer> out = new TreeSet<>();
         if (town == null) return out;
+        out.addAll(Homes.partnerStars(p.server, town.id()));
         for (Outpost o : Voyage.Data.get(p.server).outposts(town.id()).values())
             Landings.star(p.server, o.planet()).or(() -> Planets.get(o.planet()).map(Planet::starRole).map(Galaxies.galaxy(p.server)::role)).ifPresent(s -> out.add(s.address()));
         return out;

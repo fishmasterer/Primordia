@@ -293,6 +293,32 @@ public final class HeadquartersGameTests {
                         HqVisits.forTestsShown(p, HqPlan.Use.ENVOY);
                         helper.assertTrue(dev.primordia.neoforge.voyage.EnvoysRow.guest(server, empire).isEmpty() || who.apply(room).size() == 1, "With the town's envoy in it");
                         helper.assertTrue(dev.primordia.neoforge.voyage.Commissions.forTestsTable(server, empire).size() >= 2, "The war table has something on it");
+                        // Once they have sold it a star and its Trade is full, the town signs a Partnership with the leader.
+                        var trade = dev.primordia.core.voyage.headquarters.HomeRules.Bond.PARTNERSHIP;
+                        var homes = dev.primordia.neoforge.voyage.EmpireRealms.realms(server).get(empire);
+                        Vec3 hall = at.apply(HqPlace.SEAT);
+                        p.teleportTo(hall.x, hall.y, hall.z + 1);
+                        var chief = HqVisits.forTestsShown(p, HqPlan.Use.LEADER);
+                        hq.fill(town.id(), empire, dev.primordia.core.voyage.headquarters.CommissionRules.Bar.TRADE, 100);
+                        dev.primordia.neoforge.money.Money.earn(p, 100_000, dev.primordia.core.money.MoneyRules.DEBUG);
+                        int bought = dev.primordia.neoforge.voyage.Homes.forTestsOther(server, empire);
+                        if (bought >= 0) {
+                            dev.primordia.neoforge.voyage.Homes.forTestsPress(p, chief, trade);
+                            helper.assertTrue(hq.bond(town.id(), empire).isEmpty(), "Not before a star was bought, when they have one to sell");
+                            dev.primordia.neoforge.voyage.Homes.forTestsBefore(server, town.id(), empire, bought, true);
+                        }
+                        {
+                            int stars = dev.primordia.neoforge.voyage.SpaceGoals.stars(server, town.id()).size(), rich = dev.primordia.neoforge.money.Money.balance(p);
+                            dev.primordia.neoforge.voyage.Homes.forTestsPress(p, chief, trade);
+                            helper.assertTrue(hq.bond(town.id(), empire).filter(trade::equals).isPresent() && rich - dev.primordia.neoforge.money.Money.balance(p) == 80_000, "Signed and paid");
+                            helper.assertTrue(dev.primordia.neoforge.voyage.Homes.forTestsStars(server, town.id()).equals(java.util.Set.of(homes.home())) && dev.primordia.neoforge.voyage.SpaceGoals.stars(server, town.id()).size() >= stars, "Their home counts as a star");
+                            int sent = dev.primordia.neoforge.voyage.Voyage.Data.get(server).depot(town.id()).values().stream().mapToInt(Integer::intValue).sum();
+                            dev.primordia.neoforge.voyage.Homes.forTestsDawn(server, town.id(), empire);
+                            helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.Data.get(server).depot(town.id()).values().stream().mapToInt(Integer::intValue).sum() - sent == 16, "And sends its share");
+                            standing.accept(0, Stance.WAR);
+                            helper.assertTrue(dev.primordia.neoforge.voyage.Homes.forTestsStars(server, town.id()).isEmpty(), "Not in a war");
+                            standing.accept(70, Stance.ALLIED);
+                        }
                         p.teleportTo(ship.getX(), ship.getY(), ship.getZ());
                         helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.enter(p, ship), "Inside");
                         dev.primordia.neoforge.voyage.Interiors.forTestsUse(p, dev.primordia.core.voyage.ship.Rooms.Piece.HATCH);
