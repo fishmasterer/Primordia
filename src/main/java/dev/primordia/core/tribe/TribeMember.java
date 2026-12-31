@@ -25,6 +25,11 @@ public record TribeMember(UUID id, Kind kind, String role, long joined, String h
         this(id, kind, role, joined, "", false);
     }
 
+    /** Whether the player knows this one by name: hatched by them or befriended. Only these are given a job. */
+    public boolean known() {
+        return !newcomer;
+    }
+
     public TribeMember withHome(String plot) {
         return new TribeMember(id, kind, role, joined, plot, newcomer);
     }

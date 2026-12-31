@@ -24,6 +24,7 @@ public final class SheetTests {
         food();
         loyalty();
         militia();
+        defenders();
         kept();
         steps();
         System.out.println("Sheet tests: " + passed + " passed, " + failed + " failed");
@@ -64,14 +65,6 @@ public final class SheetTests {
             }
         }
         check("robbers never come more often for it", true);
-        for (int citizens = 0; citizens < 90; citizens += 7) for (int posted = 0; posted < 12; posted += 3) for (int others = 0; others < 9; others += 4) {
-            SheetRow r = SheetRules.security(30, posted, others, citizens);
-            if (!near(sum(r.causes()), r.heading())) {
-                check("what makes security adds up: " + r, false);
-                return;
-            }
-        }
-        check("what makes security adds up", true);
     }
 
     private static void work() {
@@ -121,15 +114,19 @@ public final class SheetTests {
     }
 
     private static void militia() {
-        for (int citizens = 0; citizens < 90; citizens += 9) for (int free = 0; free <= citizens; free += 5) for (int loyal = 0; loyal <= 100; loyal += 10) for (int drill = 0; drill <= 5; drill += 5) {
-            SheetRow r = SheetRules.militia(citizens, citizens, free, loyal, loyal, drill);
-            if (r.value() > free || r.change() != 0 || !near(sum(r.causes()), r.value())) {
-                check("what makes the militia adds up: " + r, false);
+        check("the drill adds to it", SheetRules.militia(40, 40, 50, 5) == SheetRules.militia(40, 40, 50, 0) + 5);
+    }
+
+    private static void defenders() {
+        for (var wall : dev.primordia.core.civ.rival.RivalCityLayout.Wall.values()) for (int n = 0; n < 40; n += 3) {
+            var d = dev.primordia.core.civ.war.CityDefence.of(n, n * 2, n / 6, n / 9, n / 5, n / 4, wall);
+            SheetRow r = SheetRules.defenders(d);
+            if (r.value() != d.sum() || r.change() != 0 || Math.abs(sum(r.causes()) - r.value()) > 0.51) {
+                check("what makes the Defenders adds up: " + r, false);
                 return;
             }
         }
-        check("what makes the militia adds up", true);
-        check("the drill adds to it", SheetRules.militia(40, 40, 50, 5) == SheetRules.militia(40, 40, 50, 0) + 5);
+        check("what makes the Defenders adds up", true);
     }
 
     private static void kept() {
