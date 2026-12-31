@@ -212,7 +212,7 @@ public final class EmpireRealms {
     // ---- who holds which star ---------------------------------------------------------------------------------
 
     /** Who holds each star, by address: an empire's id, or {@link EmpireLand#TOWN} and a town's. The Gloam's aren't here. */
-    static Map<Integer, String> land(MinecraftServer server) {
+    public static Map<Integer, String> land(MinecraftServer server) {
         Data d = Data.get(server);
         Map<String, EmpireGen.Realm> realms = realms(server);
         if (d.mended != realms) d.free(); // before mending, which drops the stars of empires that are gone

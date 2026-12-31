@@ -74,6 +74,11 @@ public final class EmpireDeals {
         return true;
     }
 
+    /** What a gift of a size costs. */
+    static int giftPrice(MinecraftServer server, String empireId, Empire e, int size) {
+        return Deals.prices(tier(server, empireId, e)).gift(size);
+    }
+
     /** How many more gifts of each size would still be taken to heart. */
     static int[] giftsLeft(MinecraftServer server, UUID town, String empireId, Empire e) {
         DeedTuning row = Standing.row(EmpireDeeds.GIFT, e);

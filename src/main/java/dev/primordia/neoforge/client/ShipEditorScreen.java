@@ -468,7 +468,7 @@ public abstract class ShipEditorScreen extends Screen implements Slides {
         if (group == Sort.SHIPS && want.isEmpty()) {
             if (mine() && !yard.getBoolean("None")) {
                 out.add(Entry.of(new Own(Own.Kind.OUT, ShipLayout.decode(msg.design()).orElse(from), -1)));
-                out.add(Entry.of(new Own(Own.Kind.NEW, ShipLayout.empty(""), -1)));
+                if (!yard.getBoolean("Visit")) out.add(Entry.of(new Own(Own.Kind.NEW, ShipLayout.empty(""), -1)));
             }
             var p = Minecraft.getInstance().player;
             if (p != null) for (var s : p.getInventory().items) dev.primordia.neoforge.voyage.ShipPlans.read(s).ifPresent(l -> out.add(Entry.of(new Own(Own.Kind.PLAN, l, -1))));
@@ -1535,7 +1535,7 @@ public abstract class ShipEditorScreen extends Screen implements Slides {
 
     /** Whether the ship on the pad can be built in first person from here: there is one, and this isn't a new ship. */
     boolean canWalk() {
-        return !fresh && !yard.getBoolean("None") && !yard.getBoolean("Crippled");
+        return !fresh && !yard.getBoolean("None") && !yard.getBoolean("Crippled") && !yard.getBoolean("Visit");
     }
 
     /** Tab: out of the Overview and onto the ship in first person, on the same plan (this design as it stands). */

@@ -153,6 +153,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         bind(api, category, "look_around", HelmClient.LOOK, ResourceLocation.withDefaultNamespace("item/spyglass"), HELM);
         bind(api, category, "cut_throttle", HelmClient.CUT, ResourceLocation.withDefaultNamespace("item/barrier"), HELM);
         bind(api, category, "boost", HelmClient.BOOST, ResourceLocation.withDefaultNamespace("item/blaze_powder"), HELM);
+        keyWithIcon(api, category, "autopilot", HelmClient.AUTO, ResourceLocation.withDefaultNamespace("item/compass_00"));
         keyWithIcon(api, category, "dock", ShipPowerClient.DOCK, ResourceLocation.withDefaultNamespace("item/lead"));
 
         bind(api, category, "mark", ShipPowerClient.MARK, ResourceLocation.withDefaultNamespace("item/spyglass"), HELM);

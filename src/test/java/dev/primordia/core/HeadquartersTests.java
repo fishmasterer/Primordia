@@ -14,10 +14,12 @@ import dev.primordia.core.voyage.headquarters.CommissionRules;
 import dev.primordia.core.voyage.headquarters.ExchangeRules;
 import dev.primordia.core.voyage.headquarters.HomeRules;
 import dev.primordia.core.voyage.headquarters.HqFight;
+import dev.primordia.core.voyage.headquarters.HqFolk;
 import dev.primordia.core.voyage.headquarters.HqKind;
 import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlan;
 import dev.primordia.core.voyage.headquarters.HqPlace;
+import dev.primordia.core.voyage.headquarters.HqShops;
 import dev.primordia.core.voyage.headquarters.HqSites;
 import dev.primordia.core.voyage.headquarters.OwnRules;
 import dev.primordia.core.voyage.headquarters.KeepPlan;
@@ -73,6 +75,12 @@ public final class HeadquartersTests {
             p.blocks().forEach((x, y, z, id) -> a.append(x).append(y).append(z).append(id));
             HqModels.plan(k, dress).blocks().forEach((x, y, z, id) -> b.append(x).append(y).append(z).append(id));
             check("and comes out the same each time", a.compareTo(b) == 0);
+            java.util.Map<HqFolk.Job, Integer> jobs = new java.util.EnumMap<>(HqFolk.Job.class);
+            for (int i = 0; i < p.spots().size(); i++) HqFolk.at(p, i).ifPresent(x -> jobs.merge(x.job(), 1, Integer::sum));
+            check("its people keep two shops, and one is a pilot: " + k + jobs, jobs.getOrDefault(HqFolk.Job.SELLER, 0) == HqShops.EACH && jobs.getOrDefault(HqFolk.Job.PILOT, 0) == 1 && jobs.containsKey(HqFolk.Job.COURTIER) && jobs.containsKey(HqFolk.Job.LOCAL));
+            boolean sells = HqShops.of(k).size() == HqShops.EACH;
+            for (HqShops.Shop s : HqShops.of(k)) sells &= (k == HqKind.TRADER) == s.wares().isEmpty() && s.wares().stream().allMatch(w -> w.price() > 0 && w.count() > 0 && w.price() <= 4_000);
+            check("each sells something of its own", sells && HqShops.deals(3, 5).size() == HqShops.DEALS && !HqShops.deals(3, 5).equals(HqShops.deals(3, 6)));
         }
     }
 
@@ -139,7 +147,7 @@ public final class HeadquartersTests {
 
     private static void far(HqKind k) {
         HqPlan p = HqModels.plan(k, new HqModels.Dress("red", 7));
-        var far = FarStation.of(p, 5, 11, b -> b.contains("lamp") ? 0xFFFFFF | FarStation.LIT : b.equals("minecraft:air") ? FarStation.NOTHING : 0x808080);
+        var far = FarStation.of(p, 5, 11, b -> b.contains("lamp") ? 0xFFFFFF | FarStation.LIT : b.equals("minecraft:air") || b.startsWith("primordia:station_field") ? FarStation.NOTHING : 0x808080);
         int faces = far.values().stream().mapToInt(List::size).sum();
         check("a phone can draw " + k + ": " + faces + " faces", faces > 2000 && faces < 40000);
         boolean in = far.entrySet().stream().allMatch(e -> e.getValue().stream().allMatch(f -> {
@@ -183,9 +191,40 @@ public final class HeadquartersTests {
             check(k + " can be walked through once won: " + won.problems() + shared.problems(), won.problems().isEmpty() && shared.problems().isEmpty());
             check(k + " burns red when attacked and wears the winner's colour when won", count(shut, "station_alarm") > 100 && count(calm, "station_alarm") == 0 && count(won, "lime_") > count(calm, "lime_") + 20 && count(won, "station_band") == 0);
             check(k + " shows both when shared", count(shared, "lime_wool") > count(calm, "lime_wool") && count(shared, "station_band") > 0);
+            for (HqPlan p : List.of(calm, shut, beaten, won, shared)) check(k + " has a field on every open edge, and none across a berth: " + ways(p), ways(p).isEmpty());
             var parts = StationMoves.of(k, shut, HqState.ATTACKED, Set.of(1));
             check(k + " has a gun that hangs dark", parts.stream().filter(m -> m.id().equals("gun/2")).allMatch(m -> m.turn() == 0 && m.boxes().stream().noneMatch(StationMoves.Box::lit)) && parts.stream().filter(m -> m.id().startsWith("gun/")).count() == 4);
         }
+    }
+
+    /** Where somebody inside a station could get out of its air but by a berth's doorway, and the berths nobody could leave by. */
+    private static List<String> ways(HqPlan p) {
+        List<String> wrong = new java.util.ArrayList<>();
+        java.util.ArrayDeque<int[]> next = new java.util.ArrayDeque<>();
+        Set<List<Integer>> been = new java.util.HashSet<>();
+        for (HqPlan.Spot s : p.spots()) if (s.use().stands()) next.add(new int[]{(int) Math.floor(s.x()), (int) Math.floor(s.y()), (int) Math.floor(s.z())});
+        Set<HqPlan.Spot> left = new java.util.HashSet<>();
+        while (!next.isEmpty()) {
+            int[] at = next.poll();
+            String b = p.blocks().get(at[0], at[1], at[2]);
+            if (!p.open(at[0], at[1], at[2]) || b != null && b.startsWith("primordia:station_field") || !been.add(List.of(at[0], at[1], at[2]))) continue;
+            var by = p.all(HqPlan.Use.BERTH).filter(s -> {
+                double a = Math.toRadians(s.yaw()), dx = at[0] + 0.5 - s.x(), dz = at[2] + 0.5 - s.z();
+                return Math.hypot(dx, dz) < 1.6 && -Math.sin(a) * dx + Math.cos(a) * dz > 0 && at[1] >= Math.floor(s.y()) && at[1] < s.y() + 3;
+            }).findFirst();
+            if (by.isPresent()) {
+                left.add(by.get());
+                continue;
+            }
+            if (!p.airAt(at[0] + 0.5, at[1] + 0.5, at[2] + 0.5)) {
+                wrong.add(at[0] + " " + at[1] + " " + at[2]);
+                if (wrong.size() > 5) return wrong;
+                continue;
+            }
+            for (int[] d : new int[][]{{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}) next.add(new int[]{at[0] + d[0], at[1] + d[1], at[2] + d[2]});
+        }
+        p.all(HqPlan.Use.BERTH).filter(s -> !left.contains(s)).forEach(s -> wrong.add("no way out by " + s));
+        return wrong;
     }
 
     private static int count(HqPlan p, String what) {

@@ -185,8 +185,7 @@ public final class HqVisits {
         if (!open(p, h.empire(), place)) return true;
         if (dev.primordia.neoforge.voyage.HqMarket.buys(h, place)) dev.primordia.neoforge.voyage.HqMarket.talk(p, h, place, keeper);
         else if (place == HqPlace.OWN) dev.primordia.neoforge.voyage.OwnPlaces.talk(p, h, keeper);
-        else if (place == HqPlace.YARD && h.taken()) dev.primordia.neoforge.voyage.WonYard.talk(p, h, keeper);
-        else if (place == HqPlace.YARD) Empires.open(p, dev.primordia.neoforge.voyage.Galaxies.STAR + h.star());
+        else if (place == HqPlace.YARD) dev.primordia.neoforge.voyage.YardTalk.talk(p, h, keeper);
         else if (place == HqPlace.ROW) dev.primordia.neoforge.voyage.EnvoysRow.talk(p, h, keeper);
         else return false;
         return true;
@@ -203,6 +202,11 @@ public final class HqVisits {
         return HqPeople.keeps(h, e).or(() -> dev.primordia.neoforge.voyage.people.CityVisits.keeps(e));
     }
 
+    /** Whose envoy somebody at a headquarters is. */
+    public static Optional<String> speaksFor(Here h, net.minecraft.world.entity.Entity e) {
+        return HqPeople.speaksFor(h, e).or(() -> dev.primordia.neoforge.voyage.people.CityVisits.speaksFor(e));
+    }
+
     /** Whether somebody guards a headquarters, a station's or a city's. */
     public static boolean guard(net.minecraft.world.entity.Entity e) {
         return HqPeople.guard(e) || dev.primordia.neoforge.voyage.people.CityVisits.guard(e);
@@ -211,6 +215,17 @@ public final class HqVisits {
     /** The empire at whose headquarters a ship lies, at a berth or landed before a city, while it holds it. */
     public static Optional<String> port(net.minecraft.server.level.ServerLevel level, dev.primordia.neoforge.voyage.ShipEntity ship) {
         return Stations.port(level, ship).or(() -> Capitals.port(level, ship));
+    }
+
+    /** Where the keeper of the Yard stands, in the headquarters a player is in, if its Yard is open to them. */
+    public static Optional<BlockPos> yard(ServerPlayer p) {
+        return here(p).filter(h -> open(p, h.empire(), HqPlace.YARD)).flatMap(h -> h.plan().all(HqPlan.Use.KEEPER).filter(s -> h.plan().placeAt(s.x(), s.y(), s.z()).filter(HqPlace.YARD::equals).isPresent()).findFirst()
+                .map(s -> BlockPos.containing(h.at().getX() + s.x(), h.at().getY() + s.y(), h.at().getZ() + s.z())));
+    }
+
+    /** Whether a ship lies at the headquarters a player is in, whoever holds that now. */
+    public static boolean lies(ServerPlayer p, dev.primordia.neoforge.voyage.ShipEntity ship) {
+        return ship.level() == p.level() && here(p).filter(h -> Stations.lies(p.serverLevel(), ship).or(() -> Capitals.lies(p.serverLevel(), ship)).filter(h.empire()::equals).isPresent()).isPresent();
     }
 
     /** Whether somebody belongs to a station. A city's people are their city's anyway. */
@@ -248,6 +263,12 @@ public final class HqVisits {
     public static net.minecraft.world.entity.Entity forTestsShown(ServerPlayer p, HqPlan.Use use) {
         HqPeople.second(p.server);
         return here(p).map(h -> HqPeople.shown(p.serverLevel(), h, use)).orElse(null);
+    }
+
+    /** Everybody shown at the spots of a use in the station a player is at. */
+    public static List<net.minecraft.world.entity.Entity> forTestsAll(ServerPlayer p, HqPlan.Use use) {
+        HqPeople.second(p.server);
+        return here(p).map(h -> HqPeople.all(p.serverLevel(), h, use)).orElse(List.of());
     }
 
     public static boolean forTestsReceivedNow(MinecraftServer server, UUID town, String empire) {

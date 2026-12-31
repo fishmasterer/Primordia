@@ -52,7 +52,7 @@ public final class BoxMarks {
     }
 
     /** Puts its star on, or takes it off. False if it isn't there. */
-    static boolean star(ServerPlayer p, UUID id) {
+    public static boolean star(ServerPlayer p, UUID id) {
         CompoundTag t = data(p, id);
         if (t == null) return false;
         if (t.getBoolean(STAR)) t.remove(STAR);
@@ -66,7 +66,7 @@ public final class BoxMarks {
         return t != null && t.getBoolean(STAR);
     }
 
-    static void seen(ServerPlayer p, UUID id) {
+    public static void seen(ServerPlayer p, UUID id) {
         CompoundTag t = data(p, id);
         if (t != null) t.remove(NEW);
     }

@@ -210,6 +210,16 @@ public record HqPlan(HqKind.Form form, CityBuilder.Plan blocks, List<Spot> spots
         }
     }
 
+    /** Every block that can be stood in on foot from a berth, a pad or anyone's place. */
+    public Set<List<Integer>> walked() {
+        Set<List<Integer>> all = new HashSet<>();
+        for (Spot s : spots) {
+            int[] at = s.use() == Use.BERTH || s.use() == Use.PAD ? start(s) : s.use().stands() ? new int[]{floor(s.x()), floor(s.y()), floor(s.z())} : null;
+            if (at != null && !all.contains(List.of(at[0], at[1], at[2]))) all.addAll(reach(at));
+        }
+        return all;
+    }
+
     /** Where someone who has just come in stands: a block and a half in from a doorway, or on the pad. */
     private int[] start(Spot s) {
         double a = Math.toRadians(s.yaw()), in = s.use() == Use.BERTH ? 1.5 : 0;
@@ -242,17 +252,22 @@ public record HqPlan(HqKind.Form form, CityBuilder.Plan blocks, List<Spot> spots
     }
 
     /** Blocks one walks through, by the ends of their names. */
-    private static final List<String> THIN = List.of("air", "carpet", "banner", "torch", "lantern", "_sign", "_door", "rail", "pressure_plate", "button", "flower", "vine", "light");
+    private static final List<String> THIN = List.of("air", "carpet", "banner", "torch", "lantern", "_sign", "_door", "rail", "pressure_plate", "button", "flower", "vine", "light", "station_field");
 
     /** Whole blocks whose names end as those do. */
     private static final List<String> WHOLE = List.of("sea_lantern", "froglight", "shroomlight");
+
+    /** Which blocks are open, as they are asked for: a plan is made of a few hundred kinds. */
+    private static final Map<String, Boolean> OPEN = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Whether nothing is in the way at a block: nothing there, or something thin. */
     public boolean open(int x, int y, int z) {
         String b = blocks.get(x, y, z);
         if (b == null) return true;
-        String id = b.contains("[") ? b.substring(0, b.indexOf('[')) : b;
-        return THIN.stream().anyMatch(id::endsWith) && WHOLE.stream().noneMatch(id::endsWith);
+        return OPEN.computeIfAbsent(b, k -> {
+            String id = k.contains("[") ? k.substring(0, k.indexOf('[')) : k;
+            return THIN.stream().anyMatch(id::endsWith) && WHOLE.stream().noneMatch(id::endsWith);
+        });
     }
 
     private static int floor(double v) {

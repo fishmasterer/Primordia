@@ -106,8 +106,19 @@ public final class RivalLife {
     /** Dresses who leads a city's troops on the roads: bigger than those they lead, in a cloak of their side's colour, a ruler with a crown. */
     public static void cloak(CreatureEntity c, int colour, boolean ruler, int look) {
         c.setDress(Dress.pack(ruler ? Dress.Job.RULER : Dress.Job.LORD, colour, look));
+        tower(c, ruler ? RULER : LORD, ruler ? RULER_TALL : LORD_TALL);
+    }
+
+    /** Dresses who leads an empire, in its headquarters: a ruler's size, in a cloak and with what the leaders of its kind wear on their heads. */
+    public static void regent(CreatureEntity c, dev.primordia.core.voyage.headquarters.HqKind kind, String empire) {
+        c.setDress(Dress.regent(kind.ordinal(), Dress.regentCloth(kind.ordinal(), c.genome().map(g -> g.paint().base()).orElse(0x808080)), empire.hashCode()));
+        tower(c, RULER, RULER_TALL);
+        c.setCustomNameVisible(true);
+    }
+
+    private static void tower(CreatureEntity c, double bigger, double tall) {
         c.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
-        double size = Math.min(MOST, Math.max(ruler ? RULER : LORD, (ruler ? RULER_TALL : LORD_TALL) / Math.max(0.1, c.getBbHeight())));
+        double size = Math.min(MOST, Math.max(bigger, tall / Math.max(0.1, c.getBbHeight())));
         var scale = c.getAttribute(Attributes.SCALE);
         if (scale != null && !scale.hasModifier(CHIEF_SCALE.id()))
             scale.addPermanentModifier(new AttributeModifier(CHIEF_SCALE.id(), size - 1, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));

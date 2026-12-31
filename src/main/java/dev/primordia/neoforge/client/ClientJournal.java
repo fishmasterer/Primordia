@@ -113,6 +113,7 @@ public final class ClientJournal {
             case "look" -> HelmClient.LOOK;
             case "cut" -> HelmClient.CUT;
             case "boost" -> HelmClient.BOOST;
+            case "autopilot" -> HelmClient.AUTO;
             case "powerleft" -> ShipPowerClient.LEFT;
             case "powerright" -> ShipPowerClient.RIGHT;
             case "powermore" -> ShipPowerClient.MORE;

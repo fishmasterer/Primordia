@@ -65,7 +65,7 @@ public final class WonYard {
             return;
         }
         int money = Money.balance(p);
-        List<CityTalkPayload.Action> acts = new ArrayList<>();
+        List<CityTalkPayload.Action> acts = new ArrayList<>(List.of(YardTalk.fit(p)));
         for (Offer o : offers(p, h.empire(), e)) {
             Optional<String> no = o.no.isPresent() ? o.no : money < o.price ? Optional.of("no_money") : Optional.empty();
             acts.add(new CityTalkPayload.Action(BUY + o.id, (o.id.startsWith("ship") ? Notify.text("voyage.won_yard.ship", o.name, Money.text(o.price)) : Notify.text("voyage.won_yard.licence", o.name, Money.text(o.price))).getString(),

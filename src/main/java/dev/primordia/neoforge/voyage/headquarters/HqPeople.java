@@ -160,17 +160,21 @@ final class HqPeople {
         m.setYBodyRot(s.yaw());
         m.setPersistenceRequired();
         m.setInvulnerable(true);
-        if (still(s.use())) m.setNoAi(true);
+        if (still(s.use()) || HqTownsfolk.stands(h.plan(), spot)) m.setNoAi(true);
         else m.restrictTo(BlockPos.containing(at), 6);
         HqPlace place = h.plan().placeAt(s.x(), s.y(), s.z()).orElse(HqPlace.DOCK);
         String who = HqVisits.empire(of);
         switch (s.use()) {
-            case LEADER -> m.setCustomName(Notify.text("voyage.headquarters.leader", who));
+            case LEADER -> {
+                m.setCustomName(Notify.text("voyage.headquarters.leader", who));
+                dev.primordia.neoforge.tribe.RivalLife.regent(m, h.kind(), of);
+            }
             case KEEPER -> m.setCustomName(place == HqPlace.DOCK ? Notify.text("voyage.headquarters.dock_master") : Notify.text("voyage.headquarters.keeper", HqVisits.name(h.kind(), place)));
             case ENVOY -> m.setCustomName(Notify.text("voyage.empire.envoy_name", who));
             case EMBASSY -> m.setCustomName(dev.primordia.neoforge.voyage.EnvoysRow.name(deep.getServer(), UUID.fromString(of)));
             default -> {}
         }
+        if (s.use() != HqPlan.Use.LEADER && !town) HqTownsfolk.dress(m, h.kind(), h.plan(), spot, of, h.empire());
         CompoundTag t = new CompoundTag();
         t.putInt(T_STAR, h.star());
         t.putInt(T_SPOT, spot);
@@ -211,13 +215,29 @@ final class HqPeople {
                 if (place == HqPlace.DOCK && dev.primordia.neoforge.voyage.Commissions.owed(p, h.empire())) Notify.bar(p, Notify.Tone.NEWS, "voyage.commission.dock_says");
                 else Notify.bar(p, Notify.Tone.NOTE, place == HqPlace.DOCK ? "voyage.headquarters.dock_says" : "voyage.headquarters.keeper_says", who);
             }
-            case ENVOY -> dev.primordia.neoforge.voyage.EnvoysRow.envoy(p, t.getString(T_OF), h.empire());
+            case ENVOY -> dev.primordia.neoforge.voyage.EnvoysRow.envoy(p, h, m, t.getString(T_OF));
             case EMBASSY -> Notify.bar(p, Notify.Tone.NOTE, "voyage.row.town_envoy_says");
-            default -> Notify.bar(p, Notify.Tone.NOTE, s.use() == HqPlan.Use.GUARD ? "voyage.headquarters.guard_says" : "voyage.headquarters.person_says", who);
+            case GUARD -> guard(p, t.getInt(T_SPOT));
+            default -> HqTownsfolk.talk(p, h, m);
         }
     }
 
+    /** What a guard says: another thing at each post. */
+    static void guard(ServerPlayer p, int spot) {
+        Notify.bar(p, Notify.Tone.NOTE, "voyage.folk.says.guard." + Math.floorMod(spot, dev.primordia.core.voyage.headquarters.HqFolk.JOB_LINES));
+    }
+
+    /** Whose envoy somebody at a station is. */
+    static java.util.Optional<String> speaksFor(HqVisits.Here h, Entity m) {
+        CompoundTag t = m.getPersistentData().getCompound(TAG);
+        return m.getPersistentData().contains(TAG) && t.getInt(T_STAR) == h.star() && t.getInt(T_SPOT) < h.plan().spots().size() && h.plan().spots().get(t.getInt(T_SPOT)).use() == HqPlan.Use.ENVOY ? java.util.Optional.of(t.getString(T_OF)) : java.util.Optional.empty();
+    }
+
     // ---- for tests --------------------------------------------------------------------------------------------
+
+    static java.util.List<Entity> all(ServerLevel deep, HqVisits.Here h, HqPlan.Use use) {
+        return shown.get().getOrDefault(h.star(), Map.of()).entrySet().stream().filter(e -> h.plan().spots().get(e.getKey()).use() == use).map(e -> deep.getEntity(e.getValue())).filter(java.util.Objects::nonNull).toList();
+    }
 
     @Nullable
     static Entity shown(ServerLevel deep, HqVisits.Here h, HqPlan.Use use) {

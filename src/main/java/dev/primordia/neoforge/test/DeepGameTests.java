@@ -20,6 +20,7 @@ import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.entity.NestBlock;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.team.Teams;
+import dev.primordia.neoforge.voyage.Autopilot;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Hangars;
 import dev.primordia.neoforge.voyage.Interiors;
@@ -537,6 +538,75 @@ public final class DeepGameTests {
                     c.fly(c.pad.getX() + 0.5, 215, c.pad.getZ() + 0.5);
                 }))
                 .thenExecuteAfter(25, step(c, () -> check(helper, Jumps.forTestsShown(p), "Above the clouds the pilot is told to keep climbing")))
+                .thenExecute(c::cleanUp)
+                .thenSucceed();
+    }
+
+    /**
+     * The autopilot (docs/autopilot.md): out of the home sky and on to another planet while its pilot is inside, with nobody to
+     * keep the way loaded; there it lets go. A hit ends it, and so does the pilot.
+     */
+    @GameTest(template = "floor", batch = "deep_autopilot", timeoutTicks = 60000)
+    public static void aShipFliesItselfWhileItsPilotIsInside(GameTestHelper helper) {
+        Crew c = new Crew(helper);
+        ServerPlayer p = c.p;
+        ServerPlayer friend = TestPlayers.mock(helper);
+        ServerLevel deep = Deep.level(p.server);
+        SystemLayout l = Deep.layout(p.server, Galaxies.galaxy(p.server).home());
+        SystemLayout.Body other = l.body("primordia:the_end").orElseThrow();
+        double far = Math.hypot(other.x() - l.sun().x(), other.z() - l.sun().z()), ox = (other.x() - l.sun().x()) / far, oz = (other.z() - l.sun().z()) / far;
+        double off = other.air() + 260, x = other.x() + ox * off, z = other.z() + oz * off; // on the side away from the sun
+        Vec3[] was = {null};
+        step(c, () -> {
+            check(helper, !Autopilot.press(p, true) && !c.ship().auto(), "Not on the ground");
+            c.fly(c.pad.getX() + 0.5, 215, c.pad.getZ() + 0.5);
+        }).run();
+        helper.startSequence()
+                .thenExecuteAfter(5, step(c, () -> {
+                    check(helper, !Autopilot.press(p, true), "Over land it needs a course");
+                    check(helper, Warps.choose(p, "primordia:the_end") && !Autopilot.press(friend, true), "Nobody turns it on who isn't aboard");
+                    check(helper, Autopilot.press(p, true) && c.ship().auto(), "On, with a course");
+                }))
+                .thenWaitUntil(() -> check(helper, p.level() == deep && c.seated(), "Waiting to have climbed out of the sky"))
+                .thenExecute(step(c, () -> {
+                    check(helper, c.ship().auto() && Autopilot.on(c.ship()), "It is still on up there");
+                    check(helper, Interiors.enter(p, c.ship()) && p.level() != deep, "The pilot goes inside");
+                    was[0] = c.ship().position();
+                }))
+                .thenWaitUntil(() -> check(helper, c.ship().position().distanceTo(was[0]) > 200, "Waiting for it to fly with nobody at the helm: " + was[0] + " to " + c.ship().position()))
+                .thenExecute(step(c, () -> {
+                    check(helper, c.ship().auto(), "By itself, still");
+                    c.hold(deep, x, z);
+                }))
+                .thenWaitUntil(() -> check(helper, Crew.ready(deep, x, z), "Waiting for the other planet's side"))
+                .thenExecute(step(c, () -> {
+                    c.fly(x, other.y(), z); // the long way there is the core tests' (DeepTests)
+                }))
+                .thenWaitUntil(() -> check(helper, !c.ship().auto(), "Waiting for it to get there: " + c.ship().position()))
+                .thenExecute(step(c, () -> {
+                    ShipEntity s = c.ship();
+                    double to = other.distance(s.getX(), s.getY(), s.getZ()) - other.air();
+                    check(helper, s.level() == deep && to > 0 && to < 60, "It stops outside the planet's air: " + to);
+                    check(helper, Interiors.is(p.level()), "Its pilot is still inside");
+                    check(helper, !Autopilot.press(p, true) && !s.auto(), "There already");
+                    was[0] = s.position();
+                }))
+                .thenExecuteAfter(60, step(c, () -> {
+                    check(helper, c.ship().position().distanceTo(was[0]) < 12, "And it waits there: " + c.ship().position().distanceTo(was[0]));
+                    c.fly(x, other.y(), z);
+                    check(helper, Autopilot.press(p, true) && c.ship().auto(), "On again, from inside");
+                    check(helper, Autopilot.press(p, false) && !c.ship().auto(), "And off");
+                    check(helper, Autopilot.press(p, true), "And on");
+                }))
+                .thenExecuteAfter(20, step(c, () -> c.ship().hurt(p.damageSources().generic(), 1)))
+                .thenExecuteAfter(3, step(c, () -> {
+                    check(helper, !c.ship().auto(), "A hit ends it");
+                    check(helper, !Autopilot.press(p, true), "And it doesn't start again so soon");
+                    Interiors.forTestsUse(p, dev.primordia.core.voyage.ship.Rooms.Piece.HELM);
+                }))
+                .thenWaitUntil(() -> check(helper, c.seated() && p.level() == deep, "Waiting to be at the helm again"))
+                .thenExecute(step(c, () -> check(helper, Jumps.jump(p, "home"), "And home")))
+                .thenWaitUntil(() -> check(helper, c.seated(), "Waiting to be seated at home"))
                 .thenExecute(c::cleanUp)
                 .thenSucceed();
     }

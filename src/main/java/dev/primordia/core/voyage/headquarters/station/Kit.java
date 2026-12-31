@@ -108,7 +108,9 @@ abstract class Kit {
             };
             named.add(new HqPlan.Spot(use, s.x(), s.y(), s.z(), s.yaw()));
         }
-        return new HqPlan(HqKind.Form.STATION, blocks, named, rooms, air);
+        HqPlan made = new HqPlan(HqKind.Form.STATION, blocks, named, rooms, air);
+        Field.close(made, blocks);
+        return made;
     }
 
     /** Changes the lights and the painted bands for how things stand. The shapes stay as they are, so everyone still finds their way. */

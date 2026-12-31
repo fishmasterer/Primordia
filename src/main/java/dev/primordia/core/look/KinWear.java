@@ -41,8 +41,12 @@ public final class KinWear {
     private static final Piece FEATHER = new Piece("feather_1", 0.9, 24, TroopBody.Fit.HEAD), FEATHERS = new Piece("feather_3", 0.9, 0, TroopBody.Fit.HEAD),
             TEETH = new Piece("teeth", 0.76, 180, TroopBody.Fit.CHEST),
             CROWN = new Piece("ruler_crown", 0.9, 0, TroopBody.Fit.HEAD);
+    /** The kinds of empire whose leaders have a headdress of their own, after the shape of their headquarters. In the order of {@code HqKind}. */
+    public static final List<String> REGENTS = List.of("trader", "builder", "scholar", "envoy", "warlike", "devout", "warden", "minstrel");
+    private static final List<Piece> HEADS = REGENTS.stream().map(k -> new Piece("ruler_" + k, 0.9, 0, TroopBody.Fit.HEAD)).toList();
 
     private static List<Piece> worn(Dress d) {
+        if (d.job() == Dress.Job.REGENT) return List.of(HEADS.get(d.skill()));
         if (d.noble()) return d.job() == Dress.Job.RULER ? List.of(CROWN) : List.of(); // their cloak is cloth: core/anim/Cloak
         List<Piece> out = new ArrayList<>(WORN.getOrDefault(d.job(), List.of()));
         if (d.skill() > 0) out.add(d.skill() < 3 ? FEATHER : FEATHERS);
@@ -68,7 +72,7 @@ public final class KinWear {
 
     /** Whether someone dressed for a job already has this tool of it on, so that it isn't drawn a second time. */
     public static boolean wears(Dress.Job job, String tool) {
-        if (job == Dress.Job.LORD || job == Dress.Job.RULER) return true; // they carry nothing: they are known by the cloak
+        if (job == Dress.Job.LORD || job == Dress.Job.RULER || job == Dress.Job.REGENT) return true; // they carry nothing: they are known by the cloak
         return switch (tool) {
             case "tribe_basket" -> job == Dress.Job.GATHERER;
             case "tribe_shield" -> job == Dress.Job.GUARD;
@@ -109,7 +113,7 @@ public final class KinWear {
 
     /** Every part there is, by id. */
     public static List<String> ids() {
-        return Stream.concat(WORN.values().stream().flatMap(List::stream), Stream.of(FEATHER, FEATHERS, TEETH, CROWN)).map(p -> TroopParts.KIN + p.name).distinct().sorted().toList();
+        return Stream.of(WORN.values().stream().flatMap(List::stream), HEADS.stream(), Stream.of(FEATHER, FEATHERS, TEETH, CROWN)).flatMap(x -> x).map(p -> TroopParts.KIN + p.name).distinct().sorted().toList();
     }
 
     /** A creature as it is dressed. */

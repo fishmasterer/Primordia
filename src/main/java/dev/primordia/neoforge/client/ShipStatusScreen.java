@@ -5,6 +5,7 @@ import dev.primordia.core.voyage.ship.RideRules;
 import dev.primordia.core.voyage.ship.ShipBoards;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.client.ui.Fine;
+import dev.primordia.neoforge.client.ui.FinePress;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.voyage.VoyagePayloads;
@@ -14,6 +15,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The Ship Display's full view (docs/ship-interiors.md, "Wall screens"): the ship itself as it stands or flies now, under its own sky,
@@ -36,6 +38,8 @@ public class ShipStatusScreen extends Screen implements Slides {
     @Override
     protected void init() {
         this.font = Tidepool.font();
+        FinePress box = addRenderableWidget(FinePress.word(Tidepool.tr("nest.tab.creatures"), () -> PacketDistributor.sendToServer(new VoyagePayloads.MateAct("box", new java.util.UUID(0, 0), "", 0))));
+        box.at(Fine.from(width) - YardDraw.EDGE - box.wide(), Fine.from(height) - 24);
     }
 
     @Override
@@ -86,6 +90,7 @@ public class ShipStatusScreen extends Screen implements Slides {
             if (r == null || at == null) YardDraw.name(f, Tidepool.tr("voyage.panel.lost.0"), YardDraw.EDGE, 8, f.w * 0.6);
             else words(f, r, at, RideClient.boards());
         }
+        for (var b : renderables) b.render(g, mouseX, mouseY, partialTick);
         g.pose().popPose();
     }
 

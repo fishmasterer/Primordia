@@ -1,6 +1,19 @@
 package dev.primordia.neoforge.voyage.headquarters;
 
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.PipeBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.EntityCollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.IronBarsBlock;
@@ -48,6 +61,7 @@ public final class StationBlocks {
         BLOCKS.register("station_glass", () -> new TransparentBlock(open(MapColor.NONE).sound(SoundType.GLASS)));
         BLOCKS.register("station_truss", () -> new TransparentBlock(open(MapColor.DEEPSLATE)));
         BLOCKS.register("station_grate", () -> new TransparentBlock(open(MapColor.DEEPSLATE)));
+        BLOCKS.register("station_field", () -> new Field(open(MapColor.NONE).sound(SoundType.GLASS).dynamicShape().forceSolidOff()));
         BLOCKS.register("station_railing", () -> new Railing(open(MapColor.GOLD)));
     }
 
@@ -100,6 +114,76 @@ public final class StationBlocks {
         @Override
         protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
             b.add(UPRIGHT);
+        }
+    }
+
+    /**
+     * What holds a station's air in. Each of its sides that is set has the air on it: whoever is on that side, a player, a companion or a
+     * thing dropped, is held back, and from the other side everyone comes in. Ships, shots and looks go through both ways.
+     */
+    private static final class Field extends Block {
+        static final BooleanProperty SEEN = BooleanProperty.create("seen");
+        private static final double GIVE = 1e-4;
+
+        Field(Properties p) {
+            super(p);
+            BlockState s = defaultBlockState().setValue(SEEN, false);
+            for (BooleanProperty side : PipeBlock.PROPERTY_BY_DIRECTION.values()) s = s.setValue(side, false);
+            registerDefaultState(s);
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+            b.add(SEEN);
+            PipeBlock.PROPERTY_BY_DIRECTION.values().forEach(b::add);
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos at, CollisionContext c) {
+            return Shapes.empty();
+        }
+
+        @Override
+        protected VoxelShape getVisualShape(BlockState s, BlockGetter l, BlockPos at, CollisionContext c) {
+            return Shapes.empty();
+        }
+
+        @Override
+        protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos at, CollisionContext c) {
+            if (!(c instanceof EntityCollisionContext e) || !holds(e.getEntity())) return Shapes.empty();
+            AABB b = e.getEntity().getBoundingBox();
+            for (Direction side : Direction.values()) {
+                if (!s.getValue(PipeBlock.PROPERTY_BY_DIRECTION.get(side))) continue;
+                boolean in = switch (side) {
+                    case EAST -> b.minX >= at.getX() + 1 - GIVE;
+                    case WEST -> b.maxX <= at.getX() + GIVE;
+                    case UP -> b.minY >= at.getY() + 1 - GIVE;
+                    case DOWN -> b.maxY <= at.getY() + GIVE;
+                    case SOUTH -> b.minZ >= at.getZ() + 1 - GIVE;
+                    case NORTH -> b.maxZ <= at.getZ() + GIVE;
+                };
+                if (in) return Shapes.block();
+            }
+            return Shapes.empty();
+        }
+
+        private static boolean holds(@javax.annotation.Nullable Entity e) {
+            return e instanceof Player p && !p.isSpectator() || e instanceof ItemEntity || e instanceof CreatureEntity c && c.isTame();
+        }
+
+        @Override
+        protected RenderShape getRenderShape(BlockState s) {
+            return s.getValue(SEEN) ? RenderShape.MODEL : RenderShape.INVISIBLE;
+        }
+
+        @Override
+        protected float getShadeBrightness(BlockState s, BlockGetter l, BlockPos at) {
+            return 1;
+        }
+
+        @Override
+        protected boolean propagatesSkylightDown(BlockState s, BlockGetter l, BlockPos at) {
+            return true;
         }
     }
 

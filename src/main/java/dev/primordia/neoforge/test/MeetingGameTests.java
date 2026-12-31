@@ -77,6 +77,8 @@ public final class MeetingGameTests {
                 Errands.forTestsSecond(server, p);
                 var c = Errands.forTestsShip(1);
                 helper.assertTrue(c != null && c.distanceTo(p) < 96, "A ship to hail: " + kind + " " + c + " from " + p.position() + " in " + p.level().dimension().location() + ", on its way at " + MeetingScene.way(server));
+                String says = ShipHails.forTestsTalk(p, c).said().getString();
+                helper.assertTrue(kind != Errand.Kind.PATROL || says.contains("ours"), "A patrol asks for its spice: " + says);
                 var ids = ShipHails.forTestsTalk(p, c).actions().stream().map(a -> a.id()).toList();
                 helper.assertTrue(ids.contains(kind == Errand.Kind.FREIGHT ? "buy" : kind == Errand.Kind.PATROL ? "give_back" : "turn_back"), kind + " answers with " + ids);
             }

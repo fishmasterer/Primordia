@@ -48,7 +48,9 @@ public final class HqMarket {
         return place.startsWith("exchange|");
     }
 
-    private static ShipEntity hold(ServerPlayer p) {
+    /** The hold a player trades from: of the ship they are in, or of their own near by. Null without one. */
+    @javax.annotation.Nullable
+    public static ShipEntity hold(ServerPlayer p) {
         return Cargo.shipOf(p).or(() -> Voyage.Data.get(p.server).ship(p.getUUID()).flatMap(r -> Voyage.findBody(p.server, r)).filter(s -> s.level() == p.level() && s.distanceTo(p) <= NEAR)).orElse(null);
     }
 

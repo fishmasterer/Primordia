@@ -90,7 +90,7 @@ public final class CityVisits {
 
     static final String ROLE = "Role", CHIEF = "chief", KEEPER = "keeper", GUARD = "guard";
     /** Those of an empire's headquarters only: who keeps its Yard, and the place only its kind has. */
-    static final String YARD = "yard", OWN = "own", ROW = "row", ENVOY = "envoy";
+    static final String YARD = "yard", OWN = "own", ROW = "row", ENVOY = "envoy", FOLK = "folk";
     /** The empire an envoy there speaks for. */
     static final String OF = "Of";
     static final String HUNTER = "PrimordiaCityPack", T_TEAM = "Team";
@@ -375,7 +375,11 @@ public final class CityVisits {
         City c = all.cities().get(found.get().index());
         // An empire's leader at its headquarters, and an envoy or a keeper there.
         if (roleOf(m).equals(ENVOY)) {
-            Capitals.here(pl).ifPresent(h -> dev.primordia.neoforge.voyage.EnvoysRow.envoy(pl, m.getPersistentData().getCompound(PlanetCitizens.TAG).getString(OF), h.empire()));
+            Capitals.here(pl).ifPresent(h -> dev.primordia.neoforge.voyage.EnvoysRow.envoy(pl, h, m, m.getPersistentData().getCompound(PlanetCitizens.TAG).getString(OF)));
+            return;
+        }
+        if (roleOf(m).equals(FOLK)) {
+            Capitals.here(pl).ifPresent(h -> dev.primordia.neoforge.voyage.headquarters.HqTownsfolk.talk(pl, h, m));
             return;
         }
         var home = leads(m) || keeps(m).isPresent() ? Capitals.here(pl) : Optional.<dev.primordia.neoforge.voyage.headquarters.HqVisits.Here>empty();
@@ -437,6 +441,11 @@ public final class CityVisits {
             case ROW -> Optional.of(dev.primordia.core.voyage.headquarters.HqPlace.ROW);
             default -> Optional.empty();
         };
+    }
+
+    /** Whose envoy somebody at an empire's capital is. */
+    public static Optional<String> speaksFor(Entity e) {
+        return e instanceof CreatureEntity m && roleOf(m).equals(ENVOY) ? Optional.of(m.getPersistentData().getCompound(PlanetCitizens.TAG).getString(OF)) : Optional.empty();
     }
 
     /** Whether somebody is the chief of an empire's headquarters. */

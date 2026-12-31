@@ -54,7 +54,7 @@ public final class TroopParts {
 
     /** Whether it is a crown, which is as wide as the head it is on. */
     static boolean crown(String partId) {
-        return partId.equals(KIN + "ruler_crown");
+        return partId.startsWith(KIN + "ruler_");
     }
 
     /** How much smaller than it was drawn a part is worn: a blade no longer than the head it grows on. */

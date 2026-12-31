@@ -14,12 +14,14 @@ import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.nest.CreatureStorage;
+import dev.primordia.neoforge.network.OpenCreaturesPayload;
 import dev.primordia.neoforge.voyage.AboardBodies;
 import dev.primordia.neoforge.voyage.Berths;
 import dev.primordia.neoforge.voyage.Galleys;
 import dev.primordia.neoforge.voyage.Hangars;
 import dev.primordia.neoforge.voyage.Interiors;
 import dev.primordia.neoforge.voyage.Rested;
+import dev.primordia.neoforge.voyage.ShipBox;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.ShipTools;
 import dev.primordia.neoforge.voyage.SickBays;
@@ -185,6 +187,84 @@ public class ShipmateGameTests {
             y.cleanUp();
         }
         helper.succeed();
+    }
+
+    /** The box at a ship: from beside it and from inside, every move leaves each creature in one place, and it refuses what it should. */
+    @GameTest(template = "floor", batch = "shipmates_box", timeoutTicks = 200, skyAccess = true)
+    public static void theBoxAtAShipLosesAndDoublesNobody(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p, guest = TestPlayers.mock(helper);
+        List<CreatureEntity> out = new ArrayList<>();
+        int pack = OpenCreaturesPayload.PACK, aboard = OpenCreaturesPayload.NEST, box = OpenCreaturesPayload.STORAGE;
+        try {
+            y.ship.discard();
+            ShipEntity s = ShipTools.forTestsShip(p, y.level, y.pad.above(), home().withName("Tern"));
+            s.setNoGravity(true);
+            helper.assertTrue(Interiors.enter(p, s), "In");
+            int plot = plot(p);
+            UUID pip = stored(helper, p, "Pip"), moss = stored(helper, p, "Moss"), fern = stored(helper, p, "Fern");
+
+            // Inside: aboard, out to walk along, and back into the box.
+            helper.assertTrue(ShipBox.forTestsMove(p, plot, pip, aboard, null).isEmpty() && ShipBox.forTestsMove(p, plot, moss, aboard, null).isEmpty(), "Two come aboard");
+            helper.assertTrue(ShipBox.forTestsMove(p, plot, fern, aboard, null).equals(Optional.of("voyage.mate.full")), "The bunks are taken");
+            var rows = ShipBox.forTestsRows(p, plot).orElseThrow();
+            helper.assertTrue(rows.size() == 3 && rows.stream().filter(r -> r.place() == aboard).map(OpenCreaturesPayload.Row::id).toList().equals(List.of(pip, moss)), "Each is listed once: " + rows);
+            helper.assertTrue(ShipBox.forTestsMove(p, plot, pip, pack, null).isEmpty() && crew(p, plot).equals(List.of(moss)) && !has(p, pip), "Pip walks along, off the crew and out of storage");
+            out.addAll(theirs(p, pip));
+            helper.assertTrue(out.size() == 1 && Interiors.plotOf(out.get(0)) == plot, "There is one Pip, in the rooms");
+            helper.assertTrue(ShipBox.forTestsMove(p, plot, pip, pack, null).isPresent() && theirs(p, pip).size() == 1, "Asked for twice, there is still one");
+            helper.assertTrue(ShipBox.forTestsMove(p, plot, fern, pack, pip).isEmpty() && has(p, pip) && theirs(p, pip).isEmpty() && theirs(p, fern).size() == 1, "Fern goes along and Pip rests for it");
+            helper.assertTrue(!crew(p, plot).contains(pip), "Back in the box, Pip isn't aboard again by an old note");
+            out.addAll(theirs(p, fern));
+            helper.assertTrue(ShipBox.forTestsMove(p, plot, UUID.randomUUID(), pack, null).isPresent() && ShipBox.forTestsMove(p, plot, pip, OpenCreaturesPayload.WILD, null).isPresent() && has(p, pip), "Nobody unknown, and nobody is let go here");
+            helper.assertTrue(ShipBox.forTestsMove(p, plot, fern, aboard, null).isEmpty() && crew(p, plot).equals(List.of(moss, fern)) && theirs(p, fern).isEmpty() && has(p, fern), "Out of the party and aboard");
+            helper.assertTrue(ShipBox.forTestsMove(p, plot, fern, box, null).isEmpty() && crew(p, plot).equals(List.of(moss)) && has(p, fern), "And into the box");
+
+            // One too big for the rooms stays in the box while the player is inside.
+            CreatureEntity huge = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 1, 4));
+            huge.setGenome(NestWorkGameTests.worker(p.getUUID()));
+            huge.tame(p);
+            huge.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE).addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "test_huge"), 7, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+            UUID big = huge.getUUID();
+            CreatureStorage.store(p, huge, true);
+            helper.assertTrue(ShipBox.forTestsMove(p, plot, big, pack, null).equals(Optional.of("voyage.box.too_big")) && has(p, big) && theirs(p, big).isEmpty(), "Too big for the rooms");
+
+            // From beside the landed ship, and not from far off, for a stranger or in the air.
+            Interiors.leave(p, false);
+            s.setOnGround(true);
+            p.teleportTo(y.level, s.getX(), s.getY(), s.getZ() + 4, 0, 0);
+            helper.assertTrue(ShipBox.forTestsMove(p, plot, moss, pack, null).isEmpty() && theirs(p, moss).size() == 1 && theirs(p, moss).get(0).level() == y.level && crew(p, plot).isEmpty(), "Moss gets off beside the ship");
+            out.addAll(theirs(p, moss));
+            guest.teleportTo(y.level, p.getX(), p.getY(), p.getZ(), 0, 0);
+            helper.assertTrue(ShipBox.forTestsRows(guest, plot).isEmpty() && ShipBox.forTestsMove(guest, plot, moss, box, null).isPresent(), "It isn't a stranger's to use");
+            // Those left outside can be brought in by one who has gone in already.
+            helper.assertTrue(Interiors.enter(p, s) && s.onGround(), "In again");
+            helper.assertTrue(CreatureEntity.packSize(p) == 1, "One who waits outside still takes a place in the party: " + CreatureEntity.packSize(p));
+            Optional<String> why = ShipBox.forTestsMove(p, plot, moss, aboard, null);
+            helper.assertTrue(why.isEmpty() && theirs(p, moss).isEmpty() && has(p, moss) && crew(p, plot).equals(List.of(moss)), "Moss is fetched from outside: " + why + crew(p, plot));
+            Interiors.leave(p, false);
+            p.teleportTo(y.level, s.getX(), s.getY(), s.getZ() + 4, 0, 0);
+            s.setOnGround(false);
+            helper.assertTrue(ShipBox.forTestsRows(p, plot).isEmpty(), "Not under a ship in the air");
+            s.setOnGround(true);
+            p.teleportTo(y.level, s.getX(), s.getY(), s.getZ() + 60, 0, 0);
+            helper.assertTrue(ShipBox.forTestsRows(p, plot).isEmpty(), "Not from far off");
+            helper.assertTrue(CreatureStorage.get(p.server).size(p.getUUID()) == 4, "All four are in storage, once: " + CreatureStorage.get(p.server).size(p.getUUID()));
+            s.discard();
+        } finally {
+            out.forEach(CreatureEntity::discard);
+            guest.teleportTo(y.level, y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 6.5, 0, 0);
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** Every living body with this id, in any world. */
+    private static List<CreatureEntity> theirs(ServerPlayer p, UUID id) {
+        List<CreatureEntity> all = new ArrayList<>();
+        for (ServerLevel l : p.server.getAllLevels()) if (l.getEntity(id) instanceof CreatureEntity c && c.isAlive()) all.add(c);
+        return all;
     }
 
     /** Meals from the Larder, which the cook fills; the medic, the engineer and the loader; and a player at a station takes the creature's place. */
