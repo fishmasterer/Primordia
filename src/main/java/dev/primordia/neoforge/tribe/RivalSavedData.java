@@ -32,6 +32,8 @@ public final class RivalSavedData extends SavedData {
     private final Map<UUID, Long> lastRaid = new HashMap<>();
     /** tribe → the last day a rival's thief came for its food (one a day at most). */
     private final Map<UUID, Long> lastThief = new HashMap<>();
+    /** rival → raids in a row it was beaten off at one of the tribe's drums ({@link dev.primordia.core.tribe.RaidWays}). */
+    private final Map<UUID, Long> beatenAtDrum = new HashMap<>();
     /** Won rivals whose spoils the chief has yet to be handed. A rival won before there were spoils is never in it. */
     private final java.util.Set<UUID> spoilsOwed = new java.util.LinkedHashSet<>();
 
@@ -97,6 +99,7 @@ public final class RivalSavedData extends SavedData {
     public void forgetTribe(UUID tribe) {
         boolean changed = rivals.values().removeIf(r -> !r.isFree() && r.tribe().equals(tribe));
         if (spoilsOwed.retainAll(rivals.keySet())) changed = true;
+        if (beatenAtDrum.keySet().retainAll(rivals.keySet())) changed = true;
         if (lastThief.remove(tribe) != null) changed = true;
         if (lastRaid.remove(tribe) != null) changed = true;
         if (changed) setDirty();
@@ -109,6 +112,15 @@ public final class RivalSavedData extends SavedData {
     public void raided(UUID tribe, long day) {
         lastRaid.put(tribe, day);
         setDirty();
+    }
+
+    public int beatenAtDrum(UUID rival) {
+        return (int) Math.min(100, beatenAtDrum.getOrDefault(rival, 0L));
+    }
+
+    public void beatenAtDrum(UUID rival, int times) {
+        Long had = times <= 0 ? beatenAtDrum.remove(rival) : beatenAtDrum.put(rival, (long) times);
+        if (had == null ? times > 0 : had != times) setDirty();
     }
 
     public long lastThiefDay(UUID tribe) {
@@ -160,6 +172,7 @@ public final class RivalSavedData extends SavedData {
         tag.put("Owed", owed);
         tag.put("LastRaid", days(lastRaid));
         tag.put("LastThief", days(lastThief));
+        if (!beatenAtDrum.isEmpty()) tag.put("BeatenAtDrum", days(beatenAtDrum)); // optional: a save without it has no rival that learnt
         ListTag spoils = new ListTag();
         spoilsOwed.forEach(r -> spoils.add(net.minecraft.nbt.NbtUtils.createUUID(r)));
         tag.put("SpoilsOwed", spoils);
@@ -180,6 +193,8 @@ public final class RivalSavedData extends SavedData {
         }
         days(tag.getCompound("LastRaid"), d.lastRaid);
         days(tag.getCompound("LastThief"), d.lastThief);
+        days(tag.getCompound("BeatenAtDrum"), d.beatenAtDrum);
+        d.beatenAtDrum.keySet().retainAll(d.rivals.keySet());
         for (Tag t : tag.getList("SpoilsOwed", Tag.TAG_INT_ARRAY)) {
             UUID r = net.minecraft.nbt.NbtUtils.loadUUID(t);
             if (d.rivals.containsKey(r)) d.spoilsOwed.add(r);

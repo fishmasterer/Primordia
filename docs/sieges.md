@@ -149,6 +149,8 @@ There are no plans, captains or battle map in a siege.
 ### Engine crews
 
 Your troops work the engines (`civ/war/EngineCrews`). Nobody of yours has to drive one, but take the driver's seat whenever you like: they get off for you.
+From a held gate an engine finds its way block by block at the height it stands at (`core/civ/war/EngineWay`): along the streets, under the Hall's arch and up to its
+doors. It is lifted over nothing on that way. Only where no street is wide enough does it go by the way round that it takes outside.
 
 - **A ram or a siege tower** has four: one drives and the others walk behind. When the driver falls or runs the next takes over. A ram goes to the nearest gate, a tower to the wall 9 blocks beside
   a gate (16 where there is only one), on a side that has no other tower. Two or more can push one that is too heavy for one small driver, and lift it over a block.

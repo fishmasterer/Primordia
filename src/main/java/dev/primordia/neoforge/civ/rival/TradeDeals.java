@@ -16,6 +16,7 @@ import dev.primordia.core.sim.Resource;
 import dev.primordia.core.money.Bank;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.act.GrandActs;
 import dev.primordia.neoforge.money.Money;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -178,7 +179,7 @@ public final class TradeDeals {
     /** What the city wants of the town for itself. Nobody is told. */
     static double price(MinecraftServer server, RivalCity c, UUID town) {
         int cities = Civilizations.of(server, c.id()).map(n -> (int) n.cities().stream().filter(id -> RivalCities.holder(server, id).isEmpty()).count()).orElse(1);
-        return CityPrice.price(c.buildings().size(), c.count(dev.primordia.core.civ.TownBuilding.WATCHTOWER), cities, paid(server, c.id(), town));
+        return CityPrice.price(c.buildings().size(), c.count(dev.primordia.core.civ.TownBuilding.WATCHTOWER), cities, paid(server, c.id(), town)) * GrandActs.priceShare(server, c.id(), town);
     }
 
     /** What the town's deliveries there have been paid in all. */
@@ -186,6 +187,9 @@ public final class TradeDeals {
         int paid = get(server, city, town, CityPrice.PAID);
         return paid > 0 ? paid : (int) Math.round(get(server, city, town, TradeRoute.DELIVERIES) * CityPrice.CRATE_PAID * dev.primordia.core.civ.CivTuning.now().moneyScale());
     }
+
+    /** The city's price fell for another reason than a delivery, so it hears again what it refused before. */
+    public static void cheaper(MinecraftServer server, UUID city, UUID town) { put(server, city, town, CityPrice.REFUSED, 0); }
 
     /** A delivery was paid so much: the city's price falls, so what it refused before may do now. Called before the delivery is counted. */
     static void delivered(MinecraftServer server, UUID city, UUID town, int paid) {
@@ -235,6 +239,7 @@ public final class TradeDeals {
         }
         double wants = price(server, c, town.id());
         CityPrice.Answer answer = CityPrice.answer(price, wants);
+        GrandActs.offered(server, c.id(), town.id());
         List<RivalCity> partners = CityPrice.partners(price, wants) == 0 ? List.of() : partners(server, c);
         if (answer.sold && !buy(p, c, town, price)) return Optional.empty();
         if (!answer.sold) {

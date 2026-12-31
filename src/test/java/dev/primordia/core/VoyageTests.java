@@ -86,6 +86,7 @@ public final class VoyageTests {
 
     public static void main(String[] args) {
         firstFlights();
+        bestPost();
         voyageIsAnActStage();
         pilotAndToolsNeedYourOwnCivilization();
         padRules();
@@ -124,6 +125,19 @@ public final class VoyageTests {
         generatedPlanets();
         System.out.println("Voyage tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    static void bestPost() {
+        var pepper = dev.primordia.core.voyage.Spice.EMBERPEPPER;
+        var salt = dev.primordia.core.voyage.Spice.MOONSALT;
+        var known = java.util.List.of(new dev.primordia.core.voyage.BestPost.Price("a", salt, 210), new dev.primordia.core.voyage.BestPost.Price("a", pepper, 300),
+                new dev.primordia.core.voyage.BestPost.Price("b", pepper, 340), new dev.primordia.core.voyage.BestPost.Price("c", pepper, 340));
+        var one = dev.primordia.core.voyage.BestPost.of(java.util.Map.of(pepper, 2), known).orElseThrow();
+        check("the post that pays best for one spice, the first of two that pay the same", one.post().equals("b") && one.pays() == 340 && one.worth() == 680);
+        var both = dev.primordia.core.voyage.BestPost.of(java.util.Map.of(pepper, 2, salt, 1), known).orElseThrow();
+        check("the whole hold counts, and the spice that earns most is named", both.post().equals("a") && both.spice() == pepper && both.pays() == 300 && both.worth() == 810);
+        check("no post without a lot, or where nobody pays", dev.primordia.core.voyage.BestPost.of(java.util.Map.of(pepper, 0), known).isEmpty()
+                && dev.primordia.core.voyage.BestPost.of(java.util.Map.of(pepper, 1), java.util.List.of(new dev.primordia.core.voyage.BestPost.Price("a", pepper, 0))).isEmpty());
     }
 
     static void voyageIsAnActStage() {

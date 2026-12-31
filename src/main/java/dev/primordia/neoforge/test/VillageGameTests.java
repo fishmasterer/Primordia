@@ -313,12 +313,46 @@ public final class VillageGameTests {
         });
     }
 
+    /** A search never waits for land that is still being read, however long that takes, and goes on once it is there. */
+    @GameTest(template = "floor", batch = "village_places")
+    public static void aSearchNeverWaitsForTheLand(GameTestHelper helper) {
+        var land = new dev.primordia.neoforge.util.LandReads();
+        var held = new java.util.concurrent.CountDownLatch(1);
+        java.util.function.BooleanSupplier ask = () -> land.ask(List.of("here"), false, () -> {
+            try {
+                return held.await(60, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                return false;
+            }
+        });
+        for (int i = 0; i < 2; i++) {
+            boolean waits = false;
+            try {
+                ask.getAsBoolean();
+            } catch (dev.primordia.neoforge.util.LandReads.NotYet e) {
+                waits = true;
+            }
+            helper.assertTrue(waits && !land.ready(), "It is told to come again");
+        }
+        held.countDown();
+        helper.succeedWhen(() -> helper.assertTrue(land.ready() && ask.getAsBoolean(), "And then has its answer"));
+    }
+
     /** Looking for places round a real city finds dry ones at the right distance, or gives them up for good. */
     @GameTest(template = "floor", batch = "village_places")
     public static void theyStandRoundTheirCity(GameTestHelper helper) {
         with(helper, 2, c -> {
             MinecraftServer server = helper.getLevel().getServer();
+            var search = Villages.forTestsSearch(server, c); // as the game does it, never waiting for the land
+            int turns = 1;
+            for (long limit = System.nanoTime() + 60_000_000_000L; !search.getAsBoolean(); turns++) {
+                helper.assertTrue(System.nanoTime() < limit, "The search comes to an end");
+                java.util.concurrent.locks.LockSupport.parkNanos(200_000);
+            }
+            List<String> spread = Villages.of(server, c.id()).stream().map(r -> r.name() + " " + r.camp()).toList();
+            Villages.forget(server, c.id());
             List<RivalTribe> found = Villages.forTestsSettle(server, c);
+            helper.assertTrue(found.stream().map(r -> r.name() + " " + r.camp()).toList().equals(spread), "The same tribes in " + turns + " turns: " + spread + " and " + found);
             helper.assertTrue(Villages.state(server).places().get(c.id()) == 2 && found.size() <= 2, "Two are looked for");
             for (RivalTribe r : found) {
                 double d = Math.hypot(r.camp().x() - c.x(), r.camp().z() - c.z());

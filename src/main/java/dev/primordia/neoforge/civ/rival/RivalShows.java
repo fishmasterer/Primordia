@@ -250,7 +250,7 @@ public final class RivalShows {
             return RivalCities.level(server, t.hall().dim()).map(l -> new Place(l, new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()), new CityGround.Gate(0, ring, 0, 1), TownLooks.now(server, t).colour(),
                     TribeSavedData.get(server).get(t.id()).flatMap(k -> k.members().stream().findFirst().flatMap(m -> Townsfolk.body(server, k, m))), ring + 6, false));
         }
-        return RivalCityData.get(server).get(id).filter(RivalCity::placed).flatMap(c -> RivalCities.level(server, c.dim()).map(l -> new Place(l, new BlockPos(c.x(), c.y() + 1, c.z()), c.ground().gates(c.size()).get(0),
+        return RivalCityData.get(server).get(id).filter(RivalCity::placed).flatMap(c -> RivalCities.level(server, c.dim()).map(l -> new Place(l, new BlockPos(c.x(), c.y() + 1, c.z()), CityFronts.gate(l, c),
                 CityMoments.flies(l, c), Townsfolk.body(server, c.id()), c.reach() + 6, RivalCities.holder(server, c.id()).isEmpty())));
     }
 

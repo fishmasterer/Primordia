@@ -24,7 +24,9 @@ public final class VoyageBeats {
         /** A town lights the Kiln ({@link KilnBeats}): the hearth, the fires and the column, then the galaxy from above. */
         KILN(14, 6, 12, KilnBeats.LEANS, 48),
         /** The Kindling wakes one of the Gloam's worlds ({@link WakeBeats}). The whole of it is for the last of the five; its light runs round the planet, seen from above. */
-        WOKEN(10, 3, 7, -1, 0);
+        WOKEN(10, 3, 7, -1, 0),
+        /** The way through the Gloam's space ({@link CrossBeats}): it plays over play and has no card. */
+        CROSSING(CrossBeats.LENGTH, CrossBeats.LENGTH, 0, -1, 0);
 
         /** Seconds of the whole and of the short one, and in the whole one when its card comes and its ring sets out; -1 for none. */
         public final double length, brief, card, turns;
@@ -54,4 +56,12 @@ public final class VoyageBeats {
 
     /** How far the ring runs when a planet rises to a level short of Living, with the player at the controls; 0 for Barren. */
     public static int risesFar(int level) { return level <= 0 ? 0 : level == 1 ? 48 : 96; }
+
+    /**
+     * Whether a player is at rest, so that a moment may take their view: on the ground or in water, or held up by a ship or by flight of their own
+     * and all but still. One who falls, or moves through the air, isn't.
+     *
+     * @param speed how far they move a tick, squared
+     */
+    public static boolean rests(boolean stands, boolean held, double speed) { return stands || held && speed < 0.0025; }
 }

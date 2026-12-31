@@ -25,6 +25,7 @@ import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.StarWars;
 import dev.primordia.neoforge.voyage.headquarters.Capital;
 import dev.primordia.neoforge.voyage.headquarters.HeadquartersData;
+import dev.primordia.neoforge.voyage.headquarters.HqVisits;
 import dev.primordia.neoforge.voyage.headquarters.Stations;
 import dev.primordia.neoforge.work.Building;
 import dev.primordia.neoforge.worldgen.FreshGround;
@@ -243,6 +244,45 @@ public final class Capitals {
         return null;
     }
 
+    /** The capital a player is in, while an empire lives in it and no white flag is up. */
+    public static Optional<HqVisits.Here> here(ServerPlayer p) {
+        if (!(p.level() instanceof PlanetLevel level)) return Optional.empty();
+        String planet = level.dimension().location().toString();
+        Capital cap = on(planet);
+        if (cap == null || !cap.holds(p.getX(), p.getZ())) return Optional.empty();
+        PlanetPeople pp = PlanetPeoples.of(p.server, planet).orElse(null);
+        if (pp == null || pp.cities().isEmpty() || pp.cities().get().cities().size() <= cap.city()) return Optional.empty();
+        City c = PlanetCities.now(p.server, pp, cap.city());
+        if (EmpireCities.holder(p.server, pp, c).filter(cap.empire()::equals).isEmpty() || EmpireCities.flagged(pp, c)) return Optional.empty();
+        HqPlan plan = plan(p.server, planet, cap);
+        LevelChunk ch = level.getChunkSource().getChunkNow(p.getBlockX() >> 4, p.getBlockZ() >> 4);
+        return plan == null || ch == null || Stations.laid(ch) == 0 ? Optional.empty() : Optional.of(new HqVisits.Here(cap.empire(), cap.kind(), StarWars.star(p.server, planet), plan, cap.at()));
+    }
+
+    /** The empire on whose capital's ground a ship stands. */
+    public static Optional<String> port(net.minecraft.server.level.ServerLevel level, ShipEntity ship) {
+        Capital cap = ship.onGround() && level instanceof PlanetLevel ? on(level.dimension().location().toString()) : null;
+        if (cap == null || !cap.holds(ship.getX(), ship.getZ())) return Optional.empty();
+        PlanetPeople pp = PlanetPeoples.of(level.getServer(), level.dimension().location().toString()).orElse(null);
+        if (pp == null || pp.cities().isEmpty() || pp.cities().get().cities().size() <= cap.city()) return Optional.empty();
+        return EmpireCities.holder(level.getServer(), pp, PlanetCities.now(level.getServer(), pp, cap.city())).filter(cap.empire()::equals);
+    }
+
+    /** Whether an empire has its capital on its home world, or will: not where the common city stays, is a ruin or is somebody else's. */
+    public static boolean comes(MinecraftServer server, int star, String empire) {
+        if (Stations.due(server, star, HqKind.Form.CITY).filter(d -> d.getKey().equals(empire)).isEmpty()) return false;
+        int world = dev.primordia.neoforge.voyage.Galaxies.galaxy(server).star(star).map(dev.primordia.core.galaxy.EmpireLand::raisedPlanet).orElse(-1);
+        if (world < 0) return false;
+        String planet = dev.primordia.core.galaxy.StarPlanets.id(star, world).dimension();
+        Capital cap = HeadquartersData.get(server).capital(planet).orElse(null);
+        if (cap != null && !cap.grown() || StarWars.builder(server, planet).filter(empire::equals).isEmpty()) return false;
+        PlanetPeople pp = PlanetPeoples.of(server, planet).orElse(null);
+        if (pp == null || pp.cities().isEmpty()) return true;
+        int at = cap == null ? 0 : cap.city();
+        City c = pp.cities().get().cities().size() <= at ? null : pp.cities().get().cities().get(at);
+        return c != null && c.size() == dev.primordia.core.civ.CitySize.CITY && !c.book().ruin() && c.book().owner().isEmpty();
+    }
+
     // ---- its plan ---------------------------------------------------------------------------------------------
 
     /** Its spots and boxes as it stands, or null while they are worked out. */
@@ -423,11 +463,18 @@ public final class Capitals {
         if (plan == null) return;
         for (ServerPlayer pl : level.players()) free(level, cap, plan, pl);
         Map<Integer, UUID> out = people.get().computeIfAbsent(key, k -> new HashMap<>());
+        int envoy = 0;
         for (int i = 0; i < plan.spots().size(); i++) {
             HqPlan.Spot s = plan.spots().get(i);
             HqPlan.Use u = s.use();
             boolean passer = u == HqPlan.Use.PERSON || u == HqPlan.Use.ENVOY;
-            if (!passer && u != HqPlan.Use.LEADER && u != HqPlan.Use.KEEPER && u != HqPlan.Use.GUARD) continue;
+            String of = u == HqPlan.Use.ENVOY ? HqVisits.envoyAt(level.getServer(), cap.empire(), envoy++) : null;
+            UUID guest = u == HqPlan.Use.EMBASSY ? dev.primordia.neoforge.voyage.EnvoysRow.guest(level.getServer(), cap.empire()).orElse(null) : null;
+            if (u == HqPlan.Use.EMBASSY && guest == null) { // closed again
+                if (out.remove(i) instanceof UUID id && level.getEntity(id) instanceof CreatureEntity m) PlanetCitizens.discard(m);
+                continue;
+            }
+            if (!passer && guest == null && u != HqPlan.Use.LEADER && u != HqPlan.Use.KEEPER && u != HqPlan.Use.GUARD) continue;
             Vec3 at = in(cap, s);
             CreatureEntity m = out.get(i) != null && level.getEntity(out.get(i)) instanceof CreatureEntity x && x.isAlive() ? x : null;
             double near = level.players().stream().filter(pl -> !pl.isSpectator()).mapToDouble(pl -> pl.position().distanceTo(at)).min().orElse(Double.MAX_VALUE);
@@ -453,7 +500,22 @@ public final class Capitals {
             m.setYHeadRot(s.yaw());
             m.restrictTo(foot, passer ? 6 : 1);
             String role = u == HqPlan.Use.LEADER ? CityVisits.CHIEF : u == HqPlan.Use.GUARD ? CityVisits.GUARD
-                    : u == HqPlan.Use.KEEPER && plan.placeAt(s.x(), s.y(), s.z()).filter(HqPlace.EXCHANGE::equals).isPresent() ? CityVisits.KEEPER : "";
+                    : u == HqPlan.Use.KEEPER ? plan.placeAt(s.x(), s.y(), s.z()).map(x -> switch (x) {
+                        case EXCHANGE -> CityVisits.KEEPER;
+                        case YARD -> CityVisits.YARD;
+                        case OWN -> CityVisits.OWN;
+                        case ROW -> CityVisits.ROW;
+                        default -> "";
+                    }).orElse("") : "";
+            if (of != null) {
+                role = CityVisits.ENVOY;
+                m.setGenome(dev.primordia.neoforge.voyage.EmpireRealms.body(level, of));
+                m.setCustomName(dev.primordia.neoforge.util.Notify.text("voyage.empire.envoy_name", dev.primordia.neoforge.voyage.Empires.get(of).map(dev.primordia.core.voyage.Empire::name).orElse("?")));
+                m.getPersistentData().getCompound(PlanetCitizens.TAG).putString(CityVisits.OF, of);
+            } else if (guest != null) {
+                m.setGenome(dev.primordia.neoforge.voyage.EnvoysRow.body(level.getServer(), guest).orElseThrow());
+                m.setCustomName(dev.primordia.neoforge.voyage.EnvoysRow.name(level.getServer(), guest));
+            }
             if (!role.isEmpty()) m.getPersistentData().getCompound(PlanetCitizens.TAG).putString(CityVisits.ROLE, role);
             out.put(i, m.getUUID());
         }

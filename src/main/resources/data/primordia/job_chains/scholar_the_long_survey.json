@@ -1,0 +1,20 @@
+{
+  "title": "The Long Survey",
+  "temperament": "scholar",
+  "steps": [
+    {
+      "kind": "ferry",
+      "text": "One of us has waited years to see that star. Will you carry them?"
+    },
+    {
+      "kind": "survey",
+      "text": "They sent back one question. What lives on this world?"
+    },
+    {
+      "kind": "chart",
+      "text": "And one more. What is past it?"
+    }
+  ],
+  "money": 4500,
+  "standing": 8
+}

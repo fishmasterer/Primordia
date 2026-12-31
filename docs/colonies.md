@@ -147,6 +147,8 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
     store and route, and is sold out of a ship.
   - Any member may point it. Unlinked, what was packed goes back to the chests there. If a colony goes, what its link held goes to the pad.
   - Saved in `primordia_voyage` under `CargoLinks`, by town and colony; older saves have none.
+- **A star just won by war** makes half for 3 days, or all of it as soon as 4 soldiers are posted at the town's colonies there
+  (`StarWar.unrest`, `StarWars.unrest`). It halves the spice of its colonies and what its spared cities pay the town fund.
 - **Soldiers.** The Soldiers page of the Outpost block's screen (`ColonySoldiersScreen`) sends soldiers of the town's garrison to the colony, 12 at most with those on
   their way (`PostRules`, `ColonyPosts`). Whoever may plant the War Banner gives the order, and not while there is trouble at the colony, an
   alarm at home or a garrison too hungry to march. They leave the garrison at once, are there at the next dawn, and come home the same way.
@@ -169,7 +171,7 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   - It is the town's like any other and counts toward the same limits (`Vehicles.limits`), but is never towed to another world.
   - One with a hold hauls: each 9 slots bring 1 a dawn, 1 at least and 3 at most. **Spice** comes from a vent no Works reaches, one vent to a hauler,
     into the colony's store; **minerals** are the planet's own, into the chests there. Four at most are busy.
-    All the spice hauled in a dawn is at most half of what the colony makes itself (`Outposts.spiceADawn`, rounded down), and never over 8. The numbers are ours and not play-tested.
+    All the spice hauled in a dawn is at most half of what the colony makes itself (`Outposts.spiceInPeace`, rounded down), and never over 8. At a star newly won by war what comes in is halved too. The numbers are ours and not play-tested.
   - The haul is worked out at dawn, loaded or not. A knocked-out one, or one whose town is offline, brings nothing.
   - **Seen at work** (`ColonyVehicles.rounds`, `Errand.COLONY`). While a player is within 96 blocks, a colonist climbs in (`Drivers.send`) and each busy hauler drives to
     its vent, or 44 blocks out for minerals, waits 10 seconds and comes back. It turns round where the way stays shut for a minute or the land isn't loaded. One colonist

@@ -1,5 +1,7 @@
 package dev.primordia.core.journal;
 
+import dev.primordia.core.voyage.headquarters.Livery;
+
 import java.util.Map;
 import java.util.Optional;
 
@@ -13,7 +15,7 @@ public final class ItemLessons {
     private ItemLessons() {}
 
     /** Item path to the guide page that teaches it. */
-    public static final Map<String, String> PAGES = withMinerals(Map.ofEntries(
+    public static final Map<String, String> PAGES = withBlocks(Map.ofEntries(
             // Tide Pool
             Map.entry("drift_meat", "tidepool_grow"),
             Map.entry("drift_plant", "tidepool_grow"),
@@ -88,7 +90,7 @@ public final class ItemLessons {
             Map.entry("tribe_war_spear", "huts"),
             Map.entry("tribe_fishing_spear", "jobs"),
             Map.entry("tribe_chief_staff", "tribe_tools"),
-            Map.entry("alarm_drum", "tribe_tools"),
+            Map.entry("alarm_drum", "drum_posts"),
             Map.entry("tribe_pack", "jobs"),
             Map.entry("tribe_bow", "jobs"),
             Map.entry("trade_tally", "jobs"),
@@ -184,10 +186,11 @@ public final class ItemLessons {
             Map.entry("skyanise", "empires"),
             Map.entry("dustroot", "empires")));
 
-    /** Each planet mineral and all that is made of it. */
-    private static Map<String, String> withMinerals(Map<String, String> pages) {
+    /** Each planet mineral and all that is made of it, and the blocks each empire builds its capital of. */
+    private static Map<String, String> withBlocks(Map<String, String> pages) {
         Map<String, String> all = new java.util.HashMap<>(pages);
         for (var m : dev.primordia.core.galaxy.PlanetMinerals.Mineral.values()) for (String of : java.util.List.of("", "_seam", "_block", "_bricks", "_brick_stairs", "_brick_slab", "_lamp")) all.put(m.id + of, "small_finds");
+        for (String set : Livery.SETS.values()) for (String piece : Livery.PIECES) all.put(set + "_" + piece, "empires");
         return Map.copyOf(all);
     }
 

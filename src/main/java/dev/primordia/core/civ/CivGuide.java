@@ -139,15 +139,17 @@ public final class CivGuide {
      * @param raid      a raid on the town is under way, or due at the next dusk
      * @param raidAhead one is due later
      * @param sour      Mood has lost a pip and no Playhouse stands or is being built
-     * @param quietDay  what Quiet Day costs when the town could call it and is unhappy enough to need it, or empty
+     * @param act       the grand act that would help the town now and where, "Quiet Day at the Hall (2,000)", or empty
      * @param fair      the city to hold a Fair for, once Trade is the way picked and the town can hold one, or empty
+     * @param doors    the city whose walls the town has won while its Hall's doors still stand, or empty
      */
-    public record Now(boolean raid, boolean raidAhead, boolean sour, String quietDay, String fair) {
-        public static final Now NOTHING = new Now(false, false, false, "", "");
+    public record Now(boolean raid, boolean raidAhead, boolean sour, String act, String fair, String doors) {
+        public static final Now NOTHING = new Now(false, false, false, "", "", "");
     }
 
     /** What can't wait for a lesson. */
     public static Optional<Goal> urgent(Now n) {
+        if (!n.doors().isEmpty()) return Optional.of(new Goal("Break the doors of " + n.doors() + "'s Hall: a ram, stones or blows", 0, 0));
         return n.raid() ? Optional.of(new Goal("A raid at dusk. Hold the gate", 0, 0))
                 : n.raidAhead() ? Optional.of(new Goal("A raid is coming. Your Atlas shows who and from where", 0, 0)) : Optional.empty();
     }
@@ -156,7 +158,7 @@ public final class CivGuide {
     public static List<Goal> small(Now n) {
         List<Goal> out = new ArrayList<>();
         if (n.sour()) out.add(new Goal("Build a Playhouse beside a House: your people are unhappy", 0, 1));
-        if (!n.quietDay().isEmpty()) out.add(new Goal("Call Quiet Day at the Hall (" + n.quietDay() + ")", 0, 0));
+        if (!n.act().isEmpty()) out.add(new Goal("Call " + n.act(), 0, 0));
         if (!n.fair().isEmpty()) out.add(new Goal("Hold a Fair for " + n.fair(), 0, 0));
         return out;
     }

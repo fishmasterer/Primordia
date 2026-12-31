@@ -140,7 +140,7 @@ public final class ColonyDesk {
         CompoundTag t = screen(p.server, o);
         Sanctuaries.screen(p, o).ifPresent(s -> t.put("Sanctuary", s));
         Outposts.town(p.server, o).ifPresent(town -> t.put("Governor", dev.primordia.neoforge.civ.TownSheets.governor(p, town, ColonyGovernors.place(o), true)));
-        t.put("Vehicles", ColonyVehicles.screen(p, o, Climates.vents(p.server, o.planet()), Minerals.dug(p.server, o.dim()).isPresent(), Outposts.spiceADawn(p.server, o), stores(p, o)));
+        t.put("Vehicles", ColonyVehicles.screen(p, o, Climates.vents(p.server, o.planet()), Minerals.dug(p.server, o.dim()).isPresent(), Outposts.spiceInPeace(p.server, o), stores(p, o)));
         t.putInt("Defence", ColonyThreats.turrets(p.server, o));
         t.put("Soldiers", ColonyPosts.screen(p, o, Climates.world(p.server, o.planet()).rows()));
         return t;
@@ -198,6 +198,7 @@ public final class ColonyDesk {
             t.putInt("Room", ColonyRules.spiceRoom(o));
             t.putInt("ADawn", Outposts.spiceADawn(server, o));
             t.putBoolean("SecondAtStar", !Outposts.bestAtStar(server, o));
+            t.putInt("Unrest", Outposts.unrest(server, o));
             var vents = Climates.vents(server, o.planet());
             t.putInt("Fed", ColonyIncome.fedWorks(o, vents));
             int[] v = Vents.nearest(vents, o.x(), o.z());

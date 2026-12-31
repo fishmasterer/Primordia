@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/capital/shape_inner",
+ "textures": {
+  "side": "primordia:block/capital/festival/coping",
+  "under": "primordia:block/capital/festival/smooth"
+ }
+}

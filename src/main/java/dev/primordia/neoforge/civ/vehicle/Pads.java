@@ -8,6 +8,7 @@ import dev.primordia.neoforge.civ.TownClearing;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.tribe.TribeHuts;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -215,7 +216,24 @@ public final class Pads {
 
     private static boolean naturalAt(Level level, BlockPos at) {
         BlockState s = level.getBlockState(at);
-        return !s.isAir() && !level.getFluidState(at).is(FluidTags.LAVA) && RivalCityWorld.natural(s);
+        return !s.isAir() && !level.getFluidState(at).is(FluidTags.LAVA) && land(s);
+    }
+
+    /** What the builders take off a pad: the land itself, and what the citizens grow and set out on it, as for any building of the town. */
+    public static boolean land(BlockState s) {
+        return RivalCityWorld.natural(s) || TribeHuts.clearable(s);
+    }
+
+    /** Whether this is water one block deep that stays, as in the channels of the citizens' fields. */
+    private static boolean channel(Level level, BlockPos at) {
+        return level.getBlockState(at).is(Blocks.WATER) && level.getFluidState(at).isSource() && solid(level, at.below());
+    }
+
+    /** Whether it is the water of a field, which would run onto a pad dug out beside it. */
+    private static boolean irrigates(Level level, BlockPos at) {
+        if (!channel(level, at)) return false;
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-1, 0, -1), at.offset(1, 0, 1))) if (level.getBlockState(b).is(Blocks.FARMLAND)) return true;
+        return false;
     }
 
     /** Whether a block, if it is a log, is part of a tree and not of somebody's wall. */
@@ -225,9 +243,19 @@ public final class Pads {
 
     /**
      * The builders do the next column of a pad: they fell its tree, dig off what stands over its floor, fill what is missing
-     * under it and lay a path. Whatever a player put there since is left. Returns whether there is more to do.
+     * under it and lay a path. A field's channels are filled first, those that end at the pad's edge too. Whatever a player put there since is left. Returns whether there is more to do.
      */
     static boolean clearNext(ServerLevel level, VehiclePad pad, Town t) {
+        for (int out = 0; out <= VehiclePad.LONG + 1; out++) for (int aside = -VehiclePad.WIDE / 2 - 1; aside <= VehiclePad.WIDE / 2 + 1; aside++) {
+            VehiclePad.Column c = pad.at(out, aside);
+            boolean on = out > 0 && out <= VehiclePad.LONG && Math.abs(aside) <= VehiclePad.WIDE / 2;
+            for (int up = on ? -1 : 0; up < RISE; up++) {
+                BlockPos at = new BlockPos(c.x(), pad.y() + up, c.z());
+                if (!level.isLoaded(at) || !(on ? channel(level, at) : irrigates(level, at)) || !ours(level, at, t)) continue;
+                level.setBlock(at, Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
+                return true;
+            }
+        }
         for (VehiclePad.Column c : pad.columns()) {
             BlockPos foot = new BlockPos(c.x(), pad.y(), c.z());
             if (!level.isLoaded(foot) || !ours(level, foot, t)) continue;
@@ -250,7 +278,8 @@ public final class Pads {
                 level.setBlock(at, Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
                 did = true;
             }
-            if (level.getBlockState(foot.below()).is(BlockTags.DIRT) && !solid(level, foot)) {
+            BlockState under = level.getBlockState(foot.below());
+            if ((under.is(BlockTags.DIRT) || under.is(Blocks.FARMLAND)) && !solid(level, foot)) {
                 level.setBlock(foot.below(), Blocks.DIRT_PATH.defaultBlockState(), Block.UPDATE_ALL);
                 did = true;
             }

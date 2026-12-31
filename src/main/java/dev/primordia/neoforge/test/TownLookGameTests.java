@@ -1192,6 +1192,57 @@ public final class TownLookGameTests {
         done(helper, at);
     }
 
+    /** A Workshop's pad reaches into a planted ward: nobody plants there again, and the builders clear the field, its water and a garden. Nor is a ward planted that somebody builds in. */
+    @GameTest(template = "floor", batch = "town_pads", timeoutTicks = 200)
+    public static void farmersLeaveAPadAndItsBuildersClearTheField(GameTestHelper helper) {
+        Place at = place(helper, 21000);
+        TownSavedData data = TownSavedData.get(at.server());
+        UUID id = at.town.id();
+        at.people(24);
+        for (CityPlan.Quarter q : List.of(CityPlan.Quarter.NORTH_EAST, CityPlan.Quarter.NORTH_WEST, CityPlan.Quarter.SOUTH_WEST))
+            data.addBuilding(id, new TownBuilding.Placed(TownBuilding.HOUSE, new CityPlan.Plot(q, 1, 1), UUID.randomUUID(), true));
+        int side = 2 * CityPlan.PLOT;
+        for (var look : dev.primordia.core.civ.TownGardens.Look.values()) {
+            int lvl = look == dev.primordia.core.civ.TownGardens.Look.FIELD ? 2 : 3;
+            at.at(lvl);
+            Town t = data.get(id).orElseThrow();
+            for (int i = 0; i < 20 && dev.primordia.neoforge.civ.TownGardenLayer.plantFor(at.server(), t, Integer.MAX_VALUE) > 0; i++);
+            var key = dev.primordia.core.civ.TownGardens.nearest(4).stream()
+                    .filter(k -> dev.primordia.core.civ.TownGardens.look(k, lvl) == look).findFirst().orElseThrow();
+            BlockPos corner = at.hall.offset(key.wardMin()[0], -1, key.wardMin()[1]), shop = corner.offset(6, 0, 1); // set a block into the ground
+            for (int up = 0; up < 6; up++) at.level.setBlock(shop.above(up), Blocks.AIR.defaultBlockState(), 2);
+            at.level.setBlock(shop, dev.primordia.neoforge.civ.vehicle.Vehicles.WORKSHOP.get().defaultBlockState().setValue(dev.primordia.neoforge.civ.vehicle.VehicleWorkshopBlock.FACING, net.minecraft.core.Direction.SOUTH), 2);
+            var pad = dev.primordia.neoforge.civ.vehicle.Pads.of(at.level, shop);
+            BlockPos bare = corner.offset(side - 2, 0, side - 3);
+            if (lvl == 2) helper.assertTrue(at.level.getBlockState(bare).is(Blocks.FARMLAND), "A field was there");
+            at.level.setBlock(bare.above(), Blocks.AIR.defaultBlockState(), 2);
+            at.level.setBlock(bare, Blocks.DIRT.defaultBlockState(), 2);
+            dev.primordia.neoforge.civ.TownGardenLayer.plantFor(at.server(), t, Integer.MAX_VALUE);
+            helper.assertTrue(at.level.getBlockState(bare).is(Blocks.DIRT) && at.level.getBlockState(bare.above()).isAir(), "They leave the ward to the builders: " + look);
+            helper.assertTrue(dev.primordia.neoforge.civ.vehicle.Pads.forTestsClear(at.level, shop, t), "The builders clear it all: " + look);
+            dev.primordia.neoforge.civ.TownGardenLayer.plantFor(at.server(), t, Integer.MAX_VALUE);
+            var lies = dev.primordia.neoforge.civ.vehicle.Pads.survey(at.level, pad);
+            helper.assertTrue(lies.clear(), look + ", in the way: " + lies.inTheWay().stream().map(b -> b + " " + at.level.getBlockState(b)).toList() + ", holes " + lies.holes());
+            for (var c : pad.columns()) helper.assertTrue(at.level.getFluidState(new BlockPos(c.x(), shop.getY(), c.z())).isEmpty(), "And no water runs in: " + c);
+            at.level.setBlock(shop, Blocks.AIR.defaultBlockState(), 2);
+            if (lvl > 2) continue;
+
+            // The field comes back once the Workshop is gone, but not where somebody's own building goes up.
+            for (var c : pad.columns()) at.level.setBlock(new BlockPos(c.x(), shop.getY(), c.z()), Blocks.DIRT.defaultBlockState(), 2);
+            var order = new dev.primordia.core.work.WorkOrder(UUID.randomUUID(), dev.primordia.core.ownership.Owner.player(at.leader.getUUID()), dev.primordia.neoforge.work.Blueprints.ids().get(0),
+                    at.level.dimension().location().toString(), bare.getX() - 4, bare.getY() + 1, bare.getZ() - 4, 0, true);
+            var board = dev.primordia.neoforge.work.WorkData.get(at.server()).board();
+            board.restore(order);
+            dev.primordia.neoforge.civ.TownGardenLayer.plantFor(at.server(), t, Integer.MAX_VALUE);
+            boolean left = at.level.getBlockState(bare).is(Blocks.DIRT);
+            order.cancel();
+            dev.primordia.neoforge.civ.TownGardenLayer.plantFor(at.server(), t, Integer.MAX_VALUE);
+            helper.assertTrue(left, "Nor do they plant where somebody builds");
+            helper.assertTrue(at.level.getBlockState(bare).is(Blocks.FARMLAND), "And they come back when that is over");
+        }
+        done(helper, at);
+    }
+
     /** From town level 3 the citizens start homes in an empty ward nobody painted, out of plenty only, until told not to; other wards become gardens a building clears. */
     @GameTest(template = "floor", batch = "town_wards", timeoutTicks = 200)
     public static void citizensChooseAnEmptyWardForHomes(GameTestHelper helper) {

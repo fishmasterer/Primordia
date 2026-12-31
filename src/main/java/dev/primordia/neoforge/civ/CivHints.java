@@ -36,6 +36,7 @@ public final class CivHints {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(CivHints::tick);
+        NeoForge.EVENT_BUS.addListener(CivHints::boarded);
     }
 
     /**
@@ -77,6 +78,23 @@ public final class CivHints {
         q.poll().send(p);
         return true;
     }
+
+    /** The first time guards climb on one of the town's vehicles: why it happened, to each of its players who is here. The war's own line says it every time. */
+    private static void boarded(dev.primordia.api.event.VehicleEvent.Boarded e) {
+        var server = e.getVehicle().getServer();
+        if (server == null || e.getTown() == null) return;
+        TownSavedData.get(server).get(e.getTown()).ifPresent(t -> {
+            for (UUID m : dev.primordia.neoforge.civ.rival.RivalCities.members(server, t)) {
+                ServerPlayer p = server.getPlayerList().getPlayer(m);
+                if (p == null || Journals.get(p).hasLearned(BOARDED)) continue;
+                Journals.update(p, j -> j.learn(BOARDED));
+                queue(p, "boarded", net.minecraft.world.item.Items.SHIELD, "civ.hints.boarded", dev.primordia.core.civ.war.MachineTuning.now().escort());
+            }
+        });
+    }
+
+    /** The journal's mark for it. */
+    public static final String BOARDED = "hint:civ_boarded";
 
     /** Queues every one-off hint whose moment has come and that this leader hasn't been told. Public for game tests. */
     public static void check(ServerPlayer p) {
@@ -131,7 +149,24 @@ public final class CivHints {
                 (int) cities.stream().filter(CivGuide.City::met).count(), cities.stream().anyMatch(CivGuide.City::routeOpen),
                 dev.primordia.neoforge.civ.war.TownRaids.due(server, town).isPresent() || cities.stream().anyMatch(CivGuide.City::siege), !Crews.of(server, id).leaders().isEmpty(),
                 TownSavedData.get(server).buildings(id).stream().anyMatch(b -> b.done() && b.kind() == dev.primordia.core.civ.TownBuilding.BARRACKS),
-                dev.primordia.neoforge.civ.war.Garrisons.ready(server, id) > 0, canDemand(server, town), dev.primordia.neoforge.civ.rival.RivalCities.members(server, town).size(), Towns.size(server, town));
+                dev.primordia.neoforge.civ.war.Garrisons.ready(server, id) > 0, canDemand(server, town), dev.primordia.neoforge.civ.rival.RivalCities.members(server, town).size(), Towns.size(server, town), machines(server, town), camp(server, town));
+    }
+
+    /** Whether war vehicles have something to do: a city is held, a Workshop stands and a city with a wall is met. */
+    private static boolean machines(net.minecraft.server.MinecraftServer server, dev.primordia.core.civ.Town town) {
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        return data.held(town.id()) > 0 && TownSavedData.get(server).buildings(town.id()).stream().anyMatch(b -> b.done() && b.kind() == dev.primordia.core.civ.TownBuilding.WORKSHOP)
+                && data.atlas(town.id()).stream().filter(c -> data.existing(c, town.id()).filter(s -> s.met()).isPresent()).flatMap(c -> data.get(c).stream()).anyMatch(c -> walled(server, c));
+    }
+
+    /** Whether it besieges a city with a wall. */
+    private static boolean camp(net.minecraft.server.MinecraftServer server, dev.primordia.core.civ.Town town) {
+        return dev.primordia.neoforge.civ.war.Sieges.Data.get(server).all().stream().filter(s -> s.town.equals(town.id()))
+                .flatMap(s -> dev.primordia.neoforge.civ.rival.RivalCityData.get(server).get(s.city).stream()).anyMatch(c -> walled(server, c));
+    }
+
+    private static boolean walled(net.minecraft.server.MinecraftServer server, dev.primordia.core.civ.rival.RivalCity c) {
+        return dev.primordia.neoforge.civ.rival.RivalCityWorld.wall(server, c) != dev.primordia.core.civ.rival.RivalCityLayout.Wall.NONE;
     }
 
     /** Whether the town could demand tribute of some city it has met. */
@@ -152,6 +187,7 @@ public final class CivHints {
             case PLANNER, WARDS -> TownBuildings.TOWN_BLUEPRINT.get();
             case CREW_GOALS -> net.minecraft.world.item.Items.CLOCK;
             case SQUADS -> net.minecraft.world.item.Items.SHIELD;
+            case SIEGE_VEHICLES -> net.minecraft.world.item.Items.IRON_AXE;
             case MARCH -> net.minecraft.world.item.Items.RED_BANNER;
             case MEETING -> net.minecraft.world.item.Items.GOAT_HORN;
             case HIDEOUTS -> net.minecraft.world.item.Items.CAMPFIRE;

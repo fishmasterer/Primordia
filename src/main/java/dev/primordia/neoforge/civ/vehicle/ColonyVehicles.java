@@ -15,6 +15,7 @@ import dev.primordia.core.civ.vehicle.VehiclePay;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.voyage.HaulRules;
+import dev.primordia.core.voyage.fight.StarWar;
 import dev.primordia.core.voyage.Outpost;
 import dev.primordia.neoforge.civ.Roles;
 import dev.primordia.neoforge.civ.TownSavedData;
@@ -27,6 +28,7 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.voyage.Climates;
 import dev.primordia.neoforge.voyage.ColonyThreats;
 import dev.primordia.neoforge.voyage.Minerals;
+import dev.primordia.neoforge.voyage.Outposts;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
@@ -265,21 +267,25 @@ public final class ColonyVehicles {
                 .map(b -> new int[]{o.x() + b.plot().minX() + CityPlan.PLOT / 2, o.z() + b.plot().minZ() + CityPlan.PLOT / 2}).toList();
     }
 
+    /** What its haulers bring. The spice is halved as the colony's own is while its star is newly won by war ({@link Outposts#unrest}). */
     private static HaulRules.Haul haul(MinecraftServer server, Outpost o, List<int[]> vents, boolean mineral, int made) {
         Yard y = Data.get(server).of(o);
         var fleet = VehicleSavedData.get(server).fleet(o.town());
-        return HaulRules.haul(y.all().entrySet().stream().filter(e -> fleet.containsKey(e.getKey())).filter(e -> {
+        HaulRules.Haul all = HaulRules.haul(y.all().entrySet().stream().filter(e -> fleet.containsKey(e.getKey())).filter(e -> {
             VehicleEntity v = Vehicles.find(server, o.town(), e.getKey());
             return v == null || !v.knockedOut();
         }).map(e -> new HaulRules.Hauler(e.getValue().job(), e.getValue().slots())).toList(), HaulRules.free(vents, works(o), o.x(), o.z()).size(), mineral, made);
+        return new HaulRules.Haul(halved(server, o, all.spice()), all.minerals());
     }
+
+    private static int halved(MinecraftServer server, Outpost o, int spice) { return spice > 0 && Outposts.unrest(server, o) > 0 ? StarWar.half(spice) : spice; }
 
     /**
      * A dawn at a colony: what was being built is ready, and its haulers come in. Nothing moves while the whole town is away.
      *
      * @param vents   the planet's spice vents, none where it grows no spice
      * @param mineral whether it has a mineral of its own
-     * @param made    the spice the colony makes itself a dawn
+     * @param made    the spice the colony makes itself a dawn, before a newly won star halves it
      */
     public static HaulRules.Haul dawn(MinecraftServer server, Outpost o, String colony, List<int[]> vents, boolean mineral, int made, boolean online) {
         Data data = Data.get(server);
@@ -578,7 +584,7 @@ public final class ColonyVehicles {
         t.putInt("Spice", h.spice());
         t.putInt("Minerals", h.minerals());
         t.putInt("Defends", turrets(p.server, o));
-        t.putInt("SpiceMost", HaulRules.spiceMost(made));
+        t.putInt("SpiceMost", halved(p.server, o, HaulRules.spiceMost(made)));
         t.putInt("Vents", HaulRules.free(vents, works(o), o.x(), o.z()).size());
         t.putBoolean("Mineral", mineral);
         return t;
