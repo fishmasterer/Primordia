@@ -132,6 +132,14 @@ public final class Sickness {
         return Math.floorMod(h, (long) ONE_IN * Math.max(1, rarer)) == 0;
     }
 
+    /**
+     * Whether a planet with this many full rows of plants and animals ({@link FoodWeb}) keeps well on a dawn that would have
+     * made it sick: never with one row or none, every second time with two, always with three.
+     */
+    public static boolean keepsWell(long seed, String planet, long day, int rows) {
+        return rows >= FoodWeb.ROWS || rows == FoodWeb.ROWS - 1 && (SpiceRules.mix(seed ^ SpiceRules.mix(planet.hashCode() * 31L + day)) & 1) == 0;
+    }
+
     /** One from a list, picked the same each time for this team and day. */
     public static <T> Optional<T> pick(long seed, String team, long day, List<T> from) {
         if (from.isEmpty()) return Optional.empty();
