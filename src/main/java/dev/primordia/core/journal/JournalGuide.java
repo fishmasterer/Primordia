@@ -23,7 +23,7 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "jump", "swaphands", "evade", "style", "orders", "party", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "mark", "look", "cut", "boost", "giveup", "team", "skills", "heavy", "burrow", "testmenu");
+            "sneak", "jump", "swaphands", "evade", "style", "orders", "party", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "mark", "hail", "look", "cut", "boost", "giveup", "team", "skills", "heavy", "burrow", "testmenu");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -250,7 +250,7 @@ public final class JournalGuide {
                     "In a town, citizens find their own work from the buildings you place (see Crews). Each tool on a job board asks for one more: a pickaxe for a Miner, who fills the Town Chests with stone, a note block for a Crier, who entertains the town.")),
             new Page("huts", "Huts", List.of(
                     "Pick a hut on the Totem's Huts page and click the ground where it should stand. It takes some food, and less if there are logs and stone in the Totem's stores or a chest beside it. A crafted Hut Stake does the same on foot.",
-                    "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA.",
+                    "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA. Kin with nothing to do then level the ground round it.",
                     "A Den makes room for 4 more members (2 Dens at most). From the second hut on, each one grows your tribe's land.",
                     "To move a hut, sneak and use an empty hand on it, twice. It comes down and you get its stake back, to place again for no food.",
                     "Members sleep in a Den's straw beds and mend overnight, eat at the Larder at dawn, rest at the Mender's Hut when hurt and drum at the Drum Circle for Strength. A Watch Post shoots at raiders and monsters, with your Guards at its foot.",
@@ -992,7 +992,7 @@ public final class JournalGuide {
                     "With a stunning part on, your bare blows and your pack's are held back while you are in social stance: half the damage, and they never kill. Giants, apexes and champions can't be knocked out.")),
             new Page("colonies", "Outposts", List.of(
                     "Your first landing on a planet teaches the Outpost Kit. Use it on the ground there, or on a Nest there, to found your town's colony. A new planet holds one, a Living one 3. Nest Builders are the first colonists. Ships charge there free.",
-                    "Place buildings on its plots with your Town Blueprint: 4 at first, then 6, 12 and 20 as the planet's level rises. A Workshop near a spice vent makes spice, more beside a House. A Temple cheers beside Houses and sulks beside a Workshop.",
+                    "Place buildings on its plots with your Town Blueprint: 4 at first, then 6, 12 and 20 as the planet's level rises. A Workshop near a spice vent makes spice, more beside a House. A Temple lifts the mood, more beside Houses.",
                     "Every dawn it sends goods to the chests by your Launch Pad. At the Outpost block, collect spice or pick a Trade Post to sell to. Raiders come while one of you is online: fly in and fight, or let two Watchtowers stop them.",
                     "DNA trains your colonists, at the Outpost block. The first training makes them 15% stronger, and they fight when a blight comes. The second makes it 30%, and they guard a colony nobody comes to as well as one more Watchtower.",
                     "A building you raise by hand on a free plot counts here too, as at home, and your town's own designs can be built. One of your heroes can govern the colony, chosen under its plots at the Outpost block: their Providing brings more spice.",
@@ -1011,7 +1011,7 @@ public final class JournalGuide {
             new Page("sickness", "Sick planets", List.of(
                     "Once your town has an outpost, or you have landed on 3 planets, one in your reach may fall sick: one of its species turns ill. The galaxy map marks its star. You have 4 days to cure it, counting only days someone of your town plays.",
                     "Fly there and destroy 6 sick creatures with the ship's weapons. They roam in herds, named Sick and coughing green. One taken up in the Lift beam counts too, but it dies in the beam. Kill more than 4 healthy ones and it fails.",
-                    "Cure it for DNA and [money], and the empire that holds the star thinks better of your town. Fail, and the species is gone from that planet, the empire thinks less of you, and your colony world there drops a level.")),
+                    "Cure it for DNA and [money], and the star's empire likes your town more. Fail, and the species is gone there, the empire likes you less, and a colony world drops a level. 3 full food web rows prevent it.")),
             new Page("planet_tools", "Planet tools", List.of(
                     "From rank 3 a ship can carry tools that change a planet from above. Fit them on its belt in the Shipyard, fly over the planet and use them. None of them touches what anyone built or claimed.",
                     "The Cloud seeder and Vaporiser push a planet's air up or down by 4, the Ember strike and Frost comet its heat, and the Rain bringer and Dry wind its water. Your team can push each gauge once a day, and life still has to hold it.",
@@ -1033,7 +1033,9 @@ public final class JournalGuide {
             new Page("empires", "Spice and Trade Posts", List.of(
                     "Every planet grows a spice. Your colony gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
                     "Each post buys three spices, never its own, and refuses the rest. Which three, and what each pays, changes every day, and prices drop as you sell. The first sale of each spice pays DNA.",
-                    "Many empires share the galaxy, each with its own temper and stars. Gifts of spice raise your standing with one. Talk to its envoy, or hail it from the galaxy map, for trade, jobs and treaties.")),
+                    "Many empires share the galaxy, each with its own temper and stars. Gifts of spice raise your standing with one. Talk to its envoy, or hail it from the galaxy map, for trade, jobs and treaties.",
+                    "Freighters carry spice between empires' stars. In space, fly up to one and press [key:hail] to buy from it, ask where it is bound or hear news. Where a load lands the price drops. Where one is lost, the post pays more.",
+                    "Raiders may find a freighter while you are at its star. Beat them and its empire thinks better of you. You can rob one too, once it is alone and badly hurt, but its empire won't forget it.")),
             new Page("hailing", "Talking with empires", List.of(
                     "At a star an empire holds, press Hail on the galaxy map. Its envoy at a Trade Post opens the same talk. The first of your town to speak to an empire makes first contact, and is named there.",
                     "The first time, choose how to greet them: friendly, proud or plain. Each kind of empire takes it its own way. The speaker's mood shows in its eyes, how it stands and what it says.",

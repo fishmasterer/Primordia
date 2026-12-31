@@ -38,6 +38,7 @@ import java.util.Set;
  * @param power  its share of the Power bar, in tenths
  * @param voice  loyalty a day it brings where the vehicle is parked, on top of a mast's
  * @param armour the hundredths of a hit it takes off on the side it faces, or 0
+ * @param climb  how high a bank it gets a vehicle up, in blocks: 1 for anything that rolls, more for what is big or long
  * @param bed    whether cargo can stand on it
  * @param onBed  whether it has to stand on one
  * @param ways   how it may be turned
@@ -46,9 +47,9 @@ import java.util.Set;
  */
 public record VehiclePartSpec(Group group, String is, String kin, int hull, int seats, int cargo, boolean deck, int floats, int carry, int top, double rough,
                               boolean rail, boolean bore, Work work, Comfort comfort, boolean step, int wing, int bag, boolean burner, int turn, int pull, boolean driven, boolean row, int sail, int power,
-                              int voice, int armour, boolean bed, boolean onBed, Ways ways, boolean soft, Set<VehiclePart.Domain> on) {
+                              int voice, int armour, int climb, boolean bed, boolean onBed, Ways ways, boolean soft, Set<VehiclePart.Domain> on) {
     private static final Set<String> KEYS = Set.of("group", "is", "kin", "hull", "seats", "cargo", "deck", "float", "carry", "top", "rough", "rail", "bore", "work", "comfort", "step", "wing", "bag", "burner",
-            "turn", "pull", "driven", "row", "sail", "power", "voice", "armour", "bed", "on_bed", "ways", "soft", "on");
+            "turn", "pull", "driven", "row", "sail", "power", "voice", "armour", "climb", "bed", "on_bed", "ways", "soft", "on");
 
     /** The editor's lists of parts, in order. */
     public enum Group {
@@ -95,7 +96,7 @@ public record VehiclePartSpec(Group group, String is, String kin, int hull, int 
                 number(o, "hull"), number(o, "seats"), number(o, "cargo"), flag(o, "deck"), number(o, "float"), number(o, "carry"), number(o, "top"),
                 o.has("rough") ? o.get("rough").getAsDouble() : 1, flag(o, "rail"), flag(o, "bore"), o.has("work") ? named(Work.values(), o.get("work").getAsString(), "a work") : null,
                 o.has("comfort") ? named(Comfort.values(), o.get("comfort").getAsString(), "a comfort") : null, flag(o, "step"), number(o, "wing"), number(o, "bag"), flag(o, "burner"), number(o, "turn"), number(o, "pull"),
-                flag(o, "driven"), flag(o, "row"), number(o, "sail"), number(o, "power"), number(o, "voice"), armour, flag(o, "bed"), flag(o, "on_bed"),
+                flag(o, "driven"), flag(o, "row"), number(o, "sail"), number(o, "power"), number(o, "voice"), armour, Math.max(1, number(o, "climb")), flag(o, "bed"), flag(o, "on_bed"),
                 o.has("ways") ? named(Ways.values(), o.get("ways").getAsString(), "a way") : Ways.ANY, flag(o, "soft"), Set.copyOf(on));
     }
 

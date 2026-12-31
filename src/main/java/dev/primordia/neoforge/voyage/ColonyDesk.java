@@ -146,8 +146,8 @@ public final class ColonyDesk {
         t.putInt("Turret", UberTurrets.of(server, o).isPresent() ? 0 : dev.primordia.core.voyage.EmpireRules.UBER_TURRET);
         t.putBoolean("Awake", Climates.awake(server, o));
         t.putInt("Colonies", Climates.colonies(server, o.planet()).size());
-        t.putInt("Cheer", ColonyRules.cheer(o, Outposts.more(server, o)));
-        t.putInt("Lots", ColonyRules.made(o, stage, Climates.flooded(server, o), Outposts.more(server, o)));
+        ColonyMoods.screen(server, o, t);
+        t.putInt("Lots", ColonyRules.made(o, stage, Climates.flooded(server, o), ColonyMoods.of(server, o)));
         t.putInt("Waiting", o.waiting());
         t.putInt("Store", ColonyRules.store(o));
         t.putInt("Carries", ColonyRules.carries(o, Outposts.shipLots(server, o)));

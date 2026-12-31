@@ -20,7 +20,7 @@ import java.util.List;
 public class ActionWheelScreen extends Screen implements PadWheel {
     static final int RING = 72, DEAD = 18, DISC = RING + 17;
 
-    enum Action { JOURNAL, STANCE, STYLE, HEAVY, APEX_MOVE, CHANGE_MOVE, EVADE, SHIP_POWER, PARTY, TEAM, ORDERS, CAMERA, MAP, CUT, SEAT, INSIDE, DOCK, BELT, DARK, SLEEP, COOK, CRAFT }
+    enum Action { JOURNAL, STANCE, STYLE, HEAVY, APEX_MOVE, CHANGE_MOVE, EVADE, SHIP_POWER, PARTY, TEAM, ORDERS, CAMERA, MAP, CUT, SEAT, INSIDE, DOCK, HAIL, BELT, DARK, SLEEP, COOK, CRAFT }
 
     private final List<Action> entries = new ArrayList<>();
     private final PadWheel.Aim aim = new PadWheel.Aim();
@@ -57,6 +57,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
         else entries.add(Action.SEAT); // the owner has the helm and stays there
         entries.add(Action.INSIDE);
         if (ShipPowerClient.pilot()) entries.add(Action.DOCK);
+        if (ShipPowerClient.pilot() && DeepClient.freighterNear()) entries.add(Action.HAIL);
         if (BeltClient.crewing()) entries.add(Action.BELT);
     }
 
@@ -123,6 +124,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
             case SEAT -> g.renderItem(new ItemStack(Items.SADDLE), x, y);
             case INSIDE -> g.renderItem(new ItemStack(Items.IRON_DOOR), x, y);
             case DOCK -> g.renderItem(new ItemStack(Items.LEAD), x, y);
+            case HAIL -> g.renderItem(new ItemStack(Items.BELL), x, y);
             case DARK -> g.renderItem(new ItemStack(Items.LANTERN), x, y);
             case BELT -> g.renderItem(new ItemStack(Items.IRON_PICKAXE), x, y);
             case STANCE -> Tidepool.glyph(g, ClientState.socialStance ? "stance_combat" : "stance_social", x, y);
@@ -242,6 +244,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
             case SEAT -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.VoyagePayloads.NextSeat());
             case INSIDE -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.VoyagePayloads.GoInside());
             case DOCK -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.VoyagePayloads.AskDock());
+            case HAIL -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.ShipHails.Ask());
             case BELT -> BeltClient.swap();
             case DARK -> WalkClient.darken();
         }

@@ -136,6 +136,8 @@ crew does the Shaper's Hall's landshaping: `docs/landshaping.md`. Ships and town
 
 In-world ways beside the Tribe and Civilization screens (an egg on the Totem, tools on kin, a crafted Hut Stake, items on the Hall, a cake for a party) and hand-built buildings that count as town buildings: `docs/in-world-actions.md`. A screen button and its in-world way go through the same code and price.
 
+The Crossing board on the galaxy map says what the trip to the Kiln would be like now (`docs/crossing.md`): whoever changes a rule of that trip changes its line.
+
 Captain's gear (`docs/captains-gear.md`) is worn on foot in three slots beside armour; weapons on foot are body parts.
 
 Weapons for the arms (`docs/weapon-parts.md`, `core/weapon`, `neoforge/weapon`) are made of four pieces in the editor's Shape view (`client/editor/ShapeScreen`),
