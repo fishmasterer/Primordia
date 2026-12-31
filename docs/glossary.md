@@ -336,6 +336,8 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Hulk | A beaten ship left adrift, to claim or strip | derelict (that is the event), wreck |
 | Salvage; Claim, Strip | What you do with a hulk: keep it as a ship, crippled until a pad mends it, or take it apart to learn a module | loot, dismantle |
 | Boarding; Prize | Going aboard an adrift AI ship, whose rooms are drawn in a hostile plot while it lasts; the ship being boarded | raid, capture |
+| Deckhand; Bulwark; Marksman; Engineer; Honour guard; Captain | The crew of a prize, by what each does in the fight | guard, mob, boss |
+| Prize; Strongbox | A ship taken by boarding, to sell, keep or strip; the captain's money, shared by those aboard at the end | loot ship |
 | Adrift; Terms | An AI ship with its engines out and its shield empty: it stops and waits, and will hand over its strongbox and half its cargo for passage | disabled, surrender |
 | Strike colours | An AI ship that is beaten stops fighting and will hear terms | surrender, yield |
 | Strongbox | The money a ship carries. Shot down, it sometimes breaks open and pays a third; taken whole, it pays all | loot box, chest |
@@ -407,7 +409,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Phase | A part of a giant's, apex's or city governor's fight, started by a roar that throws everyone back. Code and docs only | stage (that is a game stage), form |
 | Champion | A rival chief or governor who has been struck: it fights as a boss, in its camp or by its bell. One you befriend, trade with or have won is never one | captain, mini-boss, elite |
 | Last stand | A besieged city's governor by its bell, with two honour guards, once the square is taken | final phase, boss room |
-| Yield | What a city's governor does at a quarter of its health: it stops fighting, and nobody dies | surrender, die |
+| Yield | What a city's governor does at a quarter of its health, and a prize's captain and beaten crew: they stop fighting, and nobody dies | surrender, die |
 | Pact (with a city) | A rival city and your town standing together against a third city: it pays your fund and goes to war | alliance (that is between towns, tribes and empires) |
 | Treaty | What a pact leaves between your town and a rival city: neither raids the other and it sends no relief against you, until one is broken | truce |
 | Alliance | Two rival civilizations that fear the same or another strong neighbour and stand together. Each is the other's ally, and goes to war for it when it is attacked | pact, treaty |
