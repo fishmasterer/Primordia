@@ -60,7 +60,13 @@ have to be 18 blocks apart, or both would serve it at one spot, and each needs r
   foot use (`WayPlan`, 64 blocks at a time), and by the town's roads on a long way. A gate or a bridge over its own height is no wall. A boat plans the same way
   over the water it floats on. So does a crew that follows you. With no way known it drives straight, backs off and tries beside what it met (`Detour`),
   and it stops before a drop. The finder knows only the vehicle and where that is to go, so rival nations' vehicles can use it too.
-- Crews never fly: one that can is driven on the ground, and takes no orders in the air. A land vehicle can't cross more than 128 blocks of open sea. A boat goes only to a city the sea comes near.
+- **A crew flies what can fly** (`Flier`, with the pure rules in `AirPilot`). It takes off for a place 24 blocks away or more in a balloon and 64 in
+  a plane, and drives to a nearer one. It keeps 6 blocks (a balloon) or 14 (a plane) over the highest ground ahead: a balloon climbs before a cliff, and a
+  plane circles up until it is over. It goes round shut skies the short way. For a place under one, as every walled city is, it lands just outside and
+  drives in. It obeys the same rules as a player (`AirRules`): a plane needs a road or water to take off from, and nothing takes off in a storm. A crew
+  that follows you flies when you do, and when you are far ahead. One whose order ends in the air comes down where it is. It takes orders in the air, but
+  nobody climbs down there. Seas are no bar to it, and unseen it takes as long as the way takes at its speed in the air. It counts as there only once it has landed.
+- A land vehicle can't cross more than 128 blocks of open sea. A boat goes only to a city the sea comes near.
 - **Nothing moves while no member of the town is on.**
 - On the way, preaching, or at a wellspring, a vehicle keeps its own chunk loaded with a ticket. `VehicleSavedData` keeps
   where such vehicles are (`Out`), so they are loaded and go on after a restart. The most there can be is the town's limit.
