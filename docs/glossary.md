@@ -350,6 +350,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Spice vent | Where a planet's spice comes out of the ground; a Works within 48 blocks makes spice | geyser |
 | Works, Hall, Turret | What a Workshop, a Temple and a Watchtower are called at a colony (a town's own Works is another building, with no use there) | factory, entertainment |
 | Cheer (of a colony) | How its Halls feel about their neighbours; below 0 the colony makes half | happiness, morale |
+| Hauler (at a colony) | A vehicle with a hold, built at a colony, that brings it spice or minerals each dawn. The Hauler with a capital is a ship | truck, miner |
 | Post (soldiers to a colony) | To send soldiers of the garrison to stand guard at a colony, and what they are while there. A Guard Post is a building at home | station, deploy, assign |
 | Uber Turret | Spore's: the big gun bought for a colony, which no raid gets past. One a colony | great gun, super turret |
 | Interceptor, Guard, Merchant (an empire's ships) | **Interceptors** rise to meet an enemy at an empire's star; its planets' **Guards** circle and defend them; **Merchants** fly unarmed between its planets | patrol, police, trader |

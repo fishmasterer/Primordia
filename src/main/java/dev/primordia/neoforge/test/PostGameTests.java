@@ -89,7 +89,7 @@ public final class PostGameTests {
         String id = moon.id().dimension();
         Outpost o = Outpost.found(at.town().id(), id, id, 0, 100, 0, 1);
         Voyage.Data.get(server).putOutpost(o);
-        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) level.setChunkForced(x, z, true);
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) level.setChunkForced(x, z, true);
         BlockPos.betweenClosed(-8, 99, -8, 8, 99, 8).forEach(b -> level.setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()));
         BlockPos.betweenClosed(-8, 100, -8, 8, 106, 8).forEach(b -> level.setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));
         level.setBlockAndUpdate(new BlockPos(0, 100, 0), Outposts.OUTPOST.get().defaultBlockState());
@@ -289,5 +289,63 @@ public final class PostGameTests {
             s.end(helper);
         }
         helper.succeed();
+    }
+
+    /** A colony's Works builds a saved design by the next dawn; it hauls, stays the town's, and never leaves its planet. */
+    @GameTest(template = "floor", batch = "colony_posts", timeoutTicks = 1200)
+    public static void aColonyBuildsAVehicleThatHauls(GameTestHelper helper) {
+        Scene s = scene(helper, "Haulmoor", 76);
+        MinecraftServer server = s.server();
+        ServerPlayer p = s.at.p();
+        BlockPos block = new BlockPos(0, 100, 0);
+        var fleet = dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(server);
+        try {
+            var design = dev.primordia.core.civ.vehicle.VehicleDesign.starter(dev.primordia.neoforge.civ.vehicle.Vehicles.speciesLooks(p)).withName("Dust hauler");
+            var saved = fleet.keep(p.getUUID(), dev.primordia.neoforge.civ.vehicle.VehicleSavedData.entry(design, "", p.getUUID(), 1)).orElseThrow();
+            helper.assertFalse(ColonyDesk.act(p, block, "build", saved.id().toString()), "No Works, no vehicle");
+            var plot = dev.primordia.core.civ.CityPlan.plots(dev.primordia.core.voyage.ColonyRules.RINGS).getFirst();
+            Voyage.Data.get(server).putOutpost(s.colony.add(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.WORKSHOP, plot, UUID.randomUUID(), true)));
+            s.at.fund(100_000);
+            helper.assertFalse(ColonyDesk.act(p, block, "build", saved.id().toString()), "Nothing to build it from");
+            s.level.setBlockAndUpdate(new BlockPos(3, 100, 3), net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState());
+            var barrel = (net.minecraft.world.Container) s.level.getBlockEntity(new BlockPos(3, 100, 3));
+            int slot = 0;
+            for (var e : dev.primordia.core.civ.vehicle.VehicleRules.cost(design).entrySet())
+                for (int left = e.getValue(); left > 0; left -= 64) barrel.setItem(slot++, new ItemStack(dev.primordia.neoforge.civ.vehicle.Vehicles.representative(e.getKey()), Math.min(64, left)));
+            helper.assertTrue(ColonyDesk.act(p, block, "build", saved.id().toString()), "The Works begins it");
+            helper.assertTrue(barrel.isEmpty() && dev.primordia.neoforge.money.Money.fund(server, s.colony.town()) < 100_000, "paid from the barrel and the fund");
+            helper.assertFalse(ColonyDesk.act(p, block, "build", saved.id().toString()), "One at a time");
+            helper.assertTrue(dev.primordia.neoforge.civ.vehicle.ColonyVehicles.forTestsSaved(server), "Saved while it is built");
+            helper.assertTrue(PostHints.goal(p).isEmpty(), "Nothing asks for what is under way");
+            s.dawn();
+            helper.assertTrue(Journals.get(p).hasLearned("page:" + PostHints.VEHICLES), "It is brought in once there is a Works");
+        } catch (RuntimeException | Error e) {
+            s.end(helper);
+            throw e;
+        }
+        helper.startSequence().thenWaitUntil(() -> {
+            Outposts.forTestsTick(server);
+            helper.assertTrue(fleet.fleet(s.colony.town()).size() == 1, "It stands at the colony");
+        }).thenExecute(() -> {
+            try {
+                UUID id = fleet.fleet(s.colony.town()).keySet().iterator().next();
+                var v = (dev.primordia.neoforge.civ.vehicle.VehicleEntity) s.level.getEntity(id);
+                helper.assertTrue(v != null && s.colony.town().equals(v.town()) && v.holdSlots() > 0, "The town's, with a hold");
+                var tab = ColonyDesk.screen(p, s.colony).getCompound("Vehicles");
+                int brings = tab.getList("Here", 10).getCompound(0).getInt("Brings");
+                helper.assertTrue(brings > 0 && tab.getInt("Spice") == (tab.getInt("Vents") > 0 ? brings : 0), "The tab says what it brings: " + tab);
+                Empires.forTestsStored(server, s.colony, 0);
+                int dug = s.spice();
+                s.dawn();
+                helper.assertTrue(s.spice() - dug == tab.getInt("Spice"), "Spice in the store: " + s.spice());
+                helper.assertTrue(ColonyDesk.act(p, block, "haul", id.toString()) && ColonyDesk.screen(p, s.colony).getCompound("Vehicles").getInt("Spice") == 0, "Sent for minerals instead");
+                helper.assertTrue(dev.primordia.neoforge.civ.vehicle.ColonyVehicles.forTestsSaved(server), "Saved");
+                v.discard();
+                fleet.removeVehicle(s.colony.town(), id);
+                helper.assertTrue(ColonyDesk.screen(p, s.colony).getCompound("Vehicles").getList("Here", 10).isEmpty(), "Gone, it hauls nothing");
+            } finally {
+                s.end(helper);
+            }
+        }).thenSucceed();
     }
 }

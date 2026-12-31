@@ -777,7 +777,7 @@ public final class Vehicles {
     }
 
     /** Keeps the town's count of each kind of vehicle: a refit may change what one is for, and one from an older world shows what it goes on. */
-    private static void noteJob(ServerLevel level, VehicleEntity v) {
+    static void noteJob(ServerLevel level, VehicleEntity v) {
         if (v.keeper() == null) return;
         VehicleSavedData data = VehicleSavedData.get(level.getServer());
         if (v.owner() != null) data.keepsOwn(v.owner());
