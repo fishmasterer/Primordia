@@ -64,6 +64,11 @@ def nailed(base, tone=0.4, colours=DARK):
     return m
 
 
+def leather(c):
+    c.tag = "dark"
+    return special(c)
+
+
 def hoof(s, x, w, yaw, high=5, long=6, tag="dark"):
     """Half of a cloven hoof: a wall that slopes back from a long toe to the pastern."""
     at = dict(rot=(0, yaw, 0), pivot=(x, 0, 1)); j = 0.02 * (x > 0); b = s.bone("hoof_" + "ab"[x > 0], "ik_foot", (x, 0, 1.4))
@@ -79,8 +84,8 @@ def leg_walker():
     s = leg("leg_walker", dyed(limb("scales", 41, 1, joined=True), band, D), (6, 13, 7), (4, 13, 4)); n = s.knee
     hip(s, 7, 9); s.box("ik_lower", (-2.5, n - 3, -2.6), (5, 5, 5)); s.box("ik_lower", (-1.5, n - 8, 0.7), (3, 7, 2), "shin")
     s.box("ik_foot", (-2.5, 0, -2.4), (5, 6, 5), "foot"); s.box("ik_foot", (-3, 0.04, -4), (6, 3, 6), "foot")
-    run(s, (-1.2, 0.05, -3), 5, [(3, 3, 4), (3, 2, 3), (2, 2, 2, 0, 0, "horn")])
-    run(s, (1.7, 0.06, -2.6), -20, [(3, 3, 3), (2, 2, 3), (1, 1, 2, 0, 0, "horn")])
+    run(s, (-1.2, 0.05, -3), 5, [(3, 3, 6), (2, 2, 2, 0, 0, "horn")])
+    run(s, (1.7, 0.06, -2.6), -20, [(2, 3, 5), (1, 1, 2, 0, 0, "horn")])
     run(s, (0, 1.4, 2), 180, [(2, 2, 2), (1, 1, 2, 0, -20, "horn")], joint="prop")
     leg_done(s, 1.15); grain("leg_walker")
 
@@ -89,10 +94,10 @@ def leg_ape():
     """An ape's hind leg on a foot like a hand: a broad leathery sole under shaggy hair, three thick toes with flat nails, and a big toe
     that stands away to grip."""
     s = leg("leg_ape", limb("fur", 42, 0.6, joined=True), (7, 9, 9), (6, 8, 7)); n = s.knee
-    haunch(s, 9, 10); s.box("ik_lower", (-3.4, n - 5, -3.9), (7, 6, 8)); sole = nailed(special)
-    s.box("ik_foot", (-3.5, 0, -3), (7, 5, 7), "foot"); s.box("ik_foot", (-3.8, 0.04, -5.4), (8, 3, 10), "dark"); s.box("ik_foot", (-3, 2.6, -4.6), (6, 2, 4), "foot", rot=(14, 0, 0), pivot=(0, 3, -1))
-    for x, a, l in ((-1.6, 5, 3), (1, -3, 3), (3.1, -11, 2)): run(s, (x, 0.06 + x * 0.01, -5), a, [(2, 3, l), (2, 2, 2, 0, 0, sole)], "dark")
-    run(s, (-2.6, 0.12, -0.6), 48, [(3, 3, 5), (3, 2, 2, -14, 0, sole)], "dark")
+    haunch(s, 9, 10); s.box("ik_lower", (-3.4, n - 5, -3.9), (7, 6, 8)); sole = nailed(leather)
+    s.box("ik_foot", (-3.5, 0, -3), (7, 5, 7), "foot"); s.box("ik_foot", (-3.8, 0.04, -5.4), (8, 3, 10), "dark")
+    for x, a, l in ((-1.6, 5, 3), (1, -3, 3), (3.1, -11, 2)): run(s, (x, 0.06 + x * 0.01, -5), a, [(2, 3, l + 1, 0, 0, sole)])
+    run(s, (-2.6, 0.12, -0.6), 48, [(3, 3, 6, 0, 0, sole)])
     leg_done(s, 0.8); grain("leg_ape")
 
 
@@ -100,9 +105,9 @@ def leg_monkey():
     """A climber's leg on a long grasping foot: a furred heel, a dark palm, three round-ended toes and a thumb."""
     s = leg("leg_monkey", limb("fur", 43, 0.6, joined=True), (5, 8, 6), (3, 8, 3)); n = s.knee
     haunch(s, 6, 8); s.box("ik_lower", (-2, n - 3, -2.3), (4, 5, 4))
-    s.box("ik_foot", (-2, 0, -1.6), (4, 4, 4), "foot"); s.box("ik_foot", (-2.5, 0.04, -5), (5, 2, 8), "dark"); s.box("ik_foot", (-2, 1.5, -4), (4, 2, 4), "foot", rot=(16, 0, 0), pivot=(0, 1.6, -1)); sole = nailed(special)
-    for x, a, l in ((-1.1, 7, 3), (0.9, -4, 3), (2.2, -17, 2)): run(s, (x, 0.05 + 0.01 * x, -4.4), a, [(2, 2, l), (2, 2, 2, 0, 0, sole)], "dark")
-    run(s, (-1.7, 0.1, -0.8), 52, [(2, 2, 4), (2, 2, 2, -16, 0, sole)], "dark")
+    s.box("ik_foot", (-2, 0, -1.6), (4, 4, 4), "foot"); s.box("ik_foot", (-2.5, 0.04, -5), (5, 2, 8), "dark"); sole = nailed(leather)
+    for x, a, l in ((-1.1, 7, 3), (0.9, -4, 3), (2.2, -17, 2)): run(s, (x, 0.05 + 0.01 * x, -4.4), a, [(2, 2, l + 1, 0, 0, sole)])
+    run(s, (-1.7, 0.1, -0.8), 52, [(2, 2, 6, 0, 0, sole)])
     leg_done(s, 0.7); grain("leg_monkey")
 
 
@@ -127,24 +132,20 @@ def leg_browser():
 
 
 def leg_hopper():
-    """A spring: a great haunch, a thin shank, and a kangaroo's foot: a long padded sole, one great toe with a nail to push off from, and a
-    small toe on each side."""
+    """A spring: a great haunch, a thin shank, and a kangaroo's foot: one long clean sole and two long toes to push off from."""
     s = leg("leg_hopper", dyed(limb("fur", 46, 0.5, joined=True), lambda c: on_foot(c), A), (6, 10, 10), (3, 12, 3)); n = s.knee
     haunch(s, 7, 12, 0.6); s.box("ik_lower", (-2, n - 3, -2.6), (4, 5, 5)); s.box("ik_lower", (-1, n - 9, 0.8), (2, 8, 2), "shin")
-    s.box("ik_foot", (-2, 0, -1.6), (4, 4, 5), "foot"); s.box("ik_foot", (-2.5, 0.04, -6.6), (5, 2, 9), "foot"); s.box("ik_foot", (-1.98, 1.6, -5.8), (4, 2, 6), "foot", rot=(9, 0, 0), pivot=(0, 2, 0))
-    run(s, (0.1, 0.05, -6), 0, [(3, 3, 3), (3, 2, 3), (2, 2, 2, 0, 0, "claw"), (1, 1, 1, 0, 0, "claw")])
-    for x, a in ((-2, 12), (2.2, -12)): run(s, (x, 0.08 + 0.01 * x, -5), a, [(2, 2, 3), (1, 1, 2, 0, 0, "claw")])
+    s.box("ik_foot", (-2, 0, -1.6), (4, 5, 5), "foot"); s.box("ik_foot", (-2.5, 0.04, -7), (5, 3, 10), "foot")
+    for x, a, l in ((-1.35, 3, 4), (1.35, -3, 4)): run(s, (x, 0.05 + 0.004 * a, -6.4), a, [(2, 2, l), (1, 1, 2, 0, 0, "claw")])
     leg_done(s, 1.0); grain("leg_hopper")
 
 
 def leg_prowler():
-    """A great cat's leg: a deep haunch, a lean shank, and a broad round paw of four knuckled toes with hooked claws and a dew claw."""
+    """A great cat's leg: a deep haunch, a lean shank, and one big round paw: three plump toes, each a single shape, with short claws."""
     s = leg("leg_prowler", dyed(limb("fur", 47, 0.6, joined=True), lambda c: low(c) or c.tag == "skin" and abs(c.n[1]) < 0.5 and fl(c.y + c.z * 0.5) % 7 in (0, 1) and c.n[0] > 0.5 and c.z > -1 + hash2(fl(c.y + c.z * 0.5) // 7, 47) * 3, D), (5, 10, 8), (3, 12, 3)); n = s.knee
     hip(s, 6, 9); s.box("ik_lower", (-2, n - 3, -1.4), (4, 5, 4))
-    s.box("ik_foot", (-2.5, 0, -2.2), (5, 5, 5), "foot"); s.box("ik_foot", (-3.5, 0.04, -4), (7, 3, 6), "foot"); s.box("ik_foot", (-3, 2, -3.6), (6, 2, 4), "foot", rot=(12, 0, 0), pivot=(0, 2.4, -1))
-    for x, a, z in ((-2.7, 9, -3), (-0.92, 3, -3.9), (0.92, -3, -3.86), (2.7, -9, -2.96)):
-        run(s, (x, 0.05 + 0.004 * a, z), a, [(2, 3, 2), (2, 2, 2), (1, 1, 2, 0, -4, "horn")])
-    run(s, (-2.6, 2.4, -0.6), 14, [(1, 2, 2), (1, 1, 2, 0, -25, "horn")], joint="spur")
+    s.box("ik_foot", (-2, 0, -2), (4, 6, 4), "foot"); s.box("ik_foot", (-3.5, 0.04, -3.6), (7, 4, 7), "foot")
+    for x, a, z in ((-2.6, 8, -3), (0, 0, -3.4), (2.6, -8, -2.98)): run(s, (x, 0.05 + 0.004 * a, z), a, [(3, 4, 3), (1, 1, 2, 0, 0, "horn")])
     leg_done(s, 1.0); grain("leg_prowler")
 
 
@@ -157,25 +158,24 @@ def leg_raptor():
     s.plane("ik_upper", (0, -13, 2.6), (0, 11, 7), quills(7, 11, [(0, 10, -30, 6, 2.6, -34), (0, 7.4, -44, 6, 2.6, -26), (0, 5, -58, 5, 2.6, -20)], tip="d", at=0.5), FR)
     s.box("ik_lower", (-2, n - 3, -2.2), (4, 5, 4)); s.box("ik_lower", (-1.52, n - 12, -2.04), (3, 10, 1), mat=bare)
     s.box("ik_foot", (-2, 0, -2), (4, 6, 4), mat=bare); s.box("ik_foot", (-2.5, 0.04, -3.4), (5, 3, 5), "foot")
-    for x, a, l in ((-1.6, 24, 3), (0, 0, 4), (1.6, -24, 3)): run(s, (x, 0.05 + 0.002 * a, -2.4), a, [(3, 3, l), (2, 2, 3), (2, 2, 2, 0, 0, "horn"), (1, 1, 2, 0, 0, "horn")])
+    for x, a, l in ((-1.6, 24, 3), (0, 0, 4), (1.6, -24, 3)): run(s, (x, 0.05 + 0.002 * a, -2.4), a, [(3, 3, l + 2), (2, 2, 3, 0, 0, "horn")])
     run(s, (0, 0.6, 1.6), 180, [(2, 2, 2), (1, 1, 2, 0, -8, "horn")], joint="prop")
-    run(s, (-2.1, 2.2, -2), 16, [(2, 2, 3, 0, 22), (2, 2, 2, 0, 34, "claw"), (1, 2, 2, 0, -20, "claw"), (1, 1, 1, 0, -50, "claw")], joint="spur")
+    run(s, (-2.1, 2.2, -2), 16, [(2, 2, 3, 0, 24), (1, 2, 4, 0, -14, "claw")], joint="spur")
     leg_done(s, 1.15); grain("leg_raptor")
 
 
 def leg_pillar():
     """A column: as thick at the ankle as at the hip, a plate over the knee, and a round elephant's foot that spreads under the weight,
-    with five broad nails."""
+    with three broad nails."""
     s = leg("leg_pillar", limb("scales", 49, 0.5, joined=True), (9, 10, 9), (7, 9, 7)); n = s.knee
     haunch(s, 10, 11); s.box("ik_lower", (-4, n - 3, -4.6), (8, 5, 3), "mark"); s.box("ik_lower", (-3, n - 4.6, -4.2), (6, 3, 2), "mark")
-    s.box("ik_foot", (-4, 0, -4), (8, 5, 8), "foot"); s.box("ik_foot", (-5, 0.03, -3.5), (10, 3, 7), "foot"); s.box("ik_foot", (-3.5, 0.05, -5), (7, 3, 10), "foot")
-    s.box("ik_foot", (-4.02, 0.07, -4.02), (8, 3, 8), "foot", rot=(0, 45, 0), pivot=(0, 0, 0))
-    for x, z, a, w in ((0, -4.6, 0, 3), (-2.7, -4.3, 14, 2), (2.7, -4.3, -14, 2), (-4.4, -2.7, 52, 2), (4.4, -2.7, -52, 2)): run(s, (x, 0.09 + 0.01 * (x > 0), z), a, [(w, 2, 1, 0, 0, "horn")], joint=None)
+    s.box("ik_foot", (-4.5, 0, -4.5), (9, 5, 9), "foot")
+    for x, z, a in ((-3, -4.1, 0), (0, -4.3, 0), (3, -4.1, 0)): run(s, (x, 0.09, z), a, [(2, 2, 1, 0, 0, "horn")], joint=None)
     leg_done(s, 0.9); grain("leg_pillar")
 
 
 def leg_tentacle():
-    """A soft trunk of a leg that parts into five thick arms where it meets the ground, pale and suckered beneath, each curled up at its tip."""
+    """A soft trunk of a leg that parts into four thick arms where it meets the ground, pale and suckered beneath, each curled up at its tip."""
     def cup(base):
         def m(c):
             r = base(c)
@@ -185,9 +185,9 @@ def leg_tentacle():
         return m
     s = leg("leg_tentacle", cup(limb("smooth", 50, 0.3, joined=True)), (6, 10, 6), (5, 10, 5)); n = s.knee
     haunch(s, 8, 8); s.box("ik_lower", (-3, n - 3, -3), (6, 6, 6))
-    s.box("ik_foot", (-3, 0, -3), (6, 4, 6), "foot"); s.box("ik_foot", (-3.4, 0.03, -3.4), (7, 3, 7), "foot", rot=(0, 45, 0), pivot=(0, 0, 0))
-    for i, (a, t) in enumerate(((4, 14), (74, -20), (146, 18), (-140, -18), (-68, 20))):
-        r = math.radians(a); run(s, (-math.sin(r) * 2, 0.05 + 0.015 * i, -math.cos(r) * 2), a, [(3, 3, 4), (2, 2, 3, t, 0), (2, 2, 2, t, 28), (1, 1, 2, t, 62, "mark")], joint="arm")
+    s.box("ik_foot", (-3, 0, -3), (6, 4, 6), "foot")
+    for i, (a, t) in enumerate(((36, 12), (-36, -12), (140, 14), (-140, -14))):
+        r = math.radians(a); run(s, (-math.sin(r) * 2, 0.05 + 0.015 * i, -math.cos(r) * 2), a, [(3, 3, 5), (2, 2, 4, t, 24)], joint="arm")
     leg_done(s, 0.85); grain("leg_tentacle")
 
 
@@ -199,7 +199,7 @@ def leg_crawler():
     s.box("ik_upper", (-2.5, -7, -3.2), (5, 7, 6)); s.box("ik_lower", (-2.5, n - 3, -2.5), (5, 5, 5)); s.box("ik_lower", (-2, n - 8, -2), (4, 5, 4))
     s.box("ik_lower", (-1, n + 1, -1), (2, 4, 2), mat=shard, rot=(-14, 0, 0), pivot=(0, n + 1, 0))
     s.box("ik_foot", (-2, 0, -2), (4, 5, 4), "foot"); s.box("ik_foot", (-2.5, 1, -2.6), (5, 3, 5), "foot")
-    for x, a in ((-1.4, 20), (1.4, -20)): run(s, (x, 0.05 + 0.02 * (x > 0), -1.6), a, [(3, 3, 3), (2, 2, 3, -a * 1.1), (1, 1, 2, -a * 0.6, 0, "horn")])
+    for x, a in ((-1.4, 20), (1.4, -20)): run(s, (x, 0.05 + 0.02 * (x > 0), -1.6), a, [(3, 3, 4), (2, 2, 3, -a * 1.2, 0, "horn")])
     run(s, (0, 0.04, 1.4), 180, [(2, 2, 2), (1, 1, 2, 0, 0, "horn")], joint="prop")
     leg_done(s, 1.1, glow=True); grain("leg_crawler")
 
@@ -234,9 +234,9 @@ def abyssal_paddles():
     s = leg("abyssal_paddles", limb("smooth", 61, 0.6, joined=True), (6, 8, 6), (5, 8, 5)); n = s.knee
     haunch(s, 7, 8); s.box("ik_lower", (-3, n - 3, -3), (6, 5, 6)); s.box("ik_lower", (-1.5, n - 7, -2.8), (3, 5, 1), "belly")
     s.box("ik_foot", (-3, 0, -2.6), (6, 4, 6), "foot"); s.box("ik_foot", (-3.4, 0.03, -3.6), (7, 2, 6), "foot")
-    for i, a in enumerate((28, 0, -28)): run(s, (-math.sin(math.radians(a)) * 1.5, 0.08 + 0.02 * i, -1.6), a, [(3, 1, 4, 0, 0, web), (5, 1, 3, 0, 0, web), (6, 1, 2, 0, 0, web)], joint="web")
+    for i, a in enumerate((28, 0, -28)): run(s, (-math.sin(math.radians(a)) * 1.5, 0.08 + 0.02 * i, -1.6), a, [(4, 1, 4, 0, 0, web), (6, 1, 5, 0, 0, web)], joint="web")
     for i, (a, l) in enumerate(((44, 5), (14, 6), (-14, 6), (-44, 5))):
-        run(s, (-math.sin(math.radians(a)) * 2.2, 0.03 + 0.01 * i, -1.6 - math.cos(math.radians(a))), a, [(2, 2, l), (2, 2, 3, 0, 0, "belly"), (2, 2, 1, 0, 0, bead)])
+        run(s, (-math.sin(math.radians(a)) * 2.2, 0.03 + 0.01 * i, -1.6 - math.cos(math.radians(a))), a, [(2, 2, l, 0, 0, "belly"), (2, 2, 4, 0, 0, lambda c: bead(c) if c.n[2] < -0.5 else (c.tone + 0.6, A))])
     leg_done(s, 0.7, glow=True); grain("abyssal_paddles")
 
 
@@ -252,7 +252,7 @@ def aerial_talons():
     s.box("ik_lower", (-2, n - 2, -2), (4, 3, 4), mat=gold)
     s.box("ik_foot", (-2, 0, -2), (4, 5, 4), mat=gold); s.box("ik_foot", (-2.5, 0.04, -2.6), (5, 3, 5), mat=gold)
     for a, l in ((30, 3), (0, 4), (-30, 3), (180, 2)):
-        r = math.radians(a); run(s, (-math.sin(r) * 1.4, 0.05 + 0.0006 * a, -math.cos(r) * 1.6), a, [(2, 3, l, 0, 0, gold), (2, 2, 2, 0, 0, gold), (2, 2, 2, 0, 8, "claw"), (1, 1, 2, 0, -12, "claw")], joint="prop" if a == 180 else "toe")
+        r = math.radians(a); run(s, (-math.sin(r) * 1.4, 0.05 + 0.0006 * a, -math.cos(r) * 1.6), a, [(3, 3, l + 1, 0, 0, gold), (2, 2, 4, 0, 0, "claw")], joint="prop" if a == 180 else "toe")
     leg_done(s, 1.0); grain("aerial_talons")
 
 
@@ -291,8 +291,8 @@ def magma_treads(t):
     name = "magma_treads" + ("" if t == 1 else f"_{t}")
     s = leg(name, limb("smooth", 64, 0.8, joined=True), (6, 9, 6), (5, 9, 5)); n = s.knee
     haunch(s, 8, 9); s.box("ik_lower", (-3, n - 8, -3), (6, 7, 6), mat=crust(64, 0.02 if t < 3 else 0.09))
-    s.box("ik_foot", (-4, 0, -3.6), (8, 6, 8), mat=crust(65, 0.03)); s.box("ik_foot", (-4.6, 0.03, -3), (9, 4, 7), mat=crust(66, 0.02, foot=0.3)); s.box("ik_foot", (-3.6, 0.4, -4.4), (7, 2, 2), mat=ember)
-    for x, a in ((-3, 11), (0, 0), (3, -11)): run(s, (x, 0.05 + 0.002 * a, -3), a, [(3, 4, 2, 0, 0, crust(67, 0.02)), (3, 3, 2, 0, 0, crust(68, 0.02)), (2, 2, 1, 0, 0, crust(69, 0.02, foot=0.6))])
+    s.box("ik_foot", (-4, 0, -3.6), (8, 6, 8), mat=crust(65, 0.03)); s.box("ik_foot", (-3.6, 0.4, -4.4), (7, 2, 2), mat=ember)
+    for x, a in ((-3, 11), (0, 0), (3, -11)): run(s, (x, 0.05 + 0.002 * a, -3), a, [(3, 4, 4, 0, 0, crust(67, 0.02, foot=0.3))])
     if t >= 2:
         s.box("ik_lower", (-2.48, n - 6, -4.2), (5, 7, 2), mat=crust(69, 0.07, A))
         for x in (1, -1): run(s, (x * 4, 0.07 + 0.01 * x, -0.6), -x * 58, [(3, 3, 3, 0, 0, crust(70, 0.05)), (2, 2, 2, 0, 0, crust(71, 0.05))], joint="prop")
@@ -309,25 +309,23 @@ def scoria_striders():
     s = leg("scoria_striders", limb("scales", 74, 0.8, joined=True), (6, 9, 6), (5, 9, 5)); n = s.knee
     haunch(s, 8, 9); s.box("ik_lower", (-3, n - 3, -3.4), (6, 5, 6), mat=crust(75, 0.03)); s.box("ik_lower", (-2.48, n - 6.4, -3.9), (5, 6, 2), mat=crust(76, 0.04, A))
     s.box("ik_foot", (-3, 0, -2.6), (6, 5, 6), mat=crust(77, 0.03)); s.box("ik_foot", (-4, 0.03, -3.6), (8, 3, 8), mat=crust(78, 0.02, foot=0.35)); s.box("ik_foot", (-3.5, 0.5, -4.4), (7, 1, 2), mat=ember)
-    for x, a, l in ((-2.8, 34, 4), (0, 0, 5), (2.8, -34, 4)): run(s, (x, 0.05 + 0.001 * a, -2.8), a, [(4, 3, l, 0, 0, crust(80, 0.03, A)), (3, 3, 3, 0, 0, crust(81, 0.03, A)), (2, 2, 2, 0, 0, "claw")])
+    for x, a, l in ((-2.8, 34, 4), (0, 0, 5), (2.8, -34, 4)): run(s, (x, 0.05 + 0.001 * a, -2.8), a, [(4, 3, l + 2, 0, 0, crust(80, 0.03, A)), (2, 2, 2, 0, 0, "claw")])
     run(s, (0, 0.06, 3.8), 180, [(4, 3, 2, 0, 0, crust(80, 0.03, A)), (2, 2, 2, 0, 0, "claw")], joint="prop")
     leg_done(s, 0.85, glow=True); grain("scoria_striders")
 
 
 def mammoth_pillars():
-    """Brumal's: a column in a shaggy trouser of wool that hangs over a wide round foot with four ivory nails, for standing on snow."""
+    """Brumal's: a column in a shaggy trouser of wool that hangs over a wide round foot with three ivory nails, for standing on snow."""
     s = leg("mammoth_pillars", dyed(limb("fur", 82, 0.2, joined=True), low, A), (8, 9, 8), (7, 9, 7)); n = s.knee
     def pad(c): return (c.tone + 1.4 + 0.4 * (c.fy % 2), A)
     haunch(s, 9, 10); s.box("ik_lower", (-4, n - 6, -4), (8, 7, 8))
-    s.box("ik_foot", (-4, 0, -4), (8, 7, 8), "foot"); s.box("ik_foot", (-4.5, 0.03, -5.6), (9, 3, 10), mat=pad); s.box("ik_foot", (-5.5, 0.05, -3.9), (11, 3, 7), mat=pad)
-    for i, (a, w, z, h) in enumerate(((0, 4, -4.6, 3), (38, 4, -5, 5), (-38, 4, -5, 4), (72, 4, -5, 4), (-72, 4, -5, 5), (108, 4, -5, 5), (-108, 4, -5, 4), (145, 4, -5, 4), (-145, 4, -5, 5), (180, 4, -4.6, 4))):   # locks of wool all round, each its own length
-        s.box("ik_foot", (-w / 2, 6.6 - h, z), (w, h, 2), "foot", rot=(0, a, 0), pivot=(0, 7, 0))
-    for x, a in ((-3.6, 15), (-1.25, 4), (1.25, -4), (3.6, -15)): run(s, (x, 0.08 + 0.002 * a, -4.8 + 0.12 * abs(a) / 2), a, [(2, 2, 2, 0, 0, "horn")], joint=None)
+    s.box("ik_foot", (-4.5, 0, -5), (9, 4, 9), mat=pad); s.box("ik_foot", (-5, 2.6, -4.6), (10, 5, 9), "foot")   # the hem of the trouser over the foot
+    for x, a in ((-3, 0), (0, 0), (3, 0)): run(s, (x, 0.08, -4.5), a, [(2, 2, 2, 0, 0, "horn")], joint=None)
     leg_done(s, 0.9); grain("mammoth_pillars")
 
 
 def mycel_creepers():
-    """Verdance's: a stem of a leg under a small lit cap at the knee, that swells at the ankle and parts into five gnarled roots, each its own
+    """Verdance's: a stem of a leg under a small lit cap at the knee, that swells at the ankle and parts into four thick roots, each its own
     length and bend, with light in the tips."""
     def bark(k=0): return lambda c: (c.tone + k + (0.9 if hash2(c.fx, c.fy // 3, 86) < 0.3 else 0), A)
 
@@ -338,9 +336,9 @@ def mycel_creepers():
     haunch(s, 6, 7); s.box("ik_lower", (-2, n - 2.4, -2), (4, 4, 4), mat=bark(0.3))
     for y, w, l, a in ((n - 2.6, 4, 3, -10), (n - 5.4, 3, 2, 12)): s.box("ik_lower", (1.2, y, -w / 2), (l, 1, w), mat=cap, rot=(0, a, 8), pivot=(1.2, y, 0)); s.box("ik_lower", (1.2, y + 0.8, -w / 2 + 0.6), (l - 1, 1, w - 1), mat=cap, rot=(0, a, 8), pivot=(1.2, y, 0))
     s.box("ik_lower", (-1.6, n - 7, -1.7), (1, 5, 1), mat=bark(0.6)); s.box("ik_lower", (0.7, n - 10, -1.6), (1, 6, 1), mat=bark(0.6))
-    s.box("ik_foot", (-2, 0, -2), (4, 6, 4), mat=bark()); s.box("ik_foot", (-2.6, 0.03, -2.6), (5, 3, 5), mat=bark(0.3), rot=(0, 40, 0), pivot=(0, 0, 0))
-    for i, (a, t, l) in enumerate(((62, -24, 3), (22, 20, 4), (-14, -16, 4), (-54, 22, 3), (170, 20, 2))):
-        r = math.radians(a); run(s, (-math.sin(r) * 1.6, 0.05 + 0.02 * i, -math.cos(r) * 1.6), a, [(3, 3, l, 0, 0, bark()), (2, 2, 3, t, 0, bark(0.3)), (2, 1, 2, -t * 1.5, 0, bark(0.5)), (1, 1, 1, 0, 0, tip)], joint="prop" if abs(a) > 90 else "toe")
+    s.box("ik_foot", (-2, 0, -2), (4, 6, 4), mat=bark())
+    for i, (a, t, l) in enumerate(((48, -22, 4), (0, 18, 5), (-48, 22, 4), (170, 20, 3))):
+        r = math.radians(a); run(s, (-math.sin(r) * 1.6, 0.05 + 0.02 * i, -math.cos(r) * 1.6), a, [(3, 3, l, 0, 0, bark()), (2, 2, 4, t, 0, lambda c: tip(c) if c.n[2] < -0.5 else bark(0.3)(c))], joint="prop" if abs(a) > 90 else "toe")
     leg_done(s, 0.9, glow=True); grain("mycel_creepers")
 
 
