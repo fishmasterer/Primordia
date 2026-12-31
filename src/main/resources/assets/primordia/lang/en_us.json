@@ -14481,7 +14481,7 @@
   "primordia.msg.voyage.shop.some": "%s %s: %s",
   "primordia.msg.voyage.shop.tomorrow": "Sold out until tomorrow.",
   "primordia.msg.voyage.shop.spice_hint": "One lot a day of each, into your ship's hold.",
-  "primordia.msg.voyage.shop.no_money": "You need more credits for that.",
+  "primordia.msg.voyage.shop.no_money": "You can't afford that.",
   "primordia.msg.voyage.shop.hold_full": "No room for it in the hold.",
   "primordia.msg.voyage.envoy.says.war": "I have nothing to say to an enemy of %s. Unless you came to end it.",
   "primordia.msg.voyage.envoy.says.ally": "A friend of %s! Sit down, sit down.",
