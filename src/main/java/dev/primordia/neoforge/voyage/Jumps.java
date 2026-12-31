@@ -127,6 +127,7 @@ public final class Jumps {
         t.put("Grounds", dev.primordia.neoforge.voyage.space.Globes.grounds(p, Galaxies.at(p)));
         t.put("Crew", Crews.chart(p));
         t.put("Alarms", ColonyThreats.chart(p));
+        t.put("Nation", NationMap.chart(p));
         t.put("Crossing", CrossingBoard.chart(p, ship, r, t.getBoolean("KilnLit")));
         return t;
     }
