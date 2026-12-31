@@ -649,6 +649,8 @@ public final class NestGameTests {
             helper.assertTrue(!dev.primordia.neoforge.nest.NestTravels.travelling(p) && why.get().equals("nest.travel.hurt"), "A hit ends it, and for ten seconds: " + why.get());
             helper.runAfterDelay(dev.primordia.core.nest.NestTravel.HIT_TICKS + 1, () -> {
                 p.moveTo(helper.absoluteVec(new Vec3(3, 1, 4)));
+                // Whatever wandered over in these ten seconds, from another test or out of the night, is an enemy too.
+                for (var m : level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(dev.primordia.core.nest.NestTravel.ENEMY_RANGE))) if (m != a && m != b) m.discard();
                 helper.assertTrue(go.getAsBoolean(), "Again: " + why.get());
                 dev.primordia.neoforge.nest.NestTravels.wakeForTest(p);
                 helper.assertTrue(p.distanceToSqr(farAt.getCenter()) < 100, "Awake at the other Nest: " + p.position());

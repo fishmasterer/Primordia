@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.test;
 
 import dev.primordia.core.breeding.BreedingRules;
+import dev.primordia.core.breeding.LandGift;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.breeding.Breeding;
@@ -13,6 +14,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -89,6 +91,96 @@ public final class BreedingGameTests {
             helper.assertFalse(baby.isBaby(), "Should have grown up");
             helper.assertTrue(Math.abs(baby.getMaxHealth() - adult.getMaxHealth()) < 0.01f, "Grown health should match an adult");
             helper.assertTrue(baby.getAgeScale() > 0.99f, "Grown size should be full");
+            helper.succeed();
+        });
+    }
+
+    private static EggBlockEntity setDown(GameTestHelper helper, BlockPos rel, Genome g, ServerPlayer keeper) {
+        helper.setBlock(rel, Primordia.CREATURE_EGG.get());
+        var egg = (EggBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(rel));
+        egg.start(new EggData(g, "", java.util.List.of()), keeper);
+        return egg;
+    }
+
+    private static boolean wears(Genome g, LandGift gift) {
+        return g.parts().stream().anyMatch(p -> p.partId().equals(gift.part));
+    }
+
+    private static ServerPlayer finder(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var d = dev.primordia.neoforge.data.Evolution.get(p);
+        for (LandGift g : LandGift.values()) d = d.unlock(g.part);
+        dev.primordia.neoforge.data.Evolution.set(p, d);
+        return p;
+    }
+
+    /** An egg in snow hatches with fur, which its own young don't have; one whose keeper hasn't found fur, or from before this, hatches as it was laid. */
+    @GameTest(template = "floor", batch = "breeding")
+    public static void snowGivesAnEggFur(GameTestHelper helper) {
+        var level = helper.getLevel();
+        Genome g = Presets.ALL.get("starter").apply(UUID.randomUUID());
+        BlockPos rel = new BlockPos(2, 1, 2), pos = helper.absolutePos(rel);
+        for (int i = 0; i < 4; i++) helper.setBlock(new BlockPos(1 + i % 2 * 2, 1, 1 + i / 2 * 2), Blocks.SNOW_BLOCK);
+        ServerPlayer finder = finder(helper);
+        var egg = setDown(helper, rel, g, finder);
+        egg.advance(BreedingRules.INCUBATION_TICKS / 3);
+        EggBlockEntity.serverTick(level, pos, level.getBlockState(pos), egg);
+        helper.assertTrue(egg.settled() && egg.gift().orElse(null) == LandGift.FUR, "Snow round it should settle on fur, was " + egg.gift());
+
+        var tag = egg.saveWithoutMetadata(level.registryAccess());
+        var copy = new EggBlockEntity(pos, egg.getBlockState());
+        copy.loadWithComponents(tag, level.registryAccess());
+        helper.assertTrue(copy.settled() && copy.gift().orElse(null) == LandGift.FUR, "What it took should survive saving");
+        tag.remove("Land");
+        copy.loadWithComponents(tag, level.registryAccess());
+        helper.assertTrue(copy.settled() && copy.gift().isEmpty(), "An egg from before this takes nothing");
+
+        CreatureEntity furry = egg.hatch(level, pos);
+        helper.assertTrue(wears(furry.genome().orElseThrow(), LandGift.FUR), "The hatchling should have fur");
+        helper.assertTrue(dev.primordia.neoforge.entity.BondGrowth.born(furry).orElseThrow().equals(g), "Its own young should be born without it");
+
+        var other = setDown(helper, rel, g, TestPlayers.mock(helper));
+        other.advance(BreedingRules.INCUBATION_TICKS / 3);
+        EggBlockEntity.serverTick(level, pos, level.getBlockState(pos), other);
+        helper.assertTrue(other.hatch(level, pos).genome().orElseThrow().equals(g), "Without the part found, it hatches as it was laid");
+        helper.succeed();
+    }
+
+    /** Lightning beside an egg in its first third gives it a spark gland; later it changes nothing. */
+    @GameTest(template = "floor", batch = "breeding")
+    public static void lightningGivesAnEggASpark(GameTestHelper helper) {
+        var level = helper.getLevel();
+        Genome g = Presets.ALL.get("starter").apply(UUID.randomUUID());
+        ServerPlayer finder = finder(helper);
+        BlockPos rel = new BlockPos(2, 1, 2), pos = helper.absolutePos(rel);
+        var egg = setDown(helper, rel, g, finder);
+        var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(level);
+        bolt.moveTo(pos.getX() + 2.5, pos.getY(), pos.getZ() + 0.5);
+        bolt.setVisualOnly(true);
+        level.addFreshEntity(bolt);
+        helper.assertTrue(egg.gift().orElse(null) == LandGift.SPARK, "The strike should settle it");
+        helper.assertTrue(wears(egg.hatch(level, pos).genome().orElseThrow(), LandGift.SPARK), "The hatchling should have a spark gland");
+        var late = setDown(helper, rel, g, finder);
+        late.advance(BreedingRules.INCUBATION_TICKS / 2);
+        dev.primordia.neoforge.breeding.LandGifts.struck(level, pos);
+        helper.assertTrue(late.gift().isEmpty(), "After its first third lightning changes nothing");
+        late.hatch(level, pos);
+        helper.succeed();
+    }
+
+    /** Water poured beside an egg flows round it, and gives it gills. */
+    @GameTest(template = "floor", batch = "breeding")
+    public static void waterFlowsRoundAnEgg(GameTestHelper helper) {
+        var level = helper.getLevel();
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+        BlockPos rel = new BlockPos(2, 2, 2), pos = helper.absolutePos(rel);
+        var egg = setDown(helper, rel, Presets.ALL.get("starter").apply(UUID.randomUUID()), finder(helper));
+        helper.setBlock(new BlockPos(1, 2, 2), Blocks.WATER);
+        helper.runAfterDelay(40, () -> {
+            helper.assertBlockPresent(Primordia.CREATURE_EGG.get(), rel);
+            helper.assertTrue(LandGift.of(dev.primordia.neoforge.breeding.LandGifts.spot(level, pos)).orElse(null) == LandGift.GILLS, "Water round it should give gills");
+            helper.assertTrue(!egg.settled(), "Not before its first third is over");
+            helper.setBlock(new BlockPos(1, 2, 2), Blocks.AIR);
             helper.succeed();
         });
     }

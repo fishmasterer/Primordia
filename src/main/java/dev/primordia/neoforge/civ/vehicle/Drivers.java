@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.civ.vehicle;
 
 import dev.primordia.core.civ.vehicle.CrewOrders;
+import dev.primordia.core.civ.vehicle.DriverSkill;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.work.Job;
 import dev.primordia.neoforge.civ.hero.Heroes;
@@ -17,6 +18,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 
@@ -183,6 +185,33 @@ public final class Drivers {
 
     private static final List<String> KINDS = List.of("hero", "companion", "guard", "citizen");
 
+    /** What somebody adds to a vehicle they drive: only a player's own creature adds anything. */
+    static DriverSkill skill(CreatureEntity c) {
+        return c.getOwnerUUID() == null ? DriverSkill.NONE
+                : DriverSkill.of(c.getAttributeBaseValue(Attributes.MOVEMENT_SPEED), Movement.drawnHeight(c), c.getAttributeBaseValue(Attributes.FOLLOW_RANGE), c.bond.value());
+    }
+
+    /** How much harder than usual a vehicle rams for who drives it. */
+    public static double ramming(Entity vehicle) {
+        return vehicle instanceof VehicleEntity v ? v.skill().ram() : 0;
+    }
+
+    /** Who somebody is, and what they would add to this vehicle. */
+    private static Component about(CreatureEntity c, VehicleEntity v) {
+        DriverSkill s = skill(c);
+        List<String> adds = new ArrayList<>();
+        adds(adds, "speed", s.speed());
+        adds(adds, "turn", s.turn());
+        if (v.stats().ram()) adds(adds, "ram", s.ram());
+        if (v.stats().boltThrower()) adds(adds, "sight", s.sight());
+        Component is = Notify.text("civ.drivers.is." + kind(c));
+        return adds.isEmpty() ? is : Component.empty().append(is).append(" " + String.join(", ", adds));
+    }
+
+    private static void adds(List<String> to, String what, double share) {
+        if (DriverSkill.percent(share) > 0) to.add(Notify.text("civ.drivers.adds." + what, DriverSkill.percent(share)).getString());
+    }
+
     static String name(CreatureEntity c) {
         return c.getName().getString();
     }
@@ -207,7 +236,7 @@ public final class Drivers {
             if (acts.size() >= NAMES) break;
             if (c == v.getFirstPassenger()) continue;
             Optional<Component> no = refusal(v, c);
-            acts.add(new CityTalkPayload.Action(SEAT + key(c), name(c), no.orElseGet(() -> Notify.text("civ.drivers.is." + kind(c))).getString(), no.isEmpty()));
+            acts.add(new CityTalkPayload.Action(SEAT + key(c), name(c), no.orElseGet(() -> about(c, v)).getString(), no.isEmpty()));
         }
         CreatureEntity speaker = v.getFirstPassenger() instanceof CreatureEntity d ? d : all.get(0);
         if (speaker.getVehicle() == v) acts.add(Errands.choice("crew:back", "back", Optional.empty()));
@@ -258,6 +287,6 @@ public final class Drivers {
 
     /** Who drives it now, for its orders screen. */
     static Optional<Component> now(VehicleEntity v) {
-        return v.getFirstPassenger() instanceof CreatureEntity c ? Optional.of(Notify.text("civ.drivers.now", name(c), Notify.text("civ.drivers.is." + kind(c)))) : Optional.empty();
+        return v.getFirstPassenger() instanceof CreatureEntity c ? Optional.of(Notify.text("civ.drivers.now", name(c), about(c, v))) : Optional.empty();
     }
 }

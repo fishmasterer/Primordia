@@ -606,6 +606,11 @@ public class VehicleEntity extends LivingEntity implements Decked {
         return getFirstPassenger() instanceof LivingEntity d ? d : null;
     }
 
+    /** What whoever drives adds to it: nothing if that is a player, or a crew that is nobody's own. */
+    public dev.primordia.core.civ.vehicle.DriverSkill skill() {
+        return town == null || !(driver() instanceof dev.primordia.neoforge.entity.CreatureEntity c) || c.isDowned() ? dev.primordia.core.civ.vehicle.DriverSkill.NONE : Drivers.skill(c);
+    }
+
     // ---- riding -----------------------------------------------------------------------------------------------
 
     @Override
@@ -868,7 +873,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
             else if (input.z < 0) target = -perTick * Handling.BACK;
         } else if (!level().isClientSide && crewMode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE
                 && driver() instanceof LivingEntity d && !(d instanceof Player) && (pushed || VehicleRules.canDrive(design, dev.primordia.neoforge.form.Movement.drawnHeight(d)))) {
-            target = VehicleRules.speedOn(design, ground) / 20.0 * crewThrottle();
+            target = VehicleRules.speedOn(design, ground) / 20.0 * (1 + skill().speed()) * crewThrottle();
         }
         boolean rolling = rolls() && !isInWater();
         if (rolling && way() != Handling.Way.LEGS) target *= Suspension.pull(climbed / Math.max(0.05, went) * Math.signum(target));
@@ -1191,9 +1196,10 @@ public class VehicleEntity extends LivingEntity implements Decked {
             case ERRAND -> Errands.steer(this);
             case NONE -> new dev.primordia.core.civ.vehicle.CrewOrders.Steer(getYRot(), 0);
         };
-        setYRot(order.yaw());
-        yBodyRot = order.yaw();
-        yHeadRot = order.yaw();
+        float yaw = skill().turned(getYRot(), order.yaw());
+        setYRot(yaw);
+        yBodyRot = yaw;
+        yHeadRot = yaw;
         return order.throttle();
     }
 
