@@ -11,6 +11,7 @@ import dev.primordia.core.voyage.headquarters.CapitalSites;
 import dev.primordia.core.voyage.headquarters.CommissionRules;
 import dev.primordia.core.voyage.headquarters.ExchangeRules;
 import dev.primordia.core.voyage.headquarters.HomeRules;
+import dev.primordia.core.voyage.headquarters.HqFight;
 import dev.primordia.core.voyage.headquarters.HqKind;
 import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlan;
@@ -38,6 +39,7 @@ public final class HeadquartersTests {
         commissions();
         exchange();
         homes();
+        fights();
         capitals();
         System.out.println("Headquarters tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -216,6 +218,43 @@ public final class HeadquartersTests {
         check("neither in a war", HomeRules.lacks(union, true, 100, 100, dev.primordia.core.faction.Stance.WAR).orElse("").equals("war"));
         check("four commissions fill a bar", 4 * CommissionRules.WORTH == 100);
         check("ten lots a day alone take a week or more", HomeRules.lots(10, true, 100, 4) * 7 < 200 && HomeRules.lots(10, false, 20, 4) * 7 < 100);
+    }
+
+    /** Taking one by force: the guard, the guns, the hall. */
+    private static void fights() {
+        var beam = dev.primordia.core.voyage.ship.Combat.Kind.LASER;
+        HqFight f = HqFight.station(0, 1);
+        check("the shield takes it first", f.shot("a", 0, 100, beam) == HqFight.Hit.GUARD && f.gun(0) == 1 && f.guard() < 1);
+        check("a lance does nothing to it", f.shot("a", 0, 1, dev.primordia.core.voyage.ship.Combat.Kind.EM) == HqFight.Hit.GUARD);
+        check("it is one town's fight", f.shot("b", 0, 100, beam) == HqFight.Hit.ANOTHERS);
+        while (f.guard() > 0) f.shot("a", 0, 100, beam);
+        for (int i = 0; i < 3; i++) { while (f.stands(i)) f.shot("a", i, 100, beam); }
+        check("three guns out are not enough", !f.flag() && f.gunsLeft() == 1);
+        HqFight.Hit last = null;
+        while (f.stands(3)) last = f.shot("a", 3, 100, beam);
+        check("the fourth raises the flag", last == HqFight.Hit.FLAG && f.flag());
+        for (int i = 0; i < 30; i++) check("not with a guard in the hall", !f.second(true, true, true));
+        for (int i = 0; i < 9; i++) f.second(true, true, false);
+        check("nine seconds are held", f.hall() == 9);
+        f.second(true, false, false);
+        check("and lost by leaving", f.hall() == 0);
+        boolean won = false;
+        for (int i = 0; i < 10; i++) won = f.second(true, true, false);
+        check("ten win it", won);
+        for (int i = 0; i < 59; i++) f.second(false, false, false);
+        check("a minute alone", !f.mended());
+        f.second(false, false, false);
+        check("and it mends", f.mended());
+        HqFight few = HqFight.city(1, 2), many = HqFight.city(1, 3);
+        check("a wall twice a city's", HqFight.wall(0) >= 2 * dev.primordia.core.voyage.fight.StarWar.bombs(dev.primordia.core.civ.CitySize.CITY, 0) && HqFight.wall(3) > HqFight.wall(0));
+        few.bomb("a", 0); many.bomb("a", 0);
+        check("guns twice as strong with many stars", few.bomb("a", 0) == HqFight.Hit.GUN_OUT && many.bomb("a", 0) == HqFight.Hit.GUN);
+        for (int i = 0; i < 100; i++) few.bomb("a", -1);
+        check("bombs on the wall alone never win", !few.flag() && few.guard() == 0);
+        for (int g = 1; g < 4; g++) { few.bomb("a", g); few.bomb("a", g); }
+        check("a city gives up with its guns out", few.flag());
+        for (int i = 1; i < HqFight.RAZES; i++) few.bomb("a", -1);
+        check("and is destroyed by more", few.bomb("a", -1) == HqFight.Hit.DESTROYED);
     }
 
     private static void check(String what, boolean ok) {

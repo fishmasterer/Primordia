@@ -259,6 +259,16 @@ public final class Capitals {
         return plan == null || ch == null || Stations.laid(ch) == 0 ? Optional.empty() : Optional.of(new HqVisits.Here(cap.empire(), cap.kind(), StarWars.star(p.server, planet), plan, cap.at()));
     }
 
+    /** A capital as a place to fight for, while its world is open and its plan is ready. */
+    public static Optional<dev.primordia.neoforge.voyage.HqFights.Field> field(MinecraftServer server, String planet) {
+        Capital cap = on(planet);
+        HqPlan plan = cap == null ? null : plan(server, planet, cap);
+        if (plan == null) return Optional.empty();
+        for (var l : server.getAllLevels()) if (l instanceof PlanetLevel level && level.dimension().location().toString().equals(planet))
+            return Optional.of(new dev.primordia.neoforge.voyage.HqFights.Field(level, cap.empire(), StarWars.star(server, planet), planet, plan, cap.at(), cap.room(), true));
+        return Optional.empty();
+    }
+
     /** The empire on whose capital's ground a ship stands. */
     public static Optional<String> port(net.minecraft.server.level.ServerLevel level, ShipEntity ship) {
         Capital cap = ship.onGround() && level instanceof PlanetLevel ? on(level.dimension().location().toString()) : null;

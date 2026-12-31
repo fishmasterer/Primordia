@@ -79,6 +79,7 @@ public final class HqVisits {
 
     /** Whether a place is open to a player. To someone of no town, what is open to anybody. */
     public static boolean open(ServerPlayer p, String empire, HqPlace place) {
+        if (RivalCities.townOf(p.server, p.getUUID()).filter(t -> dev.primordia.neoforge.voyage.HqFights.flagged(empire, t.id())).isPresent()) return true; // it has given up to them
         Relation r = RivalCities.townOf(p.server, p.getUUID()).map(t -> Empires.relation(p.server, t.id(), empire)).orElse(null);
         if (r == null) return HqRules.open(place, -1, Stance.NEUTRAL);
         return HqRules.open(place, r.meter(), r.stance()) || r.stance() != Stance.WAR && RivalCities.townOf(p.server, p.getUUID()).filter(t -> dev.primordia.neoforge.voyage.Homes.bond(p.server, t.id(), empire).isPresent()).isPresent();
@@ -190,6 +191,11 @@ public final class HqVisits {
     /** The place somebody keeps in a headquarters. */
     public static Optional<HqPlace> keeps(Here h, net.minecraft.world.entity.Entity e) {
         return HqPeople.keeps(h, e).or(() -> dev.primordia.neoforge.voyage.people.CityVisits.keeps(e));
+    }
+
+    /** Whether somebody guards a headquarters, a station's or a city's. */
+    public static boolean guard(net.minecraft.world.entity.Entity e) {
+        return HqPeople.guard(e) || dev.primordia.neoforge.voyage.people.CityVisits.guard(e);
     }
 
     /** The empire at whose headquarters a ship lies, at a berth or landed before a city, while it holds it. */

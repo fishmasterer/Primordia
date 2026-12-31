@@ -102,6 +102,7 @@ public final class Voids {
      * bring a ship down in as many shots at any level; players' own guns don't.
      */
     static float toughness(LivingEntity e) {
+        if (e instanceof HqGun g) return (float) dev.primordia.core.voyage.fight.NpcShip.strength(strength((ServerLevel) g.level(), g.position(), g.empire));
         return e instanceof CorsairEntity c ? (float) dev.primordia.core.voyage.fight.NpcShip.strength(c.step()) : 1;
     }
 

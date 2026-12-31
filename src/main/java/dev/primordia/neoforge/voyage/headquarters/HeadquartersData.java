@@ -161,6 +161,11 @@ public final class HeadquartersData extends SavedData {
         return bonds.keySet().stream().filter(k -> k.startsWith(town + "|")).map(k -> k.substring(k.indexOf('|') + 1)).toList();
     }
 
+    /** The towns that have signed something with an empire. */
+    public java.util.List<UUID> bound(String empire) {
+        return bonds.keySet().stream().filter(k -> k.endsWith("|" + empire)).map(k -> UUID.fromString(k.substring(0, k.indexOf('|')))).toList();
+    }
+
     /** The day a town last had something of an empire's own place, or -1. */
     public long used(UUID town, String empire) {
         return used.getOrDefault(town + "|" + empire, -1L);

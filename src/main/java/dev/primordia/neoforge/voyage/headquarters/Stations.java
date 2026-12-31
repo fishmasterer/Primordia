@@ -197,7 +197,7 @@ public final class Stations {
     }
 
     /** Whether an empire has its station at its star, or will: a place for it may still have to be found. */
-    static boolean comes(MinecraftServer server, int star, String empire) {
+    public static boolean comes(MinecraftServer server, int star, String empire) {
         return due(server, star).filter(d -> d.getKey().equals(empire)).isPresent() && (of(server, star).isPresent() || !HeadquartersData.get(server).none(empire));
     }
 
@@ -211,6 +211,18 @@ public final class Stations {
     static HqPlan plan(MinecraftServer server, Station s) {
         Ready m = model(server, s);
         return m == null ? null : m.plan();
+    }
+
+    /** A station as a place to fight for: it has its place and its plan, and a world below it. */
+    public static Optional<dev.primordia.neoforge.voyage.HqFights.Field> field(MinecraftServer server, int star) {
+        Station s = of(server, star).orElse(null);
+        HqPlan plan = s == null ? null : plan(server, s);
+        return plan == null ? Optional.empty() : EmpireRealms.raisedPlanet(server, star).map(world -> new dev.primordia.neoforge.voyage.HqFights.Field(Deep.level(server), s.empire(), star, world, plan, s.at(), s.room(), false));
+    }
+
+    public static Optional<dev.primordia.neoforge.voyage.HqFights.Field> field(MinecraftServer server, String empire) {
+        EmpireGen.Realm r = EmpireRealms.realms(server).get(empire);
+        return r == null ? Optional.empty() : field(server, r.home());
     }
 
     /** Whether the blocks of a station's chunk are laid. */

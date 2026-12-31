@@ -24,6 +24,7 @@ import dev.primordia.neoforge.voyage.headquarters.Capital;
 import dev.primordia.neoforge.voyage.headquarters.HqVisits;
 import dev.primordia.neoforge.voyage.headquarters.Stations;
 import dev.primordia.neoforge.voyage.people.Capitals;
+import dev.primordia.neoforge.voyage.HqFights;
 import dev.primordia.neoforge.voyage.people.EmpireCities;
 import dev.primordia.neoforge.voyage.people.PlanetCities;
 import dev.primordia.neoforge.voyage.people.PlanetPeoples;
@@ -330,12 +331,58 @@ public final class HeadquartersGameTests {
                         dev.primordia.neoforge.voyage.Docking.apart(ship);
                         ship.discard();
                     }
+                    taken(helper, p, town.id(), empire, star, plan[0], in, standing);
                     BlockPos o = helper.absolutePos(BlockPos.ZERO);
                     p.teleportTo(helper.getLevel(), o.getX(), o.getY() + 2, o.getZ(), 0, 0);
                     HqVisits.forTestsShown(p, HqPlan.Use.LEADER);
                     helper.assertTrue(leader.isRemoved(), "Nobody is left when nobody is there");
                     for (int x = round.x0() >> 4; x <= round.x1() >> 4; x++) for (int z = round.z0() >> 4; z <= round.z1() >> 4; z++) deep.setChunkForced(x, z, false);
                 }).thenSucceed();
+    }
+
+    /** At war its shield and its four guns are shot out, its guards beaten, and its leader's hall held: the home star is the town's, and the empire's others are nobody's. */
+    private static void taken(GameTestHelper helper, ServerPlayer p, java.util.UUID town, String empire, Star star, HqPlan plan, java.util.function.Function<HqPlan.Spot, Vec3> in, java.util.function.BiConsumer<Integer, Stance> standing) {
+        MinecraftServer server = helper.getLevel().getServer();
+        var land = java.util.Map.copyOf(EmpireRealms.forTestsLand(server));
+        java.util.function.Consumer<Vec3> go = v -> p.teleportTo(v.x, v.y, v.z);
+        Vec3 gun = in.apply(plan.all(HqPlan.Use.GUN).findFirst().orElseThrow()), hall = in.apply(plan.all(HqPlan.Use.LEADER).findFirst().orElseThrow());
+        try {
+            java.util.function.Supplier<dev.primordia.neoforge.voyage.ShipShot> beam = () -> new dev.primordia.neoforge.voyage.ShipShot(p.damageSources().playerAttack(p), dev.primordia.core.voyage.ShipPart.BEAM);
+            go.accept(gun.add(0, 20, 0));
+            HqFights.forTestsSecond(server);
+            helper.assertTrue(HqFights.forTestsGuns(empire).isEmpty(), "No guns are out for a friend");
+            standing.accept(-60, Stance.WAR);
+            HqFights.forTestsSecond(server);
+            var guns = List.copyOf(HqFights.forTestsGuns(empire));
+            helper.assertTrue(guns.size() == 4, "At war all four are: " + guns.size());
+            helper.assertTrue(!guns.get(0).hurt(p.damageSources().playerAttack(p), 1000), "A sword does nothing to one");
+            guns.get(0).hurt(beam.get(), 50);
+            helper.assertTrue(HqFights.forTestsFight(empire).guard() < 1 && HqFights.forTestsFight(empire).gunsLeft() == 4, "The shield takes the first hit");
+            for (var g : guns) for (int i = 0; i < 400 && !g.isRemoved(); i++) g.hurt(beam.get(), 100);
+            helper.assertTrue(HqFights.flagged(empire, town) && guns.stream().allMatch(g -> g.isRemoved()), "All four out, it gives up its guns");
+            helper.assertTrue(java.util.Arrays.stream(HqPlace.values()).allMatch(x -> HqVisits.open(p, empire, x)), "And no door is shut to them");
+            go.accept(hall.add(0, 0, 1));
+            HqVisits.forTestsShown(p, HqPlan.Use.LEADER);
+            HqFights.forTestsSecond(server);
+            helper.assertTrue(HqFights.forTestsFight(empire).hall() == 0, "Guards hold the hall");
+            helper.assertTrue(HqVisits.forTestsShown(p, HqPlan.Use.KEEPER) == null, "Everyone else hides");
+            for (int i = 0; i < 40; i++) {
+                var guard = HqVisits.forTestsShown(p, HqPlan.Use.GUARD);
+                if (guard == null) break;
+                guard.kill();
+            }
+            helper.assertTrue(HqVisits.forTestsShown(p, HqPlan.Use.GUARD) == null, "Beaten guards stay beaten");
+            for (int i = 0; i < 10; i++) HqFights.forTestsSecond(server);
+            var now = EmpireRealms.forTestsLand(server);
+            helper.assertTrue(now.getOrDefault(star.address(), "").equals(EmpireLand.TOWN + town), "Ten seconds in the hall win the star: " + now.get(star.address()));
+            helper.assertTrue(!now.containsValue(empire) && !HqFights.flagged(empire), "The empire is no more, and its other stars are nobody's");
+        } finally {
+            HqFights.forTestsClear();
+            EmpireRealms.forTestsLand(server).clear();
+            EmpireRealms.forTestsLand(server).putAll(land);
+            EmpireRealms.forTestsUnsettle(server, star.address(), StarPlanets.id(star.address(), EmpireLand.raisedPlanet(star)).dimension());
+            standing.accept(0, Stance.NEUTRAL);
+        }
     }
 
     /** Each kind's own place does for a town what its keeper says, and is paid once in a while. */
@@ -471,8 +518,47 @@ public final class HeadquartersGameTests {
                     helper.assertTrue(Capitals.forTestsShown(level, city(server, level)).stream().anyMatch(m -> m.distanceToSqr(stand.getCenter()) < 4), "The leader is there");
                     helper.assertTrue(java.util.stream.Stream.of(HqPlace.EXCHANGE, HqPlace.YARD, HqPlace.ROW, HqPlace.OWN).allMatch(x -> Capitals.forTestsShown(level, city(server, level)).stream()
                             .anyMatch(m -> dev.primordia.neoforge.voyage.people.CityVisits.keeps(m).filter(x::equals).isPresent())), "So is who keeps the Exchange, the Yard and their own place");
+                    besieged(helper, p, level, empire[0], cap, plan[0]);
                     end(server, level, p, helper, round);
                 }).thenSucceed();
+    }
+
+    /** At war the capital gives up after its towns, by its wall and its guns; bombed on, nobody has it; held on foot, it is the town's. */
+    private static void besieged(GameTestHelper helper, ServerPlayer p, PlanetLevel level, String empire, Capital cap, HqPlan plan) {
+        MinecraftServer server = level.getServer();
+        String planet = level.dimension().location().toString();
+        int star = EmpireRealms.realms(server).get(empire).home();
+        var land = java.util.Map.copyOf(EmpireRealms.forTestsLand(server));
+        TownGameTests.chief(helper, p);
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        var town = dev.primordia.neoforge.civ.Towns.found(p, TownGameTests.hall(helper, p), "Siegeling").orElseThrow();
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        dev.primordia.neoforge.faction.Relations.restore(server, dev.primordia.core.faction.Side.town(town.id()), dev.primordia.core.voyage.Empire.side(empire), new dev.primordia.core.faction.Relation(-60, Stance.WAR, 0, 0, 0));
+        java.util.function.Function<HqPlan.Spot, Vec3> in = s -> new Vec3(cap.at().getX() + s.x(), cap.at().getY() + s.y(), cap.at().getZ() + s.z());
+        List<Vec3> guns = plan.all(HqPlan.Use.GUN).map(in).toList();
+        Vec3 hall = in.apply(plan.all(HqPlan.Use.LEADER).findFirst().orElseThrow());
+        BlockPos flag = BlockPos.containing(in.apply(plan.all(HqPlan.Use.FLAG).findFirst().orElseThrow()));
+        Runnable bombs = () -> { for (int i = 0; i < 60 && !HqFights.flagged(empire); i++) PlanetCities.struck(level, guns.get(i % 4).x, guns.get(i % 4).z, p); };
+        try {
+            p.teleportTo(hall.x, hall.y, hall.z + 1);
+            bombs.run();
+            helper.assertTrue(HqFights.forTestsFight(empire) == null, "It gives up last, after the towns");
+            int cities = PlanetPeoples.of(server, planet).flatMap(PlanetPeople::cities).orElseThrow().cities().size();
+            for (int i = 1; i < cities; i++) EmpireCities.forTestsTake(level, i, town.id());
+            bombs.run();
+            helper.assertTrue(HqFights.flagged(empire, town.id()) && level.getBlockState(flag).is(Blocks.WHITE_BANNER), "Its wall and guns gone, the flag goes up");
+            helper.assertTrue(!Capitals.forTestsShown(level, city(server, level)).isEmpty(), "Its people are there");
+            HqFights.forTestsSecond(server);
+            helper.assertTrue(HqFights.forTestsFight(empire).hall() == 0, "Guards hold the hall");
+            Capitals.forTestsShown(level, city(server, level)).stream().filter(HqVisits::guard).forEach(net.minecraft.world.entity.LivingEntity::kill);
+            for (int i = 0; i < 10; i++) HqFights.forTestsSecond(server);
+            helper.assertTrue(city(server, level).book().owner().isPresent() && EmpireRealms.forTestsLand(server).get(star).equals(EmpireLand.TOWN + town.id()), "Held, city and star are the town's");
+            helper.assertTrue(!EmpireRealms.forTestsLand(server).containsValue(empire) && !level.getBlockState(flag).is(Blocks.WHITE_BANNER), "The empire is no more, and the flag is down");
+        } finally {
+            HqFights.forTestsClear();
+            EmpireRealms.forTestsLand(server).clear();
+            EmpireRealms.forTestsLand(server).putAll(land);
+        }
     }
 
     /** Where the common city stands already it grows, unless somebody has built on the ground that would take. */

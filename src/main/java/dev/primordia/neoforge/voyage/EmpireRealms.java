@@ -290,7 +290,7 @@ public final class EmpireRealms {
      * The planet an empire has raised at a star, by id: Spore's empires turn the world they live on fit to live on. The
      * star is one an empire has developed, or a town got from one that had.
      */
-    static Optional<String> raisedPlanet(MinecraftServer server, int address) {
+    public static Optional<String> raisedPlanet(MinecraftServer server, int address) {
         String holder = land(server).get(address);
         Data d = Data.get(server);
         boolean developed = holder != null && !holder.startsWith(EmpireLand.TOWN) && !d.raw.contains(address);
