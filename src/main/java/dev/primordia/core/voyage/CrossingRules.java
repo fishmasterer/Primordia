@@ -47,14 +47,21 @@ public final class CrossingRules {
      * @param stations how many of the stops are stars where the town has a colony, which fills the tank for free
      * @param waits    how often the pilot stops for the reactor to fill the tank, because the next warp costs more than is in it
      * @param seconds  how long those waits are in all
+     * @param dry      how many warps the tank lasts for before the first of them, or -1 without one
      */
-    public record Trip(List<Integer> stars, int energy, int stations, int waits, int seconds) {
+    public record Trip(List<Integer> stars, int energy, int stations, int waits, int seconds, int dry) {
         public Trip {
             stars = List.copyOf(stars);
         }
 
         public int warps() {
             return stars.size();
+        }
+
+        /** The last stop before the first wait that can have a colony, which would fill the tank there. */
+        public Optional<Integer> station(java.util.function.IntPredicate free) {
+            for (int i = Math.min(dry, stars.size()) - 1; i >= 0; i--) if (free.test(stars.get(i))) return Optional.of(stars.get(i));
+            return Optional.empty();
         }
     }
 
@@ -73,7 +80,7 @@ public final class CrossingRules {
     public static Optional<Trip> trip(Galaxy galaxy, Star from, int reach, int level, int tank, int made, Collection<Integer> colonies) {
         Galaxy g = galaxy.core();
         Star start = g.star(from.address()).orElse(g.home()), kiln = g.centre();
-        if (start.address() == kiln.address()) return Optional.of(new Trip(List.of(), 0, 0, 0, 0));
+        if (start.address() == kiln.address()) return Optional.of(new Trip(List.of(), 0, 0, 0, 0, -1));
         boolean fitted = level >= CoreSpace.HEART_DRIVE;
         int drive = fitted ? level : CoreSpace.HEART_DRIVE, holds = Math.max(tank, drive); // a tank holds its drive's level at least
         double hops = fitted ? reach : DriveRange.of(drive);
@@ -123,12 +130,12 @@ public final class CrossingRules {
 
     /** Flies a way with a full tank: a colony fills it at once, and where the next warp costs too much the reactor fills it slowly. */
     static Trip fly(List<Integer> stars, List<Integer> costs, int tank, int made, Collection<Integer> colonies) {
-        int units = tank, waits = 0, seconds = 0, stations = 0, all = 0;
+        int units = tank, waits = 0, seconds = 0, stations = 0, all = 0, dry = -1;
         int second = Math.max(1, StarTravel.recharge(made, false));
         for (int i = 0; i < stars.size(); i++) {
             int cost = costs.get(i);
             if (units < cost) {
-                waits++;
+                if (waits++ == 0) dry = i;
                 seconds += StarTravel.QUIET_SECONDS + (int) Math.ceil((tank - units) * (double) BeltRules.UNIT / second);
                 units = tank;
             }
@@ -139,7 +146,7 @@ public final class CrossingRules {
                 units = tank;
             }
         }
-        return new Trip(stars, all, stations, waits, seconds);
+        return new Trip(stars, all, stations, waits, seconds, dry);
     }
 
     // ---- the ship ---------------------------------------------------------------------------------------------

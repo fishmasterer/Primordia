@@ -339,7 +339,7 @@ final class GalaxyPage {
         return d.charted() && map.camera.distance() <= NAMED ? 4 : 5;
     }
 
-    private static String name(Dot d) {
+    static String name(Dot d) {
         return d.role().equals(Star.Role.CENTRE.id) ? Tidepool.tr("voyage.map.kiln") : d.charted() ? d.name() : Tidepool.tr("voyage.chart.uncharted");
     }
 

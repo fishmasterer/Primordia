@@ -4,9 +4,11 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.faction.Relation;
 import dev.primordia.core.faction.Side;
 import dev.primordia.core.faction.Stance;
+import dev.primordia.core.galaxy.DriveRange;
 import dev.primordia.core.galaxy.EmpireLand;
 import dev.primordia.core.galaxy.Galaxy;
 import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.StarPlanets;
 import dev.primordia.core.voyage.CrossingRules;
 import dev.primordia.core.voyage.DriveLicences;
 import dev.primordia.core.voyage.Empire;
@@ -29,8 +31,9 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
@@ -43,10 +46,29 @@ import java.util.TreeSet;
 public final class CrossingBoard {
     private CrossingBoard() {}
 
-    /** For the map: {@code Drive} and its {@code DriveArgs}, {@code Open}, {@code Warps}, {@code Odds}, the stops the map shows as {@code Route}, and {@code Lines} of {@code Id}, {@code Strong}, {@code Says} and {@code Args}. {@code kilnLit}: the Gloam have left the way for this player. */
+    /** For the map: {@code Drive} and its {@code DriveArgs}, {@code Open}, {@code Warps}, {@code Odds}, the stops the map shows as {@code Route}, {@code Station} where a colony would help, the ships of {@code Allies} beside yours, how many wait at {@code Each} stop, and {@code Lines} of {@code Id}, {@code Strong}, {@code Says} and {@code Args}. {@code kilnLit}: the Gloam have left the way for this player. */
     static CompoundTag chart(ServerPlayer p, ShipEntity ship, ShipRecord r, boolean kilnLit) {
         Optional<CrossingRules.Trip> trip = trip(p, r);
         CrossingRules.Board b = of(p, ship, r, kilnLit, trip);
+        CompoundTag t = write(b);
+        Set<Integer> shown = Galaxies.known(p).keySet();
+        // Where a colony would save the first wait, if the map shows it: a star nobody holds that has worlds.
+        Galaxy g = Galaxies.galaxy(p.server);
+        trip.flatMap(way -> way.station(a -> shown.contains(a) && EmpireRealms.empireAt(p.server, a).isEmpty() && !EmpireRealms.land(p.server).containsKey(a)
+                && g.star(a).filter(s -> !StarPlanets.roll(g, s).isEmpty()).isPresent())).ifPresent(a -> t.putInt("Station", a));
+        ListTag allies = new ListTag();
+        for (var e : allies(p).entrySet()) {
+            CompoundTag one = new CompoundTag();
+            one.putString("Id", e.getKey());
+            one.putString("Design", EmpireYards.offers(p.server, e.getKey(), e.getValue()).get(0).encode());
+            allies.add(one);
+        }
+        t.put("Allies", allies);
+        t.putIntArray("Route", trip.map(CrossingRules.Trip::stars).orElse(List.of()).stream().filter(shown::contains).toList());
+        return t;
+    }
+
+    private static CompoundTag write(CrossingRules.Board b) {
         CompoundTag t = new CompoundTag();
         t.putString("Drive", b.drive());
         t.put("DriveArgs", strings(b.driveArgs()));
@@ -63,8 +85,17 @@ public final class CrossingBoard {
             lines.add(one);
         }
         t.put("Lines", lines);
-        Set<Integer> shown = Galaxies.known(p).keySet();
-        t.putIntArray("Route", trip.map(CrossingRules.Trip::stars).orElse(List.of()).stream().filter(shown::contains).toList());
+        t.putInt("Each", FleetRules.INTERCEPTORS);
+        return t;
+    }
+
+    /** A board for the made-up map of the screenshots: two allies, a fair ship, at war, and a tank that runs dry on the way. */
+    static CompoundTag dev(Galaxy g, Star from) {
+        Optional<CrossingRules.Trip> trip = CrossingRules.trip(g, from, (int) DriveRange.of(4), 4, 4, 0, Set.of());
+        CompoundTag t = write(CrossingRules.board(VoyageGuide.Rift.FITTED, 0, 0, trip, List.of("the Vashti", "the Korrund"),
+                new CrossingRules.Fighter(60, 40, List.of(), dev.primordia.core.voyage.ship.ShipClass.B, false, true, true, false), CrossingRules.Gloam.WAR, new CrossingRules.Foes(0, 2, FleetRules.INTERCEPTORS, 6, 0)));
+        trip.flatMap(way -> way.station(a -> !g.gloam(g.star(a).orElseThrow()))).ifPresent(a -> t.putInt("Station", a));
+        t.putIntArray("Route", trip.map(CrossingRules.Trip::stars).orElse(List.of()));
         return t;
     }
 
@@ -78,18 +109,21 @@ public final class CrossingBoard {
     private static CrossingRules.Board of(ServerPlayer p, ShipEntity ship, ShipRecord r, boolean kilnLit, Optional<CrossingRules.Trip> trip) {
         Galaxy g = Galaxies.galaxy(p.server);
         Town town = Voyage.town(p).orElse(null);
-        List<String> allies = new ArrayList<>();
-        String mine = p.getUUID() + "|";
-        for (String key : EmpireRealms.Data.get(p.server).lent) {
-            if (!key.startsWith(mine)) continue;
-            Empires.get(key.substring(mine.length())).ifPresent(e -> allies.add(e.name()));
-        }
-
+        List<String> allies = allies(p).values().stream().map(Empire::name).toList();
         CrossingRules.Gloam gloam = kilnLit ? CrossingRules.Gloam.GONE : gloam(p, town);
         VoyageGuide.Rift rift = Voyage.rift(p);
         int need = rift == VoyageGuide.Rift.AT_WAR ? DriveLicences.lastStars(g.size()) : DriveLicences.RIFT.stars();
         return CrossingRules.board(rift, Deeds.count(p, dev.primordia.api.event.DeedEvent.STAR_CHARTED), need, trip, allies, fighter(ship, r),
                 gloam, foes(p, g, trip.map(CrossingRules.Trip::stars).orElse(List.of())));
+    }
+
+    /** The empires that lent this pilot a ship. */
+    private static Map<String, Empire> allies(ServerPlayer p) {
+        Map<String, Empire> out = new LinkedHashMap<>();
+        String mine = p.getUUID() + "|";
+        for (String key : EmpireRealms.Data.get(p.server).lent)
+            if (key.startsWith(mine)) Empires.get(key.substring(mine.length())).ifPresent(e -> out.put(key.substring(mine.length()), e));
+        return out;
     }
 
     /** The way there from where the player is. */

@@ -117,10 +117,12 @@ public final class CrossingTests {
 
     static void lines() throws Exception {
         String lang = Files.readString(Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
-        Optional<Trip> waits = Optional.of(new Trip(List.of(1, 2, 0), 9, 0, 2, 170)), some = Optional.of(new Trip(List.of(1, 2, 0), 9, 1, 1, 80)),
-                none = Optional.of(new Trip(List.of(1, 0), 4, 0, 0, 0)), enough = Optional.of(new Trip(List.of(1, 0), 4, 1, 0, 0));
+        Optional<Trip> waits = Optional.of(new Trip(List.of(1, 2, 0), 9, 0, 2, 170, 1)), some = Optional.of(new Trip(List.of(1, 2, 0), 9, 1, 1, 80, 2)),
+                none = Optional.of(new Trip(List.of(1, 0), 4, 0, 0, 0, -1)), enough = Optional.of(new Trip(List.of(1, 0), 4, 1, 0, 0, -1));
         Set<String> said = new HashSet<>();
         boolean four = true, worded = true;
+        check("The stop where the tank runs dry, or a free one before it", waits.get().station(a -> true).equals(Optional.of(1)) && some.get().station(a -> a == 1).equals(Optional.of(1)));
+        check("None after it, and none without a wait", waits.get().station(a -> a == 2).isEmpty() && none.get().station(a -> true).isEmpty());
         for (Rift rift : Rift.values()) for (var trip : List.of(waits, some, none, enough, Optional.<Trip>empty())) for (Gloam gloam : Gloam.values())
             for (int n = 0; n < 3; n++) for (Fighter f : List.of(ship(60, ShipClass.A, false), ship(10, ShipClass.A, false, ShipPart.PULSE_CANNON), ship(30, ShipClass.A, false, ShipPart.PULSE_CANNON), ship(60, ShipClass.A, false, ShipPart.PULSE_CANNON), ship(600, ShipClass.C, true, ShipPart.PULSE_CANNON),
                         new Fighter(60, 0, List.of(), ShipClass.A, false, false, false, true)))
