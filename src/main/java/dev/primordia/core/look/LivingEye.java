@@ -17,8 +17,7 @@ import java.util.function.Function;
  * <p>A part has living eyes when its model holds the pieces: bones {@code iris}, {@code pupil}, {@code lid}, {@code lid_line} and
  * {@code lid_low} with one cube each, which only say where their colours are on the sheet, and by their width how broad an iris and a pupil
  * are. An iris as wide as the eye fills it and stays, so only the pupil moves. A pupil may be of several cubes: they keep their places
- * to one another. Hair on the upper lid ({@code lash}) goes up and down with it. An eye with a bone {@code bare} has no iris and no
- * lids: its pupil wanders over the facets. Beads beside it ({@code beads}) go when it shuts. Sizes here are in pixels of the eye.
+ * to one another. Hair on the upper lid ({@code lash}) goes up and down with it. Beads beside it ({@code beads}) go when it shuts. Sizes here are in pixels of the eye.
  */
 final class LivingEye {
     private static final List<String> PIECES = List.of("iris", "pupil", "lid", "lid_line", "lid_low", "lash");
@@ -28,9 +27,6 @@ final class LivingEye {
     private LivingEye() {}
 
     static boolean is(PartArt art) { return art.geo().bone("lid_line").isPresent(); }
-
-    /** Whether it has no iris and no lids, as an insect's. */
-    static boolean bare(PartArt art) { return art.geo().bone("bare").isPresent(); }
 
     /** Whether a bone is one of the pieces that are placed here and not by the model. */
     static boolean piece(GeoModel.Bone b) { return PIECES.contains(b.name()); }
@@ -143,9 +139,9 @@ final class LivingEye {
             double kx = 0.75 * (r - l <= t - b ? look.pupil : 1), ky = 2.2 / 3 * (r - l >= t - b ? look.pupil : 1), dark = (r - l) * kx;
             boolean full = iris.px().x() >= eye.px().x();
             double broad = full ? w : lidless ? w - 0.9 : iris.px().x() > 1.5 ? iris.px().x() : 2.1;
-            if (!bare(art)) rect(out, white, size, full ? 0 : x, full ? 0 : y, Math.max(broad, dark + 0.6), full || iris.px().y() <= 1 ? h : iris.px().y(), front + 0.03, half, top, skin.apply(iris));
-            if (full || bare(art)) { // it stays clear of the edge, so its shape is seen
-                x *= 0.6 * Math.max(0.2, half - dark / 2 - 0.2) / (half - 0.95);
+            rect(out, white, size, full ? 0 : x, full ? 0 : y, Math.max(broad, dark + 0.6), full || iris.px().y() <= 1 ? h : iris.px().y(), front + 0.03, half, top, skin.apply(iris));
+            if (full) { // it stays clear of the edge, so its shape is seen
+                x *= 0.6 * Math.max(0.4, half - dark / 2 - 0.2) / (half - 0.95);
                 y *= Math.max(0.1, top - (t - b) * ky / 2) / Math.max(0.1, top - 1) * 0.6;
             }
             for (GeoModel.Cube c : pupil) {

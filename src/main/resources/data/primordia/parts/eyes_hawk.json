@@ -1,14 +1,15 @@
 {
-  "model": "primordia:parts/eyes_hawk",
-  "slot": "eyes",
-  "socket": "surface",
-  "complexity": 4,
-  "cost": 30,
-  "reach": 0.12,
-  "stats": {
-    "perception": 3
-  },
-  "unlock": {
-    "type": "alien"
-  }
+ "model": "primordia:parts/eyes_hawk",
+ "slot": "eyes",
+ "socket": "surface",
+ "complexity": 5,
+ "cost": 30,
+ "reach": 0.14,
+ "stats": {
+  "perception": 5
+ },
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "c:is_windswept"
+ }
 }

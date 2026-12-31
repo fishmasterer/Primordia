@@ -46,7 +46,7 @@ final class LookTests {
             0x8F8066, 0x6B5E4C, 0x2A262B);
     /** The ramps of bone, gum, nose, claw and venom, and the white of an eye that the finer parts are painted from (tools/art/redesign/sculpt.py and fine.py). */
     static final Set<Integer> FINE = Set.of(0xF3EAD0, 0xDDCFAC, 0xB8A784, 0x8F8066, 0x6B5E4C, 0xB85560, 0x8E3B4A, 0x5A2133, 0x2E101C,
-            0x7A707C, 0x5E5662, 0x463F4A, 0x302B35, 0x221E26, 0x8A7E70, 0x685D52, 0x4A423C, 0x342E2B, 0x221E1D, 0x1C171B, 0xF1EADB, 0xB8B0A2, 0xD9F07A, 0xA9CF4A, 0x749E34);
+            0x7A707C, 0x5E5662, 0x463F4A, 0x302B35, 0x221E26, 0x8A7E70, 0x685D52, 0x4A423C, 0x342E2B, 0x221E1D, 0x1C171B, 0xF1EADB, 0xB8B0A2, 0xD9F07A, 0xA9CF4A, 0x749E34, 0x2A2438, 0x3C3450);
 
     static void run() {
         twoMouths();
@@ -56,6 +56,7 @@ final class LookTests {
         artFollowsTheRules();
         finerParts();
         wildSizes();
+        wildEyes();
         lookBuildsAndPoses();
         redesignedBodies();
         LocomotionTests.run();
@@ -430,7 +431,8 @@ final class LookTests {
             boolean grid = true, uvInside = true, inflate = true;
             for (GeoModel.Bone b : geo.bones()) {
                 for (GeoModel.Cube c : b.cubes()) {
-                    grid &= whole(c.px().x()) && whole(c.px().y()) && whole(c.px().z());
+                    // An eye's pupil and lashes are one plain colour each, and may be parts of a pixel big.
+                    grid &= b.name().equals("pupil") || b.name().equals("lash") || whole(c.px().x()) && whole(c.px().y()) && whole(c.px().z());
                     // A finer part is built of turned pieces, which land between the lines.
                     grid &= fine || half(c.origin().x()) && half(c.origin().y()) && half(c.origin().z());
                     double i = c.inflate();
@@ -475,7 +477,8 @@ final class LookTests {
     static void finerParts() {
         ArtLookup art = RealParts.art();
         // Small eyes made of moving pieces (LivingEye), picked by Sky on 27 Dec 2026.
-        for (String id : List.of("eyes_basic", "eyes_slit", "eyes_cluster", "eyes_turret", "eyes_stalk")) {
+        for (String id : List.of("eyes_basic", "eyes_slit", "eyes_cluster", "eyes_turret", "eyes_stalk",
+                "eyes_almond", "eyes_dot", "eyes_orb", "eyes_beads", "eyes_lantern", "eyes_lidded", "eyes_glow", "eyes_goat", "eyes_doe", "eyes_owl", "eyes_gecko", "eyes_frog", "eyes_hawk", "eyes_masked")) {
             Genome with = LookPreview.starter(Paint.DEFAULT);
             with = with.withParts(with.parts().stream().map(p -> p.partId().contains(":eyes_") ? new PartPlacement("primordia:" + id, p.seg(), p.angleDeg(), p.offset(), p.scale(), p.mirror(), p.shape()) : p).toList());
             CreatureRig rig = new CreatureRig(with, RealParts.PARTS);
@@ -530,6 +533,28 @@ final class LookTests {
             }
         }
         return sum / all;
+    }
+
+    /** A wild species has eyes of its kind of animal, never another planet's; and the eyes a biome's fossils gained change nothing else of its animals. */
+    static void wildEyes() {
+        Set<String> late = Set.of("goat", "doe", "owl", "gecko", "frog", "hawk", "masked"), worn = new java.util.HashSet<>();
+        boolean home = true, same = true;
+        for (long world = 1; world <= 12; world++) for (int row = 0; row < WildSheet.BIOMES.length; row++) for (int i = 0; i < 4; i++) {
+            Genome g = RealParts.species(world, row, i);
+            for (var p : g.parts()) if (p.partId().contains(":eyes_")) {
+                worn.add(p.partId());
+                home &= RealParts.PARTS.get(p.partId()).orElseThrow().unlock().type() != dev.primordia.core.progress.UnlockRule.Type.ALIEN;
+            }
+            String biome = WildSheet.BIOMES[row][1];
+            List<PartDefinition> common = RealParts.ALL.values().stream().filter(d -> d.unlock().type() == dev.primordia.core.progress.UnlockRule.Type.STARTER).toList();
+            Genome before = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(world * 31 + biome.hashCode() * 0x9E3779B97F4A7C15L + i),
+                    dev.primordia.core.wild.BodyPlan.forSpecies(world, biome, i), common,
+                    RealParts.natives(row).stream().filter(d -> !late.contains(d.id().replace("primordia:eyes_", ""))).toList(), RealParts.PARTS);
+            same &= before.equals(g);
+        }
+        check("wild species wear many kinds of eyes (" + worn.size() + ")", worn.size() >= 10);
+        check("no wild species of home has another planet's eyes", home);
+        check("a biome's new eyes leave its species as they were", same);
     }
 
     /** Wild species' muzzles, legs and tails are sized to their bodies, and that changes no trait and breaks no limit. */

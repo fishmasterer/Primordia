@@ -1206,7 +1206,7 @@ public final class CreatureLook {
                         : Quirks.Eye.OPEN;
                 boolean living = LivingEye.is(art);
                 int whites = out.size();
-                LivingEye.Look lids = living ? LivingEye.look(life, face, attack, seed ^ life.seed() ^ face.seed(), t, lidless || LivingEye.bare(art)) : null;
+                LivingEye.Look lids = living ? LivingEye.look(life, face, attack, seed ^ life.seed() ^ face.seed(), t, lidless) : null;
                 boolean shut = living && lids.up() > 0.7;
                 int[] stride = frameStride(art);
                 int rows = pupilRows(art);
@@ -2140,8 +2140,7 @@ public final class CreatureLook {
         // The styles a placement's shape asks for, as on the painted sheets; what a body eats shows in its pupil.
         int style = eyeStyle(p.shape());
         double wide = style == EYE_ALMOND ? 1.25 : style == EYE_BEADY ? 0.8 : 1;
-        look = new LivingEye.Look(style == EYE_SLEEPY && !lidless && !LivingEye.bare(art) ? Math.max(look.up(), 0.36) : look.up(), look.low(), look.tilt(), look.pupil() * (pupilRow == 1 ? 1.1 : pupilRow == 2 ? 0.85 : 1));
-        boolean bare = lidless || LivingEye.bare(art);
+        look = new LivingEye.Look(style == EYE_SLEEPY && !lidless ? Math.max(look.up(), 0.36) : look.up(), look.low(), look.tilt(), look.pupil() * (pupilRow == 1 ? 1.1 : pupilRow == 2 ? 0.85 : 1));
         Vec3 target = LivingEye.target(head, face, life, seed ^ life.seed() ^ face.seed(), t);
         int nth = 0;
         for (int i = from, end = out.size(); i < end; i++) {
@@ -2149,7 +2148,7 @@ public final class CreatureLook {
             if (b.skin() == null || b.skin().uv()[20] != at[20] || b.skin().uv()[21] != at[21]) continue;
             double size = 2 * b.hy() / white.px().y();
             if (wide != 1) out.set(i, b = OrientedBox.skinned(b.center(), b.ax(), b.ay(), b.az(), b.hx() * wide, b.hy(), b.hz(), b.skin()));
-            LivingEye.add(out, art, b, size, look, target, nth < pads.size() ? pads.get(nth++) : 0, bare,
+            LivingEye.add(out, art, b, size, look, target, nth < pads.size() ? pads.get(nth++) : 0, lidless,
                     c -> Skin.box(sheetAt.get(p.partId())[0] + c.u(), sheetAt.get(p.partId())[1] + c.v(), c.px().x(), c.px().y(), c.px().z(), art.glow() != null));
         }
     }

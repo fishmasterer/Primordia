@@ -125,7 +125,7 @@ public final class WildDesigns {
         }
         PartDefinition mouth = prefer(v, nativeParts, pool, PartSlot.MOUTH);
         if (mouth != null) g = GenomeEdits.addPart(g, mouth);
-        PartDefinition eyes = prefer(v, nativeParts, pool, PartSlot.EYES);
+        PartDefinition eyes = prefer(v, early(nativeParts), early(pool), PartSlot.EYES);
         // Heavy grazers keep the classic eyes; hunters and crawlers often wear their plan's own eye set.
         if (HEAVY.contains(body.name())) eyes = lookup.get("primordia:eyes_basic").orElse(eyes);
         else if (v.nextDouble() < 0.5) eyes = lookup.get(PLAN_EYES.getOrDefault(body.name(), "primordia:eyes_basic")).orElse(eyes);
@@ -310,14 +310,19 @@ public final class WildDesigns {
         return valid(out, lookup) ? out : g;
     }
 
-    /** The eyes that belong on each kind of animal; those of a mammal that hunts and of one that grazes are apart. */
+    /** The eyes that belong on each kind of animal, none of them another planet's; those of a mammal that hunts and of one that grazes are apart. */
     private static final java.util.Map<String, List<String>> EYES = java.util.Map.of(
-            "hunter", List.of("eyes_slit", "eyes_hawk", "eyes_masked", "eyes_basic", "eyes_orb"),
-            "mammal", List.of("eyes_doe", "eyes_goat", "eyes_basic", "eyes_masked", "eyes_dot"),
-            "reptile", List.of("eyes_lidded", "eyes_gecko", "eyes_slit", "eyes_orb", "eyes_turret"),
-            "bird", List.of("eyes_owl", "eyes_hawk", "eyes_dot", "eyes_orb"),
-            "amphibian", List.of("eyes_frog", "eyes_cuttle", "eyes_gecko", "eyes_basic", "eyes_stalk"),
-            "insect", List.of("eyes_compound", "eyes_cluster", "eyes_beads"));
+            "hunter", List.of("eyes_slit", "eyes_hawk", "eyes_masked", "eyes_basic"),
+            "mammal", List.of("eyes_doe", "eyes_goat", "eyes_basic", "eyes_masked"),
+            "reptile", List.of("eyes_lidded", "eyes_gecko", "eyes_slit", "eyes_turret"),
+            "bird", List.of("eyes_owl", "eyes_hawk", "eyes_basic"),
+            "amphibian", List.of("eyes_frog", "eyes_gecko", "eyes_basic", "eyes_stalk"),
+            "insect", List.of("eyes_compound", "eyes_cluster"));
+
+    /** Eyes younger than the species: left out of their draw, so that a biome gaining one keeps the animals it had. {@link #eyed} gives them out. */
+    private static final java.util.Set<String> LATE_EYES = java.util.Set.of("eyes_goat", "eyes_doe", "eyes_owl", "eyes_gecko", "eyes_frog", "eyes_hawk", "eyes_masked");
+
+    private static List<PartDefinition> early(List<PartDefinition> parts) { return parts.stream().filter(d -> !LATE_EYES.contains(bare(d.id()))).toList(); }
 
     /** The species with eyes of its kind of animal ({@link #EYES}), its own for good. If they would break a limit, it keeps those it had. */
     static Genome eyed(Genome g, String kind, PartLookup lookup) {

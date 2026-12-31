@@ -80,7 +80,7 @@ def iris_of(rows, ch=IRIS):
     return paint
 
 
-def big_eye(s, at, size, iris, pupil, white=None, glint=((0, 0),), lash=(), bare=False, ch=IRIS, hues=True, lit=None, more=()):
+def big_eye(s, at, size, iris, pupil, white=None, glint=((0, 0),), lash=(), ch=IRIS, hues=True, lit=None, more=()):
     """A living eye with an iris of its own drawing. pupil: cubes (x, y, w, h) about its middle. glint: which pixel of which of them
     is lit: (cube, pixel from the left). lash: cubes (x, y, w, h, d) on the edge of the upper lid. more: places of further eyes like it."""
     p = s.p; w, h, d = size; row = h + d
@@ -112,7 +112,6 @@ def big_eye(s, at, size, iris, pupil, white=None, glint=((0, 0),), lash=(), bare
     for a in more: p.box("eye", list(a), list(size), side, uv=[0, 0])
     z = at[2] - 0.2; u = 0
     if hues: p.bone("hues", "eye")
-    if bare: p.bone("bare", "eye")
     iw, ih = len(iris[0]), len(iris)
     p.bone("iris", "eye"); p.box("iris", [-iw / 2, -ih / 2, z], [iw, ih, 1], iris_of(iris, ch), uv=[u, row]); u += 2 * iw + 2; tall = ih + 1
     if lit: p.lit = (1, row + 1, iw, ih)
@@ -164,7 +163,7 @@ def eyes_beads():
 def eyes_lantern():
     """A lit eye: warm all over, brightest low down, with a narrow slit."""
     s = begin("eyes_lantern")
-    big_eye(s, (-2, -2, -1), (4, 4, 1), ["322g", "2112", "1111", "1001"], [(-0.6, -2, 1.2, 4)], glint=(), lit=True)
+    big_eye(s, (-2, -2, -1), (4, 4, 1), ["322g", "2112", "1111", "1001"], [(-0.6, -2, 1.2, 4)], lit=True)
     s.box("socket", (-2.5, 2, -1.4), (5, 1, 2))
     end(s, "eyes_lantern", 0.12, angle=50)
 
@@ -172,7 +171,7 @@ def eyes_lantern():
 def eyes_lidded():
     """A crocodile's: gold, with an upright slit, in thick folds of hide above and below."""
     s = begin("eyes_lidded", "scales", 25)
-    big_eye(s, (-2.5, -1.5, -1), (5, 3, 1), ["333g3", "22122", "11211"], [(-0.7, -1.5, 1.4, 4)], glint=())
+    big_eye(s, (-2.5, -1.5, -1), (5, 3, 1), ["333g3", "22122", "11211"], [(-0.7, -1.5, 1.4, 4)])
     s.box("socket", (-3.5, 1.2, -2), (7, 2, 2), rot=(-8, 0, 4), pivot=(0, 1.2, 0)); s.box("socket", (-3, -2.7, -1.5), (6, 1, 1)); s.box("socket", (-1.5, 3, -1.4), (4, 1, 1), "mark")
     end(s, "eyes_lidded", 0.14, angle=22)
 
@@ -180,23 +179,15 @@ def eyes_lidded():
 def eyes_glow():
     """A pale fire in a black eye, under a hard brow: only the iris shows in the dark."""
     s = begin("eyes_glow", "scales", 26)
-    big_eye(s, (-2.5, -2, -1), (5, 4, 1), ["111", "111", "000"], [(-0.5, -0.5, 1, 1)], ["nnnnn", "nnnnn", "nnnnn", "mmmmm"], glint=(), lit=True)
+    big_eye(s, (-2.5, -2, -1), (5, 4, 1), ["111", "111", "000"], [(-0.5, -1, 1, 2)], ["nnnnn", "nnnnn", "nnnnn", "mmmmm"], lit=True)
     s.box("socket", (-3.4, 1.6, -2), (7, 2, 2), rot=(0, 0, 10), pivot=(0, 1.6, 0))
     end(s, "eyes_glow", 0.12, angle=30)
-
-
-def eyes_compound():
-    """An insect's: a dome of facets, over which a dark spot wanders after what it looks at."""
-    s = begin("eyes_compound")
-    big_eye(s, (-2.5, -2, -2), (5, 4, 1), ["2"], [(-0.7, -0.7, 1.5, 1.6)], ["02020", "20202", "03131", "31313"], glint=(), bare=True, ch=D, hues=False)
-    s.p.box("socket", [-3, -2.5, -1.2], [6, 5, 2], flat(lambda s, q: s.grey(*q, (170, 95)[(q[0] + q[1]) % 2], D)))
-    end(s, "eyes_compound", 0.15, angle=40)
 
 
 def eyes_goat():
     """A goat's: gold from edge to edge, with a level bar for a pupil that sees all round."""
     s = begin("eyes_goat")
-    big_eye(s, (-2.5, -1.5, -1), (5, 3, 1), ["333g3", "21112", "11111"], [(-2, -0.7, 4.4, 1.5)], glint=())
+    big_eye(s, (-2.5, -1.5, -1), (5, 3, 1), ["333g3", "21112", "11111"], [(-2, -0.7, 4.4, 1.5)])
     end(s, "eyes_goat", 0.12, angle=30)
 
 
@@ -219,7 +210,7 @@ def eyes_owl():
 def eyes_gecko():
     """A gecko's: huge and marbled, with a thin wavy slit, and no lid to speak of."""
     s = begin("eyes_gecko", "scales", 28)
-    big_eye(s, (-2.5, -2.5, -1.6), (5, 5, 1), ["3323g", "32213", "21122", "31122", "32133"], [(-0.7, 1, 1, 1.8), (0, -0.8, 1, 1.8), (-0.7, -2.6, 1, 1.8)], glint=())
+    big_eye(s, (-2.5, -2.5, -1.6), (5, 5, 1), ["3323g", "32213", "21122", "31122", "32133"], [(-0.7, 1, 1, 1.8), (0, -0.8, 1, 1.8), (-0.7, -2.6, 1, 1.8)])
     s.box("socket", (-3, -3, -1), (6, 6, 1))
     end(s, "eyes_gecko", 0.12, angle=30)
 
@@ -227,7 +218,7 @@ def eyes_gecko():
 def eyes_frog():
     """A frog's: gold with a level pupil, in a round bulge that stands up out of the head."""
     s = begin("eyes_frog", "smooth", 29)
-    big_eye(s, (-2, -0.5, -3), (4, 3, 1), ["333g", "2112", "1111"], [(-1.6, -0.6, 3.4, 1.5)], glint=())
+    big_eye(s, (-2, -0.5, -3), (4, 3, 1), ["333g", "2112", "1111"], [(-1.6, -0.6, 3.4, 1.5)])
     s.box("socket", (-3, -1.6, -2.4), (6, 5, 4)); s.box("socket", (-2, 3.4, -1.9), (4, 1, 3), "mark")
     end(s, "eyes_frog", 0.2, angle=5)
 
@@ -235,17 +226,9 @@ def eyes_frog():
 def eyes_hawk():
     """A hawk's: a pale stare with a pinpoint pupil, under a brow that never softens."""
     s = begin("eyes_hawk", "smooth", 30)
-    big_eye(s, (-2, -1.5, -1), (4, 3, 1), ["322g", "2112", "1001"], [(-0.7, -0.7, 1.5, 1.6)], glint=())
+    big_eye(s, (-2, -1.5, -1), (4, 3, 1), ["322g", "2112", "1001"], [(-0.7, -0.7, 1.5, 1.6)])
     s.box("socket", (-3.2, 1.1, -2.2), (6, 1, 2), "mark", rot=(0, 0, 16), pivot=(0, 1.1, 0))
     end(s, "eyes_hawk", 0.14, angle=15)
-
-
-def eyes_cuttle():
-    """A cuttlefish's: a wide pale eye with a pupil like a wave."""
-    s = begin("eyes_cuttle", "smooth", 31)
-    big_eye(s, (-3, -1.5, -1), (6, 3, 1), ["2222g2", "111111", "110011"], [(-2.5, 0, 1.1, 1.6), (-1.5, -1.1, 1.1, 1.6), (-0.5, 0, 1.1, 1.6), (0.5, -1.1, 1.1, 1.6), (1.5, 0, 1.1, 1.6)], glint=())
-    s.box("socket", (-3.5, 1.5, -1.4), (7, 1, 2))
-    end(s, "eyes_cuttle", 0.12, angle=30)
 
 
 def eyes_masked():
@@ -256,5 +239,5 @@ def eyes_masked():
     end(s, "eyes_masked", 0.12, angle=20)
 
 
-ALL = [eyes_slit, eyes_cluster, eyes_turret, eyes_stalk, eyes_almond, eyes_dot, eyes_orb, eyes_beads, eyes_lantern, eyes_lidded, eyes_glow, eyes_compound,
-       eyes_goat, eyes_doe, eyes_owl, eyes_gecko, eyes_frog, eyes_hawk, eyes_cuttle, eyes_masked]
+ALL = [eyes_slit, eyes_cluster, eyes_turret, eyes_stalk, eyes_almond, eyes_dot, eyes_orb, eyes_beads, eyes_lantern, eyes_lidded, eyes_glow,
+       eyes_goat, eyes_doe, eyes_owl, eyes_gecko, eyes_frog, eyes_hawk, eyes_masked]

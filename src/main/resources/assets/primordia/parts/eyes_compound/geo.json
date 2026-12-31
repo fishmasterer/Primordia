@@ -1,1 +1,76 @@
-{"format_version": "1.12.0", "minecraft:geometry": [{"description": {"identifier": "geometry.primordia.eyes_compound", "texture_width": 64, "texture_height": 32, "visible_bounds_width": 2, "visible_bounds_height": 2, "visible_bounds_offset": [0, 0, 0], "primordia:grain": 1.5}, "bones": [{"name": "socket", "pivot": [0, 0, 0], "cubes": [{"origin": [-3, -2.5, -1.2], "size": [6, 5, 2], "uv": [0, 12]}]}, {"name": "eye", "parent": "socket", "pivot": [0, 0, 0], "cubes": [{"origin": [-2.5, -2, -2], "size": [5, 4, 1], "uv": [0, 0]}]}, {"name": "bare", "parent": "eye", "pivot": [0, 0, 0]}, {"name": "iris", "parent": "eye", "pivot": [0, 0, 0], "cubes": [{"origin": [-0.5, -0.5, -2.2], "size": [1, 1, 1], "uv": [0, 5]}]}, {"name": "pupil", "parent": "eye", "pivot": [0, 0, 0], "cubes": [{"origin": [-0.7, -0.7, -2.2], "size": [1.5, 1.6, 1], "uv": [4, 5]}]}, {"name": "lid", "parent": "eye", "pivot": [0, 0, 0], "cubes": [{"origin": [-0.5, -0.5, -2.2], "size": [1, 1, 1], "uv": [9, 5]}]}, {"name": "lid_line", "parent": "eye", "pivot": [0, 0, 0], "cubes": [{"origin": [-0.5, -0.5, -2.2], "size": [1, 1, 1], "uv": [13, 5]}]}, {"name": "lid_low", "parent": "eye", "pivot": [0, 0, 0], "cubes": [{"origin": [-0.5, -0.5, -2.2], "size": [1, 1, 1], "uv": [17, 5]}]}]}]}
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.eyes_compound",
+    "texture_width": 128,
+    "texture_height": 16,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ],
+    "primordia:frames": [
+     14,
+     11
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "eye",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.5,
+        -2.5,
+        -1
+       ],
+       "size": [
+        5,
+        5,
+        2
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -1.5,
+        -1.5,
+        -2
+       ],
+       "size": [
+        3,
+        3,
+        1
+       ],
+       "uv": [
+        0,
+        7
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
