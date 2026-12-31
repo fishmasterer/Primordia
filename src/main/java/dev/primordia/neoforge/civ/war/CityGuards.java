@@ -78,7 +78,7 @@ final class CityGuards {
         BlockPos home;
         /** Crew of one of the city's engines: stays by it, and shoots its own bow only while the engine has no work. */
         boolean engine;
-        long duckUntil, busyUntil;
+        long busyUntil;
         /** Has lost heart and runs to its post, which is the hall; goes for somebody inside the walls; and when it last struck, shot or was struck. */
         boolean runs, hunts;
         long struck;
@@ -220,6 +220,7 @@ final class CityGuards {
 
     /** Everybody who defended the walls is put away: whoever lies there is written down with the fallen later. */
     static void clearField(ServerLevel level, Sieges.Night n) {
+        Machines.end(level, n);
         for (CreatureEntity e : all(level, n)) if (e.isDowned()) fallen(n, e); else leaves(n, e);
         for (UUID id : List.copyOf(n.guards)) forget(id);
         n.guards.clear();
@@ -364,6 +365,7 @@ final class CityGuards {
         Duty d = new Duty(c.id(), g, gate, line, at);
         duties.get().put(e.getUUID(), d);
         e.goalSelector.addGoal(0, new DefendGoal(e, d));
+        e.goalSelector.addGoal(OnFootGoal.FIRST, new OnFootGoal(e));
         n.guards.add(e.getUUID());
         return e;
     }
@@ -623,7 +625,7 @@ final class CityGuards {
     static Optional<CreatureEntity> onWall(ServerLevel level, Sieges.Night n, Vec3 top, double reach) {
         return standing(level, n).stream().filter(e -> {
             Duty d = duties.get().get(e.getUUID());
-            return d != null && d.line == GuardRules.Line.WALL && !d.engine && !d.sally && !d.runs && e.position().distanceTo(top) <= reach;
+            return d != null && d.line == GuardRules.Line.WALL && !d.engine && !d.sally && !d.runs && !Machines.pinned(e) && e.position().distanceTo(top) <= reach;
         }).min(java.util.Comparator.comparingDouble(e -> e.position().distanceToSqr(top)));
     }
 
@@ -731,14 +733,29 @@ final class CityGuards {
     static void duck(ServerLevel level, Sieges.Night n, BlockPos at, long until) {
         for (CreatureEntity e : all(level, n)) {
             Duty d = duties.get().get(e.getUUID());
-            if (d != null && (d.line == GuardRules.Line.WALL && !d.sally || honour(e)) && e.blockPosition().closerThan(at, 3.5)) d.duckUntil = until;
+            if (d != null && (d.line == GuardRules.Line.WALL && !d.sally || honour(e)) && e.blockPosition().closerThan(at, 3.5)) Machines.pin(e, until);
         }
     }
 
-    /** Whether it is ducking from a catapult's stone (tests). */
+    /** Whether it keeps down in cover from a machine: it neither shoots nor pushes, and holds no line. */
     static boolean ducks(CreatureEntity e) {
-        Duty d = duties.get().get(e.getUUID());
-        return d != null && WorldClock.now(e.getServer()) < d.duckUntil;
+        return onDuty(e) && Machines.pinned(e);
+    }
+
+    /** Whether it can take cover from a machine that aims at it: it keeps to its post, and is not out after somebody. */
+    static boolean takesCover(CreatureEntity e) {
+        return duties.get().get(e.getUUID()) instanceof Duty d && !d.runs && !d.charge && !d.retakes && !d.hunts && !e.isPassenger();
+    }
+
+    /** Whether it holds a line in a gateway, and stands firm there before a vehicle. */
+    static boolean firm(CreatureEntity e) {
+        return duties.get().get(e.getUUID()) instanceof Duty d && d.line == GuardRules.Line.GATE && !d.runs && !d.charge && !d.retakes && !d.hunts;
+    }
+
+    /** Whether it can go and climb on a vehicle: it is on the ground, works no engine and is not hand to hand with somebody. */
+    static boolean mayBoard(CreatureEntity e) {
+        return duties.get().get(e.getUUID()) instanceof Duty d && d.line != GuardRules.Line.WALL && !d.engine && !d.sally && !d.runs && !e.isPassenger()
+                && (e.getTarget() == null || !e.inStrikeReach(e.getTarget(), 1));
     }
 
     /** Whether this city folk is on tonight's siege duty (its city's own routine leaves it be). */
@@ -776,6 +793,7 @@ final class CityGuards {
 
     /** Dawn or the end: the night's guards and militia go home; the chief goes back to its plaza. */
     static void dismiss(ServerLevel level, Sieges.Night n) {
+        Machines.end(level, n);
         n.stormers.clear(level);
         for (UUID id : n.guards) {
             forget(id);
@@ -946,7 +964,7 @@ final class CityGuards {
                 d.post = BlockPos.containing(champion.getX() + Math.cos(yaw) * side, champion.getY(), champion.getZ() + Math.sin(yaw) * side);
             }
             long now = c.level().getGameTime();
-            if (now < guardAt || WorldClock.now(c.getServer()) < d.duckUntil) return;
+            if (now < guardAt || ducks(c)) return;
             List<CreatureEntity> on = c.level().getEntitiesOfClass(CreatureEntity.class, c.getBoundingBox().inflate(MoveRules.shape(MoveRules.Kind.GUARD).reach()),
                     k -> k.isTame() && !k.isDowned() && k.getTarget() == champion && k.canAttack(c));
             if (on.isEmpty()) return;
@@ -1016,7 +1034,7 @@ final class CityGuards {
             if (t == null) return;
             c.getLookControl().setLookAt(t, 30, 30);
             if (shoots && !close) {
-                if (cooldown == 0 && !Storm.forming(d.city) && WorldClock.now(c.getServer()) >= Math.max(d.duckUntil, d.busyUntil) && c.distanceTo(t) <= GuardPosts.range(c) && c.hasLineOfSight(t)) {
+                if (cooldown == 0 && !Storm.forming(d.city) && WorldClock.now(c.getServer()) >= d.busyUntil && !Machines.sheltered(level, t, c.position()) && c.distanceTo(t) <= GuardPosts.range(c) && c.hasLineOfSight(t)) {
                     GuardPosts.shoot(c, t);
                     struck(c);
                     cooldown = 30;

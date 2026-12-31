@@ -387,7 +387,7 @@ public final class SiegeGameTests {
         return b;
     }
 
-    private static CreatureEntity creature(Field f, BlockPos b) {
+    static CreatureEntity creature(Field f, BlockPos b) {
         CreatureEntity c = Primordia.CREATURE.get().create(f.level);
         c.setGenome(Presets.ALL.get("starter").apply(f.p.getUUID()));
         c.setHealth(c.getMaxHealth());

@@ -70,6 +70,11 @@ public final class KnockOuts {
         tell(level.getServer(), v, "civ.vehicles.knocked_out");
     }
 
+    /** Whoever climbed on it has wrecked its wheels: it is knocked out wherever it stands. */
+    public static void boarded(ServerLevel level, VehicleEntity v) {
+        if (!v.knockedOut()) knockOut(level, v);
+    }
+
     /** One second of lying there: smoke, and the tow home once nobody fights here any more. */
     static void lying(ServerLevel level, VehicleEntity v) {
         if (!v.aloft() && v.isVehicle()) v.ejectPassengers();

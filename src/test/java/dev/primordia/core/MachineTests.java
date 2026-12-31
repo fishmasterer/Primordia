@@ -1,0 +1,70 @@
+package dev.primordia.core;
+
+import dev.primordia.core.civ.rival.RivalCityLayout.Wall;
+import dev.primordia.core.civ.war.MachineRules;
+import dev.primordia.core.civ.war.MachineTuning;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+
+/** War vehicles in a siege: what they are worth, how people on foot take them, and the Hall's doors. */
+final class MachineTests {
+    private MachineTests() {}
+
+    private static void check(String name, boolean ok) {
+        CivTests.check("machines: " + name, ok);
+    }
+
+    private static boolean is(double a, double b) {
+        return Math.abs(a - b) < 1e-6;
+    }
+
+    static void run() {
+        check("each adds less than the one before", is(MachineRules.strength(24, 1), 28.8) && is(MachineRules.strength(24, 2), 32.4) && is(MachineRules.strength(24, 3), 34.8) && is(MachineRules.strength(24, 4), 36));
+        check("a fifth adds nothing", MachineRules.strength(24, 9) == MachineRules.strength(24, 4));
+        check("machines without soldiers are worth nothing", MachineRules.strength(0, 4) == 0 && MachineRules.strength(-3, 4) == 0);
+        check("at a village there is nothing for them to break", MachineRules.working(4, Wall.NONE) == 0 && MachineRules.working(4, Wall.PALISADE) == 2 && MachineRules.working(7, Wall.STONE) == 4 && MachineRules.working(1, Wall.STONE) == 1);
+        check("against 20 one brings 30 alone and 25 with a ram", MachineRules.bring(20, 0, 1.5) == 30 && MachineRules.bring(20, 1, 1.5) == 25 && MachineRules.strength(25, 1) >= 30);
+        check("at home three crewed ones count, 4 Defenders each", MachineRules.atHome(0) == 0 && MachineRules.atHome(2) == 8 && MachineRules.atHome(7) == 12);
+
+        // A vehicle that goes south (yaw 0) at the origin, 1.6 wide, and people 0.6 wide.
+        double half = 1.1;
+        double[] by = MachineRules.aside(0.3, 2, 0, half);
+        check("somebody ahead steps to the side they are nearer to", by != null && is(by[1], 0) && 0.3 + by[0] > half);
+        by = MachineRules.aside(-0.3, 2, 0, half);
+        check("to the other side as well", by != null && -0.3 + by[0] < -half);
+        check("nobody behind it, beside it or far ahead moves", MachineRules.aside(0, -1, 0, half) == null && MachineRules.aside(1.5, 2, 0, half) == null && MachineRules.aside(0, 4.5, 0, half) == null);
+        by = MachineRules.aside(-2, 0.2, 90, half);
+        check("and the same when it goes west", by != null && is(by[0], 0) && 0.2 + by[1] > half);
+
+        check("four beside it keep everybody off", MachineRules.climbOn(4, 0) == 0 && MachineRules.climbOn(3, 0) == 3 && MachineRules.climbOn(3, 2) == 1 && MachineRules.climbOn(0, 5) == 0);
+        check("an open cart with two aboard goes in 22 seconds", is(MachineRules.boarding(2, false, false), 22));
+        check("a closed cabin with four in it takes near a minute", is(MachineRules.boarding(4, true, false), 58));
+        double plain = MachineRules.boarding(4, false, false), plated = MachineRules.boarding(4, false, true);
+        check("plates slow it a little, a cabin a lot", plated > plain && plated < 1.25 * plain && plated < MachineRules.boarding(4, true, false));
+        check("one alone takes three times as long for the crew", is(MachineRules.onCrew(1, false, false) * 3, MachineRules.onCrew(3, false, false)) && MachineRules.onCrew(6, false, false) == MachineRules.onCrew(3, false, false));
+
+        check("a camp's ram falls short at stone only, and not with plates, a machine that pins or a breach", MachineRules.fallsShort(true, false, 0, false) && !MachineRules.fallsShort(false, false, 0, false)
+                && !MachineRules.fallsShort(true, true, 0, false) && !MachineRules.fallsShort(true, false, 1, false) && !MachineRules.fallsShort(true, false, 0, true));
+
+        double lost = 0;
+        int blows = 0;
+        for (; lost < 1; blows++) lost = MachineRules.struckDoors(lost, 20);
+        check("the Hall's doors take twenty blows of a ram", blows == 20 && MachineRules.doorsLeft(lost) == 0 && MachineRules.doorsLeft(0.9999) == 1);
+        check("Force stands at 60 with the last defender beaten, and the doors are the rest", MachineRules.force(0, 0) == 0 && MachineRules.force(0.5, 0) == 30 && MachineRules.force(0.99, 1) < 60 && MachineRules.force(1, 0) == 60 && MachineRules.force(1, 0.5) == 80 && MachineRules.force(1, 1) == 100);
+
+        var problems = new ArrayList<String>();
+        var t = MachineTuning.read(Map.of("escort", 6.0, "nonsense", 1.0), problems);
+        check("a pack's numbers are read by name", t.escort() == 6 && t.boarders() == 3 && problems.size() == 1);
+        try (var in = MachineTests.class.getResourceAsStream("/data/primordia/civ_tuning.json")) {
+            var o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject().getAsJsonObject("siege_machines");
+            var section = new HashMap<String, Double>();
+            o.entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
+            problems.clear();
+            check("the mod's own file says the usual numbers", MachineTuning.read(section, problems).equals(MachineTuning.USUAL) && problems.isEmpty() && section.size() == MachineTuning.class.getRecordComponents().length);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+}

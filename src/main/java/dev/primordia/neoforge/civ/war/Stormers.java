@@ -163,6 +163,11 @@ final class Stormers {
         return bodies.values().stream().filter(b -> b.runs < 0).map(Body::creature).toList();
     }
 
+    /** Those of them on foot whom nothing keeps from climbing on a vehicle: they work no engine and are on no ladder. */
+    List<CreatureEntity> free() {
+        return bodies.values().stream().filter(b -> b.runs < 0 && b.ladder == null && !crews.has(b.creature.getUUID()) && !b.creature.isPassenger() && (carriers == null || !carriers.has(b.creature))).map(Body::creature).toList();
+    }
+
     /** How many have run and are back with their party's record. */
     int ran() {
         return away.values().stream().mapToInt(Integer::intValue).sum();
@@ -247,6 +252,7 @@ final class Stormers {
                 run(b, s);
                 continue;
             }
+            if (Machines.busy(b.creature)) continue; // out of a vehicle's way, or on to one
             if (crews.has(b.creature.getUUID())) {
                 Vec3 to = crews.walks(b.creature.getUUID());
                 if (to != null) {
@@ -341,6 +347,7 @@ final class Stormers {
         c.moveTo(at.x, at.y, at.z, yaw, 0);
         c.enterBattle(stack.rank().tier(), Armies.healer(level.getServer(), party), true);
         CityGuards.harder(c);
+        c.goalSelector.addGoal(OnFootGoal.FIRST, new OnFootGoal(c));
         c.setNoAi(false);
         bodies.put(c.getUUID(), new Body(party, stack, c));
         if (level.addFreshEntity(c)) {

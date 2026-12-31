@@ -31,6 +31,9 @@ import java.util.UUID;
 final class EngineCrews {
     /** Who works a ram or a tower, and who one that shoots. */
     private static final int PUSH = 4, SHOOT = 2;
+    /** How many more walk beside one that is pushed, so that nobody climbs on it, while no more than this share of all who are free do. */
+    private static final int ESCORT = 3;
+    private static final double ESCORTS = 0.4;
     /** How many of them move a heavy one that has no engine, however small they are. */
     private static final int MOVE_HEAVY = 2;
     /** How near one gets on, how far from its gate an engine lines up first, and how far off the line there it may be. */
@@ -106,7 +109,7 @@ final class EngineCrews {
             if (v.stats().siegeTower()) towers.add(gate);
             all.add(id);
             List<CreatureEntity> own = new ArrayList<>(level.getEntitiesOfClass(CreatureEntity.class, g.area().inflate(SiegeRules.BANNER_RANGE), c -> id.equals(crew.get(c.getUUID())) && c.isAlive() && !c.isDowned()));
-            int want = pushed ? PUSH : Math.min(SHOOT, v.stats().seats());
+            int want = pushed ? PUSH + Math.min(ESCORT, (int) (free.size() * ESCORTS)) : Math.min(SHOOT, v.stats().seats());
             List<CreatureEntity> near = free.stream().filter(c -> !crew.containsKey(c.getUUID())).toList();
             if (pushed) near = near.stream().sorted(Comparator.comparingDouble(c -> c.distanceToSqr(v))).toList();
             for (int i = 0; i < near.size() && own.size() < want; i++) {

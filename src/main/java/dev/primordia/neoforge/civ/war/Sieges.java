@@ -127,6 +127,7 @@ public final class Sieges {
         SiegeGround.register();
         Storm.register();
         Stormers.register();
+        Machines.register();
         WorldClock.every(SECOND, Sieges::tick);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Sieges::chiefYields);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CityGuards::softenBlow);
@@ -1167,6 +1168,7 @@ public final class Sieges {
         if (n.spawned && !still) Sortie.tick(level, s, c, t, g, n, now);
         if (n.spawned && !still) Harbours.patrol(level, s, c, t, g, n, now);
         if (storm) n.fight.second(server, level, s, c, t, g, n, attackers, still);
+        if (n.spawned && !still) Machines.second(level, s, t, g, n, attackers, now);
         if (n.spawned && !Storm.on(server, s)) Relief.tick(server, level, s, c, t, g, n, now);
         n.strongPoint = strongPoint(level, g, t);
         if (n.strongPoint || catapultSeesSquare(level, g, t)) n.catapultUntil = now + 2 * SECOND;
