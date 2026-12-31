@@ -209,6 +209,32 @@ public final class MachineGameTests {
         });
     }
 
+    /** A hero on foot leads the way in that those beside them take, and none from a seat or when they are down. */
+    @GameTest(template = "floor", batch = "siege_hero_leads", timeoutTicks = 200)
+    public static void aHeroOnFootLeadsOneWayIn(GameTestHelper helper) {
+        SiegeGameTests.Field f = SiegeGameTests.Field.of(helper, 57800);
+        helper.runAfterDelay(5, () -> {
+            f.p().setInvulnerable(true);
+            f.p().moveTo(f.before(24).getX() + 0.5, f.before(24).getY(), f.before(24).getZ() + 0.5);
+            SiegeGameTests.party(f, 24);
+            for (int i = 0; i < 4; i++) f.night();
+            var out = Sieges.forTestsStormers(f.city());
+            helper.assertTrue(!out.isEmpty() && Sieges.forTestsLed(f.level(), f.city()).isEmpty(), "Troops are out and nobody leads them: " + out.size());
+            CreatureEntity hero = HeroGameTests.companion(helper, f.p());
+            hero.moveTo(out.getFirst().position());
+            helper.assertTrue(Sieges.forTestsLed(f.level(), f.city()).isEmpty(), "A companion who is no hero leads nobody");
+            helper.assertTrue(dev.primordia.neoforge.civ.hero.Heroes.name(f.p(), hero), "A hero");
+            helper.assertTrue(Sieges.forTestsLed(f.level(), f.city()).size() == 1, "They lead one way: " + Sieges.forTestsLed(f.level(), f.city()));
+            VehicleEntity cart = f.vehicle(f.before(20), VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.RAM);
+            hero.startRiding(cart, true);
+            helper.assertTrue(Sieges.forTestsLed(f.level(), f.city()).isEmpty(), "Whoever drives leads nobody on foot");
+            cart.discard();
+            hero.discard();
+            f.done();
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "floor", batch = "siege_banner_falls", timeoutTicks = 200)
     public static void aFallenBannerLeavesWhatIsKnockedOut(GameTestHelper helper) {
         SiegeGameTests.Field f = SiegeGameTests.Field.of(helper, 57400);

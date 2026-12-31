@@ -23,7 +23,7 @@ lead is told, and its card names who else leads what.
 | --- | --- | --- |
 | Trade | crates, Fairs | the city can be bought, and joins as a Partner |
 | Influence | Feasts, Songs, championships won there, Temples, visitors, a parked banner mast, preaching vehicles (`docs/preaching.md`) | the city joins as Kindred; the Grand Festival can win it from 75 |
-| Force | a won siege, all at once (`docs/sieges.md`) | the city joins as Occupied |
+| Force | an assault: 60 with the defenders beaten, the rest as the Hall's doors break (`docs/sieges.md`). Beaten off, it goes back to the tribes' share | the city joins as Occupied |
 
 - **Trade** goes by Spore's sum (`TradeRace`): a delivery adds 8 times its value over the nation's cities and 6. Its value is ours: 6 (a cart of six crates),
   half again more for what the city is short of, half for what it has far too much of, and 1% more for each point of relation above 0. Under 0 none

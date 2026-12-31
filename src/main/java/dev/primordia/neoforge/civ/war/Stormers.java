@@ -33,6 +33,8 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.UUID;
 
 /**
@@ -251,7 +253,7 @@ final class Stormers {
         if (!fight.forming()) in |= !g.walled() || AssaultLanes.goIn(ways.arrived, ways.opened, ways.coming || crews.brings());
         forms = fight.forming();
         stands(level, s, g, forms);
-        if (gaveUp(level, g, n, use, foes) && fight.away() >= Assault.LEADERLESS) runAll();
+        if (gaveUp(level, s, g, n, use, foes) && fight.away() >= Assault.LEADERLESS) runAll();
         ServerPlayer player = attackers.stream().filter(ServerPlayer.class::isInstance).map(ServerPlayer.class::cast).findFirst().orElse(null);
         ladders(level, s, g, use, player);
         for (Body b : List.copyOf(bodies.values())) {
@@ -459,7 +461,7 @@ final class Stormers {
     }
 
     /** Whether they have lost too much to go on without anybody to lead them. */
-    private boolean gaveUp(ServerLevel level, Sieges.Geo g, Sieges.Night n, List<Ways.Way> use, List<CreatureEntity> foes) {
+    private boolean gaveUp(ServerLevel level, Sieges.Siege s, Sieges.Geo g, Sieges.Night n, List<Ways.Way> use, List<CreatureEntity> foes) {
         if (!n.spawned || bodies.isEmpty()) return false;
         double theirs = n.reserves.left();
         for (CreatureEntity f : foes) theirs += n.who.containsKey(f.getUUID()) ? n.who.get(f.getUUID()).rank().strength() : CityGuards.isMilitia(f) ? MILITIA : 1;
@@ -467,12 +469,31 @@ final class Stormers {
         double now = strength(level) / theirs;
         if (first <= 0) first = now;
         int inside = 0, open = 0;
+        Set<String> led = led(level, s, g);
         for (Ways.Way w : use) {
             long all = bodies.values().stream().filter(b -> w.lane().id().equals(b.way)).count(), past = bodies.values().stream().filter(b -> w.lane().id().equals(b.way) && Ways.inside(g, b.creature.position())).count();
-            if (all > 0 && past >= 0.4 * all) inside++;
+            if (all > 0 && (past >= 0.4 * all || led.contains(w.lane().id()))) inside++;
             if (w.lane().open()) open++;
         }
         return AssaultLanes.flee(now, first, inside, open, most);
+    }
+
+    /** How near a hero stands to those they lead. */
+    private static final double LEADS = 16;
+
+    /**
+     * The ways in that a hero of the town leads: on foot among those who take it. That group doesn't give up while they stand. One hero leads
+     * one way, and none from a seat: whoever drives has their one job already.
+     */
+    Set<String> led(ServerLevel level, Sieges.Siege s, Sieges.Geo g) {
+        Set<String> out = new HashSet<>();
+        Town t = dev.primordia.neoforge.civ.TownSavedData.get(level.getServer()).get(s.town).orElse(null);
+        if (t == null) return out;
+        List<UUID> members = dev.primordia.neoforge.civ.rival.RivalCities.members(level.getServer(), t);
+        for (CreatureEntity h : level.getEntitiesOfClass(CreatureEntity.class, g.area(), c -> c.isAlive() && !c.isDowned() && c.getVehicle() == null && members.contains(c.getOwnerUUID()) && dev.primordia.neoforge.civ.hero.Heroes.of(c).isPresent()))
+            bodies.values().stream().filter(b -> b.runs < 0 && b.way != null && b.creature.distanceTo(h) <= LEADS && !out.contains(b.way))
+                    .min(Comparator.comparingDouble(b -> b.creature.distanceTo(h))).ifPresent(b -> out.add(b.way));
+        return out;
     }
 
     /** One second of one who runs: back to the War Banner, and then it is a record again, whole, but not in this assault. */

@@ -91,3 +91,7 @@ vehicle is hit or rams something, and throws up their hands for two seconds when
 
 All of it is worked out on the client from what the vehicle does (`VehicleFeel.ride`), so only the cheer is sent. The pose is
 `core/anim/Seated.sit` with a `Seated.Ride`; `SeatedPreview` draws every body shape in it without the game (`-Dride=turn,brace,cheer`).
+
+## In a siege
+
+The leader orders the machines of an assault with the wheel of a battlefield: Machines go, Unload, Pull back (`docs/sieges.md`, "Machines and people").

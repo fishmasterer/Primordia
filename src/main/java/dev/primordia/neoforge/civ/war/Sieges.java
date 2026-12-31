@@ -2088,6 +2088,11 @@ public final class Sieges {
         return nights.get().containsKey(city) ? nights.get().get(city).stormers.all() : List.of();
     }
 
+    /** The ways in that a hero leads. */
+    public static java.util.Set<String> forTestsLed(ServerLevel level, UUID city) {
+        return nights.get().get(city).stormers.led(level, Data.get(level.getServer()).on(city).orElseThrow(), Geo.of(level.getServer(), RivalCityData.get(level.getServer()).get(city).orElseThrow()));
+    }
+
     /** Troops who work an engine get off it for a player who wants it. */
     public static void makeRoom(dev.primordia.neoforge.civ.vehicle.VehicleEntity v) {
         for (Entity e : List.copyOf(v.getPassengers())) for (Night n : nights.get().values()) if (n.stormers.has(e)) e.stopRiding();

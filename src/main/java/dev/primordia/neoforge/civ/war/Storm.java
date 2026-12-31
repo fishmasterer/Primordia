@@ -351,6 +351,12 @@ public final class Storm {
         return n == null || n.fight == null ? new int[2] : new int[]{n.fight.ran(), n.stormers.ran()};
     }
 
+    /** Whether an assault on this city has won the walls and the Hall's doors still stand. */
+    public static boolean atHallDoors(UUID city) {
+        Sieges.Night n = Sieges.nights().get(city);
+        return n != null && n.fight != null && n.fight.doors != null && n.fight.doors.struck() && !n.fight.doors.down();
+    }
+
     /** Whether the walls are won and only the Hall's doors are left, and how much of them. */
     public static java.util.OptionalInt forTestsDoors(UUID city) {
         Sieges.Night n = Sieges.nights().get(city);
