@@ -64,6 +64,7 @@ public final class CivGuide {
         if (s.raised() || s.atlas() <= 0) return Optional.empty();
         if (s.banners() >= s.atlas())
             return Optional.of(new Goal("Goal: raise the last banner at the Unity Spire", s.banners(), s.atlas()));
+        if (s.banners() == 0) return Optional.of(new Goal("Goal: win your first city", 0, 1));
         return Optional.of(new Goal("Goal: win every rival city, or ally with the last of them (" + s.banners() + "/" + s.atlas() + ")",
                 s.banners(), s.atlas()));
     }
@@ -106,16 +107,58 @@ public final class CivGuide {
     public static Optional<Goal> city(State s) {
         Optional<City> t = target(s.cities());
         if (t.isEmpty()) return Optional.empty();
-        City c = t.get();
-        if (!c.met())
-            return Optional.of(new Goal("Visit a rival city: " + c.distance() + " blocks " + c.direction() + " (use your Atlas)", 0, 1));
+        return Optional.of(work(t.get(), s.temple()));
+    }
+
+    /** What to do about one city now. */
+    static Goal work(City c, boolean temple) {
+        if (!c.met()) return new Goal("Visit a rival city: " + c.distance() + " blocks " + c.direction() + " (use your Atlas)", 0, 1);
         if (c.started()) {
             boolean sale = c.lead() == dev.primordia.core.civ.rival.Bar.TRADE && c.loyalty() >= 100;
             String how = c.siege() ? "your War Banner opens the siege camp" : sale ? "make its market keeper an offer" : c.routeOpen() ? "deliver what its market wants"
                     : c.invited() ? "hold your festival at dusk" : "your Atlas says what it likes";
-            return Optional.of(new Goal("Win " + c.name() + ": " + c.lead().displayName.toLowerCase(java.util.Locale.ROOT) + " " + c.loyalty() + " of " + c.cap() + ", " + how, c.loyalty(), Math.max(1, c.cap())));
+            return new Goal("Win " + c.name() + ": " + c.lead().displayName.toLowerCase(java.util.Locale.ROOT) + " " + c.loyalty() + " of " + c.cap() + ", " + how, c.loyalty(), Math.max(1, c.cap()));
         }
-        return Optional.of(new Goal("Win " + c.name() + " " + firstMove(c.trait(), s.temple()), 0, 1));
+        return new Goal("Win " + c.name() + " " + firstMove(c.trait(), temple), 0, 1);
+    }
+
+    /** How to start on a city by the way the player picked. */
+    public static String firstMove(dev.primordia.core.civ.rival.Bar way) {
+        return switch (way) {
+            case TRADE -> firstMove(RivalTrait.MERCHANT, true);
+            case FORCE -> firstMove(RivalTrait.MARTIAL, true);
+            case SWAY -> "with a festival: sneak-use its Hall to invite it";
+        };
+    }
+
+    // ---- small firsts ----------------------------------------------------------------------------------------
+
+    /**
+     * What may need a line of its own for a while, without a lesson.
+     *
+     * @param raid      a raid on the town is under way, or due at the next dusk
+     * @param raidAhead one is due later
+     * @param sour      Mood has lost a pip and no Playhouse stands or is being built
+     * @param quietDay  what Quiet Day costs when the town could call it and is unhappy enough to need it, or empty
+     * @param fair      the city to hold a Fair for, once Trade is the way picked and the town can hold one, or empty
+     */
+    public record Now(boolean raid, boolean raidAhead, boolean sour, String quietDay, String fair) {
+        public static final Now NOTHING = new Now(false, false, false, "", "");
+    }
+
+    /** What can't wait for a lesson. */
+    public static Optional<Goal> urgent(Now n) {
+        return n.raid() ? Optional.of(new Goal("A raid at dusk. Hold the gate", 0, 0))
+                : n.raidAhead() ? Optional.of(new Goal("A raid is coming. Your Atlas shows who and from where", 0, 0)) : Optional.empty();
+    }
+
+    /** One line for each of the small firsts whose time it is. */
+    public static List<Goal> small(Now n) {
+        List<Goal> out = new ArrayList<>();
+        if (n.sour()) out.add(new Goal("Build a Playhouse beside a House: your people are unhappy", 0, 1));
+        if (!n.quietDay().isEmpty()) out.add(new Goal("Call Quiet Day at the Hall (" + n.quietDay() + ")", 0, 0));
+        if (!n.fair().isEmpty()) out.add(new Goal("Hold a Fair for " + n.fair(), 0, 0));
+        return out;
     }
 
     /** One named way to start on a city, picked by what its trait likes. The other two ways are on its Atlas card. */
@@ -144,20 +187,10 @@ public final class CivGuide {
     // ---- first-time hints ------------------------------------------------------------------------------------
 
     /**
-     * One-off hints, each told the first time its moment comes ({@code primordia.msg.civ.hints.<id>}). They explain
-     * what the playtest found unclear: what to build first, where money comes from, and how a city is won.
+     * One-off hints, each told the first time its moment comes ({@code primordia.msg.civ.hints.<id>}). What a town needs
+     * before its first city is won is in {@link CivLesson} instead, where the player does it.
      */
     public enum Hint {
-        /** Level 1 is rung: what to build. */
-        BUILD("build"),
-        /** Level 1 too: where the town's money comes from. */
-        MONEY("money"),
-        /** The town can stand on its own: go and meet a city. */
-        EXPLORE("explore"),
-        /** The first city is met: the three ways to win one. */
-        WAYS("ways"),
-        /** Loyalty has started somewhere: what the number means. */
-        LOYALTY("loyalty"),
         /** The first city is won: what is left. */
         WON("won"),
         /** Every city is won: the Unity Spire. */
@@ -175,12 +208,6 @@ public final class CivGuide {
     public static List<Hint> hints(State s) {
         List<Hint> out = new ArrayList<>();
         if (s.raised() || s.town().level() == 0) return out;
-        out.add(Hint.BUILD);
-        out.add(Hint.MONEY);
-        boolean anyMet = s.cities().stream().anyMatch(City::met);
-        if (s.buildings() > 0 && !anyMet && !s.cities().isEmpty()) out.add(Hint.EXPLORE);
-        if (anyMet) out.add(Hint.WAYS);
-        if (s.cities().stream().anyMatch(c -> !c.held() && c.loyalty() > 0)) out.add(Hint.LOYALTY);
         if (s.banners() > 0 && s.banners() < s.atlas()) out.add(Hint.WON);
         if (s.atlas() > 0 && s.banners() >= s.atlas()) out.add(Hint.SPIRE);
         return out;

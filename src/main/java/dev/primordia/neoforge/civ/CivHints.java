@@ -22,7 +22,8 @@ import java.util.UUID;
  * is about, never a chat line; they wait in a line and show {@link #GAP_TICKS} apart, and the Journal's News page
  * keeps them. The one-off hints of {@link CivGuide#hints} are told the first time
  * their moment comes, and a journal mark keeps them from coming back. The larger systems ({@link CivTopics}) come after
- * these, one at a time with ten minutes of play between them.
+ * these, one at a time: the next waits until the player has opened the page of the one before or done what it is about, and none but a
+ * fight comes while an introduction to the first city ({@link CivLessons}) is open.
  */
 public final class CivHints {
     private CivHints() {}
@@ -32,7 +33,6 @@ public final class CivHints {
 
     private static final ServerScoped<Map<UUID, Deque<Notify.Toast>>> waiting = ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: hints not yet shown; a hint lost to a restart is still in the Journal's guide
     private static final ServerScoped<Map<UUID, Long>> nextAt = ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: when the next hint may show
-    private static final ServerScoped<Map<UUID, Long>> nextTopicAt = ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: when the next system may be brought in; a restart only shortens a wait
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(CivHints::tick);
@@ -43,8 +43,12 @@ public final class CivHints {
      * under it and {@code icon} beside it. It shows when the ones before it have had their time.
      */
     public static void queue(ServerPlayer p, String id, net.minecraft.world.level.ItemLike icon, String key, Object... args) {
-        waiting.get().computeIfAbsent(p.getUUID(), k -> new ArrayDeque<>())
-                .add(Notify.Toast.of("civ.guide").title("civ.hints." + id + ".title").detail(Notify.text(key, args)).icon(icon));
+        queue(p, Notify.text("civ.hints." + id + ".title"), icon, Notify.text(key, args));
+    }
+
+    /** The same with words of its own. */
+    static void queue(ServerPlayer p, net.minecraft.network.chat.Component title, net.minecraft.world.level.ItemLike icon, net.minecraft.network.chat.Component says) {
+        waiting.get().computeIfAbsent(p.getUUID(), k -> new ArrayDeque<>()).add(Notify.Toast.of("civ.guide").title(title).detail(says).icon(icon));
     }
 
     /** How many hints wait for this player (game tests). */
@@ -89,24 +93,32 @@ public final class CivHints {
         }
     }
 
-    /** Brings in the next of the town's systems for this member once the last has had its time. */
+    /** Brings in the next of the town's systems for this member once they are done with the last. */
     private static void topic(ServerPlayer p) {
-        long now = p.level().getGameTime();
-        if (waiting(p) > 0 || !dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p))) return;
-        if (now >= nextTopicAt.get().computeIfAbsent(p.getUUID(), k -> now + CivTopics.FIRST_TICKS) && introduce(p))
-            nextTopicAt.get().put(p.getUUID(), now + CivTopics.GAP_TICKS);
+        if (waiting(p) == 0 && dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p))) introduce(p);
     }
 
-    /** Queues the next system whose moment has come and marks its Journal page as met. False if there is none. Public for game tests. */
+    /** The system this player was told of and hasn't got to yet: its page is unread and its moment still holds. */
+    static java.util.Optional<CivTopics> waits(ServerPlayer p, dev.primordia.core.civ.Town town) {
+        var extras = Journals.get(p).extras();
+        if (extras.unreadOf("page:") == 0) return java.util.Optional.empty();
+        return CivTopics.waits(facts(p.server, town), page -> extras.isUnread(CivTopics.key(page)));
+    }
+
+    /**
+     * Queues the next system whose moment has come and marks its Journal page as met and new. False if there is none, or if the one before
+     * still waits for the player. Public for game tests.
+     */
     public static boolean introduce(ServerPlayer p) {
         var journal = Journals.get(p);
         if (CivTopics.pages().stream().allMatch(page -> journal.hasLearned("page:" + page))) return false;
         var town = Towns.teamTown(p);
         if (town.isEmpty()) return false;
-        var next = CivTopics.next(facts(p.server, town.get()), page -> journal.hasLearned("page:" + page));
+        boolean busy = CivLessons.open(p).isPresent() || waits(p, town.get()).isPresent();
+        var next = CivTopics.next(facts(p.server, town.get()), page -> journal.hasLearned("page:" + page), busy);
         if (next.isEmpty()) return false;
         CivTopics t = next.get();
-        Journals.update(p, j -> j.learn("page:" + t.page));
+        Journals.update(p, j -> j.learn("page:" + t.page).withExtras(j.extras().markUnread(CivTopics.key(t.page))));
         queue(p, t.page, icon(t), "civ.hints." + t.page);
         return true;
     }
@@ -132,7 +144,6 @@ public final class CivHints {
     private static net.minecraft.world.level.ItemLike icon(CivTopics t) {
         return switch (t) {
             case CREWS -> net.minecraft.world.item.Items.IRON_PICKAXE;
-            case TOWN_SHEET -> net.minecraft.world.item.Items.BELL;
             case CITY_SHEET -> dev.primordia.neoforge.civ.rival.Atlas.stack().getItem();
             case CITY_PRICES -> net.minecraft.world.item.Items.CHEST;
             case CIVILIZATIONS -> net.minecraft.world.item.Items.WHITE_BANNER;
@@ -153,9 +164,6 @@ public final class CivHints {
 
     private static net.minecraft.world.level.ItemLike icon(CivGuide.Hint h) {
         return switch (h) {
-            case BUILD -> TownBuildings.TOWN_BLUEPRINT.get();
-            case MONEY -> net.minecraft.world.item.Items.EMERALD;
-            case EXPLORE, WAYS, LOYALTY -> dev.primordia.neoforge.civ.rival.Atlas.stack().getItem();
             case WON -> net.minecraft.world.item.Items.WHITE_BANNER;
             case SPIRE -> Spire.SPIRE_STONE_ITEM.get();
         };
@@ -165,6 +173,6 @@ public final class CivHints {
     public static void reset() {
         waiting.get().clear();
         nextAt.get().clear();
-        nextTopicAt.get().clear();
+        CivLessons.reset();
     }
 }

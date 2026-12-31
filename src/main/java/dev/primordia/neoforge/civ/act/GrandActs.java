@@ -248,6 +248,11 @@ public final class GrandActs {
     }
 
     /** Why the town can't call the act now, whoever asks; empty if it can. */
+    /** Whether nothing but its price stands between the town and an act. */
+    public static boolean ready(MinecraftServer server, Town t, GrandAct act) {
+        return refusal(server, t, act).isEmpty();
+    }
+
     private static Optional<MutableComponent> refusal(MinecraftServer server, Town t, GrandAct act) {
         if (!enabled()) return Optional.of(Notify.text("civ.acts.off"));
         TownActs acts = of(server, t.id());

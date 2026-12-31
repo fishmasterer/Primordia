@@ -32,7 +32,10 @@ public final class InstinctPrompts {
         WAYMARK("waymark", "Use the lens: it points to the Waymark"),
         DIG("dig", "Hold [key:jump] to dig"),
         CAVE("cave", "Its spice lies in a cave below"),
-        RAILS("rails", "A Rail car only goes fast on rails");
+        RAILS("rails", "A Rail car only goes fast on rails"),
+        ARMFUL("armful", "Stand still here to load an armful"),
+        WORKS("works", "A Works earns for each House beside it"),
+        SEAT("seat", "Use the seat to drive");
 
         public final String id, text;
 
@@ -98,6 +101,9 @@ public final class InstinctPrompts {
 
     /** Seconds at the helm of a vehicle that could dig, or a rail car off its rails, before a word on it. */
     public static final int HELM_SECONDS = 6;
+
+    /** Seconds on foot beside a town vehicle, while the first one is still to be driven, before "use the seat". */
+    public static final int SEAT_SECONDS = 10;
 
     /** Ticks crouched near prey without fading before "stay crouched". */
     public static final int STEALTH_TICKS = 30;
