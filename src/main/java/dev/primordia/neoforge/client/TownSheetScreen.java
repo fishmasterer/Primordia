@@ -8,6 +8,8 @@ import dev.primordia.core.civ.sheet.LoopStep;
 import dev.primordia.core.civ.sheet.SheetRow.Cause;
 import dev.primordia.core.civ.sheet.SheetRow.Kind;
 import dev.primordia.core.civ.sheet.StandingWork;
+import dev.primordia.core.civ.vehicle.FleetRules;
+import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.tribe.CampShots;
 import dev.primordia.neoforge.civ.HallDoors;
@@ -222,7 +224,7 @@ public final class TownSheetScreen extends PlaceScreen {
         return switch (s) {
             case SPICE -> Tidepool.tr("loop.spice.held" + end, l.getInt("Springs"));
             case INCOME -> tight() ? signed(change()) : Tidepool.tr("sheet.at_dawn", signed(change()));
-            case BUILD -> l.getInt("Room") < 0 ? Tidepool.tr("loop.build.any" + end, l.getInt("Vehicles")) : Tidepool.tr("loop.build.of" + end, l.getInt("Vehicles"), l.getInt("Room"));
+            case BUILD -> built(l);
             case CITIES -> Tidepool.tr("loop.cities.held" + end, l.getInt("Held"), l.getInt("Cities"));
         };
     }
@@ -257,13 +259,29 @@ public final class TownSheetScreen extends PlaceScreen {
         }
     }
 
+    /** The kind of vehicle the town has most of, land before the others, and how many of those it may have: each kind has a limit of its own. */
+    private String built(CompoundTag loop) {
+        int[] most = null;
+        VehiclePart.Domain kind = null;
+        for (VehiclePart.Domain d : FleetRules.KINDS) {
+            int[] n = loop.getCompound("Kinds").getIntArray(d.name());
+            if (n.length != 2 || most != null && n[0] <= most[0]) continue;
+            most = n;
+            kind = d;
+        }
+        if (kind == null) return Tidepool.tr(tight() ? "loop.build.any.short" : "loop.build.any", loop.getInt("Vehicles"));
+        return tight() ? of(most) : Tidepool.tr("loop.kind." + kind.name().toLowerCase(Locale.ROOT), of(most));
+    }
+
+    private static String of(int[] n) { return n[1] < 0 ? Tidepool.number(n[0]) : Tidepool.tr("sheet.of", n[0], n[1]); }
+
     /** How many vehicles there are of each kind, and may be: "3 of 12 on land". */
     private List<String> kinds() {
         CompoundTag all = loop().getCompound("Kinds");
         List<String> out = new ArrayList<>();
-        for (var d : dev.primordia.core.civ.vehicle.FleetRules.KINDS) {
+        for (VehiclePart.Domain d : FleetRules.KINDS) {
             int[] n = all.getIntArray(d.name());
-            if (n.length == 2) out.add(Tidepool.tr("loop.kind." + d.name().toLowerCase(Locale.ROOT), n[1] < 0 ? Tidepool.number(n[0]) : Tidepool.tr("sheet.of", n[0], n[1])));
+            if (n.length == 2) out.add(Tidepool.tr("loop.kind." + d.name().toLowerCase(Locale.ROOT), of(n)));
         }
         return out;
     }
@@ -347,7 +365,7 @@ public final class TownSheetScreen extends PlaceScreen {
             case PEOPLE -> new double[]{-2, -10};
             case FOOD -> new double[]{-7, -6};
             case LOYALTY -> new double[]{0, 0};
-            default -> new double[]{2, 10};
+            case DEFENDERS -> new double[]{2, 10};
         };
     }
 
@@ -587,7 +605,6 @@ public final class TownSheetScreen extends PlaceScreen {
                 }
             }
             case DEFENDERS -> acts.addAll(List.of(go(k, HallDoors.JOBS, false), go(k, HallDoors.ARMY, true)));
-            default -> {} // only a city has these
         }
         LoopStep step = stepOf(picked);
         if (step != null) advise(step, bits, acts);
@@ -680,7 +697,7 @@ public final class TownSheetScreen extends PlaceScreen {
     }
 
     /** What a number is called: a town has a Mood, and a city that is held Loyalty. */
-    private String label(Kind k) { return Tidepool.tr(k == Kind.LOYALTY && own() ? "loop.mood" : "sheet.row." + k.id()); }
+    private String label(Kind k) { return Tidepool.tr(k == Kind.LOYALTY && !sheet().getString("Kind").equals("held") ? "loop.mood" : "sheet.row." + k.id()); }
 
     private static String number(Shown s) {
         String n = Tidepool.number((int) Math.round(s.row().value()));
@@ -820,7 +837,7 @@ public final class TownSheetScreen extends PlaceScreen {
         leftDown += LINE;
         if (sheet().contains("Held")) leftDown += LINE;
         leftDown += 4;
-        for (Shown s : rows) left(word(s.word().isEmpty() ? Tidepool.tr("sheet.row." + s.row().kind().id()) + " " + number(s) : Tidepool.tr("sheet.row." + s.row().kind().id()), s.row().kind().name()));
+        for (Shown s : rows) left(word(s.word().isEmpty() ? label(s.row().kind()) + " " + number(s) : label(s.row().kind()), s.row().kind().name()));
         if (sheet().contains("Governor")) {
             String who = person(GOVERNOR).getString("Name");
             rightDown += sheet().contains("Pays") ? LINE : 0;
@@ -853,7 +870,8 @@ public final class TownSheetScreen extends PlaceScreen {
 
     @Override
     void draw(Fine f, float pt, @Nullable String hot) {
-        if (!own()) f.box(0, 0, w, h, 0xA0120B08);
+        // A city is far off: behind its list is the town it was opened from, or nothing, never what the player happens to look at.
+        if (!own()) f.box(0, 0, w, h, CampView.on() ? 0xA0120B08 : 0xFF1E1510);
         f.say(Tidepool.title(title()), EDGE, titleY(), WHITE, 0);
         double y = titleY() + 15;
         if (own()) {
@@ -890,7 +908,7 @@ public final class TownSheetScreen extends PlaceScreen {
         }
         if (sheet().contains("Pays")) f.say(Component.literal(Tidepool.tr("sheet.city.pays") + " " + Tidepool.money(sheet().getInt("Pays"))), w - EDGE, titleY(), WHITE, 1);
         y += LINE + 4;
-        double x = EDGE + rows.stream().mapToInt(s -> font.width(Tidepool.tr("sheet.row." + s.row().kind().id()) + " " + number(s))).max().orElse(0) + 12;
+        double x = EDGE + rows.stream().mapToInt(s -> font.width(label(s.row().kind()) + " " + number(s))).max().orElse(0) + 12;
         for (Shown s : rows) {
             boolean rough = !s.word().isEmpty();
             String says = rough ? Tidepool.tr("sheet.rough." + s.word()) : under(s);
@@ -960,7 +978,7 @@ public final class TownSheetScreen extends PlaceScreen {
     private static int colour(Shown s) {
         double part = s.most() <= 0 ? 1 : s.row().value() / s.most();
         return switch (s.row().kind()) {
-            case LOYALTY, SECURITY -> part < 0.35 ? BAD : part < 0.5 ? GOLD : GOOD;
+            case LOYALTY -> part < 0.35 ? BAD : part < 0.5 ? GOLD : GOOD;
             case FOOD -> s.subN() < 1 ? BAD : GOOD;
             case DEFENDERS -> s.sub().endsWith("fall") ? BAD : SOFT;
             default -> SOFT;
