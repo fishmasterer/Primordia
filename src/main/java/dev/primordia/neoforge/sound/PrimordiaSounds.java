@@ -607,6 +607,12 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_WRECK_FRIEND = register("grant.wreck.friend");
     /** A power is taken. */
     public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_WRECK_BEATEN = register("grant.wreck.beaten");
+    /** Light runs through the streets. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CITY_RING_FORCE = register("city.ring.force");
+    /** Light runs through the streets. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CITY_RING_INFLUENCE = register("city.ring.influence");
+    /** Light runs through the streets. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CITY_RING_TRADE = register("city.ring.trade");
     /** Redcrag Ravager stirs. */
     public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RAVAGER_IDLE = register("apex.ravager.idle");
     /** Redcrag Ravager calls far off. */

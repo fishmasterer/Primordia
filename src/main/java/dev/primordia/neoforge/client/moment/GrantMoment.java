@@ -448,14 +448,7 @@ public final class GrantMoment implements Moment {
         String kick = Tidepool.tr(friend ? "grant.befriended" : "grant.defeated"), line = ApexMoveClient.does(move), foot = ApexMoveClient.when();
         int wide = Math.min(w - 48, Math.max(font.width(name), Math.max(font.width(line), font.width(foot))) + 62), x = (w - wide) / 2, high = 48;
         int y = h - bar - high - 6 + (int) Math.round(8 * (1 - Ease.out(GrantBeats.CARD, GrantBeats.CARD + 0.35, t)));
-        for (int i = 0; i < wide + 40; i++) {
-            int a = (int) (200 * k * Math.min(1, Math.min(i, wide + 39 - i) / 34.0));
-            if (a < 1) continue;
-            g.fill(x - 20 + i, y, x - 19 + i, y + high, a << 24 | 0x100906);
-            int edge = Math.min(255, (int) (a * 1.15)) << 24 | light.card();
-            g.fill(x - 20 + i, y, x - 19 + i, y + 1, edge);
-            g.fill(x - 20 + i, y + high - 1, x - 19 + i, y + high, edge);
-        }
+        MomentCard.back(g, x, y, wide, high, k, light.card());
         int alpha = Math.max(5, (int) (255 * k)) << 24;
         g.setColor(1, 1, 1, (float) k);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
