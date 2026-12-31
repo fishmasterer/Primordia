@@ -17,3 +17,8 @@ How any body holds Minecraft's items. All of it is drawing: nothing here changes
 - A tribe's sculpted tools are still placed by `ToolHold`, now from the drawn hand.
 
 Pictures without the game: `HoldSheet` (bodies by items). Tests: `HoldingTests`.
+
+## The off hand
+
+Only a body with two arms has one (`form/OffHand`, `CompanionRules.hands`): what gets into the off hand of any other creature goes back into its inventory, or drops if
+that is full. A player without a creature's body keeps theirs.
