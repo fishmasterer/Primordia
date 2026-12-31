@@ -626,20 +626,20 @@ public final class CityTalk {
                 if (cur.isPresent() && cur.get().kind() == TradeContracts.Kind.SHORTAGE)
                     acts.add(new CityTalkPayload.Action(SIGN, "Pay the shortage", "Pays it from your town's stockpile.", true));
             } else {
-                said = Component.literal(relation < c.trait().routeOpensAt()
+                said = Component.literal(relation < dev.primordia.core.civ.rival.TradeRoute.OPENS
                         ? pick(p, t.name() + "? I've heard the talk about you. No route until " + c.name() + " thinks better of you.",
                                 "Trade with " + t.name() + "? Not while my people speak ill of you.")
                         : pick(p, "A trader from " + t.name() + "! Open a route and my stalls are yours.",
                                 c.name() + " is always glad of new customers. Shall we shake on a route?"));
                 boolean free = t.style() == TownStyle.MERCANTILE;
-                Optional<TradeRoute.Refusal> no = TradeRoute.openRefusal(false, relation, c.trait(),
+                Optional<TradeRoute.Refusal> no = TradeRoute.openRefusal(false, relation,
                         Money.reach(p, t.id()), free);
                 String hint = no.map(r -> r == TradeRoute.Refusal.RELATION
-                                ? c.name() + " will open a route " + AtlasView.opensWhen(c.trait().routeOpensAt()) + "."
+                                ? c.name() + " will open a route " + AtlasView.opensWhen(dev.primordia.core.civ.rival.TradeRoute.OPENS) + "."
                                 : "Opening a route costs " + routeCost() + " from your town's fund.")
                         .orElse("Crates of " + TradeRoute.CRATE + " you bring me raise your standing and pay your town.");
                 acts.add(new CityTalkPayload.Action(ROUTE, free ? "Open trade route (free)" : "Open trade route (" + routeCost() + ")", hint, no.isEmpty()));
-                if (relation < c.trait().routeOpensAt()) notes.add(Component.literal("A route opens " + AtlasView.opensWhen(c.trait().routeOpensAt()) + "."));
+                if (relation < dev.primordia.core.civ.rival.TradeRoute.OPENS) notes.add(Component.literal("A route opens " + AtlasView.opensWhen(dev.primordia.core.civ.rival.TradeRoute.OPENS) + "."));
             }
             if (TradeDeals.forSale(server, c, t)) {
                 int least = CityPrice.offers(c.level(), c.trait()).get(0);

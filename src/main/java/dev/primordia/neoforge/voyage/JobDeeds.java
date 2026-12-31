@@ -598,7 +598,7 @@ public final class JobDeeds {
 
     public static List<EmpireJob> forTestsOffer(MinecraftServer server, UUID town, String giver) {
         List<EmpireJob> out = new ArrayList<>();
-        Empires.get(giver).ifPresent(e -> offer(server, town, giver, e, Jobs.planetsOf(server, giver), out));
+        Empires.get(giver).ifPresent(e -> offer(server, town, giver, e, Jobs.planetsOf(server, town, giver), out));
         return out;
     }
 }

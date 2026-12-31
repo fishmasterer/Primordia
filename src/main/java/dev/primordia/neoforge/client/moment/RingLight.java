@@ -125,7 +125,7 @@ public final class RingLight {
     }
 
     /** What one looks down on there, within reach of the ring's own ground. */
-    private static double top(ClientLevel level, LightRing ring, double x, double z) {
+    static double top(ClientLevel level, LightRing ring, double x, double z) {
         int h = level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z));
         return Ease.clamp((h - ring.y() + 24) / 64) * 64 - 24 + ring.y();
     }

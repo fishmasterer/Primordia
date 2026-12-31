@@ -157,6 +157,19 @@ final class GrantLight extends RenderType {
         put(x + bx * in, yb, z + bz * in, i);
     }
 
+    /** A thin straight line of light between two places, as wide from wherever it is seen. */
+    static void line(Vec3 a, Vec3 b, double wide, int rgb, double k) {
+        if (k < 0.01) return;
+        Vec3 side = b.subtract(a).cross(a.add(b));
+        if (side.lengthSqr() < 1e-9) return;
+        side = side.normalize().scale(wide / 2);
+        int c = argb(rgb, k);
+        put(a.x - side.x, a.y - side.y, a.z - side.z, c);
+        put(a.x + side.x, a.y + side.y, a.z + side.z, c);
+        put(b.x + side.x, b.y + side.y, b.z + side.z, c);
+        put(b.x - side.x, b.y - side.y, b.z - side.z, c);
+    }
+
     private static void put(double x, double y, double z, int argb) { out.addVertex((float) x, (float) y, (float) z).setColor(argb); }
 
     /** Takes a body as it is drawn, whatever it is drawn with, and makes it one of light: dark where it faces the view and bright along its edges. */

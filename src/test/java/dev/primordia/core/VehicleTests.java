@@ -261,15 +261,27 @@ public final class VehicleTests {
         var hungry = city(40, 0, RivalTrait.MERCHANT, List.of(TownBuilding.HOUSE), 9);
         double glad = PreachRules.mood(content, 10), sad = PreachRules.mood(hungry, 10);
         check("a fed city is no angry one, a starved and beaten one is: " + glad + ", " + sad, PreachRules.crowd(glad) != PreachRules.Crowd.ANGRY && PreachRules.crowd(sad) == PreachRules.Crowd.ANGRY);
-        check("an unhappy city is easier to sway", PreachRules.ease(sad, RivalTrait.MERCHANT, false) > PreachRules.ease(glad, RivalTrait.MERCHANT, false));
-        check("a Devout city likes a preacher and a Hermit one doesn't", PreachRules.ease(50, RivalTrait.DEVOUT, false) == 1.5 && PreachRules.ease(50, RivalTrait.HERMIT, false) == 0.5);
-        for (int level : new int[]{1, 2, 4}) {
+        check("an unhappy city is easier to win over", PreachRules.ease(sad) > PreachRules.ease(glad));
+        double[] eased = {2, 1.6, 1.25, 1, 0.5, 0.2}, turn = {0, 0, 0.05, 0.15, 0.4, 0.7};
+        boolean table = true;
+        for (int pips = 0; pips <= 5; pips++) table &= near(PreachRules.ease(20 * pips), eased[pips]) && near(PreachRules.hostile(20 * pips), turn[pips]) && near(PreachRules.turnedBack(20 * pips), 0.06 + 0.05 * pips);
+        check("how many are won, turn on the preachers and go back is by the lit pips of its Mood alone", table);
+        check("a vehicle at 3 pips loses 3% of its hull in a minute, and 14% at 5", near(PreachRules.damage(60, 60), 0.03) && near(PreachRules.damage(100, 60), 0.14) && PreachRules.damage(20, 60) == 0);
+        check("a crowd that is shut to preachers is proud, whatever it hears", PreachRules.crowd(80) == PreachRules.Crowd.PROUD && PreachRules.crowd(60) == PreachRules.Crowd.DANCING);
+        check("a city at 3 pips listens to a player only", PreachRules.unattended(40) == 0.5 && PreachRules.unattended(60) == 0 && PreachRules.unattended(100) == 0);
+        check("the best four vehicles count at a city", near(PreachRules.strength(List.of(1, 1, 1, 1, 2, 1), false), PreachRules.strength(List.of(2, 1, 1, 1), false)));
+        for (int level = 1; level <= 5; level++) for (RivalTrait trait : RivalTrait.values()) {
             var s = RivalCityRules.start(level);
-            double m = PreachRules.mood(city(s.citizens(), 3, RivalTrait.MERCHANT, s.buildings(), -1), 10);
-            check("a city that starts at level " + level + " isn't angry: " + m, PreachRules.crowd(m) != PreachRules.Crowd.ANGRY);
+            int lit = dev.primordia.core.civ.mood.TownMood.lit(PreachRules.mood(city(s.citizens(), 9, trait, s.buildings(), -1), 10));
+            boolean right = switch (trait) {
+                case MARTIAL -> lit == 1 || lit == 2;
+                case DEVOUT -> lit >= 4;
+                default -> lit == 3 || lit == 4;
+            };
+            check("a " + trait + " city of level " + level + " shows " + lit + " pips", right);
         }
+        check("its line says so", PreachRules.rows(city(12, 9, RivalTrait.DEVOUT, homes, -1), 10).stream().anyMatch(r -> r.source() == dev.primordia.core.civ.mood.TownMood.Source.WAYS && r.value() == 40));
 
-        check("a city with a temple turns more back", PreachRules.turnedBack(1) > PreachRules.turnedBack(0));
         check("nobody preaching, they drift back, and never past none", PreachRules.after(100, 0, 1, 0, 9999) == 99 && PreachRules.after(1, 0, 1, 0, 9999) == 0);
         check("as many as still keep to their city are the whole bar", PreachRules.exact(1200, 24) == 10000 && PreachRules.exact(600, 24) == 5000 && PreachRules.exact(1, 24) == 8);
         check("what festivals won leaves less to preach for", PreachRules.room(4000, 0, 100, 24, 0) == 60 * 12 && PreachRules.room(5000, 600, 100, 24, 0) == 1200);
@@ -286,7 +298,7 @@ public final class VehicleTests {
         check("and go with the lead when somebody does", PreachRules.left(600, 2500, 24) == 300 && PreachRules.left(600, 0, 24) == 0);
         check("under a cap nobody more comes over, and nobody is thrown out", PreachRules.after(1200, 5, 1, 0, 600) == 1200);
         int swayed = 0, ticks = 0;
-        double ease = PreachRules.ease(glad, RivalTrait.MERCHANT, false);
+        double ease = PreachRules.ease(glad);
         while (PreachRules.exact(swayed, 24) < 10000 && ticks < 10000) {
             swayed = PreachRules.after(swayed, PreachRules.strength(List.of(1, 1, 1, 1), false), ease, 0, 2400);
             ticks++;

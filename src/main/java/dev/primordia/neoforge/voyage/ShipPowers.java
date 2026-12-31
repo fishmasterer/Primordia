@@ -378,7 +378,7 @@ public final class ShipPowers {
     private static boolean frenzy(ServerPlayer p, ServerLevel level, ShipEntity ship) {
         Town town = Voyage.town(p).orElse(null);
         Star at = Galaxies.at(p);
-        String empire = town == null ? null : EmpireRealms.empireAt(p.server, at.address()).orElse(null);
+        String empire = town == null ? null : EmpireRealms.empireAt(p.server, at.address(), town.id()).orElse(null);
         if (empire == null) return turn(p, level, ship);
         var realm = EmpireRealms.realms(p.server).get(empire);
         if (realm == null || realm.home() == at.address() || Galaxies.galaxy(p.server).gloam(at)) return refuse(p, "voyage.power.frenzy_home");
@@ -409,7 +409,7 @@ public final class ShipPowers {
      */
     private static boolean infuse(ServerPlayer p) {
         Town town = Voyage.town(p).orElse(null);
-        String empire = town == null ? null : EmpireRealms.empireAt(p.server, Galaxies.at(p).address()).orElse(null);
+        String empire = town == null ? null : EmpireRealms.empireAt(p.server, Galaxies.at(p).address(), town.id()).orElse(null);
         if (empire == null) return refuse(p, "voyage.power.no_pact_here");
         String name = Empires.get(empire).map(dev.primordia.core.voyage.Empire::name).orElse("?");
         return switch (EmpireDeals.fill(p.server, town.id(), empire)) {

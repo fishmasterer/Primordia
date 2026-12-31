@@ -180,6 +180,12 @@ public final class RigAnimator {
         return this;
     }
 
+    /** The temperament its body gives it ({@code core.companion.Nature}), in place of its seed's. Call it after {@link #seed}, every tick. */
+    public RigAnimator temperament(Personality p) {
+        personality = p;
+        return this;
+    }
+
     public Personality personality() { return personality; }
 
     /** Says which apex's sculpted body this is ({@link dev.primordia.core.look.ApexLook#of}), or null for any other. Call it before every tick. */
