@@ -179,7 +179,7 @@ public final class Moods {
         return Optional.ofNullable(server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(t.hall().dim()))));
     }
 
-    private static BlockPos hall(Town t) {
+    static BlockPos hall(Town t) {
         return new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
     }
 
@@ -222,7 +222,10 @@ public final class Moods {
         int citizens = TribeSavedData.get(server).get(t.id()).map(Tribe::population).orElse(0);
         int works = dev.primordia.core.civ.TownIncome.works(data.buildings(t.id()), Towns.size(server, t).rings, citizens, TownWards.of(server, t.id()));
         int worksPay = (int) Math.round(hero * dev.primordia.core.civ.TownIncome.paid(works, enabled() ? s.pay(online - 1, false) : 1));
-        if (!dev.primordia.neoforge.civ.war.HeldTowns.income(server, t.id(), worksPay)) Money.earnFund(server, t.id(), worksPay, MoneyRules.WORKS);
+        if (!dev.primordia.neoforge.civ.war.HeldTowns.income(server, t.id(), worksPay)) {
+            Money.earnFund(server, t.id(), worksPay, MoneyRules.WORKS);
+            if (worksPay > 0) TownWalk.paid(server, t, tradePay + worksPay);
+        }
         if (!enabled()) return;
         double pays = s.pay(online - 1, false);
         if (pays != 1) level(server, t).ifPresent(level -> SquarePayload.show(level, hall(t), pays > 1 ? SquareShow.Kind.COINS : SquareShow.Kind.CHEST));

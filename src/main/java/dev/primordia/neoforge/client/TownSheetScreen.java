@@ -71,6 +71,7 @@ public final class TownSheetScreen extends PlaceScreen {
         this.parent = parent;
         take(data);
         picked = home();
+        if (sheet().contains("Walk")) walk(1);
         if (!own()) picked = rows.isEmpty() ? "" : rows.get(0).row().kind().name();
     }
 
@@ -102,7 +103,7 @@ public final class TownSheetScreen extends PlaceScreen {
             return;
         }
         TownSheetScreen s = new TownSheetScreen(msg, msg.hall().isPresent() ? null : mc.screen);
-        if (asked.equals(HallDoors.MOOD) && s.own()) s.picked = Kind.LOYALTY.name();
+        if (asked.equals(HallDoors.MOOD) && s.own() && s.walk == 0) s.picked = Kind.LOYALTY.name();
         mc.setScreen(s);
     }
 
@@ -142,7 +143,43 @@ public final class TownSheetScreen extends PlaceScreen {
         send(TownHallActionPayload.SHEET, sheet().getString("Id"));
     }
 
+    /** Which stop of the first look round this is: 1 at Income, 2 at Mood, and 0 without one. */
+    private int walk;
+
+    private void walk(int stop) {
+        walk = stop;
+        picked = stop == 1 ? id(LoopStep.INCOME) : Kind.LOYALTY.name();
+    }
+
+    /** They have seen it all, or went their own way, which is as good. */
+    private void walked() {
+        if (walk == 0) return;
+        walk = 0;
+        if (Minecraft.getInstance().getConnection() != null) send(TownHallActionPayload.WALKED, "");
+    }
+
+    @Override
+    public void removed() {
+        walked();
+        super.removed();
+    }
+
+    /** One line about the number the view has gone to, and on to the next. */
+    private void round(List<Bit> bits, List<FinePress> acts) {
+        heading = Tidepool.tr(walk == 1 ? "walk.income" : "walk.mood", Tidepool.money(sheet().getInt("Walk")));
+        note(bits, Tidepool.tr(walk == 1 ? "walk.income.how" : "walk.mood.how"));
+        main(acts, walk == 1 ? "walk.next" : "walk.done", () -> {
+            if (walk == 1) walk(2);
+            else walked();
+            rebuildWidgets();
+        });
+    }
+
+    /** While they learn what a town earns by, the other numbers can wait, unless one is falling. */
+    private boolean later(double change) { return own() && sheet().getBoolean("Learning") && change >= 0; }
+
     private void pick(String what) {
+        if (!picked.equals(what)) walked();
         if (own() && picked.equals(what) && stepOf(what) != null) { // a second click goes on to where it is done
             if (main != null) main.run();
             return;
@@ -236,7 +273,7 @@ public final class TownSheetScreen extends PlaceScreen {
         CompoundTag l = loop();
         String say = l.getString("Say" + s.name()), city = l.getString("City");
         heading = Tidepool.tr("loop.say." + say, city);
-        note(bits, Tidepool.tr("loop.how." + say, city));
+        note(bits, Tidepool.tr(s == LoopStep.CITIES && later(0) && !l.contains("CityId") ? "walk.later" : "loop.how." + say, city));
         switch (s) {
             case SPICE -> main(acts, "loop.go.atlas", () -> TownTabs.go(HallDoors.ATLAS));
             case INCOME -> {
@@ -390,6 +427,7 @@ public final class TownSheetScreen extends PlaceScreen {
         List<String> all = ids();
         if (all.isEmpty()) return;
         int at = all.indexOf(picked);
+        walked();
         picked = all.get(Math.floorMod(at < 0 ? by > 0 ? 0 : -1 : at + by, all.size()));
         rebuildWidgets();
     }
@@ -528,6 +566,10 @@ public final class TownSheetScreen extends PlaceScreen {
 
     /** Everything about what is chosen: what is said, words that open more, and the buttons. */
     private void about(List<Bit> bits, List<FinePress> doors, List<FinePress> acts) {
+        if (walk > 0) {
+            round(bits, acts);
+            return;
+        }
         Kind k = kind();
         if (k != null) row().ifPresent(s -> number(s, bits));
         if (k != null && own()) switch (k) {
@@ -630,6 +672,7 @@ public final class TownSheetScreen extends PlaceScreen {
             String unrest = m.unrest().isEmpty() ? "" : Tidepool.tr("town.mood." + m.unrest(), Tidepool.tr("town.mood.want." + m.cause()));
             note = !unrest.isEmpty() ? unrest : m.partying() ? Tidepool.tr("town.mood.partying") : m.pay() == 100 ? note : Tidepool.tr("town.mood.pay", m.pay()) + ". " + note;
         }
+        if (row.kind() != Kind.LOYALTY && later(row.change())) note = Tidepool.tr("walk.later");
         if (!note.isEmpty()) note(bits, note);
     }
 

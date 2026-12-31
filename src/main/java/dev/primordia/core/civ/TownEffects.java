@@ -155,6 +155,27 @@ public final class TownEffects {
         return new Links(placedInOrder, rings).adding(plots, kind, level);
     }
 
+    /** What a building would give because of one neighbour, or because of the Hall for {@code by} null: money a day and points of mood. */
+    public record Tie(TownBuilding.Placed by, double credits, int mood) {}
+
+    /**
+     * What each neighbour of a building on free plots would bring, for a line to each before it is placed. Only for those whose links count
+     * for every neighbour, a Works and a Playhouse. What it gives by itself is not in it.
+     */
+    public static java.util.List<Tie> ties(java.util.List<TownBuilding.Placed> placed, java.util.List<CityPlan.Plot> plots, TownBuilding kind, int rings) {
+        if (kind != TownBuilding.WORKS && kind != TownBuilding.PLAYHOUSE) return java.util.List.of();
+        java.util.List<Tie> out = new java.util.ArrayList<>();
+        for (TownBuilding.Placed n : new Links(placed, rings).beside(plots)) {
+            double credits = 0;
+            int mood = 0;
+            for (Link l : links(java.util.List.of(n), plots, kind, rings)) { credits += l.credits(); mood += l.cheer(); }
+            for (Link l : links(java.util.List.of(), plots, kind, rings)) { credits -= l.credits(); mood -= l.cheer(); }
+            if (credits != 0 || mood != 0) out.add(new Tie(n, credits, mood));
+        }
+        for (Link l : links(java.util.List.of(), plots, kind, rings)) if (l.credits() > 0 || kind == TownBuilding.PLAYHOUSE && l.cheer() > 0) out.add(new Tie(null, l.credits(), l.cheer()));
+        return out;
+    }
+
     /** Every link of the town's finished buildings. */
     public static java.util.List<Link> links(java.util.List<TownBuilding.Placed> placedInOrder, int rings) {
         return links(placedInOrder, rings, WardPlan.NONE);

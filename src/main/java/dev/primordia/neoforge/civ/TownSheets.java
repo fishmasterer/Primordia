@@ -406,6 +406,7 @@ public final class TownSheets {
         c.putInt("Fund", Money.fund(server, t.id()));
         c.put("Money", SheetTags.causes(money(server, t)));
         c.put("Loop", loop(server, t));
+        TownWalk.tell(p, c);
         c.putBoolean("May", dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.BUILD));
         c.putBoolean("Leads", t.leader().equals(p.getUUID()));
         c.putBoolean("Reshape", TownGroundLayer.asks(p.server, t));

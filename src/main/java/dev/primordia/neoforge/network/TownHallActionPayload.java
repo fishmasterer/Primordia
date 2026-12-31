@@ -26,6 +26,8 @@ public record TownHallActionPayload(BlockPos pos, int action, String text) imple
     public static final int SHEET = 17, WORK = 18;
     /** Whether the citizens may level the town: "yes" or "no". */
     public static final int RESHAPE = 19;
+    /** They have been shown round the town's screen, or closed it on the way. */
+    public static final int WALKED = 20;
     /** Room for a name or an id (a UUID is 36 characters, longer than a town's name may be). */
     static final int MAX_TEXT = 64;
     public static final Type<TownHallActionPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "town_hall_action"));

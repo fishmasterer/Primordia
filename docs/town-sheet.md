@@ -65,6 +65,14 @@ the card, goes there. `Loop` in the sheet carries all of it (`TownSheets.loop`).
 as the stage's goal picks it, hangs at the back of the picture. A city nobody has met shows its name and never its place. Mood shows five pips, 3 of them
 at 50 (`TownMood.lit`). An announced raid, a riot and somebody else who leads a bar at a city the town holds (from 20 of 100) stand in red at the top left. Vehicles are counted on land, at sea and in the air apart (`Vehicles.limits`). What is being built is under Build, and the war map under Cities.
 
+## The first time
+
+A player's first town teaches them what it earns by (`TownWalk`). With a Works or Playhouse blueprint in hand, a line goes from where it would stand to
+each building that would bring it something, with how much, and every other free plot says what a Works would earn there (`TownEffects.ties`, drawn by
+`TieLines`). The lines stay 5 seconds after it is placed. The first time the screen opens after that it waits at Income, then at Mood, with one line each. Choosing anything else, or closing it, ends
+that for good. Until the lesson is done, People, Food, Security, Militia and Cities say that they can wait, unless a number falls or there is a city to go to. The first
+dawn that pays is shown once over the Hall (`DawnPay`), when the player is near enough to read it.
+
 ## Goods
 
 `TownGoodsScreen` is the town seen from the same height (`TownLook`), with food over the Granary, materials over the Town Chest nearest the Hall and the

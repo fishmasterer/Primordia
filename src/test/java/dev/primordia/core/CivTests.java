@@ -4183,6 +4183,14 @@ public final class CivTests {
                 byLevel(l -> TownEffects.links(java.util.List.of(standing(TownBuilding.WORKS, 0, l), home), 3).stream().mapToDouble(TownEffects.Link::credits).sum(), 800, 1200, 1600)
                         && byLevel(l -> TownEffects.links(java.util.List.of(home, standing(TownBuilding.WORKS, 0, l)), 3).stream().mapToDouble(TownEffects.Link::credits).sum(), 800, 1200, 1600));
 
+        var middle = java.util.List.of(new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 1, 1));
+        var both = java.util.List.of(standing(TownBuilding.HOUSE, 0, 1), standing(TownBuilding.HOUSE, 2, 1));
+        var ties = TownEffects.ties(both, middle, TownBuilding.WORKS, 3);
+        check("a Works between two Houses is tied to each for 400", ties.size() == 2 && ties.stream().allMatch(t -> t.by() != null && t.credits() == 400));
+        check("a Works far from every House is tied to nothing", TownEffects.ties(java.util.List.of(), middle, TownBuilding.WORKS, 3).isEmpty());
+        check("a Playhouse is tied to a House for its mood", TownEffects.ties(both.subList(0, 1), middle, TownBuilding.PLAYHOUSE, 3).stream().anyMatch(t -> t.mood() > 0 && t.credits() == 0));
+        check("a Works is tied to a Playhouse for the worse", TownEffects.ties(java.util.List.of(standing(TownBuilding.PLAYHOUSE, 0, 1)), middle, TownBuilding.WORKS, 3).stream().anyMatch(t -> t.mood() < 0));
+
         var house = standing(TownBuilding.HOUSE, 0, 2);
         var up = house.refit(java.util.UUID.randomUUID(), "x");
         check("while it is raised it stays what it was", up.level() == 2 && up.done() && up.finished(3).level() == 3 && !up.finished(3).refitting());
