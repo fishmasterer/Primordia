@@ -204,7 +204,7 @@ public record HqPlan(HqKind.Form form, CityBuilder.Plan blocks, List<Spot> spots
         String b = blocks.get(x, y, z);
         if (b == null) return true;
         String id = b.contains("[") ? b.substring(0, b.indexOf('[')) : b;
-        return THIN.stream().anyMatch(id::endsWith);
+        return !id.endsWith("sea_lantern") && THIN.stream().anyMatch(id::endsWith);
     }
 
     private static int floor(double v) {

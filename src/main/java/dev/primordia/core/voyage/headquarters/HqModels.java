@@ -31,6 +31,7 @@ public final class HqModels {
     // A model takes its kind's place with a line here: MODELS.put(HqKind.TRADER, new Entry(TraderStation::plan, 2));
     static {
         MODELS.put(HqKind.WARLIKE, new Entry(KeepPlan::plan, 2));
+        MODELS.put(HqKind.DEVOUT, new Entry(SanctuaryPlan::plan, 2));
         for (HqKind k : HqKind.values()) MODELS.putIfAbsent(k, new Entry(k.form == HqKind.Form.STATION ? HqStandIn::station : HqStandIn::city, STAND_IN));
     }
 

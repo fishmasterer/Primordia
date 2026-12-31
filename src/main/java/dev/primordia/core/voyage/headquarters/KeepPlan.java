@@ -20,17 +20,12 @@ import java.util.Set;
  * <p>It is made of deepslate, of blackstone for whatever bears weight and of copper for roofs and engines. Honed steel is its
  * trim, its light is a forge's, and the empire's own colour is on cloth alone.
  */
-public final class KeepPlan {
-    /** How it stands with the empire that lives there: a look of the same place, whose spots and walls are the same in all of them. */
-    public enum State { BUSY, ATTACKED, CONQUERED, PARTNERED }
-
-    /** Half the city's width and depth, and where the landing field before it ends. */
-    public static final int HALF = 80, FIELD = 146;
+public final class KeepPlan extends Capital {
     /** The top of the great wall, of the Seat's rock and of the wall round the rest. */
     static final int DECK = 18, ROCK = 14, WALL = 13;
-    private static final int WAY = 5, FRONT = 80, BACK = 46;
+    private static final int WAY = 5, BACK = 46;
 
-    private static final String STEEL = "iron_block", SLIT = "shroomlight", BULB = "waxed_copper_bulb[lit=true]", DARK = "waxed_copper_bulb[lit=false]", ALARM = "primordia:carnelite_lamp";
+    private static final String STEEL = "iron_block", SLIT = "shroomlight", BULB = "waxed_copper_bulb[lit=true]", DARK = "waxed_copper_bulb[lit=false]";
     private static final Mix BODY = (x, y, z) -> {
         if (Math.floorMod(y, 6) == 5) return "polished_deepslate";
         double r = Mason.chance(x, y, z, 3);
@@ -49,19 +44,8 @@ public final class KeepPlan {
     /** The mark on their cloth, from where to where in each row out from its middle: a pair of horns on one stem. */
     private static final int[][] MARK = {{2, 2}, {2, 2}, {1, 2}, {0, 1}, {0, 0}, {0, 0}};
 
-    private final Mason m = new Mason(new CityBuilder.Plan(FIELD));
-    private final List<Spot> spots = new ArrayList<>();
-    private final String own, other;
-    private final State state;
-    private final Set<Integer> guns;
-    private final int seed;
-
-    private KeepPlan(String own, String other, State state, Set<Integer> gunsOut, int seed) {
-        this.own = own;
-        this.other = other;
-        this.state = state;
-        this.guns = gunsOut;
-        this.seed = seed;
+    private KeepPlan(HqModels.Dress dress, String other, State state, Set<Integer> gunsOut) {
+        super(dress, other, state, gunsOut);
     }
 
     /** The city as it is with nothing amiss. */
@@ -74,7 +58,7 @@ public final class KeepPlan {
      * @param gunsOut which of the four guns are knocked out, by their order among the spots
      */
     public static HqPlan plan(HqModels.Dress dress, String other, State state, Set<Integer> gunsOut) {
-        KeepPlan k = new KeepPlan(dress.colour(), other, state, gunsOut, (int) dress.seed());
+        KeepPlan k = new KeepPlan(dress, other, state, gunsOut);
         k.ground();
         k.rock();
         k.seat();
@@ -91,7 +75,7 @@ public final class KeepPlan {
         k.guns();
         k.mainWay();
         k.field();
-        k.alarm();
+        k.alarm(SLIT, BULB); // the light of the forges, the lamps, and whatever guns still stand
         return new HqPlan(HqKind.Form.CITY, k.m.p, k.spots, List.of(
                 new Room(HqPlace.DOCK, new Box(-HALF, 1, FRONT + 1, HALF, 40, FIELD)),
                 new Room(HqPlace.SEAT, new Box(-14, ROCK + 1, -74, 14, 46, -45)),
@@ -106,7 +90,7 @@ public final class KeepPlan {
      * It is counted from the same middle as the city is, so its ground is {@link #SEAT_GROUND}.
      */
     public static CityBuilder.Plan seatAlone(HqModels.Dress dress, String other, State state) {
-        KeepPlan k = new KeepPlan(dress.colour(), other, state, Set.of(), (int) dress.seed());
+        KeepPlan k = new KeepPlan(dress, other, state, Set.of());
         k.rock();
         k.seat();
         return k.m.p;
@@ -114,29 +98,6 @@ public final class KeepPlan {
 
     /** What the Seat by itself takes up, blades and all; one walks up to it from the south. */
     public static final Box SEAT_GROUND = new Box(-50, 0, -80, 50, 100, -22);
-
-    /** While it is attacked every light in it burns red: the light of the forges, the lamps, and whatever guns still stand. */
-    private void alarm() {
-        if (state != State.ATTACKED) return;
-        List<int[]> lit = new ArrayList<>();
-        m.p.forEach((x, y, z, b) -> {
-            if (b.endsWith(SLIT) || b.endsWith(BULB)) lit.add(new int[] {x, y, z});
-        });
-        for (int[] at : lit) m.set(at[0], at[1], at[2], ALARM);
-    }
-
-    private void spot(Use use, double x, int y, double z, int yaw) {
-        spots.add(new Spot(use, x + .5, y, z + .5, yaw));
-    }
-
-    /** The cloth of a banner: the empire's, the winner's, or each by turns where they are partners. */
-    private String cloth(int i) {
-        return switch (state) {
-            case BUSY, ATTACKED -> own;
-            case CONQUERED -> other;
-            case PARTNERED -> Math.floorMod(i, 2) == 0 ? own : other;
-        };
-    }
 
     /** A long cloth down a wall: {@code dx, dz} is along it. The mark on it is a blade's. */
     private void hanging(int x, int top, int z, boolean alongX, int half, int long_, int i) {
@@ -574,7 +535,6 @@ public final class KeepPlan {
 
     // ---- Envoys' Row ---------------------------------------------------------------------------------------------------
 
-    private static final String[] GUESTS = {"yellow", "light_blue", "purple", "lime", "orange", "white", "cyan", "pink"};
 
     /** A side street with eight doors, four a side, and at its end a plot where an Embassy may be set down. */
     private void row() {
@@ -1179,43 +1139,6 @@ public final class KeepPlan {
         if (back == 0) {
             h.set(1, y0 + 1, 2, "loom[facing=" + h.toward("right") + "]");
             h.set(1, y0 + 1, 3, "barrel[facing=up]");
-        }
-    }
-
-    /** A house's own way of counting, turned to the world. */
-    private final class House {
-        final int x0, z0;
-        final String door;
-
-        House(int x0, int z0, String door) {
-            this.x0 = x0;
-            this.z0 = z0;
-            this.door = door;
-        }
-
-        int[] at(int u, int v) {
-            return switch (door) {
-                case "south" -> new int[] {x0 + u, z0 + 8 - v};
-                case "north" -> new int[] {x0 + 9 - u, z0 + v};
-                case "east" -> new int[] {x0 + 8 - v, z0 + 9 - u};
-                default -> new int[] {x0 + v, z0 + u};
-            };
-        }
-
-        void set(int u, int y, int v, String b) {
-            int[] at = at(u, v);
-            m.set(at[0], y, at[1], b);
-        }
-
-        /** The compass name of a way: in from the door, out of it, to the right as one stands before it, and what a ladder on the wall behind {@code u} 9 faces. */
-        String toward(String way) {
-            int[] a = at(0, 0), b = switch (way) {
-                case "in" -> at(0, 1);
-                case "out" -> at(0, -1);
-                case "right" -> at(1, 0);
-                default -> at(-1, 0);
-            };
-            return b[0] > a[0] ? "east" : b[0] < a[0] ? "west" : b[1] > a[1] ? "south" : "north";
         }
     }
 
