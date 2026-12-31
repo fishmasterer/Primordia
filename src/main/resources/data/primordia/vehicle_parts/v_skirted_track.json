@@ -1,13 +1,13 @@
 {
   "kind": "structure",
   "name": "Skirted track",
-  "description": "Carries 60 weight. Up to 6 speed on roads and 3.8 on rough ground.",
+  "description": "Carries 60 weight. Up to 6 speed on roads and 3.8 on rough ground. Climbs banks 2 blocks high.",
   "mass": 10,
   "cost": {"minecraft:iron_ingot": 10},
   "join": ["left"],
   "size": [1, 1, 2],
   "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
-  "vehicle": {"group": "wheels", "hull": 16, "carry": 60, "top": 4, "rough": 0.8, "ways": "ahead", "soft": true, "on": ["land", "air"], "is": "wheels"},
+  "vehicle": {"group": "wheels", "hull": 16, "carry": 60, "climb": 2, "top": 4, "rough": 0.8, "ways": "ahead", "soft": true, "on": ["land", "air"], "is": "wheels"},
   "boxes": [
     [3.0, 1.61, 2.61, 8.4, 8.39, 9.39, "trim", {"do": "spin", "on": "speed", "axis": "x", "at": [6, 5, 6.0], "from": 0, "to": 40}],
     [2.98, 1.61, 2.61, 8.42, 8.39, 9.39, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [6, 5, 6.0], "from": 90.0, "to": 90.0}, {"do": "spin", "on": "speed", "axis": "x", "at": [6, 5, 6.0], "from": 0, "to": 40}],
