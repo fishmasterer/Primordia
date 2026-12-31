@@ -31,7 +31,7 @@ public record CitySheet(double foodDays, int order, int garrison, int hurt, int 
     /** Online days a visit's numbers are remembered. */
     public static final int SEEN_DAYS = 3;
     /** Garrisons from these sizes on read as fair and as strong: a town's, and a city's. */
-    public static final int FAIR = 20, STRONG = 60;
+    public static final int FAIR = 8, STRONG = 14;
     /** A store that lasts longer than this is not counted further. */
     static final int MOST_DAYS = 99;
 
@@ -47,7 +47,7 @@ public record CitySheet(double foodDays, int order, int garrison, int hurt, int 
     /** A rival city's sheet, held or not, with how safe it is ({@link CitySafety}). */
     public static CitySheet of(RivalCity c, long today, double safety) {
         int fit = c.guards(today), away = c.roster().away(today);
-        return new CitySheet((double) c.amount(Resource.FOOD) / Math.max(1, RivalCityRules.upkeep(c)), (int) Math.round(PreachRules.mood(c, today, safety)),
+        return new CitySheet((double) c.amount(Resource.FOOD) / Math.max(1, RivalCityRules.upkeep(c)), (int) Math.round(PreachRules.mood(c, today)),
                 fit, c.roster().size() - fit - away, GuardRules.militia(fit), c.roster().garrison().size() - c.roster().army().map(a -> a.squads().size()).orElse(0), away);
     }
 

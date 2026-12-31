@@ -299,7 +299,7 @@ public final class HutStakePreview {
                 case FOOD -> net.minecraft.world.item.Items.BREAD;
                 case HOMES -> net.minecraft.world.item.Items.RED_BED;
                 case LEISURE -> net.minecraft.world.item.Items.NOTE_BLOCK;
-                case SAFETY -> net.minecraft.world.item.Items.SHIELD;
+                case SAFETY, WAYS -> net.minecraft.world.item.Items.SHIELD;
                 default -> net.minecraft.world.item.Items.BRICKS;
             });
             case STUCK -> new ItemStack(switch (dev.primordia.core.job.Reason.code(status.detail())) {

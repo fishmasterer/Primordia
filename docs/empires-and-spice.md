@@ -625,7 +625,7 @@ hail before can still be done, by the same acts and the same server checks; the 
 ## The Gloam
 
 - They keep their seventh of the galaxy and never settle or take a star. A pilot at war with them who orbits a star by
-  their border is met by two raiders, once a day, until the Kiln is rekindled.
+  their border is met by two raiders, once a day, until the town has rekindled the Kiln.
 - Their space drags on drives (`core/galaxy/CoreSpace`): no ship hops further than 14 units into, within or out of it in a
   galaxy of 300 stars (0.49 of its radius in any), so the way to the Kiln is about 7 hops with 2 or 3 stops at their stars, 17 energy, and
   interceptors at each while at war. Spore's drives fail near the Grox the same way; the numbers are ours. Where the stars lie
@@ -651,7 +651,8 @@ Kiln is given the Rift drive's licence at login (`Deeds.oldMarks`).
 - Their cordon of 5 forms at the Kiln's hearth when a town at war with them comes near. While one guard stands the
   hearth can't be used. Beaten, it stays down until the next dawn; the first time pays 150 DNA.
 - Their war party also meets a pilot landing on a ring 3 planet, once a day.
-- They never come onto Living land, and never once the Kiln is rekindled.
+- They never come onto Living land, and never for a town that has rekindled the Kiln. Lighting it is each town's own
+  (`PlanetLife.kilnLit`): that town finds their stars free and their cordon gone, and every other town still meets them.
 - They alone take gifts from an enemy, at half worth. Peace at -9 lifts the cordon. Allying with them costs 40 with
   every other empire and ends those alliances.
 
@@ -670,7 +671,11 @@ Kiln is given the Rift drive's licence at login (`Deeds.oldMarks`).
   is Living already and anywhere that is not a planet (the home world, the Deep). It only moves gauges toward the middle,
   so another team's colony there loses nothing. Empires hear of it as a world raised.
 - The galaxy map's Kiln line says which town lit it first and on what day. The Gloam's rules after rekindling are as
-  above. All of it is saved in `primordia_voyage` (v7, `Kiln`).
+  above, for each town by itself. All of it is saved in `primordia_voyage` (v7, `Kiln`; the towns that lit it from v15). In
+  a world where the Kiln was lit before v15 every town there was then keeps its free passage (`Kiln.settle`); one founded
+  later lights it for itself.
+- Someone who lit it once and is in another town now uses the hearth again, past the cordon, to light it for that town.
+  The Starseed, the Kiln Fire and the Kindling's 42 charges are not given twice.
 
 - Play goes on afterwards: the tracker turns to worlds to wake, the Heart drive and the next pilot rank (`VoyageGuide.after`).
 

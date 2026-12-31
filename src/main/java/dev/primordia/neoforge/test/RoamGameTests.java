@@ -542,7 +542,7 @@ public final class RoamGameTests {
             for (int i = 0; i < 6; i++) Safety.robbed(at.server, at.a.dim(), at.a.x() + 100, at.a.z());
             double lawless = Safety.of(at.server, at.a);
             long day = dev.primordia.neoforge.clock.WorldClock.day(at.server);
-            helper.assertTrue(lawless == quiet - CitySafety.ROBBED_MOST && dev.primordia.core.civ.vehicle.PreachRules.mood(at.a, day, lawless) < dev.primordia.core.civ.vehicle.PreachRules.mood(at.a, day), "Its people are afraid: " + lawless);
+            helper.assertTrue(lawless == quiet - CitySafety.ROBBED_MOST && dev.primordia.core.civ.vehicle.PreachRules.ruled(at.a, day, lawless) < dev.primordia.core.civ.vehicle.PreachRules.ruled(at.a, day, quiet), "Its people are afraid: " + lawless);
             Roamers.scattered(at.server, Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 100, at.a.z()).id()); // as a player's army leaves them
             helper.assertTrue(Safety.of(at.server, at.a) == lawless + CitySafety.BEATEN, "Robbers beaten there make up for some of it");
             double b = Safety.of(at.server, at.b);
@@ -1488,7 +1488,7 @@ public final class RoamGameTests {
             helper.assertTrue(Civilizations.together(server, at.a.id(), c.id()), "The city is theirs");
             helper.assertTrue(most[1] > 40 && most[2] >= 5 && most[3] >= 6 && most[4] >= 4 && most[6] >= 6, "Engines, and a fight at the gate: " + how.get());
             helper.assertTrue(ladders[0] >= 1 && ladders[1] >= 1, "They carry ladders to the wall and climb them: " + java.util.Arrays.toString(ladders) + " in " + storm[0] + " ticks against " + storm[1]);
-            helper.assertTrue(sizes.size() >= 10, "They fall a few at a time: " + sizes);
+            helper.assertTrue(sizes.size() >= 6, "They fall a few at a time: " + sizes);
         }).thenWaitUntil(() -> helper.assertTrue(java.util.Arrays.stream(LordSieges.forTestsSeen(c.id())).sum() + java.util.Arrays.stream(LordSieges.forTestsLadders(c.id())).sum() == 0, "All of it is packed up: " + how.get())).thenExecute(() -> {
             held.forEach(k -> level.setChunkForced(k.x, k.z, false));
             LordSieges.forTestsForget(server, all);

@@ -6,6 +6,7 @@ import dev.primordia.core.civ.BuildingLevels;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownEffects;
 import dev.primordia.core.civ.crew.CrewGoals;
+import dev.primordia.core.civ.crew.CrewSeats;
 import dev.primordia.core.civ.crew.CrewShares;
 import dev.primordia.core.civ.crew.HouseNames;
 import dev.primordia.core.civ.crew.Specialty;
@@ -124,6 +125,10 @@ public final class Crews {
             return new Town(s, leaders, goal, standings);
         }
 
+        Town withoutShares() {
+            return new Town(Map.of(), leaders, goal, standings);
+        }
+
         /** One creature leads one group; a null {@code who} leaves the group without a leader. */
         Town withLeader(String group, UUID who) {
             Map<String, UUID> l = new HashMap<>(leaders);
@@ -197,10 +202,33 @@ public final class Crews {
 
     // ---- sharing the hands out --------------------------------------------------------------------------------------
 
-    /** Auto's head counts: by the crews' shares in a town, by need in a tribe. {@code builders} is how many could build. */
+    /** What a town's buildings, huts and Job Boards ask for ({@link CrewSeats}). */
+    public static List<CrewSeats.Ask> asks(MinecraftServer server, UUID town, TribeWork w, int larders) {
+        Map<String, Integer> huts = new HashMap<>();
+        for (dev.primordia.core.tribe.HutKind k : dev.primordia.core.tribe.HutKind.values()) huts.put(k.id(), w.built(k));
+        huts.put(dev.primordia.core.tribe.HutKind.LARDER.id(), larders); // larders are counted on the tribe
+        return CrewSeats.asks(TownSavedData.get(server).buildings(town), huts, JobBoards.tools(server, town));
+    }
+
+    /** Whether the player set how many work at {@code job}, as worlds from before citizens chose for themselves could. */
+    public static boolean yours(MinecraftServer server, UUID town, TribeWork w, String job) {
+        return !w.auto() || w.isLocked(job) || of(server, town).shares().containsKey(job);
+    }
+
+    /** Lets go of every number and share the player ever set, so the citizens choose. */
+    public static void letChoose(MinecraftServer server, UUID town) {
+        if (!of(server, town).shares().isEmpty()) Data.get(server).update(b -> b.with(town, b.towns().get(town).withoutShares()));
+    }
+
+    /**
+     * Auto's head counts: by what the buildings ask for in a town, by need in a tribe. A town from before with shares
+     * of the player's own keeps to them until they let go. {@code builders} is how many could build.
+     */
     public static Map<String, Integer> targets(MinecraftServer server, Tribe t, AutoCounts.Needs n, RoleAssignment.Unlocks u, TribeWork w, int builders) {
-        return town(server, t.id()) ? CrewShares.targets(n, u, w.targets(), w.locked(), of(server, t.id()).shares(), Map.of(dev.primordia.core.sim.Roles.BUILDER, builders))
-                : AutoCounts.targets(n, u, w.targets(), w.locked());
+        if (!town(server, t.id())) return AutoCounts.targets(n, u, w.targets(), w.locked());
+        Map<String, Integer> shares = of(server, t.id()).shares(), most = Map.of(Roles.BUILDER, builders);
+        return shares.isEmpty() ? CrewSeats.targets(n, u, w.targets(), w.locked(), asks(server, t.id(), w, t.larders()), most)
+                : CrewShares.targets(n, u, w.targets(), w.locked(), shares, most);
     }
 
     /** The pins the jobs are given out by: the player's, and each crew's leader at its crew's work. */
@@ -400,8 +428,10 @@ public final class Crews {
         Town set = of(server, t.id());
         Map<String, UUID> leaders = leaders(server, t);
         List<TownCrewsPayload.Crew> crews = new ArrayList<>();
+        TribeWork work = TribeRoles.work(server, t);
+        List<CrewSeats.Ask> asks = asks(server, t.id(), work, t.larders());
         for (String job : RoleSkills.JOBS)
-            crews.add(new TownCrewsPayload.Crew(job, CrewShares.share(set.shares(), job, t.copy().diet()),
+            crews.add(new TownCrewsPayload.Crew(job, yours(server, t.id(), work, job) ? TownCrewsPayload.Crew.YOURS : CrewSeats.asked(asks, job),
                     Optional.ofNullable(leaders.get(CrewShares.group(job))), (int) Math.round(leads(t.id(), job) * 100), better(server, t.id(), job), aim(server, t, set, job)));
         ServerLevel level = Tribes.levelOf(server, t);
         List<TownCrewsPayload.Friend> friends = new ArrayList<>();
