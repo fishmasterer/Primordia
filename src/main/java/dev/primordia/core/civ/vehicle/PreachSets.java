@@ -46,7 +46,7 @@ public final class PreachSets {
     /**
      * Citizens a set wins.
      *
-     * @param strength what the vehicles there are good for in a tick ({@link PreachRules#strength})
+     * @param strength what the vehicles there are good for in a minute ({@link PreachRules#strength})
      * @param before   sets played there earlier that day
      */
     public static double burst(int stars, double strength, double ease, int before) {

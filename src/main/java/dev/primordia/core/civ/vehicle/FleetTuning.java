@@ -15,11 +15,11 @@ import java.util.Map;
  * @param most          the most a town may have, however many cities; Spore has none
  * @param harvesters    vehicles that harvest for each, counted apart
  * @param cheaper       the share off a vehicle's cost when a held city is best at its purpose
- * @param strength      citizens one vehicle with the least fitting wins over in a tick
+ * @param strength      citizens one vehicle with the least fitting wins over in a minute with someone playing
  * @param together      the share all of them gain for each vehicle after the first
  * @param tier          how much stronger each step of a better fitting is
- * @param tickSeconds   the seconds in a tick
- * @param turnBack      citizens a city turns back in a tick
+ * @param tickSeconds   how often preaching is counted, in seconds
+ * @param turnBack      citizens a city turns back in a minute
  * @param turnBackEach  and this many more for each building that entertains
  * @param reach         how far from a city's edge its people can hear, in blocks
  * @param angryBelow    a crowd is angry when its city's mood is under this
@@ -49,8 +49,8 @@ public record FleetTuning(int perCity, int perHall, int perHouse, int most, int 
     public record Sets(double unattended, double citizens, double less, double least, int duelFrom, double duelLoss, double angryFail, double angryMinute, double angryPass,
                        double fail, double pass, int shows, int warns) {}
 
-    public static final FleetTuning USUAL = new FleetTuning(1, 5, 1, 24, 2, 0.25, 0.15, 0.15, 0.5, 10, 0.02, 0.02, 24, 35, 60,
-            new Sets(0.5, 1.5, 0.25, 0.25, 50, 0.5, 25, 10, 10, 10, 10, 50, 75), 300);
+    public static final FleetTuning USUAL = new FleetTuning(1, 5, 1, 24, 2, 0.25, 0.15, 0.15, 0.5, 10, 0.06, 0.05, 24, 35, 60,
+            new Sets(0.5, 0.75, 0.25, 0.25, 50, 0.5, 25, 10, 10, 10, 10, 50, 75), 300);
     private static volatile FleetTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */

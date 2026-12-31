@@ -1,8 +1,10 @@
 package dev.primordia.core.civ.vehicle;
 
+import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.mood.TownMood;
 import dev.primordia.core.civ.rival.LoyaltySource;
+import dev.primordia.core.civ.rival.CityRace;
 import dev.primordia.core.civ.rival.CitySafety;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
@@ -13,7 +15,7 @@ import java.util.List;
 
 /**
  * Winning a city's people over with vehicles that preach, as Spore's cultural vehicles do. It is counted by citizen: the
- * town's Influence bar there is the share of them it has swayed. Vehicles are stronger together than one by one, the
+ * town's Influence bar there is how near those it has swayed are to being as many as those who still keep to their city. Vehicles are stronger together than one by one, the
  * city's mood and ways say how hard its people are to sway, and those who were preached to drift back in time.
  */
 public final class PreachRules {
@@ -56,7 +58,7 @@ public final class PreachRules {
     }
 
     /**
-     * Citizens won over in a tick, before the city turns any back.
+     * Citizens won over in a minute with someone playing, before the city turns any back.
      *
      * @param voices the voice of each vehicle's fittings, 1 or 2; none counts for nothing
      * @param raised whether a held city makes the town's preachers a step better
@@ -78,15 +80,15 @@ public final class PreachRules {
         return TownMood.sway(mood) * trait.multiplier(LoyaltySource.PREACHING, lessRenowned);
     }
 
-    /** Citizens who go back to their own ways in a tick. */
+    /** Citizens who go back to their own ways in a minute. */
     public static double turnedBack(int entertainment) {
         FleetTuning t = FleetTuning.now();
         return t.turnBack() + t.turnBackEach() * Math.max(0, entertainment);
     }
 
-    /** Hundredths of a citizen the town has after a tick: never more than {@code room}, but no fewer for being over it already. */
+    /** Hundredths of a citizen the town has after a tick of preaching this strong: never more than {@code room}, but no fewer for being over it already. */
     public static int after(int swayed, double strength, double ease, int entertainment, int room) {
-        return after(swayed, strength * ease - turnedBack(entertainment), room);
+        return after(swayed, (strength * ease - turnedBack(entertainment)) * FleetTuning.now().tickSeconds() / 60, room);
     }
 
     /** The same after so many citizens came over at once, or went back. */
@@ -94,19 +96,36 @@ public final class PreachRules {
         return (int) Math.round(Math.max(0, Math.min(Math.max(room, swayed), swayed + 100 * citizens)));
     }
 
-    /** Hundredths of a citizen preaching may win at a city: what the Influence bar has left under {@code cap}, past the points won by other means. */
-    public static int room(int bar, int swayed, int cap, int citizens) {
-        return Math.max(0, cap - Math.max(0, bar - points(swayed, citizens))) * citizens;
+    /**
+     * Hundredths of a citizen the town may have at a city after preaching: up to {@code cap} on its Influence bar, past the points
+     * won by other means. While somebody else leads, their people have to be won back first.
+     *
+     * @param at    how far the town leads that bar, in hundredths of a point
+     * @param rival how far somebody else does
+     */
+    public static int room(int at, int swayed, int cap, int citizens, int rival) {
+        // Rounded up: a hair short of it would leave a bar that is all but full for ever.
+        return (int) Math.ceilDiv((long) Math.max(0, cap * CityRace.POINT + rival - Math.max(0, at - exact(swayed, citizens))) * need(citizens), CityRace.FULL);
     }
 
-    /** The points of the Influence bar that so many hundredths of a citizen are. Every one of them is all of it. */
-    public static int points(int hundredths, int citizens) {
-        if (citizens <= 0) return 0;
-        return (int) Math.max(0, Math.min(RivalCityRules.JOIN, (long) hundredths / citizens));
+    /** Hundredths of a citizen that are a full bar: those of as many as still keep to their city's ways, so half of them, as in Spore. */
+    public static int need(int citizens) {
+        return (int) Math.round(100 * citizens * CivTuning.now().bars().influenceShare());
+    }
+
+    /** What so many hundredths of a citizen are on the Influence bar, in hundredths of a point. */
+    public static int exact(int hundredths, int citizens) {
+        int need = need(citizens);
+        return need <= 0 ? 0 : (int) Math.max(0, Math.min(CityRace.FULL, (long) hundredths * CityRace.FULL / need));
+    }
+
+    /** The most of the town's swayed that can still be its own while it leads by {@code at} hundredths of a point: the rest somebody else won back. */
+    public static int left(int swayed, int at, int citizens) {
+        return at <= 0 ? 0 : (int) Math.min(swayed, (at + 1L) * need(citizens) / CityRace.FULL);
     }
 
     /** The citizens a bar this full stands for. */
     public static int citizens(int bar, int citizens) {
-        return (int) Math.min(citizens, Math.round(bar * citizens / 100.0));
+        return (int) Math.min(citizens, Math.round(bar * citizens * CivTuning.now().bars().influenceShare() / 100.0));
     }
 }

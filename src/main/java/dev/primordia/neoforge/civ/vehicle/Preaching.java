@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.vehicle;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.influence.InfluenceRules;
 import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.civ.rival.CityRace;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
@@ -268,7 +269,7 @@ public final class Preaching {
             int mark = PreachSets.passed(was, now);
             if (mark > 0) for (VehicleEntity v : preachers) aboard(v, Notify.Tone.DANGER, mark >= FleetTuning.now().sets().warns() ? "civ.preaching.temper_high" : "civ.preaching.temper_rises", c.name(), mark);
         }
-        int swayed = s.progress(PreachRules.ROUTE, PreachRules.SWAYED);
+        int swayed = swayed(server, t.id(), c, s);
         double strength = preachers.isEmpty() ? 0 : strength(server, t, preachers) * FleetTuning.now().sets().unattended(), ease = preachers.isEmpty() ? 1 : ease(server, t, c);
         int next = PreachRules.after(swayed, strength, ease, PreachRules.entertainment(c), room(server, t, c, s));
         boolean won = RivalCities.preached(server, c.id(), t.id(), next);
@@ -287,7 +288,7 @@ public final class Preaching {
         tell(level, t, preachers, Notify.Tone.NEWS, how, c.name(), PreachRules.citizens(bar, c.people()), c.people());
     }
 
-    /** What a town's vehicles at a city are good for together in a tick, with someone playing. */
+    /** What a town's vehicles at a city are good for together in a minute, with someone playing. */
     private static double strength(MinecraftServer server, Town t, List<VehicleEntity> preachers) {
         return PreachRules.strength(preachers.stream().map(v -> v.stats().voice()).toList(), Vehicles.fleet(server, t.id()).purposes().contains(FrameStats.Purpose.MISSIONARY));
     }
@@ -298,8 +299,15 @@ public final class Preaching {
         return LineageRules.townMark(t.style()) == LineageRules.Mark.FRIENDLY ? ease * LineageRules.TOWN_MARK : ease;
     }
 
+    /** Hundredths of a citizen the town's preachers have won there and nobody has won back since. */
+    static int swayed(MinecraftServer server, UUID town, RivalCity c, CityStanding s) {
+        return PreachRules.left(s.progress(PreachRules.ROUTE, PreachRules.SWAYED), RivalCityData.get(server).race(c.id()).at(Bar.SWAY, town), c.citizens());
+    }
+
     private static int room(MinecraftServer server, Town t, RivalCity c, CityStanding s) {
-        return PreachRules.room(s.bar(Bar.SWAY), s.progress(PreachRules.ROUTE, PreachRules.SWAYED), RivalCities.influenceCap(server, c, t), c.citizens());
+        CityRace race = RivalCityData.get(server).race(c.id());
+        int mine = race.at(Bar.SWAY, t.id()), rival = race.lead(Bar.SWAY).filter(l -> !l.who().equals(t.id())).map(CityRace.Lead::at).orElse(0);
+        return PreachRules.room(mine, swayed(server, t.id(), c, s), RivalCities.influenceCap(server, c, t), c.citizens(), rival);
     }
 
     // ---- a set played for the crowd ({@link PreachSongs}) --------------------------------------------------------
@@ -316,7 +324,7 @@ public final class Preaching {
     static int burst(ServerLevel level, Town t, RivalCity c, VehicleEntity v, int stars, int before) {
         MinecraftServer server = level.getServer();
         CityStanding s = RivalCityData.get(server).standing(c.id(), t.id(), TownSavedData.get(server).onlineDays(t.id()));
-        int was = s.progress(PreachRules.ROUTE, PreachRules.SWAYED);
+        int was = swayed(server, t.id(), c, s);
         double citizens = PreachSets.burst(stars, strength(server, t, preachers(level, t.id(), c.id(), v)), ease(server, t, c), before);
         int next = PreachRules.after(was, citizens, room(server, t, c, s));
         if (RivalCities.preached(server, c.id(), t.id(), next)) sermons.get().remove(key(t.id(), c.id()));

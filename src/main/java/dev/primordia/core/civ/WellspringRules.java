@@ -124,6 +124,7 @@ public final class WellspringRules {
      */
     public record Claim(int swayed, int paid) {
         public static final Claim NONE = new Claim(0, 0);
+        private static final double LISTENS = 6;
 
         public Claim {
             swayed = Math.max(0, swayed);
@@ -132,12 +133,12 @@ public final class WellspringRules {
 
         /** The three bars a town has at a wellspring, with this many of its guards down. */
         public Bars bars(int guardsDown) {
-            return new Bars(paid, PreachRules.points(swayed, t().people()), 100 * guardsDown / Wellsprings.GUARDS);
+            return new Bars(paid, Math.min(100, swayed / Math.max(1, t().people())), 100 * guardsDown / Wellsprings.GUARDS);
         }
 
-        /** After a tick of preaching this strong, or of drifting back. */
+        /** After a tick of preaching this strong, or of drifting back. A handful in the wilds with no city about them listens better than a city's people do. */
         public Claim preached(double strength, double ease) {
-            return new Claim(PreachRules.after(swayed, strength, ease, 0, 100 * t().people()), paid);
+            return new Claim(PreachRules.after(swayed, strength, ease * LISTENS, 0, 100 * t().people()), paid);
         }
 
         public boolean won() {

@@ -39,7 +39,7 @@ The reach, the friendly line, the 6 dawns and the stock it takes are ours.
 | Leaning | Act |
 | --- | --- |
 | Hawk | raids the nearest city of that side and carries off a fifth of its stock, or announces a raid on the town for the next dusk |
-| Preacher | sends preachers to the nearest city: one a town holds loses 6 loyalty, in a free one each town's Influence bar falls by 6. A town whose Temple is in reach loses nothing |
+| Preacher | sends preachers to the nearest city: one a town holds loses 6 loyalty, in a free one its nation gains 6 Influence, which first pulls down whoever leads there. A town whose Temple is in reach loses nothing |
 | Dove | runs a trade route to its nearest free neighbour |
 
 The shares are Spore's: of small sides a quarter raid, a quarter preach and half trade; of sides with two cities half raid and half

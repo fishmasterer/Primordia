@@ -3254,8 +3254,8 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, false);
         helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.on(server, cityId).isEmpty(), "The siege is won");
         var s = data.existing(cityId, town.id()).orElseThrow();
-        helper.assertTrue(s.held().map(h -> h.kind() == dev.primordia.core.civ.rival.HeldKind.OCCUPIED).orElse(false) && s.loyalty() == 50 && s.bar(Bar.FORCE) == 100,
-                "It joins as Occupied at 50");
+        helper.assertTrue(s.held().map(h -> h.kind() == dev.primordia.core.civ.rival.HeldKind.OCCUPIED).orElse(false) && s.loyalty() == 50 && data.race(cityId).leads().isEmpty(),
+                "It joins as Occupied at 50, and the race for it begins again");
         helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == wealth, "Nothing is taken until then");
         int purse = dev.primordia.neoforge.civ.rival.Markets.purse(server, data.get(cityId).orElseThrow());
         helper.assertTrue(dev.primordia.neoforge.civ.war.HeldCities.forTestsDecide(p, cityId, town.id(), dev.primordia.core.civ.war.HeldRules.Spoils.PILLAGE)
@@ -4987,7 +4987,7 @@ public final class TownGameTests {
             dev.primordia.neoforge.civ.rival.Contest.newDay(server);
             helper.assertFalse(data.existing(city, a.id()).orElseThrow().holds(), "Three of the holder's days: Oakmere lets it go");
             helper.assertTrue(data.existing(city, b.id()).orElseThrow().holds(), "Rivalton holds it now");
-            helper.assertTrue(data.existing(city, a.id()).orElseThrow().footing() == 50, "The old holder keeps its loyalty as a bar");
+            helper.assertTrue(data.existing(city, a.id()).orElseThrow().footing() == 0, "The race for it begins again");
             var count = dev.primordia.neoforge.civ.Spire.count(server, a);
             helper.assertTrue(count.taken() == 1 && count.need() == count.atlas() - 1, "The lost city is excused from Oakmere's Spire");
             helper.assertTrue(data.existing(first, a.id()).orElseThrow().holds(), "The safe city stays");
@@ -5028,16 +5028,16 @@ public final class TownGameTests {
                     "Nor can it be joined outright");
 
             dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, city, a.id(), 40, "test");
-            dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, city, b.id(), 30, "test");
+            dev.primordia.neoforge.civ.rival.RivalCities.setBar(server, city, b.id(), Bar.SWAY, 30, "test");
             long before = dev.primordia.neoforge.money.Money.fund(server, a.id());
             dev.primordia.neoforge.civ.rival.FreeCities.newDay(server);
             helper.assertTrue(dev.primordia.neoforge.civ.rival.FreeCities.holder(server, city).equals(java.util.Optional.of(a.id())), "Most loyalty holds it");
             helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, a.id()) > before, "The holder takes tribute");
 
-            dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, city, b.id(), 40, "test");
+            dev.primordia.neoforge.civ.rival.RivalCities.setBar(server, city, b.id(), Bar.SWAY, 40, "test");
             dev.primordia.neoforge.civ.rival.FreeCities.newDay(server);
             helper.assertTrue(dev.primordia.neoforge.civ.rival.FreeCities.holder(server, city).equals(java.util.Optional.of(a.id())), "A tie keeps the holder");
-            dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, city, b.id(), 55, "test");
+            dev.primordia.neoforge.civ.rival.RivalCities.setBar(server, city, b.id(), Bar.SWAY, 55, "test");
             dev.primordia.neoforge.civ.rival.FreeCities.newDay(server);
             helper.assertTrue(dev.primordia.neoforge.civ.rival.FreeCities.holder(server, city).equals(java.util.Optional.of(b.id())), "Passed: the other town holds it");
         } finally {
