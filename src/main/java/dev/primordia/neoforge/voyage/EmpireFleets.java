@@ -139,13 +139,13 @@ public final class EmpireFleets {
 
     // ---- who holds a place, and who they fight ----------------------------------------------------------------
 
-    /** The empire whose space or planet this is, if any. */
-    static Optional<String> holder(MinecraftServer server, net.minecraft.world.level.Level level, Vec3 at) {
-        if (Deep.is(level)) return Deep.systemOf(level, at).flatMap(s -> EmpireRealms.empireAt(server, s.address()));
+    /** The empire whose space or planet this is to a town, if any. */
+    static Optional<String> holder(MinecraftServer server, net.minecraft.world.level.Level level, Vec3 at, @Nullable UUID town) {
+        if (Deep.is(level)) return Deep.systemOf(level, at).flatMap(s -> EmpireRealms.empireAt(server, s.address(), town));
         var here = Planets.entryAt(level);
         if (here.isEmpty()) return Optional.empty();
         Optional<Star> made = Landings.star(server, here.get().getKey());
-        return made.isPresent() ? EmpireRealms.empireAt(server, made.get().address()) : Empires.postEmpire(server, here.get().getKey());
+        return made.isPresent() ? EmpireRealms.empireAt(server, made.get().address(), town) : Empires.postEmpire(server, here.get().getKey());
     }
 
     /** What a place is called here: a star's space, or a planet. */
@@ -184,14 +184,14 @@ public final class EmpireFleets {
     static void second(ServerPlayer p) {
         if (p.isSpectator() || !p.isAlive()) return;
         ServerLevel level = p.serverLevel();
-        String empireId = holder(p.server, level, p.position()).orElse(null);
+        Town town = Voyage.town(p).orElse(null);
+        String empireId = holder(p.server, level, p.position(), town == null ? null : town.id()).orElse(null);
         Empire e = empireId == null ? null : Empires.get(empireId).orElse(null);
         if (e == null) return;
         boolean deep = Deep.is(level);
         if (!deep) raid(p, level);
         if (!deep) guard(p, level, empireId, e);
         if (deep) merchant(p, level, empireId, e);
-        Town town = Voyage.town(p).orElse(null);
         if (town == null || p.gameMode.isCreative() || !(p.getVehicle() instanceof ShipEntity ship) || ship.getControllingPassenger() != p || ship.crippled()) return;
         Visit v = visits.get().computeIfAbsent(place(level, p.position()) + "|" + town.id(), k -> new Visit());
         long now = now(p.server);
@@ -424,6 +424,7 @@ public final class EmpireFleets {
     static void struck(CorsairEntity c, ServerPlayer by) {
         UUID town = Voyage.town(by).map(Town::id).orElse(null);
         if (town == null || c.duty == CorsairEntity.Duty.INTERCEPT) return;
+        if (c.duty == CorsairEntity.Duty.TRADE && holder(by.server, c.level(), c.position(), town).filter(c.empire::equals).isEmpty()) return; // a freighter far from home has nobody to call
         if (c.duty == CorsairEntity.Duty.RAID) {
             Raiders r = raiders.get().get(place(c.level(), c.position()));
             if (r != null) r.foes.add(town);

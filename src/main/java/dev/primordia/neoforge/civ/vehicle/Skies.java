@@ -24,7 +24,7 @@ import java.util.UUID;
 final class Skies {
     private Skies() {}
 
-    /** Once a second for each vehicle: one that flies hears of the skies near it, and its pilot of what they should know. */
+    /** Once a second for each vehicle a player flies (a crew looks about for itself, {@link Flier}): it hears of the skies near it, and its pilot of what they should know. */
     static void second(ServerLevel level, VehicleEntity v) {
         if (v.flies() == null || !(v.getControllingPassenger() instanceof ServerPlayer p)) return;
         List<AirRules.Shut> shut = near(level, v.town(), v.getX(), v.getZ());

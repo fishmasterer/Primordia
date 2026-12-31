@@ -31,6 +31,21 @@ Companions that follow you find you again after a sea, a glide or a death.
 - [ ] Leave a following companion far away, die and respawn.
   - **Should happen:** It comes to you within a few seconds. One told to stay doesn't.
 
+### Stalk with your companions
+
+Companions read your stalk, wait for your strike and each has a nature that fits its body.
+
+**Set it up:** A level 3 Nest and a full party that trusts you.
+
+- [ ] Find a wild herd. Crouch and look at it for a second, within 24 blocks.
+  - **Should happen:** They stop following and drop low. Those that trust you creep round to their own places. No message shows.
+- [ ] Keep low for a minute, then hit one of the herd.
+  - **Should happen:** Nobody goes in before you. The herd runs as one and turns from any of yours in its way.
+- [ ] Stalk again, then stand up for 2 seconds. Stalk once more and use the Bone Whistle.
+  - **Should happen:** Both times they get up and come back, or do what the whistle said.
+- [ ] Walk about with companions of different builds.
+  - **Should happen:** Big slow ones trail you, quick hunters run ahead, small slow ones stop to look, small quick ones keep close.
+
 ### Your creatures' box
 
 The box shows your creatures whole, and friends grow parts you pick.
@@ -64,6 +79,36 @@ What stands round an egg in its first third gives the hatchling one part.
   - **Should happen:** The hatchling has glowing eyes.
 - [ ] Press Lightning by a third, new egg.
   - **Should happen:** Sparks fly, and it says it took a spark gland.
+
+### Eggs and warmth
+
+In its second third, fire or cold round an egg shapes the hatchling's build.
+
+**Set it up:** Three eggs, snow, and a campfire to put beside them.
+
+- [ ] Set an egg down and press Hurry the egg once. Put a lit campfire beside it, and use it with an empty hand.
+  - **Should happen:** It cracks. It says the fire is making it slimmer.
+- [ ] Press Hurry the egg twice.
+  - **Should happen:** It hatches, and a message says it is slimmer: quicker, but frailer.
+- [ ] Do the same with a new egg, but put four snow blocks round it instead.
+  - **Should happen:** It says the cold slows it down, with more minutes left. The hatchling is bulkier.
+- [ ] Hurry a third egg once, then put both the campfire and the snow by it.
+  - **Should happen:** It says that fire and cold cancel out.
+
+### Level camp
+
+Kin fill the holes and cut the bumps of their camp, and the ground under its huts.
+
+**Set it up:** Your camp as one from before this, with bumps and holes round its Totem. Best on a hillside.
+
+- [ ] Use the Totem. Pick Level the camp, then Level it.
+  - **Should happen:** A message says they start. Not now leaves the camp as it is, and you can still pick it later.
+- [ ] Put a few blocks of your own on a bump, then watch the Totem.
+  - **Should happen:** Kin with nothing to do walk to the bumps and holes, dig and fill. The ground under your blocks stays.
+- [ ] Wait for the message that the camp is level, then dig a hole.
+  - **Should happen:** They leave your hole alone.
+- [ ] Place a hut on a slope and press Finish builds.
+  - **Should happen:** They fill the gaps under it, then even out the ground round it.
 
 ### Soldiers eat in place of pay
 
@@ -1452,6 +1497,8 @@ The ground is checked before a Town Hall goes down.
 
 - [ ] Place the Town Hall right beside your Totem, on flat ground, and use it.
   - **Should happen:** You can name your town and found it. No warning.
+- [ ] Name it and press Found. Watch, then wait for the cards.
+  - **Should happen:** A flame leaps from the Totem to the Hall and your kin cheer. Then a card says what came with you.
 - [ ] Or try it with a hill or water close by.
   - **Should happen:** It warns you how many plots are level and dry. Placing it again builds there anyway.
 - [ ] Wait a few minutes near the Hall.
@@ -1566,16 +1613,18 @@ The leader gives members an office: Marshal, Envoy or Treasurer.
 
 ### Crews
 
-Citizens work in crews, with a share of the hands, a leader, a goal and a speciality.
+Citizens find their own work from your buildings, in crews with a leader, a goal and a speciality.
 
 **Set it up:** A town of 24 with three friends who can lead, early in the morning. Its builders are one goal short of a speciality.
 
-- [ ] Use the Hall, click People, then Work. Pick a crew and press + by its share.
-  - **Should happen:** You see the town from above, with a name over each crew. With Auto on, that crew's number goes up and others go down.
-- [ ] Pick Builders, then Choose a leader.
-  - **Should happen:** Your friends who can build stand in the street, with stars for how good they are. The crew works better with one.
-- [ ] Press More, then Set the goal. Then press Finish builds.
-  - **Should happen:** Goal met, and the crew can pick a speciality.
+- [ ] Use the Hall, click People, then Work, and pick the Miners.
+  - **Should happen:** It says how many your buildings ask for, or which building asks. There is no - or + to press.
+- [ ] Place a Works, press Finish builds, and look at the Miners after half a minute.
+  - **Should happen:** Your buildings ask for 3 more, and miners have taken it up.
+- [ ] Sneak-use the Bone Whistle on a citizen who moved in, then on a friend.
+  - **Should happen:** The first finds their own work. The friend gets the wheel of jobs.
+- [ ] Pick Builders and choose a leader. Press More, set the goal, then press Finish builds.
+  - **Should happen:** The crew works better with a leader. Goal met, and it can pick a speciality.
 - [ ] Hold the Bone Whistle, hold the order wheel's key and pick a crew on the inner ring.
   - **Should happen:** The outer ring has that crew's orders, and only that crew follows them.
 

@@ -32,7 +32,7 @@ Code: `core/job` (tests: `./gradlew jobTests`), `neoforge/job`. Tribe roles stil
 - `core/job/AutoCounts`: Auto head counts from grown members, days of food, open hut plans and raids. Food first,
   then a guard (more in a raid), builders for open plans, a trader in a big fed tribe. Locked jobs keep the chief's count.
 - `TribeWork` holds `auto`, `locked`, `pins` and `jobOrder` (tribe work save v2: old tribes load with Auto off). New
-  tribes start with Auto on. Town job boards set town counts, so Auto skips a town that has them.
+  tribes start with Auto on. A town's citizens find their own work (below).
 - Every change (`TribeRoles.setTarget`, `unlockTarget`, `setAuto`, `pin`, `moveJob`) reassigns at once with the horn;
   the 30 second re-check stays as a safety net.
 
@@ -50,11 +50,30 @@ Code: `core/job` (tests: `./gradlew jobTests`), `neoforge/job`. Tribe roles stil
 A town of a hundred can't be run a head at a time, so its Work page (`client/TownLifeScreen`) shows crews in place of the
 tribe's people. A tribe without a town keeps its own Work page and `AutoCounts`.
 
-- **Shares:** each job has 0 to 4 blocks. With Auto on, `core/civ/crew/CrewShares` turns them into head counts at every
-  check, so they follow the town as it grows. The big crews split the town by their blocks. Healers, traders, scouts,
-  criers and street diggers are small crews: each block is one, and one more for every 40 citizens, and together they
-  take at most a quarter. Food under two days gives the food crews at least half the hands, and a raid gives the
-  guards a quarter. Setting a share turns Auto on. - and + still hold a job at a number (the lock), and so do job boards.
+- **Who works where** (`core/civ/crew/CrewSeats`): ordinary citizens find their own work. Each finished building asks for hands, half as
+  many again or more at a higher level (`BuildingLevels.factor`), and so do the tribe's huts and the tools on the Job Boards.
+
+  | Asks | Hands |
+  | --- | --- |
+  | Granary | 6 for food |
+  | Barracks, Watchtower | 4 and 2 guards |
+  | Temple | 2 healers |
+  | Works | 3 miners and 2 haulers: the 5 workers it needs to earn all it can |
+  | Workshop | 1 miner and 2 haulers |
+  | Market | 3 traders |
+  | Playhouse | 2 criers |
+  | Shaper's Hall | 2 street diggers |
+  | Watch Post, Mender's Hut, Larder | a guard, a healer, a trader |
+  | A tool on a Job Board | one of its job |
+
+  At least a quarter go after food first, half while there is under two days of it, and then nobody trades, scouts or cries. In a raid a quarter
+  stand guard. Then come builders for the open plans, and the buildings in the order above, so a Works has its 5 before a Workshop gets any. One
+  citizen in 40 scouts. Hands nobody asks for go after food and help the builders, two to one, so a town with few buildings loses nothing. A
+  building opens its job as a hut does. The numbers are ours, but for the Works' 5.
+- **By name:** the player gives a job only to those they know by name: hatched by them, befriended, or a hero. `TribeRoles.known` is the one rule.
+  They keep it, and the rest fill in round them. Whoever drives a vehicle is no hand to share out while they do (`Drivers.busy`), but for a guard. Everyone else says that they find their own work.
+- **Older worlds:** shares of 0 to 4 blocks and numbers held by the player still work (`CrewShares.targets`) and show as "You set this", with one
+  button, Let citizens choose, that lets go of them all. Nothing sets new ones in a town. A job once picked for a newcomer is let go.
 - **Leaders:** one befriended creature may lead each crew. It works there, and everyone at that job gets 0.05 to 0.15
   more skill by how good the leader is (`TribeRoles.skill`, and guards' fighting), past the cap on a body's own skill.
   A leader that is away or down gives nothing. A creature leads one group at a time.
@@ -67,7 +86,7 @@ tribe's people. A tribe without a town keeps its own Work page and `AutoCounts`.
   Haulers Porters or Runners. Trappers never kill: the animal is let go and rests for a quarter of a day.
 - `civ/Crews` keeps all this in `primordia_town_crews`. Leaders are stored by group id (`crew/<job>`), so groups that
   aren't jobs can have a leader as well: a Barracks' squad is `squad/<id>` ([squads](squads.md)).
-- `TownCrewsPayload` goes out just before `TotemTabsPayload`; `TotemActionPayload` adds SHARE, LEAD, PUT_TO_WORK, GOAL and SPECIALTY.
+- `TownCrewsPayload` goes out just before `TotemTabsPayload`; `TotemActionPayload` adds LEAD, LET_CHOOSE, GOAL and SPECIALTY.
 - **Orders:** in a town the order wheel has two rings (`client/TownWheelScreen`). The inner one picks who and the outer
   one the order. The groups are `OrderWheel.CREWS`, an open list: each names its people and its own orders. Guards keep
   the whistle's orders. `tribe/CrewOrders` carries out the rest: work near a spot first (a day), follow me, gather round
@@ -124,7 +143,7 @@ tribe's people. A tribe without a town keeps its own Work page and `AutoCounts`.
 
 ## Step 7: town jobs
 
-- **Job boards** now hold up to six tools (`JobBoardRules.MAX_TOOLS`). Each hung tool is one paid seat for the town's tribe, as before. Using a board with an empty hand opens the Totem's Work page, from beside the board; sneak-use takes the last tool down. While a town has boards, the Jobs tab hides its -/+ and lock buttons and says boards set the jobs. Old saves move a board's single `Hung` tool into the new `Tools` list (`SaveFormats.JOB_BOARDS` v1).
+- **Job boards** now hold up to six tools (`JobBoardRules.MAX_TOOLS`). Each hung tool asks for one more of its job. Using a board with an empty hand opens the Totem's Work page, from beside the board; sneak-use takes the last tool down. Old saves move a board's single `Hung` tool into the new `Tools` list (`SaveFormats.JOB_BOARDS` v1).
 - **Miner** (new seat, `miner`, unlocked by founding a town): hung as a pickaxe. Works the rock face nearest a pickaxe board (the face stays whole, like a builder's stone fetch) and carries 8 cobblestone a trip, plus 2 coal every fourth trip and 1 raw iron every eighth, to the nearest town chest, else the Totem. Off-screen it counts as a builder.
 - **Crier** (new seat, `crier`, unlocked by founding a town): hung as a note block. Walks to the Town Hall, beats the drum, which counts as entertainment for the town's Mood; members near are thanked once per 2400 ticks. Off-screen it counts as idle.
 - **Earthworks** (`earthworks`, unlocked by founding a town): hung as a shovel, four at most. The crew paves the town's roads at dawn from the stockpile ([roads](roads.md)), or does the Shaper's Hall's order ([landshaping](landshaping.md)), so by day its members help out. Off-screen it counts as idle.

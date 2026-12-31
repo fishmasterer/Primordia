@@ -523,6 +523,13 @@ tasks.register('dockTests', JavaExec) {
     mainClass = 'dev.primordia.core.DockTests'
 }
 tasks.named('check') { dependsOn 'dockTests' }
+tasks.register('crossingTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the Crossing board: the trip to the Kiln, its fights and its lines.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.CrossingTests'
+}
+tasks.named('check') { dependsOn 'crossingTests' }
 tasks.register('galaxyTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free galaxy, drive range and charting tests.'
@@ -578,6 +585,13 @@ tasks.register('dealTests', JavaExec) {
     mainClass = 'dev.primordia.core.DealTests'
 }
 tasks.named('check') { dependsOn 'dealTests' }
+tasks.register('errandTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the empires\' freighters: where one is, what its landing and its loss do, and how many fly.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.ErrandTests'
+}
+tasks.named('check') { dependsOn 'errandTests' }
 tasks.register('memoryTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of standing made of memories: caps, repeats, fading, peace and old worlds.'
@@ -959,6 +973,13 @@ tasks.register('bondTests', JavaExec) {
     mainClass = 'dev.primordia.core.BondTests'
 }
 tasks.named('check') { dependsOn 'bondTests' }
+tasks.register('stalkTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of companions reading their owner: natures, stalks, what they live through.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.StalkTests'
+}
+tasks.named('check') { dependsOn 'stalkTests' }
 
 // ./gradlew wildSheet -Pout=/tmp/wild.png [-Pseed=123]   (each biome's three wild species, rendered)
 tasks.register('wildSheet', JavaExec) {
@@ -1053,22 +1074,22 @@ tasks.register('flightPreview', JavaExec) {
     args = [project.findProperty('out') ?: "${buildDir}/flight"]
 }
 
-// ./gradlew glidePreview -Pout=/tmp/glide.png [-Pfirst=0] [-Pevery=6]   (a player's glide as a sheet; -Pout=/tmp/glide for a film's pictures, 60 a second)
+// ./gradlew glidePreview -Pout=/tmp/glide.png [-Pfirst=0] [-Pevery=6] [-Pover=water]   (a player's glide as a sheet; -Pout=/tmp/glide for a film's pictures, 60 a second)
 tasks.register('glidePreview', JavaExec) {
     group = 'verification'
     description = "Renders a player's glide to a contact sheet or a film's pictures (software rasteriser, no game needed)."
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.primordia.core.GlidePreview'
-    args = [project.findProperty('out') ?: "${buildDir}/glide.png", project.findProperty('first') ?: '0', project.findProperty('every') ?: '6']
+    args = [project.findProperty('out') ?: "${buildDir}/glide.png", project.findProperty('first') ?: '0', project.findProperty('every') ?: '6', project.findProperty('over') ?: 'land']
 }
 
-// ./gradlew movePreview -Pout=/tmp/move.png   (a run, turns, a stop, backing up and a ladder, before and now; -Pout=/tmp/move for a film's pictures, 40 a second)
+// ./gradlew movePreview -Pout=/tmp/move.png [-Pwho=5,1] [-Pfirst=0] [-Pevery=8] [-Plast=280]   (bodies walk, run, turn, leap, stop and back up; -Pout=/tmp/move for a film's pictures, 60 a second)
 tasks.register('movePreview', JavaExec) {
     group = 'verification'
     description = 'Renders a body moving on foot and up a ladder to a contact sheet or a film (software rasteriser, no game needed).'
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.primordia.core.MovePreview'
-    args = [project.findProperty('out') ?: "${buildDir}/move.png"]
+    args = [project.findProperty('out') ?: "${buildDir}/move.png", project.findProperty('who') ?: '5,1', project.findProperty('first') ?: '0', project.findProperty('every') ?: '8', project.findProperty('last') ?: '280']
 }
 
 // ./gradlew wingPreview -Pout=/tmp/wings.png   [-Pround=90]   (every kind of wing folded, beating, gliding, diving and landing; -Pout=/tmp/wings for a film's pictures)
@@ -1146,4 +1167,14 @@ tasks.named('check').get().dependsOn.findAll { it instanceof String }.each { nam
         if (it instanceof JavaExec) jvmArgs '-XX:+UseSerialGC'
         if (!(name in slowTests)) shouldRunAfter slowTests
     }
+}
+
+// ./gradlew drivePreview -Pout=/tmp/drive -Ptrace=trace.txt [-Pvehicle=CREW_WAGON] [-Prides=level] [-Pview=chase] [-Pevery=20]   (pictures of a drive over rough ground, 40 a second)
+tasks.register('drivePreview', JavaExec) {
+    group = 'verification'
+    description = 'Renders a recorded drive over rough ground to pictures (software rasteriser, no game needed).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.DrivePreview'
+    args = [project.findProperty('out') ?: "${buildDir}/drive", project.findProperty('trace') ?: '', project.findProperty('vehicle') ?: 'CREW_WAGON',
+            project.findProperty('rides') ?: 'rides', project.findProperty('view') ?: 'side', project.findProperty('every') ?: '1']
 }

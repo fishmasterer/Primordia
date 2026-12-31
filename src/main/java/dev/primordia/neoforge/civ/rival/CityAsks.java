@@ -128,7 +128,7 @@ public final class CityAsks {
         boolean held = Dealings.standing(server, c.id(), t.id()).holds();
         Optional<String> need = Optional.empty();
         if (held) {
-            var rows = PreachRules.rows(c, WorldClock.day(server), Safety.of(server, c));
+            var rows = PreachRules.rows(c, WorldClock.day(server));
             if (TownMood.target(rows) < dev.primordia.core.civ.mood.MoodValue.RESTLESS_FROM.get()) need = MoodState.worst(rows).map(TownMood.Row::source).flatMap(CityMissions::remedy);
         }
         BlockPos hall = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
@@ -269,7 +269,7 @@ public final class CityAsks {
         TownNames.did(server, t.id(), TownName.Deed.KEPT_WORD);
         CityVoices.lean(server, m.giver(), t.id(), dev.primordia.core.civ.rival.Voice.Role.CHIEF, CityMissions.now().whole("voice_lean"));
         if (Dealings.standing(server, m.giver(), t.id()).holds()) {
-            int got = RivalCities.addLoyalty(server, m.giver(), t.id(), RequestRules.LOYALTY, LoyaltySource.REQUEST, false);
+            int got = RivalCities.addLoyalty(server, m.giver(), t.id(), RequestRules.LOYALTY, LoyaltySource.REQUEST);
             tell(server, t, "done_held", by, city, got);
             return;
         }

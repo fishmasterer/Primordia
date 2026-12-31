@@ -137,10 +137,12 @@ public class GalaxyMapScreen extends Screen implements Slides {
     private CompoundTag scan = new CompoundTag();
     /** Planets whose water has moved, as {now, then}. */
     private CompoundTag waters = new CompoundTag();
-    /** Whether anyone has rekindled the Kiln. */
-    private boolean kilnLit;
+    /** Whether your town has lit the Kiln, and whether anyone has. */
+    private boolean kilnLit, kilnBurns;
     /** Who first lit the Kiln and the day, as "name|day"; empty until someone has. */
     private String kilnLitBy = "";
+    /** What the trip to the Kiln would be like if the ship left now ({@link CrossingLines}). */
+    private CompoundTag crossing = new CompoundTag();
     /** What the server sent of the empires ({@link Empires#chart}): stances, posts and news. */
     private CompoundTag empires;
     private final Map<String, Holder> holders = new TreeMap<>();
@@ -244,7 +246,9 @@ public class GalaxyMapScreen extends Screen implements Slides {
         grounds = chart.getCompound("Grounds");
         pins = PinMarks.read(chart.getCompound("Pins"));
         kilnLit = chart.getBoolean("KilnLit");
+        kilnBurns = chart.getBoolean("KilnBurns");
         kilnLitBy = chart.getString("KilnLitBy");
+        crossing = chart.getCompound("Crossing");
         empires = chart.getCompound("Empires");
         design = ShipLayout.decode(chart.getString("Design")).orElseGet(() -> ShipLayout.starter(Hull.DART));
         CompoundTag galaxy = chart.getCompound("Galaxy");
@@ -1118,7 +1122,7 @@ public class GalaxyMapScreen extends Screen implements Slides {
 
     private Optional<Holder> owner(Dot d) {
         Holder e = holders.get(d.empire);
-        // The Gloam's stars are free once someone has rekindled the Kiln.
+        // The Gloam's stars are free to a town that has lit the Kiln.
         return e == null || e.core() && kilnLit ? Optional.empty() : Optional.of(e);
     }
 
@@ -1200,8 +1204,8 @@ public class GalaxyMapScreen extends Screen implements Slides {
             int c = colour(pair == null ? d.kind : pair.primary()) & 0xFFFFFF;
             if (d.kind == Star.Kind.CENTRE) {
                 double beat = 1 + 0.08 * Math.sin(blink * 1.7) + 0.05 * Math.sin(blink * 4.1);
-                space.glow(x, y, r * 9 * beat, kilnLit ? 0xFFC24A : 0xE0501A, 0.55 * k);
-                space.glow(x, y, r * 4, kilnLit ? 0xFFE8B0 : 0xFF7A2A, bright);
+                space.glow(x, y, r * 9 * beat, kilnBurns ? 0xFFC24A : 0xE0501A, 0.55 * k);
+                space.glow(x, y, r * 4, kilnBurns ? 0xFFE8B0 : 0xFF7A2A, bright);
                 continue;
             }
             if (d.kind == Star.Kind.BLACK_HOLE) {
@@ -1754,6 +1758,7 @@ public class GalaxyMapScreen extends Screen implements Slides {
         c.row(Tidepool.tr("voyage.chart.row.needs"), Tidepool.tr("voyage.chart.row.level", CoreSpace.HEART_DRIVE), drive >= CoreSpace.HEART_DRIVE ? GOOD : GOLD);
         int bar = kilnLitBy.lastIndexOf('|');
         if (bar > 0) c.words(Tidepool.tr("voyage.chart.kiln_lit_by", kilnLitBy.substring(0, bar), kilnLitBy.substring(bar + 1)), GOLD);
+        CrossingLines.draw(c, crossing);
     }
 
     private void world(Glass.Column c) {

@@ -115,9 +115,20 @@ final class EarlyTests {
             });
             case "eggs" -> then(creature(p, 1), () -> eggs(p));
             case "egg_land" -> then(creature(p, 1), () -> eggLand(p));
+            case "egg_build" -> then(creature(p, 1), () -> then(eggLand(p), () -> {
+                give(p, Items.CAMPFIRE, 1);
+                return "You have three eggs, snow and a campfire";
+            }));
             case "nest_raid" -> then(nest(p), () -> TestTools.raid(p, "nest"));
             case "found_tribe" -> Stages.leadsTribe(p) ? NO + "you lead a tribe already. Use Start as a new player" : SkipToTribe.run(p) == 1 ? "You are ready to found a tribe, and carry what it takes" : NO + "the Creature stage could not be finished here";
             case "kin" -> then(tribe(p), () -> kin(p));
+            case "camp_ground" -> then(tribe(p), () -> {
+                Tribe t = Tribes.ledBy(p).orElseThrow();
+                if (Towns.ledBy(p).isPresent()) return NO + "your tribe is a town, and levels its ground as one. Use Start as a new player";
+                String had = kin(p);
+                return dev.primordia.neoforge.tribe.CampLeveller.roughen(p.server, t) > 0 ? had + ". The ground round it is uneven"
+                        : NO + "the ground here can't be changed. The Totem must stand on dry land under the sky";
+            });
             case "rivals" -> then(tribe(p), () -> rivals(p));
             default -> null;
         });

@@ -124,6 +124,8 @@ public final class RigAnimator {
     private int ticks, airTicks;
     private final Soar.Moves soar = new Soar.Moves();
     private final Carriage.Moves carriage = new Carriage.Moves();
+    private final Flow.Moves flow = new Flow.Moves();
+    private double ploughs;
     /** Which way its legs step: 1 forward, -1 back. */
     private double way = 1;
     /** Ticks since it was in water off its feet. */
@@ -172,6 +174,12 @@ public final class RigAnimator {
             personality = Personality.of(s);
             nextActAt = (int) (20 * personality.pause(s, 0));
         }
+        return this;
+    }
+
+    /** The temperament its body gives it ({@code core.companion.Nature}), in place of its seed's. Call it after {@link #seed}, every tick. */
+    public RigAnimator temperament(Personality p) {
+        personality = p;
         return this;
     }
 
@@ -294,12 +302,14 @@ public final class RigAnimator {
         boolean air = !m.onGround() && !water && !climbs && (airTicks >= AIR_DELAY || m.dy() > 0.05);
 
         prevStride = stride;
-        stride += (strideFor(plan, effective) - stride) * 0.2;
+        flow.tick(climbs ? 0 : speed, plan.stepLength() / GaitPlanner.STEP, m.dy() / scale, turnRate, m.onGround(), m.inWater() || water, climbs, apex == null ? 1 : 0, m.gliding() ? ploughs : 0);
+        double duty = flow.next().duty(plan);
+        stride += (Math.max(1 + 0.25 * flow.next().walk(), strideFor(plan, duty, effective)) - stride) * 0.2; // a walk is few long steps, not many short ones
 
         prevCyclePhase = cyclePhase;
         double freq;
         if (plan.legs().isEmpty()) freq = Math.min(3.0, effective / Math.max(0.2, 0.5 * bodyLength));
-        else freq = plan.stepLength() <= 0 ? 0 : Math.min(4.0, effective * plan.duty() / (plan.stepLength() * stride));
+        else freq = plan.stepLength() <= 0 ? 0 : Math.min(4.0, effective * duty / (plan.stepLength() * stride));
         if (water) freq = Math.max(freq, IDLE_PADDLE + 0.8 * Math.min(effective, 2.0));
         // Backing up, the legs step backwards; coming down a ladder too.
         boolean back = climbs ? m.dy() < -0.01 : !water && speed > 0.2 && m.ahead() < -0.3 * Math.hypot(m.dx(), m.dz());
@@ -511,6 +521,9 @@ public final class RigAnimator {
     /** One big wingbeat out of a glide, from now. */
     public void flap() { soar.flap(); }
 
+    /** Told before each tick of a glide: how fast its feet plough water, blocks a tick, or 0. */
+    public void ploughs(double speed) { ploughs = speed; }
+
     /** Whether a big wingbeat is still going. */
     public boolean flapping() { return soar.flapping(); }
 
@@ -521,10 +534,12 @@ public final class RigAnimator {
      * How much longer than its resting stride a body steps at a speed (rig blocks per second). Each body has a
      * natural cadence (small legs step quicker); above it, strides lengthen first, up to {@link #MAX_STRIDE}.
      */
-    public static double strideFor(GaitPlanner.GaitPlan plan, double speed) {
+    public static double strideFor(GaitPlanner.GaitPlan plan, double speed) { return strideFor(plan, plan.duty(), speed); }
+
+    private static double strideFor(GaitPlanner.GaitPlan plan, double duty, double speed) {
         if (plan.stepLength() <= 0) return 1;
         double cadence = naturalCadence(plan.stepLength());
-        return clamp(speed * plan.duty() / (plan.stepLength() * cadence), 1, MAX_STRIDE);
+        return clamp(speed * duty / (plan.stepLength() * cadence), 1, MAX_STRIDE);
     }
 
     /** Steps per second a body prefers: about 1.4 for a player-sized stride, quicker for short legs. */
@@ -541,7 +556,7 @@ public final class RigAnimator {
         return new CreatureRig.Motion(cyclePhase(pt), (ticks + pt) / 20.0, lerp(pt, prevBend, bend), lerp(pt, prevMoving, moving),
                 lerp(pt, prevStride, stride), lerp(pt, prevAirborne, airborne), lerp(pt, prevSwim, swim),
                 lerp(pt, prevCrouch, crouch), lerp(pt, prevLand, land), lerp(pt, prevGlide, glide), life(pt),
-                lerp(pt, prevDescend, descend), lerp(pt, prevTouchdown, touchdown), soar.at(pt), lerp(pt, prevRise, rise), carriage.at(pt));
+                lerp(pt, prevDescend, descend), lerp(pt, prevTouchdown, touchdown), soar.at(pt), lerp(pt, prevRise, rise), carriage.at(pt), flow.at(pt));
     }
 
     public double cyclePhase(float partialTick) {

@@ -9448,6 +9448,15 @@
       }
     ]
   },
+  "city.flame_leap": {
+    "subtitle": "subtitles.primordia.city.flame_leap",
+    "sounds": [
+      {
+        "name": "primordia:civ/flame_leap",
+        "weight": 12
+      }
+    ]
+  },
   "apex.ravager.idle": {
     "subtitle": "subtitles.primordia.apex.ravager.idle",
     "sounds": [

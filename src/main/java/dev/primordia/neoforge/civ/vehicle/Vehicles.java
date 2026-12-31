@@ -805,7 +805,10 @@ public final class Vehicles {
         }
         if (v.sortie() != null) return;
         Skies.second(level, v);
-        if (v.aloft()) return; // what it does, it does on the ground
+        if (v.aloft()) { // what it does, it does on the ground
+            if (Flier.crewed(v)) Errands.step(level, v);
+            return;
+        }
         MinecraftServer server = level.getServer();
         Optional<Claimant> owner = Claims.ownerAt(server, level.dimension(), v.blockPosition());
         UUID city = owner.filter(o -> Claimant.CITY.equals(o.kind())).map(Claimant::id).orElse(null);
@@ -854,7 +857,7 @@ public final class Vehicles {
             Notify.bar(p, Notify.Tone.NEWS, "civ.vehicles.get_off_first_crew");
             return;
         }
-        if (v.aloft()) {
+        if (v.aloft() && (!Flier.crewed(v) || !Errands.enabled())) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.vehicles.land_first");
             return;
         }
@@ -880,6 +883,10 @@ public final class Vehicles {
                 Notify.bar(p, Notify.Tone.NEWS, "civ.drivers.coming.guards", v.design().name());
                 return;
             }
+        }
+        if (next == dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && v.aloft()) { // nobody climbs down up there
+            Notify.bar(p, Notify.Tone.NOTE, "civ.vehicles.land_first");
+            return;
         }
         if (next == dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE) {
             List<net.minecraft.world.entity.Entity> crew = List.copyOf(v.getPassengers());
@@ -1119,7 +1126,7 @@ public final class Vehicles {
         int added = 0;
         for (RivalCity c : citiesNear(level, v.getX(), v.getZ(), BANNER_RANGE, v.town())) {
             if (c.beyond(v.getX(), v.getZ()) > BANNER_RANGE || !done.add(v.town() + "/" + c.id())) continue;
-            added += RivalCities.addLoyalty(level.getServer(), c.id(), v.town(), BANNER_LOYALTY, LoyaltySource.BANNER_MAST, false);
+            added += RivalCities.addLoyalty(level.getServer(), c.id(), v.town(), BANNER_LOYALTY, LoyaltySource.BANNER_MAST);
         }
         return added;
     }
