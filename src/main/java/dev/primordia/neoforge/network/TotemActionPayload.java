@@ -29,8 +29,8 @@ public record TotemActionPayload(BlockPos pos, int action, String text) implemen
     public static final int TAKE_MEAL = 15;
     /** The Creatures and Nests tabs of the camp the Totem stands on. */
     public static final int CREATURES = 16, NESTS = 17;
-    /** A town's crews: {@code SHARE} "job:blocks"; {@code LEAD} "group|member-uuid" (nobody after the bar takes the leader away); everyone free to work. */
-    public static final int SHARE = 18, LEAD = 19, PUT_TO_WORK = 20;
+    /** A town's crews: {@code LEAD} "group|member-uuid" (nobody after the bar takes the leader away); {@code LET_CHOOSE} lets go of every number the player set. */
+    public static final int LEAD = 19, LET_CHOOSE = 20;
     /** Calls some of a town's people to the player: a job, for its whole crew, a member's uuid, or "home:plot" for a whole House. */
     public static final int CALL = 21;
     /** {@code HOME} "member-uuid|plot" moves a citizen into a House with room; {@code FIND} makes a member or a House's people glow. */

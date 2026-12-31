@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Leg",
-  "description": "Carries 20 weight. Steps up a block and ignores the ground, at three-quarter speed.",
+  "description": "Carries 20 weight. Steps up a block and ignores the ground, at nine-tenths speed.",
   "mass": 2,
   "cost": {"minecraft:iron_ingot": 3},
   "join": ["left"],

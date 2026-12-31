@@ -106,7 +106,7 @@ Journal keeps the same words on `town_carried`. Then `CivLesson` takes the playe
 | --- | --- | --- |
 | `WELLSPRING` | the town is founded (passed over where there is no wellspring to have) | a first load is home, by vehicle or in the arms |
 | `TOWN` | after that; the first chest and the bell are its first lines | a dawn has paid a Works that stands beside a House |
-| `VEHICLE` | the fund could pay for a Workshop | the player has driven 32 blocks |
+| `VEHICLE` | the fund could pay for a Workshop and a first land vehicle | the player has driven 32 blocks |
 | `CITY` | a rival city is met | the town leads a bar there |
 
 Rules for a lesson, and for anything added to one:
@@ -115,6 +115,7 @@ Rules for a lesson, and for anything added to one:
   citizens and a raid go ahead of it.
 - **It waits for the player and never for a clock.** Each player has their own marks in the Journal (`lesson:<id>`).
 - **Whoever goes ahead has it ticked off.** What a town had before is ticked off without a word.
+- **The city's own tribes come first.** Once a way is picked, the line and the light point at the nearest one the town can still win (`Pledges.next`), until a bar has begun.
 - **One toast each.** The first three get theirs when they end, the last when it opens.
 - **A screen may walk a player through itself once.** It asks `CivLessons.walks(player, lesson)` and says `walked` at the end or when it is closed.
 - A friend who joins a town that is past a lesson meets its page the first time they come to what it is about.

@@ -937,6 +937,19 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /** voyage v14 -> v15: the Kiln lit by anyone was lit for all, so the step marks that every town keeps it; unlit, nobody has it. */
+    @GameTest(template = "floor", batch = "save")
+    public static void anOldLitKilnIsMarkedForEveryTown(GameTestHelper helper) {
+        String first = "Firsts:[{Player:[I;0,0,1,2],Planet:\"primordia:%s\",Firsts:[\"landed\",\"%s\"]}],Kiln:{LitBy:\"Cinderholt\",LitDay:41L,Players:{},Towns:{},Used:{}}}";
+        CompoundTag lit = Versioned.upgrade(tag("{DataVersion:14," + first.formatted("kiln", "waymark")), SaveFormats.VOYAGE).getCompound("Kiln");
+        helper.assertTrue(lit.getBoolean("EveryTown") && lit.getList("Lit", net.minecraft.nbt.Tag.TAG_STRING).isEmpty() && lit.getString("LitBy").equals("Cinderholt") && lit.getLong("LitDay") == 41, "Lit: " + lit);
+        for (String[] not : new String[][]{{"kiln", "apex"}, {"hush", "waymark"}}) {
+            CompoundTag dark = Versioned.upgrade(tag("{DataVersion:14," + first.formatted((Object[]) not)), SaveFormats.VOYAGE).getCompound("Kiln");
+            helper.assertTrue(dark.contains("EveryTown") && !dark.getBoolean("EveryTown"), "Not lit: " + dark);
+        }
+        helper.succeed();
+    }
+
     /** realms v8 -> v9: the sums empires had already named are 50 times as much, once, and nothing beside them moves. */
     @GameTest(template = "floor", batch = "save")
     public static void oldSumsEmpiresNamedAreWorthFiftyTimesAsMuchOnce(GameTestHelper helper) {

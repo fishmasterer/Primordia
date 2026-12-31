@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Pillar leg",
-  "description": "Carries 35 weight. Steps up a block and ignores the ground, at three-quarters of 5 speed.",
+  "description": "Carries 35 weight. Steps up a block and ignores the ground, at nine tenths of 5 speed.",
   "mass": 5,
   "cost": {"minecraft:iron_ingot": 5},
   "join": ["left"],

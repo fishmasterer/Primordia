@@ -84,7 +84,7 @@ public final class KinPage {
         boolean doing = a.job().equals(m.role());
         long practised = c == null || m.role().equals(Roles.IDLE) ? 0 : TribeRoles.practice(c).getOrDefault(m.role(), 0L);
         int marks = Math.max(KinTalent.marks(practised), c == null ? 0 : c.training());
-        List<String> jobs = TribeRoles.rows(p.server, t.id()).stream().filter(TribeRoles.RoleRow::unlocked).map(TribeRoles.RoleRow::role).toList();
+        List<String> jobs = !m.known() ? List.of() : TribeRoles.rows(p.server, t.id()).stream().filter(TribeRoles.RoleRow::unlocked).map(TribeRoles.RoleRow::role).toList();
         List<UUID> all = t.members().stream().map(TribeMember::id).toList();
         int at = all.indexOf(id), n = all.size();
         return Optional.of(new KinPagePayload(id, c != null && c.level() == p.level() ? c.getId() : -1,

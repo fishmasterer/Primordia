@@ -271,12 +271,17 @@ public final class EmpireRealms {
         return out;
     }
 
-    /** The empire that holds a star: the Gloam round the centre until the Kiln is lit. */
+    /** The empire that holds a star as a town finds it: the Gloam's, round the centre, are free to one that has lit the Kiln. */
+    static Optional<String> empireAt(MinecraftServer server, int address, @javax.annotation.Nullable UUID town) {
+        return empireAt(server, address).filter(e -> !PlanetLife.kilnLit(server, town) || Empires.core().filter(c -> c.getKey().equals(e)).isEmpty());
+    }
+
+    /** The empire that holds a star, whoever asks: the Gloam always hold theirs. With a town at hand, ask for it ({@link #empireAt(MinecraftServer, int, UUID)}). */
     static Optional<String> empireAt(MinecraftServer server, int address) {
         Galaxy g = Galaxies.galaxy(server);
         Star s = g.star(address).orElse(null);
         if (s == null) return Optional.empty();
-        if (g.gloam(s)) return PlanetLife.kilnLit(server) ? Optional.empty() : Empires.core().map(Map.Entry::getKey);
+        if (g.gloam(s)) return Empires.core().map(Map.Entry::getKey);
         return Optional.ofNullable(land(server).get(address)).filter(h -> !h.startsWith(EmpireLand.TOWN));
     }
 

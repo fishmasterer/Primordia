@@ -224,7 +224,8 @@ public final class SpaceGoals {
         boolean kiln = Planets.entryAt(p.level()).filter(e -> !e.getValue().life().isNone() && e.getValue().ring() == 0).map(e -> {
             var firsts = Voyage.Data.get(p.server).firsts(p.getUUID(), e.getKey());
             out.add(new Goal("Defeat the Keeper, or calm it with Glow, Dance, Flare and Call", firsts.contains(SurveyRules.APEX) ? 1 : 0, 1));
-            out.add(new Goal("Use the hearth to rekindle the Kiln", firsts.contains(SurveyRules.WAYMARK) ? 1 : 0, 1));
+            // Lit for another town, it is still to do for this one.
+            out.add(new Goal("Use the hearth to rekindle the Kiln", firsts.contains(SurveyRules.WAYMARK) && PlanetLife.kilnLit(p) ? 1 : 0, 1));
             return true;
         }).orElse(false);
         Optional<Goal> flight = StoryFlights.goal(p);

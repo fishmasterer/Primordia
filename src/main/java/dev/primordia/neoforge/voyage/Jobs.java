@@ -488,12 +488,12 @@ public final class Jobs {
     private static void theirs(MinecraftServer server, UUID town, String giver, EmpireGen.Realm realm, Set<Integer> charted, List<EmpireJob> out) {
         Galaxy g = Galaxies.galaxy(server);
         Star home = g.star(realm.home()).orElseThrow();
-        List<String> planets = planetsOf(server, giver);
+        List<String> planets = planetsOf(server, town, giver);
         for (String id : planets)
             if (Climates.stage(server, id).ordinal() < TERRAFORM_TO) out.add(new EmpireJob(EmpireJob.Kind.TERRAFORM, id, 2, 2_000, 8));
         Set<String> reach = Sicknesses.reach(server, town);
         for (String id : reach)
-            if (Sicknesses.at(server, id).isPresent() && Sicknesses.holder(server, id).or(() -> nearest(server, town, id)).map(giver::equals).orElse(false))
+            if (Sicknesses.at(server, id).isPresent() && Sicknesses.holder(server, id, town).or(() -> nearest(server, town, id)).map(giver::equals).orElse(false))
                 out.add(new EmpireJob(EmpireJob.Kind.CURE, id, 1, 1_200, 7));
         // A species the town has surveyed, to one of their planets where it doesn't live.
         Town t = dev.primordia.neoforge.civ.TownSavedData.get(server).get(town).orElse(null);
@@ -528,7 +528,7 @@ public final class Jobs {
         }
         // To one of their other stars the town knows, else the nearest star it has charted.
         Map<Integer, Charting.State> known = Charting.known(g, charted, Charting.sight(2));
-        List<Star> to = known.keySet().stream().filter(a -> a != home.address() && EmpireRealms.empireAt(server, a).map(giver::equals).orElse(false))
+        List<Star> to = known.keySet().stream().filter(a -> a != home.address() && EmpireRealms.empireAt(server, a, town).map(giver::equals).orElse(false))
                 .map(a -> g.star(a).orElseThrow()).sorted(Comparator.comparingDouble(home::distance)).limit(2).toList();
         if (to.isEmpty()) to = charted.stream().filter(a -> a != home.address()).map(a -> g.star(a).orElseThrow())
                 .filter(s -> s.role() != Star.Role.CENTRE).sorted(Comparator.comparingDouble(home::distance)).limit(1).toList();
@@ -550,11 +550,11 @@ public final class Jobs {
                 .map(EmpireGen.Realm::id);
     }
 
-    /** The planets an empire holds: those whose star is theirs, written or made. */
-    static List<String> planetsOf(MinecraftServer server, String giver) {
+    /** The planets an empire holds, as a town finds them: those whose star is theirs, written or made. */
+    static List<String> planetsOf(MinecraftServer server, UUID town, String giver) {
         List<String> out = new ArrayList<>();
         for (String id : allPlanets(server))
-            if (Sicknesses.star(server, id).flatMap(s -> EmpireRealms.empireAt(server, s.address())).map(giver::equals).orElse(false)) out.add(id);
+            if (Sicknesses.star(server, id).flatMap(s -> EmpireRealms.empireAt(server, s.address(), town)).map(giver::equals).orElse(false)) out.add(id);
         return out;
     }
 

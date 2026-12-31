@@ -1153,7 +1153,7 @@ public final class Voyage {
         }
         /** The last plot given out. They are never used again. */
         int lastPlot;
-        /** The Kiln once it is lit, and each team's Kindling (Spore parity C1). */
+        /** The Kiln once it is lit, the towns that lit it, and each team's Kindling (Spore parity C1). */
         final Kiln.Record kiln = new Kiln.Record();
         /** Each team's relics (Spore parity C2). */
         final RelicHunt.Record relics = new RelicHunt.Record();
