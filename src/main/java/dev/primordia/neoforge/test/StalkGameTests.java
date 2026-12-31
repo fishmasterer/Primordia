@@ -234,9 +234,12 @@ public final class StalkGameTests {
         crouch(p, true);
         p.lookAt(EntityAnchorArgument.Anchor.EYES, pig.getBoundingBox().getCenter());
         boolean[] flew = {false};
+        List<String> way = new java.util.ArrayList<>(); // told if it fails
         reads(helper, p, () -> {
+            if (helper.getTick() <= 450 && helper.getTick() % 50 == 0) way.add(BlockPos.containing(c.position().subtract(pig.position())).toShortString());
             if (helper.getTick() == 450) {
-                helper.assertTrue(c.getY() - pig.getY() >= 3, "It should lie up on the hill: " + c.position().subtract(pig.position()) + WildSpawnGameTests.running(c));
+                helper.assertTrue(c.getY() - pig.getY() >= 3, "It should lie up on the hill: " + c.position().subtract(pig.position()) + WildSpawnGameTests.running(c) + ", " + c.temper().temperament()
+                        + ", the hills " + helper.getBlockState(new BlockPos(3 - 11, 4, -3)).getBlock() + " and " + helper.getBlockState(new BlockPos(3 + 11, 4, -3)).getBlock() + ", its way " + way);
                 p.attack(pig);
             }
             flew[0] |= helper.getTick() > 450 && c.isGliding();

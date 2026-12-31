@@ -29,19 +29,25 @@ public final class WayPlan {
 
     private final List<Footing.Spot> points;
     private final double goalX, goalZ;
-    private final boolean whole;
+    private final boolean whole, shortOf;
     /** The last point it came by. */
     private int passed;
 
-    private WayPlan(List<Footing.Spot> points, double goalX, double goalZ, boolean whole) {
+    private WayPlan(List<Footing.Spot> points, double goalX, double goalZ, boolean whole, boolean shortOf) {
         this.points = points;
         this.goalX = goalX;
         this.goalZ = goalZ;
         this.whole = whole;
+        this.shortOf = shortOf;
     }
 
     public List<Footing.Spot> points() {
         return points;
+    }
+
+    /** Whether the place it was to go to is shut in, and it only goes as near as there is a way. */
+    public boolean stopsShort() {
+        return shortOf;
     }
 
     /** Whether it is time for the next stretch: this one is nearly walked, the place it goes to has moved, or it has been left. */
@@ -106,7 +112,7 @@ public final class WayPlan {
                 if (!known) continue;
                 if (Math.hypot(cx - gx, cz - gz) < Math.hypot(near % side - gx, near / side - gz)) near = at;
                 if (edge) continue;
-            } else if (there || !known || edge) return plan(ox, oz, side, before, start, known ? at : before[at], tx, tz, there);
+            } else if (there || !known || edge) return plan(ox, oz, side, before, start, known ? at : before[at], tx, tz, there, false);
             for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
                 int nx = cx + dx, nz = cz + dz, to = nz * side + nx;
                 if (dx == 0 && dz == 0 || done[to]) continue;
@@ -117,14 +123,14 @@ public final class WayPlan {
                 open.add(new Open(to, cost[to] + 0.8 * CELL * Math.hypot(gx - nx, gz - nz)));
             }
         }
-        return shut ? plan(ox, oz, side, before, start, near, tx, tz, true) : null;
+        return shut ? plan(ox, oz, side, before, start, near, tx, tz, true, true) : null;
     }
 
     /** The way that was found to a square, or null if that is where it starts. */
-    private static WayPlan plan(int ox, int oz, int side, int[] before, int start, int to, double tx, double tz, boolean whole) {
+    private static WayPlan plan(int ox, int oz, int side, int[] before, int start, int to, double tx, double tz, boolean whole, boolean shortOf) {
         ArrayDeque<Footing.Spot> way = new ArrayDeque<>();
         for (int c = to; c != start; c = before[c]) way.addFirst(new Footing.Spot(ox * CELL + mid(c % side), oz * CELL + mid(c / side)));
-        return way.isEmpty() ? null : new WayPlan(new ArrayList<>(way), tx, tz, whole);
+        return way.isEmpty() ? null : new WayPlan(new ArrayList<>(way), tx, tz, whole, shortOf);
     }
 
     /** Whether nobody can come to a square from outside: looked at from there outwards, by the steps that lead in. */

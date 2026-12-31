@@ -91,7 +91,8 @@ final class StalkGoal extends Goal {
             repath = 0;
             return;
         }
-        if (--repath > 0) return;
+        // In the middle of a jump there is no planning a way: it would drop the one it has, and never get up a hill.
+        if (--repath > 0 || !c.onGround() && !c.isInLiquid() && !c.isPassenger()) return;
         repath = REPATH;
         go(nature, owner);
     }

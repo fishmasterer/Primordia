@@ -2063,6 +2063,9 @@ public final class RoamGameTests {
             var home = lord.roster().stacks().get(0).home();
             // Enough of them that a costly win leaves more than a lord keeps (LordSiegeRules.leaves): with 60, one win in forty left the castle nobody.
             Roamers.forTestsPut(server, lord.with(new Roster(List.of(new Squad(UUID.randomUUID(), Squad.Rank.VETERAN, java.util.Optional.empty(), 240, List.of(), at.a.species(), home, 0, 0)))));
+            // Their city has far too many at home to be raided or besieged. With few there it could be the better prey, by how far apart the cities of all the other tests lie.
+            Squad host = Squad.trained(UUID.randomUUID(), Squad.Rank.VETERAN, java.util.Optional.empty(), 2000, at.b.species(), at.b.roster().garrison().getFirst().home());
+            data.put(data.get(at.b.id()).orElseThrow().withRoster(new dev.primordia.core.civ.rival.CityRoster(List.of(host), at.b.roster().voices(), java.util.Optional.empty())));
             for (int i = 0; i < 20 && LordSieges.on(server, id).isEmpty(); i++) Roamers.forTestsLook(server);
             var camp = LordSieges.on(server, id).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("No siege: " + at.get(lord).purpose()));
             LordSieges.forTestsCamp(server, new LordSieges.Camp(id, at.a.id(), camp.plan(), camp.plan().size() + 1, 0, 48000, 1));

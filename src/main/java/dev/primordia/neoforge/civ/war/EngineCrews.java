@@ -292,7 +292,7 @@ final class EngineCrews {
             Vec3 end = to.add(by[0], 0, by[1]);
             WayPlan way = Grounds.plan(level, ground, back.x, back.z, end.x, end.z);
             // Where nothing leads there it would only lead off somewhere.
-            if (way == null || Math.hypot(way.points().getLast().x() - end.x, way.points().getLast().z() - end.z) >= Sieges.flat(v.position(), end)) continue;
+            if (way == null || way.stopsShort() || Math.hypot(way.points().getLast().x() - end.x, way.points().getLast().z() - end.z) >= Sieges.flat(v.position(), end)) continue;
             r = new Round(way, held, r == null ? 0 : r.came);
             round.put(v.getUUID(), r);
             return r.next();
