@@ -243,10 +243,12 @@ public final class TradeRoutes {
         int done = doneToday(server, cityId, town.id());
         TradeRoute.Worth w = TradeRoute.worth(item, band, Markets.broughtBack(server, c, town.id(), item) ? item : c.speciality());
         boolean holds = RivalCityData.get(server).existing(cityId, town.id()).filter(s -> s.holds()).isPresent();
-        int gained = w.loyalty() == 0 ? 0 : holds ? RivalCities.addLoyalty(server, cityId, town.id(), (int) Math.round(w.loyalty() * size), w.source())
-                : RivalCities.add(server, c, town, TradeRace.hundredths(size * TradeRace.value(band), 1 + RivalMinds.held(server, town), RivalCities.relation(server, c, town)), w.source());
+        int worth = w.loyalty() == 0 ? 0 : TradeRace.hundredths(size * TradeRace.value(band), 1 + RivalMinds.held(server, town), RivalCities.relation(server, c, town));
+        int gained = w.loyalty() == 0 ? 0 : holds ? RivalCities.addLoyalty(server, cityId, town.id(), (int) Math.round(w.loyalty() * size), w.source()) : RivalCities.add(server, c, town, worth, w.source());
+        if (holds && worth > 0) Races.push(server, cityId, dev.primordia.core.civ.rival.Bar.TRADE, town.id(), worth); // a rival who leads there falls back by what it is worth
         RivalCities.warm(server, cityId, town.id(), RivalCityRules.DELIVERY, "a delivery");
         long online = online(server, town.id());
+        TradeDeals.delivered(server, cityId, town.id(), paid);
         put(server, cityId, town.id(), TradeRoute.DAY, (int) online);
         put(server, cityId, town.id(), TradeRoute.TODAY, done + 1);
         put(server, cityId, town.id(), TradeRoute.DELIVERIES, get(server, cityId, town.id(), TradeRoute.DELIVERIES) + 1);
@@ -282,15 +284,8 @@ public final class TradeRoutes {
         if (l == null) return Optional.empty();
         var bar = dev.primordia.core.civ.rival.Bar.TRADE;
         int was = Races.stands(server, c.id(), town.id(), bar);
-        boolean holds = RivalCityData.get(server).existing(c.id(), town.id()).filter(CityStanding::holds).isPresent();
-        var before = RivalCityData.get(server).race(c.id());
         if (deliver(server, c.id(), town, l.item, 0, true, crates / CART).isEmpty()) return Optional.empty();
         take(marketStores(server, town), l.item, l.n);
-        if (holds) {
-            // The loyalty it wins there has pulled the lead back already ({@link RivalCityRules#add}): a hero's delivery counts once, by the race's own sum.
-            RivalCityData.get(server).setRace(c.id(), before);
-            Races.push(server, c.id(), bar, town.id(), l.moves);
-        }
         return Optional.of(Races.stands(server, c.id(), town.id(), bar) - was);
     }
 

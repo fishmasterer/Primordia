@@ -140,6 +140,12 @@ public final class Glass {
             y += 11;
         }
 
+        /** A bar, 0 to 100, across the column. */
+        public void bar(int full, int colour) {
+            if (seen()) Theme.VOYAGE.bar(g, x, y, w, full / 100.0, colour);
+            y += 8;
+        }
+
         /** A fact told in pictures with a word or two each: an icon's sprite and its name. They run on to more lines from the right. */
         public void icons(String name, List<String[]> all) {
             if (seen()) g.drawString(font, name, x, y, LABEL, false);

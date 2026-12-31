@@ -182,6 +182,8 @@ Where each kind is fired today:
 | `beat_them`, `shared_enemy` | a war party of theirs beaten; one of an empire they are at war with |
 | `ally_of_enemy`, `gloam_ally`, `sided`, `sided_against` | as the old fixed numbers were |
 | `took_star` | a star ceded to you after three beaten war parties, or taken by war (never decays) |
+| `took_their_star` | a star taken by war from somebody else: every other empire met hears. -6, -12 for the loser's allies, +3 for Warlike ones, to -30 at most, fading 0.1 a day. Halved if the town stopped or spared more of the loser's ships over that star than it sank in this war (`StarMemory`, `StarWars.ship`) |
+| `won_force`, `won_influence`, `won_trade`, `won_union` | once, when an empire first meets the town: how it won most of its cities (`Philosophy.civilization`), fading 0.5 a day. On top of the philosophy's fit. An empire the town had met already is told nothing. `won_union` waits for the stage's ending to be kept |
 | `city_razed` | a city destroyed after it raised its white flag; its allies feel it too |
 | `uplifted` | a town's Monolith brought a people to space: every empire it has met hears |
 | `raised_us` | the young empire that Monolith made remembers its town (never decays) |
@@ -204,14 +206,16 @@ taken.
 
 **Hailing.** At a star an empire holds, the galaxy map has a Hail button; an envoy at a Trade Post opens the same
 screen (`HailScreen`). The first of a town to speak to an empire makes first contact, and is named there.
+The very first welcome a town gets comes from whichever awake empire would like it best (`FirstMeetings.welcomes`), and an
+empire's first line names how the town won Civilization (`first_won_*` in `empire_lines`).
 
 | Ask | Needs | Does |
 | --- | --- | --- |
 | Trade, gift | not at war | as at a Trade Post; or a gift of credits, small, fair or generous (below) |
-| Trade pact | standing 20, and room: a town holds 1 to 6 pacts in all, by rank | pays a tenth more; a bar toward buying a star fills each day the route runs |
-| Embassy | the badge Common cause or Stargazer at tier 3 (Spore: Diplomat 5 or Traveler 5), and 1,600 credits, from the town fund or your purse | a building: set down within 64 blocks of one of their Trade Posts or cities, standing +1 a day while it stands. One for each empire. Embassies opened before it was a building go on without one |
+| Trade pact | standing 20, and room: a town holds 1 to 6 pacts in all, by rank | pays a tenth more; a bar toward buying a star fills by trade (below) |
+| Embassy | a first alliance with any empire (the badge Common cause at tier 1) or the badge Stargazer at tier 3 (Spore: Diplomat 5 or Traveler 5), and 1,600 credits, from the town fund or your purse | a building: set down within 64 blocks of one of their Trade Posts or cities, standing +1 a day while it stands. One for each empire. Embassies opened before it was a building go on without one |
 | Buy star | a pact whose bar is full, at a star that isn't their home | one of five offers (below); sold, the star is your town's, paid from the town fund or your purse |
-| Alliance | standing 40, and the day's roll (below) | as below; after 10 days they give a border star, once |
+| Alliance | standing 40, and the day's roll (below) | as below; an Influence bar fills, and full, they give a border star, once (below) |
 | Ask for a ship | an alliance, and none of theirs lost today | their ship joins your fleet (below) |
 | Shipyard | at a star they hold, not at war | licences for their maker's modules (1,600 credits a class) and three ships (4,800 or 9,600), at the standing the maker asks for: `docs/shipyard.md` |
 | Demand | neutral, once in 7 days | two lots of spice if your stars, allies and wins outweigh theirs (-15), else -10 |
@@ -235,15 +239,29 @@ the empire's **wealth tier**, 1 to 4 from the stars it holds (1, 2 to 3, 4 to 6,
   town, empire and day, so reopening the screen can't reroll (Spore lets you ask again at once; we don't, so the
   button can't be spammed). A yes makes the alliance even below 70. **Breaking an alliance** asks for a second press;
   their own allies hear of it (`deal_broken`, half size).
-- **A pact's bar.** Each dawn a pact runs while someone of the town is on, it adds `10 / (1 + 0.15 x jumps)` to a bar
-  of 100 (jumps between your home and theirs, first-drive hops), clamped to between 100/60 and 100/10, so a near route
-  fills it in 10 days and a far one in up to 60. Each day's trade is also a `trade_done` memory. When the bar fills,
+- **A pact's bar (Trade).** Numbers are in `StarBars`. It fills while you are not at war and standing is 20 or more:
+  - *Lots sold by hand* at one of their posts or stars: `8 / (your stars + 6)` a lot, half more for the spice they crave,
+    and up to twice at standing 100. Ten lots a day count for each empire.
+  - *A mission* for them counts as 6 lots.
+  - *A dawn* with someone of the town on adds `10 / (1 + 0.15 x jumps)`, clamped to between 100/60 and 100/10. Jumps
+    are first-drive hops from the nearest colony that sold them spice by route that day to the post it sold to. With no
+    route it adds half of what the way from your home to theirs would.
+  Each day's trade is also a `trade_done` memory. When the bar fills,
   the empire calls to say a star is for sale. Old pacts carry their lots over as that share of the bar (realms v4).
+- **An ally's bar (Influence)**, `StarInfluence`. Each dawn as allies adds 10 (20 from a generous empire), a mission for them 10,
+  standing with them when they call for help in a war 20. Full, they give their star nearest yours, once for each
+  ally, never their home or their last two. An alliance from before the bar has its days so far. The bar and the
+  refusals end with the alliance; a new one starts afresh.
+- **Allies call for help** when a war breaks out, and every 6 days played while they are in one. Told no twice
+  running, their ship goes home and none is lent until you do a mission for them. Saying yes doesn't declare war.
+- **A people's star.** On a planet with people of its own, when every camp or city is Allied, a star that no empire and no
+  other town holds is your town's, with no colony, for as long as they live there (`PeopleStars`). If they
+  rise to space as an empire, the star goes back to them.
 - **Buying a star** is an offer: five fixed sums whatever the star, as in Spore, 500,000, 1, 3, 5 and 10 million credits. The
   screen says about what it is worth (the tier's base, plus a sum per planet), and the
   empire weighs the offer against its own price, within a fifth of the worth and the same every time for that star: 20%
   over is sold and remembered as a `good_offer`; at the price, sold; a little under, refused politely; well under,
-  refused and remembered as a `bad_offer`. The top offer always sells. **Any refusal sets the bar back to empty**, and
+  refused and remembered as a `bad_offer`. The top offer always sells. **Any refusal sets the bar back to half**, a sale to empty, and
   money is only taken on a sale. One offer a day for each star.
 - **Peace has a price.** At war, Diplomacy offers peace for one of five fixed sums, more for each rank. **The sum is
   paid whether or not it is taken.** The empire's own price is Spore's sum (`Deals.peacePrice`): less the longer the war
@@ -379,6 +397,25 @@ fight only the job's town: they neither hurt nor can be hurt by anyone else, and
 the table says (no `beat_them`, no peace count). What is kept in memory only: which towns played since the last
 dawn, and which raids and flower spots were already counted, so a restart can bring a Defend raid or a Strike garrison
 twice in one day.
+
+**Jobs that help the goal** (`Beats.helps`, `SpaceGoals.helps`). When a giver opens a job and none of its open ones helps the goal the town
+is on, the new one does, if it has any that would; so of three open jobs one helps. Open jobs are never swapped. The last free place is kept
+for it ahead of a chain's step. A gold edge on the card, and a line on hover, say which.
+
+| Goal | What helps |
+| --- | --- |
+| Sell a first load | Deliver, of a spice your colonies give (any, with no colony) |
+| A friend and a Settled world | without a friend, an empire's jobs worth 6 standing or more, and your town's jobs to meet someone; without a Settled world, raising your own |
+| Four stars | Chart, your town's jobs to meet someone, raising your own world to Sheltered, and jobs worth 6 or more from an empire that is no ally |
+| The Kiln | Chart, your town's jobs to meet someone, jobs worth 6 or more from an empire that is no ally, and any Defend or Strike against the Gloam |
+
+**Jobs from what is happening** (`Jobs.source`, `Jobs.offer`, `Jobs.over`). There is one list of jobs. A system whose events make work registers a
+`Source`: whenever an empire has a free place for a town, sources are asked before any job is drawn. `offer` puts one there at once, for a ship that is
+hailed, and says no when there is no free place; `over` takes one back with no penalty when its event ends. The reason is the job's text. Neither
+may take the last place while it is kept for a job that helps the goal.
+
+**Raise your own world** (`TERRAFORM` with `base` 1 or 2, `EmpireJob.raisesOwn`): to Sheltered for 1,000 or Settled for 1,500, +6. Asked by any giver,
+your town's too, but by one at a time for each world. It goes if your last colony there does. The pay is a starting number.
 
 **Chains** (`core/voyage/JobChain`, `data/primordia/job_chains/*.json`: `title`, `temperament`, `steps` of
 `{kind, text}`, `money`, `standing`). An empire offers the chains written for its temperament, one step at a time,

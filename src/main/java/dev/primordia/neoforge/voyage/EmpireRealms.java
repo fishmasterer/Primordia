@@ -114,6 +114,7 @@ public final class EmpireRealms {
         Talks.register();
         Standing.register();
         EmpireMinds.register();
+        EmpireDeals.register();
         Temperament.REGISTRY.validator((id, t, all, problem) -> t.likes().keySet().forEach(f -> {
             if (dev.primordia.core.voyage.Philosophy.byId(f).isEmpty()) problem.accept("unknown philosophy " + f);
         }));
@@ -296,6 +297,10 @@ public final class EmpireRealms {
         if (!developed && !d.raised.contains(address)) return Optional.empty();
         return Galaxies.galaxy(server).star(address).map(EmpireLand::raisedPlanet).filter(i -> i >= 0)
                 .map(i -> dev.primordia.core.galaxy.StarPlanets.id(address, i).dimension());
+    }
+
+    public static void forTestsEmbassy(MinecraftServer server, UUID town, String empire) {
+        Data.get(server).embassies.add(Empires.key(town, empire));
     }
 
     public static void forTestsBuy(MinecraftServer server, int address, UUID town) {

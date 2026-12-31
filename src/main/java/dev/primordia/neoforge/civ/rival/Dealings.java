@@ -60,6 +60,7 @@ public final class Dealings {
                         .then(Commands.literal("pay").executes(c -> answer(c, true)))
                         .then(Commands.literal("refuse").executes(c -> answer(c, false))))));
         Offers.register();
+        RivalMoves.register();
     }
 
     public static boolean enabled() {
