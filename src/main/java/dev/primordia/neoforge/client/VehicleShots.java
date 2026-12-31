@@ -695,6 +695,12 @@ final class VehicleShots {
     private static void acts(Minecraft mc, Scene s) {
         s.step(20, null, () -> server(mc, p -> from(p, -14, 5, 72, 0, 9, 0)));
         for (GrandAct act : List.of(GrandAct.STONEFALL, GrandAct.DARK_SKY, GrandAct.GOLDEN_WEEK, GrandAct.BROKEN_GATES, GrandAct.GOOD_WORD, GrandAct.DEAD_CALM, GrandAct.FAT_PURSE)) {
+            if (act == GrandAct.GOOD_WORD || act == GrandAct.FAT_PURSE) s.step(20, null, () -> server(mc, p -> { // these two are at a gate: from out before it, a little to one side
+                var g = rival(p).ground().gates(rival(p).size()).get(0);
+                int out = act == GrandAct.GOOD_WORD ? 12 : 26;
+                from(p, g.dx() + g.outX() * out + g.outZ() * 5, 5, g.dz() + g.outZ() * out + g.outX() * 5, g.dx() + g.outX() * (out - 20), 3, g.dz() + g.outZ() * (out - 20));
+            }));
+            if (act == GrandAct.DEAD_CALM) s.step(20, null, () -> server(mc, p -> from(p, -14, 5, 72, 0, 9, 0)));
             s.step(1, null, () -> server(mc, p -> GrandActs.forTestsShow(p.server, rival(p), act)));
             s.await(() -> ActMoment.playing(act) >= (act == GrandAct.DARK_SKY ? 4.7 : act == GrandAct.BROKEN_GATES ? 1.3 : 2.6), 200);
             s.step(1, "act-" + act.id, () -> { });
