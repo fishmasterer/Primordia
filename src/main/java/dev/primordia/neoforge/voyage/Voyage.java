@@ -1422,6 +1422,11 @@ public final class Voyage {
             return java.util.List.copyOf(firsts.getOrDefault(player, Map.of()).keySet());
         }
 
+        /** How many planets a player has stood on. */
+        public int landed(UUID player) {
+            return (int) firsts.getOrDefault(player, Map.of()).values().stream().filter(f -> f.contains(dev.primordia.core.voyage.SurveyRules.LANDED)).count();
+        }
+
         /** Records a first. True if it is new. */
         boolean addFirst(UUID player, String planet, String first) {
             boolean added = firsts.computeIfAbsent(player, k -> new LinkedHashMap<>()).computeIfAbsent(planet, k -> new java.util.LinkedHashSet<>()).add(first);

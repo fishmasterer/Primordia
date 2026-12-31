@@ -112,9 +112,10 @@ public final class ApexMoveGameTests {
         helper.assertTrue(ApexPowers.choose(p, ApexMove.FURROW) && !ApexPowers.use(p), "And so does every other");
         won(p, new Hunts(java.util.Set.of("COAST"), ""));
         helper.assertTrue(ApexPowers.ready(p) == null, "An old save's apex, and nobody knows how it ended");
+        helper.assertTrue(ApexPowers.untold(p), "So they are asked");
         ApexPowers.tell(p, "COAST", true);
         ApexPowers.tell(p, "COAST", false);
-        helper.assertTrue(ApexPowers.ready(p) == ApexMove.ANCHOR, "Said once, and it stands");
+        helper.assertTrue(ApexPowers.ready(p) == ApexMove.ANCHOR && !ApexPowers.untold(p), "Said once, and it stands");
         done(helper, p);
     }
 
