@@ -47,6 +47,10 @@ public final class Kiln {
         /** The name of the town (or player) that first lit it, and the day; empty and -1 until then. */
         String litBy = "";
         long litDay = -1;
+        /** The towns that lit it: the Gloam let each of them pass ({@link PlanetLife#kilnLit}). */
+        final java.util.Set<UUID> lit = new java.util.LinkedHashSet<>();
+        /** Read from a save where one lighting was everyone's: every town there is keeps its free passage ({@link #settle}). */
+        boolean everyTown;
         /** Who draws on which of the Kindling's charges. */
         final Kindling.Pools pools = new Kindling.Pools();
 
@@ -54,6 +58,10 @@ public final class Kiln {
             CompoundTag t = new CompoundTag();
             t.putString("LitBy", litBy);
             t.putLong("LitDay", litDay);
+            ListTag towns = new ListTag();
+            for (UUID town : lit) towns.add(StringTag.valueOf(town.toString()));
+            t.put("Lit", towns);
+            t.putBoolean("EveryTown", everyTown);
             t.put("Players", ids(pools.ofPlayer));
             t.put("Towns", ids(pools.ofTown));
             CompoundTag u = new CompoundTag();
@@ -75,6 +83,8 @@ public final class Kiln {
         void read(CompoundTag t) {
             litBy = t.getString("LitBy");
             litDay = t.contains("LitDay") ? t.getLong("LitDay") : -1;
+            for (Tag x : t.getList("Lit", Tag.TAG_STRING)) lit.add(UUID.fromString(x.getAsString()));
+            everyTown = t.getBoolean("EveryTown");
             ids(t.getCompound("Players"), pools.ofPlayer);
             ids(t.getCompound("Towns"), pools.ofTown);
             CompoundTag u = t.getCompound("Used");
@@ -87,7 +97,39 @@ public final class Kiln {
             if (!(e.getLevel() instanceof ServerLevel level) || waves.get().isEmpty()) return;
             waves.get().removeIf(w -> w.level == level && w.play());
         });
+        // Before anyone can join and found a town that wasn't there.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> settle(e.getServer()));
         NeoForge.EVENT_BUS.addListener((LevelEvent.Unload e) -> waves.get().removeIf(w -> w.level == e.getLevel()));
+    }
+
+    // ---- whose it is -------------------------------------------------------------------------------------------
+
+    /**
+     * In a world where the Kiln was lit while that was the whole server's, every town there is now keeps its free passage;
+     * those founded later light it for themselves. Done once: the towns are in another file, so the save step only marks it.
+     */
+    static void settle(MinecraftServer server) {
+        Voyage.Data d = Voyage.Data.get(server);
+        if (!d.kiln.everyTown) return;
+        for (Town t : dev.primordia.neoforge.civ.TownSavedData.get(server).all()) d.kiln.lit.add(t.id());
+        d.kiln.everyTown = false;
+        d.setDirty();
+    }
+
+    /** Whether the Gloam let this town pass: it lit the Kiln. */
+    static boolean passes(MinecraftServer server, UUID town) {
+        settle(server);
+        return Voyage.Data.get(server).kiln.lit.contains(town);
+    }
+
+    /** The Kiln is lit for this player's town, which draws on their Kindling if it has none. True if a new Kindling was made. */
+    static boolean lit(ServerPlayer p) {
+        Voyage.Data d = Voyage.Data.get(p.server);
+        Optional<UUID> town = townId(p.server, p.getUUID());
+        settle(p.server);
+        town.ifPresent(d.kiln.lit::add);
+        d.setDirty();
+        return d.kiln.pools.light(p.getUUID(), town, UUID.randomUUID());
     }
 
     private static Optional<UUID> townId(MinecraftServer server, UUID player) {
@@ -130,7 +172,8 @@ public final class Kiln {
     // ---- the forge speaks --------------------------------------------------------------------------------------
 
     /**
-     * The hearth has just been rekindled by this player. The first lighting on the server is written down for the map;
+     * The hearth has just been rekindled by this player. The first lighting on the server is written down for the map; their
+     * town is let past the Gloam;
      * the first of their team is given the Kindling (every member may fit it); and the forge speaks.
      */
     static void rekindled(ServerPlayer p) {
@@ -140,7 +183,7 @@ public final class Kiln {
             r.litBy = teamName(p);
             r.litDay = WorldClock.day(p.server);
         }
-        if (r.pools.light(p.getUUID(), townId(p.server, p.getUUID()), UUID.randomUUID()))
+        if (lit(p))
             Notify.chat(p, Notify.Tone.NEWS, "voyage.kindling.given", Kindling.CHARGES);
         d.setDirty();
         hand(p);
@@ -287,6 +330,17 @@ public final class Kiln {
         Voyage.Data.get(p.server).kiln.pools.light(p.getUUID(), townId(p.server, p.getUUID()), UUID.randomUUID());
     }
 
+    /** The record as it is saved, read back: its towns and whether every town is still to be written down. */
+    public static CompoundTag forTestsSaved(MinecraftServer server) {
+        return Voyage.Data.get(server).kiln.write();
+    }
+
+    /** As in a world opened from before lighting was each town's own. */
+    public static void forTestsOldWorld(MinecraftServer server) {
+        Voyage.Data.get(server).kiln.everyTown = true;
+        settle(server);
+    }
+
     public static void forTestsHand(ServerPlayer p) {
         hand(p);
     }
@@ -312,6 +366,8 @@ public final class Kiln {
         Voyage.Data d = Voyage.Data.get(server);
         d.kiln.litBy = "";
         d.kiln.litDay = -1;
+        d.kiln.lit.clear();
+        d.kiln.everyTown = false;
         d.kiln.pools.ofPlayer.clear();
         d.kiln.pools.ofTown.clear();
         d.kiln.pools.used.clear();

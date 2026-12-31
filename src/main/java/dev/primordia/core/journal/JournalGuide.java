@@ -942,7 +942,7 @@ public final class JournalGuide {
                     "The Kiln is the cold forge at the centre of the galaxy, and rekindling it is the stage's goal. No drive below level 4 goes into the heart of the Gloam's space. Chart 25 stars, and any empire not at war with you sells a Rift drive licence.",
                     "An ally gives you the licence for nothing, and so do 100 stars. Fit the drive, mend and charge, then pick the Kiln on the galaxy map and warp star by star. Drives reach less there, and at war with the Gloam, interceptors wait.",
                     "It is airless, hot, cold and dark at once, so wear the parts the planets gave you: your body's cover is on the map.",
-                    "The Keeper wakes at the hearth. It asks for Glow, Dance, Flare and Call in turn, so a body with a display part from every planet can calm it. Or fight it. Then use the hearth to rekindle the Kiln.",
+                    "The Keeper wakes at the hearth. It asks for Glow, Dance, Flare and Call in turn, so a body with a display part from every planet can calm it. Or fight it. Then use the hearth to light the Kiln for your town: the Gloam let it pass.",
                     "Rekindling gives you a Kiln Fire to carry home, the Kindler mark on your Lineage, and the Starseed. Use it by water on any world to hatch your next generation there. It is never used up. The galaxy stays open to play in.",
                     "The Forgeheart, the forge's voice, gives your town the Kindling and fits it to your ship if there is room. Use it over a planet to make it Living at once. Your town has 42 uses, for good. Use the hearth again to hear the Forgeheart.")),
             new Page("shipyard", "The Shipyard", List.of(
