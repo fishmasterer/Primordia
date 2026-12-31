@@ -52,13 +52,11 @@ public final class TownMood {
     public static final int PIPS = 5;
 
     /**
-     * A mood as the card shows it: from -5, all unhappy, to 5, all happy, with 0 at neutral. The one way from a mood to its
-     * faces. The mood itself is neutral and every happy point less every unhappy one ({@link #target}).
+     * A mood as pips to light, of {@link #PIPS}: one for every 20 points, to the nearest, so 3 at neutral. The one way from a mood to its
+     * pips, for screens, the balance and whether a city's people can be won over. The mood itself is neutral and every happy point less
+     * every unhappy one ({@link #target}).
      */
-    public static int pips(double mood) {
-        double way = mood - NEUTRAL.get(), most = way < 0 ? NEUTRAL.get() : 100 - NEUTRAL.get();
-        return most <= 0 ? 0 : (int) Math.round(PIPS * Math.max(-1, Math.min(1, way / most)));
-    }
+    public static int lit(double mood) { return Math.clamp((int) Math.floor(mood * PIPS / 100 + 0.5), 0, PIPS); }
 
     /**
      * What makes a mood, each a line on the Hall: Spore's six, of equal weight. {@code asked}: citizens protest for it, and it
