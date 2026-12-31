@@ -72,7 +72,7 @@ public final class RivalShows {
         }
     }
 
-    private static final ServerScoped<List<Show>> SHOWS = ServerScoped.of(ArrayList::new);
+    private static final ServerScoped<List<Show>> SHOWS = ServerScoped.of(ArrayList::new); // memory-only: moves are asked for again
 
     /** A town or a city, as far as anything here has to know it. */
     private record Place(ServerLevel level, BlockPos bell, CityGround.Gate gate, String dye, Optional<Genome> people, float far, boolean front) {}
@@ -99,7 +99,7 @@ public final class RivalShows {
         final Set<UUID> chased = new HashSet<>();
     }
 
-    private static final ServerScoped<News> NEWS = ServerScoped.of(News::new);
+    private static final ServerScoped<News> NEWS = ServerScoped.of(News::new); // memory-only: a ruler who has not come yet stays at home after a restart
 
     /** Shows how far a move is. On the road it is its own party that is seen. */
     private static void stage(MinecraftServer server, UUID move, Bar way, UUID from, UUID target, RivalMove.Stage now, double left, boolean firstTown) {

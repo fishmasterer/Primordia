@@ -35,7 +35,7 @@ public final class CityFronts {
     private record Seen(long day, CityFront.Kind kind, CityFront.Kind extra) {}
 
     /** What each city had before its gate today: one that changes its mind changes it at dawn. */
-    private static final ServerScoped<Map<UUID, Seen>> TODAY = ServerScoped.of(HashMap::new);
+    private static final ServerScoped<Map<UUID, Seen>> TODAY = ServerScoped.of(HashMap::new); // memory-only: read again from what the city leans to
 
     static void register() { WorldClock.everyPlayer(EVERY, CityFronts::tell); }
 
