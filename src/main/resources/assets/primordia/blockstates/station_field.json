@@ -1,0 +1,43 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "north": "true",
+        "seen": "true"
+      },
+      "apply": {
+        "model": "primordia:block/station/field"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "seen": "true"
+      },
+      "apply": {
+        "model": "primordia:block/station/field",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "seen": "true"
+      },
+      "apply": {
+        "model": "primordia:block/station/field",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "seen": "true"
+      },
+      "apply": {
+        "model": "primordia:block/station/field",
+        "y": 270
+      }
+    }
+  ]
+}

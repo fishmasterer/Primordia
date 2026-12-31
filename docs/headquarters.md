@@ -90,6 +90,10 @@ from the collar to the doorway is as long as what is left (`ShipEntity.sleeve`).
 collar is told that it doesn't fit. On its way in a ship can't be let go. One key set for both docking and boosting docks where there is
 something to dock with, and boosts elsewhere (`Docking.pressOrBoost`).
 
+**The field** (`station/Field`, block `station_field`): `Kit.plan` closes every open edge of a station's air with a clear field, worked out from
+the finished plan, so whatever a model leaves open is closed. A player, a companion or a dropped item inside can't get out through it;
+anyone comes in through it, and ships and shots don't feel it. A berth's doorway stays free. It shows as a faint net within 3 blocks of a floor and not at all higher up.
+
 **Over the edge** (`Stations.overboard`): someone on foot who leaves a station's air with no gear for space and no ship within 5 blocks
 is set down in the nearest berth after 3 seconds, or in their ship if the Dock is shut to them. Their companions are fetched at once.
 Station people are spoken to, never befriended (`Belongs`).
