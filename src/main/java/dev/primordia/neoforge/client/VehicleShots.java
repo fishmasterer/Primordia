@@ -662,6 +662,24 @@ final class VehicleShots {
             }
             s.await(() -> !VoyageMoment.on(), 600);
         }
+        for (boolean burnt : new boolean[]{false, true}) {
+            s.step(100, null, () -> server(mc, p -> from(p, 0, 1, -RING - 40, 0, 2, 0)));
+            s.step(1, null, () -> server(mc, p -> VoyageMoments.forShotsKiln(p, burnt)));
+            for (double at : new double[]{2.6, 5, 7, 10.4, 13}) {
+                s.await(() -> VoyageMoment.playing() >= at, 600);
+                s.step(1, "kiln-" + (burnt ? "second-" : "first-") + (int) at, () -> { });
+            }
+            s.await(() -> !VoyageMoment.on(), 600);
+        }
+        for (int n : new int[]{3, 5}) {
+            s.step(100, null, () -> server(mc, p -> from(p, 0, 1, -RING - 40, 0, 2, 0)));
+            s.step(1, null, () -> server(mc, p -> VoyageMoments.forShotsWoken(p, n)));
+            for (double at : n == 5 ? new double[]{1.6, 3.2, 4.4, 8.5} : new double[]{8.7}) {
+                s.await(() -> VoyageMoment.playing() >= at, 600);
+                s.step(1, "woken-" + n + "-" + (int) at, () -> { });
+            }
+            s.await(() -> !VoyageMoment.on(), 600);
+        }
         s.step(5, null, () -> VoyageMoment.forShotsWhole = false);
     }
 
