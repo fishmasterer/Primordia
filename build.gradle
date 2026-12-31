@@ -952,6 +952,13 @@ tasks.register('bondTests', JavaExec) {
     mainClass = 'dev.primordia.core.BondTests'
 }
 tasks.named('check') { dependsOn 'bondTests' }
+tasks.register('stalkTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of companions reading their owner: natures, stalks, what they live through.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.StalkTests'
+}
+tasks.named('check') { dependsOn 'stalkTests' }
 
 // ./gradlew wildSheet -Pout=/tmp/wild.png [-Pseed=123]   (each biome's three wild species, rendered)
 tasks.register('wildSheet', JavaExec) {
@@ -1139,4 +1146,14 @@ tasks.named('check').get().dependsOn.findAll { it instanceof String }.each { nam
         if (it instanceof JavaExec) jvmArgs '-XX:+UseSerialGC'
         if (!(name in slowTests)) shouldRunAfter slowTests
     }
+}
+
+// ./gradlew drivePreview -Pout=/tmp/drive -Ptrace=trace.txt [-Pvehicle=CREW_WAGON] [-Prides=level] [-Pview=chase] [-Pevery=20]   (pictures of a drive over rough ground, 40 a second)
+tasks.register('drivePreview', JavaExec) {
+    group = 'verification'
+    description = 'Renders a recorded drive over rough ground to pictures (software rasteriser, no game needed).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.DrivePreview'
+    args = [project.findProperty('out') ?: "${buildDir}/drive", project.findProperty('trace') ?: '', project.findProperty('vehicle') ?: 'CREW_WAGON',
+            project.findProperty('rides') ?: 'rides', project.findProperty('view') ?: 'side', project.findProperty('every') ?: '1']
 }

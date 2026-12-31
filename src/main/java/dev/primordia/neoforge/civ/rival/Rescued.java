@@ -40,7 +40,7 @@ public final class Rescued {
         int warmer = held ? Thanks.more(Thanks.loyalty(k.city), Thanks.loyalty(had)) : Thanks.more(k.city, had);
         if (warmer == 0) {
             // thanked today already
-        } else if (held) RivalCities.addLoyalty(server, c.id(), t.id(), warmer, LoyaltySource.REQUEST, false);
+        } else if (held) RivalCities.addLoyalty(server, c.id(), t.id(), warmer, LoyaltySource.REQUEST);
         else warmer = RivalCities.warm(server, c.id(), t.id(), warmer, Notify.text("civ.thanks.why." + k.id()).getString());
         boolean person = k.who != null && !again;
         if (person) CityVoices.lean(server, c.id(), t.id(), k.who, k.person);

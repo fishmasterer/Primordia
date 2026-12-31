@@ -113,7 +113,7 @@ public final class Unrest {
         }
         if (EarlyCities.asleep(server, id)) return;
         long day = WorldClock.day(server);
-        CityUnrest.City was = kept(server, c, by), now = CityUnrest.dawn(was, dev.primordia.core.civ.vehicle.PreachRules.mood(c, day, Safety.of(server, c)), day);
+        CityUnrest.City was = kept(server, c, by), now = CityUnrest.dawn(was, dev.primordia.core.civ.vehicle.PreachRules.ruled(c, day, Safety.of(server, c)), day);
         Data.get(server).update(s -> s.with(id, now));
         RealmBench.note(now.since() >= 0 ? "loyalty of a conquered city" : "loyalty of a ruled city", now.loyalty());
         if (now.restless()) RealmBench.note("restless city", now.loyalty());

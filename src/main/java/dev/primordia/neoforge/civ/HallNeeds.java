@@ -54,7 +54,7 @@ public final class HallNeeds {
             String pulling = tabs.needs().pulling();
             if (!pulling.isEmpty()) out.add(line(HallDoors.JOBS, "jobs.pulling." + pulling, String.valueOf(tabs.needs().hands())));
             for (var r : tabs.roles())
-                if (r.unlocked() && r.count() == 0 && MISSED.contains(r.role())) out.add(line(HallDoors.JOBS, "jobs.missing." + r.role(), ""));
+                if (r.unlocked() && r.count() == 0 && r.target() > 0 && MISSED.contains(r.role())) out.add(line(HallDoors.JOBS, "jobs.missing." + r.role(), ""));
         });
         Arrivals.stop(p.server, town).filter(s -> s != Newcomers.Stop.OFF).ifPresent(s -> out.add(line(s == Newcomers.Stop.MOOD ? HallDoors.MOOD : s == Newcomers.Stop.HOUSES || s == Newcomers.Stop.FULL ? HallDoors.PLANNER : HallDoors.CITIZENS, "town.needs.nobody." + s.id(), "")));
         if (offers > 0) out.add(line(HallDoors.OFFERS, "town.needs.offers", String.valueOf(offers)));

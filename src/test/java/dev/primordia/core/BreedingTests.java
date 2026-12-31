@@ -2,6 +2,7 @@ package dev.primordia.core;
 
 import dev.primordia.core.breeding.BreedingRules;
 import dev.primordia.core.breeding.Inheritance;
+import dev.primordia.core.breeding.EggBuild;
 import dev.primordia.core.breeding.LandGift;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.PartPlacement;
@@ -29,6 +30,7 @@ public final class BreedingTests {
         moulting();
         saddlebags();
         landGifts();
+        eggBuilds();
         System.out.println("BreedingTests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -199,6 +201,29 @@ public final class BreedingTests {
         var seeing = eyes.give(g, parts);
         check("land: new eyes take the place of the old", !seeing.was().isEmpty() && seeing.body().parts().size() == g.parts().size());
         check("land: its young have the old eyes", eyes.without(seeing.body(), seeing.was()).equals(g));
+    }
+
+    /** The hatchery, part two: what warmth makes of a build. */
+    static void eggBuilds() {
+        var slim = EggBuild.SLIMMER; var bulky = EggBuild.BULKIER;
+        check("build: fire slims, cold fattens, even by water", EggBuild.of(new LandGift.Spot(0, 0, true, false)).orElse(null) == slim && EggBuild.of(new LandGift.Spot(4, 9, false, true)).orElse(null) == bulky);
+        check("build: both or neither do nothing", EggBuild.of(new LandGift.Spot(4, 0, true, false)).isEmpty() && EggBuild.of(new LandGift.Spot(3, 9, false, true)).isEmpty());
+        check("build: only the second third", !EggBuild.during(7999) && EggBuild.during(8000) && EggBuild.during(15999) && !EggBuild.during(16000));
+        check("build: more than half of the looks", EggBuild.most(4, new int[]{3, 1}).orElse(null) == slim && EggBuild.most(4, new int[]{2, 2}).isEmpty());
+        var traits = java.util.Set.of(dev.primordia.core.part.BodyTraits.Trait.SLENDER, dev.primordia.core.part.BodyTraits.Trait.BULKY);
+        Genome mid = dev.primordia.core.genome.GenomeEdits.reshape(wild(5), 1.2, 0.35);
+        java.util.function.Function<Genome, java.util.Set<dev.primordia.core.part.BodyTraits.Trait>> of = g -> {
+            var t = new java.util.HashSet<>(dev.primordia.core.part.BodyTraits.of(g, PARTS));
+            t.retainAll(traits);
+            return t;
+        };
+        Genome thin = slim.shape(mid, PARTS), thick = bulky.shape(mid, PARTS);
+        check("build: a middling body goes to either end", of.apply(mid).isEmpty() && of.apply(thin).equals(java.util.Set.of(dev.primordia.core.part.BodyTraits.Trait.SLENDER))
+                && of.apply(thick).equals(java.util.Set.of(dev.primordia.core.part.BodyTraits.Trait.BULKY)));
+        check("build: one step at a time", of.apply(bulky.shape(thin, PARTS)).isEmpty() && of.apply(slim.shape(thick, PARTS)).isEmpty());
+        check("build: no further than the end", slim.shape(thin, PARTS).equals(thin) && bulky.shape(thick, PARTS).equals(thick));
+        check("build: 20 minutes, 10 by a fire, 26 in the cold", EggBuild.ticksLeft(0, false, false) == 24000 && EggBuild.ticksLeft(0, true, false) == 12000 && EggBuild.ticksLeft(0, false, true) == 32000);
+        check("build: the cold slows only the second third", EggBuild.ticksLeft(12000, false, true) == 16000 && EggBuild.ticksLeft(16000, false, true) == 8000);
     }
 
     static void check(String name, boolean ok) {
