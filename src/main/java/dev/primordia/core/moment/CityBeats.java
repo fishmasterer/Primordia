@@ -19,15 +19,17 @@ public final class CityBeats {
     public static final double SHORT_FROM = 5;
     /** Force: the old banner is down, and the new one is planted. Influence: the people pull theirs down. Trade: the ruler bows, and it is sealed. */
     public static final double FALLEN = 1.5, PLANTED = 1.9, PULLED = 3.5, BOWS = 1.2, SEALED = 2.6;
+    /** How far into its sound the stamp falls. */
+    public static final double STAMPS = 0.55;
 
     /** The second the view goes up and the ring sets out, in a scene that begins at {@code from}. */
     public static double turns(Light way, double from) { return Math.max(way == Light.INFLUENCE ? 5 : 4, from); }
 
-    public static double card(Light way, double from) { return turns(way, from) + (from > 0 ? 0.4 : 1); }
+    public static double card(Light way, double from) { return turns(way, from) + (from > 0 ? 0.6 : 1); }
 
     /** @param far how far the city goes from its bell stone */
     public static LightRing ring(Light way, double x, double y, double z, double far, double from) {
-        double at = turns(way, from) + 0.15;
+        double at = turns(way, from) + (from > 0 ? LightRing.LEADS : 0.15); // the short one has nothing before it for the sound to draw in over
         return new LightRing(x, y + 1, z, far, at, Math.min(LightRing.seconds(far), LENGTH - 0.6 - at));
     }
 

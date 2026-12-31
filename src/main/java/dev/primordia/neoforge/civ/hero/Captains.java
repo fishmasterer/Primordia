@@ -193,7 +193,7 @@ public final class Captains {
         if (!athome(p, t)) return p;
         ServerPlayer owner = player(server, p);
         Party now = owner != null && keeps(h) ? refit(server, owner, p, h, t) : p;
-        int pack = RosterRules.eats(now.mouths()) * RosterRules.PACK_DAYS;
+        int pack = Armies.eats(server, now) * RosterRules.PACK_DAYS;
         return now.food() >= pack ? now : now.withFood(now.food() + Tribes.takeFood(server, t.id(), pack - now.food()), now.hungry());
     }
 
@@ -246,7 +246,7 @@ public final class Captains {
     /** Whether a captain walks home, or stays there: for food before the last day's is gone, to mend, for others in place of those who fell, or with as many captives as they can hold. */
     private static boolean wantsHome(MinecraftServer server, Party p, Hero h, Town t) {
         int troops = p.roster().size(), fit = Armies.number(server, p);
-        return p.food() < RosterRules.eats(p.mouths()) || PartyWits.worn(troops, fit, h.setOut()) || athome(p, t) && PartyWits.mending(troops, fit)
+        return p.food() < Armies.eats(server, p) || PartyWits.worn(troops, fit, h.setOut()) || athome(p, t) && PartyWits.mending(troops, fit)
                 || !p.captives().isEmpty() && p.captives().size() >= CaptiveRules.party(troops) && Garrisons.jailRoom(server, t.id()) > 0;
     }
 

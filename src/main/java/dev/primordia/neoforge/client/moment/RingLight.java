@@ -45,10 +45,10 @@ public final class RingLight {
     public static void told(RingPayload m) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || m.light() < 0 || m.light() >= LightRing.Light.values().length) return;
-        run(mc.level, new LightRing(m.x(), m.y(), m.z(), m.far(), 0, m.seconds()), LightRing.Light.values()[m.light()], m.trail());
+        run(mc.level, new LightRing(m.x(), m.y(), m.z(), m.far(), LightRing.LEADS, m.seconds()), LightRing.Light.values()[m.light()], m.trail());
     }
 
-    /** Starts one round a player who keeps the controls. */
+    /** Starts one round a player who keeps the controls. Its sound begins now, and it sets out {@link LightRing#LEADS} later. */
     static void run(ClientLevel level, LightRing ring, LightRing.Light light, int trail) {
         running.add(new Running(level, ring, light, trail, level.getGameTime()));
         sound(light, 0.9f);
