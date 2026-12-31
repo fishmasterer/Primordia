@@ -24,6 +24,30 @@ public final class MoveRules {
     /** How many of its next moves on a city a nation that was beaten there leaves out. */
     public static final int SKIPS = 2;
 
+    /** From this many cities on two nations press a player on one day, and at {@link #LATE} the last nations stand together and one may give itself up. */
+    public static final int PAIR = 4, LATE = 6;
+    /** The dawn at {@link #PAIR} cities on which that first happens, counted from 0, and for how many more it is tried when it can't be. */
+    public static final int PAIR_AFTER = 2, PAIR_TRIES = 3;
+    /** What a nation with one city left has to think of a town to ask for a treaty, and to give in to one it fears. */
+    public static final int ASKS = 20, FEARS = -50;
+    /** How many times its Defenders a town has to be able to send before it gives in, and how likely that is each dawn. */
+    private static final int BEATEN = 3;
+    private static final double GIVES = 0.25;
+
+    /** What a ruler with one city left comes to a town with. */
+    public enum Offer { TREATY, GIVES_IN }
+
+    /**
+     * @param cities how many cities its nation has
+     * @param army   the strength the town can send
+     * @param roll   0 to 1
+     */
+    public static Optional<Offer> offer(int yours, int cities, int standing, double army, int defenders, double roll) {
+        if (yours < LATE || cities != 1) return Optional.empty();
+        if (standing >= ASKS) return Optional.of(Offer.TREATY);
+        return standing <= FEARS && army >= BEATEN * (double) defenders && roll < GIVES ? Optional.of(Offer.GIVES_IN) : Optional.empty();
+    }
+
     /** How many moves land on the same dawn, by the cities the player's side has. */
     public static int atOnce(int yours) {
         return yours < 4 ? 1 : 2;

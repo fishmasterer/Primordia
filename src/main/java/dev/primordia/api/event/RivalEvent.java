@@ -1,6 +1,7 @@
 package dev.primordia.api.event;
 
 import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.civ.rival.MoveRules;
 import dev.primordia.core.civ.rival.RivalMove;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.bus.api.Event;
@@ -60,6 +61,24 @@ public abstract class RivalEvent extends Event {
             super(s, nation, seat);
             this.was = was;
             this.now = now;
+        }
+    }
+
+    /** The ruler of a nation with one city left, {@link #getFrom()}, has come to a town with an offer, or it is over. */
+    public static final class Offered extends RivalEvent {
+        /** The offer's own id, and the town it is made to. */
+        public final UUID id, town;
+        public final MoveRules.Offer offer;
+        /** Whether it stands now. {@code agreed} says of one that is over that there is a treaty now, or the city is the town's. */
+        public final boolean open, agreed;
+
+        public Offered(MinecraftServer s, UUID nation, UUID city, UUID id, UUID town, MoveRules.Offer offer, boolean open, boolean agreed) {
+            super(s, nation, city);
+            this.id = id;
+            this.town = town;
+            this.offer = offer;
+            this.open = open;
+            this.agreed = agreed;
         }
     }
 

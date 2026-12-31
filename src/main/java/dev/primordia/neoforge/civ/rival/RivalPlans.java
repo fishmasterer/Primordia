@@ -2,6 +2,11 @@ package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.api.event.CityEvent;
 import dev.primordia.api.event.RivalEvent;
+import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.HeldKind;
+import net.minecraft.ChatFormatting;
+import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.civ.war.RealmPacts;
 import dev.primordia.neoforge.civ.rival.RivalMoves.Done;
 import dev.primordia.core.civ.CivDifficulty;
 import dev.primordia.core.civ.Town;
@@ -77,7 +82,9 @@ public final class RivalPlans {
     }
 
     /** What a town has been told so far of its introductions. They open one at a time, so the ones here wait for the others. */
-    public record Ready(boolean governed, boolean met) {
+    public record Ready(boolean governed, boolean met, boolean flown) {
+        public Ready(boolean governed, boolean met) { this(governed, met, false); }
+
         /** Neither yet. */
         public static final Ready NO = new Ready(false, false);
     }
@@ -108,6 +115,12 @@ public final class RivalPlans {
     /** The first move a town ever sees against a city it holds. */
     private record First(@Nullable UUID move, UUID city, UUID from, Bar way, boolean over) {}
 
+    /** Two nations that press a town on the same day, {@code day}, and are allies from then on. */
+    private record Both(UUID one, UUID two, long day) {}
+
+    /** What a ruler has come to a town with, on {@code day}. */
+    private record Offered(UUID id, UUID city, MoveRules.Offer offer, long day) {}
+
     /** All about one town. Days are its own online days. */
     static final class Side {
         /** The day the next move lands, or -1. */
@@ -125,6 +138,15 @@ public final class RivalPlans {
         First first;
         /** It held cities before there were these introductions. */
         boolean knows;
+        /** Its first dawn with {@link MoveRules#PAIR} cities, or -1; whether two nations pressed it on one day since, and whether the last ones stand together. */
+        long four = -1;
+        boolean pair, last;
+        @Nullable
+        Both both;
+        @Nullable
+        Offered offered;
+        /** Who has asked it for a treaty: each does once. */
+        final Set<UUID> asked = new HashSet<>();
     }
 
     // ---- saving ---------------------------------------------------------------------------------------------------
@@ -141,6 +163,9 @@ public final class RivalPlans {
 
         void forget(UUID city) {
             for (Side s : sides.values()) {
+                if (s.both != null && (s.both.one().equals(city) || s.both.two().equals(city))) s.both = null;
+                if (s.offered != null && s.offered.city().equals(city)) s.offered = null;
+                s.asked.remove(city);
                 s.plans.removeIf(p -> p.move.from().equals(city) || p.move.target().equals(city));
                 s.skips.keySet().removeIf(a -> a.city().equals(city) || a.nation().equals(city));
                 s.raided.removeIf(a -> a.city().equals(city) || a.nation().equals(city));
@@ -198,6 +223,27 @@ public final class RivalPlans {
                     f.putBoolean("Over", s.first.over());
                     t.put("First", f);
                 }
+                t.putLong("Four", s.four);
+                t.putBoolean("Pair", s.pair);
+                t.putBoolean("Last", s.last);
+                if (s.both != null) {
+                    CompoundTag b = new CompoundTag();
+                    b.putUUID("One", s.both.one());
+                    b.putUUID("Two", s.both.two());
+                    b.putLong("Day", s.both.day());
+                    t.put("Both", b);
+                }
+                if (s.offered != null) {
+                    CompoundTag o = new CompoundTag();
+                    o.putUUID("Id", s.offered.id());
+                    o.putUUID("City", s.offered.city());
+                    o.putString("Offer", s.offered.offer().name());
+                    o.putLong("Day", s.offered.day());
+                    t.put("Offered", o);
+                }
+                CompoundTag asked = new CompoundTag();
+                s.asked.forEach(c -> asked.putBoolean(c.toString(), true));
+                t.put("Asked", asked);
                 towns.put(id.toString(), t);
             });
             CompoundTag out = new CompoundTag();
@@ -230,6 +276,13 @@ public final class RivalPlans {
                 for (Tag x : t.getList("Skips", Tag.TAG_COMPOUND)) s.skips.put(at((CompoundTag) x), ((CompoundTag) x).getInt("Left"));
                 for (Tag x : t.getList("Raided", Tag.TAG_COMPOUND)) s.raided.add(at((CompoundTag) x));
                 for (String w : t.getCompound("Alone").getAllKeys()) bar(w).ifPresent(s.alone::add);
+                s.four = t.contains("Four") ? t.getLong("Four") : -1;
+                s.pair = t.getBoolean("Pair");
+                s.last = t.getBoolean("Last");
+                CompoundTag both = t.getCompound("Both"), o = t.getCompound("Offered");
+                if (!both.isEmpty()) s.both = new Both(both.getUUID("One"), both.getUUID("Two"), both.getLong("Day"));
+                for (MoveRules.Offer k : MoveRules.Offer.values()) if (k.name().equals(o.getString("Offer"))) s.offered = new Offered(o.getUUID("Id"), o.getUUID("City"), k, o.getLong("Day"));
+                for (String a : t.getCompound("Asked").getAllKeys()) s.asked.add(UUID.fromString(a));
                 CompoundTag c = t.getCompound("Came"), f = t.getCompound("First");
                 if (!c.isEmpty()) bar(c.getString("Way")).ifPresent(w -> s.came = new Came(c.getUUID("Ruler"), c.getUUID("City"), w, c.getLong("Day"), c.getBoolean("Over")));
                 if (!f.isEmpty()) bar(f.getString("Way")).ifPresent(w -> s.first = new First(f.hasUUID("Move") ? f.getUUID("Move") : null, f.getUUID("City"), f.getUUID("From"), w, f.getBoolean("Over")));
@@ -258,7 +311,12 @@ public final class RivalPlans {
         RivalActs.Data data = RivalActs.Data.get(server);
         Book b = data.plans();
         if (b.old) {
-            for (Town t : TownSavedData.get(server).all()) if (RivalCities.held(server, t) > 0) b.of(t.id()).knows = true;
+            for (Town t : TownSavedData.get(server).all()) if (RivalCities.held(server, t) > 0) {
+                Side s = b.of(t.id());
+                s.knows = true;
+                s.pair = 1 + RivalCities.held(server, t) >= MoveRules.PAIR;
+                s.last = 1 + RivalCities.held(server, t) >= MoveRules.LATE;
+            }
             b.old = false;
             data.setDirty();
         }
@@ -308,6 +366,17 @@ public final class RivalPlans {
         RivalCity c = RivalCityData.get(server).get(s.came.ruler()).orElse(null);
         if (c == null) return Optional.empty();
         return Optional.of(new Visit(c.id(), Civilizations.chief(server, c), name(server, c.id()), t.hall().dim(), t.hall().x(), t.hall().y(), t.hall().z(), s.came.city(), s.came.way(), s.came.over()));
+    }
+
+    /** The ruler who should stand at a town's Hall now, by their city: that one, or one who has come with an offer. */
+    static Optional<UUID> guest(MinecraftServer server, UUID town) {
+        Optional<UUID> first = visit(server, town).filter(v -> !v.over()).map(Visit::rulerCity);
+        return first.isPresent() ? first : Optional.ofNullable(book(server).sides.get(town)).map(s -> s.offered).map(Offered::city);
+    }
+
+    /** What the ruler of a nation with one city left asks of a town now, if one does. */
+    public static Optional<MoveRules.Offer> offered(MinecraftServer server, UUID town, UUID city) {
+        return Optional.ofNullable(book(server).sides.get(town)).map(s -> s.offered).filter(o -> o.city().equals(city)).map(Offered::offer);
     }
 
     /** They have been spoken to. */
@@ -367,6 +436,12 @@ public final class RivalPlans {
             went(server, s, p, r);
         }
         if (yours > 1 && !s.knows && !introduce(server, t, s, ready, today)) {
+            restage(server, t, s, today, earlier);
+            return;
+        }
+        together(server, t, s, today, yours);
+        offers(server, t, s, today, yours);
+        if (yours >= MoveRules.PAIR && !s.pair && pair(server, t, s, ready, today, yours, earlier)) {
             restage(server, t, s, today, earlier);
             return;
         }
@@ -447,6 +522,7 @@ public final class RivalPlans {
             if (now == was) continue;
             p.stage = now;
             RivalActs.Data.get(server).setDirty();
+            if (now == Stage.CHOSEN && (was == null || was == Stage.EYES)) warn(server, t, p, today);
             NeoForge.EVENT_BUS.post(new RivalEvent.Moved(server, Races.nation(server, p.move.from()), p.move, was, now, left(server, p)));
         }
         RivalActs.Data.get(server).setDirty();
@@ -510,6 +586,100 @@ public final class RivalPlans {
         return false;
     }
 
+    /** Told a day ahead or more: who comes, where to and how. */
+    private static void warn(MinecraftServer server, Town t, Plan p, long today) {
+        String where = p.move.firstTown() ? t.name() : RivalCityData.get(server).get(p.move.target()).map(RivalCity::name).orElse("?");
+        RivalActs.tell(server, t, Notify.text(switch (p.move.way()) {
+            case FORCE -> "civ.rival_moves.force";
+            case SWAY -> "civ.rival_moves.sway";
+            case TRADE -> "civ.rival_moves.trade";
+        }, name(server, p.move.from()), where, Math.max(1, p.move.lands() - today)).withStyle(p.move.way() == Bar.FORCE ? ChatFormatting.RED : ChatFormatting.YELLOW));
+    }
+
+    // ---- from four cities on --------------------------------------------------------------------------------------
+
+    /**
+     * The first time two nations press a town on one day: two cities, two ways. Until then nobody else moves; if there aren't two who can,
+     * it is let go after a few dawns. Returns whether moves wait for it.
+     */
+    private static boolean pair(MinecraftServer server, Town t, Side s, Ready ready, long today, int yours, int earlier) {
+        if (yours >= MoveRules.LATE) s.pair = true; // it went past that: by now they all aim at one city
+        if (s.four < 0) s.four = today;
+        RivalActs.Data.get(server).setDirty();
+        if (s.pair) return false;
+        long due = ready.flown() ? today : s.four + MoveRules.PAIR_AFTER;
+        if (today < due - MoveRules.warned(earlier)) return true;
+        List<Pick> two = picks(server, t, s, yours, EnumSet.noneOf(Bar.class));
+        if (two.size() < 2) {
+            s.pair = today >= due + MoveRules.PAIR_TRIES;
+            return !s.pair;
+        }
+        long lands = Math.max(due, today + MoveRules.WARNING);
+        for (Pick x : two) plan(server, s, x.from(), t, x.goal().id(), x.way(), today, lands);
+        s.both = new Both(two.get(0).from().id(), two.get(1).from().id(), lands);
+        s.pair = true;
+        s.next = lands + MoveRules.gap(SellBack.difficulty(server));
+        return true;
+    }
+
+    /** Nations that stand together: the two that pressed a town on one day, from that day, and at six cities the last ones. */
+    private static void together(MinecraftServer server, Town t, Side s, long today, int yours) {
+        if (s.both != null && today >= s.both.day()) {
+            stand(server, t, s.both.one(), s.both.two());
+            s.both = null;
+            RivalActs.Data.get(server).setDirty();
+        }
+        if (yours < MoveRules.LATE || s.last) return;
+        s.last = true;
+        RivalActs.Data.get(server).setDirty();
+        List<UUID> alone = new ArrayList<>(nations(server, t).values().stream().map(l -> l.get(0).id()).filter(c -> RealmPacts.ally(server, c).isEmpty()).toList());
+        alone.sort(Comparator.comparingInt((UUID c) -> -RivalActs.size(server, c)).thenComparing(c -> c));
+        for (int i = 0; i + 1 < alone.size(); i += 2) stand(server, t, alone.get(i), alone.get(i + 1));
+    }
+
+    private static void stand(MinecraftServer server, Town t, UUID one, UUID two) {
+        if (RealmPacts.stand(server, one, two)) RivalActs.tell(server, t, Notify.text("civ.rival_moves.allies", name(server, one), name(server, two), t.name()).withStyle(ChatFormatting.RED));
+    }
+
+    /** The rulers with one city left: one who likes the town asks it for a treaty, once, and one who fears it gives up. That one's city is the town's the dawn after. */
+    private static void offers(MinecraftServer server, Town t, Side s, long today, int yours) {
+        Offered o = s.offered;
+        if (o != null) {
+            boolean treaty = Dealings.treaty(server, o.city(), t.id());
+            boolean there = RivalActs.holder(server, o.city()).isEmpty() && RivalActs.size(server, o.city()) == 1;
+            if (o.offer() == MoveRules.Offer.GIVES_IN && there && !treaty && today > o.day()) {
+                String who = name(server, o.city());
+                boolean theirs = RivalCities.join(server, o.city(), t.id(), HeldKind.PARTNER, RivalCityRules.JOIN);
+                over(server, s, theirs);
+                if (theirs) RivalActs.tell(server, t, Notify.text("civ.rival_moves.gave_in", who, t.name()).withStyle(ChatFormatting.GREEN));
+            } else if (!there || treaty || today >= o.day() + STAYS) over(server, s, treaty);
+        }
+        if (s.offered != null || yours < MoveRules.LATE) return;
+        for (List<RivalCity> nation : nations(server, t).values()) {
+            RivalCity c = nation.get(0);
+            if (s.asked.contains(c.id()) || Dealings.hasAlly(server, c.id(), t.id())) continue;
+            MoveRules.Offer offer = MoveRules.offer(yours, RivalActs.size(server, c.id()), RivalCities.relation(server, c, t), Defences.army(server, t), Defences.ofCity(server, c.id()), roll(server)).orElse(null);
+            if (offer == null) continue;
+            open(server, t, s, c, offer, today);
+            return;
+        }
+    }
+
+    private static void open(MinecraftServer server, Town t, Side s, RivalCity c, MoveRules.Offer offer, long today) {
+        s.offered = new Offered(UUID.randomUUID(), c.id(), offer, today);
+        if (offer == MoveRules.Offer.TREATY) s.asked.add(c.id());
+        RivalActs.Data.get(server).setDirty();
+        RivalActs.tell(server, t, Notify.text(offer == MoveRules.Offer.TREATY ? "civ.rival_moves.asks_treaty" : "civ.rival_moves.gives_in", Civilizations.chief(server, c), c.name(), t.name()).withStyle(ChatFormatting.GREEN));
+        NeoForge.EVENT_BUS.post(new RivalEvent.Offered(server, Races.nation(server, c.id()), c.id(), s.offered.id(), t.id(), offer, true, false));
+    }
+
+    private static void over(MinecraftServer server, Side s, boolean agreed) {
+        Offered o = s.offered;
+        s.offered = null;
+        RivalActs.Data.get(server).setDirty();
+        if (o != null) NeoForge.EVENT_BUS.post(new RivalEvent.Offered(server, Races.nation(server, o.city()), o.city(), o.id(), book(server).sides.entrySet().stream().filter(e -> e.getValue() == s).findFirst().orElseThrow().getKey(), o.offer(), false, agreed));
+    }
+
     // ---- choosing -------------------------------------------------------------------------------------------------
 
     /** Where a move could go, and how open it is to a nation by each way. */
@@ -518,25 +688,46 @@ public final class RivalPlans {
     private static void choose(MinecraftServer server, Town t, Side s, long today, int yours, int earlier) {
         if (s.next < 0) s.next = today + MoveRules.warned(earlier) + 1;
         if (!MoveRules.choose(today, s.next, earlier)) return;
+        List<Pick> picks = List.of();
+        if (yours == 1) {
+            // Alone it sees each way once, and nobody trades with a first town for its keys. The raid comes first, if anybody would raid it.
+            Set<Bar> not = EnumSet.of(Bar.TRADE);
+            not.addAll(s.alone);
+            if (!s.alone.contains(Bar.FORCE)) picks = picks(server, t, s, yours, EnumSet.of(Bar.TRADE, Bar.SWAY));
+            if (picks.isEmpty()) picks = picks(server, t, s, yours, not);
+        } else picks = picks(server, t, s, yours, EnumSet.noneOf(Bar.class));
+        if (picks.isEmpty()) return; // looked for again the next dawn
+        long lands = Math.max(s.next, today + MoveRules.warned(earlier) + 1);
+        for (Pick x : picks) {
+            plan(server, s, x.from(), t, x.goal().id(), x.way(), today, lands);
+            if (yours == 1) s.alone.add(x.way());
+        }
+        s.next = lands + MoveRules.gap(SellBack.difficulty(server));
+        s.skips.replaceAll((a, left) -> left - 1);
+        s.skips.values().removeIf(left -> left <= 0);
+        RivalActs.Data.get(server).setDirty();
+    }
+
+    /** A move that could be made. */
+    private record Pick(RivalCity from, Goal goal, Bar way) {}
+
+    /** The moves of the next round, one for a nation and each by another way, none of them one of {@code not}. */
+    private static List<Pick> picks(MinecraftServer server, Town t, Side s, int yours, Set<Bar> not) {
         Map<UUID, List<RivalCity>> nations = nations(server, t);
         List<RivalCity> targets = targets(server, t, yours);
         Set<UUID> movers = new HashSet<>(), goals = new HashSet<>();
         for (Plan p : s.plans) if (p.state != State.DONE || p.move.way() == Bar.TRADE) movers.add(Races.nation(server, p.move.from()));
         Set<Bar> ways = EnumSet.noneOf(Bar.class);
-        if (yours == 1) {
-            ways.add(Bar.TRADE);
-            ways.addAll(s.alone);
-        }
-        long lands = Math.max(s.next, today + MoveRules.warned(earlier) + 1);
-        int made = 0;
+        ways.addAll(not);
+        List<Pick> out = new ArrayList<>();
         for (UUID n : order(server, t, s, nations, yours)) {
-            if (made >= MoveRules.atOnce(yours)) break;
+            if (out.size() >= MoveRules.atOnce(yours)) break;
             if (movers.contains(n)) continue;
             List<Goal> open = new ArrayList<>();
             Map<Bar, WayIn> best = new EnumMap<>(Bar.class);
             List<RivalCity> cities = nations.get(n);
             for (Goal g : yours == 1 ? List.of(goal(server, t, cities, null, yours)) : targets.stream().map(c -> goal(server, t, cities, c, yours)).toList()) {
-                if (s.skips.containsKey(new At(n, g.id())) || goals.contains(g.id()) && yours < 6 || !inReach(server, nearest(cities, g.x(), g.z()), g)) continue;
+                if (s.skips.containsKey(new At(n, g.id())) || goals.contains(g.id()) && yours < MoveRules.LATE || !inReach(server, nearest(cities, g.x(), g.z()), g)) continue;
                 open.add(g);
                 g.doors().forEach((b, w) -> { if (!ways.contains(b)) best.merge(b, w, (a, c) -> a.compareTo(c) <= 0 ? a : c); });
             }
@@ -545,17 +736,11 @@ public final class RivalPlans {
             Goal g = open.stream().min(Comparator.comparing((Goal o) -> o.doors().getOrDefault(way, WayIn.SHUT))).orElseThrow(); // the first of the most open: they are in the order they are aimed at
             RivalCity from = nearest(cities, g.x(), g.z());
             if (way == Bar.FORCE && stock(from) < RivalAims.needs(RivalActs.townStrength(server, t), yours)) continue; // Spore's money test
-            plan(server, s, from, t, g.id(), way, today, lands);
+            out.add(new Pick(from, g, way));
             goals.add(g.id());
             ways.add(way);
-            if (yours == 1) s.alone.add(way);
-            made++;
         }
-        if (made == 0) return; // looked for again the next dawn
-        s.next = lands + MoveRules.gap(SellBack.difficulty(server));
-        s.skips.replaceAll((a, left) -> left - 1);
-        s.skips.values().removeIf(left -> left <= 0);
-        RivalActs.Data.get(server).setDirty();
+        return out;
     }
 
     private static Plan plan(MinecraftServer server, Side s, RivalCity from, Town t, UUID target, Bar way, long today, long lands) {
@@ -663,6 +848,11 @@ public final class RivalPlans {
 
     private static double roll(MinecraftServer server) {
         return server.overworld().getRandom().nextDouble();
+    }
+
+    /** A ruler comes with an offer (tests). */
+    public static void forTestsOffer(MinecraftServer server, Town t, UUID city, MoveRules.Offer offer) {
+        open(server, t, book(server).of(t.id()), RivalCityData.get(server).get(city).orElseThrow(), offer, TownSavedData.get(server).onlineDays(t.id()));
     }
 
     /** The town held cities before its introductions, as in an older world (tests). */

@@ -3958,6 +3958,9 @@ public final class CivTests {
         check("moves: crews and carts by your cities, and no carts to a first town", MoveRules.crews(1) == 1 && MoveRules.crews(7) == 4 && MoveRules.deliveries(1) == 0 && MoveRules.deliveries(2) == 2 && MoveRules.deliveries(6) == 4);
         var D = dev.primordia.core.civ.rival.RivalAims.Leaning.DOVE;
         check("moves: a city on its own goes by its trait, a nation by Spore's shares", MoveRules.lean(D, 1).equals(java.util.Map.of(T, 1.0)) && MoveRules.lean(D, 2).get(F) > 0 && Math.abs(MoveRules.lean(D, 3).values().stream().mapToDouble(x -> x).sum() - 1) < 1e-9);
+        check("moves: only from six cities, and only a nation with one left, comes with an offer", MoveRules.offer(5, 1, 50, 999, 1, 0).isEmpty() && MoveRules.offer(6, 2, 50, 999, 1, 0).isEmpty() && MoveRules.offer(6, 1, 0, 999, 1, 0).isEmpty());
+        check("moves: a friend asks for a treaty, and one who fears three times its Defenders gives in on some dawns", MoveRules.offer(6, 1, 20, 0, 40, 0.99).equals(java.util.Optional.of(MoveRules.Offer.TREATY))
+                && MoveRules.offer(6, 1, -50, 120, 40, 0.24).equals(java.util.Optional.of(MoveRules.Offer.GIVES_IN)) && MoveRules.offer(6, 1, -50, 120, 40, 0.25).isEmpty() && MoveRules.offer(6, 1, -50, 119, 40, 0).isEmpty() && MoveRules.offer(6, 1, -49, 120, 40, 0).isEmpty());
         check("moves: a first town never comes to the last push", MoveRules.stage(new RivalMove(m.id(), m.from(), town, town, I, 8, 10), 12, 0, true, true, 90) == RivalMove.Stage.LEADING);
     }
 

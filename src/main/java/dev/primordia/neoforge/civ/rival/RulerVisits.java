@@ -18,7 +18,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * The ruler who comes after a town's first city is won ({@link RivalPlans#visit}), in the flesh: they stand before its Hall and talk as in
+ * The ruler who comes after a town's first city is won, or with an offer when that is their last city ({@link RivalPlans#guest}), in the flesh: they stand before its Hall and talk as in
  * their own. They are never saved; {@link RivalPlans} knows whether they are still there.
  */
 public final class RulerVisits {
@@ -37,7 +37,7 @@ public final class RulerVisits {
     /** Puts them there, or sends them home. */
     private static void look(MinecraftServer server, Town t) {
         CreatureEntity there = Optional.ofNullable(HERE.get().get(t.id())).map(id -> RivalCityWorld.find(server, id)).filter(CreatureEntity.class::isInstance).map(CreatureEntity.class::cast).orElse(null);
-        RivalPlans.Visit v = RivalPlans.visit(server, t.id()).filter(x -> !x.over()).orElse(null);
+        UUID v = RivalPlans.guest(server, t.id()).orElse(null);
         if (v == null) {
             if (there == null) HERE.get().remove(t.id());
             else if (there.level().getNearestPlayer(there, TALKS) == null) {
@@ -47,8 +47,9 @@ public final class RulerVisits {
             return;
         }
         if (there != null) return;
-        RivalCityData.get(server).get(v.rulerCity()).ifPresent(c -> RivalCities.level(server, v.dim()).flatMap(level -> spot(level, new BlockPos(v.x(), v.y(), v.z())).map(at ->
-                RivalCityWorld.apart(level, c, RivalCityWorld.CHIEF, at, new Vec3(v.x() + 0.5, at.getY() + 1.5, v.z() + 0.5)))).ifPresent(e -> HERE.get().put(t.id(), e.getUUID())));
+        Town.Hall h = t.hall();
+        RivalCityData.get(server).get(v).ifPresent(c -> RivalCities.level(server, h.dim()).flatMap(level -> spot(level, new BlockPos(h.x(), h.y(), h.z())).map(at ->
+                RivalCityWorld.apart(level, c, RivalCityWorld.CHIEF, at, new Vec3(h.x() + 0.5, at.getY() + 1.5, h.z() + 0.5)))).ifPresent(e -> HERE.get().put(t.id(), e.getUUID())));
     }
 
 
