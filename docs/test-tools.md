@@ -101,7 +101,7 @@ Under **Bosses and raids**, pick an apex and you are brought to its arena (`aren
   Not now in chat (`/apexfight join` and `no`), which needs no operator rights and works with a tap on a phone. It starts when all have answered, or after a minute
   with those who said yes. You needn't be a team: in there you are on one side.
 - **Nothing counts.** No DNA, crown, skill or wait after losing. Everyone gets back their things, health, food and game mode as they were, and
-  nothing happens to their companions. In Creative you fight in Survival. In the sea arena everyone can breathe.
+  nothing happens to their companions, even if the game crashes in the middle of one. In Creative you fight in Survival. In the sea arena everyone can breathe.
 - You need a hatched body. The apexes of the Nether and of other planets have no arena: call those with a boss button where you stand.
 
 ## Good to know

@@ -466,6 +466,7 @@ public final class Arenas {
             p.removeAllEffects();
             if (kept != null) {
                 a.kept.put(id, kept);
+                kept.save(p);
                 if (p.isCreative()) p.setGameMode(GameType.SURVIVAL); // or the apex wouldn't fight them
                 if (a.land == ArenaLand.CITY) p.addEffect(breath());
             }

@@ -8,6 +8,7 @@ import dev.primordia.neoforge.arena.ArenaLevel;
 import dev.primordia.neoforge.arena.Arenas;
 import dev.primordia.neoforge.arena.TestFights;
 import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.data.Journals;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.form.Forms;
@@ -44,6 +45,9 @@ public final class TestFightGameTests {
         return p;
     }
 
+    /** What a journal says of deeds: tips, which come and go by themselves, are left out. */
+    private static List<Object> kept(dev.primordia.core.journal.Journal j) { return List.of(j.species(), j.seen(), j.parts(), j.dnaBySource(), j.chronicle(), j.extras()); }
+
     private static int run(ServerPlayer p, int rights, String command) {
         CommandSourceStack s = p.createCommandSourceStack().withPermission(rights).withSuppressedOutput();
         try {
@@ -75,6 +79,8 @@ public final class TestFightGameTests {
         float health = p.getHealth(), pets = pet.getHealth();
         Vec3 from = p.position();
         var before = Evolution.get(p);
+        var journal = Journals.get(p);
+        net.minecraft.nbt.CompoundTag[] crash = new net.minecraft.nbt.CompoundTag[1];
         helper.assertTrue(run(p, 0, "primordia test apex jungle") == -1, "Only an operator starts one");
         helper.assertTrue(run(p, 2, "primordia test apex jungle") == 1, "Off they go");
         helper.startSequence().thenWaitUntil(() -> fighting(helper, p)).thenExecute(() -> {
@@ -85,6 +91,8 @@ public final class TestFightGameTests {
             p.getInventory().setItem(3, new ItemStack(Items.COOKED_BEEF, 1));
             p.getInventory().setItem(4, new ItemStack(Items.DIAMOND, 5));
             for (CreatureEntity c : pack) c.setHealth(1);
+            crash[0] = p.getPersistentData().copy();
+            Journals.spotTick(p);
             a.apex().setHealth(1);
             a.apex().invulnerableTime = 0;
             a.apex().hurt(a.level().damageSources().playerAttack(p), 1000);
@@ -93,7 +101,17 @@ public final class TestFightGameTests {
             helper.assertTrue(p.level() == helper.getLevel() && p.position().distanceTo(from) < 1.5, "Back where they stood");
             helper.assertTrue(p.gameMode.getGameModeForPlayer() == GameType.CREATIVE && p.getHealth() == health, "as they were: " + p.getHealth() + " of " + health);
             helper.assertTrue(p.getInventory().getItem(3).getCount() == 7 && p.getInventory().getItem(4).isEmpty(), "with the same things");
-            helper.assertTrue(Evolution.get(p).equals(before), "and the same progress");
+            helper.assertTrue(Evolution.get(p).equals(before) && kept(Journals.get(p)).equals(kept(journal)) && dev.primordia.neoforge.progress.Crowns.hunts(p).dealt().isEmpty(), "and the same progress and journal");
+            // As if the game had crashed in there: they log in with what was saved then.
+            p.getPersistentData().merge(crash[0]);
+            p.setGameMode(GameType.SURVIVAL);
+            p.getInventory().setItem(3, new ItemStack(Items.COOKED_BEEF, 1));
+            p.getInventory().setItem(4, new ItemStack(Items.DIAMOND, 5));
+            for (int i = 0; i < 2; i++) TestFights.loggedIn(p);
+            helper.assertTrue(p.getInventory().getItem(3).getCount() == 7 && p.getInventory().getItem(4).isEmpty() && p.gameMode.getGameModeForPlayer() == GameType.CREATIVE, "A crash costs nothing either");
+            p.getInventory().setItem(3, ItemStack.EMPTY);
+            TestFights.loggedIn(p);
+            helper.assertTrue(p.getInventory().getItem(3).isEmpty(), "and is made good only once");
             helper.assertTrue(!pet.away() && pet.getHealth() >= pets, "Nothing happened to the companion: " + pet.getHealth() + " of " + pets);
             run(p, 2, "primordia test apex companions");
             helper.assertTrue(!TestFights.pack(p) && run(p, 2, "primordia test apex desert") == 1, "Again, without companions");

@@ -23,6 +23,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -72,9 +73,18 @@ public final class TestFights {
 
     static void register() {
         WorldClock.every(20, TestFights::tick);
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) loggedIn(p); });
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> e.getDispatcher().register(Commands.literal(ANSWER)
                 .then(Commands.literal("join").executes(c -> answer(c.getSource().getPlayerOrException(), true) ? 1 : 0))
                 .then(Commands.literal("no").executes(c -> answer(c.getSource().getPlayerOrException(), false) ? 1 : 0))));
+    }
+
+    /** The game stopped in the middle of their test without a word: FieldTrip brings them back, and here are their things. */
+    public static void loggedIn(ServerPlayer p) {
+        TestKept kept = TestKept.saved(p);
+        if (kept == null) return;
+        p.removeAllEffects();
+        kept.giveBack(p);
     }
 
     // ---- who comes ----------------------------------------------------------------------------------------------
