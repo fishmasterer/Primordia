@@ -1,0 +1,19 @@
+{
+ "model": "primordia:parts/warden_horns",
+ "slot": "detail",
+ "family": "horn",
+ "socket": "surface",
+ "complexity": 8,
+ "cost": 90,
+ "reach": 0.5,
+ "stats": {
+  "perception": 3
+ },
+ "unlock": {
+  "type": "none"
+ },
+ "display": {
+  "type": "primordia:glow",
+  "power": 2
+ }
+}
