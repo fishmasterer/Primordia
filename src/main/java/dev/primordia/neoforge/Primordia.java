@@ -123,6 +123,13 @@ public final class Primordia {
     /** A nest woven for one night round a Totem (no item: it unravels by day). */
     public static final DeferredBlock<dev.primordia.neoforge.tribe.SleepingNestBlock> SLEEPING_NEST = BLOCKS.register("sleeping_nest",
             () -> new dev.primordia.neoforge.tribe.SleepingNestBlock(BlockBehaviour.Properties.of().strength(0.2f).sound(SoundType.GRASS).noOcclusion().noLootTable()));
+    /** What a Snow Ramp and a Vine are made of (no items: they are gone after a while). */
+    public static final DeferredBlock<dev.primordia.neoforge.apexmove.MeltingSnowBlock> MELTING_SNOW = BLOCKS.register("melting_snow",
+            () -> new dev.primordia.neoforge.apexmove.MeltingSnowBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(SoundType.SNOW).noOcclusion().noLootTable()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+    public static final DeferredBlock<dev.primordia.neoforge.apexmove.ClimbingVineBlock> CLIMBING_VINE = BLOCKS.register("climbing_vine",
+            () -> new dev.primordia.neoforge.apexmove.ClimbingVineBlock(BlockBehaviour.Properties.of().strength(0.2f).sound(SoundType.VINE).noOcclusion().noCollission().noLootTable()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
     static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
     static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MODID);
@@ -298,6 +305,11 @@ public final class Primordia {
     public static final Supplier<AttachmentType<dev.primordia.neoforge.moment.LeftThings>> LEFT_THINGS = ATTACHMENTS.register("left_things",
             () -> AttachmentType.builder(() -> dev.primordia.neoforge.moment.LeftThings.NONE)
                     .serialize(dev.primordia.neoforge.moment.LeftThings.CODEC).copyOnDeath().build());
+
+    /** The chest a player carries with the Dunesting Tyrant's Clamp ({@code neoforge.apexmove.Clamped}). */
+    public static final Supplier<AttachmentType<dev.primordia.neoforge.apexmove.Clamped.Chest>> CLAMPED = ATTACHMENTS.register("clamped",
+            () -> AttachmentType.builder(() -> dev.primordia.neoforge.apexmove.Clamped.Chest.NONE)
+                    .serialize(dev.primordia.neoforge.apexmove.Clamped.CODEC, c -> !c.none()).copyOnDeath().build());
 
     /** What lies in a player's old bones, and where ({@code neoforge.remains.OldBones}). */
     public static final Supplier<AttachmentType<java.util.List<dev.primordia.neoforge.remains.OldBones.Bones>>> OLD_BONES = ATTACHMENTS.register("old_bones",

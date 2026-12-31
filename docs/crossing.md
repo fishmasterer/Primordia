@@ -16,7 +16,8 @@ It says only what the game does today. When a rule of the trip changes (allies t
 - Strong lines at war: none, you'd be towed home; one, a gamble; two, a fair fight; three or four, more than ready. With no war nobody stands in your way.
 - At war nothing but a colony of your own fills a tank at the Gloam's stars. The way is worked out so that the tank is filled before the border; if it still runs dry there, Way stations says so.
 - With a weaker drive the way is worked out as for a plain level 4 one.
-- A colony counts because a ship that lands there is refuelled. A Depot, which fills and mends ships from orbit, is told apart from it (`Trip.depots`, `stations.*_depots`, the tag "Depot. Fills and mends"). `CrossingBoard.depots` says where they are: none until Depots are in the game. A post of a friendly empire is not counted.
+- A colony counts because a ship that lands there is refuelled. A post of a friendly empire is not counted.
+- One Depot on the way counts (`Trip.depot`), because Depots serve a ship once a dawn: an ally's if there is one, since at the town's own the ship can land instead. None counts once the ship has been served today, or at the Gloam's stars while they fight you, since no Depot serves with enemies near. It is tagged "Depot. Fills and mends"; other colonies say "Land to refuel".
 - Only the stops on the player's own map are sent (`Route`). The number of warps is always the whole way.
 
 ## The page
@@ -27,7 +28,7 @@ It shows the way as a dotted line (gold, then pink in the Gloam's space), the od
 - "Set out now" is there whenever the drive is strong enough. With a weaker one the top right says what it needs. When the drive is right and the ship still can't go (no route through stars you know, or it is there already), the button is grey and the top right says why.
 - The Gloam line hails them from wherever you are and opens the War or peace screen (`GloamPeace`). At peace the Fleet line has no button: nobody comes, and nobody new allies.
 - Up to two allied ships are drawn beside yours. A narrow window leaves them out, with the long sentences.
-- Not built yet, because the game does not do it: Depots themselves, and stops that stay clear until dawn.
+- Not built yet, because the game does not do it: stops that stay clear until dawn.
 
 ## The Gloam's worlds
 

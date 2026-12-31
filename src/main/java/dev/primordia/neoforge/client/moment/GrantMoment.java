@@ -131,7 +131,9 @@ public final class GrantMoment implements Moment {
             case ROLL -> PrimordiaSounds.GRANT_SCREE_BEATEN.get();
             case ANCHOR -> PrimordiaSounds.GRANT_WRECK_FRIEND.get();
             case SHELL -> PrimordiaSounds.GRANT_WRECK_BEATEN.get();
+            default -> null; // no scene yet
         };
+        if (s == null) return;
         piece = new SimpleSoundInstance(s.getLocation(), SoundSource.PLAYERS, 1, 1, RandomSource.create(), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true);
         mc.getSoundManager().play(piece);
     }

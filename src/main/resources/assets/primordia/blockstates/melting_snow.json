@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=false": {
+      "model": "primordia:block/melting_snow"
+    },
+    "half=true": {
+      "model": "primordia:block/melting_snow_half"
+    }
+  }
+}

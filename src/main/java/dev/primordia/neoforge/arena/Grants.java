@@ -68,7 +68,12 @@ public final class Grants {
     static void after(Arena a, boolean befriended, List<ServerPlayer> earned) {
         ApexMove move = ApexMove.of(a.challenge.land().name(), befriended);
         Genome apex = a.apex == null ? null : a.apex.genome().orElse(null);
-        if (move == null || apex == null || earned.isEmpty() || !GrantBeats.known(move.body)) return;
+        if (move == null || earned.isEmpty()) return;
+        if (!GrantBeats.known(move.body)) { // no scene yet, so it is only said
+            for (ServerPlayer p : earned) p.displayClientMessage(net.minecraft.network.chat.Component.translatable("primordia.ui.grant.learnt", dev.primordia.neoforge.apexmove.ApexPowers.name(move)), true);
+            return;
+        }
+        if (apex == null) return;
         RUNS.get().add(new Run(a, move, apex, List.copyOf(earned), WorldClock.now(a.level().getServer()) + (befriended ? HEARTS : DeathMotion.ticks(move.body, true) + 2)));
     }
 

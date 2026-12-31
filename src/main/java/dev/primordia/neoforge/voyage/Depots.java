@@ -122,6 +122,11 @@ public final class Depots {
                 .min(Comparator.comparing(o -> !o.town().equals(town)));
     }
 
+    /** Whether a Depot has served this owner's ship since dawn: none does again today. */
+    static boolean served(MinecraftServer server, UUID owner) {
+        return Data.KIND.get(server).get().served().getOrDefault(owner, -1L) >= WorldClock.day(server);
+    }
+
     /** The planet this place in space hangs over, near enough to be served from. */
     private static Optional<SystemLayout.Body> over(ServerLevel level, Vec3 at) {
         Optional<Star> star = Deep.systemOf(level, at);
@@ -160,7 +165,7 @@ public final class Depots {
         boolean tank = ShipTools.record(ship).filter(r -> r.hundredths() < r.full()).isPresent();
         long today = WorldClock.day(server);
         DepotRules.Service does = DepotRules.service(tank || ship.crippled() || ship.getHealth() < ship.getMaxHealth(),
-                Data.KIND.get(server).get().served().getOrDefault(ship.owner(), -1L) >= today, enemies(level, ship, p), w.still);
+                served(server, ship.owner()), enemies(level, ship, p), w.still);
         String name = CargoLinks.name(depot.get());
         if (does == DepotRules.Service.SERVE) {
             serve(server, ship, today);
