@@ -47,6 +47,12 @@ public abstract class HeroPickScreen extends WordsScreen {
     /** Asks the server who could govern a place: the town by its own id, or a city it holds. */
     public static void askGovernor(UUID place) { send(Action.GOVERNORS, place, ""); }
 
+    /** Asks the server who could be sent to a city, and to do what. */
+    public static void askSend(UUID city) { send(Action.SEND, city, ""); }
+
+    /** The same for a city of which only the place is known, as on the Atlas. */
+    static void askSend(int x, int z) { send(Action.SEND, HeroActionPayload.NOBODY, x + "," + z); }
+
     /** Asks the server which member of the town a place it holds could be given to. */
     static void askFief(UUID place) { send(Action.FIEFS, place, ""); }
 
@@ -55,7 +61,7 @@ public abstract class HeroPickScreen extends WordsScreen {
     static void got(HeroPickPayload msg) {
         Minecraft mc = Minecraft.getInstance();
         Screen under = mc.screen instanceof HeroPickScreen s ? s.under : mc.screen;
-        mc.setScreen(msg.talk() ? new HeroDutyScreen(msg, under) : new HeroLineScreen(msg, under));
+        mc.setScreen(msg.talk() ? new HeroDutyScreen(msg, under) : msg.city().isPresent() ? new HeroSendScreen(msg, under) : new HeroLineScreen(msg, under));
     }
 
     /** For the pictures: opens it over what is open now. */
@@ -71,17 +77,28 @@ public abstract class HeroPickScreen extends WordsScreen {
         rebuildWidgets();
     }
 
+    /** How the rows begin that set out with soldiers from home, before their number is chosen. */
+    static final String HOME = HeroPickPayload.LEAD + ":0:";
+
+    /** How many soldiers from home are chosen. */
+    int troops() { return 0; }
+
     /** Does what the gold button says. */
     void done() {
         Row r = picked;
         if (r == null || !r.can()) return;
         onClose();
-        if (r.duty().equals(HeroPickPayload.PLACE)) {
-            if (under instanceof AtlasScreen map) map.placeFor(r.hero());
-            else AtlasScreen.openPlacing(r.hero());
+        if (r.duty().endsWith(HeroPickPayload.PLACE)) {
+            int with = r.duty().equals(HeroPickPayload.PLACE) ? 0 : troops();
+            if (under instanceof AtlasScreen map) map.placeFor(r.hero(), with);
+            else AtlasScreen.openPlacing(r.hero(), with);
             return;
         }
-        send(Action.DUTY, r.hero(), r.duty());
+        if (r.duty().startsWith(HeroPickPayload.SEND)) {
+            askSend(UUID.fromString(r.duty().substring(HeroPickPayload.SEND.length())));
+            return;
+        }
+        send(Action.DUTY, r.hero(), r.duty().startsWith(HOME) ? HeroPickPayload.LEAD + ":" + troops() + ":" + r.duty().substring(HOME.length()) : r.duty());
         // What it was opened from shows how things are now.
         if (under instanceof AtlasScreen) PacketDistributor.sendToServer(new WarMapPayload(WarMapPayload.AGAIN, 0, 0, ""));
         else if (under instanceof HeroScreen) HeroScreen.ask(r.hero());
@@ -90,8 +107,9 @@ public abstract class HeroPickScreen extends WordsScreen {
 
     /** The gold button for a row, named after what kind of thing it is. */
     FinePress gold(Row r) {
-        FinePress b = FinePress.gold(Tidepool.fit(font, Tidepool.tr("hero.pick.do." + r.group(), who(r.hero()).map(Who::name).orElse("")), (int) (w * 0.55)), this::done);
-        b.active = r.can() && !(r.now() && !r.group().equals("relieve"));
+        String does = r.duty().equals("relieve") ? "relieve" : r.group();
+        FinePress b = FinePress.gold(Tidepool.fit(font, Tidepool.tr("hero.pick.do." + does, who(r.hero()).map(Who::name).orElse("")), (int) (w * 0.55)), this::done);
+        b.active = r.can() && !(r.now() && !does.equals("relieve"));
         return b;
     }
 

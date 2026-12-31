@@ -4,6 +4,9 @@ import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.client.moment.CityMoment;
+import dev.primordia.neoforge.client.moment.VoyageMoment;
+import dev.primordia.neoforge.voyage.VoyageMoments;
+import dev.primordia.core.moment.LightRing;
 import com.mojang.logging.LogUtils;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.TownBuilding;
@@ -648,6 +651,36 @@ final class VehicleShots {
             free(p);
             CityMoment.forShotsWhole = false;
         }));
+        // A star won, each way, where it was decided and from above (docs/space-moments.md).
+        s.step(5, null, () -> VoyageMoment.forShotsWhole = true);
+        for (var way : List.of(LightRing.Light.TRADE, LightRing.Light.FORCE, LightRing.Light.INFLUENCE)) {
+            s.step(100, null, () -> server(mc, p -> from(p, 0, 1, -RING - 40, 0, 2, 0)));
+            s.step(1, null, () -> server(mc, p -> VoyageMoments.forShotsStar(p, way)));
+            for (double at : new double[]{1.2, 3.1, 6}) {
+                s.await(() -> VoyageMoment.playing() >= at, 600);
+                s.step(1, "star-" + way.name().toLowerCase(java.util.Locale.ROOT) + "-" + (int) at, () -> { });
+            }
+            s.await(() -> !VoyageMoment.on(), 600);
+        }
+        for (boolean burnt : new boolean[]{false, true}) {
+            s.step(100, null, () -> server(mc, p -> from(p, 0, 1, -RING - 40, 0, 2, 0)));
+            s.step(1, null, () -> server(mc, p -> VoyageMoments.forShotsKiln(p, burnt)));
+            for (double at : new double[]{2.6, 5, 7, 10.4, 13}) {
+                s.await(() -> VoyageMoment.playing() >= at, 600);
+                s.step(1, "kiln-" + (burnt ? "second-" : "first-") + (int) at, () -> { });
+            }
+            s.await(() -> !VoyageMoment.on(), 600);
+        }
+        for (int n : new int[]{3, 5}) {
+            s.step(100, null, () -> server(mc, p -> from(p, 0, 1, -RING - 40, 0, 2, 0)));
+            s.step(1, null, () -> server(mc, p -> VoyageMoments.forShotsWoken(p, n)));
+            for (double at : n == 5 ? new double[]{1.6, 3.2, 4.4, 8.5} : new double[]{8.7}) {
+                s.await(() -> VoyageMoment.playing() >= at, 600);
+                s.step(1, "woken-" + n + "-" + (int) at, () -> { });
+            }
+            s.await(() -> !VoyageMoment.on(), 600);
+        }
+        s.step(5, null, () -> VoyageMoment.forShotsWhole = false);
     }
 
     /** The first two cities answer to nobody again. */

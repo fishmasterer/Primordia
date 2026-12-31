@@ -331,7 +331,8 @@ public final class HerdRhythmGoal extends Goal {
 
     /** What the goal is doing, for tests and commands. */
     public String describe() {
-        return phase + (spot != null ? " to " + spot.toShortString() : "") + (c.getNavigation().isDone() ? ", standing" : ", walking");
+        return phase + (spot != null ? " to " + spot.toShortString() : "") + (c.getNavigation().isDone() ? ", standing" : ", walking")
+                + (town != null ? ", leaving the town at " + BlockPos.containing(town).toShortString() : "") + (sentry ? ", sentry" : "");
     }
 
     /** The rhythm goal of a creature, for tests and commands. */

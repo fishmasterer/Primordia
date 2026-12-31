@@ -17,7 +17,7 @@ import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.VoyageGuide;
 import dev.primordia.core.voyage.fight.FleetRules;
-import dev.primordia.core.voyage.fight.RankScale;
+import dev.primordia.core.voyage.fight.PlaceStrength;
 import dev.primordia.core.voyage.ship.Combat;
 import dev.primordia.core.voyage.ship.CrewWork;
 import dev.primordia.core.voyage.ship.ShipStats;
@@ -98,6 +98,16 @@ public final class CrossingBoard {
         return CrossingRules.trip(Galaxies.galaxy(p.server), Galaxies.at(p), s.reach(), s.ring(), s.tank(), s.powerMade(), colonies(p, Voyage.town(p).orElse(null)));
     }
 
+    /** The way a pilot came to the Kiln, home first and the Kiln's star last, as far as their map can tell: the way their ship would take. */
+    static List<Star> came(ServerPlayer p) {
+        Galaxy g = Galaxies.galaxy(p.server).core();
+        List<Star> out = new ArrayList<>(List.of(g.home()));
+        Voyage.Data.get(p.server).ship(p.getUUID()).map(ShipRecord::stats)
+                .flatMap(s -> CrossingRules.trip(g, g.home(), s.reach(), s.ring(), s.tank(), s.powerMade(), colonies(p, Voyage.town(p).orElse(null))))
+                .ifPresentOrElse(t -> t.stars().forEach(a -> g.star(a).ifPresent(out::add)), () -> out.add(g.centre()));
+        return out;
+    }
+
     /** The stars where a town has a colony, on a planet of the story or a made one. */
     private static Set<Integer> colonies(ServerPlayer p, Town town) {
         Set<Integer> out = new TreeSet<>();
@@ -124,7 +134,7 @@ public final class CrossingBoard {
         List<Star> stops = way.stream().flatMap(a -> g.star(a).stream()).toList();
         boolean border = stops.stream().anyMatch(s -> EmpireLand.bordersGloam(g, s));
         return new CrossingRules.Foes(border ? EmpireRules.GLOAM_RAID : 0, (int) stops.stream().filter(g::gloam).count(), Deep.on() ? Voyage.town(p).map(t -> GloamRaids.rising(p.server, t.id(), FleetRules.INTERCEPTORS)).orElse(FleetRules.INTERCEPTORS) : 0,
-                EmpireRules.GLOAM_PARTY, RankScale.step(Deeds.rank(p)));
+                EmpireRules.GLOAM_PARTY, PlaceStrength.GLOAM);
     }
 
     /** The ship as a dock would send it out: whole, unless it is crippled. */

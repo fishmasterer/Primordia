@@ -10,9 +10,10 @@ import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.VoyageRules;
 import dev.primordia.core.voyage.fight.FleetRules;
-import dev.primordia.core.voyage.fight.RankScale;
+import dev.primordia.core.voyage.fight.PlaceStrength;
 import dev.primordia.core.voyage.fight.ShipKind;
 import dev.primordia.core.voyage.fight.SpacingRules;
+import dev.primordia.core.voyage.fight.StopRules;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.util.Notify;
@@ -70,6 +71,8 @@ public final class EmpireFleets {
         /** The town fired first, so the planet's ships fight it while it stays. */
         boolean struck;
         final List<CorsairEntity> flight = new ArrayList<>();
+        /** The Gloam's star it is at, if the ones that rose there are still to be beaten; else -1. */
+        int stop = -1;
     }
 
     /** A planet's own ships: one set that a town at peace shares with everyone, and one for each town the planet fights. */
@@ -183,6 +186,7 @@ public final class EmpireFleets {
     /** Once a second for each player: what flies where they are. */
     static void second(ServerPlayer p) {
         if (p.isSpectator() || !p.isAlive()) return;
+        GloamStops.second(p);
         ServerLevel level = p.serverLevel();
         Town town = Voyage.town(p).orElse(null);
         String empireId = holder(p.server, level, p.position(), town == null ? null : town.id()).orElse(null);
@@ -199,7 +203,10 @@ public final class EmpireFleets {
         if (!awake(p.server)) return;
         if (deep && !v.met && hostile(p.server, town.id(), empireId)) {
             v.met = true;
-            rise(p, level, town.id(), empireId, e, v);
+            int stop = GloamStops.at(p).map(Star::address).orElse(-1);
+            if (stop < 0 || !GloamStops.clear(p.server, stop, town.id())) rise(p, level, town.id(), empireId, e, v);
+            else Notify.bar(p, Notify.Tone.NOTE, "voyage.stop.still_clear");
+            v.stop = v.flight.isEmpty() ? -1 : stop;
         }
         if (v.helpAt > 0 && !v.helped && now >= v.helpAt) {
             v.helped = true;
@@ -211,6 +218,7 @@ public final class EmpireFleets {
     static void second(MinecraftServer server) {
         long now = now(server);
         visits.get().values().removeIf(v -> {
+            if (v.stop >= 0 && now - v.seen <= 1 && v.flight.stream().noneMatch(CorsairEntity::intercepting)) stopBeaten(server, v);
             v.flight.removeIf(c -> c.isRemoved() || !c.isAlive());
             // Peace made, the town gone or its ships beaten: they leave (Spore's three reasons).
             boolean over = now - v.seen > GONE;
@@ -285,7 +293,7 @@ public final class EmpireFleets {
     private static CorsairEntity make(ServerPlayer met, ServerLevel level, String empireId, Empire e, ShipKind kind, CorsairEntity.Duty duty, Vec3 at) {
         CorsairEntity c = Voids.EMPIRE_SHIP.get().create(level);
         if (c == null) return null;
-        c.step = RankScale.step(Deeds.rankAround(met));
+        c.step = Voids.strength(level, at, empireId);
         c.flyFor(empireId, e, kind, duty, Voids.random(level));
         double top = Deep.is(level) ? at.y : Math.min(at.y, VoyageRules.ceiling(level.getMaxBuildHeight()) - 2);
         c.moveTo(at.x, top, at.z, 0, 0);
@@ -302,11 +310,13 @@ public final class EmpireFleets {
 
     /** Interceptors come for a town, round the pilot who was met first. */
     private static void rise(ServerPlayer p, ServerLevel level, UUID town, String empireId, Empire e, Visit v) {
-        int all = e.core() ? GloamRaids.rising(p.server, town, FleetRules.INTERCEPTORS) : FleetRules.INTERCEPTORS;
         // Ships that fight come before those that only pass: merchants make room for them.
-        if (about(level, p.position()) + all > FleetRules.MOST_SHIPS)
+        if (about(level, p.position()) + FleetRules.INTERCEPTORS > FleetRules.MOST_SHIPS)
             for (CorsairEntity c : level.getEntitiesOfClass(CorsairEntity.class, p.getBoundingBox().inflate(FAR), c -> c.duty == CorsairEntity.Duty.TRADE && !c.corsair())) leave(c);
-        int n = FleetRules.room(all, about(level, p.position()));
+        boolean stop = GloamStops.at(p).isPresent();
+        int pilots = (int) level.players().stream().filter(o -> o.getVehicle() instanceof ShipEntity s && s.getControllingPassenger() == o && !s.crippled() && o.distanceTo(p) <= FAR
+                && Voyage.town(o).filter(t -> t.id().equals(town)).isPresent()).count();
+        int n = FleetRules.room(stop ? GloamRaids.rising(p.server, town, StopRules.rise(pilots)) : FleetRules.INTERCEPTORS, about(level, p.position()));
         double first = level.getRandom().nextDouble() * Math.PI * 2;
         for (int i = 0; i < n; i++) {
             double a = SpacingRules.angle(first, i, n);
@@ -320,6 +330,20 @@ public final class EmpireFleets {
         for (ServerPlayer o : level.players())
             if (o.distanceTo(p) <= FAR && Voyage.town(o).filter(t -> t.id().equals(town)).isPresent())
                 Notify.title(o, Notify.text("voyage.fleet.title"), Notify.text("voyage.fleet.sub", e.name(), v.flight.size()));
+        int allies = Math.min(v.flight.size(), EmpireShips.beside(level, town).size());
+        if (allies > 0) Notify.chat(p, Notify.Tone.NEWS, allies == 1 ? "voyage.stop.ally_takes" : "voyage.stop.allies_take", allies, StopRules.faced(v.flight.size(), allies));
+    }
+
+    /** Every interceptor of a stop is beaten, stopped or gone while the town was there: it stays clear for a while. */
+    private static void stopBeaten(MinecraftServer server, Visit v) {
+        CorsairEntity one = v.flight.isEmpty() ? null : v.flight.get(0);
+        int stop = v.stop;
+        v.stop = -1;
+        if (one == null || one.against == null) return;
+        UUID town = one.against;
+        GloamStops.beaten(server, stop, town, StopRules.CLEAR_DAWNS);
+        for (ServerPlayer p : server.getPlayerList().getPlayers())
+            if (Voyage.town(p).filter(t -> t.id().equals(town)).isPresent() && GloamStops.at(p).filter(s -> s.address() == stop).isPresent()) Notify.chat(p, Notify.Tone.NEWS, "voyage.stop.clear");
     }
 
     // ---- a raid on another empire -----------------------------------------------------------------------------
@@ -392,7 +416,7 @@ public final class EmpireFleets {
         }
         if (g.ships.isEmpty()) g.middle = middle(p, level);
         if (p.position().distanceTo(g.middle.add(0, p.getY() - g.middle.y, 0)) > NEAR) return;
-        int want = RankScale.ownShips(Deeds.rankAround(p)) - g.lost - g.ships.size();
+        int want = Math.max(forTestsGuardsLeast, PlaceStrength.guards(Voids.strength(level, g.middle, empireId))) - g.lost - g.ships.size();
         want = FleetRules.room(want, about(level, g.middle));
         int all = g.ships.size() + want;
         for (int i = 0; i < want; i++) {
@@ -434,7 +458,7 @@ public final class EmpireFleets {
         Visit v = visits.get().computeIfAbsent(place(c.level(), c.position()) + "|" + town, k -> new Visit());
         v.seen = Math.max(v.seen, now(by.server));
         v.struck = true;
-        if (c.duty == CorsairEntity.Duty.GUARD && c.against == null) turn(Planets.dim(c.level()), town, RankScale.step(Deeds.rankAround(by)));
+        if (c.duty == CorsairEntity.Duty.GUARD && c.against == null) turn(Planets.dim(c.level()), town, c.step());
         if (v.helpAt != 0) return;
         v.helpAt = now(by.server) + FleetRules.HELP_SECONDS;
         Empires.get(c.empire).ifPresent(e -> Notify.chat(by, Notify.Tone.DANGER, "voyage.fleet.called", e.name(), FleetRules.HELP_SECONDS));
@@ -504,6 +528,9 @@ public final class EmpireFleets {
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------
+
+    /** At least this many ships circle a planet, for a test of how a crowd of them flies. */
+    public static int forTestsGuardsLeast = 0;
 
     public static void forTestsSecond(ServerPlayer p) {
         second(p);

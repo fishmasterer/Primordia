@@ -18,6 +18,7 @@ players have to learn.
 | Digging and rail prompts | `Prompts.helm`, `WellspringWorld.near` | A driver who could dig, a rail car off its rails, a town at a spice wellspring whose cave it has not reached. |
 | Space prompts | `core/journal/SpacePrompts` | What a new pilot is stuck on: taking off, climbing to space, picking a planet, warping, finding the Waymark. |
 | Hazard advice | `Planets.advise`, `voyage.hazard.how.*` | What covers a planet's worst hazard: in chat on landing, once for each kind, and on the galaxy map. |
+| Ship fights | `neoforge/voyage/FightLessons` | A first shield lost, a ship that gives up, the first Beam and lance, the first raid: one line on what to do, and one on what it did, each once. |
 | In-screen guides | `core/voyage/ship/FirstShip` and `client/ShipGuide` (Shipyard), the editor's ? card | Learn by doing, inside the screen. |
 | Glossary | `docs/glossary.md` and the journal's Search | Names. |
 
@@ -77,7 +78,7 @@ are short, so they are one plain list: `new Group("", ...)`.
 
 ## The Space road (`VoyageGuide`)
 
-Pinned: the goal of the town's beat (`core/voyage/Beats`, `neoforge/voyage/SpaceGoals`). There are four, and a town never goes back one,
+Pinned: the goal of the town's beat (`core/voyage/Beats`, `neoforge/voyage/SpaceGoals`). There are five, and a town never goes back one,
 whatever it loses. A town that meets a later goal is past the earlier ones, so an older world starts where it has got to.
 
 | Beat | Goal | Steps under it, first undone first, at most three |
@@ -86,10 +87,11 @@ whatever it loses. A town that meets a later goal is past the earlier ones, so a
 | `neighbours` | Be Friendly with one empire and raise one world to Settled | the best standing so far, the best world's level, the first warp |
 | `empire` | Hold four stars | the Barren world of yours nearest to counting, an ally without an embassy, another colony, buying a star |
 | `crossing` | Rekindle the Kiln | the Rift drive (chart 25 stars or make an ally, buy the licence, fit it), then the Kiln |
+| `waking` | Wake five worlds in the Gloam's space with the Kindling | using it there; with too few charges left, raising one there to Living by any means |
 
 A star counts with a colony on a Sheltered world or better (of two towns there, the better world, then the first to come), when bought, given
 or won, and an ally's home star once they have your embassy. With the Rift drive fitted the Kiln is a step in every beat: the drive is the only lock.
-During the first beat a new pilot's first flights take the steps' place, since they lead to the same goal. Once the Kiln burns: worlds to wake with the
+During the first beat a new pilot's first flights take the steps' place, since they lead to the same goal. Once the stage is finished: worlds to wake with the
 Kindling, the Heart drive, the next pilot rank.
 
 **What gets a line.** Only what feeds the goal. Surveys, a planet's apex and Waymark, relics and badges are side activities and stay off the

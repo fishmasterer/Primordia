@@ -3,7 +3,9 @@ package dev.primordia.neoforge.test;
 import dev.primordia.api.event.DeedEvent;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.journal.JournalExtras;
 import dev.primordia.core.lineage.Path;
+import dev.primordia.core.progress.StageBadges;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.voyage.Badges;
 import dev.primordia.core.voyage.Hull;
@@ -539,6 +541,45 @@ public final class DeedGameTests {
     }
 
     // ---- badges and ranks --------------------------------------------------------------------------------------
+
+    /** The badges before Voyage: what was done before them counts at once, a tier pays once, no rank comes of it, and feats are for the clean only. */
+    @GameTest(template = "floor", batch = "voyage_deeds_8")
+    public static void earlierStagesHaveBadges(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.survival(helper);
+        try {
+            Deeds.forTestsCatchUp(p);
+            int dna = Evolution.get(p).dna(), points = Deeds.page(p).points();
+            for (int i = 0; i < 4; i++) dev.primordia.neoforge.data.Journals.tally(p, JournalExtras.POOL_HUNTS);
+            Deeds.forTestsCatchUp(p);
+            helper.assertTrue(early(p, StageBadges.POOL_HUNTS) == 4 && Evolution.get(p).dna() == dna, "Four hunts, and nothing paid yet");
+            dev.primordia.neoforge.data.Journals.tally(p, JournalExtras.POOL_HUNTS);
+            for (int i = 0; i < 5; i++) dev.primordia.neoforge.data.Journals.tally(p, JournalExtras.FOSSILS);
+            Deeds.forTestsCatchUp(p);
+            helper.assertTrue(Evolution.get(p).dna() == dna, "Nobody is paid before they hatch");
+            dev.primordia.neoforge.entity.NestBlock.hatch(p);
+            dna = Evolution.get(p).dna();
+            Deeds.forTestsCatchUp(p);
+            int paid = dna + 2 * StageBadges.dna(1) + StageBadges.dna(2);
+            helper.assertTrue(early(p, StageBadges.POOL_HUNTS) == 5 && Evolution.get(p).dna() == paid, "One tier of the first and two of the second pay: " + Evolution.get(p).dna() + " of " + paid);
+            Deeds.forTestsCatchUp(p);
+            helper.assertTrue(Evolution.get(p).dna() == paid && Deeds.page(p).points() == points && Deeds.rank(p) == 1, "Once, and with no rank");
+            for (StageBadges.Feat f : StageBadges.Feat.values()) helper.assertTrue(!has(p, f), f + " isn't held yet");
+            NeoForge.EVENT_BUS.post(new dev.primordia.api.event.PlayerProgressEvent.StageCompleted(p, Stage.CREATURE, Stage.TRIBE));
+            helper.assertTrue(has(p, StageBadges.Feat.NEVER_FELL) && has(p, StageBadges.Feat.NO_KILLS) && !has(p, StageBadges.Feat.APEX_FRIEND), "A clean Creature stage has its two feats");
+        } finally {
+            Deeds.forTestsForget(p.server, p.getUUID(), p.getUUID());
+        }
+        helper.succeed();
+    }
+
+    private static int early(ServerPlayer p, String badge) {
+        for (int i = 0; i < StageBadges.ALL.size(); i++) if (StageBadges.ALL.get(i).badge().id().equals(badge)) return Deeds.page(p).early().get(i);
+        throw new IllegalArgumentException(badge);
+    }
+
+    private static boolean has(ServerPlayer p, StageBadges.Feat f) {
+        return dev.primordia.neoforge.stage.Transitions.has(p, f.path());
+    }
 
     /** A tier pays its DNA once, however often the deed is done again, and the points behind it raise the rank. */
     @GameTest(template = "floor", batch = "voyage_deeds_8")

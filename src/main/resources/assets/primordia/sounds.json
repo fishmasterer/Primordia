@@ -9457,6 +9457,177 @@
       }
     ]
   },
+  "voyage.moment.touchdown": {
+    "subtitle": "subtitles.primordia.voyage.moment.touchdown",
+    "sounds": [
+      {
+        "name": "primordia:voyage/touchdown",
+        "weight": 12
+      }
+    ]
+  },
+  "voyage.moment.new_ground": {
+    "subtitle": "subtitles.primordia.voyage.moment.new_ground",
+    "sounds": [
+      {
+        "name": "primordia:voyage/new_ground",
+        "weight": 12
+      }
+    ]
+  },
+  "voyage.moment.ring_gold": {
+    "subtitle": "subtitles.primordia.voyage.moment.ring_gold",
+    "sounds": [
+      {
+        "name": "primordia:voyage/ring_gold",
+        "weight": 12
+      }
+    ]
+  },
+  "voyage.moment.life_front": {
+    "subtitle": "subtitles.primordia.voyage.moment.life_front",
+    "sounds": [
+      {
+        "name": "primordia:voyage/life_front",
+        "weight": 12
+      }
+    ]
+  },
+  "voyage.moment.star_force": {
+    "subtitle": "subtitles.primordia.voyage.moment.star_force",
+    "sounds": [
+      {
+        "name": "primordia:voyage/star_force",
+        "weight": 12
+      }
+    ]
+  },
+  "voyage.moment.star_influence": {
+    "subtitle": "subtitles.primordia.voyage.moment.star_influence",
+    "sounds": [
+      {
+        "name": "primordia:voyage/star_influence",
+        "weight": 12
+      }
+    ]
+  },
+  "voyage.moment.star_trade": {
+    "subtitle": "subtitles.primordia.voyage.moment.star_trade",
+    "sounds": [
+      {
+        "name": "primordia:voyage/star_trade",
+        "weight": 12
+      }
+    ]
+  },
+  "voyage.moment.meet_salute": {
+    "subtitle": "subtitles.primordia.voyage.moment.meet_salute",
+    "sounds": [
+      {
+        "name": "primordia:voyage/meet_salute",
+        "weight": 12
+      }
+    ]
+  },
+  "voyage.moment.meet_shields": {
+    "subtitle": "subtitles.primordia.voyage.moment.meet_shields",
+    "sounds": [
+      {
+        "name": "primordia:voyage/meet_shields",
+        "weight": 12
+      }
+    ]
+  },
+  "voyage.moment.meet_song": {
+    "subtitle": "subtitles.primordia.voyage.moment.meet_song",
+    "sounds": [
+      {
+        "name": "primordia:voyage/meet_song",
+        "weight": 12
+      }
+    ]
+  },
+  "voyage.moment.ring_dark": {
+    "subtitle": "subtitles.primordia.voyage.moment.ring_dark",
+    "sounds": [
+      {
+        "name": "primordia:voyage/ring_dark",
+        "weight": 12
+      }
+    ]
+  },
+  "voyage.moment.raider_pull": {
+    "subtitle": "subtitles.primordia.voyage.moment.raider_pull",
+    "sounds": [
+      {
+        "name": "primordia:voyage/raider_pull",
+        "weight": 12
+      }
+    ]
+  },
+  "voyage.moment.raider_falls": {
+    "subtitle": "subtitles.primordia.voyage.moment.raider_falls",
+    "sounds": [
+      {
+        "name": "primordia:voyage/raider_falls",
+        "weight": 12
+      }
+    ]
+  },
+  "voyage.moment.crossing_fleet": {
+    "subtitle": "subtitles.primordia.voyage.moment.crossing_fleet",
+    "sounds": [
+      {
+        "name": "primordia:voyage/crossing_fleet",
+        "weight": 12
+      }
+    ]
+  },
+  "voyage.moment.crossing_alone": {
+    "subtitle": "subtitles.primordia.voyage.moment.crossing_alone",
+    "sounds": [
+      {
+        "name": "primordia:voyage/crossing_alone",
+        "weight": 12
+      }
+    ]
+  },
+  "voyage.moment.kiln_pillars": {
+    "subtitle": "subtitles.primordia.voyage.moment.kiln_pillars",
+    "sounds": [
+      {
+        "name": "primordia:voyage/kiln_pillars",
+        "weight": 12
+      }
+    ]
+  },
+  "voyage.moment.kiln_column": {
+    "subtitle": "subtitles.primordia.voyage.moment.kiln_column",
+    "sounds": [
+      {
+        "name": "primordia:voyage/kiln_column",
+        "weight": 12
+      }
+    ]
+  },
+  "voyage.moment.galaxy_light": {
+    "subtitle": "subtitles.primordia.voyage.moment.galaxy_light",
+    "sounds": [
+      {
+        "name": "primordia:voyage/galaxy_light",
+        "weight": 12
+      }
+    ]
+  },
+  "voyage.moment.fifth_world": {
+    "subtitle": "subtitles.primordia.voyage.moment.fifth_world",
+    "sounds": [
+      {
+        "name": "primordia:voyage/fifth_world",
+        "weight": 12
+      }
+    ]
+  },
   "apex.ravager.idle": {
     "subtitle": "subtitles.primordia.apex.ravager.idle",
     "sounds": [

@@ -102,7 +102,7 @@ same everywhere, and so is everything about the Gloam. An empire with no `names`
 - **Alliance:** 16 spice as a gift, a quarter more at its posts, and its enemies cool toward you by 15.
 - **Each dawn** (`EmpirePolitics`) the empires' own meters drift by trait and chance; they ally at 70, go to war at
   the temperament's threshold, make peace after 6 days (2 with an Envoy empire beside them), and the winner of a war
-  between two that run posts takes one (never the last). The galaxy map's Empires button lists stances, posts and the news.
+  between two that run posts takes one (never the last). The galaxy map's **Empires and news** (Empires beside a star) lists stances, posts and the news.
 
 ## The galaxy's empires
 
@@ -221,6 +221,24 @@ empire's first line names how the town won Civilization (`first_won_*` in `empir
 | Demand | neutral, once in 7 days | two lots of spice if your stars, allies and wins outweigh theirs (-15), else -10 |
 | War, peace | war as at a Trade Post; peace for one of five offers (below) | war ends the pact and embassy; from three war parties beaten they may sue for peace on a call, with a sum, and cede the star or their nearest to it |
 
+### The card for a star
+
+A charted star of an empire you have met, and one only its own people live at, has a card over the galaxy map (`client/StarCard`): press
+**Win this star** beside it, or double-click the star from further out. The map goes on drawing the star; the view goes to its largest
+world. Trade hangs on their trading ship, Influence on their world and Force on their warships, each saying open, half open or shut and
+why. The three bars are along the bottom, and it opens on the one furthest along (`StarBars.leading`). A click picks a way, and a second
+one does what the gold button does: fly there, sell, make an offer, talk, or on to the worlds. A people's star has one bar. An empire's
+home star says that only Force wins it. What it says comes from `StarCards` in `Empires.chart`: also `TradeDay` and `InfluenceDay`, what the
+next dawn adds, `Route`, `Craves`, two ships of their yard (`Fleet`) and how many stars your town holds (`Stars`).
+
+**How it is introduced.** While a town holds fewer than 4 stars and has not set out to win one, the map has a gold light and "you could
+win this star" on the nearest charted one that Trade or Influence is at least half open to, or whose people are partly won
+(`StarFollow.chart`). Picking a way on a card sets the town's one goal of this kind (`StarFollow`, a mark in `EmpireRealms.Data`), and
+the light goes out. The first lot sold by hand under a pact says what it added.
+
+`core/voyage/StarCardPlan` places all its words, so `./gradlew starCardTests` can lay it out with the longest names at six sizes of window and
+fail if any leave their room or cross. `-Pshots=star` takes its pictures from the title screen, and the galaxy map's set has them too.
+
 ### Deals and demands (brief H)
 
 The numbers that are Spore's own are in `data/primordia/space_tuning.json`, read by `core/voyage/SpaceTuning`, at Spore's
@@ -303,7 +321,7 @@ chart a star, bring down Corsairs, meet an empire, or a **hunt** (below). A job 
 fails. Your home town offers three too, from the galaxy map at your home star; they never fail.
 
 **Hunts** (`core/galaxy/Clues`, `neoforge/voyage/Hunts`; Spore's star and planet clues). A hunt names no star. The
-empire gives two or three clues to the star and one to the planet, and the galaxy map's **Hunts** button (top left)
+empire gives two or three clues to the star and one to the planet, and the galaxy map's **Hunts** (top right, or top left beside a star)
 shows them and dims every light they rule out:
 
 | Clue | Reads |
@@ -408,6 +426,7 @@ for it ahead of a chain's step. A gold edge on the card, and a line on hover, sa
 | A friend and a Settled world | without a friend, an empire's jobs worth 6 standing or more, and your town's jobs to meet someone; without a Settled world, raising your own |
 | Four stars | Chart, your town's jobs to meet someone, raising your own world to Sheltered, and jobs worth 6 or more from an empire that is no ally |
 | The Kiln | Chart, your town's jobs to meet someone, jobs worth 6 or more from an empire that is no ally, and any Defend or Strike against the Gloam |
+| Five of the Gloam's worlds | Jobs worth 6 or more from an empire that is no ally, and any Defend or Strike against the Gloam |
 
 **Jobs from what is happening** (`Jobs.source`, `Jobs.offer`, `Jobs.over`). There is one list of jobs. A system whose events make work registers a
 `Source`: whenever an empire has a free place for a town, sources are asked before any job is drawn. `offer` puts one there at once, for a ship that is
@@ -567,8 +586,9 @@ Calls added: `welcome`, `friendly` and `alliance` (`Calls.Kind`), with their lin
 | Spore does | We do | Why it differs |
 | --- | --- | --- |
 | 3 interceptors rise when you reach a star of an empire hostile to or at war with you | the same, 3, in the star's space | one flight a visit for each town, however many of it come; the visit ends 5 seconds after its last ship leaves |
+| Allies' ships fight beside you | each takes one interceptor on itself, the oldest the oldest, and the rest go for the pilots | so an ally counts for one whoever flies best |
 | They leave when you are beaten, make peace or leave | the same | crippled ships are left alone |
-| A planet's own ships circle it, defend it, and one is rebuilt every 30 s | the same: 2 to 4 by the highest rank present (our numbers) | never more than 8 ships about one place; each town the planet fights meets a set of its own, by its own rank, and towns at peace share one that fights nobody |
+| A planet's own ships circle it, defend it, and one is rebuilt every 30 s | the same: 2, and 3 at stars past a level 4 drive's hop from home (our numbers) | never more than 8 ships about one place; each town the planet fights meets a set of its own, and towns at peace share one that fights nobody |
 | They fight those the empire is hostile to, or who shot first | the same | what one town did is never held against another there |
 | Attacking a planet calls 3 interceptors after 30 s | the same | one call a visit |
 | Merchants fly from planet to planet unarmed, and drop no money | the same, 5 minutes a trip and 1 on the ground (our numbers) | worked out from the seed and the clock, so everyone sees the same ship |
@@ -696,6 +716,12 @@ hail before can still be done, by the same acts and the same server checks; the 
   galaxy of 300 stars (0.49 of its radius in any), so the way to the Kiln is about 7 hops with 2 or 3 stops at their stars, 17 energy, and
   interceptors at each while at war. Spore's drives fail near the Grox the same way; the numbers are ours. Where the stars lie
   too thinly the hop is as long as it takes, so the Kiln can be reached in every galaxy. Picking it on the map plots the route.
+- **The stops** (`core/voyage/fight/StopRules`, `neoforge/voyage/GloamStops`), for a town at war with them. Three interceptors rise for one
+  pilot, one more for each other pilot of the town, 5 at most. While one flies within 64 blocks the drive charges at a fifth of its speed,
+  40 seconds for a plain one, and a hit still sets it back by half; one that is stopped or beaten doesn't hold it. Nothing fills the tank
+  but a base of the town's own. Every ally sends a ship for the trip, 5 at most whatever the pilot's badges, and one lost comes again after
+  the next dawn. Beaten, a stop stays clear for the town until dawn (`GloamStops.beaten`); with one of them taken whole, for three dawns
+  (`GloamStops.taken`, for boarding to call). Clear stops are kept in memory: a restart brings the interceptors back.
 - **The heart** is the inner half of it, with the Kiln in the middle. A drive below level 4 makes no hop further in there; any
   drive may leave, and home is free as ever. The level 5 drive hops 1.4 times as far there. This is the only gate to the
   Kiln: Waymarks' marks used to be one, and now pay DNA, a badge and a relic.
@@ -742,6 +768,13 @@ Kiln is given the Rift drive's licence at login (`Deeds.oldMarks`).
   later lights it for itself.
 - Someone who lit it once and is in another town now uses the hearth again, past the cordon, to light it for that town.
   The Starseed, the Kiln Fire and the Kindling's 42 charges are not given twice.
+- **The last goal** ends the stage: five different planets of stars in the Gloam's space woken with the Kindling by one town (`Kiln.woke`,
+  saved from v16 as `Woken`, by town, or by player for one with none). A world that slips afterwards still counts, and one two towns
+  both woke counts for each. When the charges a town's members who are online can draw on are fewer than the worlds left, every Living world there
+  counts, however it was raised (`Kindling.livingCount`), so a town that lit the Kiln can always finish. Every member who has come to
+  Voyage finishes the stage, at once or when they next log in (`Kiln.finish`). Lighting the Kiln used to end it: whoever had finished by then
+  has still. The Starseed, Kiln Fire, Kindler mark, Kindling and free passage come with the lighting. A town with free passage only from an
+  older world has not lit the hearth and holds no Kindling (`Kiln.kindled`): the Kiln is still its goal.
 
 - Play goes on afterwards: the tracker turns to worlds to wake, the Heart drive and the next pilot rank (`VoyageGuide.after`).
 

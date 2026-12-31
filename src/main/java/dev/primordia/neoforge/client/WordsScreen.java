@@ -40,6 +40,9 @@ abstract class WordsScreen extends PlaceScreen {
     /** How many rows of words stand under what is said. */
     private int below;
 
+    /** Room left of the gold button that what is said keeps clear of. */
+    double keep;
+
     WordsScreen(Component title) { super(title); }
 
     @Override
@@ -72,7 +75,7 @@ abstract class WordsScreen extends PlaceScreen {
 
     /** @param more words that stand under what is said, such as where to do what is chosen */
     void lay(List<FinePress> words, List<FinePress> right, @Nullable FinePress gold, List<Said> says, List<FinePress> more) {
-        double beside = w - EDGE - (gold == null ? 0 : gold.wide() + 14), until = w - EDGE;
+        double beside = w - EDGE - (gold == null ? 0 : gold.wide() + 14) - keep, until = w - EDGE;
         List<Said> all = new ArrayList<>();
         for (Said s : says) for (String l : lines(s.text(), beside - EDGE)) all.add(new Said(l, s.colour()));
         does = all;

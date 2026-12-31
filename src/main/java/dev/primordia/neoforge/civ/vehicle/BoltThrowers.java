@@ -2,6 +2,7 @@ package dev.primordia.neoforge.civ.vehicle;
 
 import dev.primordia.core.civ.vehicle.SiegeHooks;
 import dev.primordia.core.companion.ChampionRules;
+import dev.primordia.neoforge.civ.war.Machines;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.entity.Champion;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -69,6 +70,7 @@ public final class BoltThrowers {
             Optional<LivingEntity> t = target(level, v, by, from);
             if (t.isEmpty()) continue;
             if (!Sieges.inParty(level, v)) return false;
+            Machines.aimed(t.get()); // whoever can takes cover, and the bolt finds nobody there
             Vec3 way = t.get().getBoundingBox().getCenter().subtract(from);
             var seen = Vehicles.missile(level, from, Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState(), new Vec3(0.1, 0.1, 1.1), way);
             bolts.get().add(new Bolt(level, seen, by, t.get(), from, false));
@@ -96,7 +98,7 @@ public final class BoltThrowers {
         double r = SiegeHooks.BOLT_RANGE * (1 + v.skill().sight());
         Vec3 look = by.getLookAngle(), eye = by.getEyePosition();
         return level.getEntitiesOfClass(LivingEntity.class, v.getBoundingBox().inflate(r, 48, r), e -> {
-            if (e == v || !Sieges.boltFoe(level, v.town(), by, e)) return false;
+            if (e == v || Machines.inCover(e) || !Sieges.boltFoe(level, v.town(), by, e)) return false;
             Vec3 at = e.getBoundingBox().getCenter(), d = at.subtract(eye);
             double dx = e.getX() - v.getX(), dz = e.getZ() - v.getZ();
             return dx * dx + dz * dz <= r * r && (!(by instanceof Player) || SiegeHooks.inLook(d.x, d.y, d.z, look.x, look.y, look.z))
@@ -118,7 +120,7 @@ public final class BoltThrowers {
             }
             // A champion takes no harm from a vehicle, only notice of who shot.
             if (b.at instanceof CreatureEntity c && Champion.could(c) != ChampionRules.Kind.NONE) c.champion().shotByVehicle(b.by);
-            else if (b.at.isAlive()) b.at.hurt(new DamageSource(b.level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.ARROW),
+            else if (b.at.isAlive() && !Machines.inCover(b.at)) b.at.hurt(new DamageSource(b.level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.ARROW),
                     b.seen, b.by, b.from), (float) SiegeHooks.BOLT_DAMAGE);
             b.level.playSound(null, b.at.blockPosition(), PrimordiaSounds.LAUNCHER_HIT.get(), SoundSource.NEUTRAL, 0.7f, 1.3f);
             if (b.seen != null) b.seen.discard();

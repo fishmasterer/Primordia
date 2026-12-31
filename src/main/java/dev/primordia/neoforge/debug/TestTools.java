@@ -265,6 +265,8 @@ public final class TestTools {
                         .then(Commands.literal("works").executes(act((p, c) -> mark(p, StringArgumentType.getString(c, "system"), IntegerArgumentType.getInteger(c, "step"), false))))
                         .then(Commands.literal("broken").executes(act((p, c) -> mark(p, StringArgumentType.getString(c, "system"), IntegerArgumentType.getInteger(c, "step"), true)))))))
                 .then(Commands.literal("herd").executes(act((p, c) -> EarlyTests.herd(p))))
+                .then(Commands.literal("badges").executes(act((p, c) -> EarlyTests.badges(p, 0))))
+                .then(Commands.literal("finds").executes(act((p, c) -> EarlyTests.finds(p))))
                 .then(Commands.literal("egg").executes(act((p, c) -> EarlyTests.egg(p, false)))
                         .then(Commands.literal("lightning").executes(act((p, c) -> EarlyTests.egg(p, true)))))
                 .then(word("find", s -> EarlyTests.FINDS, EarlyTests::find))

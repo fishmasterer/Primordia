@@ -593,7 +593,7 @@ public final class ColonyThreats {
             double turn = Math.PI * 2 * i / kinds.size() + level.random.nextDouble() * 0.5, way = 40;
             Voids.CorsairEntity c = Voids.CORSAIR.get().create(level);
             if (c == null) continue;
-            c.step = RankScale.step(rank);
+            c.step = Voids.strength(level, net.minecraft.world.phys.Vec3.atCenterOf(core), null);
             c.fly(gloam, kinds.get(i), r);
             c.raiding = true;
             c.moveTo(core.getX() + Math.cos(turn) * way, Math.min(core.getY() + 24, level.getMaxBuildHeight() - 12), core.getZ() + Math.sin(turn) * way, 0, 0);

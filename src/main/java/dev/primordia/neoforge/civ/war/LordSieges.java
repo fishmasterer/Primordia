@@ -159,7 +159,8 @@ public final class LordSieges {
 
     /**
      * Whether a lord of {@code home} may besiege a city their side is at war with: one players hold only while that war goes on, not a rival side's last,
-     * nor one that somebody else besieges, and only while their own side holds few enough ({@link LordSiegeRules#most}).
+     * nor one that somebody else besieges, and only while their own side holds few enough ({@link LordSiegeRules#most}). From each other they take cities
+     * only as far as rival nations round a town may grow ({@link dev.primordia.core.civ.rival.RivalGrowth}).
      */
     static boolean may(MinecraftServer server, RivalCity home, RivalCity c) {
         Long lifted = LIFTED.get().get(new Lifted(c.id(), RealmWars.side(server, home.id())));
@@ -169,6 +170,7 @@ public final class LordSieges {
         if (on(server, c.id()).filter(x -> !RealmWars.side(server, x.by()).equals(RealmWars.side(server, home.id()))).isPresent()) return false;
         if (c.castle()) return true; // it is nobody's last city, and makes no side bigger
         RivalCityData data = RivalCityData.get(server);
+        if (!data.conquest(c.id()) && RivalActs.holder(server, c.id()).isEmpty() && RivalActs.yours(server, home.id()) > 0 && !RivalActs.mayTake(server, home.id(), c.id())) return false;
         int cities = (int) data.all().stream().filter(x -> data.onMap(x) && x.dim().equals(c.dim()) && data.conquest(x.id()) == data.conquest(c.id())).count();
         // A town's only city may fall: the town itself remains.
         return (RivalActs.holder(server, c.id()).isPresent() || Roamers.realm(server, c.id()).size() > 1) && Roamers.realm(server, home.id()).size() < LordSiegeRules.most(cities);

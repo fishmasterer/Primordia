@@ -354,6 +354,7 @@ public final class Climates {
         Tinting.showAll(server, w.planet);
         tell(server, w.planet, rose ? Notify.Tone.NEWS : Notify.Tone.DANGER, rose ? "voyage.climate.rose" : "voyage.climate.fell", name(w.planet), now.title, now.gives);
         if (!rose) return;
+        VoyageMoments.rose(server, w.planet, now);
         for (UUID u : settlers(server, w.planet)) {
             ServerPlayer p = server.getPlayerList().getPlayer(u);
             if (p == null) continue;

@@ -9,6 +9,8 @@ import dev.primordia.neoforge.voyage.people.PeopleStars;
 import dev.primordia.neoforge.voyage.people.PlanetPeoples;
 import dev.primordia.neoforge.voyage.people.PlanetPeoplesData;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -27,9 +29,21 @@ public final class StarCards {
 
     /** The bars with an empire the town has met. Trade is -1 without a pact, and Home while its star isn't on the map. */
     static void empire(MinecraftServer server, Map<Integer, Charting.State> known, UUID town, String id, CompoundTag e) {
-        e.putInt("Trade", EmpireHails.pact(server, town, id) ? EmpireDeals.bar(server, town, id) : -1);
+        boolean pact = EmpireHails.pact(server, town, id);
+        e.putInt("Trade", pact ? EmpireDeals.bar(server, town, id) : -1);
+        var route = EmpireDeals.route(server, town, id);
+        e.putBoolean("Route", route.isPresent());
+        e.putInt("TradeDay", (int) Math.round(StarBars.dawn(route, EmpireDeals.jumps(server, id))));
+        e.putInt("InfluenceDay", (int) Math.round(StarBars.alliedDay(StarInfluence.gifts(server, id))));
         e.putInt("Influence", (int) StarInfluence.value(server, town, id));
         e.putBoolean("Gave", StarInfluence.gave(server, town, id));
+        Empires.get(id).ifPresent(of -> {
+            e.putString("Craves", of.craves());
+            ListTag fleet = new ListTag(); // the largest of its yard, and the smallest
+            var yard = EmpireYards.offers(server, id, of);
+            for (int i : new int[]{yard.size() - 1, 0}) fleet.add(StringTag.valueOf(yard.get(i).encode()));
+            e.put("Fleet", fleet);
+        });
         EmpireGen.Realm r = EmpireRealms.realms(server).get(id);
         e.putInt("Home", r == null || !known.containsKey(r.home()) ? -1 : r.home());
     }
@@ -38,6 +52,7 @@ public final class StarCards {
     static void rest(ServerPlayer p, CompoundTag t) {
         MinecraftServer server = p.server;
         t.putInt("Ships", ships(p));
+        t.putInt("Stars", Voyage.town(p).map(own -> SpaceGoals.stars(server, own.id()).size()).orElse(0));
         String team = PlanetPeoples.team(server, p.getUUID());
         CompoundTag force = new CompoundTag(), people = new CompoundTag();
         Map<Integer, int[]> cities = new HashMap<>(); // beaten and all, of every world at the star
@@ -55,6 +70,7 @@ public final class StarCards {
         cities.forEach((star, n) -> { if (n[0] > 0) force.putInt("" + star, StarBars.cities(n[0], n[1])); });
         t.put("Force", force);
         t.put("People", people);
+        Voyage.town(p).ifPresent(own -> StarFollow.chart(p, own.id(), known, people, t));
     }
 
     /** The one number for a player's ships: their own, the allies' that fly with it, and teammates flying at the same star. */

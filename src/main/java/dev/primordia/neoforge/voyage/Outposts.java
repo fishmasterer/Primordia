@@ -33,7 +33,6 @@ import dev.primordia.neoforge.work.Blueprints;
 import dev.primordia.neoforge.work.Building;
 import dev.primordia.neoforge.work.WorkData;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -208,9 +207,6 @@ public final class Outposts {
         homeIn(p, level, pos);
         o = PlanetNests.firstColonists(level, o);
         colonists(level, o, p);
-        level.playSound(null, pos, PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.BLOCKS, 0.9f, 1.1f);
-        level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 50, 2, 1, 2, 0.05);
-        Notify.title(p, Notify.text("voyage.outpost.founded_title", planet.getValue().name()), Notify.text("voyage.outpost.founded_sub"));
         Notify.chatAll(p.server, RivalCities.members(p.server, t), Notify.Tone.NEWS, "voyage.outpost.founded", p.getName().getString(),
                 t.name(), planet.getValue().name(), words(sends(p.server, o)));
         p.awardRecipesByKey(Terraform.RECIPES); // a colony teaches the climate devices
@@ -224,6 +220,8 @@ public final class Outposts {
             if (p.server.getPlayerList().getPlayer(u) instanceof ServerPlayer q)
                 NeoForge.EVENT_BUS.post(new dev.primordia.api.event.DeedEvent(q, dev.primordia.api.event.DeedEvent.COLONY_FOUNDED, o.planet()));
         if (first) Notify.chatAll(p.server, RivalCities.members(p.server, t), Notify.Tone.NEWS, "voyage.outpost.hauler");
+        Notify.bar(p, Notify.Tone.NOTE, "voyage.outpost.founded_sub");
+        VoyageMoments.founded(p, t, o, planet.getValue().name(), first);
         return Optional.empty();
     }
 
@@ -796,6 +794,10 @@ public final class Outposts {
 
     public static boolean forTestsLink(MinecraftServer server, Outpost o, String to) {
         return CargoLinks.link(server, o, to);
+    }
+
+    public static Optional<ColonyRules.Refusal> forTestsRefusal(ServerPlayer p, ServerLevel level, BlockPos pos) {
+        return refusal(p, level, pos);
     }
 
     public static void forTestsUse(ServerPlayer p, ServerLevel level, BlockPos pos) {

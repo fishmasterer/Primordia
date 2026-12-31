@@ -431,6 +431,16 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_headquarters} (HeadquartersData): where each empire's station stands. */
+    public static final Migrations<CompoundTag> HEADQUARTERS = Versioned.nbt("headquarters")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** Chunk attachment {@code primordia:station_chunk}: which version of a station's model is laid in a chunk of the Deep. */
+    public static final Migrations<Dynamic<?>> STATION_CHUNK = Versioned.dynamic("station_chunk")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_wild_events} (WildEventData): cooldowns by area and kind, events in progress, Starfall Shards. */
     public static final Migrations<CompoundTag> WILD_EVENTS = Versioned.nbt("wild_events")
             .step(0, Versioned.introduced())
@@ -563,6 +573,7 @@ public final class SaveFormats {
             .step(12, SaveFormats::voyageOldMarks)
             .step(13, SaveFormats::voyageLedger)
             .step(14, SaveFormats::voyageKilnTowns)
+            .step(15, SaveFormats::voyageWoken)
             .build();
 
     /** Chunk attachment {@code primordia:painted_biomes} (Tinting): the biomes a ship painted, by cells four blocks square. */
@@ -709,6 +720,14 @@ public final class SaveFormats {
         CompoundTag kiln = in.getCompound("Kiln");
         if (!kiln.contains("Lit")) kiln.put("Lit", new net.minecraft.nbt.ListTag());
         if (!kiln.contains("EveryTown")) kiln.putBoolean("EveryTown", lit);
+        in.put("Kiln", kiln);
+        return in;
+    }
+
+    /** v16 (the last goal): the {@code Kiln} keeps the Gloam's worlds each town has {@code Woken}. None were written down before, and whoever had finished the stage has. */
+    static CompoundTag voyageWoken(CompoundTag in) {
+        CompoundTag kiln = in.getCompound("Kiln");
+        if (!kiln.contains("Woken")) kiln.put("Woken", new CompoundTag());
         in.put("Kiln", kiln);
         return in;
     }
@@ -905,11 +924,21 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> RIVAL_ACTS = Versioned.nbt("rival_acts")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::rivalMinds)
+            .step(2, SaveFormats::rivalPlans)
             .build();
 
     /** v2 (rival cities choose whom to go for): {@code Minds}, the side each went for last and its nemesis. Nobody has one until the next dawn. */
     static CompoundTag rivalMinds(CompoundTag in) {
         in.put("Minds", new CompoundTag());
+        return in;
+    }
+
+    /** v3 (moves are chosen days ahead, and cities shore up): {@code Shores} and {@code Plans}, none yet. {@code Old} says that towns which hold a city by now need no introduction to them. */
+    static CompoundTag rivalPlans(CompoundTag in) {
+        CompoundTag plans = new CompoundTag();
+        plans.putBoolean("Old", true);
+        in.put("Plans", plans);
+        in.put("Shores", new CompoundTag());
         return in;
     }
 
@@ -1228,6 +1257,9 @@ public final class SaveFormats {
             .step(3, SaveFormats::heroTalents)
             // v5 (hearts): optional {@code Heart} of each: what they care for and how they feel. One without it gets theirs by their id ({@code Hero}).
             .step(4, tag -> tag)
+            // v6 (sent to a city): a {@code Duty} may be {@code trade}, {@code perform} or {@code keep}. An older world has none, so the step changes nothing: it
+            // warns an older release, which would take such a hero for one it can't read.
+            .step(5, tag -> tag)
             .build();
 
     /** World data {@code primordia_skills} (SkillsData): what each player has learnt. */

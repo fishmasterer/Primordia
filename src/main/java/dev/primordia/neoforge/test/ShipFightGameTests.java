@@ -5,6 +5,7 @@ import dev.primordia.core.voyage.fight.AimRules;
 import dev.primordia.core.voyage.fight.FoeState;
 import dev.primordia.core.voyage.ship.PowerSystem;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.voyage.FightLessons;
 import dev.primordia.neoforge.voyage.Marks;
 import dev.primordia.neoforge.voyage.ShipHitBox;
 import dev.primordia.neoforge.voyage.Strikes;
@@ -70,8 +71,60 @@ public final class ShipFightGameTests {
             for (var s : PowerSystem.values()) while (c.knocked(s) > 0) c.forTestsMendKnocks();
             Marks.forTestsPress(rig.p);
             helper.assertTrue(told(rig, c).aim() == AimRules.Aim.ENGINES.ordinal(), "One press of the mark key aims at its engines");
-            for (int i = 0; i < 4 && !c.adrift(); i++) shoot(rig, c, 0);
+            for (int i = 0; i < 20 && !c.adrift(); i++) shoot(rig, c, 0);
             helper.assertTrue(c.adrift() && c.isAlive() && told(rig, c).state() == FoeState.ADRIFT.ordinal(), "Its engines out and its shield empty, it is disabled");
+        } finally {
+            c.discard();
+            rig.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** A gunner's mark is their own: the pilot's stays where it was, and each aims at their own ship. */
+    @GameTest(template = "floor", batch = "ship_fight_gunner", timeoutTicks = 100, skyAccess = true)
+    public static void aGunnerKeepsAMarkOfTheirOwn(GameTestHelper helper) {
+        var rig = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart(ShipPart.PULSE_CANNON).with(ShipPart.CABIN));
+        var a = Voids.forTestsCorsair(rig.level, rig.ship.blockPosition().offset(0, 3, 24));
+        var b = Voids.forTestsCorsair(rig.level, rig.ship.blockPosition().offset(24, 3, 0));
+        try {
+            var gunner = TestPlayers.mock(helper);
+            helper.assertTrue(gunner.startRiding(rig.ship, true) && rig.ship.seatOf(gunner) == dev.primordia.core.voyage.BeltRules.GUNNER, "At the guns");
+            Marks.forTestsSet(rig.ship, a, AimRules.Aim.HULL);
+            helper.assertTrue(Marks.aimOf(gunner, a) == AimRules.Aim.HULL, "They share the pilot's mark at first");
+            rig.ship.positionRider(gunner);
+            gunner.lookAt(EntityAnchorArgument.Anchor.EYES, b.getBoundingBox().getCenter());
+            Marks.forTestsPress(gunner);
+            Marks.forTestsPress(gunner);
+            helper.assertTrue(Marks.aimOf(gunner, b) == AimRules.Aim.ENGINES, "Their own mark, aimed at its engines");
+            helper.assertTrue(Marks.of(rig.ship).filter(m -> m.target().equals(a.getUUID()) && m.aim() == AimRules.Aim.HULL).isPresent() && Marks.aimOf(rig.p, b) == AimRules.Aim.HULL, "The pilot's stays");
+            helper.assertTrue(Marks.markedBy(rig.level, b).contains(gunner) && !Marks.markedBy(rig.level, b).contains(rig.p), "And terms are the gunner's to hear");
+            gunner.stopRiding();
+            helper.assertTrue(!Marks.markedBy(rig.level, b).contains(gunner), "Off the ship, their mark is gone");
+        } finally {
+            a.discard();
+            b.discard();
+            rig.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** What a fight asks of a pilot is said once, when it first matters, and so is what came of it. */
+    @GameTest(template = "floor", batch = "ship_fight_lessons", timeoutTicks = 100, skyAccess = true)
+    public static void aFightTeachesAsItGoes(GameTestHelper helper) {
+        var rig = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart(ShipPart.PULSE_CANNON, ShipPart.BEAM, ShipPart.STATIC_LANCE));
+        var c = Voids.forTestsCorsair(rig.level, rig.ship.blockPosition().offset(0, 3, 20));
+        try {
+            var B = FightLessons.Lesson.BEAM;
+            var L = FightLessons.Lesson.LANCE;
+            Strikes.forTestsHit(rig.p, rig.ship, c, 1);
+            helper.assertTrue(FightLessons.forTestsKnows(rig.p, B, false) && !FightLessons.forTestsKnows(rig.p, B, true) && !FightLessons.forTestsKnows(rig.p, L, false), "A cannon on a shield, with a Beam aboard: use the Beam");
+            Voids.forTestsEmptyShield(c);
+            c.forTestsHit();
+            c.invulnerableTime = 0;
+            Strikes.forTestsHit(rig.p, rig.ship, c, 1);
+            helper.assertTrue(FightLessons.forTestsKnows(rig.p, L, false) && !FightLessons.forTestsKnows(rig.p, L, true), "Its shield down, with a lance aboard: aim at its engines");
+            Voids.forTestsWearEngines(c);
+            helper.assertTrue(Voids.forTestsAdrift(c, rig.p) && FightLessons.forTestsKnows(rig.p, L, true), "Stopped, they hear what it did");
         } finally {
             c.discard();
             rig.cleanUp();
