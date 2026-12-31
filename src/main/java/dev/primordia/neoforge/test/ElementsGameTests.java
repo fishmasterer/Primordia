@@ -316,14 +316,16 @@ public final class ElementsGameTests {
         pet.setOrder(dev.primordia.core.companion.Order.FOLLOW);
         helper.onEachTick(owner::doTick);
         double[] last = {0};
+        boolean[] up = {false}; // its time ran out
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(pet.onGround() && !pet.isInWater(), "It stands ashore"))
                 .thenExecuteAfter(25, () -> {
                     dunk(helper, pet);
                     pet.elements().clock(last[0] = 0.8);
                 })
-                .thenExecuteFor(110, () -> {
-                    if (pet.elements().waits()) return;
+                // Each time it climbs out it is put back, for as long as it takes: left on the bank it would rest, and never tire.
+                .thenExecuteFor(250, () -> {
+                    if (up[0] |= pet.elements().waits()) return;
                     if (pet.onGround() && !pet.isInWater()) { // it climbed out by itself, where it may rest: in again
                         dunk(helper, pet);
                         pet.elements().clock(last[0]);
@@ -331,7 +333,7 @@ public final class ElementsGameTests {
                     helper.assertTrue(pet.elements().clock() >= last[0], "Afloat, it gets no time back: " + pet.elements().clock() + " after " + last[0] + ", at " + helper.relativeVec(pet.position()) + (pet.onGround() ? " on the ground" : ""));
                     last[0] = pet.elements().clock();
                 })
-                .thenWaitUntil(() -> helper.assertTrue(pet.elements().waits(), "Its time is up, so it waits: " + pet.elements().clock()))
+                .thenWaitUntil(() -> helper.assertTrue(up[0], "Its time is up, so it waits: " + pet.elements().clock()))
                 .thenWaitUntil(() -> helper.assertTrue(!pet.isInWater() && pet.onGround(), "Ashore"))
                 .thenSucceed();
     }
