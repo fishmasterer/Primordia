@@ -280,7 +280,7 @@ public final class Tactics {
         c.swing(InteractionHand.MAIN_HAND, true);
         charging = new Blow(c, foe, breaks ? TribeTactics.BROKEN : blow, breaks);
         try {
-            c.doHurtTarget(foe);
+            TribeBlows.charge(c, foe, breaks, () -> c.doHurtTarget(foe));
         } finally {
             charging = null;
         }
@@ -311,10 +311,16 @@ public final class Tactics {
         }
 
         @Override
-        public void start() { repath = 0; }
+        public void start() {
+            repath = 0;
+            c.setAggressive(true); // it is seen to stand ready
+        }
 
         @Override
-        public void stop() { c.getNavigation().stop(); }
+        public void stop() {
+            c.setAggressive(false);
+            c.getNavigation().stop();
+        }
 
         @Override
         public void tick() {
@@ -449,10 +455,16 @@ public final class Tactics {
         }
 
         @Override
-        public void start() { repath = 0; }
+        public void start() {
+            repath = 0;
+            c.setAggressive(true); // it is seen to stand ready
+        }
 
         @Override
-        public void stop() { c.getNavigation().stop(); }
+        public void stop() {
+            c.setAggressive(false);
+            c.getNavigation().stop();
+        }
 
         @Override
         public void tick() {

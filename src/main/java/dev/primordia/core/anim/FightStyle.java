@@ -330,6 +330,20 @@ public enum FightStyle {
         return new Kit(strikes.getFirst(), List.copyOf(strikes), List.of(), 0.9 + 0.05 * tier, tier >= GRAND, FightAccent.NONE);
     }
 
+    /** How well a tribe's people fight, of 1 to 6: they know every blow but the great ones. */
+    private static final int TRIBE_TIER = 3;
+
+    /**
+     * How one of a tribe's people fights: with the weapon it holds, or else with the parts it has. A tool is swung by the arms, or by the
+     * head of a body that carries it in its jaws, which stay shut.
+     */
+    public static Kit of(dev.primordia.core.genome.Genome body, @Nullable dev.primordia.core.tribe.Weapon held) {
+        Kit own = of(body, TRIBE_TIER, null);
+        if (held == null) return own;
+        FightStyle with = body.parts().stream().anyMatch(p -> grown(p.partId()) == BLADE) ? BLADE : held == dev.primordia.core.tribe.Weapon.SPEAR ? HORN : TUSK;
+        return new Kit(with, List.of(with), List.of(), own.bold(), false, own.accent());
+    }
+
     /** What a body fights with first, of all it has. */
     private static final List<FightStyle> OWN = List.of(BLADE, HORN, TUSK, CLUB, HACKLE, CREST, JAWS, HUMP, BITE);
 

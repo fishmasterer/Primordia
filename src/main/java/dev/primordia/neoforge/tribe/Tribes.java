@@ -76,6 +76,7 @@ public final class Tribes {
         SongMatches.register();
         NightProwlers.register();
         DuskRitual.register();
+        TribeGiants.register();
         KinStories.register();
         TribeView.register();
         TribeMove.register();

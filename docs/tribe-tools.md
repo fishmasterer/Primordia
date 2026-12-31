@@ -57,6 +57,11 @@ Rules: `core/tribe/TribeTactics`; who stands and runs where: `neoforge/tribe/Tac
   the Totem behind them, they charge, and form up again 15 s later.
 - Raiders spread out: each one already on a member makes it count as 5 blocks further off.
 
+- **How it looks.** In a fight a tribe's people, raiders and rival guards make the colosseum's blows with the parts they have
+  (`FightStyle.of(body, weapon)`): horns thrust, tail clubs whirl, jaws snap. One who holds a club, an axe or a spear swings that,
+  with its arms or, without any, with its head. Out of a fight they move as ever. A hit shoves whom it lands on and holds both still
+  for 2 or 3 ticks (`TribeBlows`); it is only drawn, so it changes no fight. Players within 48 blocks are sent one small message a blow.
+
 ## Guards and healers in a fight
 
 - The guard's shield (Watch Post) gives 4 armour. The alarm's Hold puts everyone in a line 5 blocks before the Totem

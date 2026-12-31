@@ -603,7 +603,7 @@ public final class JournalGuide {
             new Page("giants", "Giants", List.of(
                     "From level 2, a giant of a local species now and then wanders in. You feel it first: heavy footfalls, a tremor, and wild creatures running from it.",
                     "A giant roams for a few days and hits hard. It never notices a sneaking player, and players Allied with its species may walk beside it.",
-                    "Fill its stagger bar to knock it down. Felled, it leaves DNA, a part sample and bones.",
+                    "Fill its stagger bar to knock it down. Felled, it leaves DNA, a part sample and bones, and its meat makes your tribe's next dusk feast a great one. Or play to it and lead it home: raiders turn back that night. It leaves at dawn.",
                     "Giants come back in the Civilization stage and go for vehicles too. A vehicle with a horn, drum, harp or stage can charm one: for 90 seconds it follows you, spares your town and breaks the gates of a city you besiege.",
                     "In open sea, a Drifting Giant swims a slow loop and harms nobody who lets it be. Hurt it, and its tail sends out a wave: dash through it. It won't follow you out of the water, but then the fight is over.",
                     "In high caves, a Burrowing Giant sinks into the floor and comes up elsewhere. At half health it does so under whoever stays far off: when the ground shakes, step aside. A floor somebody laid stops it, but it shakes you off.")),

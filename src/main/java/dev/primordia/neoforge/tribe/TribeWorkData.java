@@ -47,6 +47,16 @@ public final class TribeWorkData extends SavedData {
         return work.computeIfAbsent(t.id(), id -> TribeWork.fresh(id, t.copy().diet()));
     }
 
+    /** Tribes with a giant's meat waiting for their next dusk feast ({@link TribeGiants#felled}). */
+    private final java.util.Set<UUID> greatFeast = new java.util.HashSet<>();
+
+    public boolean greatFeast(UUID tribe) { return greatFeast.contains(tribe); }
+
+    /** Sets or takes away the great feast. The tribe has an entry here from its first work on. */
+    public void greatFeast(UUID tribe, boolean waits) {
+        if (waits ? greatFeast.add(tribe) : greatFeast.remove(tribe)) setDirty();
+    }
+
     public void put(TribeWork w) {
         work.put(w.tribe(), w);
         setDirty();
@@ -90,6 +100,7 @@ public final class TribeWorkData extends SavedData {
             for (String j : w.savedJobOrder()) jobOrder.add(net.minecraft.nbt.StringTag.valueOf(j));
             c.put("JobOrder", jobOrder);
             if (!w.gear().equals(dev.primordia.core.tribe.TribeGear.NONE)) c.put("Gear", writeGear(w.gear()));
+            if (greatFeast.contains(w.tribe())) c.putBoolean("GreatFeast", true);
             list.add(c);
         }
         tag.put("Work", list);
@@ -123,6 +134,7 @@ public final class TribeWorkData extends SavedData {
             for (Tag j : c.getList("JobOrder", Tag.TAG_STRING)) jobOrder.add(j.getAsString());
             d.work.put(c.getUUID("Tribe"), new TribeWork(c.getUUID("Tribe"), targets, TribeOrder.parse(c.getString("Order")), huts,
                     c.getString("StartTool"), c.getBoolean("Auto"), locked, pins, jobOrder, readGear(c.getCompound("Gear"))));
+            if (c.getBoolean("GreatFeast")) d.greatFeast.add(c.getUUID("Tribe"));
             if (!c.contains("StartTool")) d.noStartTool.add(c.getUUID("Tribe"));
         }
         return d;

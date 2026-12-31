@@ -427,6 +427,9 @@ public final class HomeFindWork {
         if (e.kind == Kind.BONE_HEAP) HomeHeaps.felled(e, c, p);
     }
 
+    /** Whether this creature belongs to a find, as a guard or a heap's giant. */
+    public static boolean keeps(CreatureEntity c) { return encounterOf(c) != null; }
+
     /** Whether felling a heap's giant pays its 150 DNA: a player gets one of the heap's two ways, whichever comes first. */
     public static boolean giantPays(ServerPlayer p, CreatureEntity giant) {
         Encounter e = encounterOf(giant);

@@ -1,5 +1,7 @@
 package dev.primordia.core;
 
+import dev.primordia.core.anim.FightStyle;
+import dev.primordia.core.battle.Impact;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.sim.Roles;
@@ -10,10 +12,14 @@ import dev.primordia.core.tribe.RoleAssignment;
 import dev.primordia.core.tribe.RoleAssignment.Member;
 import dev.primordia.core.tribe.RoleAssignment.Unlocks;
 import dev.primordia.core.tribe.RoleSkills;
+import dev.primordia.core.civ.vehicle.GiantCharm;
+import dev.primordia.core.tribe.TribeGiantRules;
+import dev.primordia.core.tribe.TribeLifeRules;
 import dev.primordia.core.tribe.TribeOrder;
 import dev.primordia.core.tribe.TribeTactics;
 import dev.primordia.core.tribe.TribeWork;
 import dev.primordia.core.tribe.TribeWorkRules;
+import dev.primordia.core.tribe.Weapon;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +32,7 @@ public final class TribeWorkTests {
 
     public static void main(String[] args) {
         skills();
+        giants();
         unlocks();
         assignment();
         orders();
@@ -34,8 +41,23 @@ public final class TribeWorkTests {
         huts();
         rooms();
         tactics();
+        blows();
         System.out.println("Tribe work tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** Giants by a camp: the way round it, the song and the morning. */
+    static void giants() {
+        double b = TribeGiantRules.BERTH;
+        check("a giant may pass a camp at a distance, not through it", TribeGiantRules.clear(-100, b + 1, 100, b + 1) && !TribeGiantRules.clear(-100, 10, 100, 10));
+        check("nor end its walk there", !TribeGiantRules.clear(100, 0, 20, 0) && !TribeGiantRules.clear(20, 0, 20, 0));
+        check("one that is there already may only walk off", TribeGiantRules.clear(20, 0, 50, 5) && !TribeGiantRules.clear(20, 0, -90, 0));
+        check("a chief alone needs four songs, one with a full band two", 4 * TribeGiantRules.song(0) >= GiantCharm.NEEDED && 3 * TribeGiantRules.song(0) < GiantCharm.NEEDED
+                && 2 * TribeGiantRules.song(3) >= GiantCharm.NEEDED && TribeGiantRules.song(9) == TribeGiantRules.song(3));
+        long m = TribeGiantRules.morning(24_000 * 3 + 18_000);
+        check("a guest stays the night and goes in the morning", m == 24_000 * 3 + TribeLifeRules.NIGHT_TO && !TribeGiantRules.leaves(m - 1, m) && TribeGiantRules.leaves(m, m));
+        check("one that comes at dawn stays the next night too", TribeGiantRules.morning(24_000 * 3 + 23_500) == 24_000 * 4 + TribeLifeRules.NIGHT_TO);
+        check("a clock turned back doesn't keep it", TribeGiantRules.leaves(0, m));
     }
 
     /** Charge and Hold: what a line does to a charge, who goes for whom, and how a raid fights. */
@@ -65,6 +87,31 @@ public final class TribeWorkTests {
                 && TribeTactics.raid(false, 2, true, 0) == TribeTactics.Raid.CHARGE && TribeTactics.raid(false, 6, false, 0) == TribeTactics.Raid.CHARGE);
         check("old saves: Rally is Follow and Defend is Hold", TribeOrder.parse("RALLY") == TribeOrder.FOLLOW && TribeOrder.parse("DEFEND") == TribeOrder.HOLD);
         for (TribeOrder o : TribeOrder.values()) check(o + " is read back as it was saved", TribeOrder.parse(o.saved()) == o);
+    }
+
+    /** What a tribe's people fight with, and how hard their blows look. */
+    static void blows() {
+        Genome horned = null, armed = null, plain = null;
+        for (long world = 3; world < 40; world++) for (int row = 0; row < WildSheet.BIOMES.length; row++) {
+            Genome g = RealParts.species(world, row, 0);
+            FightStyle s = FightStyle.of(g, null).stance();
+            if (s == FightStyle.HORN && horned == null) horned = g;
+            if (s == FightStyle.BLADE && armed == null) armed = g;
+            if (s == FightStyle.JAWS && plain == null) plain = g;
+        }
+        check("there are bodies with horns, arms and jaws to try", horned != null && armed != null && plain != null);
+        if (horned == null || armed == null || plain == null) return;
+        check("horns thrust, and a tail or jaws fight with themselves", FightStyle.of(horned, null).strikes().contains(FightStyle.HORN) && FightStyle.of(plain, null).stance() == FightStyle.JAWS);
+        for (Weapon w : Weapon.values()) {
+            check("arms swing a " + w.id(), FightStyle.of(armed, w).strikes().equals(List.of(FightStyle.BLADE)));
+            check("a body without arms swings a " + w.id() + " with its head, not its jaws", FightStyle.of(plain, w).strikes().equals(List.of(w == Weapon.SPEAR ? FightStyle.HORN : FightStyle.TUSK)));
+        }
+        check("a tribe's people don't know the great blows", !FightStyle.of(armed, Weapon.AXE).grand() && !FightStyle.of(horned, null).grand());
+        Impact light = Impact.of(Impact.Kind.HIT, 0.03, 1), hard = Impact.of(Impact.Kind.HIT, 0.3, 1), charge = Impact.of(Impact.Kind.CHARGED, 0, 1);
+        check("a hard blow throws further and holds longer than a light one", hard.shove() > light.shove() && hard.hold() > light.hold() && hard.heavy() && !light.heavy());
+        check("a bigger striker throws further, never further than a charge", Impact.of(Impact.Kind.HIT, 0.1, 4).shove() > Impact.of(Impact.Kind.HIT, 0.1, 0.25).shove()
+                && Impact.of(Impact.Kind.HIT, 5, 100).shove() <= charge.shove() && charge.hold() <= 3);
+        check("a shot stops nobody", Impact.of(Impact.Kind.SHOT, 0.5, 1).hold() == 0);
     }
 
     static void rooms() {

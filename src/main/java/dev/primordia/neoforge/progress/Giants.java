@@ -77,7 +77,7 @@ public final class Giants {
         if (!PrimordiaConfig.get(PrimordiaConfig.ROAMING_GIANTS) || !PrimordiaConfig.hostileAllowed(player.server)) return;
         ServerLevel level = player.serverLevel();
         String stage = dev.primordia.neoforge.stage.Stages.current(player);
-        boolean roamed = (dev.primordia.core.stage.Stage.CREATURE.equals(stage) || dev.primordia.core.stage.Stage.CIVILIZATION.equals(stage))
+        boolean roamed = (dev.primordia.core.stage.Stage.CREATURE.equals(stage) || dev.primordia.core.stage.Stage.TRIBE.equals(stage) || dev.primordia.core.stage.Stage.CIVILIZATION.equals(stage))
                 && dev.primordia.neoforge.form.Forms.isEvolved(player) && !player.isCreative();
         boolean cooling = dev.primordia.neoforge.clock.WorldClock.cooldownLeft(player.server, SIGHTING_COOLDOWN, player.getUUID()) > 0;
         if (!GiantRules.shouldSpawn(Evolution.get(player).level(), level.dimension() == Level.OVERWORLD, roamed,
@@ -121,7 +121,7 @@ public final class Giants {
             if (!level.hasChunkAt(new BlockPos(x, 0, z))) continue;
             BlockPos pos = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
             boolean sea = openSea(level, pos.below());
-            if (!sea && !suitable(level, pos)) continue;
+            if (!sea && (!suitable(level, pos) || dev.primordia.neoforge.tribe.TribeGiants.byCamp(level, x + 0.5, z + 0.5))) continue;
             CreatureEntity giant = sea ? spawnInSea(level, pos.below(GiantRules.SEA_DRAUGHT)) : spawnAt(level, pos);
             if (giant == null) return null;
             dev.primordia.neoforge.clock.WorldClock.tryCooldown(player.server, SIGHTING_COOLDOWN, player.getUUID(), GiantRules.PLAYER_COOLDOWN_TICKS);
@@ -272,7 +272,7 @@ public final class Giants {
         if (giant.tickCount % 10 == 0) trample(giant, level);
         if (giant.roams()) dev.primordia.neoforge.voyage.PlanetGiants.tick(giant);
         else {
-            if (giant.tickCount % 20 == 0) dev.primordia.neoforge.civ.vehicle.GiantSongs.second(giant, level);
+            if (giant.tickCount % 20 == 0 && !dev.primordia.neoforge.tribe.TribeGiants.second(giant, level)) dev.primordia.neoforge.civ.vehicle.GiantSongs.second(giant, level);
             if (giant.tickCount % 100 == 0) maybeLeave(giant, level);
         }
     }
@@ -302,11 +302,12 @@ public final class Giants {
 
     /**
      * Pushes through undergrowth like a vanilla ravager: breaks leaves and soft plants inside its body (never logs,
-     * stone or anything built). Off when mobGriefing is off, and never inside claimed land.
+     * stone or anything built, such as a hedge). Off when mobGriefing is off, and never inside claimed land or by a camp.
      */
     static void trample(CreatureEntity giant, ServerLevel level) {
         if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return;
         if (giant.getDeltaMovement().horizontalDistanceSqr() < 1e-4 && giant.getNavigation().isDone()) return;
+        if (dev.primordia.neoforge.tribe.TribeGiants.byCamp(level, giant.getX(), giant.getZ())) return;
         AABB box = giant.getBoundingBox().inflate(0.4, 0, 0.4);
         int broken = 0;
         for (BlockPos pos : BlockPos.betweenClosed((int) Math.floor(box.minX), (int) Math.floor(box.minY), (int) Math.floor(box.minZ),
@@ -314,7 +315,7 @@ public final class Giants {
             var state = level.getBlockState(pos);
             if (state.isAir() || !state.getFluidState().isEmpty()) continue;
             boolean soft = state.is(BlockTags.LEAVES) || (state.canBeReplaced() && !state.is(BlockTags.FIRE) && !state.is(BlockTags.SNOW));
-            if (!soft) continue;
+            if (!soft || state.hasProperty(net.minecraft.world.level.block.LeavesBlock.PERSISTENT) && state.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT)) continue;
             if (dev.primordia.neoforge.claim.Claims.ownerAt(level.getServer(), level.dimension(), pos).isPresent()) continue;
             level.destroyBlock(pos, false, giant);
             if (++broken >= 24) return;
@@ -343,7 +344,7 @@ public final class Giants {
 
         @Override
         public boolean canUse() {
-            if (!giant.isGiant() || giant.isAquatic() || giant.burrows() || giant.roams() || giant.isTame() || giant.getTarget() != null || dev.primordia.neoforge.civ.vehicle.GiantSongs.town(giant) != null) return false;
+            if (!giant.isGiant() || giant.isAquatic() || giant.burrows() || giant.roams() || giant.isTame() || giant.getTarget() != null || dev.primordia.neoforge.tribe.TribeGiants.charmed(giant)) return false;
             if (giant.getRandom().nextInt(40) != 0) return false;
             return pickAndGo();
         }
@@ -357,6 +358,7 @@ public final class Giants {
                 double dist = 20 + random.nextDouble() * 20;
                 int x = (int) Math.floor(giant.getX() - Math.sin(rad) * dist), z = (int) Math.floor(giant.getZ() + Math.cos(rad) * dist);
                 if (!giant.level().hasChunkAt(new BlockPos(x, 0, z))) { giant.giantHeading += 180; continue; }
+                if (!dev.primordia.neoforge.tribe.TribeGiants.clear((ServerLevel) giant.level(), giant.getX(), giant.getZ(), x + 0.5, z + 0.5)) { giant.giantHeading += 60 + random.nextFloat() * 120; continue; }
                 int y = giant.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                 if (!giant.level().getFluidState(new BlockPos(x, y - 1, z)).isEmpty()) { giant.giantHeading += 90 + random.nextFloat() * 180; continue; }
                 if (giant.getNavigation().moveTo(x + 0.5, y, z + 0.5, 0.8)) return true;
@@ -518,14 +520,26 @@ public final class Giants {
 
     /** As above; one a Pit Snare killed outright pays no DNA ({@code pays} false), only what it leaves. */
     static void felled(ServerPlayer player, CreatureEntity giant, boolean pays) {
-        dev.primordia.neoforge.data.Journals.note(player, dev.primordia.core.journal.Chronicle.Kind.BEAST, giant.getName().getString(), "giant");
-        if (pays) Progression.giveDna(player, GiantRules.DNA, "felled the " + giant.getName().getString());
-        List<String> parts = giant.genome().map(g -> g.parts().stream().map(p -> p.partId()).toList()).orElse(List.of());
-        for (String id : Goals.missingParts(player, parts, GiantRules.SAMPLES, giant.getRandom())) dev.primordia.neoforge.progress.Samples.give(player, id, giant);
+        reward(player, giant, pays);
         int bones = GiantRules.BONES_MIN + giant.getRandom().nextInt(GiantRules.BONES_MAX - GiantRules.BONES_MIN + 1);
         giant.spawnAtLocation(new ItemStack(Items.BONE, bones));
         giant.spawnAtLocation(new ItemStack(Items.BONE_BLOCK, 2));
         player.serverLevel().playSound(null, giant.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
+        if (pays || dev.primordia.neoforge.tribe.ChiefPowers.tookGiant(giant)) dev.primordia.neoforge.tribe.TribeGiants.felled(player, giant);
+    }
+
+    /** Everyone who has fought it and is still near, evolved players only: whoever struck last is not the only one paid. */
+    static List<ServerPlayer> hunters(CreatureEntity giant) {
+        return giant.recovery().fighters().keySet().stream().filter(ServerPlayer.class::isInstance).map(ServerPlayer.class::cast)
+                .filter(p -> !p.isRemoved() && p.level() == giant.level() && p.distanceToSqr(giant) <= GiantRules.LEAVE_RANGE * GiantRules.LEAVE_RANGE && dev.primordia.neoforge.form.Forms.isEvolved(p)).toList();
+    }
+
+    /** What one of its hunters gets for themselves. */
+    static void reward(ServerPlayer player, CreatureEntity giant, boolean pays) {
+        dev.primordia.neoforge.data.Journals.note(player, dev.primordia.core.journal.Chronicle.Kind.BEAST, giant.getName().getString(), "giant");
+        if (pays) Progression.giveDna(player, GiantRules.DNA, "felled the " + giant.getName().getString());
+        List<String> parts = giant.genome().map(g -> g.parts().stream().map(p -> p.partId()).toList()).orElse(List.of());
+        for (String id : Goals.missingParts(player, parts, GiantRules.SAMPLES, giant.getRandom())) dev.primordia.neoforge.progress.Samples.give(player, id, giant);
         Notify.event(player, "creature", "progress.giants.felled", giant.getName().getString());
     }
 

@@ -60,7 +60,7 @@ public final class RivalRaids {
     public static boolean enabled = true;
     static final String TAG_RAID = "PrimordiaRivalRaid";
 
-    public enum Outcome { DEFENDED, FOOD_TAKEN, GAVE_UP, CALLED_OFF }
+    public enum Outcome { DEFENDED, FOOD_TAKEN, GAVE_UP, CALLED_OFF, SCARED_OFF }
 
     /** One raid on one tribe. */
     public static final class Raid {
@@ -237,6 +237,7 @@ public final class RivalRaids {
         Vec3 centre = Vec3.atBottomCenterOf(Tribes.totemPos(t.get()));
         if (chief.position().distanceTo(centre) > RivalRaidRules.CHIEF_RANGE) { end(server, r, Outcome.CALLED_OFF); return; }
         long now = WorldClock.now(server);
+        if (now >= r.arriveAt && TribeGiants.guestOf(level, t.get()).isPresent()) { end(server, r, Outcome.SCARED_OFF); return; }
         if (!r.spawned()) {
             if (now >= r.arriveAt) spawn(level, t.get(), rival.get(), r);
             if (!r.spawned() && now >= r.arriveAt) end(server, r, Outcome.CALLED_OFF);
@@ -432,6 +433,9 @@ public final class RivalRaids {
             }
             case GAVE_UP -> {
                 if (chief != null) Notify.news(chief, Notify.Tone.NOTE, "tribe.rival_raids.raiders_give_up_head", r.name);
+            }
+            case SCARED_OFF -> {
+                if (chief != null) Notify.event(chief, "tribe", "tribe.rival_raids.scared_off", r.name);
             }
             case CALLED_OFF -> {
             }
