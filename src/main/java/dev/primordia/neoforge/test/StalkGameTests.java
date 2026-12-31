@@ -141,7 +141,7 @@ public final class StalkGameTests {
                 case 180 -> crouch(p, true);
                 case 215 -> {
                     helper.assertTrue(PackStalk.phaseForTest(p) == Phase.HOLD, "And it reads them again once they have stood");
-                    z[0] = helper.spawn(EntityType.ZOMBIE, new BlockPos(9, 1, 9));
+                    z[0] = helper.spawn(EntityType.ZOMBIE, new BlockPos(5, 1, 11));
                     z[0].setNoAi(true);
                     z[0].setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
                 }
