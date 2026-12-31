@@ -9,6 +9,7 @@ import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.EmpirePolitics;
+import dev.primordia.core.voyage.StarMemory;
 import dev.primordia.core.galaxy.YoungEmpire;
 import dev.primordia.core.voyage.fight.StarWar;
 import dev.primordia.core.voyage.talk.Calls;
@@ -176,6 +177,7 @@ public final class StarWars {
         if (empire == null) return;
         EmpireHails.gain(server, town, empire, star, "won");
         Standing.feel(server, town, empire, EmpireDeeds.TOOK_STAR);
+        heard(server, town, empire, star);
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         int lost = (int) (long) d.marks.merge(captures(town, empire), 1L, Long::sum);
         d.setDirty();
@@ -192,6 +194,37 @@ public final class StarWars {
         java.util.Set<Integer> others = new java.util.HashSet<>();
         EmpireRealms.colonies(server, (at, t) -> { if (!t.equals(town)) others.add(at); });
         for (int s : left) if (!others.contains(s) && !anothersJob(server, town, empire, s)) EmpireHails.gain(server, town, empire, s, "ceded");
+    }
+
+    /** A star was taken by force: every other empire the town has met remembers it, the loser's allies the most. */
+    private static void heard(MinecraftServer server, UUID town, String loser, int star) {
+        Long mercy = EmpireRealms.Data.get(server).marks.remove(mercy(town, loser, star));
+        for (var x : EmpireRealms.realms(server).entrySet()) {
+            String other = x.getKey();
+            if (other.equals(loser) || !Relations.ledger(server).known(Side.town(town), Empire.side(other))) continue;
+            double size = StarMemory.heard(Standing.row(EmpireDeeds.TOOK_THEIR_STAR, x.getValue().empire()), Empires.between(server, other, loser) == Stance.ALLIED, mercy != null && mercy > 0);
+            Standing.feel(server, town, other, EmpireDeeds.TOOK_THEIR_STAR, size, null);
+        }
+    }
+
+    private static String mercy(UUID town, String empire, int star) {
+        return Talks.mark("mercy", town, empire + "|" + star);
+    }
+
+    /**
+     * A ship of an empire a town is at war with was stopped, spared or sunk by one of the town
+     * ({@link StarMemory#SPARED}, {@link StarMemory#SUNK}): counted for the star it was over, until that star is won or the war ends.
+     */
+    static void ship(ServerPlayer by, String empire, int what) {
+        UUID town = Voyage.town(by).map(Town::id).orElse(null);
+        if (town == null || empire.isEmpty() || !atWar(by.server, town, empire)) return;
+        EmpireRealms.Data d = EmpireRealms.Data.get(by.server);
+        d.marks.merge(mercy(town, empire, Galaxies.at(by).address()), (long) what, Long::sum);
+        d.setDirty();
+    }
+
+    public static void forTestsShip(ServerPlayer by, String empire, int what) {
+        ship(by, empire, what);
     }
 
     /** The planet of a star that whoever holds it lives on, by id. */
@@ -222,6 +255,8 @@ public final class StarWars {
 
     /** A war begins or ends: its captures are counted afresh. */
     static void afresh(MinecraftServer server, UUID town, String empire) {
-        if (EmpireRealms.Data.get(server).marks.remove(captures(town, empire)) != null) EmpireRealms.Data.get(server).setDirty();
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        String ships = Talks.mark("mercy", town, empire) + "|";
+        if (d.marks.remove(captures(town, empire)) != null | d.marks.keySet().removeIf(k -> k.startsWith(ships))) d.setDirty();
     }
 }

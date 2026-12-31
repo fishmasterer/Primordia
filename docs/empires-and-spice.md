@@ -182,6 +182,8 @@ Where each kind is fired today:
 | `beat_them`, `shared_enemy` | a war party of theirs beaten; one of an empire they are at war with |
 | `ally_of_enemy`, `gloam_ally`, `sided`, `sided_against` | as the old fixed numbers were |
 | `took_star` | a star ceded to you after three beaten war parties, or taken by war (never decays) |
+| `took_their_star` | a star taken by war from somebody else: every other empire met hears. -6, -12 for the loser's allies, +3 for Warlike ones, to -30 at most, fading 0.1 a day. Halved if the town stopped or spared more of the loser's ships over that star than it sank in this war (`StarMemory`, `StarWars.ship`) |
+| `won_force`, `won_influence`, `won_trade`, `won_union` | once, when an empire first meets the town: how it won most of its cities (`Philosophy.civilization`), fading 0.5 a day. On top of the philosophy's fit. An empire the town had met already is told nothing. `won_union` waits for the stage's ending to be kept |
 | `city_razed` | a city destroyed after it raised its white flag; its allies feel it too |
 | `uplifted` | a town's Monolith brought a people to space: every empire it has met hears |
 | `raised_us` | the young empire that Monolith made remembers its town (never decays) |
@@ -204,6 +206,8 @@ taken.
 
 **Hailing.** At a star an empire holds, the galaxy map has a Hail button; an envoy at a Trade Post opens the same
 screen (`HailScreen`). The first of a town to speak to an empire makes first contact, and is named there.
+The very first welcome a town gets comes from whichever awake empire would like it best (`FirstMeetings.welcomes`), and an
+empire's first line names how the town won Civilization (`first_won_*` in `empire_lines`).
 
 | Ask | Needs | Does |
 | --- | --- | --- |

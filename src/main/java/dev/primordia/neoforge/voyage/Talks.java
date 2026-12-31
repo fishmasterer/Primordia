@@ -293,11 +293,13 @@ public final class Talks {
         boolean done;
         if (act.equals("answer")) {
             if (call == null) return false; // only they can open this channel
+            boolean stranger = !EmpireRealms.Data.get(p.server).contacts.containsKey(Empires.key(town.id(), empireId));
             EmpireHails.meet(p, town.id(), empireId, e, EmpireDeeds.SPOKE);
             String other = Empires.get(call.arg()).map(Empire::name).orElse("");
             pending.get().remove(p.getUUID());
             CompoundTag t = Empires.screen(p, place);
             Say say = TalkRules.honest(call.kind().say, call.kind() == Calls.Kind.WAR ? -1 : call.kind() == Calls.Kind.PEACE ? 1 : call.delta());
+            if (stranger && (call.kind() == Calls.Kind.WELCOME || call.kind() == Calls.Kind.GREET)) say = FirstMeetings.says(p.server, town.id(), empireId).orElse(say);
             speak(t, p, town.id(), empireId, e, say, call.delta(), call.kind() == Calls.Kind.GREET || call.kind() == Calls.Kind.GIFT || call.kind() == Calls.Kind.SIEGE ? call.arg() : "", other);
             if (call.kind() != Calls.Kind.PLEA && call.kind() != Calls.Kind.SUE && call.kind() != Calls.Kind.ALLIANCE && call.kind() != Calls.Kind.DEMAND && call.kind() != Calls.Kind.PURSE) { calls.remove(call); EmpireRealms.Data.get(p.server).setDirty(); }
             Net.send(p, new VoyagePayloads.Envoy(t));
@@ -526,7 +528,7 @@ public final class Talks {
         Reply reply = pending.get().remove(p.getUUID());
         if (reply != null && !reply.empire.equals(empireId)) reply = null;
         String star = EmpireRealms.starOf(server, place).map(Star::name).orElse("");
-        Say say = reply != null ? reply.say : first ? Say.GREET_FIRST : Say.GREET;
+        Say say = reply != null ? reply.say : first ? FirstMeetings.says(server, town, empireId).orElse(Say.GREET_FIRST) : Say.GREET;
         String other = Optional.ofNullable(otherName.get().remove(p.getUUID())).orElse("");
         CompoundTag talk = speak(t, p, town, empireId, e, say, reply == null ? 0 : reply.delta, star, other);
         talk.putBoolean("NoEffect", reply != null && reply.noEffect && reply.delta == 0);
