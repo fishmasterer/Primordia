@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.client;
 
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.level.ClipContext;
 import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -725,6 +727,25 @@ final class VehicleShots {
         s.step(5, null, () -> mc.setScreen(null));
     }
 
+    /** Looks at what is shown at a place from {@code far} out and {@code side} beside it, or from nearer, higher or the other side when a hill or a house is in the way. */
+    private static void clear(ServerPlayer p, Vec3 at, int outX, int outZ, double far, double side, double up) {
+        Vec3 to = at.add(3 * outX, up, 3 * outZ);
+        for (double high : new double[]{4, 7, 11, 16}) for (double near : new double[]{1, 0.8, 0.6, 0.45}) for (int hand = 1; hand >= -1; hand -= 2) {
+            double f = far * near, s = side * hand;
+            Vec3 from = at.add(f * outX + s * outZ, high, f * outZ - s * outX), eye = from.add(0, p.getEyeHeight(), 0);
+            if (!p.serverLevel().noCollision(p, p.getDimensions(p.getPose()).makeBoundingBox(from)) || !sees(p, eye, to) || !sees(p, eye, to.add(4 * outZ, 0, -4 * outX)) || !sees(p, eye, to.add(-4 * outZ, 0, 4 * outX))) continue;
+            CivShotsWorld.view(p, from.x, from.y, from.z, to.x, to.y, to.z);
+            return;
+        }
+        LOG.warn("Shots: nothing has a clear view of {}", at);
+        double y = p.serverLevel().getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(to.x), (int) Math.floor(to.z)) + 14;
+        CivShotsWorld.view(p, to.x + 6 * outX, Math.max(y, to.y + 14), to.z + 6 * outZ, to.x, to.y, to.z);
+    }
+
+    private static boolean sees(ServerPlayer p, Vec3 eye, Vec3 to) {
+        return p.serverLevel().clip(new ClipContext(eye, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p)).getType() == HitResult.Type.MISS;
+    }
+
     /** What stands before the gate of each kind of rival, by day, and those that are out by night. */
     private static void fronts(Minecraft mc, Scene s) {
         for (CityFront.Kind k : CityFront.Kind.values()) {
@@ -733,7 +754,7 @@ final class VehicleShots {
                 CityFronts.forShots(k);
                 for (var g : CityFronts.before(p, rival(p)).stream().toList()) {
                     var to = g.gate().getCenter();
-                    CivShotsWorld.view(p, to.x + 21 * g.outX() - 7 * g.outZ(), to.y + 4, to.z + 21 * g.outZ() + 7 * g.outX(), to.x + 3 * g.outX(), to.y + 1.5, to.z + 3 * g.outZ());
+                    clear(p, to, g.outX(), g.outZ(), 21, 7, 1.5);
                 }
             }));
             s.step(110, "front-" + k.name().toLowerCase(java.util.Locale.ROOT), () -> { });
@@ -755,7 +776,7 @@ final class VehicleShots {
                 RivalShows.forTestsTold(p.server, id).ifPresent(m -> {
                     var to = m.at().getCenter();
                     double far = w.what == What.EYES ? -24 : 17, side = w.what == What.EYES ? 0 : -6;
-                    CivShotsWorld.view(p, to.x + far * m.outX() + side * m.outZ(), to.y + 4.5, to.z + far * m.outZ() - side * m.outX(), to.x + 3 * m.outX(), to.y + 1, to.z + 3 * m.outZ());
+                    clear(p, to, m.outX(), m.outZ(), far, side, 1);
                 });
             })));
             double was = 0;
