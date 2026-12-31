@@ -36,7 +36,7 @@ public final class CivGuide {
      */
     public record City(String name, RivalTrait trait, boolean met, boolean held, dev.primordia.core.civ.rival.Bar lead, int loyalty, int cap, boolean routeOpen,
                        boolean invited, boolean siege, int distance, String direction) {
-        boolean started() {
+        public boolean started() {
             return loyalty > 0 || routeOpen || invited || siege;
         }
     }

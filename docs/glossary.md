@@ -109,7 +109,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Lead | A place a Nest's Scout tells you of at dawn; go there to follow it | quest, mission |
 | Seasoned | A creature with ten fed days in one Nest job: one more work pip there, for good | veteran (a tribe's word), mastery |
 | Work pips | One to three marks for how good a body is at a job | stars, skill level |
-| Auto | Nest residents without a pinned job share out what the Nest lacks; a tribe's or town's Auto sets head counts from its needs | |
+| Auto | Nest residents without a pinned job share out what the Nest lacks; a tribe's Auto sets head counts from its needs. A town has no Auto: its citizens find their own work from its buildings | |
 | Nest level | 1 to 5, bought at the Nest (Grow Nest) with DNA and vanilla materials; sets how many live there and how far they roam. Each evolution level unlocks one | tier, upgrade |
 | Home Nest | The one Nest you chose with Make Home (your first, until you choose); your other Nests stay a level below it | main base |
 | Camp | Your home Nest with the tribe's Totem standing on it; its residents are the tribe's members, and a new town's Hall goes beside it | village, base |
@@ -201,6 +201,11 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Raid at dawn | Your garrison's attack on a city, ordered on the Atlas, for captives and loot | foray, sack |
 | Sally | The garrison of a besieged city coming out to break your War Banner | sortie, counter-attack |
 | Mercy, pillage, devastate | What a town does with a city it has just taken: nothing, take some of its goods, or take more and leave it a level lower | sack, raze, loot (that is from the fallen) |
+| Defenders | Everybody a city has to hold it with, as one number | garrison strength, power |
+| Force, Influence, Trade: open, half open or shut | How well each way into a city would go for you now, and the line under it says why | available, locked |
+| Its ways | What a city's trait adds to or takes from its people's Mood | trait bonus |
+| Beaten lately | What a lost storm or raid takes from a city's Mood | safety |
+| Skip | Ends a guided look at once | close, cancel |
 | Wave (of an assault) | One of the three groups of defenders that hold a city's square before its governor does | round, phase |
 | Captain (of a wave) | The guard who leads a city's second or third wave: it glows, is named in gold and has half as much health again. A governor is never one | champion (that is a chief or governor), mini-boss, elite |
 | Gate health | How much more a besieged gate takes before it is down; what it has lost stays lost while the War Banner stands | gate meter, durability |

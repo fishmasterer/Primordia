@@ -60,6 +60,10 @@ public final class KinTools {
 
     /** Pins {@code c} to {@code job}, or unpins it if it is pinned to it already. Returns whether anything changed. */
     public static boolean give(ServerPlayer p, Tribe tribe, CreatureEntity c, String job) {
+        if (!TribeRoles.known(tribe, c.getUUID())) {
+            Notify.bar(p, Notify.Tone.NOTE, "job.job_wheel.own_choice", c.getName());
+            return false;
+        }
         job = TribeRoles.folded(p.server, tribe, c, job); // a tribe's gatherers fish, its builders haul, its guards watch
         String pinned = TribeWorkData.get(p.server).of(tribe).pins().getOrDefault(c.getUUID(), "");
         boolean off = pinned.equals(job);

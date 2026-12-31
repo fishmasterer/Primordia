@@ -1,12 +1,15 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.Ending;
 import dev.primordia.core.anim.CityPoses;
 import dev.primordia.core.moment.CityBeats;
+import dev.primordia.core.moment.EndingBeats;
 import dev.primordia.core.moment.Cut;
 import dev.primordia.core.anim.GrantPoses;
 import dev.primordia.core.fx.GrantFx;
 import dev.primordia.core.moment.FallenStone;
 import dev.primordia.core.moment.GrantBeats;
+import dev.primordia.core.moment.Founding;
 import dev.primordia.core.moment.LightRing;
 import dev.primordia.core.moment.Logo;
 import dev.primordia.core.moment.Opening;
@@ -18,6 +21,9 @@ import dev.primordia.core.moment.Spots;
 import dev.primordia.core.moment.SquareShow;
 import dev.primordia.core.moment.Staged;
 import dev.primordia.core.moment.View;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** Dependency-free checks of staged moments and the ship's opening. Run with {@code ./gradlew momentTests}. */
 public final class MomentTests {
@@ -46,7 +52,9 @@ public final class MomentTests {
         giantOnLand();
         grants();
         ring();
+        founding();
         cities();
+        endings();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -64,6 +72,48 @@ public final class MomentTests {
         check("a ring runs out and never back", on && Math.abs(was - 45) < 0.001);
         check("its light and what it has passed go with it", fine && !r.passed(10, -5, 0.9) && !r.passed(50, -5, 1.2) && r.passed(500, -5, 9) && r.strength(0.9) == 0 && r.strength(9) == 0);
         check("every way has a light of its own", java.util.Arrays.stream(dev.primordia.core.civ.rival.Bar.values()).map(LightRing.Light::of).distinct().count() == 3);
+    }
+
+    /** A tribe becomes a city: the flame and the Hall stay in the picture, the view never jumps, and the Hall can be drawn in few lines. */
+    private static void founding() {
+        boolean seen = true, smooth = true;
+        for (double far : new double[]{0, 9, 25, 60}) for (double turn : new double[]{30, -85, 120}) for (double up : new double[]{0, 18}) {
+            double[] flame = {100.5, 70.6, -40.5}, hall = {100.5 + far * 0.8, 68, -40.5 + far * 0.6};
+            var place = new Founding.Place(flame, hall, turn, up, turn, up);
+            View was = null;
+            for (double t = 0; t < Founding.LENGTH; t += 0.05) {
+                View v = Founding.view(place, t, 0);
+                double[] at = t < Founding.LANDS - 0.3 ? Founding.flame(flame, hall, t) : t > Founding.LANDS + 1.4 ? new double[]{hall[0], hall[1] + 4, hall[2]} : null;
+                if (at != null) {
+                    double dx = at[0] - v.x(), dy = at[1] - v.y(), dz = at[2] - v.z();
+                    double yaw = Math.toDegrees(Math.atan2(-dx, dz)), pitch = -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)));
+                    seen &= Math.abs(Math.IEEEremainder(yaw - v.yaw(), 360)) < 1 && Math.abs(pitch - v.pitch()) < 1;
+                }
+                if (was != null) smooth &= Math.hypot(Math.hypot(v.x() - was.x(), v.z() - was.z()), v.y() - was.y()) < 3.5;
+                was = v;
+            }
+        }
+        check("the view keeps the flame, then the Hall, in its middle", seen);
+        check("and never jumps", smooth);
+        check("the flame lands on the Hall", java.util.Arrays.equals(Founding.flame(new double[]{0, 5, 0}, new double[]{30, 2, 8}, Founding.LANDS), new double[]{30, 2, 8}));
+
+        List<int[]> cube = new ArrayList<>();
+        for (int x = 0; x < 3; x++) for (int y = 0; y < 2; y++) for (int z = 0; z < 4; z++) cube.add(new int[]{x, y, z});
+        var lines = Founding.outline(cube, (x, y, z) -> x >= 0 && x < 3 && y >= 0 && y < 2 && z >= 0 && z < 4, 600);
+        check("a block of any size is twelve lines", lines.size() == 12 && lines.getFirst()[5] - lines.getFirst()[2] == 4);
+        int most = 0, least = 999;
+        for (int stage = 1; stage <= dev.primordia.core.civ.TownDress.STAGES; stage++) {
+            var plan = dev.primordia.core.civ.TownDress.hall(dev.primordia.core.civ.TownWall.kit("oak"), stage, 0);
+            List<int[]> blocks = new ArrayList<>();
+            plan.forEach((x, y, z, id) -> { if (y > 0 && !dev.primordia.core.civ.TownWall.isAir(id)) blocks.add(new int[]{x, y, z}); });
+            int n = Founding.outline(blocks, (x, y, z) -> y > 0 && plan.get(x, y, z) != null && !dev.primordia.core.civ.TownWall.isAir(plan.get(x, y, z)), Founding.LINES).size();
+            most = Math.max(most, n);
+            least = Math.min(least, n);
+        }
+        check("every Hall is drawn in 600 lines at most (" + least + " to " + most + ")", most <= Founding.LINES && least > 60);
+        LightRing ring = new LightRing(0, 64, 0, Founding.RING, Founding.LANDS, 2.6);
+        check("a line is drawn once the ring has passed, and all are before the card", Founding.drawn(ring, new double[]{5, 1, 5, 5, 4, 5}, 0, 1, 0, Founding.LANDS) == 0
+                && Founding.drawn(ring, new double[]{10, 14, -18, 10, 14, -10}, 0, 1, 0, Founding.CARD) == 1);
     }
 
     /** A city changes hands: its pictures, its crowds and its light, for each way of winning it. */
@@ -115,6 +165,59 @@ public final class MomentTests {
             for (double t = 0; t <= CityBeats.LENGTH; t += 0.1) poses &= CityPoses.hero(way, t) != null && CityPoses.ours(way, 1, t) != null && CityPoses.theirs(way, 1, 0.5, t) != null;
             check(way + "'s people have a pose at every moment", poses);
         }
+    }
+
+    /** The stage ends: a picture at every moment of each ending, in the open and where nothing is clear, and a place for every ruler. */
+    private static void endings() {
+        double[] at = {100, 64, -20};
+        java.util.function.BiFunction<Double, java.util.function.Predicate<double[]>, CityBeats.Ground> land = (y, sees) -> new CityBeats.Ground() {
+            @Override
+            public double top(double x, double z) { return y; }
+
+            @Override
+            public boolean clear(double[] a, double[] b) { return sees.test(a); }
+        };
+        var open = land.apply(0.0, a -> true);
+        var shut = land.apply(Double.NaN, a -> false);
+        var hill = land.apply(0.0, a -> a[2] < 0); // a hill to the south of the Spire
+        var north = java.util.List.of(new double[]{-150, -900}, new double[]{60, -700}, new double[]{800, 0});
+        double top = EndingBeats.SPIRE_TOP;
+        for (var g : java.util.List.of(open, shut, hill)) for (Ending e : Ending.values()) {
+            var eyes = EndingBeats.eyes(g, top, north);
+            boolean fine = true;
+            for (double t = 0; t <= EndingBeats.LENGTH; t += 0.05) {
+                var v = EndingBeats.view(e, at, eyes, top, t);
+                fine &= Double.isFinite(v.x() + v.y() + v.z() + v.yaw() + v.pitch()) && v.fov() > 30 && v.fov() < 90 && v.y() > 64 && Math.hypot(v.x() - 100, v.z() + 20) < 90;
+            }
+            check(e + " has a picture at every moment", fine);
+            check(e + " comes out of the dark and goes back", EndingBeats.view(e, at, eyes, top, 0).black() > 0.99 && EndingBeats.view(e, at, eyes, top, EndingBeats.LENGTH).black() > 0.99
+                    && EndingBeats.view(e, at, eyes, top, 7).black() < 0.01);
+        }
+        var eyes = EndingBeats.eyes(open, top, north);
+        check("the wide view looks to where most cities lie", eyes.wide() != null && eyes.wide()[2] > 40 && Math.sin(eyes.heads()) < -0.7);
+        check("in the open the player stands to the south", Math.abs(eyes.front() - Math.PI / 2) < 0.01 && EndingBeats.hero(eyes, open).z() > 6);
+        check("a hill sends the views to the other side", EndingBeats.eyes(hill, top, north).near()[2] < 0 && EndingBeats.eyes(hill, top, north).wide()[2] < 0);
+        check("where nothing is clear there is no wide view", EndingBeats.eyes(shut, top, north).wide() == null && EndingBeats.eyes(shut, top, north).near() != null);
+        check("a far city is seen in its own direction", Math.abs(EndingBeats.seen(-300, 400, 100)[0] + 60) < 0.001 && EndingBeats.seen(3, 4, 100)[1] == 4);
+        for (int n = 1; n <= 12; n++) {
+            var ring = EndingBeats.rulers(eyes, n, open);
+            boolean apart = true, seen = true;
+            for (var a : ring) for (var b : ring) apart &= a == b || Math.hypot(a.x() - b.x(), a.z() - b.z()) >= 3;
+            var hero = EndingBeats.hero(eyes, open);
+            for (var a : ring) seen &= Math.hypot(a.x() - hero.x(), a.z() - hero.z()) > 3;
+            check(n + " rulers stand apart and clear of the player", ring.size() == Math.min(n, EndingBeats.RULERS) && apart && seen);
+            check("all " + n + " lights are up before the card", EndingBeats.meets(Math.min(n, EndingBeats.RULERS)) < EndingBeats.CARD && EndingBeats.arc(n - 1, n) + EndingBeats.FLIES < EndingBeats.CARD);
+        }
+        check("one ally alone is not behind the Spire", EndingBeats.rulers(eyes, 1, open).get(0).z() > 0);
+        check("nobody stands where nobody can", EndingBeats.rulers(eyes, 3, shut).stream().allMatch(java.util.Objects::isNull) && EndingBeats.town(eyes, 4, shut).isEmpty());
+        var ring = EndingBeats.ring(0, 0, 0, 160);
+        check("the last act's light is out before the card", ring.over(EndingBeats.CARD) && !ring.passed(1, 0, EndingBeats.OPENS));
+        double[] a = EndingBeats.along(top, 90, 20, -40, 0), b = EndingBeats.along(top, 90, 20, -40, 1), m = EndingBeats.along(top, 90, 20, -40, 0.5);
+        check("an arc goes from the top to its city, over the land", a[0] == 0 && a[1] == top && Math.abs(b[0] - 90) < 0.001 && Math.abs(b[1] - 20) < 0.001 && m[1] > 30);
+        boolean poses = true;
+        for (double t = 0; t <= EndingBeats.LENGTH; t += 0.1) poses &= dev.primordia.core.anim.EndingPoses.hero(t) != null && dev.primordia.core.anim.EndingPoses.town(2, t) != null && dev.primordia.core.anim.EndingPoses.ruler(1, 3, t) != null;
+        check("everyone has a pose at every moment", poses);
+        for (Ending e : Ending.values()) check(e + " is known by its id", Ending.byId(e.id).orElseThrow() == e);
     }
 
     /** An apex's move becomes a player's: a place for it in each of the four arenas, whatever the seed, and a picture for every moment. */

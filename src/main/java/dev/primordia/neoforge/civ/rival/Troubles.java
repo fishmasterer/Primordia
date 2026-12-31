@@ -212,7 +212,7 @@ public final class Troubles {
         int pay = paid && !held ? pay(server) : 0;
         Money.earnFund(server, t.id(), pay, MoneyRules.MISSION);
         CityVoices.helped(server, c, t, x.kind().who);
-        if (held) RivalCities.addLoyalty(server, c.id(), t.id(), RequestRules.LOYALTY, LoyaltySource.REQUEST, false);
+        if (held) RivalCities.addLoyalty(server, c.id(), t.id(), RequestRules.LOYALTY, LoyaltySource.REQUEST);
         else RivalCities.warm(server, c.id(), t.id(), CityTroubles.STANDING, "you dealt with its trouble");
         Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, "civ.troubles.done." + x.kind().id(), by, c.name());
         Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.NOTE, held ? "civ.troubles.thanks_held" : pay > 0 ? "civ.troubles.thanks" : "civ.troubles.thanks_hero",
