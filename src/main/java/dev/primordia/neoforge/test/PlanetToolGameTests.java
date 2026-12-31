@@ -473,7 +473,10 @@ public final class PlanetToolGameTests {
             var leaf = Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
             var to = net.minecraft.world.phys.shapes.CollisionContext.of(v);
             helper.assertTrue(!leaf.getCollisionShape(level, at, to).isEmpty(), "A hedge until the server has said whose land it is");
-            for (int i = 0; i < 10; i++) v.tick();
+            for (int i = 0; i < 10; i++) {
+                v.tickCount++; // what the level does for one it ticks itself
+                v.tick();
+            }
             helper.assertTrue(leaf.getCollisionShape(level, at, to).isEmpty(), "It drives through them");
             helper.assertTrue(!leaf.getCollisionShape(level, at, net.minecraft.world.phys.shapes.CollisionContext.of(o.rig.p)).isEmpty(), "Nobody else does");
         } finally {
