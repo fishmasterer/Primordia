@@ -205,7 +205,7 @@ public final class Sicknesses {
             if (!Sickness.mayStart(d.cases.values(), reach, lastStart, day) || !Sickness.today(seed, t.id().toString(), day, Deeds.townHolds(server, t.id(), dev.primordia.core.voyage.StagePower.GREEN_KEEPER) ? dev.primordia.core.voyage.StagePower.RARER : 1)) continue;
             List<String> may = reach.stream().filter(id -> mayFallSick(server, id, t.id())).sorted().toList();
             Optional<String> planet = Sickness.pick(seed, t.id().toString(), day, may);
-            if (planet.isEmpty()) continue;
+            if (planet.isEmpty() || Sickness.keepsWell(seed, planet.get(), day, rows(server, planet.get()))) continue;
             start(server, planet.get(), t.id(), day);
         }
     }
@@ -227,12 +227,18 @@ public final class Sicknesses {
     /**
      * Whether a sickness rolled for a town may strike a planet. Colony worlds fall sick too, their life is as real as any
      * other's, but only for a town with a colony there: no town's colony is put at stake by another's roll. A sanctuary
-     * never does.
+     * never does, nor a planet whose every row of plants and animals is full.
      */
     static boolean mayFallSick(MinecraftServer server, String planetId, UUID town) {
-        if (Data.get(server).cases.containsKey(planetId) || Sanctuaries.is(server, planetId)) return false;
+        if (Data.get(server).cases.containsKey(planetId) || Sanctuaries.is(server, planetId) || rows(server, planetId) >= dev.primordia.core.voyage.FoodWeb.ROWS) return false;
         Set<String> there = colonyTowns(server, planetId);
         return there.isEmpty() || there.contains(town.toString());
+    }
+
+    /** The full rows of a planet's {@link dev.primordia.core.voyage.FoodWeb}: the richer its life, the better it keeps itself. */
+    private static int rows(MinecraftServer server, String planetId) {
+        var w = Voyage.Data.get(server).climates.get(planetId);
+        return w == null ? 0 : w.rows();
     }
 
     /** One dawn for every sickness: a day gone where its town was online, and those out of days fail. */

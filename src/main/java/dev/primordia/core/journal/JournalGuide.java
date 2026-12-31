@@ -992,7 +992,7 @@ public final class JournalGuide {
                     "With a stunning part on, your bare blows and your pack's are held back while you are in social stance: half the damage, and they never kill. Giants, apexes and champions can't be knocked out.")),
             new Page("colonies", "Outposts", List.of(
                     "Your first landing on a planet teaches the Outpost Kit. Use it on the ground there, or on a Nest there, to found your town's colony. A new planet holds one, a Living one 3. Nest Builders are the first colonists. Ships charge there free.",
-                    "Place buildings on its plots with your Town Blueprint: 4 at first, then 6, 12 and 20 as the planet's level rises. A Workshop near a spice vent makes spice, more beside a House. A Temple cheers beside Houses and sulks beside a Workshop.",
+                    "Place buildings on its plots with your Town Blueprint: 4 at first, then 6, 12 and 20 as the planet's level rises. A Workshop near a spice vent makes spice, more beside a House. A Temple lifts the mood, more beside Houses.",
                     "Every dawn it sends goods to the chests by your Launch Pad. At the Outpost block, collect spice or pick a Trade Post to sell to. Raiders come while one of you is online: fly in and fight, or let two Watchtowers stop them.",
                     "DNA trains your colonists, at the Outpost block. The first training makes them 15% stronger, and they fight when a blight comes. The second makes it 30%, and they guard a colony nobody comes to as well as one more Watchtower.",
                     "A building you raise by hand on a free plot counts here too, as at home, and your town's own designs can be built. One of your heroes can govern the colony, chosen under its plots at the Outpost block: their Providing brings more spice.",
@@ -1011,7 +1011,7 @@ public final class JournalGuide {
             new Page("sickness", "Sick planets", List.of(
                     "Once your town has an outpost, or you have landed on 3 planets, one in your reach may fall sick: one of its species turns ill. The galaxy map marks its star. You have 4 days to cure it, counting only days someone of your town plays.",
                     "Fly there and destroy 6 sick creatures with the ship's weapons. They roam in herds, named Sick and coughing green. One taken up in the Lift beam counts too, but it dies in the beam. Kill more than 4 healthy ones and it fails.",
-                    "Cure it for DNA and [money], and the empire that holds the star thinks better of your town. Fail, and the species is gone from that planet, the empire thinks less of you, and your colony world there drops a level.")),
+                    "Cure it for DNA and [money], and the star's empire likes your town more. Fail, and the species is gone there, the empire likes you less, and a colony world drops a level. 3 full food web rows prevent it.")),
             new Page("planet_tools", "Planet tools", List.of(
                     "From rank 3 a ship can carry tools that change a planet from above. Fit them on its belt in the Shipyard, fly over the planet and use them. None of them touches what anyone built or claimed.",
                     "The Cloud seeder and Vaporiser push a planet's air up or down by 4, the Ember strike and Frost comet its heat, and the Rain bringer and Dry wind its water. Your team can push each gauge once a day, and life still has to hold it.",

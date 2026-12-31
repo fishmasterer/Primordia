@@ -71,7 +71,7 @@ public enum StagePower {
     public static final int SPEED_TIMES = 2;
     /** Prime Specimen: hull, in percent. */
     public static final int SPECIMEN_PERCENT = 150;
-    /** Pleasing Performance: more cheer in each of the town's colonies. */
+    /** Pleasing Performance: happy points in each of the town's colonies ({@link ColonyMood#rows}). */
     public static final int PERFORMANCE_CHEER = 1;
     /** Colony Craze: iron ingots a founding gives back. */
     public static final int CRAZE_IRON = 1;
