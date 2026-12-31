@@ -846,6 +846,11 @@ public final class JournalScenes {
                     step("The gauges move every dawn.", "Bring all three close to 50.", item("primordia:heater", Spot.LEFT), item("minecraft:dirt", Spot.MID), item("minecraft:grass_block", Spot.RIGHT)),
                     step("Fill a row of life for each level.", "Three plants and three herds.", item("minecraft:sweet_berries", Spot.LEFT), item("minecraft:oak_sapling", Spot.MID), wild(Spot.RIGHT)),
                     step("A Living planet is safe ground.", "Walk there with no gear.", you(Spot.LEFT), item("minecraft:oak_sapling", Spot.MID), item("minecraft:poppy", Spot.RIGHT)))),
+            new Scene("world_gifts", List.of(
+                    step("Pick a kind of world.", "The galaxy map says what each is good for.", you(Spot.LEFT), item("minecraft:spyglass", Spot.MID), item("minecraft:magma_block", Spot.RIGHT)),
+                    step("Work close to your colony.", "Within 48 blocks of its Outpost block.", you(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), item("minecraft:furnace", Spot.RIGHT)),
+                    step("Send what it makes to the next world.", "Glass and packed ice make climate devices.", item("minecraft:glass", Spot.LEFT), item("minecraft:packed_ice", Spot.MID), item("primordia:cooler", Spot.RIGHT)),
+                    step("Settle the planet.", "Its hardship is gone, and its gift stays.", you(Spot.LEFT), item("minecraft:grass_block", Spot.MID), item("minecraft:oak_sapling", Spot.RIGHT)))),
             new Scene("planet_peoples", List.of(
                     step("Some planets have people.", "Look for fires and city lights.", you(Spot.LEFT), item("minecraft:campfire", Spot.MID), item("minecraft:bell", Spot.RIGHT)),
                     step("Come in peace.", "A crowd comes out to stare.", item("primordia:launch_pad", Spot.ABOVE_LEFT), wild(Spot.MID), wild(Spot.RIGHT)),

@@ -16,7 +16,14 @@
     "VehicleLeavesMixin",
     "VehicleSpeedMixin",
     "HeldGroundFluidMixin",
-    "StartTreesMixin"
+    "StartTreesMixin",
+    "FurnaceGiftMixin",
+    "BrewingGiftMixin",
+    "BucketGiftMixin",
+    "CropLightMixin",
+    "CropStandsMixin",
+    "FarmlandGiftMixin",
+    "GrowthGiftMixin"
   ],
   "client": [
     "AbstractButtonMixin",

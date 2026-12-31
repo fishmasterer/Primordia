@@ -176,7 +176,7 @@ public class ColonyScreen extends Screen implements Busy {
         send("link", all.get(Math.floorMod(Math.max(0, all.indexOf(data.getCompound("Cargo").getString("To"))) + step, all.size())));
     }
 
-    private List<String> cargo(GuiGraphics g, Tidepool.Rect f) {
+    private List<String> cargo(GuiGraphics g, Tidepool.Rect f, int mx, int my) {
         CompoundTag c = data.getCompound("Cargo");
         int x = f.x() + 12, w = f.w() - 24;
         line(g, Tidepool.tr("voyage.colony.cargo_about", ColonyRules.HOME_CHESTS), x, f.y() + 48, w, T.text());
@@ -198,7 +198,17 @@ public class ColonyScreen extends Screen implements Busy {
         String made = Tidepool.tr("voyage.colony.kin", data.getInt("Kin")) + ", " + Tidepool.tr("voyage.colony.lots", data.getInt("Lots"), data.getInt("Waiting"), data.getInt("Store"));
         g.drawString(font, Tidepool.fit(font, made, w), x, y, T.muted(), false);
         if (data.contains("Mineral")) g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.colony.mineral_tip", ColonyRules.MINERAL, Component.translatable(data.getString("Mineral")).getString()), w), x, y + 11, T.muted(), false);
-        return List.of();
+        return over(mx, my, x + 20, f.y() + LINK_Y, w - 40, Tidepool.BUTTON_H) ? worlds(c) : List.of();
+    }
+
+    /** What the worlds a link can join are good for and lack: this one's, then the others'. */
+    private static List<String> worlds(CompoundTag cargo) {
+        List<String> out = new java.util.ArrayList<>();
+        List<CompoundTag> all = new java.util.ArrayList<>(List.of(cargo));
+        for (Tag t : cargo.getList("Places", Tag.TAG_COMPOUND)) all.add((CompoundTag) t);
+        for (CompoundTag t : all) if (!t.getString("World").isEmpty())
+            out.add((t == cargo ? Tidepool.tr("voyage.colony.world_here") : t.getString("Name")) + ": " + Tidepool.tr("voyage.colony.world." + t.getString("World")));
+        return out;
     }
 
     // ---- the soldiers -----------------------------------------------------------------------------------------
@@ -515,7 +525,7 @@ public class ColonyScreen extends Screen implements Busy {
         List<String> tip = switch (tab) {
             case COLOURS -> colours(g, f);
             case SANCTUARY -> sanctuary(g, f, mouseX, mouseY);
-            case CARGO -> cargo(g, f);
+            case CARGO -> cargo(g, f, mouseX, mouseY);
             case SOLDIERS -> soldiers(g, f, mouseX, mouseY);
             case VEHICLES -> vehicles(g, f, mouseX, mouseY);
             default -> planet(g, f, mouseX, mouseY);

@@ -127,9 +127,11 @@ final class CargoLinks {
             CompoundTag e = new CompoundTag();
             e.putString("Key", q.key());
             e.putString("Name", name(q));
+            e.putString("World", GiftedWorlds.of(server, q.planet()).map(w -> w.id).orElse(""));
             places.add(e);
             if (of(server, q).to().equals(o.key())) from.add(StringTag.valueOf(name(q)));
         }
+        t.putString("World", GiftedWorlds.of(server, o.planet()).map(w -> w.id).orElse(""));
         t.put("Places", places);
         t.put("From", from);
         return t;

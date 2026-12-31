@@ -374,6 +374,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Raid, blight | The two threats to a colony: raiders, or wild creatures gone mad | eco-disaster, invasion |
 | Sickness, sick | One species of a planet with life falls ill: destroy six **sick** creatures with ship weapons or the Lift beam within four days, or the species is gone from that planet. Not a blight, which is a colony's | plague, epidemic, eco-disaster |
 | Terraforming | Raising a planet through the levels Barren, Sheltered, Settled and Living (T0 to T3) | habitability, greening |
+| What a world is good for; its hardship | The one Minecraft job a kind of world does four times as fast near a colony, and the one thing that goes wrong there until it is Settled ([world gifts](world-gifts.md)). Say what happens, not "bonus" | biome bonus, buff, debuff, perk |
 | Outpost Kit | The item that founds an outpost where you use it on a planet | colony kit |
 | Ship; Dart, Hauler, Ark | The craft you fly in Voyage; you can own a few, with one out at a time; the three ships the Shipyard starts from (names are placeholders) | rocket, spaceship |
 | Energy | What a ship's tank holds and hops and tools use. It fills for free at your pad, your outposts and friendly Trade Posts, and slowly in daylight. It was called fuel before the tool belt, and still is in some code | fuel, power, charge (as a noun) |

@@ -1081,6 +1081,13 @@ public final class JournalGuide {
                     "A better planet holds more colonies, up to 3, and they make more. Its ground greens, its hazards slow, and on a Living planet they are gone. Leave a row empty for 3 dawns and the planet slips back, but nothing you built is lost.",
                     "Your ship can push a planet faster from above: see Planet tools. Bring creatures for the rows with the Lift beam.",
                     "Your town may keep one Living planet as a sanctuary: choose it at its Outpost block. Bring species from other worlds with the Lift beam, up to 5 from each. At 5, 10 and 20 you earn a badge, and empires visit and pay.")),
+            new Page("world_gifts", "What each world is good for", List.of(
+                    "Each kind of world does one job better than any other. Within 48 blocks of your colony there, that job goes about four times as fast and costs less. It stays so for good, at every level.",
+                    "Volcano world: furnaces on magma or beside lava need no fuel. Cratered moon: amethyst and dripstone grow fast. Strange highlands: brewing stands are fast and need no blaze powder. Mesa badlands: TNT breaks a far wider hole.",
+                    "Dune sea: by day, sand laid in the open turns to glass and clay to terracotta. Broken ice shelf: water poured in the open freezes, and ice pushed by a piston becomes packed ice.",
+                    "Sinkhole karst: crops grow in the dark, and bone meal feeds the plants around too. Archipelago: kelp and sugar cane grow fast, and bone meal makes living coral spread.",
+                    "Each kind has one hardship too, such as no fire on a moon. It is gone while the planet is Settled or better. The galaxy map tells you both before you land, and what stops you says how to get round it.",
+                    "So let one world make what the next one needs. Every climate device takes glass, and a Cooler takes packed ice. The Cargo tab of an Outpost block sends goods home or to another colony. Point at its link to see what each world is good for.")),
             new Page("planet_peoples", "Peoples of other planets", List.of(
                     "Some planets have people of their own, in camps or walled cities. The ground they live on is theirs: nobody can build or break there. Use the Survey Lens on nothing to find the nearest one your team hasn't seen.",
                     "A city remembers what your team did. It greets a stranger's ship with a crowd. Hover low over it or use a ship's tool there and it panics. Hurt it and its wall engines shoot at your ship for three days.",
@@ -1359,7 +1366,7 @@ public final class JournalGuide {
                     new Group("ship", "shipyard", "dry_dock", "ship_power", "ship_inside", "docking", "ship_tools", "ship_makers"),
                     new Group("ground", "small_finds", "sickness", "planet_tools", "gear", "space_weapons", "terraforming", "adventures"),
                     new Group("peoples", "tribes", "planet_cities", "planet_peoples", "friendly_tools"),
-                    new Group("trade", "colonies", "colony_soldiers", "colony_vehicles", "empires", "empire_jobs", "money"),
+                    new Group("trade", "colonies", "world_gifts", "colony_soldiers", "colony_vehicles", "empires", "empire_jobs", "money"),
                     new Group("empires", "hailing", "diplomacy", "star_war", "raiders", "boarding"),
                     new Group("end", "deeds", "ranks", "past_powers", "world_breaker", "kiln")),
             new Chapter("journal", new Group("", "journal", "catalogue")));

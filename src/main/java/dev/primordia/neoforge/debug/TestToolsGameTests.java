@@ -183,6 +183,10 @@ public final class TestToolsGameTests {
                 helper.assertTrue(said.equals(SpaceTests.NO + "Hush isn't open"), g.id() + " gets as far as the trip: " + said);
                 return;
             }
+            if (g.id().startsWith(SpaceTests.WORLD)) { // nor these; GiftedWorldGameTests has what each world does
+                helper.assertTrue(said.equals(SpaceTests.NO + "a planet of this kind" + SpaceTests.SHUT), g.id() + " gets as far as the trip: " + said);
+                return;
+            }
             if (g.id().equals("low_finds")) {
                 // The test server's land is flat and four blocks thick. LowFindGameTests has the finds themselves, in rock of their own.
                 helper.assertTrue(said.equals(SpaceTests.NO + EarlyTests.THIN), g.id() + " says why it can't: " + said);
