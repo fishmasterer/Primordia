@@ -56,7 +56,7 @@ public final class LookPreview {
             loco("leg_fast", PartSlot.LEG, 0.7), loco("leg_jumper", PartSlot.LEG, 0.7), loco("leg_armored", PartSlot.LEG, 0.6),
             loco("leg_strider", PartSlot.LEG, 0.9), loco("leg_paddle", PartSlot.LEG, 0.5),
             loco("wing_membrane", PartSlot.WING, 0.75), loco("wing_feather", PartSlot.WING, 0.75), loco("wing_stub", PartSlot.WING, 0.4),
-            loco("wing_dragon", PartSlot.WING, 1.05), loco("wing_great", PartSlot.WING, 1.05), loco("wing_insect", PartSlot.WING, 0.9),
+            loco("wing_dragon", PartSlot.WING, 0.75), loco("wing_great", PartSlot.WING, 0.75), loco("wing_insect", PartSlot.WING, 0.75),
             loco("fin_dorsal", PartSlot.FIN, 0.4), loco("fin_side", PartSlot.FIN, 0.3), loco("fin_tail", PartSlot.FIN, 0.4),
             loco("detail_tail_club", PartSlot.DETAIL, 0.5),
             // Head and weapon parts (stats here only matter for the rig; the game reads data/primordia/parts).

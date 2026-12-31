@@ -176,7 +176,7 @@ def wing_dragon(t=1):
         for i, yaw in enumerate((-16, 58)): claw(s, "wing_hand", (at["wrist"][0] - 1 + 3 * i, at["wrist"][1] - 1), yaw, 6)
         for i in range(2): run(s, "wing_arm", at["root"], at["elbow"], 7, 2, mat=plate, start=0.25 + 0.32 * i, end=0.5 + 0.32 * i, y=3.2 - 0.4 * i)
     x, z = at["knuckle"]; s.box("wing_tip", (x - 2, -2, z - 2), (4, 4, 4), mat=strut)
-    finish(s.p, "WING", 1.05, "arms", 0.62, 40, True, view="top", min_w=256); grain(tier("wing_dragon", t))
+    finish(s.p, "WING", 0.75, "arms", 0.62, 40, True, view="top", min_w=256); grain(tier("wing_dragon", t))
 
 
 def thermal_sails(t):
@@ -297,7 +297,7 @@ def wing_great(t=1):
     x = (0, 1, 3)[t - 1]
     feathered(tier("wing_great", t), 2.25, [(13.3, 80, 31 + x), (14.4, 66, 33 + x), (15.5, 51, 34 + x), (16.5, 35, 33 + x), (17.2, 18, 30 + x)],
               [("wing_fan_1", 7.2, 1.8, [(-3, 95, 23), (1, 93, 24), (5, 90, 25)]), ("wing_fan_2", 11, 0, [(-2, 88, 26), (2, 85, 27), (6, 82, 29)])],
-              [(-5, 96, 19), (-1, 95, 20), (3.4, 93, 21)], (7, 4), [14, 8], 1.05, 53, wide=7, bars=True, thumb=(0, 2, 3)[t - 1], spur=7 if t > 2 else 0)
+              [(-5, 96, 19), (-1, 95, 20), (3.4, 93, 21)], (7, 4), [14, 8], 0.75, 53, wide=7, bars=True, thumb=(0, 2, 3)[t - 1], spur=7 if t > 2 else 0)
 
 
 # ------------------------------------------------------------------------------------------------ insect
@@ -331,7 +331,7 @@ def wing_insect(t=1):
             return (0.3 + 0.7 * hash2(i, j, 9), A)
         s.box(bone, (0, 0, z0 - 1), (L, 0, W), mat=lambda c, blade=blade: blade(c))
         s.box(bone, (0, -1, z0 - 2), (fl(L * 0.4), 2, 2)); s.box(bone, (L * 0.35, -0.5, z0 - 1.6), (fl(L * 0.55), 1, 1), mat=lambda c: (c.tone + 1.2, B))
-    finish(s.p, "WING", 0.9, "arms", 0.62, 40, True, view="top", min_w=128); grain(tier("wing_insect", t))
+    finish(s.p, "WING", 0.75, "arms", 0.62, 40, True, view="top", min_w=128); grain(tier("wing_insect", t))
 
 
 def tiers(part):

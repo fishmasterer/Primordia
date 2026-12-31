@@ -5,7 +5,7 @@
   "complexity": 16,
   "cost": 105,
   "tiers": 3,
-  "reach": 0.9,
+  "reach": 0.75,
   "stats": {
     "speed": 0.03,
     "jump": 0.07
