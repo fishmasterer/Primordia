@@ -210,6 +210,7 @@ public final class ShipHails {
         String you = p.getGameProfile().getName();
         if (x != null && !foe && Errands.troubled(x)) return Notify.text("voyage.ship_hail.help", you);
         if (x == null) return Notify.text(foe ? "voyage.ship_hail.foe" : "voyage.ship_hail.hello_local", you);
+        if (!foe && x.kind() == Errand.Kind.PATROL && Errands.wanted(p, x.empire()).isPresent()) return Notify.text("voyage.ship_hail.hello.wanted", you);
         String to = Errands.star(p.server, x.to());
         return Errands.book(p.server).remembered(town.id().toString(), x).map(d -> (Component) Notify.text("voyage.ship_hail." + (foe ? "foe." : "again.") + d.id, you, to))
                 .orElseGet(() -> foe ? Notify.text("voyage.ship_hail.foe", you) : Notify.text(x.freight() ? "voyage.ship_hail.hello" : "voyage.ship_hail.hello." + x.kind().id, you, to));
