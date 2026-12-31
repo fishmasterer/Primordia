@@ -189,13 +189,16 @@ public final class StarWars {
             return;
         }
         // An empire another town is allied with, or in a pact with, holds on to what it has left.
-        if (anothersPact(server, town, empire) || spokenFor(server, town, empire)) return;
+        if (anothersPact(server, town, empire) || spokenFor(server, town, empire) || HqFights.bound(server, town, empire)) return;
+        // Its headquarters is never given up: it has to be taken there.
+        int home = left.stream().filter(s -> HqFights.home(server, s, empire)).findFirst().orElse(-1);
+        if (left.size() == 1 && home >= 0) return;
         // Every surrender is its own roll: the clock is in the seed, so it isn't the same for every world or town.
         if (!StarWar.givesUp(lost, left.size(), star * 31L + WorldClock.now(server))) return;
-        Empires.tell(server, town, Notify.Tone.NEWS, "voyage.star_war.gives_up", name(empire));
+        Empires.tell(server, town, Notify.Tone.NEWS, home < 0 ? "voyage.star_war.gives_up" : "voyage.star_war.keeps_home", name(empire));
         java.util.Set<Integer> others = new java.util.HashSet<>();
         EmpireRealms.colonies(server, (at, t) -> { if (!t.equals(town)) others.add(at); });
-        List<Integer> given = left.stream().filter(s -> !others.contains(s) && !anothersJob(server, town, empire, s)).toList();
+        List<Integer> given = left.stream().filter(s -> s != home && !others.contains(s) && !anothersJob(server, town, empire, s)).toList();
         for (int s : given) EmpireHails.gain(server, town, empire, s, "ceded");
         VoyageMoments.ceded(server, town, empire, given);
     }
@@ -321,6 +324,8 @@ public final class StarWars {
         EmpireRealms.land(server).remove(star);
         d.raw.remove(star);
         d.settled.remove(planet);
+        EmpireGen.Realm realm = EmpireRealms.realms(server).get(empire);
+        if (realm != null && realm.home() == star) d.ended.add(star);
         d.setDirty();
         Jobs.withdraw(server, town, star);
         if (EmpireLand.of(EmpireRealms.land(server), empire).isEmpty()) Empires.tell(server, town, Notify.Tone.NEWS, "voyage.star_war.ended", name(empire));

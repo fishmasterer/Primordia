@@ -51,7 +51,7 @@ public final class CapitalBlocks {
 
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Primordia.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Primordia.MODID);
-    private static final EnumProperty<DyeColor> DYE = EnumProperty.create("dye", DyeColor.class);
+    public static final EnumProperty<DyeColor> DYE = EnumProperty.create("dye", DyeColor.class);
 
     /** What wears a dye, which the client paints it with. Only a city has these: anyone else has wool and banners of their own. */
     public static final DeferredBlock<Block> CLOTH = BLOCKS.register("capital_cloth", () -> new Dyed(dyed(SoundType.WOOL)));

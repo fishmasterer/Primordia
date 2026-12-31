@@ -172,6 +172,7 @@ public final class SpaceGoals {
             var realm = EmpireRealms.realms(server).get(id);
             if (realm != null && relation(server, town, id).filter(r -> r.stance() == Stance.ALLIED).isPresent()) out.add(realm.home());
         }
+        out.addAll(Homes.stars(server, town)); // and that of each it has a Partnership or a Union with
         return out;
     }
 
