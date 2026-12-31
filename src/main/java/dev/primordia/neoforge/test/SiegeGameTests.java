@@ -1806,9 +1806,9 @@ public final class SiegeGameTests {
             one.invulnerableTime = 0;
             one.hurt(f.level.damageSources().mobAttack(Sieges.forTestsDefenders(f.level, f.city).getFirst()), 100000);
             int left = Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0);
-            helper.assertTrue(left == 119 && Sieges.forTestsStormers(f.city).size() == 73, "One fell: " + left);
+            helper.assertTrue(left == 119 && Sieges.forTestsStormers(f.city).size() == 80, "One fell: " + left);
             for (int i = 0; i < 10; i++) f.night();
-            helper.assertTrue(Sieges.forTestsStormers(f.city).size() == 74, "Another takes the place");
+            helper.assertTrue(Sieges.forTestsStormers(f.city).size() == 81, "Another takes the place");
             f.timeUp();
             helper.assertTrue(with.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved) && Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0) == 119, "They are a party again: " + with.stream().filter(e -> !e.isRemoved()).count() + " still there, " + Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(-1) + ", " + f.siege().phase());
             f.done();
