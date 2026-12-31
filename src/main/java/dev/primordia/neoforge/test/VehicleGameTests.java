@@ -2560,4 +2560,75 @@ public final class VehicleGameTests {
     public static void aCoachDrivesOverRoughGround(GameTestHelper helper) {
         overRoughGround(helper, dev.primordia.core.civ.vehicle.VehicleStarter.CREW_WAGON, 300, 35);
     }
+
+    /** A cart on legs that spring, which climb the highest. */
+    private static VehicleDesign sprung() {
+        var l = starter(dev.primordia.core.civ.vehicle.VehicleStarter.CART_STARTER).layout();
+        return VehicleDesign.framed(l.withModules(l.modules().stream().map(m -> dev.primordia.core.civ.vehicle.VehicleParts.spec(m).filter(x -> x.group() == dev.primordia.core.civ.vehicle.VehiclePartSpec.Group.WHEELS).isPresent() ? new dev.primordia.core.voyage.ship.ShipLayout.Placed("v_spring_leg", m.x(), m.y(), m.z(), m.turn(), m.flip()) : m)
+                .filter(m -> dev.primordia.core.civ.vehicle.VehicleParts.spec(m).filter(x -> x.group() == dev.primordia.core.civ.vehicle.VehiclePartSpec.Group.TRADE).isEmpty()).toList()));
+    }
+
+    /** A crew drives south at a block of {@code of}, {@code high} blocks high and six long: whether it is on the far side of it, or never on it. */
+    private static void against(GameTestHelper helper, VehicleDesign d, net.minecraft.world.level.block.state.BlockState of, int high, boolean over) {
+        ServerLevel level = helper.getLevel();
+        var grass = net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState();
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        for (int x = -6; x <= 6; x++) for (int z = -5; z < 40; z++) for (int y = 0; y < 10; y++)
+            level.setBlock(helper.absolutePos(new BlockPos(x, 40 + y, z)), y == 0 ? grass : z >= 7 && z < 13 && y <= high ? of : air, 2 | 16);
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, true);
+        VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(0, 41, 0)), d, t.id(), 0);
+        var guard = crew(level, p, v);
+        v.crewed(false, 1);
+        var to = helper.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 41, 200));
+        double[] most = new double[2];
+        helper.onEachTick(() -> {
+            v.driveAt(to);
+            most[1] = Math.max(most[1], v.getY() - v.yo);
+            most[0] = Math.max(most[0], helper.relativeVec(v.position()).z);
+        });
+        helper.runAfterDelay(200, () -> {
+            guard.discard();
+            v.discard();
+            for (int x = -6; x <= 6; x++) for (int z = -5; z < 40; z++) for (int y = 0; y < 10; y++) level.setBlock(helper.absolutePos(new BlockPos(x, 40 + y, z)), air, 2 | 16);
+            cleanUp(helper, t);
+            helper.assertTrue(over ? most[0] > 15 : most[0] > 3 && most[0] < 7, (over ? "It gets over: " : "It is stopped: ") + of + " " + high + " high, came " + most[0]);
+            helper.assertTrue(most[1] < 0.2, "It never jumps up: " + most[1]);
+            helper.succeed();
+        });
+    }
+
+    private static net.minecraft.world.level.block.state.BlockState leaves(boolean placed) {
+        return net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, placed);
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_bank_great", timeoutTicks = 300)
+    public static void aVehicleOnGreatWheelsClimbsABank(GameTestHelper helper) {
+        against(helper, starter(dev.primordia.core.civ.vehicle.VehicleStarter.WAGON_STARTER), net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), 2, true);
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_bank_sprung", timeoutTicks = 300)
+    public static void aVehicleOnSpringLegsClimbsThree(GameTestHelper helper) {
+        against(helper, sprung(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3, true);
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_bank_small", timeoutTicks = 300)
+    public static void aVehicleOnPlainWheelsIsStoppedByABank(GameTestHelper helper) {
+        against(helper, starter(dev.primordia.core.civ.vehicle.VehicleStarter.CART_STARTER), net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), 2, false);
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_bank_wall", timeoutTicks = 300)
+    public static void aBuiltWallStopsAVehicleThatClimbs(GameTestHelper helper) {
+        against(helper, sprung(), net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState(), 2, false);
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_leaves_wild", timeoutTicks = 300)
+    public static void aVehicleDrivesThroughWildLeaves(GameTestHelper helper) {
+        against(helper, starter(dev.primordia.core.civ.vehicle.VehicleStarter.CART_STARTER), leaves(false), 3, true);
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_leaves_hedge", timeoutTicks = 300)
+    public static void aHedgeStopsAVehicle(GameTestHelper helper) {
+        against(helper, starter(dev.primordia.core.civ.vehicle.VehicleStarter.CART_STARTER), leaves(true), 3, false);
+    }
 }

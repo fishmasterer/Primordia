@@ -223,8 +223,13 @@ heights are read from the part's own boxes, so a new seat in a datapack needs no
 
 ## Over rough ground
 
-- **A step is a block.** Whatever goes on wheels, tracks or legs drives up one block (`VehicleEntity.CLIMBS`), as a horse does, whoever drives. A fence or a wall of two still stops
-  it. Before, wheels went up 0.6 of a block and stood still at the first step in natural land.
+- **A step is a block.** Whatever goes on wheels, tracks or legs drives up one block (`VehicleEntity.CLIMBS`), as a horse does, whoever drives. A fence still stops it, and so does a wall of two but for the climbers below. Before, wheels went up 0.6 of a block and stood still at the first step in natural land.
+- **Up a bank.** What is big or long climbs higher (`climb` in a part's file, `Terrain.climbs`): great wheels, tracks and legs 2 blocks, the jointed and the spring leg 3. The least of its
+  wheels counts, and a vehicle over 1.6 times the weight it pulls climbs no more than a step. It goes up bit by bit (`Climbing`), 2 to 3 blocks a second.
+- **Wild ground only.** Banks are the blocks of the tag `wheels_climb`, not on the land of anyone but its keeper and not on a siege's ground (`Climbing.wild`; the server says, as only it knows whose land it is). So a
+  wall of two that somebody built stops every vehicle, as before. Its wheels scrape at it and the driver reads why.
+- **Leaves.** It drives through the leaves of wild trees, slower, and nothing breaks (`VehicleLeavesMixin`). Leaves that somebody placed are a hedge and stop it, and trunks stop it.
+- **The editor** says how high a design climbs and how wide a gap it rolls over (`Terrain.spans`: the width of its box in whole blocks).
 - **Its body rides on its wheels** (`Suspension`). Each wheel, leg or track of the design feels for the ground under it. The body lies on the plane nearest to them all, and each
   wheel goes up or down by itself to stay on the ground. Where one is up as far as it goes, the body is lifted (`Suspension.sunk`), so none is in the ground. So it is right for any design. The height is sprung in the world (`Handling.Body.ride`), so a step of
   a block is a rise and not a jump, for the riders and the camera too.
