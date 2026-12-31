@@ -221,6 +221,20 @@ edge, and a body too big for its seat is drawn smaller (never under 0.35 of its 
 heights are read from the part's own boxes, so a new seat in a datapack needs nothing more. `v_stirrup` is for standing.
 `FrameStats.seats(VehicleDesign)` gives the seats of designs from before parts too. `SeatedPreview` draws a sheet of bodies on seats.
 
+## Over rough ground
+
+- **A step is a block.** Whatever goes on wheels, tracks or legs drives up one block (`VehicleEntity.CLIMBS`), as a horse does, whoever drives. A fence or a wall of two still stops
+  it. Before, wheels went up 0.6 of a block and stood still at the first step in natural land.
+- **Its body rides on its wheels** (`Suspension`). Each wheel, leg or track of the design feels for the ground under it. The body lies on the plane nearest to them all, and each
+  wheel goes up or down by itself to stay on the ground. So it is right for any design. The height is sprung in the world (`Handling.Body.ride`), so a step of
+  a block is a rise and not a jump, for the riders and the camera too.
+- **Speed.** Wheels are slower uphill and a little faster downhill (`Suspension.pull`); legs go the same. A driver who lets go rolls on for a moment. Scraping along a wall or a tree
+  costs little; running straight into one stops it.
+- Only the look tips. The box that moves is level, `getY` is where it stands, and the server knows nothing of the lean. Someone walking its decks finds them level, and
+  "Ship leans" off keeps the driver's view level.
+
+`./gradlew drivePreview` draws a recorded drive (`DrivePreview`). The game tests `aCartDrivesOverRoughGround` and `aCoachDrivesOverRoughGround` drive one.
+
 ## What the new jobs do
 
 - **A Banner mast** brings 3 loyalty a day to cities within 64 blocks of where it is parked, once a day for each town and city.

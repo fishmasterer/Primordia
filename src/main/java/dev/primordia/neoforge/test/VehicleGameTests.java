@@ -2467,4 +2467,46 @@ public final class VehicleGameTests {
                     || dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(level.getServer()).own(p.getUUID()), "What was in it is not lost with the caravan");
         }).thenSucceed();
     }
+
+    /** How high natural ground may be: hills and bumps a block at a time, after a level start. */
+    private static int rough(int x, int z) {
+        double in = Math.min(1, Math.max(0, z - 5) / 8.0);
+        return 4 + (int) Math.round(in * (2.2 * Math.sin((z - 5) / 7.5) + 1.2 * Math.sin(z / 3.1 + x / 4.0) + 0.8 * Math.sin(x / 2.7 + z / 9.0)));
+    }
+
+    /** How far along rough ground a vehicle with a crew gets in so many ticks, told to drive straight on. */
+    private static void overRoughGround(GameTestHelper helper, dev.primordia.core.civ.vehicle.VehicleStarter of, int ticks, double least) {
+        ServerLevel level = helper.getLevel();
+        var grass = net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState();
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        for (int x = -7; x <= 7; x++) for (int z = -5; z < 64; z++) for (int y = 0; y < 14; y++)
+            level.setBlock(helper.absolutePos(new BlockPos(x, 40 + y, z)), y <= rough(x, z) ? grass : air, 2 | 16);
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, true);
+        VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(0, 45, 0)), starter(of), t.id(), 0);
+        var guard = crew(level, p, v);
+        v.crewed(false, 1);
+        var to = helper.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 45, 200));
+        helper.onEachTick(() -> v.driveAt(to));
+        helper.runAfterDelay(ticks, () -> {
+            double far = helper.relativeVec(v.position()).z;
+            guard.discard();
+            v.discard();
+            for (int x = -7; x <= 7; x++) for (int z = -5; z < 64; z++) for (int y = 0; y < 14; y++)
+                level.setBlock(helper.absolutePos(new BlockPos(x, 40 + y, z)), air, 2 | 16);
+            cleanUp(helper, t);
+            helper.assertTrue(far > least, "It gets over blocks and bumps: " + of + " came " + far + " blocks in " + ticks + " ticks");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_rough_cart", timeoutTicks = 400)
+    public static void aCartDrivesOverRoughGround(GameTestHelper helper) {
+        overRoughGround(helper, dev.primordia.core.civ.vehicle.VehicleStarter.CART_STARTER, 300, 25);
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_rough_coach", timeoutTicks = 400)
+    public static void aCoachDrivesOverRoughGround(GameTestHelper helper) {
+        overRoughGround(helper, dev.primordia.core.civ.vehicle.VehicleStarter.CREW_WAGON, 300, 35);
+    }
 }

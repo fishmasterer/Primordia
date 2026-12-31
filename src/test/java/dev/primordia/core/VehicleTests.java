@@ -2,6 +2,8 @@ package dev.primordia.core;
 
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.civ.vehicle.VehicleStarter;
+import dev.primordia.core.civ.vehicle.Handling;
+import dev.primordia.core.civ.vehicle.Suspension;
 import dev.primordia.core.civ.vehicle.WreckRules;
 import dev.primordia.core.civ.Anthem;
 import dev.primordia.core.civ.CitySize;
@@ -324,6 +326,34 @@ public final class VehicleTests {
         check("switching to a light chassis drops what doesn't fit", VehicleRules.valid(d(WAGON, WHEELS, CARGO_CRATE, CARGO_CRATE, CARGO_CRATE).withChassis(CART)));
     }
 
+    static void suspension() {
+        for (VehicleDesign d : List.of(VehicleDesign.framed(VehicleStarter.CREW_WAGON.layout(VehicleLooks.DEFAULT)), VehicleDesign.framed(VehicleStarter.CART_STARTER.layout(VehicleLooks.DEFAULT)),
+                VehicleDesign.framed(VehicleStarter.BORING_WAGON.layout(VehicleLooks.DEFAULT)), d(CART, WHEELS))) {
+            var wheels = Suspension.wheels(d);
+            check("it has wheels to ride on", wheels.size() >= 4);
+            var flat = Suspension.lie(wheels, Suspension.stands((x, z, from) -> 0, wheels, 1.5));
+            check("it lies level on the level", Math.abs(flat.nose()) < 1e-6 && Math.abs(flat.lean()) < 1e-6 && Math.abs(flat.rise()) < 0.2);
+            check("its nose goes up a hill and down one", Suspension.lie(wheels, Suspension.stands((x, z, from) -> 0.4 * z, wheels, 1.5)).nose() > 5
+                    && Suspension.lie(wheels, Suspension.stands((x, z, from) -> -0.4 * z, wheels, 1.5)).nose() < -5);
+            check("it leans away from the higher side", Suspension.lie(wheels, Suspension.stands((x, z, from) -> 0.3 * x, wheels, 1.5)).lean() > 3);
+        }
+        Suspension.Ground wall = (x, z, from) -> z > 1.5 ? Suspension.Ground.WALL : 0, hole = (x, z, from) -> z > 1.5 ? Suspension.Ground.HOLE : 0;
+        check("a wall is no ground, and a wheel over a hole hangs", Suspension.under(wall, 0, 4) == 0 && Suspension.under(hole, 0, 4) == -Suspension.HANGS);
+        check("uphill is slower, downhill faster", Suspension.pull(1) == Suspension.UPHILL && Suspension.pull(-1) == Suspension.DOWNHILL && Suspension.pull(0) == 1);
+        Handling.Body b = new Handling.Body();
+        double foot = 0, was = 0, jolt = 0, high = 0;
+        for (int t = 0; t < 60; t++) {
+            double from = foot;
+            foot = t < 5 ? 0 : 1; // up a step all at once
+            b.ride(Handling.Lie.LEVEL, from, foot);
+            high = foot + b.at(1).rise();
+            jolt = Math.max(jolt, Math.abs(high - was));
+            check("between ticks it starts where it was", Math.abs(from + b.at(0).rise() - was) < 1e-9);
+            was = high;
+        }
+        check("a step up is no jolt, and it comes to rest: " + jolt, jolt < 0.4 && Math.abs(high - 1) < 0.02);
+    }
+
     static void stats() {
         var cart = VehicleRules.stats(d(CART, WHEELS));
         check("a cart runs 8 on a road with cargo 8 and 20 hull", cart.speed() == 8 && cart.cargo() == 8 && cart.hull() == 20);
@@ -352,6 +382,7 @@ public final class VehicleTests {
     }
 
     static void ground() {
+        suspension();
         var cart = d(CART, WHEELS);
         check("wheels: 2 more on roads, half off them", VehicleRules.speedOn(cart, Ground.ROAD) == 8 && VehicleRules.speedOn(cart, Ground.ROUGH) == 3);
         check("legs ignore the ground", VehicleRules.speedOn(d(CART, LEGS), Ground.ROUGH) == VehicleRules.speedOn(d(CART, LEGS), Ground.ROAD));

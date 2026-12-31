@@ -1124,3 +1124,13 @@ tasks.named('check').get().dependsOn.findAll { it instanceof String }.each { nam
         if (!(name in slowTests)) shouldRunAfter slowTests
     }
 }
+
+// ./gradlew drivePreview -Pout=/tmp/drive -Ptrace=trace.txt [-Pvehicle=CREW_WAGON] [-Prides=level] [-Pview=chase] [-Pevery=20]   (pictures of a drive over rough ground, 40 a second)
+tasks.register('drivePreview', JavaExec) {
+    group = 'verification'
+    description = 'Renders a recorded drive over rough ground to pictures (software rasteriser, no game needed).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.DrivePreview'
+    args = [project.findProperty('out') ?: "${buildDir}/drive", project.findProperty('trace') ?: '', project.findProperty('vehicle') ?: 'CREW_WAGON',
+            project.findProperty('rides') ?: 'rides', project.findProperty('view') ?: 'side', project.findProperty('every') ?: '1']
+}
