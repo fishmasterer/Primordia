@@ -670,6 +670,10 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.GrantMoment.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.RingPayload.TYPE, dev.primordia.neoforge.network.RingPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.RingLight.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.CityMomentPayload.TYPE, dev.primordia.neoforge.network.CityMomentPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.CityMoment.told(msg)));
+        r.playToServer(dev.primordia.neoforge.network.CityMomentPayload.Watch.TYPE, dev.primordia.neoforge.network.CityMomentPayload.Watch.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer p) dev.primordia.neoforge.civ.rival.CityMoments.watches(p, msg.on()); }));
         r.playToServer(dev.primordia.neoforge.network.UseStyleAbilityPayload.TYPE, dev.primordia.neoforge.network.UseStyleAbilityPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.UseStyleAbilityPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.OpenJournalPayload.TYPE, dev.primordia.neoforge.network.OpenJournalPayload.STREAM_CODEC,
