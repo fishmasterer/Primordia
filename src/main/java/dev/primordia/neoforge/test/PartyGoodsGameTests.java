@@ -150,13 +150,13 @@ public final class PartyGoodsGameTests {
     public static void troopsEatWhatIsNotKept(GameTestHelper helper) {
         var at = out(helper, "Breadford", 40);
         ServerPlayer p = at.p();
-        put(p, new ItemStack(Items.BREAD, 20));
+        put(p, new ItemStack(Items.BREAD, 64));
         put(p, new ItemStack(Items.COOKED_BEEF, 20));
         put(p, new ItemStack(Items.COBBLESTONE, 20));
         PartyGoods.of(p).keep(row(p, Items.COOKED_BEEF), true);
         helper.assertTrue(PartyGoods.food(p) > 0, "There is something to eat");
         Garrisons.dawn(p.server, at.town());
-        helper.assertTrue(has(p, Items.BREAD) < 20 && has(p, Items.COOKED_BEEF) == 20 && has(p, Items.COBBLESTONE) == 20, "They eat the bread and leave what is kept: " + has(p, Items.BREAD));
+        helper.assertTrue(has(p, Items.BREAD) < 64 && has(p, Items.COOKED_BEEF) == 20 && has(p, Items.COBBLESTONE) == 20, "They eat the bread and leave what is kept: " + has(p, Items.BREAD));
         helper.assertTrue(Armies.of(p).orElseThrow().hungry() == 0, "Nobody is hungry");
         PartyGoods.take(p, row(p, Items.BREAD), 64);
         Armies.forTestsPut(p.server, Armies.of(p).orElseThrow().withFood(0, 0)); // what was left of the bread

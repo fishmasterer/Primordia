@@ -107,7 +107,7 @@ public final class Oaths {
 
     /** What a town in service would be paid at the next dawn. */
     public static int pay(MinecraftServer server, Town t) {
-        return OathRules.pay(Payroll.tomorrow(server, t));
+        return OathRules.pay(Payroll.worth(server, t));
     }
 
     // ---- swearing and leaving ---------------------------------------------------------------------------------------
