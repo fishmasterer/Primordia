@@ -488,7 +488,8 @@ public final class FleetGameTests {
                 var calm = EmpireFleets.forTestsGuards(old.p);
                 var war = EmpireFleets.forTestsGuards(fresh.p);
                 helper.assertTrue(!calm.isEmpty() && !war.isEmpty() && calm.stream().noneMatch(war::contains), "Each has ships of its own to meet: " + calm.size() + " and " + war.size());
-                helper.assertTrue(war.stream().allMatch(c -> c.step() == 0 && c.hostileTo(fresh.p) && !c.hostileTo(old.p)), "The newcomer's are as the place has them, and fight nobody else");
+                int place = Voids.forTestsStrength(server, Galaxies.galaxy(server).home(), empire); // the empire may have grown big by now
+                helper.assertTrue(war.stream().allMatch(c -> c.step() == place && c.hostileTo(fresh.p) && !c.hostileTo(old.p)), "The newcomer's are as the place has them (" + place + "), and fight nobody else: " + war.stream().map(c -> c.step() + " " + c.hostileTo(fresh.p) + " " + c.hostileTo(old.p)).toList());
                 helper.assertTrue(calm.stream().noneMatch(c -> c.hostileTo(fresh.p) || c.hostileTo(old.p)), "The old captain's fight nobody");
 
                 // The newcomer fires on the calm ones: they keep to their own fight, already on them.
@@ -498,7 +499,7 @@ public final class FleetGameTests {
                 helper.assertTrue(calm.stream().noneMatch(c -> c.hostileTo(old.p)), "One town's shot is never held against another");
                 one.invulnerableTime = 0;
                 one.hurt(old.p.damageSources().playerAttack(old.p), 1);
-                helper.assertTrue(calm.stream().allMatch(c -> c.step() == 0 && c.hostileTo(old.p) && !c.hostileTo(fresh.p)), "The old captain's own shot brings a fight that is theirs alone, no tougher for their rank");
+                helper.assertTrue(calm.stream().allMatch(c -> c.step() == place && c.hostileTo(old.p) && !c.hostileTo(fresh.p)), "The old captain's own shot brings a fight that is theirs alone, no tougher for their rank");
                 var g = Galaxies.galaxy(server);
                 for (var s : List.of(g.home(), g.role(dev.primordia.core.galaxy.Star.Role.FAR)))
                     helper.assertTrue(Voids.forTestsStrength(server, s, null) == dev.primordia.core.voyage.fight.PlaceStrength.step(s.distance(g.home()), 0), "By the star's place: " + s.name());
