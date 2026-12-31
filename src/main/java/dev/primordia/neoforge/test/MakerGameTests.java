@@ -714,6 +714,8 @@ public class MakerGameTests {
             p.teleportTo(y.pad.getX() + 0.5, y.pad.getY() + 8, y.pad.getZ() + 0.5);
             var lance = new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(p), dev.primordia.core.voyage.ShipPart.STATIC_LANCE);
             Voids.CorsairEntity c = adrift(Voids.forTestsShip(y.level, y.pad.above(8), dev.primordia.core.voyage.fight.ShipKind.GUNSHIP), lance);
+            dev.primordia.neoforge.voyage.Boarding.forTestsSecond(server);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.found(p).contains("board:met"), "Beside their first adrift ship they are told how to board it");
             helper.assertTrue(c.adrift() && !PrizeCrew.close(p) && dev.primordia.neoforge.voyage.Boarding.forTestsOpen(p, c) != null, "It is boarded");
             int plot = dev.primordia.neoforge.voyage.Boarding.forTestsPlot(c);
             TestPlayers.ready(p);

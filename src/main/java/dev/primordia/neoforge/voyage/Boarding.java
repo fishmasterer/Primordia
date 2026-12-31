@@ -749,6 +749,7 @@ public final class Boarding {
                     || !anyone && b.emptySince >= 0 && now - b.emptySince >= BoardRules.emptySeconds(b.collarShip != null) * 20) end(server, b, true);
         }
         collars(server);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) Prizes.meets(p);
         sendStraysOut(server);
         holding.get().values().removeIf(h -> server.overworld().getGameTime() - h.last() > 200);
     }

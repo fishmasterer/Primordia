@@ -13,6 +13,8 @@ import java.util.List;
 public final class PrizeRules {
     private PrizeRules() {}
 
+    /** A pirate's ship that is taken counts this many times for a job that wants pirates beaten; one shot down counts once. */
+    public static final int JOB_COUNTS = 2;
     /** A sound prize fetches this share of what a yard asks for a new ship of its class. */
     public static final double OF_NEW = 0.25;
     /** An empire at war with whose ship it was pays this much. */

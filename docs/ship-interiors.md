@@ -637,6 +637,24 @@ party near the ship stands against the captain ("Outmatched", "Even", "Strong", 
   It models no damage taken, so whether a boarding is too hard is for play to say.
 - If the server stops, the crew are gone with the boarding: none that loads from disk is let in (`PrimordiaPrizeCrew`).
 
+#### What it gives
+
+`PrizeRules` (pure) has the numbers, `Prizes` gives them out. Nothing of it is saved.
+
+- **At once**: the strongbox (`DropRules.strongbox`, three times what the same ship drops when it is shot down), split between everyone who
+  went aboard, online or not; its whole cargo in cases, stolen goods for the team they were stolen from first. A pirate's ship counts as one beaten,
+  and twice for an empire's job that wants pirates beaten at that star.
+- **The ship** lies there as a hulk for 5 minutes, for whoever led the boarding or their team: sell, claim or strip (`docs/shipyard.md`, hulks).
+- **Selling.** The best offer of the yard that holds that star and those of the town's allies. A quarter of a new ship's price, half of that for the wreck and
+  half by the hull it had left; an empire at war with the owner pays a quarter more. Never the owner's yard, its ally's, the Gloam's or one at war with the seller, and one
+  a day at each. Scrappers give half. Every prize a town sold in the last 7 days takes a fifth off the next, down to 40%. Split as the strongbox is. A
+  server that stops forgets what was sold.
+- **Stripping** teaches everyone who went aboard and is online. A Gloam ship teaches one of the Gloam's own modules first, which no yard sells.
+- **What empires make of it.** An empire's ship taken outside a war is remembered (`ship_taken`), and its allies feel `ally_ship_downed`. At war a flagship counts as a war
+  party beaten. Whoever holds a star likes a pirate taken there (`corsair_taken`).
+- `./gradlew boardTests` keeps two prizes a day between half of what flown spice pays and all of it, in the second beat and the last.
+- **The first time** a player is near a ship they could board they are told how, by whether their ship has a collar, and what for (`Prizes.meets`).
+
 ## When things go wrong
 
 | What happens | People inside | Blocks and things inside |

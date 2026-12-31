@@ -1081,7 +1081,8 @@ public final class JournalGuide {
                     "Its crew fight you: deckhands come in ones and twos, a bulwark stands in a doorway, a marksman shoots from the far end of a room. Nobody dies. Beaten, they sit down and are out of it. A hard knock into a wall staggers them.",
                     "The captain holds the helm. Get onto the bridge and bring them down to a quarter of their health: they yield, and the ship is yours to claim or strip.",
                     "The engineer mends the engines: in a minute on a small ship, two on the biggest. Go near and they run, shutting doors. Stand by the engines or the Core for 5 seconds with no crew near to hold it. Hold use to force a door.",
-                    "Fall and you wake outside at half health with all you carry, and may go back once, or twice with a medic at work aboard your ship. Bring two companions each. No player's ship can ever be boarded.")),
+                    "Fall and you wake outside at half health with all you carry, and may go back once, or twice with a medic at work aboard your ship. Bring two companions each. No player's ship can ever be boarded.",
+                    "Everyone who went aboard shares the strongbox and the price. Come alongside to sell the ship, to that star's yard or an ally's, to keep it, or to strip it for a part. A pirate taken counts as two for jobs. An empire not at war with you minds.")),
             new Page("money", "Your purse", List.of(
                     "Cities and empires price things in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page, your Town Hall or any envoy.",
                     "You earn them by selling spice and by doing jobs. You spend them on market goods, spice, licences, ships, embassies and stars.",

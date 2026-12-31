@@ -47,6 +47,8 @@ import java.util.UUID;
 public final class Prizes {
     private Prizes() {}
 
+    /** Marks among a player's finds: the first adrift ship they were told of, and the first they took. */
+    private static final String MET = "board:met", FIRST = "board:first";
     /** The purse reasons. */
     public static final String STRONGBOX = "strongbox", SOLD = "prize";
 
@@ -65,6 +67,24 @@ public final class Prizes {
     /** The days each town sold prizes on, and the day each yard last bought one of it, by town and empire. */
     private static final ServerScoped<Map<String, List<Long>>> sold = ServerScoped.of(HashMap::new); // memory-only: Docking saves nothing; a stop forgets a glut
     private static final ServerScoped<Map<String, Long>> bought = ServerScoped.of(HashMap::new); // memory-only: one a day
+
+    // ---- the first one ---------------------------------------------------------------------------------------
+
+    /** Once a second for a player: beside their first ship that can be boarded they are told how, by what their own ship can do, and what for. */
+    static void meets(ServerPlayer p) {
+        Voyage.Data d = Voyage.Data.get(p.server);
+        if (!(p.level() instanceof ServerLevel level) || Interiors.is(level) || d.drives(p.getUUID()).contains(MET)) return;
+        boolean near = !level.getEntitiesOfClass(Voids.CorsairEntity.class, p.getBoundingBox().inflate(MEETS),
+                c -> Boarding.boardable(c) && !Boarding.boarded(c) && Boarding.openRefusal(p, c, dev.primordia.core.voyage.fight.BoardRules.Way.COLLAR).isEmpty()).isEmpty();
+        if (!near) return;
+        d.addDrive(p.getUUID(), MET);
+        boolean collar = Jumps.piloting(p).filter(Boarding::hasCollar).isPresent();
+        Notify.chat(p, Notify.Tone.NEWS, collar ? "voyage.prize.meet_collar" : "voyage.prize.meet_hand");
+        Notify.chat(p, Notify.Tone.NOTE, "voyage.prize.meet_why");
+    }
+
+    /** How near a ship that can be boarded is when they are told. */
+    private static final double MEETS = AdriftRules.TERMS_RANGE;
 
     // ---- it is taken -----------------------------------------------------------------------------------------
 
@@ -89,6 +109,19 @@ public final class Prizes {
             if (ship.corsair()) NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.CORSAIR_BEATEN, ""));
             Shelves.beat(p, ship, ship.corsair() ? "" : ship.empire());
             if (ship.corsair()) Voids.downed(p);
+        }
+        if (ship.corsair()) {
+            // Whoever wants the pirates at a star gone counts one that was taken twice.
+            Set<UUID> told = new HashSet<>();
+            for (ServerPlayer p : here) if (town(server, p.getUUID()) instanceof UUID t && told.add(t)) star(server, level, ship.position()).ifPresent(s -> {
+                for (int i = 0; i < PrizeRules.JOB_COUNTS; i++) Jobs.corsairDown(p, s);
+            });
+        }
+        Voyage.Data d = Voyage.Data.get(server);
+        for (ServerPlayer p : here) {
+            if (d.drives(p.getUUID()).contains(FIRST)) continue;
+            d.addDrive(p.getUUID(), FIRST);
+            Notify.chat(p, Notify.Tone.NEWS, "voyage.prize.first");
         }
         if (ship.kind() == ShipKind.MERCHANT) EmpireFleets.merchantLost(ship);
         heard(server, level, ship, party);
@@ -206,9 +239,12 @@ public final class Prizes {
         return Relations.ledger(server).known(dev.primordia.core.faction.Side.town(town), Empire.side(empire));
     }
 
+    private static Optional<Star> star(MinecraftServer server, ServerLevel level, net.minecraft.world.phys.Vec3 at) {
+        return Deep.is(level) ? Deep.systemOf(level, at) : Landings.star(server, Voyage.dim(level));
+    }
+
     /** The empire that holds the star a place is at. */
     private static Optional<String> holder(MinecraftServer server, ServerLevel level, net.minecraft.world.phys.Vec3 at, UUID town) {
-        Optional<Star> star = Deep.is(level) ? Deep.systemOf(level, at) : Landings.star(server, Voyage.dim(level));
-        return star.flatMap(s -> EmpireRealms.empireAt(server, s.address(), town));
+        return star(server, level, at).flatMap(s -> EmpireRealms.empireAt(server, s.address(), town));
     }
 }
