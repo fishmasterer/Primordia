@@ -615,7 +615,10 @@ public final class PrizeCrew {
     /** Shuts one doorway, unless anyone is in it. Whether it is shut. */
     private boolean shut(ServerLevel level, int door) {
         AABB box = box(plan.doorways().get(door));
-        if (!level.getEntitiesOfClass(LivingEntity.class, box.inflate(0.3), LivingEntity::isAlive).isEmpty()) return false;
+        AABB room = box.inflate(0.3);
+        // The boarders are asked for by themselves too: just after they come in, their part of the rooms may not tell of them yet.
+        if (Boarding.aboard(server, party).stream().anyMatch(p -> room.intersects(p.getBoundingBox()))) return false;
+        if (!level.getEntitiesOfClass(LivingEntity.class, room, LivingEntity::isAlive).isEmpty()) return false;
         for (Spot s : plan.doorways().get(door).spots()) level.setBlock(place(s), DOOR.defaultBlockState(), Block.UPDATE_ALL);
         shut.put(door, ticks);
         level.playSound(null, BlockPos.containing(box.getCenter()), SoundEvents.IRON_DOOR_CLOSE, SoundSource.HOSTILE, 1.2f, 0.6f);

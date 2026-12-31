@@ -633,6 +633,7 @@ public class MakerGameTests {
         ServerPlayer p = TestPlayers.survival(helper);
         Runnable end = () -> {
             dev.primordia.neoforge.voyage.Boarding.forTestsEndAll(server);
+            y.level.getEntitiesOfClass(dev.primordia.neoforge.voyage.Hulks.HulkEntity.class, new net.minecraft.world.phys.AABB(y.pad).inflate(24)).forEach(net.minecraft.world.entity.Entity::discard);
             y.cleanUp();
         };
         boarded(helper, end, () -> {
@@ -656,10 +657,14 @@ public class MakerGameTests {
                 if (!p.level().getBlockState(door).isAir()) PrizeCrew.forTestsForce(p, door);
             });
             boolean[] after = {false};
-            for (int i = 10; i <= 100; i += 10) helper.runAfterDelay(i, () -> {
+            for (int i = 10; i <= 100; i += 10) {
+                int now = i;
+                helper.runAfterDelay(i, () -> {
                 if (hand.getTarget() == p) after[0] = true;
+                if (now >= 90) hand.setNoAi(true); // so it isn't in the middle of a dodge when it is struck
                 p.setHealth(p.getMaxHealth()); // two deckhands would throw them out
-            });
+                });
+            }
             helper.runAfterDelay(110, () -> boarded(helper, end, () -> {
                 helper.assertTrue(p.level().getBlockState(door).isAir(), "Held for five seconds it opens");
                 helper.assertTrue(after[0], "A deckhand comes at the boarder");
@@ -699,9 +704,10 @@ public class MakerGameTests {
         ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
         var server = y.level.getServer();
         ServerPlayer p = TestPlayers.survival(helper);
-        dev.primordia.neoforge.stage.Stages.enter(p, dev.primordia.core.stage.Stage.VOYAGE);
+        dev.primordia.neoforge.stage.Stages.markCompleted(p, dev.primordia.core.stage.Stage.CIVILIZATION);
         Runnable end = () -> {
             dev.primordia.neoforge.voyage.Boarding.forTestsEndAll(server);
+            y.level.getEntitiesOfClass(dev.primordia.neoforge.voyage.Hulks.HulkEntity.class, new net.minecraft.world.phys.AABB(y.pad).inflate(24)).forEach(net.minecraft.world.entity.Entity::discard);
             y.cleanUp();
         };
         boarded(helper, end, () -> {
@@ -760,12 +766,14 @@ public class MakerGameTests {
             var loaded = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.EntityJoinLevelEvent(back, back.level(), true));
             helper.assertTrue(loaded.isCanceled(), "None is let in from disk");
 
-            var doorway = plan.doorways().getFirst().floor().getFirst();
+            // One the engineer hasn't shut on its way.
+            int door = java.util.stream.IntStream.range(0, plan.doorways().size()).filter(i -> p.level().getBlockState(PrizeCrew.forTestsPlace(plot, plan.doorways().get(i).floor().getFirst())).isAir()).findFirst().orElseThrow();
+            var doorway = plan.doorways().get(door).floor().getFirst();
             for (var m : PrizeCrew.forTestsCrew(plot, null)) if (away(PrizeCrew.forTestsSpot(plot, m), doorway) < 3) m.teleportTo(m.getX(), m.getY() + 40, m.getZ());
             stand(p, plot, doorway);
-            helper.assertTrue(!PrizeCrew.forTestsShut(plot, 0) && p.level().getBlockState(p.blockPosition()).isAir(), "No door shuts on anyone");
+            helper.assertTrue(!PrizeCrew.forTestsShut(plot, door) && p.level().getBlockState(p.blockPosition()).isAir(), "No door shuts on anyone");
             stand(p, plot, plan.engines());
-            helper.assertTrue(PrizeCrew.forTestsShut(plot, 0), "With nobody in it, it does");
+            helper.assertTrue(PrizeCrew.forTestsShut(plot, door), "With nobody in it, it does");
 
             var marksman = PrizeCrew.forTestsCrew(plot, CrewPlan.Job.MARKSMAN).getFirst();
             var from = PrizeCrew.forTestsPosts(plot, CrewPlan.Job.MARKSMAN).getFirst();
@@ -858,6 +866,7 @@ public class MakerGameTests {
         ServerPlayer p = TestPlayers.survival(helper);
         Runnable end = () -> {
             dev.primordia.neoforge.voyage.Boarding.forTestsEndAll(server);
+            y.level.getEntitiesOfClass(dev.primordia.neoforge.voyage.Hulks.HulkEntity.class, new net.minecraft.world.phys.AABB(y.pad).inflate(24)).forEach(net.minecraft.world.entity.Entity::discard);
             y.cleanUp();
         };
         boarded(helper, end, () -> {
