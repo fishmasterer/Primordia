@@ -45,6 +45,19 @@ public record Impact(Kind kind, double shove, int hold, boolean heavy) {
         };
     }
 
+    /**
+     * The same outside a battle, for tribes in the open world.
+     *
+     * @param share  the share of its whole health it lost
+     * @param bigger how many times as big as it the striker is
+     */
+    public static Impact of(Kind kind, double share, double bigger) {
+        if (kind == Kind.CHARGED || kind == Kind.STOPPED) return new Impact(kind, MOST, 3, true);
+        boolean heavy = share >= HARD;
+        double shove = Math.max(LEAST, Math.min(MOST, Math.max(0.5, Math.min(2, Math.sqrt(bigger))) * (0.08 + 1.2 * Math.min(1, share))));
+        return kind == Kind.SHOT ? new Impact(kind, shove / 2, 0, false) : new Impact(kind, shove, heavy ? 3 : 2, heavy);
+    }
+
     /** Blocks a tick one who falls to this is thrown at. */
     public double throwsAt() {
         return 0.1 + 0.35 * shove;

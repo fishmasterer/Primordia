@@ -204,6 +204,37 @@ public final class BoutPreview {
         return out;
     }
 
+    /** Kin with arms and without, each with a club, an axe and a spear in its hold, through two blows apiece: does the weapon go where the blow does? */
+    private static void held(String out) throws Exception {
+        int w = 190, h = 170, cols = 10;
+        Genome[] who = {who(FightStyle.BLADE, 0), who(FightStyle.JAWS, 0)};
+        dev.primordia.core.tribe.Weapon[] all = dev.primordia.core.tribe.Weapon.values();
+        LookPreview r = new LookPreview(w * cols, h * who.length * all.length);
+        for (int row = 0; row < who.length * all.length; row++) {
+            Genome g = who[row / all.length];
+            String tool = all[row % all.length].tool();
+            Actor o = new Actor(g, "", 3, 21 + row, OURS);
+            FightStyle.Kit kit = FightStyle.of(g, all[row % all.length]);
+            int col = 0;
+            for (int t = 0; t < 70 && col < cols; t++) {
+                int at = t % 34 - 6;
+                Phase ph = at < 0 ? Phase.NONE : at < 12 ? Phase.TELL : at < 16 ? Phase.STRIKE : at < 24 ? Phase.RECOVERY : Phase.NONE;
+                o.anim.fights(kit, true, false, false).tick(o.rig.plan(), g.spineLength(), RigAnimator.Move.walking(0, 0, 0, true, 0),
+                        new RigAnimator.Cues(0, dev.primordia.core.anim.Activity.NONE, false, false, 1, false, false, true, new RigAnimator.Combat(Kind.SNAP, ph, ph == Phase.TELL ? at / 12.0 : 1, 12)));
+                if (at != -2 && at != 11 && at != 13 && at != 16 && at != 20) continue;
+                CreatureRig.Motion m = o.anim.motion(1);
+                CreatureRig.Pose pose = o.rig.pose(m, CreatureRig.FLAT);
+                LookPreview.Cam c = LookPreview.Cam.orbit(new Vec3(0, 0.6, 0.3), -118, 12, 4.6 * Math.max(1, g.spineLength() / 1.3), col++ * w, row * h, w, h);
+                r.clear(0x9CC7F0, 0xD7E8F7, c);
+                floor(r, c, 4);
+                for (OrientedBox b : o.look.mesh(PARTS, o.rig, pose, m, 0, FaceInput.NONE).boxes()) r.box(c, b, o.look.atlas(), OURS, false);
+                var hold = dev.primordia.core.anim.BodyMesher.holdPoint(g, PARTS, o.rig, pose, m, 0);
+                KinLineUp.hold(r, c, tool, dev.primordia.core.look.ToolHold.of(g, PARTS, o.rig, o.look, tool).now(hold, pose, m), dev.primordia.core.look.KinWear.toolSize(g.maxRadius()));
+            }
+        }
+        javax.imageio.ImageIO.write(image(r), "png", new java.io.File(out));
+    }
+
     /** The first wild body that fights with this before anything else. */
     private static Genome who(FightStyle style, int skip) {
         for (long world = 3; world < 40; world++) for (int row = 0; row < WildSheet.BIOMES.length; row++) for (int i = 0; i < 3; i++) {
@@ -319,6 +350,10 @@ public final class BoutPreview {
     }
 
     public static void main(String[] a) throws Exception {
+        if (a[0].equals("held")) {
+            held(a[1]);
+            return;
+        }
         if (a[0].equals("tribe")) {
             tribe(a[1]);
             return;
