@@ -534,7 +534,8 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Chief's power | One of the two powers a tribe's chief has from the order wheel, once a day each, until the tribe is a town: Ripening Rain, Sea's Bounty or Pit Snare by what they ate in the Tide Pool; Sky Blossoms, Wild Kin or Ember Pots by how they played the Creature stage (names are placeholders; `docs/powers.md`) | gift (a gift is given to a rival), spell |
 | Stage power | A small power each earlier stage leaves, always on, by the path taken in it: twelve in all, four held (`docs/powers.md`) | perk, trait |
 | Deed | One thing done in Voyage that counts toward a badge. Also the Journal's shelf, under Space, for philosophy, rank and badges | |
-| Badge; tier | A count of one kind of deed, with three tiers; each tier pays DNA once and is worth its number in points | achievement, medal |
+| Badge; tier | A count of one kind of deed, with three tiers; each tier pays DNA once. In Voyage a tier is also worth its number in points. The stages before it have badges too, under Story in the Journal, with no points (`docs/badges.md`) | achievement, medal |
+| Feat | Something hard done once, kept as a hidden advancement. It pays nothing | challenge, trophy |
 | Rank | 1 to 10, from badge points; opens better ship tools (names are placeholders) | level, reputation |
 | Road | A trade route's line paved in ordinary blocks by the Earthworks crew | highway, path (a path is the dirt block) |
 | Earthworks | The job-board job (the shovel) whose citizens pave roads and do the Shaper's Hall's orders | road crew, diggers |
