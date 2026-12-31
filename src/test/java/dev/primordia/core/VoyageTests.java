@@ -340,6 +340,7 @@ public final class VoyageTests {
         check("a ship already beside it goes down with any drive", PlanetRules.jumpRefusal(true, 210, "kiln", kiln, "minecraft:overworld", "minecraft:overworld", 2, 0, 0).isEmpty());
         driveLicences();
         posts();
+        hauling();
         check("every voice carries in the Kiln, airless as it is", !kiln.silent() && kiln.hazards().contains("no_air"));
         var kilnPage = SurveyRules.page("primordia:kiln", kiln, List.of(), Set.of(SurveyRules.LANDED, SurveyRules.APEX, SurveyRules.APEX_CALMED), 1);
         check("the Kiln's page reads landing, Keeper seen, Keeper and rekindling", kilnPage.lines().size() == 4
@@ -1550,6 +1551,21 @@ public final class VoyageTests {
         check("creatures fill the pens first", SpecimenRules.itemSlots(27, 9, 9) == 27 && SpecimenRules.itemSlots(27, 9, 12) == 24);
         check("a creature fits beside the cargo", SpecimenRules.fits(9, 0, 3, 3, 3) && !SpecimenRules.fits(9, 0, 3, 4, 3));
         check("none fits a ship with no hold", !SpecimenRules.fits(0, 0, 0, 0, 3) && SpecimenRules.fits(0, 9, 0, 0, 3));
+    }
+
+    /** Haulers at a colony: a vent each, four at work, and none on a vent a Works has. */
+    static void hauling() {
+        var spice = dev.primordia.core.voyage.HaulRules.Job.SPICE;
+        var minerals = dev.primordia.core.voyage.HaulRules.Job.MINERALS;
+        java.util.function.BiFunction<dev.primordia.core.voyage.HaulRules.Job, Integer, dev.primordia.core.voyage.HaulRules.Hauler> of = dev.primordia.core.voyage.HaulRules.Hauler::new;
+        check("a hold brings 1 to 3", dev.primordia.core.voyage.HaulRules.brings(0) == 0 && dev.primordia.core.voyage.HaulRules.brings(3) == 1 && dev.primordia.core.voyage.HaulRules.brings(18) == 2 && dev.primordia.core.voyage.HaulRules.brings(54) == 3);
+        check("a vent each", dev.primordia.core.voyage.HaulRules.haul(List.of(of.apply(spice, 27), of.apply(spice, 27)), 1, true, 20).equals(new dev.primordia.core.voyage.HaulRules.Haul(3, 0)));
+        check("four at work", dev.primordia.core.voyage.HaulRules.haul(java.util.Collections.nCopies(6, of.apply(minerals, 9)), 0, true, 0).equals(new dev.primordia.core.voyage.HaulRules.Haul(0, 4)));
+        check("no mineral, none hauled", dev.primordia.core.voyage.HaulRules.haul(List.of(of.apply(minerals, 9), of.apply(spice, 9)), 3, false, 20).equals(new dev.primordia.core.voyage.HaulRules.Haul(1, 0)));
+        java.util.function.IntUnaryOperator full = made -> dev.primordia.core.voyage.HaulRules.haul(java.util.Collections.nCopies(4, of.apply(spice, 27)), 4, true, made).spice();
+        check("half of what the colony makes, and never over 8", full.applyAsInt(0) == 0 && full.applyAsInt(1) == 0 && full.applyAsInt(7) == 3 && full.applyAsInt(16) == 8 && full.applyAsInt(60) == 8);
+        var free = dev.primordia.core.voyage.HaulRules.free(List.of(new int[]{500, 0}, new int[]{0, 40}, new int[]{200, 0}), List.of(new int[]{0, 0}), 0, 0);
+        check("a Works keeps its own vent, and the nearest of the others is first", free.size() == 2 && free.get(0)[0] == 200);
     }
 
     /** Soldiers at a colony: who fits, what they hold and what they eat. */

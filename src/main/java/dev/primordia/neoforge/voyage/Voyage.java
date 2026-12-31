@@ -983,6 +983,13 @@ public final class Voyage {
         @Nullable
         @Override
         public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext ctx) {
+            BlockState s = placement(ctx);
+            if (s == null && ctx.getPlayer() instanceof ServerPlayer p) dev.primordia.neoforge.entity.NestBlock.resyncHeld(p);
+            return s;
+        }
+
+        @Nullable
+        private BlockState placement(net.minecraft.world.item.context.BlockPlaceContext ctx) {
             if (ctx.getPlayer() instanceof ServerPlayer p && ctx.getLevel() instanceof ServerLevel) {
                 var no = padRefusal(p, ctx.getLevel(), ctx.getClickedPos());
                 if (no.isPresent()) {
