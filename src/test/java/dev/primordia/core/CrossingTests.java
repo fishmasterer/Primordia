@@ -140,8 +140,8 @@ public final class CrossingTests {
         for (Rift rift : Rift.values()) for (var trip : List.of(waits, some, none, enough, Optional.<Trip>empty())) for (Gloam gloam : Gloam.values())
             for (int n = 0; n < 3; n++) for (Fighter f : List.of(ship(60, ShipClass.A, false), ship(10, ShipClass.A, false, ShipPart.PULSE_CANNON), ship(30, ShipClass.A, false, ShipPart.PULSE_CANNON), ship(60, ShipClass.A, false, ShipPart.PULSE_CANNON), ship(600, ShipClass.C, true, ShipPart.PULSE_CANNON),
                         new Fighter(60, 0, List.of(), ShipClass.A, false, false, false, true)))
-                for (Foes foes : List.of(WAR, new Foes(0, 3, 3, 5, 0))) {
-                    var b = CrossingRules.board(rift, 7, 25, trip, List.of("a", "b").subList(0, n), f, gloam, foes);
+                for (Foes foes : List.of(WAR, new Foes(0, 3, 3, 5, 0))) for (Set<Integer> open : List.of(Set.<Integer>of(), Set.of(1))) {
+                    var b = CrossingRules.board(rift, 7, 25, trip, open, List.of("a", "b").subList(0, n), f, gloam, foes);
                     four &= b.lines().stream().map(CrossingRules.Line::id).toList().equals(List.of(Id.values()));
                     worded &= worded(lang, b.drive(), b.driveArgs().size()) && lang.contains("crossing.odds." + b.odds().id + "\"");
                     for (var l : b.lines()) {
@@ -150,13 +150,16 @@ public final class CrossingTests {
                     }
                 }
         check("there are always the same four lines", four);
-        check("and words for all they can say: " + said, worded && said.size() == 18);
+        check("and words for all they can say: " + said, worded && said.size() == 20);
 
-        var bare = CrossingRules.board(Rift.FITTED, 0, 25, waits, List.of(), ship(60, ShipClass.A, false, ShipPart.PULSE_CANNON), Gloam.WAR, WAR);
+        var served = CrossingRules.board(Rift.FITTED, 0, 25, some, Set.of(1, 0), List.of(), ship(60, ShipClass.A, false), Gloam.PEACE, WAR).lines().get(0);
+        check("a Depot on the way is told apart from a colony, and one at the Kiln is no stop: " + served, served.says().equals("stations.some_depots") && served.args().subList(0, 2).equals(List.of("1", "0")));
+
+        var bare = CrossingRules.board(Rift.FITTED, 0, 25, waits, Set.of(), List.of(), ship(60, ShipClass.A, false, ShipPart.PULSE_CANNON), Gloam.WAR, WAR);
         check("a bare ship at war has no strong line, and may still go", bare.odds() == CrossingRules.Odds.BARE && bare.lines().stream().noneMatch(CrossingRules.Line::strong) && bare.open());
-        var ready = CrossingRules.board(Rift.FITTED, 0, 25, enough, List.of("a", "b"), ship(120, ShipClass.C, true, ShipPart.PULSE_CANNON), Gloam.WAR, WAR);
+        var ready = CrossingRules.board(Rift.FITTED, 0, 25, enough, Set.of(), List.of("a", "b"), ship(120, ShipClass.C, true, ShipPart.PULSE_CANNON), Gloam.WAR, WAR);
         check("stations, a fleet and a good ship make a war a parade", ready.odds() == CrossingRules.Odds.PARADE && ready.lines().stream().filter(CrossingRules.Line::strong).count() == 3);
-        var peace = CrossingRules.board(Rift.FAR, 7, 25, enough, List.of("a", "b"), ship(60, ShipClass.A, false), Gloam.PEACE, WAR);
+        var peace = CrossingRules.board(Rift.FAR, 7, 25, enough, Set.of(), List.of("a", "b"), ship(60, ShipClass.A, false), Gloam.PEACE, WAR);
         check("the drive is the only lock", peace.odds() == CrossingRules.Odds.CALM && !peace.open() && peace.driveArgs().equals(List.of("25", "7")));
     }
 

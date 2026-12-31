@@ -483,6 +483,22 @@ public final class EmpireGameTests {
             int[] counts = nation.getIntArray("Counts");
             helper.assertTrue(counts.length == 1 && nation.getCompound("Worlds").getString("" + counts[0]).equals("sheltered"), "One star, by its Sheltered world: " + nation);
 
+            // The post that pays best for what the colony has gathered, at its price of today; none while there is nothing to sell.
+            helper.assertTrue(!nation.contains("Best"), "Nothing to sell yet: " + nation);
+            Empires.forTestsStored(server, dev.primordia.neoforge.voyage.Voyage.Data.get(server).outposts(town.id()).values().iterator().next(), 2 * dev.primordia.core.voyage.SpiceRules.LOT);
+            var best = dev.primordia.neoforge.voyage.Jumps.chart(p, body).getCompound("Nation").getCompound("Best");
+            helper.assertTrue(best.getString("Spice").equals("emberpepper") && !best.getBoolean("Held") && best.getInt("Pays") > 0, "The best post for its spice: " + best);
+            int most = Empires.owners(server).keySet().stream().mapToInt(post -> Empires.pays(server, town.id(), post, dev.primordia.core.voyage.Spice.EMBERPEPPER)).max().orElse(0);
+            helper.assertTrue(best.getInt("Pays") <= most && Empires.pays(server, town.id(), best.getString("Planet"), dev.primordia.core.voyage.Spice.EMBERPEPPER) == best.getInt("Pays"), "It is today's price there: " + best + ", most " + most);
+            helper.assertTrue(!Relations.ledger(server).known(Side.town(town.id()), Empire.side(gloam)), "Asking prices meets nobody");
+
+            // With the Kindling the board lists the Gloam's worlds instead.
+            helper.assertTrue(!crossing(p, body).contains("Woken"), "Not before the Kiln is lit");
+            dev.primordia.neoforge.voyage.Kiln.forTestsLight(p);
+            board = crossing(p, body);
+            helper.assertTrue(board.contains("Woken") && board.getList("Woken", net.minecraft.nbt.Tag.TAG_COMPOUND).isEmpty() && board.getInt("Left") == dev.primordia.core.voyage.Kindling.CHARGES, "None woken, every use left: " + board);
+            dev.primordia.neoforge.voyage.Kiln.forTestsForget(server);
+
             stand(p, town, gloam, 0, Stance.NEUTRAL);
             stand(p, town, ally, 80, Stance.ALLIED);
             EmpireShips.forTestsSecond(p);
@@ -490,6 +506,7 @@ public final class EmpireGameTests {
             helper.assertTrue(says(board).get(1).equals("fleet.one") && says(board).get(3).equals("gloam.peace") && board.getString("Odds").equals("calm"), "A friend, and peace: " + board);
             helper.succeed();
         } finally {
+            dev.primordia.neoforge.voyage.Kiln.forTestsForget(server);
             dev.primordia.neoforge.voyage.Voyage.Data.get(server).forTestsRemoveOutpost(town.id(), "primordia:scald");
             dev.primordia.neoforge.voyage.Climates.forTestsForget(server, "primordia:scald");
             if (ship != null) ship.discard();

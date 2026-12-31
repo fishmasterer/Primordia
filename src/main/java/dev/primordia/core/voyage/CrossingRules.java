@@ -60,6 +60,11 @@ public final class CrossingRules {
             return stars.size();
         }
 
+        /** How many of the stops on the way are Depots, which fill and mend a ship from orbit. */
+        public int depots(Collection<Integer> open) {
+            return (int) stars.stream().limit(Math.max(0, stars.size() - 1)).filter(open::contains).count();
+        }
+
         /** The last stop before the first wait that can have a colony, which would fill the tank there. */
         public Optional<Integer> station(IntPredicate free) {
             for (int i = Math.min(dry, stars.size()) - 1; i >= 0; i--) if (free.test(stars.get(i))) return Optional.of(stars.get(i));
@@ -77,7 +82,7 @@ public final class CrossingRules {
      * @param level    its drive's
      * @param tank     the units its tank holds
      * @param made     what its reactor makes
-     * @param colonies the stars where the town has a colony
+     * @param colonies the stars where the town has a colony, or it or an ally a Depot
      * @param barren   the stars where nothing but a colony fills a tank: the Gloam's, for a town at war with them. The pilot fills it before going in
      */
     public static Optional<Trip> trip(Galaxy galaxy, Star from, int reach, int level, int tank, int made, Collection<Integer> colonies, IntPredicate barren) {
@@ -297,14 +302,15 @@ public final class CrossingRules {
      * @param rift    how far the pilot is toward the drive the heart opens to
      * @param charted stars this pilot has charted, and {@code need} what puts the drive on sale, or gives it when nobody sells
      * @param trip    the way there, if there is one
+     * @param depots  the stars with a Depot that serves this town
      * @param allies  the names of the empires whose ships are in the fleet
      */
-    public static Board board(VoyageGuide.Rift rift, int charted, int need, Optional<Trip> trip, List<String> allies, Fighter ship, Gloam gloam, Foes foes) {
+    public static Board board(VoyageGuide.Rift rift, int charted, int need, Optional<Trip> trip, Collection<Integer> depots, List<String> allies, Fighter ship, Gloam gloam, Foes foes) {
         boolean fitted = rift == VoyageGuide.Rift.FITTED, heavy = trip.isEmpty();
         String drive = "drive." + (heavy ? "heavy" : rift.name().toLowerCase(java.util.Locale.ROOT));
         List<String> args = !heavy && (rift == VoyageGuide.Rift.FAR || rift == VoyageGuide.Rift.AT_WAR) ? List.of("" + need, "" + Math.min(charted, need)) : List.of();
         List<Line> lines = new ArrayList<>();
-        lines.add(stations(trip));
+        lines.add(stations(trip, depots));
         lines.add(Line.of(Id.FLEET, allies.size() >= STRONG_FLEET, allies.isEmpty() ? "none" : allies.size() == 1 ? "one" : "some",
                 allies.isEmpty() ? new Object[0] : allies.size() == 1 ? new Object[]{allies.get(0)} : new Object[]{allies.size(), String.join(", ", allies)}));
         lines.add(ship(ship, gloam == Gloam.WAR, foes.step()));
@@ -316,12 +322,15 @@ public final class CrossingRules {
         return new Board(drive, args, fitted && !heavy, trip.map(Trip::warps).orElse(0), gloam == Gloam.WAR, lines);
     }
 
-    private static Line stations(Optional<Trip> trip) {
+    private static Line stations(Optional<Trip> trip, Collection<Integer> open) {
         if (trip.isEmpty()) return Line.of(Id.STATIONS, false, "no_way");
         Trip t = trip.get();
         if (t.stuck()) return Line.of(Id.STATIONS, false, "dry");
+        int depots = t.depots(open), land = t.stations() - depots;
+        if (t.waits() == 0 && depots > 0) return Line.of(Id.STATIONS, true, "enough_depots", depots, land);
         if (t.waits() == 0) return t.stations() == 0 ? Line.of(Id.STATIONS, true, "tank") : Line.of(Id.STATIONS, true, "enough", t.stations());
         int minutes = Math.max(1, (int) Math.round(t.seconds() / 60.0));
+        if (depots > 0) return Line.of(Id.STATIONS, false, "some_depots", depots, land, t.waits(), minutes);
         return t.stations() == 0 ? Line.of(Id.STATIONS, false, "none", t.waits(), minutes) : Line.of(Id.STATIONS, false, "some", t.stations(), t.waits(), minutes);
     }
 
