@@ -21,6 +21,31 @@
             }
         ]
     },
+    "primordia:clamped": {
+        data_version: 1,
+        kept: {
+            Items: [
+                {
+                    Slot: 0b,
+                    count: 12,
+                    id: "minecraft:bread"
+                },
+                {
+                    Slot: 13b,
+                    count: 3,
+                    id: "minecraft:iron_ingot"
+                }
+            ]
+        },
+        state: {
+            Name: "minecraft:chest",
+            Properties: {
+                facing: "north",
+                type: "single",
+                waterlogged: "false"
+            }
+        }
+    },
     "primordia:eaten": {
         data_version: 1,
         meal: "tea",
