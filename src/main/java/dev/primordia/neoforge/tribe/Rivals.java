@@ -1105,6 +1105,7 @@ public final class Rivals {
         if (pays) Progression.giveDna(chief, o.dna(), "won the " + before.name());
         else Notify.bar(chief, Notify.Tone.NOTE, "tribe.rivals.already_hold_this_route");
         if (route == RivalTribe.Route.RAID) {
+            dev.primordia.neoforge.civ.rival.TribeContracts.raided(server, tribe.get(), before.id());
             int joined = RivalCamps.survivorsJoin(server, o.rival(), chief);
             if (joined > 0) Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.their_survivors_joined_tribe", joined);
         }

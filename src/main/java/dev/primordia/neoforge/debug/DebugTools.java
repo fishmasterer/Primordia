@@ -170,6 +170,7 @@ public final class DebugTools {
             new String[]{"early village", "a civilization of two sleeping villages, the first 90 blocks ahead of you"},
             new String[]{"early cart", "a trade cart between two sleeping villages, rolling past you"},
             new String[]{"early hunters", "hunters come for the cart or free camp near you"},
+            new String[]{"contract lair", "a city's messenger brings your tribe a contract: escort, lair, waystation or raid"},
             new String[]{"early list", "the world's early villages and free tribes, and where they are"},
             new String[]{"relation <value> <rival>", "set a rival tribe's or city's meter (-100 to 100)"},
             new String[]{"loyalty <value> <city>", "set a rival city's loyalty to your town, or your fullest bar there"},

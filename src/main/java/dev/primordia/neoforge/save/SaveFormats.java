@@ -229,6 +229,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_contracts} (TribeContracts.Data): each tribe's contract, and what each player's tribe has earned by them. */
+    public static final Migrations<CompoundTag> CONTRACTS = Versioned.nbt("contracts")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_meeting_stones} (MeetingStones.Data): where each tribe of the sea and the caves comes to trade. */
     public static final Migrations<CompoundTag> MEETING_STONES = Versioned.nbt("meeting_stones")
             .step(0, Versioned.introduced())

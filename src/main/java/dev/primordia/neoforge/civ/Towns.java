@@ -456,6 +456,7 @@ public final class Towns {
         CivLessons.founded(p); // what came along, on one card; each new thing is shown where it is, in its turn
         dev.primordia.neoforge.tribe.TribeRivalry.carryOver(p.server, town);
         dev.primordia.neoforge.tribe.TribeRoles.letChoose(p, town.id()); // the counts of a small tribe don't fit a town
+        dev.primordia.neoforge.civ.rival.TribeContracts.founded(p, town);
         TeamTowns.joined(p.server, p.getUUID()); // teammates' towns are allied from the start
         Residents.founded(p.server, p.getUUID());
         dev.primordia.neoforge.data.Journals.note(p, dev.primordia.core.journal.Chronicle.Kind.FOUNDED, town.name(), "town");
