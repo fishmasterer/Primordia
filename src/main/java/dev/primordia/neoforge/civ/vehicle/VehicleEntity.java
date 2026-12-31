@@ -520,6 +520,11 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (mode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.SORTIE) push(false, 1);
     }
 
+    /** Whether its crew follows, and nobody in particular: it has only just got in and waits for an order. */
+    boolean waitsForOrder() {
+        return crewMode == dev.primordia.core.civ.vehicle.CrewOrders.Mode.FOLLOW && crewLeader == null;
+    }
+
     /** Where the crew is sent, or null. */
     @Nullable
     Errands.Trip trip() {

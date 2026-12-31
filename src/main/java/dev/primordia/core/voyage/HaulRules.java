@@ -27,6 +27,18 @@ public final class HaulRules {
     /** The most spice all of them bring a dawn. It is never more than one for each {@link #MADE_EACH} the colony makes itself, either. */
     public static final int SPICE_MOST = 8, MADE_EACH = 2;
 
+    /** War vehicles of a colony that count when it is attacked, one Turret each, and how far one shoots there. */
+    public static final int DEFENDS = 2;
+    public static final double REACH = 40;
+    /** How near a player has to be for them to be seen driving, and how far round the Outpost block one goes for a foe. */
+    public static final double SEEN = 96, LEASH = 64;
+    /** Seconds one loads or unloads, and how many it waits where the way is shut before it turns round. */
+    public static final int LOADS = 10, WAITS_SHUT = 60;
+    /** Blocks ahead that have to be loaded for it to drive on. */
+    public static final int LOOKS_AHEAD = 16;
+    /** How far out one goes for minerals. */
+    public static final int DIGS = 44;
+
     /** What a vehicle with so many slots brings a dawn: 0 with no hold, and 1 at least with any. */
     public static int brings(int slots) {
         return slots <= 0 ? 0 : Math.max(1, Math.min(MOST, slots / SLOTS_EACH));
@@ -51,6 +63,22 @@ public final class HaulRules {
     /** What a dawn's hauling comes to. */
     public record Haul(int spice, int minerals) {}
 
+    /** What {@link #sent} says of one that stands by, and of one sent for minerals. */
+    public static final int STANDS_BY = -1, DIGGING = -2;
+
+    /** Where each of them goes: the place of its vent in the list of free ones, {@link #DIGGING}, or {@link #STANDS_BY}. */
+    public static int[] sent(List<Hauler> all, int vents, boolean mineral) {
+        int[] out = new int[all.size()];
+        int busy = 0, vent = 0;
+        for (int i = 0; i < out.length; i++) {
+            Hauler h = all.get(i);
+            boolean goes = busy < BUSY && brings(h.slots()) > 0 && (h.job() == Job.SPICE ? vent < vents : mineral);
+            out[i] = !goes ? STANDS_BY : h.job() == Job.SPICE ? vent++ : DIGGING;
+            if (goes) busy++;
+        }
+        return out;
+    }
+
     /**
      * What they bring, the first {@link #BUSY} of them. Those sent for spice take a free vent each and bring nothing once there is none.
      *
@@ -59,16 +87,11 @@ public final class HaulRules {
      * @param made    the spice the colony makes itself that dawn
      */
     public static Haul haul(List<Hauler> all, int vents, boolean mineral, int made) {
-        int spice = 0, minerals = 0, busy = 0;
-        for (Hauler h : all) {
-            if (busy == BUSY) break;
-            int n = brings(h.slots());
-            if (n == 0 || (h.job() == Job.SPICE ? vents <= 0 : !mineral)) continue;
-            busy++;
-            if (h.job() == Job.SPICE) {
-                spice += n;
-                vents--;
-            } else minerals += n;
+        int spice = 0, minerals = 0;
+        int[] sent = sent(all, vents, mineral);
+        for (int i = 0; i < sent.length; i++) {
+            if (sent[i] >= 0) spice += brings(all.get(i).slots());
+            else if (sent[i] == DIGGING) minerals += brings(all.get(i).slots());
         }
         return new Haul(Math.min(spice, spiceMost(made)), minerals);
     }

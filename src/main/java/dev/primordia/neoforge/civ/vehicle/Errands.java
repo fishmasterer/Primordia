@@ -22,6 +22,7 @@ import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.money.MoneyRules;
+import dev.primordia.core.voyage.HaulRules;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.ClaimPosts;
 import dev.primordia.neoforge.civ.TownSavedData;
@@ -272,12 +273,41 @@ public final class Errands {
             return;
         }
         t.halted = !Preaching.anyoneOn(server, town);
+        if (t.what == Errand.COLONY) {
+            colony(level, v, t);
+            return;
+        }
         boolean out = !t.there || t.what.worksAlone();
         VehicleSavedData.get(server).setOut(v.getUUID(), out ? GlobalPos.of(level.dimension(), v.blockPosition()) : null);
         if (t.halted) return;
         if (out) hold(level, v.blockPosition());
         if (t.there) stay(level, v, t, town);
         else travel(level, v, t, town);
+    }
+
+    /**
+     * A second of a colony's vehicle about its work ({@link ColonyVehicles} says where it goes next). It is only for show: it drives while
+     * somebody is near enough to see, keeps nothing loaded and is never moved on. Where the way is shut, or leaves what is loaded, that is as
+     * far as it goes.
+     */
+    private static void colony(ServerLevel level, VehicleEntity v, Trip t) {
+        t.halted |= !ColonyVehicles.watched(level, v.getX(), v.getZ()) && !ColonyVehicles.watched(level, t.fromX, t.fromZ);
+        if (t.halted) return;
+        if (t.there) {
+            t.left--;
+            return;
+        }
+        if (t.foe != null && level.getEntity(t.foe) instanceof LivingEntity e && e.isAlive()) return;
+        t.foe = null;
+        t.stuck = Math.hypot(v.getX() - t.wasX, v.getZ() - t.wasZ) < 0.5 ? t.stuck + 1 : Math.max(0, t.stuck - 1);
+        t.wasX = v.getX();
+        t.wasZ = v.getZ();
+        double dx = t.x - v.getX(), dz = t.z - v.getZ(), far = Math.hypot(dx, dz);
+        if (far > t.near() && t.stuck < HaulRules.WAITS_SHUT
+                && level.isPositionEntityTicking(BlockPos.containing(v.getX() + dx / far * HaulRules.LOOKS_AHEAD, v.getY(), v.getZ() + dz / far * HaulRules.LOOKS_AHEAD))) return;
+        t.there = true;
+        t.stuck = 0;
+        t.left = HaulRules.LOADS;
     }
 
     static void hold(ServerLevel level, BlockPos at) {

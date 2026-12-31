@@ -1525,6 +1525,8 @@ public final class VoyageTests {
         check("no mineral, none hauled", dev.primordia.core.voyage.HaulRules.haul(List.of(of.apply(minerals, 9), of.apply(spice, 9)), 3, false, 20).equals(new dev.primordia.core.voyage.HaulRules.Haul(1, 0)));
         java.util.function.IntUnaryOperator full = made -> dev.primordia.core.voyage.HaulRules.haul(java.util.Collections.nCopies(4, of.apply(spice, 27)), 4, true, made).spice();
         check("half of what the colony makes, and never over 8", full.applyAsInt(0) == 0 && full.applyAsInt(1) == 0 && full.applyAsInt(7) == 3 && full.applyAsInt(16) == 8 && full.applyAsInt(60) == 8);
+        check("each is sent to a vent of its own, and the rest stand by", java.util.Arrays.equals(dev.primordia.core.voyage.HaulRules.sent(List.of(of.apply(spice, 0), of.apply(spice, 9), of.apply(minerals, 9), of.apply(spice, 9), of.apply(spice, 9)), 2, true),
+                new int[]{dev.primordia.core.voyage.HaulRules.STANDS_BY, 0, dev.primordia.core.voyage.HaulRules.DIGGING, 1, dev.primordia.core.voyage.HaulRules.STANDS_BY}));
         var free = dev.primordia.core.voyage.HaulRules.free(List.of(new int[]{500, 0}, new int[]{0, 40}, new int[]{200, 0}), List.of(new int[]{0, 0}), 0, 0);
         check("a Works keeps its own vent, and the nearest of the others is first", free.size() == 2 && free.get(0)[0] == 200);
     }
