@@ -172,7 +172,7 @@ public final class StarWars {
     /** Every city at a planet's star is taken or gone: the star is the town's, and the empire may give up the rest. */
     public static void won(MinecraftServer server, UUID town, String planet) {
         int star = star(server, planet);
-        String empire = EmpireRealms.empireAt(server, star).orElse(null);
+        String empire = EmpireRealms.empireAt(server, star, town).orElse(null);
         if (empire == null) return;
         EmpireHails.gain(server, town, empire, star, "won");
         Standing.feel(server, town, empire, EmpireDeeds.TOOK_STAR);

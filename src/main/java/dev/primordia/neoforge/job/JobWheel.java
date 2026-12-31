@@ -68,6 +68,10 @@ public final class JobWheel {
 
     /** Opens the wheel on the player's screen. Returns false if there is no wheel for this creature. */
     public static boolean open(ServerPlayer p, CreatureEntity c) {
+        if (TribeRoles.tribeOf(c).filter(t -> TribeRoles.mayCommand(p, t) && !TribeRoles.known(t, c.getUUID())).isPresent()) {
+            Notify.bar(p, Notify.Tone.NOTE, "job.job_wheel.own_choice", c.getName());
+            return true;
+        }
         Optional<JobWheelPayload> w = wheel(p, c);
         if (w.isEmpty()) return false;
         if (p.connection.hasChannel(w.get())) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, w.get());

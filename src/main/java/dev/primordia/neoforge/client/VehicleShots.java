@@ -186,6 +186,12 @@ final class VehicleShots {
         else LOG.warn("Shots: {}: no {}", when, kind);
     }
 
+    /** The rough ground of {@code VehicleGameTests.rough}, over the yard. */
+    private static int bumps(int x, int z) {
+        double in = Math.min(1, Math.max(0, z - 5) / 8.0);
+        return (int) Math.round(in * (2.2 * Math.sin((z - 5) / 7.5) + 1.2 * Math.sin(z / 3.1 + x / 4.0) + 0.8 * Math.sin(x / 2.7 + z / 9.0)));
+    }
+
     private static Scene yardScene(Minecraft mc) {
         Scene s = new Scene();
         var keys = mc.options;
@@ -247,6 +253,30 @@ final class VehicleShots {
             where(mc, "after the jump", VehicleStarter.CART_STARTER);
             keys.keyUp.setDown(false);
             keys.keyJump.setDown(false);
+        });
+        // Over rough ground: a picture every other tick, for a film, from outside and then from the seat.
+        int[] film = {0};
+        s.step(60, null, () -> server(mc, p -> {
+            ServerLevel level = p.server.overworld();
+            for (int x = -7; x <= 7; x++) for (int z = -6; z < 64; z++) for (int y = -3; y < 9; y++)
+                level.setBlock(YARD.offset(70 + x, y, z - 50), (y < bumps(x, z) ? Blocks.GRASS_BLOCK : Blocks.AIR).defaultBlockState(), Block.UPDATE_CLIENTS);
+            VehicleEntity v = parked(p, VehicleStarter.CREW_WAGON);
+            v.teleportTo(YARD.getX() + 70.5, YARD.getY(), YARD.getZ() - 50);
+            v.setYRot(0);
+            p.getAbilities().flying = false;
+            p.onUpdateAbilities();
+            p.teleportTo(p.serverLevel(), YARD.getX() + 70.5, YARD.getY(), YARD.getZ() - 50, 0, 15);
+            p.startRiding(v, true);
+        }));
+        for (boolean inside : new boolean[]{false, true}) s.held(inside ? 80 : 200, null, () -> keys.setCameraType(inside ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK), () -> {
+            keys.keyUp.setDown(true);
+            if (film[0]++ % 2 == 0) DevShots.shot(mc, String.format("vehicles-rough-%03d", film[0] / 2));
+        });
+        s.step(20, null, () -> {
+            where(mc, "after the rough ground", VehicleStarter.CREW_WAGON);
+            keys.keyUp.setDown(false);
+            keys.setCameraType(CameraType.THIRD_PERSON_BACK);
+            server(mc, ServerPlayer::stopRiding);
         });
         s.step(30, "vehicles-16-on-the-barge", () -> server(mc, p -> drop(p, parked(p, VehicleStarter.BARGE_STARTER))));
         s.step(5, null, () -> {

@@ -331,7 +331,7 @@ public final class GrandActs {
     private static int goldenGain(MinecraftServer server, Town t, RivalCity c) {
         CityStanding s = RivalCityData.get(server).existing(c.id(), t.id()).orElse(null);
         if (s == null || !s.met() || RivalActs.absorbedAway(server, c.id(), t.id())) return 0;
-        return RivalCityRules.addLoyalty(s, RivalCityData.get(server).race(c.id()), c, GrandActTuning.now().whole("golden_week_trade"), LoyaltySource.GRAND_ACT, false,
+        return RivalCityRules.addLoyalty(s, RivalCityData.get(server).race(c.id()), c, GrandActTuning.now().whole("golden_week_trade"), LoyaltySource.GRAND_ACT,
                 RivalCities.relation(server, c, t), RivalCityRules.JOIN, false, true, online(server, t.id())).delta();
     }
 
@@ -556,7 +556,7 @@ public final class GrandActs {
                 tell(server, t, Notify.Tone.NEWS, "strikes." + act.id, who, c.name(), n.whole(act.id + "_days"));
             }
             case GOLDEN_WEEK -> tell(server, t, Notify.Tone.NEWS, "golden_week", who, c.name(),
-                    RivalCities.addLoyalty(server, c.id(), t.id(), n.whole("golden_week_trade"), LoyaltySource.GRAND_ACT, false));
+                    RivalCities.addLoyalty(server, c.id(), t.id(), n.whole("golden_week_trade"), LoyaltySource.GRAND_ACT));
             default -> { }
         }
     }
@@ -662,7 +662,7 @@ public final class GrandActs {
 
     /** A rival city's mood, which a Dark Sky over it holds down. */
     public static double mood(MinecraftServer server, RivalCity c) {
-        double mood = PreachRules.mood(c, WorldClock.day(server), dev.primordia.neoforge.civ.rival.Safety.of(server, c));
+        double mood = PreachRules.mood(c, WorldClock.day(server));
         return dark(server, c.id()) ? Math.min(mood, GrandActTuning.now().get("dark_sky_mood")) : mood;
     }
 

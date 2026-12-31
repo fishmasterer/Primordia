@@ -487,7 +487,7 @@ public final class CreatureRig {
 
     /**
      * @param lift how much higher than its spine alone asks for the body is held, so that nothing it wears is in the ground
-     *             ({@link dev.primordia.core.look.CreatureLook#lift}); its feet stay on the ground as far as its legs reach
+     *             ({@link dev.primordia.core.look.CreatureLook#lift}); its legs grow by as much, so its feet stay on the ground
      */
     public Pose pose(Motion m, GroundHeight land, double lift) {
         double climb = m.carriage().climb(), leans = lean(m), cl = Math.cos(leans), sl = Math.sin(leans);
@@ -657,7 +657,8 @@ public final class CreatureRig {
         for (int i = 0; i < n; i++) {
             GaitPlanner.Leg leg = plan.legs().get(i).leg();
             Vec3 h = hip[i].add(down);
-            double bone = BONE_FRACTION * leg.reach();
+            // A body held higher stands on legs that much longer, bent as before: its feet never leave the ground for it.
+            double bone = BONE_FRACTION * (leg.reach() + Math.max(0, lift) / STAND_FRACTION);
             Vec3 lifted = target[i].add(new Vec3(0, hop, 0));
             Vec3 knee = LegIK.solveKnee(h, lifted, bone, bone, poleFor(leg));
             Vec3 foot = LegIK.reachedFoot(h, lifted, bone, bone);

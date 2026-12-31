@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.civ.crew.CrewGoals;
+import dev.primordia.core.civ.crew.CrewSeats;
 import dev.primordia.core.civ.crew.CrewShares;
 import dev.primordia.core.civ.crew.Specialty;
 import dev.primordia.core.genome.Genome;
@@ -538,7 +539,8 @@ public final class TownLifeScreen extends SceneScreen {
         choose(false);
     }
 
-    private double blocksX;
+    /** Whether the player still holds any number of their own, from before the citizens chose their work. */
+    private static boolean yours() { return town.crews().stream().anyMatch(c -> c.asked() == TownCrewsPayload.Crew.YOURS); }
 
     private void workButtons() {
         Role r = role();
@@ -546,22 +548,11 @@ public final class TownLifeScreen extends SceneScreen {
         job = r.role();
         if (!tabs().command()) return;
         List<FinePress> top = new ArrayList<>();
-        long free = tabs().workers().stream().filter(TownLifeScreen::idle).count();
-        if (free > 0) top.add(FinePress.word(Tidepool.tr("crews.put_to_work", free), () -> send(TotemActionPayload.PUT_TO_WORK, "")));
-        top.add(tip(FinePress.word(tr(tabs().auto() ? "auto_on" : "auto_off"), () -> send(TotemActionPayload.AUTO, tabs().auto() ? "off" : "on")), Component.translatable("primordia.ui.crews.auto_tip")));
+        if (yours()) top.add(tip(FinePress.gold(tr("let_choose"), () -> send(TotemActionPayload.LET_CHOOSE, "")), Component.translatable("primordia.ui.town_life.let_choose_tip")));
         top(top);
         if (!r.unlocked()) return;
 
-        int share = crew(job).map(TownCrewsPayload.Crew::share).orElse(0);
-        FinePress less = addRenderableWidget(FinePress.word("-", () -> send(TotemActionPayload.SHARE, job + ":" + (share - 1)))), plus = addRenderableWidget(FinePress.word("+", () -> send(TotemActionPayload.SHARE, job + ":" + (share + 1))));
-        less.active = share > 0;
-        plus.active = share < CrewShares.MAX;
-        double x = w - EDGE - plus.wide();
-        plus.at(x, factsY());
-        blocksX = x -= CrewShares.MAX * BLOCK + 5;
-        less.at(x -= less.wide() + 6, factsY());
-        room[0] = x - 8;
-
+        room[0] = w - EDGE - 130; // who asks for them stands at the end of the line
         boolean led = leader(job).isPresent();
         FinePress lead = FinePress.gold(Tidepool.tr(led ? "crews.change" : "crews.choose"), () -> choose(true));
         lead.active = led || !candidates().isEmpty();
@@ -572,7 +563,7 @@ public final class TownLifeScreen extends SceneScreen {
         if (more) moreButtons(r);
     }
 
-    private static final int BLOCK = 11, ROW = 15;
+    private static final int ROW = 15;
 
     /** One line of what shows under "More": what it says, and the buttons at its end. */
     private record Row(String text, int colour, List<FinePress> buttons) {}
@@ -598,15 +589,6 @@ public final class TownLifeScreen extends SceneScreen {
             rows.add(new Row(!a.specialty().isEmpty() ? Tidepool.tr("crews.special." + a.specialty()) + ". " + Tidepool.tr("crews.special_does." + a.specialty())
                     : mayPick(job) ? Tidepool.tr("crews.special_pick") : Tidepool.tr("crews.special_count", a.goals(), CrewGoals.FULL), mayPick(job) ? GOLD : SOFT, two));
         }
-        // A number of the player's own, held whatever the share says.
-        boolean held = !tabs().auto() || r.locked();
-        List<FinePress> number = new ArrayList<>();
-        if (tabs().auto() && r.locked()) number.add(FinePress.word(Tidepool.tr("crews.let_go"), () -> send(TotemActionPayload.UNLOCK_JOB, job)));
-        FinePress fewer = FinePress.word("-", () -> send(TotemActionPayload.ROLE, job + ":" + (r.target() - 1)));
-        fewer.active = r.target() > 0;
-        number.add(fewer);
-        number.add(FinePress.word("+", () -> send(TotemActionPayload.ROLE, job + ":" + (r.target() + 1))));
-        rows.add(new Row(Tidepool.tr(held ? "crews.held" : "crews.by_share", r.target()), WHITE, number));
         Weapon.parse(r.weapon()).ifPresent(q -> {
             String after = Weapon.values()[(q.ordinal() + 1) % Weapon.values().length].id();
             rows.add(new Row(Tidepool.tr("jobs.weapon", Component.translatable("primordia.msg.tribe.tools.weapon." + q.id()).getString()), WHITE, List.of(tip(FinePress.word(tr("change"), () -> send(TotemActionPayload.WEAPON, job + "|" + after)),
@@ -771,7 +753,7 @@ public final class TownLifeScreen extends SceneScreen {
         String stuck = stuck(r);
         facts(f, title, GOLD, stuck.isEmpty() ? led(r) : stuck, stuck.isEmpty() ? SOFT : BAD);
         if (!tabs().command()) return;
-        shares(f, r);
+        asked(f, r);
         if (!more) return;
         f.box(EDGE - 4, moreY(0) - 5, moreWide() + 8, moreRows.size() * ROW + 6, 0xD0160F0B);
         for (int i = 0; i < moreRows.size(); i++) {
@@ -790,15 +772,13 @@ public final class TownLifeScreen extends SceneScreen {
         return tr(c.filter(TownCrewsPayload.Crew::better).isPresent() ? "leads_goal" : "leads", who.name(), bonus);
     }
 
-    /** The crew's share of the town in blocks, between their - and +. They are grey while the player holds a number. */
-    private void shares(Fine f, Role r) {
-        int share = crew(r.role()).map(TownCrewsPayload.Crew::share).orElse(0);
-        boolean held = r.locked() || !tabs().auto();
-        for (int i = 0; i < CrewShares.MAX; i++) f.box(blocksX + i * BLOCK, factsY() + 1, BLOCK - 2, 6, i >= share ? 0xFF4A3A28 : held ? 0xFF8F836A : GOLD);
-        String label = held ? Tidepool.tr("crews.held", r.target()) : tr("share");
-        double lx = room[0] - font.width(label);
-        String title = plural(r.role());
-        if (lx > factsX() + font.width(title) + 90) f.say(Component.literal(label), lx, factsY(), SOFT, 0);
+    /** Why so many work here: the buildings that ask for them, or the player's own number. */
+    private void asked(Fine f, Role r) {
+        int n = crew(r.role()).map(TownCrewsPayload.Crew::asked).orElse(0);
+        String label = n == TownCrewsPayload.Crew.YOURS ? tr("yours") : yours() ? "" : n > 0 ? tr("asked", n) : CrewSeats.buildings(r.role()).stream().findFirst()
+                .map(b -> tr("asked_by", b.displayName)).orElse("");
+        double lx = w - EDGE - font.width(label);
+        if (lx > factsX() + font.width(plural(r.role())) + 90) f.say(Component.literal(label), lx, factsY(), SOFT, 0);
     }
 
     /** A crew's name and number, over the one of it in sight who is nearest the middle of them all. */

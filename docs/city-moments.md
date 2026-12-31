@@ -24,6 +24,22 @@ It lies on streets and roofs alike and has a curtain of light standing on it, wh
 over a moment's lower bar. `MomentCard.show(card)` puts the same card up over play for five seconds, for a moment that leaves the controls
 alone, or for a player who turned staged moments off.
 
+## A tribe becomes a city
+
+`core/moment/Founding` (times, views, the outline of a building), `client/moment/FoundingMoment` and `neoforge/civ/FoundingScene`. Ten seconds, once for each town:
+
+| Second | |
+| --- | --- |
+| 0 | The view rises over the camp. The Totem's flame swells, and its people turn to it |
+| 2 | The flame leaps to the Town Hall |
+| 4 | It lands. A gold ring runs out, and lines of light draw the Hall and the first street. The people run there |
+| 7.5 | The card. The lines fade, and the building starts |
+
+- The lines are the outline of the plan the citizens build from (`TownDress.hall`): the edges with nothing beside them, at most 600.
+- The members of the tribe within 64 blocks see it together. Nobody is moved, and nobody who watches can be hurt until it ends. Others near hear the bell.
+- The view tries 32 places and takes the first with nothing in between, or the best of them.
+- The town is founded before it starts. Skipping it, or having staged moments off, still shows the card.
+
 ## Sounds
 
 `tools/sounds/moments.py`: one rush of air for every ring, over a low drum (Force), a choir (Influence) or a bell (Trade). It draws in for half

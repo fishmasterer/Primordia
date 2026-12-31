@@ -469,6 +469,9 @@ public final class ShipClient {
 
         /** What the ship being drawn is doing: its flames, vanes and lamps follow it. Still for anything not flying. Render thread only. */
         static ShipAnim.Moment now = ShipAnim.Moment.STILL;
+        /** How far some of its parts are drawn over their places, by cell, in blocks, and the pixels of the model to one: a vehicle's wheels on rough ground. Render thread only. */
+        static java.util.Map<Integer, Float> lifts = java.util.Map.of();
+        static float lifted;
 
         private static void quads(VertexConsumer vc, PoseStack pose, java.util.List<ShipMesh.Face> faces, ShipMesh.Sheet sheet, int light, int overlay, Coats coats, float gear, float ramp, int alpha, float tall) {
             var last = pose.last();
@@ -492,6 +495,7 @@ public final class ShipClient {
                 int argb = alpha << 24 | rgb;
                 ShipMesh.Moves moves = f.box().moves();
                 float up = moves == ShipMesh.Moves.STILL || ShipMesh.hinged(f.box()) ? 0 : ShipMesh.folded(moves) * (moves == ShipMesh.Moves.GEAR ? gear : ramp);
+                if (!lifts.isEmpty()) up += lifts.getOrDefault(f.cell(), 0f) * lifted;
                 int lit = m.lit() ? LightTexture.FULL_BRIGHT : light;
                 System.arraycopy(normal(f.side()), 0, n, 0, 3);
                 if (!moving.isEmpty()) {
