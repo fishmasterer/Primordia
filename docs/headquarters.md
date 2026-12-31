@@ -30,9 +30,10 @@ in `primordia_headquarters`.
   round that.
 - **An old world**: the common city grows where it stands, turned whichever way the land is most level. It stays as it is, for
   good, if a town owns it, if it is a ruin, or if there is a claim or anything built on the ground it would take. A chunk
-  counts as built on by its mark (`PlanetChanges`). The city marks its own chunks, so in those a block counts as somebody's
-  if the planet has none of its kind there, or if it holds something. A hut of plain dirt or stone just past the old city's
-  ground isn't told from the land.
+  counts as built on by its mark (`PlanetChanges`). The city marks its own chunks, so
+  those that reach past its ground are held against the same chunk made again by the planet's generator (`FreshGround`): any
+  block built or dug there counts, plain dirt and stone too. An armor stand, picture, boat or minecart left there counts as
+  well. In doubt the common city stays.
 - It is laid a chunk at a time, nearest to a player first, never over a player, a ship, a vehicle or a pet. The land is graded
   24 blocks round it. A destroyed one is laid again as a ruin, and its ground is free once all of that has come down.
 - Its people stand at the model's spots. The leader and the Exchange's keeper talk as a city's chief and keeper do.
