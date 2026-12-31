@@ -98,7 +98,33 @@ Kept for each player and people in `primordia_creature_deeds`, never on the peop
 | Were seen stealing | 20 less, so it is the first to raid |
 | Laid a crate at its Totem | 10 more. All of a camp's together stay within 20 either way |
 
+## A tribe for hire
+
+Rules `core/tribe/Contracts`, world side `civ/rival/TribeContracts` (world data `primordia_contracts`), tested by `TribeContractGameTests`.
+
+By day, while the chief is within 48 blocks of the Totem of a tribe of 8 or more that has no town, the nearest city within 2,400 blocks may send a
+messenger with one offer. Use the messenger to hear it. Saying no costs nothing. One offer a day, and each city rests 3 of the chief's online days
+after its own. A contract lapses after 3 days, at no cost.
+
+| Contract | What you do | Pay, besides 2 days of the tribe's meals |
+| --- | --- | --- |
+| Escort | Stay within 32 blocks of the city's trade cart for at least half its way and until it arrives. Robbers come once | 5 standing |
+| Lair | Beat a pack 120 to 220 blocks from the Totem, towards the city | An axe one tier above your best tool (stone at least, diamond at most), 5 standing |
+| Waystation | Be near it for 8,000 ticks of one night. Robbers come twice. It is put up for the contract and taken away after | 5 standing |
+| Raid | Conquer a rival tribe that serves the hirer's enemy | A veteran who joins the tribe, 10 standing |
+
+- **Who serves whom.** A rival tribe serves a city of its own species within 1,200 blocks, and is only a target while that city is at war with the
+  hirer. A new world has one civilization, so raids are offered only once a town has woken more of them.
+- **Later.** Standing is kept for each civilization, 30 at most, and an enemy of the hirer thinks half as much worse. It is added when the town the
+  tribe founds first meets a city, together with what its leader did to that civilization's carts, 30 at most in all. Each contract also puts 100
+  credits by, 500 at most, paid into the town's fund when the Hall is founded.
+- **Data for both sides.** `Contracts.Hire` names its hirer and its worker as a `Side`, so a town can hire and a free tribe can work, and it keeps its
+  price so another hirer can better it. Only cities hiring players' tribes is built.
+
 ## Try it
+
+`/primordia contract escort`, `lair`, `waystation` or `raid` brings a messenger to your Totem at once, with the work close by.
+
 
 `/primordia early tribe` puts a free tribe 40 blocks ahead, `/primordia early village` two sleeping villages with the first 90 blocks
 ahead, `/primordia early cart` sends a cart rolling past you, `/primordia early hunters` brings hunters for the cart or free camp near you, and

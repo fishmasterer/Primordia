@@ -490,6 +490,7 @@ public final class MomentTests {
         check("an arc goes from the top to its city, over the land", a[0] == 0 && a[1] == top && Math.abs(b[0] - 90) < 0.001 && Math.abs(b[1] - 20) < 0.001 && m[1] > 30);
         boolean poses = true;
         for (double t = 0; t <= EndingBeats.LENGTH; t += 0.1) poses &= dev.primordia.core.anim.EndingPoses.hero(t) != null && dev.primordia.core.anim.EndingPoses.town(2, t) != null && dev.primordia.core.anim.EndingPoses.ruler(1, 3, t) != null;
+        for (dev.primordia.core.moment.LightRing.Light way : dev.primordia.core.moment.LightRing.Light.values()) for (double s = 0; s <= dev.primordia.core.anim.EndingPoses.GLAD; s += 0.25) poses &= dev.primordia.core.anim.EndingPoses.street(way, 1, s) != null;
         check("everyone has a pose at every moment", poses);
         for (Ending e : Ending.values()) check(e + " is known by its id", Ending.byId(e.id).orElseThrow() == e);
     }
