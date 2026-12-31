@@ -451,8 +451,8 @@ your town's too, but by one at a time for each world. It goes if your last colon
 `{kind, text}`, `money`, `standing`). An empire offers the chains written for its temperament, one step at a time,
 each step drawn from what it could ask now and told in the step's words (on hover when other jobs share the board).
 After the last step it pays `money` and remembers a `job_done` of size `standing`. A failed step ends the chain; it
-can be offered again 10 days later (`JobChain.AGAIN`). Six ship: Warlike, Scholar, Trader, Builder, Devout and
-Warden. Datapacks add more; a chain needs 3 to 5 live, non-hunt steps.
+can be offered again 10 days later (`JobChain.AGAIN`). An empire with a headquarters gives and pays them there instead
+(docs/headquarters.md, Commissions). Sixteen ship, two for each temperament. Datapacks add more; a chain needs 3 to 5 live, non-hunt steps.
 
 | Spore | Primordia | Difference, and why |
 | --- | --- | --- |

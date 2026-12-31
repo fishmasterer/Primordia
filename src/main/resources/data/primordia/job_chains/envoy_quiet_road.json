@@ -1,0 +1,20 @@
+{
+  "title": "The Quiet Road",
+  "temperament": "envoy",
+  "steps": [
+    {
+      "kind": "escort",
+      "text": "This ship carries gifts to a friend. Stay beside it."
+    },
+    {
+      "kind": "corsairs",
+      "text": "Somebody told Corsairs about the gifts. Make the road quiet again."
+    },
+    {
+      "kind": "ferry",
+      "text": "Now the one who sent the gifts wishes to follow them."
+    }
+  ],
+  "money": 4500,
+  "standing": 10
+}

@@ -81,7 +81,7 @@ final class HqPeople {
     }
 
     private static boolean still(HqPlan.Use u) {
-        return u == HqPlan.Use.LEADER || u == HqPlan.Use.KEEPER || u == HqPlan.Use.GUARD || u == HqPlan.Use.ENVOY;
+        return u == HqPlan.Use.LEADER || u == HqPlan.Use.KEEPER || u == HqPlan.Use.GUARD || u == HqPlan.Use.ENVOY || u == HqPlan.Use.EMBASSY;
     }
 
     private static void station(ServerLevel deep, HqVisits.Here h) {
@@ -95,7 +95,8 @@ final class HqPeople {
             UUID id = out.get(i);
             Entity m = id == null ? null : deep.getEntity(id);
             double near = deep.players().stream().filter(p -> !p.isSpectator()).mapToDouble(p -> p.position().distanceTo(at)).min().orElse(Double.MAX_VALUE);
-            if (m != null && m.isAlive() && near <= GONE) {
+            String guest = s.use() == HqPlan.Use.EMBASSY ? dev.primordia.neoforge.voyage.EnvoysRow.guest(deep.getServer(), h.empire()).map(UUID::toString).orElse("") : null;
+            if (m != null && m.isAlive() && near <= GONE && (guest == null || guest.equals(m.getPersistentData().getCompound(TAG).getString(T_OF)))) {
                 if (m.position().distanceTo(at) > 24) m.teleportTo(at.x, at.y, at.z);
                 continue;
             }
@@ -106,7 +107,7 @@ final class HqPeople {
             if (near > SHOWN) continue;
             LevelChunk c = deep.getChunkSource().getChunkNow(BlockPos.containing(at).getX() >> 4, BlockPos.containing(at).getZ() >> 4);
             if (c == null || Stations.laid(c) == 0) continue;
-            String of = row < 0 ? h.empire() : envoys(deep.getServer(), h.empire(), row);
+            String of = guest != null ? guest.isEmpty() ? null : guest : row < 0 ? h.empire() : envoys(deep.getServer(), h.empire(), row);
             if (of == null) continue;
             CreatureEntity made = make(deep, h, s, i, of, at);
             if (made != null) out.put(i, made.getUUID());
@@ -115,7 +116,7 @@ final class HqPeople {
 
     /** Whose envoy has a door on the Row: every written empire the host isn't at war with has one, as far as the doors go. */
     @Nullable
-    private static String envoys(MinecraftServer server, String host, int row) {
+    public static String envoys(MinecraftServer server, String host, int row) {
         return Empires.all().keySet().stream().filter(e -> !e.equals(host) && Empires.between(server, host, e) != Stance.WAR && Empires.core().filter(c -> c.getKey().equals(e)).isEmpty()).sorted().skip(row).findFirst().orElse(null);
     }
 
@@ -125,7 +126,8 @@ final class HqPeople {
         if (m == null) return null;
         m.moveTo(at.x, at.y, at.z, s.yaw(), 0);
         m.finalizeSpawn(deep, deep.getCurrentDifficultyAt(m.blockPosition()), MobSpawnType.EVENT, null);
-        m.setGenome(EmpireRealms.body(deep, of));
+        boolean town = s.use() == HqPlan.Use.EMBASSY;
+        m.setGenome(town ? dev.primordia.neoforge.voyage.EnvoysRow.body(deep.getServer(), UUID.fromString(of)).orElseThrow() : EmpireRealms.body(deep, of));
         m.setYHeadRot(s.yaw());
         m.setYBodyRot(s.yaw());
         m.setPersistenceRequired();
@@ -138,6 +140,7 @@ final class HqPeople {
             case LEADER -> m.setCustomName(Notify.text("voyage.headquarters.leader", who));
             case KEEPER -> m.setCustomName(place == HqPlace.DOCK ? Notify.text("voyage.headquarters.dock_master") : Notify.text("voyage.headquarters.keeper", HqVisits.name(h.kind(), place)));
             case ENVOY -> m.setCustomName(Notify.text("voyage.empire.envoy_name", who));
+            case EMBASSY -> m.setCustomName(dev.primordia.neoforge.voyage.EnvoysRow.name(deep.getServer(), UUID.fromString(of)));
             default -> {}
         }
         CompoundTag t = new CompoundTag();
@@ -151,6 +154,20 @@ final class HqPeople {
         return null;
     }
 
+    /** The place somebody keeps at a station. */
+    static java.util.Optional<HqPlace> keeps(HqVisits.Here h, Entity m) {
+        CompoundTag t = m.getPersistentData().getCompound(TAG);
+        if (!m.getPersistentData().contains(TAG) || t.getInt(T_STAR) != h.star() || t.getInt(T_SPOT) >= h.plan().spots().size()) return java.util.Optional.empty();
+        HqPlan.Spot s = h.plan().spots().get(t.getInt(T_SPOT));
+        return s.use() == HqPlan.Use.KEEPER ? h.plan().placeAt(s.x(), s.y(), s.z()) : java.util.Optional.empty();
+    }
+
+    /** Whether somebody is the leader at a station. */
+    static boolean leads(HqVisits.Here h, Entity m) {
+        CompoundTag t = m.getPersistentData().getCompound(TAG);
+        return m.getPersistentData().contains(TAG) && t.getInt(T_STAR) == h.star() && t.getInt(T_SPOT) < h.plan().spots().size() && h.plan().spots().get(t.getInt(T_SPOT)).use() == HqPlan.Use.LEADER;
+    }
+
     private static void talk(ServerPlayer p, Entity m) {
         CompoundTag t = m.getPersistentData().getCompound(TAG);
         HqVisits.Here h = HqVisits.here(p).filter(x -> x.star() == t.getInt(T_STAR) && t.getInt(T_SPOT) < x.plan().spots().size()).orElse(null);
@@ -158,14 +175,15 @@ final class HqPeople {
         HqPlan.Spot s = h.plan().spots().get(t.getInt(T_SPOT));
         String who = HqVisits.empire(t.getString(T_OF));
         switch (s.use()) {
-            case LEADER -> HqVisits.leader(p, h);
+            case LEADER -> HqVisits.leader(p, h, m);
             case KEEPER -> {
                 HqPlace place = h.plan().placeAt(s.x(), s.y(), s.z()).orElse(HqPlace.DOCK);
-                if (!HqVisits.open(p, h.empire(), place)) return;
-                if (place == HqPlace.EXCHANGE || place == HqPlace.YARD) Empires.open(p, Galaxies.STAR + h.star());
+                if (HqVisits.keeper(p, h, place, m)) return;
+                if (place == HqPlace.DOCK && dev.primordia.neoforge.voyage.Commissions.owed(p, h.empire())) Notify.bar(p, Notify.Tone.NEWS, "voyage.commission.dock_says");
                 else Notify.bar(p, Notify.Tone.NOTE, place == HqPlace.DOCK ? "voyage.headquarters.dock_says" : "voyage.headquarters.keeper_says", who);
             }
-            case ENVOY -> Notify.bar(p, Notify.Tone.NOTE, "voyage.headquarters.envoy_says", who, HqVisits.empire(h.empire()));
+            case ENVOY -> dev.primordia.neoforge.voyage.EnvoysRow.envoy(p, t.getString(T_OF), h.empire());
+            case EMBASSY -> Notify.bar(p, Notify.Tone.NOTE, "voyage.row.town_envoy_says");
             default -> Notify.bar(p, Notify.Tone.NOTE, s.use() == HqPlan.Use.GUARD ? "voyage.headquarters.guard_says" : "voyage.headquarters.person_says", who);
         }
     }

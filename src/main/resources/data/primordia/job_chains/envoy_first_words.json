@@ -1,0 +1,20 @@
+{
+  "title": "First Words",
+  "temperament": "envoy",
+  "steps": [
+    {
+      "kind": "ferry",
+      "text": "Our envoy leaves today, and they travel badly alone. Take them where they are going."
+    },
+    {
+      "kind": "contact",
+      "text": "They tell us of people we have never met. Greet them, and say we sent you."
+    },
+    {
+      "kind": "cheer",
+      "text": "Our own post has heard so much of strangers that it feels forgotten. Look after it."
+    }
+  ],
+  "money": 4500,
+  "standing": 10
+}
