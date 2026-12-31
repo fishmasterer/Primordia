@@ -43,8 +43,8 @@ sun moves at all.
   (`ColonyRules.RINGS`, the town's own grid, a step short of a town's 58). Every colony founded before has the new plots at once: its old ones
   haven't moved, and the save is the same, since it already kept a plot by its quarter and cell. Buildings stay one plot
   each. Plots across the street from each other count as beside each other, as in a town.
-- **What it earns.** The best layout of Works and Houses by a vent made 5, 12, 24 and 40 spice a dawn at the four levels
-  and now makes 6, 14, 38 and 80, before what the kin gather. Goods grow less than Houses do, since the route home still
+- **What it earns.** The usual layout by a vent makes 3, 8, 20 and 34 spice a dawn at the four levels and the best 6, 12, 24 and 40,
+  70 at most with every extra (see "Colonies" below). Goods grow less than Houses do, since the route home still
   carries 2 lots a day, 2 more for each Market up to 3, and a parked ship's.
 - **Colonist training.** Anyone of the town buys it with their own DNA at an Outpost block (`TribeUpgrades.COLONIST_TRAINING_DNA`,
   saved in `primordia_tribe_upgrades`): 600, then 1,200, for the colonists of every colony of the town. 15% and 30% more health and attack, over a
@@ -99,8 +99,16 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
 ## Colonies
 
 - Founding goes through one method, `Outposts.found`. The Outpost Kit calls it, used on the ground or on a Nest.
-- A Works (Workshop) within 48 blocks of a vent makes 1 spice a dawn, 1 more a level and 1 more for each House beside
-  it.
+- **Spice a dawn** (`ColonyIncome`). The colonists gather 2, 3, 4 or 6 by the planet's level. A Works (Workshop) within 48 blocks of a
+  vent makes 1, 1 more a level and 1 more for each House beside it; with the Outpost block itself that near, every Works there does. A
+  Works needs 5 colonists, as in a town: with fewer, all make less by the share there is. The mood's speed counts on it all. A
+  governor (50% at most) and Spice Savant (50%) add up, to 75% more.
+- **One star, one full colony.** Of a town's colonies at a star the one that makes the most pays in full, the others half, rounded up. Of equals
+  the oldest does. It is worked out each dawn.
+- **Colonies from before.** The first time a world opens with these rules, what each colony made by the old ones is saved with its mood. If
+  the new rules give less, whoever of its town is on at a dawn is told, and that dawn takes nothing. Each later dawn with someone on takes at most a tenth of
+  the old amount. Each Works it had then can become a House for nothing: click it on the colony's screen (`Outposts.swap`). The Works comes down, and the colonists
+  raise the House on its plot. Asleep, a colony's fall waits; under water it halves with the rest.
 - **Mood** (`ColonyMood`; until January 2027 a colony had "cheer"). A town's mood (`docs/town-mood.md`), in its words, 0 to 100 with 50
   in the middle, from fewer causes. It starts at 50, or higher if its causes say so, and moves a fifth of the way to where it is heading, a
   point at least, at each dawn someone of the town is on for.
