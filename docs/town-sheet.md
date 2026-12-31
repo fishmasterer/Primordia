@@ -56,7 +56,14 @@ as the defaults, and its security starts where it is heading, so no format step 
 The player's own town is a place (`PlaceScreen`, `docs/tribe-screens.md`), seen from above. `Sites` in the sheet says what each number hangs over: the House, the
 Granary (or Market), Guard Post (or Watchtower) and Barracks nearest the Hall, and the Hall for Loyalty. A number without such a building hangs over a
 spot of its own on the square. A click on a number, or on its building, says at the bottom why it moves, with buttons to what changes it. What needs the player is at the
-top left; the fund, the day's money and what is being built at the top right. A city is too far off to be seen, so its numbers are a list.
+top left; the fund and the day's money at the top right. A city is too far off to be seen, so its numbers are a list.
+
+Along the bottom stand the four steps of the stage (`core/civ/sheet/LoopStep`): Spice, Income, Build and Cities. Each card says how far the town is with
+it. The screen opens on the step that needs the player most (`LoopStep.next`): Works first, then a wellspring, then a day that pays, then a vehicle for each
+city held and one more, and then cities. The two lines under the cards say what to do about the chosen step, and its gold button, or a second click on
+the card, goes there. `Loop` in the sheet carries all of it (`TownSheets.loop`). Works and the Workshop have the step's numbers over them; the city to work on,
+as the stage's goal picks it, hangs at the back of the picture. A city nobody has met shows its name and never its place. Mood shows five pips, 3 of them
+at 50 (`TownMood.lit`). An announced raid and a riot stand in red at the top left. What is being built is under Build, and the war map under Cities.
 
 ## Goods
 
