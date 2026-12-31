@@ -10,7 +10,8 @@ players have to learn.
 | Guide pages | `core/journal/JournalGuide` (pages and chapters), text mirrored in `en_us.json` | The how-to: short paragraphs, at most 6 a page, at most 240 characters each. Keys as `[key:name]` tokens, money as `[money]`. |
 | How-to scenes | `core/journal/JournalScenes` | 3 or 4 steps per page, played on a strip in the journal. Every page needs one. |
 | Goal line and next steps | `core/civ/CivGuide` (town), `core/voyage/VoyageGuide` (space), `neoforge/progress/LoopGoals` | The gold pinned line is the stage's point; the tracker under it is the next one to three steps. |
-| One system at a time | `core/civ/CivTopics`, `neoforge/civ/CivHints.introduce` | The town's larger systems, each brought in by one toast the first time it has something to act on. |
+| The first city | `core/civ/CivLesson`, `neoforge/civ/CivLessons` | Four introductions done once by hand, one at a time: one tracker line for the next thing to do, and a light over the place. |
+| One system at a time | `core/civ/CivTopics`, `neoforge/civ/CivHints.introduce` | The town's larger systems, each brought in by one toast the first time it has something to act on, once the player is done with the last. |
 | Lessons ticked off | `neoforge/data/Journals.lessonsDone` | A page is done when the player's progress shows it. |
 | Item How-to links | `core/journal/ItemLessons` | Every Primordia item points at a page, or is listed as exempt. |
 | Instinct prompts | `core/journal/InstinctPrompts`, `neoforge/progress/Prompts` | Eight words at most, shown when a player is stuck, retired once they do the thing. |
@@ -82,6 +83,30 @@ earn the Rift drive (chart 25 stars or make an ally, buy the licence, fit it), t
 Kindling, the Heart drive, the next pilot rank. Most counts for the whole team (`Deeds.teamCount`), so a crew sees one road;
 the drive is the pilot's own. On a planet with life, that planet's firsts take the tracker over (`Voyage.goals`).
 
+## The first city
+
+Founding a town shows one card over the Hall (`FoundingCard`): six lines on what came along from the tribe. No toast comes with it, and the
+Journal keeps the same words on `town_carried`. Then `CivLesson` takes the player through four things in this order:
+
+| Lesson | Opens | Is done |
+| --- | --- | --- |
+| `WELLSPRING` | the town is founded (passed over where there is no wellspring to have) | a first load is home, by vehicle or in the arms |
+| `TOWN` | after that; the first chest and the bell are its first lines | a dawn has paid a Works that stands beside a House |
+| `VEHICLE` | the fund could pay for a Workshop | the player has driven 32 blocks |
+| `CITY` | a rival city is met | the town leads a bar there |
+
+Rules for a lesson, and for anything added to one:
+
+- **One line.** `CivLesson.line` gives the next thing to do, in 80 characters or fewer. It is the first tracker line, so it is the one on the screen. Hungry
+  citizens and a raid go ahead of it.
+- **It waits for the player and never for a clock.** Each player has their own marks in the Journal (`lesson:<id>`).
+- **Whoever goes ahead has it ticked off.** What a town had before is ticked off without a word.
+- **One toast each.** The first three get theirs when they end, the last when it opens.
+- **A screen may walk a player through itself once.** It asks `CivLessons.walks(player, lesson)` and says `walked` at the end or when it is closed.
+- A friend who joins a town that is past a lesson meets its page the first time they come to what it is about.
+
+What needs one line for a while but no lesson (a raid, falling Mood, Quiet Day, a Fair) goes in `CivGuide.Now`.
+
 ## One system at a time
 
 A new founder must not meet every town system together. `CivTopics` holds the larger ones in order, each with the moment
@@ -107,9 +132,10 @@ it first has something to act on:
 | `offices` | three players live in the town |
 | `great_city` | the town is a City |
 
-When a moment comes, the player gets one toast that says what to try and names the Journal page. The next waits for ten
-minutes of play, even in an old town where every moment has long come. Until then the page says "later" in the Guide, but it
-can be opened and read, and it isn't marked as new.
+When a moment comes, the player gets one toast that says what to try and names the Journal page, and that page is marked as new. The next
+waits until the player is done with it (`CivTopics.waits`): they opened the page, they did what it is about, or its moment has passed. The
+tracker names the page meanwhile. No clock runs, even in an old town where every moment has long come. None of them comes while a lesson of the
+first city is open, except a fight, which can't wait. Until its moment a page says "later" in the Guide, but it can be opened and read.
 
 **A new town system** gets a page (what it is, how it works, one "Try this") and an entry in `CivTopics` at its place in the
 order, in the PR that ships it. Don't add a toast of its own at founding. The planned moments for what is coming:

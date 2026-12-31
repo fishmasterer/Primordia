@@ -54,12 +54,12 @@ public record ShooterStats(Kind kind, FireRule rule, int count, double fan, doub
         shot = Math.min(shot, MOST_BURST / shots);
         // What it did is worked off afterwards, so every sac comes to the same over a burst and its cooling.
         int cool = (int) Math.ceil(20 * shots * shot / (CYCLE * gain) - shots * every);
-        int count = kind == Kind.CUT ? 3 + (d.blade().tier >= 4 ? 2 : d.blade().tier >= 2 ? 1 : 0) : 1;
+        int count = kind == Kind.CUT ? 3 + (d.bladeTier() >= 4 ? 2 : d.bladeTier() >= 2 ? 1 : 0) : 1;
         double reach = switch (kind) { case CUT -> 20 + 8 * far; case PIERCE -> 30 + 10 * far; case BLUNT -> 20 + 6 * far; };
         double speed = switch (kind) { case CUT -> 2.4; case PIERCE -> 3; case BLUNT -> 0; };
         FireRule.Mode mode = switch (kind) { case CUT -> FireRule.Mode.SCATTER; case PIERCE -> FireRule.Mode.SEMI; case BLUNT -> FireRule.Mode.LOB; };
         return new ShooterStats(kind, new FireRule(mode, every, 0, shot / count, 0, shots, cool, reach, speed, 2.2 - 1.7 * straight), count,
-                count == 1 ? 0 : (7 - 3.5 * straight) * 3 / count, kind == Kind.BLUNT ? 1.5 + .5 * (d.blade().tier - 1) / 3 : 0, tier);
+                count == 1 ? 0 : (7 - 3.5 * straight) * 3 / count, kind == Kind.BLUNT ? 1.5 + .5 * (d.bladeTier() - 1) / 3 : 0, tier);
     }
 
     /** What one shot does if all of it lands, in attacks. */

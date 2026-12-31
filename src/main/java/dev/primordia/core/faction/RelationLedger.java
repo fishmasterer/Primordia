@@ -165,6 +165,23 @@ public final class RelationLedger {
         return relations.putIfAbsent(Pair.of(x, y), Relation.NEUTRAL.withMeter(meter)) == null;
     }
 
+    /**
+     * {@code into} stands with everybody as {@code from} do: at the average of the meters of those that have dealt with them. What it
+     * has already it keeps, unless {@code over}. The others keep theirs. Returns whether anything changed.
+     */
+    public boolean gather(Side into, List<Side> from, boolean over) {
+        Map<Side, List<Relation>> all = new LinkedHashMap<>();
+        for (Side f : from) if (!f.equals(into)) relationsOf(f).forEach((o, r) -> { if (!o.equals(into)) all.computeIfAbsent(o, k -> new java.util.ArrayList<>()).add(r); });
+        boolean changed = false;
+        for (Map.Entry<Side, List<Relation>> e : all.entrySet()) {
+            if (!over && known(into, e.getKey())) continue;
+            List<Relation> rs = e.getValue();
+            relations.put(Pair.of(into, e.getKey()), rs.getFirst().withMeter((int) Math.round(rs.stream().mapToInt(Relation::meter).average().orElse(0))));
+            changed = true;
+        }
+        return changed;
+    }
+
     /** Drops every relation and loyalty bar of a side that no longer exists (a disbanded team, a destroyed town). */
     public boolean forget(Side s) {
         boolean changed = relations.keySet().removeIf(p -> p.has(s));

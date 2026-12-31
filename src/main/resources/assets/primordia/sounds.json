@@ -9430,6 +9430,24 @@
       }
     ]
   },
+  "city.lamps.out": {
+    "subtitle": "subtitles.primordia.city.lamps.out",
+    "sounds": [
+      {
+        "name": "primordia:civ/lamps_out",
+        "weight": 12
+      }
+    ]
+  },
+  "city.lamps.back": {
+    "subtitle": "subtitles.primordia.city.lamps.back",
+    "sounds": [
+      {
+        "name": "primordia:civ/lamps_back",
+        "weight": 12
+      }
+    ]
+  },
   "apex.ravager.idle": {
     "subtitle": "subtitles.primordia.apex.ravager.idle",
     "sounds": [

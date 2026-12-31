@@ -1,6 +1,9 @@
 package dev.primordia.core;
 
 import dev.primordia.core.civ.TownFounding;
+import dev.primordia.core.civ.TownSteps;
+import dev.primordia.core.civ.CivGuide;
+import dev.primordia.core.civ.CivLesson;
 import dev.primordia.core.civ.CityBuilder;
 import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.TownWall;
@@ -214,6 +217,7 @@ public final class CivTests {
         playerSieges();
         townGoalTracker();
         civGuide();
+        firstCityLessons();
         townLevelsAndTheBell();
         systemsComeOneAtATime();
         citySizes();
@@ -997,7 +1001,9 @@ public final class CivTests {
                 (town, cities) -> new dev.primordia.core.civ.CivGuide.State(town, 0, cities.size(), false, false, 0, false, lvl2, 0, cities);
 
         var pinned = dev.primordia.core.civ.CivGuide.stageGoal(at.apply(fresh, List.of(far, near))).orElseThrow();
-        check("the pinned line names the goal and counts the cities", pinned.text().startsWith("Goal: win every rival city") && pinned.text().endsWith("(0/2)") && pinned.need() == 2);
+        check("the pinned line names the first city until it is won", pinned.text().equals("Goal: win your first city") && pinned.need() == 1);
+        var one = dev.primordia.core.civ.CivGuide.stageGoal(new dev.primordia.core.civ.CivGuide.State(fresh, 1, 2, false, false, 0, false, lvl2, 0, List.of(far, near))).orElseThrow();
+        check("and then counts the cities", one.text().startsWith("Goal: win every rival city") && one.text().endsWith("(1/2)") && one.need() == 2 && one.text().length() <= 80);
         check("no pinned line without an Atlas", dev.primordia.core.civ.CivGuide.stageGoal(at.apply(fresh, List.of())).isEmpty());
 
         var first = dev.primordia.core.civ.CivGuide.steps(at.apply(fresh, List.of(far, near)));
@@ -1029,11 +1035,10 @@ public final class CivTests {
         check("the last banner raised: nothing pinned, no steps", dev.primordia.core.civ.CivGuide.stageGoal(done).isEmpty() && dev.primordia.core.civ.CivGuide.steps(done).isEmpty());
 
         check("no hints before level 1", dev.primordia.core.civ.CivGuide.hints(at.apply(fresh, List.of(far))).isEmpty());
-        check("level 1: build, and where money comes from",
-                dev.primordia.core.civ.CivGuide.hints(at.apply(rung, List.of(far))).equals(List.of(dev.primordia.core.civ.CivGuide.Hint.BUILD, dev.primordia.core.civ.CivGuide.Hint.MONEY)));
-        var hints = dev.primordia.core.civ.CivGuide.hints(new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 450, List.of(met, going)));
-        check("a met city explains the three ways, a gain loyalty", hints.equals(List.of(dev.primordia.core.civ.CivGuide.Hint.BUILD, dev.primordia.core.civ.CivGuide.Hint.MONEY,
-                dev.primordia.core.civ.CivGuide.Hint.WAYS, dev.primordia.core.civ.CivGuide.Hint.LOYALTY)));
+        check("before the first city is won the lessons do the telling, and no hint does",
+                dev.primordia.core.civ.CivGuide.hints(new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 450, List.of(met, going))).isEmpty());
+        check("the first city won says what is left", dev.primordia.core.civ.CivGuide.hints(new dev.primordia.core.civ.CivGuide.State(rung, 1, 2, false, false, 1, false, lvl2, 450, List.of(met, held)))
+                .equals(List.of(dev.primordia.core.civ.CivGuide.Hint.WON)));
         String lang;
         try {
             lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
@@ -1048,6 +1053,82 @@ public final class CivTests {
                 && lang.contains("\"primordia.msg.civ.hints." + id + ".title\""));
     }
 
+    /** The four introductions at a first city: one at a time, in order, each with one line for what comes next. */
+    static void firstCityLessons() {
+        var W = CivLesson.WELLSPRING; var T = CivLesson.TOWN; var V = CivLesson.VEHICLE; var C = CivLesson.CITY;
+        var none = CivLesson.Site.NONE; var raising = CivLesson.Site.RAISING; var alone = CivLesson.Site.ALONE; var ready = CivLesson.Site.READY;
+        var fresh = new TownSteps.State(false, 14, 0, 0, 28, 0);
+        var rung = new TownSteps.State(false, 14, 40, 28, 28, 1);
+        var hungry = new TownSteps.State(true, 14, 40, 28, 28, 1);
+        java.util.function.Function<CivLesson.Haul, CivLesson.Spring> far = h -> new CivLesson.Spring(h, 210, "south-east", false, false), by = h -> new CivLesson.Spring(h, 5, "north", false, false);
+        java.util.function.BiFunction<TownSteps.State, CivLesson.Spring, CivLesson.Facts> spring = (town, s) ->
+                new CivLesson.Facts(town, java.util.Optional.ofNullable(s), 0, 0, none, false, none, false, 0, 0, java.util.Optional.empty(), false, 0, false, java.util.Optional.empty());
+        java.util.function.BiFunction<CivLesson.Site, Integer, CivLesson.Facts> town = (works, houses) ->
+                new CivLesson.Facts(rung, java.util.Optional.empty(), 1, houses, works, false, none, false, 0, 0, java.util.Optional.empty(), false, 0, false, java.util.Optional.empty());
+        java.util.function.BiFunction<CivLesson.Site, int[], CivLesson.Facts> yard = (site, v) ->
+                new CivLesson.Facts(rung, java.util.Optional.empty(), 1, 1, ready, true, site, true, v[0], v[1], java.util.Optional.empty(), false, 0, false, java.util.Optional.empty());
+        var elvale = new CivGuide.City("Elvale", RivalTrait.HERMIT, true, false, Bar.TRADE, 0, 100, false, false, false, 420, "north");
+        var going = new CivGuide.City("Elvale", RivalTrait.HERMIT, true, false, Bar.TRADE, 35, 100, true, false, false, 420, "north");
+        java.util.function.Function<Bar, CivLesson.Facts> city = way -> new CivLesson.Facts(rung, java.util.Optional.empty(), 1, 1, ready, true, ready, true, 1, 32,
+                java.util.Optional.of(elvale), false, 0, false, java.util.Optional.ofNullable(way));
+
+        var done = java.util.EnumSet.noneOf(CivLesson.class);
+        check("the wellspring comes first", CivLesson.open(spring.apply(fresh, far.apply(CivLesson.Haul.CLAIM)), done::contains).orElseThrow() == W);
+        check("a town with none to have goes on to the next", CivLesson.open(spring.apply(fresh, null), done::contains).orElseThrow() == T);
+        done.add(W);
+        done.add(T);
+        check("a vehicle waits until the town can pay for a Workshop", CivLesson.open(town.apply(ready, 1), done::contains).isEmpty());
+        check("and nothing jumps ahead of it", CivLesson.open(new CivLesson.Facts(rung, java.util.Optional.empty(), 1, 1, ready, true, none, false, 0, 0,
+                java.util.Optional.of(elvale), false, 0, false, java.util.Optional.empty()), done::contains).isEmpty());
+        check("then it opens", CivLesson.open(yard.apply(none, new int[]{0, 0}), done::contains).orElseThrow() == V);
+        done.add(V);
+        check("winning a city waits until one is met", CivLesson.open(yard.apply(ready, new int[]{1, 32}), done::contains).isEmpty()
+                && CivLesson.open(city.apply(null), done::contains).orElseThrow() == C);
+        done.add(C);
+        check("and then there are no more", CivLesson.open(city.apply(null), done::contains).isEmpty());
+
+        check("a load brought home is told by whoever brings it", !W.finished(spring.apply(rung, far.apply(CivLesson.Haul.HOME))));
+        check("a Works beside a House is done at the dawn it pays", !T.finished(town.apply(ready, 1)) && T.finished(yard.apply(none, new int[]{0, 0})));
+        check("a vehicle once it is driven", !V.finished(yard.apply(ready, new int[]{1, CivLesson.DRIVE - 1})) && V.finished(yard.apply(ready, new int[]{1, CivLesson.DRIVE})));
+        var ahead = new CivLesson.Facts(fresh, java.util.Optional.empty(), 0, 0, none, false, none, false, 0, 0, java.util.Optional.empty(), true, 1, false, java.util.Optional.empty());
+        check("a town that holds a city has had them all", java.util.Arrays.stream(CivLesson.values()).allMatch(l -> l.had(ahead)));
+        check("a new one has had none", java.util.Arrays.stream(CivLesson.values()).noneMatch(l -> l.had(spring.apply(fresh, far.apply(CivLesson.Haul.CLAIM)))));
+
+        var lines = new java.util.ArrayList<String>();
+        java.util.function.BiFunction<CivLesson, CivLesson.Facts, String> says = (l, f) -> {
+            String line = l.line(f).text();
+            lines.add(line);
+            return line;
+        };
+        check("the way to the wellspring", says.apply(W, spring.apply(fresh, far.apply(CivLesson.Haul.CLAIM))).equals("Claim the wellspring: 210 blocks south-east"));
+        check("the post at it", says.apply(W, spring.apply(fresh, by.apply(CivLesson.Haul.CLAIM))).startsWith("Place your Claim Post here"));
+        check("back to it", says.apply(W, spring.apply(fresh, far.apply(CivLesson.Haul.LOAD))).startsWith("Fetch spice"));
+        check("an armful", says.apply(W, spring.apply(fresh, by.apply(CivLesson.Haul.LOAD))).equals("Stand still by it to load an armful"));
+        check("a cave first", says.apply(W, spring.apply(fresh, new CivLesson.Spring(CivLesson.Haul.LOAD, 5, "north", true, false))).startsWith("Dig down"));
+        check("an empty one", says.apply(W, spring.apply(fresh, new CivLesson.Spring(CivLesson.Haul.LOAD, 5, "north", false, true))).contains("dawn"));
+        check("and home", says.apply(W, spring.apply(fresh, far.apply(CivLesson.Haul.HOME))).equals("Carry your load home: 210 blocks south-east"));
+        check("hungry citizens go ahead of all", says.apply(W, spring.apply(hungry, far.apply(CivLesson.Haul.CLAIM))).startsWith("Feed") && says.apply(C,
+                new CivLesson.Facts(hungry, java.util.Optional.empty(), 1, 1, ready, true, ready, true, 1, 32, java.util.Optional.of(elvale), false, 0, false, java.util.Optional.empty())).startsWith("Feed"));
+        check("the chest is the first line of the town's lesson", says.apply(T, spring.apply(fresh, null)).startsWith("Fill a Town Chest"));
+        check("a House, then a Works beside it", says.apply(T, town.apply(none, 0)).startsWith("Build a House") && says.apply(T, town.apply(none, 1)).startsWith("Put a Works beside a House"));
+        check("a Works with no House", says.apply(T, town.apply(alone, 0)).startsWith("Build a House beside your Works"));
+        check("one going up, and one that waits for dawn", says.apply(T, town.apply(raising, 1)).contains("raising") && says.apply(T, town.apply(ready, 1)).contains("dawn"));
+        check("a Workshop, a vehicle, and the drive", says.apply(V, yard.apply(none, new int[]{0, 0})).startsWith("Build a Workshop") && says.apply(V, yard.apply(raising, new int[]{0, 0})).contains("raising")
+                && says.apply(V, yard.apply(ready, new int[]{0, 0})).equals("Build a vehicle at the Workshop") && V.line(yard.apply(ready, new int[]{1, 10})).have() == 10);
+        check("a city's card first", says.apply(C, city.apply(null)).startsWith("See how to win Elvale"));
+        for (Bar b : Bar.values()) check("then the first move of the way picked: " + b, says.apply(C, city.apply(b)).equals("Win Elvale " + CivGuide.firstMove(b)));
+        check("and its bar once it has begun", says.apply(C, new CivLesson.Facts(rung, java.util.Optional.empty(), 1, 1, ready, true, ready, true, 1, 32, java.util.Optional.of(going), false, 0, false,
+                java.util.Optional.of(Bar.TRADE))).startsWith("Win Elvale: trade 35 of 100"));
+
+        for (var n : List.of(new CivGuide.Now(true, false, false, "", ""), new CivGuide.Now(false, true, false, "", ""))) lines.add(CivGuide.urgent(n).orElseThrow().text());
+        var small = CivGuide.small(new CivGuide.Now(false, false, true, "250", "Elvale"));
+        check("each small first has its line", small.size() == 3 && CivGuide.small(CivGuide.Now.NOTHING).isEmpty() && CivGuide.urgent(CivGuide.Now.NOTHING).isEmpty());
+        small.forEach(g -> lines.add(g.text()));
+        for (String line : lines) check("fits the tracker: " + line, line.length() <= 80);
+        var pages = dev.primordia.core.journal.JournalGuide.CHAPTERS.stream().filter(c -> c.id().equals("civilization")).findFirst().orElseThrow().pages();
+        for (CivLesson l : CivLesson.values()) check("has a page in the Town chapter: " + l, pages.contains(l.page));
+    }
+
     /** The larger systems come one at a time, each once it has something to act on. */
     static void systemsComeOneAtATime() {
         var none = java.util.Set.<String>of();
@@ -1060,6 +1141,13 @@ public final class CivTests {
         var met = new java.util.ArrayList<String>();
         for (var next = dev.primordia.core.civ.CivTopics.next(grown, met::contains); next.isPresent(); next = dev.primordia.core.civ.CivTopics.next(grown, met::contains)) met.add(next.get().page);
         check("a grown town meets each once, in order", met.equals(dev.primordia.core.civ.CivTopics.pages()));
+        check("with a lesson open only a fight comes", dev.primordia.core.civ.CivTopics.next(grown, none::contains, true).orElseThrow() == dev.primordia.core.civ.CivTopics.WAR_MAP
+                && dev.primordia.core.civ.CivTopics.next(house, none::contains, true).isEmpty());
+        check("the one told of waits until its page is read", dev.primordia.core.civ.CivTopics.waits(house, java.util.Set.of("crews")::contains).orElseThrow() == dev.primordia.core.civ.CivTopics.CREWS
+                && dev.primordia.core.civ.CivTopics.waits(house, none::contains).isEmpty());
+        var led = new dev.primordia.core.civ.CivTopics.Facts(1, 1, true, 0, false, false, true, false, false, false, 1, CitySize.VILLAGE);
+        check("or the player does what it is about", dev.primordia.core.civ.CivTopics.waits(led, java.util.Set.of("crews")::contains).isEmpty());
+        check("or its moment has passed", dev.primordia.core.civ.CivTopics.waits(house, java.util.Set.of("war_map")::contains).isEmpty());
         check("a town below level 1 meets none", dev.primordia.core.civ.CivTopics.next(new dev.primordia.core.civ.CivTopics.Facts(0, 9, true, 2, true, true, true, true, true, true, 3, CitySize.CITY), none::contains).isEmpty());
         var town = dev.primordia.core.journal.JournalGuide.CHAPTERS.stream().filter(c -> c.id().equals("civilization")).findFirst().orElseThrow().pages();
         check("each has a page in the Town chapter", town.containsAll(met));
@@ -4184,6 +4272,14 @@ public final class CivTests {
         check("a Works beside a House earns more, whichever came first",
                 byLevel(l -> TownEffects.links(java.util.List.of(standing(TownBuilding.WORKS, 0, l), home), 3).stream().mapToDouble(TownEffects.Link::credits).sum(), 800, 1200, 1600)
                         && byLevel(l -> TownEffects.links(java.util.List.of(home, standing(TownBuilding.WORKS, 0, l)), 3).stream().mapToDouble(TownEffects.Link::credits).sum(), 800, 1200, 1600));
+
+        var middle = java.util.List.of(new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 1, 1));
+        var both = java.util.List.of(standing(TownBuilding.HOUSE, 0, 1), standing(TownBuilding.HOUSE, 2, 1));
+        var ties = TownEffects.ties(both, middle, TownBuilding.WORKS, 3);
+        check("a Works between two Houses is tied to each for 400", ties.size() == 2 && ties.stream().allMatch(t -> t.by() != null && t.credits() == 400));
+        check("a Works far from every House is tied to nothing", TownEffects.ties(java.util.List.of(), middle, TownBuilding.WORKS, 3).isEmpty());
+        check("a Playhouse is tied to a House for its mood", TownEffects.ties(both.subList(0, 1), middle, TownBuilding.PLAYHOUSE, 3).stream().anyMatch(t -> t.mood() > 0 && t.credits() == 0));
+        check("a Works is tied to a Playhouse for the worse", TownEffects.ties(java.util.List.of(standing(TownBuilding.PLAYHOUSE, 0, 1)), middle, TownBuilding.WORKS, 3).stream().anyMatch(t -> t.mood() < 0));
 
         var house = standing(TownBuilding.HOUSE, 0, 2);
         var up = house.refit(java.util.UUID.randomUUID(), "x");

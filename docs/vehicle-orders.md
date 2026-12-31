@@ -44,6 +44,10 @@ have to be 18 blocks apart, or both would serve it at one spot, and each needs r
 - **It drives while a player is within 64 blocks.** Unseen, it waits where it was last seen for as long as the way takes at its
   speed (a quarter more than the straight line; at road speed if the town's road there is paved), and is then there. One that
   is stuck for 20 seconds does the same, unless a player rides along.
+- **It plans its way** (`WayFinder`): straight where the ground is open, else round cliffs, walls and water with the way-planning that parties on
+  foot use (`WayPlan`, 64 blocks at a time), and by the town's roads on a long way. A gate or a bridge over its own height is no wall. A boat plans the same way
+  over the water it floats on. So does a crew that follows you. With no way known it drives straight, backs off and tries beside what it met (`Detour`),
+  and it stops before a drop. The finder knows only the vehicle and where that is to go, so rival nations' vehicles can use it too.
 - Crews never fly: one that can is driven on the ground, and takes no orders in the air. A land vehicle can't cross more than 128 blocks of open sea. A boat goes only to a city the sea comes near.
 - **Nothing moves while no member of the town is on.**
 - On the way, preaching, or at a wellspring, a vehicle keeps its own chunk loaded with a ticket. `VehicleSavedData` keeps

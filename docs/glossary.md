@@ -460,6 +460,9 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Aurora | Green curtains low in a cold planet's night sky; looks only | northern lights |
 | Find | Something left on a generated planet for players to come upon: standing stones, a crashed ship, an observatory and fifteen more. One to three on a planet; a scan from orbit counts them as **signals**. Each player takes their own **share** of its chest. Code calls them sites | site, ruin, point of interest |
 | Lamp pillar | The find whose cold lamp, lit with a fire, shows a team the planet's other finds for a day | beacon (that is the Waymark's banned word) |
+| Giant's bone | What each hunter of a felled giant gets: a blade of a made weapon, or a bone bearer's weapon (`docs/giant-bone.md`) | trophy, relic, tusk |
+| Asleep, awake (of a giant's bone) | Awake after three good deeds in a fight (parries, sidesteps, a big foe knocked down); the next Heavy move is then a giant's, and it sleeps again | charged, primed |
+| Bone bearer | The one hunter or guard of a tribe whose weapon is of a giant's bone | champion (that is a struck chief), hero |
 | Champion (of a ring) | The creature a fighting ring wakes when a team steps in; beating it pays everyone in the ring | guardian (that is the Keeper's), boss |
 | Lair | Where an apex lives and is fought: a wide ring in the Overworld, a ribcage in the Nether, a spot the Survey Lens points to on a generated planet | den, boss arena |
 | Apex Lair Map | The painted hide that shows the way to an apex's lair (`docs/lair-maps.md`). Its totem only hints at the apex | boss map, treasure map |

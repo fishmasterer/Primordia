@@ -630,9 +630,26 @@ A huge creature that wanders in and roams for days.
 - [ ] Fill its stagger bar, and bring it to half health.
   - **Should happen:** It falls over. After that it roars, and its stomp lands twice.
 - [ ] Beat it. If you have a tribe, stand by its Totem at dusk.
-  - **Should happen:** It leaves DNA, a part sample and bones. The tribe's store is full, and the great feast costs no food.
+  - **Should happen:** You get DNA, a part sample and a giant's bone. The tribe's store is full, and the great feast costs no food.
 - [ ] With a tribe, play an instrument about 20 blocks from another one, then walk home.
   - **Should happen:** It follows you, and settles by the camp until morning. Raiders that night turn back.
+
+### Giant's bone
+
+A blade that sleeps until you fight well, and then makes one Heavy move a giant's.
+
+**Set it up:** A Nest, every part unlocked, two giant's bones and what a weapon costs.
+
+- [ ] Give your creature claws at the Nest. In Shape weapon, pick Blade, Cut, then Giant's claws. Make it and wear it.
+  - **Should happen:** It is pale with dark tips. Making it takes one giant's bone.
+- [ ] Press Alpha. Parry it, or sidestep its blows, three times.
+  - **Should happen:** Above the hotbar the bone stirs, then wakes. Sparks rise round you.
+- [ ] Press your Heavy key beside several creatures.
+  - **Should happen:** It hits all the way round. The ground flies up, and small ones are thrown down.
+- [ ] Press it again when it is ready.
+  - **Should happen:** It is your plain Heavy move. The bone sleeps again.
+- [ ] With a tribe and an Armoury, use the other bone on a hunter or guard.
+  - **Should happen:** They carry a weapon of giant's bone. In a fight its trick takes in everyone round them.
 
 ### Finds below
 

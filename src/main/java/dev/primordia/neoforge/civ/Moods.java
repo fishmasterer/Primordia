@@ -179,7 +179,7 @@ public final class Moods {
         return Optional.ofNullable(server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(t.hall().dim()))));
     }
 
-    private static BlockPos hall(Town t) {
+    static BlockPos hall(Town t) {
         return new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
     }
 
@@ -222,7 +222,10 @@ public final class Moods {
         int citizens = TribeSavedData.get(server).get(t.id()).map(Tribe::population).orElse(0);
         int works = dev.primordia.core.civ.TownIncome.works(data.buildings(t.id()), Towns.size(server, t).rings, citizens, TownWards.of(server, t.id()));
         int worksPay = (int) Math.round(hero * dev.primordia.core.civ.TownIncome.paid(works, enabled() ? s.pay(online - 1, false) : 1));
-        if (!dev.primordia.neoforge.civ.war.HeldTowns.income(server, t.id(), worksPay)) Money.earnFund(server, t.id(), worksPay, MoneyRules.WORKS);
+        if (!dev.primordia.neoforge.civ.war.HeldTowns.income(server, t.id(), worksPay)) {
+            Money.earnFund(server, t.id(), worksPay, MoneyRules.WORKS);
+            if (worksPay > 0) TownWalk.paid(server, t, tradePay + worksPay);
+        }
         if (!enabled()) return;
         double pays = s.pay(online - 1, false);
         if (pays != 1) level(server, t).ifPresent(level -> SquarePayload.show(level, hall(t), pays > 1 ? SquareShow.Kind.COINS : SquareShow.Kind.CHEST));
@@ -236,7 +239,10 @@ public final class Moods {
             case PROTEST -> tell(server, t, "protest", t.name(), wants);
             case PROTEST_OVER -> tell(server, t, "protest_over", t.name());
             case RIOT -> tell(server, t, "riot", t.name());
-            case RIOT_OVER -> tell(server, t, "riot_over", t.name());
+            case RIOT_OVER -> {
+                answered(server, t);
+                tell(server, t, "riot_over", t.name());
+            }
             case PROMISE_KEPT -> tell(server, t, "promise_kept", t.name());
             case PROMISE_BROKEN -> tell(server, t, "promise_broken", t.name());
             case NONE -> {
@@ -292,12 +298,18 @@ public final class Moods {
         return s.doing() == DayRoutine.Doing.PARTY ? SquareShow.Kind.PARTY : of(server, town).unrest().kind() == MoodState.Kind.RIOT ? SquareShow.Kind.RIOT : SquareShow.Kind.PROTEST;
     }
 
+    /** The people were answered: lamps come back in the square. */
+    private static void answered(MinecraftServer server, Town t) {
+        level(server, t).ifPresent(level -> level.playSound(null, hall(t), PrimordiaSounds.CITY_LAMPS_BACK.get(), SoundSource.NEUTRAL, 1.5f, 1));
+    }
+
     /** Tells those near the square what it shows, and once that it is over. */
     private static void show(MinecraftServer server, Town t) {
         SquareShow.Kind now = showing(server, t.id()), was = now == SquareShow.Kind.NONE ? SHOWN.get().remove(t.id()) : SHOWN.get().put(t.id(), now);
         if (now == SquareShow.Kind.NONE && was == null) return;
         level(server, t).ifPresent(level -> {
             SquarePayload.show(level, hall(t), now);
+            if (now == SquareShow.Kind.RIOT && was != now) level.playSound(null, hall(t), PrimordiaSounds.CITY_LAMPS_OUT.get(), SoundSource.NEUTRAL, 1.5f, 1);
             if (now == SquareShow.Kind.RIOT) level.playSound(null, hall(t), PrimordiaSounds.SIEGE_DRUM.get(), SoundSource.NEUTRAL, 0.6f, 0.8f);
             if (now == SquareShow.Kind.PARTY) level.playSound(null, hall(t), PrimordiaSounds.FESTIVAL_BASS.get(), SoundSource.BLOCKS, 0.6f, 1);
         });
@@ -414,6 +426,7 @@ public final class Moods {
         data.putMood(t.id(), next.get());
         SQUARES.get().remove(t.id());
         show(p.server, t);
+        answered(p.server, t);
         tell(p.server, t, "promised", p.getGameProfile().getName(), want(next.get().promise().orElseThrow().source()), MoodValue.PROMISE_DAYS.whole());
         return true;
     }

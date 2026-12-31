@@ -15,14 +15,12 @@ import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.TownName;
 import dev.primordia.core.civ.war.SiegeRules;
-import dev.primordia.core.faction.Side;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.Roles;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.civ.war.TownRaids;
-import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.Notify;
@@ -242,7 +240,7 @@ public final class Dealings {
 
     /** The city counts the town as having declared war on it, as it does when a siege is declared. */
     private static void declared(MinecraftServer server, RivalCity on, Town t) {
-        int meter = Relations.get(server, Side.town(t.id()), Side.city(on.id())).meter();
+        int meter = Opinions.of(server, on.id(), t.id());
         if (meter > SiegeRules.DECLARE_CITY) RivalCities.addRelation(server, on.id(), t.id(), SiegeRules.DECLARE_CITY - meter, "you set a city against it");
         Offers.fought(server, on.id(), t);
         TradeAgreements.attacked(server, on.id(), t.id());

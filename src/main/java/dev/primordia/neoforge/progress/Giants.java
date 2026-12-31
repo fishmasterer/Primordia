@@ -540,6 +540,7 @@ public final class Giants {
         if (pays) Progression.giveDna(player, GiantRules.DNA, "felled the " + giant.getName().getString());
         List<String> parts = giant.genome().map(g -> g.parts().stream().map(p -> p.partId()).toList()).orElse(List.of());
         for (String id : Goals.missingParts(player, parts, GiantRules.SAMPLES, giant.getRandom())) dev.primordia.neoforge.progress.Samples.give(player, id, giant);
+        dev.primordia.neoforge.weapon.GiantBones.give(player, giant.getName().getString());
         Notify.event(player, "creature", "progress.giants.felled", giant.getName().getString());
     }
 

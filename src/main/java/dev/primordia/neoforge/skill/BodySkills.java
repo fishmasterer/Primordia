@@ -160,6 +160,9 @@ public final class BodySkills {
 
     /** A sidestep, brace or parry met a blow. */
     public static void evaded(ServerPlayer p, LivingEntity by, int experience) {
-        if (teaches(p, by)) Learning.teach(p, Skill.EVADING, experience, minecrafts(by));
+        if (!teaches(p, by)) return;
+        Learning.teach(p, Skill.EVADING, experience, minecrafts(by));
+        if (experience == SkillRules.PARRIED) dev.primordia.neoforge.weapon.GiantBones.did(p, dev.primordia.core.weapon.GiantBone.PARRY);
+        if (experience == SkillRules.SIDESTEPPED) dev.primordia.neoforge.weapon.GiantBones.did(p, dev.primordia.core.weapon.GiantBone.SIDESTEP);
     }
 }

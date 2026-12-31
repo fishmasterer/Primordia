@@ -279,9 +279,13 @@ public final class ShapeScreen extends Screen {
             left += small ? 48 : 74;
         }
         List<Piece> all = slot == Slot.BLADE ? Piece.blades(design.family(), kind) : Piece.of(design.family(), slot);
-        int rows = all.size() > 4 ? 2 : 1, right = plaqueX() - 8, rod = 18, gap = 3;
-        int w = (right - left + gap) / 4 - gap, h = (feet() - bandY - rod - 4 - (rows - 1) * gap) / rows;
-        for (int i = 0; i < all.size(); i++) addRenderableWidget(new Pocket(all.get(i), left + i % 4 * (w + gap), bandY + 1 + i / 4 * (h + gap), w, h));
+        if (slot == Slot.BLADE && Piece.giant(design.family()).kind == kind) {
+            all = new ArrayList<>(all);
+            all.add(Piece.giant(design.family()));
+        }
+        int cols = all.size() == 5 ? 5 : 4, rows = all.size() > cols ? 2 : 1, right = plaqueX() - 8, rod = 18, gap = 3;
+        int w = (right - left + gap) / cols - gap, h = (feet() - bandY - rod - 4 - (rows - 1) * gap) / rows;
+        for (int i = 0; i < all.size(); i++) addRenderableWidget(new Pocket(all.get(i), left + i % cols * (w + gap), bandY + 1 + i / cols * (h + gap), w, h));
         if (design.at(slot) != Piece.NO_SPUR)
             addRenderableWidget(new Hide.Slide(left + 2, feet() - rod, Math.min(220, right - left - 4), small ? tr("size_of", pieceName(design.at(slot))) : tr("size"), Design.MIN_SIZE, Design.MAX_SIZE, design.sizeOf(slot),
                     v -> Math.round(v) + "%", v -> design = design.withSize(slot, (int) Math.round(v))));
@@ -871,6 +875,7 @@ public final class ShapeScreen extends Screen {
         Pocket(Piece piece, int x, int y, int w, int h) {
             super(x, y, w, h, pieceName(piece));
             this.piece = piece;
+            if (piece.giant()) setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(pieceName(piece) + "\n" + tr("giant"))));
         }
 
         @Override
@@ -892,7 +897,7 @@ public final class ShapeScreen extends Screen {
         boolean dim() { return !book().knows(piece); }
 
         @Override
-        int notches() { return piece == Piece.NO_SPUR ? 0 : piece.tier; }
+        int notches() { return piece == Piece.NO_SPUR || piece.giant() ? 0 : piece.tier; }
 
         @Override
         void picture(GuiGraphics g, int cx, int cy, int px) { if (piece != Piece.NO_SPUR) drawing.piece(g, body, piece, book().learned(piece), cx, cy, px); }
