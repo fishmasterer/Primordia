@@ -79,11 +79,7 @@ public final class CrossingBoard {
         Galaxy g = Galaxies.galaxy(p.server);
         Town town = Voyage.town(p).orElse(null);
         List<String> allies = new ArrayList<>();
-        String mine = p.getUUID() + "|";
-        for (String key : EmpireRealms.Data.get(p.server).lent) {
-            if (!key.startsWith(mine) || town != null && GloamPeace.grounded(p.server, town.id())) continue;
-            Empires.get(key.substring(mine.length())).ifPresent(e -> allies.add(e.name()));
-        }
+        if (town != null) for (String id : GloamPeace.fleet(p.server, town.id())) Empires.get(id).ifPresent(e -> allies.add(e.name()));
 
         CrossingRules.Gloam gloam = kilnLit ? CrossingRules.Gloam.GONE : gloam(p, town);
         VoyageGuide.Rift rift = Voyage.rift(p);

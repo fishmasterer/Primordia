@@ -473,11 +473,12 @@ public final class EmpireGameTests {
             helper.assertTrue(says(board).get(1).equals("fleet.none") && says(board).get(3).startsWith("gloam.war"), "Alone, at war: " + board);
             helper.assertTrue(!Relations.ledger(server).known(Side.town(town.id()), Empire.side(gloam)), "Looking at the board meets nobody");
 
-            stand(p, town, gloam, 0, Stance.NEUTRAL);
             stand(p, town, ally, 80, Stance.ALLIED);
-            EmpireShips.forTestsSecond(p);
             board = crossing(p, body);
-            helper.assertTrue(says(board).get(1).equals("fleet.one") && says(board).get(3).equals("gloam.peace") && board.getString("Odds").equals("calm"), "A friend, and peace: " + board);
+            helper.assertTrue(says(board).get(1).equals("fleet.one") && says(board).get(3).startsWith("gloam.war"), "A friend, and war: " + board);
+            stand(p, town, gloam, 0, Stance.NEUTRAL);
+            board = crossing(p, body);
+            helper.assertTrue(says(board).get(1).equals("fleet.home") && says(board).get(3).equals("gloam.peace") && board.getString("Odds").equals("calm"), "At peace the friend stays at home: " + board);
             helper.succeed();
         } finally {
             if (ship != null) ship.discard();

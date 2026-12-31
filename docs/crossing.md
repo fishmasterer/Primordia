@@ -9,7 +9,7 @@ It says only what the game does today. When a rule of the trip changes (depots, 
 | Line | Says | Strong when |
 | --- | --- | --- |
 | Way stations | How often you wait for the reactor to refill, starting with a full tank. The way bends to pass your colonies where that saves time | you never wait |
-| Fleet | Whose ships are lent to you | 2 or more |
+| Fleet | Which allies would each send a ship, 5 at most; at peace with the Gloam they stay at home (`GloamPeace.fleet`) | 2 or more |
 | Ship | How many interceptors an average pilot holds off at once, by `FightModel` | class C or a pair of guns, with a Repair pack; or class B with an engineer and a gunner of 2 pips (a player in the seat counts) |
 | The Gloam | Raiders at the border, interceptors at each of their stars, guards at the hearth | at peace, or gone |
 

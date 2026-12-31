@@ -14489,6 +14489,7 @@
  "primordia.ui.voyage.crossing.stations.none": "No colony on the way. Waits for the reactor to refill: %s, about %s min in all.",
  "primordia.ui.voyage.crossing.stations.some": "Colonies on the way: %s. Waits for the reactor to refill: %s, about %s min in all.",
  "primordia.ui.voyage.crossing.fleet.none": "You fly alone. Each ally lends a ship.",
+ "primordia.ui.voyage.crossing.fleet.home": "At peace with the Gloam, your allies keep their ships at home.",
  "primordia.ui.voyage.crossing.fleet.one": "One ship flies with you, from %s.",
  "primordia.ui.voyage.crossing.fleet.some": "%s ships fly with you: %s.",
  "primordia.ui.voyage.crossing.ship.crippled": "Your ship is crippled. Mend it at a dock first.",

@@ -146,6 +146,12 @@ public final class GloamPeace {
         return out;
     }
 
+    /** The empires that would send a ship each if a pilot of this town left for the Kiln now ({@link StopRules#ALLIES} at most): none at peace. */
+    static List<String> fleet(MinecraftServer server, UUID town) {
+        List<String> all = allies(server, town);
+        return grounded(server, town) ? List.of() : all.subList(0, Math.min(StopRules.ALLIES, all.size()));
+    }
+
     // ---- the hail ---------------------------------------------------------------------------------------------
 
     /** What a player does on the screen: {@code open}, {@code peace}, {@code war}, or {@code gift} for one lot from the hold. */
