@@ -50,6 +50,9 @@ public abstract class HeroPickScreen extends WordsScreen {
     /** Asks the server who could be sent to a city, and to do what. */
     public static void askSend(UUID city) { send(Action.SEND, city, ""); }
 
+    /** The same for a city of which only the place is known, as on the Atlas. */
+    static void askSend(int x, int z) { send(Action.SEND, HeroActionPayload.NOBODY, x + "," + z); }
+
     /** Asks the server which member of the town a place it holds could be given to. */
     static void askFief(UUID place) { send(Action.FIEFS, place, ""); }
 

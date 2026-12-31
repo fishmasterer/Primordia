@@ -255,7 +255,8 @@ public final class Preaching {
         RivalCityData data = RivalCityData.get(server);
         long online = TownSavedData.get(server).onlineDays(t.id());
         CityStanding s = data.standing(c.id(), t.id(), online);
-        var crowd = PreachRules.crowd(GrandActs.mood(server, c));
+        double mood = GrandActs.mood(server, c);
+        var crowd = PreachRules.crowd(mood);
         if (!preachers.isEmpty() && !PreachSongs.playing(t.id(), c.id())) {
             // Left to itself an angry crowd loses patience, whoever is aboard.
             int was = PreachSets.temper(s, online), now = PreachSets.unattended(was, crowd == PreachRules.Crowd.ANGRY && !GrandActs.dark(server, c.id()), FleetTuning.now().tickSeconds());
@@ -271,20 +272,24 @@ public final class Preaching {
             if (mark > 0) for (VehicleEntity v : preachers) aboard(v, Notify.Tone.DANGER, mark >= FleetTuning.now().sets().warns() ? "civ.preaching.temper_high" : "civ.preaching.temper_rises", c.name(), mark);
         }
         int swayed = swayed(server, t.id(), c, s);
-        double strength = preachers.isEmpty() ? 0 : strength(server, t, preachers) * FleetTuning.now().sets().unattended(), ease = preachers.isEmpty() ? 1 : ease(server, t, c);
-        int next = PreachRules.after(swayed, strength, ease, PreachRules.entertainment(c), room(server, t, c, s));
+        double strength = preachers.isEmpty() ? 0 : strength(server, t, preachers) * PreachRules.unattended(mood), ease = preachers.isEmpty() ? 1 : ease(server, t, c);
+        int next = PreachRules.after(swayed, strength, ease, mood, room(server, t, c, s));
         boolean won = RivalCities.preached(server, c.id(), t.id(), next);
         if (preachers.isEmpty()) return;
+        // Those who are happy as they are throw things. A vehicle that has had enough is out like any other.
+        double hurts = PreachRules.damage(mood, FleetTuning.now().tickSeconds());
+        if (hurts > 0) for (VehicleEntity v : preachers) v.hurt(v.damageSources().generic(), (float) (hurts * v.getMaxHealth()));
         if (won) {
             sermons.get().remove(key(t.id(), c.id()));
             return;
         }
         int bar = data.standing(c.id(), t.id(), online).bar(Bar.SWAY);
         sermon.share = LEAST_CROWD + (1 - LEAST_CROWD) * bar / 100;
-        String how = next <= swayed ? "civ.preaching.no_further" : switch (crowd) {
+        String how = next <= swayed && crowd != PreachRules.Crowd.PROUD ? "civ.preaching.no_further" : switch (crowd) {
             case ANGRY -> "civ.preaching.angry";
             case DANCING -> "civ.preaching.dancing";
             case INDIFFERENT -> "civ.preaching.listening";
+            case PROUD -> "civ.preaching.proud";
         };
         tell(level, t, preachers, Notify.Tone.NEWS, how, c.name(), PreachRules.citizens(bar, c.people()), c.people());
     }
@@ -296,7 +301,7 @@ public final class Preaching {
 
     private static double ease(MinecraftServer server, Town t, RivalCity c) {
         int renown = Influence.renown(server, t).total();
-        double ease = PreachRules.ease(GrandActs.mood(server, c), c.trait(), Influence.lessRenowned(server, t, c)) * InfluenceRules.outshine(100, Influence.outshone(server, t, c, renown)) / 100;
+        double ease = PreachRules.ease(GrandActs.mood(server, c)) * InfluenceRules.outshine(100, Influence.outshone(server, t, c, renown)) / 100;
         return LineageRules.townMark(t.style()) == LineageRules.Mark.FRIENDLY ? ease * LineageRules.TOWN_MARK : ease;
     }
 
@@ -330,7 +335,7 @@ public final class Preaching {
     private static double heroCitizens(MinecraftServer server, RivalCity c, Town t, double share) {
         boolean raised = Vehicles.fleet(server, t.id()).purposes().contains(FrameStats.Purpose.MISSIONARY);
         // At home its people come back to the town rather than away from it.
-        double back = RivalCityData.get(server).existing(c.id(), t.id()).filter(CityStanding::holds).isPresent() ? 0 : PreachRules.turnedBack(PreachRules.entertainment(c));
+        double back = RivalCityData.get(server).existing(c.id(), t.id()).filter(CityStanding::holds).isPresent() ? 0 : PreachRules.turnedBack(GrandActs.mood(server, c));
         return (PreachRules.strength(List.of(1), raised) * ease(server, t, c) * share - back) * DAY_MINUTES;
     }
 

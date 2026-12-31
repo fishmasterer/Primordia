@@ -170,8 +170,8 @@ public final class TownsMenu {
             int ruins = dev.primordia.neoforge.civ.rival.CityLooks.ruins(server, c.id()).size();
             if (ruins > 0) lines.add("In ruins: " + ruins + (ruins == 1 ? " building" : " buildings") + ". Its people rebuild one a day, and it pays less until they are done.");
         } else if (guest) lines.add("A guest of honour at your next festival.");
-        if (!open && !s.holds()) lines.add("Its market keeper opens trade routes" + (relation < c.trait().routeOpensAt()
-                ? ", " + AtlasView.opensWhen(c.trait().routeOpensAt()) + "." : ": talk to it in " + c.name() + "."));
+        if (!open && !s.holds()) lines.add("Its market keeper opens trade routes" + (relation < dev.primordia.core.civ.rival.TradeRoute.OPENS
+                ? ", " + AtlasView.opensWhen(dev.primordia.core.civ.rival.TradeRoute.OPENS) + "." : ": talk to it in " + c.name() + "."));
         boolean besieged = dev.primordia.neoforge.civ.war.Sieges.on(server, c.id()).isPresent();
         if (besieged) lines.add("Under siege: no invitations or talks until it ends.");
         lines.add("Your Atlas shows its place, its routes and how to win it.");

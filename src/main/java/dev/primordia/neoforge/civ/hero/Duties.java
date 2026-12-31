@@ -96,11 +96,13 @@ public final class Duties {
         Net.send(p, new HeroPickPayload(false, Notify.text("civ.heroes.duty.helper", c.name()), Notify.text("civ.heroes.duty.helper.how", Money.text(Troubles.price(p.server))), out, who, Optional.empty(), colour(p)));
     }
 
-    /** Shows a player which of their heroes could go to a city, and what each would do there. */
-    static void senders(ServerPlayer p, UUID city) {
+    /** Shows a player which of their heroes could go to a city, and what each would do there. It is the one with this id, or the one on their Atlas at a {@code spot}, "x,z". */
+    static void senders(ServerPlayer p, UUID id, String spot) {
         MinecraftServer server = p.server;
         Town t = RivalCities.townOf(server, p.getUUID()).orElse(null);
-        RivalCity c = RivalCityData.get(server).get(city).orElse(null);
+        RivalCity c = spot.isEmpty() || t == null ? RivalCityData.get(server).get(id).orElse(null) : RivalCityData.get(server).atlas(t.id()).stream().map(RivalCityData.get(server)::get)
+                .flatMap(Optional::stream).filter(o -> spot.equals(o.x() + "," + o.z())).findFirst().orElse(null);
+        UUID city = c == null ? id : c.id();
         if (t == null || c == null || !Governance.holds(server, t, city) && !RivalCityData.get(server).atlas(t.id()).contains(city)) return;
         List<Hero> heroes = Heroes.owned(server, p.getUUID());
         if (heroes.isEmpty()) {

@@ -113,7 +113,7 @@ public final class HeroDesk {
                 yield false;
             }
             case SEND -> {
-                Duties.senders(p, m.id());
+                Duties.senders(p, m.id(), m.perk());
                 yield false;
             }
             case SKILLS -> {

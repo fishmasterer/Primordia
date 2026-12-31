@@ -201,6 +201,11 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Raid at dawn | Your garrison's attack on a city, ordered on the Atlas, for captives and loot | foray, sack |
 | Sally | The garrison of a besieged city coming out to break your War Banner | sortie, counter-attack |
 | Mercy, pillage, devastate | What a town does with a city it has just taken: nothing, take some of its goods, or take more and leave it a level lower | sack, raze, loot (that is from the fallen) |
+| Defenders | Everybody a city has to hold it with, as one number | garrison strength, power |
+| Force, Influence, Trade: open, half open or shut | How well each way into a city would go for you now, and the line under it says why | available, locked |
+| Its ways | What a city's trait adds to or takes from its people's Mood | trait bonus |
+| Beaten lately | What a lost storm or raid takes from a city's Mood | safety |
+| Skip | Ends a guided look at once | close, cancel |
 | Wave (of an assault) | One of the three groups of defenders that hold a city's square before its governor does | round, phase |
 | Captain (of a wave) | The guard who leads a city's second or third wave: it glows, is named in gold and has half as much health again. A governor is never one | champion (that is a chief or governor), mini-boss, elite |
 | Gate health | How much more a besieged gate takes before it is down; what it has lost stays lost while the War Banner stands | gate meter, durability |
