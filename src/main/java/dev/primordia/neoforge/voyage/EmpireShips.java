@@ -359,8 +359,12 @@ public final class EmpireShips {
         second(p);
     }
 
-    /** The empires whose ships are in a pilot's fleet, in order. */
     public static List<String> forTestsFleet(ServerPlayer p) {
+        return lent(p);
+    }
+
+    /** The empires whose ships are in a pilot's fleet, in order. */
+    static List<String> lent(ServerPlayer p) {
         String mine = p.getUUID() + "|";
         return EmpireRealms.Data.get(p.server).lent.stream().filter(k -> k.startsWith(mine)).map(k -> k.substring(mine.length())).toList();
     }

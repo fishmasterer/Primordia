@@ -93,6 +93,8 @@ public final class DealTests {
                 && StarBars.trade(Stance.NEUTRAL, 60, false) == StarBars.Door.HALF && StarBars.trade(Stance.NEUTRAL, -1, true) == StarBars.Door.SHUT && StarBars.trade(Stance.WAR, 60, true) == StarBars.Door.SHUT);
         check("Force is open to three ships, half open to two", StarBars.force(StarBars.ships(true, 1)) == StarBars.Door.OPEN && StarBars.force(StarBars.ships(false, 2)) == StarBars.Door.OPEN
                 && StarBars.force(StarBars.ships(true, 0)) == StarBars.Door.HALF && StarBars.force(StarBars.ships(false, 0)) == StarBars.Door.SHUT);
+        check("a class C, a pair of guns or a class B with a good crew is strong", StarBars.strong(dev.primordia.core.voyage.ship.ShipClass.C, false, 0, 0) && StarBars.strong(dev.primordia.core.voyage.ship.ShipClass.A, true, 0, 0) && StarBars.strong(dev.primordia.core.voyage.ship.ShipClass.B, false, 2, 2)
+                && !StarBars.strong(dev.primordia.core.voyage.ship.ShipClass.B, false, 2, 1) && !StarBars.strong(dev.primordia.core.voyage.ship.ShipClass.A, false, 3, 3));
         check("Influence is open to allies, half open at 40", StarBars.influence(Stance.ALLIED, 0) == StarBars.Door.OPEN && StarBars.influence(Stance.NEUTRAL, 40) == StarBars.Door.HALF
                 && StarBars.influence(Stance.NEUTRAL, 39) == StarBars.Door.SHUT && StarBars.influence(Stance.WAR, 90) == StarBars.Door.SHUT);
         check("each city is its share, and a star with none has no bar", StarBars.cities(1, 2) == 50 && StarBars.cities(2, 2) == 100 && StarBars.cities(0, 0) == 0);

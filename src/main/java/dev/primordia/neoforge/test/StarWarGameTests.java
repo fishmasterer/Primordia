@@ -192,6 +192,8 @@ public final class StarWarGameTests {
         String team = Side.town(w.r.town.id()).key();
         helper.assertTrue(w.city(0).book().owner().equals(java.util.Optional.of(team)), "Spared, it is the town's");
         helper.assertTrue(w.holder().equals(w.empire), "The star isn't, while another city stands");
+        var map = Empires.chart(w.r.p);
+        helper.assertTrue(map.getCompound("Force").getInt("" + w.star) == 50 && map.getInt("Ships") >= 1, "The map's Force bar is half full: " + map.getCompound("Force") + ", ships " + map.getInt("Ships"));
         w.bomb(0, 40);
         helper.assertTrue(w.city(0).book().owner().equals(java.util.Optional.of(team)) && !w.city(0).book().ruin(), "Nobody's bombs hurt it now");
 

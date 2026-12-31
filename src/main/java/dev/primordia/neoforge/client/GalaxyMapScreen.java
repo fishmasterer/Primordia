@@ -1732,6 +1732,9 @@ public class GalaxyMapScreen extends Screen implements Slides {
         owner(d).ifPresent(o -> c.row(Tidepool.tr("voyage.chart.row.held"), o.name().startsWith("the ") && !o.core() ? o.name().substring(4) : o.name(), 0xFF000000 | Tidepool.lighten(o.colour())));
         if (d.role.equals(Star.Role.CENTRE.id)) kiln(c);
         if (star != at) distance(c, d);
+        Holder won = owner(d).orElse(null);
+        if (won != null && !won.id().startsWith(EmpireLand.TOWN)) StarCard.empire(c, empires, won.id(), star);
+        else if (won == null && d.people) StarCard.people(c, empires, star);
         if (!d.by.isEmpty()) {
             c.row(Tidepool.tr("voyage.chart.row.charted"), d.by, Glass.BRIGHT);
             c.row(Tidepool.tr("voyage.chart.row.charted_on"), Tidepool.tr("voyage.chart.row.day", d.day), Glass.BRIGHT);

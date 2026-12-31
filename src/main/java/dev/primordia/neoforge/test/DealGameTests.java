@@ -429,6 +429,13 @@ public final class DealGameTests {
             Empires.forTestsMission(server, town.id(), id);
             helper.assertTrue(days >= StarBars.ALLIED_DAY && Empires.forTestsInfluence(server, town.id(), id) == days + StarBars.MISSION, "A day as allies, then a mission: " + days);
 
+            // The galaxy map shows both ways, and what one plain ship counts.
+            var map = Empires.chart(p);
+            var row = map.getCompound("Empires").getCompound(id);
+            helper.assertTrue(row.getInt("Trade") == -1 && row.getInt("Influence") == (int) (days + StarBars.MISSION) && !row.getBoolean("Gave") && row.getInt("Home") == realm(helper, 0).home(),
+                    "The map has no pact and the Influence bar: " + row);
+            helper.assertTrue(map.contains("Ships") && map.getCompound("Force").isEmpty() && map.getCompound("People").getAllKeys().isEmpty(), "Nothing of anyone else's doing: " + map.getCompound("Force") + map.getCompound("People"));
+
             // Two calls for help, both told no.
             dev.primordia.neoforge.voyage.EmpireShips.forTestsSecond(p);
             helper.assertTrue(Empires.screen(p, home).getBoolean("Ship"), "The ally's ship flies along");

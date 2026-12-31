@@ -900,9 +900,11 @@ public final class Empires {
             e.putInt("Meter", get(id).filter(Empire::core).isPresent() && !met ? RelationRules.MIN : r.meter());
             e.putString("Stance", (get(id).filter(Empire::core).isPresent() && !met ? Stance.WAR : r.stance()).name());
             if (met) e.putString("Quirk", EmpireMinds.means(server, id).quirk().id);
+            if (met) StarCards.empire(server, town, id, e);
             list.put(id, e);
         }
         t.put("Empires", list);
+        StarCards.rest(p, t);
         CompoundTag posts = new CompoundTag();
         owners(server).forEach(posts::putString);
         t.put("Posts", posts);

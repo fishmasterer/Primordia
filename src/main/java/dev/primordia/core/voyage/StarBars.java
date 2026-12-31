@@ -61,6 +61,15 @@ public final class StarBars {
     /** Ships that open Force, and that half open it, as {@link #ships} counts them. */
     public static final int SHIPS_OPEN = 3, SHIPS_HALF = 2;
 
+    /** Crew of this many pips at both stations make a class B ship fight a class above itself. */
+    public static final int CREW_PIPS = 2;
+
+    /** Whether a ship counts as a strong one: class C, a pair of guns, or class B with a good engineer and gunner. */
+    public static boolean strong(dev.primordia.core.voyage.ship.ShipClass c, boolean paired, int engineer, int gunner) {
+        return paired || c == dev.primordia.core.voyage.ship.ShipClass.C
+                || c == dev.primordia.core.voyage.ship.ShipClass.B && engineer >= CREW_PIPS && gunner >= CREW_PIPS;
+    }
+
     /** One number for a town's ships, here and on the Crossing board: a plain ship 1, a strong one 2, and 1 for each that flies with it. */
     public static int ships(boolean strong, int others) {
         return (strong ? 2 : 1) + Math.max(0, others);
