@@ -960,7 +960,7 @@ public final class JournalGuide {
                     "A town may plant a War Banner by a gate to assault a city: work the gate open, then hold the square. A city taken pays your town for ten days, then is free and remembers. A city another team likes can't be taken.")),
             new Page("kiln", "The Kiln", List.of(
                     "The Kiln is the cold forge at the centre of the galaxy, for your town to rekindle. No drive below level 4 goes into the heart of the Gloam's space. Chart 25 stars, and any empire not at war with you sells a Rift drive licence.",
-                    "An ally gives you the licence for nothing, and so do 100 stars. Fit the drive, mend and charge, then pick the Kiln on the map and warp star by star. Drives reach less there. At war with the Gloam, interceptors wait and hold your drive back.",
+                    "Three alliances give you the licence for nothing, and so do 100 stars. Fit the drive, mend and charge, then pick the Kiln and warp star by star. Drives reach less there. At war with the Gloam, interceptors wait and hold your drive back.",
                     "It is airless, hot, cold and dark at once, so wear the parts the planets gave you: your body's cover is on the map.",
                     "The Keeper wakes at the hearth. It asks for Glow, Dance, Flare and Call in turn, so a body with a display part from every planet can calm it. Or fight it. Then use the hearth to light the Kiln for your town: the Gloam let it pass.",
                     "Rekindling gives you a Kiln Fire to carry home, the Kindler mark on your Lineage, and the Starseed. Use it by water on any world to hatch your next generation there. It is never used up. The galaxy stays open to play in.",
@@ -1024,6 +1024,12 @@ public final class JournalGuide {
                     "With no food and no spice they go hungry. Hungry soldiers are slower, and from the third dawn some fall ill. They never leave. Nobody eats, goes hungry or is hurt while your whole town is away.",
                     "In a raid they shoot at the ships beside you, and in a blight they fight the sick creatures. If nobody comes, every 4 tier II soldiers hold as well as one Watchtower. Some may be hurt, and a few may die.",
                     "Better troops count for more: 4 of tier III do the work of 8 of tier I. The Soldiers tab says how many Watchtowers yours are worth now.")),
+            new Page("colony_vehicles", "Vehicles at a colony", List.of(
+                    "A colony with a finished Works builds your saved vehicle designs. Use its Outpost block, open Vehicles and press Build beside one. It is ready at the next dawn, and stands by the Works. Only vehicles that go on land can be built there.",
+                    "It costs what it costs at home, money too. The items come from your pockets and from the chests and barrels within 8 blocks of the Outpost block, so bring iron with you or send it by a cargo link.",
+                    "A vehicle with a hold is a hauler. Every dawn it brings 1 to 3 spice from a vent no Works uses to the colony's store, or as many pieces of the planet's mineral to the chests there. More hold brings more. Press its button to change which.",
+                    "Each spice hauler needs a vent of its own, and 4 haulers at most are busy. Together they add up to half of the spice the colony makes itself, never over 8. Nothing is hauled while your whole town is away, or by a knocked-out vehicle.",
+                    "They count toward your town's vehicle limit. They stay on their planet for good: no ship carries them, and none is towed home. You can drive one yourself while you are there.")),
             new Page("terraforming", "Terraforming", List.of(
                     "Air and heat set a planet's level, best at 50 each; water follows them. A colony teaches six devices: Air Pump, Air Vent, Heater, Cooler, Water Pump and Drain. Within 48 blocks of it each moves its gauge 2 a dawn, and 5 count on one planet.",
                     "A planet goes from Barren to Sheltered, Settled and Living, for every team there. Each level needs a row of life by a colony: 8 each of a small plant, a bush and a tree, and 4 each of two grazers and a hunter. Each row needs new kinds.",
@@ -1299,7 +1305,7 @@ public final class JournalGuide {
                     new Group("ship", "shipyard", "dry_dock", "ship_power", "ship_inside", "docking", "ship_tools", "ship_makers"),
                     new Group("ground", "small_finds", "sickness", "planet_tools", "gear", "space_weapons", "terraforming", "adventures"),
                     new Group("peoples", "tribes", "planet_cities", "planet_peoples", "friendly_tools"),
-                    new Group("trade", "colonies", "colony_soldiers", "empires", "empire_jobs", "money"),
+                    new Group("trade", "colonies", "colony_soldiers", "colony_vehicles", "empires", "empire_jobs", "money"),
                     new Group("empires", "hailing", "diplomacy", "star_war", "raiders", "boarding"),
                     new Group("end", "deeds", "ranks", "past_powers", "world_breaker", "kiln")),
             new Chapter("journal", new Group("", "journal", "catalogue")));

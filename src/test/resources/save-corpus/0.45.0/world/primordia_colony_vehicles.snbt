@@ -1,0 +1,14 @@
+{
+    DataVersion: 1,
+    Colonies: [
+        {
+            Town: [I; 1, 2, 3, 4],
+            Colony: "primordia:hush",
+            Build: {Design: "v1|cart", Saved: [I; 5, 6, 7, 8], Builder: [I; 9, 10, 11, 12], Ready: 1b},
+            Vehicles: [
+                {Id: [I; 21, 22, 23, 24], Job: "SPICE", Slots: 9},
+                {Id: [I; 31, 32, 33, 34], Job: "MINERALS", Slots: 27}
+            ]
+        }
+    ]
+}

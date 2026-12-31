@@ -69,7 +69,10 @@ public class VehicleWorkshopBlock extends BaseEntityBlock {
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         Direction facing = ctx.getHorizontalDirection().getOpposite();
         // A player's own game asks nothing: the server says whether it stays, and why not.
-        if (ctx.getLevel() instanceof ServerLevel level && ctx.getPlayer() instanceof ServerPlayer p && !Vehicles.mayPlace(p, level, ctx.getClickedPos(), facing)) return null;
+        if (ctx.getLevel() instanceof ServerLevel level && ctx.getPlayer() instanceof ServerPlayer p && !Vehicles.mayPlace(p, level, ctx.getClickedPos(), facing)) {
+            dev.primordia.neoforge.entity.NestBlock.resyncHeld(p);
+            return null;
+        }
         return defaultBlockState().setValue(FACING, facing);
     }
 

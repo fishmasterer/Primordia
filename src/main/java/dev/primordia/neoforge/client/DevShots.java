@@ -2568,6 +2568,8 @@ public final class DevShots {
             case 465 -> shot(mc, "empires-1-territory");
             case 466 -> { if (mc.screen instanceof GalaxyMapScreen s) { s.devShow(false, 2, 70); s.devEmpires(3); } }
             case 490 -> shot(mc, "empires-2-list");
+            case 491 -> { if (mc.screen instanceof GalaxyMapScreen s) s.devCrossing(); }
+            case 494 -> shot(mc, "galaxy-9-crossing");
             case 495 -> mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("scholar"), null));
             case 510 -> shot(mc, "empires-3-hail-trade");
 

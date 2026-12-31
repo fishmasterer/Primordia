@@ -104,7 +104,9 @@ public final class DealTests {
     static void stars() {
         int worth = Deals.starWorth(2, 3, 1);
         check("a star's worth: base, planets and level", worth == SpaceTuning.price(1_700_000) + 3 * SpaceTuning.price(250_000) + SpaceTuning.price(150_000));
-        check("five fixed offers, 1 : 2 : 6 : 10 : 20, at the scale of an embassy", inRatio(Deals.STAR_OFFERS, 1, 2, 6, 10, 20) && Deals.STAR_OFFERS[0] == EmpireRules.fromSpore(500_000));
+        check("five fixed offers, 1 : 2 : 6 : 10 : 20, from 4,000", inRatio(Deals.STAR_OFFERS, 1, 2, 6, 10, 20) && Deals.STAR_OFFERS[0] == 4_000 && EmpireRules.fromSpore(500_000) == 4_000);
+        check("what follows the scale and what doesn't", EmpireRules.UBER_TURRET == 6_000 && EmpireRules.MONOLITH_PRICE == 30_000 && EmpireRules.EMBASSY_PRICE == 1_600
+                && EmpireRules.starPrice(3) == 18_000 && dev.primordia.core.voyage.ship.Yards.LICENCE == 1_600 && dev.primordia.core.voyage.ship.Yards.SHIP == 12_000);
         int price = 100;
         check("well over is sold gladly", Deals.starAnswer(120, price, false) == Deals.StarAnswer.SOLD_GLADLY);
         check("at the price is sold", Deals.starAnswer(100, price, false) == Deals.StarAnswer.SOLD);
@@ -152,6 +154,8 @@ public final class DealTests {
         check("5,000 under leaves them unmoved", Deals.peaceAnswer(SpaceTuning.small(95_000), price, false, 1) == Deals.PeaceAnswer.UNMOVED && Deals.peaceAnswer(SpaceTuning.small(90_000), price, false, 1) == Deals.PeaceAnswer.UNMOVED);
         check("11,000 under insults them, and the distances grow with rank", Deals.peaceAnswer(SpaceTuning.small(89_000), price, false, 1) == Deals.PeaceAnswer.INSULTED && Deals.peaceAnswer(SpaceTuning.small(89_000), price, false, 10) == Deals.PeaceAnswer.ACCEPTED);
         check("the top offer is always taken", Deals.peaceAnswer(1, price, true, 1).peace);
+        check("the Gloam ask 60,000, a lot of spice takes off 1,000, and 30,000 is the least", Deals.gloamPeace(0) == 60_000 && Deals.gloamPeace(1) == 59_000
+                && Deals.gloamPeace(30) == 30_000 && Deals.gloamPeace(31) == 30_000 && Deals.gloamPeace(Long.MAX_VALUE) == 30_000);
         Deals.Sue a = Deals.sue(2, true, 9), b = Deals.sue(2, false, 9);
         check("a fighter sues less often", a.chance() < b.chance());
         check("each empire's sum is its own", Deals.sue(2, false, 9).equals(b) && a.sum() > 0);
