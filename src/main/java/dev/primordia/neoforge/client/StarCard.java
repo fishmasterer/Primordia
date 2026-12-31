@@ -50,6 +50,9 @@ final class StarCard {
 
         ShipLayout ship();
 
+        /** The town sets out to win the star this way: {@code StarFollow}. */
+        void follow(String way);
+
         void fly();
 
         void hail();
@@ -172,7 +175,10 @@ final class StarCard {
         return scene.here() && !people && !word().equals("city");
     }
 
+    private void follow() { scene.follow(people ? "people" : ways.get(picked).bar == Bar.SWAY ? "influence" : ways.get(picked).bar.name().toLowerCase(java.util.Locale.ROOT)); }
+
     private void act() {
+        follow();
         if (!scene.here()) scene.fly();
         else if (hails()) scene.hail();
         else scene.worlds();
@@ -186,8 +192,10 @@ final class StarCard {
         for (StarCardPlan.Tag t : tags) if (x >= t.x() && x < t.x() + t.w() && y >= t.y() && y < t.y() + t.h()) on = t.way();
         if (on < 0) return false;
         Tidepool.click();
-        if (on != picked) picked = on;
-        else if (scene.here() || scene.refusal() == null) act();
+        if (on != picked) {
+            picked = on;
+            follow();
+        } else if (scene.here() || scene.refusal() == null) act();
         return true;
     }
 

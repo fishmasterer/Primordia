@@ -19,6 +19,7 @@ import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.Empires;
 import dev.primordia.neoforge.voyage.Standing;
+import dev.primordia.neoforge.voyage.StarFollow;
 import dev.primordia.neoforge.voyage.Talks;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -403,8 +404,19 @@ public final class DealGameTests {
             }
             int bar = Empires.forTestsPactBar(server, town.id(), other);
             helper.assertTrue(Math.abs(bar - StarBars.LOTS_A_DAY * StarBars.lot(false, 40, 0)) <= 1, "Ten lots of the day count: " + bar);
+
+            // A star it could win has the light on the map until the town picks a way on its card.
+            int address = Integer.parseInt(star.substring(1));
+            helper.assertTrue(!Empires.act(p, star, "follow", "trade", true), "Not a star the town hasn't charted");
+            dev.primordia.neoforge.voyage.Galaxies.forTestsReveal(p, address);
+            helper.assertTrue(Empires.chart(p).getInt("Light") == address && Empires.chart(p).getInt("Follow") == -1, "The light is on it: " + Empires.chart(p).getInt("Light"));
+            stand(p, town, other, -60, Stance.WAR);
+            helper.assertTrue(Empires.chart(p).getInt("Light") != address, "Not while every way but war is shut");
+            helper.assertTrue(!Empires.act(p, star, "follow", "nothing", true) && Empires.act(p, star, "follow", "trade", true), "From anywhere, and only by a way there is");
+            helper.assertTrue(StarFollow.of(server, town.id()).equals(java.util.Optional.of(new StarFollow.Goal(address, StarFollow.Way.TRADE))) && Empires.chart(p).getInt("Light") == -1, "It is followed, and the light is out");
         } finally {
             Empires.forTestsClearGlut(server, star);
+            dev.primordia.neoforge.voyage.Galaxies.forTestsForget(server, java.util.List.of(town.id(), p.getUUID()), Integer.parseInt(star.substring(1)));
             forget(p, town, id, other);
         }
         helper.succeed();

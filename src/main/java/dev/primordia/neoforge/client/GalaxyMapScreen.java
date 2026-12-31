@@ -741,6 +741,9 @@ public class GalaxyMapScreen extends Screen implements Slides {
         return h == null ? d.people : !h.id().startsWith(EmpireLand.TOWN) && StarCard.winnable(empires, h.id());
     }
 
+    /** The star the light is on, for a town that has yet to set out to win one ({@code StarFollow}), or -1. */
+    private int light() { return empires.contains("Light") ? empires.getInt("Light") : -1; }
+
     /** Opens the card of the star the map is beside: the view goes to its largest world, with the sun behind it. */
     private void openCard(StarCard was) {
         Dot d = stars.get(star);
@@ -793,6 +796,12 @@ public class GalaxyMapScreen extends Screen implements Slides {
 
         @Override
         public ShipLayout ship() { return design; }
+
+        @Override
+        public void follow(String way) {
+            if (!readOnly) PacketDistributor.sendToServer(new VoyagePayloads.EnvoyAct(EmpireLand.STAR + star, "follow", way));
+            empires.putInt("Light", -1);
+        }
 
         @Override
         public void fly() { go(); }
@@ -1341,6 +1350,7 @@ public class GalaxyMapScreen extends Screen implements Slides {
             // A people seen there: a small warm spark below the star, like a fire seen from far off.
             if (d.people) space.glow(x + r * 2.2, y + r * 2.2, Math.max(1.1, r * 0.7), PEOPLE_SPARK, bright);
             if (!d.sick.isEmpty()) space.glow(x + r * 2.6, y - r * 2.6, 2.2, SICK, 0.6 + 0.4 * Math.sin(blink * 3)); // a planet there is sick
+            if (d.address == light()) space.halo(x, y, 7 + 3 * Math.sin(blink * 2), 1.2, alpha(GOLD, (int) (220 * Math.max(0.4, out)))); // the first one to win
             if (alarmed(d.address, null)) space.halo(x, y, 6 + 5 * (blink % 1), 1.2, alpha(ALARM, (int) (230 * (1 - blink % 1) * Math.max(0.4, out)))); // a colony there is under threat
             if (pair != null && r > 1.3) { // its second sun, in its own colour
                 int second = colour(pair.companion()) & 0xFFFFFF;
@@ -1596,8 +1606,8 @@ public class GalaxyMapScreen extends Screen implements Slides {
         }
         // Names, the ones that matter most first, and none over another.
         List<Dot> named = new ArrayList<>(stars.values());
-        named.removeIf(d -> !d.charted() && d.address != star || camera.distance() > 190 && d.address != star && d.address != at && d != over && !d.role.equals(Star.Role.CENTRE.id));
-        named.sort(Comparator.comparingInt(d -> d.address == star ? 0 : d.address == at ? 1 : !d.role.isEmpty() ? 2 : 3));
+        named.removeIf(d -> !d.charted() && d.address != star || camera.distance() > 190 && d.address != star && d.address != at && d.address != light() && d != over && !d.role.equals(Star.Role.CENTRE.id));
+        named.sort(Comparator.comparingInt(d -> d.address == star ? 0 : d.address == at ? 1 : d.address == light() ? 2 : !d.role.isEmpty() ? 3 : 4));
         List<int[]> taken = taken();
         double[] ship = ship();
         MapCamera.Spot sh = camera.spot(ship[0], ship[1], ship[2]);
@@ -1618,11 +1628,11 @@ public class GalaxyMapScreen extends Screen implements Slides {
             double[] p = d.at();
             MapCamera.Spot s = camera.spot(p[0], p[1], p[2]);
             if (fade(d, s) < 0.5 || Math.abs(s.x()) > width || Math.abs(s.y()) > height) continue;
-            String name = title(d);
+            String name = d.address == light() ? Tidepool.tr("voyage.win.light", title(d)) : title(d);
             int w = font.width(name), x = (int) (midX() + s.x()) - w / 2, y = (int) (midY() + s.y()) + 8;
             if (x + w > panel().x() || !free(taken, x, y, w, 9)) continue;
             taken.add(new int[]{x, y, x + w, y + 9});
-            g.drawString(font, name, x, y, d.address == star ? GOLD : T.muted(), true);
+            g.drawString(font, name, x, y, d.address == star || d.address == light() ? GOLD : T.muted(), true);
         }
     }
 

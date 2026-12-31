@@ -242,7 +242,8 @@ public final class EmpireDeals {
     }
 
     /** Spice sold by hand to an empire: so many lots a day fill its pact's bar. */
-    static void sold(MinecraftServer server, UUID town, String empireId, Empire e, String spice, int lots) {
+    static void sold(ServerPlayer p, UUID town, String empireId, Empire e, String spice, int lots) {
+        MinecraftServer server = p.server;
         if (!EmpireHails.pact(server, town, empireId)) return;
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         String key = Talks.mark("lots", town, empireId);
@@ -250,9 +251,14 @@ public final class EmpireDeals {
         long today = WorldClock.day(server), kept = d.marks.getOrDefault(key, -1L);
         int had = kept / 1000 == today && kept >= 0 ? (int) (kept % 1000) : 0, count = Math.min(lots, StarBars.LOTS_A_DAY - had);
         if (count <= 0) return;
+        boolean first = kept < 0;
         d.marks.put(key, today * 1000 + had + count);
         d.setDirty();
+        int was = d.pacts.getOrDefault(Empires.key(town, empireId), 0);
         trade(server, town, empireId, count * StarBars.lot(spice.equals(e.craves()), Empires.relation(server, town, empireId).meter(), stars(server, town)));
+        // The first lot sold under a pact says what it did, and what goes on without the seller.
+        int now = d.pacts.getOrDefault(Empires.key(town, empireId), 0);
+        if (first && now > was) Notify.chat(p, Notify.Tone.HINT, "voyage.star.first_lot", e.name(), Math.max(1, Math.round((now - was) / 100f)));
     }
 
     /** A mission done for an empire fills both of its bars. */

@@ -231,6 +231,11 @@ one does what the gold button does: fly there, sell, make an offer, talk, or on 
 home star says that only Force wins it. What it says comes from `StarCards` in `Empires.chart`: also `TradeDay` and `InfluenceDay`, what the
 next dawn adds, `Route`, `Craves`, two ships of their yard (`Fleet`) and how many stars your town holds (`Stars`).
 
+**How it is introduced.** While a town holds fewer than 4 stars and has not set out to win one, the map has a gold light and "you could
+win this star" on the nearest charted one that Trade or Influence is at least half open to, or whose people are partly won
+(`StarFollow.chart`). Picking a way on a card sets the town's one goal of this kind (`StarFollow`, a mark in `EmpireRealms.Data`), and
+the light goes out. The first lot sold by hand under a pact says what it added.
+
 `core/voyage/StarCardPlan` places all its words, so `./gradlew starCardTests` can lay it out with the longest names at six sizes of window and
 fail if any leave their room or cross. `-Pshots=star` takes its pictures from the title screen, and the galaxy map's set has them too.
 

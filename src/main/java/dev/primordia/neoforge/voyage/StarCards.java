@@ -70,6 +70,7 @@ public final class StarCards {
         cities.forEach((star, n) -> { if (n[0] > 0) force.putInt("" + star, StarBars.cities(n[0], n[1])); });
         t.put("Force", force);
         t.put("People", people);
+        Voyage.town(p).ifPresent(own -> StarFollow.chart(p, own.id(), known, people, t));
     }
 
     /** The one number for a player's ships: their own, the allies' that fly with it, and teammates flying at the same star. */
