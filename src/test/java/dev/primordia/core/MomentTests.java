@@ -5,6 +5,7 @@ import dev.primordia.core.anim.GrantPoses;
 import dev.primordia.core.fx.GrantFx;
 import dev.primordia.core.moment.FallenStone;
 import dev.primordia.core.moment.GrantBeats;
+import dev.primordia.core.moment.LightRing;
 import dev.primordia.core.moment.Logo;
 import dev.primordia.core.moment.Opening;
 import dev.primordia.core.moment.Place;
@@ -42,8 +43,24 @@ public final class MomentTests {
         square();
         giantOnLand();
         grants();
+        ring();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** The ring of light: it leaves from its middle, gets to the end, and never goes back over what it has passed. */
+    private static void ring() {
+        var r = new LightRing(10, 64, -5, 45, 1, LightRing.seconds(45));
+        double was = 0;
+        boolean on = true, fine = true;
+        for (double t = 0; t < 6; t += 0.05) {
+            on &= r.radius(t) >= was && r.radius(t) <= 45.001;
+            fine &= r.strength(t) >= 0 && r.strength(t) <= 1 && (r.over(t) || t < 1 || r.passed(10 + was * 0.99, -5, t));
+            was = r.radius(t);
+        }
+        check("a ring runs out and never back", on && Math.abs(was - 45) < 0.001);
+        check("its light and what it has passed go with it", fine && !r.passed(10, -5, 0.9) && !r.passed(50, -5, 1.2) && r.passed(500, -5, 9) && r.strength(0.9) == 0 && r.strength(9) == 0);
+        check("every way has a light of its own", java.util.Arrays.stream(dev.primordia.core.civ.rival.Bar.values()).map(LightRing.Light::of).distinct().count() == 3);
     }
 
     /** An apex's move becomes a player's: a place for it in each of the four arenas, whatever the seed, and a picture for every moment. */

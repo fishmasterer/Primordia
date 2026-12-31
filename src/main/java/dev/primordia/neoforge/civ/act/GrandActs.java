@@ -325,8 +325,8 @@ public final class GrandActs {
     private static int goldenGain(MinecraftServer server, Town t, RivalCity c) {
         CityStanding s = RivalCityData.get(server).existing(c.id(), t.id()).orElse(null);
         if (s == null || !s.met() || RivalActs.absorbedAway(server, c.id(), t.id())) return 0;
-        return RivalCityRules.addLoyalty(s, c, GrandActTuning.now().whole("golden_week_trade"), LoyaltySource.GRAND_ACT, false,
-                RivalCities.relation(server, c, t), false, true, online(server, t.id())).delta();
+        return RivalCityRules.addLoyalty(s, RivalCityData.get(server).race(c.id()), c, GrandActTuning.now().whole("golden_week_trade"), LoyaltySource.GRAND_ACT, false,
+                RivalCities.relation(server, c, t), RivalCityRules.JOIN, false, true, online(server, t.id())).delta();
     }
 
     private static int price(MinecraftServer server, Town t, GrandAct act) {
