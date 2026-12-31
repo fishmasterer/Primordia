@@ -1,14 +1,21 @@
 package dev.primordia.neoforge.client;
 
 import com.mojang.logging.LogUtils;
+import dev.primordia.core.faction.Relation;
+import dev.primordia.core.faction.Side;
+import dev.primordia.core.faction.Stance;
 import dev.primordia.core.galaxy.EmpireLand;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.moment.LightRing.Light;
+import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.headquarters.HqKind;
+import dev.primordia.core.voyage.headquarters.HqPlace;
 import dev.primordia.core.voyage.headquarters.HqPlan;
 import dev.primordia.neoforge.client.moment.VoyageMoment;
+import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.Galaxies;
+import dev.primordia.neoforge.voyage.Harbour;
 import dev.primordia.neoforge.voyage.SpaceTests;
 import dev.primordia.neoforge.voyage.Voyage;
 import dev.primordia.neoforge.voyage.VoyageMoments;
@@ -21,6 +28,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
@@ -29,12 +37,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
  * {@code -Pshots=home}: an empire's headquarters, a station and a city: from far off, from where ships come in, before the leader, and then
- * the scene of each way to win it (docs/headquarters.md). What doesn't come in time is named in the log ("hung") and passed over. It is also a part of
+ * the scene of each way to win it (docs/headquarters.md). {@link LastLooks} come after. What doesn't come in time is named in the log ("hung") and passed over. It is also a part of
  * {@code -Pshots=release}, and leaves the player and the window as they were. Development only.
  */
 final class HomeShots {
@@ -88,6 +97,7 @@ final class HomeShots {
         step("the screen", 5, false, () -> mc.setScreen(null));
         place(mc, HqKind.TRADER, List.of(Light.TRADE, Light.FORCE, Light.INFLUENCE));
         place(mc, HqKind.WARLIKE, List.of(Light.FORCE, Light.TRADE, Light.INFLUENCE));
+        LastLooks.script(mc);
         step("back again", 60, false, () -> {
             mc.setScreen(null);
             mc.options.hideGui = bare;
@@ -95,6 +105,7 @@ final class HomeShots {
             if (mc.getWindow().getWidth() != wide || mc.getWindow().getHeight() != high) mc.getWindow().setWindowed(wide, high);
             mc.resizeDisplay();
             server(mc, p -> {
+                SpaceTests.goHome(p);
                 p.setGameMode(before.mode);
                 p.teleportTo(before.level, before.at.x, before.at.y, before.at.z, before.yaw, before.pitch);
                 p.getAbilities().flying = before.flying && p.getAbilities().mayfly;
@@ -130,6 +141,11 @@ final class HomeShots {
             view(p, from.add(to.subtract(from).normalize().scale(5)), to.add(0, 3, 0));
         })));
         step(name + "-leader", 160, true, () -> server(mc, p -> before(p, middle[0])));
+        if (kind == HqKind.TRADER) {
+            step(name + "-talk", 60, true, () -> server(mc, p -> toLeader(p, middle[0], (h, leader) -> HqVisits.leader(p, h, leader))));
+            step(name + "-ships-out", 60, true, () -> server(mc, p -> toLeader(p, middle[0], (h, leader) -> Harbour.act(p, leader.getId(), Harbour.SEE))));
+            step(name + " talk over", 20, false, () -> mc.setScreen(null));
+        }
         for (Light way : ways) {
             step(name + " " + way, 100, false, () -> server(mc, p -> before(p, middle[0])));
             step(name + " " + way + " won", 1, false, () -> server(mc, p -> VoyageMoments.forShotsHome(p, way)));
@@ -141,9 +157,9 @@ final class HomeShots {
         }
     }
 
-    private static void step(String name, int ticks, boolean shot, Runnable act) { STEPS.add(new Step(name, ticks, shot, act, null)); }
+    static void step(String name, int ticks, boolean shot, Runnable act) { STEPS.add(new Step(name, ticks, shot, act, null)); }
 
-    private static void await(String name, int most, BooleanSupplier until) { STEPS.add(new Step(name, most, false, () -> {}, until)); }
+    static void await(String name, int most, BooleanSupplier until) { STEPS.add(new Step(name, most, false, () -> {}, until)); }
 
     // ---- the server's part ------------------------------------------------------------------------------------------
 
@@ -199,6 +215,17 @@ final class HomeShots {
         });
     }
 
+    /** Before the leader, with one who sees the player: an empire that thinks too little of the town is made to think better of it. */
+    private static void toLeader(ServerPlayer p, BlockPos middle, BiConsumer<HqVisits.Here, Entity> act) {
+        before(p, middle);
+        HqVisits.here(p).ifPresent(h -> {
+            Voyage.town(p).filter(town -> !HqVisits.open(p, h.empire(), HqPlace.SEAT)).ifPresent(town ->
+                    Relations.restore(p.server, Side.town(town.id()), Empire.side(h.empire()), new Relation(40, Stance.NEUTRAL, 0, 0, 0)));
+            p.serverLevel().getEntities(p, p.getBoundingBox().inflate(12), e -> HqVisits.leads(p, e).isPresent()).stream().findFirst()
+                    .ifPresentOrElse(e -> act.accept(h, e), () -> LOG.warn("Home shots: no leader of {} to talk to", h.empire()));
+        });
+    }
+
     /** Does something with the headquarters round a place, from over its middle, where it is the one the player is in. */
     private static void inside(ServerPlayer p, BlockPos middle, Consumer<HqVisits.Here> act) {
         p.teleportTo(middle.getX() + 0.5, middle.getY() + 40, middle.getZ() + 0.5);
@@ -207,7 +234,7 @@ final class HomeShots {
 
     private static void view(ServerPlayer p, Vec3 from, Vec3 to) { CivShotsWorld.view(p, from.x, from.y, from.z, to.x, to.y, to.z); }
 
-    private static void server(Minecraft mc, Consumer<ServerPlayer> act) {
+    static void server(Minecraft mc, Consumer<ServerPlayer> act) {
         var server = mc.getSingleplayerServer();
         UUID me = mc.player.getUUID();
         if (server != null) server.execute(() -> {
