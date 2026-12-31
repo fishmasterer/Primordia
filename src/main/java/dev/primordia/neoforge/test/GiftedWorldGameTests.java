@@ -2,6 +2,7 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.core.galaxy.WorldGifts;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.voyage.GiftedWorlds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -47,7 +48,17 @@ public final class GiftedWorldGameTests {
 
     private static final BlockPos MID = new BlockPos(3, 2, 3);
 
+    /** A tribe that another test left may claim this ground at any moment, and then a stranger can't build or break on it. */
+    private static void unclaimed(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        for (int x = 0; x <= 6; x += 6) for (int z = 0; z <= 6; z += 6) {
+            BlockPos at = helper.absolutePos(new BlockPos(x, 2, z));
+            Claims.ownerAt(level.getServer(), level.dimension(), at).ifPresent(o -> Claims.unclaim(level.getServer(), Claims.chunk(level.dimension(), at), o));
+        }
+    }
+
     private static void hold(GameTestHelper helper, WorldGifts w, boolean hard) {
+        unclaimed(helper);
         GiftedWorlds.forTestsHold(helper.getLevel(), w, helper.absolutePos(MID), hard);
     }
 
@@ -168,8 +179,9 @@ public final class GiftedWorldGameTests {
             helper.assertTrue(helper.getBlockState(clay).is(Blocks.TERRACOTTA), "And clay terracotta");
             helper.assertTrue(helper.getBlockState(shade).is(Blocks.SAND) && helper.getBlockState(natural).is(Blocks.SAND), "Not in the shade, nor sand that was there");
             p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            unclaimed(helper);
             p.gameMode.destroyBlock(helper.absolutePos(sand));
-            helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(sand)).inflate(1), i -> i.getItem().is(Items.GLASS)).size() == 1, "The glass comes away whole");
+            helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(sand)).inflate(1), i -> i.getItem().is(Items.GLASS)).size() == 1, "The glass comes away whole: " + helper.getBlockState(sand) + ", " + level.getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(MID)).inflate(9)).stream().map(i -> i.getItem() + " at " + i.position()).toList() + ", " + p.gameMode.getGameModeForPlayer());
             done(helper);
         });
     }

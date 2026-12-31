@@ -353,8 +353,8 @@ public final class GiftedWorlds {
             }
         }
 
-        /** Glass that the sun baked would be lost when it is taken up, so there it comes away whole. */
-        @SubscribeEvent
+        /** Glass that the sun baked would be lost when it is taken up, so there it comes away whole. First, so what keeps a free building's blocks and a ruin's from dropping still does. */
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
         public static void glass(BlockDropsEvent e) {
             if (!e.getState().is(Blocks.GLASS) || !e.getDrops().isEmpty() || !(e.getBreaker() instanceof Player p) || p.isCreative() || !gift(e.getLevel(), e.getPos(), WorldGifts.DUNES)) return;
             var at = e.getPos().getCenter();
