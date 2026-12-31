@@ -367,6 +367,14 @@ public final class GrandActGameTests {
             helper.assertTrue(back.equals(java.util.Map.of("minecraft:iron_block", 1, "minecraft:obsidian", 2)), "Half of the Launch Pad comes back, once: " + back);
             dev.primordia.neoforge.voyage.EndingGifts.forTestsClear(server, t.id());
             Spire.Data.get(server).forget(t.id());
+            Spire.forTestsEnded(server, t.id(), Ending.LAST_ACT); // as a world of 0.47.0 has it: the ending is kept, and nothing about gifts
+            var voyage = dev.primordia.neoforge.voyage.Voyage.Data.get(server);
+            voyage.setPad(t.id(), new dev.primordia.neoforge.voyage.Voyage.Site(t.hall().dim(), new net.minecraft.core.BlockPos(t.hall().x(), t.hall().y(), t.hall().z())));
+            dev.primordia.neoforge.voyage.EndingGifts.dawn(server);
+            helper.assertTrue(voyage.depot(t.id()).getOrDefault("minecraft:obsidian", 0) == 2 && Spire.Data.get(server).gifts(t.id()).taken().contains(f.city()),
+                    "The next dawn makes up for it: " + voyage.depot(t.id()) + ", " + Spire.Data.get(server).gifts(t.id()).taken());
+            dev.primordia.neoforge.voyage.EndingGifts.forTestsClear(server, t.id());
+            Spire.Data.get(server).forget(t.id());
             Spire.forTestsRaised(server, t.id(), true); // as a world from before the ending was kept has it
             helper.assertTrue(Endings.old(server, t.id()) && Endings.of(server, t.id()).equals(java.util.Optional.of(Ending.LAST_ACT)), "An old world tells it by the act");
         } finally {

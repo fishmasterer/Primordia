@@ -157,3 +157,5 @@ The numbers are in `core/voyage/EndingGifts`, the world side in `neoforge/voyage
 | Union | an ally sends a quarter of a lot. The first empire the town meets is 20 warmer (25 for one led by an envoy). An ally's ship comes along on each pilot's first 3 flights to another star |
 
 All cities together send 6 lots a dawn at most, and nothing once the pad's depot is full. In every ending a city won one by one sends a whole lot. A town that finished before the game kept how gets half a lot from each city and nothing else.
+
+A town that ended its stage in a release that kept the ending and not yet the gifts gets them at the next dawn: half of the pad it has already built, and its last act's cities are told by the day they came in on.

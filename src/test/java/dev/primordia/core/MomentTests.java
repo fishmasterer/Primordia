@@ -463,6 +463,8 @@ public final class MomentTests {
         // What each gives the Voyage.
         check("a city sends by how it came in", EndingGifts.items(false, true, false, false) == 4 && EndingGifts.items(false, true, true, false) == 2 && EndingGifts.items(false, true, true, true) == 0
                 && EndingGifts.items(false, false, false, false) == 1 && EndingGifts.items(true, true, false, false) == 2);
+        check("a last act's cities came in on one day", EndingGifts.together(java.util.Map.of("a", 3L, "b", 9L, "c", 9L, "d", 12L)).equals(java.util.Set.of("b", "c"))
+                && EndingGifts.together(java.util.Map.of("a", 3L, "b", 9L)).equals(java.util.Set.of("b")) && EndingGifts.together(java.util.Map.<String, Long>of()).isEmpty());
         check("all of them send no more than fits", EndingGifts.fits(4, 22, 0, 256) == 2 && EndingGifts.fits(4, 24, 0, 256) == 0 && EndingGifts.fits(4, 0, 255, 256) == 1 && EndingGifts.fits(4, 0, 300, 256) == 0);
         check("an ally comes along three times, and never on the way home", EndingGifts.along(Ending.UNION, 2, false) && !EndingGifts.along(Ending.UNION, 3, false) && !EndingGifts.along(Ending.UNION, 0, true) && !EndingGifts.along(Ending.LAST_ACT, 0, false));
         for (Ending e : Ending.values()) check(e + " is known by its id", Ending.byId(e.id).orElseThrow() == e);

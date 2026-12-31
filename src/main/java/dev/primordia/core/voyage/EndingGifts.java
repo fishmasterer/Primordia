@@ -34,6 +34,19 @@ public final class EndingGifts {
     /** What still fits of a dawn's goods, with so many sent already and so many lying at the pad. */
     public static int fits(int items, int sent, int lying, int cap) { return Math.clamp(Math.min(MOST_LOTS * ColonyRules.LOT - sent, cap - lying), 0, items); }
 
+    /**
+     * The cities a last act took, for a town that ended its stage in 0.47.0, before that was kept: they all came in on one day. The day most came in,
+     * the later one if two have as many.
+     * @param since each city won by the act's route, and the day it came in
+     */
+    public static <C> java.util.Set<C> together(java.util.Map<C, Long> since) {
+        java.util.Map<Long, java.util.Set<C>> days = new java.util.TreeMap<>();
+        since.forEach((c, day) -> days.computeIfAbsent(day, k -> new java.util.HashSet<>()).add(c));
+        java.util.Set<C> most = java.util.Set.of();
+        for (java.util.Set<C> d : days.values()) if (d.size() >= most.size()) most = d;
+        return most;
+    }
+
     /** How many of so many pieces come back. */
     public static int back(int pieces) { return (int) (pieces * PAD_BACK); }
 

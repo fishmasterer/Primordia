@@ -7,6 +7,7 @@ import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.neoforge.civ.Endings;
 import dev.primordia.neoforge.civ.Spire;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.act.GrandActs;
 import dev.primordia.neoforge.civ.rival.CityLooks;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -37,6 +38,10 @@ public final class EndingGifts {
         if (how.isEmpty() || d.pad(t.id()).isEmpty()) return;
         boolean old = Endings.old(server, t.id());
         Spire.Gifts g = Spire.Data.get(server).gifts(t.id());
+        if (!old && how.get() == Ending.LAST_ACT) {
+            pad(server, t); // one that stood before there were gifts
+            if (g.taken().isEmpty()) g.take(tookThen(server, t));
+        }
         int lying = d.depot(t.id()).values().stream().mapToInt(Integer::intValue).sum(), sent = 0;
         for (Spire.Banner b : Spire.banners(server, t)) {
             boolean held = b.hook() == SpireRules.Hook.OWN;
@@ -50,6 +55,17 @@ public final class EndingGifts {
             sent += n;
         }
         if (sent > 0) Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, "voyage.ending_gifts.sent", sent);
+    }
+
+    /** What the last act of a town took that ended its stage before that was kept. */
+    private static java.util.Set<UUID> tookThen(MinecraftServer server, Town t) {
+        java.util.Map<UUID, Long> since = new java.util.HashMap<>();
+        GrandActs.of(server, t.id()).last().map(u -> u.act().route.wins).ifPresent(won -> {
+            for (Spire.Banner b : Spire.banners(server, t))
+                RivalCityData.get(server).existing(b.city(), t.id()).flatMap(dev.primordia.core.civ.rival.CityStanding::held).filter(h -> h.kind() == won)
+                        .ifPresent(h -> since.put(b.city(), h.since()));
+        });
+        return dev.primordia.core.voyage.EndingGifts.together(since);
     }
 
     /** A Launch Pad stands: after a last act half of its iron and obsidian comes back, the first time. */
