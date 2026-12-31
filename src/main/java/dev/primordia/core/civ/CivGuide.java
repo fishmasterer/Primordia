@@ -125,8 +125,8 @@ public final class CivGuide {
     /** How to start on a city by the way the player picked. */
     public static String firstMove(dev.primordia.core.civ.rival.Bar way) {
         return switch (way) {
-            case TRADE -> firstMove(RivalTrait.MERCHANT, true);
-            case FORCE -> firstMove(RivalTrait.MARTIAL, true);
+            case TRADE -> "by trade: talk to its market keeper to open a route";
+            case FORCE -> "by force: plant a War Banner by day near its gate";
             case SWAY -> "with a festival: sneak-use its Hall to invite it";
         };
     }
@@ -161,13 +161,12 @@ public final class CivGuide {
         return out;
     }
 
-    /** One named way to start on a city, picked by what its trait likes. The other two ways are on its Atlas card. */
+    /** One named way to start on a city: the easiest at first for one of its trait (docs/city-bars.md). The other two are on its Atlas card. */
     public static String firstMove(RivalTrait trait, boolean temple) {
         return switch (trait) {
-            case MERCHANT -> "by trade: talk to its market keeper to open a route";
-            case MARTIAL -> "by force: plant a War Banner by day near its gate";
-            default -> temple ? "with a festival: sneak-use its Hall to invite it"
-                    : "with festivals: first build a Temple from the Town Hall";
+            case MERCHANT, BUILDER -> firstMove(dev.primordia.core.civ.rival.Bar.TRADE);
+            case DEVOUT, HERMIT -> firstMove(dev.primordia.core.civ.rival.Bar.FORCE);
+            case MARTIAL -> temple ? firstMove(dev.primordia.core.civ.rival.Bar.SWAY) : "with festivals: first build a Temple from the Town Hall";
         };
     }
 

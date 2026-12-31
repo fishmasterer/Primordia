@@ -53,11 +53,11 @@ public final class Shoring {
 
     /** What its card says of it. */
     static Optional<String> line(MinecraftServer server, RivalCity c) {
-        return of(server, c.id()).map(s -> Notify.text(key("line", s.way()), s.until() - WorldClock.day(server)).getString());
+        return of(server, c.id()).map(s -> Notify.text("civ.shoring.line." + word(s.way()), s.until() - WorldClock.day(server)).getString());
     }
 
-    private static String key(String what, Bar way) {
-        return "civ.shoring." + what + "." + way.name().toLowerCase(Locale.ROOT);
+    private static String word(Bar way) {
+        return way.name().toLowerCase(Locale.ROOT);
     }
 
     private static void won(MinecraftServer server, UUID city, UUID town, Bar way) {
@@ -76,7 +76,7 @@ public final class Shoring {
                     Shore now = ShoreRules.next(acts.shores().get(c.id()), way, WorldClock.day(server));
                     acts.shores().put(c.id(), now);
                     acts.setDirty();
-                    RivalActs.tell(server, t, Notify.text(key("told", way), c.name(), won.name()).withStyle(ChatFormatting.YELLOW));
+                    RivalActs.tell(server, t, Notify.text("civ.shoring.told." + word(way), c.name(), won.name()).withStyle(ChatFormatting.YELLOW));
                     NeoForge.EVENT_BUS.post(new RivalEvent.Shored(server, Races.nation(server, c.id()), c.id(), id(c.id()), way, now.times()));
                 });
     }

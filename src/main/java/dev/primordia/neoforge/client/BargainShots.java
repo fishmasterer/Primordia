@@ -54,7 +54,17 @@ final class BargainShots {
             case 380 -> ask(mc, BargainShots::open);
             case 395 -> lay(mc, "tribute");
             case 425 -> DevShots.shot(mc, "bargain-6-tribute");
-            case 435 -> mc.stop();
+            case 430 -> {
+                mc.setScreen(null);
+                mc.getWindow().setWindowed(1708, 960);
+                mc.resizeDisplay();
+                ask(mc, BargainShots::buy);
+            }
+            case 460 -> {
+                clear(mc);
+                DevShots.shot(mc, "bargain-7-buy-a-city");
+            }
+            case 465 -> mc.stop();
             default -> {}
         }
     }
@@ -69,6 +79,10 @@ final class BargainShots {
 
     private static void open(ServerPlayer p) {
         for (Entity e : p.serverLevel().getAllEntities()) if (Bargains.forTestsOpen(p, e)) return;
+    }
+
+    private static void buy(ServerPlayer p) {
+        for (Entity e : p.serverLevel().getAllEntities()) if (dev.primordia.neoforge.civ.rival.CityTalk.forTestsOffer(p, e)) return;
     }
 
     private static void ask(Minecraft mc, Consumer<ServerPlayer> act) {

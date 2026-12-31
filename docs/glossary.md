@@ -354,7 +354,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Food web, row | The life that holds a planet's level: each row is a small plant, a bush, a tree, two grazers and a hunter, all of kinds no other row uses | ecosystem |
 | Spice vent | Where a planet's spice comes out of the ground; a Works within 48 blocks makes spice | geyser |
 | Works, Hall, Turret | What a Workshop, a Temple and a Watchtower are called at a colony (a town's own Works is another building, with no use there) | factory, entertainment |
-| Cheer (of a colony) | How its Halls feel about their neighbours; below 0 the colony makes half | happiness, morale |
+| Mood (of a colony) | How its people feel, 0 to 100, in a town's words; the unhappier, the slower it works | cheer, happiness, morale |
 | Uber Turret | Spore's: the big gun bought for a colony, which no raid gets past. One a colony | great gun, super turret |
 | Interceptor, Guard, Merchant (an empire's ships) | **Interceptors** rise to meet an enemy at an empire's star; its planets' **Guards** circle and defend them; **Merchants** fly unarmed between its planets | patrol, police, trader |
 | White flag, ruin (an empire's city) | A city bombed enough raises a **white flag**: hold your fire to take it, keep bombing to leave a **ruin** | surrender, capture point |
@@ -404,6 +404,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Treaty | What a pact leaves between your town and a rival city: neither raids the other and it sends no relief against you, until one is broken | truce |
 | Alliance | Two rival civilizations that fear the same or another strong neighbour and stand together. Each is the other's ally, and goes to war for it when it is attacked | pact, treaty |
 | Offer (from a city) | What a rival city asks of your town by itself: a pact against its enemy, or that you stop trading with it. You accept, refuse or bargain | proposal, quest |
+| Offer (for a city) | One of five sums your town names to buy a whole city, once Trade there is full. The city never tells its price | bid, purchase |
 | Enemy (of a city) | The city another is set against, by its nemesis or a pact. Fighting it pleases the other | rival (that is any city no town holds) |
 | Paid raid | A raid your town pays a rival city to make on a weaker one at dawn | mercenaries, hire |
 | Grand act | One of twelve things a town can call, four for each route: three given by how its people played earlier stages, and a last act | super weapon, power (that is a ship's) |
@@ -511,6 +512,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | The Gloam | The hostile half-machine empire round the Kiln, at war with everyone (name is a placeholder) | the enemy, the swarm |
 | Cordon | The Gloam's guard at the Kiln's hearth; the hearth can't be used while one of them stands | blockade, gate |
 | Kiln | The dying star forge at the centre of the galaxy map, Voyage's last place. Its hearth is used to rekindle it (name is a placeholder) | sun, core |
+| The Crossing | The trip through the Gloam's space to the Kiln, and the board on the galaxy map that says what it would be like now: your drive, then Way stations, Fleet, Ship and The Gloam | readiness, checklist |
 | Keeper | The Kiln's apex. It asks for Glow, Dance, Flare and Call in turn (name is a placeholder) | boss, guardian |
 | Starseed | Voyage's reward: used by water on any world, it starts a new generation there. Never used up (name is a placeholder) | seed, new game |
 | Forgeheart | The voice of the Kiln's forge, a being of its fire, that speaks once a town rekindles it (name is a placeholder; not the Keeper, the Kiln's apex) | god, creator |

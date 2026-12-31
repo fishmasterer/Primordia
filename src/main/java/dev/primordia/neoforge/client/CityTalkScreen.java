@@ -37,6 +37,8 @@ public class CityTalkScreen extends WordsScreen {
     /** What is said and noted, in lines that fit. */
     private List<Said> said = List.of();
     private int scroll;
+    /** Which of an action's sums is chosen. */
+    private String tile = "";
 
     /** Who speaks, as long as the talk goes on, and the view of them. */
     @Nullable private Entity speaker;
@@ -73,6 +75,14 @@ public class CityTalkScreen extends WordsScreen {
     /** A second click on a word says it. */
     @Override
     void press(String id) {
+        if (talk.tiles().stream().anyMatch(t -> t.id().equals(id))) {
+            if (id.equals(tile)) say();
+            else {
+                tile = id;
+                rebuildWidgets();
+            }
+            return;
+        }
         if (id.equals(picked)) {
             say();
             return;
@@ -92,10 +102,21 @@ public class CityTalkScreen extends WordsScreen {
         }
     }
 
+    /** The sums that what is picked can be done for. */
+    private List<CityTalkPayload.Tile> sums() { return talk.tiles().stream().filter(t -> t.of().equals(picked)).toList(); }
+
+    /** The chosen one of them, or null for an action without. */
+    @Nullable
+    private CityTalkPayload.Tile sum() {
+        List<CityTalkPayload.Tile> all = sums();
+        return all.stream().filter(t -> t.id().equals(tile)).findFirst().or(() -> all.stream().filter(CityTalkPayload.Tile::enabled).findFirst()).or(() -> all.stream().findFirst()).orElse(null);
+    }
+
     private void say() {
         CityTalkPayload.Action a = action();
-        if (a == null || !a.enabled()) return;
-        PacketDistributor.sendToServer(new CityTalkActionPayload(talk.entity(), a.id()));
+        CityTalkPayload.Tile sum = sum();
+        if (a == null || !a.enabled() || sum != null && !sum.enabled()) return;
+        PacketDistributor.sendToServer(new CityTalkActionPayload(talk.entity(), sum == null ? a.id() : sum.id()));
         if (a.id().endsWith(CityTalkPayload.CLOSES)) onClose();
     }
 
@@ -146,15 +167,17 @@ public class CityTalkScreen extends WordsScreen {
     void buttons() {
         if (action() == null) picked = talk.actions().stream().filter(CityTalkPayload.Action::enabled).findFirst().or(() -> talk.actions().stream().findFirst()).map(CityTalkPayload.Action::id).orElse("");
         CityTalkPayload.Action a = action();
-        FinePress leave = FinePress.word(Tidepool.tr("talk.leave"), this::onClose), gold = a == null ? null : FinePress.gold(Tidepool.fit(font, Tidepool.named(a.label()), (int) (w * 0.55)), this::say);
-        if (gold != null) gold.active = a.enabled();
+        CityTalkPayload.Tile sum = sum();
+        FinePress leave = FinePress.word(Tidepool.tr("talk.leave"), this::onClose), gold = a == null ? null : FinePress.gold(Tidepool.fit(font, Tidepool.named(sum == null ? a.label() : sum.button()), (int) (w * 0.55)), this::say);
+        if (gold != null) gold.active = a.enabled() && (sum == null || sum.enabled());
         List<FinePress> words = new ArrayList<>();
         for (CityTalkPayload.Action o : talk.actions()) {
             FinePress b = FinePress.word(Tidepool.named(o.label()), () -> press(o.id())).on(() -> o.id().equals(picked));
             if (!o.enabled()) b.colour(DIM);
             words.add(b);
         }
-        lay(words, List.of(leave), gold, a == null ? List.of() : List.of(new Said(Tidepool.named(a.hint()), a.enabled() ? SOFT : BAD)));
+        lay(words, List.of(leave), gold, a == null ? List.of() : sum == null ? List.of(new Said(Tidepool.named(a.hint()), a.enabled() ? SOFT : BAD))
+                : List.of(new Said(Tidepool.named(sum.says()), sum.enabled() ? WHITE : BAD), new Said(Tidepool.named(a.hint()), SOFT)));
 
         List<Said> all = new ArrayList<>();
         double room = Math.min(420, w - 2 * EDGE) - 12;
@@ -169,6 +192,69 @@ public class CityTalkScreen extends WordsScreen {
 
     private int most() { return Math.max(0, said.size() - fit()); }
 
+    private static final int TILE = 20;
+
+    /** The words stand over the row of sums, if there is one. */
+    @Override
+    double wordsY() { return super.wordsY() - (sums().isEmpty() ? 0 : TILE + 6); }
+
+    /** What each sum does, on a tile of its own. */
+    private void tiles(Fine f) {
+        List<CityTalkPayload.Tile> all = sums();
+        if (all.isEmpty()) return;
+        CityTalkPayload.Tile on = sum();
+        double wide = Math.min(96, (w - 2 * EDGE - 6 * (all.size() - 1)) / all.size()), x = EDGE, y = factsY() - TILE - 8;
+        for (CityTalkPayload.Tile t : all) {
+            boolean hot = spot(x, y, wide, TILE, t.id()), lit = t == on;
+            f.box(x, y, wide, TILE, lit ? GOLD : hot ? SOFT : 0xFF6B563D);
+            f.box(x + 1, y + 1, wide - 2, TILE - 2, 0xFF2F231C);
+            f.icon("coin", x + 5, y + 5.5);
+            f.say(Component.literal(Tidepool.named(t.sum())), x + 18, y + 6, !t.enabled() ? DIM : lit ? GOLD : WHITE, 0);
+            f.say(Component.literal(t.gain()), x + wide - 6, y + 6, t.enabled() ? GOOD : DIM, 1);
+            x += wide + 6;
+        }
+    }
+
+    // ---- what the city thinks ----------------------------------------------------------------------------------------
+
+    /** A reason for what it thinks of the town, and how much it counts. */
+    private record Reason(String text, int by) {}
+
+    /** The reasons that count most, as many as there is room for. */
+    private List<Reason> reasons() {
+        return talk.feeling().stream().filter(s -> s.matches("[+-]\\d+ .*")).map(s -> {
+            int at = s.indexOf(' ');
+            String text = Tidepool.named(s.substring(at + 1)).replaceAll(" \\(.*\\)$", "");
+            return new Reason(text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1), Integer.parseInt(s.substring(0, at)));
+        }).sorted(java.util.Comparator.comparingInt((Reason r) -> -Math.abs(r.by()))).limit(small() ? 3 : 4).toList();
+    }
+
+    private boolean small() { return w < 500; }
+
+    /** Its Standing and the largest reasons for it, at the top right. The mouse over them tells all. Returns where the title has to end. */
+    private double standing(Fine f) {
+        double y = titleY(), left = w - EDGE;
+        List<Reason> why = reasons();
+        String band = Tidepool.bandName(talk.relation());
+        int number = why.stream().mapToInt(r -> font.width(signed(r.by()))).max().orElse(0) + 6, room = (int) Math.min(190, w * 0.42) - number;
+        double wide = font.width(band) + 13;
+        for (Reason r : why) wide = Math.max(wide, font.width(Tidepool.fit(font, r.text(), room)) + number);
+        left -= wide;
+        if (small()) f.box(left - 5, y - 4, wide + 10, 16 + 12 * why.size(), 0x7816100C);
+        f.icon(dev.primordia.core.social.Feeling.of(talk.relation()).icon, w - EDGE - font.width(band) - 13, y);
+        f.say(Component.literal(band), w - EDGE, y, talk.relation() > 0 ? GOOD : talk.relation() < 0 ? BAD : WHITE, 1);
+        for (int i = 0; i < why.size(); i++) {
+            Reason r = why.get(i);
+            double line = y + 13 + 12 * i;
+            f.say(Component.literal(signed(r.by())), w - EDGE, line, r.by() > 0 ? GOOD : BAD, 1);
+            f.say(Component.literal(Tidepool.fit(font, r.text(), room)), w - EDGE - number, line, SOFT, 1);
+        }
+        if (mx >= left - 5 && my >= y - 4 && my < y + 13 + 12 * why.size()) tip = talk.feeling();
+        return left - 12;
+    }
+
+    private static String signed(int n) { return n > 0 ? "+" + n : String.valueOf(n); }
+
     @Override
     double low() { return wordsY() - 14 - 11 * Math.min(fit(), said.size()); }
 
@@ -176,7 +262,15 @@ public class CityTalkScreen extends WordsScreen {
     void draw(Fine f, float pt, @Nullable String hot) {
         boolean feels = !talk.feeling().isEmpty();
         double end = w - EDGE;
-        if (feels) {
+        if (talk.seat().isPresent()) {
+            CityTalkPayload.Seat s = talk.seat().get();
+            if (feels) end = standing(f);
+            f.say(Tidepool.title(Tidepool.fitTitle(font, s.city(), (int) (end - EDGE))), EDGE, titleY(), WHITE, 0);
+            String about = Tidepool.named(s.about());
+            if (font.width(about) > end - EDGE) about = about.substring(0, about.indexOf('.') + 1);
+            f.say(Component.literal(about), EDGE, titleY() + 15, SOFT, 0);
+            for (Standing q : standing) if (q.id().isEmpty()) tag(q.feet().add(0, q.tall() + 0.15, 0), s.name(), WHITE, s.name().contains(s.role()) ? "" : s.role(), SOFT, false, "");
+        } else if (feels) {
             String band = Tidepool.bandName(talk.relation()), more = Tidepool.tr("talk.relation", talk.relation());
             Component large = Tidepool.title(band);
             int wide = Math.max(font.width(large), font.width(more));
@@ -186,15 +280,16 @@ public class CityTalkScreen extends WordsScreen {
             if (mx >= end && my >= titleY() - 2 && my < titleY() + 26) tip = talk.feeling();
             end -= 12;
         }
-        f.say(Tidepool.title(Tidepool.fitTitle(font, getTitle().getString(), (int) (end - EDGE))), EDGE, titleY(), WHITE, 0);
+        if (talk.seat().isEmpty()) f.say(Tidepool.title(Tidepool.fitTitle(font, getTitle().getString(), (int) (end - EDGE))), EDGE, titleY(), WHITE, 0);
 
         does(f);
+        tiles(f);
 
         int shown = Math.min(fit(), said.size());
         aloud(f, said, scroll, shown);
     }
 
-    /** Every name keeps off what is said. */
+    /** Every name keeps off what is said, but for a ruler's own, which only keeps off the corners. */
     @Override
-    boolean words(double x, double y, double wide) { return true; }
+    boolean words(double x, double y, double wide) { return talk.seat().isEmpty() || corners(x, y, wide); }
 }
