@@ -306,6 +306,7 @@
   "primordia.ui.sheet.cause.defenders.citizens": "%s citizens who help",
   "primordia.ui.sheet.cause.defenders.towers": "%s Watchtowers",
   "primordia.ui.sheet.cause.defenders.engines": "%s Guard Posts with an engine",
+  "primordia.ui.sheet.cause.defenders.machines": "%s crewed war vehicles",
   "primordia.ui.sheet.cause.defenders.golems": "%s golems",
   "primordia.ui.sheet.cause.defenders.wall": "Your wall",
   "primordia.ui.sheet.cause.food.captives": "%s captives eat",
