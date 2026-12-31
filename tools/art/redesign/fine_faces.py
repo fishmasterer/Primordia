@@ -82,8 +82,11 @@ MUNCH = 1.0, {"head": rows(1.0, (0, 0), (0.5, -5)), "jaw": rows(1.0, (0, 0), (0.
 
 
 class Face(Sculpt):
+    part = None  # fine_jaws.py: (name, diet, reach, more), when a face is drawn as a mouth of its own
+
     def __init__(self, body, material):
-        super().__init__("mouth_basic_home_" + body, material); self.p.bone("own_face", parent="socket"); self.n = 0
+        super().__init__(Face.part[0] if Face.part else "mouth_basic_home_" + body, material); self.n = 0
+        if not Face.part: self.p.bone("own_face", parent="socket")
 
     def box(self, bone, at, size, *a, **k):
         self.n += 1; e = self.n * 0.011; super().box(bone, tuple(v + e for v in at), size, *a, **k)  # no two faces in one plane
@@ -91,9 +94,11 @@ class Face(Sculpt):
     def jaw(self, at=(0, 0, 2), rot=None): return self.bone("jaw", "socket", pivot=at, rot=rot)
 
     def done(self, eat, bite=None, idle=None):
+        _, diet, reach, more = Face.part or ("", "OMNIVORE", 0.3, None)
+        if more: more(self)
         self.clip("bite", 1.0, bite or {"jaw": BITE}); self.clip("eat", eat[0], eat[1], True)
         if idle: self.clip("idle", *idle)
-        self.check(); finish(self.p, "MOUTH", 0.3, "faces", view="mouth", diet="OMNIVORE"); grain(self.p.name)
+        self.check(); finish(self.p, "MOUTH", reach, "faces", view="mouth", diet=diet); grain(self.p.name)
 
 
 def pair(s, bone, at, size, tag="skin", mat=None, rot=None, pivot=None):
@@ -346,13 +351,13 @@ def chitin(k=0.0, ch=B): return lambda c: (max(0, c.tone + k - (0.7 if c.n[1] > 
 def sickle(i, n): return lambda c: (c.tone + 0.5, D) if i == 0 else ramp(BONE, (0, 3.2, 2.0, 0.4)[min(3, i + 3 - (n - 1) if i else 0)] + c.tone * 0.35 + (0.8 if c.fy == c.fh - 1 and abs(c.n[1]) < 0.5 else 0))
 
 
-def nippers(s, root, steps, teeth=(), wide=26):
+def nippers(s, root, steps, teeth=(), wide=26, look=sickle):
     """A pair of side jaws: steps of (long, wide, tall, turn), with teeth inside at (step, how far along). Gives their bite, snap and chew."""
     clips = {}
     for x in (1, -1):
         n = "mand" + "lr"[x > 0]; px, y, z = x * root[0], root[1], root[2]; b = s.bone(n, "socket", pivot=(px, y, z))
         for i, (l, w, h, ry) in enumerate(steps):
-            b = s.bone(f"{n}{i}", b, pivot=(px, y, z), rot=(0, x * ry, 0)); s.box(b, (px - w / 2, y - h / 2, z - l), (w, h, l + 1), mat=sickle(i, len(steps)))
+            b = s.bone(f"{n}{i}", b, pivot=(px, y, z), rot=(0, x * ry, 0)); s.box(b, (px - w / 2, y - h / 2, z - l), (w, h, l + 1), mat=look(i, len(steps)))
             for q, at in teeth:
                 if q == i: s.box(b, (px - x * (w / 2 + 0.5) - 0.5, y - 0.5, z - at), (1, 1, 1), mat=lambda c: ramp(BONE, 0.8))
             z -= l
