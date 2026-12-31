@@ -156,9 +156,23 @@ final class PartyShots {
             case 895 -> DevShots.shot(mc, "goods-3-small-too-much");
             case 900 -> hire(mc, false);
             case 935 -> DevShots.shot(mc, "hero-6-hire-small");
+            case 940 -> sending(mc);
+            case 975 -> DevShots.shot(mc, "pick-5-send-small");
+            case 980 -> {
+                size(mc, 1600, 960, 4);
+                sending(mc);
+            }
+            case 1015 -> DevShots.shot(mc, "pick-6-send");
+            case 1020 -> settingOut(mc);
+            case 1055 -> DevShots.shot(mc, "pick-7-party");
+            case 1060 -> {
+                size(mc, 1280, 960, 4);
+                settingOut(mc);
+            }
+            case 1095 -> DevShots.shot(mc, "pick-8-party-small");
             default -> {}
         }
-        return tick > 950;
+        return tick > 1110;
     }
 
     /** A party's goods, with more than it can carry or a little less. */
@@ -204,6 +218,44 @@ final class PartyShots {
         HeroPickScreen.forShots(new HeroPickPayload(talk, talk ? Notify.text("civ.heroes.duty.title", names[0]) : Notify.text("civ.heroes.duty.governor", "Mossback"),
                 talk ? Component.translatable("primordia.ui.hero.task.with") : Notify.text("civ.heroes.duty.governor.how"), rows, who, java.util.Optional.empty(), 0xC4622D));
         if (talk && mc.screen instanceof HeroDutyScreen s) s.press("patrol:Brabo");
+    }
+
+    /** A hero who sets out with soldiers from home, with several places to go. */
+    private static void settingOut(Minecraft mc) {
+        mc.setScreen(null);
+        UUID hero = new UUID(7, 0);
+        List<HeroPickPayload.Row> rows = new ArrayList<>();
+        rows.add(row(hero, "send:" + new UUID(1, 1), "send", "send", "Fenwick", "send.more", true, false));
+        rows.add(row(hero, "lead", "lead", "lead", "", "lead.more", true, false));
+        rows.add(row(hero, "lead:0:guard:1,1", "lead", "guard_town", "Fenwick", "guard_town.more", true, false));
+        rows.add(row(hero, "lead:0:place", "lead", "place", "", "place.more", true, false));
+        for (String town : List.of("Holm", "Brabo", "Dunhollow")) rows.add(row(hero, "lead:0:patrol:" + town, "lead", "patrol", town, "patrol.more", true, false));
+        rows.add(row(hero, "route", "route", "route", "", "route.more", false, false));
+        HeroPickScreen.forShots(new HeroPickPayload(true, Notify.text("civ.heroes.duty.title", "Vessa"), Component.translatable("primordia.ui.hero.task.with"), rows,
+                List.of(new HeroPickPayload.Who(hero, "Vessa", java.util.Optional.of(bodies.get(1)), true)), java.util.Optional.empty(), 0xC4622D, java.util.Optional.empty(), java.util.Optional.of(new HeroPickPayload.Home(24, 16, 300, List.of(bodies.get(0), bodies.get(2))))));
+        if (mc.screen instanceof HeroDutyScreen s) s.press("lead:0:guard:1,1");
+    }
+
+    /** Who goes to a city the town holds that a rival is buying: two could, one is hurt and one governs. */
+    private static void sending(Minecraft mc) {
+        mc.setScreen(null);
+        List<HeroPickPayload.Who> who = new ArrayList<>();
+        List<HeroPickPayload.Row> rows = new ArrayList<>();
+        String[] names = {"Vessa", "Loox", "Yuk", "Dop"}, ways = {"trade", "perform", "keep", "govern"}, bars = {"Trade", "Influence", "", ""};
+        for (int i = 0; i < 4; i++) who.add(new HeroPickPayload.Who(new UUID(7, i), names[i], java.util.Optional.of(bodies.get(i + 1)), true));
+        List<HeroPickPayload.Way> cards = new ArrayList<>();
+        for (int k = 0; k < 4; k++) {
+            boolean lead = k != 1;
+            cards.add(new HeroPickPayload.Way(ways[k], lead ? Notify.text("civ.heroes.send." + ways[k] + ".under", 3) : Notify.text("civ.heroes.duty.stop.no_lead")));
+            for (int i = 0; i < 4; i++) {
+                String stop = i == 2 ? "hurt" : i == 3 ? "governs" : lead ? "" : "no_lead";
+                Component why = Notify.text("civ.heroes.duty.stop." + stop), brief = k == 0 ? Notify.text("civ.heroes.send.less", bars[k], 14 - 4 * i) : k == 2 ? Notify.text("civ.heroes.send.keep.brief", 5 + i) : Notify.text("civ.heroes.duty.governs", 2, 12);
+                Component more = Component.empty().append(Notify.text("civ.heroes.send.trade.back", names[i], 3, "Redcrag", 70, 28 + 12 * i)).append("\n").append(Notify.text("civ.heroes.send.uses", 16, "Wheat", "100"));
+                rows.add(new HeroPickPayload.Row(who.get(i).id(), ways[k] + ":" + new UUID(1, 1), ways[k], Component.literal(names[i]), stop.isEmpty() ? brief : why, stop.isEmpty() ? more : why, stop.isEmpty(), false));
+            }
+        }
+        var leads = List.of(new dev.primordia.core.civ.rival.AtlasRace.Lead(dev.primordia.core.civ.rival.Bar.TRADE, 70, "Redcrag", 0xD85A9C, false));
+        HeroPickScreen.forShots(new HeroPickPayload(false, Notify.text("civ.heroes.duty.helper", "Fenwick"), Notify.text("civ.heroes.send.back", "Redcrag"), rows, who, java.util.Optional.empty(), 0xE0B030, java.util.Optional.of(new HeroPickPayload.City(cards, leads)), java.util.Optional.empty()));
     }
 
     private static HeroPickPayload.Row row(UUID hero, String duty, String group, String label, String place, String more, boolean can, boolean now) {

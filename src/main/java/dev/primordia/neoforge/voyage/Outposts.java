@@ -33,7 +33,6 @@ import dev.primordia.neoforge.work.Blueprints;
 import dev.primordia.neoforge.work.Building;
 import dev.primordia.neoforge.work.WorkData;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -208,9 +207,6 @@ public final class Outposts {
         homeIn(p, level, pos);
         o = PlanetNests.firstColonists(level, o);
         colonists(level, o, p);
-        level.playSound(null, pos, PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.BLOCKS, 0.9f, 1.1f);
-        level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 50, 2, 1, 2, 0.05);
-        Notify.title(p, Notify.text("voyage.outpost.founded_title", planet.getValue().name()), Notify.text("voyage.outpost.founded_sub"));
         Notify.chatAll(p.server, RivalCities.members(p.server, t), Notify.Tone.NEWS, "voyage.outpost.founded", p.getName().getString(),
                 t.name(), planet.getValue().name(), words(sends(p.server, o)));
         p.awardRecipesByKey(Terraform.RECIPES); // a colony teaches the climate devices
@@ -224,6 +220,8 @@ public final class Outposts {
             if (p.server.getPlayerList().getPlayer(u) instanceof ServerPlayer q)
                 NeoForge.EVENT_BUS.post(new dev.primordia.api.event.DeedEvent(q, dev.primordia.api.event.DeedEvent.COLONY_FOUNDED, o.planet()));
         if (first) Notify.chatAll(p.server, RivalCities.members(p.server, t), Notify.Tone.NEWS, "voyage.outpost.hauler");
+        Notify.bar(p, Notify.Tone.NOTE, "voyage.outpost.founded_sub");
+        VoyageMoments.founded(p, t, o, planet.getValue().name(), first);
         return Optional.empty();
     }
 
@@ -247,6 +245,7 @@ public final class Outposts {
         ServerLevel level = level(server, o.dim());
         if (level != null) for (UUID c : o.colonists()) if (level.getEntity(c) != null) level.getEntity(c).discard();
         d.removeOutpost(o.town(), o.key());
+        dev.primordia.neoforge.civ.war.ColonyPosts.colonyGone(server, o);
         ColonyMoods.forget(server, o);
         dev.primordia.neoforge.civ.hero.Heroes.colonyGone(server, ColonyGovernors.place(o), o.dim(), o.x(), o.z());
         Climates.World w = d.climates.get(o.planet());
@@ -500,8 +499,13 @@ public final class Outposts {
         }
         d.putOutpost(o.worked(day.waiting(), today));
         // The spice of the days gone by is written down at the rate they had, before anything about the colony changes.
-        Empires.setStored(server, o, Empires.stored(server, o.town(), o.key()));
+        // Its soldiers eat before the route sells: spice buys what the land doesn't grow them.
+        List<UUID> members = town(server, o).map(t -> RivalCities.members(server, t)).orElse(List.of());
+        int stored = Empires.stored(server, o.town(), o.key());
+        Empires.setStored(server, o, stored - dev.primordia.neoforge.civ.war.ColonyPosts.dawn(server, o, name, Climates.world(server, o.planet()).rows(), stored,
+                Climates.anyOnline(server, members)));
         ColonyMoods.dawn(server, o);
+        PostHints.dawn(server, o, members);
         if (day.sent() > 0) town(server, o).ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS,
                 "voyage.outpost.sent", name, day.sent() * ColonyRules.LOT));
         if (!o.sells().isEmpty()) sell(server, o);
@@ -685,6 +689,15 @@ public final class Outposts {
         @Override
         protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
             return SHAPE;
+        }
+
+        /** Food in the hand is for the colony's soldiers, if it has any. */
+        @Override
+        protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+            if (player instanceof ServerPlayer p && !p.isSecondaryUseActive() && stack.has(net.minecraft.core.component.DataComponents.FOOD)
+                    && at(p.server, Voyage.dim(level), pos).filter(o -> friend(p, o) && dev.primordia.neoforge.civ.war.ColonyPosts.feed(p, o, stack)).isPresent())
+                return net.minecraft.world.ItemInteractionResult.SUCCESS;
+            return super.useItemOn(stack, state, level, pos, player, hand, hit);
         }
 
         @Override

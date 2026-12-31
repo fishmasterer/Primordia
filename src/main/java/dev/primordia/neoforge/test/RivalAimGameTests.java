@@ -25,6 +25,8 @@ import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.RivalMinds;
+import dev.primordia.neoforge.civ.rival.RivalMoves;
+import dev.primordia.neoforge.civ.rival.WaysIn;
 import dev.primordia.neoforge.civ.rival.RivalRoads;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.civ.war.TownRaids;
@@ -249,6 +251,89 @@ public final class RivalAimGameTests {
         helper.succeed();
     }
 
+    /** A rival nation wins what a town holds by the same three bars, buys it only if the town will sell, and never has its first town. */
+    @GameTest(template = "floor", batch = "rival_moves")
+    public static void aRivalTakesAHeldCityByAnyWayButNeverTheFirstTown(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p.getUUID(), AWAY + 21000);
+        var data = RivalCityData.get(server);
+        try {
+            var rival = city(helper, t, "Ironwatch", RivalTrait.MARTIAL, AWAY + 21200, 12, 900);
+            java.util.List<RivalCity> held = new java.util.ArrayList<>();
+            for (int i = 0; i < 3; i++) {
+                var c = city(helper, t, "Fernhaven" + i, RivalTrait.MERCHANT, AWAY + 20000 + 300 * i, 30, 0);
+                RivalCities.join(server, c.id(), t.id(), HeldKind.PARTNER, 80);
+                held.add(data.get(c.id()).orElseThrow());
+            }
+            java.util.function.BiFunction<RivalCity, Bar, Integer> at = (c, b) -> data.race(c.id()).at(b, Races.nation(server, rival.id())) / 100;
+            var storm = held.get(0);
+            int guard = dev.primordia.neoforge.civ.war.Defences.ofCity(server, storm.id());
+            helper.assertTrue(!RivalMoves.forTestsLand(server, rival, storm.id(), new RivalMoves.Move(Bar.FORCE, guard - 1, false)) && at.apply(storm, Bar.FORCE) == 0, "Fewer than its Defenders are beaten: " + guard);
+            helper.assertTrue(RivalMoves.forTestsLand(server, rival, storm.id(), new RivalMoves.Move(Bar.FORCE, guard, false)) && at.apply(storm, Bar.FORCE) == 30, "As many raid it: " + data.race(storm.id()));
+            helper.assertTrue(!RivalMoves.forTestsLand(server, rival, storm.id(), new RivalMoves.Move(Bar.FORCE, 2 * guard - 1, true)) && RivalCities.holder(server, storm.id()).isPresent(), "A storm needs twice as many");
+            RivalMoves.forTestsDawn(server);
+            helper.assertTrue(at.apply(storm, Bar.FORCE) == 0, "And Force is gone by dawn");
+            helper.assertTrue(RivalMoves.forTestsLand(server, rival, storm.id(), new RivalMoves.Move(Bar.FORCE, 2 * guard, true)) && RivalCities.holder(server, storm.id()).isEmpty()
+                    && data.race(storm.id()).leads().isEmpty() && dev.primordia.neoforge.civ.rival.Civilizations.together(server, storm.id(), rival.id()), "With them it is theirs");
+
+            var sold = held.get(1);
+            int fund = dev.primordia.neoforge.money.Money.fund(server, t.id());
+            RivalCities.addRelation(server, rival.id(), t.id(), -RivalCities.relation(server, rival, t) - 5, "test");
+            helper.assertTrue(RivalMoves.act(server, rival.id(), sold.id(), new RivalMoves.Move(Bar.TRADE, 4, false)) == RivalMoves.Done.COULD_NOT_GO, "No trade with a town it dislikes");
+            RivalCities.addRelation(server, rival.id(), t.id(), 5, "test");
+            for (int i = 0; i < 4; i++) RivalMoves.forTestsLand(server, rival, sold.id(), new RivalMoves.Move(Bar.TRADE, 4, false));
+            helper.assertTrue(at.apply(sold, Bar.TRADE) == 96, "Four deliveries a day are 24: " + data.race(sold.id()));
+            RivalCities.addLoyalty(server, sold.id(), t.id(), 6, dev.primordia.core.civ.rival.LoyaltySource.TRADE);
+            helper.assertTrue(at.apply(sold, Bar.TRADE) == 96, "The loyalty a delivery wins is not counted against them as well");
+            Races.push(server, sold.id(), Bar.TRADE, t.id(), 600);
+            helper.assertTrue(at.apply(sold, Bar.TRADE) == 90, "The town's own trade there pulls it back");
+            RivalMoves.forTestsLand(server, rival, sold.id(), new RivalMoves.Move(Bar.TRADE, 4, false));
+            helper.assertTrue(!RivalMoves.answer(p, sold.id(), true) && RivalCities.holder(server, sold.id()).isPresent(), "The offer only comes at dawn");
+            RivalMoves.forTestsDawn(server);
+            int loyal = data.existing(sold.id(), t.id()).orElseThrow().loyalty();
+            helper.assertTrue(RivalMoves.answer(p, sold.id(), false) && at.apply(sold, Bar.TRADE) == 50 && data.existing(sold.id(), t.id()).orElseThrow().loyalty() == loyal - 20, "Refused, it starts from half: " + data.race(sold.id()));
+            RivalCities.addRelation(server, rival.id(), t.id(), 10, "test");
+            for (int i = 0; i < 3; i++) RivalMoves.forTestsLand(server, rival, sold.id(), new RivalMoves.Move(Bar.TRADE, 4, false));
+            RivalMoves.forTestsDawn(server);
+            helper.assertTrue(RivalMoves.answer(p, sold.id(), true) && RivalCities.holder(server, sold.id()).isEmpty() && dev.primordia.neoforge.money.Money.fund(server, t.id()) > fund, "Sold, the town is paid");
+
+            // By road: one of a kind is out at a time, and how each ended is told once.
+            java.util.List<Boolean> told = new java.util.ArrayList<>();
+            java.util.function.Consumer<dev.primordia.api.event.CityEvent.RivalMove> hear = e -> { if (e.from.equals(rival.id())) told.add(e.landed); };
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(dev.primordia.api.event.CityEvent.RivalMove.class, hear);
+            try {
+                var goods = new RivalMoves.Move(Bar.TRADE, 1, false);
+                var last = held.get(2);
+                helper.assertTrue(RivalMoves.act(server, rival.id(), last.id(), goods) == RivalMoves.Done.UNDER_WAY && RivalMoves.act(server, rival.id(), last.id(), goods) == RivalMoves.Done.COULD_NOT_GO, "One cart is out at a time");
+                RivalRoads.recall(server, rival.id());
+                helper.assertTrue(told.equals(List.of(false)) && at.apply(last, Bar.TRADE) == 0, "Called off, it came to nothing: " + told);
+                RivalMoves.act(server, rival.id(), last.id(), goods);
+                RivalRoads.forTestsHurry(rival.id());
+                RivalRoads.forTestsTick(server);
+                helper.assertTrue(told.equals(List.of(false, true)) && at.apply(last, Bar.TRADE) == 6, "There, its goods count: " + told + " " + data.race(last.id()));
+            } finally {
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(hear);
+            }
+
+            // Its people decide about preachers: these are hungry and few entertain them.
+            var swayed = held.get(2);
+            boolean listens = WaysIn.toRival(server, swayed.id(), rival.id(), 0).get(Bar.SWAY) != dev.primordia.core.civ.rival.WayIn.SHUT;
+            helper.assertTrue(listens && RivalMoves.forTestsLand(server, rival, swayed.id(), new RivalMoves.Move(Bar.SWAY, 3, false)) && at.apply(swayed, Bar.SWAY) > 0, "Unhappy people listen: " + data.race(swayed.id()));
+            for (int i = 0; i < 12 && RivalCities.holder(server, swayed.id()).isPresent(); i++) RivalMoves.forTestsLand(server, rival, swayed.id(), new RivalMoves.Move(Bar.SWAY, 3, false));
+            helper.assertTrue(RivalCities.holder(server, swayed.id()).isEmpty(), "In the end the city is theirs");
+
+            data.setRace(t.id(), dev.primordia.core.civ.rival.CityRace.NONE.set(Bar.TRADE, Races.nation(server, rival.id()), 9900));
+            RivalMoves.forTestsLand(server, rival, t.id(), new RivalMoves.Move(Bar.TRADE, 4, false));
+            helper.assertTrue(TownSavedData.get(server).get(t.id()).isPresent() && data.race(t.id()).at(Bar.TRADE, Races.nation(server, rival.id())) == 5000, "The first town is never theirs: " + data.race(t.id()));
+            helper.assertTrue(WaysIn.toRival(server, t.id(), rival.id(), 1000).get(Bar.FORCE) == dev.primordia.core.civ.rival.WayIn.SHUT, "And one that thinks well of the town doesn't storm it");
+        } finally {
+            data.setRace(t.id(), dev.primordia.core.civ.rival.CityRace.NONE);
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
     /** Allied towns never pull each other down, and a city's own tribes move its bars. */
     @GameTest(template = "floor", batch = "rival_races_allies")
     public static void alliesDontPullEachOtherDownAndTribesCount(GameTestHelper helper) {
@@ -336,7 +421,7 @@ public final class RivalAimGameTests {
         run.thenExecute(() -> {
             wall.forEach(at -> level.setBlockAndUpdate(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));
             helper.assertTrue(was[0] > was[2], "It got round the wall: " + was[0] + " of " + was[2]);
-            RivalRoads.recall(hawk.id());
+            RivalRoads.recall(server, hawk.id());
             cleanUp(helper, t);
         }).thenSucceed();
     }

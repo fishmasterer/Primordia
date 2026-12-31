@@ -42,6 +42,11 @@ public final class PlanetRules {
         return "landed:" + planetId;
     }
 
+    /** Whether a mark is a landing's. */
+    public static boolean isLanding(String mark) {
+        return mark.startsWith("landed:");
+    }
+
     /** DNA for the first landing on a planet (anti-grind rule 1: only firsts pay). */
     public static int firstLandingDna(Planet p) {
         return 100 * Math.max(1, p.ring());

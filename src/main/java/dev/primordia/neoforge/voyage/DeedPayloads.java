@@ -22,7 +22,8 @@ public final class DeedPayloads {
             b.writeBoolean(m.page.ready());
             b.writeVarInt(m.page.points());
             b.writeCollection(m.page.counts(), (bb, n) -> bb.writeVarInt(n));
-        }, b -> new Page(new DeedPage(b.readUtf(), b.readList(bb -> bb.readEnum(Path.class)), b.readBoolean(), b.readVarInt(), b.readList(bb -> bb.readVarInt()))));
+            b.writeCollection(m.page.early(), (bb, n) -> bb.writeVarInt(n));
+        }, b -> new Page(new DeedPage(b.readUtf(), b.readList(bb -> bb.readEnum(Path.class)), b.readBoolean(), b.readVarInt(), b.readList(bb -> bb.readVarInt()), b.readList(bb -> bb.readVarInt()))));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

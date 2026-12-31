@@ -558,6 +558,7 @@ public final class SaveFormats {
             .step(12, SaveFormats::voyageOldMarks)
             .step(13, SaveFormats::voyageLedger)
             .step(14, SaveFormats::voyageKilnTowns)
+            .step(15, SaveFormats::voyageWoken)
             .build();
 
     /** Chunk attachment {@code primordia:painted_biomes} (Tinting): the biomes a ship painted, by cells four blocks square. */
@@ -704,6 +705,14 @@ public final class SaveFormats {
         CompoundTag kiln = in.getCompound("Kiln");
         if (!kiln.contains("Lit")) kiln.put("Lit", new net.minecraft.nbt.ListTag());
         if (!kiln.contains("EveryTown")) kiln.putBoolean("EveryTown", lit);
+        in.put("Kiln", kiln);
+        return in;
+    }
+
+    /** v16 (the last goal): the {@code Kiln} keeps the Gloam's worlds each town has {@code Woken}. None were written down before, and whoever had finished the stage has. */
+    static CompoundTag voyageWoken(CompoundTag in) {
+        CompoundTag kiln = in.getCompound("Kiln");
+        if (!kiln.contains("Woken")) kiln.put("Woken", new CompoundTag());
         in.put("Kiln", kiln);
         return in;
     }
@@ -1223,6 +1232,9 @@ public final class SaveFormats {
             .step(3, SaveFormats::heroTalents)
             // v5 (hearts): optional {@code Heart} of each: what they care for and how they feel. One without it gets theirs by their id ({@code Hero}).
             .step(4, tag -> tag)
+            // v6 (sent to a city): a {@code Duty} may be {@code trade}, {@code perform} or {@code keep}. An older world has none, so the step changes nothing: it
+            // warns an older release, which would take such a hero for one it can't read.
+            .step(5, tag -> tag)
             .build();
 
     /** World data {@code primordia_skills} (SkillsData): what each player has learnt. */
@@ -1994,6 +2006,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_tribe_rivalry} (TribeRivalry): open challenges and friendship offers between tribes. */
     public static final Migrations<CompoundTag> TRIBE_RIVALRY = Versioned.nbt("tribe_rivalry")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_colony_posts} (ColonyPosts): the soldiers each town has at its colonies, those on the way, and their food. */
+    public static final Migrations<CompoundTag> COLONY_POSTS = Versioned.nbt("colony_posts")
             .step(0, Versioned.introduced())
             .build();
 
