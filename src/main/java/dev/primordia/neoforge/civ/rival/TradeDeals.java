@@ -269,6 +269,9 @@ public final class TradeDeals {
         return false;
     }
 
+    /** Which offer would do, for a town that kept the city's third contract, or -1. */
+    static int hint(MinecraftServer server, RivalCity c, Town town) { return done(server, c.id(), town.id(), 3) ? CityPrice.enough(price(server, c, town.id())) : -1; }
+
     /** What the keeper says about contracts, and about buying the city. */
     static Optional<String> status(MinecraftServer server, RivalCity c, Town town) {
         long online = TownSavedData.get(server).onlineDays(town.id());
@@ -276,7 +279,8 @@ public final class TradeDeals {
         current(server, c.id(), town.id()).ifPresent(x -> out.add(TradeContracts.describe(x, online, RivalCityWorld::itemName)));
         if (forSale(server, c, town)) {
             out.add(c.name() + " can be bought. Your leader or a steward may make an offer.");
-            if (done(server, c.id(), town.id(), 3)) out.add("Between us, " + Money.number(CityPrice.offers().get(CityPrice.enough(price(server, c, town.id())))) + " would do it.");
+            int would = hint(server, c, town);
+            if (would >= 0) out.add("Between us, " + Money.number(CityPrice.offers().get(would)) + " would do it.");
         }
         return out.isEmpty() ? Optional.empty() : Optional.of(String.join(" ", out));
     }
