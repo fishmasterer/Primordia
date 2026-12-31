@@ -151,7 +151,7 @@ public final class Storm {
         if (!inner) {
             int was = n.ramFor[i];
             n.ramFor[i] = now < n.ramUntil[i] ? was + Sieges.SECOND : 0;
-            for (int k = AssaultRules.ramBlows(was, n.ramFor[i]); k > 0; k--) strike(level, s, c, t, g, n, gate, false, SiegeTuning.now().ramBlow());
+            for (int k = AssaultRules.ramBlows(was, n.ramFor[i]); k > 0; k--) strike(level, s, c, t, g, n, gate, false, SiegeTuning.now().ramBlow() * (1 + n.ramHarder[i]));
         }
         Vec3 out = inner ? g.innerFace(gate, 2) : g.face(gate, 2);
         for (LivingEntity a : attackers) {

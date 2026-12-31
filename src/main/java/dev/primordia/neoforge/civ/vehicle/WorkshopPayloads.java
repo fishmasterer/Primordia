@@ -75,12 +75,19 @@ public final class WorkshopPayloads {
      * a screen that is open already, or "". {@code air} is whether
      * the town builds what flies: {@link #AIR_OFF}, {@link #AIR_LATER} or {@link #AIR_OPEN}. At a Field Workshop all of it is of the
      * player's {@code own} vehicles, not a town's, and none of them may be armed.
-     * {@code first} is whether the town has yet to build its first vehicle, which the editor guides ({@link dev.primordia.core.civ.vehicle.FirstVehicle}).
+     * {@code first} is whether the town has no vehicle and the player has yet to learn of them, which the editor guides ({@link dev.primordia.core.civ.vehicle.FirstVehicle}).
+     * {@code purse} is the most money the player could pay for one, from the town's fund or their own purse.
      */
-    public record Open(BlockPos pos, String design, List<Card> garage, List<Card> shelf, boolean leads, List<Lost> lost, String says, String building, int ticksLeft, String status, List<Mine> mine, Fleet fleet, int air, Pad pad, boolean own, boolean first)
+    public record Open(BlockPos pos, String design, List<Card> garage, List<Card> shelf, boolean leads, List<Lost> lost, String says, String building, int ticksLeft, String status, List<Mine> mine, Fleet fleet, int air, Pad pad, boolean own, boolean first, int purse)
             implements CustomPacketPayload {
         public static final int AIR_OFF = 0, AIR_LATER = 1, AIR_OPEN = 2;
         public static final Type<Open> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_vehicle_workshop"));
+
+        /** The money a new vehicle of this design takes here. */
+        public int price(VehicleDesign d) {
+            return FleetRules.price(d, own ? List.of() : fleet.purposes());
+        }
+
         private static final StreamCodec<ByteBuf, String> LINE = ByteBufCodecs.stringUtf8(VehicleDesign.MAX_CODE);
         private static final StreamCodec<ByteBuf, List<Card>> GARAGE = Card.list(VehicleRules.GARAGE_SIZE), SHELF = Card.list(VehicleRules.SHELF_SIZE);
         public static final StreamCodec<ByteBuf, Open> STREAM_CODEC = StreamCodec.of((buf, m) -> {
@@ -100,8 +107,9 @@ public final class WorkshopPayloads {
             Pad.STREAM_CODEC.encode(buf, m.pad());
             buf.writeBoolean(m.own());
             buf.writeBoolean(m.first());
+            ByteBufCodecs.VAR_INT.encode(buf, m.purse());
         }, buf -> new Open(BlockPos.STREAM_CODEC.decode(buf), LINE.decode(buf), GARAGE.decode(buf), SHELF.decode(buf), buf.readBoolean(), Lost.LIST.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf), LINE.decode(buf),
-                ByteBufCodecs.VAR_INT.decode(buf), LINE.decode(buf), Mine.LIST.decode(buf), Fleet.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), Pad.STREAM_CODEC.decode(buf), buf.readBoolean(), buf.readBoolean()));
+                ByteBufCodecs.VAR_INT.decode(buf), LINE.decode(buf), Mine.LIST.decode(buf), Fleet.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), Pad.STREAM_CODEC.decode(buf), buf.readBoolean(), buf.readBoolean(), ByteBufCodecs.VAR_INT.decode(buf)));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

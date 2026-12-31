@@ -138,6 +138,14 @@ public final class VehicleTests {
         check("at home a hull mends in five minutes, and no further: " + seconds, Math.abs(seconds - 300) <= 1 && hull == 150);
         var t = FleetTuning.read(java.util.Map.of("per_city", 6.0, "nonsense", 1.0), problems);
         check("a data pack's numbers are read, and a wrong name is reported", t.perCity() == 6 && t.strength() == 0.15 && problems.size() == 1);
+        var plain = dev.primordia.core.civ.vehicle.DriverSkill.of(0.2, 1, 8, 0);
+        var best = dev.primordia.core.civ.vehicle.DriverSkill.of(0.6, 6, 32, 100);
+        check("a plain body new to its owner adds nothing", plain.equals(dev.primordia.core.civ.vehicle.DriverSkill.NONE));
+        check("nobody adds more than a tenth: " + best, best.equals(new dev.primordia.core.civ.vehicle.DriverSkill(0.1, 0.1, 0.1, 0.1)));
+        check("a good driver turns a tenth quicker, across north too", Math.abs(best.turned(178, -178) - 182.4) < 1e-3 && Math.abs(best.turned(10, 6) - 5.6) < 1e-3);
+        check("and doesn't swing past where it heads", best.turned(10, 10.5f) == 10.5f);
+        check("a ram driven a tenth harder opens a gate a tenth sooner, and men on foot don't", Math.abs(dev.primordia.core.civ.war.SiegeRules.gateTick(0, true, true, true, 20, 0.1) / dev.primordia.core.civ.war.SiegeRules.gateTick(0, true, true, true, 20) - 1.1) < 1e-9
+                && dev.primordia.core.civ.war.SiegeRules.gateTick(0, true, true, false, 20, 0.1) == dev.primordia.core.civ.war.SiegeRules.gateTick(0, true, true, false, 20));
     }
 
     static RivalCity city(int citizens, int foodDays, RivalTrait trait, List<TownBuilding> buildings, long beaten) {
@@ -821,6 +829,15 @@ public final class VehicleTests {
             if (mirror) check(f + " is what its picture shows", l.equals(f.whole(VehicleLooks.DEFAULT)));
             if (mirror) check(f + " is sound and light: " + dev.primordia.core.civ.vehicle.VehicleCheck.of(l, false) + " " + stats, dev.primordia.core.civ.vehicle.VehicleCheck.builds(l, false) && !stats.needsPull() && stats.speed() >= 5);
         }
+        for (var e : java.util.Map.of(VehicleStarter.CART_STARTER, 1000, VehicleStarter.BARGE_STARTER, 1500, VehicleStarter.PLANE, 3000, VehicleStarter.FARM_WAGON, 1000).entrySet())
+            check(e.getKey() + " costs " + e.getValue(), FleetRules.price(VehicleDesign.framed(e.getKey().layout(VehicleLooks.DEFAULT)), List.of()) == e.getValue());
+        String told = String.join(" ", dev.primordia.core.journal.JournalGuide.page("vehicles").paragraphs());
+        check("the Journal says what they cost here: " + FleetRules.costs(told), told.contains("[cost:land]") && !told.contains("1,000") && FleetRules.costs(told).contains("cost 1,000 [money], 1,500 at sea, 3,000 in the air, then 50 a day") && !FleetRules.costs(told).contains("[cost:"));
+        FleetTuning usual = FleetTuning.now();
+        FleetTuning.use(FleetTuning.read(java.util.Map.of("price_land", 1200.0), new java.util.ArrayList<>()));
+        check("and follows a server that changes them", FleetRules.costs("[cost:land]").equals("1,200"));
+        FleetTuning.use(usual);
+        check("a city best at it takes a quarter off the money too", FleetRules.price(VehicleDesign.framed(VehicleStarter.CART_STARTER.layout(VehicleLooks.DEFAULT)), List.of(Purpose.TRADER)) == 750);
         check("iron short by what is lacking", FirstVehicle.smelt(java.util.Map.of("minecraft:iron_ingot", 8), 3) == 5 && FirstVehicle.smelt(java.util.Map.of("minecraft:iron_ingot", 8), 9) == 0 && FirstVehicle.smelt(java.util.Map.of(), 0) == 0);
     }
 

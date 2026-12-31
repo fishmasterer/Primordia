@@ -37,9 +37,14 @@ public final class SiegeRules {
 
     /** {@link #gateTick} over {@code ticks} ticks at once. */
     public static double gateTick(double meter, boolean stone, boolean attackersAtGate, boolean ram, int ticks) {
+        return gateTick(meter, stone, attackersAtGate, ram, ticks, 0);
+    }
+
+    /** As above, with a ram that is driven so much {@code harder}, as a share of what it does. */
+    public static double gateTick(double meter, boolean stone, boolean attackersAtGate, boolean ram, int ticks, double harder) {
         if (!attackersAtGate && !ram) return meter;
         int full = ram ? gateWithRam(stone) : gateOnFoot(stone);
-        return Math.min(1, meter + (double) ticks / full);
+        return Math.min(1, meter + ticks * (ram ? 1 + harder : 1) / full);
     }
 
     // ---- the square -------------------------------------------------------------------------------------------------

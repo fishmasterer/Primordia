@@ -983,6 +983,7 @@ public final class Rivals {
         if (found.isEmpty()) return false;
         RivalTribe r = found.get();
         if (held.isEmpty() && p.isShiftKeyDown() && VillageRaids.start(p, r)) return true;
+        if (Pledges.use(p, r, held)) return true;
         if (!mayDeal(p, r)) {
             p.displayClientMessage(whyNoDeal(p, r), true);
             return true;
