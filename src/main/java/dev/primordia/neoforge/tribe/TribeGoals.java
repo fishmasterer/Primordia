@@ -639,9 +639,9 @@ public final class TribeGoals {
         return FOLLOWING.get().containsKey(c.getUUID());
     }
 
-    /** Whether an order has this member off its work: it follows a player, or its crew was called or sent home. */
+    /** Whether an order has this member off its work: it follows a player, drives a vehicle, or its crew was called or sent home. */
     public static boolean away(CreatureEntity c) {
-        return follows(c) || CrewOrders.called(c) || armed(c);
+        return follows(c) || CrewOrders.called(c) || armed(c) || dev.primordia.neoforge.civ.vehicle.Drivers.busy(c);
     }
 
     /** Whether the alarm has it under arms: a citizen of the militia leaves its work, not its job. */

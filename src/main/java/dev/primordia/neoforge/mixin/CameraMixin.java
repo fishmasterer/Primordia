@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** From behind a small body the view stands a little over it ({@code SmallView}). Aboard a ship the view stands in its cockpit, or behind the whole ship. Crawling out of the sea, it rises to land height. Fallen in a battle, it follows one of the player's groups. The planner puts it above the town, and a Vehicle Workshop beside its pad. After a won battle it looks over the field. A staged moment puts it where it likes. The camera event comes before the place is set. */
+/** Up a step the view rises smoothly ({@code StepView}). From behind a small body the view stands a little over it ({@code SmallView}). Aboard a ship the view stands in its cockpit, or behind the whole ship. Crawling out of the sea, it rises to land height. Fallen in a battle, it follows one of the player's groups. The planner puts it above the town, and a Vehicle Workshop beside its pad. After a won battle it looks over the field. A staged moment puts it where it likes. The camera event comes before the place is set. */
 @Mixin(Camera.class)
 public abstract class CameraMixin {
     @Shadow
@@ -28,6 +28,8 @@ public abstract class CameraMixin {
 
     @Inject(method = "setup", at = @At("TAIL"))
     private void primordia$aboard(BlockGetter level, Entity entity, boolean detached, boolean mirrored, float partial, CallbackInfo ci) {
+        Vec3 step = dev.primordia.neoforge.client.StepView.place((Camera) (Object) this, level, entity, detached, partial);
+        if (step != null) setPosition(step);
         Vec3 over = dev.primordia.neoforge.client.SmallView.place((Camera) (Object) this, level, entity, detached, mirrored);
         if (over != null) setPosition(over);
         Vec3 at = HelmClient.view((Camera) (Object) this, level, entity, detached, partial);

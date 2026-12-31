@@ -70,8 +70,8 @@ nothing can be taken.** The players keep their controls.
 | | Seen | Heard |
 | --- | --- | --- |
 | Street party | Strings of flags and lanterns from a pole over the Hall, a tall cake, notes and petals | The town's anthem, if it has one, and a bass |
-| Protest | Six signs in the ground round the Hall | The protesters |
-| Riot | The signs, and heaps of barrels on fire | A slow, quiet drum |
+| Protest | Six signs in the ground round the Hall | The protesters, and four lamps lit again when a promise is made |
+| Riot | The signs, and heaps of barrels on fire | Four lamps going out as it begins, then a slow, quiet drum. They are lit again when it is over |
 | A dawn that paid double, or half | Coins hop from the Hall, or a shut chest stands on its step | |
 
 When it ends, lanterns go out and signs fall one after another. None of its colours is the red, green or blue light that a city is won by.

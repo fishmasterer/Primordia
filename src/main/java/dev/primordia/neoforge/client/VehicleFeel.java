@@ -111,11 +111,33 @@ public final class VehicleFeel {
 
     /** How a creature's body sits on the seat it has aboard a vehicle, or null for one that stands: on foot, on a perch, or by one knocked out. */
     @javax.annotation.Nullable
-    static dev.primordia.core.anim.Seated.Sitting seated(Entity e, dev.primordia.core.anim.CreatureRig rig, dev.primordia.core.anim.CreatureRig.Motion motion, float scale) {
+    static dev.primordia.core.anim.Seated.Sitting seated(Entity e, dev.primordia.core.anim.CreatureRig rig, dev.primordia.core.anim.CreatureRig.Motion motion, float scale,
+                                                           dev.primordia.core.genome.Genome g, float partial) {
         if (!(e.getVehicle() instanceof VehicleEntity v) || v.knockedOut()) return null;
         var at = v.place(e);
         return at == null || at.stands() ? null : dev.primordia.core.anim.Seated.sit(rig, motion,
-                new dev.primordia.core.anim.Seated.Seat(edge(e), at.floor(), at.room(), at.wide()), scale);
+                new dev.primordia.core.anim.Seated.Seat(edge(e), at.floor(), at.room(), at.wide()), scale, ride(e, partial), g, CreatureRenderer.PARTS);
+    }
+
+    /** What someone does on their seat: the first aboard steers, and all of them feel the turns, the blows and the end of the way. */
+    static dev.primordia.core.anim.Seated.Ride ride(Entity e, float partial) {
+        VehicleEntity v = (VehicleEntity) e.getVehicle();
+        double turn = v.turns(partial), on = v.place(e).turn() == 0 ? 1 : 0; // one that sits sideways isn't tipped over its side
+        double brace = v.hurtTime > 0 ? Math.min(1, (v.hurtTime - partial) / 6) : 0;
+        if (v.sinceRam < 12) brace = Math.max(brace, Math.min(1, (12 - v.sinceRam - partial) / 6));
+        return new dev.primordia.core.anim.Seated.Ride(v.getFirstPassenger() == e, turn * on, Math.max(0, brace), v.cheers(partial));
+    }
+
+    /** The bar whoever drives has before them, in the pose their body is drawn in. */
+    static void helm(dev.primordia.core.anim.Seated.Helm h, PoseStack.Pose pose, double scale, net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+        double thick = 0.027 / scale; // as thick for a small body as for a big one
+        Vec3 at = new Vec3(h.at().x(), h.at().y(), h.at().z()), down = new Vec3(h.foot().x(), h.foot().y(), h.foot().z()).subtract(at);
+        var post = buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityCutoutNoCull(VehicleRenderer.texture(dev.primordia.core.civ.vehicle.VehicleMesh.Role.WOOD)));
+        Vec3 mid = at.add(down.scale(0.5));
+        VehicleRenderer.drawBox(post, pose, new dev.primordia.core.civ.vehicle.VehicleMesh.Piece(mid.x, mid.y, mid.z, thick, down.length() / 2, thick,
+                dev.primordia.core.civ.vehicle.VehicleMesh.Role.WOOD, Math.atan2(-down.z, -down.y), 0), -1, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+        VehicleRenderer.drawBox(post, pose, new dev.primordia.core.civ.vehicle.VehicleMesh.Piece(at.x, at.y, at.z, h.half() * 1.5, thick, thick,
+                dev.primordia.core.civ.vehicle.VehicleMesh.Role.WOOD, 0, 0, h.turn()), -1, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
     }
 
     /** How far the front edge of a seat is from its middle, in cells. */

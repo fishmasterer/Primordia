@@ -1232,6 +1232,7 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     protected void registerGoals() {
+        goalSelector.addGoal(0, new dev.primordia.neoforge.civ.vehicle.Drivers.BoardGoal(this)); // to the vehicle it was asked to drive
         goalSelector.addGoal(1, new FloatGoal(this) {
             @Override
             public boolean canUse() { return !livesInWater() && super.canUse(); } // they swim at any depth
@@ -3823,7 +3824,8 @@ public class CreatureEntity extends TamableAnimal {
         if (isGliding() && getY() - yo > 0.08 && !animator.flapping()) animator.flap(); // it climbs by its wings
         if (isGliding()) animator.landing(getY() < yo && !level().noCollision(this, getBoundingBox().expandTowards(0, -2, 0)));
         animator.tick(r.plan(), genome.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(getX() - xo, getZ() - zo, getY() - yo,
-                onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), isShiftKeyDown(), isGliding()),
+                onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), isShiftKeyDown(), isGliding(),
+                dev.primordia.core.anim.RigAnimator.Move.ahead(getX() - xo, getZ() - zo, yBodyRot), false),
                 new dev.primordia.core.anim.RigAnimator.Cues(hurtTime, activity(), eatTicks > 0, celebrateTicks > 0,
                         getHealth() / Math.max(1, getMaxHealth()), happy, night && !isAggressive() && !isDowned(), true, combatCue()));
         if (animator.struck()) plucked = WorkFx.land(this, animator.toil());

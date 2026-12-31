@@ -425,12 +425,15 @@ public final class Errands {
             return;
         }
         if (c != null) turn(v, c.x() - v.getX(), c.z() - v.getZ());
+        if (t.what != Errand.HOME && t.what != Errand.LOOP) level.broadcastEntityEvent(v, VehicleEntity.EVENT_ARRIVED); // those aboard cheer
         String name = v.design().name();
         switch (t.what) {
             case HOME -> {
                 VehicleSavedData.get(server).setOut(v.getUUID(), null);
                 v.setCrew(CrewOrders.Mode.NONE, null);
+                List<net.minecraft.world.entity.Entity> crew = List.copyOf(v.getPassengers());
                 v.ejectPassengers();
+                crew.forEach(Drivers::recheck);
                 tell(server, town, "civ.errands.is_home", name);
             }
             case TRADE -> {
@@ -1019,18 +1022,23 @@ public final class Errands {
 
     // ---- asking the crew --------------------------------------------------------------------------------------
 
-    private static final String CREW = "crew:", BACK = CREW + "back", FOLLOW = CREW + "follow", PARK = CREW + "park", DOWN = CREW + "down", SHOW = CREW + "show", STANCE = CREW + "stance";
+    private static final String CREW = "crew:", BACK = CREW + "back", FOLLOW = CREW + "follow", PARK = CREW + "park", DOWN = CREW + "down", SEATS = CREW + "seats", MORE = CREW + "more", SHOW = CREW + "show", STANCE = CREW + "stance";
 
     private static String words(String key, Object... args) {
         return Notify.text("civ.errands." + key, args).getString();
     }
 
-    private static CityTalkPayload.Action choice(String id, String key, Optional<Component> no) {
+    static CityTalkPayload.Action choice(String id, String key, Optional<Component> no) {
         return new CityTalkPayload.Action(id, words("ask." + key), no.map(Component::getString).orElseGet(() -> words("ask." + key + ".hint")), no.isEmpty());
     }
 
     /** Asks the crew aboard what they should do. */
     static void open(ServerPlayer p, VehicleEntity v) {
+        open(p, v, false);
+    }
+
+    /** @param more the orders that had no room on the first page */
+    private static void open(ServerPlayer p, VehicleEntity v, boolean more) {
         LivingEntity speaker = v.crew().filter(e -> e instanceof CreatureEntity).findFirst().orElse(null);
         if (speaker == null) return;
         pointing.get().remove(p.getUUID());
@@ -1044,10 +1052,16 @@ public final class Errands {
             if (e.suits(is) && (e.toCity || e == Errand.WELL || e == Errand.LOOP && v.holdSlots() > 0 || e.atCityWell() && WellspringWorld.stores())) acts.add(choice(CREW + e.id, e.id, no));
         if (v.stats().boltThrower()) acts.add(choice(STANCE, v.aggressive() ? "hold" : "chase", Optional.empty()));
         acts.add(choice(CREW + Errand.HOME.id, Errand.HOME.id, no));
-        acts.add(choice(DOWN, "down", Optional.empty()));
+        acts.add(choice(SEATS, "seats", Optional.empty()));
         List<Component> notes = new ArrayList<>();
+        Drivers.now(v).ifPresent(notes::add);
         notes.add(status(p.server, v));
         if (v.stats().boltThrower()) notes.add(Notify.text(v.aggressive() ? "civ.errands.is_aggressive" : "civ.errands.is_defensive"));
+        int room = CityTalkPayload.MAX_ACTIONS - 1;
+        if (acts.size() > room + 1) {
+            acts = new ArrayList<>(more ? acts.subList(room, acts.size()) : acts.subList(0, room));
+            acts.add(more ? choice(BACK, "back", Optional.empty()) : choice(MORE, "more", Optional.empty()));
+        }
         talk(p, v, speaker, Notify.text("civ.errands.where_to"), notes, acts);
     }
 
@@ -1103,10 +1117,15 @@ public final class Errands {
     /** A button on the crew's screen. Returns whether it was one. */
     public static boolean act(ServerPlayer p, net.minecraft.world.entity.Entity speaker, String action) {
         if (!action.startsWith(CREW)) return false;
+        if (Drivers.act(p, speaker, action)) return true;
         if (!(speaker.getVehicle() instanceof VehicleEntity v) || !enabled() || !Vehicles.mayUse(p, v) || v.driver() instanceof ServerPlayer) return true;
         Town t = v.town() == null ? null : TownSavedData.get(p.server).get(v.town()).orElse(null);
         switch (action) {
             case BACK -> open(p, v);
+            case MORE -> open(p, v, true);
+            case SEATS -> talk(p, v, (LivingEntity) speaker, Notify.text("civ.drivers.crew"), Drivers.now(v).stream().toList(), List.of(choice(CREW + "who", "who", Optional.empty()),
+                    choice(CREW + "guards", "guards", v.getPassengers().size() < v.stats().seats() ? Optional.empty() : Optional.of(Notify.text("civ.vehicle_entity.no_free_seat"))),
+                    choice(DOWN, "down", Optional.empty()), choice(BACK, "back", Optional.empty())));
             case FOLLOW -> { v.setCrew(CrewOrders.Mode.FOLLOW, p.getUUID()); done(p, v, Notify.text("civ.errands.now.follow")); }
             case PARK -> { park(p.serverLevel(), v); done(p, v, Notify.text("civ.errands.now.park")); }
             case DOWN -> Vehicles.order(p, v, CrewOrders.Mode.NONE);

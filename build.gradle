@@ -204,6 +204,13 @@ tasks.register('wingTests', JavaExec) {
     mainClass = 'dev.primordia.core.WingTests'
 }
 tasks.named('check') { dependsOn 'wingTests' }
+tasks.register('moveTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of moving on foot: leaning, backing up, climbing, surfacing and forgiven jumps.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.MoveTests'
+}
+tasks.named('check') { dependsOn 'moveTests' }
 tasks.register('phoneTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of what a phone may say to the game (docs/phone.md).'
@@ -1046,6 +1053,15 @@ tasks.register('glidePreview', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.primordia.core.GlidePreview'
     args = [project.findProperty('out') ?: "${buildDir}/glide.png", project.findProperty('first') ?: '0', project.findProperty('every') ?: '6']
+}
+
+// ./gradlew movePreview -Pout=/tmp/move.png   (a run, turns, a stop, backing up and a ladder, before and now; -Pout=/tmp/move for a film's pictures, 40 a second)
+tasks.register('movePreview', JavaExec) {
+    group = 'verification'
+    description = 'Renders a body moving on foot and up a ladder to a contact sheet or a film (software rasteriser, no game needed).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.MovePreview'
+    args = [project.findProperty('out') ?: "${buildDir}/move.png"]
 }
 
 // ./gradlew wingPreview -Pout=/tmp/wings.png   [-Pround=90]   (every kind of wing folded, beating, gliding, diving and landing; -Pout=/tmp/wings for a film's pictures)
