@@ -2,6 +2,7 @@ package dev.primordia.neoforge.goods;
 
 import dev.primordia.core.editor.Postcard;
 import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -14,9 +15,10 @@ import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.UUID;
 
 /**
  * Postcards: a picture taken in the editor as something to hand to a friend, trade or hang in an item frame. One is a filled
@@ -29,14 +31,14 @@ public final class Postcards {
     /** How many numbers a map's colours have: 62 colours in four shades. */
     public static final int COLOURS = 62 * 4;
 
-    private static final Map<ServerPlayer, Long> LAST = new WeakHashMap<>();
+    private static final ServerScoped<Map<UUID, Long>> last = ServerScoped.of(HashMap::new); // memory-only: when each player last sent one; a restart clears it
 
     /** Why none is made now, as the end of a line's key, or null if one is. */
     @javax.annotation.Nullable
     private static String refusal(ServerPlayer p) {
         if (!PrimordiaConfig.get(PrimordiaConfig.POSTCARDS)) return "off";
-        Long last = LAST.get(p);
-        if (last != null && p.serverLevel().getGameTime() - last < Postcard.WAIT) return "wait";
+        Long sent = last.get().get(p.getUUID());
+        if (sent != null && p.serverLevel().getGameTime() - sent < Postcard.WAIT) return "wait";
         return p.hasInfiniteMaterials() || p.getInventory().countItem(Items.PAPER) > 0 ? null : "paper";
     }
 
@@ -56,7 +58,7 @@ public final class Postcards {
     /** Makes one and hands it over, for a paper; false if it may not be now. */
     public static boolean make(ServerPlayer p, byte[] picture, String name) {
         if (!Postcard.valid(picture, COLOURS) || refusal(p) != null) return false;
-        LAST.put(p, p.serverLevel().getGameTime());
+        last.get().put(p.getUUID(), p.serverLevel().getGameTime());
         if (!p.hasInfiniteMaterials()) p.getInventory().clearOrCountMatchingItems(s -> s.is(Items.PAPER), 1, p.inventoryMenu.getCraftSlots());
         ServerLevel level = p.serverLevel();
         MapItemSavedData data = MapItemSavedData.createFresh(0, 0, (byte) 0, false, false, level.dimension()).locked();
