@@ -51,6 +51,17 @@ public final class BoardRules {
 
     /** A boarding lasts at most this long. */
     public static final int MOST_SECONDS = 10 * 60;
+    /** The same by the ship's class: a bigger ship takes longer, and nobody runs out of time who keeps at it. */
+    public static int mostSeconds(ShipClass c) {
+        return switch (c) {
+            case A -> MOST_SECONDS;
+            case B -> MOST_SECONDS * 3 / 2;
+            case C -> MOST_SECONDS * 2;
+        };
+    }
+
+    /** They are told when so much of it is left. */
+    public static final int LAST_SECONDS = 60;
     /** Each boarder may go back in this many times after a fall. */
     public static final int RETURNS = 1;
 

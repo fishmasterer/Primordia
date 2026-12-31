@@ -487,9 +487,12 @@ public class MakerGameTests {
 
     /** Stops a Corsair for tests: its engines out and its shield empty, so it is adrift. */
     private static Voids.CorsairEntity adriftShip(ShipyardGameTests.Yard y, ServerPlayer by, net.minecraft.core.BlockPos at) {
-        var E = dev.primordia.core.voyage.ship.PowerSystem.ENGINES;
         var lance = new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(by), dev.primordia.core.voyage.ShipPart.STATIC_LANCE);
-        Voids.CorsairEntity c = Voids.forTestsCorsair(y.level, at);
+        return adrift(Voids.forTestsCorsair(y.level, at), lance);
+    }
+
+    private static Voids.CorsairEntity adrift(Voids.CorsairEntity c, net.minecraft.world.damagesource.DamageSource lance) {
+        var E = dev.primordia.core.voyage.ship.PowerSystem.ENGINES;
         for (int i = 0; i < 6 && c.knocked(E) < Math.max(1, c.powerWanted().of(E)); i++) c.hurt(lance, 1);
         Voids.forTestsEmptyShield(c);
         c.hurt(lance, 1);
@@ -655,6 +658,7 @@ public class MakerGameTests {
             boolean[] after = {false};
             for (int i = 10; i <= 100; i += 10) helper.runAfterDelay(i, () -> {
                 if (hand.getTarget() == p) after[0] = true;
+                p.setHealth(p.getMaxHealth()); // two deckhands would throw them out
             });
             helper.runAfterDelay(110, () -> boarded(helper, end, () -> {
                 helper.assertTrue(p.level().getBlockState(door).isAir(), "Held for five seconds it opens");
@@ -682,6 +686,147 @@ public class MakerGameTests {
                 }));
             }));
         });
+    }
+
+    /**
+     * The rest of the crew's ways, aboard a class B ship: whoever is shot from afar goes for the shooter; fire and poison
+     * count only after a boarder's blow; a body that was put away comes back where it was, as hurt as it was, and none
+     * loads from disk; no door shuts on anyone; steam bursts once; a marksman aims and shoots; the captain's call brings
+     * them to the helm; its fight reaches past the bridge once it is on; and a ship that was won stays won.
+     */
+    @GameTest(template = "floor", batch = "makers_boarding_ways", timeoutTicks = 100, skyAccess = true)
+    public static void aPrizesCrewAnswerWhoeverFightsThem(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        var server = y.level.getServer();
+        ServerPlayer p = TestPlayers.survival(helper);
+        Runnable end = () -> {
+            dev.primordia.neoforge.voyage.Boarding.forTestsEndAll(server);
+            y.cleanUp();
+        };
+        boarded(helper, end, () -> {
+            p.teleportTo(y.pad.getX() + 0.5, y.pad.getY() + 8, y.pad.getZ() + 0.5);
+            var lance = new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(p), dev.primordia.core.voyage.ShipPart.STATIC_LANCE);
+            Voids.CorsairEntity c = adrift(Voids.forTestsShip(y.level, y.pad.above(8), dev.primordia.core.voyage.fight.ShipKind.GUNSHIP), lance);
+            helper.assertTrue(c.adrift() && !PrizeCrew.close(p) && dev.primordia.neoforge.voyage.Boarding.forTestsOpen(p, c) != null, "It is boarded");
+            int plot = dev.primordia.neoforge.voyage.Boarding.forTestsPlot(c);
+            TestPlayers.ready(p);
+            var plan = PrizeCrew.forTestsPlan(plot);
+            helper.assertTrue(PrizeCrew.close(p) && PrizeCrew.forTestsCrew(plot, null).size() == 6, "Close quarters hold in its rooms, and six are aboard");
+            var hit = p.damageSources().playerAttack(p);
+            var poison = p.damageSources().magic();
+
+            stand(p, plot, plan.engines());
+            p.setHealth(p.getMaxHealth());
+            PrizeCrew.forTestsTicks(plot, 5);
+            stand(p, plot, plan.steam().getFirst());
+            PrizeCrew.forTestsTicks(plot, CrewPlan.STEAM_WARNS_TICKS - 10);
+            helper.assertTrue(p.getHealth() == p.getMaxHealth(), "The steam warns first");
+            p.invulnerableTime = 0;
+            PrizeCrew.forTestsTicks(plot, 15);
+            float scalded = p.getHealth();
+            helper.assertTrue(scalded < p.getMaxHealth() && scalded >= p.getMaxHealth() - CrewPlan.STEAM_HURTS, "Then it bursts: " + scalded);
+
+            var bulwark = PrizeCrew.forTestsCrew(plot, CrewPlan.Job.BULWARK).getFirst();
+            var post = PrizeCrew.forTestsPosts(plot, CrewPlan.Job.BULWARK).getFirst();
+            float whole = bulwark.getHealth();
+            bulwark.hurt(poison, 10);
+            helper.assertTrue(bulwark.getHealth() == whole, "Poison nobody of the party gave it does nothing");
+            stand(p, plot, plan.steps().keySet().stream().filter(s -> plan.walks(post, s) && away(s, post) > 5).min(java.util.Comparator.comparingDouble(s -> away(s, post))).orElseThrow());
+            bulwark.invulnerableTime = 0;
+            bulwark.hurt(hit, 20);
+            PrizeCrew.forTestsTicks(plot, 5);
+            helper.assertTrue(bulwark.getHealth() < whole && bulwark.getTarget() == p, "Shot from out of its reach, a bulwark goes for the shooter");
+            float left = bulwark.getHealth();
+            bulwark.invulnerableTime = 0;
+            bulwark.hurt(poison, 10);
+            helper.assertTrue(bulwark.getHealth() < left, "And now poison counts");
+            PrizeCrew.forTestsTicks(plot, CrewPlan.ANSWERS_TICKS + 5);
+            helper.assertTrue(bulwark.getTarget() == null, "Left alone, it goes back to its doorway");
+
+            // Put away and brought back.
+            var engineer = PrizeCrew.forTestsCrew(plot, CrewPlan.Job.ENGINEER).getFirst();
+            var elsewhere = plan.back(PrizeCrew.forTestsPosts(plot, CrewPlan.Job.ENGINEER).getFirst(), java.util.List.of(plan.engines()));
+            stand(engineer, plot, elsewhere);
+            PrizeCrew.forTestsTicks(plot, 5);
+            float share = bulwark.getHealth() / bulwark.getMaxHealth();
+            bulwark.discard();
+            engineer.discard();
+            PrizeCrew.forTestsTicks(plot, 5);
+            var again = PrizeCrew.forTestsCrew(plot, CrewPlan.Job.BULWARK).getFirst();
+            helper.assertTrue(again != bulwark && Math.abs(again.getHealth() / again.getMaxHealth() - share) < 0.02, "It comes back as hurt as it was");
+            var back = PrizeCrew.forTestsCrew(plot, CrewPlan.Job.ENGINEER).getFirst();
+            helper.assertTrue(back != engineer && away(PrizeCrew.forTestsSpot(plot, back), elsewhere) < 2, "And where it was, not at the engines");
+            var loaded = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.EntityJoinLevelEvent(back, back.level(), true));
+            helper.assertTrue(loaded.isCanceled(), "None is let in from disk");
+
+            var doorway = plan.doorways().getFirst().floor().getFirst();
+            for (var m : PrizeCrew.forTestsCrew(plot, null)) if (away(PrizeCrew.forTestsSpot(plot, m), doorway) < 3) m.teleportTo(m.getX(), m.getY() + 40, m.getZ());
+            stand(p, plot, doorway);
+            helper.assertTrue(!PrizeCrew.forTestsShut(plot, 0) && p.level().getBlockState(p.blockPosition()).isAir(), "No door shuts on anyone");
+            stand(p, plot, plan.engines());
+            helper.assertTrue(PrizeCrew.forTestsShut(plot, 0), "With nobody in it, it does");
+
+            var marksman = PrizeCrew.forTestsCrew(plot, CrewPlan.Job.MARKSMAN).getFirst();
+            var from = PrizeCrew.forTestsPosts(plot, CrewPlan.Job.MARKSMAN).getFirst();
+            stand(marksman, plot, from);
+            boolean seen = plan.steps().keySet().stream().filter(s -> plan.walks(from, s) && away(s, from) > CrewPlan.GIVES_WAY + 1 && away(s, from) < 11).sorted(java.util.Comparator.comparingDouble(s -> away(s, from))).anyMatch(s -> {
+                stand(p, plot, s);
+                return marksman.hasLineOfSight(p);
+            });
+            if (seen) {
+                PrizeCrew.forTestsTicks(plot, 60 + CrewPlan.SHOT_AIM_TICKS);
+                helper.assertTrue(!p.serverLevel().getEntitiesOfClass(dev.primordia.neoforge.form.SpitGlob.class, p.getBoundingBox().inflate(48)).isEmpty(), "A marksman who sees someone shoots");
+            }
+
+            var captain = PrizeCrew.forTestsCrew(plot, CrewPlan.Job.CAPTAIN).getFirst();
+            var helm = plan.helm();
+            var off = plan.steps().keySet().stream().filter(s -> plan.walks(helm, s) && away(s, helm) > CrewPlan.BRIDGE + 1 && away(s, helm) < CrewPlan.BRIDGE + 5).findFirst();
+            off.ifPresent(s -> {
+                stand(p, plot, s);
+                captain.invulnerableTime = 0;
+                captain.hurt(hit, 20);
+                helper.assertTrue(captain.getHealth() == captain.getMaxHealth(), "From off the bridge nobody starts on the captain");
+            });
+            stand(p, plot, plan.around(helm, 1).getFirst());
+            captain.invulnerableTime = 0;
+            captain.hurt(hit, 20);
+            float fought = captain.getHealth();
+            helper.assertTrue(fought < captain.getMaxHealth() && captain.champion().on(), "On the bridge the fight is on");
+            off.ifPresent(s -> {
+                stand(p, plot, s);
+                captain.invulnerableTime = 0;
+                captain.hurt(hit, 20);
+                helper.assertTrue(captain.getHealth() < fought, "And goes on a little way past it, as every champion's does");
+            });
+            PrizeCrew.rally(captain);
+            for (CrewPlan.Job j : java.util.List.of(CrewPlan.Job.DECKHAND, CrewPlan.Job.MARKSMAN)) {
+                var was = plan.posts().stream().filter(x -> x.job() == j).map(CrewPlan.Post::at).toList();
+                var now = PrizeCrew.forTestsPosts(plot, j);
+                for (int i = 0; i < now.size(); i++) helper.assertTrue(away(now.get(i), helm) <= CrewPlan.BRIDGE || now.get(i).equals(was.get(i)), "Called, the " + j + " goes to the helm: " + now.get(i));
+            }
+            helper.assertTrue(java.util.Arrays.stream(CrewPlan.Job.values()).filter(j -> j.fights() && j != CrewPlan.Job.CAPTAIN).flatMap(j -> PrizeCrew.forTestsPosts(plot, j).stream()).anyMatch(s -> away(s, helm) <= CrewPlan.BRIDGE), "Somebody comes");
+
+            // Won, and everyone gone: it is theirs all the same.
+            captain.invulnerableTime = 0;
+            stand(p, plot, plan.around(helm, 1).getFirst());
+            captain.hurt(hit, 9000);
+            helper.assertTrue(captain.hasYielded(), "The captain yields");
+            dev.primordia.neoforge.voyage.Boarding.forTestsLeave(p);
+            for (int i = 0; i < 3; i++) dev.primordia.neoforge.voyage.Boarding.forTestsSecond(server);
+            PrizeCrew.forTestsTicks(plot, 80);
+            helper.assertTrue(!y.level.getEntitiesOfClass(dev.primordia.neoforge.voyage.Hulks.HulkEntity.class, new net.minecraft.world.phys.AABB(y.pad).inflate(24)).isEmpty(), "A ship that was won stays won");
+            end.run();
+            helper.succeed();
+        });
+    }
+
+    private static double away(dev.primordia.core.voyage.ship.Rooms.Spot a, dev.primordia.core.voyage.ship.Rooms.Spot b) {
+        return Math.abs(a.y() - b.y()) > 2 ? 99 : Math.hypot(a.x() - b.x(), a.z() - b.z());
+    }
+
+    private static void stand(net.minecraft.world.entity.LivingEntity e, int plot, dev.primordia.core.voyage.ship.Rooms.Spot s) {
+        var at = PrizeCrew.forTestsPlace(plot, s);
+        e.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
     }
 
     /** Runs part of a test, and cleans up if it fails. */

@@ -84,13 +84,19 @@ public final class PrizeCrew {
     /** One of the crew. Its body may be gone while nobody is aboard, and comes back as it was. */
     private static final class Hand {
         final Job job;
-        final Spot post;
+        /** Where it stands when nobody is near: by the helm once the captain has called. */
+        Spot post;
+        /** Where it was last seen, to come back there. */
+        @Nullable Spot last;
         @Nullable CreatureEntity body;
         double health = 1;
         boolean yielded, fellBack, roused;
         /** Until when it only walks to {@link #to}. */
         int goingUntil;
         @Nullable Spot to;
+        /** When a boarder last hurt it, and who. */
+        int hurtAt = -CrewPlan.EFFECTS_COUNT_TICKS;
+        @Nullable LivingEntity hurtBy;
         int nextShot, aimed = -1, gaveWay = -CrewPlan.GIVES_WAY_EVERY_TICKS;
         @Nullable LivingEntity aimedAt;
 
@@ -115,6 +121,9 @@ public final class PrizeCrew {
     private final Map<Integer, Integer> shut = new LinkedHashMap<>(); // doorway -> tick it was shut
     private final Map<UUID, Forcing> forcing = new HashMap<>();
     private boolean aboard, enginesHeld, coreHeld;
+    /** The captain's phase and whether it has called, which outlive its body; how long nobody has been aboard. */
+    private int captainPhase = 1, emptyFor;
+    private boolean called;
     private int engine, holdEngines, holdCore, shutSoFar, steamAt = -1, noFarther = -100, knelt = -1, ticks;
 
     PrizeCrew(MinecraftServer server, Boarding.Party party, Voids.CorsairEntity prize) {
@@ -138,7 +147,7 @@ public final class PrizeCrew {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (LivingIncomingDamageEvent e) -> {
             if (!is(e.getEntity())) return;
             PrizeCrew crew = of(e.getEntity());
-            if (crew == null || !crew.mayHurt(e.getEntity(), e.getSource().getEntity())) e.setCanceled(true);
+            if (crew == null || !crew.mayHurt(e.getEntity(), e.getSource().getEntity(), e.getSource().getEntity() == null && e.getSource().getDirectEntity() == null)) e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (LivingDamageEvent.Pre e) -> {
             if (is(e.getEntity()) && of(e.getEntity()) instanceof PrizeCrew crew) e.setNewDamage(crew.takes(e.getEntity(), e.getNewDamage()));
@@ -179,7 +188,7 @@ public final class PrizeCrew {
 
     /** Whether someone fights in the rooms of a ship that is boarded, where the rules for close quarters hold. */
     public static boolean close(Entity e) {
-        return Interiors.is(e.level()) && Boarding.hostile(Interiors.plotOf(e));
+        return of(e) != null;
     }
 
     @Nullable
@@ -205,10 +214,20 @@ public final class PrizeCrew {
     /** The captain of a small ship is at half health: all of its crew still on their feet come to it. */
     public static void rally(CreatureEntity captain) {
         PrizeCrew crew = of(captain);
-        if (crew == null) return;
+        if (crew == null || crew.called) return;
+        crew.called = true;
         dev.primordia.neoforge.voice.Voices.say(captain, dev.primordia.core.voice.Voice.Utterance.CALL);
         boolean any = false;
-        for (Hand h : crew.hands) if (h.job.fights() && h.job != Job.CAPTAIN && !h.yielded) h.roused = any = true;
+        List<Spot> by = new ArrayList<>(crew.plan.around(crew.plan.helm(), crew.hands.size()));
+        for (Hand h : crew.hands) {
+            if (!h.job.fights() || h.job == Job.CAPTAIN || h.yielded || by.isEmpty()) continue;
+            Spot from = h.body == null || h.body.isRemoved() ? h.post : crew.nearestFloor(h.body);
+            if (!crew.plan.walks(from, by.getFirst())) continue; // the crew climb no ladder
+            h.post = h.to = by.removeFirst();
+            h.goingUntil = crew.ticks + CrewPlan.RALLY_RUN_TICKS;
+            h.roused = any = true;
+            if (h.body != null) h.body.restrictTo(crew.place(h.post), 3);
+        }
         if (any) crew.tell(Notify.Tone.DANGER, "voyage.crew.rally");
     }
 
@@ -240,7 +259,7 @@ public final class PrizeCrew {
         ServerLevel level = Interiors.level(server);
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         if (c == null) return;
-        BlockPos at = place(h.post);
+        BlockPos at = place(h.last != null ? h.last : h.post);
         c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
         c.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null);
         c.setGenome(body(h));
@@ -262,7 +281,8 @@ public final class PrizeCrew {
                 break search;
             }
         c.setCustomName(Notify.text("voyage.crew." + h.job.id()));
-        c.restrictTo(at, h.job == Job.CAPTAIN ? CrewPlan.BRIDGE : 3);
+        c.restrictTo(place(h.post), h.job == Job.CAPTAIN ? CrewPlan.BRIDGE : 3);
+        if (h.job == Job.CAPTAIN) c.phase().carryOn(captainPhase, called);
         if (level.addFreshEntity(c)) h.body = c;
     }
 
@@ -301,15 +321,30 @@ public final class PrizeCrew {
         return by instanceof Player || by instanceof OwnableEntity o && o.getOwnerUUID() != null;
     }
 
-    private boolean mayHurt(LivingEntity crew, @Nullable Entity by) {
+    /** @param lingers whether it is fire, poison or the like, with nobody behind it: it counts for a while after a boarder's blow */
+    private boolean mayHurt(LivingEntity crew, @Nullable Entity by, boolean lingers) {
         Hand h = hand(crew).orElse(null);
-        if (h == null || h.yielded || !boards(by)) return false;
-        if (h.job != Job.CAPTAIN || onBridge(by)) return true;
+        if (h == null || h.yielded) return false;
+        if (lingers) return ticks - h.hurtAt < CrewPlan.EFFECTS_COUNT_TICKS;
+        if (!boards(by)) return false;
+        if (h.job != Job.CAPTAIN || inFight(h.body, by)) {
+            h.hurtAt = ticks;
+            h.hurtBy = by instanceof LivingEntity l ? l : null;
+            return true;
+        }
         if (by instanceof ServerPlayer p && ticks - noFarther >= 60) {
             noFarther = ticks;
             Notify.bar(p, Notify.Tone.NOTE, "voyage.crew.captain_far");
         }
         return false;
+    }
+
+    /** Whether someone can hurt the captain from here: on its bridge, and once it fights as far as a champion's fight goes. */
+    private boolean inFight(CreatureEntity captain, Entity by) {
+        if (!captain.champion().on()) return onBridge(by);
+        BlockPos at = place(plan.helm());
+        return Math.abs(by.getY() - at.getY()) < Rooms.UP - 1
+                && !dev.primordia.core.companion.ArenaRules.outside(by.getX() - at.getX() - 0.5, by.getZ() - at.getZ() - 0.5, CrewPlan.BRIDGE);
     }
 
     private boolean onBridge(Entity e) {
@@ -339,6 +374,7 @@ public final class PrizeCrew {
         if (h.job == Job.ENGINEER) tell(Notify.Tone.NEWS, "voyage.crew.engineer_out");
         if (h.job != Job.CAPTAIN) return;
         knelt = ticks;
+        party.won = true;
         for (Hand o : hands) yields(o);
         for (ServerPlayer p : Boarding.aboard(server, party)) Notify.chat(p, Notify.Tone.NEWS, "voyage.crew.captain_yields", h.body == null ? "" : h.body.getDisplayName());
     }
@@ -360,6 +396,8 @@ public final class PrizeCrew {
         List<ServerPlayer> players = Boarding.aboard(server, party).stream().filter(p -> p.isAlive() && !p.isSpectator()).toList();
         List<LivingEntity> boarders = new ArrayList<>(players);
         for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, Interiors.bounds(party.plot), c -> c.isAlive() && !c.isDowned() && c.getOwnerUUID() != null)) boarders.add(c);
+        emptyFor = players.isEmpty() ? emptyFor + STEP : 0;
+        if (emptyFor >= CrewPlan.CAPTAIN_WHOLE_TICKS) wholeAgain();
         for (Hand h : hands) {
             if (h.yielded) continue;
             if (h.body == null || h.body.isRemoved()) { // nobody was aboard for a while, and the rooms were put away
@@ -373,11 +411,27 @@ public final class PrizeCrew {
                 continue;
             }
             h.health = h.body.getHealth() / h.body.getMaxHealth();
+            if (h.job == Job.CAPTAIN && h.body.champion().on()) captainPhase = h.body.phase().now();
+            Spot here = nearestFloor(h.body);
+            if (h.last == null || !h.last.equals(here)) h.last = here;
             act(h, level, boarders);
         }
-        if (engineTurns(boarders)) return;
+        if (!players.isEmpty() && engineTurns(boarders)) return;
         hold(level, players);
         steam(level, boarders);
+    }
+
+    /** Nobody has been aboard for as long as a champion's fight lasts by itself: the captain is as it was at the start, whether its body stayed or not. */
+    private void wholeAgain() {
+        captainPhase = 1;
+        for (Hand h : hands) {
+            if (h.job != Job.CAPTAIN || h.yielded) continue;
+            h.health = 1;
+            h.last = null;
+            if (h.body == null || h.body.isRemoved()) continue;
+            h.body.champion().over();
+            h.body.setHealth(h.body.getMaxHealth());
+        }
     }
 
     private Spot spot(Entity e) {
@@ -415,6 +469,7 @@ public final class PrizeCrew {
             if (h.job == Job.ENGINEER) shutBehind(level, c, boarders);
             return;
         }
+        if (h.job != Job.CAPTAIN && h.job != Job.ENGINEER && h.job != Job.MARKSMAN && answers(h, near, boarders)) return;
         switch (h.job) {
             case DECKHAND -> {
                 if (!h.fellBack && h.health <= CrewPlan.FALLS_BACK) {
@@ -433,6 +488,21 @@ public final class PrizeCrew {
                 hunt(h, near != null && onBridge(near) && sees ? near : null, CrewPlan.BRIDGE + 1);
             }
         }
+    }
+
+    /** Shot at from out of its reach, it goes for whoever did it; if it can't walk there, it steps out of the way. Whether it does. */
+    private boolean answers(Hand h, @Nullable LivingEntity near, List<LivingEntity> boarders) {
+        LivingEntity by = h.hurtBy;
+        if (by == null || ticks - h.hurtAt >= CrewPlan.ANSWERS_TICKS || !by.isAlive() || by.isRemoved() || !fair(by)) return false;
+        if (near != null && near.distanceTo(h.body) <= 3) return false; // someone is on it already
+        if (!plan.walks(nearestFloor(h.body), nearestFloor(by))) {
+            h.hurtBy = null;
+            go(h, boarders, CrewPlan.ANSWERS_TICKS);
+            return true;
+        }
+        h.body.clearRestriction();
+        h.body.setTarget(by);
+        return true;
     }
 
     private void go(Hand h, List<LivingEntity> boarders, int ticksLong) {
@@ -495,7 +565,7 @@ public final class PrizeCrew {
             hunt(h, near, 3);
             return;
         }
-        if (h.goingUntil > 0 && !sees && ticks - h.gaveWay < CrewPlan.GIVES_WAY_EVERY_TICKS) c.setTarget(null); // it stays where it gave way to
+        if (!sees && ticks - h.gaveWay < CrewPlan.GIVES_WAY_EVERY_TICKS) c.setTarget(null); // it stays where it gave way to
         else if (!sees) toPost(h, 1.5);
         else c.setTarget(null);
         if (!sees || ticks < h.nextShot || near.distanceTo(c) > CrewPlan.shotRange(coreHeld)) return;
@@ -535,14 +605,21 @@ public final class PrizeCrew {
             Vec3 mid = box.getCenter();
             double own = c.position().distanceTo(mid);
             if (own > 4 || Math.abs(mid.y - c.getY()) > 3 || boarders.stream().anyMatch(e -> e.position().distanceTo(mid) < own + 0.5)) continue;
-            if (!level.getEntitiesOfClass(LivingEntity.class, box.inflate(0.3), LivingEntity::isAlive).isEmpty()) continue;
-            for (Spot s : plan.doorways().get(i).spots()) level.setBlock(place(s), DOOR.defaultBlockState(), Block.UPDATE_ALL);
-            shut.put(i, ticks);
+            if (!shut(level, i)) continue;
             shutSoFar++;
-            level.playSound(null, BlockPos.containing(mid), SoundEvents.IRON_DOOR_CLOSE, SoundSource.HOSTILE, 1.2f, 0.6f);
             tell(Notify.Tone.NOTE, "voyage.crew.door_shut");
             return;
         }
+    }
+
+    /** Shuts one doorway, unless anyone is in it. Whether it is shut. */
+    private boolean shut(ServerLevel level, int door) {
+        AABB box = box(plan.doorways().get(door));
+        if (!level.getEntitiesOfClass(LivingEntity.class, box.inflate(0.3), LivingEntity::isAlive).isEmpty()) return false;
+        for (Spot s : plan.doorways().get(door).spots()) level.setBlock(place(s), DOOR.defaultBlockState(), Block.UPDATE_ALL);
+        shut.put(door, ticks);
+        level.playSound(null, BlockPos.containing(box.getCenter()), SoundEvents.IRON_DOOR_CLOSE, SoundSource.HOSTILE, 1.2f, 0.6f);
+        return true;
     }
 
     private AABB box(CrewPlan.Doorway d) {
@@ -579,7 +656,9 @@ public final class PrizeCrew {
         Hand h = engineer().orElse(null);
         if (h == null || enginesHeld || plan.engines() == null) return false;
         BlockPos at = place(plan.engines());
-        if (h.body != null && !h.body.isRemoved() && (ticks < h.goingUntil || flat(h.body, at) > 2) || boarders.stream().anyMatch(e -> flat(e, at) <= CrewPlan.HOLD_REACH)) return false;
+        if (h.body == null || h.body.isRemoved() || ticks < h.goingUntil || flat(h.body, at) > 2) return false; // only someone at the engines mends them
+        if (boarders.stream().anyMatch(e -> fair(e) && onDeck(e, h.body) && e.distanceTo(h.body) <= CrewPlan.ENGINEER_RUNS && h.body.hasLineOfSight(e))) return false; // cornered
+        if (boarders.stream().anyMatch(e -> flat(e, at) <= CrewPlan.HOLD_REACH)) return false;
         engine += STEP;
         int all = CrewPlan.engineSeconds(size) * 20, left = all - engine;
         if (left == 30 * 20 || left == 10 * 20) tell(Notify.Tone.DANGER, "voyage.crew.engines_soon", left / 20);
@@ -684,11 +763,20 @@ public final class PrizeCrew {
         return c == null ? "" : (c.enginesHeld ? "engines " : "") + (c.coreHeld ? "core " : "") + "doors " + c.shut.size() + " engine " + c.engine + " steam " + c.steamAt;
     }
 
-    /** Shuts a doorway at once. */
-    public static void forTestsShut(int plot, int door) {
+    /** Shuts a doorway at once, as the engineer does. Whether it could be. */
+    public static boolean forTestsShut(int plot, int door) {
         PrizeCrew c = at(plot);
-        for (Spot s : c.plan.doorways().get(door).spots()) Interiors.level(c.server).setBlock(c.place(s), DOOR.defaultBlockState(), Block.UPDATE_ALL);
-        c.shut.put(door, c.ticks);
+        return c.shut(Interiors.level(c.server), door);
+    }
+
+    /** Where those with a job have their place now. */
+    public static List<Spot> forTestsPosts(int plot, Job job) {
+        return at(plot).hands.stream().filter(h -> h.job == job).map(h -> h.post).toList();
+    }
+
+    /** Which place on the floor someone stands at. */
+    public static Spot forTestsSpot(int plot, Entity e) {
+        return at(plot).nearestFloor(e);
     }
 
     public static boolean forTestsForce(ServerPlayer p, BlockPos at) {

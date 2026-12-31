@@ -106,6 +106,12 @@ public final class BossPhase {
         due = called = false;
     }
 
+    /** A captain whose body was put away is back in the phase it was in, and doesn't call twice. */
+    public void carryOn(int phase, boolean called) {
+        this.phase = phase;
+        this.called = called;
+    }
+
     /** Every server tick. */
     void tick() {
         if (!boss.recovery().fighting() && (boss.arena() == null || boss.arena().trial() == null)) {

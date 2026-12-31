@@ -71,6 +71,12 @@ public final class Boarding {
         int collarPlot;
         /** Its crew; null aboard a wreck, which has none. */
         @Nullable PrizeCrew crew;
+        /** Seconds it lasts at most. */
+        int seconds = BoardRules.MOST_SECONDS;
+        /** Its captain has yielded: nothing takes the ship from them any more. */
+        boolean won;
+        /** They were told that a minute is left. */
+        boolean warned;
         int endedAt = -1;
         boolean repelled;
 
@@ -301,6 +307,7 @@ public final class Boarding {
         Party b = new Party(prize.getUUID(), Voyage.dim(prize.level()), plot, code, Voids.CorsairEntity.team(p), p.getUUID(), way,
                 BoardRules.party(prize.kind().shipClass), p.server.getTickCount());
         b.crew = new PrizeCrew(p.server, b, prize);
+        b.seconds = BoardRules.mostSeconds(prize.kind().shipClass);
         parties.get().put(plot, b);
         Interiors.drawHostile(p.server, plot, prize.design());
         prize.boardedBy(b.team);
@@ -731,9 +738,14 @@ public final class Boarding {
             boolean anyone = Interiors.anyone(server, b.plot);
             if (prize != null) Jumps.hold((ServerLevel) prize.level(), prize.blockPosition()); // the prize stays while anyone is inside
             holdCollar(server, b, prize);
+            if (b.won) continue; // the captain kneels, and then it ends by itself
             if (anyone || b.falls.isEmpty()) b.emptySince = -1; // nobody has crossed yet (a collar's crew is on its way): no clock
             else if (b.emptySince < 0) b.emptySince = now;
-            if (prize == null || !prize.isAlive() || now - b.started >= BoardRules.MOST_SECONDS * 20
+            if (!b.wreck && now - b.started >= (b.seconds - BoardRules.LAST_SECONDS) * 20 && !b.warned) {
+                b.warned = true;
+                for (ServerPlayer p : aboard(server, b)) Notify.chat(p, Notify.Tone.DANGER, "voyage.board.last_minute");
+            }
+            if (prize == null || !prize.isAlive() || now - b.started >= b.seconds * 20
                     || !anyone && b.emptySince >= 0 && now - b.emptySince >= BoardRules.emptySeconds(b.collarShip != null) * 20) end(server, b, true);
         }
         collars(server);
@@ -764,7 +776,7 @@ public final class Boarding {
     private static void taken(MinecraftServer server, Party b, Voids.CorsairEntity prize) {
         ServerPlayer to = server.getPlayerList().getPlayer(b.leader);
         for (UUID id : b.falls.keySet()) if (to == null) to = server.getPlayerList().getPlayer(id);
-        if (to != null) Hulks.leave((ServerLevel) prize.level(), prize.position(), prize.getYRot(), prize.design(), to);
+        Hulks.leave((ServerLevel) prize.level(), prize.position(), prize.getYRot(), prize.design(), to == null ? b.leader : to.getUUID()); // with nobody online it waits for who led them
         prize.discard();
     }
 

@@ -14,6 +14,8 @@ Rules: `core/companion/PackTactics.java`. In the world: `neoforge/entity/Retreat
   the fight and runs for eight seconds, once a minute at most: caught again, it fights on. Alphas, the young, a
   herd at its nest and grown members with their young close by never run.
 
+How a pack stalks and strikes with its owner is in `docs/companion-natures.md`.
+
 ## In a small room
 
 `core/companion/CloseRules`, only aboard a ship that is being boarded (`PrizeCrew.close`; `docs/ship-interiors.md`, "Its crew").
@@ -21,4 +23,3 @@ Rules: `core/companion/PackTactics.java`. In the world: `neoforge/entity/Retreat
 - A hard knock into a wall staggers a creature for 10 ticks more, once in 3 seconds at most. Never a champion.
 - Moves that strike all round (stomps, sweeps, quakes, roars) reach nobody through a wall.
 - A dash that a wall cuts short costs less stamina, down to half. It still can't be touched while it lasts.
-How a pack stalks and strikes with its owner is in `docs/companion-natures.md`.

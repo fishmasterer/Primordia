@@ -61,6 +61,7 @@ public final class BoardTests {
         for (ShipClass c : ShipClass.values()) check(CrewPlan.crew(c).stream().filter(j -> j == Job.CAPTAIN).count() == 1 && CrewPlan.crew(c).stream().filter(j -> j == Job.ENGINEER).count() == 1, "One captain and one engineer");
         check(CrewPlan.grown(1) == 1 && CrewPlan.grown(8) == CrewPlan.STRONGEST && CrewPlan.grown(3) > 1 && CrewPlan.grown(3) < CrewPlan.STRONGEST && CrewPlan.grown(20) == CrewPlan.STRONGEST, "A crew grows with its owners, far less than their ships do");
         check(CrewPlan.shotRange(true) == CrewPlan.shotRange(false) - 4, "Holding the Core takes four blocks off a marksman's reach");
+        for (ShipClass c : ShipClass.values()) check(BoardRules.mostSeconds(c) >= 4 * CrewPlan.engineSeconds(c) && BoardRules.mostSeconds(c) >= BoardRules.MOST_SECONDS, "Nobody who keeps at it runs out of time: " + c);
         check(BoardRules.returns(false) == 1 && BoardRules.returns(true) == 2, "Back once after a fall, and twice with a medic");
     }
 
@@ -74,17 +75,40 @@ public final class BoardTests {
             for (Post p : plan.posts()) {
                 check(sh.at(p.at().x(), p.at().y(), p.at().z()) == Rooms.Piece.FREE && plan.steps().containsKey(p.at()), who + ": the " + p.job() + " stands on open floor that can be walked to");
                 check(taken.add(p.at()), who + ": nobody stands in another");
-                check(plan.steps().get(p.at()) >= 4, who + ": nobody waits right inside the door: " + p + " " + plan.steps().get(p.at()));
+                check(plan.steps().get(p.at()) >= 6, who + ": nobody waits right inside the door: " + p + " " + plan.steps().get(p.at()));
                 Spot back = plan.back(p.at(), List.of());
-                check(plan.walks(p.at(), back), who + ": falling back needs no ladder");
+                check(level(sh, p.at()).contains(back), who + ": falling back needs no ladder");
             }
             check(plan.posts().stream().map(Post::job).toList().equals(CrewPlan.crew(l.shipClass()).stream().sorted().toList()), who + ": everyone has a place");
             check(plan.posts().getLast().job() == Job.CAPTAIN && plan.posts().getLast().at().equals(plan.helm()), who + ": the captain is at the helm");
             check(plan.engines() != null && plan.core() != null, who + ": there are engines and a Core to hold");
             check(plan.steam().size() >= 2 && !plan.steam().contains(plan.engines()) && plan.steam().size() <= 4, who + ": the pipe bursts along one side, and there is floor beside it");
             for (var d : plan.doorways()) check(d.spots().size() == 6 && d.floor().size() == 2 && d.spots().stream().allMatch(s -> sh.at(s.x(), s.y(), s.z()) == Rooms.Piece.FREE), who + ": a door is two wide and three high, in an opening");
+            var by = plan.around(plan.helm(), 9);
+            check(new HashSet<>(by).size() == by.size() && by.size() >= 3 && !by.contains(plan.helm()) && level(sh, plan.helm()).containsAll(by), who + ": there is room round the helm for a crew that is called, without a ladder: " + by.size());
+            // Running to the engines with every deckhand on the way beaten first still leaves time to stop the engineer.
+            double run = plan.steps().get(plan.engines()) / WALK;
+            check(run <= CrewPlan.engineSeconds(l.shipClass()) / 2.0, who + ": the engines can be reached in half of the engineer's time: " + run);
             check(!plan.doorways().isEmpty(), who + ": there is a door to shut");
         }
+    }
+
+    /** Blocks a second of someone who walks and looks where they go. */
+    private static final double WALK = 3;
+
+    /** Every place joined to one by floor alone, one block up or down a step at most, worked out here from the rooms and not by the plan. */
+    private static Set<Spot> level(Rooms.Shell sh, Spot from) {
+        Set<Spot> out = new HashSet<>(Set.of(from));
+        List<Spot> todo = new ArrayList<>(List.of(from));
+        while (!todo.isEmpty()) {
+            Spot s = todo.removeLast();
+            for (int[] w : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) for (int up = -1; up <= 1; up++) {
+                Spot n = new Spot(s.x() + w[0], s.y() + up, s.z() + w[1]);
+                var under = sh.at(n.x(), n.y() - 1, n.z());
+                if (sh.at(n.x(), n.y(), n.z()) == Rooms.Piece.FREE && under != null && !under.open() && under != Rooms.Piece.LADDER && out.add(n)) todo.add(n);
+            }
+        }
+        return out;
     }
 
     private static void closeQuarters() {

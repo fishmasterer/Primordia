@@ -73,13 +73,19 @@ public final class Hulks {
     }
 
     static Optional<HulkEntity> leave(ServerLevel level, Vec3 at, float yaw, ShipLayout design, ServerPlayer by) {
+        return leave(level, at, yaw, design, by.getUUID());
+    }
+
+    /** The same for someone who may not be online. */
+    static Optional<HulkEntity> leave(ServerLevel level, Vec3 at, float yaw, ShipLayout design, UUID by) {
         HulkEntity h = HULK.get().create(level);
         if (h == null) return Optional.empty();
         h.dress(design);
-        h.by = by.getUUID();
+        h.by = by;
         h.moveTo(at.x, at.y, at.z, yaw, 0);
         level.addFreshEntity(h);
-        Notify.chat(by, Notify.Tone.NEWS, "voyage.hulk.left", design.name());
+        ServerPlayer p = level.getServer().getPlayerList().getPlayer(by);
+        if (p != null) Notify.chat(p, Notify.Tone.NEWS, "voyage.hulk.left", design.name());
         return Optional.of(h);
     }
 

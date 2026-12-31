@@ -30,7 +30,7 @@ public final class CrewPlan {
     public enum Job {
         /** Comes at whoever boards, and falls back a room once at half health. */
         DECKHAND(130, 4, 7),
-        /** Stands in a doorway and lets nobody by. It never leaves it. */
+        /** Stands in a doorway and lets nobody by. It leaves it only for whoever hurts it from out of its reach. */
         BULWARK(220, 12, 8),
         /** Shoots down the length of a room, and gives way when someone closes with it. */
         MARKSMAN(100, 2, 6),
@@ -120,8 +120,16 @@ public final class CrewPlan {
     /** The burst pipe: how long its line on the floor glows first, and what it takes. */
     public static final int STEAM_WARNS_TICKS = 40;
     public static final float STEAM_HURTS = 5;
-    /** The captain fights within this many blocks of the helm, and only someone this near can hurt it. */
+    /** The captain fights within this many blocks of the helm, and only someone this near can start on it. Once it fights, its ring is a champion's ({@link dev.primordia.core.companion.ArenaRules#PAST_RING} more). */
     public static final int BRIDGE = 7;
+    /** One of the crew hurt from out of its reach goes for whoever did it this long after each blow. */
+    public static final int ANSWERS_TICKS = 80;
+    /** Fire, poison and the like hurt one of the crew this long after a boarder's blow: longer than any lasts here. */
+    public static final int EFFECTS_COUNT_TICKS = 200;
+    /** Called to the helm, they run there for up to this long before they fight again. */
+    public static final int RALLY_RUN_TICKS = 100;
+    /** With nobody aboard for this long, the captain is whole again: as long as any champion's fight lasts by itself. */
+    public static final int CAPTAIN_WHOLE_TICKS = dev.primordia.core.companion.RecoveryRules.FIGHT_OVER_TICKS;
     /** The crew hear a fight this near. */
     public static final double HEARS = 14;
 
@@ -179,6 +187,12 @@ public final class CrewPlan {
                 }
             }
             return best;
+        }
+
+        /** Up to this many places round one, which can be walked to from it and where a body fits, the nearest first and none on it. */
+        public List<Spot> around(Spot middle, int most) {
+            return steps.keySet().stream().filter(s -> !s.equals(middle) && walks(middle, s) && roomy(s) && far(middle, s) <= BRIDGE)
+                    .sorted(Comparator.<Spot>comparingDouble(s -> far(middle, s)).thenComparing(ORDER)).limit(most).toList();
         }
 
         private double worth(Spot from, Spot to, int in, Collection<Spot> boarders) {
