@@ -77,10 +77,10 @@ public final class Beats {
     /** The pinned line of a beat. */
     public static Goal goal(Beat b, Now n) {
         return switch (b) {
-            case COLONY -> new Goal("Goal 1 of 4: sell your first load of spice", n.sold() ? 1 : 0, 1);
-            case NEIGHBOURS -> new Goal("Goal 2 of 4: be Friendly with one empire and raise one world to Settled", (n.friend() ? 1 : 0) + (n.settled() ? 1 : 0), 2);
-            case EMPIRE -> new Goal("Goal 3 of 4: hold four stars", Math.min(STARS, n.stars()), STARS);
-            case CROSSING -> new Goal("Goal 4 of 4: cross the Gloam's space to the Kiln and rekindle it", 0, 1);
+            case COLONY -> new Goal("Goal 1 of 5: sell your first load of spice", n.sold() ? 1 : 0, 1);
+            case NEIGHBOURS -> new Goal("Goal 2 of 5: be Friendly with one empire and raise one world to Settled", (n.friend() ? 1 : 0) + (n.settled() ? 1 : 0), 2);
+            case EMPIRE -> new Goal("Goal 3 of 5: hold four stars", Math.min(STARS, n.stars()), STARS);
+            case CROSSING -> new Goal("Goal 4 of 5: cross the Gloam's space to the Kiln and rekindle it", 0, 1);
             case WAKING -> new Goal("Last goal: wake five worlds in the Gloam's space with the Kindling", Math.min(Kindling.WAKE, n.woken()), Kindling.WAKE);
         };
     }

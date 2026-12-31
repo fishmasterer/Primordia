@@ -9880,7 +9880,7 @@
   "primordia.msg.voyage.moment.title": "Voyage",
   "primordia.msg.voyage.moment.subtitle": "The sky is open",
   "primordia.msg.voyage.moment.broadcast": "%s set a Launch Pad in %s. The sky is open to them.",
-  "primordia.msg.voyage.moment.goal": "The Kiln, a cold forge, waits at the heart of the galaxy. Rekindle it to finish the stage. The way there is hostile and takes a strong drive: earn one by charting stars, trading and making allies.",
+  "primordia.msg.voyage.moment.goal": "The Kiln, a cold forge, waits at the heart of the galaxy. Rekindle it, then wake five worlds round it to finish the stage. The way there is hostile and takes a strong drive: earn one by charting stars, trading and making allies.",
   "primordia.msg.voyage.jump.not_pilot": "Only the pilot can jump.",
   "primordia.msg.voyage.jump.too_low": "Climb above the clouds before you jump.",
   "primordia.msg.voyage.jump.broken": "That planet was broken apart. Nothing is left to land on.",

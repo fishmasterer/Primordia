@@ -210,12 +210,13 @@ public final class Kiln {
         return dev.primordia.neoforge.civ.TownSavedData.get(server).get(team).map(t -> RivalCities.members(server, t)).orElse(List.of(team));
     }
 
-    /** Whether the charges its members can still draw on are too few for the worlds left ({@link Kindling#livingCount}). */
+    /** Whether the charges its members who are here can still draw on are too few for the worlds left ({@link Kindling#livingCount}). */
     static boolean livingCount(MinecraftServer server, UUID team) {
         int woken = woken(server, team);
         if (woken >= Kindling.WAKE) return false;
         java.util.Set<UUID> pools = new java.util.HashSet<>();
-        for (UUID m : members(server, team)) pool(server, m).ifPresent(pools::add);
+        // Someone who is away may hold a pool of their own from another town: nobody waits for them.
+        for (UUID m : members(server, team)) if (server.getPlayerList().getPlayer(m) != null) pool(server, m).ifPresent(pools::add);
         return Kindling.livingCount(woken, pools.stream().mapToInt(x -> Kindling.left(Voyage.Data.get(server).kiln.pools.used(x))).sum());
     }
 

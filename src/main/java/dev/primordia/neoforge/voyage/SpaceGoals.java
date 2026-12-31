@@ -78,7 +78,13 @@ public final class SpaceGoals {
         Beat had = Data.get(server).get().get(town.id()), is = beat(server, town.id());
         if (is == had) return;
         Data.get(server).update(m -> WorldCodecs.with(m, town.id(), is));
-        if (had != null) Notify.newsAll(server, RivalCities.members(server, town), Notify.Tone.NEWS, "voyage.beat." + is.id);
+        // Whoever finished the stage before it had this last goal isn't sent on.
+        if (had != null) Notify.newsAll(server, RivalCities.members(server, town).stream().filter(m -> !finished(server, m)).toList(), Notify.Tone.NEWS, "voyage.beat." + is.id);
+    }
+
+    private static boolean finished(MinecraftServer server, UUID member) {
+        ServerPlayer p = server.getPlayerList().getPlayer(member);
+        return p != null && dev.primordia.neoforge.stage.Stages.progress(p).completed().contains(dev.primordia.core.stage.Stage.VOYAGE);
     }
 
     /** A load of spice was handed over for pay: a first sale, wherever it was. */

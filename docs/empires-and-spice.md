@@ -698,7 +698,7 @@ Kiln is given the Rift drive's licence at login (`Deeds.oldMarks`).
   The Starseed, the Kiln Fire and the Kindling's 42 charges are not given twice.
 - **The last goal** ends the stage: five different planets of stars in the Gloam's space woken with the Kindling by one town (`Kiln.woke`,
   saved from v16 as `Woken`, by town, or by player for one with none). A world that slips afterwards still counts, and one two towns
-  both woke counts for each. When the charges a town's members can draw on are fewer than the worlds left, every Living world there
+  both woke counts for each. When the charges a town's members who are online can draw on are fewer than the worlds left, every Living world there
   counts, however it was raised (`Kindling.livingCount`), so a town that lit the Kiln can always finish. Every member who has come to
   Voyage finishes the stage, at once or when they next log in (`Kiln.finish`). Lighting the Kiln used to end it: whoever had finished by then
   has still. The Starseed, Kiln Fire, Kindler mark, Kindling and free passage come with the lighting. A town with free passage only from an

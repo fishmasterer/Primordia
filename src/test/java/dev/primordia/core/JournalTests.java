@@ -863,7 +863,7 @@ public final class JournalTests {
         var pad = new dev.primordia.core.voyage.VoyageGuide.State(true, false, false, 1, 0, 0, 0, 0, 0, 0, 0, 0, far, 0, 1, colony, nothing, false);
         check("pad: make the ship, alone", dev.primordia.core.voyage.VoyageGuide.steps(pad).size() == 1
                 && dev.primordia.core.voyage.VoyageGuide.steps(pad).get(0).text().startsWith("Make your ship"));
-        check("pinned line: the first goal", dev.primordia.core.voyage.VoyageGuide.stageGoal(pad).orElseThrow().text().startsWith("Goal 1 of 4: sell"));
+        check("pinned line: the first goal", dev.primordia.core.voyage.VoyageGuide.stageGoal(pad).orElseThrow().text().startsWith("Goal 1 of 5: sell"));
 
         var fresh = dev.primordia.core.voyage.VoyageGuide.steps(pilot(1, 0, 0, 0, 0, far, colony, nothing));
         check("a new pilot: land first", fresh.get(0).text().startsWith("Land on a planet"));
