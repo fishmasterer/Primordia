@@ -137,8 +137,8 @@ public class GalaxyMapScreen extends Screen implements Slides {
     private CompoundTag scan = new CompoundTag();
     /** Planets whose water has moved, as {now, then}. */
     private CompoundTag waters = new CompoundTag();
-    /** Whether anyone has rekindled the Kiln. */
-    private boolean kilnLit;
+    /** Whether your town has lit the Kiln, and whether anyone has. */
+    private boolean kilnLit, kilnBurns;
     /** Who first lit the Kiln and the day, as "name|day"; empty until someone has. */
     private String kilnLitBy = "";
     /** What the server sent of the empires ({@link Empires#chart}): stances, posts and news. */
@@ -244,6 +244,7 @@ public class GalaxyMapScreen extends Screen implements Slides {
         grounds = chart.getCompound("Grounds");
         pins = PinMarks.read(chart.getCompound("Pins"));
         kilnLit = chart.getBoolean("KilnLit");
+        kilnBurns = chart.getBoolean("KilnBurns");
         kilnLitBy = chart.getString("KilnLitBy");
         empires = chart.getCompound("Empires");
         design = ShipLayout.decode(chart.getString("Design")).orElseGet(() -> ShipLayout.starter(Hull.DART));
@@ -1118,7 +1119,7 @@ public class GalaxyMapScreen extends Screen implements Slides {
 
     private Optional<Holder> owner(Dot d) {
         Holder e = holders.get(d.empire);
-        // The Gloam's stars are free once someone has rekindled the Kiln.
+        // The Gloam's stars are free to a town that has lit the Kiln.
         return e == null || e.core() && kilnLit ? Optional.empty() : Optional.of(e);
     }
 
@@ -1200,8 +1201,8 @@ public class GalaxyMapScreen extends Screen implements Slides {
             int c = colour(pair == null ? d.kind : pair.primary()) & 0xFFFFFF;
             if (d.kind == Star.Kind.CENTRE) {
                 double beat = 1 + 0.08 * Math.sin(blink * 1.7) + 0.05 * Math.sin(blink * 4.1);
-                space.glow(x, y, r * 9 * beat, kilnLit ? 0xFFC24A : 0xE0501A, 0.55 * k);
-                space.glow(x, y, r * 4, kilnLit ? 0xFFE8B0 : 0xFF7A2A, bright);
+                space.glow(x, y, r * 9 * beat, kilnBurns ? 0xFFC24A : 0xE0501A, 0.55 * k);
+                space.glow(x, y, r * 4, kilnBurns ? 0xFFE8B0 : 0xFF7A2A, bright);
                 continue;
             }
             if (d.kind == Star.Kind.BLACK_HOLE) {

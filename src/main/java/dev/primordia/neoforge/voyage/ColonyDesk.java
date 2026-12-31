@@ -69,7 +69,7 @@ public final class ColonyDesk {
         switch (act) {
             case "collect" -> Empires.collect(p, o);
             case "sell" -> {
-                if (!arg.isEmpty() && Empires.postEmpire(p.server, arg).isEmpty()) return false;
+                if (!arg.isEmpty() && Empires.postEmpire(p.server, arg, o.town()).isEmpty()) return false;
                 Voyage.Data.get(p.server).putOutpost(o.withSells(arg));
             }
             case "link" -> {
