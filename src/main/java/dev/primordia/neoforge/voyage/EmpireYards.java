@@ -49,9 +49,10 @@ public final class EmpireYards {
         return Makers.get(maker(e)).map(m -> m.refusal(r.stance(), r.meter())).orElse(Optional.of("not_now"));
     }
 
-    private static Optional<String> licence(ServerPlayer p, String id, Set<String> found, int money) {
+    private static Optional<String> licence(ServerPlayer p, UUID town, String empireId, String id, Set<String> found, int money) {
         ModuleVariant v = Modules.get(id).orElseThrow();
         if (found.contains(v.unlock())) return Optional.of("yard_had");
+        if (HqMarket.elsewhere(p, town, empireId, v.shipClass())) return Optional.of("yard_headquarters");
         if (!Yards.rank(id).isEmpty() && !found.contains(Yards.rank(id))) return Optional.of("yard_rank");
         return money < licencePrice(p, v) ? Optional.of("no_money") : Optional.empty();
     }
@@ -96,7 +97,7 @@ public final class EmpireYards {
         }
         if (act.equals("licence")) {
             if (!Makers.line(maker(e)).contains(arg)) return false;
-            if (no.isEmpty()) no = licence(p, arg, found, money);
+            if (no.isEmpty()) no = licence(p, town, empireId, arg, found, money);
             if (refused(p, e, no)) return false;
             ModuleVariant v = Modules.get(arg).orElseThrow();
             if (!Money.pay(p, licencePrice(p, v), MoneyRules.LICENCE)) return false;
@@ -108,6 +109,7 @@ public final class EmpireYards {
         int i = EmpireHails.index(arg);
         if (i < 0 || i >= offers.size()) return false;
         ShipLayout l = offers.get(i);
+        if (no.isEmpty() && HqMarket.elsewhere(p, town, empireId, l.shipClass())) no = Optional.of("yard_headquarters");
         if (no.isEmpty()) no = ship(p, l, found, money);
         if (refused(p, e, no)) return false;
         if (!Money.pay(p, Yards.shipPrice(l), MoneyRules.SHIP)) return false;
@@ -189,7 +191,7 @@ public final class EmpireYards {
     static CompoundTag screen(ServerPlayer p, UUID town, String place, String empireId, Empire e) {
         Set<String> found = Voyage.found(p);
         int money = Money.balance(p);
-        CompoundTag t = goods(maker(e), offers(p.server, empireId, e), id -> licence(p, id, found, money).orElse(""), l -> ship(p, l, found, money).orElse(""), v -> licencePrice(p, v));
+        CompoundTag t = goods(maker(e), offers(p.server, empireId, e), id -> licence(p, town, empireId, id, found, money).orElse(""), l -> ship(p, l, found, money).orElse(""), v -> licencePrice(p, v));
         t.putString("Shut", shut(p, town, place, empireId, e).orElse(""));
         hurt(p, empireId).ifPresent(s -> {
             CompoundTag m = new CompoundTag();

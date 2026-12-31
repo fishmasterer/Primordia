@@ -190,6 +190,22 @@ public final class Stations {
         return m == null ? Optional.empty() : Optional.of(new HqVisits.Here(s.empire(), s.kind(), star, m.plan(), s.at()));
     }
 
+    /** In blocks: how far past a station's room a ship at a berth may lie, half the longest ship. */
+    private static final int LIES = 48;
+
+    /** The empire at whose station a ship lies docked. */
+    static Optional<String> port(ServerLevel level, ShipEntity ship) {
+        if (ship.docked() == 0 || ship.docked() != ship.getId()) return Optional.empty(); // docked to a berth, a ship is marked with itself
+        int star = dev.primordia.core.galaxy.SystemLayout.starAt(ship.getBlockX(), ship.getBlockZ());
+        // A berth may be at the very edge of the room it keeps, and the ship then lies beyond that.
+        return of(level.getServer(), star).filter(s -> Deep.is(level) && s.kept().wider(LIES).holds(ship.getX(), ship.getY(), ship.getZ())).map(Station::empire).filter(e -> EmpireRealms.empireAt(level.getServer(), star, null).filter(e::equals).isPresent());
+    }
+
+    /** Whether an empire has its station at its star, or will: a place for it may still have to be found. */
+    static boolean comes(MinecraftServer server, int star, String empire) {
+        return due(server, star).filter(d -> d.getKey().equals(empire)).isPresent() && (of(server, star).isPresent() || !HeadquartersData.get(server).none(empire));
+    }
+
     /** Whether a station's empire still holds its star, as this player's town sees it. */
     static boolean holds(ServerPlayer p, int star, String empire) {
         return EmpireRealms.empireAt(p.server, star, dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID()).map(dev.primordia.core.civ.Town::id).orElse(null)).filter(empire::equals).isPresent();
@@ -248,6 +264,7 @@ public final class Stations {
         if (next >= sites.size()) {
             LOG.warn("Primordia: there is no free place for the station of {} at star {}", due.getKey(), star.address());
             looking.get().put(due.getKey(), -1);
+            HeadquartersData.get(server).none(due.getKey(), true);
             return;
         }
         BlockPos at = new BlockPos(sites.get(next).x(), sites.get(next).y(), sites.get(next).z());
@@ -475,6 +492,14 @@ public final class Stations {
             looking.get().remove(d.getKey());
             models.get().remove(d.getKey());
         });
+    }
+
+    /** As if there were no free place for an empire's station, or, after that, as if nobody had looked. */
+    public static void forTestsNone(MinecraftServer server, String empire, boolean none) {
+        int star = EmpireRealms.realms(server).get(empire).home();
+        HeadquartersData.get(server).forget(star);
+        HeadquartersData.get(server).none(empire, none);
+        looking.get().remove(empire);
     }
 
     /** The version laid in a chunk, set to another as if an older model stood there. */

@@ -1,0 +1,20 @@
+{
+  "title": "The First Convoy",
+  "temperament": "trader",
+  "steps": [
+    {
+      "kind": "escort",
+      "text": "A new route opens today. Fly beside our freighter until it is safe at the far end."
+    },
+    {
+      "kind": "deliver",
+      "text": "The route holds. Now fill the hold it came back with."
+    },
+    {
+      "kind": "round",
+      "text": "Show our posts that the road is open. A stop at each will do it."
+    }
+  ],
+  "money": 4500,
+  "standing": 8
+}

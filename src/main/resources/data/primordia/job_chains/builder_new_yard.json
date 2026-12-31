@@ -1,0 +1,20 @@
+{
+  "title": "A Yard Far Out",
+  "temperament": "builder",
+  "steps": [
+    {
+      "kind": "ferry",
+      "text": "Our master builder must see the site. Take them there in one of your seats."
+    },
+    {
+      "kind": "deliver",
+      "text": "The site is good. We need spice to run the first cranes."
+    },
+    {
+      "kind": "corsairs",
+      "text": "Thieves have seen the cranes too. Clear them away."
+    }
+  ],
+  "money": 4500,
+  "standing": 8
+}

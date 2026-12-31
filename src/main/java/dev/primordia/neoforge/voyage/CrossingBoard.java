@@ -135,7 +135,7 @@ public final class CrossingBoard {
     }
 
     /** The way there from where the player is. */
-    private static Optional<CrossingRules.Trip> trip(ServerPlayer p, ShipRecord r) {
+    static Optional<CrossingRules.Trip> trip(ServerPlayer p, ShipRecord r) {
         ShipStats s = r.stats();
         Town town = Voyage.town(p).orElse(null);
         Set<Integer> stops = colonies(p, town);
