@@ -1,6 +1,7 @@
 package dev.primordia.core.civ.vehicle;
 
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.vehicle.FrameStats.Purpose;
 import dev.primordia.core.civ.vehicle.VehiclePart.Domain;
 
@@ -66,5 +67,23 @@ public final class FleetRules {
         Map<String, Integer> out = new LinkedHashMap<>();
         all.forEach((k, n) -> out.put(k, Math.max(1, (int) Math.ceil(n * (1 - FleetTuning.now().cheaper()) - 1e-9))));
         return out;
+    }
+
+    /** The money a new vehicle takes on top of that, less by the same share. */
+    public static int price(VehicleDesign d, Collection<Purpose> best) {
+        double full = FleetTuning.now().price().of(domain(d));
+        return CivTuning.money(best.contains(purpose(d)) ? full * (1 - FleetTuning.now().cheaper()) : full);
+    }
+
+    /** A text of the Journal with what vehicles cost here in place of {@code [cost:land]}, {@code [cost:sea]}, {@code [cost:air]} and {@code [cost:day]}, a day's upkeep. */
+    public static String costs(String text) {
+        if (!text.contains("[cost:")) return text;
+        String out = text.replace("[cost:day]", digits(VehicleRules.UPKEEP_MONEY));
+        for (VehiclePart.Domain d : KINDS) out = out.replace("[cost:" + d.name().toLowerCase(java.util.Locale.ROOT) + "]", digits(FleetTuning.now().price().of(d)));
+        return out;
+    }
+
+    private static String digits(double sum) {
+        return String.format(java.util.Locale.ROOT, "%,d", CivTuning.money(sum));
     }
 }

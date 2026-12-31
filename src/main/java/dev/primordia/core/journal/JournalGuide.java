@@ -498,6 +498,7 @@ public final class JournalGuide {
                     "Most rival cities have two or three tribes round them. They send the city food and carts of goods, and their chiefs offer recruits. Whoever holds the city has its tribes too.",
                     "A tribe left in peace grows, up to 12 people and their chief. A large tribe sends more food. A small one sends little, and its carts are half empty. Use the chief to hear how they are doing.",
                     "A raid drives two in five of its people away for good, and the tribe sends nothing for 8 days. Raid it again and again and hardly anyone is left, and its city goes hungry.",
+                    "Win them over as you won rival tribes: play for them twice, bring two loads of what they are short of, or raid them. That raises your Influence, Trade or Force at their city. All of a city's tribes together fill a third of a bar.",
                     "Look after the tribes of a city you hold. Keep lords and robbers away from them, and help one that was raided when the city's priest asks. It recovers in half the time, and one of those who left comes back.")),
             new Page("town_name", "What people say of you", List.of(
                     "People talk about what your town does. In time it gets a name for being merciful or harsh, honest or faithless, generous or greedy, brave or cowardly. Your Journal's Town tab shows what you are known for.",
@@ -657,7 +658,7 @@ public final class JournalGuide {
                     "Build a Workshop from its Blueprint at the Town Hall. Then place a Vehicle Workshop on your town's land. The 9 by 11 blocks before it are its pad: vehicles are built, changed and scrapped there. Boats need a pad on water to sail from.",
                     "Use the Vehicle Workshop to build a vehicle from parts, as you build a ship: a body, a bench, and wheels, legs or a hull. Build a starter as it is, or change it first. Chests by the pad and your town's wood help pay. Try it drives it first.",
                     "A heavy vehicle needs a large body or engine. Turning needs speed. Forward and back set a boat's sails, jump sets all. With 4 cities your town can build balloons, and planes, which take off from a road or water. Jump climbs, sprint sinks.",
-                    "Each vehicle costs 50 [money] a day. A city fits 6 each on land, at sea and in the air, a house 1 each, up to 36, plus 2 harvesters. Cities save a quarter: Martial on war, Devout on preachers, Merchant on traders, Builder on harvesters.",
+                    "Vehicles cost [cost:land] [money], [cost:sea] at sea, [cost:air] in the air, then [cost:day] a day. A city fits 6 of each, a house 1, up to 36, and 2 harvesters. A quarter off: Martial war, Devout preachers, Merchant trade, Builder harvest.",
                     "To preach, park a vehicle with a horn, drum, harp or stage within 24 blocks of a rival city. Press [key:power] aboard to play a set: good calls win citizens, failed ones anger the crowd. Left to itself it wins a few. They drift back after.",
                     "A wrecked vehicle can be built again. Its cargo and half its parts wait in the wreck for 7 days, and the Atlas or a compass in your hand shows where. A Builder's Mallet mends a vehicle on the road with what it is made of.")),
             new Page("own_vehicles", "Vehicles of your own", List.of(

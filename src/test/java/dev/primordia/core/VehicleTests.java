@@ -821,6 +821,15 @@ public final class VehicleTests {
             if (mirror) check(f + " is what its picture shows", l.equals(f.whole(VehicleLooks.DEFAULT)));
             if (mirror) check(f + " is sound and light: " + dev.primordia.core.civ.vehicle.VehicleCheck.of(l, false) + " " + stats, dev.primordia.core.civ.vehicle.VehicleCheck.builds(l, false) && !stats.needsPull() && stats.speed() >= 5);
         }
+        for (var e : java.util.Map.of(VehicleStarter.CART_STARTER, 1000, VehicleStarter.BARGE_STARTER, 1500, VehicleStarter.PLANE, 3000, VehicleStarter.FARM_WAGON, 1000).entrySet())
+            check(e.getKey() + " costs " + e.getValue(), FleetRules.price(VehicleDesign.framed(e.getKey().layout(VehicleLooks.DEFAULT)), List.of()) == e.getValue());
+        String told = String.join(" ", dev.primordia.core.journal.JournalGuide.page("vehicles").paragraphs());
+        check("the Journal says what they cost here: " + FleetRules.costs(told), told.contains("[cost:land]") && !told.contains("1,000") && FleetRules.costs(told).contains("cost 1,000 [money], 1,500 at sea, 3,000 in the air, then 50 a day") && !FleetRules.costs(told).contains("[cost:"));
+        FleetTuning usual = FleetTuning.now();
+        FleetTuning.use(FleetTuning.read(java.util.Map.of("price_land", 1200.0), new java.util.ArrayList<>()));
+        check("and follows a server that changes them", FleetRules.costs("[cost:land]").equals("1,200"));
+        FleetTuning.use(usual);
+        check("a city best at it takes a quarter off the money too", FleetRules.price(VehicleDesign.framed(VehicleStarter.CART_STARTER.layout(VehicleLooks.DEFAULT)), List.of(Purpose.TRADER)) == 750);
         check("iron short by what is lacking", FirstVehicle.smelt(java.util.Map.of("minecraft:iron_ingot", 8), 3) == 5 && FirstVehicle.smelt(java.util.Map.of("minecraft:iron_ingot", 8), 9) == 0 && FirstVehicle.smelt(java.util.Map.of(), 0) == 0);
     }
 
