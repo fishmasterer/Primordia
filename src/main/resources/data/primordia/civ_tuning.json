@@ -244,7 +244,10 @@
     "temper_pass": 10,
     "temper_shows": 50,
     "temper_warns": 75,
-    "mend_seconds": 300
+    "mend_seconds": 300,
+    "price_land": 1000,
+    "price_sea": 1500,
+    "price_air": 3000
   },
   "acts": {
     "hard_hulls_cities": 1,

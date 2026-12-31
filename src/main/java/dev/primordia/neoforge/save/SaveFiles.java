@@ -69,6 +69,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.rival.Troubles.Data.NAME, SaveFormats.CITY_TROUBLES, dev.primordia.neoforge.civ.rival.Troubles.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.Unrest.Data.NAME, SaveFormats.CITY_UNREST, dev.primordia.neoforge.civ.rival.Unrest.Data.FACTORY);
         world(dev.primordia.neoforge.tribe.Villages.Data.NAME, SaveFormats.VILLAGES, dev.primordia.neoforge.tribe.Villages.Data.FACTORY);
+        world(dev.primordia.neoforge.tribe.Pledges.Data.NAME, SaveFormats.PLEDGES, dev.primordia.neoforge.tribe.Pledges.Data.FACTORY);
         world(dev.primordia.neoforge.start.StartWorld.Data.NAME, SaveFormats.START, dev.primordia.neoforge.start.StartWorld.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Sanctuaries.Data.NAME, SaveFormats.SANCTUARIES, dev.primordia.neoforge.voyage.Sanctuaries.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Adventures.Data.NAME, SaveFormats.ADVENTURES, dev.primordia.neoforge.voyage.Adventures.Data.FACTORY);

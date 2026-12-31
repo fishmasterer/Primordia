@@ -243,8 +243,8 @@ public class YardScreen extends Screen implements YardView.Over, Slides {
         if (!open.building().isEmpty()) return Tidepool.tr("vehicle.editor.building", open.building(), Math.max(1, (open.ticksLeft() - ticks + 19) / 20));
         if (!open.status().isEmpty()) return open.status();
         if (!open.pad().blocked().isEmpty()) return open.pad().blocked();
-        if (open.own()) return open.fleet().room() ? "" : Notify.text("civ.vehicles.own.limit", open.fleet().vehicles(), open.fleet().most()).getString();
-        return d == null ? "" : open.fleet().full(d).map(Component::getString).orElse("");
+        if (open.own()) return open.fleet().room() ? d == null ? "" : YardDraw.poor(open, d) : Notify.text("civ.vehicles.own.limit", open.fleet().vehicles(), open.fleet().most()).getString();
+        return d == null ? "" : open.fleet().full(d).map(Component::getString).orElseGet(() -> YardDraw.poor(open, d));
     }
 
     private Map<String, Integer> cost(Item i) {
@@ -502,13 +502,14 @@ public class YardScreen extends Screen implements YardView.Over, Slides {
         Map<String, Integer> cost = cost(i);
         if (cost.isEmpty()) return null;
         int across = Math.clamp((int) (w * 0.45 / YardDraw.ITEM), 2, 4);
-        boolean right = y + 11 + YardDraw.ITEMS * ((cost.size() + across - 1) / across) > foot() - 2; // it says so much that they go under the words at the right
+        boolean right = y + 23 + YardDraw.ITEMS * ((cost.size() + across - 1) / across) > foot() - 2; // it says so much that they go under the words at the right
         if (right) {
             x = w - YardDraw.EDGE;
             y = words.isEmpty() ? 34 : words.getLast().top() + YardDraw.WORD + 3;
         }
         f.say(YardDraw.text(Tidepool.tr("vehicle.yard.costs")), x, y, YardDraw.SOFT, right ? 1 : 0);
-        return YardDraw.cost(f, open, cost, x, y + 11, across, right, mx, my);
+        YardDraw.price(f, open, i.design(), x, y + 11, right);
+        return YardDraw.cost(f, open, cost, x, y + 23, across, right, mx, my);
     }
 
     /** How one of the town's vehicles stands, or where a design is from. */

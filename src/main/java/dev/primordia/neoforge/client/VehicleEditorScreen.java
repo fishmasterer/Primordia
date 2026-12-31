@@ -235,8 +235,8 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         if (mine != null) return "";
         if (!open.building().isEmpty()) return Tidepool.tr("vehicle.editor.building", open.building(), Math.max(1, (open.ticksLeft() - ticks + 19) / 20));
         if (!open.pad().blocked().isEmpty()) return open.pad().blocked();
-        if (open.own()) return open.fleet().room() ? "" : Notify.text("civ.vehicles.own.limit", open.fleet().vehicles(), open.fleet().most()).getString();
-        return open.fleet().full(made()).map(net.minecraft.network.chat.Component::getString).orElse("");
+        if (open.own()) return open.fleet().room() ? YardDraw.poor(open, made()) : Notify.text("civ.vehicles.own.limit", open.fleet().vehicles(), open.fleet().most()).getString();
+        return open.fleet().full(made()).map(net.minecraft.network.chat.Component::getString).orElseGet(() -> YardDraw.poor(open, made()));
     }
 
     private boolean sound() {
@@ -590,7 +590,7 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
 
     @Override
     double sideTop() {
-        return 27 + 22 * Math.max(1, (cost().pay().size() + 3) / 4);
+        return 27 + (priced() ? 12 : 0) + 22 * Math.max(1, (cost().pay().size() + 3) / 4);
     }
 
     /** The first line of the check is always pinned, whether it is wrong or only could be better. */
@@ -674,9 +674,15 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         return h - 124;
     }
 
+    /** Whether it costs money: a new vehicle does, a change only its parts. */
+    private boolean priced() {
+        return mine == null && !design.modules().isEmpty();
+    }
+
     @Override
     void pay(Fine f, @Nullable Entry e, double mx, double my) {
-        String over = YardDraw.cost(f, open, cost().pay(), w - YardDraw.EDGE, 27, 4, true, mx, my);
+        if (priced()) YardDraw.price(f, open, made(), w - YardDraw.EDGE, 27, true);
+        String over = YardDraw.cost(f, open, cost().pay(), w - YardDraw.EDGE, priced() ? 39 : 27, 4, true, mx, my);
         if (over != null) pendingTip = over;
     }
 

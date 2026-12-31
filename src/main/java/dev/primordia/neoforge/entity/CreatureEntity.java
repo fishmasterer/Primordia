@@ -1232,6 +1232,7 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     protected void registerGoals() {
+        goalSelector.addGoal(0, new dev.primordia.neoforge.civ.vehicle.Drivers.BoardGoal(this)); // to the vehicle it was asked to drive
         goalSelector.addGoal(1, new FloatGoal(this) {
             @Override
             public boolean canUse() { return !livesInWater() && super.canUse(); } // they swim at any depth

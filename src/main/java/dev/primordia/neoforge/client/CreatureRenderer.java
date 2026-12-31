@@ -30,7 +30,7 @@ import java.util.List;
  */
 public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     /** What bodies are drawn with: every part, and those only troops grow. */
-    private static final dev.primordia.core.part.PartLookup PARTS = dev.primordia.core.look.WeaponLook.with(dev.primordia.core.look.TroopParts.with(PartDataLoader.INSTANCE));
+    static final dev.primordia.core.part.PartLookup PARTS = dev.primordia.core.look.WeaponLook.with(dev.primordia.core.look.TroopParts.with(PartDataLoader.INSTANCE));
 
     /** A 16x16 near-white texture with light noise, tinted per box by the genome's paint. */
     public static final ResourceLocation SKIN = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/entity/creature_skin.png");
@@ -354,9 +354,9 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             double distSq = camera.distanceToSqr(x, y, z); // where it is drawn: a page's stand-in for a creature is itself somewhere else
             MeshLod.Tier tier = species != null ? BUDGET.tier(distSq, scale) : MeshLod.tier(distSq, scale);
             pt = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
-            seated = VehicleFeel.seated(entity, rig, motion, scale);
+            seated = VehicleFeel.seated(entity, rig, motion, scale, genome, pt);
             if (seated != null) { // whatever it was doing on its feet, it sits
-                motion = dev.primordia.core.anim.Seated.still(motion);
+                motion = dev.primordia.core.anim.Seated.still(motion, VehicleFeel.ride(entity, pt));
                 scale *= (float) seated.size();
                 stepOffset = pitch = 0;
                 bodyYaw = VehicleFeel.faces(entity, pt);
@@ -511,6 +511,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                 }
             }
             WingTrails.drawn(entity, motion, boxes, last, camera);
+            if (seated != null && seated.helm() != null) VehicleFeel.helm(seated.helm(), last, scale, buffers, packedLight);
             if (hitboxes) drawRig(buffers.getBuffer(RenderType.lines()), last, pose);
         }
     }

@@ -2,6 +2,7 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.CitySize;
+import dev.primordia.neoforge.civ.vehicle.Drivers;
 import dev.primordia.neoforge.civ.vehicle.Errands;
 import dev.primordia.neoforge.civ.vehicle.Pens;
 import dev.primordia.neoforge.civ.vehicle.Aboard;
@@ -101,6 +102,7 @@ public final class VehicleGameTests {
 
     /** A Workshop with a clear pad to its north, and the player by it. */
     private static VehicleWorkshopBlockEntity yard(GameTestHelper helper, ServerPlayer p) {
+        dev.primordia.neoforge.money.Money.earn(p, 20_000, "debug"); // vehicles cost money
         floor(helper, net.minecraft.world.level.block.Blocks.STONE);
         helper.setBlock(YARD, Vehicles.WORKSHOP.get().defaultBlockState());
         p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(YARD.getX() + 2.5, YARD.getY(), YARD.getZ() + 0.5)));
@@ -145,7 +147,14 @@ public final class VehicleGameTests {
         p.getInventory().add(new ItemStack(Items.STICK, 12));
         p.getInventory().add(new ItemStack(Items.CHEST, 2));
         p.getInventory().add(new ItemStack(Items.BIRCH_PLANKS, 5));
+        dev.primordia.neoforge.money.Money.pay(p, dev.primordia.neoforge.money.Money.balance(p), "debug");
+        dev.primordia.neoforge.money.Money.earnFund(server, t.id(), 999, "debug");
+        var poor = Vehicles.startBuild(p, be, t.id(), cart);
+        helper.assertTrue(poor.isPresent() && Vehicles.count(p, "minecraft:chest") == 2 && dev.primordia.neoforge.money.Money.fund(server, t.id()) == 999, "Without the money nothing is taken: " + poor.orElse(""));
+        dev.primordia.neoforge.money.Money.earnFund(server, t.id(), 1, "debug");
+        helper.assertTrue(Vehicles.view(p, be.getBlockPos()).purse() == 1000 && Vehicles.view(p, be.getBlockPos()).price(cart) == 1000, "The Workshop shows the price it takes");
         var why = Vehicles.startBuild(p, be, t.id(), cart);
+        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, t.id()) == 0, "The town's fund paid 1,000: " + dev.primordia.neoforge.money.Money.fund(server, t.id()));
         helper.assertTrue(why.isEmpty(), "Built with the materials: " + why.orElse(""));
         helper.assertTrue(Vehicles.count(p, "#minecraft:planks") == 5 && Vehicles.count(p, "minecraft:stick") == 0
                 && Vehicles.count(p, "minecraft:chest") == 0, "The materials were taken, any planks count");
@@ -335,6 +344,10 @@ public final class VehicleGameTests {
         try {
             VehicleSavedData data = VehicleSavedData.get(level.getServer());
             helper.assertTrue(Vehicles.view(p, workshop).first(), "A town without a vehicle is guided to its first");
+            var book = dev.primordia.neoforge.data.Journals.get(p);
+            dev.primordia.neoforge.data.Journals.update(p, j -> j.learn(dev.primordia.core.civ.CivLesson.VEHICLE.mark()));
+            helper.assertTrue(!Vehicles.view(p, workshop).first(), "But not who has driven one before");
+            dev.primordia.neoforge.data.Journals.update(p, j -> book);
             // One from before parts, one of parts and one that lies knocked out.
             for (String name : List.of("Near", "Second", "Down")) {
                 VehicleDesign d = design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE).withName(name);
@@ -673,6 +686,37 @@ public final class VehicleGameTests {
         });
     }
 
+    /** A companion who is no guard is chosen to drive, walks over, and takes the helm from the guard who had it while the vehicle keeps its order. */
+    @GameTest(template = "floor", batch = "vehicle_driver", timeoutTicks = 500)
+    public static void aCompanionIsChosenToDrive(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, true);
+        VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(2, 1, 2)), design(VehiclePart.CART, VehiclePart.WHEELS), t.id(), 0);
+        var guard = crew(level, p, v);
+        v.setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.WORK, p.getUUID());
+        var friend = helper.spawn(Primordia.CREATURE.get(), new BlockPos(6, 1, 6));
+        friend.tame(p);
+        friend.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()));
+        p.moveTo(v.getX() + 3, v.getY(), v.getZ(), 0, 0);
+        Errands.act(p, guard, "crew:who");
+        Errands.act(p, friend, "crew:seat:" + friend.getUUID().toString().substring(0, 13));
+        helper.assertTrue(friend.getVehicle() == null && !Drivers.busy(friend), "Named, they answer first");
+        Errands.act(p, friend, "crew:drive!");
+        helper.assertTrue(friend.getVehicle() == null && Drivers.busy(friend) && v.getFirstPassenger() == guard, "Then they walk over");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(v.getFirstPassenger() == friend, "They take the helm");
+            helper.assertTrue(v.crewMode() == dev.primordia.core.civ.vehicle.CrewOrders.Mode.WORK, "The order goes on");
+            helper.assertTrue(v.getControllingPassenger() == null, "No player drives it");
+            Errands.act(p, friend, "crew:down");
+            helper.assertTrue(friend.getVehicle() == null && !Drivers.busy(friend), "Told to climb down they are free again");
+            guard.discard();
+            friend.discard();
+            v.discard();
+            cleanUp(helper, t);
+        });
+    }
+
     /** A floor high over the land, 34 by 30, with a wall across the middle that is open at its far end; or a basin of water with a mole. */
     private static void course(GameTestHelper helper, net.minecraft.world.level.block.state.BlockState floor, net.minecraft.world.level.block.state.BlockState wall, boolean water) {
         for (int x = -2; x < 32; x++) for (int z = -2; z < 28; z++) for (int y = 0; y <= 4; y++) {
@@ -924,7 +968,7 @@ public final class VehicleGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "floor", batch = "vehicle_crew", timeoutTicks = 120)
+    @GameTest(template = "floor", batch = "vehicle_crew", timeoutTicks = 240)
     public static void guardsCrewAVehicleAndFollowTheWhistle(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer p = TestPlayers.mock(helper);
@@ -941,13 +985,15 @@ public final class VehicleGameTests {
         idle.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()));
 
         Vehicles.whistleCrew(p, v);
-        helper.assertTrue(v.crewMode() == dev.primordia.core.civ.vehicle.CrewOrders.Mode.FOLLOW, "First whistle: follow");
-        helper.assertTrue(guard.getVehicle() == v && idle.getVehicle() == null, "Only the guard boards");
-        helper.runAfterDelay(60, () -> {
+        helper.assertTrue(v.getPassengers().isEmpty(), "First whistle: it asks who drives");
+        Errands.act(p, guard, "crew:guards");
+        helper.assertTrue(guard.getVehicle() == null && Drivers.busy(guard) && !Drivers.busy(idle), "Only the guard is called, and walks over");
+        helper.runAfterDelay(140, () -> {
             // It turned round from facing away and drove up to you, stopping at the follow gap.
             double gap = Math.hypot(p.getX() - v.getX(), p.getZ() - v.getZ());
             helper.assertTrue(gap <= dev.primordia.core.civ.vehicle.CrewOrders.FOLLOW_GAP + 0.5, "The crew drove it up to you: " + gap + " blocks away");
             helper.assertTrue(Math.abs(dev.primordia.core.civ.vehicle.CrewOrders.wrap(v.getYRot() - 180)) > 45, "It turned round");
+            helper.assertTrue(guard.getVehicle() == v && idle.getVehicle() == null, "The guard is aboard");
             Vehicles.whistleCrew(p, v);
             helper.assertTrue(v.crewMode() == dev.primordia.core.civ.vehicle.CrewOrders.Mode.FOLLOW && guard.getVehicle() == v, "Second whistle: it asks what to do, and nothing changes yet");
             Errands.act(p, guard, "crew:park");
@@ -1332,9 +1378,11 @@ public final class VehicleGameTests {
             cleanUp(helper, t);
             helper.getLevel().getEntitiesOfClass(VehicleEntity.class, new AABB(at).inflate(70, 12, 70)).forEach(VehicleEntity::discard);
             helper.assertTrue(Vehicles.startBuild(p, be, p.getUUID(), cart).isEmpty(), "Another, now that both are gone");
+            helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 18_000, "Each took 1,000 from the player's purse: " + dev.primordia.neoforge.money.Money.balance(p));
             helper.setBlock(YARD, net.minecraft.world.level.block.Blocks.AIR);
             int planks = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(3)).stream().filter(e -> e.getItem().is(net.minecraft.tags.ItemTags.PLANKS)).mapToInt(e -> e.getItem().getCount()).sum();
             helper.assertTrue(planks == VehicleRules.cost(cart).get("#minecraft:planks") && data.fleet(p.getUUID()).isEmpty() && data.count(p.getUUID(), false) + data.count(p.getUUID(), true) == 0, "A broken Workshop gives back what the build cost: " + planks);
+            helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 19_000, "And the money: " + dev.primordia.neoforge.money.Money.balance(p));
             noYard(helper);
         }).thenSucceed();
     }
