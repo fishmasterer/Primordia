@@ -47,7 +47,7 @@ import java.util.TreeSet;
 public final class CrossingBoard {
     private CrossingBoard() {}
 
-    /** For the map: {@code Drive} and its {@code DriveArgs}, {@code Open}, {@code Warps}, {@code Odds}, the stops the map shows as {@code Route}, the stars with {@code Depots}, {@code Station} where a colony would help, the ships of {@code Allies} beside yours, how many wait at {@code Each} stop, the Gloam's worlds once the Kiln is lit ({@link Kiln#chart}), and {@code Lines} of {@code Id}, {@code Strong}, {@code Says} and {@code Args}. {@code kilnLit}: the Gloam have left the way for this player. */
+    /** For the map: {@code Drive} and its {@code DriveArgs}, {@code Open}, {@code Warps}, {@code Odds}, the stops the map shows as {@code Route}, the stop whose {@code Depot} serves the ship, {@code Station} where a colony would help, the ships of {@code Allies} beside yours, how many wait at {@code Each} stop, the Gloam's worlds once the Kiln is lit ({@link Kiln#chart}), and {@code Lines} of {@code Id}, {@code Strong}, {@code Says} and {@code Args}. {@code kilnLit}: the Gloam have left the way for this player. */
     static CompoundTag chart(ServerPlayer p, ShipEntity ship, ShipRecord r, boolean kilnLit) {
         Optional<CrossingRules.Trip> trip = trip(p, r);
         CrossingRules.Board b = of(p, ship, r, kilnLit, trip);
@@ -67,7 +67,7 @@ public final class CrossingBoard {
         t.put("Allies", allies);
         Kiln.chart(p, t);
         t.putIntArray("Route", trip.map(CrossingRules.Trip::stars).orElse(List.of()).stream().filter(shown::contains).toList());
-        t.putIntArray("Depots", depots(p, Voyage.town(p).orElse(null)).stream().filter(shown::contains).toList());
+        trip.map(CrossingRules.Trip::depot).filter(shown::contains).ifPresent(a -> t.putInt("Depot", a));
         return t;
     }
 
@@ -94,8 +94,8 @@ public final class CrossingBoard {
 
     /** A board for the made-up map of the screenshots: two allies, a fair ship, at war, and a tank that runs dry on the way. */
     static CompoundTag dev(Galaxy g, Star from) {
-        Optional<CrossingRules.Trip> trip = CrossingRules.trip(g, from, (int) DriveRange.of(4), 4, 4, 10, Set.of(), a -> g.star(a).filter(g::gloam).isPresent());
-        CompoundTag t = write(CrossingRules.board(VoyageGuide.Rift.FITTED, 0, 0, trip, Set.of(), List.of("the Vashti", "the Korrund"),
+        Optional<CrossingRules.Trip> trip = CrossingRules.trip(g, from, (int) DriveRange.of(4), 4, 4, 10, Set.of(), CrossingRules.Depots.NONE, a -> g.star(a).filter(g::gloam).isPresent());
+        CompoundTag t = write(CrossingRules.board(VoyageGuide.Rift.FITTED, 0, 0, trip, List.of("the Vashti", "the Korrund"),
                 new CrossingRules.Fighter(60, 40, List.of(), dev.primordia.core.voyage.ship.ShipClass.B, false, true, true, false), CrossingRules.Gloam.WAR, new CrossingRules.Foes(0, 2, FleetRules.INTERCEPTORS, 6, 0)));
         trip.flatMap(way -> way.station(a -> !g.gloam(g.star(a).orElseThrow()))).ifPresent(a -> t.putInt("Station", a));
         t.putIntArray("Route", trip.map(CrossingRules.Trip::stars).orElse(List.of()));
@@ -116,7 +116,7 @@ public final class CrossingBoard {
         CrossingRules.Gloam gloam = kilnLit ? CrossingRules.Gloam.GONE : gloam(p, town);
         VoyageGuide.Rift rift = Voyage.rift(p);
         int need = rift == VoyageGuide.Rift.AT_WAR ? DriveLicences.lastStars(g.size()) : DriveLicences.RIFT.stars();
-        return CrossingRules.board(rift, Deeds.count(p, dev.primordia.api.event.DeedEvent.STAR_CHARTED), need, trip, depots(p, town), allies, fighter(ship, r),
+        return CrossingRules.board(rift, Deeds.count(p, dev.primordia.api.event.DeedEvent.STAR_CHARTED), need, trip, allies, fighter(ship, r),
                 gloam, foes(p, g, trip.map(CrossingRules.Trip::stars).orElse(List.of())));
     }
 
@@ -138,9 +138,8 @@ public final class CrossingBoard {
     static Optional<CrossingRules.Trip> trip(ServerPlayer p, ShipRecord r) {
         ShipStats s = r.stats();
         Town town = Voyage.town(p).orElse(null);
-        Set<Integer> stops = colonies(p, town);
-        stops.addAll(depots(p, town));
-        return CrossingRules.trip(Galaxies.galaxy(p.server), Galaxies.at(p), s.reach(), s.ring(), s.tank(), s.powerMade(), stops, barren(p, town));
+        Set<Integer> colonies = colonies(p, town);
+        return CrossingRules.trip(Galaxies.galaxy(p.server), Galaxies.at(p), s.reach(), s.ring(), s.tank(), s.powerMade(), colonies, depots(p, r, town, colonies), barren(p, town));
     }
 
     /** The way a pilot came to the Kiln, home first and the Kiln's star last, as far as their map can tell: the way their ship would take. */
@@ -148,7 +147,7 @@ public final class CrossingBoard {
         Galaxy g = Galaxies.galaxy(p.server).core();
         List<Star> out = new ArrayList<>(List.of(g.home()));
         Voyage.Data.get(p.server).ship(p.getUUID()).map(ShipRecord::stats)
-                .flatMap(s -> CrossingRules.trip(g, g.home(), s.reach(), s.ring(), s.tank(), s.powerMade(), colonies(p, Voyage.town(p).orElse(null)), a -> false))
+                .flatMap(s -> CrossingRules.trip(g, g.home(), s.reach(), s.ring(), s.tank(), s.powerMade(), colonies(p, Voyage.town(p).orElse(null)), CrossingRules.Depots.NONE, a -> false))
                 .ifPresentOrElse(t -> t.stars().forEach(a -> g.star(a).ifPresent(out::add)), () -> out.add(g.centre()));
         return out;
     }
@@ -162,9 +161,21 @@ public final class CrossingBoard {
         return out;
     }
 
-    /** The stars where a Depot of the town or an ally fills and mends its ships. None yet: Depots are not in the game, and this is where the board asks for them. */
-    private static Set<Integer> depots(ServerPlayer p, Town town) {
-        return Set.of();
+    /** The stars where a Depot of the town, or of an allied one, would serve this ship if it came there today. */
+    private static CrossingRules.Depots depots(ServerPlayer p, ShipRecord r, Town town, Set<Integer> colonies) {
+        if (town == null || !Deep.on() || Depots.served(p.server, r.owner())) return CrossingRules.Depots.NONE;
+        Set<Integer> own = new TreeSet<>(), lent = new TreeSet<>(), stars = new TreeSet<>();
+        for (Outpost o : Voyage.Data.get(p.server).allOutposts()) if (o.has(dev.primordia.core.civ.TownBuilding.DEPOT)) Sicknesses.star(p.server, o.planet()).ifPresent(s -> stars.add(s.address()));
+        for (int a : stars) Depots.atStar(p.server, a, town.id()).ifPresent(o -> {
+            if (o.town().equals(town.id())) own.add(a);
+            else if (!colonies.contains(a)) lent.add(a);
+        });
+        return new CrossingRules.Depots(own, lent);
+    }
+
+    public static CrossingRules.Depots forTestsDepots(ServerPlayer p) {
+        Town town = Voyage.town(p).orElse(null);
+        return depots(p, Voyage.flown(p).orElseThrow(), town, colonies(p, town));
     }
 
     /** What the Gloam are to a town. Looking makes nobody meet them: until they do, it is war. */
