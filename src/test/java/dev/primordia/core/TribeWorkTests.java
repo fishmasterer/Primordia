@@ -67,6 +67,7 @@ public final class TribeWorkTests {
     static void drums() {
         check("a drum by the Totem keeps the line before the Totem, one at the gate stands outside it, none stands far out",
                 DrumRules.out(3) == DrumRules.NEAR && DrumRules.out(10) == 12 && DrumRules.out(40) == DrumRules.FAR);
+        check("a drum calls everyone until it is set, then 3, 5 or 8, and round again", DrumRules.crew(0) == 0 && DrumRules.crew(1) == 3 && DrumRules.crew(3) == 8 && DrumRules.crew(DrumRules.SETTINGS) == 0);
         check("raiders before the line keep it there", !DrumRules.slipped(new double[] {20, 25}, new double[] {8, 13}, 12));
         check("one who struggles with the line hasn't slipped past it", !DrumRules.slipped(new double[] {10}, new double[] {3}, 12));
         check("one who is nearer the food than the line is brings it back, whoever else is there", DrumRules.slipped(new double[] {20, 11}, new double[] {8, 12}, 12));

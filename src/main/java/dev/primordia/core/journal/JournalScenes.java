@@ -208,6 +208,10 @@ public final class JournalScenes {
                     step("Wire a tripwire to it.", "Or a plate, a lever or a sculk sensor.", item("minecraft:tripwire_hook", Spot.RIGHT), item("minecraft:redstone", Spot.MID), item("primordia:alarm_drum", Spot.LEFT)),
                     step("A raider trips it.", "Your tribe runs to that drum.", kin(Spot.LEFT), item("primordia:alarm_drum", Spot.MID), wild(Spot.RIGHT)),
                     step("They go another way?", "The line goes back to the Totem.", item("primordia:totem", Spot.MID), kin(Spot.LEFT), kin(Spot.RIGHT)))),
+            new Scene("drum_crews", List.of(
+                    step("Sneak and use a drum.", "Choose everyone, 3, 5 or 8.", you(Spot.LEFT), item("primordia:alarm_drum", Spot.RIGHT)),
+                    step("Each way in has its drum.", "Guards go first, then whoever is near.", item("primordia:alarm_drum", Spot.LEFT), kin(Spot.MID), item("primordia:alarm_drum", Spot.RIGHT)),
+                    step("The others hold the Totem.", "With no raid on, they go on working.", item("primordia:totem", Spot.MID), kin(Spot.LEFT), kin(Spot.RIGHT)))),
             new Scene("camp_rooms", List.of(
                     step("Dig your camp anywhere.", "Kin walk its floors from the Totem.", kin(Spot.LEFT), item("primordia:totem", Spot.MID), item("minecraft:stone", Spot.RIGHT)),
                     step("Guard the way in.", "Raiders use your own entrance.", kin(Spot.LEFT), item("minecraft:oak_door", Spot.MID), wild(Spot.RIGHT)),

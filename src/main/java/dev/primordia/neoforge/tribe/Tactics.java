@@ -166,9 +166,31 @@ public final class Tactics {
     }
 
     /** With no raid on: those of the tribe near a drum, and its guards, stand in line there for the next moments. Their order stays Work. */
-    static void muster(ServerLevel level, Tribe t, Vec3 at, Vec3 face) {
-        List<CreatureEntity> kin = new ArrayList<>(members(level, t).stream().filter(c -> c.position().distanceTo(at) <= (guard(t, c) ? TribeWorkRules.RALLY_RANGE : dev.primordia.core.tribe.DrumRules.HEARS)).toList());
+    static void muster(ServerLevel level, Tribe t, Vec3 at, Vec3 face, java.util.Set<UUID> elsewhere) {
+        List<CreatureEntity> kin = new ArrayList<>(members(level, t).stream().filter(c -> !elsewhere.contains(c.getUUID()) && c.position().distanceTo(at) <= (guard(t, c) ? TribeWorkRules.RALLY_RANGE : dev.primordia.core.tribe.DrumRules.HEARS)).toList());
         stand(level, t, kin, at, face);
+    }
+
+    /**
+     * So many of the tribe stand in line at a drum that calls only a few: those of {@code had} who still can, then guards, then the
+     * nearest, healers last. Whoever fights already isn't taken from it. Returns who they are.
+     */
+    static java.util.Set<UUID> crew(ServerLevel level, Tribe t, Vec3 at, Vec3 face, int many, java.util.Set<UUID> had, java.util.Set<UUID> elsewhere, boolean raid) {
+        List<CreatureEntity> kin = new ArrayList<>(members(level, t).stream().filter(c -> had.contains(c.getUUID()) || !elsewhere.contains(c.getUUID()) && c.getTarget() == null
+                && c.position().distanceTo(at) <= (raid || guard(t, c) ? TribeWorkRules.RALLY_RANGE : dev.primordia.core.tribe.DrumRules.HEARS)).toList());
+        kin.sort(Comparator.comparingInt((CreatureEntity c) -> had.contains(c.getUUID()) ? 0 : healer(t, c) ? 3 : guard(t, c) ? 1 : 2).thenComparingDouble(c -> c.position().distanceToSqr(at)));
+        kin = new ArrayList<>(kin.subList(0, Math.min(many, kin.size())));
+        java.util.Set<UUID> who = new java.util.HashSet<>();
+        kin.forEach(c -> who.add(c.getUUID()));
+        stand(level, t, kin, at, face);
+        return who;
+    }
+
+    /** The way a line at {@code at} turns to a foe who isn't before it; empty when it need not. */
+    static Optional<Vec3> foeWay(ServerLevel level, Tribe t, Vec3 at, Vec3 face) {
+        LivingEntity comes = nearestFoe(level, t, at, TribeTactics.SIGHT);
+        Vec3 to = comes == null ? Vec3.ZERO : comes.position().subtract(at).multiply(1, 0, 1);
+        return to.lengthSqr() > 1 && !TribeTactics.front(face.x, face.z, to.x, to.z) ? Optional.of(to.normalize()) : Optional.empty();
     }
 
     private static boolean guard(Tribe t, CreatureEntity c) { return TribeRoles.roleOf(t, c.getUUID()).equals(Roles.GUARD); }
@@ -393,9 +415,8 @@ public final class Tactics {
         for (ServerLevel level : server.getAllLevels()) {
             if (!level.dimension().location().toString().equals(p.dim())) continue;
             if (p.post()) {
-                LivingEntity comes = nearestFoe(level, t, p.at(), TribeTactics.SIGHT);
-                Vec3 to = comes == null ? Vec3.ZERO : comes.position().subtract(p.at()).multiply(1, 0, 1);
-                if (to.lengthSqr() > 1 && !TribeTactics.front(p.face().x, p.face().z, to.x, to.z)) PLANTED.get().put(t.id(), p = new Planted(p.dim(), p.at(), to.normalize(), true, true));
+                Optional<Vec3> turn = foeWay(level, t, p.at(), p.face());
+                if (turn.isPresent()) PLANTED.get().put(t.id(), p = new Planted(p.dim(), p.at(), turn.get(), true, true));
             } else if (p.alarm()) {
                 Vec3 totem = Vec3.atBottomCenterOf(Tribes.totemPos(t));
                 LivingEntity comes = nearestFoe(level, t, totem, TribeTactics.SIGHT);
@@ -403,7 +424,7 @@ public final class Tactics {
                 if (to.lengthSqr() > 1 && !TribeTactics.front(p.face().x, p.face().z, to.x, to.z)) PLANTED.get().put(t.id(), p = before(t, to.normalize()));
             }
             Planted at = p;
-            List<CreatureEntity> kin = new ArrayList<>(members(level, t).stream().filter(c -> c.position().distanceTo(at.at()) <= TribeWorkRules.RALLY_RANGE).toList());
+            List<CreatureEntity> kin = new ArrayList<>(members(level, t).stream().filter(c -> (!at.alarm() || !DrumPosts.crewed(t.id()).contains(c.getUUID())) && c.position().distanceTo(at.at()) <= TribeWorkRules.RALLY_RANGE).toList());
             stand(level, t, kin, at.at(), at.face());
         }
     }
