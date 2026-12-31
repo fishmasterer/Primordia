@@ -6954,6 +6954,7 @@
   "primordia.msg.civ.town_raids.raid_leader": "%s raid leader",
   "primordia.msg.civ.town_raids.raider": "%s raider",
   "primordia.msg.civ.town_raids.raid_by_square": "Raid by %s: square %s%%",
+  "primordia.msg.civ.town_raids.beaten_pays": "You fought for your town: %s for its fund.",
   "primordia.msg.civ.town_raids.beat_off_raid_from": "%s beat off the raid from %s.",
   "primordia.msg.civ.town_raids.while_were_away_guards": "While you were away, %s's guards beat off a raid from %s.",
   "primordia.msg.civ.town_raids.dawn_raiders_give_up": "Dawn: the %s raiders give up and head home.",
