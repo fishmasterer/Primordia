@@ -13,7 +13,7 @@ body{margin:0;background:#fff;color:#000;font:400 18px/1.6 Lexend,Verdana,sans-s
 main{max-width:680px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 72px max(20px,env(safe-area-inset-left))}
 h1{font-size:34px;line-height:1.25;font-weight:700;margin:0 0 16px;letter-spacing:0}
 h2{font-size:24px;font-weight:700;line-height:1.3;margin:56px 0 12px;padding-top:20px;border-top:3px solid #000}
-h3{font-size:18px;font-weight:700;margin:32px 0 10px}
+h3{font-size:18px;font-weight:700;margin:32px 0 10px}details h3{margin:20px 0 0}
 p{margin:0 0 8px}
 ul{list-style:none;margin:0;padding:0}
 .name{font-weight:700;overflow-wrap:anywhere}
@@ -35,6 +35,7 @@ summary:focus-visible,button:focus-visible{outline:3px solid #000;outline-offset
 .log{margin-top:14px}
 .log li{display:grid;grid-template-columns:1fr auto;gap:0 16px;padding:8px 0;border-top:1px solid #ccc}
 .log .t{grid-column:1/3}.log .d{grid-row:1;grid-column:2;font-weight:600}
+.moments li{padding:10px 0;border-top:1px solid #ccc}.moments li:first-child{border-top:0}.when{font-size:16px}
 button{font:600 18px/1.4 Lexend,Verdana,sans-serif;background:#fff;color:#000;border:3px solid #000;border-radius:12px;padding:12px 20px;min-height:48px;cursor:pointer;margin-top:20px}
 #trouble{border:3px solid #000;border-radius:12px;padding:14px 18px;margin-bottom:24px;font-weight:600}
 [hidden]{display:none!important}
@@ -47,6 +48,8 @@ button{font:600 18px/1.4 Lexend,Verdana,sans-serif;background:#fff;color:#000;bo
 <ul class="now" id="now"></ul>
 <div id="rest" hidden>
 <h2>Players</h2><ul class="who" id="who"></ul>
+<div id="worldbox" hidden><h2>World</h2><div id="world"></div></div>
+<div id="recentbox" hidden><h2>Recent</h2><ul class="moments" id="recent"></ul></div>
 <h2>Day by day</h2><div id="days"></div>
 <button id="more" hidden>Show older days</button>
 </div>
@@ -76,12 +79,19 @@ function facts(rows) {
   for (const [k, v] of rows) { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); dl.append(d); }
   return dl;
 }
+function moments(list, parts) {
+  const ul = el('ul', 'moments');
+  for (const l of list) { const [text, when, who] = parts(l), li = el('li'); if (who) li.append(el('div', 'name', who)); li.append(el('div', '', text), el('div', 'when', when)); ul.append(li); }
+  return ul;
+}
 function draw() {
   const open = new Set([...document.querySelectorAll('details[open]')].map(d => d.dataset.who));
   const S = data.sessions, on = S.filter(s => s.to == null);
   $('head').textContent = on.length ? on.length + ' playing now' : 'Nobody is playing';
   $('now').replaceChildren(...on.map(s => {
     const li = el('li'); li.append(el('div', 'name', s.player), el('div', '', 'Joined ' + (midnight(s.from) === midnight(now()) ? '' : dayName(s.from) + ' ') + clock(s.from)), el('div', '', 'Playing for ' + long(end(s) - s.from) + (s.solo ? ', in a solo game' : '')));
+    const p = data.players.find(p => p.name === s.player);
+    if (p && p.stage) li.append(el('div', '', p.stage + (p.generation ? ', generation ' + p.generation : '')));
     return li;
   }));
   const today = midnight(now()), week = new Date(today); week.setDate(week.getDate() - 6);
@@ -89,18 +99,25 @@ function draw() {
     .map(p => ({...p, total: sum(p.mine, s => end(s) - s.from), seen: Math.max(...p.mine.map(end))})).sort((a, b) => b.total - a.total);
   $('who').replaceChildren(...people.map(p => {
     const li = el('li'), playing = p.mine.some(s => s.to == null);
-    li.append(el('div', 'name', p.name), facts([
+    li.append(el('div', 'name', p.name), facts([...p.main || [],
       ['Last online', playing ? 'Now' : dayName(p.seen) + ', ' + clock(p.seen)],
       ['Today', long0(sum(p.mine, s => within(s, today, now())))],
-      ['Last 7 days', long0(sum(p.mine, s => within(s, +week, now())))],
+      ['Last 7 days', long0(sum(p.mine, s => within(s, +week, now())))]]));
+    const more = [
       ['All time', long(p.total)],
-      ['Visits', p.mine.length]]));
-    if (p.stats && p.stats.length) {
+      ['Visits', p.mine.length], ...p.more || []];
+    {
       const d = el('details'); d.dataset.who = p.name; d.open = open.has(p.name);
-      d.append(el('summary', '', 'More about ' + p.name), facts(p.stats)); li.append(d);
+      d.append(el('summary', '', 'More about ' + p.name), facts(more));
+      if (p.story && p.story.length) d.append(el('h3', '', 'Latest in the Journal'), moments(p.story, l => [l.text, 'World day ' + l.day])); li.append(d);
     }
     return li;
   }));
+  const w = data.world;
+  $('worldbox').hidden = !w;
+  if (w) $('world').replaceChildren(facts([...w.facts, ...w.backup ? [['Last backup', dayName(w.backup) + ', ' + clock(w.backup)]] : []]));
+  $('recentbox').hidden = !(data.recent && data.recent.length);
+  $('recent').replaceChildren(...moments(data.recent || [], l => [l.text, dayName(l.at) + ', ' + clock(l.at), l.player]).children);
   const days = new Map();
   for (const s of S) for (let d = midnight(s.from); d <= end(s); d = nextDay(d)) {
     if (within(s, d, nextDay(d)) || d === midnight(s.from)) { if (!days.has(d)) days.set(d, []); days.get(d).push(s); }
@@ -139,7 +156,7 @@ async function load() {
     const r = await fetch('/players/data', {cache: 'no-store'});
     if (!r.ok) throw r.status;
     data = await r.json(); skew = data.now - Date.now(); got = Date.now();
-    $('trouble').hidden = true; const key = JSON.stringify([data.sessions, data.players, Math.floor(now() / 6e4)]);
+    $('trouble').hidden = true; const key = JSON.stringify([data.sessions, data.players, data.world, data.recent, Math.floor(now() / 6e4)]);
     if (key !== last) { last = key; draw(); }
   } catch (e) {
     $('trouble').textContent = e === 404 ? 'This device can no longer open this page.' : got ? "Can't reach the Mac. This was true at " + clock(got) + '.' : "Can't reach the Mac. Trying again.";
