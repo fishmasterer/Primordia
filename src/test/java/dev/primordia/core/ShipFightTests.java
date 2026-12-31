@@ -130,6 +130,8 @@ public final class ShipFightTests {
         int n = 0;
         while (s.bomb("a", town, 1, n) == StarWar.Hit.HURT) n++;
         check("a town gives up at its last bomb", n + 1 == StarWar.bombs(town, 1) && s.flag().equals("a"));
+        check("a won star pays half for three days, or until four soldiers are there", StarWar.unrest(0, 0) == 3 && StarWar.unrest(2, 3) == 1 && StarWar.unrest(3, 0) == 0
+                && StarWar.unrest(0, 4) == 0 && StarWar.half(7) == 4 && StarWar.half(1) == 1 && StarWar.half(0) == 0);
         check("not won while the smoke is fresh", !s.won(n + StarWar.HOLD_SECONDS - 1) && s.won(n + StarWar.HOLD_SECONDS));
         check("nobody else's bombs fall on it then", s.bomb("b", town, 1, n + 1) == StarWar.Hit.ANOTHERS && s.won(n + StarWar.HOLD_SECONDS));
         check("a bomb under the flag starts the wait again", s.bomb("a", town, 1, n + 5) == StarWar.Hit.UNDER_FLAG && !s.won(n + StarWar.HOLD_SECONDS) && s.won(n + 5 + StarWar.HOLD_SECONDS));

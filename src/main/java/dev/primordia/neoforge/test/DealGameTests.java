@@ -494,6 +494,32 @@ public final class DealGameTests {
         helper.succeed();
     }
 
+    /** A colony on a made planet counts at that planet's own star, a second one there too, and between two towns the better built has it. */
+    @GameTest(template = "floor", batch = "voyage_deals", timeoutTicks = 100)
+    public static void twoTownsColoniesAtOneStar(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper), q = TestPlayers.mock(helper);
+        Town one = town(helper, p, "Firstford"), two = town(helper, q, "Nextford");
+        var server = p.server;
+        var d = dev.primordia.neoforge.voyage.Voyage.Data.get(server);
+        var g = dev.primordia.neoforge.voyage.Galaxies.galaxy(server);
+        var held = EmpireRealms.forTestsLand(server);
+        var star = g.stars().stream().filter(s -> s.role() == dev.primordia.core.galaxy.Star.Role.NONE && !g.gloam(s) && !held.containsKey(s.address()) && !s.planets().isEmpty()).findFirst().orElseThrow();
+        String planet = dev.primordia.core.galaxy.StarPlanets.id(star.address(), 0).dimension();
+        java.util.function.BiFunction<Town, Long, dev.primordia.core.voyage.Outpost> colony = (t, day) -> dev.primordia.core.voyage.Outpost.found(t.id(), planet, planet, 0, 64, 0, day);
+        try {
+            d.putOutpost(colony.apply(two, 7L));
+            helper.assertTrue(two.id().equals(EmpireRealms.townStars(server).get(star.address())), "Its own star, from " + planet);
+            d.putOutpost(colony.apply(one, 5L));
+            helper.assertTrue(one.id().equals(EmpireRealms.townStars(server).get(star.address())), "Level on the rest, whoever founded first has it");
+            var house = new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, null, java.util.UUID.randomUUID(), true, false, false);
+            d.putOutpost(colony.apply(two, 9L).withNumber(2).add(house));
+            helper.assertTrue(two.id().equals(EmpireRealms.townStars(server).get(star.address())), "The second colony's building counts");
+        } finally {
+            for (Town t : java.util.List.of(one, two)) for (String key : java.util.List.copyOf(d.outposts(t.id()).keySet())) d.forTestsRemoveOutpost(t.id(), key);
+        }
+        helper.succeed();
+    }
+
     /** The Gloam have one price for peace: spice given first brings it down, the town fund may pay it, and a new war starts it afresh. */
     @GameTest(template = "floor", batch = "voyage_deals", timeoutTicks = 100)
     public static void peaceWithTheGloamIsCheaperForSpiceGiven(GameTestHelper helper) {

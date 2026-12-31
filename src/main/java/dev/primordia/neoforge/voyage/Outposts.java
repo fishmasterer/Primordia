@@ -519,7 +519,14 @@ public final class Outposts {
     /** Spice a colony makes a dawn as things stand: in full at the town's best colony at its star, half at its others there. */
     static int spiceADawn(MinecraftServer server, Outpost o) {
         int own = spiceOwn(server, o);
-        return own == 0 ? 0 : Math.max(ColonyMoods.oldFloor(server, o), own);
+        if (own == 0) return 0;
+        int made = Math.max(ColonyMoods.oldFloor(server, o), own);
+        return unrest(server, o) > 0 ? dev.primordia.core.voyage.fight.StarWar.half(made) : made;
+    }
+
+    /** Dawns the colony still makes half for, as its star was just won by war ({@link StarWars#unrest}). */
+    static int unrest(MinecraftServer server, Outpost o) {
+        return StarWars.unrest(server, o.town(), StarWars.star(server, o.planet()));
     }
 
     /** The same without what an old colony keeps for a while of what it made before. */

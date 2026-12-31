@@ -229,6 +229,17 @@ public final class ColonyGameTests {
             helper.assertTrue(ColonyMoods.of(server, away) == 10, "One whose town is away stays as it is");
             ColonyMoods.forTestsSet(server, o, 50);
             int own = Outposts.forTestsSpice(server, o);
+            // Its star was just won by war: half for three days, or until four soldiers are posted there.
+            long today = dev.primordia.neoforge.clock.WorldClock.day(server);
+            dev.primordia.neoforge.voyage.StarWars.forTestsWon(server, town.id(), -1, today);
+            helper.assertTrue(Outposts.forTestsSpice(server, o) == (own + 1) / 2 && ColonyDesk.screen(p, o).getInt("Unrest") == 3, "Newly won it makes half: " + Outposts.forTestsSpice(server, o) + " of " + own);
+            var guards = new dev.primordia.core.civ.war.Roster(List.of(dev.primordia.core.civ.war.Squad.trained(UUID.randomUUID(), dev.primordia.core.civ.war.Squad.Rank.GUARD, java.util.Optional.empty(), 4,
+                    town.id(), dev.primordia.core.claim.Claimant.team(town.id()))));
+            dev.primordia.neoforge.civ.war.ColonyPosts.forTestsPut(server, o, guards, 0);
+            helper.assertTrue(Outposts.forTestsSpice(server, o) == own && ColonyDesk.screen(p, o).getInt("Unrest") == 0, "With four soldiers there it makes all of it");
+            dev.primordia.neoforge.civ.war.ColonyPosts.forTestsPut(server, o, dev.primordia.core.civ.war.Roster.NONE, 0);
+            dev.primordia.neoforge.voyage.StarWars.forTestsWon(server, town.id(), -1, today - 3);
+            helper.assertTrue(Outposts.forTestsSpice(server, o) == own, "And after three days it does anyway");
             ColonyMoods.forTestsOld(server, o, 80);
             helper.assertTrue(Outposts.forTestsSpice(server, o) == 80, "An old colony goes on as it was");
             Outposts.forTestsDawn(server, o, 1);
