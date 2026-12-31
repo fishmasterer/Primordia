@@ -893,9 +893,10 @@ public final class CreatureRig {
      * @param duty  the share of a step a foot is down
      * @param tall  the height the legs hold it at
      * @param bend  the turn its middle makes
+     * @param dive  how a pounce tips it; on wings it stays level
      * @param twice whether there are two footfalls to a step: all but a gallop and a hop
      */
-    record Stream(Flow flow, double phase, double on, double duty, double tall, double twice, boolean legs, boolean upright, double bend) {
+    record Stream(Flow flow, double phase, double on, double duty, double tall, double twice, boolean legs, boolean upright, double bend, double dive) {
         double run() { return flow.run(); }
 
         private double beat(double late) {
@@ -908,7 +909,7 @@ public final class CreatureRig {
         /** @param at from -0.5 at the tail to 0.5 at the head */
         double y(double at, double len) {
             double tail = Math.max(0, Math.min(1, -2 * at)), head = Math.max(0, Math.min(1, 2 * at));
-            double walk = flow.walk() * on, y = len * 0.5 * tail * tail * flow.rise() * 0.5 + (flow.nose() + SLIDE_NOSE * flow.slide() + 0.42 * flow.dive()) * at * len;
+            double walk = flow.walk() * on, y = len * 0.5 * tail * tail * flow.rise() * 0.5 + (flow.nose() + SLIDE_NOSE * flow.slide() + 0.42 * dive) * at * len;
             if (!legs || on <= 0) return y;
             // The tail swings wide and late; the head is held steadier than the shoulders.
             // In a walk on four legs the shoulders sink as the hips rise, for their feet come down between each other's.
@@ -933,7 +934,7 @@ public final class CreatureRig {
         }
 
         /** A gathered body is shorter, and a stretched one longer. */
-        double draw() { return legs ? 1 + 0.08 * flow.pounce() - 0.08 * on * (1 - twice) * Math.cos(2 * Math.PI * (phase - 0.93)) : 1; }
+        double draw() { return legs ? 1 + 0.08 * Math.abs(dive) - 0.08 * on * (1 - twice) * Math.cos(2 * Math.PI * (phase - 0.93)) : 1; }
     }
 
     private Stream stream(Motion m, double duty, double onGround) {
@@ -943,7 +944,7 @@ public final class CreatureRig {
             case TROT -> 1 - m.flow().gallop();
             default -> 1;
         };
-        return new Stream(m.flow(), m.cyclePhase(), m.moving() * calm * (1 - m.flow().slide()), duty, bodyHeight, twice, !plan.legs().isEmpty(), plan.legs().size() == 2, m.bend());
+        return new Stream(m.flow(), m.cyclePhase(), m.moving() * calm * (1 - m.flow().slide()), duty, bodyHeight, twice, !plan.legs().isEmpty(), plan.legs().size() == 2, m.bend(), m.flow().dive() * (1 - flight(m)));
     }
 
     record Extra(double slope, double sway, double back, double shake, double time, double fly, double glide, double flap, Stream stream) {
