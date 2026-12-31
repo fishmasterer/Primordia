@@ -302,6 +302,30 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /** One race a city: of two towns with bars of their own there, the one further along leads each bar, and the other is told once. */
+    @GameTest(template = "floor", batch = "save")
+    public static void oldBarsBecomeOneRaceACity(GameTestHelper helper) throws Exception {
+        var loader = dev.primordia.neoforge.civ.rival.RivalCityData.FACTORY.deserializer();
+        var registries = helper.getLevel().registryAccess();
+        CompoundTag old = SaveCorpus.read(SaveCorpus.root().resolve("0.45-hand-built-races/world/primordia_rival_cities.snbt"));
+        var data = loader.apply(old, registries);
+        java.util.UUID a = new java.util.UUID(0, 1L << 32), b = new java.util.UUID(0, 2L << 32);
+        java.util.UUID both = new java.util.UUID(0, 1), tie = new java.util.UUID(0, 2), held = new java.util.UUID(0, 3);
+        var bars = java.util.Map.of("a at both", data.existing(both, a).orElseThrow().bars(), "b at both", data.existing(both, b).orElseThrow().bars(),
+                "a at tie", data.existing(tie, a).orElseThrow().bars(), "b at tie", data.existing(tie, b).orElseThrow().bars(),
+                "a at held", data.existing(held, a).orElseThrow().bars(), "b at held", data.existing(held, b).orElseThrow().bars());
+        var want = java.util.Map.of("a at both", new dev.primordia.core.civ.rival.Bars(60, 0, 0), "b at both", new dev.primordia.core.civ.rival.Bars(0, 45, 0),
+                "a at tie", new dev.primordia.core.civ.rival.Bars(30, 0, 0), "b at tie", dev.primordia.core.civ.rival.Bars.NONE,
+                "a at held", dev.primordia.core.civ.rival.Bars.NONE, "b at held", new dev.primordia.core.civ.rival.Bars(0, 0, 25));
+        helper.assertTrue(bars.equals(want), "Each bar has one leader: " + bars);
+        helper.assertTrue(data.existing(held, a).orElseThrow().loyalty() == 80 && data.existing(held, a).orElseThrow().holds(), "The city it holds is as firm as it was");
+        CompoundTag saved = data.save(new CompoundTag(), registries), moved = saved.getCompound("RacesMoved");
+        helper.assertTrue(moved.getList(a.toString(), 8).size() == 1 && moved.getList(b.toString(), 8).size() == 2, "Who lost something is told of it: " + moved);
+        var again = loader.apply(saved, registries);
+        helper.assertTrue(again.race(both).equals(data.race(both)) && again.race(held).equals(data.race(held)), "And the race is saved");
+        helper.succeed();
+    }
+
     /** City prices: a city saved before them has its usual share of every good, and what versions before city stock sold there comes back. */
     @GameTest(template = "floor", batch = "save")
     public static void oldCitiesStartWithEvenPrices(GameTestHelper helper) throws Exception {

@@ -187,7 +187,7 @@ public final class VehicleTests {
     }
 
     static void preaching() {
-        check("one horn wins 0.15 a tick", near(PreachRules.strength(List.of(1), false), 0.15));
+        check("one horn wins 0.15 a minute", near(PreachRules.strength(List.of(1), false), 0.15));
         check("each more vehicle makes all of them 15% stronger", near(PreachRules.strength(List.of(1, 1), false), 0.3 * 1.15) && near(PreachRules.strength(List.of(1, 1, 1, 1), false), 0.6 * 1.45));
         check("a stage is half as strong again as a horn, and a Devout city makes either a step better", near(PreachRules.strength(List.of(2), false), 0.225) && near(PreachRules.strength(List.of(1), true), 0.225));
         check("a vehicle with no voice adds nothing, nor to the others", PreachRules.strength(List.of(0), true) == 0 && near(PreachRules.strength(List.of(1, 0), false), 0.15));
@@ -206,18 +206,29 @@ public final class VehicleTests {
         }
 
         check("a city with a temple turns more back", PreachRules.turnedBack(1) > PreachRules.turnedBack(0));
-        check("nobody preaching, they drift back, and never past none", PreachRules.after(100, 0, 1, 0, 9999) == 98 && PreachRules.after(1, 0, 1, 0, 9999) == 0);
-        check("all of them is the whole bar", PreachRules.points(2400, 24) == 100 && PreachRules.points(1200, 24) == 50 && PreachRules.points(1, 24) == 0);
-        check("what festivals won leaves less to preach for", PreachRules.room(40, 0, 100, 24) == 60 * 24 && PreachRules.room(50, 1200, 100, 24) == 2400);
+        check("nobody preaching, they drift back, and never past none", PreachRules.after(100, 0, 1, 0, 9999) == 99 && PreachRules.after(1, 0, 1, 0, 9999) == 0);
+        check("as many as still keep to their city are the whole bar", PreachRules.exact(1200, 24) == 10000 && PreachRules.exact(600, 24) == 5000 && PreachRules.exact(1, 24) == 8);
+        check("what festivals won leaves less to preach for", PreachRules.room(4000, 0, 100, 24, 0) == 60 * 12 && PreachRules.room(5000, 600, 100, 24, 0) == 1200);
+        check("somebody else's lead has to be won back first", PreachRules.room(0, 0, 100, 24, 3000) == 130 * 12);
+        boolean fills = true;
+        for (int people : new int[]{5, 12, 24, 37, 61}) for (int won = 0; won < 50 * people; won += 7) {
+            int at = Math.max(9900, PreachRules.exact(won, people));
+            fills &= at + PreachRules.exact(PreachRules.room(at, won, 100, people, 0), people) - PreachRules.exact(won, people) >= 10000;
+        }
+        check("the last of them always fill the bar", fills);
+        boolean kept = true;
+        for (int people : new int[]{5, 12, 24, 37, 61}) for (int n = 1; n <= 50 * people; n += 7) kept &= PreachRules.left(n, PreachRules.exact(n, people), people) == n;
+        check("those won over stay so while nobody wins them back", kept);
+        check("and go with the lead when somebody does", PreachRules.left(600, 2500, 24) == 300 && PreachRules.left(600, 0, 24) == 0);
         check("under a cap nobody more comes over, and nobody is thrown out", PreachRules.after(1200, 5, 1, 0, 600) == 1200);
         int swayed = 0, ticks = 0;
         double ease = PreachRules.ease(glad, RivalTrait.MERCHANT, false);
-        while (PreachRules.points(swayed, 24) < 100 && ticks < 10000) {
+        while (PreachRules.exact(swayed, 24) < 10000 && ticks < 10000) {
             swayed = PreachRules.after(swayed, PreachRules.strength(List.of(1, 1, 1, 1), false), ease, 0, 2400);
             ticks++;
         }
         double minutes = ticks * FleetTuning.now().tickSeconds() / 60.0;
-        check("four horns win a town of 24 in 4 to 15 minutes: " + minutes, minutes >= 4 && minutes <= 15);
+        check("four horns with someone playing win a town of 24 in about a day: " + minutes, minutes >= 10 && minutes <= 30);
         var a = java.util.UUID.nameUUIDFromBytes(new byte[]{1});
         var s = dev.primordia.core.civ.rival.CityStanding.fresh(a, a, 0).tallied(3, 1, "x", false).tallied(3, 2, "x", false).tallied(4, 1, "x", false);
         check("little gains share a line of the log each day", s.events().size() == 2 && s.events().get(1).amount() == 3);
@@ -226,11 +237,11 @@ public final class VehicleTests {
     static void sets() {
         check("two good calls are a star, three two and four three", PreachSets.stars(0) == 0 && PreachSets.stars(1) == 0 && PreachSets.stars(2) == 1 && PreachSets.stars(3) == 2 && PreachSets.stars(4) == 3);
         double one = PreachRules.strength(List.of(1), false);
-        check("three stars from one horn are 4.5 citizens, and none are nothing", near(PreachSets.burst(3, one, 1, 0), 4.5) && PreachSets.burst(0, one, 1, 0) == 0);
-        check("more vehicles and an easier city win more", near(PreachSets.burst(1, PreachRules.strength(List.of(1, 1), false), 1.5, 0), 1.5 * 2 * 1.15 * 1.5));
+        check("three stars from one horn are 2.25 citizens, and none are nothing", near(PreachSets.burst(3, one, 1, 0), 2.25) && PreachSets.burst(0, one, 1, 0) == 0);
+        check("more vehicles and an easier city win more", near(PreachSets.burst(1, PreachRules.strength(List.of(1, 1), false), 1.5, 0), 0.75 * 2 * 1.15 * 1.5));
         check("a day's sets are worth less each time, and never less than a quarter", near(PreachSets.share(0), 1) && near(PreachSets.share(1), 0.75) && near(PreachSets.share(2), 0.5)
                 && near(PreachSets.share(3), 0.25) && near(PreachSets.share(9), 0.25));
-        check("a set is worth five minutes of a whole vehicle's preaching", near(PreachSets.burst(3, one, 1, 0), one * 5 * 60 / FleetTuning.now().tickSeconds()));
+        check("a set is worth a quarter of an hour of a whole vehicle's preaching", near(PreachSets.burst(3, one, 1, 0), one * 15));
         check("what a set wins stops at the cap, as a tick's does", PreachRules.after(500, 4.5, 700) == 700 && PreachRules.after(800, 4.5, 700) == 800 && PreachRules.after(0, 4.5, 2400) == 450);
         check("a duel from half the bar on", !PreachSets.duel(49) && PreachSets.duel(50));
         check("a failed call there loses half a citizen, never more than there are", PreachSets.lost(1200) == 1150 && PreachSets.lost(30) == 0 && PreachSets.lost(0) == 0);
