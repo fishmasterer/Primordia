@@ -1,7 +1,10 @@
 package dev.primordia.core;
 
 import dev.primordia.core.moment.Cut;
+import dev.primordia.core.anim.GrantPoses;
+import dev.primordia.core.fx.GrantFx;
 import dev.primordia.core.moment.FallenStone;
+import dev.primordia.core.moment.GrantBeats;
 import dev.primordia.core.moment.Logo;
 import dev.primordia.core.moment.Opening;
 import dev.primordia.core.moment.Place;
@@ -36,8 +39,53 @@ public final class MomentTests {
         sleep();
         sleepShell();
         giantOnLand();
+        grants();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** An apex's move becomes a player's: a place for it in each of the four arenas, whatever the seed, and a picture for every moment. */
+    private static void grants() {
+        var lands = java.util.Map.of("mire", dev.primordia.core.arena.ArenaLand.HOLLOW, "ravager", dev.primordia.core.arena.ArenaLand.MESA,
+                "scree", dev.primordia.core.arena.ArenaLand.SLOPE, "wreck", dev.primordia.core.arena.ArenaLand.SHIP);
+        for (var e : lands.entrySet()) for (long seed : new long[]{1, 7, 20261228L}) {
+            var plan = dev.primordia.core.arena.ArenaPlan.of(e.getValue(), seed);
+            var at = plan.apex();
+            double[] cost = new double[1];
+            var stage = GrantBeats.find(new GrantBeats.Ground() {
+                @Override
+                public double top(int x, int z) {
+                    int y = plan.ground(x, z);
+                    return y == 0 ? Double.NaN : y;
+                }
+
+                @Override
+                public boolean open(double x, double y, double z) {
+                    String b = plan.block((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
+                    return b.equals("air") || b.contains("grass") && !b.contains("block") || b.contains("fern") || b.contains("flower") || b.contains("vine");
+                }
+            }, at.x(), at.z(), 0, 0, 40, GrantBeats.grown(e.getKey(), 2), cost);
+            check("a place for the " + e.getKey() + "'s scene, seed " + seed + ": " + cost[0], stage != null && cost[0] < 30);
+        }
+        var flat = new GrantBeats.Stage(10, 64, -5, 90, 1.3);
+        double[] ahead = flat.at(0, 0, 1);
+        check("a stage that faces west has its front there", Math.abs(ahead[0] - 8.7) < 1e-9 && Math.abs(ahead[2] + 5) < 1e-9);
+        check("whoever stands before it looks back east", Math.abs(Math.cos(Math.toRadians(flat.facing(new double[]{0, 5}, new double[]{0, 0}) + 90)) - 1) < 1e-9);
+        for (String body : lands.keySet()) for (boolean friend : new boolean[]{true, false}) {
+            boolean fine = true;
+            for (int players = 1; players <= 4; players++) for (double[] mark : GrantBeats.marks(players)) for (double t = 0; t <= GrantBeats.LENGTH; t += 0.05) {
+                View v = GrantBeats.view(flat, friend, mark, players, t, 0);
+                fine &= Double.isFinite(v.x() + v.y() + v.z() + v.yaw() + v.pitch()) && v.black() >= 0 && v.black() <= 1 && v.y() > 64.5;
+            }
+            for (double t = 0; t <= GrantBeats.LENGTH; t += 0.05) {
+                var p = GrantPoses.player(body, friend, t);
+                var q = friend ? GrantPoses.apex(body, t) : GrantPoses.spirit(body, t);
+                for (var c : dev.primordia.core.anim.FightPose.Ch.values()) fine &= Double.isFinite(p.get(c) + q.get(c));
+                for (int i = 0; i < GrantFx.foes(body, friend); i++) for (double n : GrantFx.foe(body, i, t)) fine &= Double.isFinite(n) && Math.abs(n) < 500;
+            }
+            check("every moment of the " + body + (friend ? " befriended" : " beaten") + " can be drawn", fine);
+        }
+        check("it starts and ends in the dark", GrantBeats.view(flat, true, new double[]{0, 4.9}, 1, 0, 0).black() > 0.99 && GrantBeats.view(flat, true, new double[]{0, 4.9}, 1, GrantBeats.LENGTH, 0).black() > 0.99);
     }
 
     private static void cuts() {

@@ -532,6 +532,8 @@ def render():
     S.update(pool.render())
     import apexes  # each apex's own voice and blows
     S.update(apexes.render())
+    import grants  # an apex's move becomes yours
+    S.update(grants.render())
     return S
 
 

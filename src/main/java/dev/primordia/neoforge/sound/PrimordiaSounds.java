@@ -591,6 +591,22 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> ROOM_BOARDS = register("room.boards");
     /** Hull groans. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ROOM_HULL = register("room.hull");
+    /** A gift is given. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_MIRE_FRIEND = register("grant.mire.friend");
+    /** A power is taken. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_MIRE_BEATEN = register("grant.mire.beaten");
+    /** A gift is given. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_RAVAGER_FRIEND = register("grant.ravager.friend");
+    /** A power is taken. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_RAVAGER_BEATEN = register("grant.ravager.beaten");
+    /** A gift is given. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_SCREE_FRIEND = register("grant.scree.friend");
+    /** A power is taken. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_SCREE_BEATEN = register("grant.scree.beaten");
+    /** A gift is given. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_WRECK_FRIEND = register("grant.wreck.friend");
+    /** A power is taken. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_WRECK_BEATEN = register("grant.wreck.beaten");
     /** Redcrag Ravager stirs. */
     public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RAVAGER_IDLE = register("apex.ravager.idle");
     /** Redcrag Ravager calls far off. */

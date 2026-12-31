@@ -92,6 +92,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Remains | The body a creature leaves: take a part from it or feed on it | corpse, carcass |
 | Old bones | The skeleton a player leaves where they died, with what they carried, for them alone to dig up | grave, gravestone, death chest |
 | Apex move | An apex's own move, learnt by dealing with it: a helpful one if you befriended it, a fighting one if you defeated it. One is **ready** at a time, and all share one rest. Yours to use once you found a tribe or become King of creatures. The eight so far: Long Tongue, Tongue Lash, Ram, Furrow, Slates, Roll, Anchor, Shell | apex power, spell, skill |
+| Granting | The scene right after an apex is defeated or befriended, where its move passes to you | cutscene, unlock |
 | Trophies | The page of every apex you have dealt with: a skull for one defeated, a garland for one befriended, and the move it taught. Opened from the Totem and from the ring of apex moves. The page and its marks only, never an item | bestiary |
 | Body piece | A part of a species you know, shown in its journal outline. Never an item | keepsake, trophy, creature-part loot |
 | Pack | Wild creatures you befriended that follow you (Creature stage) | followers, pets, minions |
