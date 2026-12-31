@@ -12,12 +12,16 @@ import dev.primordia.core.galaxy.people.CityRules;
 import dev.primordia.core.galaxy.people.PlanetPeople;
 import dev.primordia.core.planetgen.PlanetRoller;
 import dev.primordia.core.voyage.headquarters.HqKind;
+import dev.primordia.core.faction.Stance;
+import dev.primordia.core.voyage.headquarters.HqPlace;
+import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlan;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Planets;
 import dev.primordia.neoforge.voyage.headquarters.Capital;
+import dev.primordia.neoforge.voyage.headquarters.HqVisits;
 import dev.primordia.neoforge.voyage.headquarters.Stations;
 import dev.primordia.neoforge.voyage.people.Capitals;
 import dev.primordia.neoforge.voyage.people.EmpireCities;
@@ -35,6 +39,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -53,6 +58,26 @@ public final class HeadquartersGameTests {
     private static Star star(MinecraftServer server, int which) {
         return EmpireRealms.realms(server).values().stream().map(r -> Galaxies.galaxy(server).star(r.home()).orElseThrow())
                 .filter(s -> Stations.forTestsDue(server, s)).skip(which).findFirst().orElseThrow();
+    }
+
+    /** Every block of every model is one the game has, in a state it has. */
+    @GameTest(template = "floor")
+    public static void modelsAreMadeOfRealBlocks(GameTestHelper helper) {
+        java.util.Set<String> all = new java.util.TreeSet<>();
+        for (HqKind k : HqKind.values()) HqModels.plan(k, new HqModels.Dress("light_blue", 1)).blocks().forEach((x, y, z, b) -> all.add(b));
+        for (HqKind k : HqKind.values()) for (var state : dev.primordia.core.voyage.headquarters.HqState.values())
+            HqModels.plan(k, new HqModels.Dress("light_blue", 1), "lime", state, java.util.Set.of(0, 2)).blocks().forEach((x, y, z, b) -> all.add(b));
+        for (String b : all) {
+            var s = dev.primordia.neoforge.work.Building.stateOf(b);
+            helper.assertTrue(s.isPresent(), "No such block: " + b);
+            for (var named : dev.primordia.core.work.Blueprint.states(b).entrySet())
+                helper.assertTrue(s.get().getProperties().stream().anyMatch(q -> q.getName().equals(named.getKey()) && value(s.get(), q).equals(named.getValue())), "No such state: " + b);
+        }
+        helper.succeed();
+    }
+
+    private static <T extends Comparable<T>> String value(net.minecraft.world.level.block.state.BlockState s, net.minecraft.world.level.block.state.properties.Property<T> p) {
+        return p.getName(s.getValue(p));
     }
 
     /** What somebody built in space before there were stations stays, and the station stands elsewhere. */
@@ -134,6 +159,205 @@ public final class HeadquartersGameTests {
                     helper.assertTrue(Stations.of(server, star.address()).orElseThrow().at().equals(first), "The same one");
                     held.forEach(c -> deep.setChunkForced(c.x, c.z, false));
                 }).thenSucceed();
+    }
+
+    /** In a station its people are at their places, a place that isn't open to a town can't be walked into, and the leader receives who is in good Standing. */
+    @GameTest(template = "floor", batch = "headquarters_visit", timeoutTicks = 12000)
+    public static void stationReceivesGuests(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel deep = Deep.level(server);
+        Star star = star(server, 2);
+        ServerPlayer p = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        var town = dev.primordia.neoforge.civ.Towns.found(p, TownGameTests.hall(helper, p), "Guestling").orElseThrow();
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        BlockPos first = Stations.forTestsSites(server, star).get(0);
+        HqPlan.Box round = new HqPlan.Box(-90, 0, -90, 90, 0, 90).moved(first.getX(), 0, first.getZ());
+        for (int x = round.x0() >> 4; x <= round.x1() >> 4; x++) for (int z = round.z0() >> 4; z <= round.z1() >> 4; z++) deep.setChunkForced(x, z, true);
+        p.teleportTo(deep, first.getX() + 0.5, first.getY() + 100, first.getZ() + 0.5, 0, 0);
+        HqPlan[] plan = new HqPlan[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    var s = Stations.of(server, star.address());
+                    plan[0] = s.map(x -> Stations.forTestsPlan(server, x)).orElse(null);
+                    helper.assertTrue(plan[0] != null, "Waiting for the model");
+                    for (HqPlan.Spot x : plan[0].spots()) if (x.use().stands() || x.use() == HqPlan.Use.BERTH) helper.assertTrue(Stations.forTestsLaid(deep.getChunkAt(first.offset((int) Math.floor(x.x()), 0, (int) Math.floor(x.z()))), -1) != 0, "Waiting for it to be laid");
+                })
+                .thenExecute(() -> {
+                    String empire = Stations.of(server, star.address()).orElseThrow().empire();
+                    p.setGameMode(GameType.SURVIVAL);
+                    java.util.function.BiConsumer<Integer, Stance> standing = (meter, stance) -> dev.primordia.neoforge.faction.Relations.restore(server, dev.primordia.core.faction.Side.town(town.id()),
+                            dev.primordia.core.voyage.Empire.side(empire), new dev.primordia.core.faction.Relation(meter, stance, 0, 0, 0));
+                    java.util.function.Function<HqPlan.Spot, Vec3> in = s -> new Vec3(first.getX() + s.x(), first.getY() + s.y(), first.getZ() + s.z());
+                    java.util.function.Function<HqPlace, Vec3> at = place -> in.apply(plan[0].all(place == HqPlace.SEAT ? HqPlan.Use.LEADER : HqPlan.Use.KEEPER)
+                            .filter(s -> plan[0].placeAt(s.x(), s.y(), s.z()).orElse(null) == place).findFirst().orElseThrow());
+                    // Whether somebody who steps to a place from the dock is still there afterwards.
+                    java.util.function.Predicate<HqPlace> gets = place -> {
+                        var dock = at.apply(HqPlace.DOCK);
+                        p.teleportTo(dock.x, dock.y, dock.z);
+                        HqVisits.forTestsWalk(p);
+                        var to = at.apply(place);
+                        p.teleportTo(to.x, to.y, to.z);
+                        HqVisits.forTestsWalk(p);
+                        return p.position().distanceTo(to) < 0.5;
+                    };
+                    standing.accept(-5, Stance.NEUTRAL);
+                    helper.assertTrue(gets.test(HqPlace.EXCHANGE) && !gets.test(HqPlace.SEAT) && !gets.test(HqPlace.YARD), "Below 0 the Exchange is open, and no more");
+                    standing.accept(0, Stance.NEUTRAL);
+                    helper.assertTrue(gets.test(HqPlace.ROW) && !gets.test(HqPlace.OWN), "From 0 the Row too, but not their own place");
+                    helper.assertTrue(gets.test(HqPlace.SEAT), "And the leader's hall");
+                    var leader = HqVisits.forTestsShown(p, HqPlan.Use.LEADER);
+                    helper.assertTrue(leader != null && leader.distanceToSqr(at.apply(HqPlace.SEAT)) < 1, "The leader is there");
+                    helper.assertTrue(!HqVisits.received(server, town.id(), empire), "They are strangers yet");
+                    helper.assertTrue(p.interactOn(leader, net.minecraft.world.InteractionHand.MAIN_HAND).consumesAction(), "The leader is spoken to");
+                    helper.assertTrue(HqVisits.forTestsReceivedNow(server, town.id(), empire), "And has received the town");
+                    var d = dev.primordia.neoforge.voyage.EmpireRealms.Data.get(server);
+                    helper.assertTrue(d.contact(town.id(), empire).isPresent(), "Which has met the empire now");
+                    // A commission is taken from the leader, done on the board, and paid by the leader.
+                    var hq = dev.primordia.neoforge.voyage.headquarters.HeadquartersData.get(server);
+                    standing.accept(0, Stance.NEUTRAL);
+                    dev.primordia.neoforge.voyage.Jobs.forTestsPut(server, town.id(), empire, List.of());
+                    helper.assertTrue(dev.primordia.neoforge.voyage.Commissions.forTestsInPerson(server, town.id(), empire), "This empire asks in person");
+                    helper.assertTrue(dev.primordia.neoforge.voyage.Jobs.forTestsOpen(server, town.id(), empire).stream().allMatch(j -> j.chain().isEmpty()), "So its board has none by itself");
+                    dev.primordia.neoforge.voyage.Commissions.forTestsTake(p, leader);
+                    helper.assertTrue(dev.primordia.neoforge.voyage.Commissions.forTestsOn(server, town.id(), empire).isEmpty(), "None below 20 Standing");
+                    standing.accept(30, Stance.NEUTRAL);
+                    dev.primordia.neoforge.voyage.Galaxies.galaxy(server).stars().stream().filter(x -> x.role() != Star.Role.CENTRE && x.address() != star.address())
+                            .limit(4).forEach(x -> dev.primordia.neoforge.voyage.Galaxies.chartStar(p, List.of(), x)); // somewhere to take the builder
+                    hq.owe(town.id(), empire, "");
+                    hq.paid(town.id(), empire, null); // one done, so that the second is next: its steps can always be asked
+                    dev.primordia.neoforge.voyage.Commissions.forTestsTake(p, leader);
+                    helper.assertTrue(dev.primordia.neoforge.voyage.Commissions.forTestsOn(server, town.id(), empire).equals("primordia:builder_new_yard#0"), "Taken: " + dev.primordia.neoforge.voyage.Commissions.forTestsOn(server, town.id(), empire));
+                    helper.assertTrue(dev.primordia.neoforge.voyage.Jobs.forTestsOpen(server, town.id(), empire).size() == 3, "In place of another job, not beside three");
+                    for (int step = 0; step < 3; step++) {
+                        helper.assertTrue(dev.primordia.neoforge.voyage.Commissions.forTestsOn(server, town.id(), empire).endsWith("#" + step), "Step " + step + " is next");
+                        helper.assertTrue(dev.primordia.neoforge.voyage.Commissions.forTestsHandIn(p, town.id(), empire), "And handed in");
+                    }
+                    helper.assertTrue(hq.owed(town.id(), empire).isPresent() && hq.commissions(town.id(), empire) == 1, "Done, and not paid yet");
+                    int had = dev.primordia.neoforge.money.Money.balance(p);
+                    p.interactOn(leader, net.minecraft.world.InteractionHand.MAIN_HAND);
+                    helper.assertTrue(hq.owed(town.id(), empire).isEmpty() && dev.primordia.neoforge.money.Money.balance(p) - had >= 4_500, "The leader pays");
+                    helper.assertTrue(hq.commissions(town.id(), empire) == 2 && java.util.Arrays.stream(dev.primordia.core.voyage.headquarters.CommissionRules.Bar.values()).mapToInt(x -> hq.bar(town.id(), empire, x)).sum() == 25, "And it counts for the empire's home");
+                    standing.accept(90, Stance.WAR);
+                    helper.assertTrue(java.util.Arrays.stream(HqPlace.values()).noneMatch(x -> HqVisits.open(p, empire, x)), "At war nothing is open");
+                    Vec3 outside = Vec3.atBottomCenterOf(first.above(85));
+                    p.teleportTo(outside.x, outside.y, outside.z);
+                    HqVisits.forTestsWalk(p);
+                    p.teleportTo(at.apply(HqPlace.DOCK).x, at.apply(HqPlace.DOCK).y, at.apply(HqPlace.DOCK).z);
+                    HqVisits.forTestsWalk(p);
+                    helper.assertTrue(p.position().distanceTo(outside) < 0.5, "Nor by one long step from outside: " + p.position());
+                    standing.accept(70, Stance.ALLIED);
+                    helper.assertTrue(gets.test(HqPlace.OWN), "To an ally everything is");
+                    // A ship docks at a berth, unless at war, and its hatch leads onto the Dock.
+                    HqPlan.Spot berth = plan[0].all(HqPlan.Use.BERTH).findFirst().orElseThrow();
+                    double way = Math.toRadians(berth.yaw());
+                    Vec3 off = in.apply(berth).add(-Math.sin(way) * 14, 0, Math.cos(way) * 14);
+                    p.teleportTo(off.x, off.y, off.z);
+                    var ship = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, deep, BlockPos.containing(off), InteriorGameTests.collared().withName("Heron"));
+                    try {
+                        helper.assertTrue(p.startRiding(ship, true), "At the helm");
+                        standing.accept(0, Stance.WAR);
+                        dev.primordia.neoforge.voyage.Docking.press(p);
+                        helper.assertTrue(ship.docked() == 0, "Not at war");
+                        standing.accept(0, Stance.NEUTRAL);
+                        dev.primordia.neoforge.voyage.Docking.press(p);
+                        helper.assertTrue(ship.docked() != 0, "Docked at the berth");
+                        dev.primordia.neoforge.voyage.Docking.forTestsArrive(server);
+                        Vec3 collar = ship.collar().orElseThrow()[0];
+                        helper.assertTrue(plan[0].all(HqPlan.Use.BERTH).anyMatch(b -> collar.distanceTo(in.apply(b).add(0, 1.3, 0)) < 1), "Its collar is at the nearest one's doorway: " + collar);
+                        // Its hold is sold out at the Exchange, and an ally's ship is filled there.
+                        var salt = dev.primordia.core.voyage.Spice.MOONSALT;
+                        TestCargo.load(p, dev.primordia.neoforge.voyage.Empires.item(salt), 8);
+                        p.stopRiding();
+                        Vec3 stall = at.apply(HqPlace.EXCHANGE);
+                        p.teleportTo(stall.x, stall.y, stall.z);
+                        HqVisits.forTestsShown(p, HqPlan.Use.KEEPER);
+                        var keeper = deep.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, p.getBoundingBox().inflate(1.5)).get(0);
+                        int purse = dev.primordia.neoforge.money.Money.balance(p);
+                        dev.primordia.neoforge.voyage.HqMarket.forTestsSell(p, keeper, salt);
+                        int two = dev.primordia.core.voyage.headquarters.ExchangeRules.pays(salt.base, 0, 2);
+                        helper.assertTrue(dev.primordia.neoforge.voyage.Cargo.count(ship, dev.primordia.neoforge.voyage.Empires.item(salt)) == 0 && dev.primordia.neoforge.money.Money.balance(p) - purse >= two, "Both lots sold at their worth");
+                        standing.accept(70, Stance.ALLIED);
+                        helper.assertTrue(HqVisits.port(deep, ship).filter(empire::equals).isPresent(), "The ship lies at their headquarters");
+                        // On the Row an envoy is a first meeting, and an ally opens an Embassy, with its own envoy in it.
+                        Vec3 door = in.apply(plan[0].all(HqPlan.Use.ENVOY).findFirst().orElseThrow()), host = at.apply(HqPlace.ROW), room = in.apply(plan[0].all(HqPlan.Use.EMBASSY).findFirst().orElseThrow());
+                        p.teleportTo(host.x, host.y, host.z);
+                        HqVisits.forTestsShown(p, HqPlan.Use.ENVOY);
+                        java.util.function.Function<Vec3, List<dev.primordia.neoforge.entity.CreatureEntity>> who = v -> deep.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, net.minecraft.world.phys.AABB.ofSize(v, 1.5, 3, 1.5));
+                        String other = HqVisits.envoyAt(server, empire, 0);
+                        helper.assertTrue(d.contact(town.id(), other).isEmpty() && who.apply(room).isEmpty(), "Strangers, and an empty room");
+                        p.interactOn(who.apply(door).get(0), net.minecraft.world.InteractionHand.MAIN_HAND);
+                        helper.assertTrue(d.contact(town.id(), other).isPresent(), "Met at their door");
+                        dev.primordia.neoforge.money.Money.earn(p, 5_000, dev.primordia.core.money.MoneyRules.DEBUG);
+                        dev.primordia.neoforge.voyage.EnvoysRow.forTestsPress(p, who.apply(host).get(0));
+                        helper.assertTrue(dev.primordia.neoforge.voyage.Embassies.forTestsOpen(server, town.id(), empire), "An ally's embassy is open");
+                        HqVisits.forTestsShown(p, HqPlan.Use.ENVOY);
+                        helper.assertTrue(dev.primordia.neoforge.voyage.EnvoysRow.guest(server, empire).isEmpty() || who.apply(room).size() == 1, "With the town's envoy in it");
+                        helper.assertTrue(dev.primordia.neoforge.voyage.Commissions.forTestsTable(server, empire).size() >= 2, "The war table has something on it");
+                        p.teleportTo(ship.getX(), ship.getY(), ship.getZ());
+                        helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.enter(p, ship), "Inside");
+                        dev.primordia.neoforge.voyage.Interiors.forTestsUse(p, dev.primordia.core.voyage.ship.Rooms.Piece.HATCH);
+                        helper.assertTrue(p.level() == deep && plan[0].placeAt(p.getX() - first.getX(), p.getY() - first.getY(), p.getZ() - first.getZ()).orElse(null) == HqPlace.DOCK, "Out on the Dock: " + p.position());
+                        Stations.forTestsTick(server);
+                        helper.assertTrue(Planets.sheltered(p), "Where there is air");
+                    } finally {
+                        p.stopRiding();
+                        dev.primordia.neoforge.voyage.Docking.apart(ship);
+                        ship.discard();
+                    }
+                    BlockPos o = helper.absolutePos(BlockPos.ZERO);
+                    p.teleportTo(helper.getLevel(), o.getX(), o.getY() + 2, o.getZ(), 0, 0);
+                    HqVisits.forTestsShown(p, HqPlan.Use.LEADER);
+                    helper.assertTrue(leader.isRemoved(), "Nobody is left when nobody is there");
+                    for (int x = round.x0() >> 4; x <= round.x1() >> 4; x++) for (int z = round.z0() >> 4; z <= round.z1() >> 4; z++) deep.setChunkForced(x, z, false);
+                }).thenSucceed();
+    }
+
+    /** Each kind's own place does for a town what its keeper says, and is paid once in a while. */
+    @GameTest(template = "floor", batch = "headquarters_own", timeoutTicks = 400)
+    public static void ownPlacesDoWhatTheySay(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerPlayer p = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        var town = dev.primordia.neoforge.civ.Towns.found(p, TownGameTests.hall(helper, p), "Ownling").orElseThrow();
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        List<String> known = EmpireRealms.realms(server).keySet().stream().filter(id -> dev.primordia.neoforge.voyage.Empires.get(id).filter(e -> !e.core()).isPresent()).sorted().limit(3).toList();
+        String host = known.get(0), foe = known.get(1), sore = known.get(2);
+        java.util.function.BiConsumer<String, Stance> standing = (id, stance) -> dev.primordia.neoforge.faction.Relations.restore(server, dev.primordia.core.faction.Side.town(town.id()),
+                dev.primordia.core.voyage.Empire.side(id), new dev.primordia.core.faction.Relation(stance == Stance.WAR ? -60 : 45, stance, 0, -1, 0));
+        standing.accept(host, Stance.NEUTRAL);
+        standing.accept(foe, Stance.WAR);
+        standing.accept(sore, Stance.NEUTRAL);
+        java.util.function.Function<HqKind, List<String>> has = k -> dev.primordia.neoforge.voyage.OwnPlaces.forTestsOffers(p, k, host);
+        java.util.function.BiPredicate<HqKind, String> does = (k, id) -> dev.primordia.neoforge.voyage.OwnPlaces.forTestsDo(p, k, host, id);
+
+        helper.assertTrue(has.apply(HqKind.BUILDER).size() == 6 && does.test(HqKind.BUILDER, "gloam_tank") && dev.primordia.neoforge.voyage.Voyage.found(p).contains("maker:gloam:tank")
+                && has.apply(HqKind.BUILDER).size() == 5, "The Foundry sells what no yard does, each once: " + has.apply(HqKind.BUILDER));
+
+        helper.assertTrue(has.apply(HqKind.ENVOY).equals(List.of(foe)) && does.test(HqKind.ENVOY, foe) && has.apply(HqKind.ENVOY).isEmpty(), "The Council ends the war: " + has.apply(HqKind.ENVOY));
+
+        dev.primordia.neoforge.voyage.Standing.forTestsFeel(server, town.id(), sore, dev.primordia.core.voyage.EmpireDeeds.TRIBUTE_WITHHELD, 1);
+        int before = dev.primordia.neoforge.voyage.Standing.forTestsTotal(server, town.id(), sore);
+        helper.assertTrue(has.apply(HqKind.DEVOUT).contains(sore) && !has.apply(HqKind.DEVOUT).contains(host) && does.test(HqKind.DEVOUT, sore)
+                && dev.primordia.neoforge.voyage.Standing.forTestsTotal(server, town.id(), sore) > before, "The Shrine has a grudge forgotten: " + has.apply(HqKind.DEVOUT));
+
+        helper.assertTrue(does.test(HqKind.WARLIKE, "wing") && dev.primordia.neoforge.voyage.EmpireShips.forTestsFleet(p).contains(host), "The War Hall lends a ship");
+        dev.primordia.neoforge.voyage.EmpireShips.forTestsSecond(p);
+        helper.assertTrue(dev.primordia.neoforge.voyage.EmpireShips.forTestsFleet(p).contains(host) && has.apply(HqKind.WARLIKE).isEmpty(), "Which stays without an alliance, and one is enough");
+        dev.primordia.neoforge.voyage.headquarters.HeadquartersData.get(server).hire(p.getUUID(), host, 0);
+        dev.primordia.neoforge.voyage.EmpireShips.forTestsSecond(p);
+        helper.assertTrue(!dev.primordia.neoforge.voyage.EmpireShips.forTestsFleet(p).contains(host), "Until its days are over");
+
+        helper.assertTrue(does.test(HqKind.WARDEN, "set0") && p.getInventory().countItem(net.minecraft.world.item.Items.OAK_SAPLING) == 8, "The Garden gives a set of plants");
+        helper.assertTrue(has.apply(HqKind.SCHOLAR).isEmpty() && has.apply(HqKind.MINSTREL).isEmpty(), "Without a ship there is nothing to chart for, and nobody to teach");
+        var data = dev.primordia.neoforge.voyage.Voyage.Data.get(server);
+        data.putShip(dev.primordia.core.voyage.ShipRecord.fresh(p.getUUID(), dev.primordia.core.voyage.Hull.DART));
+        helper.assertTrue(has.apply(HqKind.SCHOLAR).equals(List.of("charts")) && does.test(HqKind.SCHOLAR, "charts") && has.apply(HqKind.SCHOLAR).isEmpty(), "The Archive charts the way, once: " + has.apply(HqKind.SCHOLAR));
+        int centre = Galaxies.galaxy(server).centre().address();
+        helper.assertTrue(!Galaxies.Data.get(server).charted(town.id()).contains(centre), "But for the Kiln's own star");
+        helper.succeed();
     }
 
     // ---- cities -----------------------------------------------------------------------------------------------
@@ -221,6 +445,26 @@ public final class HeadquartersGameTests {
                     p.teleportTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 2.5);
                     PlanetPeoples.forTestsTick(server);
                     helper.assertTrue(Capitals.forTestsShown(level, city(server, level)).stream().anyMatch(m -> m.distanceToSqr(stand.getCenter()) < 4), "The leader is there");
+                    java.util.Map<HqPlace, dev.primordia.neoforge.entity.CreatureEntity> keepers = new java.util.EnumMap<>(HqPlace.class);
+                    for (HqPlace x : List.of(HqPlace.YARD, HqPlace.ROW, HqPlace.OWN, HqPlace.EXCHANGE)) { // a city is wide: they are there when somebody is near
+                        HqPlan.Spot k = plan[0].all(HqPlan.Use.KEEPER).filter(o -> plan[0].placeAt(o.x(), o.y(), o.z()).filter(x::equals).isPresent()).findFirst().orElseThrow();
+                        p.teleportTo(cap.at().getX() + k.x(), cap.at().getY() + k.y(), cap.at().getZ() + k.z() + 1);
+                        PlanetPeoples.forTestsTick(server);
+                        Capitals.forTestsShown(level, city(server, level)).stream().filter(m -> dev.primordia.neoforge.voyage.people.CityVisits.keeps(m).filter(x::equals).isPresent()).findFirst().ifPresent(m -> keepers.put(x, m));
+                    }
+                    helper.assertTrue(keepers.size() == 4, "So is who keeps the Exchange, the Yard, the Row and their own place: " + keepers.keySet());
+                    var keeper = keepers.get(HqPlace.EXCHANGE);
+                    var goods = dev.primordia.neoforge.voyage.headquarters.CapitalBlocks.goods(cap.kind());
+                    TownGameTests.chief(helper, p);
+                    dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+                    dev.primordia.neoforge.civ.Towns.found(p, TownGameTests.hall(helper, p), "Masonry").orElseThrow();
+                    p.teleportTo(level, keeper.getX(), keeper.getY(), keeper.getZ() + 1, 0, 0);
+                    dev.primordia.neoforge.money.Money.earn(p, 150, dev.primordia.core.money.MoneyRules.DEBUG);
+                    int had = dev.primordia.neoforge.money.Money.balance(p);
+                    for (int i = 0; i < 2; i++) dev.primordia.neoforge.voyage.HqMarket.forTestsBuy(p, keeper, goods.size() - 1);
+                    int bought = p.getInventory().countItem(goods.get(goods.size() - 1));
+                    helper.assertTrue(bought == 16 * Math.min(2, had / 100) && had - dev.primordia.neoforge.money.Money.balance(p) == bought / 16 * 100, "It sells the city's own blocks for what they cost: " + bought + " of " + had);
+                    p.getInventory().clearContent();
                     end(server, level, p, helper, round);
                 }).thenSucceed();
     }

@@ -63,7 +63,69 @@ The same for every rival city, early village and rival camp:
 Whoever of a city's people is nearest walks up and shoves a player at the Creature stage toward the edge (`CityShoo`). It never hurts and
 nobody follows. A city that a town holds, and a player whose team has a town, are left alone.
 
+## A creature and a free camp
+
+Rules `core/tribe/CreatureDeeds`, world side `tribe/EarlyDeeds`, tested by `CreatureDeedGameTests`. A creature is a player at the Creature
+stage whose team has no town. The tribes of a rival city are not part of this: only towns win those (`docs/villages.md`).
+
+- **Stealing.** Using a camp's barrel gives a day's food once a day a camp, if no member is within 6 blocks. If one is, the camp chases you
+  (48 blocks at most) and remembers a thief.
+- **Friends.** Win over one member a day as you would a wild creature. It stays with its tribe. After three the camp is your friend, forgives a
+  theft and feeds you at its Totem once a day. Striking one of them ends it. A friend is never one of the five wins.
+- **Hunters.** One day in three, wild hunters come for the camp while you are near (`EarlyHunters`, never saved). Strike them and see them all fall
+  for a share of food, and the first time a sample of a part that tribe has and you lack.
+
+## A creature and the carts
+
+One trade cart goes back and forth between the two villages while both sleep, by the same code as every trader (`civ/rival/RivalRoads`; the
+creature's side is `EarlyCarts`). It is there only while a player is near, and never saved. The carts of any rival civilization work the same way.
+
+- **Robbing.** A beaten cart drops a day's food for a pack and a crate of goods, once a day a civilization, and is off the road until
+  tomorrow. The first one gives a sample of a part its people have and you lack. Its guards throw spears from their seats. They knock a creature
+  flat and roll on, and never follow it.
+- **The crate** is no use to a creature, except laid at a free tribe's Totem.
+- **Defending.** One day in three, hunters come for the cart. Drive them off for some food.
+
+## What is remembered
+
+Kept for each player and people in `primordia_creature_deeds`, never on the people's own record.
+
+| What you did | What it is worth |
+| --- | --- |
+| Robbed a cart | 10 less with that civilization, to -30, when your town first meets one of its cities. It counts once for all of them, and a town's players are added up and held to 30 |
+| Kept hunters off a cart | 10 more, to +30 |
+| Were a camp's friend when your tribe takes it on | 20 more, and no raid from it for 3 days |
+| Were seen stealing | 20 less, so it is the first to raid |
+| Laid a crate at its Totem | 10 more. All of a camp's together stay within 20 either way |
+
+## A tribe for hire
+
+Rules `core/tribe/Contracts`, world side `civ/rival/TribeContracts` (world data `primordia_contracts`), tested by `TribeContractGameTests`.
+
+By day, while the chief is within 48 blocks of the Totem of a tribe of 8 or more that has no town, the nearest city within 2,400 blocks may send a
+messenger with one offer. Use the messenger to hear it. Saying no costs nothing. One offer a day, and each city rests 3 of the chief's online days
+after its own. A contract lapses after 3 days, at no cost.
+
+| Contract | What you do | Pay, besides 2 days of the tribe's meals |
+| --- | --- | --- |
+| Escort | Stay within 32 blocks of the city's trade cart for at least half its way and until it arrives. Robbers come once | 5 standing |
+| Lair | Beat a pack 120 to 220 blocks from the Totem, towards the city | An axe one tier above your best tool (stone at least, diamond at most), 5 standing |
+| Waystation | Be near it for 8,000 ticks of one night. Robbers come twice. It is put up for the contract and taken away after | 5 standing |
+| Raid | Conquer a rival tribe that serves the hirer's enemy | A veteran who joins the tribe, 10 standing |
+
+- **Who serves whom.** A rival tribe serves a city of its own species within 1,200 blocks, and is only a target while that city is at war with the
+  hirer. A new world has one civilization, so raids are offered only once a town has woken more of them.
+- **Later.** Standing is kept for each civilization, 30 at most, and an enemy of the hirer thinks half as much worse. It is added when the town the
+  tribe founds first meets a city, together with what its leader did to that civilization's carts, 30 at most in all. Each contract also puts 100
+  credits by, 500 at most, paid into the town's fund when the Hall is founded.
+- **Data for both sides.** `Contracts.Hire` names its hirer and its worker as a `Side`, so a town can hire and a free tribe can work, and it keeps its
+  price so another hirer can better it. Only cities hiring players' tribes is built.
+
 ## Try it
 
+`/primordia contract escort`, `lair`, `waystation` or `raid` brings a messenger to your Totem at once, with the work close by.
+
+
 `/primordia early tribe` puts a free tribe 40 blocks ahead, `/primordia early village` two sleeping villages with the first 90 blocks
-ahead, and `/primordia early list` says where all of them are.
+ahead, `/primordia early cart` sends a cart rolling past you, `/primordia early hunters` brings hunters for the cart or free camp near you, and
+`/primordia early list` says where all of them are.

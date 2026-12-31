@@ -7,7 +7,7 @@ If something else happens, press U, then **Broken** beside the step, then **Writ
 
 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
 
-## 0.46.0
+## 0.48.0
 
 ### Every time
 
@@ -18,80 +18,46 @@ Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it the
 - [ ] Save, quit and load again after trying the new systems.
   - **Should happen:** Nothing is lost.
 
-### Food too big, eggs and ice
+### Ambush at a drum
 
-Things in the Tide Pool that have to be opened.
+Redstone under an Alarm Drum sends the line that stands there charging, and rivals beaten at your drums try another way in.
 
-**Set it up:** A Spawnling in a pool, with a lump of food, eggs and ice in the water ahead. Only before you have a tribe.
+**Set it up:** Four kin, who grow up in a minute, a drum, two levers and redstone.
 
-- [ ] Bite the red or green lump with a click.
-  - **Should happen:** A line says it is too big for you, and it is pushed away.
-- [ ] Sprint and swim into the lump, mouth first.
-  - **Should happen:** Bits come off. After three times it falls apart, and you can eat the bits.
-- [ ] Stay within 3 blocks of the eggs for 20 seconds.
-  - **Should happen:** They hatch into two small swimmers that hurt nobody.
-- [ ] Swim against the ice and stay there for 9 seconds.
-  - **Should happen:** It gets smaller, then breaks. There is food in it, and sometimes a part.
+- [ ] Put the drum ten blocks from your Totem. Put one lever beside it, and one on the side of the block under it.
+  - **Should happen:** Nothing sounds yet.
+- [ ] Press Raid that learnt.
+  - **Should happen:** The warning says you beat them twice, and where they come from now. It gives you a minute.
+- [ ] When they are close, flip the lever beside the drum.
+  - **Should happen:** Your kin take weapons and line up there.
+- [ ] Flip the lever under it.
+  - **Should happen:** A horn sounds, the line charges, and forms up again a few seconds later.
 
-### Dances, clips and postcards
+## 0.47.0
 
-See your creature dance, and send a picture of it.
+### Every time
 
-**Set it up:** A Nest beside you, every part unlocked and 8 paper.
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
 
-- [ ] Open the editor, then Test, and press Dance.
-  - **Should happen:** Your creature dances to a tune. Try the other tunes, and three of them.
-- [ ] Press Young.
-  - **Should happen:** It is as small as when it hatches, and still dances.
-- [ ] Go back to Build and open Picture. Choose the dancing pose and press Clip.
-  - **Should happen:** It turns about once. A GIF of that is in your screenshots folder.
-- [ ] Press Postcard, then leave the editor.
-  - **Should happen:** One paper is gone and you have a map with the picture on it. It hangs in an item frame.
+### Apexes in their arenas
 
-### Companions keep up
+Fight any of the twelve apexes in its own arena, alone, with companions or with others. Nothing in it counts.
 
-Companions that follow you find you again after a sea, a glide or a death.
+**Set it up:** You in the arena of the badlands apex, with companions of yours or lent ones.
 
-**Set it up:** A level 3 Nest with creatures and the parts for sea, land and caves. Call three companions out, and add wings for the glide.
-
-- [ ] Swim or take a boat right across a sea with three companions.
-  - **Should happen:** They swim beside you, and are put beside you when you get far ahead. None goes to the Nest.
-- [ ] Glide a long way over trees with companions that have no wings, then land.
-  - **Should happen:** None shows up in a treetop on the way. About 2 seconds after you land they are beside you, unhurt.
-- [ ] Leave a following companion far away, die and respawn.
-  - **Should happen:** It comes to you within a few seconds. One told to stay doesn't.
-
-### Stalk with your companions
-
-Companions read your stalk, wait for your strike and each has a nature that fits its body.
-
-**Set it up:** A level 3 Nest and a full party that trusts you.
-
-- [ ] Find a wild herd. Crouch and look at it for a second, within 24 blocks.
-  - **Should happen:** They stop following and drop low. Those that trust you creep round to their own places. No message shows.
-- [ ] Keep low for a minute, then hit one of the herd.
-  - **Should happen:** Nobody goes in before you. The herd runs as one and turns from any of yours in its way.
-- [ ] Stalk again, then stand up for 2 seconds. Stalk once more and use the Bone Whistle.
-  - **Should happen:** Both times they get up and come back, or do what the whistle said.
-- [ ] Walk about with companions of different builds.
-  - **Should happen:** Big slow ones trail you, quick hunters run ahead, small slow ones stop to look, small quick ones keep close.
-
-### Your creatures' box
-
-The box shows your creatures whole, and friends grow parts you pick.
-
-**Set it up:** A level 3 Nest, a full party, eight creatures in the box, and one companion that can grow a part.
-
-- [ ] Open Creatures at the Nest. Tap a New card, then its star. Turn Bunch kinds off and on.
-  - **Should happen:** It stands at the left. New and starred ones stay first. Bunched kinds lie in one pile with a number.
-- [ ] Pick one in the box, press Swap in, then tap one of your party.
-  - **Should happen:** The two change places at once.
-- [ ] Close it. Groom the companion the message named with an empty hand, tap a part and press Grow this one.
-  - **Should happen:** You see its body with each part first. It has the part in the world at once.
-- [ ] Press A new friend and play on. Press it again and choose Swap.
-  - **Should happen:** A small pop-up asks at the right. After ten seconds the creature goes to the box. After Swap, the one you tap rests instead.
-- [ ] Press A wild alpha.
-  - **Should happen:** It is darker than its kind with gold markings and one big part, stands proud, and has a gold crown by its name.
+- [ ] Fight it, and leave or win.
+  - **Should happen:** You are back where you stood, with the same things, health and companions as before.
+- [ ] Switch Companions off with the button below, then press Snowy apex.
+  - **Should happen:** You face it alone.
+- [ ] Under Bosses and raids, light another player's name, then pick an apex.
+  - **Should happen:** They are asked in chat. When they join, you are brought to the arena together.
+- [ ] Go down in that fight, with the other player near.
+  - **Should happen:** They can help you up, even if you aren't on one team.
 
 ### Eggs and the land
 
@@ -157,6 +123,139 @@ A comparator reads an egg's thirds, and a part taken two generations in a row st
 - [ ] Press Hurry the egg again.
   - **Should happen:** It hatches with fur, and a message says that it can pass it on.
 
+### Drum posts
+
+Redstone at an Alarm Drum calls your tribe to that drum.
+
+**Set it up:** Four kin, who grow up in a minute, a drum, a lever and a lamp.
+
+- [ ] Put an Alarm Drum ten blocks from your Totem and a lever beside it. Give the order Work and flip the lever.
+  - **Should happen:** The drum booms. Kin near by and your guards line up before it, facing out.
+- [ ] Wait 15 seconds, then flip the lever off and on.
+  - **Should happen:** They went back to work, and a message said the drum called them for nobody. The lever does nothing yet.
+- [ ] Press Raid on you and flip the lever off and on.
+  - **Should happen:** Everyone takes a weapon and stands by that drum. A lamp beside it is lit.
+- [ ] Stay by the Totem until the raiders come from another side, or pass the line.
+  - **Should happen:** Your tribe runs back before the Totem.
+
+### Several drums
+
+Each Alarm Drum can call a few of your tribe, so several ways in are watched at once.
+
+**Set it up:** Four kin, who grow up in a minute, two drums and two levers.
+
+- [ ] Put two Alarm Drums ten blocks from your Totem, on opposite sides, each with a lever. Sneak and use one with an empty hand.
+  - **Should happen:** It says this drum now calls 3 of your tribe.
+- [ ] Give the order Work and flip that drum's lever.
+  - **Should happen:** Three come, guards first. The others go on working.
+- [ ] Set the second drum to 3 too. Press Raid on you, then flip both levers off and on.
+  - **Should happen:** Three stand at the first drum, and whoever is left at the second.
+- [ ] Watch as the raiders come.
+  - **Should happen:** Those on the far side run back before the Totem.
+
+## 0.46.0
+
+### Every time
+
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
+
+### Food too big, eggs and ice
+
+Things in the Tide Pool that have to be opened.
+
+**Set it up:** A Spawnling in a pool, with a lump of food, eggs and ice in the water ahead. Only before you have a tribe.
+
+- [ ] Bite the red or green lump with a click.
+  - **Should happen:** A line says it is too big for you, and it is pushed away.
+- [ ] Sprint and swim into the lump, mouth first.
+  - **Should happen:** Bits come off. After three times it falls apart, and you can eat the bits.
+- [ ] Stay within 3 blocks of the eggs for 20 seconds.
+  - **Should happen:** They hatch into two small swimmers that hurt nobody.
+- [ ] Swim against the ice and stay there for 9 seconds.
+  - **Should happen:** It gets smaller, then breaks. There is food in it, and sometimes a part.
+
+### Dances, clips and postcards
+
+See your creature dance, and send a picture of it.
+
+**Set it up:** A Nest beside you, every part unlocked and 8 paper.
+
+- [ ] Open the editor, then Test, and press Dance.
+  - **Should happen:** Your creature dances to a tune. Try the other tunes, and three of them.
+- [ ] Press Young.
+  - **Should happen:** It is as small as when it hatches, and still dances.
+- [ ] Go back to Build and open Picture. Choose the dancing pose and press Clip.
+  - **Should happen:** It turns about once. A GIF of that is in your screenshots folder.
+- [ ] Press Postcard, then leave the editor.
+  - **Should happen:** One paper is gone and you have a map with the picture on it. It hangs in an item frame.
+
+### Free tribes and carts
+
+Rob a free tribe or a cart as a creature, or make friends, and they remember it later.
+
+**Set it up:** A creature body, with a free tribe settling 40 blocks ahead.
+
+- [ ] Go to the camp and use its barrel with a member close by.
+  - **Should happen:** They chase you, and remember a thief.
+- [ ] Press Free tribe for another camp. Use the barrel with nobody within 6 blocks.
+  - **Should happen:** Food drops at your feet, once a day.
+- [ ] Greet a member with an empty hand and win it over.
+  - **Should happen:** It stays with its tribe. Use Next dawn twice, winning one over each day: then they are friends, and feed you at their Totem.
+- [ ] Press Hunters and strike them until they all fall.
+  - **Should happen:** The tribe thanks you with food and a part to learn from.
+- [ ] Press Cart, and beat the cart that rolls by.
+  - **Should happen:** Its guards throw spears. Food and a crate drop. Use the crate on a free tribe's Totem as a gift.
+
+### Companions keep up
+
+Companions that follow you find you again after a sea, a glide or a death.
+
+**Set it up:** A level 3 Nest with creatures and the parts for sea, land and caves. Call three companions out, and add wings for the glide.
+
+- [ ] Swim or take a boat right across a sea with three companions.
+  - **Should happen:** They swim beside you, and are put beside you when you get far ahead. None goes to the Nest.
+- [ ] Glide a long way over trees with companions that have no wings, then land.
+  - **Should happen:** None shows up in a treetop on the way. About 2 seconds after you land they are beside you, unhurt.
+- [ ] Leave a following companion far away, die and respawn.
+  - **Should happen:** It comes to you within a few seconds. One told to stay doesn't.
+
+### Stalk with your companions
+
+Companions read your stalk, wait for your strike and each has a nature that fits its body.
+
+**Set it up:** A level 3 Nest and a full party that trusts you.
+
+- [ ] Find a wild herd. Crouch and look at it for a second, within 24 blocks.
+  - **Should happen:** They stop following and drop low. Those that trust you creep round to their own places. No message shows.
+- [ ] Keep low for a minute, then hit one of the herd.
+  - **Should happen:** Nobody goes in before you. The herd runs as one and turns from any of yours in its way.
+- [ ] Stalk again, then stand up for 2 seconds. Stalk once more and use the Bone Whistle.
+  - **Should happen:** Both times they get up and come back, or do what the whistle said.
+- [ ] Walk about with companions of different builds.
+  - **Should happen:** Big slow ones trail you, quick hunters run ahead, small slow ones stop to look, small quick ones keep close.
+
+### Your creatures' box
+
+The box shows your creatures whole, and friends grow parts you pick.
+
+**Set it up:** A level 3 Nest, a full party, eight creatures in the box, and one companion that can grow a part.
+
+- [ ] Open Creatures at the Nest. Tap a New card, then its star. Turn Bunch kinds off and on.
+  - **Should happen:** It stands at the left. New and starred ones stay first. Bunched kinds lie in one pile with a number.
+- [ ] Pick one in the box, press Swap in, then tap one of your party.
+  - **Should happen:** The two change places at once.
+- [ ] Close it. Groom the companion the message named with an empty hand, tap a part and press Grow this one.
+  - **Should happen:** You see its body with each part first. It has the part in the world at once.
+- [ ] Press A new friend and play on. Press it again and choose Swap.
+  - **Should happen:** A small pop-up asks at the right. After ten seconds the creature goes to the box. After Swap, the one you tap rests instead.
+- [ ] Press A wild alpha.
+  - **Should happen:** It is darker than its kind with gold markings and one big part, stands proud, and has a gold crown by its name.
+
 ### Badges before Space
 
 Your first stages have badges of their own.
@@ -184,6 +283,23 @@ Kin fill the holes and cut the bumps of their camp, and the ground under its hut
   - **Should happen:** They leave your hole alone.
 - [ ] Place a hut on a slope and press Finish builds.
   - **Should happen:** They fill the gaps under it, then even out the ground round it.
+
+### Tribe contracts
+
+Rival cities hire your tribe before it has a town: walk a cart, clear a lair, hold a waystation or raid.
+
+**Set it up:** Your tribe by its Totem, with more kin and full food, and no town yet.
+
+- [ ] Press Lair and wait by the Totem. Use the messenger who walks up.
+  - **Should happen:** It says what the work is and what it pays.
+- [ ] Take the contract and follow the map.
+  - **Should happen:** A pack waits there. Beat it for food, an axe and Standing with that city's people.
+- [ ] Press Escort, take it, and walk within 32 blocks of the cart.
+  - **Should happen:** Robbers come once. The pay comes when the cart arrives.
+- [ ] Press Waystation, take it, go there and press Night.
+  - **Should happen:** Robbers come twice. Hold it until morning for the pay.
+- [ ] Press Raid and use the messenger.
+  - **Should happen:** It names one of your rival tribes to conquer, and a veteran joins you for it.
 
 ### Soldiers eat in place of pay
 

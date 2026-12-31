@@ -53,7 +53,8 @@ public final class CityMoments {
 
     private record Offer(long until, int takes) {}
 
-    private record Won(UUID town, UUID city, Bar way, String was) {}
+    /** @param quiet whether the end of the stage is shown instead of it */
+    private record Won(UUID town, UUID city, Bar way, String was, boolean quiet) {}
 
     private record Lost(UUID city, UUID town, UUID by, Bar way, String was) {}
 
@@ -84,7 +85,22 @@ public final class CityMoments {
         Bar way = HeldKind.byId(kind).flatMap(Bar::of).orElse(null); // one that came with its neighbours, or by charter, has no scene
         RivalCity c = RivalCityData.get(server).get(city).orElse(null);
         if (way == null || c == null || c.castle()) return;
-        STATE.get().won.add(new Won(town, city, way, level(server, c).map(l -> flies(l, c)).orElse("")));
+        STATE.get().won.add(new Won(town, city, way, level(server, c).map(l -> flies(l, c)).orElse(""), false));
+    }
+
+    /**
+     * The cities this town has won in this tick have no scene of their own, because its stage ends with them ({@link dev.primordia.neoforge.civ.Endings}).
+     * Whoever lost one still sees it fall.
+     * @return the dye each of them flew
+     */
+    public static Map<UUID, String> quiet(UUID town) {
+        Map<UUID, String> out = new HashMap<>();
+        STATE.get().won.replaceAll(w -> {
+            if (!w.town.equals(town)) return w;
+            out.put(w.city, w.was);
+            return new Won(w.town, w.city, w.way, w.was, true);
+        });
+        return out;
     }
 
     private static void tick(MinecraftServer server) {
@@ -94,7 +110,7 @@ public final class CityMoments {
         s.won.clear();
         s.lost.clear();
         if (!won.isEmpty()) {
-            won.stream().map(Won::town).distinct().forEach(t -> show(server, t, won.stream().filter(w -> w.town.equals(t)).toList()));
+            won.stream().filter(w -> !w.quiet).map(Won::town).distinct().forEach(t -> show(server, t, won.stream().filter(w -> !w.quiet && w.town.equals(t)).toList()));
         }
         for (Lost l : lost) falls(server, l, won);
         long now = WorldClock.now(server);
@@ -201,12 +217,12 @@ public final class CityMoments {
                 .map(c -> Math.hypot(p.getX() - c.x() - 0.5, p.getZ() - c.z() - 0.5)).orElse(Double.MAX_VALUE);
     }
 
-    private static float far(RivalCity c) { return Math.clamp(c.reach() + 6, 40, 70); }
+    public static float far(RivalCity c) { return Math.clamp(c.reach() + 6, 40, 70); }
 
     private static String tune(MinecraftServer server, Town t) { return Anthems.on() ? Anthems.of(server, t.id()).map(Anthem::encode).orElse("") : ""; }
 
     /** The dye a city's banners are in now. */
-    private static String flies(ServerLevel level, RivalCity c) { return c.placed() ? TownForms.kit(CityLooks.pieces(level, c).get(0)).hi() : ""; }
+    static String flies(ServerLevel level, RivalCity c) { return c.placed() ? TownForms.kit(CityLooks.pieces(level, c).get(0)).hi() : ""; }
 
     private static int rgb(String dye) {
         net.minecraft.world.item.DyeColor d = net.minecraft.world.item.DyeColor.byName(dye, null);

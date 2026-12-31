@@ -312,4 +312,203 @@ public final class TribeTacticsGameTests {
             }
         }).run();
     }
+
+    /** A drum on the field, on land that is the tribe's, with redstone dust beside it. */
+    private static BlockPos drum(Field f, int x) {
+        var server = f.level().getServer();
+        BlockPos at = f.at.offset(x, 0, 0);
+        dev.primordia.neoforge.tribe.DrumPosts.reset();
+        dev.primordia.neoforge.claim.Claims.claim(server, dev.primordia.neoforge.claim.Claims.chunk(f.level().dimension(), at),
+                new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, f.tribe.id()), 0, f.chief.getUUID());
+        f.level().setBlockAndUpdate(at, dev.primordia.neoforge.tribe.TribeTools.ALARM_DRUM.get().defaultBlockState());
+        f.level().setBlockAndUpdate(at.north(), Blocks.REDSTONE_WIRE.defaultBlockState());
+        return at;
+    }
+
+    private static void signal(Field f, BlockPos drum, boolean on) {
+        f.level().setBlockAndUpdate(drum.south(), (on ? Blocks.REDSTONE_BLOCK : Blocks.AIR).defaultBlockState());
+    }
+
+    private static boolean sounds(Field f, BlockPos drum) {
+        return f.level().getBlockState(drum).getValue(dev.primordia.neoforge.tribe.AlarmDrumBlock.POWERED);
+    }
+
+    private static void done(Field f) {
+        dev.primordia.neoforge.claim.Claims.releaseAll(f.level().getServer(), new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, f.tribe.id()));
+        dev.primordia.neoforge.tribe.DrumPosts.reset();
+        f.clear();
+    }
+
+    /** In a raid a wire calls everyone to its drum, armed; when the raiders come from the other side the line goes back before the Totem. */
+    @GameTest(template = "floor", batch = "tactics_drum_raid", timeoutTicks = 400)
+    public static void aWireCallsTheTribeToItsDrum(GameTestHelper helper) {
+        Field f = field(helper, 34, 3);
+        var server = f.level().getServer();
+        RivalTribe r = rival(f, -200, 3);
+        RivalRaids.reset();
+        BlockPos drum = drum(f, 10);
+        var raid = RivalRaids.start(server, f.tribe, r, 60);
+        signal(f, drum, true);
+        try {
+            for (CreatureEntity c : f.kin) {
+                Vec3 post = Tactics.forTestsPost(c);
+                helper.assertTrue(post != null && post.x > f.spot(10, 0).x, "In line outside the drum: " + (post == null ? "none" : post.subtract(f.spot(0, 0))));
+            }
+            helper.assertTrue(TribeRoles.work(server, f.tribe).gear().toArms() && sounds(f, drum), "They are at arms and the drum gives its signal");
+            helper.assertTrue(f.level().getBlockState(drum).getAnalogOutputSignal(f.level(), drum) == 15, "A comparator reads it");
+        } catch (RuntimeException e) {
+            done(f);
+            throw e;
+        }
+        helper.runAfterDelay(120, () -> {
+            try {
+                helper.assertTrue(raid.spawned(), "The raiders are here");
+                Vec3 post = Tactics.forTestsPost(f.kin.get(0));
+                helper.assertTrue(post != null && post.x < f.spot(0, 0).x, "The line is before the Totem again: " + (post == null ? "none" : post.subtract(f.spot(0, 0))));
+                helper.assertTrue(!sounds(f, drum) && TribeRoles.work(server, f.tribe).gear().toArms(), "The drum is quiet, and they are still at arms");
+            } finally {
+                done(f);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** With no raid on they come to look, go back to work, and don't heed that drum for a while; its own wires never set it off. */
+    @GameTest(template = "floor", batch = "tactics_drum_false", timeoutTicks = 500)
+    public static void aDrumThatCallsForNothingIsNotHeeded(GameTestHelper helper) {
+        Field f = field(helper, 16, 2);
+        var server = f.level().getServer();
+        RivalRaids.reset();
+        BlockPos drum = drum(f, 10);
+        signal(f, drum, true);
+        boolean came = f.kin.stream().allMatch(Tactics::holds), works = TribeRoles.order(server, f.tribe.id()) == TribeOrder.WORK;
+        signal(f, drum, false);
+        helper.runAfterDelay(400, () -> {
+            try {
+                helper.assertTrue(came && works, "They came, and the order is still Work");
+                helper.assertTrue(f.kin.stream().noneMatch(Tactics::holds) && !sounds(f, drum), "They have gone back and the drum is quiet");
+                signal(f, drum, true);
+                helper.assertTrue(f.kin.stream().noneMatch(Tactics::holds), "Nobody heeds it so soon");
+                TribeRoles.setOrder(server, f.tribe, TribeOrder.FOLLOW);
+                dev.primordia.neoforge.tribe.DrumPosts.reset();
+                signal(f, drum, false);
+                signal(f, drum, true);
+                helper.assertTrue(f.kin.stream().noneMatch(Tactics::holds), "The chief's order comes before a wire");
+                TribeRoles.setOrder(server, f.tribe, TribeOrder.WORK);
+                signal(f, drum, false);
+                signal(f, drum, true);
+                helper.assertTrue(f.kin.stream().allMatch(Tactics::holds), "At work they come again");
+            } finally {
+                done(f);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** Two drums that call three each: three stand at each, the rest before the Totem, and each three go back when the raid isn't theirs. */
+    @GameTest(template = "floor", batch = "tactics_drum_crews", timeoutTicks = 400)
+    public static void twoDrumsCallThreeEach(GameTestHelper helper) {
+        Field f = field(helper, 34, 8);
+        var server = f.level().getServer();
+        RivalTribe r = rival(f, -200, 3);
+        RivalRaids.reset();
+        BlockPos east = drum(f, 10), west = drum(f, -10);
+        for (BlockPos d : List.of(east, west))
+            f.level().setBlockAndUpdate(d, f.level().getBlockState(d).setValue(dev.primordia.neoforge.tribe.AlarmDrumBlock.CREW, 1));
+        try {
+            signal(f, east, true);
+            helper.assertTrue(f.kin.stream().filter(Tactics::holds).count() == 3 && TribeRoles.order(server, f.tribe.id()) == TribeOrder.WORK, "With no raid on three come and the others work");
+            signal(f, east, false);
+            dev.primordia.neoforge.tribe.DrumPosts.reset();
+            f.kin.forEach(c -> c.setTarget(null));
+            Tactics.reset();
+            f.level().setBlockAndUpdate(east, f.level().getBlockState(east).setValue(dev.primordia.neoforge.tribe.AlarmDrumBlock.POWERED, false).setValue(dev.primordia.neoforge.tribe.AlarmDrumBlock.TRIGGERED, false));
+            RivalRaids.start(server, f.tribe, r, 60);
+            signal(f, east, true);
+            signal(f, west, true);
+            helper.assertTrue(at(f, 10, 20) == 3 && at(f, -20, -10) == 3 && at(f, -9, 9) == 2, "Three, three and two: " + at(f, 10, 20) + " " + at(f, -20, -10) + " " + at(f, -9, 9));
+        } catch (RuntimeException e) {
+            done(f);
+            throw e;
+        }
+        helper.runAfterDelay(100, () -> {
+            try {
+                helper.assertTrue(at(f, 10, 20) == 0 && !sounds(f, east), "Nobody waits in the east for a raid from the west: " + at(f, 10, 20));
+            } finally {
+                done(f);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** How many of the kin are posted between these two blocks, east of the Totem. */
+    private static long at(Field f, double from, double to) {
+        return f.kin.stream().map(Tactics::forTestsPost).filter(p -> p != null && p.x - f.spot(0, 0).x >= from && p.x - f.spot(0, 0).x <= to).count();
+    }
+
+    /** Redstone under a drum sends those who stand there charging, and does nothing with nobody there. */
+    @GameTest(template = "floor", batch = "tactics_drum_ambush", timeoutTicks = 300)
+    public static void redstoneUnderADrumIsAnAmbush(GameTestHelper helper) {
+        Field f = field(helper, 26, 3);
+        RivalRaids.reset();
+        BlockPos drum = drum(f, 10);
+        Zombie foe = zombie(f, 20, 0, true);
+        f.level().setBlockAndUpdate(drum.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+        boolean early = f.kin.stream().anyMatch(Tactics::rushes) || f.kin.stream().anyMatch(Tactics::holds);
+        f.level().setBlockAndUpdate(drum.below(), Blocks.STONE.defaultBlockState());
+        signal(f, drum, true);
+        boolean stand = f.kin.stream().allMatch(Tactics::holds);
+        f.level().setBlockAndUpdate(drum.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+        try {
+            helper.assertTrue(!early, "From below it calls nobody");
+            helper.assertTrue(stand, "From the side it calls them");
+            helper.assertTrue(f.kin.stream().allMatch(Tactics::rushes) && f.kin.stream().allMatch(c -> c.getTarget() == foe), "From below it sends them charging");
+        } catch (RuntimeException e) {
+            done(f);
+            throw e;
+        }
+        helper.runAfterDelay(150, () -> {
+            try {
+                helper.assertTrue(f.kin.stream().allMatch(Tactics::holds), "They form up again");
+            } finally {
+                done(f);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A rival beaten twice at a drum comes by another way with a minute's warning, and a frightened one stops at the drum. */
+    @GameTest(template = "floor", batch = "tactics_drum_learnt", timeoutTicks = 1500)
+    public static void aRivalBeatenTwiceAtADrumComesAnotherWay(GameTestHelper helper) {
+        Field f = field(helper, 36, 3);
+        var server = f.level().getServer();
+        RivalTribe r = rival(f, -200, 3);
+        var data = RivalSavedData.get(server);
+        RivalRaids.reset();
+        BlockPos drum = drum(f, -10);
+        try {
+            for (int i = 1; i <= 2; i++) {
+                var raid = RivalRaids.start(server, f.tribe, r, 200);
+                signal(f, drum, true);
+                RivalRaids.endForTests(server, raid, RivalRaids.Outcome.DEFENDED);
+                TribeRoles.setOrder(server, f.tribe, TribeOrder.WORK);
+                dev.primordia.neoforge.tribe.TribeWorkData w = dev.primordia.neoforge.tribe.TribeWorkData.get(server);
+                w.put(w.of(f.tribe).withGear(w.of(f.tribe).gear().stoodDown()));
+                Tactics.reset();
+                dev.primordia.neoforge.tribe.DrumPosts.reset();
+                signal(f, drum, false);
+                f.level().setBlockAndUpdate(drum, dev.primordia.neoforge.tribe.TribeTools.ALARM_DRUM.get().defaultBlockState());
+                helper.assertTrue(data.beatenAtDrum(r.id()) == i, "Beaten at a drum " + i + " times: " + data.beatenAtDrum(r.id()));
+            }
+            helper.assertTrue(RivalSavedData.load(data.save(new net.minecraft.nbt.CompoundTag(), f.level().registryAccess()), f.level().registryAccess()).beatenAtDrum(r.id()) == 2, "And it is saved");
+            RivalRaids.start(server, f.tribe, r, 0);
+            var view = RivalRaids.view(server, f.tribe.id());
+            double off = Math.abs(view.bearing() - 270);
+            helper.assertTrue(view.secondsLeft() >= 59, "A minute's warning: " + view.secondsLeft());
+            helper.assertTrue(off >= 44 && off <= 91, "An eighth to a quarter round from the west: " + view.bearing());
+        } finally {
+            done(f);
+        }
+        helper.succeed();
+    }
 }

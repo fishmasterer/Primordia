@@ -89,6 +89,10 @@ public final class CityVisits {
     private CityVisits() {}
 
     static final String ROLE = "Role", CHIEF = "chief", KEEPER = "keeper", GUARD = "guard";
+    /** Those of an empire's headquarters only: who keeps its Yard, and the place only its kind has. */
+    static final String YARD = "yard", OWN = "own", ROW = "row", ENVOY = "envoy";
+    /** The empire an envoy there speaks for. */
+    static final String OF = "Of";
     static final String HUNTER = "PrimordiaCityPack", T_TEAM = "Team";
     static final String GOODS = "PrimordiaCityGoods";
     /** Talk-screen buttons. */
@@ -364,6 +368,17 @@ public final class CityVisits {
         Cities all = cities(pl.server, planet);
         if (all == null) return;
         City c = all.cities().get(found.get().index());
+        // An empire's leader at its headquarters, and an envoy or a keeper there.
+        if (roleOf(m).equals(ENVOY)) {
+            Capitals.here(pl).ifPresent(h -> dev.primordia.neoforge.voyage.EnvoysRow.envoy(pl, m.getPersistentData().getCompound(PlanetCitizens.TAG).getString(OF), h.empire()));
+            return;
+        }
+        var home = leads(m) || keeps(m).isPresent() ? Capitals.here(pl) : Optional.<dev.primordia.neoforge.voyage.headquarters.HqVisits.Here>empty();
+        if (home.isPresent()) {
+            if (leads(m)) dev.primordia.neoforge.voyage.headquarters.HqVisits.leader(pl, home.get(), m);
+            else dev.primordia.neoforge.voyage.headquarters.HqVisits.keeper(pl, home.get(), keeps(m).get(), m);
+            return;
+        }
         switch (roleOf(m)) {
             case CHIEF -> chief(pl, m, planet, all, c);
             case KEEPER -> keeper(pl, m, planet, c);
@@ -394,8 +409,35 @@ public final class CityVisits {
             case SELL_SPICE -> sellSpice(pl, planet, c, team, day);
             default -> { return true; }
         }
-        talk(pl, m);
+        if (roleOf(m).equals(KEEPER)) goods(pl, m);
+        else talk(pl, m);
         return true;
+    }
+
+    /** What a city's market keeper has of the city's own. */
+    public static void goods(ServerPlayer pl, Entity e) {
+        if (!(e instanceof CreatureEntity m) || !roleOf(m).equals(KEEPER) || !(pl.level() instanceof PlanetLevel l)) return;
+        String planet = l.dimension().location().toString();
+        Cities all = cities(pl.server, planet);
+        if (all != null) PlanetCitizens.cityOf(m).ifPresent(c -> keeper(pl, m, planet, all.cities().get(c.index())));
+    }
+
+    /** The place of an empire's headquarters that somebody keeps: its Exchange, for a city's market keeper. */
+    public static Optional<dev.primordia.core.voyage.headquarters.HqPlace> keeps(Entity e) {
+        if (!(e instanceof CreatureEntity m) || !(e.level() instanceof PlanetLevel l) || PlanetCitizens.cityOf(m).filter(c -> Capitals.of(l.dimension().location().toString(), c) != null).isEmpty()) return Optional.empty();
+        return switch (roleOf(m)) {
+            case KEEPER -> Optional.of(dev.primordia.core.voyage.headquarters.HqPlace.EXCHANGE);
+            case YARD -> Optional.of(dev.primordia.core.voyage.headquarters.HqPlace.YARD);
+            case OWN -> Optional.of(dev.primordia.core.voyage.headquarters.HqPlace.OWN);
+            case ROW -> Optional.of(dev.primordia.core.voyage.headquarters.HqPlace.ROW);
+            default -> Optional.empty();
+        };
+    }
+
+    /** Whether somebody is the chief of an empire's headquarters. */
+    public static boolean leads(Entity e) {
+        return e instanceof CreatureEntity m && roleOf(m).equals(CHIEF) && e.level() instanceof PlanetLevel l
+                && PlanetCitizens.cityOf(m).filter(c -> Capitals.of(l.dimension().location().toString(), c) != null).isPresent();
     }
 
     private static void send(ServerPlayer pl, CreatureEntity m, City c, Component title, Component said, List<Component> notes, List<CityTalkPayload.Action> acts) {
@@ -1023,9 +1065,11 @@ public final class CityVisits {
         CityDeals.Paid paid = CityDeals.tribute(p.cities().get(), online, day);
         if (paid.pay().isEmpty()) return;
         PlanetPeoples.put(server, p.withCities(paid.cities()));
+        int star = dev.primordia.neoforge.voyage.StarWars.star(server, p.planet());
         paid.pay().forEach((team, n) -> dev.primordia.core.faction.Side.parse(team)
                 .filter(s -> s.kind().equals(dev.primordia.core.faction.Side.TOWN))
-                .ifPresent(s -> Money.earnFund(server, UUID.fromString(s.id()), n, MoneyRules.FUND)));
+                .map(s -> UUID.fromString(s.id()))
+                .ifPresent(t -> Money.earnFund(server, t, dev.primordia.neoforge.voyage.StarWars.unrest(server, t, star) > 0 ? dev.primordia.core.voyage.fight.StarWar.half(n) : n, MoneyRules.FUND)));
     }
 
     // ---- rewards ----------------------------------------------------------------------------------------------

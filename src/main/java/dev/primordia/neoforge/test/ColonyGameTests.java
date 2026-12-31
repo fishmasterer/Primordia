@@ -227,6 +227,28 @@ public final class ColonyGameTests {
             ColonyMoods.forTestsSet(server, away, 10);
             Outposts.forTestsDawn(server, away, 1);
             helper.assertTrue(ColonyMoods.of(server, away) == 10, "One whose town is away stays as it is");
+            ColonyMoods.forTestsSet(server, o, 50);
+            int own = Outposts.forTestsSpice(server, o);
+            // Its star was just won by war: half for three days, or until four soldiers are posted there.
+            long today = dev.primordia.neoforge.clock.WorldClock.day(server);
+            dev.primordia.neoforge.voyage.StarWars.forTestsWon(server, town.id(), -1, today);
+            helper.assertTrue(Outposts.forTestsSpice(server, o) == (own + 1) / 2 && ColonyDesk.screen(p, o).getInt("Unrest") == 3, "Newly won it makes half: " + Outposts.forTestsSpice(server, o) + " of " + own);
+            var guards = new dev.primordia.core.civ.war.Roster(List.of(dev.primordia.core.civ.war.Squad.trained(UUID.randomUUID(), dev.primordia.core.civ.war.Squad.Rank.GUARD, java.util.Optional.empty(), 4,
+                    town.id(), dev.primordia.core.claim.Claimant.team(town.id()))));
+            dev.primordia.neoforge.civ.war.ColonyPosts.forTestsPut(server, o, guards, 0);
+            helper.assertTrue(Outposts.forTestsSpice(server, o) == own && ColonyDesk.screen(p, o).getInt("Unrest") == 0, "With four soldiers there it makes all of it");
+            dev.primordia.neoforge.civ.war.ColonyPosts.forTestsPut(server, o, dev.primordia.core.civ.war.Roster.NONE, 0);
+            dev.primordia.neoforge.voyage.StarWars.forTestsWon(server, town.id(), -1, today - 3);
+            helper.assertTrue(Outposts.forTestsSpice(server, o) == own, "And after three days it does anyway");
+            ColonyMoods.forTestsOld(server, o, 80);
+            helper.assertTrue(Outposts.forTestsSpice(server, o) == 80, "An old colony goes on as it was");
+            Outposts.forTestsDawn(server, o, 1);
+            helper.assertTrue(Outposts.forTestsSpice(server, o) == 80, "The first dawn only tells its town: " + Outposts.forTestsSpice(server, o));
+            helper.assertTrue(ColonyDesk.screen(p, o).getInt("FallsTo") == own, "Its screen says where it is going");
+            Outposts.forTestsDawn(server, o, 1);
+            helper.assertTrue(Outposts.forTestsSpice(server, o) == 72, "and loses a tenth a dawn: " + Outposts.forTestsSpice(server, o));
+            for (int i = 0; i < 10; i++) Outposts.forTestsDawn(server, o, 1);
+            helper.assertTrue(Outposts.forTestsSpice(server, o) == own, "until it makes what others do: " + Outposts.forTestsSpice(server, o) + ", " + own);
             Outposts.forTestsForget(server, town.id());
             helper.assertTrue(ColonyMoods.of(server, o) == 50, "Its mood goes with it");
         } finally {
@@ -313,6 +335,59 @@ public final class ColonyGameTests {
         } finally {
             p.teleportTo(helper.getLevel(), p.getX(), 2, p.getZ(), 0, 0);
             forget(server, recipe, own, theirs);
+        }
+        helper.succeed();
+    }
+
+    /** An old colony's Works becomes a House for nothing, once for each it had, by the leader's word alone. */
+    @GameTest(template = "floor", batch = "colonies", timeoutTicks = 200)
+    public static void anOldColonySwapsAWorksForAHouse(GameTestHelper helper) {
+        var H = dev.primordia.core.civ.TownBuilding.HOUSE;
+        var W = dev.primordia.core.civ.TownBuilding.WORKSHOP;
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe recipe = moon("swap", 48);
+        String id = recipe.id().dimension();
+        ServerLevel level = RuntimePlanets.make(server, recipe);
+        net.minecraft.server.level.ServerPlayer p = TestPlayers.mock(helper), other = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        var town = dev.primordia.neoforge.civ.Towns.found(p, TownGameTests.hall(helper, p), "Swapton").orElseThrow();
+        var towns = dev.primordia.neoforge.civ.TownSavedData.get(server);
+        BlockPos core = new BlockPos(8, 200, 8);
+        Outpost o = Outpost.found(town.id(), id, id, core.getX(), core.getY(), core.getZ(), 1);
+        Voyage.Data.get(server).putOutpost(o);
+        try {
+            for (BlockPos b : BlockPos.betweenClosed(core.offset(-32, -1, -32), core.offset(32, -1, 32))) level.setBlock(b, Blocks.DIRT.defaultBlockState(), 18);
+            level.setBlockAndUpdate(core, Outposts.OUTPOST.get().defaultBlockState());
+            for (var x : List.of(p, other)) x.teleportTo(level, core.getX() + 1.5, core.getY(), core.getZ() + 0.5, 0, 0);
+            towns.putLedger(town.id(), towns.ledger(town.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 200, 0));
+            dev.primordia.neoforge.money.Money.earn(p, 5000, dev.primordia.core.money.MoneyRules.BUILDING);
+            BlockPos plot = core.offset(14, 0, 7);
+            var order = Outposts.place(p, level, o, W, plot).orElseThrow();
+            var bp = dev.primordia.neoforge.work.Blueprints.get(order.blueprint()).orElseThrow();
+            for (var s : dev.primordia.neoforge.work.Building.steps(bp, order.turns())) if (!s.isAir())
+                dev.primordia.neoforge.work.Building.stateOf(s.block()).ifPresent(b -> level.setBlock(dev.primordia.neoforge.work.Building.posOf(order, s), b, 18));
+            Outposts.forTestsFinish(server, o);
+            Outpost now = Voyage.Data.get(server).outposts(town.id()).get(o.key());
+            var at = now.buildings().get(0).plot();
+            String key = at.minX() + "," + at.minZ();
+            helper.assertTrue(!ColonyDesk.act(p, core, "swap", key), "A new colony has no free swap");
+            ColonyMoods.forTestsOld(server, now, 80);
+            helper.assertTrue(!ColonyDesk.act(other, core, "swap", key), "It is the leader's to say");
+            helper.assertTrue(!ColonyDesk.act(p, core, "swap", "0,0"), "and only of a Works");
+            long materials = towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS), money = dev.primordia.neoforge.money.Money.balance(p);
+            helper.assertTrue(ColonyDesk.act(p, core, "swap", key), "The leader swaps it");
+            now = Voyage.Data.get(server).outposts(town.id()).get(o.key());
+            helper.assertTrue(now.buildings().size() == 1 && now.buildings().get(0).kind() == H && !now.buildings().get(0).done() && now.buildings().get(0).plot().equals(at), "A House is planned on its plot: " + now.buildings());
+            helper.assertTrue(towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == materials && dev.primordia.neoforge.money.Money.balance(p) == money, "for nothing");
+            int left = 0;
+            for (var s : dev.primordia.neoforge.work.Building.steps(bp, order.turns())) if (!s.isAir() && !level.getBlockState(dev.primordia.neoforge.work.Building.posOf(order, s)).isAir()) left++;
+            helper.assertTrue(left == 0, "The Works is down: " + left + " blocks left");
+            helper.assertTrue(dev.primordia.neoforge.work.WorkData.get(server).board().get(now.buildings().get(0).order()).filter(w -> w.status().open()).isPresent(), "and the colonists have the House to raise");
+            helper.assertTrue(ColonyDesk.screen(p, now).getInt("Swaps") == 0, "It had one Works, so one swap");
+            Outposts.forTestsForget(server, town.id());
+        } finally {
+            forget(server, recipe, o);
         }
         helper.succeed();
     }

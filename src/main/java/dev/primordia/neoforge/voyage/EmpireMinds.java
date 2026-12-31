@@ -267,7 +267,9 @@ public final class EmpireMinds {
                 Talks.callTown(server, town, id, Calls.Kind.WARNING, "", 0);
                 yield true;
             }
-            case OFFER -> { Talks.callTown(server, town, id, Calls.Kind.ALLIANCE, "", 0); yield true; }
+            case OFFER -> {
+                if (GloamPeace.at(server, town)) yield false; // nobody allies with a town at peace with the Gloam
+                Talks.callTown(server, town, id, Calls.Kind.ALLIANCE, "", 0); yield true; }
             case FRIENDLY -> { Talks.callTown(server, town, id, Calls.Kind.FRIENDLY, "", 0); yield true; }
             case DEMAND -> {
                 // Tribute is demanded once (brief H2): a war-minded empire asks a sum; any other only warns.
@@ -291,10 +293,8 @@ public final class EmpireMinds {
         if (EmpireHails.online(server, town).isEmpty() || !PrimordiaConfig.RAIDS.get() || server.getWorldData().getDifficulty() == Difficulty.PEACEFUL) return false;
         if (Empires.get(raider).filter(e -> dev.primordia.core.voyage.EmpireRules.raidsColonies(e.trait())).isEmpty()) return false;
         long today = WorldClock.day(server);
-        var g = Galaxies.galaxy(server);
         for (Outpost o : new TreeMap<>(Voyage.Data.get(server).outposts(town)).values()) {
-            Integer at = Planets.get(o.planet()).map(p -> g.role(p.starRole()).address()).orElse(null);
-            if (at == null || at != star || o.threat() >= today) continue;
+            if (EmpireRealms.planetStar(server, o.planet()).filter(s -> s.address() == star).isEmpty() || o.threat() >= today) continue;
             ColonyThreats.strike(server, o, Threats.Kind.RAID, raider);
             Empires.tell(server, town, dev.primordia.neoforge.util.Notify.Tone.DANGER, "voyage.empire.raids_colony", Empires.get(raider).map(Empire::name).orElse(""), Climates.name(o.planet()));
             return true;

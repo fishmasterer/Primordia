@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/capital/shape_ridge",
+ "textures": {
+  "side": "primordia:block/capital/keep/coping",
+  "under": "primordia:block/capital/keep/smooth"
+ }
+}

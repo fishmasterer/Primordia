@@ -180,6 +180,7 @@ public final class Voyage {
         Sicknesses.register();
         SpaceGoals.register();
         Escorts.register();
+        BountyHunts.register();
         Ferries.register();
         SickBays.register();
         WakeAboard.register();
@@ -192,6 +193,7 @@ public final class Voyage {
         Galaxies.register();
         dev.primordia.neoforge.voyage.space.Deep.register(modBus);
         dev.primordia.neoforge.voyage.headquarters.Stations.register(modBus);
+        dev.primordia.neoforge.voyage.headquarters.StationBlocks.register(modBus);
         Landings.register();
         PlanetLife.register();
         dev.primordia.neoforge.voyage.people.PlanetPeoples.register();
@@ -261,7 +263,7 @@ public final class Voyage {
     }
 
     private static void payloads(net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("3");
+        var r = e.registrar("4");
         Doorways.payloads(r);
         r.playToClient(VoyagePayloads.Chart.TYPE, VoyagePayloads.Chart.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.openChart(msg)));
@@ -433,6 +435,7 @@ public final class Voyage {
         if (!entered) Notify.bar(p, Notify.Tone.NEWS, "voyage.pad.placed", t.name());
         Decks.gift(p, level, pos);
         DockPanel.gift(p, level, pos);
+        EndingGifts.pad(p.server, t);
     }
 
     /** The pad was broken: the town has none until one is placed again. Ships stay. */
@@ -602,6 +605,7 @@ public final class Voyage {
             if (t.unlock.startsWith("rank") && dev.primordia.core.voyage.Ranks.allowsTool(rank, t.id)) out.add(t.unlock);
         java.util.function.ToIntFunction<String> tier = badge -> dev.primordia.neoforge.voyage.Deeds.tier(server, who, badge);
         out.addAll(dev.primordia.core.voyage.DriveLicences.given(driveTiers(server, who)));
+        out.addAll(Deeds.keptDrives(server, who));
         for (ShipPart t : ShipPart.of(ShipPart.Slot.BELT))
             if (t.unlock.startsWith(dev.primordia.core.voyage.ToolBadges.UNLOCK) && dev.primordia.core.voyage.ToolBadges.open(t.id, tier)) out.add(t.unlock);
         return out;
@@ -980,6 +984,13 @@ public final class Voyage {
         @Nullable
         @Override
         public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext ctx) {
+            BlockState s = placement(ctx);
+            if (s == null && ctx.getPlayer() instanceof ServerPlayer p) dev.primordia.neoforge.entity.NestBlock.resyncHeld(p);
+            return s;
+        }
+
+        @Nullable
+        private BlockState placement(net.minecraft.world.item.context.BlockPlaceContext ctx) {
             if (ctx.getPlayer() instanceof ServerPlayer p && ctx.getLevel() instanceof ServerLevel) {
                 var no = padRefusal(p, ctx.getLevel(), ctx.getClickedPos());
                 if (no.isPresent()) {

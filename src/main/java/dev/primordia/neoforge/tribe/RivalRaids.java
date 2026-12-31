@@ -7,6 +7,8 @@ import dev.primordia.core.dwell.Dwelling;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.nest.RaidRules;
 import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.tribe.RaidWays;
+import dev.primordia.core.tribe.RivalKind;
 import dev.primordia.core.tribe.RivalRaidRules;
 import dev.primordia.core.tribe.RivalRaidView;
 import dev.primordia.core.tribe.RivalRules;
@@ -78,6 +80,11 @@ public final class RivalRaids {
         Tactics.Line line;
         CreatureEntity thief;
         Vec3 round;
+        /** How far round the camp it comes from its rival's own side, radians ({@link RaidWays#turn}). */
+        double turn;
+        /** A frightened rival's raiders stand still until then, once a raid. */
+        private long stopsUntil;
+        private boolean frightened;
 
         Raid(UUID tribe, UUID rival, String name, int count, long arriveAt) {
             this.tribe = tribe;
@@ -136,6 +143,41 @@ public final class RivalRaids {
         return Optional.ofNullable(active.get().get(tribe));
     }
 
+    /** The way the raid on this tribe comes from, seen from its Totem: a vector of length 1. */
+    static Optional<Vec3> from(MinecraftServer server, Tribe t) {
+        return raidOn(t.id()).flatMap(r -> RivalSavedData.get(server).get(r.rival).map(v -> from(t, v, r)));
+    }
+
+    private static Vec3 from(Tribe t, RivalTribe rival, Raid r) {
+        double a = Math.atan2(rival.camp().z() - t.totem().z(), rival.camp().x() - t.totem().x()) + r.turn;
+        return new Vec3(Math.cos(a), 0, Math.sin(a));
+    }
+
+    /** A drum sounded at {@code pos}: a frightened rival's raiders near it stop and listen, once a raid, until they are struck. */
+    static void drumSounds(MinecraftServer server, Tribe t, Vec3 pos) {
+        Raid r = active.get().get(t.id());
+        if (r == null || r.frightened || !r.spawned() || r.raiders.stream().noneMatch(c -> c.isAlive() && c.position().distanceTo(pos) <= dev.primordia.core.tribe.DrumRules.SEES)
+                || RivalSavedData.get(server).get(r.rival).filter(v -> v.kind() == RivalKind.FRIGHTENED).isEmpty()) return;
+        r.frightened = true;
+        r.stopsUntil = WorldClock.now(server) + RaidWays.STOPS;
+        for (ServerPlayer p : TribeTools.side(server, t)) Notify.bar(p, Notify.Tone.NEWS, "tribe.rival_raids.drum_stops_them", r.name);
+    }
+
+    /** Whether they stand and listen to a drum still. */
+    private static boolean listens(Raid r, List<CreatureEntity> alive, long now) {
+        if (now >= r.stopsUntil) return false;
+        if (alive.stream().anyMatch(c -> c.getLastHurtByMob() != null && c.tickCount - c.getLastHurtByMobTimestamp() < 20)) {
+            r.stopsUntil = 0;
+            return false;
+        }
+        for (CreatureEntity c : alive) {
+            Tactics.forget(c.getUUID());
+            c.setTarget(null);
+            c.getNavigation().stop();
+        }
+        return true;
+    }
+
     /** The HUD's raid banner for a tribe. */
     public static RivalRaidView view(MinecraftServer server, UUID tribe) {
         Raid r = active.get().get(tribe);
@@ -144,8 +186,8 @@ public final class RivalRaids {
         Optional<RivalTribe> rv = RivalSavedData.get(server).get(r.rival);
         if (t.isEmpty() || rv.isEmpty()) return RivalRaidView.NONE;
         int secs = (int) Math.max(0, (r.arriveAt - WorldClock.now(server)) / 20);
-        return new RivalRaidView(true, r.name, secs, RivalRaidView.bearing(t.get().totem().x(), t.get().totem().z(),
-                rv.get().camp().x(), rv.get().camp().z()));
+        Vec3 from = from(t.get(), rv.get(), r).scale(1000);
+        return new RivalRaidView(true, r.name, secs, RivalRaidView.bearing(0, 0, (int) from.x, (int) from.z));
     }
 
     /**
@@ -172,7 +214,7 @@ public final class RivalRaids {
             rolled.get().put(t.id(), today);
             if (!RivalRaidRules.eligible(enabled, true, dist, today, data.lastRaidDay(t.id()))) continue;
             // Nether rivals never raid through a portal (Nether design: raids go one way in the first version).
-            Optional<RivalTribe> raider = RivalRaidRules.raider(data.of(t.id()).stream().filter(r -> !r.nether() && LowTribes.comes(chief.serverLevel(), t, r)).toList(),
+            Optional<RivalTribe> raider = RivalRaidRules.raider(data.of(t.id()).stream().filter(r -> !r.nether() && !EarlyDeeds.atPeace(server, r.id()) && LowTribes.comes(chief.serverLevel(), t, r)).toList(),
                     r -> Rivals.meter(server, r));
             if (raider.isEmpty() || !RivalRaidRules.rolls(chief.getRandom().nextDouble(), raider.get().personality().raidChanceScale(), level().chance(nightly))) continue;
             start(server, t, raider.get(), RivalRaidRules.WARNING_TICKS * (scouted(server, t) ? dev.primordia.core.nest.NestScouting.WARNING : 1));
@@ -199,26 +241,42 @@ public final class RivalRaids {
 
     /** Announces a raid by {@code rival} on {@code tribe}; raiders arrive after {@code warningTicks}. */
     public static Raid start(MinecraftServer server, Tribe tribe, RivalTribe rival, int warningTicks) {
+        boolean open = rival.dwelling() == Dwelling.LAND && !CampGround.covered(Tribes.levelOf(server, tribe), Tribes.totemPos(tribe));
+        double turn = open ? RaidWays.turn(rival.kind(), RivalSavedData.get(server).beatenAtDrum(rival.id()), server.overworld().getRandom().nextDouble()) : 0;
+        if (turn != 0) warningTicks = Math.max(warningTicks, RaidWays.WARNING);
         int count = Math.min(rival.members(), dev.primordia.neoforge.PrimordiaConfig.raidSizeFor(server,
                 RivalRules.raidSize(rival.members(), new java.util.Random(server.overworld().getGameTime()), Rivals.wonCount(server, tribe.id()))));
         count = Math.min(rival.members(), level().size(count) + RivalRaidRules.teamRaiders(playersHome(server, tribe)));
         Raid raid = new Raid(tribe.id(), rival.id(), rival.name(), count, WorldClock.now(server) + warningTicks);
         raid.way = TribeTactics.raid(RivalSavedData.get(server).lastRaidDay(tribe.id()) < 0, count,
-                rival.dwelling() == Dwelling.LAND && !CampGround.covered(Tribes.levelOf(server, tribe), Tribes.totemPos(tribe)), server.overworld().getRandom().nextDouble());
+                open, server.overworld().getRandom().nextDouble(), RaidWays.holds(rival.kind()));
+        raid.turn = turn;
         active.get().put(tribe.id(), raid);
         TribeTools.raidBegan(server, tribe); // a guard strikes the Alarm Drum (brief T5)
         ServerPlayer chief = server.getPlayerList().getPlayer(tribe.chief());
         if (chief != null) {
             var why = Notify.text("tribe.rival_raids.they_arrive_in");
             if (rival.dwelling() == Dwelling.WATER) why.append(". ").append(Notify.text("tribe.rival_raids.from_every_side"));
+            else if (turn != 0) why.append(". ").append(Notify.text("tribe.rival_raids.another_way", way(tribe, rival, raid)));
             else if (scouted(server, tribe)) why.append(". ").append(Notify.text(TribeRoles.folds(server, tribe.id()) ? "tribe.rival_raids.post_saw" : "nest.scout.raid",
-                    dev.primordia.neoforge.util.Where.compass(rival.camp().x() - tribe.totem().x(), rival.camp().z() - tribe.totem().z())));
+                    way(tribe, rival, raid)));
+            if (rival.dwelling() == Dwelling.LAND) switch (rival.kind()) {
+                case HUNGRY -> why.append(" ").append(Notify.text("tribe.rival_raids.manner_hungry"));
+                case PROUD -> why.append(" ").append(Notify.text("tribe.rival_raids.manner_proud"));
+                case FRIGHTENED -> why.append(" ").append(Notify.text("tribe.rival_raids.manner_frightened"));
+                default -> { }
+            }
             Notify.Toast.of("alert.raid").title("tribe.rival_raids.are_coming_raid_totem", rival.name()).detail(why).icon(dev.primordia.neoforge.Primordia.TOTEM_ITEM.get())
                     .about(SpeciesRegistry.get(server).find(rival.species()).map(x -> java.util.Collections.nCopies(Math.min(3, raid.count), x.body())).orElse(List.of()))
                     .arrives(warningTicks).alert().send(chief);
             chief.serverLevel().playSound(null, chief.blockPosition(), PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 0.8f, 1.1f);
         }
         return raid;
+    }
+
+    private static String way(Tribe t, RivalTribe rival, Raid r) {
+        Vec3 from = from(t, rival, r);
+        return dev.primordia.neoforge.util.Where.compass(from.x * 100, from.z * 100);
     }
 
     static void tickAll(MinecraftServer server) {
@@ -251,6 +309,7 @@ public final class RivalRaids {
         if (alive.isEmpty()) { end(server, r, Outcome.DEFENDED); return; }
         if (now > r.arriveAt + RivalRaidRules.GIVE_UP_TICKS) { end(server, r, Outcome.GAVE_UP); return; }
         Tribe tribe = t.get();
+        if (listens(r, alive, now)) return;
         fight(level, tribe, r, alive, centre);
         for (CreatureEntity c : alive) {
             if (c.position().distanceToSqr(centre) <= RivalRaidRules.REACH * RivalRaidRules.REACH) {
@@ -333,7 +392,7 @@ public final class RivalRaids {
         Optional<Genome> body = SpeciesRegistry.get(level.getServer()).find(rival.species()).map(s -> s.body());
         if (body.isEmpty()) return;
         var rng = level.getRandom();
-        double toward = Math.atan2(rival.camp().z() - t.totem().z(), rival.camp().x() - t.totem().x());
+        double toward = Math.atan2(rival.camp().z() - t.totem().z(), rival.camp().x() - t.totem().x()) + r.turn;
         Set<BlockPos> taken = new HashSet<>();
         BlockPos post = Tribes.totemPos(t);
         boolean swim = rival.dwelling() == Dwelling.WATER;
@@ -376,10 +435,11 @@ public final class RivalRaids {
         if (r.spawned() && !tunnel.isEmpty() && chief != null) Notify.alert(chief, "tribe.rival_raids.through_the_rock", rival.name(), dev.primordia.neoforge.util.Where.compass(tunnel.getFirst().getX() - post.getX(), tunnel.getFirst().getZ() - post.getZ()));
         Vec3 centre = Vec3.atBottomCenterOf(post);
         Vec3 out = r.raiders.stream().map(c -> c.position().subtract(centre)).reduce(Vec3.ZERO, Vec3::add).multiply(1, 0, 1).normalize();
-        Vec3 stands = KinFight.ground(level, centre.add(out.scale(TribeTactics.RAID_LINE)));
+        double before = DrumPosts.raidLine(t.id(), centre, out); // beyond the tribe's own line, if a drum called it out here
+        Vec3 stands = KinFight.ground(level, centre.add(out.scale(before)));
         // From all sides, or with a cliff or water where they would stand, they charge.
         if (r.way == TribeTactics.Raid.HOLD && r.raiders.size() >= 3 && out.lengthSqr() > 0.5 && Math.abs(stands.y - centre.y) <= 5 && level.getFluidState(BlockPos.containing(stands).below()).isEmpty()) {
-            r.line = new Tactics.Line(centre.add(out.scale(TribeTactics.RAID_LINE)), out.scale(-1), level.getServer().overworld().getGameTime());
+            r.line = new Tactics.Line(centre.add(out.scale(before)), out.scale(-1), level.getServer().overworld().getGameTime());
             r.thief = r.raiders.getLast();
             r.round = centre.add(new Vec3(-out.z, 0, out.x).scale((r.thief.getId() & 1) == 0 ? 16 : -16)).add(out.scale(-4));
         } else r.way = TribeTactics.Raid.CHARGE;
@@ -398,6 +458,10 @@ public final class RivalRaids {
 
     static void end(MinecraftServer server, Raid r, Outcome outcome) {
         r.outcome = Optional.of(outcome);
+        if (outcome != Outcome.CALLED_OFF && outcome != Outcome.SCARED_OFF) { // those say nothing about the drums
+            RivalSavedData kept = RivalSavedData.get(server);
+            kept.beatenAtDrum(r.rival, RaidWays.beaten(kept.beatenAtDrum(r.rival), outcome == Outcome.DEFENDED && DrumPosts.heldInRaid(r.tribe), r.turn != 0));
+        }
         active.get().remove(r.tribe);
         Alliances.raidEnded(r.tribe);
         Optional<Tribe> t = TribeSavedData.get(server).get(r.tribe);

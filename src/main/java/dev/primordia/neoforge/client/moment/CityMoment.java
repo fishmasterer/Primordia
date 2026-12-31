@@ -131,6 +131,13 @@ public final class CityMoment implements Moment {
         RingLight.run(mc.level, loose, light, trail);
     }
 
+    /** The light of a last act reaches this city as the stage ends ({@link EndingMoment}, which holds its banners): it runs through the streets. */
+    static void runs(ClientLevel level, BlockPos bell, float far, LightRing.Light light) {
+        loose = new LightRing(bell.getX() + 0.5, bell.getY() + 1, bell.getZ() + 0.5, far, LightRing.LEADS, LightRing.seconds(far));
+        looseFrom = level.getGameTime();
+        RingLight.run(level, loose, light, -1);
+    }
+
     private static MomentCard card(CityMomentPayload m) {
         LightRing.Light light = LightRing.Light.values()[m.light()];
         HeldKind kind = light == LightRing.Light.FORCE ? Bar.FORCE.wins : light == LightRing.Light.TRADE ? Bar.TRADE.wins : Bar.SWAY.wins;
@@ -238,7 +245,8 @@ public final class CityMoment implements Moment {
         cart = null;
     }
 
-    private static VehicleEntity vehicle(ClientLevel level, dev.primordia.core.civ.vehicle.VehicleDesign d, Vec3 at, double yaw, int id) {
+    /** One of this client's own, that is only looked at. */
+    static VehicleEntity vehicle(ClientLevel level, dev.primordia.core.civ.vehicle.VehicleDesign d, Vec3 at, double yaw, int id) {
         VehicleEntity v = dev.primordia.neoforge.civ.vehicle.Vehicles.VEHICLE.get().create(level);
         v.setDesign(d, null, true);
         still(v, id);
@@ -248,7 +256,7 @@ public final class CityMoment implements Moment {
         return v;
     }
 
-    private static void still(LivingEntity e, int id) {
+    static void still(LivingEntity e, int id) {
         e.setNoGravity(true);
         e.noPhysics = true;
         e.setSilent(true);
@@ -257,7 +265,7 @@ public final class CityMoment implements Moment {
         e.setUUID(UUID.randomUUID());
     }
 
-    private static void turn(LivingEntity e, double yaw) {
+    static void turn(LivingEntity e, double yaw) {
         e.setYRot((float) yaw);
         e.yRotO = e.yBodyRot = e.yBodyRotO = e.yHeadRot = e.yHeadRotO = (float) yaw;
     }
@@ -298,7 +306,7 @@ public final class CityMoment implements Moment {
     }
 
     /** Half the crowd and less light where the machine has less to give. */
-    private static boolean few() { return Touch.on() || Minecraft.getInstance().options.particles().get() == ParticleStatus.MINIMAL; }
+    static boolean few() { return Touch.on() || Minecraft.getInstance().options.particles().get() == ParticleStatus.MINIMAL; }
 
     private final CityBeats.Ground ground = new CityBeats.Ground() {
         @Override

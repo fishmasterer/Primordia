@@ -107,7 +107,10 @@ public final class ShipClient {
     /** The server opened (or refreshed) the hail screen: the player used a Trade Post or its envoy, or hailed from the galaxy map. */
     public static void openEnvoy(dev.primordia.neoforge.voyage.VoyagePayloads.Envoy msg) {
         if (msg.screen().isEmpty()) return;
-        if (Minecraft.getInstance().screen instanceof HailScreen open) open.refresh(msg.screen());
+        boolean whole = msg.screen().contains("Planet");
+        if (whole && Minecraft.getInstance().screen instanceof HailScreen open) open.refresh(msg.screen());
+        // The Gloam are asked for war or peace, unless they were the ones to call.
+        else if (msg.screen().contains("Gloam") && !msg.screen().getCompound("Talk").getBoolean("Remote")) WarPeaceScreen.open(msg.screen());
         else Minecraft.getInstance().setScreen(new HailScreen(msg.screen(), Minecraft.getInstance().screen instanceof GalaxyMapScreen map ? map : null));
     }
 

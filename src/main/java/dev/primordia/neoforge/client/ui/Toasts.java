@@ -51,7 +51,9 @@ public final class Toasts {
     private static final Narration narration = new Narration();
     private static final int GAP = 2;
     private static long last;
-    private static int dangerBottom, dangerLeft, sideBottom;
+    /** How far down the screen the ones on the side may reach together. One that has no room waits until another has gone. */
+    private static final double SIDE = 0.6;
+    private static int dangerBottom, dangerLeft, sideBottom, sideLeft;
     /** Where each on the side is now, on its way to where it belongs. */
     private static final java.util.Map<PopUps.Item<NotifyToastPayload>, double[]> PLACE = new java.util.WeakHashMap<>();
 
@@ -93,13 +95,16 @@ public final class Toasts {
     /** How far down the ones on the right reach in GUI pixels, 0 while there are none. */
     public static int sideBottom() { return sideBottom; }
 
+    /** Where the words of the widest of them begin. */
+    public static int sideLeft() { return sideLeft; }
+
     /** Whether a new level stands over the hotbar now. */
     public static boolean levelShows() { return UPS.level() != null && !held(Minecraft.getInstance()); }
 
     /** What has the screen to itself: everything but danger waits. */
     private static boolean held(Minecraft mc) {
         return mc.level == null || Hud.covered(mc) || FieldLevel.is(mc.level.dimension()) || ClientState.hud.impressId() >= 0 || Befriending.shows()
-                || MomentPlayer.holding() || RhythmClient.active();
+                || MomentPlayer.holding() || RhythmClient.active() || dev.primordia.neoforge.client.Turns.reading();
     }
 
     private static PopUp popUp(PopUps.Item<NotifyToastPayload> i, int room, boolean small) {
@@ -151,9 +156,18 @@ public final class Toasts {
         double y = dev.primordia.neoforge.client.FriendPopUp.draw(f, g, Math.max(Hud.popUpTop() / f.unit, TidePoolHud.tilesBottom(f)) + 3, gone), floor = TidePoolHud.choosing() ? TidePoolHud.cardTop(f) - 4 : f.h - 34; // a Spawnling's card of parts keeps its place
         int room = (int) Math.clamp(f.w * 0.36, 90, 160);
         UPS.room((int) Math.max(1, (floor - y) / 34));
-        double step = 1 - Math.exp(-gone / 90.0);
+        double step = 1 - Math.exp(-gone / 90.0), end = Math.min(f.h * SIDE, Hud.chatRows().top((f.w - room) * f.unit, f.h * f.unit) / f.unit), left = f.w;
+        boolean any = false, full = false;
         for (var i : UPS.side()) {
             PopUp l = popUp(i, room, false);
+            if (!PLACE.containsKey(i)) { // it isn't on the screen yet
+                if (!i.stays()) continue;
+                full |= any && y + l.high() > end;
+                i.waits = full;
+                if (full) continue;
+            }
+            any |= i.stays();
+            left = Math.min(left, f.w - 6 - l.wide());
             double[] at = PLACE.computeIfAbsent(i, k -> new double[1]);
             at[0] = at[0] == 0 ? y : at[0] + (y - at[0]) * step;
             l.draw(f, i, at[0]);
@@ -164,6 +178,7 @@ public final class Toasts {
             y += 14;
         }
         if (!UPS.side().isEmpty()) sideBottom = (int) Math.ceil(y * f.unit);
+        sideLeft = (int) (left * f.unit);
     }
 
     @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)

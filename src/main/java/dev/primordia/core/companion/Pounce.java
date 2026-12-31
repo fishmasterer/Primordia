@@ -28,16 +28,17 @@ public final class Pounce {
      * @param able    whether it stands on its feet and nothing else moves it
      * @param ground  whether it stands on something
      * @param sneak   whether Sneak is held, {@code jump} Jump, and {@code ahead} forward
-     * @param speed   how fast it went, blocks a tick, towards {@code way}
-     * @param way     radians, and {@code look} which way it looks; 0 is +z and a quarter turn +x
+     * @param x       where it stands, and {@code z}: how fast it goes is told from these, tick by tick
+     * @param look    which way it looks, radians; 0 is +z and a quarter turn +x
      * @param up      how far up it looks, -1 to 1
      * @param builds  whether it holds a block: at the edge of what it builds a crouch and a jump stay what they were
      */
-    public record Tick(boolean able, boolean ground, boolean sneak, boolean jump, boolean ahead, boolean sprints, double speed, double way, double look, double up, boolean builds) {}
+    public record Tick(boolean able, boolean ground, boolean sneak, boolean jump, boolean ahead, boolean sprints, double x, double z, double look, double up, boolean builds) {}
 
     /** What it does: its speed along x and z, and up if it leaves the ground. */
     public record Does(double x, double z, double up, boolean leaps) {}
 
+    private final Pace pace = new Pace();
     private double slide, way, carry;
     private int crouched, slideRest, pounceRest;
     private boolean sneaked, jumped;
@@ -47,6 +48,8 @@ public final class Pounce {
     /** @return null to leave it be */
     public Does tick(Body body, Tick t) {
         MoveTuning n = MoveTuning.now();
+        pace.tick(t.x, t.z);
+        double speed = pace.speed();
         boolean down = t.sneak && !sneaked, press = t.jump && !jumped;
         sneaked = t.sneak;
         jumped = t.jump;
@@ -62,10 +65,10 @@ public final class Pounce {
             if (!t.ground) return new Does(v * Math.sin(way), v * Math.cos(way), 0, false);
         }
         crouched = t.sneak && t.ground ? crouched + 1 : 0;
-        if (slide > 0 && (!t.sneak || !t.ground || t.speed < 0.4 * slide)) ends(n); // let go, off an edge, or against something
-        if (slide == 0 && down && t.ground && t.sprints && t.ahead && t.speed > FROM && slideRest == 0) {
-            slide = Math.max(t.speed, Math.min(n.slideMost(), t.speed * n.slidePush()));
-            way = t.way;
+        if (slide > 0 && (!t.sneak || !t.ground || speed < 0.4 * slide)) ends(n); // let go, off an edge, or against something
+        if (slide == 0 && down && t.ground && t.sprints && t.ahead && speed > FROM && slideRest == 0) {
+            slide = Math.max(speed, Math.min(n.slideMost(), speed * n.slidePush()));
+            way = pace.way();
         } else if (slide > 0) {
             slide *= body.slides;
             double off = Math.IEEEremainder(t.look - way, 2 * Math.PI), most = Math.toRadians(n.slideTurn());

@@ -2,6 +2,8 @@ package dev.primordia.core;
 
 import dev.primordia.core.civ.rival.ConquestRules;
 import dev.primordia.core.progress.Diet;
+import dev.primordia.core.tribe.Contracts;
+import dev.primordia.core.tribe.CreatureDeeds;
 import dev.primordia.core.dwell.DwellSites.Need;
 import dev.primordia.core.dwell.Dwelling;
 import dev.primordia.core.tribe.CampPlan;
@@ -181,6 +183,40 @@ public final class RivalTests {
         check("the second is 300 to 500 blocks from the first", walk);
         check("a new world has room for both in the near ring", both);
         check("a Totem keeps 320 blocks from a village, where a town's ring of cities starts", EarlyPeoplesRules.TOTEM_FROM_CITY == 320);
+
+        CreatureDeeds.Carts carts = CreatureDeeds.Carts.NONE;
+        for (int i = 0; i < 5; i++) carts = carts.robbed();
+        check("robbed carts are held against you down to -30, and one driven clear of hunters makes 10 good", carts.standing() == -30 && carts.sampled() && carts.defended().standing() == -20);
+        CreatureDeeds.Carts friend = new CreatureDeeds.Carts(20, true), thief = new CreatureDeeds.Carts(-10, true);
+        check("a town's players are added up and held to what one could be", CreatureDeeds.together(java.util.List.of(friend, thief)) == 10
+                && CreatureDeeds.together(java.util.List.of(friend, friend, friend)) == 30 && CreatureDeeds.together(java.util.List.of()) == 0);
+        CreatureDeeds.Camp camp = CreatureDeeds.Camp.NONE.befriended(1).befriended(1).befriended(2);
+        check("one member a day is won over", camp.friends() == 2 && !camp.friend() && camp.start() == 0);
+        check("three make a friend, who eats once a day", camp.befriended(3).friend() && camp.befriended(3).mayEat(3) && !camp.befriended(3).ate(3).mayEat(3));
+        check("friend 20, thief -20, crate 10, never past 20", camp.befriended(3).start() == 20 && camp.caught().start() == -20 && CreatureDeeds.Camp.NONE.gaveCrate().start() == 10
+                && camp.befriended(3).gaveCrate().start() == 20 && camp.caught().gaveCrate().start() == -10);
+        check("a theft that was seen loses every friend, and friends forgive one", camp.caught().friends() == 0 && camp.caught().befriended(3).befriended(4).thief()
+                && !camp.caught().befriended(3).befriended(4).befriended(5).thief());
+        int hunted = 0;
+        for (long day = 0; day < 3000; day++) if (CreatureDeeds.hunted(new UUID(1, 2), day)) hunted++;
+        check("hunters come one day in three", hunted > 850 && hunted < 1150);
+
+        UUID hirer = new UUID(5, 5), enemy = new UUID(6, 6);
+        Contracts.Bank bank = Contracts.Bank.NONE;
+        check("a city offers once, then rests three online days", bank.mayOffer(hirer, 4) && !bank.offered(hirer, 4).mayOffer(enemy, 4) && bank.offered(hirer, 4).mayOffer(enemy, 5)
+                && !bank.offered(hirer, 4).dayOn().dayOn().mayOffer(hirer, 9) && bank.offered(hirer, 4).dayOn().dayOn().dayOn().mayOffer(hirer, 9));
+        Contracts.Bank kept = bank.kept(Contracts.Work.RAID, hirer, List.of(enemy));
+        check("a contract earns standing, half as much is lost with an enemy, and 100 is put by", kept.standing().get(hirer) == 10 && kept.standing().get(enemy) == -5 && kept.credits() == 100);
+        for (int i = 0; i < 9; i++) kept = kept.kept(Contracts.Work.RAID, hirer, List.of(enemy));
+        check("30 and 500 at most, and the purse is paid once", kept.standing().get(hirer) == 30 && kept.standing().get(enemy) == -30 && kept.credits() == 500 && kept.paidOut().credits() == 0);
+        check("a night is one night from dusk to dawn", Contracts.night(24_000 * 3 + 13_000) == 3 && Contracts.night(24_000 * 3 + 22_999) == 3 && Contracts.night(24_000 * 3 + 23_000) == -1);
+        boolean sites = true;
+        for (int n = 0; n < 12; n++) {
+            RivalRules.Spot s = Contracts.site(100, 100, 1300, 100, n);
+            double d = Math.hypot(s.x() - 100, s.z() - 100);
+            sites &= d >= Contracts.SITE_FROM - 1 && d <= Contracts.SITE_TO + 1;
+        }
+        check("the work is a walk from home", sites);
 
         RivalTribe free = RivalTribe.free(UUID.randomUUID(), "Strider Tribe", 7, UUID.randomUUID(), Diet.HERBIVORE, 0,
                 new Tribe.Totem("minecraft:overworld", 10, 64, 20), 4);

@@ -359,7 +359,17 @@ public final class Galaxies {
         for (int a : own) worlds.putString("" + a, a % 2 == 0 ? "settled" : "sheltered");
         nation.put("Worlds", worlds);
         if (own.length > 1) nation.putIntArray("Routes", new int[]{own[0], own[own.length - 1]});
+        charted.stream().filter(a -> land.getOrDefault(a, "").startsWith("primordia:")).findFirst().flatMap(g::star).ifPresent(s -> {
+            CompoundTag best = new CompoundTag();
+            best.putInt("Star", s.address());
+            best.putString("Name", s.name());
+            best.putString("Spice", dev.primordia.core.voyage.Spice.EMBERPEPPER.id);
+            best.putInt("Pays", 320);
+            best.putBoolean("Held", true);
+            nation.put("Best", best);
+        });
         t.put("Nation", nation);
+        t.put("Crossing", CrossingBoard.dev(g, g.star(t.getCompound("Galaxy").getInt("At")).orElse(g.home())));
         CompoundTag scan = new CompoundTag();
         for (var r : dev.primordia.core.galaxy.StarPlanets.roll(g, last)) {
             CompoundTag read = Landings.read(r, 0.4);

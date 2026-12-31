@@ -89,6 +89,10 @@ final class EarlyTests {
                 CivTests.friends(p, 3);
                 return TestTools.boss(p, "desert");
             });
+            case "apex_arena" -> then(creature(p, 0), () -> {
+                String said = dev.primordia.neoforge.arena.TestFights.start(p, "badlands");
+                return said.isEmpty() ? "The badlands apex waits in its arena" : said;
+            });
             case "giants" -> then(creature(p, 4), () -> {
                 CivTests.friends(p, 3);
                 return TestTools.boss(p, "giant");
@@ -104,6 +108,10 @@ final class EarlyTests {
             });
             case "low_finds" -> then(creature(p, 0), () -> find(p, "crystal_chamber"));
             case "low_tribes" -> then(creature(p, 3), () -> low(p, "sea"));
+            case "creature_peoples" -> then(creature(p, 1), () -> {
+                var ahead = p.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, p.getYRot()).scale(40));
+                return "The " + dev.primordia.neoforge.tribe.EarlyPeoples.forTests(p.serverLevel(), net.minecraft.core.BlockPos.containing(ahead), 5).name() + " settle 40 blocks ahead";
+            });
             case "sea_home" -> then(creature(p, 3), () -> {
                 String no = dev.primordia.neoforge.tribe.SeaCamp.foundFor(p);
                 return no.isEmpty() ? "Your tribe stands on the sea floor" : NO + no;
@@ -140,6 +148,15 @@ final class EarlyTests {
             case "stage_badges" -> then(creature(p, 1), () -> badges(p, 1));
             case "found_tribe" -> Stages.leadsTribe(p) ? NO + "you lead a tribe already. Use Start as a new player" : SkipToTribe.run(p) == 1 ? "You are ready to found a tribe, and carry what it takes" : NO + "the Creature stage could not be finished here";
             case "kin" -> then(tribe(p), () -> kin(p));
+            case "drum_posts" -> then(tribe(p), () -> drums(p, 1));
+            case "drum_crews" -> then(tribe(p), () -> drums(p, 2));
+            case "drum_ambush" -> then(tribe(p), () -> {
+                String had = drums(p, 1);
+                give(p, Items.LEVER, 1);
+                give(p, Items.REDSTONE, 32);
+                give(p, Items.REPEATER, 8);
+                return had + ". One more lever, redstone and repeaters are for the ambush";
+            });
             case "camp_ground" -> then(tribe(p), () -> {
                 Tribe t = Tribes.ledBy(p).orElseThrow();
                 if (Towns.ledBy(p).isPresent()) return NO + "your tribe is a town, and levels its ground as one. Use Start as a new player";
@@ -147,6 +164,7 @@ final class EarlyTests {
                 return dev.primordia.neoforge.tribe.CampLeveller.roughen(p.server, t) > 0 ? had + ". The ground round it is uneven"
                         : NO + "the ground here can't be changed. The Totem must stand on dry land under the sky";
             });
+            case "contracts" -> then(tribe(p), () -> kin(p));
             case "rivals" -> then(tribe(p), () -> rivals(p));
             default -> null;
         });
@@ -339,6 +357,15 @@ final class EarlyTests {
         BlockPos g = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at);
         p.stopRiding();
         p.teleportTo(level, g.getX() + 0.5, g.getY(), g.getZ() + 0.5, p.getYRot(), 0);
+    }
+
+    private static String drums(ServerPlayer p, int n) {
+        if (Towns.ledBy(p).isPresent()) return NO + "your tribe is a town, which has its own bell. Use Start as a new player";
+        String had = kin(p);
+        give(p, dev.primordia.neoforge.tribe.TribeTools.ALARM_DRUM_ITEM.get(), n);
+        give(p, Items.LEVER, n);
+        give(p, Items.REDSTONE_LAMP, n);
+        return had + (n == 1 ? ". You have a drum, a lever and a lamp" : ". You have " + n + " drums, levers and lamps");
     }
 
     private static String kin(ServerPlayer p) {

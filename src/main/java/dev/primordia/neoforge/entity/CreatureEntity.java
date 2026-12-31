@@ -1316,6 +1316,24 @@ public class CreatureEntity extends TamableAnimal {
             public boolean canUse() {
                 return !elements().waits() && !roams && !(livesInWater() && isInWater()) && !dev.primordia.neoforge.wild.spawn.HerdRhythmGoal.livesFree(CreatureEntity.this) && super.canUse();
             }
+
+            /** One of a player's pack doesn't stroll into their view, nor through it, by the way it would really walk: a wall can lead it there. */
+            @Override
+            protected net.minecraft.world.phys.Vec3 getPosition() {
+                var to = super.getPosition();
+                if (to == null || !ownCompanion() || !(getOwner() instanceof Player p)) return to;
+                var path = getNavigation().createPath(to.x, to.y, to.z, 1); // as moveTo will
+                if (path == null) return null;
+                double[] way = new double[2 + 2 * path.getNodeCount()];
+                way[0] = getX() - p.getX();
+                way[1] = getZ() - p.getZ();
+                for (int i = 0; i < path.getNodeCount(); i++) {
+                    var at = path.getEntityPosAtNode(CreatureEntity.this, i);
+                    way[2 + 2 * i] = at.x - p.getX();
+                    way[3 + 2 * i] = at.z - p.getZ();
+                }
+                return dev.primordia.core.companion.CompanionRules.crossesView(p.getYRot(), way) ? null : to;
+            }
         });
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0f));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
@@ -2902,7 +2920,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!level().isClientSide && (runs() || presence())) return false;
         // Tribe guards, hunters and raiders leave the Tide Pool's small life alone (Spawnlings and micro-swimmers).
         if (!level().isClientSide && dev.primordia.neoforge.tidepool.TidePool.protectedFromGroups(this, target)) return false;
-        if (target instanceof CreatureEntity out && out.isKnockedOut()) return false;
+        if (target instanceof CreatureEntity out && (out.isKnockedOut() || out.yielded)) return false;
         if (ownerIsWooing(target) || leash.returning()) return false;
         if (!level().isClientSide && arena != null && arena.trial() != null && !arena.trial().tests(target)) return false;
         if (!dev.primordia.neoforge.PrimordiaConfig.creaturePvp() && isTame()) {
@@ -2940,6 +2958,25 @@ public class CreatureEntity extends TamableAnimal {
         if (super.isOwnedBy(entity)) return true;
         return groupOwner != null && entity instanceof Player p && !level().isClientSide
                 && dev.primordia.neoforge.ownership.Ownership.canCommand(p, this);
+    }
+
+    /** It gave up a fight for good (memory-only: whoever does is never saved). */
+    private boolean yielded;
+
+    public boolean hasYielded() { return yielded; }
+
+    /** It sits down with its hands up: it does nothing more, and nobody can hurt it. */
+    public void yieldFight() {
+        yielded = true;
+        combat.cancel();
+        champion.over();
+        setTarget(null);
+        getNavigation().stop();
+        removeAllEffects();
+        clearFire();
+        setInSittingPose(true);
+        setNoAi(true);
+        setInvulnerable(true);
     }
 
     public Optional<dev.primordia.core.ownership.Owner> groupOwner() { return Optional.ofNullable(groupOwner); }
@@ -3178,6 +3215,14 @@ public class CreatureEntity extends TamableAnimal {
         double from = dev.primordia.core.anim.DeathMotion.lands(body, isApex()), to = dev.primordia.core.anim.DeathMotion.ticks(body, isApex());
         return (float) net.minecraft.util.Mth.clamp((deathTime - 1 + pt - from) / (to - from), 0, 1);
     }
+
+    /** Client: this body is only drawn, so nobody can point at it. */
+    private boolean scenery;
+
+    public void scenery() { scenery = true; }
+
+    @Override
+    public boolean isPickable() { return !scenery && super.isPickable(); }
 
     /** Client: a staged moment holds this body in a pose. */
     public void staged(dev.primordia.core.anim.FightPose pose) { animator.staged(pose); }

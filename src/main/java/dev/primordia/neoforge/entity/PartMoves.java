@@ -152,7 +152,7 @@ final class PartMoves {
         var shape = MoveRules.shape(Kind.QUAKE);
         float damage = (float) (c.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage());
         for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(shape.reach()),
-                e -> isFoe(e) && e.distanceTo(c) <= shape.reach() && e.onGround() && loose.test(e))) {
+                e -> isFoe(e) && e.distanceTo(c) <= shape.reach() && e.onGround() && loose.test(e) && reaches(e))) {
             boolean blocks = e instanceof Player p && p.isBlocking(); // a shield doesn't hold up the column
             if (e instanceof Player p && blocks) p.disableShield();
             if (e.hurt(c.damageSources().mobAttack(c), damage) || blocks) push(e, Kind.QUAKE);
@@ -243,7 +243,7 @@ final class PartMoves {
         boolean any = false, wall = k == Kind.TAIL_WAVE && c.isGiant() && c.isInWater(); // whoever is in the box over and under it is in its way
         var source = tail == null ? Stuns.blow(c.damageSources().mobAttack(c), k) : new Stuns.Slam(c.damageSources().mobAttack(c), tail);
         for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(r + most.reach() + 1, wall ? dev.primordia.core.progress.GiantRules.WAVE_TALL : 2, r + most.reach() + 1), this::isFoe)) {
-            if (spared.test(e)) continue;
+            if (spared.test(e) || !reaches(e)) continue;
             var shape = tail == null ? giant ? shape(k) : most : dev.primordia.neoforge.weapon.TailBlows.shape(tail, e);
             if (giant) shape = dev.primordia.neoforge.weapon.GiantBones.shape(shape, e);
             double attack = c.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage() * harder;
@@ -266,6 +266,11 @@ final class PartMoves {
         }
         if (any) c.setLastHurtMob(c.getTarget());
         return hit;
+    }
+
+    /** Whether no wall is between them where that counts: aboard a ship that is boarded ({@link dev.primordia.core.companion.CloseRules}). */
+    private boolean reaches(LivingEntity e) {
+        return !dev.primordia.neoforge.voyage.PrizeCrew.close(c) || dev.primordia.core.companion.CloseRules.reaches(true, c.hasLineOfSight(e));
     }
 
     boolean isFoe(LivingEntity e) {

@@ -444,14 +444,14 @@ public final class Jobs {
         return true;
     }
 
-    private static EmpireJob started(MinecraftServer server, UUID town, String giver, EmpireJob j) {
+    static EmpireJob started(MinecraftServer server, UUID town, String giver, EmpireJob j) {
         if (!giver.equals(TOWN)) j = j.paying(EmpireMinds.means(server, giver).quirk().jobPay); // a stingy empire pays less, a generous one more
         if (j.kind() == EmpireJob.Kind.TERRAFORM && !j.raisesOwn()) return j.withBase(TERRAFORM_TO);
         return j.kind() == EmpireJob.Kind.CHART && j.target().isEmpty() ? j.withBase(Galaxies.Data.get(server).charted(town).size()) : j;
     }
 
     /** Everything this giver could ask of this town now. Nothing already done is among them. */
-    private static List<EmpireJob> choices(MinecraftServer server, UUID town, String giver, @javax.annotation.Nullable Star here, int serial) {
+    static List<EmpireJob> choices(MinecraftServer server, UUID town, String giver, @javax.annotation.Nullable Star here, int serial) {
         List<EmpireJob> out = new ArrayList<>();
         Galaxy g = Galaxies.galaxy(server);
         EmpireGen.Realm realm = EmpireRealms.realms(server).get(giver);
@@ -613,7 +613,7 @@ public final class Jobs {
         return !open(p.server, town, giver).isEmpty() && pay(p, town, giver, 0);
     }
 
-    private static boolean pay(ServerPlayer p, UUID town, String giver, int index) {
+    static boolean pay(ServerPlayer p, UUID town, String giver, int index) {
         List<EmpireJob> open = open(p.server, town, giver);
         EmpireJob j = open.get(index);
         if (j.kind() == EmpireJob.Kind.DELIVER) Cargo.shipOf(p).ifPresent(ship -> Cargo.take(ship, Empires.item(Spice.byId(j.target()).orElseThrow()), j.need()));
@@ -705,6 +705,7 @@ public final class Jobs {
                 default -> { }
             }
             if (j.kind() == EmpireJob.Kind.ADVENTURE) row.putString("Where", Adventures.where(p.server, j));
+            if (j.kind() == EmpireJob.Kind.BOUNTY) row.putString("Where", BountyHunts.captain(p.server, Integer.parseInt(j.target())));
             if (j.kind() == EmpireJob.Kind.ESCORT || j.kind() == EmpireJob.Kind.FERRY) row.putString("Where", Errands.from(p.server, j).or(() -> Optional.ofNullable(EmpireRealms.realms(p.server).get(giver))
                     .flatMap(r -> Galaxies.galaxy(p.server).star(r.home()))).map(Star::name).orElse(""));
             out.add(row);
@@ -722,7 +723,7 @@ public final class Jobs {
             case DEFEND, STRIKE, BALANCE, CULL, CHEER -> JobDeeds.part(j.target(), 0);
             case BRING -> fetchTo(j);
             case ADVENTURE, ROUND -> JobDeeds.part(j.target(), 1);
-            case CHART, CORSAIRS, ESCORT, FERRY, ARMADA, DISTRESS, HINDER -> star(Galaxies.galaxy(server), j.target()).map(s -> Galaxies.STAR + s.address()).orElse("");
+            case CHART, CORSAIRS, ESCORT, FERRY, ARMADA, DISTRESS, HINDER, BOUNTY -> star(Galaxies.galaxy(server), j.target()).map(s -> Galaxies.STAR + s.address()).orElse("");
             case SWEEP -> star(Galaxies.galaxy(server), JobDeeds.part(j.target(), 0)).map(s -> Galaxies.STAR + s.address()).orElse("");
             case DELIVER, CONTACT, FETCH, SEEK -> "";
         };

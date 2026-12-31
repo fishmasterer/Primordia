@@ -8,6 +8,7 @@ import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.stage.StageRules;
+import dev.primordia.core.voyage.ColonyIncome;
 import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.core.voyage.Outpost;
@@ -99,6 +100,7 @@ public final class Outposts {
 
     static void register(IEventBus modBus) {
         WorldClock.every(100, Outposts::tick);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> ColonyMoods.keepOld(e.getServer()));
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
             if (e.getEntity() instanceof CreatureEntity c && c.getPersistentData().contains(TAG) && c.getServer() != null) colonistDied(c);
         });
@@ -215,7 +217,8 @@ public final class Outposts {
             Notify.bar(p, Notify.Tone.NEWS, "voyage.power.colony_craze", dev.primordia.core.voyage.StagePower.CRAZE_IRON);
         }
         int[] vent = dev.primordia.core.voyage.Vents.nearest(Climates.vents(p.server, o.planet()), pos.getX(), pos.getZ());
-        if (vent != null) Notify.chat(p, Notify.Tone.NOTE, "voyage.outpost.vent", vent[0], vent[1], dev.primordia.core.voyage.Vents.REACH);
+        if (vent != null && ColonyIncome.onVent(o, List.<int[]>of(vent))) Notify.chat(p, Notify.Tone.NEWS, "voyage.outpost.on_vent");
+        else if (vent != null) Notify.chat(p, Notify.Tone.NOTE, "voyage.outpost.vent", vent[0], vent[1], dev.primordia.core.voyage.Vents.REACH);
         for (UUID u : RivalCities.members(p.server, t))
             if (p.server.getPlayerList().getPlayer(u) instanceof ServerPlayer q)
                 NeoForge.EVENT_BUS.post(new dev.primordia.api.event.DeedEvent(q, dev.primordia.api.event.DeedEvent.COLONY_FOUNDED, o.planet()));
@@ -246,6 +249,7 @@ public final class Outposts {
         if (level != null) for (UUID c : o.colonists()) if (level.getEntity(c) != null) level.getEntity(c).discard();
         d.removeOutpost(o.town(), o.key());
         dev.primordia.neoforge.civ.war.ColonyPosts.colonyGone(server, o);
+        dev.primordia.neoforge.civ.vehicle.ColonyVehicles.colonyGone(server, o, level);
         ColonyMoods.forget(server, o);
         dev.primordia.neoforge.civ.hero.Heroes.colonyGone(server, ColonyGovernors.place(o), o.dim(), o.x(), o.z());
         Climates.World w = d.climates.get(o.planet());
@@ -396,6 +400,46 @@ public final class Outposts {
         return Optional.of(order);
     }
 
+    /**
+     * Turns one Works of an old colony into a House for nothing, as its town was promised when the new income came: the Works comes down and the
+     * colonists raise the House on its plot. {@code plot} is its corner, as "x,z" from the Outpost block.
+     */
+    static boolean swap(ServerPlayer p, Outpost o, String plot) {
+        ServerLevel level = p.serverLevel();
+        if (Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD).filter(t -> t.id().equals(o.town())).isEmpty()) {
+            Notify.bar(p, Notify.Tone.DANGER, "voyage.outpost.build.not_leader");
+            return false;
+        }
+        TownBuilding house = TownBuilding.HOUSE;
+        TownBuilding.Placed works = o.buildings().stream().filter(b -> b.kind() == TownBuilding.WORKSHOP && b.done() && (b.plot().minX() + "," + b.plot().minZ()).equals(plot)).findFirst().orElse(null);
+        if (works == null || ColonyMoods.swaps(p.server, o) <= 0) return false;
+        var board = WorkData.get(p.server).board();
+        Owner owner = Owner.settlement(o.town());
+        if (board.open(owner).stream().filter(w -> w.dimension().equals(o.dim())).count() >= ColonyRules.PLANS) return refuse(p, ColonyRules.BuildRefusal.BUSY, house).isPresent();
+        WorkOrder was = board.get(works.order()).orElse(null);
+        Blueprint old = was == null ? null : Blueprints.get(was.blueprint()).orElse(null);
+        if (old == null) return refuse(p, ColonyRules.BuildRefusal.BLOCKED, house).isPresent();
+        java.util.Set<BlockPos> stood = new java.util.HashSet<>(dev.primordia.neoforge.tribe.TribeHuts.footprint(old, new BlockPos(was.x(), was.y(), was.z()), was.turns()));
+        TownBuildings.Site site = TownBuildings.site(pos(o), works.plot(), house, palette(p.server, o, level), ColonyRules.RINGS, q -> true, was.y(), 0,
+                dev.primordia.neoforge.civ.OwnPlans.of(p.server, o.town()));
+        Optional<Blueprint> bp = Blueprints.get(site.blueprint());
+        if (bp.isEmpty() || !stood.stream().allMatch(level::isLoaded)) return refuse(p, ColonyRules.BuildRefusal.BLOCKED, house).isPresent();
+        for (BlockPos c : dev.primordia.neoforge.tribe.TribeHuts.footprint(bp.get(), site.origin(), site.turns()))
+            if (!level.isLoaded(c) || level.getBlockEntity(c) != null && !stood.contains(c)) return refuse(p, ColonyRules.BuildRefusal.BLOCKED, house).isPresent();
+        dev.primordia.neoforge.work.Building.takeDown(level, was);
+        was.retire();
+        WorkOrder order = new WorkOrder(UUID.randomUUID(), owner, site.blueprint(), o.dim(), site.origin().getX(), site.origin().getY(), site.origin().getZ(), site.turns(), true);
+        board.restore(order);
+        WorkData.get(p.server).setDirty();
+        Outpost now = current(p.server, o);
+        Voyage.Data.get(p.server).putOutpost(now.withBuildings(now.buildings().stream()
+                .map(b -> b.order().equals(works.order()) ? new TownBuilding.Placed(house, works.plot(), order.id(), false) : b).toList()));
+        ColonyMoods.swapped(p.server, o);
+        level.playSound(null, site.origin(), PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
+        Notify.news(p, Notify.Tone.NEWS, "voyage.outpost.swapped", ColonyMoods.swaps(p.server, o));
+        return true;
+    }
+
     /** Whether the planet's level leaves the colony room for one more building and the town can pay for it; the player is told if not. */
     public static boolean mayAdd(ServerPlayer p, Outpost o, TownBuilding kind, int materials) {
         TerraRules.Stage stage = Climates.stage(p.server, o.planet());
@@ -451,6 +495,7 @@ public final class Outposts {
             if (level != null && level.isLoaded(pos(o))) {
                 PlanetNests.prune(level, o);
                 CargoLinks.tick(level, o);
+                dev.primordia.neoforge.civ.vehicle.ColonyVehicles.tick(level, o);
                 o = current(server, o);
             }
             if (level != null && level.isLoaded(pos(o)) && o.colonists().size() < ColonyRules.colonists(o, dev.primordia.neoforge.voyage.people.PlanetPeoples.friends(server, o.dim(), o.town()))) {
@@ -473,11 +518,53 @@ public final class Outposts {
     /** Counts passes of the clock, to spread the counting of life. */
     private static final dev.primordia.neoforge.util.ServerScoped<int[]> ticks = dev.primordia.neoforge.util.ServerScoped.of(() -> new int[1]); // memory-only
 
-    /** Spice a colony makes a dawn as things stand. */
+    /** Spice a colony makes a dawn as things stand: in full at the town's best colony at its star, half at its others there. */
     static int spiceADawn(MinecraftServer server, Outpost o) {
+        int own = spiceOwn(server, o);
+        if (own == 0) return 0;
+        int made = Math.max(ColonyMoods.oldFloor(server, o), own);
+        return unrest(server, o) > 0 ? dev.primordia.core.voyage.fight.StarWar.half(made) : made;
+    }
+
+    /** Dawns the colony still makes half for, as its star was just won by war ({@link StarWars#unrest}). */
+    static int unrest(MinecraftServer server, Outpost o) {
+        return StarWars.unrest(server, o.town(), StarWars.star(server, o.planet()));
+    }
+
+    /** The same without what an old colony keeps for a while of what it made before. */
+    static int spiceOwn(MinecraftServer server, Outpost o) {
+        int made = spiceMade(server, o);
+        return made == 0 || bestAtStar(server, o) ? made : ColonyIncome.other(made);
+    }
+
+    /** Whether it is the town's colony that makes the most at its star. */
+    static boolean bestAtStar(MinecraftServer server, Outpost o) {
+        String star = star(server, o);
+        Map<Outpost, Integer> there = new java.util.HashMap<>();
+        for (Outpost x : Voyage.Data.get(server).outposts(o.town()).values()) if (star(server, x).equals(star)) there.put(x, spiceMade(server, x));
+        return ColonyIncome.best(there).map(b -> b.key().equals(o.key())).orElse(true);
+    }
+
+    /** What tells a colony's star from another's; a planet that circles none stands alone. */
+    private static String star(MinecraftServer server, Outpost o) {
+        return Sicknesses.star(server, o.planet()).map(s -> "" + s.address()).orElse(o.planet());
+    }
+
+    private static int spiceMade(MinecraftServer server, Outpost o) {
         if (!Climates.awake(server, o)) return 0;
-        int made = ColonyRules.spice(o, Climates.spice(server, o.planet()), Climates.stage(server, o.planet()), Climates.vents(server, o.planet()), Climates.flooded(server, o), ColonyMoods.of(server, o));
-        return ColonyGovernors.spice(server, o, dev.primordia.core.voyage.StagePower.gathered(made, Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.SPICE_SAVANT)));
+        int made = ColonyIncome.made(o, Climates.spice(server, o.planet()), Climates.stage(server, o.planet()), Climates.vents(server, o.planet()), Climates.flooded(server, o),
+                ColonyMoods.of(server, o), ColonyRules.colonists(o, dev.primordia.neoforge.voyage.people.PlanetPeoples.friends(server, o.dim(), o.town())));
+        return ColonyIncome.extras(made, ColonyGovernors.income(server, o), savant(server, o));
+    }
+
+    /** What it made by the rules until 2027, awake and dry. */
+    static int spiceOnce(MinecraftServer server, Outpost o) {
+        return ColonyIncome.old(o, Climates.spice(server, o.planet()), Climates.stage(server, o.planet()), Climates.vents(server, o.planet()), false,
+                ColonyGovernors.mood(server, o) + ColonyMoods.feast(server, o), ColonyGovernors.income(server, o), savant(server, o));
+    }
+
+    private static boolean savant(MinecraftServer server, Outpost o) {
+        return Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.SPICE_SAVANT);
     }
 
     public static int forTestsSpice(MinecraftServer server, Outpost o) { return spiceADawn(server, o); }
@@ -501,9 +588,15 @@ public final class Outposts {
         // The spice of the days gone by is written down at the rate they had, before anything about the colony changes.
         // Its soldiers eat before the route sells: spice buys what the land doesn't grow them.
         List<UUID> members = town(server, o).map(t -> RivalCities.members(server, t)).orElse(List.of());
+        boolean online = Climates.anyOnline(server, members);
         int stored = Empires.stored(server, o.town(), o.key());
+        // Its haulers come in first: spice to the store, minerals to the chests by the Outpost block.
+        var haul = dev.primordia.neoforge.civ.vehicle.ColonyVehicles.dawn(server, o, name, Climates.vents(server, o.planet()), mineral.isPresent(), spiceADawn(server, o), online);
+        stored = Math.max(stored, Math.min(ColonyRules.spiceRoom(o), stored + haul.spice()));
+        int in = Math.min(haul.minerals(), dev.primordia.core.voyage.CargoLink.ARRIVALS - dev.primordia.core.voyage.CargoLink.count(CargoLinks.of(server, o).in()));
+        if (in > 0) d.putCargo(o.town(), o.key(), CargoLinks.of(server, o).arrive(Map.of(Minerals.set(mineral.get()).piece().getId().toString(), in)));
         Empires.setStored(server, o, stored - dev.primordia.neoforge.civ.war.ColonyPosts.dawn(server, o, name, Climates.world(server, o.planet()).rows(), stored,
-                Climates.anyOnline(server, members)));
+                online));
         ColonyMoods.dawn(server, o);
         PostHints.dawn(server, o, members);
         if (day.sent() > 0) town(server, o).ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS,

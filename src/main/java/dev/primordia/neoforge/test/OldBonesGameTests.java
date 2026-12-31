@@ -226,6 +226,24 @@ public final class OldBonesGameTests {
         helper.succeed();
     }
 
+    /** The scent pouch they hatched with again stays the only one. Without one, the old pouch comes back. */
+    @GameTest(template = "floor", batch = "old_bones", timeoutTicks = 100)
+    public static void bonesBringNoSecondScentPouch(GameTestHelper helper) {
+        ServerPlayer p = carrier(helper, new Vec3(2.5, 2, 2.5));
+        for (boolean has : new boolean[] {true, false}) {
+            p.getInventory().clearContent();
+            p.getInventory().setItem(4, GoalScent.create());
+            p.getInventory().setItem(5, new ItemStack(Items.BREAD, 3));
+            kill(p);
+            p = again(p);
+            p.getInventory().clearContent();
+            if (has) p.getInventory().setItem(8, GoalScent.create());
+            helper.assertTrue(OldBones.giveBack(p, OldBones.of(p).getFirst().id()), "They have their things");
+            helper.assertTrue(count(p, Primordia.GOAL_SCENT.get()) == 1 && count(p, Items.BREAD) == 3, "One pouch and the rest: " + p.getInventory().items);
+        }
+        helper.succeed();
+    }
+
     private static CreatureEntity companion(GameTestHelper helper, ServerPlayer owner) {
         CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 2, 4));
         c.setGenome(Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()));

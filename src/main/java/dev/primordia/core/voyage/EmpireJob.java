@@ -79,7 +79,9 @@ public record EmpireJob(Kind kind, String target, int need, int base, int done, 
         /** One of their ships on an errand is under attack at a star: beat the raiders. Target "star#trip" ({@code errand.ErrandRules#target}). */
         DISTRESS("distress", true),
         /** Stop an enemy's settlers or war fleet at the star they are bound for. Target "star#trip". */
-        HINDER("hinder", true);
+        HINDER("hinder", true),
+        /** Bring down the Corsair flagship at the target star (an address), once the town has lit the Kiln ({@code fight.Bounties}). */
+        BOUNTY("bounty", true);
 
         public final String id;
         /** Whether it is offered: a kind can be written before what it asks for is in the game. */

@@ -18,6 +18,7 @@ import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.Empires;
+import dev.primordia.neoforge.voyage.GloamPeace;
 import dev.primordia.neoforge.voyage.Standing;
 import dev.primordia.neoforge.voyage.StarFollow;
 import dev.primordia.neoforge.voyage.Talks;
@@ -490,6 +491,64 @@ public final class DealGameTests {
         } finally {
             forget(p, town, id);
             EmpireRealms.forTestsLand(server).keySet().retainAll(before.keySet());
+        }
+        helper.succeed();
+    }
+
+    /** A colony on a made planet counts at that planet's own star, a second one there too, and between two towns the better built has it. */
+    @GameTest(template = "floor", batch = "voyage_deals", timeoutTicks = 100)
+    public static void twoTownsColoniesAtOneStar(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper), q = TestPlayers.mock(helper);
+        Town one = town(helper, p, "Firstford"), two = town(helper, q, "Nextford");
+        var server = p.server;
+        var d = dev.primordia.neoforge.voyage.Voyage.Data.get(server);
+        var g = dev.primordia.neoforge.voyage.Galaxies.galaxy(server);
+        var held = EmpireRealms.forTestsLand(server);
+        var star = g.stars().stream().filter(s -> s.role() == dev.primordia.core.galaxy.Star.Role.NONE && !g.gloam(s) && !held.containsKey(s.address()) && !s.planets().isEmpty()).findFirst().orElseThrow();
+        String planet = dev.primordia.core.galaxy.StarPlanets.id(star.address(), 0).dimension();
+        java.util.function.BiFunction<Town, Long, dev.primordia.core.voyage.Outpost> colony = (t, day) -> dev.primordia.core.voyage.Outpost.found(t.id(), planet, planet, 0, 64, 0, day);
+        try {
+            d.putOutpost(colony.apply(two, 7L));
+            helper.assertTrue(two.id().equals(EmpireRealms.townStars(server).get(star.address())), "Its own star, from " + planet);
+            d.putOutpost(colony.apply(one, 5L));
+            helper.assertTrue(one.id().equals(EmpireRealms.townStars(server).get(star.address())), "Level on the rest, whoever founded first has it");
+            var house = new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, null, java.util.UUID.randomUUID(), true, false, false);
+            d.putOutpost(colony.apply(two, 9L).withNumber(2).add(house));
+            helper.assertTrue(two.id().equals(EmpireRealms.townStars(server).get(star.address())), "The second colony's building counts");
+        } finally {
+            for (Town t : java.util.List.of(one, two)) for (String key : java.util.List.copyOf(d.outposts(t.id()).keySet())) d.forTestsRemoveOutpost(t.id(), key);
+        }
+        helper.succeed();
+    }
+
+    /** The Gloam have one price for peace: spice given first brings it down, the town fund may pay it, and a new war starts it afresh. */
+    @GameTest(template = "floor", batch = "voyage_deals", timeoutTicks = 100)
+    public static void peaceWithTheGloamIsCheaperForSpiceGiven(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town town = town(helper, p, "Gloamford");
+        var server = p.server;
+        var g = dev.primordia.neoforge.voyage.Galaxies.galaxy(server);
+        String id = Empires.core().orElseThrow().getKey(), home = EmpireLand.STAR + g.stars().stream().filter(g::gloam).findFirst().orElseThrow().address();
+        var spice = dev.primordia.core.voyage.Spice.EMBERPEPPER;
+        try {
+            stand(p, town, id, -40, Stance.WAR);
+            helper.assertTrue(GloamPeace.forTestsPrice(server, town.id()) == Deals.GLOAM_PEACE, "One price, whole at first");
+            for (int i = 0; i < 2; i++) {
+                TestCargo.load(p, Empires.item(spice), dev.primordia.core.voyage.SpiceRules.LOT);
+                helper.assertTrue(Empires.act(p, home, "gift", spice.id, false), "They take spice in a war");
+            }
+            int price = Deals.GLOAM_PEACE - 2 * Deals.GLOAM_LOT;
+            helper.assertTrue(GloamPeace.forTestsPrice(server, town.id()) == price && !Empires.screen(p, home).contains("PeaceOffers"), "Two lots less");
+            purse(p, price - 1);
+            helper.assertTrue(!Empires.act(p, home, "peace", "0", false) && stance(p, town, id) == Stance.WAR && Money.balance(p) == price - 1, "Not for less, and nothing is kept");
+            Money.earnFund(server, town.id(), price, "test");
+            int fund = Money.fund(server, town.id());
+            helper.assertTrue(Empires.act(p, home, "peace", "0", false) && stance(p, town, id) == Stance.NEUTRAL, "Peace is bought");
+            helper.assertTrue(Money.fund(server, town.id()) == fund - price && Money.balance(p) >= price - 1, "By the town fund: " + Money.fund(server, town.id()) + " of " + fund + ", purse " + Money.balance(p) + " of " + (price - 1));
+            stand(p, town, id, -40, Stance.WAR);
+            helper.assertTrue(GloamPeace.forTestsPrice(server, town.id()) == Deals.GLOAM_PEACE, "The next war starts afresh");
+        } finally {
+            forget(p, town, id);
         }
         helper.succeed();
     }

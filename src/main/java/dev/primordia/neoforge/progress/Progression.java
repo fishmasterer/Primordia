@@ -216,6 +216,7 @@ public final class Progression {
     private static void onDeath(LivingDeathEvent e) {
         LivingEntity victim = e.getEntity();
         if (victim.level().isClientSide || victim instanceof Player) return;
+        if (dev.primordia.neoforge.arena.TestFights.in(victim)) return; // a test counts for nothing
         if (victim instanceof CreatureEntity troop && troop.madeForBattle()) return; // a battle pays by its own rules, never as a hunt
         if (victim instanceof dev.primordia.neoforge.tidepool.MicroSwimmer) return; // Tide Pool life pays only Spawnlings (DriftFood)
         if (dev.primordia.neoforge.voyage.Sicknesses.isSick(victim)) return; // a sick creature pays nothing: more come out while the sickness lasts
@@ -299,6 +300,7 @@ public final class Progression {
 
     private static void onPlayerTick(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer player) || player.tickCount % 40 != 0 || player.isSpectator()) return;
+        if (dev.primordia.neoforge.arena.TestFights.in(player)) return; // nor is its land a discovery
         Goals.tick(player);
         if (player.tickCount % DnaRewards.KILL_MEMORY_TICKS == 0) {
             var mine = recentKills.get().get(player.getUUID());

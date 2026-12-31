@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/capital/shape_peak",
+ "textures": {
+  "side": "primordia:block/capital/grove/roof_0",
+  "under": "primordia:block/capital/grove/roof_under"
+ }
+}

@@ -971,6 +971,22 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /** deeds v2 -> v3: a drive now takes more alliances, and whoever had one by the old count keeps it, once. */
+    @GameTest(template = "floor", batch = "save")
+    public static void drivesAlliancesGaveAreKept(GameTestHelper helper) {
+        CompoundTag up = Versioned.upgrade(tag("{DataVersion:2,Players:{none:{Subjects:{star_charted:[\"1\"]}},one:{Subjects:{alliance:[\"a\"]}},three:{Subjects:{alliance:[\"a\",\"b\",\"c\"]}}}}"), SaveFormats.DEEDS);
+        java.util.function.Function<String, java.util.List<String>> kept = who -> up.getCompound("Players").getCompound(who).getList("Drives", net.minecraft.nbt.Tag.TAG_STRING).stream().map(net.minecraft.nbt.Tag::getAsString).toList();
+        helper.assertTrue(kept.apply("none").isEmpty() && kept.apply("one").equals(java.util.List.of("ring4")) && kept.apply("three").equals(java.util.List.of("ring4", "ring5")), "Kept: " + up);
+        Versioned.stamp(up, SaveFormats.DEEDS);
+        up.getCompound("Players").getCompound("none").getCompound("Subjects").put("alliance", up.getCompound("Players").getCompound("one").getCompound("Subjects").getList("alliance", net.minecraft.nbt.Tag.TAG_STRING).copy());
+        helper.assertTrue(Versioned.upgrade(up.copy(), SaveFormats.DEEDS).equals(up), "An alliance made since gives none");
+        ServerPlayer p = TestPlayers.mock(helper);
+        dev.primordia.neoforge.voyage.Deeds.forTestsKept(p, java.util.List.of("ring4"));
+        helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.found(p).contains("ring4") && dev.primordia.neoforge.voyage.Deeds.forTestsReload(p.server).toString().contains("ring4"), "And it is theirs to fit, and saved");
+        dev.primordia.neoforge.voyage.Deeds.forTestsForget(p.server, p.getUUID(), p.getUUID());
+        helper.succeed();
+    }
+
     /** realms v8 -> v9: the sums empires had already named are 50 times as much, once, and nothing beside them moves. */
     @GameTest(template = "floor", batch = "save")
     public static void oldSumsEmpiresNamedAreWorthFiftyTimesAsMuchOnce(GameTestHelper helper) {
@@ -1046,6 +1062,36 @@ public final class SaveGameTests {
         }
         helper.assertTrue(warnings.stream().anyMatch(w -> w.contains("creature") && w.contains("newer version")), "No newer-version warning: " + warnings);
         helper.assertTrue(back.colourVariant() == 4242, "The newer record still loads: colour " + back.colourVariant());
+        helper.succeed();
+    }
+
+    /** A stage that ended before the game kept how stays ended, and is known as old; one that ends now is kept with who was away. */
+    @GameTest(template = "floor")
+    public static void howAStageEndedIsKept(GameTestHelper helper) throws Exception {
+        var reg = helper.getLevel().registryAccess();
+        var factory = dev.primordia.neoforge.civ.Spire.Data.FACTORY;
+        CompoundTag old = SaveCorpus.read(SaveCorpus.root().resolve("0.46-hand-built-endings/world/primordia_spire.snbt"));
+        var d = factory.deserializer().apply(old, reg);
+        java.util.UUID town = new java.util.UUID(1, 0), member = new java.util.UUID(3, 4);
+        CompoundTag now = d.save(new CompoundTag(), reg);
+        helper.assertTrue(d.raised(town) && d.stone(town).isPresent() && now.getCompound("Raised").getLong(town.toString()) == 41 && now.getCompound("Endings").isEmpty() && !now.contains("Absent"),
+                "Finished on the same day, with nothing made up: " + now);
+        now.getCompound("Endings").putString(town.toString(), "union");
+        CompoundTag away = new CompoundTag();
+        net.minecraft.nbt.ListTag ids = new net.minecraft.nbt.ListTag();
+        ids.add(net.minecraft.nbt.StringTag.valueOf(member.toString()));
+        away.put(town.toString(), ids);
+        now.put("Absent", away);
+        CompoundTag given = new CompoundTag(), one = new CompoundTag(), flown = new CompoundTag();
+        flown.putInt(member.toString(), 2);
+        one.put("Flown", flown);
+        one.put("Taken", ids.copy());
+        one.putBoolean("Pad", true);
+        one.putBoolean("Welcomed", true);
+        given.put(town.toString(), one);
+        now.put("Gifts", given);
+        CompoundTag again = factory.deserializer().apply(now.copy(), reg).save(new CompoundTag(), reg);
+        helper.assertTrue(again.equals(now), "Read and written the same: " + again);
         helper.succeed();
     }
 }

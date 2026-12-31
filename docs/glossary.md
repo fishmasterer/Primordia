@@ -296,9 +296,10 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Daily Instincts | The day's small goals | quests, dailies |
 | Journal | The one book, opened with J | Creature Journal, guide book |
 | Body trait; Bulky, Slender, Long-legged, Stocky, Armoured back | A small stat trade a body earns from how it is shaped (`core/part/BodyTraits`), shown in the editor's summary | perk, bonus, synergy |
-| Town sheet; Security; standing work | The screen the Hall opens, with People, Food, Loyalty, Security and Militia. Security is how well its guards watch a town, 0 to 100. Standing work (Feast, Drill, Fields, Coin) is what builders do with nothing to build | overview, stats; safety, order; daily default |
+| Town sheet; Security; standing work | The screen the Hall opens, with People, Food, Mood (Loyalty in a held city) and Defenders. Security, how well its guards watch a town, 0 to 100, is worked out and not shown. Standing work (Feast, Drill, Fields, Coin) is what builders do with nothing to build | overview, stats; safety, order; daily default |
 | City sheet; Food, Order, Garrison | The four numbers every city runs on, Militia the fourth, shown on the Atlas. Order is its people's mood; Garrison its guards | stats |
 | Free tribe | A tribe that was in the world before you and is nobody's rival yet; once your tribe settles near, it is a rival like any other | neutral tribe, wild tribe, early tribe |
+| Contract (for a tribe); messenger | One piece of work a rival city pays your tribe for: walk a cart, clear a lair, hold a waystation or conquer a camp; whoever brings the offer to your Totem | job, quest, mercenary, runner |
 | Name | What people say of a town because of its deeds: merciful or harsh, honest or faithless, generous or greedy, brave or cowardly (`docs/town-name.md`). Not "reputation" or "renown" |
 | Tribe of a city | One of the two or three tribes round a rival city that feed it, and go with it when it changes hands (`docs/villages.md`) | village (that is a small city) |
 | Civilization (rival); capital; ruler | Two or three rival cities under one ruler, named in its own right ("Aurmark"); the city its ruler sits in; who leads them all from there, and on the roads. What a ruler agrees holds for every city of its civilization | kingdom, empire (that is Voyage's), king, seat (a word of the code) |
@@ -336,6 +337,8 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Hulk | A beaten ship left adrift, to claim or strip | derelict (that is the event), wreck |
 | Salvage; Claim, Strip | What you do with a hulk: keep it as a ship, crippled until a pad mends it, or take it apart to learn a module | loot, dismantle |
 | Boarding; Prize | Going aboard an adrift AI ship, whose rooms are drawn in a hostile plot while it lasts; the ship being boarded | raid, capture |
+| Deckhand; Bulwark; Marksman; Engineer; Honour guard; Captain | The crew of a prize, by what each does in the fight | guard, mob, boss |
+| Prize; Strongbox | A ship taken by boarding, to sell, keep or strip; the captain's money, shared by those aboard at the end | loot ship |
 | Adrift; Terms | An AI ship with its engines out and its shield empty: it stops and waits, and will hand over its strongbox and half its cargo for passage | disabled, surrender |
 | Strike colours | An AI ship that is beaten stops fighting and will hear terms | surrender, yield |
 | Strongbox | The money a ship carries. Shot down, it sometimes breaks open and pays a third; taken whole, it pays all | loot box, chest |
@@ -361,6 +364,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Food web, row | The life that holds a planet's level: each row is a small plant, a bush, a tree, two grazers and a hunter, all of kinds no other row uses | ecosystem |
 | Spice vent | Where a planet's spice comes out of the ground; a Works within 48 blocks makes spice | geyser |
 | Works, Hall, Turret | What a Workshop, a Temple and a Watchtower are called at a colony (a town's own Works is another building, with no use there) | factory, entertainment |
+| Hauler (at a colony) | A vehicle with a hold, built at a colony, that brings it spice or minerals each dawn. The Hauler with a capital is a ship | truck, miner |
 | Post (soldiers to a colony) | To send soldiers of the garrison to stand guard at a colony, and what they are while there. A Guard Post is a building at home | station, deploy, assign |
 | Mood (of a colony) | How its people feel, 0 to 100, in a town's words; the unhappier, the slower it works | cheer, happiness, morale |
 | Uber Turret | Spore's: the big gun bought for a colony, which no raid gets past. One a colony | great gun, super turret |
@@ -407,7 +411,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Phase | A part of a giant's, apex's or city governor's fight, started by a roar that throws everyone back. Code and docs only | stage (that is a game stage), form |
 | Champion | A rival chief or governor who has been struck: it fights as a boss, in its camp or by its bell. One you befriend, trade with or have won is never one | captain, mini-boss, elite |
 | Last stand | A besieged city's governor by its bell, with two honour guards, once the square is taken | final phase, boss room |
-| Yield | What a city's governor does at a quarter of its health: it stops fighting, and nobody dies | surrender, die |
+| Yield | What a city's governor does at a quarter of its health, and a prize's captain and beaten crew: they stop fighting, and nobody dies | surrender, die |
 | Pact (with a city) | A rival city and your town standing together against a third city: it pays your fund and goes to war | alliance (that is between towns, tribes and empires) |
 | Treaty | What a pact leaves between your town and a rival city: neither raids the other and it sends no relief against you, until one is broken | truce |
 | Alliance | Two rival civilizations that fear the same or another strong neighbour and stand together. Each is the other's ally, and goes to war for it when it is attacked | pact, treaty |

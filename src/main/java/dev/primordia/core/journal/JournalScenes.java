@@ -203,6 +203,20 @@ public final class JournalScenes {
                     step("Stake an Armoury.", "Your hunters and guards arm themselves.", item("minecraft:iron_axe", Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("Raise the Chief's Staff.", "Use it on the Totem once.", you(Spot.LEFT), item("primordia:tribe_chief_staff", Spot.ABOVE_LEFT), item("primordia:totem", Spot.RIGHT)),
                     step("Strike the Alarm Drum.", "Everyone takes up arms.", item("primordia:alarm_drum", Spot.MID), kin(Spot.LEFT), wild(Spot.RIGHT)))),
+            new Scene("drum_posts", List.of(
+                    step("Put a drum at your gate.", "Ten blocks from the Totem is plenty.", item("primordia:alarm_drum", Spot.MID), item("primordia:totem", Spot.LEFT), you(Spot.RIGHT)),
+                    step("Wire a tripwire to it.", "Or a plate, a lever or a sculk sensor.", item("minecraft:tripwire_hook", Spot.RIGHT), item("minecraft:redstone", Spot.MID), item("primordia:alarm_drum", Spot.LEFT)),
+                    step("A raider trips it.", "Your tribe runs to that drum.", kin(Spot.LEFT), item("primordia:alarm_drum", Spot.MID), wild(Spot.RIGHT)),
+                    step("They go another way?", "The line goes back to the Totem.", item("primordia:totem", Spot.MID), kin(Spot.LEFT), kin(Spot.RIGHT)))),
+            new Scene("drum_crews", List.of(
+                    step("Sneak and use a drum.", "Choose everyone, 3, 5 or 8.", you(Spot.LEFT), item("primordia:alarm_drum", Spot.RIGHT)),
+                    step("Each way in has its drum.", "Guards go first, then whoever is near.", item("primordia:alarm_drum", Spot.LEFT), kin(Spot.MID), item("primordia:alarm_drum", Spot.RIGHT)),
+                    step("The others hold the Totem.", "With no raid on, they go on working.", item("primordia:totem", Spot.MID), kin(Spot.LEFT), kin(Spot.RIGHT)))),
+            new Scene("drum_ambush", List.of(
+                    step("Wire the block under a drum.", "That signal means Charge.", item("primordia:alarm_drum", Spot.MID), item("minecraft:repeater", Spot.LEFT), item("minecraft:redstone", Spot.RIGHT)),
+                    step("First the line forms.", "The tripwire calls it.", item("minecraft:tripwire_hook", Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
+                    step("Then it charges.", "Time it with repeaters.", kin(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
+                    step("Beaten twice, they learn.", "The next raid comes another way.", wild(Spot.LEFT), item("primordia:totem", Spot.MID), item("primordia:alarm_drum", Spot.RIGHT)))),
             new Scene("camp_rooms", List.of(
                     step("Dig your camp anywhere.", "Kin walk its floors from the Totem.", kin(Spot.LEFT), item("primordia:totem", Spot.MID), item("minecraft:stone", Spot.RIGHT)),
                     step("Guard the way in.", "Raiders use your own entrance.", kin(Spot.LEFT), item("minecraft:oak_door", Spot.MID), wild(Spot.RIGHT)),
@@ -232,7 +246,7 @@ public final class JournalScenes {
                     step("Use it to found the town.", "Pick a name, a look and a colour.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:white_banner", Spot.ABOVE_MID)),
                     step("Keep the north side clear.", "Your citizens raise the big Hall there.", kin(Spot.LEFT), item("minecraft:oak_planks", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("town_sheet", List.of(
-                    step("Use the Hall.", "Five numbers, and what tomorrow does to them.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), bar(0.6, Spot.ABOVE_MID)),
+                    step("Use the Hall.", "Four numbers, and what tomorrow does to them.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), bar(0.6, Spot.ABOVE_MID)),
                     step("Click a number.", "The right side says why it moves.", you(Spot.LEFT), item("minecraft:bread", Spot.MID), item("minecraft:shield", Spot.RIGHT)),
                     step("Give idle builders work.", "Feast, Drill, Fields or Coin.", kin(Spot.LEFT), item("minecraft:wheat", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("town_carried", List.of(
@@ -355,6 +369,30 @@ public final class JournalScenes {
                     step("Open your Atlas.", "It maps the rival cities.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Trade, influence or force.", "Partner, Befriended or Occupied.", item("primordia:trade_tally", Spot.LEFT), item("minecraft:jukebox", Spot.MID), item("minecraft:iron_sword", Spot.RIGHT)),
                     step("Claim resource nodes.", "Sneak-use the Atlas to survey.", you(Spot.LEFT), item("primordia:claim_post", Spot.RIGHT)))),
+            new Scene("held_cities", List.of(
+                    step("Use the won city's Hall.", "It is yours to run now.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID)),
+                    step("Place a building in a ward.", "The city pays and builds it.", you(Spot.LEFT), item("minecraft:bricks", Spot.MID), kin(Spot.RIGHT)),
+                    step("Or let a hero govern.", "Loyalty and income grow.", kin(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:gold_nugget", Spot.ABOVE_RIGHT)))),
+            new Scene("ruler_visit", List.of(
+                    step("A ruler comes to you.", "You won a city near theirs.", you(Spot.LEFT), wild(Spot.RIGHT)),
+                    step("Look at the face.", "It says why they feel that way.", you(Spot.LEFT), item("minecraft:poppy", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Heed the warning.", "It names the city and the way.", wild(Spot.LEFT), item("minecraft:iron_sword", Spot.MID), item("primordia:trade_tally", Spot.RIGHT)))),
+            new Scene("holding_city", List.of(
+                    step("A rival wants your city.", "The Atlas shows how.", wild(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_MID), item("primordia:town_hall", Spot.RIGHT)),
+                    step("Answer the way they use.", "Goods, Mood or soldiers.", item("primordia:trade_tally", Spot.LEFT), item("minecraft:jukebox", Spot.MID), item("minecraft:shield", Spot.RIGHT)),
+                    step("Push their flag off.", "The city holds.", you(Spot.LEFT), item("minecraft:white_banner", Spot.MID), kin(Spot.RIGHT)))),
+            new Scene("routes", List.of(
+                    step("Fill a cart with crates.", "Give it a guard crew.", kin(Spot.LEFT), item("minecraft:chest", Spot.MID)),
+                    step("Use the Bone Whistle on it.", "Pick the city to trade with.", you(Spot.LEFT), item("primordia:bone_whistle", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
+                    step("They sell it for you.", "Then they come home.", kin(Spot.LEFT), item("primordia:trade_tally", Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("boats", List.of(
+                    step("Put a Vehicle Workshop by water.", "Its pad lies on the water.", you(Spot.LEFT), item("primordia:vehicle_workshop", Spot.MID), item("minecraft:water_bucket", Spot.RIGHT)),
+                    step("Build a boat there.", "A hull, sails and a seat.", you(Spot.LEFT), item("minecraft:oak_boat", Spot.MID)),
+                    step("Sail to a new shore.", "Step off and look around.", item("minecraft:oak_boat", Spot.LEFT), you(Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("what_flies", List.of(
+                    step("Win four cities, yours counted.", "Now you may build what flies.", item("minecraft:white_banner", Spot.LEFT), you(Spot.MID)),
+                    step("Build it at the Workshop.", "An airship or a biplane.", you(Spot.LEFT), item("primordia:vehicle_workshop", Spot.MID)),
+                    step("Climb, and keep your speed.", "Come down gently.", you(Spot.LEFT), key("jump", Spot.ABOVE_LEFT), item("minecraft:feather", Spot.RIGHT)))),
             new Scene("city_sheet", List.of(
                     step("Visit a rival city.", "You learn its numbers for 3 days.", you(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Read its card.", "Food, Order, Garrison and Militia.", you(Spot.LEFT), item("minecraft:filled_map", Spot.ABOVE_MID), item("minecraft:bread", Spot.RIGHT)),
@@ -717,6 +755,10 @@ public final class JournalScenes {
                     step("Corsairs circle and shoot.", "Fight, or fly until they give up.", you(Spot.LEFT), item("minecraft:blaze_rod", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Your colony calls for help.", "Get there within 5 minutes.", you(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), wild(Spot.RIGHT)),
                     step("The Gloam guard the Kiln.", "Beat their cordon or make peace.", you(Spot.LEFT), item("primordia:kiln_fire", Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("boarding", List.of(
+                    step("Join collars and walk over.", "Its engines must be out.", you(Spot.LEFT), item("minecraft:iron_door", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Keep the engineer from the engines.", "Or the ship gets away.", you(Spot.LEFT), item("minecraft:redstone", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Beat the captain at the helm.", "They yield, and it is yours.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.25, Spot.ABOVE_RIGHT)))),
             new Scene("adventures", List.of(
                     step("Take one under Missions.", "Or find it by a relic.", you(Spot.LEFT), item("primordia:journal", Spot.ABOVE_MID)),
                     step("Follow the way to its site.", "The bar says what to do.", you(Spot.LEFT), item("minecraft:compass", Spot.ABOVE_MID), wild(Spot.RIGHT)),
@@ -790,6 +832,10 @@ public final class JournalScenes {
                     step("They are there at dawn.", "Up to 12 at one colony.", kin(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), kin(Spot.RIGHT)),
                     step("Use food on the block.", "If it runs out, spice pays.", you(Spot.LEFT), item("minecraft:bread", Spot.ABOVE_LEFT), item("primordia:outpost_kit", Spot.MID), kin(Spot.RIGHT)),
                     step("They fight when raiders come.", "You need not be there.", kin(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("colony_vehicles", List.of(
+                    step("Finish a Works at a colony.", "It builds your designs.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_LEFT), item("primordia:outpost_kit", Spot.RIGHT)),
+                    step("Open Vehicles and press Build.", "Paid from the barrels there.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), item("primordia:outpost_kit", Spot.RIGHT)),
+                    step("It hauls every dawn.", "Spice or minerals, as you pick.", item("minecraft:barrel", Spot.LEFT), item("primordia:outpost_kit", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("terraforming", List.of(
                     step("Stand climate devices by your colony.", "Within 48 blocks of it.", you(Spot.LEFT), item("primordia:air_pump", Spot.MID), item("primordia:outpost_kit", Spot.RIGHT)),
                     step("The gauges move every dawn.", "Bring all three close to 50.", item("primordia:heater", Spot.LEFT), item("minecraft:dirt", Spot.MID), item("minecraft:grass_block", Spot.RIGHT)),

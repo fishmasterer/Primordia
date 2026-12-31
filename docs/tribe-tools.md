@@ -65,7 +65,7 @@ Rules: `core/tribe/TribeTactics`; who stands and runs where: `neoforge/tribe/Tac
 ## Guards and healers in a fight
 
 - The guard's shield (Watch Post) gives 4 armour. The alarm's Hold puts everyone in a line 5 blocks before the Totem
-  that turns to whoever comes. Under Hold foes within 6 blocks that are after anyone on a guard's side turn on it.
+  that turns to whoever comes, or by a drum that redstone or a blow calls it to (`docs/drum-posts.md`). Under Hold foes within 6 blocks that are after anyone on a guard's side turn on it.
 - A healer within 8 blocks of a fallen member picks it up, whatever the order, and carries it at 70% of its pace. In the
   Mender's Hut it stands again after 20 s with 40% of its health; without one, or with no way there, after 45 s with 20%.
   A fallen member can't be hurt, carried or not.

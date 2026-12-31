@@ -206,6 +206,8 @@ final class GalaxyPage {
         for (var a : map.alarms) if (map.stars.containsKey(a.star()) && lines < LINES)
             line(a.until() == 0 ? Tidepool.tr("voyage.chart.alarm_now", a.name()) : Tidepool.tr("voyage.chart.alarm", a.name(), Math.max(0, a.until() - net.minecraft.Util.getMillis()) / 60_000 + 1), BAD, () -> map.show(a.star(), a.planet(), ""));
         for (var m : map.mates) if (map.stars.containsKey(m.star()) && lines < LINES) line(map.mate(m), TEAL, () -> map.show(m.star(), m.planet(), m.name()));
+        if (nation.contains("Best") && map.stars.containsKey(best().getInt("Star")) && lines < LINES)
+            line(Tidepool.tr("voyage.map.best", best().getString("Name")), GOLD, () -> map.show(best().getInt("Star"), best().getString("Planet"), ""));
         if (!map.hunts.isEmpty()) line(map.hunt < 0 ? Tidepool.tr("voyage.chart.hunts", map.hunts.size()) : Tidepool.tr("voyage.chart.hunt", map.hunt + 1, map.hunts.size()), SOFT, map::nextHunt);
         if (!dev.primordia.neoforge.voyage.Empires.all().isEmpty()) line(Tidepool.tr("voyage.map.news"), SOFT, map::openEmpires);
     }
@@ -326,20 +328,34 @@ final class GalaxyPage {
             double[] p = at(d.at());
             if (p == null || i >= must && (p[0] < 0 || p[0] > w || p[1] < 0 || p[1] > h || map.fade(d, map.camera.spot(d.at()[0], d.at()[1], d.at()[2])) < 0.5)) continue;
             AtlasRace.Lead lead = lead(d);
-            marks.tag(font, p[0], p[1] - (d.role().equals(Star.Role.CENTRE.id) ? 11 : d.address() == map.at ? 15 : 6), name(d), colour(d), narrow() || lead != null && i >= must ? "" : under(d), underColour(d), lead, d, i < must);
+            marks.tag(font, p[0], p[1] - (d.role().equals(Star.Role.CENTRE.id) ? 11 : d.address() == map.at ? 15 : 6), name(d), colour(d), best(d) && !narrow() ? pays() : narrow() || lead != null && i >= must ? "" : under(d), best(d) ? GOLD : underColour(d), lead, d, i < must);
         }
         if (!empires) empires(font);
     }
 
+    /** The Trade Post that pays best today for the spice the town has; empty if it has none. */
+    private CompoundTag best() {
+        return nation.getCompound("Best");
+    }
+
+    private boolean best(Dot d) {
+        return nation.contains("Best") && best().getInt("Star") == d.address();
+    }
+
+    private String pays() {
+        return Tidepool.tr("voyage.map.pays", Tidepool.number(best().getInt("Pays")), dev.primordia.core.voyage.Spice.byId(best().getString("Spice")).map(HailScreen::spiceName).orElse(""));
+    }
+
     private int rank(Dot d) {
         if (map.alarmed(d.address(), null)) return 0;
+        if (best(d)) return 1;
         if (d.address() == map.at || d.address() == map.light() || d.role().equals(Star.Role.CENTRE.id)) return 1;
         if (yours(d) || counts.contains(d.address()) || d.role().equals(Star.Role.HOME.id)) return 2;
         if (lead(d) != null) return 3;
         return d.charted() && map.camera.distance() <= NAMED ? 4 : 5;
     }
 
-    private static String name(Dot d) {
+    static String name(Dot d) {
         return d.role().equals(Star.Role.CENTRE.id) ? Tidepool.tr("voyage.map.kiln") : d.charted() ? d.name() : Tidepool.tr("voyage.chart.uncharted");
     }
 
@@ -418,6 +434,7 @@ final class GalaxyPage {
     private String now(Dot d) {
         for (var a : map.alarms) if (a.star() == d.address()) return Tidepool.tr("voyage.chart.under_threat", a.name());
         if (d.role().equals(Star.Role.CENTRE.id)) return map.kilnLit || map.crossing.isEmpty() ? "" : Tidepool.tr("voyage.crossing.odds." + map.crossing.getString("Odds"));
+        if (best(d)) return Tidepool.tr(best().getBoolean("Held") ? "voyage.map.best.aboard" : "voyage.map.best.stored", best().getString("Name"), pays());
         AtlasRace.Lead l = lead(d);
         if (l != null) return Tidepool.tr("voyage.map.lead", l.bar().displayName, l.points()) + (narrow() ? "" : l.points() < 100 ? "" : " " + Tidepool.tr("voyage.map.lead.full"));
         if (!d.sick().isEmpty()) return Tidepool.tr("voyage.chart.sick", d.sick()) + ".";

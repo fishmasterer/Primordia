@@ -1,0 +1,15 @@
+{
+ "variants": {
+  "inlay=false": [
+   {
+    "model": "primordia:block/capital/keep/floor_0"
+   },
+   {
+    "model": "primordia:block/capital/keep/floor_1"
+   }
+  ],
+  "inlay=true": {
+   "model": "primordia:block/capital/keep/floor_inlay"
+  }
+ }
+}

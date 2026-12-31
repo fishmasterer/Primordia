@@ -52,7 +52,7 @@ public final class ClientPayloadHandlers {
 
     /** A rival city's chief or market keeper talks, on its own screen with the speaker drawn. */
     public static void cityTalk(dev.primordia.neoforge.network.CityTalkPayload msg, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> CityTalkScreen.open(msg));
+        ctx.enqueueWork(() -> Turns.talk("talk", dev.primordia.neoforge.client.ui.Tidepool.tr("waits.talk", msg.title().getString()), CityTalkScreen.with(msg.entity()), () -> CityTalkScreen.open(msg)));
     }
 
     /** A line for the Journal's News page (util.Notify.news), on the action bar too when asked. */
@@ -195,6 +195,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> HeroPickScreen.got(msg));
     }
 
+    public static void actRow(dev.primordia.neoforge.network.ActRowPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ActRowScreen.open(msg));
+    }
+
     public static void kinPage(dev.primordia.neoforge.network.KinPagePayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> KinScreen.got(msg));
     }
@@ -224,7 +228,7 @@ public final class ClientPayloadHandlers {
     }
 
     public static void cityTaken(dev.primordia.neoforge.network.CityTakenPayload msg, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> CityTakenScreen.open(msg));
+        ctx.enqueueWork(() -> Turns.talk("city", dev.primordia.neoforge.client.ui.Tidepool.tr("waits.city", msg.name()), false, () -> CityTakenScreen.open(msg)));
     }
 
     public static void recruits(dev.primordia.neoforge.network.RecruitsPayload msg, IPayloadContext ctx) {

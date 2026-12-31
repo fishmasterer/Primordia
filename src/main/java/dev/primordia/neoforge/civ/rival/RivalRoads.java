@@ -79,6 +79,8 @@ public final class RivalRoads {
         final List<CreatureEntity> crew = new ArrayList<>();
         /** The towns whose people have struck it. */
         final Set<UUID> struckBy = new HashSet<>();
+        /** Players at the Creature stage who have struck it ({@link EarlyCarts}). */
+        final Set<UUID> robbers = new HashSet<>();
 
         /** What it is to do there, for one sent by {@link RivalMoves}. */
         @Nullable RivalMoves.Move move;
@@ -109,6 +111,7 @@ public final class RivalRoads {
                 if (p.vehicle != e.getEntity() && !p.crew.contains(e.getEntity())) continue;
                 if (charmed != null) p.struckBy.add(charmed);
                 if (by == null) return;
+                if (p.kind == Kind.TRADE && dev.primordia.neoforge.tribe.EarlyDeeds.creature(by)) p.robbers.add(by.getUUID());
                 RivalCities.townOf(by.server, by.getUUID()).ifPresent(t -> p.struckBy.add(t.id()));
                 // They defend themselves from where they sit.
                 p.crew.stream().filter(c -> c.isAlive() && !c.isDowned()).findFirst().ifPresent(c -> ThrownSpear.launch(c, by, SPEAR));
@@ -177,7 +180,10 @@ public final class RivalRoads {
         for (String key : List.copyOf(parties.get().keySet())) {
             Party p = parties.get().get(key);
             RivalCity c = RivalCityData.get(server).get(p.from).orElse(null), o = RivalCityData.get(server).get(p.to).orElse(null);
-            if (c == null || o == null || !RivalCityData.get(server).onMap(c) || !RivalCityData.get(server).onMap(o) || p.caravan == null && (!RivalActs.free(server, c.id()) || Sieges.shut(server, c.id()) || Sieges.shut(server, o.id()))) {
+            // The carts of the villages a world starts with roll while both sleep, built or not.
+            boolean asleep = c != null && o != null && EarlyCities.asleep(server, c.id()) && EarlyCities.asleep(server, o.id());
+            if (c == null || o == null || !asleep && (!RivalCityData.get(server).onMap(c) || !RivalCityData.get(server).onMap(o) || p.caravan == null && !RivalActs.free(server, c.id()))
+                    || p.caravan == null && (Sieges.shut(server, c.id()) || Sieges.shut(server, o.id()))) {
                 end(key);
                 stopped(server, p);
                 continue;
@@ -198,16 +204,21 @@ public final class RivalRoads {
                 }
                 beaten(server, p, c, o);
                 stopped(server, p);
+                if (p.kind == Kind.TRADE) EarlyCarts.robbed(server, level, p.robbers, c, o, p.vehicle.position());
                 if (p.caravan != null) Roamers.stopped(level, p.vehicle.blockPosition(), p.caravan);
                 parties.get().remove(key); // no longer ours, so the wreck goes at its next second
                 leave(p);
+            } else if (p.kind == Kind.TRADE) {
+                EarlyCarts.defend(level, p.crew, p.robbers);
+                EarlyCarts.hunted(server, level, p.crew, p.robbers, c, p.vehicle.position());
             }
         }
     }
 
     /** Every trade route between two cities has a trader on it, but not on the day one was stopped there. */
     private static void traders(MinecraftServer server) {
-        Map<UUID, UUID> routes = RivalActs.Data.get(server).routes();
+        Map<UUID, UUID> routes = new HashMap<>(RivalActs.Data.get(server).routes());
+        EarlyCities.route(server).ifPresent(r -> routes.put(r.get(0), r.get(1)));
         long today = WorldClock.day(server);
         routes.forEach((from, to) -> {
             String key = Kind.TRADE + "/" + from;
@@ -471,6 +482,36 @@ public final class RivalRoads {
         p.crew.clear();
         if (p.guards != null) p.guards.leave();
         p.guards = null;
+    }
+
+    /** Test command: hunters come for the cart this city has out. */
+    public static boolean huntersFor(MinecraftServer server, UUID from, ServerPlayer by) {
+        Party p = parties.get().get(Kind.TRADE + "/" + from);
+        RivalCity c = RivalCityData.get(server).get(from).orElse(null);
+        return p != null && c != null && p.vehicle != null && EarlyCarts.come(server, by.serverLevel(), p.crew, c, p.vehicle.position(), by);
+    }
+
+    /**
+     * A trade cart, for a tribe that walks with it.
+     *
+     * @param leg     which of its journeys back and forth this is
+     * @param length  blocks of one journey
+     * @param vehicle null while nobody is near enough to see it, or it is in a city
+     * @param at      where it is, or null while it is in a city
+     */
+    record Cart(UUID from, UUID to, long leg, double length, @Nullable VehicleEntity vehicle, List<CreatureEntity> crew, @Nullable RoadParties.Spot at) {}
+
+    /** The trade cart that goes to and fro between a city and another, if one is on the road today. */
+    static Optional<Cart> cart(MinecraftServer server, UUID city) {
+        for (Party p : parties.get().values()) {
+            if (p.kind != Kind.TRADE || p.caravan != null || !p.from.equals(city) && !p.to.equals(city)) continue; // a caravan chooses its own road
+            RivalCity c = RivalCityData.get(server).get(p.from).orElse(null), o = RivalCityData.get(server).get(p.to).orElse(null);
+            if (c == null || o == null) continue;
+            RoadParties.Way way = way(c, o);
+            long gone = WorldClock.now(server) - p.leaves;
+            return Optional.of(new Cart(p.from, p.to, Math.floorDiv(gone, way.ticks() + RoadParties.WAIT), way.length(), p.vehicle, List.copyOf(p.crew), way.shuttle(gone)));
+        }
+        return Optional.empty();
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------

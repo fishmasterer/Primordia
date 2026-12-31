@@ -931,6 +931,7 @@ public final class VehicleTests {
             }
             var stats = dev.primordia.core.civ.vehicle.FrameStats.of(l);
             check(f + " is ready to build", FirstVehicle.next(l) == FirstVehicle.Step.BUILD && stats.purpose() == f.purpose);
+            if (mirror) check(f + " isn't called heavy", dev.primordia.core.civ.vehicle.VehicleCheck.of(l, false).stream().noneMatch(i -> i.code() == dev.primordia.core.civ.vehicle.VehicleCheck.Code.SLOW));
             if (mirror) check(f + " is what its picture shows", l.equals(f.whole(VehicleLooks.DEFAULT)));
             if (mirror) check(f + " is sound and light: " + dev.primordia.core.civ.vehicle.VehicleCheck.of(l, false) + " " + stats, dev.primordia.core.civ.vehicle.VehicleCheck.builds(l, false) && !stats.needsPull() && stats.speed() >= 5);
         }

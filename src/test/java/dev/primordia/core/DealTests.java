@@ -19,6 +19,7 @@ public final class DealTests {
         bar();
         ways();
         stars();
+        twoTowns();
         peace();
         pacts();
         tribute();
@@ -104,7 +105,9 @@ public final class DealTests {
     static void stars() {
         int worth = Deals.starWorth(2, 3, 1);
         check("a star's worth: base, planets and level", worth == SpaceTuning.price(1_700_000) + 3 * SpaceTuning.price(250_000) + SpaceTuning.price(150_000));
-        check("five fixed offers, 1 : 2 : 6 : 10 : 20, at the scale of an embassy", inRatio(Deals.STAR_OFFERS, 1, 2, 6, 10, 20) && Deals.STAR_OFFERS[0] == EmpireRules.fromSpore(500_000));
+        check("five fixed offers, 1 : 2 : 6 : 10 : 20, from 4,000", inRatio(Deals.STAR_OFFERS, 1, 2, 6, 10, 20) && Deals.STAR_OFFERS[0] == 4_000 && EmpireRules.fromSpore(500_000) == 4_000);
+        check("what follows the scale and what doesn't", EmpireRules.UBER_TURRET == 6_000 && EmpireRules.MONOLITH_PRICE == 30_000 && EmpireRules.EMBASSY_PRICE == 1_600
+                && EmpireRules.starPrice(3) == 18_000 && dev.primordia.core.voyage.ship.Yards.LICENCE == 1_600 && dev.primordia.core.voyage.ship.Yards.SHIP == 12_000);
         int price = 100;
         check("well over is sold gladly", Deals.starAnswer(120, price, false) == Deals.StarAnswer.SOLD_GLADLY);
         check("at the price is sold", Deals.starAnswer(100, price, false) == Deals.StarAnswer.SOLD);
@@ -131,6 +134,20 @@ public final class DealTests {
         check("the lowest offer is always an insult and the top one always covers the price", guess);
     }
 
+    static void twoTowns() {
+        java.util.UUID a = new java.util.UUID(0, 1), b = new java.util.UUID(0, 2);
+        java.util.function.Function<java.util.List<dev.primordia.core.galaxy.StarClaim>, java.util.UUID> who = l -> dev.primordia.core.galaxy.StarClaim.holder(l).orElse(null);
+        check("a star with no colony is nobody's", who.apply(java.util.List.of()) == null);
+        check("the highest level first, whatever else", who.apply(java.util.List.of(claim(a, 1, 9, 0), claim(a, 1, 9, 0), claim(b, 2, 0, 50))).equals(b));
+        check("then most buildings, all its colonies' together", who.apply(java.util.List.of(claim(a, 2, 5, 0), claim(b, 2, 3, 50), claim(b, 0, 3, 60))).equals(b));
+        check("then who founded first", who.apply(java.util.List.of(claim(a, 2, 5, 9), claim(b, 2, 5, 8))).equals(b));
+        check("the same day still goes to one, whichever comes first in the list", who.apply(java.util.List.of(claim(a, 2, 5, 8), claim(b, 2, 5, 8))).equals(who.apply(java.util.List.of(claim(b, 2, 5, 8), claim(a, 2, 5, 8)))));
+    }
+
+    private static dev.primordia.core.galaxy.StarClaim claim(java.util.UUID town, int level, int buildings, long founded) {
+        return new dev.primordia.core.galaxy.StarClaim(town, level, buildings, founded);
+    }
+
     static void peace() {
         int base = Deals.peacePrice(0, 1, 4, 0, -60, 1);
         check("rank 1 pays the base", Deals.rankFactor(1) == 1 && base == SpaceTuning.small(4_000 + 32_000 + 36_000));
@@ -152,6 +169,8 @@ public final class DealTests {
         check("5,000 under leaves them unmoved", Deals.peaceAnswer(SpaceTuning.small(95_000), price, false, 1) == Deals.PeaceAnswer.UNMOVED && Deals.peaceAnswer(SpaceTuning.small(90_000), price, false, 1) == Deals.PeaceAnswer.UNMOVED);
         check("11,000 under insults them, and the distances grow with rank", Deals.peaceAnswer(SpaceTuning.small(89_000), price, false, 1) == Deals.PeaceAnswer.INSULTED && Deals.peaceAnswer(SpaceTuning.small(89_000), price, false, 10) == Deals.PeaceAnswer.ACCEPTED);
         check("the top offer is always taken", Deals.peaceAnswer(1, price, true, 1).peace);
+        check("the Gloam ask 60,000, a lot of spice takes off 1,000, and 30,000 is the least", Deals.gloamPeace(0) == 60_000 && Deals.gloamPeace(1) == 59_000
+                && Deals.gloamPeace(30) == 30_000 && Deals.gloamPeace(31) == 30_000 && Deals.gloamPeace(Long.MAX_VALUE) == 30_000);
         Deals.Sue a = Deals.sue(2, true, 9), b = Deals.sue(2, false, 9);
         check("a fighter sues less often", a.chance() < b.chance());
         check("each empire's sum is its own", Deals.sue(2, false, 9).equals(b) && a.sum() > 0);
