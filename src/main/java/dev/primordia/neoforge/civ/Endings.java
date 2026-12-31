@@ -50,6 +50,7 @@ public final class Endings {
     public static final double NEAR = 64;
 
     static void register() {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.WorldClockEvent.NewDay e) -> dev.primordia.neoforge.voyage.EndingGifts.dawn(e.getServer()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) back(p); });
     }
 

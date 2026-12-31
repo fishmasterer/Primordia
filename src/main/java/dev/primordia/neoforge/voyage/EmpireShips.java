@@ -222,6 +222,25 @@ public final class EmpireShips {
         return Optional.of(s);
     }
 
+    /**
+     * An ally's ship that comes along on a flight, in its own colour. Each stop has one of its own. False if the pilot's own escort is out: that one
+     * stays, as there is one to a pilot.
+     */
+    static boolean along(ServerPlayer p, ShipEntity ship, int ticks, net.minecraft.network.chat.Component name, int rgb) {
+        AllyShip had = escorts.get().get(p.getUUID());
+        if (had != null && !had.isRemoved()) {
+            if (!had.along) return false;
+            had.discard();
+        }
+        Optional<AllyShip> s = escort(p, ship, ticks);
+        s.ifPresent(a -> {
+            a.along = true;
+            a.setCustomName(name);
+            a.colour = new DustParticleOptions(new Vector3f((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f), 1.2f);
+        });
+        return s.isPresent();
+    }
+
     /** An empire's ship to escort: it comes down beside the pilot and keeps by them, and fights nothing. */
     static Optional<AllyShip> convoy(ServerPlayer p, String empireId, Empire e) {
         ServerLevel level = p.serverLevel();
@@ -260,6 +279,8 @@ public final class EmpireShips {
         boolean convoy;
         /** Sent only for the trip through the Gloam's space. */
         boolean guest;
+        /** One that a union's ally sends along ({@link EndingGifts}), not the pilot's own power. */
+        boolean along;
         /** Its hull and guns against an ordinary ship's. */
         double strength = 1;
         private DustParticleOptions colour = new DustParticleOptions(new Vector3f(0.5f, 0.9f, 0.8f), 1.2f);
