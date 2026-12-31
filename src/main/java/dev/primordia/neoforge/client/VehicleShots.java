@@ -3,6 +3,8 @@ package dev.primordia.neoforge.client;
 import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.act.GrandActs;
+import dev.primordia.neoforge.client.moment.ActMoment;
 import dev.primordia.core.civ.rival.CityFront;
 import dev.primordia.core.civ.rival.RivalShow;
 import dev.primordia.core.civ.rival.RivalShow.What;
@@ -15,6 +17,7 @@ import dev.primordia.core.moment.LightRing;
 import com.mojang.logging.LogUtils;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.act.GrandAct;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
@@ -688,6 +691,34 @@ final class VehicleShots {
         s.step(5, null, () -> VoyageMoment.forShotsWhole = false);
     }
 
+    /** Every grand act that falls on a city, from before its great gate: in the middle of its strike, and its sign (docs/grand-acts.md). */
+    private static void acts(Minecraft mc, Scene s) {
+        s.step(20, null, () -> server(mc, p -> from(p, -14, 5, 72, 0, 9, 0)));
+        for (GrandAct act : List.of(GrandAct.STONEFALL, GrandAct.DARK_SKY, GrandAct.GOLDEN_WEEK, GrandAct.BROKEN_GATES, GrandAct.GOOD_WORD, GrandAct.DEAD_CALM, GrandAct.FAT_PURSE)) {
+            s.step(1, null, () -> server(mc, p -> GrandActs.forTestsShow(p.server, rival(p), act)));
+            s.await(() -> ActMoment.playing(act) >= (act == GrandAct.DARK_SKY ? 4.7 : act == GrandAct.BROKEN_GATES ? 1.3 : 2.6), 200);
+            s.step(1, "act-" + act.id, () -> { });
+            s.await(() -> ActMoment.playing(act) < 0, 400);
+        }
+    }
+
+    /** The end of the stage in each way at the Hall, a picture at each beat, and the screen where the three stand side by side. */
+    private static void ended(Minecraft mc, Scene s) {
+        for (String way : List.of("every_city", "last_march", "great_chorus", "grand_bargain", "union")) {
+            s.step(60, null, () -> server(mc, p -> dev.primordia.neoforge.civ.Endings.forShots(p, Towns.ledBy(p).orElseThrow(), way)));
+            int[] n = {0};
+            for (double at : new double[]{2, 5.2, 7.6, 10, 13}) {
+                int i = ++n[0];
+                s.await(() -> dev.primordia.neoforge.client.moment.EndingMoment.playing() >= at, 600);
+                s.step(1, "ending-" + way + "-" + i, () -> { });
+            }
+            s.await(() -> !dev.primordia.neoforge.client.moment.EndingMoment.on(), 600);
+        }
+        s.step(40, null, () -> server(mc, p -> dev.primordia.neoforge.civ.EndingChoice.forShots(p, Towns.ledBy(p).orElseThrow())));
+        s.step(40, "ending-choice", () -> { });
+        s.step(5, null, () -> mc.setScreen(null));
+    }
+
     /** What stands before the gate of each kind of rival, by day, and those that are out by night. */
     private static void fronts(Minecraft mc, Scene s) {
         for (CityFront.Kind k : CityFront.Kind.values()) {
@@ -811,6 +842,8 @@ final class VehicleShots {
         }));
         fronts(mc, s);
         won(mc, s);
+        acts(mc, s);
+        ended(mc, s);
         return s;
     }
 }

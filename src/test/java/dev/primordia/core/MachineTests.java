@@ -29,6 +29,14 @@ final class MachineTests {
         check("against 20 one brings 30 alone and 25 with a ram", MachineRules.bring(20, 0, 1.5) == 30 && MachineRules.bring(20, 1, 1.5) == 25 && MachineRules.strength(25, 1) >= 30);
         check("at home three crewed ones count, 4 Defenders each", MachineRules.atHome(0) == 0 && MachineRules.atHome(2) == 8 && MachineRules.atHome(7) == 12);
 
+        // A street from north to south, a house across it with an arch 5 wide, and a yard behind: the doors are round the corner in there.
+        dev.primordia.core.civ.war.EngineWay.Ground town = (x, z, from) -> z >= 10 && z <= 16 && Math.abs(x) > 2 || Math.abs(x) > 12 || z < 0 || z > 30 ? dev.primordia.core.civ.war.EngineWay.NONE : z > 20 ? 1 : 0;
+        var way = dev.primordia.core.civ.war.EngineWay.plan(town, 2.8, 0.5, 0, 1.5, 9.5, 24.5, 4);
+        check("a ram goes under the arch, in the middle of it, and up a step to the doors", way != null && way.spots().stream().allMatch(s -> s.z() < 9 || s.z() > 17 || Math.abs(s.x()) <= 1) && way.spots().getLast().y() == 1 && Math.hypot(way.spots().getLast().x() - 9, way.spots().getLast().z() - 24) <= 4);
+        var bend = way == null ? null : way.next(0.5, 12.5);
+        check("and cuts no corner", bend != null && bend.z() > 12 && Math.abs(0.5 + bend.x() * Math.min(1, 6.0 / (bend.z() - 12)) - 0.5) <= 1.2 && way.left(0.5, 1.5) > way.left(0.5, 12.5));
+        check("one too wide for it has no way", dev.primordia.core.civ.war.EngineWay.plan(town, 5.8, 0.5, 0, 1.5, 9.5, 24.5, 4) == null);
+
         var alone = new ForceDoor(20, 0, 20, Wall.STONE);
         check("the card says how many soldiers to bring", alone.way() == dev.primordia.core.civ.rival.WayIn.SHUT && alone.bring() == 30 && alone.lines().size() == 1);
         var iron = new ForceDoor(0, 4, 20, Wall.STONE);

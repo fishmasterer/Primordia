@@ -1316,6 +1316,24 @@ public class CreatureEntity extends TamableAnimal {
             public boolean canUse() {
                 return !elements().waits() && !roams && !(livesInWater() && isInWater()) && !dev.primordia.neoforge.wild.spawn.HerdRhythmGoal.livesFree(CreatureEntity.this) && super.canUse();
             }
+
+            /** One of a player's pack doesn't stroll into their view, nor through it, by the way it would really walk: a wall can lead it there. */
+            @Override
+            protected net.minecraft.world.phys.Vec3 getPosition() {
+                var to = super.getPosition();
+                if (to == null || !ownCompanion() || !(getOwner() instanceof Player p)) return to;
+                var path = getNavigation().createPath(to.x, to.y, to.z, 1); // as moveTo will
+                if (path == null) return null;
+                double[] way = new double[2 + 2 * path.getNodeCount()];
+                way[0] = getX() - p.getX();
+                way[1] = getZ() - p.getZ();
+                for (int i = 0; i < path.getNodeCount(); i++) {
+                    var at = path.getEntityPosAtNode(CreatureEntity.this, i);
+                    way[2 + 2 * i] = at.x - p.getX();
+                    way[3 + 2 * i] = at.z - p.getZ();
+                }
+                return dev.primordia.core.companion.CompanionRules.crossesView(p.getYRot(), way) ? null : to;
+            }
         });
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0f));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));

@@ -10,6 +10,7 @@ everything they carried. They hatch again with their body, parts, DNA and level 
   cost the server nothing. A sniff at a Goal Scent leads to the bones first.
 - **Digging**: hold on the bones, or tap, with use or with attack. Eight scrapes, about two seconds. Each thing goes back to the slot
   it was in; what finds its slot taken goes anywhere there is room, and at the player's feet if there is none, for them alone.
+  The scent pouch stays behind if the player already has another from their Nest, so there is only ever one.
 - **Whose**: only the player whose bones they are. Nobody else can dig them, not their pack mates and not their team.
 - **Where**: on the first ground under where they died, on the sea floor too. One who died in lava or fell out of the world has them
   on the last good ground they stood on. They never go by themselves, and each death leaves its own.

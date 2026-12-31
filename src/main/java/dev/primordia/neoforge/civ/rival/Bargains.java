@@ -334,6 +334,17 @@ public final class Bargains {
         return all.stream().anyMatch(x -> x.kind() == Kind.WAR) && all.stream().anyMatch(x -> x.kind() == Kind.END);
     }
 
+    /** What {@link #forTestsPromises} hangs on, for the log when a setup finds no capital that offers both. */
+    public static String forTestsWhy(ServerPlayer p, RivalCity c, RivalCity with, Town t) {
+        MinecraftServer server = p.server;
+        RivalActs.Data acts = RivalActs.Data.get(server);
+        return c.name() + " and " + with.name() + ": offers " + look(p, c, t, 0).promises().stream().map(x -> x.kind() + " " + x.with()).toList()
+                + ", hears wishes " + asks(server, c, t) + ", likes the town " + RivalCities.relation(server, c, t) + " (" + RivalCities.trueRelation(server, c, t) + " at heart), in the open " + Dealings.open(server, c, t) + ", its own " + RivalActs.free(server, c.id())
+                + ", besieged " + Sieges.on(server, c.id()).isPresent() + "; war: pact " + Dealings.pact(server, c.id(), t.id()).isPresent() + ", refusal " + Dealings.pactRefusal(p, c, t).map(Component::getString).orElse("none")
+                + ", in reach " + Dealings.targets(server, c, t, false).size() + "; end: fair game " + Dealings.fairGame(server, c) + " and " + Dealings.fairGame(server, with) + ", known " + RivalCityData.get(server).atlas(t.id()).contains(with.id())
+                + ", trades " + acts.trades(c.id(), with.id()) + ", kept away " + Demands.embargoed(server, c, with) + ", opinion of it " + RivalMinds.opinion(server, c, with) + ", it likes the town " + RivalCities.relation(server, with, t);
+    }
+
     /** The nearest chief's city demands tribute. */
     public static void forTestsDemand(ServerPlayer p) {
         RivalCities.townOf(p.server, p.getUUID()).ifPresent(t -> p.serverLevel().getEntitiesOfClass(Entity.class, p.getBoundingBox().inflate(8), e -> RivalCityWorld.CHIEF.equals(e.getPersistentData().getString(RivalCityWorld.TAG_ROLE)))

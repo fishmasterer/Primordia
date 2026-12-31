@@ -182,6 +182,15 @@ final class RoamTests {
         Footing.Spot after = past.next(wall, 39.3, 20.8);
         check("near a corner it goes on past it: " + past.points() + ", " + corner + ", " + after, Math.hypot(after.x() + 0.5 - 39.3, after.z() + 0.5 - 20.8) > 3);
         check("shut in on every side there is no way", WayPlan.of(land((x, z) -> Math.max(Math.abs(x), Math.abs(z)) < 10 ? 20 : 64), none, 0, 0, 200, 0) == null);
+        // A pillar as wide as a square on the very place, and a yard of 20 blocks behind a wall: it goes up to them, and not off round the country.
+        for (int half : new int[]{4, 10}) {
+            Footing.Ground yard = land((x, z) -> Math.max(Math.abs(x - 42), Math.abs(z - 2)) == half || half == 4 && Math.max(Math.abs(x - 42), Math.abs(z - 2)) < 4 ? 72 : 64);
+            WayPlan up = WayPlan.of(yard, none, 2.5, 30.5, 42.5, 2.5);
+            var last = up == null ? null : up.points().get(up.points().size() - 1);
+            check("to a place that is shut in it goes as near as there is a way: " + (up == null ? "none" : up.points()), up != null && Math.hypot(last.x() - 42, last.z() - 2) < half + 8
+                    && up.points().stream().allMatch(p -> p.x() >= 0 && p.x() < 60 && p.z() > -20 && p.z() < 36));
+            check("and stays there", !up.ends(last.x(), last.z(), 42.5, 2.5));
+        }
         check("and none over what nobody has loaded", WayPlan.of(land((x, z) -> Footing.Ground.UNKNOWN), none, 0, 0, 200, 0) == null);
         // A vehicle's wheels keep out of the water, however far round that is, and a boat keeps to it.
         Footing.Ground wheels = dev.primordia.core.civ.road.CrewGround.land(river.at(24), false);

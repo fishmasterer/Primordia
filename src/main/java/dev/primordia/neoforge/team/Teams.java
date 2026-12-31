@@ -146,7 +146,7 @@ public final class Teams {
         if (x.equals(y)) return true;
         MinecraftServer server = a.level().getServer();
         if (server == null) return false;
-        return allied(server, x, y);
+        return allied(server, x, y) || dev.primordia.neoforge.arena.TestFights.together(a, b);
     }
 
     /** Players by id, so offline owners still count (a Nest whose owner is away still opens for the team). */

@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/stairs",
+ "textures": {
+  "bottom": "primordia:block/capital/keep/smooth",
+  "top": "primordia:block/capital/keep/smooth",
+  "side": "primordia:block/capital/keep/steps"
+ }
+}

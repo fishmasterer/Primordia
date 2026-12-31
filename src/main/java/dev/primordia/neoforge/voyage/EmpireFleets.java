@@ -6,6 +6,7 @@ import dev.primordia.core.faction.Relation;
 import dev.primordia.core.faction.Side;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.SystemLayout;
+import dev.primordia.core.faction.Stance;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.VoyageRules;
@@ -160,6 +161,7 @@ public final class EmpireFleets {
     static boolean hostile(MinecraftServer server, UUID town, String empireId) {
         if (!Relations.ledger(server).known(Side.town(town), Empire.side(empireId))) return false;
         Relation r = Empires.relation(server, town, empireId);
+        if (Empires.get(empireId).filter(Empire::core).isPresent()) return r.stance() == Stance.WAR; // a peace with the Gloam holds whatever they think
         return FleetRules.hostile(r.stance(), Bands.current().band(r.meter()));
     }
 
@@ -448,6 +450,7 @@ public final class EmpireFleets {
     /** A player hit one of an empire's ships: a planet's ships fight back, and interceptors come to help them. */
     static void struck(CorsairEntity c, ServerPlayer by) {
         UUID town = Voyage.town(by).map(Town::id).orElse(null);
+        if (town != null) GloamPeace.struck(by, town, c.empire);
         if (town == null || c.duty == CorsairEntity.Duty.INTERCEPT) return;
         if (c.duty == CorsairEntity.Duty.TRADE && holder(by.server, c.level(), c.position(), town).filter(c.empire::equals).isEmpty()) return; // a freighter far from home has nobody to call
         if (c.duty == CorsairEntity.Duty.RAID) {

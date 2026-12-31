@@ -25,7 +25,7 @@ public final class BigCities {
     /** Whether new cities are laid on plans. */
     private static volatile boolean on = true;
 
-    /** Spots whose land is read for one city: each takes the noise some hundred columns, and a founding waits for them. */
+    /** Spots whose land is read for one city: each takes the noise some hundred columns. */
     public static final int LOOKS = 24;
     /** Spots looked at when a city on a plan has to move: it is one look after another over several passes otherwise. */
     static final int MOVE_LOOKS = 24;
@@ -76,7 +76,18 @@ public final class BigCities {
         boolean great = data.all().stream().anyMatch(c -> !c.id().equals(self) && c.ground().shape().filter(CityShape.GREAT::equals).isPresent());
         CoastRules.Land land = RivalCities.land(level);
         return CitySites.choose(land, x, z, seed, s -> (s != CityShape.GREAT || !great) && RivalCities.apart(server, dim, x, z, self, reach(s), more))
-                .filter(g -> RivalCities.unclaimed(server, RivalCityWorld.outline(dim, x, z, g), self) && !RivalCities.nearVillage(level, x, z, edge(g)));
+                .filter(g -> free(server, level, dim, x, z, g, self));
+    }
+
+    /** The same for a new city, with the land read by a search. */
+    static Optional<CityGround> plan(MinecraftServer server, ServerLevel level, String dim, int x, int z, long seed, RingSearch search) {
+        CoastRules.Land land = RivalCities.land(level);
+        java.util.Set<CityShape> may = fitting(server, dim, x, z);
+        return search.land.ask(List.of("plan", x, z), Optional.<CityGround>empty(), () -> CitySites.choose(land, x, z, seed, may::contains)).filter(g -> free(server, level, dim, x, z, g, null));
+    }
+
+    private static boolean free(MinecraftServer server, ServerLevel level, String dim, int x, int z, CityGround g, UUID self) {
+        return RivalCities.unclaimed(server, RivalCityWorld.outline(dim, x, z, g), self) && !RivalCities.nearVillage(level, x, z, edge(g));
     }
 
     /** The plans that keep their distance from everything if a new city is laid on them at a spot. */
