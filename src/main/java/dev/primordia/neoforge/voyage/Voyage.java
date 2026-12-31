@@ -322,6 +322,7 @@ public final class Voyage {
         r.playToServer(VoyagePayloads.Jump.TYPE, VoyagePayloads.Jump.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) dev.primordia.neoforge.voyage.space.Warps.choose(p, msg.target()); }));
         ColonyDesk.payloads(r);
+        KitSpot.payloads(r);
     }
 
     // ---- who may do what --------------------------------------------------------------------------------------

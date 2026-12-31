@@ -24,6 +24,7 @@ import dev.primordia.neoforge.voyage.Climates;
 import dev.primordia.neoforge.voyage.ColonyMoods;
 import dev.primordia.neoforge.voyage.ColonyThreats;
 import dev.primordia.neoforge.voyage.Empires;
+import dev.primordia.neoforge.voyage.KitSpot;
 import dev.primordia.neoforge.voyage.Outposts;
 import dev.primordia.neoforge.voyage.TerraChunks;
 import dev.primordia.neoforge.voyage.UberTurrets;
@@ -324,6 +325,47 @@ public final class ColonyGameTests {
         } finally {
             p.teleportTo(helper.getLevel(), p.getX(), 2, p.getZ(), 0, 0);
             forget(server, recipe, own, theirs);
+        }
+        helper.succeed();
+    }
+
+    /** A kit in the hand shows where its colony would stand and why it can't, and used on nothing near founds it right there. */
+    @GameTest(template = "floor", batch = "colonies", timeoutTicks = 200)
+    public static void aKitFoundsWhereItsLightStands(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe recipe = moon("kit-spot", 49);
+        ServerLevel level = RuntimePlanets.make(server, recipe);
+        net.minecraft.server.level.ServerPlayer p = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        var town = dev.primordia.neoforge.civ.Towns.found(p, TownGameTests.hall(helper, p), "Spotton").orElseThrow();
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p); // Civilization, which gives the tools of the next
+        helper.assertTrue(KitSpot.word(p).isEmpty(), "At home there is nothing to say");
+        BlockPos core = new BlockPos(8, 200, 8);
+        try {
+            for (BlockPos b : BlockPos.betweenClosed(core.offset(-12, -1, -12), core.offset(12, -1, 12))) level.setBlock(b, Blocks.DIRT.defaultBlockState(), 18);
+            p.teleportTo(level, core.getX() + 0.5, core.getY(), core.getZ() + 0.5, 0, 0);
+            BlockPos spot = KitSpot.of(p).orElseThrow();
+            helper.assertTrue(spot.equals(core.offset(0, 0, 6)), "Looking ahead it is on the ground there: " + spot);
+            var word = KitSpot.word(p).orElseThrow();
+            helper.assertTrue(word.no().isEmpty() && word.first(), "It can stand there, and is the first: " + word);
+            var vents = Climates.vents(server, recipe.id().dimension());
+            helper.assertTrue(word.vents() == !vents.isEmpty() && word.vent() == dev.primordia.core.voyage.Vents.reaches(vents, spot.getX(), spot.getZ()), "It knows of the vents: " + word);
+            for (int y = 0; y < 3; y++) level.setBlockAndUpdate(core.offset(0, y, 4), Blocks.STONE.defaultBlockState());
+            helper.assertTrue(KitSpot.of(p).filter(b -> b.getX() == core.getX() && b.getZ() == core.getZ() + 3).isPresent(), "A block looked at takes it beside its face");
+            for (int y = 0; y < 3; y++) level.setBlockAndUpdate(core.offset(0, y, 4), Blocks.AIR.defaultBlockState());
+            var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+            var kit = new net.minecraft.world.item.ItemStack(Outposts.KIT.get());
+            p.setItemInHand(hand, kit);
+            helper.assertTrue(kit.use(level, p, hand).getResult().consumesAction() && kit.isEmpty(), "Used, the kit is gone");
+            helper.assertTrue(level.getBlockState(spot).is(Outposts.OUTPOST.get()) && Voyage.Data.get(server).outposts(town.id()).size() == 1, "and the colony stands where its light was");
+            var second = new net.minecraft.world.item.ItemStack(Outposts.KIT.get());
+            p.setItemInHand(hand, second);
+            helper.assertTrue(!KitSpot.word(p).orElseThrow().no().isEmpty() && !KitSpot.word(p).orElseThrow().first(), "Beside it no other can stand");
+            helper.assertTrue(!second.use(level, p, hand).getResult().consumesAction() && second.getCount() == 1, "and the kit is kept");
+        } finally {
+            Outposts.forTestsForget(server, town.id());
+            forget(server, recipe);
         }
         helper.succeed();
     }

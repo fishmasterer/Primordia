@@ -123,6 +123,7 @@ public final class Hud {
     static void render(GuiGraphics g, Minecraft mc) {
         if (mc.player == null || mc.player.isSpectator()) return;
         if (PoolView.breath()) return; // the first look at land is only that
+        if (KitSpotClient.on()) return; // choosing where a colony goes, neither is this
         Font font = Tidepool.font();
         int w = g.guiWidth(), h = g.guiHeight();
         if (dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) {

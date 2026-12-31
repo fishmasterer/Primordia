@@ -98,6 +98,9 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
 
 ## Colonies
 
+- **Choosing the spot** (`KitSpot`, `client/KitSpotClient`). With a kit in the hand on a planet, the Outpost block and a ring stand in light where the
+  colony would go: the block looked at within 8, else the ground 6 ahead. Green can stand, red can't, and the line says why. A pillar in the spice's colour stands
+  over the nearest vent, and the tag says "On a vent" or "Gathers only". The server decides and sends its word four times a second. Use founds it there.
 - Founding goes through one method, `Outposts.found`. The Outpost Kit calls it, used on the ground or on a Nest.
 - **Spice a dawn** (`ColonyIncome`). The colonists gather 2, 3, 4 or 6 by the planet's level. A Works (Workshop) within 48 blocks of a
   vent makes 1, 1 more a level and 1 more for each House beside it; with the Outpost block itself that near, every Works there does. A

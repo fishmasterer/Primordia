@@ -726,22 +726,25 @@ public final class Outposts {
         public InteractionResult useOn(UseOnContext ctx) {
             if (!(ctx.getPlayer() instanceof ServerPlayer p) || !(ctx.getLevel() instanceof ServerLevel level))
                 return InteractionResult.sidedSuccess(ctx.getLevel().isClientSide);
-            BlockPos pos = ctx.getClickedPos().relative(ctx.getClickedFace());
-            if (level.getBlockEntity(ctx.getClickedPos()) instanceof dev.primordia.neoforge.entity.NestBlockEntity nest) { // the colony's block stands on the Nest
-                pos = ctx.getClickedPos().above();
-                if (!PlanetNests.mayFound(p, nest)) {
-                    Notify.bar(p, Notify.Tone.DANGER, "voyage.outpost.no.nest");
-                    return InteractionResult.FAIL;
-                }
-            }
-            if (!level.getBlockState(pos).canBeReplaced()) return InteractionResult.FAIL;
-            Optional<ColonyRules.Refusal> no = found(p, level, pos);
-            if (no.isPresent()) {
-                Notify.bar(p, Notify.Tone.DANGER, refusalKey(no.get()));
-                return InteractionResult.FAIL;
-            }
+            if (!KitSpot.use(p, KitSpot.of(level, ctx.getClickedPos(), ctx.getClickedFace()))) return InteractionResult.FAIL;
             if (!p.getAbilities().instabuild) ctx.getItemInHand().shrink(1);
             return InteractionResult.SUCCESS;
+        }
+
+        /** Used on nothing near: it founds where its light stands. */
+        @Override
+        public net.minecraft.world.InteractionResultHolder<ItemStack> use(Level level, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
+            ItemStack kit = player.getItemInHand(hand);
+            if (Planets.entryAt(level).isEmpty()) return net.minecraft.world.InteractionResultHolder.pass(kit);
+            if (!(player instanceof ServerPlayer p)) return net.minecraft.world.InteractionResultHolder.consume(kit);
+            if (!KitSpot.use(p, KitSpot.of(p).orElse(null))) return net.minecraft.world.InteractionResultHolder.fail(kit);
+            if (!p.getAbilities().instabuild) kit.shrink(1);
+            return net.minecraft.world.InteractionResultHolder.success(kit);
+        }
+
+        @Override
+        public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity holder, int slot, boolean selected) {
+            if (holder instanceof ServerPlayer p && p.tickCount % KitSpot.EVERY == 0 && (selected || p.getOffhandItem() == stack)) KitSpot.tell(p);
         }
 
         @Override
