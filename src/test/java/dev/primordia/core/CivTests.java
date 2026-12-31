@@ -1165,6 +1165,13 @@ public final class CivTests {
                 && says.apply(S, sea.apply(10, 1)).startsWith("Sail"));
         check("a town with boats has sailed", S.had(sea.apply(10, 1)) && !S.had(sea.apply(10, 0)) && !O.had(inland));
 
+        done.add(S);
+        var F = CivLesson.FLY;
+        java.util.function.BiFunction<Integer, Integer, CivLesson.Facts> sky = (craft, flown) -> reach.apply(new CivLesson.Reach(java.util.Optional.of("Aurmark"), true, java.util.Optional.empty(), 0, true, craft, flown));
+        check("nothing flies before the cities for it", CivLesson.open(inland, done::contains).isEmpty() && CivLesson.open(sky.apply(0, 0), done::contains).orElseThrow() == F);
+        check("build it, fly it, land it", says.apply(F, sky.apply(0, 0)).startsWith("Build something") && F.line(sky.apply(1, 80)).have() == 80 && says.apply(F, sky.apply(1, 200)).startsWith("Come down"));
+        check("a town that flies already has flown", F.had(sky.apply(1, 0)) && !F.had(sky.apply(0, 0)));
+
         for (var n : List.of(new CivGuide.Now(true, false, false, "", "", ""), new CivGuide.Now(false, true, false, "", "", ""), new CivGuide.Now(true, false, false, "", "", "Elvale"))) lines.add(CivGuide.urgent(n).orElseThrow().text());
         var small = CivGuide.small(new CivGuide.Now(false, false, true, "Broken Gates at the Hall (16,000)", "Elvale", ""));
         check("each small first has its line", small.size() == 3 && CivGuide.small(CivGuide.Now.NOTHING).isEmpty() && CivGuide.urgent(CivGuide.Now.NOTHING).isEmpty());

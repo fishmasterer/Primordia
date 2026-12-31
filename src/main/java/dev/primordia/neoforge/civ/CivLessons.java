@@ -42,6 +42,7 @@ import dev.primordia.neoforge.civ.rival.WellspringWorld;
 import dev.primordia.neoforge.civ.vehicle.Owners;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.civ.vehicle.VehicleSavedData;
+import dev.primordia.neoforge.civ.vehicle.Vehicles;
 import dev.primordia.neoforge.civ.vehicle.WellspringHaul;
 import dev.primordia.neoforge.civ.war.TownRaids;
 import dev.primordia.neoforge.claim.Claims;
@@ -305,7 +306,8 @@ public final class CivLessons {
         return new CivLesson.Reach(to.map(RivalCity::name), to.filter(c -> TradeRoutes.isOpen(p.server, c.id(), t.id())).isPresent(), shore(p.server, t).map(at -> {
             int dx = at.getX() - p.getBlockX(), dz = at.getZ() - p.getBlockZ();
             return new CivLesson.Shore((int) Math.round(Math.hypot(dx, dz)), AtlasView.direction(dx, dz));
-        }), VehicleSavedData.get(p.server).count(t.id(), VehiclePart.Domain.SEA));
+        }), VehicleSavedData.get(p.server).count(t.id(), VehiclePart.Domain.SEA), Vehicles.air(p.server, t.id()) == dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Open.AIR_OPEN, VehicleSavedData.get(p.server).count(t.id(), VehiclePart.Domain.AIR),
+                Optional.ofNullable(flights.get().get(p.getUUID())).map(a -> (int) a.blocks).orElse(0));
     }
 
     /** The city to send goods to: the nearest with an open route, else the one won. Only once a city is won. */
@@ -395,6 +397,30 @@ public final class CivLessons {
         }).orElseGet(() -> Notify.text("civ.lessons.sail")));
     }
 
+    /** A player in the air: where they were a second ago, and how far they have flown since they took off. */
+    private record Aloft(Vec3 at, double blocks) {}
+
+    private static final ServerScoped<Map<UUID, Aloft>> flights = ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: one flight
+
+    private static void fly(ServerPlayer p, Town t) {
+        if (done(p, CivLesson.FLY)) return;
+        boolean at = p.getVehicle() instanceof VehicleEntity v && t.id().equals(v.town()) && v.design().chassis().domain == VehiclePart.Domain.AIR;
+        Aloft was = flights.get().get(p.getUUID());
+        if (!at) flights.get().remove(p.getUUID()); // they got off, or it went down with them
+        else if (!p.getVehicle().onGround() && !p.getVehicle().isInWater()) flights.get().put(p.getUUID(), new Aloft(p.position(), was == null ? 0 : was.blocks + was.at.distanceTo(p.position())));
+        else if (was != null) {
+            flights.get().remove(p.getUUID());
+            flew(p, t, (int) was.blocks);
+        }
+    }
+
+    /** They flew so many blocks and came down whole. Public for tests. */
+    public static void flew(ServerPlayer p, Town t, int blocks) {
+        if (blocks < CivLesson.FLIGHT || done(p, CivLesson.FLY)) return;
+        begin(p);
+        if (!done(p, CivLesson.FLY)) finish(p, CivLesson.FLY, Notify.text("civ.lessons.fly"));
+    }
+
     private static boolean held(MinecraftServer server, UUID town, RivalCity c) { return RivalCities.holder(server, c.id()).filter(town::equals).isPresent(); }
 
     /** Whether a held city was given a building or a governor. Public for tests. */
@@ -447,6 +473,7 @@ public final class CivLessons {
         }
         drive(p, t.get());
         sail(p, t.get());
+        fly(p, t.get());
         step(p, t.get());
     }
 
@@ -505,6 +532,7 @@ public final class CivLessons {
             case VEHICLE -> net.minecraft.world.item.Items.SADDLE;
             case CITY, RULER, HOLD, ROUTE -> Atlas.stack().getItem();
             case GOVERN -> Primordia.TOWN_HALL_ITEM.get();
+            case FLY -> net.minecraft.world.item.Items.FEATHER;
             case SAIL -> net.minecraft.world.item.Items.OAK_BOAT;
         };
     }
@@ -587,6 +615,7 @@ public final class CivLessons {
         helm.get().clear();
         beside.get().clear();
         aboard.get().clear();
+        flights.get().clear();
         shores.get().clear();
     }
 }

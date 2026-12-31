@@ -136,6 +136,7 @@ The same rules, with what a won city brings. `CivLesson.Nation` holds what they 
 | `HOLD` | that ruler's first move on the city is announced | their flag is off the bar, or the city changed hands |
 | `ROUTE` | `HOLD` is done | a crew sold a load at a city, or emptied it at a loading post 64 blocks or more from the one that filled it, with no player along |
 | `SAIL` | the town has a shore or a boat (else it is passed over) | a player stepped ashore 64 blocks or more from where they went aboard |
+| `FLY` | the town has 4 cities, itself among them | a player flew 200 blocks at one go and landed |
 
 `ROUTE` is told by `Errands` (`CivLessons.carried`). The shore is the nearest water 2 deep on the town's loaded land, looked for once a minute.
 

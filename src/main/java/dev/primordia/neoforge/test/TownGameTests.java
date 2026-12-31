@@ -469,6 +469,10 @@ public final class TownGameTests {
         helper.assertTrue(!CivLessons.done(p, CivLesson.SAIL), "Back at the same shore is no landing");
         CivLessons.landed(p, data.get(tribe.id()).orElseThrow(), CivLesson.LANDING);
         helper.assertTrue(CivLessons.done(p, CivLesson.SAIL), "Another shore is");
+        CivLessons.flew(p, data.get(tribe.id()).orElseThrow(), CivLesson.FLIGHT - 1);
+        helper.assertTrue(!CivLessons.done(p, CivLesson.FLY), "A hop is no flight");
+        CivLessons.flew(p, data.get(tribe.id()).orElseThrow(), CivLesson.FLIGHT);
+        helper.assertTrue(CivLessons.done(p, CivLesson.FLY), "A flight is");
         dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(p.server, neighbour.id());
         dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(p.server, won.id());
         rivals.forgetTown(tribe.id());

@@ -31,7 +31,9 @@ public enum CivLesson {
     /** Goods that a crew brings to a city, or from post to post, with no player along. */
     ROUTE("routes"),
     /** A boat built by the water, and a first landing with it. Passed over while the town has no shore. */
-    SAIL("boats");
+    SAIL("boats"),
+    /** Something that flies, at four cities: one flight, landed safely. */
+    FLY("what_flies");
 
     /** Blocks a player drives before a vehicle is theirs. */
     public static final int DRIVE = 32;
@@ -44,6 +46,8 @@ public enum CivLesson {
     public static final int AT_SHORE = 24;
     /** Blocks from where a player went aboard to where they step ashore, for it to be a landing somewhere else. */
     public static final int LANDING = 64;
+    /** Blocks flown at one go, for the first flight. */
+    public static final int FLIGHT = 200;
     /** Blocks between two loading posts, for a run between them to be a route. */
     public static final int ROUTE_LONG = 64;
 
@@ -107,9 +111,17 @@ public enum CivLesson {
      * @param to    the city to send goods to: one with an open trade route, else one the town won
      * @param open  a trade route to it is open
      * @param boats boats the town has or is building
+     * @param sky   it has the cities to build what flies
+     * @param craft how many of those it has or is building
+     * @param flown blocks this player has flown since they took off
      */
-    public record Reach(Optional<String> to, boolean open, Optional<Shore> shore, int boats) {
+    public record Reach(Optional<String> to, boolean open, Optional<Shore> shore, int boats, boolean sky, int craft, int flown) {
         public static final Reach NONE = new Reach(Optional.empty(), false, Optional.empty(), 0);
+
+        /** Before the sky is open. */
+        public Reach(Optional<String> to, boolean open, Optional<Shore> shore, int boats) {
+            this(to, open, shore, boats, false, 0, 0);
+        }
     }
 
     /**
@@ -172,13 +184,14 @@ public enum CivLesson {
             case HOLD -> f.nation.move.isPresent();
             case ROUTE -> f.nation.reach.to.isPresent();
             case SAIL -> f.nation.reach.shore.isPresent() || f.nation.reach.boats > 0;
+            case FLY -> f.nation.reach.sky;
         };
     }
 
     /** Whether what the town and the player have done finishes it. A load brought home, a crew's delivery and a landing are told when they happen. */
     public boolean finished(Facts f) {
         return switch (this) {
-            case WELLSPRING, ROUTE, SAIL -> false;
+            case WELLSPRING, ROUTE, SAIL, FLY -> false;
             case TOWN -> f.works == Site.READY && f.paid;
             case VEHICLE -> f.driven >= DRIVE;
             case CITY -> f.flag;
@@ -199,6 +212,7 @@ public enum CivLesson {
             case RULER, HOLD -> f.nation.knows || finished(f);
             case ROUTE -> f.nation.knows && f.nation.reach.open;
             case SAIL -> f.nation.reach.boats > 0;
+            case FLY -> f.nation.reach.craft > 0;
         };
     }
 
@@ -239,6 +253,8 @@ public enum CivLesson {
                 String to = f.nation.reach.to.orElseThrow();
                 yield goal(f.nation.reach.open ? "Send a crew to " + to + ": use the Bone Whistle on a loaded Trade cart" : "Open a trade route with " + to + " at its market");
             }
+            case FLY -> f.nation.reach.craft == 0 ? goal("Build something that flies at the Workshop")
+                    : f.nation.reach.flown >= FLIGHT ? goal("Come down gently") : new Goal("Fly 200 blocks, then land", f.nation.reach.flown, FLIGHT);
             case SAIL -> goal(f.nation.reach.boats > 0 ? "Sail your boat to another shore and step off" : f.nation.reach.shore.map(s -> s.distance <= AT_SHORE
                     ? "Put a Vehicle Workshop here with its pad on the water, and build a boat" : "Build a boat by the water: " + s.distance + " blocks " + s.direction).orElseThrow());
         };
