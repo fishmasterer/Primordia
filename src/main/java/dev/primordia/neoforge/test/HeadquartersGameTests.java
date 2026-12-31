@@ -122,6 +122,7 @@ public final class HeadquartersGameTests {
         HqPlan.Spot[] leader = new HqPlan.Spot[1];
         p.teleportTo(deep, first.getX() + 0.5, first.getY() + 80, first.getZ() + 0.5, 0, 0); // over the room, which must be empty to be taken
         p.teleportTo(first.getX() + 0.5, first.getY() + 100, first.getZ() + 0.5);
+        p.getAbilities().flying = true; // or they are fetched home as one left behind, before the model is made
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(Stations.of(server, star.address()).isPresent(), "Waiting for a place"))
                 .thenWaitUntil(() -> {
