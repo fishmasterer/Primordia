@@ -444,7 +444,7 @@ public final class TownGameTests {
         java.util.function.Consumer<Boolean> dawn = met -> {
             data.tickOnlineDay(tribe.id());
             dev.primordia.neoforge.civ.rival.RivalPlans.newDay(p.server, data.get(tribe.id()).orElseThrow(), new dev.primordia.neoforge.civ.rival.RivalPlans.Ready(true, met),
-                    (s, m, size, storm) -> dev.primordia.neoforge.civ.rival.RivalPlans.Result.COULD_NOT_GO);
+                    (s, m, size, storm) -> dev.primordia.neoforge.civ.rival.RivalMoves.Done.COULD_NOT_GO);
         };
         helper.assertTrue(CivLessons.open(p).isEmpty(), "Nothing until they come");
         dawn.accept(false);

@@ -346,6 +346,8 @@ public final class CivLessons {
             int next = (int) TownSavedData.get(p.server).onlineDays(t.id()) + 1;
             Journals.update(p, j -> j.withExtras(j.extras().count(WORKS_DAY, next)));
         }
+        // Whoever won a city without one of the first four needs it no more, and it mustn't hold up what comes next.
+        for (CivLesson l : CivLesson.values()) if (l.first() && f.held() > 0 && !done(p, l) && !l.finished(f)) Journals.update(p, j -> j.learn(l.mark()).learn("page:" + l.page));
         for (CivLesson l : CivLesson.values()) if (!done(p, l) && l.finished(f)) finish(p, l, Notify.text("civ.lessons." + l.id()));
         Optional<CivLesson> open = CivLesson.open(f, l -> done(p, l));
         if (open.filter(l -> l == CivLesson.CITY).isPresent() && f.city().isPresent() && !Journals.get(p).hasLearned("hint:lesson_city")) {
