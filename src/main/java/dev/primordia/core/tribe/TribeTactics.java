@@ -116,7 +116,12 @@ public final class TribeTactics {
 
     /** The first raid a tribe ever sees charges, which a line stops. Later ones, with enough of them, may hold ({@code roll} from 0 to 1). */
     public static Raid raid(boolean first, int raiders, boolean openGround, double roll) {
-        return !first && openGround && raiders >= 3 && roll < 0.5 ? Raid.HOLD : Raid.CHARGE;
+        return raid(first, raiders, openGround, roll, 0.5);
+    }
+
+    /** The same for a rival that holds a line {@code holds} of the times it could ({@link RaidWays#holds}). */
+    public static Raid raid(boolean first, int raiders, boolean openGround, double roll, double holds) {
+        return !first && openGround && raiders >= 3 && roll < holds ? Raid.HOLD : Raid.CHARGE;
     }
 
     /** How far before the Totem a raid's line stands. */

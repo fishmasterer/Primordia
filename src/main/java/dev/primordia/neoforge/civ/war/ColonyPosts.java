@@ -399,6 +399,7 @@ public final class ColonyPosts {
     /** They shoot at the nearest of these ships, each by its strength against a Turret's {@code hurt}. */
     public static void volley(ServerLevel level, Outpost o, List<? extends LivingEntity> ships, ToDoubleFunction<LivingEntity> hurt) {
         Map<LivingEntity, Double> hits = new HashMap<>();
+        dev.primordia.neoforge.civ.vehicle.ColonyVehicles.volley(level, o, ships, hurt, hits);
         for (Out x : STANDING.get().getOrDefault(key(o), Map.of()).values()) {
             CreatureEntity c = x.creature();
             if (!c.isAlive()) continue;

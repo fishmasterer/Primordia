@@ -26,6 +26,8 @@ public enum Errand {
     BRIBE_WELL("bribe_well", false, Purpose.TRADER),
     /** Back and forth between a loading post that fills its hold and one that empties it. */
     LOOP("loop", false),
+    /** Between a colony's vents and its Outpost block, or out to meet a raid there. No whistle gives this order. */
+    COLONY("colony", false),
     HOME("home", false);
 
     public final String id;
@@ -61,7 +63,7 @@ public enum Errand {
 
     /** Whether the whistle offers it. */
     public boolean ordered() {
-        return this != HAUL;
+        return this != HAUL && this != COLONY;
     }
 
     public static Optional<Errand> byId(String id) {

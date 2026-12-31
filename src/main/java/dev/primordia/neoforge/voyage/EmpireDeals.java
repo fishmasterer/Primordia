@@ -131,6 +131,14 @@ public final class EmpireDeals {
         return out;
     }
 
+    /** What an empire would take for peace today, and call it a fair price. */
+    static int peacePrice(MinecraftServer server, UUID town, String empireId) {
+        Relation r = Empires.relation(server, town, empireId);
+        long days = Math.max(0, (WorldClock.now(server) - r.stanceSince()) / 24000);
+        int own = (int) EmpireRealms.townStars(server).values().stream().filter(town::equals).count(), theirs = EmpireLand.of(EmpireRealms.land(server), empireId).size();
+        return Deals.peacePrice(days, own, theirs, StarWars.taken(server, town, empireId), r.meter(), Deeds.topRank(server, town, q -> true));
+    }
+
     /**
      * Offers peace for one of the five sums ({@code index}). The sum is paid whether or not it is taken. Returns the
      * act the speaker answers, or empty when it couldn't be offered.
@@ -145,9 +153,7 @@ public final class EmpireDeals {
         int sum = offers[index];
         if (sum > 0 && !Money.pay(p, sum, MoneyRules.PEACE)) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_money", Money.text(sum)); return Optional.empty(); }
         int rank = Deeds.topRank(server, town, q -> true);
-        long days = Math.max(0, (WorldClock.now(server) - r.stanceSince()) / 24000);
-        int own = (int) EmpireRealms.townStars(server).values().stream().filter(town::equals).count(), theirs = EmpireLand.of(EmpireRealms.land(server), empireId).size();
-        Deals.PeaceAnswer answer = Deals.peaceAnswer(sum, Deals.peacePrice(days, own, theirs, StarWars.taken(server, town, empireId), r.meter(), rank), index == offers.length - 1, rank);
+        Deals.PeaceAnswer answer = Deals.peaceAnswer(sum, peacePrice(server, town, empireId), index == offers.length - 1, rank);
         if (answer.peace) {
             Optional<String> refusal = Empires.ask(server, town, empireId, EmpireRules.Ask.PEACE, p, true);
             if (refusal.isPresent()) {

@@ -51,7 +51,8 @@ public final class LandReads {
         CompletableFuture<?> f = asked.get(what);
         if (f == null) {
             if (wait) return read.get();
-            asked.put(what, f = last = CompletableFuture.supplyAsync(read, Util.backgroundExecutor()).exceptionally(e -> failed));
+            asked.put(what, last = CompletableFuture.supplyAsync(read, Util.backgroundExecutor()).exceptionally(e -> failed));
+            throw NOT_YET; // always, so that a search goes the same way however quick the other thread is
         }
         if (!wait && !f.isDone()) throw NOT_YET;
         return (T) f.join();

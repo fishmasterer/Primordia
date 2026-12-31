@@ -1,0 +1,20 @@
+{
+  "title": "The Grand Tour",
+  "temperament": "minstrel",
+  "steps": [
+    {
+      "kind": "ferry",
+      "text": "Our finest voice has a show at that star tonight. Fly them there, and do not let them sing on the way."
+    },
+    {
+      "kind": "cheer",
+      "text": "The crowd at our post is in a mood. Give them what they ask for."
+    },
+    {
+      "kind": "contact",
+      "text": "Now everyone wants a show. Find us an audience we have never played to."
+    }
+  ],
+  "money": 4500,
+  "standing": 9
+}

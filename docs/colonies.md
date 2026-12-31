@@ -184,8 +184,14 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   - It is the town's like any other and counts toward the same limits (`Vehicles.limits`), but is never towed to another world.
   - One with a hold hauls: each 9 slots bring 1 a dawn, 1 at least and 3 at most. **Spice** comes from a vent no Works reaches, one vent to a hauler,
     into the colony's store; **minerals** are the planet's own, into the chests there. Four at most are busy.
-    All the spice hauled in a dawn is at most half of what the colony makes itself (`Outposts.spiceADawn`, rounded down), and never over 8. The numbers are ours and not play-tested.
-  - The haul is worked out at dawn, loaded or not. The vehicle isn't seen to drive for it. A knocked-out one, or one whose town is offline, brings nothing.
+    All the spice hauled in a dawn is at most half of what the colony makes itself (`Outposts.spiceInPeace`, rounded down), and never over 8. At a star newly won by war what comes in is halved too. The numbers are ours and not play-tested.
+  - The haul is worked out at dawn, loaded or not. A knocked-out one, or one whose town is offline, brings nothing.
+  - **Seen at work** (`ColonyVehicles.rounds`, `Errand.COLONY`). While a player is within 96 blocks, a colonist climbs in (`Drivers.send`) and each busy hauler drives to
+    its vent, or 44 blocks out for minerals, waits 10 seconds and comes back. It turns round where the way stays shut for a minute or the land isn't loaded. One colonist
+    always stays on foot. With nobody near it stands parked by the Works. None of it changes what the dawn brings.
+  - **War vehicles** (a design with a weapon). Each that isn't knocked out counts as one Turret, two at most, seen or not (`ColonyVehicles.turrets`). When an attack comes with
+    somebody there, a colonist drives each at the nearest foe within 64 blocks of the Outpost block, taking a hauler's driver if nobody is free. One with a bolt thrower or
+    catapult hits as hard as a Turret, every other second, within 40 blocks. Nothing here goes by the numbers of a siege, and it is not play-tested.
   - Saved in `primordia_colony_vehicles`, by town and colony.
 - Any member of the town may collect the spice or set the route, whether or not they have finished Civilization. Only
   founding needs that, and only the leader or a steward places buildings.

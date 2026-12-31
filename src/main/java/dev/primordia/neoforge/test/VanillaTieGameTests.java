@@ -62,7 +62,7 @@ public final class VanillaTieGameTests {
 
     private static int signal(GameTestHelper helper, BlockPos at) {
         ServerLevel level = helper.getLevel();
-        return level.getBlockState(at).getSignal(level, at, Direction.UP);
+        return level.getBlockState(at).getSignal(level, at, Direction.NORTH);
     }
 
     /** A blow on a drum with no raid on gives a one-second pulse, and the drum goes quiet after it. */
@@ -73,6 +73,7 @@ public final class VanillaTieGameTests {
         helper.assertTrue(signal(helper, at) == 0, "Quiet at first");
         AlarmDrumBlock.pulse(helper.getLevel(), at);
         helper.assertTrue(signal(helper, at) == 15, "A blow gives a full signal");
+        helper.assertTrue(helper.getLevel().getBlockState(at).getSignal(helper.getLevel(), at, Direction.UP) == 0, "But none to the block under it, where it hears Charge");
         helper.startSequence().thenIdle(25).thenExecute(() -> helper.assertTrue(signal(helper, at) == 0, "Quiet again with no raid on")).thenSucceed();
     }
 

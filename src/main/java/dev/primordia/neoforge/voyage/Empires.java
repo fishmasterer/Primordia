@@ -680,20 +680,7 @@ public final class Empires {
                     sold++;
                 }
                 if (sold == 0) { Notify.bar(p, Notify.Tone.NOTE, count(p, item(s)) >= SpiceRules.LOT ? "voyage.empire.load_hold" : "voyage.empire.no_lot_hold", SpiceRules.LOT); break; }
-                Cargo.take(hold, item(s), sold * SpiceRules.LOT);
-                // A talent for selling pays its share of the profit on top, never of what was bought to be sold again.
-                long cost = dev.primordia.neoforge.civ.rival.Markets.spice(p, item(s), -sold, paid);
-                paid += dev.primordia.core.civ.hero.HeroRules.bonus(paid, cost, dev.primordia.core.civ.rival.TradeRank.better(dev.primordia.neoforge.skill.PartySkills.gift(p, dev.primordia.core.skill.Boon.SELL)));
-                Money.earn(p, paid, MoneyRules.SPICE_SOLD);
-                d.setDirty();
-                p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8f, 1.1f);
-                Notify.bar(p, Notify.Tone.NEWS, "voyage.empire.sold", sold * SpiceRules.LOT, Component.translatable(item(s).getDescriptionId()), Money.text(paid));
-                Standing.feel(server, town.id(), empireId, EmpireDeeds.TRADE_DONE, 1, p);
-                EmpireDeals.sold(p, town.id(), empireId, e, s.id, sold);
-                NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.SPICE_SOLD, s.id, sold));
-                NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.TRADE_POST, planetId));
-                if (d.firstSales.computeIfAbsent(p.getUUID(), k -> new LinkedHashSet<>()).add(s.id))
-                    Progression.giveDna(p, SpiceRules.FIRST_SALE_DNA, "the first sale of a spice");
+                sold(p, town.id(), empireId, e, planetId, hold, s, sold, paid);
                 done = true;
             }
             case "buy" -> {
@@ -798,6 +785,25 @@ public final class Empires {
     private static boolean byPost(ServerPlayer p, String planetId) {
         Voyage.Site site = Data.get(p.server).sites.get(planetId);
         return site != null && site.dim().equals(Planets.dim(p.level())) && p.distanceToSqr(site.pos().getCenter()) <= (double) EmpireRules.REACH * EmpireRules.REACH;
+    }
+
+    /** Lots of spice sold out of a ship's hold, at a post or an Exchange: the goods go, the money comes, and everyone hears of it. */
+    static void sold(ServerPlayer p, UUID town, String empireId, Empire e, String place, ShipEntity hold, Spice s, int sold, int paid) {
+        Data d = Data.get(p.server);
+        Cargo.take(hold, item(s), sold * SpiceRules.LOT);
+        // A talent for selling pays its share of the profit on top, never of what was bought to be sold again.
+        long cost = dev.primordia.neoforge.civ.rival.Markets.spice(p, item(s), -sold, paid);
+        paid += dev.primordia.core.civ.hero.HeroRules.bonus(paid, cost, dev.primordia.core.civ.rival.TradeRank.better(dev.primordia.neoforge.skill.PartySkills.gift(p, dev.primordia.core.skill.Boon.SELL)));
+        Money.earn(p, paid, MoneyRules.SPICE_SOLD);
+        d.setDirty();
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8f, 1.1f);
+        Notify.bar(p, Notify.Tone.NEWS, "voyage.empire.sold", sold * SpiceRules.LOT, Component.translatable(item(s).getDescriptionId()), Money.text(paid));
+        Standing.feel(p.server, town, empireId, EmpireDeeds.TRADE_DONE, 1, p);
+        EmpireDeals.sold(p, town, empireId, e, s.id, sold);
+        NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.SPICE_SOLD, s.id, sold));
+        if (!HqMarket.exchange(place)) NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.TRADE_POST, place));
+        if (d.firstSales.computeIfAbsent(p.getUUID(), k -> new LinkedHashSet<>()).add(s.id))
+            Progression.giveDna(p, SpiceRules.FIRST_SALE_DNA, "the first sale of a spice");
     }
 
     /** Whether a player can hail from where they are: at the star, in a ship. */

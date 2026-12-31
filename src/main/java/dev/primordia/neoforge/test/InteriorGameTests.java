@@ -1833,7 +1833,9 @@ public class InteriorGameTests {
             s.forTestsFreeWalledIn();
             helper.assertTrue(shut(s, p), "Not at the first look");
             s.forTestsFreeWalledIn();
-            helper.assertTrue(!shut(s, p) && y.level.noBlockCollision(p, p.getBoundingBox()), "Brought out");
+            // A hair smaller: right against a block, the last digits of a place this far out decide whether the two touch.
+            helper.assertTrue(!shut(s, p) && y.level.noBlockCollision(p, p.getBoundingBox().deflate(1e-6)), "Brought out: shut " + shut(s, p) + ", " + p.position().subtract(s.position()) + " from the ship, in the way "
+                    + BlockPos.betweenClosedStream(p.getBoundingBox()).filter(b -> !y.level.getBlockState(b).isAir()).map(b -> b.subtract(s.blockPosition()).toShortString() + " " + y.level.getBlockState(b)).toList());
             Vec3 stood = p.position();
             s.forTestsFreeWalledIn();
             s.forTestsFreeWalledIn();

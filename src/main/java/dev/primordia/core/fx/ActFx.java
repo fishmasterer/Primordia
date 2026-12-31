@@ -64,6 +64,11 @@ public final class ActFx {
         default double flies(int dove) { return 0; }
     }
 
+    /** Puts the gates in order, the nearest to a place first: what happens at one gate alone would be missed from any other side. */
+    public static void nearest(double[][] gates, double x, double z) {
+        java.util.Arrays.sort(gates, java.util.Comparator.comparingDouble(g -> Math.hypot(g[0] - x, g[1] - z)));
+    }
+
     // ---- solid things -------------------------------------------------------------------------------------------------------
 
     /** @param t the seconds since it struck; @param k how much of it is there, 0 to 1 */

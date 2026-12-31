@@ -1,0 +1,20 @@
+{
+  "title": "The Lamp Bearer",
+  "temperament": "devout",
+  "steps": [
+    {
+      "kind": "ferry",
+      "text": "A lamp bearer sets out for a star with no lamp. Carry them."
+    },
+    {
+      "kind": "survey",
+      "text": "They wish to give thanks for every living thing there. Tell them the names."
+    },
+    {
+      "kind": "cheer",
+      "text": "The faithful at our post are weary. Bring them comfort."
+    }
+  ],
+  "money": 4500,
+  "standing": 10
+}

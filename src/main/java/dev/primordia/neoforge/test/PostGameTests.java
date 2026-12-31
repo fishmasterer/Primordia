@@ -338,12 +338,109 @@ public final class PostGameTests {
                 int dug = s.spice();
                 s.dawn();
                 helper.assertTrue(s.spice() - dug == tab.getInt("Spice"), "Spice in the store: " + s.spice());
+                int star = dev.primordia.neoforge.voyage.StarWars.star(server, s.colony.planet());
+                long day = dev.primordia.neoforge.clock.WorldClock.day(server);
+                dev.primordia.neoforge.voyage.StarWars.forTestsWon(server, s.colony.town(), star, day);
+                int half = ColonyDesk.screen(p, s.colony).getCompound("Vehicles").getInt("Spice");
+                dev.primordia.neoforge.voyage.StarWars.forTestsWon(server, s.colony.town(), star, day - 100);
+                helper.assertTrue(half == dev.primordia.core.voyage.fight.StarWar.half(tab.getInt("Spice")) && ColonyDesk.screen(p, s.colony).getCompound("Vehicles").getInt("Spice") == tab.getInt("Spice"), "Half of it at a star just won, for a while: " + half);
                 helper.assertTrue(ColonyDesk.act(p, block, "haul", id.toString()) && ColonyDesk.screen(p, s.colony).getCompound("Vehicles").getInt("Spice") == 0, "Sent for minerals instead");
                 helper.assertTrue(dev.primordia.neoforge.civ.vehicle.ColonyVehicles.forTestsSaved(server), "Saved");
                 v.discard();
                 fleet.removeVehicle(s.colony.town(), id);
                 helper.assertTrue(ColonyDesk.screen(p, s.colony).getCompound("Vehicles").getList("Here", 10).isEmpty(), "Gone, it hauls nothing");
             } finally {
+                s.end(helper);
+            }
+        }).thenSucceed();
+    }
+
+    /** Flat ground round the colony, a finished Works, and a vehicle ready to be stood before it. */
+    private static void yard(Scene s, dev.primordia.core.civ.vehicle.VehicleDesign design) {
+        BlockPos.betweenClosed(-40, 99, -40, 40, 99, 40).forEach(b -> s.level.setBlock(b, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2));
+        BlockPos.betweenClosed(-40, 100, -40, 40, 108, 40).forEach(b -> {
+            if (!s.level.getBlockState(b).isAir() && !(b.getX() == 0 && b.getZ() == 0)) s.level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        });
+        var plot = dev.primordia.core.civ.CityPlan.plots(dev.primordia.core.voyage.ColonyRules.RINGS).getFirst();
+        Voyage.Data.get(s.server()).putOutpost(s.colony.add(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.WORKSHOP, plot, UUID.randomUUID(), true)));
+        dev.primordia.neoforge.civ.vehicle.ColonyVehicles.forTestsReady(s.server(), s.colony, design);
+    }
+
+    private static dev.primordia.neoforge.civ.vehicle.VehicleEntity vehicle(Scene s) {
+        return dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(s.server()).fleet(s.colony.town()).keySet().stream()
+                .map(id -> s.level.getEntity(id) instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v ? v : null).filter(java.util.Objects::nonNull).findFirst().orElse(null);
+    }
+
+    /** With somebody near, a colonist drives a hauler out and back; with nobody near it is parked before the Works. */
+    @GameTest(template = "floor", batch = "colony_posts", timeoutTicks = 2400)
+    public static void aHaulerIsSeenDriving(GameTestHelper helper) {
+        Scene s = scene(helper, "Wheelwick", 77);
+        MinecraftServer server = s.server();
+        yard(s, dev.primordia.core.civ.vehicle.VehicleDesign.starter(dev.primordia.neoforge.civ.vehicle.Vehicles.speciesLooks(s.at.p())));
+        double[] far = new double[3];
+        helper.onEachTick(() -> {
+            if (helper.getTick() % 20 == 0 && far[2] == 0) Outposts.forTestsTick(server);
+        });
+        helper.startSequence().thenWaitUntil(() -> {
+            var v = vehicle(s);
+            helper.assertTrue(v != null && dev.primordia.neoforge.civ.vehicle.ColonyVehicles.forTestsOut(v, false), "A colonist is at the helm");
+            helper.assertTrue(v.getFirstPassenger() instanceof CreatureEntity c && Voyage.Data.get(server).outposts(s.colony.town()).get(s.colony.key()).colonists().contains(c.getUUID()), "One of the colony's");
+            far[0] = Math.max(far[0], Math.hypot(v.getX(), v.getZ()));
+            helper.assertTrue(far[0] > 24, "It drives out: " + far[0]);
+        }).thenWaitUntil(() -> {
+            var v = vehicle(s);
+            helper.assertTrue(Math.hypot(v.getX(), v.getZ()) < far[0] - 8, "It comes back: " + v.position());
+        }).thenExecute(() -> {
+            BlockPos back = helper.absolutePos(new BlockPos(1, 2, 1));
+            s.at.p().teleportTo(helper.getLevel(), back.getX(), back.getY(), back.getZ(), 0, 0);
+            Outposts.forTestsTick(server);
+            var v = vehicle(s);
+            try {
+                helper.assertTrue(v.getPassengers().isEmpty() && Math.hypot(v.getX(), v.getZ()) < 40, "Nobody near: parked with nobody aboard at " + v.position());
+            } finally {
+                far[2] = 1;
+                s.end(helper);
+            }
+        }).thenSucceed();
+    }
+
+    /** A war vehicle counts as a Turret, and drives out with a colonist at the helm when a raid comes. */
+    @GameTest(template = "floor", batch = "colony_posts", timeoutTicks = 2400)
+    public static void aWarVehicleMeetsARaid(GameTestHelper helper) {
+        Scene s = scene(helper, "Boltham", 78);
+        MinecraftServer server = s.server();
+        var difficulty = server.getWorldData().getDifficulty();
+        server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+        int none = ColonyThreats.forTestsTurrets(server, s.colony);
+        var looks = dev.primordia.neoforge.civ.vehicle.Vehicles.speciesLooks(s.at.p());
+        yard(s, dev.primordia.core.civ.vehicle.VehicleDesign.of("Thrower", dev.primordia.core.civ.vehicle.VehiclePart.CART,
+                List.of(dev.primordia.core.civ.vehicle.VehiclePart.WHEELS, dev.primordia.core.civ.vehicle.VehiclePart.BOLT_THROWER), looks));
+        helper.startSequence().thenWaitUntil(() -> {
+            Outposts.forTestsTick(server);
+            helper.assertTrue(vehicle(s) != null && !Voyage.Data.get(server).outposts(s.colony.town()).get(s.colony.key()).colonists().isEmpty(), "It stands there, and somebody to drive it");
+        }).thenExecute(() -> {
+            helper.assertTrue(ColonyThreats.forTestsTurrets(server, s.colony) == none + 1, "It is one Turret more");
+            Climates.forTestsStrike(server, s.colony, Threats.Kind.RAID);
+            ColonyThreats.forTestsSecond(server);
+            helper.assertTrue(!ColonyThreats.forTestsParty(s.colony).isEmpty(), "The raid came");
+        }).thenWaitUntil(() -> {
+            var v = vehicle(s);
+            // Kept overhead and whole, so that only the seat is waited for.
+            for (LivingEntity c : ColonyThreats.forTestsParty(s.colony)) if (c.isAlive()) c.moveTo(20, 110, 20);
+            if (helper.getTick() % 20 == 0) ColonyThreats.forTestsSecond(server);
+            helper.assertTrue(dev.primordia.neoforge.civ.vehicle.ColonyVehicles.forTestsOut(v, true), "A colonist drives it at a raider");
+        }).thenExecute(() -> {
+            try {
+                Voids.CorsairEntity first = (Voids.CorsairEntity) ColonyThreats.forTestsParty(s.colony).stream().filter(LivingEntity::isAlive).findFirst().orElseThrow();
+                float whole = first.getHealth() + first.shieldPool(), left = whole;
+                for (int i = 0; i < 2 && left == whole; i++) {
+                    first.moveTo(vehicle(s).getX() + 4, 106, vehicle(s).getZ());
+                    ColonyThreats.forTestsSecond(server);
+                    left = first.getHealth() + first.shieldPool();
+                }
+                helper.assertTrue(left < whole, "It shoots: " + left + " of " + whole);
+            } finally {
+                server.setDifficulty(difficulty, true);
                 s.end(helper);
             }
         }).thenSucceed();
