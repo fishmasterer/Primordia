@@ -31,7 +31,7 @@ public final class JournalGuide {
             new Page("start_here", "What this game is", List.of(
                     "You hatch as a small creature of your own and change it as you play, from the sea to the stars. The world is still Minecraft's: mining, crafting, farming and building all work as they always did.",
                     "There are five stages: Tide Pool, Creature, Tribe, Town and Space. Each has a goal, and reaching it opens the next. What you built and befriended stays with you.",
-                    "The goals: grow up and crawl ashore. Reach evolution level 5 and face the apex. Win five rival tribes. Win the rival cities and raise the Unity Spire. Then fly to the heart of the galaxy and rekindle the Kiln.",
+                    "The goals: grow up and crawl ashore. Reach evolution level 5 and face the apex. Win five rival tribes. Win the rival cities and raise the Unity Spire. Then rekindle the Kiln at the heart of the galaxy and wake five worlds round it.",
                     "There are three ways through every stage: peaceful (green), middle (blue) and aggressive (red). None is wrong and you can mix them. How you play gives you powers later on.",
                     "DNA is what you earn for doing things, in every stage. You spend it on new body parts, and later on founding a tribe and shaping bodies for its fighters and workers.",
                     "Not sure what to do? The line at the top of your screen is your next goal. The journal's You page shows it too, with a link to the lesson for it.")),
@@ -885,7 +885,7 @@ public final class JournalGuide {
                     "Craft a Launch Pad from the Star Core with iron, obsidian and an Eye of Ender, and place it on your town's land. That starts the Voyage stage. Each town has one pad, with a landing deck round it.",
                     "Use the pad and it builds a Dart, a small ship, from what is in the chests beside it or on you. Step in to fly. Sneak gets out, or takes you inside high up. Sneak and use the ship for its cargo.",
                     "Use the pad again to call your ship back from anywhere. It is never destroyed: with no hull left it is crippled and keeps all that is aboard. It limps to a dock to be mended, or [key:power] at the helm calls a free tow.",
-                    "The gold line at the top is your town's goal. There are four: sell spice, be Friendly with an empire and settle a world, hold four stars, rekindle the Kiln. You never go back one. Under it are your next steps, the same for the whole team.",
+                    "The gold line at the top is your town's goal. In turn: sell spice, be Friendly with an empire and settle a world, hold four stars, rekindle the Kiln, wake five worlds round it. You never go back one. Under it are your next steps.",
                     "Many planets have no air, or are too hot, cold, heavy or dark for a body. The galaxy map shows how much yours covers, and what would cover the rest. On Hush, a Turtle Shell on your head is enough. Your ship and Landing Beacon shelter you.",
                     "Landing on a new kind of planet raises your complexity cap by 3, up to five times. There are seven kinds: one for each of the six families of life, and one where nothing lives. Any five will do.")),
             new Page("flight", "Flying your ship", List.of(
@@ -939,12 +939,12 @@ public final class JournalGuide {
                     "Allied with both sides of a war? Carry terms of peace between their halls three times and the war ends. Win every city, and its people start as your allies in space.",
                     "A town may plant a War Banner by a gate to assault a city: work the gate open, then hold the square. A city taken pays your town for ten days, then is free and remembers. A city another team likes can't be taken.")),
             new Page("kiln", "The Kiln", List.of(
-                    "The Kiln is the cold forge at the centre of the galaxy, and rekindling it is the stage's goal. No drive below level 4 goes into the heart of the Gloam's space. Chart 25 stars, and any empire not at war with you sells a Rift drive licence.",
-                    "An ally gives you the licence for nothing, and so do 100 stars. Fit the drive, mend and charge, then pick the Kiln on the galaxy map and warp star by star. At war with the Gloam, interceptors wait at each star and hold your drive back.",
+                    "The Kiln is the cold forge at the centre of the galaxy, for your town to rekindle. No drive below level 4 goes into the heart of the Gloam's space. Chart 25 stars, and any empire not at war with you sells a Rift drive licence.",
+                    "An ally gives you the licence for nothing, and so do 100 stars. Fit the drive, mend and charge, then pick the Kiln on the map and warp star by star. Drives reach less there. At war with the Gloam, interceptors wait and hold your drive back.",
                     "It is airless, hot, cold and dark at once, so wear the parts the planets gave you: your body's cover is on the map.",
                     "The Keeper wakes at the hearth. It asks for Glow, Dance, Flare and Call in turn, so a body with a display part from every planet can calm it. Or fight it. Then use the hearth to light the Kiln for your town: the Gloam let it pass.",
                     "Rekindling gives you a Kiln Fire to carry home, the Kindler mark on your Lineage, and the Starseed. Use it by water on any world to hatch your next generation there. It is never used up. The galaxy stays open to play in.",
-                    "The Forgeheart, the forge's voice, gives your town the Kindling and fits it to your ship if there is room. Use it over a planet to make it Living at once. Your town has 42 uses, for good. Use the hearth again to hear the Forgeheart.")),
+                    "The Forgeheart, the forge's voice, gives your town the Kindling and fits it to your ship if there is room. Your town has 42 uses, for good. Each makes a planet Living at once. Wake five planets of the Gloam's stars to finish the stage.")),
             new Page("shipyard", "The Shipyard", List.of(
                     "Use the Launch Pad, or a Dock Panel by it, with your ship there, then Change it for the Shipyard. The First ship guide shows how. Take a part under Parts, then click where it glows gold. R turns it, F flips it, Mirror builds both sides.",
                     "The flight check says what is wrong. A red number stops the build. A button helps. You need a cockpit, bay door, docking collar, reactor, star drive, engine and energy cell, with landing gear to carry the mass.",

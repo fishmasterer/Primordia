@@ -15,6 +15,8 @@ public final class Kindling {
 
     /** Uses a town has, for good. */
     public static final int CHARGES = 42;
+    /** Different worlds in the Gloam's space a town wakes with it to finish the stage. */
+    public static final int WAKE = 5;
     /** The find that lets a ship fit it: given to every member of a town that rekindled the Kiln. */
     public static final String FIND = "kindling";
     /** Worlds a town must have brought to Living to be spoken to as a gardener. */
@@ -69,6 +71,14 @@ public final class Kindling {
      */
     public static Climate raised(Climate was) {
         return was.withGauges(Climate.BEST, Climate.BEST, Climate.BEST).withRooted(3);
+    }
+
+    /**
+     * Whether every Living world in the Gloam's space counts as woken, however it came to live: the charges a town has
+     * left are too few for the worlds it still has to wake. So a town that lit the Kiln can always finish.
+     */
+    public static boolean livingCount(int woken, int left) {
+        return woken < WAKE && left < WAKE - woken;
     }
 
     // ---- the forge's voice -------------------------------------------------------------------------------------
