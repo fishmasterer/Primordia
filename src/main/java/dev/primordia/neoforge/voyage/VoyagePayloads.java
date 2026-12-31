@@ -681,15 +681,16 @@ public final class VoyagePayloads {
      *
      * @param aim   {@code AimRules.Aim} by number
      * @param state {@code FoeState} by number
+     * @param strain how worn its next engine pip is, 0 to 1
      * @param event what your hit just did, or {@link #NOTHING}
      */
-    public record Foe(int ship, int aim, int state, float shield, float shieldMax, boolean canDisable, int event) implements CustomPacketPayload {
+    public record Foe(int ship, int aim, int state, float shield, float shieldMax, boolean canDisable, float strain, int event) implements CustomPacketPayload {
         public static final int NOTHING = 0, SHIELD = 1, SHIELD_BROKE = 2, HULL = 3, SYSTEM = 4, DOWN = 5;
         public static final Type<Foe> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_foe"));
         public static final StreamCodec<ByteBuf, Foe> STREAM_CODEC = StreamCodec.of((b, f) -> {
             ByteBufCodecs.VAR_INT.encode(b, f.ship);
-            b.writeByte(f.aim).writeByte(f.state).writeFloat(f.shield).writeFloat(f.shieldMax).writeBoolean(f.canDisable).writeByte(f.event);
-        }, b -> new Foe(ByteBufCodecs.VAR_INT.decode(b), b.readByte(), b.readByte(), b.readFloat(), b.readFloat(), b.readBoolean(), b.readByte()));
+            b.writeByte(f.aim).writeByte(f.state).writeFloat(f.shield).writeFloat(f.shieldMax).writeBoolean(f.canDisable).writeFloat(f.strain).writeByte(f.event);
+        }, b -> new Foe(ByteBufCodecs.VAR_INT.decode(b), b.readByte(), b.readByte(), b.readFloat(), b.readFloat(), b.readBoolean(), b.readFloat(), b.readByte()));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

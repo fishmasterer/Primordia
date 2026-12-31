@@ -1877,7 +1877,7 @@ public final class ShipyardTests {
         for (int p = 1; p < 3; p++) more &= CrewWork.mends(p + 1) > CrewWork.mends(p) && CrewWork.volley(p + 1) < CrewWork.volley(p) && CrewWork.carries(p + 1) > CrewWork.carries(p)
                 && CrewWork.fills(p + 1) > CrewWork.fills(p) && CrewWork.sees(p + 1) > CrewWork.sees(p) && CrewWork.calls(p + 1) > CrewWork.calls(p) && CrewWork.heals(p + 1) > CrewWork.heals(p);
         check("nobody changes nothing, and every pip helps", none && more);
-        check("a player at the guns or the engines does better than any creature", CrewWork.volley(3) > 1 && CrewWork.mends(3) < Combat.STATION_MENDS * 20 - 20);
+        check("the best gunner fires as fast as a player, and a player at the engines mends faster than any creature", CrewWork.volley(3) == 1 && CrewWork.mends(3) < Combat.STATION_MENDS * 20 - 20);
         check("the day aboard", CrewWork.hour(0) == CrewWork.Hour.EAT && CrewWork.hour(6000) == CrewWork.Hour.WORK && CrewWork.hour(12500) == CrewWork.Hour.REST && CrewWork.hour(18000) == CrewWork.Hour.SLEEP
                 && CrewWork.hour(23900) == CrewWork.Hour.EAT && CrewWork.hour(24000L * 7 + 6000) == CrewWork.Hour.WORK);
         boolean cleared = true;

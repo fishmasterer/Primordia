@@ -19,6 +19,7 @@ import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.Empires;
 import dev.primordia.neoforge.voyage.Standing;
+import dev.primordia.neoforge.voyage.StarFollow;
 import dev.primordia.neoforge.voyage.Talks;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -145,6 +146,12 @@ public final class DealGameTests {
             Empires.forTestsPactBar(server, town.id(), id, 100);
             helper.assertTrue(Empires.act(p, place, "star", "4", false), "The top offer");
             helper.assertTrue((EmpireLand.TOWN + town.id()).equals(EmpireRealms.forTestsLand(server).get(star)) && Money.balance(p) == 0, "Buys the star, for " + offers[4]);
+            var told = dev.primordia.neoforge.voyage.VoyageMoments.forTestsSent(p);
+            helper.assertTrue(told.size() == 1 && told.get(0).what() == dev.primordia.core.moment.VoyageBeats.Kind.STAR && told.get(0).level() == dev.primordia.core.moment.LightRing.Light.TRADE.ordinal(), "Its scene is sent, once: " + told.size());
+            helper.assertTrue(!told.get(0).takesView() && !dev.primordia.neoforge.civ.rival.CityMoments.forTestsOffered(p), "Only its card to somebody at home, who may be fighting");
+            var bytes = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            dev.primordia.neoforge.network.VoyageMomentPayload.STREAM_CODEC.encode(bytes, told.get(0));
+            helper.assertTrue(bytes.readableBytes() < 64_000 && dev.primordia.neoforge.network.VoyageMomentPayload.STREAM_CODEC.decode(bytes).equals(told.get(0)), "It arrives as it was sent, and is small");
             helper.assertTrue(Standing.forTestsMemories(server, town.id(), id).containsKey(EmpireDeeds.GOOD_OFFER), "Gladly");
         } finally {
             forget(p, town, id);
@@ -403,8 +410,22 @@ public final class DealGameTests {
             }
             int bar = Empires.forTestsPactBar(server, town.id(), other);
             helper.assertTrue(Math.abs(bar - StarBars.LOTS_A_DAY * StarBars.lot(false, 40, 0)) <= 1, "Ten lots of the day count: " + bar);
+
+            // A star it could win has the light on the map until the town picks a way on its card.
+            int address = Integer.parseInt(star.substring(1));
+            helper.assertTrue(!Empires.act(p, star, "follow", "trade", true), "Not a star the town hasn't charted");
+            dev.primordia.neoforge.voyage.Galaxies.forTestsReveal(p, address);
+            helper.assertTrue(Empires.chart(p).getInt("Light") == address && Empires.chart(p).getInt("Follow") == -1, "The light is on it: " + Empires.chart(p).getInt("Light"));
+            stand(p, town, other, -60, Stance.WAR);
+            helper.assertTrue(Empires.chart(p).getInt("Light") != address, "Not while every way but war is shut");
+            helper.assertTrue(!Empires.act(p, star, "follow", "nothing", true) && Empires.act(p, star, "follow", "trade", true), "From anywhere, and only by a way there is");
+            helper.assertTrue(StarFollow.of(server, town.id()).equals(java.util.Optional.of(new StarFollow.Aim(address, StarFollow.Way.TRADE))) && Empires.chart(p).getInt("Light") == -1, "It is followed, and the light is out");
+            stand(p, town, other, 40, Stance.NEUTRAL);
+            var line = StarFollow.line(server, town.id()).orElseThrow();
+            helper.assertTrue(line.have() == bar && line.need() == StarBars.FULL && line.text().contains("by Trade"), "The tracker follows its bar: " + line);
         } finally {
             Empires.forTestsClearGlut(server, star);
+            dev.primordia.neoforge.voyage.Galaxies.forTestsForget(server, java.util.List.of(town.id(), p.getUUID()), Integer.parseInt(star.substring(1)));
             forget(p, town, id, other);
         }
         helper.succeed();
@@ -434,6 +455,8 @@ public final class DealGameTests {
             var row = map.getCompound("Empires").getCompound(id);
             helper.assertTrue(row.getInt("Trade") == -1 && row.getInt("Influence") == (int) (days + StarBars.MISSION) && !row.getBoolean("Gave") && row.contains("Home"),
                     "The map has no pact and the Influence bar: " + row);
+            helper.assertTrue(!row.getBoolean("Route") && row.getInt("TradeDay") > 0 && row.getInt("InfluenceDay") >= StarBars.ALLIED_DAY && row.getList("Fleet", net.minecraft.nbt.Tag.TAG_STRING).size() == 2 && map.contains("Stars"),
+                    "The star's card has what a day adds, their ships and the town's stars: " + row);
             helper.assertTrue(map.contains("Ships") && map.getCompound("Force").isEmpty() && map.getCompound("People").getAllKeys().isEmpty(), "Nothing of anyone else's doing: " + map.getCompound("Force") + map.getCompound("People"));
 
             // Two calls for help, both told no.

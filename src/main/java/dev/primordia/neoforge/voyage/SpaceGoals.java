@@ -237,7 +237,12 @@ public final class SpaceGoals {
         }).orElse(false);
         Optional<Goal> flight = StoryFlights.goal(p);
         // The first flights lead to the first goal themselves, one step at a time.
-        if (!kiln && !(flight.isPresent() && s.pad() && s.ship() && !s.done() && s.beat() == Beat.COLONY)) out.addAll(VoyageGuide.steps(s));
+        if (!kiln && !(flight.isPresent() && s.pad() && s.ship() && !s.done() && s.beat() == Beat.COLONY)) {
+            List<Goal> steps = new ArrayList<>(VoyageGuide.steps(s));
+            // The star the town set out to win comes before the ways to find one.
+            if (s.pad() && !s.done() && s.beat() != Beat.CROSSING) Voyage.town(p).flatMap(t -> StarFollow.line(p.server, t.id())).ifPresent(g -> steps.add(0, g));
+            out.addAll(steps.subList(0, Math.min(VoyageGuide.MAX_STEPS, steps.size())));
+        }
         flight.ifPresent(g -> out.add(0, g));
         // A sick planet the town may cure comes first, wherever the pilot is.
         Sicknesses.forTown(p).ifPresent(x -> out.add(0, VoyageGuide.sickStep(x)));

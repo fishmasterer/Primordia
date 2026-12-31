@@ -331,9 +331,18 @@ takes nothing, because a player's ship is never robbed. Colony raids are in `doc
 
 Every ship that isn't a player's is a real ship (`core/voyage/fight`): its kind's file sets its hull and a Ward
 shield pool, raised from the start, both growing over six strength steps by Spore's own curve: 1, 1.5, 2.5, 4, 6 and 8 times
-(`data/primordia/space_tuning.json`, `core/voyage/SpaceTuning`). As in Spore the step follows the player's level: rank 1 is the first and rank 10 the last, by the highest
-rank among the town's members in the same world when the ship comes (`RankScale`), and it sets the money it drops too
-(design 4.7). Eight times a heavy ship's hull is more than the 1,024 health vanilla allows, so the mod raises that limit to 16,384
+(`data/primordia/space_tuning.json`, `core/voyage/SpaceTuning`). In Spore the step follows the player's level. Here it follows the place (`PlaceStrength`), and it sets the money a ship drops too (design 4.7):
+
+| Where the star is | Raiders, and most empires | An empire of 6 stars or more |
+| --- | --- | --- |
+| as far from home as a level 2 drive hops (26) | first step, 1 time | second, 1.5 |
+| as far as a level 4 drive hops (64) | second, 1.5 times | third, 2.5 |
+| beyond | third, 2.5 times | fourth, 4 |
+| the Gloam's ships, anywhere | third, 2.5 times | |
+
+Two of its own ships circle an empire's planet, and three from the third step on. A captain's rank only sets how many ships raid a colony or find them in flight. The best guns do barely more than a plain Pulse cannon: a ship grows by its pair,
+its turrets and its class, to about three times a starter's fire. So the last two steps are never met, and two raiders in the last ring
+take a class C ship with a pair and a crew at four turrets as long as two near home take a starter. Eight times a heavy ship's hull is more than the 1,024 health vanilla allows, so the mod raises that limit to 16,384
 (`Voids.MOST_HULL`). It is raised for every mob, other mods' too; nothing gets more health by it unless something asked for more
 than 1,024. A wild boss three players fight does: it now has its full 1,300 (`BossCoop`). Its pool takes hits first by P4's weapon kinds and refills after 6 quiet seconds while its Shield has a
 pip. Knocked-out Engines slow it, and with them all out it drifts. Every 2 seconds `ShipMind` picks a stance from its
@@ -350,23 +359,33 @@ and shield than the design's, for pairs' sake, and a pilot with a pair counts as
 of their hull (band 40 to 70%). Heavy ships hit hard and slowly: a gunship 8 every 6 seconds, a flagship 18, each after
 a charge that can be seen (1 and 1.5 seconds) so a pilot can break away. A lone Corsair fighter takes about 31
 seconds, so the Corsair job for three pays 900 credits and 300 a ring. Corsairs that find a lone pilot come one at a time at ranks 1
-and 2 and at most two after: three fighters beat an average starter pilot at every step (and the bands above are for the first step; at rank 10 the same ship has eight times the hull and shield, so one takes about 4 minutes with a plain cannon), so a lone pilot's pack
+and 2 and at most two after: three fighters beat an average starter pilot at every step (and the bands above are for the first step; beyond a level 4 drive's hop a ship has 2.5 times the hull and shield, so one takes over a minute with a plain cannon), so a lone pilot's pack
 stays at two until players fly bigger ships (`VoidRules.MOST_IN_PACK`). Each more piloted ship within 64 blocks brings
 one more, up to four. The pack is also held to a threat budget by kind (`RaidRules.threat`): a fighter is 2, a raider
 1, a bomber or interceptor 3, a gunship 6, a flagship 12; a lone pilot's budget is 4, each more ship adds 2, 8 at
 most. Packs met in flight are fighters (a raider among them when the pilot carries spice) today, so the budget starts
-to bite when heavier kinds join them (W-b). Hit immunity on an AI ship is each shooter's own, so two players' shots in the same moment both
-land; one player still can't land two hits within half a second.
+to bite when heavier kinds join them (W-b). Hit immunity on any ship, on its shield as on its hull, is each shooter's own
+(`ShipEntity.hurt`): shots of two players, of a turret and its crew, of two Corsairs or of an allied ship in the same moment all
+land. One shooter still can't land two hits within half a second.
 
 ### Aimed fire (B1 step 3)
 
 The pilot's mark key (`key.primordia.mark`, V; on a controller B, at the helm) marks the ship on
 their line. Pressed again with that ship marked, it steps the aim: Hull, Engines, Weapons, Shield, Drive. The action
 bar names the aim and the pilot sees a ring at that system's module. The mark lives in one place, `voyage/Marks`, by
-the pilot's ship, and turrets will fire at it too (P4b). Aimed at a system, a hit that gets past the shield always takes
-a pip from that system and does half the hull damage, and the ship's weapons fire at 70% of their rate
-(`core/voyage/fight/AimRules`). A Static lance aimed at a system takes its pip from that system instead of the
-engines. An AI ship mends knocked pips only once it has gone 6 seconds without a hit. A player's ship can be marked
+the pilot's ship, and turrets fire at it too. A player in the gunner's seat can press the key as well and keep a mark of
+their own, which the turrets then follow, so two aboard can hold two ships; until they do, they share the pilot's.
+
+**Shield first, then systems.** A raised shield with anything in its pool stops the Static lance and all aimed fire, on every
+ship, a player's too. Past it, a hit aimed at the weapons, shield or drive always takes a pip from that system and does half the hull
+damage, and the ship's weapons fire at 70% of their rate (`core/voyage/fight/AimRules`). A lance takes a pip from the system it is
+aimed at.
+
+**The engines are the toughest system** (`AdriftRules.stopPips`, `AimRules.pipStrain`). An AI ship stops at 2 engine pips out in class A, 4 in B and 6 in C,
+and every pip wears out by hits worth a share of its hull: 1.35 times the hull for all of them together. An aimed hit counts
+for what it would have done to the hull, a lance's bolt for 10. So stopping a ship takes 1.2 to 1.75 times as long as sinking it, at
+any size and strength (`FightModel.secondsToStop`, held by `ShipFightTests.stopping`), and leaves it some hull. The crew's panel
+shows the next pip wearing. A stray hit never takes a pip from an AI ship's engines, and 6 quiet seconds mend what was worn. An AI ship mends knocked pips only once it has gone 6 seconds without a hit. A player's ship can be marked
 but never aimed at in its systems: it takes hits exactly as P4 says.
 
 A hit marks the ship by itself (`Marks.follow`), so one press of the key aims at its engines. The pilot's hits move the
@@ -395,13 +414,17 @@ pilot, a beaten one or a player's.
 
 ### Adrift and terms (B1 step 4)
 
-An AI ship whose engines are out (every pip they want, or every pip they have) limps while its shield holds. Once its shield pool is empty too, it is adrift
+An AI ship whose engines are out (as many pips as its class takes, or every pip they have) limps while its shield holds. Once its shield pool is empty too, it is adrift
 (`core/voyage/fight/AdriftRules`): it stops, stops firing, throws sparks, and settles to the ground over a planet (in
 the Deep it hangs where it is). Its knocked pips don't mend while it is adrift. After 3 minutes it mends and jumps
 away. Hull hits still count, so it can still be shot down for its loot and the money drop. Ships that can't be
 disabled give up their cargo when the Static lance stops them, as before: a ship a colony raid owns. The Gloam's can be
 disabled and boarded too (design 4.9), for Gloam prizes.
 A player's ship is never adrift.
+
+**Escorts first.** While another ship of its party (the same side's, near enough to fight and with someone to fight, within 64
+blocks) is still in the fight, a stopped ship is only covered: it isn't adrift, and its engines start again after 10 seconds. They wear out five times as fast from then on (`AimRules.PATCHED`), so it can be stopped again without sinking it. Beat the
+others in that time and it goes adrift at once. A ship that runs, has struck, or is stopped itself covers nobody.
 
 The claim: the team (the player's town, or the player with no town) that did the most system damage to it in the last
 30 seconds holds it, and keeps holding it 60 seconds after its last hit leaves that window. Only the holder may take
@@ -434,7 +457,7 @@ down, with the reason `ship_drop`; the item loot and the 1 in 4 hulk are unchang
 | Merchant | never: it drops cargo | B |
 
 The size is Spore's: a roll of 1,000 to 10,000 of its coins at the first step, then 1,500 to 12,000, 2,500 to 15,000,
-4,000 to 20,000, 6,000 to 30,000, and 8,500 to 50,000 at the last, the same for every kind. The step is by the highest rank there when the ship came; the Gloam's is never under the second. A Corsair pays about 1,400 of them a kill on
+4,000 to 20,000, 6,000 to 30,000, and 8,500 to 50,000 at the last, the same for every kind. The step is by the place the ship was met at ("How they fight"). A Corsair pays about 1,400 of them a kill on
 average at first: pocket change beside a star, as in Spore. Nothing reads who fired last, their ship or how many they are. A
 strongbox holds three times the drop, so a ship is always worth more taken whole than destroyed.
 A ship taken by boarding can also be sold, and only its boarders decide about it (`docs/ship-interiors.md`, "What it gives").
@@ -753,14 +776,14 @@ Ship against ship (`core/voyage/ship/Combat`; design: project file `handoff/ship
 
 | Rule | What Spore does | What we do | Difference |
 | --- | --- | --- | --- |
-| Shield | a belt tool that soaks damage while it drains energy | the Ward shield is still a belt tool that drains energy, but while up it holds a **pool** of its module's `shield` in hundredths of the hull (50 on the plain Ward). Hits take the pool first; what it can't hold reaches the hull. After 6 quiet seconds it refills at 8% a second, scaled by the SHIELD pips (half with none, +25% for each boost pip). The belt shows how full it is | from a share off each hit to a pool (Starfield's shield generator) |
+| Shield | a belt tool that soaks damage while it drains energy | the Ward shield is still a belt tool that drains energy, but while up it holds a **pool** of its module's `shield` in hundredths of the hull (50 on the plain Ward). Hits take the pool first; what it can't hold reaches the hull. After 6 quiet seconds (3 with a player at the engine station or an engineer of 2 pips or more, `Combat.calmSeconds`) it refills at 8% a second, scaled by the SHIELD pips (half with none, +25% for each boost pip). The belt shows how full it is | from a share off each hit to a pool (Starfield's shield generator) |
 | Weapon kinds | the laser and pulse lines and the proton missile | each belt weapon has a kind: the Beam is light (1.5 on shields, 0.85 on hulls), the Pulse cannon and Ground bomb are slugs (0.6, 1.15), the Seeker a missile (1, 1.1) | ours |
 | Missiles | the proton missile homes | the Seeker locks first: keep the target near the crosshair for 2 seconds and it launches, paid only then. Losing the target loses the lock. `ShipTools.shakeLocks` breaks every lock on a ship (for the boost) | ours |
 | System damage | none | a hit that reaches the hull may knock a pip out of the system nearest the shooter (10%, more for big hits, never over half) for 20 seconds; crew at the engine station mend them four times as fast. Up to 3 pips a system. Knocked pips are taken off the power the system runs on, so the ship is slower, its spool longer, its shield refill slower | ours |
-| EM | none | the **Static lance** (rank 3 tool) harms no hull and no shield but always knocks a pip, out of the engines first. A Corsair whose engines lose all they want (at most 3) gives up its cargo and limps away, and has nothing more to drop | ours |
+| EM | none | the **Static lance** (rank 3 tool) harms no hull and no shield, and a raised shield stops it. Past that it knocks a pip out of a player's ship, the engines' first, and wears an AI ship's engines ("Aimed fire"). A colony raid's ship whose engines stop gives up its cargo and limps away, and has nothing more to drop | ours |
 | Particle beam | none | the late weapon (rank 6): hold attack to strike within 56 blocks, 1 on shields and 1 on hulls. Less a second than the Beam up close, and the thirstiest weapon there is | ours (Starfield's particle beams) |
-| Turrets | none: the pilot fires one tool at a time | a **Turret** module (a hardpoint, rank 3) sits on the ship's top, sees all round and overhead but never down through its deck, and reaches 32 blocks. It never picks a target: it fires at the ship's **mark**, what a crew weapon last hit or locked (for 10 seconds), or a monster or Corsair the gunner in seat 2 looks at. Up to 4 a ship. All turrets that see the mark fire as one volley every 1.5 seconds (2.5 each, slugs; the WEAPONS pips set the pace), for 0.02 energy a turret, paid only when it lands; a volley waits while the mark has just been hit, so it never adds to the crew's own shot. It counts as the crew's shot for standing and burns. Only with someone at the helm or the gunner's seat, never on a crippled ship | ours: turrets that follow the crew, so nothing aboard starts a fight by itself |
-| Guns that are modules | none: a weapon is a belt tool shown on a hardpoint | a hardpoint with a `gun` (`{"tool", "energy", "cooldown", "range", "damage"}`) **is** its weapon: it puts that tool on the belt with its own numbers (`ShipLayout.tool`), and takes it along when it goes. One gun of each tool a ship, or a **pair**: the same gun twice (`ShipLayout.guns`), which fires as one shot from both barrels with twice the damage and the energy, and weighs, costs and draws power twice. A pair of launchers sends two missiles, and a pair of lances takes two pips, both from the system it aims at or the engines. Its cooldown is never under 10 ticks, as long as a hit protects, and its range never over 64. With `turret` instead of `belt` it fires by itself; turrets of different tools take turns, sooner after each other. The ship's guns share a trigger (`ShipLayout.waits`): changing guns doesn't skip a reload. Plain belt weapons keep their own. `ShipyardTests.balance` holds the best belt of every class and rank to 1.25 times what the best plain belt does, counting the time a hit protects, and with pairs to twice that | Starfield's 155 ship weapons by maker, class and style |
+| Turrets | none: the pilot fires one tool at a time | a **Turret** module (a hardpoint, rank 3) sits on the ship's top, sees all round and overhead but never down through its deck, and reaches 32 blocks. It never picks a target: it fires at the ship's **mark**, what a crew weapon last hit or locked (for 10 seconds), or a monster or Corsair the gunner in seat 2 looks at. Up to 4 a ship. All turrets that see the mark fire as one volley every 1.5 seconds (2.5 each, slugs; the WEAPONS pips set the pace), for 0.02 energy a turret, paid only when it lands; a volley waits while this crew has just hit the mark, so it never adds to the crew's own shot, and never costs them one. It counts as the crew's shot for standing and burns. Only with someone at the helm or the gunner's seat, never on a crippled ship | ours: turrets that follow the crew, so nothing aboard starts a fight by itself |
+| Guns that are modules | none: a weapon is a belt tool shown on a hardpoint | a hardpoint with a `gun` (`{"tool", "energy", "cooldown", "range", "damage"}`) **is** its weapon: it puts that tool on the belt with its own numbers (`ShipLayout.tool`), and takes it along when it goes. One gun of each tool a ship, or a **pair**: the same gun twice (`ShipLayout.guns`), which fires as one shot from both barrels with twice the damage and the energy, and weighs, costs and draws power twice. A pair of launchers sends two missiles, and a pair of lances counts twice. Its cooldown is never under 10 ticks, as long as a hit protects, and its range never over 64. With `turret` instead of `belt` it fires by itself; turrets of different tools take turns, sooner after each other. The ship's guns share a trigger (`ShipLayout.waits`): changing guns doesn't skip a reload. Plain belt weapons keep their own. `ShipyardTests.balance` holds the best belt of every class and rank to 1.25 times what the best plain belt does, counting the time a hit protects, and with pairs to twice that | Starfield's 155 ship weapons by maker, class and style |
 | Weapons by rank | stronger lasers, pulses and missiles are unlocked and bought | a ship gets stronger by its parts: nothing multiplies a gun's own numbers. Each rank from 3 to 10 opens weapons, and in every line a mark that opens later is no weaker than the ones before (`ShipyardTests.ranksOpenStronger`). Mark numbers go by class first, so a class B mark 3 can open before a class A mark 2 | Starfield's weapons, unlocked as Spore's are |
 | Weapon groups | one tool at a time | every belt tool already has its own key, so each weapon is its own group, and they share the one WEAPONS system | Starfield's three groups are the belt's keys here |
 | Multiplayer | single player | the gunner fires, the pilot may too; the engine station mends. A player's ship weapons do three quarters of their damage to another player's ship (`Combat.BETWEEN_PLAYERS`), so that a pair doesn't end a fight before a shield matters. PvP keeps its rules (`BeltRules.mayHurtOwned`) | none |

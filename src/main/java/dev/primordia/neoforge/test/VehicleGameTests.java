@@ -776,6 +776,7 @@ public final class VehicleGameTests {
                 if (y == 40 || tower) level.setBlock(helper.absolutePos(new BlockPos(x, y, z)), up ? stone : none, 2 | 16);
             }
         };
+        TestLight.openSky(level, helper.absolutePos(new BlockPos(-8, 50, -8)), helper.absolutePos(new BlockPos(56, 50, 16))); // under a floor left up there no crew takes off
         build.accept(true);
         ServerPlayer p = TestPlayers.mock(helper);
         Town t = town(helper, p, true);
@@ -813,6 +814,7 @@ public final class VehicleGameTests {
         java.util.function.Consumer<net.minecraft.world.level.block.state.BlockState> road = is -> {
             for (int x = -3; x < 60; x++) for (int z = 0; z < 9; z++) level.setBlock(helper.absolutePos(new BlockPos(x, 60, z)), is, 2 | 16);
         };
+        TestLight.openSky(level, helper.absolutePos(new BlockPos(-8, 60, -8)), helper.absolutePos(new BlockPos(90, 60, 16))); // under a floor left up there no crew takes off
         road.accept(net.minecraft.world.level.block.Blocks.DIRT_PATH.defaultBlockState());
         ServerPlayer p = TestPlayers.mock(helper);
         Town t = town(helper, p, true);

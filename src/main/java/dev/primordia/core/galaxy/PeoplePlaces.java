@@ -51,9 +51,14 @@ public final class PeoplePlaces {
 
     /** Room for up to {@code want} cities of one people that came from elsewhere, an empire's: fewer where fewer fit. */
     public static List<Place> settlements(PlanetRecipe planet, long seed, int want) {
+        return settlements(planet, seed, want, List.of());
+    }
+
+    /** As above, with the places of the {@code first} of them already chosen. */
+    public static List<Place> settlements(PlanetRecipe planet, long seed, int want, List<Place> first) {
         Random r = new Random(new SplittableRandom(seed ^ 0x5E771EL).nextLong());
         Ground ground = new Ground(planet.script());
-        List<Place> out = new ArrayList<>();
+        List<Place> out = new ArrayList<>(first);
         while (out.size() < want) {
             List<Place> have = out, one = List.of();
             for (int i = 0; i < TRIES && one.isEmpty(); i++) {

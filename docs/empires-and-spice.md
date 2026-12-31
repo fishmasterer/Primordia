@@ -221,6 +221,24 @@ empire's first line names how the town won Civilization (`first_won_*` in `empir
 | Demand | neutral, once in 7 days | two lots of spice if your stars, allies and wins outweigh theirs (-15), else -10 |
 | War, peace | war as at a Trade Post; peace for one of five offers (below) | war ends the pact and embassy; from three war parties beaten they may sue for peace on a call, with a sum, and cede the star or their nearest to it |
 
+### The card for a star
+
+A charted star of an empire you have met, and one only its own people live at, has a card over the galaxy map (`client/StarCard`): press
+**Win this star** beside it, or double-click the star from further out. The map goes on drawing the star; the view goes to its largest
+world. Trade hangs on their trading ship, Influence on their world and Force on their warships, each saying open, half open or shut and
+why. The three bars are along the bottom, and it opens on the one furthest along (`StarBars.leading`). A click picks a way, and a second
+one does what the gold button does: fly there, sell, make an offer, talk, or on to the worlds. A people's star has one bar. An empire's
+home star says that only Force wins it. What it says comes from `StarCards` in `Empires.chart`: also `TradeDay` and `InfluenceDay`, what the
+next dawn adds, `Route`, `Craves`, two ships of their yard (`Fleet`) and how many stars your town holds (`Stars`).
+
+**How it is introduced.** While a town holds fewer than 4 stars and has not set out to win one, the map has a gold light and "you could
+win this star" on the nearest charted one that Trade or Influence is at least half open to, or whose people are partly won
+(`StarFollow.chart`). Picking a way on a card sets the town's one goal of this kind (`StarFollow`, a mark in `EmpireRealms.Data`), and
+the light goes out. The first lot sold by hand under a pact says what it added.
+
+`core/voyage/StarCardPlan` places all its words, so `./gradlew starCardTests` can lay it out with the longest names at six sizes of window and
+fail if any leave their room or cross. `-Pshots=star` takes its pictures from the title screen, and the galaxy map's set has them too.
+
 ### Deals and demands (brief H)
 
 The numbers that are Spore's own are in `data/primordia/space_tuning.json`, read by `core/voyage/SpaceTuning`, at Spore's
@@ -568,8 +586,9 @@ Calls added: `welcome`, `friendly` and `alliance` (`Calls.Kind`), with their lin
 | Spore does | We do | Why it differs |
 | --- | --- | --- |
 | 3 interceptors rise when you reach a star of an empire hostile to or at war with you | the same, 3, in the star's space | one flight a visit for each town, however many of it come; the visit ends 5 seconds after its last ship leaves |
+| Allies' ships fight beside you | each takes one interceptor on itself, the oldest the oldest, and the rest go for the pilots | so an ally counts for one whoever flies best |
 | They leave when you are beaten, make peace or leave | the same | crippled ships are left alone |
-| A planet's own ships circle it, defend it, and one is rebuilt every 30 s | the same: 2 to 4 by the highest rank present (our numbers) | never more than 8 ships about one place; each town the planet fights meets a set of its own, by its own rank, and towns at peace share one that fights nobody |
+| A planet's own ships circle it, defend it, and one is rebuilt every 30 s | the same: 2, and 3 at stars past a level 4 drive's hop from home (our numbers) | never more than 8 ships about one place; each town the planet fights meets a set of its own, and towns at peace share one that fights nobody |
 | They fight those the empire is hostile to, or who shot first | the same | what one town did is never held against another there |
 | Attacking a planet calls 3 interceptors after 30 s | the same | one call a visit |
 | Merchants fly from planet to planet unarmed, and drop no money | the same, 5 minutes a trip and 1 on the ground (our numbers) | worked out from the seed and the clock, so everyone sees the same ship |
@@ -698,6 +717,12 @@ hail before can still be done, by the same acts and the same server checks; the 
   galaxy of 300 stars (0.49 of its radius in any), so the way to the Kiln is about 7 hops with 2 or 3 stops at their stars, 17 energy, and
   interceptors at each while at war. Spore's drives fail near the Grox the same way; the numbers are ours. Where the stars lie
   too thinly the hop is as long as it takes, so the Kiln can be reached in every galaxy. Picking it on the map plots the route.
+- **The stops** (`core/voyage/fight/StopRules`, `neoforge/voyage/GloamStops`), for a town at war with them. Three interceptors rise for one
+  pilot, one more for each other pilot of the town, 5 at most. While one flies within 64 blocks the drive charges at a fifth of its speed,
+  40 seconds for a plain one, and a hit still sets it back by half; one that is stopped or beaten doesn't hold it. Nothing fills the tank
+  but a base of the town's own. Every ally sends a ship for the trip, 5 at most whatever the pilot's badges, and one lost comes again after
+  the next dawn. Beaten, a stop stays clear for the town until dawn (`GloamStops.beaten`); with one of them taken whole, for three dawns
+  (`GloamStops.taken`, for boarding to call). Clear stops are kept in memory: a restart brings the interceptors back.
 - **The heart** is the inner half of it, with the Kiln in the middle. A drive below level 4 makes no hop further in there; any
   drive may leave, and home is free as ever. The level 5 drive hops 1.4 times as far there. This is the only gate to the
   Kiln: Waymarks' marks used to be one, and now pay DNA, a badge and a relic.

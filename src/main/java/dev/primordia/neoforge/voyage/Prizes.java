@@ -97,11 +97,13 @@ public final class Prizes {
         String owner = !ship.empire().isEmpty() ? ship.empire() : gloam ? Empires.core().map(Map.Entry::getKey).orElse("") : "";
         Prize prize = new Prize(owner, ship.kind().shipClass, ship.getHealth() / Math.max(1, ship.getMaxHealth()), party);
 
+        if (ship.duty == Voids.CorsairEntity.Duty.INTERCEPT && core(owner) && town(server, leader) instanceof UUID t) GloamStops.taken(server, level, ship.position(), t);
         int box = DropRules.strongbox(ship.step(), Voids.random(level));
         share(server, party, box, STRONGBOX, "voyage.prize.strongbox");
         UUID town = town(server, leader);
         for (var e : VoidRules.corsairLoot(Voids.random(level)).entrySet()) ColonyThreats.dropCase(level, ship.position(), Voids.stack(e.getKey(), 1).getItem(), e.getValue(), town);
         if (ship.carry > 0 && ship.carryItem != null) ColonyThreats.dropCase(level, ship.position(), ship.carryItem, ship.carry, ship.caseTown); // stolen goods go to whoever they were stolen from first
+        boolean loaded = ship.carry > 0;
         ship.carry = 0;
 
         List<ServerPlayer> here = party.stream().map(server.getPlayerList()::getPlayer).filter(java.util.Objects::nonNull).toList();
@@ -109,6 +111,7 @@ public final class Prizes {
             if (ship.corsair()) NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.CORSAIR_BEATEN, ""));
             Shelves.beat(p, ship, ship.corsair() ? "" : ship.empire());
             if (ship.corsair()) Voids.downed(p);
+            if (loaded) FightLessons.done(p, FightLessons.Lesson.RAID);
         }
         if (ship.corsair()) {
             // Whoever wants the pirates at a star gone counts one that was taken twice.

@@ -193,7 +193,9 @@ public final class StarWars {
         Empires.tell(server, town, Notify.Tone.NEWS, "voyage.star_war.gives_up", name(empire));
         java.util.Set<Integer> others = new java.util.HashSet<>();
         EmpireRealms.colonies(server, (at, t) -> { if (!t.equals(town)) others.add(at); });
-        for (int s : left) if (!others.contains(s) && !anothersJob(server, town, empire, s)) EmpireHails.gain(server, town, empire, s, "ceded");
+        List<Integer> given = left.stream().filter(s -> !others.contains(s) && !anothersJob(server, town, empire, s)).toList();
+        for (int s : given) EmpireHails.gain(server, town, empire, s, "ceded");
+        VoyageMoments.ceded(server, town, empire, given);
     }
 
     /** A star was taken by force: every other empire the town has met remembers it, the loser's allies the most. */
@@ -249,6 +251,7 @@ public final class StarWars {
         d.marks.put(key, (long) star);
         d.setDirty();
         Empires.tell(server, town, Notify.Tone.NEWS, "voyage.star.people", g.star(star).map(Star::name).orElse("?"));
+        VoyageMoments.starJoined(server, town, planet, star);
         return true;
     }
 
