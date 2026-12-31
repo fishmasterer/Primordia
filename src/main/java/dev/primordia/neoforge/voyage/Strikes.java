@@ -22,7 +22,11 @@ public final class Strikes {
 
     /** Hits something with a ship's weapon. Whether it was hurt. */
     static boolean hit(ServerPlayer by, ShipEntity from, LivingEntity t, ShipPart weapon, float damage) {
-        ShipShot shot = new ShipShot(by.damageSources().playerAttack(by), weapon);
+        return hit(by, from, t, weapon, damage, false);
+    }
+
+    static boolean hit(ServerPlayer by, ShipEntity from, LivingEntity t, ShipPart weapon, float damage, boolean turret) {
+        ShipShot shot = new ShipShot(by.damageSources().playerAttack(by), weapon, turret);
         if (!(t instanceof ShipEntity foe) || !(t.level() instanceof ServerLevel level)) return t.hurt(shot, damage);
         float hull = foe.getHealth(), pool = foe.shieldPool();
         int knocked = knocked(foe);
@@ -32,7 +36,8 @@ public final class Strikes {
                 : foe.getHealth() < hull ? pool > 0 && foe.wardUp() && foe.shieldPool() <= 0 ? VoyagePayloads.Foe.SHIELD_BROKE : VoyagePayloads.Foe.HULL
                 : foe.shieldPool() < pool ? foe.shieldPool() <= 0 ? VoyagePayloads.Foe.SHIELD_BROKE : VoyagePayloads.Foe.SHIELD : VoyagePayloads.Foe.NOTHING;
         if (!down) Marks.follow(by, from, foe);
-        tell(from, foe, event);
+        if (!down && !turret && foe instanceof Voids.CorsairEntity c) FightLessons.hit(by, from, c, weapon, event == VoyagePayloads.Foe.SHIELD_BROKE);
+        tell(from, foe, event, by);
         return hurt;
     }
 
@@ -48,21 +53,33 @@ public final class Strikes {
             if (p.distanceToSqr(at) < AimRules.MARK_RANGE * AimRules.MARK_RANGE) level.sendParticles(p, what, true, at.x, at.y, at.z, count, spread, spread, spread, 0.02);
     }
 
-    /** Tells a ship's crew how the ship they fight is doing, and what their hit just did to it. */
-    static void tell(ShipEntity ship, ShipEntity foe, int event) {
-        VoyagePayloads.Foe msg = about(ship, foe, event);
-        for (Entity e : ship.getPassengers()) if (e instanceof ServerPlayer p) Net.send(p, msg);
+    /**
+     * Tells a ship's crew how the ship they fight is doing, and what their hit just did to it. A gunner with a mark of their own hears of
+     * that ship and everyone else of the pilot's; whoever fired ({@code by}) always hears of their hit.
+     */
+    static void tell(ShipEntity ship, ShipEntity foe, int event, @javax.annotation.Nullable ServerPlayer by) {
+        for (Entity e : ship.getPassengers()) {
+            if (!(e instanceof ServerPlayer p)) continue;
+            var mark = Marks.seen(p, ship);
+            if (p == by || mark.map(m -> m.target().equals(foe.getUUID())).orElse(true)) Net.send(p, about(ship, foe, event, mark));
+        }
     }
 
     public static VoyagePayloads.Foe about(ShipEntity ship, ShipEntity foe, int event) {
+        return about(ship, foe, event, Marks.of(ship));
+    }
+
+    private static VoyagePayloads.Foe about(ShipEntity ship, ShipEntity foe, int event, java.util.Optional<Marks.Mark> mark) {
         FoeState state = FoeState.FIGHTING;
         boolean canDisable = false;
+        float strain = 0;
         if (foe instanceof Voids.CorsairEntity c) {
             canDisable = c.canDisable();
-            state = FoeState.of(c.leaving(), c.adrift(), c.gaveUp(), c.struck(), c.stance() == ShipMind.Stance.RUN, c.enginesOut(), c.stance() == ShipMind.Stance.MEND);
+            state = FoeState.of(c.leaving(), c.adrift(), c.gaveUp(), c.struck(), c.stance() == ShipMind.Stance.RUN, c.enginesOut(), c.covered(), c.stance() == ShipMind.Stance.MEND);
+            strain = c.strain();
         }
-        AimRules.Aim aim = Marks.of(ship).filter(m -> m.target().equals(foe.getUUID())).map(Marks.Mark::aim).orElse(AimRules.Aim.HULL);
-        return new VoyagePayloads.Foe(foe.getId(), aim.ordinal(), state.ordinal(), foe.wardUp() ? foe.shieldPool() : 0, foe.shieldMax(), canDisable, event);
+        AimRules.Aim aim = mark.filter(m -> m.target().equals(foe.getUUID())).map(Marks.Mark::aim).orElse(AimRules.Aim.HULL);
+        return new VoyagePayloads.Foe(foe.getId(), aim.ordinal(), state.ordinal(), foe.wardUp() ? foe.shieldPool() : 0, foe.shieldMax(), canDisable, strain, event);
     }
 
     /** A hit from a ship's cannon wherever it points, for tests and pictures. */

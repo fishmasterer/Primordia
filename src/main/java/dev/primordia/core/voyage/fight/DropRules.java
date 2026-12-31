@@ -8,8 +8,8 @@ import java.util.Random;
  * Spore's money drop: a ship shot down sometimes drops a little money, the chance set by its kind and the size by
  * the strength it was met at (Spore looks both up by the player's level). Pure.
  *
- * <p>Strength is a step from 0 to {@link #MAX_STEP}, Spore's six levels, by the highest rank present
- * ({@link RankScale#step}); the Gloam's is never under {@link #GLOAM_LEAST}. It is set when the ship comes, never by who fires last, their ship or how many they are.
+ * <p>Strength is a step from 0 to {@link #MAX_STEP}, Spore's six levels, by the star they were
+ * met at and the size of their empire ({@link PlaceStrength}). It is set when the ship comes, never by who fires last, their ship or how many they are.
  *
  * <p>The sums are Spore's ({@code space_tuning.json}): a level has a least and a most, the same for every kind of ship.
  * A drop is a third of what the same ship's strongbox holds when it is taken whole (boarding design 6.1), so shooting a
@@ -20,8 +20,6 @@ public final class DropRules {
 
     /** The top strength step. */
     public static final int MAX_STEP = SpaceTuning.TOP_LEVEL;
-    /** The least strength step a Gloam ship has, whoever meets it: the power at the centre is never a beginner's foe. */
-    public static final int GLOAM_LEAST = 1;
     /** A strongbox holds this many times what the ship drops when it is destroyed. */
     public static final int BOX_TIMES = 3;
     /** The reason a downed ship's money is paid with, in the purse's log. */
