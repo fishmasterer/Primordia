@@ -139,7 +139,7 @@ final class CityGuards {
         int militia = GuardRules.militia(guards), all = guards + militia;
         int out = dev.primordia.core.civ.war.AssaultEnd.places(n.besiegers, all)[1], citizens = all == 0 ? 0 : (int) Math.round(militia * (out / (double) all)), own = out - citizens;
         int bows = (int) n.pool.stream().filter(q -> q.troop().filter(t -> t.role().kit() == GuardRules.Kit.WATCHER).isPresent()).count();
-        int wall = !g.walled() ? 0 : Math.min(g.line().posts().size(), Math.min(own * 2 / 3, Math.max(bows, own / 3)));
+        int wall = !g.walled() ? 0 : Math.min(g.line().posts().size(), Math.min(own * 2 / 3, Math.max(Math.max(bows, own / 3), CityEngines.crews(s, c, g)))); // a small garrison crews its engines first
         take(level, s, c, g, n, new GuardRules.Split(wall, g.walled() ? own - wall : 0, g.walled() ? 0 : own), guards);
         for (int i = 0; i < citizens; i++) {
             SiegeRules.Gate gate = g.walled() ? g.gates().get(i % g.gates().size()) : SiegeRules.Gate.values()[i % 4];

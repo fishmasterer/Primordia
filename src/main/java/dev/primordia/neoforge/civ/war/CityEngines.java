@@ -82,9 +82,7 @@ public final class CityEngines {
      * then from the city's other citizens. Returns how many of the wall's guards went to the engines.
      */
     static int raise(ServerLevel level, Sieges.Siege s, RivalCity c, Sieges.Geo g, Sieges.Night n, CityKit kit, int wall, int garrison) {
-        List<EngineRules.Place> places = places(s, c, g);
-        List<EngineRules.Place> manned = new ArrayList<>();
-        for (EngineRules.Place p : places) if (p.kind() != EngineRules.Kind.FIRE_POTS || ballistaBy(places, p).isEmpty()) manned.add(p);
+        List<EngineRules.Place> places = places(s, c, g), manned = manned(places);
         int crews = EngineRules.crews(manned.size(), wall, c.citizens(), garrison);
         java.util.Map<EngineRules.Place, UUID> by = new java.util.HashMap<>();
         for (int i = 0; i < crews; i++) {
@@ -111,6 +109,14 @@ public final class CityEngines {
         }
         return Math.min(wall, crews);
     }
+
+    /** The engines that need a crew of their own: a gate's fire pots are thrown by the crew of the ballista over it. */
+    private static List<EngineRules.Place> manned(List<EngineRules.Place> places) {
+        return places.stream().filter(p -> p.kind() != EngineRules.Kind.FIRE_POTS || ballistaBy(places, p).isEmpty()).toList();
+    }
+
+    /** How many of a garrison its engines ask for. */
+    static int crews(Sieges.Siege s, RivalCity c, Sieges.Geo g) { return manned(places(s, c, g)).size(); }
 
     private static Optional<EngineRules.Place> ballistaBy(List<EngineRules.Place> places, EngineRules.Place pots) {
         if (pots.kind() != EngineRules.Kind.FIRE_POTS) return Optional.empty();

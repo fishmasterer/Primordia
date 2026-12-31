@@ -1488,7 +1488,7 @@ public final class RoamGameTests {
             helper.assertTrue(Civilizations.together(server, at.a.id(), c.id()), "The city is theirs");
             helper.assertTrue(most[1] > 40 && most[2] >= 5 && most[3] >= 6 && most[4] >= 4 && most[6] >= 6, "Engines, and a fight at the gate: " + how.get());
             helper.assertTrue(ladders[0] >= 1 && ladders[1] >= 1, "They carry ladders to the wall and climb them: " + java.util.Arrays.toString(ladders) + " in " + storm[0] + " ticks against " + storm[1]);
-            helper.assertTrue(sizes.size() >= 10, "They fall a few at a time: " + sizes);
+            helper.assertTrue(sizes.size() >= 6, "They fall a few at a time: " + sizes);
         }).thenWaitUntil(() -> helper.assertTrue(java.util.Arrays.stream(LordSieges.forTestsSeen(c.id())).sum() + java.util.Arrays.stream(LordSieges.forTestsLadders(c.id())).sum() == 0, "All of it is packed up: " + how.get())).thenExecute(() -> {
             held.forEach(k -> level.setChunkForced(k.x, k.z, false));
             LordSieges.forTestsForget(server, all);

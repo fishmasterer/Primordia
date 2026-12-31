@@ -1,7 +1,9 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.Ending;
 import dev.primordia.core.anim.CityPoses;
 import dev.primordia.core.moment.CityBeats;
+import dev.primordia.core.moment.EndingBeats;
 import dev.primordia.core.moment.Cut;
 import dev.primordia.core.anim.GrantPoses;
 import dev.primordia.core.fx.GrantFx;
@@ -47,6 +49,7 @@ public final class MomentTests {
         grants();
         ring();
         cities();
+        endings();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -115,6 +118,59 @@ public final class MomentTests {
             for (double t = 0; t <= CityBeats.LENGTH; t += 0.1) poses &= CityPoses.hero(way, t) != null && CityPoses.ours(way, 1, t) != null && CityPoses.theirs(way, 1, 0.5, t) != null;
             check(way + "'s people have a pose at every moment", poses);
         }
+    }
+
+    /** The stage ends: a picture at every moment of each ending, in the open and where nothing is clear, and a place for every ruler. */
+    private static void endings() {
+        double[] at = {100, 64, -20};
+        java.util.function.BiFunction<Double, java.util.function.Predicate<double[]>, CityBeats.Ground> land = (y, sees) -> new CityBeats.Ground() {
+            @Override
+            public double top(double x, double z) { return y; }
+
+            @Override
+            public boolean clear(double[] a, double[] b) { return sees.test(a); }
+        };
+        var open = land.apply(0.0, a -> true);
+        var shut = land.apply(Double.NaN, a -> false);
+        var hill = land.apply(0.0, a -> a[2] < 0); // a hill to the south of the Spire
+        var north = java.util.List.of(new double[]{-150, -900}, new double[]{60, -700}, new double[]{800, 0});
+        double top = EndingBeats.SPIRE_TOP;
+        for (var g : java.util.List.of(open, shut, hill)) for (Ending e : Ending.values()) {
+            var eyes = EndingBeats.eyes(g, top, north);
+            boolean fine = true;
+            for (double t = 0; t <= EndingBeats.LENGTH; t += 0.05) {
+                var v = EndingBeats.view(e, at, eyes, top, t);
+                fine &= Double.isFinite(v.x() + v.y() + v.z() + v.yaw() + v.pitch()) && v.fov() > 30 && v.fov() < 90 && v.y() > 64 && Math.hypot(v.x() - 100, v.z() + 20) < 90;
+            }
+            check(e + " has a picture at every moment", fine);
+            check(e + " comes out of the dark and goes back", EndingBeats.view(e, at, eyes, top, 0).black() > 0.99 && EndingBeats.view(e, at, eyes, top, EndingBeats.LENGTH).black() > 0.99
+                    && EndingBeats.view(e, at, eyes, top, 7).black() < 0.01);
+        }
+        var eyes = EndingBeats.eyes(open, top, north);
+        check("the wide view looks to where most cities lie", eyes.wide() != null && eyes.wide()[2] > 40 && Math.sin(eyes.heads()) < -0.7);
+        check("in the open the player stands to the south", Math.abs(eyes.front() - Math.PI / 2) < 0.01 && EndingBeats.hero(eyes, open).z() > 6);
+        check("a hill sends the views to the other side", EndingBeats.eyes(hill, top, north).near()[2] < 0 && EndingBeats.eyes(hill, top, north).wide()[2] < 0);
+        check("where nothing is clear there is no wide view", EndingBeats.eyes(shut, top, north).wide() == null && EndingBeats.eyes(shut, top, north).near() != null);
+        check("a far city is seen in its own direction", Math.abs(EndingBeats.seen(-300, 400, 100)[0] + 60) < 0.001 && EndingBeats.seen(3, 4, 100)[1] == 4);
+        for (int n = 1; n <= 12; n++) {
+            var ring = EndingBeats.rulers(eyes, n, open);
+            boolean apart = true, seen = true;
+            for (var a : ring) for (var b : ring) apart &= a == b || Math.hypot(a.x() - b.x(), a.z() - b.z()) >= 3;
+            var hero = EndingBeats.hero(eyes, open);
+            for (var a : ring) seen &= Math.hypot(a.x() - hero.x(), a.z() - hero.z()) > 3;
+            check(n + " rulers stand apart and clear of the player", ring.size() == Math.min(n, EndingBeats.RULERS) && apart && seen);
+            check("all " + n + " lights are up before the card", EndingBeats.meets(Math.min(n, EndingBeats.RULERS)) < EndingBeats.CARD && EndingBeats.arc(n - 1, n) + EndingBeats.FLIES < EndingBeats.CARD);
+        }
+        check("one ally alone is not behind the Spire", EndingBeats.rulers(eyes, 1, open).get(0).z() > 0);
+        check("nobody stands where nobody can", EndingBeats.rulers(eyes, 3, shut).stream().allMatch(java.util.Objects::isNull) && EndingBeats.town(eyes, 4, shut).isEmpty());
+        var ring = EndingBeats.ring(0, 0, 0, 160);
+        check("the last act's light is out before the card", ring.over(EndingBeats.CARD) && !ring.passed(1, 0, EndingBeats.OPENS));
+        double[] a = EndingBeats.along(top, 90, 20, -40, 0), b = EndingBeats.along(top, 90, 20, -40, 1), m = EndingBeats.along(top, 90, 20, -40, 0.5);
+        check("an arc goes from the top to its city, over the land", a[0] == 0 && a[1] == top && Math.abs(b[0] - 90) < 0.001 && Math.abs(b[1] - 20) < 0.001 && m[1] > 30);
+        boolean poses = true;
+        for (double t = 0; t <= EndingBeats.LENGTH; t += 0.1) poses &= dev.primordia.core.anim.EndingPoses.hero(t) != null && dev.primordia.core.anim.EndingPoses.town(2, t) != null && dev.primordia.core.anim.EndingPoses.ruler(1, 3, t) != null;
+        check("everyone has a pose at every moment", poses);
+        for (Ending e : Ending.values()) check(e + " is known by its id", Ending.byId(e.id).orElseThrow() == e);
     }
 
     /** An apex's move becomes a player's: a place for it in each of the four arenas, whatever the seed, and a picture for every moment. */
