@@ -127,7 +127,9 @@ public final class OpenSeaGameTests {
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(balled[0], "The school balls up");
-            helper.assertTrue(school.stream().anyMatch(c -> !c.isAlive()), "One is caught" + WildSpawnGameTests.running(hunter));
+            // This fails only after many other tests have run in the same world, never alone, so the message says what held the hunter back.
+            helper.assertTrue(school.stream().anyMatch(c -> !c.isAlive()), "One is caught" + WildSpawnGameTests.running(hunter) + ", hungry " + FoodChains.hungry(hunter)
+                    + ", phase " + HerdRhythmGoal.phaseOf(hunter) + ", would pick " + FoodChains.pickPrey(hunter) + ", vanilla life " + FoodChains.vanillaLife());
             helper.assertTrue(!FoodChains.hungry(hunter), "And it has eaten");
             drain(helper, floor);
         });

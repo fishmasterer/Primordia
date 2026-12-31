@@ -200,6 +200,7 @@ public final class PartyGoodsGameTests {
         at.serve(3, FOOT);
         at.setOut(helper);
         helper.assertTrue(PartyGoods.where(p) == Where.WITH && has(p, Items.COBBLESTONE) == 60, "The next party takes it along");
+        Armies.of(p).ifPresent(q -> Armies.putAway(q.id())); // its troops stood on beside the floor, enemies to the test next door
         helper.succeed();
     }
 
