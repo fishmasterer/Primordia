@@ -180,6 +180,7 @@ public class VehicleWorkshopBlockEntity extends BlockEntity {
         if (t.isPresent() && Pads.clearNext(level, Pads.of(level, getBlockPos()), t.get())) return;
         clearing = null;
         setChanged();
+        Vehicles.cleared(level, getBlockPos());
     }
 
     @Override
