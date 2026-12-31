@@ -333,7 +333,7 @@ public final class PostGameTests {
                 helper.assertTrue(v != null && s.colony.town().equals(v.town()) && v.holdSlots() > 0, "The town's, with a hold");
                 var tab = ColonyDesk.screen(p, s.colony).getCompound("Vehicles");
                 int brings = tab.getList("Here", 10).getCompound(0).getInt("Brings");
-                helper.assertTrue(brings > 0 && tab.getInt("Spice") == (tab.getInt("Vents") > 0 ? brings : 0), "The tab says what it brings: " + tab);
+                helper.assertTrue(brings > 0 && tab.getInt("Spice") == (tab.getInt("Vents") > 0 ? Math.min(brings, Outposts.forTestsSpice(server, s.colony) / 2) : 0), "The tab says what it brings: " + tab);
                 Empires.forTestsStored(server, s.colony, 0);
                 int dug = s.spice();
                 s.dawn();

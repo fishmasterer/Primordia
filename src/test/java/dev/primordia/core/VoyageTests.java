@@ -1520,9 +1520,11 @@ public final class VoyageTests {
         var minerals = dev.primordia.core.voyage.HaulRules.Job.MINERALS;
         java.util.function.BiFunction<dev.primordia.core.voyage.HaulRules.Job, Integer, dev.primordia.core.voyage.HaulRules.Hauler> of = dev.primordia.core.voyage.HaulRules.Hauler::new;
         check("a hold brings 1 to 3", dev.primordia.core.voyage.HaulRules.brings(0) == 0 && dev.primordia.core.voyage.HaulRules.brings(3) == 1 && dev.primordia.core.voyage.HaulRules.brings(18) == 2 && dev.primordia.core.voyage.HaulRules.brings(54) == 3);
-        check("a vent each", dev.primordia.core.voyage.HaulRules.haul(List.of(of.apply(spice, 27), of.apply(spice, 27)), 1, true).equals(new dev.primordia.core.voyage.HaulRules.Haul(3, 0)));
-        check("four at work", dev.primordia.core.voyage.HaulRules.haul(java.util.Collections.nCopies(6, of.apply(minerals, 9)), 0, true).equals(new dev.primordia.core.voyage.HaulRules.Haul(0, 4)));
-        check("no mineral, none hauled", dev.primordia.core.voyage.HaulRules.haul(List.of(of.apply(minerals, 9), of.apply(spice, 9)), 3, false).equals(new dev.primordia.core.voyage.HaulRules.Haul(1, 0)));
+        check("a vent each", dev.primordia.core.voyage.HaulRules.haul(List.of(of.apply(spice, 27), of.apply(spice, 27)), 1, true, 20).equals(new dev.primordia.core.voyage.HaulRules.Haul(3, 0)));
+        check("four at work", dev.primordia.core.voyage.HaulRules.haul(java.util.Collections.nCopies(6, of.apply(minerals, 9)), 0, true, 0).equals(new dev.primordia.core.voyage.HaulRules.Haul(0, 4)));
+        check("no mineral, none hauled", dev.primordia.core.voyage.HaulRules.haul(List.of(of.apply(minerals, 9), of.apply(spice, 9)), 3, false, 20).equals(new dev.primordia.core.voyage.HaulRules.Haul(1, 0)));
+        java.util.function.IntUnaryOperator full = made -> dev.primordia.core.voyage.HaulRules.haul(java.util.Collections.nCopies(4, of.apply(spice, 27)), 4, true, made).spice();
+        check("half of what the colony makes, and never over 8", full.applyAsInt(0) == 0 && full.applyAsInt(1) == 0 && full.applyAsInt(7) == 3 && full.applyAsInt(16) == 8 && full.applyAsInt(60) == 8);
         var free = dev.primordia.core.voyage.HaulRules.free(List.of(new int[]{500, 0}, new int[]{0, 40}, new int[]{200, 0}), List.of(new int[]{0, 0}), 0, 0);
         check("a Works keeps its own vent, and the nearest of the others is first", free.size() == 2 && free.get(0)[0] == 200);
     }

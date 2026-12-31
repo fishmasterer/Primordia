@@ -253,13 +253,13 @@ public final class ColonyVehicles {
                 .map(b -> new int[]{o.x() + b.plot().minX() + CityPlan.PLOT / 2, o.z() + b.plot().minZ() + CityPlan.PLOT / 2}).toList();
     }
 
-    private static HaulRules.Haul haul(MinecraftServer server, Outpost o, List<int[]> vents, boolean mineral) {
+    private static HaulRules.Haul haul(MinecraftServer server, Outpost o, List<int[]> vents, boolean mineral, int made) {
         Yard y = Data.get(server).of(o);
         var fleet = VehicleSavedData.get(server).fleet(o.town());
         return HaulRules.haul(y.all().entrySet().stream().filter(e -> fleet.containsKey(e.getKey())).filter(e -> {
             VehicleEntity v = Vehicles.find(server, o.town(), e.getKey());
             return v == null || !v.knockedOut();
-        }).map(e -> new HaulRules.Hauler(e.getValue().job(), e.getValue().slots())).toList(), HaulRules.free(vents, works(o), o.x(), o.z()).size(), mineral);
+        }).map(e -> new HaulRules.Hauler(e.getValue().job(), e.getValue().slots())).toList(), HaulRules.free(vents, works(o), o.x(), o.z()).size(), mineral, made);
     }
 
     /**
@@ -267,8 +267,9 @@ public final class ColonyVehicles {
      *
      * @param vents   the planet's spice vents, none where it grows no spice
      * @param mineral whether it has a mineral of its own
+     * @param made    the spice the colony makes itself a dawn
      */
-    public static HaulRules.Haul dawn(MinecraftServer server, Outpost o, String colony, List<int[]> vents, boolean mineral, boolean online) {
+    public static HaulRules.Haul dawn(MinecraftServer server, Outpost o, String colony, List<int[]> vents, boolean mineral, int made, boolean online) {
         Data data = Data.get(server);
         Yard y = data.of(o);
         if (y.equals(Yard.NONE) || !online) return new HaulRules.Haul(0, 0);
@@ -281,7 +282,7 @@ public final class ColonyVehicles {
             Notify.chatAll(server, members(server, o.town()), Notify.Tone.NEWS, "voyage.haul.ready", name, colony);
         }
         data.put(o, y);
-        return haul(server, o, vents, mineral);
+        return haul(server, o, vents, mineral, made);
     }
 
     private static List<UUID> members(MinecraftServer server, UUID town) {
@@ -326,7 +327,7 @@ public final class ColonyVehicles {
     // ---- the screen -------------------------------------------------------------------------------------------------
 
     /** What the Vehicles tab shows. */
-    public static CompoundTag screen(ServerPlayer p, Outpost o, List<int[]> vents, boolean mineral, List<Container> stores) {
+    public static CompoundTag screen(ServerPlayer p, Outpost o, List<int[]> vents, boolean mineral, int made, List<Container> stores) {
         CompoundTag t = new CompoundTag();
         Yard y = Data.get(p.server).of(o);
         t.putBoolean("Works", o.has(TownBuilding.WORKSHOP));
@@ -366,9 +367,10 @@ public final class ColonyVehicles {
             here.add(c);
         });
         t.put("Here", here);
-        HaulRules.Haul h = haul(p.server, o, vents, mineral);
+        HaulRules.Haul h = haul(p.server, o, vents, mineral, made);
         t.putInt("Spice", h.spice());
         t.putInt("Minerals", h.minerals());
+        t.putInt("SpiceMost", HaulRules.spiceMost(made));
         t.putInt("Vents", HaulRules.free(vents, works(o), o.x(), o.z()).size());
         t.putBoolean("Mineral", mineral);
         return t;

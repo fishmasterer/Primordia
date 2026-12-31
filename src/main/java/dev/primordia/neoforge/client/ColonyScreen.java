@@ -393,7 +393,8 @@ public class ColonyScreen extends Screen implements Busy {
         else y = line(g, Tidepool.tr("voyage.colony.vehicles_pays"), x, y, w, T.muted());
         if (!cars(false).isEmpty()) {
             y = line(g, Tidepool.tr("voyage.colony.vehicles_haul", v.getInt("Spice"), v.getInt("Minerals")), x, y, w, T.text());
-            line(g, Tidepool.tr("voyage.colony.vehicles_vents", v.getInt("Vents")), x, y, w, T.muted());
+            y = line(g, Tidepool.tr("voyage.colony.vehicles_vents", v.getInt("Vents")), x, y, w, T.muted());
+            line(g, Tidepool.tr("voyage.colony.vehicles_most", v.getInt("SpiceMost")), x, y, w, T.muted());
         }
         return tip;
     }

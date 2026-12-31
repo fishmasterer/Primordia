@@ -1008,7 +1008,7 @@ public final class JournalGuide {
                     "A colony with a finished Works builds your saved vehicle designs. Use its Outpost block, open Vehicles and press Build beside one. It is ready at the next dawn, and stands by the Works. Only vehicles that go on land can be built there.",
                     "It costs what it costs at home, money too. The items come from your pockets and from the chests and barrels within 8 blocks of the Outpost block, so bring iron with you or send it by a cargo link.",
                     "A vehicle with a hold is a hauler. Every dawn it brings 1 to 3 spice from a vent no Works uses to the colony's store, or as many pieces of the planet's mineral to the chests there. More hold brings more. Press its button to change which.",
-                    "Each spice hauler needs a vent of its own, and a colony keeps 4 haulers busy. Nothing is hauled while your whole town is away, or by a vehicle that is knocked out.",
+                    "Each spice hauler needs a vent of its own, and 4 haulers at most are busy. Together they add up to half of the spice the colony makes itself, never over 8. Nothing is hauled while your whole town is away, or by a knocked-out vehicle.",
                     "They count toward your town's vehicle limit. They stay on their planet for good: no ship carries them, and none is towed home. You can drive one yourself while you are there.")),
             new Page("terraforming", "Terraforming", List.of(
                     "Air and heat set a planet's level, best at 50 each; water follows them. A colony teaches six devices: Air Pump, Air Vent, Heater, Cooler, Water Pump and Drain. Within 48 blocks of it each moves its gauge 2 a dawn, and 5 count on one planet.",

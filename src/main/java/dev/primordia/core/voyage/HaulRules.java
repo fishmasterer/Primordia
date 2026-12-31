@@ -24,6 +24,8 @@ public final class HaulRules {
     public static final int BUSY = 4;
     /** Slots of hold that bring one spice or one piece of mineral a dawn, and the most one vehicle brings. */
     public static final int SLOTS_EACH = 9, MOST = 3;
+    /** The most spice all of them bring a dawn. It is never more than one for each {@link #MADE_EACH} the colony makes itself, either. */
+    public static final int SPICE_MOST = 8, MADE_EACH = 2;
 
     /** What a vehicle with so many slots brings a dawn: 0 with no hold, and 1 at least with any. */
     public static int brings(int slots) {
@@ -38,6 +40,11 @@ public final class HaulRules {
         return out;
     }
 
+    /** The most spice hauled a dawn to a colony that makes so much itself: hauling adds to its own and never takes its place. */
+    public static int spiceMost(int made) {
+        return Math.min(SPICE_MOST, Math.max(0, made) / MADE_EACH);
+    }
+
     /** One hauler: what it is sent for and the slots of its hold. */
     public record Hauler(Job job, int slots) {}
 
@@ -49,8 +56,9 @@ public final class HaulRules {
      *
      * @param vents   free vents, 0 where the planet grows no spice
      * @param mineral whether the planet has a mineral of its own
+     * @param made    the spice the colony makes itself that dawn
      */
-    public static Haul haul(List<Hauler> all, int vents, boolean mineral) {
+    public static Haul haul(List<Hauler> all, int vents, boolean mineral, int made) {
         int spice = 0, minerals = 0, busy = 0;
         for (Hauler h : all) {
             if (busy == BUSY) break;
@@ -62,6 +70,6 @@ public final class HaulRules {
                 vents--;
             } else minerals += n;
         }
-        return new Haul(spice, minerals);
+        return new Haul(Math.min(spice, spiceMost(made)), minerals);
     }
 }

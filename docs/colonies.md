@@ -142,7 +142,8 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   - It costs its items and its money as at home. The items come from the player's pockets and the containers within 8 blocks of the Outpost block. Land vehicles only.
   - It is the town's like any other and counts toward the same limits (`Vehicles.limits`), but is never towed to another world.
   - One with a hold hauls: each 9 slots bring 1 a dawn, 1 at least and 3 at most. **Spice** comes from a vent no Works reaches, one vent to a hauler,
-    into the colony's store; **minerals** are the planet's own, into the chests there. Four at most are busy. The numbers are ours and not play-tested.
+    into the colony's store; **minerals** are the planet's own, into the chests there. Four at most are busy.
+    All the spice hauled in a dawn is at most half of what the colony makes itself (`Outposts.spiceADawn`, rounded down), and never over 8. The numbers are ours and not play-tested.
   - The haul is worked out at dawn, loaded or not. The vehicle isn't seen to drive for it. A knocked-out one, or one whose town is offline, brings nothing.
   - Saved in `primordia_colony_vehicles`, by town and colony.
 - Any member of the town may collect the spice or set the route, whether or not they have finished Civilization. Only
