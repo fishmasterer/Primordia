@@ -316,7 +316,12 @@ public final class Towns {
     public static List<dev.primordia.core.progress.CreatureGoals.Goal> goals(MinecraftServer server, UUID town) {
         if (TownSavedData.get(server).get(town).filter(t -> Union.offered(server, t)).isPresent())
             return List.of(new dev.primordia.core.progress.CreatureGoals.Goal(Notify.text("civ.union.goal").getString(), 0, 0));
-        return guide(server, town).map(dev.primordia.core.civ.CivGuide::steps).orElse(List.of());
+        List<dev.primordia.core.progress.CreatureGoals.Goal> steps = guide(server, town).map(dev.primordia.core.civ.CivGuide::steps).orElse(List.of());
+        Optional<dev.primordia.core.progress.CreatureGoals.Goal> aim = TownSavedData.get(server).get(town).flatMap(t -> EndingChoice.goal(server, t));
+        if (aim.isEmpty()) return steps;
+        List<dev.primordia.core.progress.CreatureGoals.Goal> out = new ArrayList<>(steps);
+        out.add(0, aim.get());
+        return List.copyOf(out.subList(0, Math.min(out.size(), dev.primordia.core.civ.CivGuide.MAX_STEPS)));
     }
 
     /** The rival city this town should work on now, as its guide picks it ({@link dev.primordia.core.civ.CivGuide#target}). */

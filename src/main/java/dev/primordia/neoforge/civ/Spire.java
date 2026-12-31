@@ -93,6 +93,7 @@ public final class Spire {
         ITEMS.register(modBus);
         WorldClock.every(200, Spire::tick);
         Endings.register();
+        EndingChoice.register();
     }
 
     // ---- saved state --------------------------------------------------------------------------------------------
@@ -109,6 +110,8 @@ public final class Spire {
         final java.util.Set<UUID> offered = new java.util.HashSet<>();
         /** How each town's stage ended; none for one that ended before this was kept ({@link Endings#old}). */
         final Map<UUID, Ending> endings = new HashMap<>();
+        /** Which ending a town's leader has said it works toward; its goal line reads it ({@link EndingChoice}). */
+        final Map<UUID, Ending> aims = new HashMap<>();
         /** Members who were away when it ended, and have not been told yet. */
         final Map<UUID, java.util.Set<UUID>> absent = new HashMap<>();
 
@@ -133,7 +136,7 @@ public final class Spire {
 
         /** Forgets a town (tests, a disbanded town). */
         public void forget(UUID town) {
-            if (stones.remove(town) != null | raised.remove(town) != null | offered.remove(town) | endings.remove(town) != null | absent.remove(town) != null) setDirty();
+            if (stones.remove(town) != null | raised.remove(town) != null | offered.remove(town) | endings.remove(town) != null | aims.remove(town) != null | absent.remove(town) != null) setDirty();
         }
 
         @Override
@@ -156,6 +159,9 @@ public final class Spire {
             CompoundTag how = new CompoundTag(), away = new CompoundTag();
             endings.forEach((town, e) -> how.putString(town.toString(), e.id));
             tag.put("Endings", how);
+            CompoundTag aim = new CompoundTag();
+            aims.forEach((town, e) -> aim.putString(town.toString(), e.id));
+            if (!aim.isEmpty()) tag.put("Aims", aim);
             absent.forEach((town, ids) -> {
                 ListTag l = new ListTag();
                 for (UUID id : ids) l.add(net.minecraft.nbt.StringTag.valueOf(id.toString()));
@@ -175,7 +181,8 @@ public final class Spire {
             CompoundTag r = tag.getCompound("Raised");
             for (String k : r.getAllKeys()) d.raised.put(UUID.fromString(k), r.getLong(k));
             for (Tag t : tag.getList("Offered", Tag.TAG_STRING)) d.offered.add(UUID.fromString(t.getAsString()));
-            CompoundTag how = tag.getCompound("Endings"), away = tag.getCompound("Absent");
+            CompoundTag how = tag.getCompound("Endings"), away = tag.getCompound("Absent"), aim = tag.getCompound("Aims");
+            for (String k : aim.getAllKeys()) Ending.byId(aim.getString(k)).ifPresent(e -> d.aims.put(UUID.fromString(k), e));
             for (String k : how.getAllKeys()) Ending.byId(how.getString(k)).ifPresent(e -> d.endings.put(UUID.fromString(k), e));
             for (String k : away.getAllKeys()) for (Tag t : away.getList(k, Tag.TAG_STRING)) d.absent.computeIfAbsent(UUID.fromString(k), x -> new java.util.HashSet<>()).add(UUID.fromString(t.getAsString()));
             return d;
@@ -301,6 +308,10 @@ public final class Spire {
         Optional<SpireRules.Refusal> no = SpireRules.raise(leader, built(server, t), raised(server, t.id()), c);
         if (no.isEmpty()) {
             raise(p, t, pos);
+            return;
+        }
+        if (!c.full() && EndingChoice.open(server, t)) {
+            EndingChoice.open(p);
             return;
         }
         Notify.Readout out = Notify.readout("hall", Notify.text("civ.spire.title")).line(Component.literal(c.line()));

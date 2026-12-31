@@ -36,7 +36,17 @@ public record EndingPayload(int how, String ending, String act, int light, int x
     public record City(int x, int z, String dye, int rgb) {}
 
     /** @param cities how many the ruler answers for; @param dress what it wears */
-    public record Ruler(Genome genome, String dye, int rgb, int dress, int cities) {}
+    public record Ruler(Genome genome, String dye, int rgb, int dress, int cities) {
+        static void write(FriendlyByteBuf b, Ruler r) {
+            BODY.encode(b, r.genome);
+            b.writeUtf(r.dye);
+            b.writeInt(r.rgb);
+            b.writeInt(r.dress);
+            b.writeVarInt(r.cities);
+        }
+
+        static Ruler read(FriendlyByteBuf b) { return new Ruler(BODY.decode(b), b.readUtf(), b.readInt(), b.readInt(), b.readVarInt()); }
+    }
 
     /** The city this player stands in, and the dye it flew before. */
     public record Here(int x, int y, int z, float far, String was) {}
@@ -65,13 +75,7 @@ public record EndingPayload(int how, String ending, String act, int light, int x
             o.writeUtf(c.dye);
             o.writeInt(c.rgb);
         });
-        b.writeCollection(m.rulers, (o, r) -> {
-            BODY.encode(o, r.genome);
-            o.writeUtf(r.dye);
-            o.writeInt(r.rgb);
-            o.writeInt(r.dress);
-            o.writeVarInt(r.cities);
-        });
+        b.writeCollection(m.rulers, Ruler::write);
         b.writeOptional(m.here, (o, h) -> {
             o.writeInt(h.x);
             o.writeInt(h.y);
@@ -81,7 +85,7 @@ public record EndingPayload(int how, String ending, String act, int light, int x
         });
     }, b -> new EndingPayload(b.readVarInt(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readInt(), b.readInt(), b.readInt(), b.readBoolean(), b.readUtf(), b.readUtf(), b.readInt(), b.readUUID(), b.readUtf(),
             b.readList(o -> BODY.decode(o)), b.readList(o -> new City(o.readInt(), o.readInt(), o.readUtf(), o.readInt())),
-            b.readList(o -> new Ruler(BODY.decode(o), o.readUtf(), o.readInt(), o.readInt(), o.readVarInt())),
+            b.readList(Ruler::read),
             b.readOptional(o -> new Here(o.readInt(), o.readInt(), o.readInt(), o.readFloat(), o.readUtf()))));
 
     @Override

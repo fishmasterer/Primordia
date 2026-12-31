@@ -823,6 +823,12 @@ public final class GrandActs {
         return unheld(server, t).stream().filter(c -> v.cities().contains(c.id())).toList();
     }
 
+    /** Why this last act can't be called now, for {@link dev.primordia.neoforge.civ.EndingChoice}. */
+    public static Optional<MutableComponent> lastRefusal(MinecraftServer server, Town t, GrandAct act) { return refusal(server, t, act); }
+
+    /** A member calls the vote on a last act from there. */
+    public static boolean callLast(ServerPlayer p, Town t, GrandAct act) { return act.last() && call(p, t, act, "go"); }
+
     /** Closes a vote that is decided. A vote that fails can be called again a day later; one that passes is paid for, and happens. */
     private static void settle(MinecraftServer server, Town t) {
         ActVote v = votes.get().get(t.id());

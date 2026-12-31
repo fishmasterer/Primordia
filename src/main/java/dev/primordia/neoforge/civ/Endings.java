@@ -156,7 +156,7 @@ public final class Endings {
     }
 
     /** Who stands in the ring: one for each nation, city that stands alone, or allied town, whoever has most cities first. */
-    private static List<EndingPayload.Ruler> rulers(MinecraftServer server, Town t, List<UUID> allies) {
+    static List<EndingPayload.Ruler> rulers(MinecraftServer server, Town t, List<UUID> allies) {
         Map<UUID, Integer> many = new LinkedHashMap<>();
         for (UUID id : allies) many.merge(holder(server, id).map(Town::id).orElseGet(() -> Civilizations.of(server, id).map(Civilization::capital).orElse(id)), 1, Integer::sum);
         List<EndingPayload.Ruler> out = new ArrayList<>();

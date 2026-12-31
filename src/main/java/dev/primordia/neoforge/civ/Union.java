@@ -133,8 +133,13 @@ public final class Union {
 
     /** The stage ends. Every ally stays an ally, in its own colour and with its own ruler. */
     private static void unite(ServerPlayer leader, Town t) {
-        List<UUID> allies = new ArrayList<>();
-        atlas(leader.server, t).forEach((id, s) -> { if (s == UnionRules.Stand.ALLIED) allies.add(id); });
-        Spire.ended(leader, t, Spire.foot(leader.server, t), Ending.UNION, false, Map.of(), allies);
+        Spire.ended(leader, t, Spire.foot(leader.server, t), Ending.UNION, false, Map.of(), allies(leader.server, t));
+    }
+
+    /** The cities on the town's Atlas that are its allies now. */
+    static List<UUID> allies(MinecraftServer server, Town t) {
+        List<UUID> out = new ArrayList<>();
+        atlas(server, t).forEach((id, s) -> { if (s == UnionRules.Stand.ALLIED) out.add(id); });
+        return out;
     }
 }
