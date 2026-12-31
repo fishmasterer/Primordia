@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.companion.SkidRules;
 import dev.primordia.core.companion.WingRules;
 import dev.primordia.core.companion.WingRules.Flight;
 import dev.primordia.core.companion.WingRules.Wings;
@@ -29,6 +30,38 @@ public final class WingTests {
             climb = Math.max(climb, high - low);
         }
         return new Run(f, far, high, top, climb);
+    }
+
+    /** Skidding on water until the speed is spent. */
+    private static double skid(Flight f, double look, boolean brake, double hold) {
+        f = SkidRules.touch(f);
+        double far = 0, speed = f.fore();
+        int t = 0;
+        for (; t < 400 && !SkidRules.over(f); t++) {
+            f = SkidRules.step(f, look, brake, hold);
+            if (f.fore() > speed || f.up() != 0) return Double.NaN; // it only ever slows, on the water
+            speed = f.fore();
+            far += speed;
+        }
+        return t == 400 ? Double.NaN : far;
+    }
+
+    private static void skids() {
+        Wings w = new Wings(1, 0);
+        Flight level = fly(new Flight(0, w.cruise(), 0, 0), w, 0, 60, false).end();
+        check("a level glide comes down in a skid", SkidRules.begins(level));
+        check("a steep dive goes straight in", !SkidRules.begins(new Flight(0, 0.6, -0.8, 0)));
+        check("so does a slow fall", !SkidRules.begins(new Flight(0, 0.2, -0.05, 0)));
+        check("and nobody skids on the way up", !SkidRules.begins(new Flight(0, 0.6, 0.1, 0)));
+        double plain = skid(level, 0, false, 1), fast = skid(new Flight(0, 1.2, -0.2, 0), 0, false, 1);
+        check("a level glide skids some blocks (" + plain + ")", plain > 5 && plain < 12);
+        check("a swoop skids much further (" + fast + ")", fast > 1.8 * plain && fast < 30);
+        check("braking stops it sooner", skid(level, 0, true, 1) < 0.5 * plain);
+        check("turning costs some of it", skid(level, 90, false, 1) < plain);
+        check("a long slim body goes further than a round one", skid(level, 0, false, SkidRules.hold(6, 1.8)) > skid(level, 0, false, SkidRules.hold(1.5, 1.8)));
+        Flight turned = SkidRules.touch(level);
+        for (int i = 0; i < 20; i++) turned = SkidRules.step(turned, 60, false, 1);
+        check("it steers a little (" + turned.yaw() + ")", turned.yaw() > 20 && turned.yaw() < 60);
     }
 
     /** What the wings and legs of a gliding body do: nothing jumps, even when a wingbeat begins in the middle of another. */
@@ -245,6 +278,7 @@ public final class WingTests {
             }
         check("a ceiling holds no glider: a block below it after " + longest + " ticks at most", longest <= 60);
 
+        skids();
         body();
         level();
         joints();

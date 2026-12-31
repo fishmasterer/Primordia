@@ -23,7 +23,7 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
 - A Trade Post also sells 4 lots a day of its own planet's spice.
 - As in Spore, each post buys only three spices, never its own, each at one of ten steps from 0.6 to 3 times its
   worth, and draws all three again every day from the world seed (`SpiceRules.wants`): the same for everyone, so nobody
-  can reroll it. A tenth less for each lot sold there lately (floor 40%, clearing by a third each dawn), which is ours
+  can reroll it. 4% less for each lot sold there lately (floor 40% at 15 lots, half of it clearing each dawn), which is ours
   because several towns sell to one post; a quarter more for an ally. A post asks half its spice's worth for its own
   spice. What an empire craves counts for gifts only.
 - A colony's route may be set to any post but its own spice's. It sells on the dawns that post buys the spice; until
@@ -403,7 +403,8 @@ Warden. Datapacks add more; a chain needs 3 to 5 live, non-hunt steps.
 mission, with fairness rules for many players. At each dawn a town with someone online may find one planet with life in
 its reach (the planets of the stars it charted, and the home star's) fallen sick: one in three dawns, never while one is
 sick there already, never within 3 days of the last nor the day after a raid, and only for a town that has a colony or a member who has landed on 3 planets. Colony worlds can fall sick too, but only for a town with a
-colony there, so no town's colony is put at stake by another's roll. A sanctuary (`docs/young-worlds.md`) never falls sick. Every town with a colony there is told, any of
+colony there, so no town's colony is put at stake by another's roll. A sanctuary (`docs/young-worlds.md`) never falls sick, nor does
+a planet with all three rows of plants and animals full; two make it half as likely (`docs/colonies.md`, "Rows"). Every town with a colony there is told, any of
 them may cure it, and a day counts only once someone of each has been online. Their blights are separate
 (`docs/colonies.md`). One species is ill, and the town hears of it (brief H makes this an incoming call from whoever
 holds the star). While anyone is on that planet its sick creatures come out in herds of 2 to 4 a short walk away, every
@@ -674,7 +675,7 @@ Kiln is given the Rift drive's licence at login (`Deeds.oldMarks`).
   refilled. The charges are a pool (`Kindling.Pools`): the player who lit the hearth and their town draw on it, and so
   does anyone who joins that town later. A player keeps their pool wherever they go, and lighting the hearth again makes
   a new pool only for someone who holds none, so leaving a town or founding another never makes fresh charges. One use over a planet raises it to Living at once: every gauge to 50 and every row of life counted, so it
-  holds without a census, with a wave of green running out from the ship. Refused over the Kiln itself, a planet that
+  holds without a census, with a white ring (life; green is Influence) running out from the ship. Refused over the Kiln itself, a planet that
   is Living already and anywhere that is not a planet (the home world, the Deep). It only moves gauges toward the middle,
   so another team's colony there loses nothing. Empires hear of it as a world raised.
 - The galaxy map's Kiln line says which town lit it first and on what day. The Gloam's rules after rekindling are as

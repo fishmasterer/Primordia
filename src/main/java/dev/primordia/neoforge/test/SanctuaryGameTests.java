@@ -94,7 +94,9 @@ public final class SanctuaryGameTests {
             helper.assertTrue(!ColonyDesk.act(r.p, desk, "sanctuary", "") && !ColonyDesk.screen(r.p, own).contains("Sanctuary"), "Not before it is Living");
             Climates.forTestsLevel(server, id, 3);
             helper.assertTrue(ColonyDesk.screen(r.p, own).getCompound("Sanctuary").getString("No").isEmpty(), "Offered on a Living planet");
-            helper.assertTrue(Sicknesses.forTestsMayFallSick(server, id, town), "A colony world may fall sick");
+            helper.assertTrue(!Sicknesses.forTestsMayFallSick(server, id, town), "With every row full it never falls sick");
+            Climates.forTestsSet(server, id, 50, 50, 2);
+            helper.assertTrue(Climates.stage(server, id).ordinal() == 3 && Sicknesses.forTestsMayFallSick(server, id, town), "A colony world with a row short may");
             helper.assertTrue(ColonyDesk.act(r.p, desk, "sanctuary", ""), "Declared");
             helper.assertTrue(!Sicknesses.forTestsMayFallSick(server, id, town), "A sanctuary may not");
             helper.assertTrue(!ColonyDesk.act(r.p, desk, "sanctuary", ""), "Once");
