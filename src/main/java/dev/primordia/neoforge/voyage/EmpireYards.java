@@ -113,13 +113,18 @@ public final class EmpireYards {
         if (no.isEmpty()) no = ship(p, l, found, money);
         if (refused(p, e, no)) return false;
         if (!Money.pay(p, Yards.shipPrice(l), MoneyRules.SHIP)) return false;
+        deliver(p, e, l);
+        return true;
+    }
+
+    /** A bought ship comes to its owner's hangar, with its licences and its plan. */
+    static void deliver(ServerPlayer p, Empire e, ShipLayout l) {
         ShipRecord r = ShipRecord.fresh(p.getUUID(), l);
         // It owes all it is made of, so taking it apart gives nothing: what was paid for is the ship.
         Hangars.arrive(p, r.withEnergy(r.stats().tank()).withOwed(ShipCost.of(l)));
         for (String find : Yards.licences(l)) Voyage.Data.get(p.server).addDrive(p.getUUID(), find);
         p.getInventory().placeItemBackInInventory(ShipPlans.of(l, e.name()));
         Notify.chat(p, Notify.Tone.NEWS, "voyage.yard.ship", l.name());
-        return true;
     }
 
     /** The player's own hurt ship at this empire's post, if the post would mend it for pay: allies mend for nothing. */

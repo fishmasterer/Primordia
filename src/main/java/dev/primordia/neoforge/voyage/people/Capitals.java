@@ -253,10 +253,21 @@ public final class Capitals {
         PlanetPeople pp = PlanetPeoples.of(p.server, planet).orElse(null);
         if (pp == null || pp.cities().isEmpty() || pp.cities().get().cities().size() <= cap.city()) return Optional.empty();
         City c = PlanetCities.now(p.server, pp, cap.city());
-        if (EmpireCities.holder(p.server, pp, c).filter(cap.empire()::equals).isEmpty() || EmpireCities.flagged(pp, c)) return Optional.empty();
+        boolean taken = c.book().owner().isPresent() && dev.primordia.neoforge.voyage.Homes.conqueror(p.server, cap.empire()).isPresent();
+        if (!taken && EmpireCities.holder(p.server, pp, c).filter(cap.empire()::equals).isEmpty() || EmpireCities.flagged(pp, c)) return Optional.empty();
         HqPlan plan = plan(p.server, planet, cap);
         LevelChunk ch = level.getChunkSource().getChunkNow(p.getBlockX() >> 4, p.getBlockZ() >> 4);
-        return plan == null || ch == null || Stations.laid(ch) == 0 ? Optional.empty() : Optional.of(new HqVisits.Here(cap.empire(), cap.kind(), StarWars.star(p.server, planet), plan, cap.at()));
+        return plan == null || ch == null || Stations.laid(ch) == 0 ? Optional.empty() : Optional.of(new HqVisits.Here(cap.empire(), cap.kind(), StarWars.star(p.server, planet), plan, cap.at(), taken));
+    }
+
+    /** A capital as a place to fight for, while its world is open and its plan is ready. */
+    public static Optional<dev.primordia.neoforge.voyage.HqFights.Field> field(MinecraftServer server, String planet) {
+        Capital cap = on(planet);
+        HqPlan plan = cap == null ? null : plan(server, planet, cap);
+        if (plan == null) return Optional.empty();
+        for (var l : server.getAllLevels()) if (l instanceof PlanetLevel level && level.dimension().location().toString().equals(planet))
+            return Optional.of(new dev.primordia.neoforge.voyage.HqFights.Field(level, cap.empire(), StarWars.star(server, planet), planet, plan, cap.at(), cap.room(), true));
+        return Optional.empty();
     }
 
     /** The empire on whose capital's ground a ship stands. */
@@ -296,12 +307,14 @@ public final class Capitals {
     /** The blocks to lay, or null while they are worked out. */
     @Nullable
     private static CityBuilder.Plan laying(MinecraftServer server, String planet, Capital cap, boolean ruin) {
-        Laying b = blocks.get().get(planet + "|" + ruin);
+        dev.primordia.neoforge.voyage.Homes.Look look = dev.primordia.neoforge.voyage.Homes.look(server, cap.empire(), cap.kind());
+        String key = planet + "|" + ruin + "|" + look.code();
+        Laying b = blocks.get().get(key);
         if (b == null) {
             if (Empires.get(cap.empire()).isEmpty()) return null; // a data pack took the empire away: what stands stays
             HqModels.Dress dress = Stations.dress(server, cap.empire());
             Map<String, Drawn> into = drawn.get();
-            CompletableFuture<HqPlan> made = CompletableFuture.supplyAsync(() -> HqModels.plan(cap.kind(), dress).turned(cap.turn(), s -> turned(s, cap.turn())), Util.backgroundExecutor());
+            CompletableFuture<HqPlan> made = CompletableFuture.supplyAsync(() -> HqModels.plan(cap.kind(), dress, look.other(), look.state(), java.util.Set.of()).turned(cap.turn(), s -> turned(s, cap.turn())), Util.backgroundExecutor());
             CompletableFuture<CityBuilder.Plan> plan = made.thenApply(whole -> {
                 Drawn d = new Drawn(new HqPlan(whole.form(), new CityBuilder.Plan(whole.blocks().half), whole.spots(), whole.places(), whole.air()), whole.ground());
                 server.execute(() -> into.put(planet, d));
@@ -312,7 +325,7 @@ public final class Capitals {
                 LOG.error("Primordia: the model of the headquarters of {} could not be made", cap.empire(), e);
                 return null;
             });
-            blocks.get().put(planet + "|" + ruin, b = new Laying(plan));
+            blocks.get().put(key, b = new Laying(plan));
         }
         b.used = server.getTickCount();
         return drawn.get().containsKey(planet) ? b.plan.getNow(null) : null;
@@ -327,7 +340,8 @@ public final class Capitals {
     // ---- laying it --------------------------------------------------------------------------------------------
 
     private static int version(Capital cap, City c) {
-        return HqModels.version(cap.kind()) * 2 + (c.book().ruin() ? 1 : 0);
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        return HqModels.version(cap.kind()) * 2 + (c.book().ruin() ? 1 : 1000 * dev.primordia.neoforge.voyage.Homes.look(server, cap.empire(), cap.kind()).code());
     }
 
     /** Lays the chunks nearest to each player that aren't laid yet, on every world with a capital somebody is on. */
@@ -462,11 +476,17 @@ public final class Capitals {
         HqPlan plan = plan(level.getServer(), p.planet(), cap);
         if (plan == null) return;
         for (ServerPlayer pl : level.players()) free(level, cap, plan, pl);
+        if (!dev.primordia.neoforge.voyage.HqFights.flagged(cap.empire())) EmpireCities.flag(level, p.planet(), false); // one left from before a restart
         Map<Integer, UUID> out = people.get().computeIfAbsent(key, k -> new HashMap<>());
         int envoy = 0;
         for (int i = 0; i < plan.spots().size(); i++) {
             HqPlan.Spot s = plan.spots().get(i);
             HqPlan.Use u = s.use();
+            if (c.book().owner().isPresent() && !HqVisits.stays(s, plan)) { // a town's now: its leader, envoys and guards are gone
+                if (out.remove(i) instanceof UUID id && level.getEntity(id) instanceof CreatureEntity m) PlanetCitizens.discard(m);
+                if (u == HqPlan.Use.ENVOY) envoy++;
+                continue;
+            }
             boolean passer = u == HqPlan.Use.PERSON || u == HqPlan.Use.ENVOY;
             String of = u == HqPlan.Use.ENVOY ? HqVisits.envoyAt(level.getServer(), cap.empire(), envoy++) : null;
             UUID guest = u == HqPlan.Use.EMBASSY ? dev.primordia.neoforge.voyage.EnvoysRow.guest(level.getServer(), cap.empire()).orElse(null) : null;

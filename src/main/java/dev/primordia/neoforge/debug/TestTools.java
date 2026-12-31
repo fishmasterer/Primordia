@@ -294,6 +294,10 @@ public final class TestTools {
                 .then(word("clocks", s -> List.of("full", "empty"), TestTools::clocks))
                 .then(word("boss", s -> bosses().keySet(), TestTools::boss))
                 .then(word("apex", TestTools::apexWords, TestTools::apex))
+                .then(word("moves", s -> List.of("friend", "beaten"), (p, what) -> {
+                    dev.primordia.neoforge.apexmove.ApexPowers.teachAll(p, what.equals("friend"));
+                    return "Yours now: every move an apex teaches when " + (what.equals("friend") ? "befriended" : "defeated") + ", rested";
+                }))
                 .then(word("raid", s -> RAIDS, TestTools::raid))
                 .then(word("roam", s -> CivTests.ROAMS, CivTests::roam))
                 .then(word("dealing", s -> dev.primordia.neoforge.civ.rival.Demands.SITUATIONS, TestTools::dealing))

@@ -122,6 +122,17 @@ public final class PostGameTests {
             helper.assertTrue(Garrisons.ownTroops(s.server(), s.colony.town()) == own, "Nobody was lost or counted twice");
             var tab = ColonyDesk.screen(s.at.p(), s.colony).getCompound("Soldiers");
             helper.assertTrue(tab.getBoolean("May") && tab.getList("Here", 10).size() == 1 && tab.getList("Garrison", 10).size() == 1 && tab.getInt("Eats") == 24, "The screen shows them: " + tab);
+            helper.assertTrue(tab.getList("Here", 10).getCompound(0).contains("Body"), "and what they look like");
+            helper.assertTrue(ColonyDesk.screen(s.at.p(), s.colony).getInt("Defence") == ColonyThreats.forTestsTurrets(s.server(), s.colony), "with the Defence a raid would meet");
+            BlockPos desk = new BlockPos(0, 100, 0);
+            var bag = s.at.p().getInventory();
+            bag.clearContent();
+            bag.setItem(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ROTTEN_FLESH, 5));
+            bag.setItem(4, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLDEN_APPLE, 5));
+            helper.assertFalse(ColonyDesk.act(s.at.p(), desk, "food", ""), "Nothing in the bag is plain food");
+            int had = s.post().food();
+            bag.setItem(5, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 2));
+            helper.assertTrue(ColonyDesk.act(s.at.p(), desk, "food", "") && s.post().food() > had && bag.getItem(5).isEmpty() && bag.getItem(3).getCount() == 5, "Bread is handed in, and nothing else");
 
             ServerPlayer stranger = TestPlayers.mock(helper);
             stranger.teleportTo(s.level, 2.5, 100, 0.5, 0, 0);
@@ -333,6 +344,7 @@ public final class PostGameTests {
                 helper.assertTrue(v != null && s.colony.town().equals(v.town()) && v.holdSlots() > 0, "The town's, with a hold");
                 var tab = ColonyDesk.screen(p, s.colony).getCompound("Vehicles");
                 int brings = tab.getList("Here", 10).getCompound(0).getInt("Brings");
+                helper.assertTrue(dev.primordia.core.civ.vehicle.VehicleDesign.decode(tab.getList("Here", 10).getCompound(0).getString("Design")).isPresent(), "and what it looks like");
                 helper.assertTrue(brings > 0 && tab.getInt("Spice") == (tab.getInt("Vents") > 0 ? Math.min(brings, Outposts.forTestsSpice(server, s.colony) / 2) : 0), "The tab says what it brings: " + tab);
                 Empires.forTestsStored(server, s.colony, 0);
                 int dug = s.spice();

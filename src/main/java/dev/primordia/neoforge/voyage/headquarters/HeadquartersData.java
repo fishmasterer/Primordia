@@ -40,6 +40,10 @@ public final class HeadquartersData extends SavedData {
     private final Map<String, String> owed = new TreeMap<>();
     /** By town and empire: the day the town last had something of the place only that headquarters has. */
     private final Map<String, Long> used = new TreeMap<>();
+    /** By town and empire: the day lots were last sold at its Exchange, and how many of that day count. */
+    private final Map<String, int[]> lots = new TreeMap<>();
+    /** By town and empire: what they have signed. */
+    private final Map<String, String> bonds = new TreeMap<>();
     /** By player and empire: the day a hired ship goes home. */
     private final Map<String, Long> hired = new TreeMap<>();
     /** Shipmates a Stage has taught, as their id and the job. */
@@ -122,6 +126,44 @@ public final class HeadquartersData extends SavedData {
         had[0]++;
         if (bar != null) had[1 + bar.ordinal()] = Math.min(100, had[1 + bar.ordinal()] + CommissionRules.WORTH);
         setDirty();
+    }
+
+    /** A bar of an empire's home fills for a town by something other than a commission. */
+    public void fill(UUID town, String empire, CommissionRules.Bar bar, int by) {
+        if (by <= 0) return;
+        int[] had = bars.computeIfAbsent(town + "|" + empire, k -> NONE.clone());
+        had[1 + bar.ordinal()] = Math.min(100, had[1 + bar.ordinal()] + by);
+        setDirty();
+    }
+
+    /** Of so many lots sold today, how many still count, up to so many a day: they are counted now. */
+    public int lots(UUID town, String empire, int n, int most, long day) {
+        int[] had = lots.get(town + "|" + empire);
+        int today = had != null && had[0] == (int) day ? had[1] : 0, counts = Math.max(0, Math.min(n, most - today));
+        if (counts == 0) return 0;
+        lots.put(town + "|" + empire, new int[]{(int) day, today + counts});
+        setDirty();
+        return counts;
+    }
+
+    /** What a town and an empire have signed at its headquarters. */
+    public Optional<dev.primordia.core.voyage.headquarters.HomeRules.Bond> bond(UUID town, String empire) {
+        return Optional.ofNullable(bonds.get(town + "|" + empire)).flatMap(dev.primordia.core.voyage.headquarters.HomeRules.Bond::byId);
+    }
+
+    public void bind(UUID town, String empire, dev.primordia.core.voyage.headquarters.HomeRules.Bond bond) {
+        bonds.put(town + "|" + empire, bond.id());
+        setDirty();
+    }
+
+    /** The empires a town has signed something with. */
+    public java.util.List<String> bonds(UUID town) {
+        return bonds.keySet().stream().filter(k -> k.startsWith(town + "|")).map(k -> k.substring(k.indexOf('|') + 1)).toList();
+    }
+
+    /** The towns that have signed something with an empire. */
+    public java.util.List<UUID> bound(String empire) {
+        return bonds.keySet().stream().filter(k -> k.endsWith("|" + empire)).map(k -> UUID.fromString(k.substring(0, k.indexOf('|')))).toList();
     }
 
     /** The day a town last had something of an empire's own place, or -1. */
@@ -219,6 +261,11 @@ public final class HeadquartersData extends SavedData {
         CompoundTag last = new CompoundTag();
         used.forEach(last::putLong);
         tag.put("Used", last);
+        CompoundTag sold = new CompoundTag(), signed = new CompoundTag();
+        lots.forEach(sold::putIntArray);
+        bonds.forEach(signed::putString);
+        tag.put("Lots", sold);
+        tag.put("Bonds", signed);
         CompoundTag until = new CompoundTag();
         hired.forEach(until::putLong);
         tag.put("Hired", until);
@@ -252,6 +299,9 @@ public final class HeadquartersData extends SavedData {
         for (String k : due.getAllKeys()) d.owed.put(k, due.getString(k));
         CompoundTag last = up.getCompound("Used");
         for (String k : last.getAllKeys()) d.used.put(k, last.getLong(k));
+        CompoundTag sold = up.getCompound("Lots"), signed = up.getCompound("Bonds");
+        for (String k : sold.getAllKeys()) d.lots.put(k, java.util.Arrays.copyOf(sold.getIntArray(k), 2));
+        for (String k : signed.getAllKeys()) d.bonds.put(k, signed.getString(k));
         CompoundTag until = up.getCompound("Hired");
         for (String k : until.getAllKeys()) d.hired.put(k, until.getLong(k));
         for (Tag t : up.getList("Trained", Tag.TAG_STRING)) d.trained.add(t.getAsString());

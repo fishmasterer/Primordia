@@ -17,7 +17,25 @@ public enum ApexMove {
     SLATES("HILLS", true, "scree"),
     ROLL("HILLS", false, "scree"),
     ANCHOR("COAST", true, "wreck"),
-    SHELL("COAST", false, "wreck");
+    SHELL("COAST", false, "wreck"),
+    MOW("PLAINS", true, "mantis"),
+    SCYTHE("PLAINS", false, "mantis"),
+    FELL("FOREST", true, "hart"),
+    TOSS("FOREST", false, "hart"),
+    PRIDE_CALL("SAVANNA", true, "sun"),
+    GRASS_FIRE("SAVANNA", false, "sun"),
+    CLAMP("DESERT", true, "dune"),
+    STING("DESERT", false, "dune"),
+    SNOW_RAMP("SNOWY", true, "colossus"),
+    BOULDER("SNOWY", false, "colossus"),
+    VINE("JUNGLE", true, "stalker"),
+    DROP("JUNGLE", false, "stalker"),
+    CLICK("CAVES", true, "bellow"),
+    SNUFF("CAVES", false, "bellow"),
+    BUBBLE("REEF", true, "elder"),
+    WAVE("REEF", false, "elder"),
+    GRASP("NETHER", true, "ribwalker"),
+    BONE_HANDS("NETHER", false, "ribwalker");
 
     /** The land of its apex ({@link dev.primordia.core.crown.Crown.Land}), as a save names it. */
     public final String land;
@@ -63,6 +81,54 @@ public enum ApexMove {
     public static final double SHELL_REACH = 5, SHELL_THROW = 5;
     public static final float SHELL_DAMAGE = 8;
 
+    public static final double MOW_REACH = 8, MOW_ARC = 150;
+    /** How long one swing takes to go round, ticks, and the most it picks. */
+    public static final int MOW_TICKS = 8, MOW_MOST = 100;
+    public static final double SCYTHE_REACH = 5, SCYTHE_ARC = 170, SCYTHE_THROW = 2;
+    public static final float SCYTHE_DAMAGE = 10;
+    public static final int SCYTHE_DOWN = 20;
+
+    public static final double FELL_REACH = 6;
+    public static final double TOSS_REACH = 5, TOSS_HIGH = 6;
+    public static final float TOSS_DAMAGE = 8;
+    public static final int TOSS_TICKS = 10, TOSS_DOWN = 40;
+
+    public static final double PRIDE_REACH = 20, PRIDE_NEAR = 3;
+    public static final int PRIDE_LASTS = 45 * 20, PRIDE_MOST = 12;
+    public static final double GRASS_FIRE_FAR = 12, GRASS_FIRE_SPEED = 0.8;
+    public static final float GRASS_FIRE_DAMAGE = 7;
+    public static final int GRASS_FIRE_BURNS = 4 * 20;
+
+    public static final double CLAMP_REACH = 5, STING_REACH = 5;
+    public static final float STING_DAMAGE = 14, STING_GREAT = 20;
+    public static final int STING_DOWN = 20;
+
+    public static final double SNOW_FAR = 25, SNOW_STEEP = 0.5;
+    public static final int SNOW_LASTS = 60 * 20, SNOW_CRUMBLES = 5 * 20, SNOW_EACH_TICK = 6;
+    public static final double BOULDER_FAR = 20, BOULDER_ROUND = 3;
+    public static final float BOULDER_DAMAGE = 8;
+    public static final int BOULDER_FREEZES = 35;
+
+    public static final double VINE_FAR = 28;
+    public static final int VINE_LONG = 28, VINE_LASTS = 120 * 20;
+    public static final double DROP_FAR = 20, DROP_HIGH = 5, DROP_ROUND = 2.5;
+    public static final float DROP_DAMAGE = 12;
+    public static final int DROP_TICKS = 16, DROP_DOWN = 20;
+
+    public static final double CLICK_ROUND = 24, SNUFF_ROUND = 22;
+    public static final int CLICK_LASTS = 14 * 20, SNUFF_LASTS = 8 * 20;
+
+    public static final double BUBBLE_ROUND = 12, WAVE_ROUND = 11, WAVE_BACK = 9;
+    public static final int BUBBLE_BREATH = 150 * 20, BUBBLE_RISES = 4 * 20, BUBBLE_SINKS = 10 * 20;
+    public static final float WAVE_DAMAGE = 6;
+    public static final int WAVE_DOWN = 25;
+
+    public static final double GRASP_REACH = 10;
+    public static final int GRASP_LASTS = 30 * 20;
+    public static final double HANDS_FAR = 20, HANDS_ROUND = 5;
+    public static final float HANDS_DAMAGE = 4;
+    public static final int HANDS_MOST = 8, HANDS_HOLD = 50;
+
     /** What a greater foe (a rival chief, an alpha, a giant, an apex) takes of a wide blow, and how much of its stagger bar that fills. */
     public static final float GREAT_TAKES = 0.5f;
     public static final double GREAT_STAGGER = 0.25;
@@ -75,7 +141,7 @@ public enum ApexMove {
     public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
 
     /** Not where nothing may change or anyone go astray: an arena, a battlefield, a ship's rooms. */
-    public boolean staysOut() { return this == RAM || this == ANCHOR; }
+    public boolean staysOut() { return this == RAM || this == ANCHOR || this == CLAMP || this == SNOW_RAMP || this == VINE || this == BUBBLE; }
 
     /** The move of this land's apex, dealt with this way, or null where there is none yet. */
     public static ApexMove of(String land, boolean befriended) {
@@ -107,6 +173,19 @@ public enum ApexMove {
         double a = Math.toRadians(yaw), along = -Math.sin(a) * dx + Math.cos(a) * dz, side = Math.cos(a) * dx + Math.sin(a) * dz;
         return along + half >= from && along - half < to && Math.abs(side) <= FURROW_WIDE / 2 + half;
     }
+
+    /** How high a ramp's top is a share {@code t} of the way along it, in half blocks over the block its maker stands in: no step of it is higher than half a block. */
+    public static int snowTop(double feet, double rise, double t) { return (int) Math.floor((feet + rise * t) * 2 + 1e-6); }
+
+    /** Whether something so wide there is in a swing {@code arc} degrees wide that reaches {@code far} past a body {@code own} wide to each side. */
+    public static boolean swept(double yaw, double dx, double dz, double half, double own, double far, double arc) {
+        double away = Math.hypot(dx, dz);
+        if (away - half - own > far) return false;
+        return away <= half + own || Math.abs(bearing(yaw, dx, dz)) <= arc / 2 + Math.toDegrees(Math.asin(Math.min(1, half / away)));
+    }
+
+    /** How far to the right of the way they face it is, degrees from -180 to 180. */
+    public static double bearing(double yaw, double dx, double dz) { return ((Math.toDegrees(Math.atan2(-dx, dz)) - yaw) % 360 + 540) % 360 - 180; }
 
     /** Which side of its way it throws a body to: 1 or -1, along (cos yaw, sin yaw). */
     public static int aside(double yaw, double dx, double dz) {

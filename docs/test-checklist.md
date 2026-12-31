@@ -35,6 +35,23 @@ One of a Nest raid goes for an egg, and you can catch it, go after the egg or fo
 - [ ] Set it by the Nest, put the Turtle Egg out ten blocks on each side in turn, and press Egg raid.
   - **Should happen:** If the Turtle Egg is nearer to the thief, it goes and your egg stays.
 
+### Apex moves
+
+Every apex teaches a move now: one if you befriend it, another if you defeat it.
+
+**Set it up:** You with a tribe and every helpful move, and seeds, saplings and bone meal.
+
+- [ ] Hold ` and pick Mow. Face some ripe crops and tap `. Then pick Fell, look at the trunk of a tree and tap `.
+  - **Should happen:** The crops are picked and sown again. The whole tree comes down as logs, and a sapling stands there.
+- [ ] Use Pride Call near some animals and walk. Then use Clamp on a full chest, walk, and use it again.
+  - **Should happen:** The animals follow you. You carry the chest over your head, and it stands there with all that was in it.
+- [ ] Look at a ledge or over a gap and use Snow Ramp. Then stand under a cliff and use Vine, and after it Bubble.
+  - **Should happen:** You can walk up the snow and climb the vine, and the bubble floats you up. The snow is gone after a minute.
+- [ ] Go underground and use Click. Then pick Grasp and build something.
+  - **Should happen:** Ores and cave floors show through the rock. You reach blocks much further away for 30 seconds.
+- [ ] Press Fighting moves, then try each on monsters.
+  - **Should happen:** Each does what the ring says of it, and none breaks a block.
+
 ### Ambush at a drum
 
 Redstone under an Alarm Drum sends the line that stands there charging, and rivals beaten at your drums try another way in.
