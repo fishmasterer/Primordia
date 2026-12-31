@@ -155,6 +155,30 @@ def fifth_world(r):
     return mix((norm(life_front(r), 1), 0, 0.6), *[(voices(r, D * k, 4.4, HOLD), 3.4, 0.32) for k in (2, 3, 4, 5, 6)], (drum(r, 40, 2.4, 0.7), 3.4, 1.0), (norm(bell(note(0)), 1), 3.4, 0.4), (norm(bell(note(7)), 1), 4.0, 0.3), (norm(bell(note(12)), 1), 4.6, 0.35), (pad(4.6, D, MAJOR, HOLD, 2400), 3.4, 0.6))
 
 
+def hq_partnership(r):
+    """Two rows of bells, theirs and yours, take turns, then ring together. Coins, and a warm chord that stays open for business."""
+    theirs, ours = (12, 16, 19), (7, 12, 16)
+    parts = [(norm(bell(note(s, 2), 2.4), 1), 0.2 + 0.28 * i, 0.4) for i, s in enumerate(theirs)] + [(norm(bell(note(s, 4), 2.4), 1), 1.15 + 0.28 * i, 0.35) for i, s in enumerate(ours)]
+    parts += [(norm(bell(note(s, 2), 3.6), 1), 2.3, 0.3) for s in (0, 7, 12, 16, 19)]
+    parts += [(norm(ring([(f * k, g) for k, g in ((1, 1), (1.62, 0.6), (2.41, 0.5))], 0.3, 0.16), 1), 2.3 + 1.5 * r.random(), 0.06) for f in r.uniform(3200, 5200, 14)]
+    return mix(*parts, (pad(4.0, D * 2, MAJOR, HOLD, 1500), 2.3, 0.45), (drum(r, 58, 1.2, 0.3), 2.3, 0.5))
+
+
+def hq_conquest(r):
+    """Three blows on a great door, the last engines going away, one horn over an empty hall. No cheer in it."""
+    away = sweep(r, 3.4, [(0, 500), (0.3, 420), (1, 120)], 0.6) * curve([(0, 0), (0.15, 1), (1, 0)], n_of(3.4))
+    horn = drive(pad(3.6, D, [(1, 1), (3 / 2, 0.8), (2, 0.9), (3, 0.5), (4, 0.3)], HOLD, 1200), 0.4)
+    return mix(*[(drum(r, 38, 2.0, 0.9), at, g) for at, g in ((0.1, 0.8), (0.75, 0.9), (1.6, 1.4))], (away, 1.0, 0.35), (horn, 1.65, 0.55), (pad(3.8, D / 2 * 2, [(1, 1), (3 / 2, 0.6)], HOLD, 300), 1.65, 0.5), (norm(bell(D * 1.5, 4.0, 1600), 1), 3.6, 0.35))
+
+
+def hq_union(r):
+    """Two choirs, one low and one high, a step apart, that come together on one chord."""
+    low = [(voices(r, note(s, 2), 1.3, HOLD, 0.7), at, 0.45) for at, s in ((0.0, 0), (0.9, 5))]
+    high = [(voices(r, note(s, 4), 1.3, HOLD, 0.9), at, 0.4) for at, s in ((0.45, 9), (1.35, 11))]
+    both = [(voices(r, D * k, 4.0, HOLD, 0.9), 2.2, g) for k, g in ((2, 0.4), (3, 0.36), (4, 0.4), (5, 0.34), (6, 0.26), (8, 0.16))]
+    return mix(*low, *high, *both, (drum(r, 50, 1.8, 0.3), 2.2, 0.6), (pad(4.2, D, MAJOR, HOLD, 2000), 2.2, 0.4), *[(glass(s, 1.6), 2.4 + 0.2 * i, 0.09) for i, s in enumerate((0, 7, 12, 16, 19, 24))])
+
+
 # name: (maker, how loud, echo)
 ALL = {"touchdown": (touchdown, 0.18, 0.3), "new_ground": (new_ground, 0.14, 1.8), "ring_gold": (ring_gold, 0.2, 1.8), "life_front": (life_front, 0.17, 1.6),
        "star_force": (star_force, 0.22, 2.4), "star_influence": (star_influence, 0.2, 2.4), "star_trade": (star_trade, 0.18, 2.2),
@@ -162,10 +186,12 @@ ALL = {"touchdown": (touchdown, 0.18, 0.3), "new_ground": (new_ground, 0.14, 1.8
        "ring_dark": (ring_dark, 0.19, 1.6), "raider_pull": (raider_pull, 0.17, 0.8), "raider_falls": (raider_falls, 0.21, 1.4),
        "crossing_fleet": (crossing_fleet, 0.19, 1.4), "crossing_alone": (crossing_alone, 0.13, 1.8),
        "kiln_pillars": (kiln_pillars, 0.19, 1.8), "kiln_column": (kiln_column, 0.24, 2.4), "galaxy_light": (galaxy_light, 0.18, 2.6), "fifth_world": (fifth_world, 0.2, 2.4)}
+# An empire won at its headquarters: each comes after its star's own ring.
+HQ = {"hq_partnership": (hq_partnership, 0.18, 1.8), "hq_conquest": (hq_conquest, 0.21, 2.4), "hq_union": (hq_union, 0.2, 2.4)}
 
 
 def render():
-    return {f"voyage/{k}": (8800 + i, lambda r, f=f, loud=loud, echo=echo: finish(r, f(r), loud, echo)) for i, (k, (f, loud, echo)) in enumerate(ALL.items())}
+    return {f"voyage/{k}": (at + i, lambda r, f=f, loud=loud, echo=echo: finish(r, f(r), loud, echo)) for at, some in ((8800, ALL), (8850, HQ)) for i, (k, (f, loud, echo)) in enumerate(some.items())}
 
 
 if __name__ == "__main__":

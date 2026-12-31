@@ -320,10 +320,11 @@ public final class EmpireFleets {
         int pilots = (int) level.players().stream().filter(o -> o.getVehicle() instanceof ShipEntity s && s.getControllingPassenger() == o && !s.crippled() && o.distanceTo(p) <= FAR
                 && Voyage.town(o).filter(t -> t.id().equals(town)).isPresent()).count();
         int n = FleetRules.room(stop ? StopRules.rise(pilots) : FleetRules.INTERCEPTORS, about(level, p.position()));
+        boolean flagship = !stop && StarWars.atWar(p.server, town, empireId) && Deep.systemOf(p).filter(s -> HqFights.home(p.server, s.address(), empireId)).isPresent(); // their war leader keeps their headquarters
         double first = level.getRandom().nextDouble() * Math.PI * 2;
         for (int i = 0; i < n; i++) {
             double a = SpacingRules.angle(first, i, n);
-            CorsairEntity c = make(p, level, empireId, e, ShipKind.INTERCEPTOR, CorsairEntity.Duty.INTERCEPT, p.position().add(Math.cos(a) * 44, 12, Math.sin(a) * 44));
+            CorsairEntity c = make(p, level, empireId, e, i == 0 && flagship ? ShipKind.FLAGSHIP : ShipKind.INTERCEPTOR, CorsairEntity.Duty.INTERCEPT, p.position().add(Math.cos(a) * 44, 12, Math.sin(a) * 44));
             if (c == null) continue;
             c.against = town;
             c.prey = p.getUUID();

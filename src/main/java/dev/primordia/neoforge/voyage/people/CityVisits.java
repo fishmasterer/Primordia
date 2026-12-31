@@ -288,6 +288,11 @@ public final class CityVisits {
         return PlanetCitizens.isCitizen(e) ? e.getPersistentData().getCompound(PlanetCitizens.TAG).getString(ROLE) : "";
     }
 
+    /** Whether somebody guards a city. */
+    public static boolean guard(Entity e) {
+        return roleOf(e).equals(GUARD);
+    }
+
     private static List<CreatureEntity> guards(ServerLevel level, String key) {
         List<CreatureEntity> out = new ArrayList<>();
         Map<String, UUID> s = staff.get().getOrDefault(key, Map.of());
