@@ -456,7 +456,7 @@ public final class EmpireGameTests {
         });
     }
 
-    /** The Crossing board follows the town's peace, allies and colonies, and looking makes nobody meet the Gloam. */
+    /** The galaxy map brings the Crossing board, which follows the town's peace, allies and colonies, and looking makes nobody meet the Gloam. */
     @GameTest(template = "floor", batch = "voyage_empires", timeoutTicks = 200)
     public static void theCrossingBoardSaysWhatTheTripWouldBeLike(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
@@ -486,7 +486,7 @@ public final class EmpireGameTests {
     }
 
     private static net.minecraft.nbt.CompoundTag crossing(ServerPlayer p, dev.primordia.neoforge.voyage.ShipEntity ship) {
-        return dev.primordia.neoforge.voyage.CrossingBoard.chart(p, ship, dev.primordia.neoforge.voyage.Voyage.flown(p).orElseThrow(), false);
+        return dev.primordia.neoforge.voyage.Jumps.chart(p, ship).getCompound("Crossing");
     }
 
     private static List<String> says(net.minecraft.nbt.CompoundTag board) {

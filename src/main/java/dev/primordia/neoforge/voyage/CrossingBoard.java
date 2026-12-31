@@ -36,15 +36,15 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * The Crossing board's facts, read from what the game already keeps ({@link CrossingRules} says what they mean). It is made
- * to go to the player with the galaxy map; no screen shows it yet. Only counts and names of allies are sent, never a star the
+ * The Crossing board's facts, read from what the game already keeps ({@link CrossingRules} says what they mean). It goes to
+ * the player with the galaxy map, under {@code Crossing}. Only counts and names of allies are sent, never a star the
  * player's map doesn't show. Nothing is saved.
  */
 public final class CrossingBoard {
     private CrossingBoard() {}
 
     /** For the map: {@code Drive} and its {@code DriveArgs}, {@code Open}, {@code Warps}, {@code Odds}, the stops the map shows as {@code Route}, and {@code Lines} of {@code Id}, {@code Strong}, {@code Says} and {@code Args}. {@code kilnLit}: the Gloam have left the way for this player. */
-    public static CompoundTag chart(ServerPlayer p, ShipEntity ship, ShipRecord r, boolean kilnLit) {
+    static CompoundTag chart(ServerPlayer p, ShipEntity ship, ShipRecord r, boolean kilnLit) {
         Optional<CrossingRules.Trip> trip = trip(p, r);
         CrossingRules.Board b = of(p, ship, r, kilnLit, trip);
         CompoundTag t = new CompoundTag();

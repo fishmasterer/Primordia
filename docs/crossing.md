@@ -1,7 +1,7 @@
 # The Crossing board
 
-What the trip to the Kiln would be like if you left now. Rules: `core/voyage/CrossingRules` (`./gradlew crossingTests`); facts: `neoforge/voyage/CrossingBoard`;
-words: `primordia.ui.voyage.crossing.*`. No screen shows it yet: it will go with the galaxy map (`Jumps.chart`).
+What the trip to the Kiln would be like if you left now. Rules: `core/voyage/CrossingRules` (`./gradlew crossingTests`); facts: `neoforge/voyage/CrossingBoard`,
+sent with the galaxy map under `Crossing`; words: `primordia.ui.voyage.crossing.*`; drawn by `client/CrossingLines` in the map's panel while the Kiln is picked.
 Nothing is saved, and it bars nobody: a level 4 drive is the only lock.
 
 It says only what the game does today. When a rule of the trip changes (depots, no refill in the Gloam's space, allies taking one interceptor each), change its line here in the same PR.
