@@ -8,7 +8,7 @@ import java.util.UUID;
  *
  * @param of where it is to be done: the city or town at a road's far end, the member or the city's trader who is seen along, the place
  *           that is governed, or the caravan. {@link #NOBODY} where a spot says it all
- * @param x  the spot that is guarded, and {@code z}; for {@link Kind#HELP} which trouble it is, by its place in the list of their kinds, and the day they are done
+ * @param x  the spot that is guarded, and {@code z}; for {@link Kind#HELP} which trouble it is, by its place in the list of their kinds, and the day they are done; for a {@link HeroErrand} the dawns that are left
  */
 public record Duty(Kind kind, UUID of, int x, int z) {
     public enum Kind {
@@ -27,7 +27,13 @@ public record Duty(Kind kind, UUID of, int x, int z) {
         /** Leads a caravan of their player's, which {@code of} names. */
         CARAVAN,
         /** Is away to put right what a city's people asked for ({@link dev.primordia.core.civ.rival.CityTroubles}). */
-        HELP;
+        HELP,
+        /** Trades at the city {@code of} names for {@code x} more dawns, or is on the way home at 0 ({@link HeroErrand}). */
+        TRADE,
+        /** Performs at one. */
+        PERFORM,
+        /** Guards one the town holds. */
+        KEEP;
 
         /** Whether whoever does it leads a party. */
         public boolean leads() {
@@ -44,6 +50,16 @@ public record Duty(Kind kind, UUID of, int x, int z) {
 
     public static Duty guard(int x, int z) {
         return new Duty(Kind.GUARD, NOBODY, x, z);
+    }
+
+    /** An errand at a city with so many dawns of it left; 0 is the way home. */
+    public static Duty errand(HeroErrand e, UUID city, int left) {
+        return new Duty(e.duty, city, Math.max(0, left), 0);
+    }
+
+    /** What a hero was sent to a city for, the way home from it counted. */
+    public Optional<HeroErrand> errand() {
+        return HeroErrand.of(kind);
     }
 
     public static Duty of(Kind kind, UUID of) {

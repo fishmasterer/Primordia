@@ -126,6 +126,9 @@ public final class RigAnimator {
     private final Carriage.Moves carriage = new Carriage.Moves();
     private final Flow.Moves flow = new Flow.Moves();
     private double ploughs;
+    private boolean scrambles, slides;
+    /** How much of a ladder the face of a ledge is: the body reaches up it and is over before it hangs there. */
+    private static final double LEDGE = 0.6;
     /** Which way its legs step: 1 forward, -1 back. */
     private double way = 1;
     /** Ticks since it was in water off its feet. */
@@ -302,7 +305,7 @@ public final class RigAnimator {
         boolean air = !m.onGround() && !water && !climbs && (airTicks >= AIR_DELAY || m.dy() > 0.05);
 
         prevStride = stride;
-        flow.tick(climbs ? 0 : speed, plan.stepLength() / GaitPlanner.STEP, m.dy() / scale, turnRate, m.onGround(), m.inWater() || water, climbs, apex == null ? 1 : 0, m.gliding() ? ploughs : 0);
+        flow.tick(climbs ? 0 : speed, plan.stepLength() / GaitPlanner.STEP, m.dy() / scale, turnRate, m.onGround(), m.inWater() || water, climbs, apex == null ? 1 : 0, m.gliding() ? ploughs : 0, slides && m.onGround(), Math.hypot(m.dx(), m.dz()));
         double duty = flow.next().duty(plan);
         stride += (Math.max(1 + 0.25 * flow.next().walk(), strideFor(plan, duty, effective)) - stride) * 0.2; // a walk is few long steps, not many short ones
 
@@ -314,9 +317,9 @@ public final class RigAnimator {
         // Backing up, the legs step backwards; coming down a ladder too.
         boolean back = climbs ? m.dy() < -0.01 : !water && speed > 0.2 && m.ahead() < -0.3 * Math.hypot(m.dx(), m.dz());
         way += ((back ? -1 : 1) - way) * 0.4;
-        cyclePhase += freq / 20.0 * (1 - 0.8 * airborne) * way;
+        cyclePhase += freq / 20.0 * (1 - 0.8 * airborne) * (1 - flow.next().slide()) * way;
         // An apex's bearing is part of its sculpture and its fight.
-        carriage.tick(apex == null && m.onGround() && !m.inWater() ? 1 : 0, m.ahead() * 20.0 / scale, turnRate, climbs);
+        carriage.tick(apex == null && m.onGround() && !m.inWater() ? 1 : 0, m.ahead() * 20.0 / scale, turnRate, !climbs ? 0 : scrambles ? LEDGE : 1);
 
         prevMoving = moving;
         double movingTarget = smooth((effective - 0.05) / 0.5);
@@ -324,7 +327,7 @@ public final class RigAnimator {
 
         prevAirborne = airborne;
         // Legs tuck over a few ticks but reach for the ground at once on landing.
-        airborne += ((air ? 1 : 0) - airborne) * (m.onGround() ? 0.7 : m.dy() > GREAT_LEAP ? 0.6 : 0.3);
+        airborne += ((air ? 1 : 0) - airborne) * (m.onGround() ? 0.7 : m.dy() > GREAT_LEAP || flow.next().pounce() > 0 ? 0.6 : 0.3);
         // Which way a leap goes: it begins with the push, however slowly the body gets away.
         prevRise = rise;
         rise = !air ? 1 : rise + (clamp(m.dy() / LEAP_SPEED, -1, 1) - rise) * 0.55;
@@ -523,6 +526,12 @@ public final class RigAnimator {
 
     /** Told before each tick of a glide: how fast its feet plough water, blocks a tick, or 0. */
     public void ploughs(double speed) { ploughs = speed; }
+
+    /** Whether what it climbs is a ledge it goes over ({@link dev.primordia.core.companion.Scramble}) and not a ladder. */
+    public void scrambles(boolean on) { scrambles = on; }
+
+    /** Whether it slides over the ground ({@link dev.primordia.core.companion.Pounce}). */
+    public void slides(boolean on) { slides = on; }
 
     /** Whether a big wingbeat is still going. */
     public boolean flapping() { return soar.flapping(); }
