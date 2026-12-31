@@ -9,6 +9,7 @@ import dev.primordia.core.galaxy.EmpireGen;
 import dev.primordia.core.galaxy.EmpireLand;
 import dev.primordia.core.galaxy.Galaxy;
 import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.StarClaim;
 import dev.primordia.core.galaxy.YoungEmpire;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.Paint;
@@ -21,6 +22,7 @@ import dev.primordia.core.faction.DeedKind;
 import dev.primordia.core.faction.DeedTuning;
 import dev.primordia.core.faction.Bands;
 import dev.primordia.core.voyage.EmpireJob;
+import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.Temperament;
 import dev.primordia.core.wild.WildDesigns;
@@ -223,41 +225,24 @@ public final class EmpireRealms {
         return d.land;
     }
 
-    /** Names the stars a town holds through what it has built. A star goes to whichever town names it most. */
-    @FunctionalInterface
-    public interface Territory {
-        /** Calls {@code colony} once for each colony, with its star's address and its town. */
-        void colonies(MinecraftServer server, BiConsumer<Integer, UUID> colony);
+    /** The star a planet is at: a made planet by its own id, a story planet by its star's role. */
+    static Optional<Star> planetStar(MinecraftServer server, String planet) {
+        return Landings.star(server, planet).or(() -> Planets.get(planet).map(Planet::starRole).filter(r -> r != Star.Role.NONE).map(Galaxies.galaxy(server)::role));
     }
 
-    /** Where colonies are read from. Track D (colonies on made planets): set this, or call it from your own founding. */
-    private static volatile Territory territory = EmpireRealms::outposts;
-
-    public static void territory(Territory t) {
-        territory = t;
-    }
-
-    private static void outposts(MinecraftServer server, BiConsumer<Integer, UUID> colony) {
-        for (Town t : TownSavedData.get(server).all())
-            for (String planet : Voyage.Data.get(server).outposts(t.id()).keySet())
-                Planets.get(planet).ifPresent(p -> colony.accept(Galaxies.galaxy(server).role(p.starRole()).address(), t.id()));
-    }
-
-    /** Every colony of every town, by its star's address. */
+    /** Every colony of every town, with its star's address and its town. */
     static void colonies(MinecraftServer server, BiConsumer<Integer, UUID> colony) {
-        territory.colonies(server, colony);
+        for (Outpost o : Voyage.Data.get(server).allOutposts()) planetStar(server, o.planet()).ifPresent(s -> colony.accept(s.address(), o.town()));
     }
 
-    /** The stars towns hold: bought, given or ceded ones, and those no empire holds where a town has the most colonies. */
+    /** The stars towns hold: bought, given or ceded ones, and those no empire holds where a town has the best colonies ({@link StarClaim}). */
     public static Map<Integer, UUID> townStars(MinecraftServer server) {
-        Map<Integer, Map<UUID, Integer>> count = new TreeMap<>();
-        territory.colonies(server, (star, town) -> count.computeIfAbsent(star, k -> new HashMap<>()).merge(town, 1, Integer::sum));
+        Map<Integer, List<StarClaim>> claims = new TreeMap<>();
+        for (Outpost o : Voyage.Data.get(server).allOutposts())
+            planetStar(server, o.planet()).ifPresent(s -> claims.computeIfAbsent(s.address(), k -> new ArrayList<>())
+                    .add(new StarClaim(o.town(), Climates.peek(server, o.planet()).level(), o.buildings().size(), o.founded())));
         Map<Integer, UUID> out = new TreeMap<>();
-        count.forEach((star, by) -> {
-            int most = by.values().stream().mapToInt(n -> n).max().orElse(0);
-            List<UUID> first = by.entrySet().stream().filter(e -> e.getValue() == most).map(Map.Entry::getKey).toList();
-            if (first.size() == 1) out.put(star, first.get(0)); // level: nobody's
-        });
+        claims.forEach((star, all) -> StarClaim.holder(all).ifPresent(t -> out.put(star, t)));
         land(server).forEach((star, holder) -> {
             if (holder.startsWith(EmpireLand.TOWN)) out.put(star, UUID.fromString(holder.substring(EmpireLand.TOWN.length())));
             else out.remove(star);
@@ -337,7 +322,7 @@ public final class EmpireRealms {
     static Optional<Star> starOf(MinecraftServer server, String place) {
         Galaxy g = Galaxies.galaxy(server);
         if (place.startsWith(EmpireLand.STAR)) return Galaxies.starTarget(place).flatMap(g::star);
-        return Planets.get(place).map(Planet::starRole).map(g::role);
+        return planetStar(server, place);
     }
 
     // ---- what a player's map shows ----------------------------------------------------------------------------

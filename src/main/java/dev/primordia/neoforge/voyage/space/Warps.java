@@ -202,6 +202,7 @@ public final class Warps {
         Globes.prepare(p.server, to.address());
         Globes.survey(p.server, to, p);
         tell(ship, wait, known(p, to));
+        dev.primordia.neoforge.voyage.VoyageMoments.setsOut(p, ship, here(p), to);
         p.serverLevel().playSound(null, ship.blockPosition(), PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.PLAYERS, 0.6f, 0.7f);
         return true;
     }
@@ -397,6 +398,7 @@ public final class Warps {
         Galaxies.leaveOrbit(p);
         Deep.course(p, body);
         Galaxies.chartStar(p, riders, to);
+        dev.primordia.neoforge.voyage.VoyageMoments.comesIn(p, ship, to);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.PLAYERS, 0.8f, 1.4f);
         dev.primordia.neoforge.voyage.EndingGifts.flies(p, there.get(), to.equals(Galaxies.galaxy(p.server).home()), routes.get().getOrDefault(p.getUUID(), List.of()).isEmpty());
         return Optional.of(riders);

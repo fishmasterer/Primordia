@@ -77,7 +77,9 @@ public record EmpireJob(Kind kind, String target, int need, int base, int done, 
         /** Two ships of the town fly side by side past each of three stars. Target "first|second|third"; {@code base} holds which are done. */
         SWEEP("sweep", true),
         /** One of their freighters is under attack at a star: beat the raiders. Target "star#trip" ({@code errand.ErrandRules#target}). */
-        DISTRESS("distress", true);
+        DISTRESS("distress", true),
+        /** Bring down the Corsair flagship at the target star (an address), once the town has lit the Kiln ({@code fight.Bounties}). */
+        BOUNTY("bounty", true);
 
         public final String id;
         /** Whether it is offered: a kind can be written before what it asks for is in the game. */

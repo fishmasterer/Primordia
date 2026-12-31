@@ -1824,7 +1824,7 @@ public class GalaxyMapScreen extends Screen implements Slides {
         }
     }
 
-    private String worldName(World w) {
+    String worldName(World w) {
         if (PlanetRules.HOME.equals(w.id)) return Tidepool.tr("voyage.chart.home");
         return w.planet != null ? w.planet.name() : Tidepool.tr(w.moon ? "voyage.chart.moon" : "voyage.chart.planet", w.label);
     }

@@ -535,7 +535,8 @@ public final class Empires {
     /** What a planet's post pays a town for a lot today, or 0 if it doesn't buy that spice. */
     public static int pays(MinecraftServer server, UUID town, String planetId, Spice s) {
         String empireId = postEmpire(server, planetId, town).orElse("");
-        boolean allied = !empireId.isEmpty() && relation(server, town, empireId).stance() == Stance.ALLIED;
+        // Asking a price meets nobody.
+        boolean allied = !empireId.isEmpty() && Relations.ledger(server).known(Side.town(town), Empire.side(empireId)) && relation(server, town, empireId).stance() == Stance.ALLIED;
         return pays(server, town, empireId, planetId, s, glut(server, planetId, s), allied);
     }
 

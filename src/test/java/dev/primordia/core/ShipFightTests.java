@@ -3,6 +3,7 @@ package dev.primordia.core;
 import com.google.gson.JsonParser;
 import dev.primordia.core.voyage.SpaceTuning;
 import dev.primordia.core.voyage.Deals;
+import dev.primordia.core.voyage.fight.Bounties;
 import dev.primordia.core.voyage.fight.DropRules;
 import dev.primordia.core.voyage.fight.FightModel;
 import dev.primordia.core.voyage.fight.FoeState;
@@ -45,6 +46,7 @@ public final class ShipFightTests {
         raidMix();
         placeStrength();
         stops();
+        bounties();
         peace();
         peaceWords();
         flyingPack();
@@ -135,6 +137,8 @@ public final class ShipFightTests {
         int n = 0;
         while (s.bomb("a", town, 1, n) == StarWar.Hit.HURT) n++;
         check("a town gives up at its last bomb", n + 1 == StarWar.bombs(town, 1) && s.flag().equals("a"));
+        check("a won star pays half for three days, or until four soldiers are there", StarWar.unrest(0, 0) == 3 && StarWar.unrest(2, 3) == 1 && StarWar.unrest(3, 0) == 0
+                && StarWar.unrest(0, 4) == 0 && StarWar.half(7) == 4 && StarWar.half(1) == 1 && StarWar.half(0) == 0);
         check("not won while the smoke is fresh", !s.won(n + StarWar.HOLD_SECONDS - 1) && s.won(n + StarWar.HOLD_SECONDS));
         check("nobody else's bombs fall on it then", s.bomb("b", town, 1, n + 1) == StarWar.Hit.ANOTHERS && s.won(n + StarWar.HOLD_SECONDS));
         check("a bomb under the flag starts the wait again", s.bomb("a", town, 1, n + 5) == StarWar.Hit.UNDER_FLAG && !s.won(n + StarWar.HOLD_SECONDS) && s.won(n + 5 + StarWar.HOLD_SECONDS));
@@ -379,6 +383,18 @@ public final class ShipFightTests {
             double left = FightModel.fight(new double[]{40}, new double[]{shot / 40}, FightModel.playerHull(c), dev.primordia.core.voyage.ship.Combat.capacity(FightModel.PLAYER_WARD, FightModel.playerHull(c))).hull() / FightModel.playerHull(c);
             check("running from three leaves a plain class " + c + " " + left + " of its hull", c == ShipClass.A ? left < 0.2 : c == ShipClass.B ? left < 0.6 : left < 0.8);
         }
+    }
+
+    static void bounties() {
+        java.util.Set<String> names = new java.util.HashSet<>();
+        boolean near = true;
+        for (int i = 0; i < 200; i++) {
+            names.add(Bounties.captain(i, 7));
+            near &= Bounties.pick(3, i, 1, 2) < 3 && Bounties.pick(50, i, 1, 2) < Bounties.NEAREST;
+        }
+        check("captains have names of their own, the same each time", names.size() > 60 && Bounties.captain(5, 7).equals(Bounties.captain(5, 7)));
+        check("a bounty is at one of the nearest stars", near);
+        check("a flagship party as the design has it", FightModel.BANDS.stream().anyMatch(b -> b.party().size() == Bounties.PARTY.size() && b.party().containsAll(Bounties.PARTY)));
     }
 
     static void peace() {

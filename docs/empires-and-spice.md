@@ -204,8 +204,8 @@ meeting are gone: repeats, fading and fit do their work.
 
 **Territory** (`core/galaxy/EmpireLand`). Each dawn an empire may settle a free star within a level 2 drive's reach
 of its own, up to 8. In a war between two generated empires the stronger takes a border star every second day, up
-to 12. Nobody loses its home star. A town's stars are those it was sold, given or ceded, and those where it has the
-most colonies (`EmpireRealms.territory` is where colonies on stars plug in). A town's stars and colonies are never
+to 12. Nobody loses its home star. A town's stars are those it was sold, given or ceded, and those no empire
+holds where it has the best colonies (`StarClaim`): on the planet at the highest level, then with most buildings, then founded first. A town's stars and colonies are never
 taken.
 
 **Hailing.** At a star an empire holds, the galaxy map has a Hail button; an envoy at a Trade Post opens the same
@@ -399,6 +399,12 @@ comes with handing it in, to all who flew together in the last ten minutes. They
 while fewer than two of the town can fly. They are no steps of a chain, for the same reason.
 
 ### Jobs that fail, six more kinds, and chains (brief J2)
+
+**Bounties** (`BOUNTY`, a star; `core/voyage/fight/Bounties`, `BountyHunts`). Once a town has lit the Kiln, empires offer a
+price on a named Corsair flagship at one of the 12 charted stars nearest them that nobody holds: 8,000, +8, one open at a time
+and none more the day one is beaten. The captain's name comes from the star and the world's seed. The flagship and a gunship meet
+the first pilot of the town to fly there, and go when nobody of the town is within 220 blocks for 15 seconds; they are there
+again, whole, for whoever comes back. Shot down, taken or let go for what it had, the flagship counts. The gunship alone does not.
 
 **Deadlines** (`EmpireJob.deadline`, `neoforge/voyage/JobDeeds`). An empire's Deliver and Round jobs give 6 days, a
 Defend job 2 (the raid comes on the last); the rest have none, and neither do your town's own jobs or the written

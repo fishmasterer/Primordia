@@ -342,18 +342,19 @@ public final class ColonySceneScreen extends ColonyViewScreen {
         }
         String first = tr("spice", data.getInt("Stored"), data.getInt("Room"));
         if (data.contains("FallsTo")) first += " " + Tidepool.tr(data.getInt("Swaps") > 0 ? "voyage.colony.falls_swap" : "voyage.colony.falls", data.getInt("FallsTo"));
+        else if (data.getInt("Unrest") > 0) first = Tidepool.tr("voyage.colony.unrest", data.getInt("Unrest"), dev.primordia.core.voyage.fight.StarWar.UNREST_SOLDIERS);
         else if (data.getBoolean("SecondAtStar")) first += " " + tr("second");
         int at = sellingTo(), one = post(data.getString("Sells")), two = post(data.getString("SellsToo"));
         if (one >= 0 && two >= 0) {
             CompoundTag best = posts().getCompound(at), rest = posts().getCompound(at == one ? two : one);
             boolean none = best.getInt("Pays") == 0;
-            facts(f, first, data.contains("FallsTo") ? GOLD : WHITE, none ? tr("route_neither", best.getString("Name"), rest.getString("Name"))
+            facts(f, first, data.contains("FallsTo") || data.getInt("Unrest") > 0 ? GOLD : WHITE, none ? tr("route_neither", best.getString("Name"), rest.getString("Name"))
                     : tr("route_better", best.getString("Name"), Tidepool.number(best.getInt("Pays")), rest.getString("Name"), Tidepool.number(rest.getInt("Pays"))), none ? BAD : GOOD);
             return;
         }
         CompoundTag post = at < 0 ? new CompoundTag() : posts().getCompound(at);
         boolean stalled = at >= 0 && post.getInt("Pays") == 0;
-        facts(f, first, data.contains("FallsTo") ? GOLD : WHITE, at < 0 ? tr("route_none") : stalled ? Tidepool.tr("voyage.colony.sells_none", post.getString("Name"))
+        facts(f, first, data.contains("FallsTo") || data.getInt("Unrest") > 0 ? GOLD : WHITE, at < 0 ? tr("route_none") : stalled ? Tidepool.tr("voyage.colony.sells_none", post.getString("Name"))
                 : tr("route_to", post.getString("Name"), Tidepool.number(post.getInt("Pays"))), stalled ? BAD : at < 0 ? SOFT : GOOD);
     }
 

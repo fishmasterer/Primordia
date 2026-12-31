@@ -216,6 +216,7 @@ public final class ColonyDesk {
             t.putInt("Room", ColonyRules.spiceRoom(o));
             t.putInt("ADawn", Outposts.spiceADawn(server, o));
             t.putBoolean("SecondAtStar", !Outposts.bestAtStar(server, o));
+            t.putInt("Unrest", Outposts.unrest(server, o));
             var vents = Climates.vents(server, o.planet());
             t.putInt("Fed", ColonyIncome.fedWorks(o, vents));
             int[] v = Vents.nearest(vents, o.x(), o.z());

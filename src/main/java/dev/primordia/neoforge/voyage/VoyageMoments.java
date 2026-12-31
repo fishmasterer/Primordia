@@ -8,6 +8,7 @@ import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.StarSystem;
 import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.moment.CrossBeats.Part;
 import dev.primordia.core.moment.GreetBeats.Heard;
 import dev.primordia.core.moment.GreetBeats.Stand;
 import dev.primordia.core.moment.LightRing.Light;
@@ -182,6 +183,43 @@ public final class VoyageMoments {
         String tune = TownSavedData.get(by.server).get(town).map(t -> tune(by.server, t)).orElse("");
         for (ServerPlayer p : EmpireHails.online(by.server, town)) if (p == by || p.level() == by.level() && p.distanceTo(by) < NEAR)
             send(p, new VoyageMomentPayload(Kind.GREET.ordinal(), false, p.blockPosition(), e.name(), heard.ordinal(), Deep.is(p.level()), town, tune, extra));
+    }
+
+    // ---- the way to the Kiln ----------------------------------------------------------------------------------------
+
+    /** A pilot's drive charges for a hop out of open space into the Gloam's: the allies who go too come up beside them, or turn back at peace. */
+    public static void setsOut(ServerPlayer pilot, ShipEntity ship, Star from, Star to) {
+        UUID town = Voyage.town(pilot).map(Town::id).orElse(null);
+        var galaxy = Galaxies.galaxy(pilot.server);
+        if (town == null || galaxy.gloam(from) || !galaxy.gloam(to)) return;
+        boolean peace = GloamPeace.at(pilot.server, town);
+        List<String> who = peace ? GloamPeace.willing(pilot.server, town) : GloamPeace.fleet(pilot.server, town).stream().filter(id -> !EmpireShips.flies(pilot, id)).toList();
+        ListTag ships = new ListTag();
+        for (String id : who.subList(0, Math.min(dev.primordia.core.voyage.fight.StopRules.ALLIES, who.size())))
+            Empires.get(id).map(e -> EmpireYards.offers(pilot.server, id, e)).filter(y -> !y.isEmpty()).ifPresent(y -> ships.add(net.minecraft.nbt.StringTag.valueOf(y.get(0).encode())));
+        if (!ships.isEmpty()) crossing(aboard(ship), town, peace ? Part.BACK : Part.FLEET, ships);
+    }
+
+    /** A ship came out of a hop at a star of the Gloam's. At peace their ships stand on both sides and let it by. */
+    public static void comesIn(ServerPlayer pilot, ShipEntity ship, Star at) {
+        UUID town = Voyage.town(pilot).map(Town::id).orElse(null);
+        if (town == null || !Galaxies.galaxy(pilot.server).gloam(at) || !GloamPeace.at(pilot.server, town)) return;
+        ListTag ships = new ListTag();
+        for (int i = 0; i < 3; i++) ships.add(net.minecraft.nbt.StringTag.valueOf(dev.primordia.core.voyage.ship.Yards.gloam(new java.util.Random(at.address() * 31L + i)).encode()));
+        crossing(aboard(ship), town, Part.LANE, ships);
+    }
+
+    /** Somebody of a town fired on the Gloam, at peace: every eye that looks on goes bright. */
+    static void broken(MinecraftServer server, UUID town) {
+        crossing(EmpireHails.online(server, town).stream().filter(p -> Deep.is(p.level())).toList(), town, Part.BROKEN, new ListTag());
+    }
+
+    private static List<ServerPlayer> aboard(ShipEntity ship) { return ship.getPassengers().stream().filter(ServerPlayer.class::isInstance).map(ServerPlayer.class::cast).toList(); }
+
+    private static void crossing(List<ServerPlayer> who, UUID town, Part part, ListTag ships) {
+        CompoundTag extra = new CompoundTag();
+        extra.put("Ships", ships);
+        for (ServerPlayer p : who) send(p, new VoyageMomentPayload(Kind.CROSSING.ordinal(), false, p.blockPosition(), "", part.ordinal(), true, town, "", extra));
     }
 
     /** Stars of a player's map that the galaxy from above is sent with at most, and ships of each side. */

@@ -137,6 +137,7 @@ public final class GloamPeace {
         Relations.restore(server, a, b, Relations.get(server, a, b).withStance(Stance.WAR, Math.max(1, WorldClock.now(server))));
         EmpireHails.war(server, town, empireId);
         Empires.tell(server, town, Notify.Tone.DANGER, "voyage.peace.broken", by.getGameProfile().getName());
+        VoyageMoments.broken(server, town);
         ended(server, town, empireId);
     }
 
@@ -150,9 +151,14 @@ public final class GloamPeace {
         return out;
     }
 
+    /** The allies that would send a ship if there were no peace: all but those that were told no twice. */
+    static List<String> willing(MinecraftServer server, UUID town) {
+        return allies(server, town).stream().filter(id -> !StarInfluence.snubbed(server, town, id)).toList();
+    }
+
     /** The empires that would send a ship each if a pilot of this town left for the Kiln now ({@link StopRules#ALLIES} at most): none at peace. */
     static List<String> fleet(MinecraftServer server, UUID town) {
-        List<String> all = allies(server, town).stream().filter(id -> !StarInfluence.snubbed(server, town, id)).toList();
+        List<String> all = willing(server, town);
         return grounded(server, town) ? List.of() : all.subList(0, Math.min(StopRules.ALLIES, all.size()));
     }
 
@@ -210,7 +216,7 @@ public final class GloamPeace {
         boolean fund = Money.spends(p, town.id());
         t.putBoolean("Fund", fund);
         t.putInt("Money", fund ? Money.fund(server, town.id()) : Money.balance(p));
-        t.putInt("Allies", Math.min(StopRules.ALLIES, (int) allies.stream().filter(a -> !StarInfluence.snubbed(server, town.id(), a)).count()));
+        t.putInt("Allies", Math.min(StopRules.ALLIES, willing(server, town.id()).size()));
         t.putInt("Wait", StopRules.rise(1));
         t.putInt("Cost", (int) Math.round(dev.primordia.core.faction.DeedKind.of(EmpireDeeds.GLOAM_PEACE).fallback().base()));
         t.putString("Spare", spare(p).map(s -> s.id).orElse(""));
