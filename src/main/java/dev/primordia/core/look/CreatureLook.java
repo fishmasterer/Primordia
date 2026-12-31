@@ -1435,7 +1435,10 @@ public final class CreatureLook {
             double grow = LocomotionLook.size(p.scale()) * size(p.partId(), def.slot().is(PartSlot.DETAIL)) * (TroopParts.is(p.partId()) ? TroopMotion.swell(p.partId(), fight) : 1) * inProportion(art, onHead);
             List<Mount> held = new ArrayList<>(List.of(new Mount(Hold.SURFACE, f, 1, 1, f.o())));
             int partFrom = out.size();
-            pose(out, art, turned(f, p.shape()), bp, 0, 0, b -> true, stretch(p.shape(), def.slot(), false).scale(grow));
+            Map<String, Vec3> swell = new HashMap<>();
+            if (!face.downed() && HideMotion.has(art)) HideMotion.add(swell, art, t, life.rest(), seed ^ i);
+            if (!p.mirror() && def.slot().is(PartSlot.BODY) && HideMotion.has(art)) drape(out, art, spine, p, i, bp, swell, grow);
+            else pose(out, art, turned(f, p.shape()), bp, 0, 0, b -> true, stretch(p.shape(), def.slot(), false).scale(grow), swell);
             if (troop.worn().containsKey(p.partId())) seated.put(p.partId(), new int[]{partFrom, out.size()});
             if (p.mirror()) {
                 Frame m = onHead ? headSurface(headFrame, head, p.seg(), 360 - p.angleDeg()) : surface(spine, p.seg(), 360 - p.angleDeg());
@@ -1896,6 +1899,96 @@ public final class CreatureLook {
         return 2 * w * kit.scale(group, 1).x() * PX;
     }
 
+    /** Half the width, and the length between the first and the last row, of the back a hide is drawn for, in model pixels. */
+    private static final double HIDE_HALF = 6, HIDE_LONG = 13;
+    /** The stretch of the spine a hide may lie on, from the root of the tail to the shoulders: the neck bends on its own, so it stays bare. */
+    private static final double HIDE_FROM = 0.08, HIDE_TO = 0.76;
+    /** How the rows of a hide sit, by its part's place in the list: how far up and half the width of the body for each. Under -1 less that place, how long the trunk is. In blocks. */
+    private final Map<Integer, double[]> draped = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * A hide or a shell lies over the body it is on: each of its rows (row0, row1 ... from the head back, with its pivot where it meets the back) sits on
+     * the back at its own place along the spine, is as wide as the body there, and goes with the back as it bends. Measured once, on the body at rest.
+     */
+    private void drape(List<OrientedBox> out, PartArt art, BodyMesher.Spine spine, PartPlacement p, int i, Map<String, Vec3> pose, Map<String, Vec3> swell, double grow) {
+        double trunk = draped.computeIfAbsent(-1 - i, k -> new double[]{trunk(out)})[0], full = Math.max(1e-3, spine.pointAt(0).distanceTo(spine.pointAt(1)));
+        double along = Math.max(0.6, Math.min(1.6, 0.8 * trunk / (HIDE_LONG * PX)));
+        Vec3 shape = stretch(p.shape(), PartSlot.BODY, false);
+        List<GeoModel.Bone> rows = art.geo().bones().stream().filter(HideMotion::row).toList();
+        double front = 1e9, back = -1e9;
+        for (GeoModel.Bone b : art.geo().bones()) for (GeoModel.Cube q : b.cubes()) {
+            front = Math.min(front, q.origin().z());
+            back = Math.max(back, q.origin().z() + q.size().z());
+        }
+        double px = PX * along * grow * shape.z() / full, less = Math.min(1, (HIDE_TO - HIDE_FROM) / Math.max(1e-6, (back - front) * px)); // a hide longer than the trunk is drawn in to fit
+        double mid = clamp(p.seg(), HIDE_FROM + back * px * less, HIDE_TO + front * px * less), length = along * less;
+        List<Frame> on = new ArrayList<>();
+        for (GeoModel.Bone row : rows) on.add(surface(spine, mid - row.pivot().z() * px * less, p.angleDeg()));
+        double[] fit = draped.computeIfAbsent(i, k -> { // up and half the width for each row, each between those beside it, so that the rows run on without a step
+            int n = rows.size();
+            double[] raw = new double[2 * n], even = new double[2 * n];
+            for (int r = 0; r < n; r++) {
+                Frame top = onHide(out, trunkFrom(), trunkTo(), on.get(r), 0.25 * across("chest"), 2 * PX);
+                raw[2 * r] = top.o().sub(on.get(r).o()).dot(on.get(r).y());
+                raw[2 * r + 1] = halfAt(out, top);
+            }
+            for (int r = 0; r < n; r++) for (int q = 0; q < 2; q++) {
+                double near = (raw[2 * Math.max(0, r - 1) + q] + raw[2 * Math.min(n - 1, r + 1) + q]) / 2;
+                even[2 * r + q] = Math.max(raw[2 * r + q] - (q == 0 ? PX : 0.12 * raw[2 * r + q]), 0.5 * (raw[2 * r + q] + near));
+            }
+            return even;
+        });
+        for (int r = 0; r < rows.size(); r++) {
+            GeoModel.Bone row = rows.get(r);
+            Frame f = on.get(r);
+            double wide = Math.max(0.5, Math.min(2.2, fit[2 * r + 1] / (HIDE_HALF * PX)));
+            Vec3 st = new Vec3(wide * shape.x() * grow, Math.max(0.8, Math.min(1.25, Math.sqrt(wide))) * HIDE_THICK * shape.y() * grow, length * shape.z() * grow);
+            Frame at = turned(new Frame(f.o().add(f.y().scale(fit[2 * r])), f.x(), f.y(), f.z()), p.shape());
+            Vec3 pivot = row.pivot(); // the row's own foot comes to the frame, not the model's middle
+            at = new Frame(at.at(-pivot.x() * st.x(), -pivot.y() * st.y(), -pivot.z() * st.z()), at.x(), at.y(), at.z());
+            pose(out, art, at, pose, 0, 0, b -> art.geo().under(b, row.name()), st, swell);
+        }
+    }
+
+    /** How high a hide of rows stands beside its art: close to the back, as skin is, and not on it like a saddle. */
+    private static final double HIDE_THICK = 0.7;
+
+    private int trunkFrom() { return kit == null ? 0 : posedAt.get()[1]; }
+
+    private int trunkTo() { return kit == null ? posedAt.get()[0] : posedAt.get()[2]; }
+
+    /** How long the trunk is, from the back of its hips to the front of its chest, in blocks. */
+    private double trunk(List<OrientedBox> out) {
+        if (kit == null) return (piece(Kind.CHEST).d + piece(Kind.HIPS).d) * PX;
+        double lo = 1e9, hi = -1e9;
+        for (GeoModel.Bone b : kit.art().geo().bones()) if (kit.has(b.name()) && (kit.groupOf(b).equals("chest") || kit.groupOf(b).equals("hips"))) {
+            double k = kit.scale(kit.groupOf(b), 1).z() * PX, a = 0, c = 0;
+            for (GeoModel.Cube q : b.cubes()) { a = Math.min(a, q.origin().z() * k); c = Math.max(c, (q.origin().z() + q.size().z()) * k); }
+            lo = Math.min(lo, a);
+            hi = Math.max(hi, c);
+        }
+        return hi < lo ? HIDE_LONG * PX : 2 * (hi - lo) * 0.8;
+    }
+
+    /** Half the width of the body just under a place on its back, in blocks. */
+    private double halfAt(List<OrientedBox> out, Frame f) {
+        double half = 0;
+        for (int k = trunkFrom(); k < trunkTo() && k < out.size(); k++) {
+            OrientedBox b = out.get(k);
+            if (Math.min(b.hx(), Math.min(b.hy(), b.hz())) < THIN) continue;
+            Vec3 d = b.center().sub(f.o());
+            double ry = reach(b, f.y()), rz = reach(b, f.z()), y = d.dot(f.y()), z = d.dot(f.z());
+            if (y + ry < -5 * PX || y - ry > -3 * PX || Math.abs(z) > rz) continue;
+            half = Math.max(half, Math.abs(d.dot(f.x())) + reach(b, f.x()));
+        }
+        return half > 0 ? half : across("chest") / 2;
+    }
+
+    /** How far a box reaches from its middle along {@code v}. */
+    private static double reach(OrientedBox b, Vec3 v) {
+        return Math.abs(b.ax().dot(v)) * b.hx() + Math.abs(b.ay().dot(v)) * b.hy() + Math.abs(b.az().dot(v)) * b.hz();
+    }
+
     /** How wide a part is at its own size, in blocks. */
     private double width(PartArt art) {
         return reach(art, false);
@@ -2166,7 +2259,7 @@ public final class CreatureLook {
 
     /** The same for what stands on the back. On a wild creature it doesn't perch on a ridge or a hump narrower than it: it goes down to the back under it, if there is room. */
     private Frame onBack(List<OrientedBox> out, Frame f, String partId) {
-        boolean wild = dev.primordia.core.wild.WildDesigns.WILD.equals(genome.author()) && !TroopParts.is(partId);
+        boolean wild = (dev.primordia.core.wild.WildDesigns.WILD.equals(genome.author()) || arts.get(partId) != null && HideMotion.has(arts.get(partId))) && !TroopParts.is(partId); // a hide lies on the back itself, whoever wears it
         double gap = TroopParts.is(partId) ? Double.POSITIVE_INFINITY : 2 * PX;
         Frame on = wild ? onHide(out, posedAt.get()[1], posedAt.get()[2], f, 0.25 * across("chest"), gap) : f;
         Frame top = onHide(out, posedAt.get()[1], posedAt.get()[2], f, seated(partId), gap);
@@ -2312,6 +2405,12 @@ public final class CreatureLook {
     /** As above, with the model stretched per model axis by {@code k} about the socket (the part's Shape sliders). */
     void pose(List<OrientedBox> out, PartArt art, Frame socket, Map<String, Vec3> pose, double du, double dv,
               java.util.function.Predicate<GeoModel.Bone> which, Vec3 st) {
+        pose(out, art, socket, pose, du, dv, which, st, Map.of());
+    }
+
+    /** As above, with some bones, and all that hangs on them, made bigger about their pivots along their own axes ({@code swell}: how many times). */
+    private void pose(List<OrientedBox> out, PartArt art, Frame socket, Map<String, Vec3> pose, double du, double dv,
+                      java.util.function.Predicate<GeoModel.Bone> which, Vec3 st, Map<String, Vec3> swell) {
         int[] at = sheetOrWarn(this, art.partId());
         if (at == null) return;
         GeoModel geo = art.geo();
@@ -2334,8 +2433,17 @@ public final class CreatureLook {
                     en = turn(en, r);
                 }
                 if (less != null) mc = mc.sub(less.at).scale(less.by).add(less.at);
+                double gx = 1, gy = 1, gn = 1;
                 // Then each bone from this one up to the root turns it about its pivot.
                 for (GeoModel.Bone k = b; k != null; k = k.parent() == null ? null : geo.bone(k.parent()).orElse(null)) {
+                    Vec3 g = swell.isEmpty() ? null : swell.get(k.name());
+                    if (g != null) {
+                        Vec3 d = mc.sub(k.pivot());
+                        mc = k.pivot().add(new Vec3(d.x() * g.x(), d.y() * g.y(), d.z() * g.z()));
+                        gx *= axisScale(ex, g);
+                        gy *= axisScale(ey, g);
+                        gn *= axisScale(en, g);
+                    }
                     Vec3 r = k.rotation().add(pose.getOrDefault(k.name(), Vec3.ZERO));
                     if (r.length() < 1e-9) continue;
                     Vec3 pivot = less != null && k.name().startsWith(less.bones) ? k.pivot().sub(less.at).scale(less.by).add(less.at) : k.pivot();
@@ -2352,7 +2460,7 @@ public final class CreatureLook {
                 if (framed) skin = skin.shifted(du, dv);
                 // Flat parts are zero-thickness planes; keep a hair of depth so the box stays well formed.
                 // A cube's own axes are turned by its pose; stretch its sizes by how much each lines up with a model axis.
-                double by = less == null ? 1 : less.by, kx = by * axisScale(ex, st), ky = by * axisScale(ey, st), kz = by * axisScale(en, st);
+                double by = less == null ? 1 : less.by, kx = by * gx * axisScale(ex, st), ky = by * gy * axisScale(ey, st), kz = by * gn * axisScale(en, st);
                 // Fins along a back overlap in one plane: each a hair thicker than the last, they don't flicker through one another.
                 double plane = PLANE * (1 + (out.size() & 7) * 0.75);
                 out.add(OrientedBox.skinned(centre, ax, ay, az, Math.max(size.x() * PX / 2 * kx + inf, plane),

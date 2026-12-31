@@ -67,10 +67,16 @@ public final class ItemHold {
             case JAWS -> jaws(k, s, size);
             case FLANK -> flank(k, s, size, raised);
         };
-        if (tipped == 0 || where == Where.FLANK || k == Kind.BLOCK || k == Kind.SHIELD) return p;
+        if (tipped == 0 || where == Where.FLANK || where == Where.HAND && k == Kind.SMALL && s.haft().length() < 0.5 || k == Kind.BLOCK || k == Kind.SHIELD) return p;
         if (where == Where.JAWS) { // it lies crosswise: a blow swings its head round to the front
-            double by = -0.9 * Math.max(-0.5, Math.min(1, tipped));
-            return new Put(p.at, BodyMesher.rotate(p.x, Vec3.UP, by), BodyMesher.rotate(p.y, Vec3.UP, by), BodyMesher.rotate(p.z, Vec3.UP, by), p.grip, p.size);
+            if (k == Kind.SMALL) return new Put(p.at.add(Vec3.UP.scale(Math.max(0, tipped) * size)), p.x, p.y, p.z, p.grip, p.size); // tossed up, and caught
+            double by = -0.9 * Math.max(-0.5, Math.min(1.3, tipped));
+            Vec3 up = s.palm().scale(-1);
+            return new Put(p.at, BodyMesher.rotate(p.x, up, by), BodyMesher.rotate(p.y, up, by), BodyMesher.rotate(p.z, up, by), p.grip, p.size);
+        }
+        if (s.haft().length() > 0.5) { // it turns with the wrist
+            Vec3 axis = s.haft().cross(s.along()).normalize();
+            return new Put(p.at, BodyMesher.rotate(p.x, axis, tipped), BodyMesher.rotate(p.y, axis, tipped), BodyMesher.rotate(p.z, axis, tipped), p.grip, p.size);
         }
         Vec3 flat = s.along().flatDir(), right = Vec3.UP.cross(flat.length() < 1e-3 ? new Vec3(0, 0, 1) : flat).normalize();
         return new Put(p.at, BodyMesher.rotate(p.x, right, tipped), BodyMesher.rotate(p.y, right, tipped), BodyMesher.rotate(p.z, right, tipped), p.grip, p.size);
