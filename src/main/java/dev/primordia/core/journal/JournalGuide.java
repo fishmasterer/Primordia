@@ -1048,7 +1048,7 @@ public final class JournalGuide {
                     "They ask you to defend a post, beat a garrison, mend a food web, thin a species, cheer an unhappy post, or take spice round three ports. With two pilots on, some jobs take two ships.",
                     "Some empires tell a story in jobs: one step at a time, with a reward at the end. Fail a step and the chain ends; it can be taken up again 10 days later.")),
             new Page("diplomacy", "Pacts, alliances and war", List.of(
-                    "At standing 20 an empire signs a trade pact: its posts pay a tenth more. Your town holds 1 to 6 pacts, by rank. The top Common cause or Stargazer badge opens the Embassy, for 1,600 [money]: stand it by their post for 1 a day, up to 50.",
+                    "At standing 20 an empire signs a trade pact: its posts pay a tenth more. Your town holds 1 to 6, by rank. Your first alliance or the top Stargazer badge opens the Embassy for 1,600 [money]: stand it by their post for 1 a day, up to 50.",
                     "From 40 you can ask to ally, once a day; they may say no. An ally gives you a border star after 10 days and sends you a ship. Your fleet holds one, or one for every two badges at their top tier, up to 5. Lose one and you can ask again.",
                     "Standing is made of memories, and each fades at dawn. Grudges fade even while your town is away, but good memories wait for you. Making peace wipes every memory, so a fresh start never lands far below zero.",
                     "A pact's bar fills each day the route runs. When full, offer a sum for a star that isn't their home: too little and the bar starts again. A star where your town has the most colonies is yours too.",
