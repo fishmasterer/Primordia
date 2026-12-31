@@ -1483,6 +1483,9 @@ public final class RoamGameTests {
         }).thenWaitUntil(() -> helper.assertTrue(LordSieges.forTestsSeen(c.id())[0] > 40 && LordSieges.forTestsSeen(c.id())[1] >= 10, "Tents, and a ram: " + how.get())).thenExecute(() -> {
             var camp = LordSieges.on(server, c.id()).orElseThrow();
             LordSieges.forTestsCamp(server, new LordSieges.Camp(c.id(), camp.by(), camp.plan(), camp.plan().size() + 1, 0, 48000, 1));
+            // Its own dozen could fall in three rounds, by luck, and then there was no assault to be seen.
+            data.put(data.get(c.id()).map(x -> x.withGarrison(dev.primordia.core.civ.rival.Garrisons.with(x, List.of(new Squad(UUID.randomUUID(), Squad.Rank.GUARD, java.util.Optional.empty(), 30, List.of(), c.species(),
+                    new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.CITY, c.id()), 0, 0))))).orElseThrow());
             LordSieges.forTestsHold(c.id(), false);
         }).thenWaitUntil(() -> helper.assertTrue(LordSieges.on(server, c.id()).isEmpty(), "It ends: " + how.get())).thenExecute(() -> {
             helper.assertTrue(Civilizations.together(server, at.a.id(), c.id()), "The city is theirs");
