@@ -37,7 +37,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BoneMealItem;
 import net.minecraft.world.item.BucketItem;
@@ -70,7 +70,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
@@ -107,7 +106,6 @@ public final class Stations {
     private static final ServerScoped<Map<String, CompletableFuture<Ready>>> models = ServerScoped.of(HashMap::new); // memory-only: worked out from the empire
     /** How far down its list of places the search for a station's has come, by empire. */
     private static final ServerScoped<Map<String, Integer>> looking = ServerScoped.of(HashMap::new); // memory-only: begun again after a restart
-    private static final ServerScoped<Set<UUID>> walking = ServerScoped.perPlayer(HashSet::new); // memory-only: who has a station's weight on them now
 
     public static void register(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
@@ -130,15 +128,25 @@ public final class Stations {
 
     // ---- which there are --------------------------------------------------------------------------------------
 
-    /** A station as it stands. @param at the middle of its plan */
-    public record Station(String empire, HqKind kind, BlockPos at) {
+    /**
+     * A station as it stands.
+     *
+     * @param at   the middle of its plan
+     * @param room what it keeps, counted from its middle
+     */
+    public record Station(String empire, HqKind kind, BlockPos at, HqPlan.Box room) {
+        /** The room it keeps, in the Deep. */
+        HqPlan.Box kept() {
+            return room.moved(at.getX(), at.getY(), at.getZ());
+        }
+
         /** A place counted from its middle, as its plan counts. */
         Vec3 within(Vec3 p) {
             return p.subtract(at.getX(), at.getY(), at.getZ());
         }
 
         boolean keeps(BlockPos p) {
-            return HqPlan.STATION.holds(p.getX() - at.getX(), p.getY() - at.getY(), p.getZ() - at.getZ());
+            return room.holds(p.getX() - at.getX(), p.getY() - at.getY(), p.getZ() - at.getZ());
         }
     }
 
@@ -157,7 +165,7 @@ public final class Stations {
 
     /** The station at a star, once it has its place. */
     public static Optional<Station> of(MinecraftServer server, int star) {
-        return due(server, star).flatMap(d -> HeadquartersData.get(server).station(d.getKey()).map(s -> new Station(d.getKey(), s.kind(), s.at())));
+        return HeadquartersData.get(server).station(star);
     }
 
     /** The station whose kept room a place in the Deep is in. */
@@ -172,16 +180,16 @@ public final class Stations {
         ServerLevel deep = null;
         Set<Integer> stars = new HashSet<>();
         for (ServerPlayer p : List.copyOf(server.getPlayerList().getPlayers())) {
-            if (!Deep.is(p.level())) {
-                walking.get().remove(p.getUUID()); // whatever weight they have, the level they came to gave it
-                continue;
-            }
+            if (!Deep.is(p.level())) continue;
             deep = p.serverLevel();
             weigh(p);
             Star star = Deep.systemOf(p).orElse(null);
             if (star == null) continue;
             Optional<Station> s = of(server, star.address());
-            if (s.isPresent()) lay(deep, s.get(), p);
+            if (s.isPresent()) {
+                free(p, s.get());
+                lay(deep, s.get(), p);
+            }
             else if (stars.add(star.address())) look(deep, star);
         }
     }
@@ -224,7 +232,7 @@ public final class Stations {
             return;
         }
         looking.get().remove(due.getKey());
-        HeadquartersData.get(server).put(due.getKey(), new HeadquartersData.Station(due.getValue(), at));
+        HeadquartersData.get(server).put(star.address(), new Station(due.getKey(), due.getValue(), at, HqPlan.STATION));
         Deep.changed(server, star); // it is on everyone's strip from now on
     }
 
@@ -235,6 +243,7 @@ public final class Stations {
         if (!deep.getEntitiesOfClass(Entity.class, box).isEmpty()) return false;
         for (LevelChunk c : chunks) {
             if (Claims.map(deep.getServer()).ownerAt(new ChunkRef(Deep.ID, c.getPos().x, c.getPos().z)).isPresent()) return false;
+            if (c.getExistingData(LAID).orElse(0) != 0) continue; // its own blocks, from before a crash lost where it stands
             for (int i = 0; i < c.getSections().length; i++) {
                 int y = c.getSectionYFromSectionIndex(i) << 4;
                 if (y + 15 >= room.y0() && y <= room.y1() && !c.getSection(i).hasOnlyAir()) return false;
@@ -248,10 +257,11 @@ public final class Stations {
     /** An empire's model, or null while it is being worked out. */
     @Nullable
     private static Ready model(MinecraftServer server, Station s) {
+        if (Empires.get(s.empire()).isEmpty()) return null; // a data pack took the empire away: what stands stays
         CompletableFuture<Ready> f = models.get().computeIfAbsent(s.empire(), k -> {
             var empire = Empires.get(k).orElseThrow();
             HqModels.Dress dress = new HqModels.Dress(CityKit.nearestColour(empire.colour()), k.hashCode() * 0x9E3779B97F4A7C15L ^ Empires.seed(server));
-            return CompletableFuture.supplyAsync(() -> ready(HqModels.plan(s.kind(), dress), s.at()), Util.backgroundExecutor()).exceptionally(e -> {
+            return CompletableFuture.supplyAsync(() -> ready(HqModels.plan(s.kind(), dress), s), Util.backgroundExecutor()).exceptionally(e -> {
                 LOG.error("Primordia: the model of the station of {} could not be made", k, e);
                 return null;
             });
@@ -259,11 +269,11 @@ public final class Stations {
         return f.getNow(null);
     }
 
-    private static Ready ready(HqPlan p, BlockPos at) {
+    private static Ready ready(HqPlan p, Station s) {
         Map<Long, List<Put>> by = new HashMap<>();
         p.blocks().forEach((x, y, z, b) -> {
-            if (!HqPlan.STATION.holds(x, y, z)) return;
-            BlockPos to = at.offset(x, y, z);
+            if (!s.room().holds(x, y, z)) return;
+            BlockPos to = s.at().offset(x, y, z);
             by.computeIfAbsent(ChunkPos.asLong(to), k -> new ArrayList<>()).add(new Put(to, b));
         });
         // The blocks are kept once, by chunk.
@@ -275,7 +285,7 @@ public final class Stations {
         Ready m = model(deep.getServer(), s);
         if (m == null) return;
         int version = HqModels.version(s.kind()), px = near.chunkPosition().x, pz = near.chunkPosition().z;
-        HqPlan.Box room = HqPlan.STATION.moved(s.at().getX(), s.at().getY(), s.at().getZ());
+        HqPlan.Box room = s.kept();
         LevelChunk best = null;
         int far = Integer.MAX_VALUE;
         for (int x = Math.max(room.x0() >> 4, px - NEAR); x <= Math.min(room.x1() >> 4, px + NEAR); x++)
@@ -292,6 +302,7 @@ public final class Stations {
     /** Whether a chunk can be laid now: those round it are loaded, as blocks look at their neighbours, and nobody and no ship would be walled in. */
     private static boolean clear(ServerLevel deep, HqPlan.Box room, int x, int z) {
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if (deep.getChunkSource().getChunkNow(x + dx, z + dz) == null) return false;
+        if (!deep.areEntitiesLoaded(ChunkPos.asLong(x, z))) return false; // a ship left here may not be back yet
         AABB box = new AABB(x << 4, room.y0(), z << 4, (x << 4) + 16, room.y1() + 1, (z << 4) + 16);
         return deep.getEntitiesOfClass(Entity.class, box, e -> e instanceof ShipEntity || e instanceof Player p && !p.isSpectator()).isEmpty();
     }
@@ -332,8 +343,18 @@ public final class Stations {
 
     /** Gives someone their weight as they come into a station's air, and takes it as they leave. */
     private static void weigh(ServerPlayer p) {
-        boolean in = air(p.level(), p.position());
-        if (in ? walking.get().add(p.getUUID()) : walking.get().remove(p.getUUID())) Planets.applyGravity(p, p.level());
+        if (air(p.level(), p.position()) != p.getAttributeValue(Attributes.GRAVITY) > 0) Planets.applyGravity(p, p.level());
+    }
+
+    /** Someone who logs in where a newer model has a wall is set down inside a berth: they couldn't break their way out. */
+    private static void free(ServerPlayer p, Station s) {
+        if (p.isPassenger() || p.isSpectator() || p.noPhysics || !s.keeps(p.blockPosition()) || p.level().noBlockCollision(p, p.getBoundingBox().deflate(0.1))) return;
+        Ready m = model(p.server, s);
+        if (m == null) return;
+        m.plan().all(HqPlan.Use.BERTH).findFirst().ifPresent(b -> {
+            double a = Math.toRadians(b.yaw());
+            p.teleportTo(s.at().getX() + b.x() + Math.sin(a) * 1.5, s.at().getY() + b.y(), s.at().getZ() + b.z() - Math.cos(a) * 1.5);
+        });
     }
 
     // ---- the room it keeps ------------------------------------------------------------------------------------
@@ -401,7 +422,7 @@ public final class Stations {
     /** As if nobody had ever come to a star. Blocks already laid stay. */
     public static void forTestsForget(MinecraftServer server, Star star) {
         due(server, star.address()).ifPresent(d -> {
-            HeadquartersData.get(server).forget(d.getKey());
+            HeadquartersData.get(server).forget(star.address());
             looking.get().remove(d.getKey());
             models.get().remove(d.getKey());
         });
