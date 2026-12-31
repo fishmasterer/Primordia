@@ -6,6 +6,7 @@ import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.look.CreatureLook.Frame;
 import dev.primordia.core.look.CreatureLook.Hold;
 import dev.primordia.core.look.CreatureLook.Mount;
+import dev.primordia.core.part.PartTiers;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,7 +24,9 @@ final class MobPieces {
     static final String WITHER = P + "wither_heads", BLAZE = P + "blaze_rods", MUSHROOMS = P + "mooshroom_caps", SPIKES = P + "guardian_spikes", FUSE = P + "creeper_fuse";
     private static final java.util.Set<String> ON_HIDE = java.util.Set.of(WITHER, BLAZE, MUSHROOMS, SPIKES, FUSE);
 
-    static boolean is(String id) { return ON_HIDE.contains(id); }
+    static boolean is(String id) { return ON_HIDE.contains(PartTiers.baseOf(id)); }
+
+    private static String id(PartPlacement p) { return PartTiers.baseOf(p.partId()); }
 
     /** The hide at a place on the body or the head: +Y out of it, -Z ahead. {@code nth} tells the places of one part apart. */
     interface Hide { Frame at(double seg, double angle, int nth); }
@@ -38,7 +41,7 @@ final class MobPieces {
         double off = (seed & 0xFFFF) / 65536.0;
         Vec3 size = stretch.scale(LocomotionLook.size(p.scale()) * fit);
         List<Mount> held = new ArrayList<>();
-        switch (p.partId()) {
+        switch (id(p)) {
             case BLAZE -> rods(look, out, art, p, hide, middle, m, size, off, held);
             case SPIKES -> spikes(look, out, art, p, hide, m, size, off, held);
             default -> {
@@ -48,13 +51,13 @@ final class MobPieces {
                     var shape = k == 0 ? p.shape() : p.shape().mirrored();
                     Map<String, Vec3> pose = new HashMap<>();
                     held.add(new Mount(Hold.SURFACE, on, 1, 1, on.o()));
-                    if (p.partId().equals(FUSE)) {
+                    if (id(p).equals(FUSE)) {
                         Vec3 n = on.y(), up = Vec3.UP.sub(n.scale(Vec3.UP.dot(n)));
                         up = up.length() < 0.35 ? on.z().sub(n.scale(on.z().dot(n))).normalize() : up.normalize(); // flat on a back it looks up, its brow ahead
                         fuse(look, out, art, CreatureLook.turned(new Frame(on.o(), up.cross(n).normalize(), up, n), shape), m, size, off);
                         continue;
                     }
-                    if (p.partId().equals(WITHER)) {
+                    if (id(p).equals(WITHER)) {
                         double back = Math.toRadians(58) * side;
                         Vec3 y = on.y().scale(Math.cos(back)).sub(on.x().scale(Math.sin(back))), x = on.x().scale(Math.cos(back)).add(on.y().scale(Math.sin(back)));
                         f = new Frame(on.o(), x.scale(side), y, on.z());
@@ -101,6 +104,8 @@ final class MobPieces {
         look.pose(out, art, f, Map.of(), 0, 0, b -> b.name().equals("root"), size.scale(1 + 0.1 * go));
         Vec3 sac = new Vec3(size.x() * grow, size.y() * grow, size.z() * (grow + 0.3 * go));
         look.pose(out, art, f, Map.of(), 0, 0, b -> b.name().equals("sac"), sac);
+        Frame lids = new Frame(f.o().add(f.y().scale(2.6 * PX * size.y() * Math.min(1, go * 1.6))), f.x(), f.y(), f.z()); // half shut until it is roused
+        look.pose(out, art, lids, Map.of(), 0, 0, b -> b.name().equals("lids"), sac);
         double lit = go > 0.12 && blink > 0.25 ? 0.12 : -1.5; // the light lies just over the hollows, or out of sight inside the sac
         look.pose(out, art, new Frame(f.o().add(f.z().scale(lit * PX)), f.x(), f.y(), f.z()), Map.of(), 0, 0, b -> b.name().equals("light"), sac);
     }

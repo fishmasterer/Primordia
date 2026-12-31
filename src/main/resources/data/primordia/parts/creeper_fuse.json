@@ -2,21 +2,23 @@
  "model": "primordia:parts/creeper_fuse",
  "slot": "detail",
  "socket": "surface",
- "complexity": 8,
- "cost": 70,
+ "complexity": 6,
+ "cost": 45,
  "reach": 0.35,
  "stats": {
   "attack": 1,
-  "health": 1
+  "health": 2
  },
- "abilities": [
-  "primordia:intimidate"
- ],
  "unlock": {
-  "type": "none"
+  "type": "mob",
+  "mob": "minecraft:creeper"
  },
  "display": {
   "type": "primordia:flare",
   "power": 2
- }
+ },
+ "tiers": 3,
+ "abilities": [
+  "primordia:intimidate"
+ ]
 }

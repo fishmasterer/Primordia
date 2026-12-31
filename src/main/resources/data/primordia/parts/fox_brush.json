@@ -3,13 +3,15 @@
  "slot": "detail",
  "socket": "spine_end",
  "complexity": 5,
- "cost": 40,
+ "cost": 35,
  "reach": 0.7,
  "stats": {
-  "speed": 0.01
+  "speed": 0.01,
+  "jump": 0.02
  },
  "unlock": {
-  "type": "none"
+  "type": "mob",
+  "mob": "minecraft:fox"
  },
  "display": {
   "type": "primordia:dance",

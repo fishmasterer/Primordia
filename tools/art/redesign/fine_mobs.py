@@ -118,33 +118,40 @@ def guardian_spikes():
 # ------------------------------------------------------------------------------------------------ creeper
 
 def creeper_fuse():
-    """A creeper's fuse: a round blister of mottled skin that has sunk into a long sad face, dark until it is roused, when it swells and light comes up
-    behind the hollows. Drawn standing in front of the hide it is on: -Z out of it, +Y up."""
-    s = Sculpt("creeper_fuse", limb("smooth", 55)); s.bone("root"); s.bone("sac"); s.bone("light")
-
-    def eye(x, y):                                                         # it droops at its outer corner
-        x = abs(x); return 1 <= x < 5 and 1 - 0.3 * (x - 1.5) <= y < 4.6 - 0.35 * (x - 1.5)
-
-    def maw(x, y):                                                         # an arch, pulled down long at both ends
-        x = abs(x); return x < 1.6 and -3.4 <= y < -0.6 or 1.6 <= x < 4 and -6.6 <= y < -1.4 - 0.7 * (x - 1.6)
+    """A creeper's fuse: a swelling of the hide that has slumped into a long sad face. The brow, the bridge and the cheeks are folds that stand up round
+    real hollows, and heavy lids hang half over them until it is roused, when it swells, the lids lift and light comes up from inside. Drawn standing in
+    front of the hide it is on: -Z out of it, +Y up."""
+    s = Sculpt("creeper_fuse", limb("smooth", 55)); s.bone("root"); s.bone("sac"); s.bone("lids"); s.bone("light")
 
     def skin(c):
         h = hash2(fl(c.x + 20) // 2, fl(c.y + 20) // 2, fl(c.z + 20) // 2, 55); r = math.hypot(c.x, c.y) / 8
-        if h < 0.22: return (min(4, c.tone + 1.2), B)
-        if h > 0.80 and r > 0.8: return (c.tone * 0.8, A)
-        return (c.tone, B)
+        return (min(4, c.tone + (0.7 if h < 0.18 else 0)), A if h > 0.88 and r > 0.9 else B)
 
-    def front(c):
-        if c.n[2] < -0.5:
-            if eye(c.x, c.y) or maw(c.x, c.y): return ramp(DARK, 4)
-            if eye(c.x, c.y - 1) or maw(c.x, c.y - 1) or eye(abs(c.x) + 1, c.y): return (3.4, B)
-            if eye(c.x, c.y + 1) or maw(c.x, c.y + 1): return (0.5, A)
-        return skin(c)
-    for i, (w, h, z) in enumerate(((13, 14, -0.8), (16, 9, -0.74), (8, 18, -0.5))): s.box("root", (-w / 2, -h / 2 + 0.01 * i, z), (w, h, 4))
-    s.box("sac", (-6.5, -6, -1.7), (13, 12, 4), mat=skin); s.box("sac", (-5, -7.6, -1.8), (10, 15, 4), mat=skin)
-    s.box("sac", (-5.5, -6.8, -2.8), (11, 13, 4), mat=front); s.box("sac", (-3, 5.6, -2.4), (6, 2, 4), mat=skin)
-    for x in (1, -1): s.box("sac", (x * 3.2 - 2, 4, -3.5), (4, 1, 3), mat=skin, rot=(0, 0, -x * 16), pivot=(x * 3.2, 4.6, -3))           # a lid that droops
-    s.box("light", (-5.5, -6.8, -2.75), (11, 13, 1), mat=lambda c: ("lit", (255, 255, 235), 255) if c.n[2] < -0.5 and (eye(c.x, c.y) or maw(c.x, c.y)) else None)
+    def fold(c):                                                           # its underside and its foot lie in shadow
+        return (max(0, skin(c)[0] + (0.4 if c.n[1] > 0.5 else -0.7 if c.n[1] < -0.5 or c.fy == 0 else 0)), B)
+
+    def floor(c):                                                          # the hide goes down into the dark
+        if c.n[2] > -0.5: return skin(c)
+        x, y = abs(c.x), c.y
+        if 1.6 <= x < 4.4 and 1.4 <= y < 4 or x < 3.4 and -5.4 <= y < -1.8: return ramp(DARK, 4)
+        return (0.1, B)
+    for i, (w, h, z) in enumerate(((15, 15, -0.5), (18, 10, -0.44), (10, 20, -0.3))): s.box("root", (-w / 2, -h / 2 + 0.01 * i, z), (w, h, 4), mat=skin)
+    s.box("sac", (-7, -7.4, -1.3), (14, 14, 4), mat=skin); s.box("sac", (-5.4, -7, -1.9), (11, 13, 4), mat=floor)
+    for x in (1, -1):
+        k = dict(mat=fold)
+        s.box("sac", (min(x * 0.6, x * 6.8), 4, -3.7), (6, 3, 5), rot=(0, 0, -x * 13), pivot=(0, 5, 0), **k)                                 # brow, falling away outward
+        s.box("sac", (min(x * 4.8, x * 7.6), -1.6, -2.9), (3, 6, 4), rot=(0, 0, -x * 6), pivot=(x * 6, 0, 0), **k)                          # temple
+        s.box("sac", (min(x * 1.5, x * 6.5), -1.6, -3.2), (5, 2, 4), rot=(0, 0, -x * 14), pivot=(x * 1.5, 0, 0), **k)                        # cheek under the eye
+        s.box("sac", (min(x * 4, x * 7), -7.6, -2.7), (3, 6, 4), rot=(0, 0, x * 5), pivot=(x * 5, -3, 0), **k)                               # jowl
+        s.box("lids", (min(x * 1.2, x * 5.2), 2.1, -2.7), (4, 3, 2), rot=(0, 0, -x * 16), pivot=(x * 1.2, 3, 0), mat=skin)
+    s.box("sac", (-1.5, -1, -3.5), (3, 6, 5), mat=fold); s.box("sac", (-1.5, -7.8, -2.9), (3, 4, 4), mat=fold); s.box("sac", (-5, -8.6, -2.4), (10, 2, 4), mat=fold)
+    s.box("lids", (-3.8, -3.4, -2.6), (8, 2, 2), mat=skin)
+
+    def glow(c):
+        if c.n[2] > -0.5: return None
+        x, y = abs(c.x), c.y
+        return ("lit", (255, 255, 235), 255) if 1.4 <= x < 5 and 0.6 <= y < 4.4 or 1.4 <= x < 4.2 and -7 <= y < -1 or x < 1.5 and -4 <= y < -1 else None
+    s.box("light", (-5.4, -7, -1.85), (11, 13, 1), mat=glow)
     fine_part(s, "DETAIL", 0.35, 0.46, 82, True, view="side", glow=True, min_w=64)
 
 

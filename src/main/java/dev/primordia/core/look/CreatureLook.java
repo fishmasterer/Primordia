@@ -1396,7 +1396,7 @@ public final class CreatureLook {
                     middle = new Frame(spine.pointAt(p.seg()), up.cross(ahead).normalize(), up, ahead);
                 }
                 mounts.put(i, MobPieces.draw(this, out, art, p, (seg, angle, nth) -> {
-                    if (MobPieces.FUSE.equals(p.partId()) && !onHead && seg > 0.7 && Math.cos(Math.toRadians(angle)) < -0.8) { // under the front of the body it is on the breast, and looks ahead
+                    if (MobPieces.FUSE.equals(dev.primordia.core.part.PartTiers.baseOf(p.partId())) && !onHead && seg > 0.7 && Math.cos(Math.toRadians(angle)) < -0.8) { // under the front of the body it is on the breast, and looks ahead
                         Frame under = surface(spine, 0.8, 180);
                         Vec3 up = under.y().scale(-1);
                         Frame breast = new Frame(under.o().add(up.scale(3 * PX)), up.cross(under.z()).normalize(), under.z(), under.y());

@@ -2,22 +2,25 @@
  "model": "primordia:parts/phantom_wings",
  "slot": "wing",
  "socket": "side",
- "complexity": 20,
- "cost": 140,
+ "complexity": 19,
+ "cost": 135,
  "reach": 1.0,
  "stats": {
   "speed": 0.02,
-  "perception": 2,
-  "jump": 0.1
+  "perception": 1,
+  "jump": 0.08
  },
- "abilities": [
-  "primordia:glide"
- ],
  "unlock": {
-  "type": "none"
+  "type": "mob",
+  "mob": "minecraft:phantom"
  },
  "display": {
   "type": "primordia:flare",
   "power": 3
- }
+ },
+ "tiers": 3,
+ "abilities": [
+  "primordia:glide",
+  "primordia:night_eyes"
+ ]
 }

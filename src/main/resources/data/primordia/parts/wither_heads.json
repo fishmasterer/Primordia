@@ -2,21 +2,23 @@
  "model": "primordia:parts/wither_heads",
  "slot": "detail",
  "socket": "surface",
- "complexity": 14,
- "cost": 150,
+ "complexity": 16,
+ "cost": 115,
  "reach": 0.6,
  "stats": {
   "attack": 2,
   "perception": 2
  },
- "abilities": [
-  "primordia:intimidate"
- ],
  "unlock": {
-  "type": "none"
+  "type": "mob",
+  "mob": "minecraft:wither"
  },
  "display": {
   "type": "primordia:flare",
   "power": 3
- }
+ },
+ "abilities": [
+  "primordia:intimidate",
+  "primordia:soul_howl"
+ ]
 }

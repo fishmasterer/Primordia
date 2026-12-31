@@ -2,22 +2,24 @@
  "model": "primordia:parts/bee_stinger",
  "slot": "detail",
  "socket": "spine_end",
- "complexity": 8,
- "cost": 60,
+ "complexity": 7,
+ "cost": 45,
  "reach": 0.7,
  "stats": {
-  "attack": 2
+  "attack": 1,
+  "speed": 0.01
  },
- "abilities": [
-  "primordia:tail_swipe"
- ],
  "unlock": {
-  "type": "none"
+  "type": "mob",
+  "mob": "minecraft:bee"
  },
  "display": {
   "type": "primordia:dance",
   "power": 2
  },
+ "abilities": [
+  "primordia:tail_swipe"
+ ],
  "moves": [
   "primordia:tail_slam"
  ]

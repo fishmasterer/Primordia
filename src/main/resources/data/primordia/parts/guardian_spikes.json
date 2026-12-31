@@ -3,19 +3,21 @@
  "slot": "detail",
  "socket": "surface",
  "complexity": 9,
- "cost": 80,
+ "cost": 65,
  "reach": 0.5,
  "stats": {
   "defence": 3
  },
- "abilities": [
-  "primordia:thorns"
- ],
  "unlock": {
-  "type": "none"
+  "type": "mob",
+  "mob": "minecraft:guardian"
  },
  "display": {
   "type": "primordia:flare",
   "power": 2
- }
+ },
+ "tiers": 3,
+ "abilities": [
+  "primordia:thorns"
+ ]
 }
