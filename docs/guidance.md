@@ -134,11 +134,11 @@ The same rules, with what a won city brings. `CivLesson.Nation` holds what they 
 | `GOVERN` | the town holds a city it won | a building is placed there, or a hero governs it |
 | `RULER` | the nearest ruler comes because of it | the talk has ended, whatever was chosen |
 | `HOLD` | that ruler's first move on the city is announced | their flag is off the bar, or the city changed hands |
-| `ROUTE` | `HOLD` is done | a crew sold a load at a city, or emptied it at a loading post 64 blocks or more from the one that filled it, with no player along |
+| `ROUTE` | `HOLD` is done | a crew or a hero sent to trade sold goods at a city, or a crew emptied it at a loading post 64 blocks or more from the one that filled it, with no player along |
 | `SAIL` | the town has a shore or a boat (else it is passed over) | a player stepped ashore 64 blocks or more from where they went aboard |
 | `FLY` | the town has 4 cities, itself among them | a player flew 200 blocks at one go and landed |
 
-`ROUTE` is told by `Errands` (`CivLessons.carried`). The shore is the nearest water 2 deep on the town's loaded land, looked for once a minute.
+`ROUTE` is told by `Errands` and `Envoys` (`CivLessons.carried`). The shore is the nearest water 2 deep on the town's loaded land, looked for once a minute.
 
 Rivals time their first visit and first move by `CivLessons.townDone`. `HOLD` has no toast: a move against a city has messages of its own.
 
