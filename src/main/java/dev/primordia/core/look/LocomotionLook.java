@@ -97,7 +97,7 @@ final class LocomotionLook {
                 for (int k = 0; k < sides; k++) {
                     double angle = k == 0 ? p.angleDeg() : 360 - p.angleDeg();
                     pose(out, look, art, CreatureLook.turned(wingSocket(look, spine, p.seg(), angle), k == 0 ? p.shape() : p.shape().mirrored()),
-                            wingPose(span, t, moving, air, glide, cycle, k, motion == null ? 0 : motion.touchdown(), motion == null ? 0 : motion.descend(), motion == null ? Soar.NONE : motion.soar()), size(p.scale()) * PartTiers.lookScale(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), false));
+                            wingPose(span, t, moving, air, glide, cycle, k, motion == null ? 0 : motion.touchdown(), motion == null ? 0 : motion.descend(), motion == null ? Soar.NONE : motion.soar(), motion == null ? dev.primordia.core.anim.Flow.NONE : motion.flow()), size(p.scale()) * PartTiers.lookScale(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), false));
                     CreatureLook.Frame f = look.surface(spine, p.seg(), angle);
                     mounts.computeIfAbsent(i, q -> new java.util.ArrayList<>()).add(new CreatureLook.Mount(CreatureLook.Hold.SURFACE, f, k == 0 ? 1 : -1, 1, f.o()));
                 }
@@ -181,11 +181,20 @@ final class LocomotionLook {
      */
     static Map<String, Vec3> wingPose(double span, double t, double moving, double air, double glide, double cycle, int side,
                                       double touchdown, double descend, Soar soar) {
+        return wingPose(span, t, moving, air, glide, cycle, side, touchdown, descend, soar, dev.primordia.core.anim.Flow.NONE);
+    }
+
+    /** @param flow what a run, a landing and the water do to the wings: folded they bounce loose at each footfall, on a skid they row against the air */
+    static Map<String, Vec3> wingPose(double span, double t, double moving, double air, double glide, double cycle, int side,
+                                      double touchdown, double descend, Soar soar, dev.primordia.core.anim.Flow flow) {
         boolean stub = span < STUB_SPAN;
         double open = Math.min(1, air * 1.5), spread = smooth(open);
         double beat = spread * (1 - glide), hold = spread * glide, tuck = soar.tuck();
         // Folded: a slow breath, and a rustle with each step.
         double rustle = 2 * Math.sin(2 * Math.PI * 0.25 * t + side) + 3 * moving * Math.sin(2 * Math.PI * 2 * cycle);
+        double run = flow.run() * moving, beats = 2 * Math.PI * (2 - flow.gallop()) * cycle;
+        rustle += 7 * run * Math.sin(beats - 1) + 38 * flow.wing();
+        double loose = Math.max(0, Math.min(0.3, 0.05 * run * (1 + Math.sin(beats - 1.7)) + 0.35 * flow.wing()));
         Vec3 folded = stub ? new Vec3(50, -62, -14 + rustle) : new Vec3(80, -72, -4 + rustle);
 
         // Beating: each joint follows the one before it, and the wing half closes on its way up and opens to press down.
@@ -199,11 +208,17 @@ final class LocomotionLook {
         double[] rest = {0.5 + 1.2 * Math.sin(sway - 0.5) + 6 * soar.load() + soar.fore(), 1 + 1.5 * Math.sin(sway - 0.9) + 8 * soar.load() - tuck + soar.hand(),
                 2 + 1.5 * Math.sin(sway - 1.3) + 8 * soar.load() + shiver + soar.tip()};
 
+        // On a skid they are thrown up and forward to catch the air, pulled back by it, and thrown again; elbow, wrist and tips come after.
+        if (flow.skid() > 0) {
+            double row = 2 * Math.PI * 1.3 * t, w = flow.skid();
+            held = held.add(new Vec3(26 + 10 * Math.sin(row + 0.6), 20 + 18 * Math.sin(row), 24 + 20 * Math.sin(row + 0.4)).scale(w));
+            for (int j = 0; j < 3; j++) rest[j] += w * (6 + (12 + 3 * j) * Math.sin(row - 0.5 - 0.6 * j) + 2 * Math.sin(2 * Math.PI * 8 * t + j + side));
+        }
         double flare = CreatureRig.touchdownFlare(touchdown) * (1 - spread);
         // How far each joint is closed. On its way out of the fold the shoulder goes first, then the elbow, then the hand.
         double flying = beat * (stub ? 0.15 : 0.3) * rise + hold * (0.42 * tuck + 0.34 * soar.flex());
         double[] closed = new double[3];
-        for (int j = 0; j < 3; j++) closed[j] = Math.min(1, (1 - smooth(open * 1.4 - 0.2 * j)) * (1 - 0.8 * flare) + flying);
+        for (int j = 0; j < 3; j++) closed[j] = Math.min(1, (1 - smooth(open * 1.4 - 0.2 * j)) * (1 - 0.8 * flare) * (1 - loose * (1 + 0.4 * j)) + flying);
 
         // Spread in a glide the elbow and the wrist open further than they rest, so that the arm reaches out nearly straight.
         double reach = REACH * hold * (1 - tuck) * (1 - soar.flex()) * (1 - descend);

@@ -72,9 +72,9 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
      * A companion's bond: when it was fed, groomed and so on, what it wants, its favourite, its pouch, its saddlebags'
      * items (absent when it wears none) and the day it last moulted.
      */
-    public record Bond(long[] times, String want, String favourite, List<ItemStack> pouch, Optional<List<ItemStack>> bags, long moultedOn) {
+    public record Bond(long[] times, String want, String favourite, List<ItemStack> pouch, Optional<List<ItemStack>> bags, long moultedOn, String lived) {
         public Bond(long[] times, String want, String favourite, List<ItemStack> pouch) {
-            this(times, want, favourite, pouch, Optional.empty(), dev.primordia.core.remains.Moulting.NEVER);
+            this(times, want, favourite, pouch, Optional.empty(), dev.primordia.core.remains.Moulting.NEVER, "");
         }
     }
 
@@ -124,7 +124,8 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
             Codec.STRING.lenientOptionalFieldOf("favourite", "").forGetter(Bond::favourite),
             lenientList(ItemStack.CODEC).lenientOptionalFieldOf("pouch", List.of()).forGetter(Bond::pouch),
             lenientList(ItemStack.CODEC).lenientOptionalFieldOf("bags").forGetter(Bond::bags),
-            Codec.LONG.lenientOptionalFieldOf("moulted_on", dev.primordia.core.remains.Moulting.NEVER).forGetter(Bond::moultedOn)
+            Codec.LONG.lenientOptionalFieldOf("moulted_on", dev.primordia.core.remains.Moulting.NEVER).forGetter(Bond::moultedOn),
+            Codec.STRING.lenientOptionalFieldOf("lived", "").forGetter(Bond::lived)
     ).apply(i, Bond::new));
     private static final Codec<Work> WORK_CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.lenientOptionalFieldOf("job", "").forGetter(Work::job),
