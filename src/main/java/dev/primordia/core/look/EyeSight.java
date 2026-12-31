@@ -15,7 +15,8 @@ import java.util.List;
  * ({@link dev.primordia.core.civ.rival.TalkShots}). The body stands at rest. No game classes.
  */
 public final class EyeSight {
-    private record Eye(Vec3 at, double size) {}
+    /** @param front the way it faces, or null for one that sees all round */
+    private record Eye(Vec3 at, double size, Vec3 front) {}
 
     /** A box in the way, by the three directions that measure it. */
     private record Block(Vec3 at, Vec3 x, Vec3 y, Vec3 z, double hx, double hy, double hz, double reach) {
@@ -75,12 +76,17 @@ public final class EyeSight {
                 return e;
             }).add(b);
         }
+        // Where eyes have an iris, what has none is no eye: the stem of a stalk, a brow.
+        if (found.stream().anyMatch(e -> e.stream().anyMatch(EyeSight::iris))) for (List<OrientedBox> e : List.copyOf(found)) if (e.stream().noneMatch(EyeSight::iris)) {
+            found.remove(e);
+            for (OrientedBox b : e) out.blocks.add(Block.of(b));
+        }
         for (List<OrientedBox> e : found) {
             Vec3 at = Vec3.ZERO;
             for (OrientedBox b : e) at = at.add(b.center().scale(1.0 / e.size()));
             double size = 0;
             for (OrientedBox b : e) for (int i = 0; i < 8; i++) size = Math.max(size, b.corner(i).sub(at).length());
-            out.eyes.add(new Eye(at, size));
+            out.eyes.add(new Eye(at, size, e.stream().filter(EyeSight::iris).findFirst().map(OrientedBox::az).orElse(null)));
         }
         if (KinWear.SCULPTED.contains(tool)) {
             ToolHold.Held held = ToolHold.of(g, parts, rig, look, tool).now(BodyMesher.holdPoint(g, parts, rig, pose, still, 0), pose, still);
@@ -88,6 +94,9 @@ public final class EyeSight {
         }
         return out;
     }
+
+    /** Whether a piece is an iris or a pupil: they lie flat on the white of an eye (see LivingEye), and nothing else of one is that thin. */
+    public static boolean iris(OrientedBox b) { return b.skin() != null && b.paint() == OrientedBox.Paint.WHITE && b.hz() < 0.15 * Math.max(b.hx(), b.hy()); }
 
     /** How many eyes were found. */
     public int count() { return eyes.size(); }
@@ -102,7 +111,7 @@ public final class EyeSight {
         for (Eye e : eyes) {
             Vec3 way = e.at.sub(from);
             double far = way.length();
-            if (far <= e.size) continue;
+            if (far <= e.size || e.front != null && way.dot(e.front) >= 0) continue;
             Vec3 ahead = way.scale(1 / far), across = Vec3.UP.cross(ahead);
             across = across.length() < 1e-3 ? new Vec3(1, 0, 0) : across.normalize();
             Vec3 up = ahead.cross(across);

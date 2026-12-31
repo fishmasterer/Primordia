@@ -71,6 +71,9 @@ public final class TroopSeats {
                     int o = m.owners().get(k); OrientedBox x = m.boxes().get(k);
                     if (o >= 0 && parts.get(b.parts().get(o).partId()).filter(d -> d.slot().is(PartSlot.EYES)).isPresent()) eyes.add(x);
                 }
+                // Hide round an eye is no eye: a patch on the cheek, a brow. What an iris or a pupil lies on is.
+                List<OrientedBox> irises = eyes.stream().filter(dev.primordia.core.look.EyeSight::iris).toList();
+                if (!irises.isEmpty()) eyes.removeIf(x -> irises.stream().noneMatch(p -> Math.abs(p.center().sub(x.center()).dot(x.ax())) <= x.hx() && Math.abs(p.center().sub(x.center()).dot(x.ay())) <= x.hy()));
                 for (var pl : b.parts()) {
                     if (!TroopParts.is(pl.partId())) continue;
                     List<dev.primordia.core.genome.PartPlacement> rest = new ArrayList<>(b.parts()); rest.remove(pl);

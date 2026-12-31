@@ -27,7 +27,7 @@ import java.util.Set;
  *   <li>Wings have a shoulder, an elbow, a wrist, and fingers with skin between them or fans of long feathers. They fold in three along the
  *       side on the ground, beat in the air from the shoulder out to the tip, half closed on the way up, and hold out level in a glide. Small
  *       wings (under 12 px) tuck in and flutter fast instead.</li>
- *   <li>Surface fins sway (a sail with a fin_tip bone) or paddle (a fin without one), harder while swimming.</li>
+ *   <li>Surface fins sway (a sail) or paddle (any other), harder while swimming, and their rays and lengths move after them ({@link FinMotion}).</li>
  *   <li>Parts with a tail_end bone sit on the tail tip facing backwards and lag the tail's wag; a club winds up
  *       and slams on an attack, a tail fin sways a beat behind the tail.</li>
  * </ul>
@@ -86,6 +86,7 @@ final class LocomotionLook {
                 pose.put("tail_end", new Vec3(slam, lagWag - 25 * bend, 0));
                 double fanSway = (8 * Math.max(moving, wags) + 14 * swim) * calm * Math.sin(2 * Math.PI * (0.5 + 0.7 * swim) * t - 2.4);
                 pose.put("fin", new Vec3(0, fanSway, 0));
+                FinMotion.add(pose, art, t, 2 * Math.PI * (0.5 + 0.7 * swim) * t - 2.4, Math.max(moving, wags * 0.5), swim, calm);
                 if (motion != null) TroopMotion.whip(pose, art, motion.life().fight());
                 pose(out, look, art, CreatureLook.turned(tailTip, p.shape()), pose, size(p.scale()) * look.size(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), true));
                 mounts.put(i, List.of(new CreatureLook.Mount(CreatureLook.Hold.FIXED, tailTip, 1, 1, tailTip.o())));
@@ -97,14 +98,14 @@ final class LocomotionLook {
                 for (int k = 0; k < sides; k++) {
                     double angle = k == 0 ? p.angleDeg() : 360 - p.angleDeg();
                     pose(out, look, art, CreatureLook.turned(wingSocket(look, spine, p.seg(), angle), k == 0 ? p.shape() : p.shape().mirrored()),
-                            wingPose(span, t, moving, air, glide, cycle, k, motion == null ? 0 : motion.touchdown(), motion == null ? 0 : motion.descend(), motion == null ? Soar.NONE : motion.soar(), motion == null ? dev.primordia.core.anim.Flow.NONE : motion.flow()), size(p.scale()) * PartTiers.lookScale(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), false));
+                            art.geo().bone("wing_hind").isPresent() ? bladePose(t, moving, air, glide, cycle, k, motion == null ? 0 : motion.touchdown(), motion == null ? 0 : motion.descend(), motion == null ? Soar.NONE : motion.soar()) : wingPose(span, t, moving, air, glide, cycle, k, motion == null ? 0 : motion.touchdown(), motion == null ? 0 : motion.descend(), motion == null ? Soar.NONE : motion.soar(), motion == null ? dev.primordia.core.anim.Flow.NONE : motion.flow()), size(p.scale()) * PartTiers.lookScale(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), false));
                     CreatureLook.Frame f = look.surface(spine, p.seg(), angle);
                     mounts.computeIfAbsent(i, q -> new java.util.ArrayList<>()).add(new CreatureLook.Mount(CreatureLook.Hold.SURFACE, f, k == 0 ? 1 : -1, 1, f.o()));
                 }
                 CreatureLook.own(owners, out, i);
                 drawn.add(i);
             } else if (def.slot().is(PartSlot.FIN)) {
-                boolean sail = art.geo().bone("fin_tip").isPresent();
+                boolean sail = art.geo().bone("fin_tip").isPresent() || FinMotion.sail(art);
                 int sides = p.mirror() ? 2 : 1;
                 for (int k = 0; k < sides; k++) {
                     double angle = k == 0 ? p.angleDeg() : 360 - p.angleDeg();
@@ -115,10 +116,12 @@ final class LocomotionLook {
                         double lean = -30 * bend;
                         pose.put("fin", new Vec3(0, 0, amp * Math.sin(w * t) + lean));
                         pose.put("fin_tip", new Vec3(0, 0, 1.6 * amp * Math.sin(w * t - 0.9) + 0.6 * lean));
+                        FinMotion.add(pose, art, t, w * t, moving, swim, calm);
                     } else {
                         double w = 2 * Math.PI * (0.6 + 0.9 * moving + 1.6 * swim);
                         double amp = 8 * calm + 8 * moving + 22 * swim;
                         pose.put("fin", new Vec3(amp * Math.sin(w * t + k * Math.PI * swim), 0, 6 * Math.sin(w * t - 0.8)));
+                        FinMotion.add(pose, art, t, w * t + k * Math.PI * swim, moving, swim, calm);
                     }
                     pose(out, look, art, CreatureLook.turned(look.surface(spine, p.seg(), angle), k == 0 ? p.shape() : p.shape().mirrored()),
                             pose, size(p.scale()) * PartTiers.lookScale(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), false));
@@ -167,7 +170,7 @@ final class LocomotionLook {
     /** The elbow closes forward, the wrist back over it, and the fingers and feathers come together along the hand. The shoulder swings the whole wing back. */
     private static final Joint[] JOINTS = {new Joint("wing_fore", 130, 0, 1, 0), new Joint("wing_hand", -121, 1, 1, 0),
             new Joint("wing_tip", 16, 2, 1, 0), new Joint("wing_finger_2", 42, 2, 0, 4), new Joint("wing_finger_3", 66, 2, 0, 8),
-            new Joint("wing_tuft", 78, 2, 0, 0), new Joint("wing_fan_1", -47, 2, 0, 0), new Joint("wing_fan_2", -51, 2, 0, 0),
+            new Joint("wing_rib", 44, 1, 0, 3), new Joint("wing_tuft", 78, 2, 0, 0), new Joint("wing_fan_1", -47, 2, 0, 0), new Joint("wing_fan_2", -51, 2, 0, 0),
             new Joint("wing_quill_1", 58, 2, 0.2, 0), new Joint("wing_quill_2", 47, 2, 0.4, 0), new Joint("wing_quill_3", 35, 2, 0.6, 0),
             new Joint("wing_quill_4", 22, 2, 0.8, 0), new Joint("wing_quill_5", 8, 2, 1, 0)};
 
@@ -234,6 +237,29 @@ final class LocomotionLook {
         }
         return pose;
     }
+
+    /**
+     * An insect's two pairs of blades, which have no joint past the shoulder. On the ground they lie back over the body, one pair on the other,
+     * and quiver now and then. In the air they whirr, the hind pair half a beat behind the front one, and in a glide they are held out and tremble.
+     */
+    static Map<String, Vec3> bladePose(double t, double moving, double air, double glide, double cycle, int side, double touchdown, double descend, Soar soar) {
+        double spread = smooth(Math.min(1, air * 1.5)), flare = CreatureRig.touchdownFlare(touchdown) * (1 - spread);
+        double itch = Math.max(0, Math.sin(2 * Math.PI * 0.13 * t) - 0.86) / 0.14; // a short shiver every eight seconds
+        double quiver = 3 * itch * Math.sin(2 * Math.PI * 8 * t + side) + 2 * moving * Math.sin(4 * Math.PI * cycle);
+        double whirr = 2 * Math.PI * BLADE_BEATS * t, shake = 1.5 * Math.sin(2 * Math.PI * 5 * t + side);
+        Map<String, Vec3> pose = new HashMap<>();
+        for (int i = 0; i < 2; i++) {
+            double ph = whirr - Math.PI * i, back = i == 0 ? 1 : -1;
+            Vec3 lying = new Vec3(0, i == 0 ? -94 : -74, 16 - 5 * i + quiver);
+            Vec3 beating = new Vec3(14 * Math.cos(ph), 5 * back * Math.cos(ph), 10 + 34 * Math.sin(ph));
+            Vec3 held = new Vec3(14 * descend, 4 * back - 22 * soar.tuck(), 7 + 3 * i + shake + 5 * soar.load() + soar.arm() + 14 * descend);
+            pose.put(i == 0 ? "wing_arm" : "wing_hind", lying.scale(1 - spread).add(beating.scale(spread * (1 - glide))).add(held.scale(spread * glide)).add(new Vec3(-10, 50, 34).scale(flare)));
+        }
+        return pose;
+    }
+
+    /** Beats a second of an insect's blades. */
+    static final double BLADE_BEATS = 8;
 
     // ------------------------------------------------------------------------------------- bone posing
 
