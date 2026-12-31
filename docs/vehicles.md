@@ -226,12 +226,13 @@ heights are read from the part's own boxes, so a new seat in a datapack needs no
 - **A step is a block.** Whatever goes on wheels, tracks or legs drives up one block (`VehicleEntity.CLIMBS`), as a horse does, whoever drives. A fence or a wall of two still stops
   it. Before, wheels went up 0.6 of a block and stood still at the first step in natural land.
 - **Its body rides on its wheels** (`Suspension`). Each wheel, leg or track of the design feels for the ground under it. The body lies on the plane nearest to them all, and each
-  wheel goes up or down by itself to stay on the ground. So it is right for any design. The height is sprung in the world (`Handling.Body.ride`), so a step of
+  wheel goes up or down by itself to stay on the ground. Where one is up as far as it goes, the body is lifted (`Suspension.sunk`), so none is in the ground. So it is right for any design. The height is sprung in the world (`Handling.Body.ride`), so a step of
   a block is a rise and not a jump, for the riders and the camera too.
 - **Speed.** Wheels are slower uphill and a little faster downhill (`Suspension.pull`); legs go the same. A driver who lets go rolls on for a moment. Scraping along a wall or a tree
   costs little; running straight into one stops it.
 - Only the look tips. The box that moves is level, `getY` is where it stands, and the server knows nothing of the lean. Someone walking its decks finds them level, and
   "Ship leans" off keeps the driver's view level.
+- What stands on a low body has a dark base under it (`ShipMesh.necks`), or the sky would show between the two as soon as the vehicle tips.
 
 `./gradlew drivePreview` draws a recorded drive (`DrivePreview`). The game tests `aCartDrivesOverRoughGround` and `aCoachDrivesOverRoughGround` drive one.
 
@@ -294,7 +295,7 @@ no block physics. The box a vehicle moves as always stays level: how its body li
 - **The helm** (`helm`, `bite`) goes over a little at a time, slower on a heavy vehicle, and a vehicle turns best at speed.
   Standing still it has a quarter to a third of its turn, a balloon more, and one on legs all of it. The pilot's own game
   turns it; the server hears its heading from there.
-- **Roads** (the tag `vehicle_roads`) add 2 to what wheels and tracks do (`VehicleRules.ROAD_BONUS`) and rough ground takes its share of the rest. Crates hold a
+- **Roads** (the tag `vehicle_roads`) add 2 to what wheels and tracks do (`VehicleRules.ROAD_BONUS`) and rough ground takes its share of the rest: a quarter at most (`VehicleTuning.OFF_ROAD`), less for a part that is good on it. Crates hold a
   land vehicle to 10 on a road and 6 off one before that share, boats and what flies to 6. Legs take no notice of a road.
 - **Sails** (`Handling.Sails`) have 4 settings that stay put. Forward and back set one more or one less, and one again every 8
   ticks held; jump furls or raises them all. Furled, forward rows: 75% of its speed with oars or an engine, 35% without. The

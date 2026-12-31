@@ -196,6 +196,16 @@ public final class Handling {
             at[2] = Math.clamp(high + lifts - foot, -OFF, OFF);
         }
 
+        /** The most it is put up in one tick beyond its springs, in blocks: a wheel that hits a high step is in it for a tick, which is less to see than a jolt. */
+        private static final double SHOVE = 0.25;
+
+        /** Up by this much more, where a wheel would be in the ground. */
+        public void lift(double by) {
+            if (by <= 0) return;
+            at[2] += Math.min(by, SHOVE);
+            lifts = Math.max(lifts, 0);
+        }
+
         private double lifts;
 
         public Lie at(double partial) {

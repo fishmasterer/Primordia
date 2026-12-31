@@ -337,6 +337,16 @@ public final class VehicleTests {
                     && Suspension.lie(wheels, Suspension.stands((x, z, from) -> -0.4 * z, wheels, 1.5)).nose() < -5);
             check("it leans away from the higher side", Suspension.lie(wheels, Suspension.stands((x, z, from) -> 0.3 * x, wheels, 1.5)).lean() > 3);
         }
+        // Every shape of ground two blocks deep, however the body lies on it by then: no wheel is ever left in the ground.
+        var coach = Suspension.wheels(VehicleDesign.framed(VehicleStarter.CREW_WAGON.layout(VehicleLooks.DEFAULT)));
+        boolean clear = true;
+        for (int k = 0; k < 625; k++) for (Handling.Lie lie : List.of(Handling.Lie.LEVEL, new Handling.Lie(-24, 12, -0.4), new Handling.Lie(20, -15, 0.3))) {
+            double[] high = {k % 5 - 2, k / 5 % 5 - 2, k / 25 % 5 - 2, k / 125 - 2};
+            var up = new Handling.Lie(lie.nose(), lie.lean(), lie.rise() + Suspension.sunk(coach, high, lie, 1));
+            double[] by = Suspension.travel(coach, high, up, 1);
+            for (int i = 0; i < 4; i++) clear &= Handling.tipped(up, 1, coach.get(i).x(), 0, coach.get(i).z())[1] + by[i] > high[i] - 1e-6;
+        }
+        check("no wheel is in the ground", clear && Suspension.sunk(coach, new double[4], Handling.Lie.LEVEL, 1) == 0);
         Suspension.Ground wall = (x, z, from) -> z > 1.5 ? Suspension.Ground.WALL : 0, hole = (x, z, from) -> z > 1.5 ? Suspension.Ground.HOLE : 0;
         check("a wall is no ground, and a wheel over a hole hangs", Suspension.under(wall, 0, 4) == 0 && Suspension.under(hole, 0, 4) == -Suspension.HANGS);
         check("uphill is slower, downhill faster", Suspension.pull(1) == Suspension.UPHILL && Suspension.pull(-1) == Suspension.DOWNHILL && Suspension.pull(0) == 1);
@@ -367,7 +377,7 @@ public final class VehicleTests {
         check("plating: +20 and +40 hull, -1 speed each; the ram adds 10", plated.hull() == 40 + 20 + 40 + 10 && plated.speed() == 4);
         check("never slower than 1", VehicleRules.stats(d(WAGON, LEGS, IRON_PLATING, IRON_PLATING, IRON_PLATING, IRON_PLATING)
                 .withParts(List.of(LEGS, IRON_PLATING, IRON_PLATING, IRON_PLATING))).speed() >= VehicleRules.MIN_SPEED * VehicleRules.LEGS_FACTOR);
-        check("legs: three-quarter speed and a 1-block step", VehicleRules.stats(d(CART, LEGS)).speed() == 4.5 && VehicleRules.stats(d(CART, LEGS)).stepHeight() == 1.0
+        check("legs: nine tenths of the speed and a 1-block step", Math.abs(VehicleRules.stats(d(CART, LEGS)).speed() - 5.4) < 1e-9 && VehicleRules.stats(d(CART, LEGS)).stepHeight() == 1.0
                 && VehicleRules.stats(d(CART, WHEELS)).stepHeight() < 1);
         check("heavy chassis need a pull unless engined", wagon.needsPull() && !VehicleRules.stats(d(WAGON, WHEELS, SPRING_ENGINE)).needsPull()
                 && !cart.needsPull());
@@ -384,14 +394,14 @@ public final class VehicleTests {
     static void ground() {
         suspension();
         var cart = d(CART, WHEELS);
-        check("wheels: 2 more on roads, half off them", VehicleRules.speedOn(cart, Ground.ROAD) == 8 && VehicleRules.speedOn(cart, Ground.ROUGH) == 3);
+        check("wheels: 2 more on roads, seven eighths off them", VehicleRules.speedOn(cart, Ground.ROAD) == 8 && VehicleRules.speedOn(cart, Ground.ROUGH) == 5.25);
         check("legs ignore the ground", VehicleRules.speedOn(d(CART, LEGS), Ground.ROUGH) == VehicleRules.speedOn(d(CART, LEGS), Ground.ROAD));
         check("a sail helps at sea, not in rivers", VehicleRules.speedOn(d(SKIFF, SAIL), Ground.OPEN_SEA) == 10 && VehicleRules.speedOn(d(SKIFF, SAIL), Ground.RIVER) == 8);
         check("oars are steady on any water", VehicleRules.speedOn(d(SKIFF, OARS), Ground.OPEN_SEA) == VehicleRules.speedOn(d(SKIFF, OARS), Ground.RIVER));
         check("a beached boat crawls, a cart wades", VehicleRules.speedOn(d(SKIFF, OARS), Ground.ROUGH) < 1 && VehicleRules.speedOn(cart, Ground.RIVER) == 1.5);
         check("no vehicle on a road is as fast as a horse", VehicleRules.speedOn(cart, Ground.ROAD) <= VehicleRules.CARGO_ROAD_CAP);
         var hauler = VehicleDesign.of("x", CART, List.of(WHEELS, CARGO_CRATE), VehicleLooks.DEFAULT);
-        check("crates cost nothing on a road and hold it to half of 6 off one", VehicleRules.speedOn(hauler, Ground.ROAD) == 8 && VehicleRules.speedOn(hauler, Ground.ROUGH) == 3);
+        check("crates cost nothing on a road and hold it to 6 off one before the ground takes its share", VehicleRules.speedOn(hauler, Ground.ROAD) == 8 && VehicleRules.speedOn(hauler, Ground.ROUGH) == 5.25);
     }
 
     static void looksChangeNoStat() {

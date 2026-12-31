@@ -31,8 +31,8 @@ public final class Suspension {
 
     /** The most a body tips its nose and its side on land, in degrees. */
     public static final double NOSE = 26, LEAN = 16;
-    /** How far a wheel goes up or down from where it is on the level, and how far one over a hole hangs, in blocks. */
-    public static final double TRAVEL = 0.6, HANGS = 0.4;
+    /** How far a wheel goes down and up from where it is on the level, and how far one over a hole hangs, in blocks. */
+    public static final double TRAVEL = 0.6, UP = 0.9, HANGS = 0.4;
     /** How far a body sinks between its wheels at most: its foot stands on the highest ground under its middle, which would go through its floor. */
     private static final double CLEARS = 0.4;
     /** How much a body with its wheels close together holds itself level, in square blocks. */
@@ -119,9 +119,16 @@ public final class Suspension {
                 sum += high[j] - Handling.tipped(lie, middle, wheels.get(j).x(), 0, wheels.get(j).z())[1];
                 n++;
             }
-            out[i] = Math.clamp(sum / n, -TRAVEL, TRAVEL);
+            out[i] = Math.clamp(sum / n, -TRAVEL, UP);
         }
         return out;
+    }
+
+    /** How much higher a body must be that lies like this, so that no wheel is in the ground though it is up as far as it goes. */
+    public static double sunk(List<Wheel> wheels, double[] high, Handling.Lie lie, double middle) {
+        double most = 0;
+        for (int i = 0; i < wheels.size(); i++) most = Math.max(most, high[i] - Handling.tipped(lie, middle, wheels.get(i).x(), 0, wheels.get(i).z())[1] - UP);
+        return most;
     }
 
     /** What is left of a wheel's speed on the steepest way up, a block for a block, and what one gains on the way down. Legs go the same. */

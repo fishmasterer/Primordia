@@ -60,6 +60,7 @@ public final class DrivePreview {
             if (rides) {
                 double[] high = Suspension.stands(ground(now), wheels, size);
                 body.ride(Suspension.lie(wheels, high), was[1], now[1]);
+                body.lift(Suspension.sunk(wheels, high, body.at(1), middle));
                 lifts = Suspension.travel(wheels, high, body.at(1), middle);
             }
             rig.tell(ShipAnim.On.SPEED, (now[2] - was[2]) * 20 / 6.6);

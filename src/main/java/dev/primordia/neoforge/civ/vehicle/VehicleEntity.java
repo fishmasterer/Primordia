@@ -1393,6 +1393,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
             high = Suspension.stands(this::groundAt, wheels, size);
         Handling.Lie to = Suspension.lie(wheels, high);
         body.ride(level ? new Handling.Lie(0, 0, to.rise()) : to, yo, getY());
+        body.lift(Suspension.sunk(wheels, high, body.at(1), middle()));
         liftsWas = lifts;
         lifts = Suspension.travel(wheels, high, body.at(1), middle());
     }
