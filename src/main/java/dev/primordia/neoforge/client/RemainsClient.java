@@ -75,6 +75,11 @@ public final class RemainsClient {
         }
 
         @Override
+        public boolean shouldRender(RemainsEntity e, net.minecraft.client.renderer.culling.Frustum view, double x, double y, double z) {
+            return !dev.primordia.neoforge.client.moment.GrantMoment.leavesOut(e) && super.shouldRender(e, view, x, y, z);
+        }
+
+        @Override
         public void render(RemainsEntity e, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
             super.render(e, yaw, partialTick, pose, buffers, light);
             Genome g = e.genome().orElse(null);

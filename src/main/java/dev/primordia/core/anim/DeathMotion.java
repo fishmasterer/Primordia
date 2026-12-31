@@ -311,11 +311,11 @@ public final class DeathMotion {
                 beat(20, SINK, 0.12, HEAD, 0.1, KEEL, -6, ARMS, 0.5),
                 beat(34, SINK, 0.14, LEAN, 0.06, REACH, 0.16, HEAD, -0.2, JAW, 0.4, ARMS, 1.6, WIDE, 0.6, ELBOW, -0.3),
                 beat(42, SINK, 0.16, LEAN, 0.04, REACH, 0.18, HEAD, -0.15, JAW, 0.3, ARMS, 1.5, WIDE, 0.7, ELBOW, -0.3, KEEL, 3),
-                beat(56, SINK, 0.5, REACH, -0.1, HEAD, 0.4, ARMS, 1.3, WIDE, -0.4, ELBOW, 0.7, KEEL, 12, FEET, 0.3),
-                beat(59, SINK, 0.46, REACH, -0.1, HEAD, 0.4, ARMS, 1.3, WIDE, -0.45, ELBOW, 0.7, KEEL, 8),
-                beat(68, SINK, 0.52, REACH, -0.12, HEAD, 0.5, ARMS, 1.3, WIDE, -0.55, ELBOW, 0.75, KEEL, 10),
-                beat(80, SINK, 0.52, REACH, -0.12, HEAD, 0.5, ARMS, 1.3, WIDE, -0.55, ELBOW, 0.75, KEEL, 17),
-                beat(84, SINK, 0.52, REACH, -0.12, HEAD, 0.5, ARMS, 1.3, WIDE, -0.55, ELBOW, 0.75, KEEL, 15))));
+                beat(56, HOP, -0.7, SINK, 0.5, REACH, -0.1, HEAD, 0.4, ARMS, 1.3, WIDE, -0.4, ELBOW, 0.7, KEEL, 12, FEET, 0.3),
+                beat(59, HOP, -0.65, SINK, 0.46, REACH, -0.1, HEAD, 0.4, ARMS, 1.3, WIDE, -0.45, ELBOW, 0.7, KEEL, 8),
+                beat(68, HOP, -0.7, SINK, 0.52, REACH, -0.12, HEAD, 0.5, ARMS, 1.3, WIDE, -0.55, ELBOW, 0.75, KEEL, 10),
+                beat(80, HOP, -0.7, SINK, 0.52, REACH, -0.12, HEAD, 0.5, ARMS, 1.3, WIDE, -0.55, ELBOW, 0.75, KEEL, 17),
+                beat(84, HOP, -0.7, SINK, 0.52, REACH, -0.12, HEAD, 0.5, ARMS, 1.3, WIDE, -0.55, ELBOW, 0.75, KEEL, 15))));
         // Its slates come off it one at a time. It looks at them, curls up as it always has, and this time does not uncurl.
         OWN.put("scree", new Death(108, 66, 82, clip(ALIVE,
                 beat(4, LEAN, 0.12, REACH, -0.1, HEAD, -0.25, JAW, 0.6, FLARE, 0.8),
