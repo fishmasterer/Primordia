@@ -95,6 +95,7 @@ public final class MoodGameTests {
         Moods.tick(server, town);
         List<CreatureEntity> out = kin.stream().filter(c -> Moods.square(town.id(), c.getUUID()).isPresent()).toList();
         helper.assertTrue(out.size() == 2, "Two of four stand in the square: " + out.size());
+        helper.assertTrue(Moods.showing(server, town.id()) == dev.primordia.core.moment.SquareShow.Kind.PROTEST, "With signs round the Hall");
         helper.succeedWhen(() -> {
             level.setDayTime(day + 7_000);
             for (CreatureEntity c : out) {
@@ -106,6 +107,7 @@ public final class MoodGameTests {
             helper.assertTrue(!Moods.promise(stranger, town) && data.mood(town.id()).promise().isEmpty(), "A player of no part in the town can't promise for it");
             helper.assertTrue(!Moods.party(stranger, town), "Nor throw its party");
             helper.assertTrue(Moods.promise(p, town), "The leader promises food");
+            helper.assertTrue(Moods.showing(server, town.id()) == dev.primordia.core.moment.SquareShow.Kind.NONE, "The signs come down");
             for (CreatureEntity c : out)
                 helper.assertTrue(DayRoutine.Doing.PROTEST != dev.primordia.neoforge.tribe.TribeDay.doing(c, TribeSavedData.get(server).get(tribe.id()).orElseThrow()), "They go home");
             level.setDayTime(was);
@@ -137,6 +139,7 @@ public final class MoodGameTests {
         Money.earn(p, 5_000, dev.primordia.core.money.MoneyRules.DEBUG);
         int money = Money.balance(p);
         helper.assertTrue(Moods.party(p, town), "A party is thrown");
+        helper.assertTrue(Moods.showing(server, town.id()) == dev.primordia.core.moment.SquareShow.Kind.PARTY, "With lanterns over the square");
         helper.assertTrue(TribeSavedData.get(server).get(tribe.id()).orElseThrow().food() == food - MoodValue.PARTY_FOOD.whole()
                 && Money.balance(p) == money - MoodValue.PARTY_CREDITS.whole(), "It costs food and money");
         helper.assertTrue(TownChests.room(server, town.id(), Resource.WEALTH) == 2 * usual, "Twice the wealth on a party's day");

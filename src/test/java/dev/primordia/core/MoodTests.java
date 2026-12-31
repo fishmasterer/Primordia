@@ -360,7 +360,8 @@ public final class MoodTests {
         JsonParser.parseString(Files.readString(Path.of("src/main/resources/data/primordia/civ_tuning.json"))).getAsJsonObject()
                 .getAsJsonObject("income").entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
         List<String> problems = new ArrayList<>();
-        check("the usual income is the file's", IncomeTuning.read(section, problems).equals(IncomeTuning.USUAL) && problems.isEmpty() && section.size() == 11);
+        check("the usual income is the file's", IncomeTuning.read(section, problems).equals(IncomeTuning.USUAL) && problems.isEmpty() && section.size() == 13);
+        check("a beaten raid pays a tenth of a dawn, 100 at least", dev.primordia.core.civ.TownIncome.raidBeaten(0) == 100 && dev.primordia.core.civ.TownIncome.raidBeaten(6200) == 620);
         IncomeTuning bad = IncomeTuning.read(Map.of("gold", 3.0, "start", Double.NaN, "crate", -5.0), problems);
         check("an unknown name is reported, a number that is none left out, and none is below 0", problems.size() == 1 && bad.start() == 1000 && bad.crate() == 0);
 

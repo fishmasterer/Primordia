@@ -1391,6 +1391,7 @@ public final class SaveFormats {
      * From v4 a design is an entry with an id and who saved it, players have garages of their own, a vehicle knows the
      * design it was built from, and lost vehicles are remembered.
      * From v5 a wreck holds its cargo here ({@code Wrecks}) in place of things on the ground, and a lost vehicle's plate counts more.
+     * From v7 each vehicle, and each being built, says whether it goes on land, on water or in the air ({@code Domain}), as each has a limit of its own.
      */
     public static final Migrations<CompoundTag> VEHICLES = Versioned.nbt("vehicles")
             .step(0, Versioned.introduced())
@@ -1399,6 +1400,7 @@ public final class SaveFormats {
             .step(3, SaveFormats::bookToShelf)
             .step(4, t -> t) // nothing lay about before
             .step(5, t -> t) // nobody had vehicles of their own
+            .step(6, t -> t) // what each goes on is taken from its design as the file is read, and seen again when it loads
             .build();
 
     /** vehicles v3 -> v4: each line of a town's book is a design on its shelf, in order, and a vehicle is matched to one by name until it loads and shows its own. */

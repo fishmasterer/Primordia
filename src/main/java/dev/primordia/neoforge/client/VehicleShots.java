@@ -1,5 +1,9 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.civ.rival.HeldKind;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.client.moment.CityMoment;
 import com.mojang.logging.LogUtils;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.TownBuilding;
@@ -70,7 +74,11 @@ final class VehicleShots {
         }
 
         void await(BooleanSupplier until) {
-            steps.add(new Step(1, null, () -> { }, null, until));
+            await(until, MOST_WAIT);
+        }
+
+        void await(BooleanSupplier until, int most) {
+            steps.add(new Step(1, null, () -> { }, null, () -> until.getAsBoolean() || waited >= most));
         }
 
         /** One client tick. Returns whether it is over. */
@@ -569,6 +577,50 @@ final class VehicleShots {
         }
     }
 
+    /** The city won in each of the three ways, lost, and won with others at once, a picture at each beat of it (docs/city-moments.md). */
+    private static void won(Minecraft mc, Scene s) {
+        record Way(HeldKind kind, String name, double... at) {}
+        s.step(5, null, () -> {
+            mc.setScreen(null);
+            CityMoment.forShotsWhole = true;
+        });
+        for (Way w : List.of(new Way(HeldKind.OCCUPIED, "force", 0.9, 3.2, 5.3, 7), new Way(HeldKind.KINDRED, "influence", 1.5, 2.9, 4.4, 6.3), new Way(HeldKind.PARTNER, "trade", 1.6, 2.65, 5.3, 7))) {
+            s.step(100, null, () -> server(mc, p -> {
+                free(p);
+                from(p, 3, 1, 9, 0, 2, 0);
+            }));
+            s.step(1, null, () -> server(mc, p -> LOG.info("Shots: won by {}: {}", w.name, RivalCities.join(p.server, rival(p).id(), Towns.ledBy(p).orElseThrow().id(), w.kind, 80))));
+            for (int i = 0; i < w.at.length; i++) {
+                double at = w.at[i];
+                s.await(() -> CityMoment.playing() >= at, 600);
+                s.step(1, "won-" + w.name + "-" + (i + 1), () -> { });
+            }
+            s.await(() -> !CityMoment.on(), 600);
+            s.step(30, "won-" + w.name + "-after", () -> { });
+        }
+        s.step(40, null, () -> server(mc, p -> from(p, 4, 1, 14, 0, 4, 0)));
+        s.step(1, null, () -> server(mc, p -> RivalCities.leave(p.server, rival(p).id(), Towns.ledBy(p).orElseThrow().id(), 0, "shots", rival(p).id(), Bar.FORCE)));
+        for (int i = 1; i <= 4; i++) s.step(i == 1 ? 12 : 25, "lost-" + i, () -> { });
+        // Two at once, from outside both: the light goes out over the land, and one card says it.
+        s.step(140, null, () -> server(mc, p -> {
+            free(p);
+            from(p, 0, 30, -RING - 90, 0, 2, 0);
+        }));
+        s.step(30, "won-several", () -> server(mc, p -> {
+            var town = Towns.ledBy(p).orElseThrow().id();
+            for (int i = 0; i < 2; i++) CivShotsWorld.city(p, i).ifPresent(c -> LOG.info("Shots: won with others: {}", RivalCities.join(p.server, c.id(), town, HeldKind.KINDRED, 80)));
+        }));
+        s.step(100, null, () -> server(mc, p -> {
+            free(p);
+            CityMoment.forShotsWhole = false;
+        }));
+    }
+
+    /** The first two cities answer to nobody again. */
+    private static void free(ServerPlayer p) {
+        for (int i = 0; i < 2; i++) CivShotsWorld.city(p, i).ifPresent(c -> RivalCities.leave(p.server, c.id(), Towns.ledBy(p).orElseThrow().id(), 0, "shots"));
+    }
+
     private static Scene cityScene(Minecraft mc) {
         Scene s = new Scene();
         s.step(60, null, () -> {
@@ -643,6 +695,7 @@ final class VehicleShots {
             Sieges.forTestsForget(p.server, rival(p).id());
             p.server.setDifficulty(Difficulty.PEACEFUL, true);
         }));
+        won(mc, s);
         return s;
     }
 }

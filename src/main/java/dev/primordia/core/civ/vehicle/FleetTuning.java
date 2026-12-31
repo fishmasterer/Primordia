@@ -6,13 +6,13 @@ import java.util.Map;
 
 /**
  * How many vehicles a town may have and how they preach, from the {@code vehicles} section of
- * {@code data/primordia/civ_tuning.json}. Spore's own: the vehicles a city and a hall, the strength, and what each more vehicle adds.
- * The rest are ours.
+ * {@code data/primordia/civ_tuning.json}. From Spore's code: the vehicles a city, that harvesters are counted apart, the strength, and what each more
+ * vehicle adds. From a wiki on Spore: the vehicles a hall. The rest are ours.
  *
- * @param perCity       vehicles for each city a town holds, its own counted
- * @param perHall       and for each city's hall
- * @param perHouse      and for each finished house in them; Spore's is 3
- * @param most          the most a town may have, however many cities; Spore has none
+ * @param perCity       vehicles of each kind (land, sea, air) for each city a town holds, its own counted; Spore's
+ * @param perHall       and for each city's hall; a wiki's
+ * @param perHouse      and for each finished house in them; ours, where a wiki has 3 for Spore
+ * @param most          the most a town may have of the three kinds together, however many cities; ours
  * @param harvesters    vehicles that harvest for each, counted apart
  * @param cheaper       the share off a vehicle's cost when a held city is best at its purpose
  * @param strength      citizens one vehicle with the least fitting wins over in a minute with someone playing
@@ -49,7 +49,7 @@ public record FleetTuning(int perCity, int perHall, int perHouse, int most, int 
     public record Sets(double unattended, double citizens, double less, double least, int duelFrom, double duelLoss, double angryFail, double angryMinute, double angryPass,
                        double fail, double pass, int shows, int warns) {}
 
-    public static final FleetTuning USUAL = new FleetTuning(1, 5, 1, 24, 2, 0.25, 0.15, 0.15, 0.5, 10, 0.06, 0.05, 24, 35, 60,
+    public static final FleetTuning USUAL = new FleetTuning(1, 5, 1, 36, 2, 0.25, 0.15, 0.15, 0.5, 10, 0.06, 0.05, 24, 35, 60,
             new Sets(0.5, 0.75, 0.25, 0.25, 50, 0.5, 25, 10, 10, 10, 10, 50, 75), 300);
     private static volatile FleetTuning now = USUAL;
 

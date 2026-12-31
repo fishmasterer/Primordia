@@ -3608,6 +3608,16 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.war.TownRaids.start(server, town, city).isEmpty(), "No raiders come with nobody home");
         helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == 3200, "The unguarded town loses a fifth again: " + dev.primordia.neoforge.money.Money.fund(server, town.id()));
 
+        // A raid beaten with a member striking a raider pays; the first one, which nobody of the town fought, paid nothing.
+        p.moveTo(h.getX() + 0.5, h.getY(), h.getZ() + 0.5);
+        dev.primordia.neoforge.civ.war.TownRaids.start(server, town, city).orElseThrow();
+        var last = dev.primordia.neoforge.civ.war.TownRaids.forTestsRaiders(town.id());
+        last.get(0).hurt(helper.getLevel().damageSources().playerAttack(p), 1);
+        for (var r : last) r.kill();
+        int pays = dev.primordia.core.civ.TownIncome.raidBeaten(dev.primordia.neoforge.civ.TownSheets.beforeWages(server, town));
+        dev.primordia.neoforge.civ.war.TownRaids.forTestsStep(server, town.id(), true);
+        helper.assertTrue(pays >= 100 && dev.primordia.neoforge.money.Money.fund(server, town.id()) == 3200 + pays, "It pays a tenth of a dawn, 100 at least: " + pays + ", fund " + dev.primordia.neoforge.money.Money.fund(server, town.id()));
+
         // A town's tribe no longer gets the old Totem raids.
         helper.assertTrue(dev.primordia.neoforge.tribe.RivalRaids.raidOn(tribe.id()).isEmpty(), "No tribe raid");
         cleanUp(helper, tribe);
