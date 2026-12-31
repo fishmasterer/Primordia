@@ -1114,7 +1114,7 @@ public class AtlasScreen extends Screen implements Slides {
         if (walking()) {
             Bar b = WALK.get(walk);
             f.say(Component.literal(b.displayName), EDGE, y, GOLD, 0);
-            line(f, Tidepool.tr(key(b) + ".walk"), EDGE, y + 13, w - 2 * EDGE, WHITE, List.of());
+            line(f, Tidepool.tr((b == Bar.SWAY ? key(b, place.doors().orElseThrow().way(b)) : key(b)) + ".walk"), EDGE, y + 13, w - 2 * EDGE, WHITE, List.of());
             return;
         }
         if (!c.held().isEmpty()) {

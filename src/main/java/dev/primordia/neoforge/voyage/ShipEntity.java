@@ -706,6 +706,17 @@ public class ShipEntity extends LivingEntity implements Decked {
         entityData.set(DATA_DOCKED, other);
     }
 
+    /** A docked ship is moved by the server alone, also for its pilot: it may be on its way in. */
+    @Override
+    public boolean isControlledByLocalInstance() {
+        return !(level().isClientSide && docked() != 0) && super.isControlledByLocalInstance();
+    }
+
+    /** Where another ship's collar joins it in the world: its own collar, or its bay door if it has none. */
+    public java.util.Optional<Vec3[]> joint() {
+        return collar().or(() -> opening(ModuleKind.BAY_DOOR));
+    }
+
     /** Where its docking collar opens in the world, and a point farther out from it, if it has one. */
     public java.util.Optional<Vec3[]> collar() {
         return opening(ModuleKind.COLLAR);
@@ -1248,7 +1259,7 @@ public class ShipEntity extends LivingEntity implements Decked {
      * with what it saved: the move is refused and the ship stays where it was. What the game moves itself is never charged.
      */
     public boolean spend(double went) {
-        if (docked() != 0) return true;
+        if (docked() != 0) return false; // only the game moves a docked ship
         if (went > mayGo + 0.05) return false;
         mayGo -= went;
         return true;

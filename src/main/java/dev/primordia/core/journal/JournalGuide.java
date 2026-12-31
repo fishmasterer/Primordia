@@ -997,6 +997,13 @@ public final class JournalGuide {
                     "DNA trains your colonists, at the Outpost block. The first training makes them 15% stronger, and they fight when a blight comes. The second makes it 30%, and they guard a colony nobody comes to as well as one more Watchtower.",
                     "A building you raise by hand on a free plot counts here too, as at home, and your town's own designs can be built. One of your heroes can govern the colony, chosen under its plots at the Outpost block: their Providing brings more spice.",
                     "The Outpost block's Cargo tab sends goods to another colony or home each dawn. Barrels within 8 blocks of the Outpost send, chests there receive.")),
+            new Page("colony_soldiers", "Soldiers at a colony", List.of(
+                    "Your garrison's soldiers can guard a colony. Use its Outpost block, open Soldiers and send some from home: up to 12 to one colony. They set out at once and are there at the next dawn. Whoever may lead your troops sends them.",
+                    "While they are away they aren't in your garrison, so your town is weaker by as many. Send them home the same way: they are back at the next dawn. If a colony is gone, its soldiers are in your garrison again.",
+                    "They eat 3 food each a dawn. Each filled row of life on the planet grows 6. Use food on the Outpost block to fill its store of 64, or 256 with a Granary. If there is still too little, 1 spice from the colony's store buys 6.",
+                    "With no food and no spice they go hungry. Hungry soldiers are slower, and from the third dawn some fall ill. They never leave. Nobody eats, goes hungry or is hurt while your whole town is away.",
+                    "In a raid they shoot at the ships beside you, and in a blight they fight the sick creatures. If nobody comes, every 4 tier II soldiers hold as well as one Watchtower. Some may be hurt, and a few may die.",
+                    "Better troops count for more: 4 of tier III do the work of 8 of tier I. The Soldiers tab says how many Watchtowers yours are worth now.")),
             new Page("terraforming", "Terraforming", List.of(
                     "Air and heat set a planet's level, best at 50 each; water follows them. A colony teaches six devices: Air Pump, Air Vent, Heater, Cooler, Water Pump and Drain. Within 48 blocks of it each moves its gauge 2 a dawn, and 5 count on one planet.",
                     "A planet goes from Barren to Sheltered, Settled and Living, for every team there. Each level needs a row of life by a colony: 8 each of a small plant, a bush and a tree, and 4 each of two grazers and a hunter. Each row needs new kinds.",
@@ -1065,7 +1072,7 @@ public final class JournalGuide {
                     "When one empire raids another you can see it: three ships over the world its people live on. They leave you alone. Shoot all three down and the raid fails, even one your own town paid for.")),
             new Page("raiders", "Corsairs, raids and the Gloam", List.of(
                     "Corsairs raid the sky, more often round far stars. Shoot them down, or fly off until they give up. The first leaves its Ward shield for your Shipyard. Ships are tougher and pay more the farther from home, and a big empire's more still.",
-                    "A colony may be raided, or a blight may drive its wild creatures mad: more often with more colonies, never two days running, never while your whole team is away. Get there in 5 minutes. Two Watchtowers or an Uber Turret settle it.",
+                    "A colony may be raided, or a blight may drive its creatures mad: never two days running or while your whole team is away. Full food rows stop blights. Get there in 5 minutes. 2 Watchtowers, 8 tier II soldiers or an Uber Turret settle it.",
                     "The Gloam hold the Kiln. At war with them, their raiders meet you by their border and on the outer planets, once a day, and their cordon bars the Kiln's hearth until you beat it or make peace. They never come onto Living land.",
                     "An empire at war with your town, or one that hates it, sends three interceptors when you reach its star. Fly out or make peace and they go. Its planets have guard ships, which leave you be unless you shoot first.",
                     "Some raiders you beat leave a hulk adrift: see Makers, licences and hulks.")),
@@ -1077,7 +1084,8 @@ public final class JournalGuide {
             new Page("deeds", "Philosophy, badges and ranks", List.of(
                     "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It's in your Journal, under Space.",
                     "Each philosophy has one ship power. Press [key:power] at the helm to use it, once a day, for no energy. Empires whose ways match yours start out liking you a little more, and opposite ones a little less.",
-                    "Badges count what you do in Voyage. Each has three tiers, and each tier pays DNA once. Tiers add up to your rank, from 1 to 10, which opens better ship tools. Badges at their top tier make your fleet bigger.",
+                    "Badges count what you do. Each has three tiers, and each tier pays DNA once. Those of Voyage are under Space, and their tiers add up to your rank, from 1 to 10, which opens better ship tools. Badges at their top tier make your fleet bigger.",
+                    "The stages before Space have badges too, in your Journal under Story. They count what you have done from your first day, pay a little DNA and give no rank. There are also a few hidden feats to find.",
                     "A strong empire allied with your town may offer to teach its ways through a job. Whoever hands that job in takes its philosophy and ship power; the rest of the town stays as it was. Nobody can teach you to be a Knight or a Wanderer.")),
             new Page("past_powers", "Powers from your past", List.of(
                     "Each stage before Space leaves you one small power that is always on, by the way you played it: peaceful, middle or aggressive. Your Journal shows your four, under Space.",
@@ -1262,7 +1270,7 @@ public final class JournalGuide {
                     new Group("ship", "shipyard", "dry_dock", "ship_power", "ship_inside", "docking", "ship_tools", "ship_makers"),
                     new Group("ground", "small_finds", "sickness", "planet_tools", "gear", "space_weapons", "terraforming", "adventures"),
                     new Group("peoples", "tribes", "planet_cities", "planet_peoples", "friendly_tools"),
-                    new Group("trade", "colonies", "empires", "empire_jobs", "money"),
+                    new Group("trade", "colonies", "colony_soldiers", "empires", "empire_jobs", "money"),
                     new Group("empires", "hailing", "diplomacy", "star_war", "raiders"),
                     new Group("end", "deeds", "ranks", "past_powers", "world_breaker", "kiln")),
             new Chapter("journal", new Group("", "journal", "catalogue")));
