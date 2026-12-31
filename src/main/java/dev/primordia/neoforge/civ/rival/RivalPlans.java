@@ -549,6 +549,19 @@ public final class RivalPlans {
 
     // ---- the introductions ----------------------------------------------------------------------------------------
 
+    /** The cities whose ruler could come because of one the town won: built, with a mind of its own, and in the same world. */
+    private static java.util.stream.Stream<RivalCity> visitors(MinecraftServer server, Town t, RivalCity won) {
+        return nations(server, t).values().stream().flatMap(List::stream).filter(c -> c.dim().equals(won.dim()));
+    }
+
+    /** Whether a dawn can still bring the first visit, or what follows it. Nobody comes while no other city that could send its ruler is built. */
+    public static boolean awaited(MinecraftServer server, Town t) {
+        if (!RivalMinds.enabled() || !RivalMinds.on(server, t)) return false;
+        Side s = book(server).sides.get(t.id());
+        if (s != null && s.came != null) return s.first != null || visit(server, t.id()).isPresent();
+        return newest(server, t).filter(c -> visitors(server, t, c).findAny().isPresent()).isPresent();
+    }
+
     /**
      * After the first city: its nearest nation's ruler comes, and two dawns after they were spoken to their nation makes the first move on it.
      * Returns whether that is behind the town, so that moves are chosen as ever.
@@ -559,7 +572,7 @@ public final class RivalPlans {
             if (!ready.governed()) return false;
             RivalCity city = newest(server, t).orElse(null);
             if (city == null) return false;
-            nations(server, t).values().stream().flatMap(List::stream).filter(c -> c.dim().equals(city.dim())).min(Comparator.comparingDouble((RivalCity c) -> RivalActs.distance(c, city)).thenComparing(RivalCity::id)).ifPresent(c -> {
+            visitors(server, t, city).min(Comparator.comparingDouble((RivalCity c) -> RivalActs.distance(c, city)).thenComparing(RivalCity::id)).ifPresent(c -> {
                 Map<Bar, Double> lean = lean(server, c);
                 Bar way = MoveRules.way(lean, doors(server, t, c, city, 2), roll(server)).orElseGet(() -> MoveRules.way(RivalMinds.leaning(server, c).orElseThrow()));
                 UUID ruler = Civilizations.seat(server, c.id());
