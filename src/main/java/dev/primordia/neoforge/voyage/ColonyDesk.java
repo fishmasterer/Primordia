@@ -63,7 +63,7 @@ public final class ColonyDesk {
         Net.send(p, new Show(screen(p, now)));
     }
 
-    /** {@code collect} takes the spice, {@code sell} sets the post the route sells to (none for ""), {@code link} points the cargo link ("" for nowhere), {@code turret} buys an Uber Turret, {@code swap} turns an old colony's Works ("x,z" of its plot) into a House, {@code train} the colonists' next training, {@code home} goes home, {@code tint} colours the sky and water, {@code sanctuary} makes the planet the town's sanctuary and {@code sanctuary_end} gives it up, {@code post} and {@code recall} move soldiers (a stack's id, a colon and how many). */
+    /** {@code collect} takes the spice, {@code sell} sets the post the route sells to (none for ""), {@code link} points the cargo link ("" for nowhere), {@code turret} buys an Uber Turret, {@code plan} shows what could be built, {@code build} builds a kind on its best plot, {@code swap} turns an old colony's Works ("x,z" of its plot) into a House, {@code train} the colonists' next training, {@code home} goes home, {@code tint} colours the sky and water, {@code sanctuary} makes the planet the town's sanctuary and {@code sanctuary_end} gives it up, {@code post} and {@code recall} move soldiers (a stack's id, a colon and how many). */
     public static boolean act(ServerPlayer p, BlockPos pos, String act, String arg) {
         Optional<Outpost> found = Outposts.at(p.server, Voyage.dim(p.level()), pos);
         if (found.isEmpty() || !Outposts.friend(p, found.get()) || p.distanceToSqr(pos.getCenter()) > Voyage.REACH * Voyage.REACH * 2) return false;
@@ -102,6 +102,16 @@ public final class ColonyDesk {
                 } catch (IllegalArgumentException e) {
                     return false; // not one of the screen's own
                 }
+            }
+            case "plan" -> {
+                CompoundTag t = screen(p, o);
+                ColonyBuilds.screen(p, o, t);
+                Net.send(p, new Show(t));
+                return true;
+            }
+            case "build" -> {
+                if (!ColonyBuilds.build(p, o, arg)) return false;
+                o = Outposts.current(p.server, o);
             }
             case "swap" -> {
                 if (!Outposts.swap(p, o, arg)) return false;
@@ -164,6 +174,8 @@ public final class ColonyDesk {
         t.putBoolean("Awake", Climates.awake(server, o));
         t.putInt("Colonies", Climates.colonies(server, o.planet()).size());
         ColonyMoods.screen(server, o, t);
+        t.putInt("Defence", ColonyThreats.turrets(server, o));
+        t.putBoolean("Raid", ColonyThreats.waiting(o));
         t.putInt("Lots", ColonyRules.made(o, stage, Climates.flooded(server, o), ColonyMoods.of(server, o)));
         t.putInt("Waiting", o.waiting());
         t.putInt("Store", ColonyRules.store(o));
@@ -190,6 +202,7 @@ public final class ColonyDesk {
                 e.putString("Planet", planet);
                 e.putString("Name", Climates.name(planet));
                 int pays = Empires.pays(server, o.town(), planet, s);
+                e.putInt("Flies", pays);
                 e.putInt("Pays", pays == 0 ? 0 : SpiceRules.byRoute(pays));
                 posts.add(e);
             }

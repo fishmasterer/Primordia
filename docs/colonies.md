@@ -18,7 +18,8 @@ sun moves at all.
 | Spice, vents, routes | `SpiceRules`, `Vents` | `Outposts.sell`, `Empires` |
 | Raids and blights | `Threats` | `ColonyThreats` |
 | Soldiers posted there | `PostRules` | `civ/war/ColonyPosts`, `PostHints` |
-| The Outpost block's screen | | `ColonyDesk`, `client/ColonyScreen` |
+| The colony's page, and what to build | `ColonyAdvice` | `ColonyDesk`, `ColonyBuilds`, `client/ColonySceneScreen`, `client/ColonyBuildScreen` |
+| Its planet, cargo, soldiers, colours, sanctuary | | `client/ColonyScreen` |
 
 ## Levels
 
@@ -101,6 +102,12 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
 - **Choosing the spot** (`KitSpot`, `client/KitSpotClient`). With a kit in the hand on a planet, the Outpost block and a ring stand in light where the
   colony would go: the block looked at within 8, else the ground 6 ahead. Green can stand, red can't, and the line says why. A pillar in the spice's colour stands
   over the nearest vent, and the tag says "On a vent" or "Gathers only". The server decides and sends its word four times a second. Use founds it there.
+- **The colony's page** (`client/ColonySceneScreen`), at the Outpost block, is the colony itself with a few words over it. Four boxes are the round it goes in:
+  spice, world, build, quiet. It opens on the one that needs the player most (`ColonyAdvice.most`), and one gold button does what that is about.
+  With 2 defence an ordinary raid settles itself, so Quiet counts to that.
+- **What to build** (`client/ColonyBuildScreen`, `ColonyBuilds`): the chosen building stands see-through on the free plot where it does the most
+  (`ColonyAdvice.spots`: a Works by a vent and Houses, a Hall by Houses and away from Works), with only the numbers that change. Building it there
+  costs and follows the same rules as the Town Blueprint, which still puts one on any plot.
 - Founding goes through one method, `Outposts.found`. The Outpost Kit calls it, used on the ground or on a Nest.
 - **Spice a dawn** (`ColonyIncome`). The colonists gather 2, 3, 4 or 6 by the planet's level. A Works (Workshop) within 48 blocks of a
   vent makes 1, 1 more a level and 1 more for each House beside it; with the Outpost block itself that near, every Works there does. A
@@ -110,7 +117,7 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   the oldest does. It is worked out each dawn.
 - **Colonies from before.** The first time a world opens with these rules, what each colony made by the old ones is saved with its mood. If
   the new rules give less, whoever of its town is on at a dawn is told, and that dawn takes nothing. Each later dawn with someone on takes at most a tenth of
-  the old amount. Each Works it had then can become a House for nothing: click it on the colony's screen (`Outposts.swap`). The Works comes down, and the colonists
+  the old amount. Each Works it had then can become a House for nothing: click it on the colony's page, then the gold button (`Outposts.swap`). The Works comes down, and the colonists
   raise the House on its plot. Asleep, a colony's fall waits; under water it halves with the rest.
 - **Mood** (`ColonyMood`; until January 2027 a colony had "cheer"). A town's mood (`docs/town-mood.md`), in its words, 0 to 100 with 50
   in the middle, from fewer causes. It starts at 50, or higher if its causes say so, and moves a fifth of the way to where it is heading, a
@@ -139,7 +146,7 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
 - **Local minerals.** A colony on a galaxy planet sends raw iron, and one piece a dawn of its planet's own mineral
   ([minerals](minerals.md)) in place of one of them (`ColonyRules.MINERAL`), whatever its size. Digging a seam is still far
   quicker. The story planets' colonies send their own goods and no mineral.
-- **Cargo links** (after Starfield's outposts; `CargoLink`, `CargoLinks`). The Cargo tab of the Outpost block's screen points a
+- **Cargo links** (after Starfield's outposts; `CargoLink`, `CargoLinks`). Send goods on the colony's page points a
   colony at another of the town's colonies, or home. **Barrels** within 8 blocks of its Outpost block send what is in them and
   **chests** there take what comes; at home it comes to the Launch Pad's chests like any goods. It rides on the route there already
   is: 16 items of cargo fill one of its lots, so Markets and a parked ship carry both. Cargo goes first and the colony's own goods wait.

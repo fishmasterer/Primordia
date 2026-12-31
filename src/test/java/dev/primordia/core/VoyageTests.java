@@ -15,6 +15,7 @@ import dev.primordia.core.voyage.SpecimenRules;
 import dev.primordia.core.voyage.Temperament;
 import dev.primordia.core.voyage.BeltRules;
 import dev.primordia.core.civ.mood.TownMood;
+import dev.primordia.core.voyage.ColonyAdvice;
 import dev.primordia.core.voyage.ColonyIncome;
 import dev.primordia.core.voyage.ColonyMood;
 import dev.primordia.core.voyage.SpiceRules;
@@ -806,6 +807,13 @@ public final class VoyageTests {
         Outpost packed = o;
         for (int i = 0; i < 20; i++) packed = packed.add(stand(works, plots.get(i)));
         check("20 Works on a Living world made 84, and under 10 by the new rules without Houses", ColonyIncome.old(packed, moon, Living, vents, false, 0, 0, false) == 84 && ColonyIncome.made(packed, moon, Living, vents, false, 50, 2) < 10);
+        var tower = dev.primordia.core.civ.TownBuilding.WATCHTOWER;
+        check("a Works is shown by a House, a House by a Works and a Hall away from it", a.neighbours(ColonyRules.RINGS).contains(ColonyAdvice.spots(o.add(stand(B, a)), works, vents).get(0))
+                && a.neighbours(ColonyRules.RINGS).contains(ColonyAdvice.spots(alone, B, vents).get(0)) && !a.neighbours(ColonyRules.RINGS).contains(ColonyAdvice.spots(alone, hall, vents).get(0)));
+        check("no plot is shown twice, nor one that is built on", ColonyAdvice.spots(alone, tower, vents).size() == plots.size() - 1 && !ColonyAdvice.spots(alone, tower, vents).contains(a));
+        check("a colony opens on what needs the player most", ColonyAdvice.most(99, 100, true, 0, 3, T0) == ColonyAdvice.Step.WORLD && ColonyAdvice.most(75, 100, false, 0, 3, T0) == ColonyAdvice.Step.SPICE
+                && ColonyAdvice.most(74, 100, false, 0, 3, T0) == ColonyAdvice.Step.BUILD && ColonyAdvice.most(0, 0, false, 1, 0, T0) == ColonyAdvice.Step.QUIET
+                && ColonyAdvice.most(0, 100, false, 2, 0, T0) == ColonyAdvice.Step.WORLD && ColonyAdvice.most(0, 100, false, 2, 0, Living) == ColonyAdvice.Step.SPICE);
         java.util.function.ToDoubleFunction<Outpost> heads = x -> TownMood.target(ColonyMood.rows(x, T0, 0, 0));
         check("a Hall lifts the mood, more beside a House, and a Works lowers it, more beside a Hall", heads.applyAsDouble(o.add(stand(hall, a))) == 55
                 && heads.applyAsDouble(o.add(stand(hall, a)).add(stand(B, next))) == 58 && heads.applyAsDouble(alone) == 47

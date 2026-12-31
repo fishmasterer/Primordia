@@ -4,6 +4,7 @@ import dev.primordia.neoforge.civ.rival.CityMoments;
 import dev.primordia.neoforge.voyage.VoyageMoments;
 import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.neoforge.voyage.ColonyGovernors;
+import dev.primordia.neoforge.voyage.ColonyBuilds;
 import dev.primordia.neoforge.voyage.ColonyDesk;
 import dev.primordia.neoforge.nest.CreatureStorage;
 import dev.primordia.neoforge.civ.hero.Heroes;
@@ -366,6 +367,52 @@ public final class ColonyGameTests {
         } finally {
             Outposts.forTestsForget(server, town.id());
             forget(server, recipe);
+        }
+        helper.succeed();
+    }
+
+    /** The page of what to build names each kind's best plot, and its button has the colonists raise it exactly there, once it can be paid for. */
+    @GameTest(template = "floor", batch = "colonies", timeoutTicks = 200)
+    public static void aColonyBuildsFromItsPage(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe recipe = moon("builds", 47);
+        String id = recipe.id().dimension();
+        ServerLevel level = RuntimePlanets.make(server, recipe);
+        net.minecraft.server.level.ServerPlayer p = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        var town = dev.primordia.neoforge.civ.Towns.found(p, TownGameTests.hall(helper, p), "Buildton").orElseThrow();
+        var towns = dev.primordia.neoforge.civ.TownSavedData.get(server);
+        BlockPos core = new BlockPos(8, 200, 8);
+        Outpost o = Outpost.found(town.id(), id, id, core.getX(), core.getY(), core.getZ(), 1);
+        Voyage.Data.get(server).putOutpost(o);
+        try {
+            for (BlockPos b : BlockPos.betweenClosed(core.offset(-32, -1, -32), core.offset(32, -1, 32))) level.setBlock(b, Blocks.DIRT.defaultBlockState(), 18);
+            level.setBlockAndUpdate(core, Outposts.OUTPOST.get().defaultBlockState());
+            p.teleportTo(level, core.getX() + 1.5, core.getY(), core.getZ() + 0.5, 0, 0);
+            helper.assertTrue(!ColonyDesk.act(p, core, "build", "watchtower"), "Nothing is built that can't be paid for");
+            helper.assertTrue(Voyage.Data.get(server).outposts(town.id()).get(o.key()).buildings().isEmpty(), "nor planned");
+            towns.putLedger(town.id(), towns.ledger(town.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 400, 0));
+            dev.primordia.neoforge.money.Money.earn(p, 5000, dev.primordia.core.money.MoneyRules.BUILDING);
+            var page = ColonyBuilds.forTests(p, o);
+            var all = page.getList("Choices", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            helper.assertTrue(all.size() == ColonyBuilds.KINDS.size(), "Every kind is on the page");
+            net.minecraft.nbt.CompoundTag tower = null;
+            for (int i = 0; i < all.size(); i++) {
+                helper.assertTrue(all.getCompound(i).contains("Origin"), "Flat ground has a plot for a " + all.getCompound(i).getString("Kind"));
+                if (all.getCompound(i).getString("Kind").equals("watchtower")) tower = all.getCompound(i);
+            }
+            helper.assertTrue(tower.getBoolean("Affords") && tower.getInt("Defence") == page.getInt("Defence") + 1, "A Watchtower adds 1 defence: " + tower);
+            helper.assertTrue(!ColonyDesk.act(p, core, "build", "nothing"), "Only what is on the page can be built");
+            helper.assertTrue(ColonyDesk.act(p, core, "build", "watchtower"), "It is built from the page");
+            Outpost now = Voyage.Data.get(server).outposts(town.id()).get(o.key());
+            helper.assertTrue(now.buildings().size() == 1 && now.buildings().get(0).kind() == dev.primordia.core.civ.TownBuilding.WATCHTOWER, "One Watchtower is planned: " + now.buildings());
+            var order = dev.primordia.neoforge.work.WorkData.get(server).board().get(now.buildings().get(0).order()).orElseThrow();
+            BlockPos seen = BlockPos.of(tower.getLong("Origin"));
+            helper.assertTrue(order.x() == seen.getX() && order.y() == seen.getY() && order.z() == seen.getZ() && order.turns() == tower.getInt("Turns"), "It goes where the page showed it: " + seen + " but " + order);
+            Outposts.forTestsForget(server, town.id());
+        } finally {
+            forget(server, recipe, o);
         }
         helper.succeed();
     }
