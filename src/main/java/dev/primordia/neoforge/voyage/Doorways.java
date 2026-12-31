@@ -173,6 +173,9 @@ public final class Doorways {
         r.playToServer(DoorPayloads.Ask.TYPE, DoorPayloads.Ask.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p) ask(p, msg);
         }));
+        r.playToServer(DoorPayloads.Sell.TYPE, DoorPayloads.Sell.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer p) Hulks.decide(p, msg.hulk(), Hulks.Choice.SELL);
+        }));
         r.playToServer(DoorPayloads.Got.TYPE, DoorPayloads.Got.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p) got(p, msg);
         }));

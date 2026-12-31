@@ -4,6 +4,7 @@ import dev.primordia.neoforge.civ.CityFolk;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.tribe.Alliances;
+import dev.primordia.neoforge.tribe.EarlyDeeds;
 import dev.primordia.neoforge.tribe.RivalCamps;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.voyage.ColonyThreats;
@@ -24,9 +25,15 @@ public final class Belongs {
                 || ImpressEncounter.spokenTo(c) || Alliances.sent(c) || ColonyThreats.raids(c) || ShipPowers.called(c);
     }
 
+    /** Server: whether this player can't befriend it. A creature may win a few of a free tribe over, who stay with their tribe ({@link EarlyDeeds}). */
+    public static boolean barred(ServerPlayer p, CreatureEntity c) {
+        return toSomebody(c) && !EarlyDeeds.mayBefriend(p, c);
+    }
+
     /** Tells a player who greeted or fed one why it won't be befriended, or lets a rival chief speak. */
     public static void refuse(ServerPlayer p, CreatureEntity c, boolean greeting) {
         if (RivalCamps.unwonMember(c)) {
+            if (greeting && EarlyDeeds.refuses(p, c)) return;
             if (greeting && RivalCamps.isChief(c)) RivalCamps.chiefTalk(p, c);
             else RivalCamps.refuseBefriend(p, c);
         } else if (CityFolk.is(c)) CityFolk.refuseBefriend(p, c);

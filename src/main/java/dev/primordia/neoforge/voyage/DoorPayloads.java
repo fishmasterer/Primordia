@@ -204,4 +204,13 @@ public final class DoorPayloads {
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
+
+    /** Client → server: sell this hulk, which was taken by boarding. */
+    public record Sell(int hulk) implements CustomPacketPayload {
+        public static final Type<Sell> TYPE = named("ship_sell_prize");
+        public static final StreamCodec<FriendlyByteBuf, Sell> STREAM_CODEC = StreamCodec.of((b, m) -> b.writeVarInt(m.hulk), b -> new Sell(b.readVarInt()));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
 }

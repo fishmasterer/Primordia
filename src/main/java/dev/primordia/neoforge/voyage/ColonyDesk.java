@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.voyage;
 
 import dev.primordia.core.voyage.Climate;
+import dev.primordia.core.voyage.ColonyIncome;
 import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.FoodWeb;
 import dev.primordia.core.voyage.Outpost;
@@ -63,7 +64,7 @@ public final class ColonyDesk {
         Net.send(p, new Show(screen(p, now)));
     }
 
-    /** {@code collect} takes the spice, {@code sell} sets the post the route sells to (none for ""), {@code link} points the cargo link ("" for nowhere), {@code turret} buys an Uber Turret, {@code train} the colonists' next training, {@code home} goes home, {@code tint} colours the sky and water, {@code sanctuary} makes the planet the town's sanctuary and {@code sanctuary_end} gives it up, {@code post} and {@code recall} move soldiers (a stack's id, a colon and how many), {@code build} builds a saved vehicle design and {@code haul} sends a hauler for the other thing. */
+    /** {@code collect} takes the spice, {@code sell} sets the post the route sells to (none for ""), {@code link} points the cargo link ("" for nowhere), {@code turret} buys an Uber Turret, {@code swap} turns an old colony's Works ("x,z" of its plot) into a House, {@code train} the colonists' next training, {@code home} goes home, {@code tint} colours the sky and water, {@code sanctuary} makes the planet the town's sanctuary and {@code sanctuary_end} gives it up, {@code post} and {@code recall} move soldiers (a stack's id, a colon and how many), {@code build} builds a saved vehicle design and {@code haul} sends a hauler for the other thing. */
     public static boolean act(ServerPlayer p, BlockPos pos, String act, String arg) {
         Optional<Outpost> found = Outposts.at(p.server, Voyage.dim(p.level()), pos);
         if (found.isEmpty() || !Outposts.friend(p, found.get()) || p.distanceToSqr(pos.getCenter()) > Voyage.REACH * Voyage.REACH * 2) return false;
@@ -113,6 +114,9 @@ public final class ColonyDesk {
                 } catch (IllegalArgumentException e) {
                     return false; // not one of the screen's own
                 }
+            }
+            case "swap" -> {
+                if (!Outposts.swap(p, o, arg)) return false;
             }
             case "home" -> {
                 return Outposts.home(p);
@@ -195,8 +199,9 @@ public final class ColonyDesk {
             t.putInt("Stored", Empires.stored(server, o.town(), o.key()));
             t.putInt("Room", ColonyRules.spiceRoom(o));
             t.putInt("ADawn", Outposts.spiceADawn(server, o));
+            t.putBoolean("SecondAtStar", !Outposts.bestAtStar(server, o));
             var vents = Climates.vents(server, o.planet());
-            t.putInt("Fed", ColonyRules.fedWorks(o, vents));
+            t.putInt("Fed", ColonyIncome.fedWorks(o, vents));
             int[] v = Vents.nearest(vents, o.x(), o.z());
             if (v != null) t.putIntArray("Vent", new int[]{v[0], v[1], (int) Math.round(Math.sqrt(o.distanceSq(v[0], v[1])))});
             ListTag posts = new ListTag();

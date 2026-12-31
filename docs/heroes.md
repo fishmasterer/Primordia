@@ -147,13 +147,13 @@ there. A city's is away as a captain is. The place, and no other, gains by them:
 A governor whose player leaves the team, or whose city is lost, gives up the place. What a governor gives counts at each dawn of the town, whether or not their player is on. Others read them by `Heroes.governorOf`, `loyalty` and `income`.
 
 **A colony** (`neoforge/voyage/ColonyGovernors`) is governed as a city is, and its governor needn't be flown there. Their loyalty is added to its mood, as a town's, and their income its spice: 15% more a dawn at Providing 300 and half
-again at the most, and always at least 1. Goods don't grow. They are chosen on the hero's own list or on the Outpost block's screen, learn only while the colony is awake, and are free when it is gone. A colony is
+again at the most, 75% with Spice Savant, and always at least 1. Goods don't grow. They are chosen on the hero's own list or on the Outpost block's screen, learn only while the colony is awake, and are free when it is gone. A colony is
 known to them by where it stands, since a new one takes the number of one that is gone. A hero who crews a ship governs nowhere, and a governor crews no ship.
 
 ## Sent to a city
 
 `core/civ/hero/HeroErrand` and `ErrandTuning` (the `heroes` section of `civ_tuning.json`), `neoforge/civ/hero/Envoys`, `client/HeroSendScreen`. A leader or steward sends a hero to a
-city on the Atlas for 3 days, from Send to a city on the hero's list of duties or Send a hero beside the city on the Atlas. What you do there yourself always does more.
+city on the Atlas for 3 days, from Send to a city on the hero's list of duties, Send a hero beside the city on the Atlas, or Help on a nation that wants a city of yours. What you do there yourself always does more.
 
 | Errand | Skill | At 0, 100 and 300 | Needs |
 | --- | --- | --- | --- |

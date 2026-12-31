@@ -19,15 +19,18 @@ import java.util.Optional;
  * (each press goes back as a {@link CityTalkActionPayload}). {@code relation} is how its city feels about the player's
  * town, drawn as a face, and {@code feeling} the reasons shown on hover; empty when the speaker has no such feeling.
  * {@code seat} is there when a city's own ruler or governor talks, and {@code tiles} are the sums an action can be done for.
+ * {@code manner} is which {@link dev.primordia.core.civ.rival.CityFront.Kind} of ruler speaks, whose bearing it has, or {@link #PLAIN}.
  */
 public record CityTalkPayload(int entity, String city, Component title, Component said, List<Component> notes,
-                              List<Action> actions, int relation, List<String> feeling, Optional<Seat> seat, List<Tile> tiles) implements CustomPacketPayload {
+                              List<Action> actions, int relation, List<String> feeling, Optional<Seat> seat, List<Tile> tiles, int manner) implements CustomPacketPayload {
     /** As many buttons as the screen has room for. */
     public static final int MAX_ACTIONS = 12;
     /** The longest an action's id may be: a word or two and a place's own id. */
     public static final int MAX_ID = 80;
     /** An action id ending in this closes the screen once pressed (starting a song you then play in the world, a goodbye). */
     public static final String CLOSES = "!";
+
+    public static final int PLAIN = -1;
 
     /** Who leads a city: their name and what they are, and a line about the city. */
     public record Seat(String name, String role, String city, String about) {}
@@ -45,8 +48,13 @@ public record CityTalkPayload(int entity, String city, Component title, Componen
 
     private static final int MAX_TILES = 6;
 
+    /** A talk with somebody who isn't a city's ruler. */
     public CityTalkPayload(int entity, String city, Component title, Component said, List<Component> notes, List<Action> actions, int relation, List<String> feeling) {
-        this(entity, city, title, said, notes, actions, relation, feeling, Optional.empty(), List.of());
+        this(entity, city, title, said, notes, actions, relation, feeling, Optional.empty(), List.of(), PLAIN);
+    }
+
+    public CityTalkPayload(int entity, String city, Component title, Component said, List<Component> notes, List<Action> actions, int relation, List<String> feeling, Optional<Seat> seat, List<Tile> tiles) {
+        this(entity, city, title, said, notes, actions, relation, feeling, seat, tiles, PLAIN);
     }
 
     /** A talk with somebody whose feelings aren't shown. */
@@ -97,6 +105,7 @@ public record CityTalkPayload(int entity, String city, Component title, Componen
             b.writeUtf(t.button, 128);
             b.writeBoolean(t.enabled);
         }
+        b.writeByte(m.manner);
     }
 
     private static CityTalkPayload read(RegistryFriendlyByteBuf b) {
@@ -117,7 +126,7 @@ public record CityTalkPayload(int entity, String city, Component title, Componen
         int m = Math.min(b.readVarInt(), MAX_TILES);
         List<Tile> tiles = new ArrayList<>();
         for (int i = 0; i < m; i++) tiles.add(new Tile(b.readUtf(MAX_ID), b.readUtf(MAX_ID), b.readUtf(64), b.readUtf(64), b.readUtf(512), b.readUtf(128), b.readBoolean()));
-        return new CityTalkPayload(entity, city, title, said, List.copyOf(notes), List.copyOf(actions), relation, List.copyOf(feeling), seat, List.copyOf(tiles));
+        return new CityTalkPayload(entity, city, title, said, List.copyOf(notes), List.copyOf(actions), relation, List.copyOf(feeling), seat, List.copyOf(tiles), b.readByte());
     }
 
     @Override
