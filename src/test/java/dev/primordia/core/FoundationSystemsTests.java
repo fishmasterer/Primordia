@@ -27,6 +27,7 @@ import dev.primordia.core.companion.StatusBoard;
 import dev.primordia.core.companion.StatusBoard.Reason;
 import dev.primordia.core.sim.Cadence;
 import dev.primordia.core.text.Keeps;
+import dev.primordia.core.text.ChatRows;
 import dev.primordia.core.text.Notice;
 import dev.primordia.core.text.PopUps;
 import dev.primordia.core.text.Wrap;
@@ -779,6 +780,21 @@ public final class FoundationSystemsTests {
         ups.add("b", Notice.Rank.DANGER, "second", 9000);
         for (int t = 0; t < 57; t++) ups.pass(100, true, false);
         check("a second danger has its turn soon, and over anything", ups.danger().what.equals("second"));
+        PopUps<String> tall = new PopUps<>();
+        tall.add("won", Notice.Rank.FIND, "won", 6000);
+        tall.add("body", Notice.Rank.FIND, "body", 6000);
+        tall.side().stream().filter(i -> i.what.equals("body")).forEach(i -> i.waits = true);
+        for (int t = 0; t < 100; t++) tall.pass(100, false, false);
+        check("one without room waits for it with all its time", tall.side().size() == 1 && tall.side().iterator().next().age == 0 && tall.side().iterator().next().stays());
+        tall.side().iterator().next().waits = false;
+        for (int t = 0; t < 100; t++) tall.pass(100, false, false);
+        check("then it has its turn", tall.side().isEmpty());
+        // A window of 427 by 240 with two messages of two lines: the line of the action bar begins at 63 and would end at 177.
+        ChatRows chat = new ChatRows(200, 9, new int[]{290, 310, 290, 310});
+        check("a line keeps above the chat it would cross", chat.clear(177, 63) == 161);
+        check("and in its place where the chat is short", new ChatRows(200, 9, new int[]{290, 310}).clear(177, 63) == 177 && ChatRows.NONE.clear(177, 63) == 177);
+        check("or doesn't reach it", new ChatRows(200, 9, new int[]{40, 40, 40, 40, 40}).clear(177, 63) == 177);
+        check("lines that have faded are not in its way", new ChatRows(200, 9, new int[]{290, 310, 0, 0}).clear(177, 63) == 177);
     }
 
     // ---- round 2: runs, pulse, settle, narration ------------------------------------------------------------

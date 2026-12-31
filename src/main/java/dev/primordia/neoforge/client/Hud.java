@@ -3,6 +3,7 @@ package dev.primordia.neoforge.client;
 import dev.primordia.neoforge.client.ui.FaceStills;
 import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.HudAnim;
+import dev.primordia.core.text.ChatRows;
 import dev.primordia.core.anim.Eased;
 
 import dev.primordia.core.companion.ActiveAbility;
@@ -101,20 +102,47 @@ public final class Hud {
     /** The widest the action bar's line may be before it is told in several. */
     private static final int LINE_MOST = 300;
 
-    /** Draws the action bar's line in several, growing upwards, when it is too long for the screen. False when it fits: Minecraft draws it. */
+    /** The lines of chat that show now, as Minecraft places them ({@code ChatComponent.render}). None while the chat is open. */
+    public static ChatRows chatRows() {
+        Minecraft mc = Minecraft.getInstance();
+        var chat = mc.gui.getChat();
+        if (chat.isChatFocused() || Befriending.naming() || mc.options.chatVisibility().get() == net.minecraft.world.entity.player.ChatVisiblity.HIDDEN) return ChatRows.NONE;
+        double scale = chat.getScale();
+        int[] rights = new int[Math.min(chat.trimmedMessages.size(), chat.getLinesPerPage())];
+        for (int i = 0; i < rights.length; i++) {
+            var line = chat.trimmedMessages.get(i);
+            if (mc.gui.getGuiTicks() - line.addedTime() < 200) rights[i] = (int) Math.ceil((mc.font.width(line.content()) + 8) * scale);
+        }
+        return new ChatRows(mc.getWindow().getGuiScaledHeight() - 40, (int) (9 * (mc.options.chatLineSpacing().get() + 1)) * scale, rights);
+    }
+
+    /**
+     * Draws the action bar's line where Minecraft's own place won't do: in several when it is too long for the screen, over the lines of
+     * chat it would cross, and left of the pop-ups it would run under. False when nothing is in its way: Minecraft draws it.
+     */
     private static boolean longLine(GuiGraphics g, Minecraft mc, float partial) {
         var gui = mc.gui;
         if (gui.overlayMessageString == null || gui.overlayMessageTime <= 0) return false;
-        int most = Math.min(LINE_MOST, g.guiWidth() - 24);
-        if (mc.font.width(gui.overlayMessageString) <= most) return false;
+        int most = Math.min(LINE_MOST, g.guiWidth() - 24), middle = g.guiWidth() / 2, wide = Math.min(most, mc.font.width(gui.overlayMessageString));
+        int own = g.guiHeight() - Math.max(Math.max(gui.leftHeight, gui.rightHeight) + 9, 68) + 5;
+        ChatRows chat = chatRows();
+        int low = chat.clear(own, middle - wide / 2.0);
+        var lines = mc.font.split(gui.overlayMessageString, most);
+        if (Toasts.sideBottom() > low - lines.size() * 10 && Toasts.sideLeft() - 8 < middle + wide / 2) {
+            most = Math.clamp(Toasts.sideLeft() - 20, 100, most);
+            lines = mc.font.split(gui.overlayMessageString, most);
+            wide = Math.min(most, wide);
+            middle = Math.min(middle, Toasts.sideLeft() - 10 - wide / 2);
+            low = chat.clear(own, middle - wide / 2.0);
+        }
+        if (lines.size() == 1 && low == own && middle == g.guiWidth() / 2) return false;
         float left = gui.overlayMessageTime - partial;
         int alpha = Math.min(255, (int) (left * 255 / 20));
         if (alpha <= 8) return true;
         int ink = gui.animateOverlayMessageColor ? net.minecraft.util.Mth.hsvToArgb(left / 50, 0.7f, 0.6f, alpha) : alpha << 24 | 0xFFFFFF;
-        var lines = mc.font.split(gui.overlayMessageString, most);
-        int y = g.guiHeight() - Math.max(Math.max(gui.leftHeight, gui.rightHeight) + 9, 68) - 4 - (lines.size() - 1) * 10;
+        int y = low - 9 - (lines.size() - 1) * 10;
         for (var line : lines) {
-            g.drawString(mc.font, line, (g.guiWidth() - mc.font.width(line)) / 2, y, ink, true);
+            g.drawString(mc.font, line, middle - mc.font.width(line) / 2, y, ink, true);
             y += 10;
         }
         return true;

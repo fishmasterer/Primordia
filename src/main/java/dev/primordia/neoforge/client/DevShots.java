@@ -1491,7 +1491,7 @@ public final class DevShots {
             case 440 -> shot(mc, "shipyard-13-half-built");
             case 442 -> mc.setScreen(new LineShot());
             case 470 -> shot(mc, "shipyard-14-lines");
-            case 472 -> mc.setScreen(new HulkScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.Hulk(0, dev.primordia.core.voyage.ship.Yards.gloam(new java.util.Random(3)).encode(), true, "gloam_reactor", 272)));
+            case 472 -> mc.setScreen(new HulkScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.Hulk(0, dev.primordia.core.voyage.ship.Yards.gloam(new java.util.Random(3)).encode(), true, "gloam_reactor", 272, "", 0)));
             case 485 -> shot(mc, "shipyard-15-hulk");
             case 487 -> {
                 dev.primordia.neoforge.voyage.Galaxies.devContent();

@@ -81,6 +81,10 @@ final class Assault {
     /** Who stood on each side at the last look, those who wait counted (for the bar). */
     int ours, theirs;
 
+    /** The doors of its Hall, from the first second; null where nothing is built that would hold anybody up. */
+    @javax.annotation.Nullable
+    HallDoors doors;
+
     /** Ticks until the horn, while both sides take their places; 0 once it has sounded. */
     private int horn;
     /** How long they may form up, and how near the walls somebody has the fight begin at once. */
@@ -141,6 +145,7 @@ final class Assault {
     /** One second at the walls. {@code attackers} are the town's players there and their companions; its troops are added. */
     void second(MinecraftServer server, ServerLevel level, Sieges.Siege s, RivalCity c, Town t, Sieges.Geo g, Sieges.Night n, List<LivingEntity> attackers, boolean still) {
         long now = WorldClock.now(server);
+        if (doors == null && g.walled()) doors = new HallDoors(level, c, g);
         int people = attackers.size();
         boolean players = attackers.stream().anyMatch(ServerPlayer.class::isInstance);
         away = players || level.players().stream().anyMatch(p -> SiegeCamp.inCamp(s, p) && dev.primordia.neoforge.civ.rival.RivalCities.members(server, t).contains(p.getUUID())) ? 0 : away + SiegeRules.SECOND;
@@ -161,6 +166,8 @@ final class Assault {
         int waits = n.reserves.left();
         int[] room = AssaultEnd.places(people + n.stormers.count() + n.stormers.waiting(level), up.size() + running.size() + waits);
         n.stormers.tick(level, s, g, n, attackers, ways, Math.max(0, room[0] - people), this);
+        if (doors != null && !doors.struck()) doors.held(level, s);
+        SiegeCamp.mend(level, s);
         if (n.spawned && !still) {
             n.reserves.tick(level, c, g, n, room[1] - running.size());
             LaneGuards.tick(level, s, g, n, ways, attackers);
@@ -336,12 +343,31 @@ final class Assault {
             Sieges.offer(server, s, c, t, n);
         }
         AssaultEnd.End end = AssaultEnd.walls(up, waits, running.size(), ran(), defended, troops, players, away, quiet);
+        // With the walls won the Hall's doors are left, and then whoever ran behind them.
+        if ((end == AssaultEnd.End.TAKEN || end == AssaultEnd.End.HALL) && doors != null && !doors.down()) {
+            if (!doors.struck()) {
+                quiet = 0;
+                Sieges.tell(server, t, Notify.text("civ.storm.doors", c.name()).withStyle(ChatFormatting.GOLD));
+                level.playSound(null, g.stand(), PrimordiaSounds.SIEGE_DRUM.get(), SoundSource.HOSTILE, 3, 0.8f);
+            }
+            if (doors.second(level, s, atDoors(n, attackers))) quiet = 0;
+            if (troops == 0 && players == 0 && away >= AssaultEnd.LOST) end = AssaultEnd.End.LOST;
+            else end = away >= AssaultEnd.LEFT || quiet >= AssaultEnd.QUIET ? AssaultEnd.End.CALLED_OFF : AssaultEnd.End.NONE;
+            if (doors.down()) level.playSound(null, g.stand(), SoundEvents.RAID_HORN.value(), SoundSource.PLAYERS, 4, 1.2f);
+        }
+        if (doors != null) dev.primordia.neoforge.civ.rival.RivalCities.storms(server, c, t, dev.primordia.core.civ.war.MachineRules.force(theirs + running.size() == 0 ? 1 : s.meter, doors.lost()));
         switch (end) {
             case TAKEN -> Sieges.win(server, level, s, c, t, g);
             case HALL -> toHall(server, level, s, c, t, g, n);
             case LOST, CALLED_OFF -> over(server, level, s, c, t, end);
             default -> {}
         }
+    }
+
+    private static List<LivingEntity> atDoors(Sieges.Night n, List<LivingEntity> players) {
+        List<LivingEntity> out = new ArrayList<>(players);
+        out.addAll(n.stormers.fighting());
+        return out;
     }
 
     /** Beaten off, or called off: the camp stands as it did, and whoever fell is out of the next fight too. */
@@ -363,6 +389,7 @@ final class Assault {
         s.meter = 0;
         s.gathers = AssaultEnd.GATHERS;
         for (int i = 0; i < s.open.length; i++) s.open[i] = s.gates[i] >= 1;
+        dev.primordia.neoforge.civ.rival.RivalCities.stormOver(server, s.city, s.town);
         dev.primordia.neoforge.civ.rival.RivalCities.putProgress(server, s.city, s.town, dev.primordia.core.civ.rival.AtlasView.FORCE, dev.primordia.core.civ.rival.AtlasView.KEPT, 0);
         Sieges.Data.get(server).setDirty();
     }
