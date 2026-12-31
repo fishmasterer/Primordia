@@ -875,6 +875,22 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /** vehicles v6 -> v7: each vehicle counts as what its design goes on, whoever saved that, and as a land vehicle with none, until it loads. */
+    @GameTest(template = "floor", batch = "save")
+    public static void oldVehiclesCountByWhatTheyGoOn(GameTestHelper helper) throws Exception {
+        CompoundTag old = SaveCorpus.read(SaveCorpus.root().resolve("0.45-hand-built-vehicle-kinds/world/primordia_vehicles.snbt"));
+        var reg = helper.getLevel().registryAccess();
+        var data = dev.primordia.neoforge.civ.vehicle.VehicleSavedData.load(old, reg);
+        java.util.UUID town = net.minecraft.core.UUIDUtil.uuidFromIntArray(new int[]{0, 0, 6, 1}), stray = net.minecraft.core.UUIDUtil.uuidFromIntArray(new int[]{0, 0, 8, 4});
+        java.util.function.Function<dev.primordia.neoforge.civ.vehicle.VehicleSavedData, java.util.List<Integer>> counts = d ->
+                java.util.stream.Stream.concat(dev.primordia.core.civ.vehicle.FleetRules.KINDS.stream().map(k -> d.count(town, k)), java.util.stream.Stream.of(d.count(town, true))).toList();
+        helper.assertTrue(data.fleet(town).size() == 5 && counts.apply(data).equals(java.util.List.of(3, 1, 1, 1)), "A cart, a stray and a build on land, a boat, a plane, and a harvester apart: " + counts.apply(data));
+        data.setDomain(town, stray, dev.primordia.core.civ.vehicle.VehiclePart.Domain.SEA);
+        var again = dev.primordia.neoforge.civ.vehicle.VehicleSavedData.load(data.save(new CompoundTag(), reg), reg);
+        helper.assertTrue(counts.apply(again).equals(java.util.List.of(2, 2, 1, 1)), "The stray was a boat, and that is saved: " + counts.apply(again));
+        helper.succeed();
+    }
+
     /** wellsprings v2 -> v3: a spice wellspring gets a cave still to be made, and a city that holds one has dug its days. */
     @GameTest(template = "floor", batch = "save")
     public static void oldSpiceWellspringsGetACave(GameTestHelper helper) {
