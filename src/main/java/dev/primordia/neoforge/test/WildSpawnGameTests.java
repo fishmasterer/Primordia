@@ -929,6 +929,10 @@ public final class WildSpawnGameTests {
         var level = helper.getLevel();
         long time = level.getDayTime();
         level.setDayTime(6000);
+        // The game counts a thunderstorm as night, and a school settles on the bottom through one: 3 minutes without.
+        level.setWeatherParameters(24000, 0, false, false);
+        level.setRainLevel(0);
+        level.setThunderLevel(0);
         int top = 7;
         for (int y = 2; y <= top; y++)
             for (int x = 0; x <= 6; x++)

@@ -93,6 +93,9 @@ public class VehicleEntity extends LivingEntity implements Decked {
     @Nullable private UUID crewLeader;
     /** Server: where the crew is sent ({@link Errands}), and whether it goes for foes near where it stands. */
     @Nullable private Errands.Trip trip;
+    /** Server: how a crew that follows its leader finds its way. */
+    private final WayFinder follows = new WayFinder();
+    private final dev.primordia.core.civ.vehicle.Detour round = new dev.primordia.core.civ.vehicle.Detour();
     private boolean aggressive;
     /** Client: ticks since the catapult last threw, for the arm. */
     public int sinceThrow = 100;
@@ -1148,8 +1151,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
             case FOLLOW -> {
                 Player leader = crewLeader == null ? null : level().getPlayerByUUID(crewLeader);
                 yield leader == null || leader.isSpectator()
-                        ? new dev.primordia.core.civ.vehicle.CrewOrders.Steer(getYRot(), 0)
-                        : dev.primordia.core.civ.vehicle.CrewOrders.follow(leader.getX() - getX(), leader.getZ() - getZ(), getYRot());
+                        ? new dev.primordia.core.civ.vehicle.CrewOrders.Steer(getYRot(), 0) : Errands.follow(this, leader, follows, round);
             }
             case WORK -> dev.primordia.core.civ.vehicle.CrewOrders.work(stats.ram(), horizontalCollision, getYRot());
             case SORTIE -> way == null || crew().findAny().isEmpty() ? new dev.primordia.core.civ.vehicle.CrewOrders.Steer(getYRot(), 0)

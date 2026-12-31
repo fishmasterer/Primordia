@@ -424,7 +424,11 @@ final class VehicleShots {
         s.step(30, "pad-7-yard-designs", () -> yard(mc, y -> y.devShow("DESIGNS", 0)));
         s.step(30, "pad-8-yard-lost", () -> yard(mc, y -> y.devShow("LOST", 0)));
         s.step(30, "pad-9-yard-starters", () -> yard(mc, y -> y.devShow("STARTERS", 5)));
+        s.step(30, "pad-23-first-frames", () -> yard(mc, YardScreen::devFirst));
+        s.step(30, "pad-24-first-fit", () -> editor(mc, e -> e.devFirst(dev.primordia.core.civ.vehicle.FirstVehicle.Frame.WAR, 1)));
+        s.step(30, "pad-25-first-build", () -> editor(mc, e -> e.devFirst(dev.primordia.core.civ.vehicle.FirstVehicle.Frame.STAGE, 3)));
         s.step(30, "pad-10-editor", () -> {
+            editor(mc, VehicleEditorScreen::leave);
             yard(mc, y -> y.devShow("VEHICLES", 0));
             yard(mc, YardScreen::devChange);
         });

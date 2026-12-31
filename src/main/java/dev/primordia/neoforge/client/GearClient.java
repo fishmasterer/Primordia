@@ -70,6 +70,9 @@ public final class GearClient {
         return worn(Minecraft.getInstance().player).keySet().stream().anyMatch(k -> k.slot == Slot.HELPER);
     }
 
+    /** Whether a press of Jump in the air is a worn pack's. */
+    static boolean takesJump(LocalPlayer p) { return CaptainGear.moves(p) && worn(p).containsKey(Kind.JUMP_PACK); }
+
     static void useHelper() {
         PacketDistributor.sendToServer(new CaptainGear.Act(CaptainGear.Act.HELP));
     }
