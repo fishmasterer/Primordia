@@ -243,6 +243,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Shut sky | The air over a walled city or town that isn't yours, where you may not fly | no-fly zone, airspace |
 | Knocked out | A vehicle or engine beaten in a siege or raid: out of the fight, not lost, and mended for a quarter of its cost (a vehicle) or by its crew before the assault (a city's engine) | destroyed, dead |
 | Crew order | What you tell a vehicle's crew with the whistle: go there, go home, attack, defend, preach, trade, take a gift, work, buy or bribe for a wellspring. "Hold your place" and "Go for foes" say what they do about foes | errand, mission, stance |
+| Coat pattern | The markings on a creature's hide, in its three colours. Common ones are anybody's; uncommon, rare and very rare ones are learnt by befriending a creature that wears one | skin, camo |
 | Knocked out (a creature) | Beaten by a stun: it lies at 1 health for a minute and can be befriended meanwhile | downed, unconscious, KO |
 | Ranged mode | What the Spit key (G) turns on for a body with a shooting part: attack fires, use aims | gun mode, ADS, aim mode |
 | Overheat | A shooting part fired too often: it steams and won't fire until it is cold | reload, magazine, ammo |
