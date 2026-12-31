@@ -100,6 +100,12 @@ public final class Harbour {
         return realm == null || !empire.equals(EmpireRealms.land(server).get(realm.home())) || !HqVisits.has(server, realm.home(), empire) ? Optional.empty() : Optional.of(realm.home());
     }
 
+    /** Whether an empire that had a headquarters has lost the star it was at. */
+    static boolean fallen(MinecraftServer server, String empire) {
+        EmpireGen.Realm realm = EmpireRealms.realms(server).get(empire);
+        return realm != null && !empire.equals(EmpireRealms.land(server).get(realm.home()));
+    }
+
     /** Where in a headquarters' own level a captain's ship lies. */
     static Optional<Vec3> place(HqVisits.Here h, int captain) {
         List<HqPlan.Spot> all = h.plan().all(HqPlan.Use.WAITING).toList();
@@ -124,7 +130,7 @@ public final class Harbour {
 
     /** The headquarters whose ships a player can see: the one they are in, or the station at the star they fly at. */
     private static Optional<HqVisits.Here> near(ServerPlayer p) {
-        return HqVisits.here(p).or(() -> Deep.systemOf(p).flatMap(s -> Stations.standing(p.server, s.address()).filter(h -> home(p.server, h.empire()).filter(a -> a == s.address()).isPresent())));
+        return HqVisits.here(p).filter(h -> !h.taken()).or(() -> Deep.systemOf(p).flatMap(s -> Stations.standing(p.server, s.address()).filter(h -> home(p.server, h.empire()).filter(a -> a == s.address()).isPresent())));
     }
 
     // ---- the ships that wait ----------------------------------------------------------------------------------
@@ -208,7 +214,7 @@ public final class Harbour {
     /** Somebody used what is by the board. Whether they read it. */
     private static boolean read(ServerPlayer p) {
         HqVisits.Here h = HqVisits.here(p).orElse(null);
-        if (h == null || h.plan().all(HqPlan.Use.BOARD).noneMatch(s -> new Vec3(h.at().getX() + s.x(), h.at().getY() + s.y(), h.at().getZ() + s.z()).distanceTo(p.position()) <= READS)) return false;
+        if (h == null || h.taken() || h.plan().all(HqPlan.Use.BOARD).noneMatch(s -> new Vec3(h.at().getX() + s.x(), h.at().getY() + s.y(), h.at().getZ() + s.z()).distanceTo(p.position()) <= READS)) return false;
         Town town = Voyage.town(p).orElse(null);
         Entity leader = p.serverLevel().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(HALL), e -> e != p && HqVisits.leads(p, e).isPresent()).stream().findFirst().orElse(null);
         if (town == null || leader == null) return false;
@@ -264,7 +270,7 @@ public final class Harbour {
         Entity e = p.serverLevel().getEntity(entity);
         HqVisits.Here h = e == null || e.distanceTo(p) > HALL ? null : HqVisits.leads(p, e).orElse(null);
         Town town = Voyage.town(p).orElse(null);
-        if (h == null || town == null || action.equals(BYE)) return true;
+        if (h == null || h.taken() || town == null || action.equals(BYE)) return true;
         if (action.equals(BACK)) {
             Commissions.talk(p, town, h, e);
             return true;

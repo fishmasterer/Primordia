@@ -89,6 +89,11 @@ public record Errand(long id, String empire, int from, int to, String spice, int
         return new Errand(id, empire, from, to, spice, lots, leaves, false, waited, kind, other);
     }
 
+    /** It drops what it was sent for, and flies to this star with nothing aboard. */
+    Errand homeward(int to) {
+        return new Errand(id, empire, from, to, "", 0, leaves, false, waited, Kind.HOME, "");
+    }
+
     /** It has waited this much longer. */
     public Errand waiting(long ticks) {
         return new Errand(id, empire, from, to, spice, lots, leaves, trouble, waited + ticks, kind, other);

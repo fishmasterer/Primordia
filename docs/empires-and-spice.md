@@ -676,6 +676,16 @@ from or to, the act is done at once. They leave from the empire's home star if i
 - **Captains** (`Captains`): three an empire, named in its people's sounds from the galaxy's seed. Each remembers the last thing a town did
   to them (helped, traded, robbed, shot down) and greets it so. Saved with the errands.
 - Game tests share one world, so there turns act at once; `forTestsCarries` sends a ship.
+- **At the headquarters** (`neoforge/voyage/Harbour`): each captain has a place there, the model's `WAITING` spots, and their ship lies at
+  it while they are home and until they leave. Trips from the home star start there, one freighter in two does where there is the choice,
+  and every ship that lands one flies back (`Errand.Kind.HOME`, empty, counted against no limit). At a city the ships lie on its pads, and trips
+  start over its world. "What ships are out?" on the leader's talk, or using the wall by the board, lists what each captain is doing and offers escorts, also
+  for ships that haven't left yet.
+- **A captain whose ship is lost is missing** (`ErrandBook.Missing`) for three days somebody is on. They fly nothing, their place is empty,
+  and the leader asks a town that didn't shoot them down to find the ship: a `SEEK` hunt with clues to the star, 1,500, +8. Its
+  log handed in, the captain is home and remembers who helped. A ship shot down at its own place needs no finding.
+- **With the headquarters taken by force** an empire sends no more ships: what it picks on its turns isn't done. Ships still leaving turn for its largest
+  other star, the others fly on and do nothing there. A Partnership or a Union changes nothing.
 
 ### Taking a star by war
 
@@ -690,7 +700,7 @@ planet's own people's (`docs/planet-peoples.md`), laid when someone first comes 
 | You bomb a city until it raises a white flag | the same: 13 to 22 Ground bombs for a walled city, 8 to 13 for a town, by the highest rank of your town there (our numbers); left alone a minute it mends | only a town at war with the empire can hurt it, so one player's stray bomb never starts a war for the rest; each town's bombs are counted apart |
 | Spare it and it is yours, or keep firing and destroy it | hold your fire 10 s with someone near and it is your town's for good, and pays the town fund each dawn; 4 to 6 more bombs leave a ruin | the flag is for the town it was raised to |
 | All cities taken or gone, the system is yours | the same, for the town | never while another town has a colony at the star, a trade pact with that empire whose bar has begun to fill, or an open job of theirs there (as for the Frenzy); jobs any empire gave other towns there are withdrawn with no loss of standing. A town's own cities can't be bombed by anyone, even in a town war |
-| An empire that has lost enough stars may give up, by a roll | when it has lost as many in this war as it has left: the chance is the share lost (our numbers), and all its stars but those with another town's colony or open job are your town's. The clock is in the seed, so each surrender is its own roll | never while another town is allied with it or in a pact with it, unless (for an alliance) the two towns are at war |
+| An empire that has lost enough stars may give up, by a roll | when it has lost as many in this war as it has left: the chance is the share lost (our numbers), and all its stars but its headquarters and those with another town's colony or open job are your town's. The clock is in the seed, so each surrender is its own roll | never while another town is allied with it, in a pact with it, or has a Partnership or a Union with it, unless (for an alliance or those two) the two towns are at war |
 | An empire's home can be taken, and an empire wiped out | the same | the home star not while another town is allied with it, unless the two towns are at war. An allied town is called (`Calls.Kind.SIEGE`) when a white flag goes up at any star of its ally |
 | A star you buy keeps a share of its planets, cities and buildings | half its cities, rounded up (our number); the others are left as ruins | |
 | Star captures in a war change the price of peace | 10,000 off for each star you took (our number) | |

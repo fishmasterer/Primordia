@@ -299,7 +299,7 @@ public final class ShipTools {
             Optional<String> empire = Empires.Data.get(server).planetOfPost(site.dim(), site.pos()).flatMap(p -> Empires.postEmpire(server, p));
             if (empire.isEmpty()) continue;
             Relation r = Empires.relation(server, town.get().id(), empire.get());
-            if (r.stance() == Stance.ALLIED || r.stance() != Stance.WAR && r.band().ordinal() >= Reputation.Band.FRIENDLY.ordinal()) return true;
+            if (r.stance() == Stance.ALLIED || Homes.partner(server, town.get().id(), empire.get()) || r.stance() != Stance.WAR && r.band().ordinal() >= Reputation.Band.FRIENDLY.ordinal()) return true;
         }
         return false;
     }

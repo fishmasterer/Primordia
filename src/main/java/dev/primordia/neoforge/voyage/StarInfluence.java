@@ -112,9 +112,12 @@ final class StarInfluence {
         d.setDirty();
     }
 
+    /** Stars an empire never gives away. */
+    static final int KEEPS = 2;
+
     /** The bar is full: the ally gives its star nearest the town's, never its home nor its last two. */
     private static void give(MinecraftServer server, UUID town, EmpireGen.Realm ally) {
-        if (EmpireLand.of(EmpireRealms.land(server), ally.id()).size() <= 2) return;
+        if (EmpireLand.of(EmpireRealms.land(server), ally.id()).size() <= KEEPS) return;
         Galaxy g = Galaxies.galaxy(server);
         List<Integer> near = new ArrayList<>(List.of(g.home().address()));
         EmpireRealms.townStars(server).forEach((star, t) -> { if (t.equals(town)) near.add(star); });
@@ -152,6 +155,7 @@ final class StarInfluence {
         if (yes) {
             if (!snubbed(server, town, ally)) d.marks.remove(snubs(town, ally));
             help(server, town, ally, StarBars.STOOD_WITH);
+            Homes.stood(server, town, ally);
             return;
         }
         if (d.marks.merge(snubs(town, ally), 1L, Long::sum) != StarBars.SNUBS) return;

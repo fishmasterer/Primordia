@@ -239,6 +239,7 @@ public final class Errands {
     /** Now and then: whether another trip starts, and which shortages have been made good. */
     private static void look(MinecraftServer server) {
         Data d = Data.get(server);
+        scatter(server);
         for (ErrandBook.Short s : d.get().shorts())
             if (s.on() && Spice.byId(s.spice()).filter(x -> plenty(server, s.star(), x)).isPresent()) d.update(b -> b.filled(s.star(), s.spice()));
         for (ServerPlayer p : server.getPlayerList().getPlayers()) if (server.overworld().getRandom().nextInt(ErrandRules.CALLS) == 0) distress(p, Jumps.reach(p));
@@ -249,6 +250,16 @@ public final class Errands {
         ErrandRules.next(d.get(), stops(server, here), here, homes, EmpireLand.REACH, (a, b) -> Empires.between(server, a, b) != Stance.WAR,
                 new java.util.Random(server.overworld().getRandom().nextLong())).ifPresent(e -> d.update(b -> b.start(e)));
         if (server.overworld().getRandom().nextInt(ErrandRules.PATROLS) == 0) patrol(server, here);
+    }
+
+    /** An empire whose headquarters was taken by force has nobody to send ships: those that are out make for the largest star it has left. */
+    private static void scatter(MinecraftServer server) {
+        for (String empire : book(server).out().stream().map(Errand::empire).distinct().toList()) {
+            if (!Harbour.fallen(server, empire)) continue;
+            int refuge = EmpireLand.of(EmpireRealms.land(server), empire).stream().map(Galaxies.galaxy(server)::star).flatMap(Optional::stream).filter(s -> !planets(server, s).isEmpty())
+                    .max(Comparator.comparingInt((Star s) -> s.planets().size()).thenComparingInt(Star::address)).map(Star::address).orElse(-1);
+            Data.get(server).update(b -> refuge < 0 ? b.gone(empire) : b.scatter(empire, refuge));
+        }
     }
 
     // ---- what empires do on their turns -----------------------------------------------------------------------
@@ -266,6 +277,7 @@ public final class Errands {
             case WAR -> null; // words
         };
         if (kind == null) return false;
+        if (Harbour.fallen(server, empire)) return true; // nobody is left to send them
         ErrandBook b = book(server);
         if (ErrandRules.under(b, kind, empire, c.star())) return true; // they are on their way
         Star to = Galaxies.galaxy(server).star(c.star()).orElse(null);
@@ -304,7 +316,7 @@ public final class Errands {
             String empire = EmpireRealms.land(server).get(star);
             Star at = Galaxies.galaxy(server).star(star).orElse(null);
             ErrandBook b = book(server);
-            if (at == null || empire == null || Empires.get(empire).map(Empire::core).orElse(true) || ErrandRules.full(b) || planets(server, at).isEmpty()
+            if (at == null || empire == null || Harbour.fallen(server, empire) || Empires.get(empire).map(Empire::core).orElse(true) || ErrandRules.full(b) || planets(server, at).isEmpty()
                     || b.out().stream().anyMatch(e -> e.kind() == Errand.Kind.PATROL && e.empire().equals(empire))) continue;
             Star next = EmpireLand.of(EmpireRealms.land(server), empire).stream().map(Galaxies.galaxy(server)::star).flatMap(Optional::stream)
                     .filter(s -> s.address() != star && !planets(server, s).isEmpty()).min(Comparator.comparingDouble((Star s) -> s.distance(at)).thenComparingInt(Star::address)).orElse(null);
@@ -336,7 +348,7 @@ public final class Errands {
             if (s == null || Empires.get(x.getValue()).map(Empire::core).orElse(true)) continue;
             if (here.stream().map(g::star).flatMap(Optional::stream).noneMatch(at -> at.distance(s) <= EmpireLand.REACH) || planets(server, s).isEmpty()) continue;
             String place = Galaxies.STAR + s.address();
-            out.add(new ErrandRules.Stop(s.address(), x.getValue(), s.x(), s.y(), Empires.nativeSpice(server, place).map(n -> n.id).orElse(""),
+            out.add(new ErrandRules.Stop(s.address(), x.getValue(), s.x(), s.y(), Harbour.fallen(server, x.getValue()) ? "" : Empires.nativeSpice(server, place).map(n -> n.id).orElse(""),
                     Empires.wants(server, place).stream().map(w -> w.id).collect(java.util.stream.Collectors.toSet())));
         }
         out.sort(Comparator.comparingInt(ErrandRules.Stop::star));

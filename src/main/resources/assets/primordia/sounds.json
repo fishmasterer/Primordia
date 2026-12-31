@@ -9538,6 +9538,33 @@
       }
     ]
   },
+  "voyage.moment.hq_partnership": {
+    "subtitle": "subtitles.primordia.voyage.moment.hq_partnership",
+    "sounds": [
+      {
+        "name": "primordia:voyage/hq_partnership",
+        "weight": 12
+      }
+    ]
+  },
+  "voyage.moment.hq_conquest": {
+    "subtitle": "subtitles.primordia.voyage.moment.hq_conquest",
+    "sounds": [
+      {
+        "name": "primordia:voyage/hq_conquest",
+        "weight": 12
+      }
+    ]
+  },
+  "voyage.moment.hq_union": {
+    "subtitle": "subtitles.primordia.voyage.moment.hq_union",
+    "sounds": [
+      {
+        "name": "primordia:voyage/hq_union",
+        "weight": 12
+      }
+    ]
+  },
   "voyage.moment.meet_salute": {
     "subtitle": "subtitles.primordia.voyage.moment.meet_salute",
     "sounds": [

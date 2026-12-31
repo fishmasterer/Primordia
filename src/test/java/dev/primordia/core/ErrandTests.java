@@ -213,6 +213,10 @@ public final class ErrandTests {
         check("before it leaves it can be promised company", ErrandRules.joinable(e.later(50), 0) && !ErrandRules.joinable(e, ErrandRules.TRIP));
         ErrandBook many = ErrandBook.EMPTY;
         for (int i = 0; i < ErrandRules.MOST; i++) many = many.start(Errand.of(Errand.Kind.HOME, "a", 2, 1, "", 0, false));
+        ErrandBook some = ErrandBook.EMPTY.start(act(Errand.Kind.FLEET, "a", 1, 2)).start(act(Errand.Kind.ENVOY, "a", 1, 2).later(500)).start(act(Errand.Kind.ENVOY, "b", 1, 2)).scatter("a", 7);
+        check("with its headquarters gone an empire's ships turn for another star, or stay", some.out().size() == 2 && some.out().get(0).kind() == Errand.Kind.HOME && some.out().get(0).to() == 7
+                && some.out().get(1).kind() == Errand.Kind.ENVOY && some.scatter("a", 9).equals(some) && some.gone("a").out().size() == 1);
+        check("one that is nearly there flies on", ErrandBook.EMPTY.start(act(Errand.Kind.FLEET, "a", 1, 2)).pass(ErrandRules.TRIP - 20, Set.of()).scatter("a", 7).out().get(0).to() == 2);
         check("ships going home take no freighter's place", !ErrandRules.full(many));
     }
 

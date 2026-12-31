@@ -248,7 +248,7 @@ public record HqPlan(HqKind.Form form, CityBuilder.Plan blocks, List<Spot> spots
     private static final List<String> WHOLE = List.of("sea_lantern", "froglight", "shroomlight");
 
     /** Whether nothing is in the way at a block: nothing there, or something thin. */
-    private boolean open(int x, int y, int z) {
+    public boolean open(int x, int y, int z) {
         String b = blocks.get(x, y, z);
         if (b == null) return true;
         String id = b.contains("[") ? b.substring(0, b.indexOf('[')) : b;

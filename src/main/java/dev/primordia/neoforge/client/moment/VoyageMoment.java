@@ -10,6 +10,7 @@ import dev.primordia.core.moment.VoyageBeats;
 import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.AnthemPlayer;
+import dev.primordia.neoforge.client.CityTalkScreen;
 import dev.primordia.neoforge.client.HailScreen;
 import dev.primordia.neoforge.client.Touch;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -64,6 +65,7 @@ public final class VoyageMoment implements Moment {
         SCENES.put(VoyageBeats.Kind.STAR, StarScene::make);
         SCENES.put(VoyageBeats.Kind.KILN, KilnScene::make);
         SCENES.put(VoyageBeats.Kind.WOKEN, WakeScene::make);
+        SCENES.put(VoyageBeats.Kind.HOME, HomeScene::make);
     }
 
     private static VoyageMoment now;
@@ -124,6 +126,7 @@ public final class VoyageMoment implements Moment {
         if (waiting != null) plain(mc, waiting); // another before the last could begin
         waiting = m;
         waited = 0;
+        if (m.what() == VoyageBeats.Kind.HOME) HomeScene.coming(mc.level, m);
     }
 
     /** What comes after it, as the forge's voice does after its fires: at once where none waits or plays, else when that one is over and its card has been read. */
@@ -156,6 +159,14 @@ public final class VoyageMoment implements Moment {
                 kick = I18n.get(k + "star." + way);
                 line = I18n.get(k + "star." + way + ".line", m.planet());
                 return new MomentCard(kick, m.planet(), line, StarScene.way(m).mid);
+            }
+            case HOME -> {
+                String won = switch (StarScene.way(m)) {
+                    case TRADE -> "partnership";
+                    case FORCE -> "conquest";
+                    default -> "union";
+                };
+                return new MomentCard(I18n.get(k + "home." + won), m.planet(), I18n.get(k + "home." + won + ".line"), StarScene.way(m).mid);
             }
             case WOKEN -> {
                 boolean last = m.first();
@@ -196,6 +207,10 @@ public final class VoyageMoment implements Moment {
         if (kind == VoyageBeats.Kind.KILN) sound(PrimordiaSounds.VOYAGE_KILN_COLUMN.get(), 0.9f);
         if (kind == VoyageBeats.Kind.WOKEN) sound(PrimordiaSounds.VOYAGE_FIFTH_WORLD.get(), m.first() ? 0.9f : 0.5f);
         if (kind == VoyageBeats.Kind.STAR) sound(StarScene.sound(StarScene.way(m)), 0.8f);
+        if (kind == VoyageBeats.Kind.HOME) {
+            sound(HomeScene.sound(StarScene.way(m)), 0.8f);
+            HomeScene.came();
+        }
         MomentCard.show(card(m));
     }
 
@@ -209,7 +224,7 @@ public final class VoyageMoment implements Moment {
         VoyageMomentPayload m = waiting;
         waiting = null;
         MomentPlayer.stop();
-        if (mc.screen instanceof HailScreen) mc.setScreen(null);
+        if (mc.screen instanceof HailScreen || mc.screen instanceof CityTalkScreen) mc.setScreen(null);
         VoyageMoment v = new VoyageMoment(mc.level, m, m.first() && MomentPlayer.length() == Opening.Length.FULL && (m.what() != VoyageBeats.Kind.STAR || wholeStar(mc, m)));
         now = v;
         v.scene = SCENES.get(v.kind).make(v);
@@ -232,7 +247,7 @@ public final class VoyageMoment implements Moment {
         LocalPlayer me = mc.player;
         Entity in = me.getRootVehicle();
         return me.isAlive() && !me.isSpectator() && me.tickCount - lastHurt >= CALM && VoyageBeats.rests(me.onGround() || me.isInWater(), in != me || me.getAbilities().flying, in.getDeltaMovement().lengthSqr())
-                && !MomentPlayer.holding() && (mc.screen == null || waiting.what() == VoyageBeats.Kind.STAR && mc.screen instanceof HailScreen && waited >= 50); // long enough to read what they said
+                && !MomentPlayer.holding() && (mc.screen == null || waited >= 50 && (waiting.what() == VoyageBeats.Kind.STAR && mc.screen instanceof HailScreen || waiting.what() == VoyageBeats.Kind.HOME && mc.screen instanceof CityTalkScreen)); // long enough to read what they said
     }
 
     @SubscribeEvent

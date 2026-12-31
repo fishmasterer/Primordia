@@ -253,12 +253,12 @@ public final class OwnPlaces {
 
     /** Every offer a kind of headquarters has for a player now. */
     public static List<String> forTestsOffers(ServerPlayer p, HqKind kind, String empire) {
-        return offers(p, Voyage.town(p).orElseThrow(), new HqVisits.Here(empire, kind, 0, null, p.blockPosition())).stream().map(Offer::id).toList();
+        return offers(p, Voyage.town(p).orElseThrow(), new HqVisits.Here(empire, kind, 0, null, p.blockPosition(), false)).stream().map(Offer::id).toList();
     }
 
     /** Does one of them, unpaid. Whether it could be done. */
     public static boolean forTestsDo(ServerPlayer p, HqKind kind, String empire, String id) {
-        return offers(p, Voyage.town(p).orElseThrow(), new HqVisits.Here(empire, kind, 0, null, p.blockPosition())).stream().filter(o -> o.id.equals(id)).findFirst().orElseThrow().does.getAsBoolean();
+        return offers(p, Voyage.town(p).orElseThrow(), new HqVisits.Here(empire, kind, 0, null, p.blockPosition(), false)).stream().filter(o -> o.id.equals(id)).findFirst().orElseThrow().does.getAsBoolean();
     }
 
     public static boolean forTestsAct(ServerPlayer p, Entity keeper, String id) {

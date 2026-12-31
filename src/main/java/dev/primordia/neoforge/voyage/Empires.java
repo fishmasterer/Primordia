@@ -192,6 +192,7 @@ public final class Empires {
         EmpireRealms.register();
         ContentPipeline.register(ContentType.of("empires", CODEC, REGISTRY));
         EmpireShips.register(modBus);
+        HqFights.register(modBus);
         Jobs.register();
         modBus.addListener(Empires::payloads);
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {

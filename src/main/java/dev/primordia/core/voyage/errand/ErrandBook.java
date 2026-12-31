@@ -157,6 +157,20 @@ public record ErrandBook(long clock, long next, List<Errand> out, List<Landed> l
         return new ErrandBook(clock, next, out, landed, shorts, losses, words, missing.stream().filter(m -> !m.empire().equals(empire) || m.captain() != captain).toList());
     }
 
+    /**
+     * An empire lost its headquarters: what hasn't left stays where it is, and what is out drops what it was sent for. Ships that are
+     * still leaving turn for another star of theirs, the rest fly on to where they were bound and are done.
+     */
+    public ErrandBook scatter(String empire, int refuge) {
+        return with(out.stream().filter(e -> !e.empire().equals(empire) || clock >= e.leaves()).map(e -> !e.empire().equals(empire) || e.kind() == Errand.Kind.HOME ? e
+                : e.homeward(ErrandRules.leg(e, clock).filter(l -> l.leaving() && refuge != e.from()).isPresent() ? refuge : e.to())).toList(), landed, shorts);
+    }
+
+    /** An empire has no star left: none of its ships is out any more. */
+    public ErrandBook gone(String empire) {
+        return with(out.stream().filter(e -> !e.empire().equals(empire)).toList(), landed, shorts);
+    }
+
     /** Whether a captain is at home: not out, nor missing. */
     public boolean home(String empire, int captain) {
         return missing(empire, captain).isEmpty() && out.stream().noneMatch(e -> e.empire().equals(empire) && Captains.of(e) == captain);
