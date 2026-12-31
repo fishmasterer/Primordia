@@ -183,8 +183,9 @@ public final class TestToolsGameTests {
                 helper.assertTrue(said.equals(SpaceTests.NO + "Hush isn't open"), g.id() + " gets as far as the trip: " + said);
                 return;
             }
-            if (g.id().startsWith(SpaceTests.WORLD)) { // nor these; GiftedWorldGameTests has what each world does
-                helper.assertTrue(said.equals(SpaceTests.NO + "a planet of this kind" + SpaceTests.SHUT), g.id() + " gets as far as the trip: " + said);
+            if (g.id().startsWith(SpaceTests.WORLD)) { // nor the story's; GiftedWorldGameTests has what each world does
+                if (g.id().equals("world_dunes")) helper.assertTrue(said.startsWith("You are on ") && said.contains("beside your colony"), "The nearest dune sea is a planet of a star: " + said);
+                else helper.assertTrue(said.equals(SpaceTests.NO + "a planet of this kind" + SpaceTests.SHUT), g.id() + " gets as far as the trip: " + said);
                 return;
             }
             if (g.id().equals("low_finds")) {
