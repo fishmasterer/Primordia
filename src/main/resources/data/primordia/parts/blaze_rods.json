@@ -1,0 +1,22 @@
+{
+ "model": "primordia:parts/blaze_rods",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 10,
+ "cost": 95,
+ "reach": 0.6,
+ "stats": {
+  "attack": 1,
+  "defence": 1
+ },
+ "unlock": {
+  "type": "none"
+ },
+ "display": {
+  "type": "primordia:glow",
+  "power": 3
+ },
+ "abilities": [
+  "primordia:heatproof"
+ ]
+}

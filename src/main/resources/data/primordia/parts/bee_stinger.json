@@ -1,0 +1,24 @@
+{
+ "model": "primordia:parts/bee_stinger",
+ "slot": "detail",
+ "socket": "spine_end",
+ "complexity": 8,
+ "cost": 60,
+ "reach": 0.7,
+ "stats": {
+  "attack": 2
+ },
+ "abilities": [
+  "primordia:tail_swipe"
+ ],
+ "unlock": {
+  "type": "none"
+ },
+ "display": {
+  "type": "primordia:dance",
+  "power": 2
+ },
+ "moves": [
+  "primordia:tail_slam"
+ ]
+}

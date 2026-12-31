@@ -1,0 +1,21 @@
+{
+ "model": "primordia:parts/guardian_spikes",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 9,
+ "cost": 80,
+ "reach": 0.5,
+ "stats": {
+  "defence": 3
+ },
+ "abilities": [
+  "primordia:thorns"
+ ],
+ "unlock": {
+  "type": "none"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 2
+ }
+}

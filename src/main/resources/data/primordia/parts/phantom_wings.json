@@ -1,0 +1,23 @@
+{
+ "model": "primordia:parts/phantom_wings",
+ "slot": "wing",
+ "socket": "side",
+ "complexity": 20,
+ "cost": 140,
+ "reach": 1.0,
+ "stats": {
+  "speed": 0.02,
+  "perception": 2,
+  "jump": 0.1
+ },
+ "abilities": [
+  "primordia:glide"
+ ],
+ "unlock": {
+  "type": "none"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 3
+ }
+}

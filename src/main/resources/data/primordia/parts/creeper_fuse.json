@@ -1,0 +1,22 @@
+{
+ "model": "primordia:parts/creeper_fuse",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 8,
+ "cost": 70,
+ "reach": 0.35,
+ "stats": {
+  "attack": 1,
+  "health": 1
+ },
+ "abilities": [
+  "primordia:intimidate"
+ ],
+ "unlock": {
+  "type": "none"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 2
+ }
+}
