@@ -169,9 +169,14 @@ public final class DealGameTests {
         String id = realm.id(), home = EmpireLand.STAR + realm.home();
         try {
             // As ill a feeling as makes their price lie between the second offer and the top one, whatever they hold in this galaxy.
+            // The price falls with each day of war, and a war with no start is as old as the world: in a world other tests have aged, that made
+            // the second offer enough. So this war is a day old, or as old as a world younger than that, and the price is worked out for those days.
+            long now = dev.primordia.neoforge.clock.WorldClock.now(p.server), day = dev.primordia.core.faction.RelationRules.STANCE_COOLDOWN_TICKS;
+            long since = now > day ? now - day : 0, days = (now - since) / 24000;
             int theirs = EmpireLand.of(EmpireRealms.forTestsLand(p.server), id).size(), meter = 0;
-            while (meter > -100 && Deals.peacePrice(0, 0, theirs, 0, meter, 1) < (Deals.PEACE_OFFERS[1] + Deals.PEACE_OFFERS[4]) / 2 - 3) meter--;
-            stand(p, town, id, meter, Stance.WAR);
+            while (meter > -100 && Deals.peacePrice(days, 0, theirs, 0, meter, 1) < (Deals.PEACE_OFFERS[1] + Deals.PEACE_OFFERS[4]) / 2 - 3) meter--;
+            Relations.restore(p.server, Side.town(town.id()), Empire.side(id), new Relation(meter, Stance.WAR, since, 0, 0));
+            dev.primordia.neoforge.voyage.EmpireHails.forTestsDealt(p.server, town.id(), id);
             int[] offers = Empires.screen(p, home).getIntArray("PeaceOffers");
             helper.assertTrue(offers.length == 5 && offers[0] > 0 && offers[4] > offers[1], "Five sums, none of them free");
             purse(p, offers[1] + offers[4]);

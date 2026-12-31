@@ -168,4 +168,75 @@ public final class OwnershipGameTests {
         c.discard();
         helper.succeed();
     }
+
+    private static Roster.Entry<CompoundTag> entry(UUID entity, Owner owner, Roster.State state, CompoundTag data) {
+        return new Roster.Entry<>(entity, owner, "One", "minecraft:overworld", 0, 0, 0, state, 0, data);
+    }
+
+    /**
+     * The shared world, 31 Dec 2026: the roster grew by a rival camp's seven every run. A camp's folk are made anew whenever a player comes
+     * near, and the copies saved with their chunk are turned away as it loads, so they never left and their entries stayed.
+     */
+    @GameTest(template = "floor", batch = "ownership_camp")
+    public static void aCampsSavedFolkLeaveTheRoster(GameTestHelper helper) {
+        EarlyPeopleGameTests.clean(helper, () -> {
+            var server = helper.getLevel().getServer();
+            var data = OwnershipData.get(server);
+            ServerPlayer p = TestPlayers.mock(helper);
+            var r = EarlyPeopleGameTests.free(helper, new BlockPos(3, 1, 3), 4);
+            Owner camp = Owner.settlement(r.id());
+            dev.primordia.neoforge.tribe.RivalCamps.forTestsShow(server, r);
+            var folk = EarlyPeopleGameTests.folk(helper, r.id());
+            helper.assertTrue(folk.size() > 1 && data.roster().count(camp) == folk.size(), "Its folk are on the roster while they are out: " + folk.size() + ", " + data.roster().count(camp));
+
+            // The server stops: each is kept as it was saved. The next run makes the camp's folk anew.
+            java.util.List<CompoundTag> saved = new java.util.ArrayList<>();
+            for (CreatureEntity c : folk) {
+                CompoundTag t = new CompoundTag();
+                helper.assertTrue(c.save(t), "Saved with its chunk");
+                saved.add(t);
+            }
+            dev.primordia.neoforge.tribe.RivalCamps.forTestsHide(server, r.id());
+            for (int i = 0; i < folk.size(); i++) data.putMember(entry(folk.get(i).getUUID(), camp, Roster.State.UNLOADED, saved.get(i)));
+            dev.primordia.neoforge.tribe.RivalCamps.forTestsShow(server, r);
+            int out = EarlyPeopleGameTests.folk(helper, r.id()).size();
+            helper.assertTrue(data.roster().count(camp) == out + saved.size(), "Until their chunk loads, the old ones are still held");
+
+            // Their chunk loads: the saved copies are turned away, and their entries go with them.
+            for (CompoundTag t : saved) {
+                Entity copy = net.minecraft.world.entity.EntityType.loadEntityRecursive(t, helper.getLevel(), e -> e);
+                helper.assertTrue(copy != null && !helper.getLevel().addFreshEntity(copy), "A saved copy is turned away");
+            }
+            helper.assertTrue(data.roster().count(camp) == out && EarlyPeopleGameTests.folk(helper, r.id()).size() == out, "Only those who are out are on the roster: " + data.roster().count(camp) + " of " + out);
+
+            // A player's own is never taken off this way, whoever turns it away: its entry is how it is brought back.
+            CreatureEntity own = Primordia.CREATURE.get().create(helper.getLevel());
+            own.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+            own.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 2.5)));
+            own.getPersistentData().putUUID(dev.primordia.neoforge.tribe.RivalCamps.TAG_RIVAL, r.id());
+            CompoundTag ownSaved = new CompoundTag();
+            own.save(ownSaved);
+            data.putMember(entry(own.getUUID(), Owner.player(p.getUUID()), Roster.State.UNLOADED, ownSaved));
+            helper.assertTrue(!helper.getLevel().addFreshEntity(own) && data.roster().get(own.getUUID()).filter(e -> e.data() != null).isPresent(), "A player's companion keeps its entry");
+
+            // What earlier runs left: entries of the camp for creatures that are nowhere. The start of a run takes those, and nothing else.
+            UUID tribe = UUID.randomUUID(), kin = UUID.randomUUID(), stored = UUID.randomUUID(), packed = UUID.randomUUID();
+            dev.primordia.neoforge.tribe.RivalCamps.forTestsHide(server, r.id());
+            data.roster().byOwner(camp).forEach(e -> data.removeMember(e.entity()));
+            for (int i = 0; i < 78; i++) data.putMember(entry(UUID.randomUUID(), camp, i % 2 == 0 ? Roster.State.UNLOADED : Roster.State.LOADED, i % 2 == 0 ? saved.get(0) : null));
+            data.putMember(entry(kin, Owner.settlement(tribe), Roster.State.UNLOADED, saved.get(0)));
+            data.putMember(entry(stored, Owner.player(p.getUUID()), Roster.State.UNLOADED, ownSaved));
+            data.putMember(entry(packed, Owner.species(UUID.randomUUID()), Roster.State.LOADED, null));
+            int before = data.roster().size();
+            try {
+                helper.assertTrue(Ownership.sweep(server) == 78 && data.roster().count(camp) == 0 && data.roster().size() == before - 78, "The camp's stale entries go: " + data.roster().count(camp));
+                helper.assertTrue(data.roster().get(kin).isPresent() && data.roster().get(stored).isPresent() && data.roster().get(packed).isPresent() && data.roster().get(own.getUUID()).isPresent(),
+                        "A tribe's member, a stored companion and a species' creature stay");
+                helper.assertTrue(Ownership.sweep(server) == 0, "and a second start finds nothing");
+            } finally {
+                for (UUID id : java.util.List.of(kin, stored, packed, own.getUUID())) data.removeMember(id);
+                data.roster().byOwner(camp).forEach(e -> data.removeMember(e.entity()));
+            }
+        });
+    }
 }

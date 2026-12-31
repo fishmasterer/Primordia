@@ -195,14 +195,17 @@ public final class GiftedWorldGameTests {
         helper.setBlock(wheat, Blocks.WHEAT);
         ItemStack meal = new ItemStack(Items.BONE_MEAL, 8);
         BlockPos at = helper.absolutePos(wheat);
-        for (int i = 0; i < 200; i++) level.getBlockState(at).randomTick(level, at, level.random);
-        BoneMealItem.applyBonemeal(meal, level, at, null);
-        helper.assertTrue(helper.getBlockState(wheat).getValue(CropBlock.AGE) == 0 && meal.getCount() == 8, "Salt wind stops wheat, and the bone meal is kept");
-        helper.setBlock(wheat.above(2), Blocks.STONE);
-        for (int x = 2; x <= 5; x++) for (int z = 2; z <= 5; z++) helper.setBlock(new BlockPos(x, 2, z), Blocks.WATER);
-        helper.setBlock(coral, Blocks.BRAIN_CORAL_BLOCK);
-        helper.assertTrue(GiftedWorlds.fast(level, at, Blocks.KELP) && GiftedWorlds.fast(level, at, Blocks.SUGAR_CANE) && !GiftedWorlds.fast(level, at, Blocks.BUDDING_AMETHYST), "Kelp and sugar cane grow fast");
-        helper.startSequence().thenIdle(5).thenExecute(() -> {
+        // Open sky and a roof both count once the light has been worked out, which takes as long as the machine needs: a count of ticks was
+        // too few on a busy one, at the start as well as under the roof (PR 1433).
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(level.canSeeSky(at), "The wheat is not under the open sky yet")).thenExecute(() -> {
+            for (int i = 0; i < 200; i++) level.getBlockState(at).randomTick(level, at, level.random);
+            BoneMealItem.applyBonemeal(meal, level, at, null);
+            helper.assertTrue(helper.getBlockState(wheat).getValue(CropBlock.AGE) == 0 && meal.getCount() == 8, "Salt wind stops wheat, and the bone meal is kept");
+            helper.setBlock(wheat.above(2), Blocks.STONE);
+            for (int x = 2; x <= 5; x++) for (int z = 2; z <= 5; z++) helper.setBlock(new BlockPos(x, 2, z), Blocks.WATER);
+            helper.setBlock(coral, Blocks.BRAIN_CORAL_BLOCK);
+            helper.assertTrue(GiftedWorlds.fast(level, at, Blocks.KELP) && GiftedWorlds.fast(level, at, Blocks.SUGAR_CANE) && !GiftedWorlds.fast(level, at, Blocks.BUDDING_AMETHYST), "Kelp and sugar cane grow fast");
+        }).thenWaitUntil(() -> helper.assertFalse(level.canSeeSky(at), "The roof's shade has not reached the wheat")).thenExecute(() -> {
             BoneMealItem.applyBonemeal(meal, level, at, null);
             helper.assertTrue(helper.getBlockState(wheat).getValue(CropBlock.AGE) > 0 && meal.getCount() == 7, "Under a roof it grows");
             helper.assertTrue(BoneMealItem.applyBonemeal(meal, level, helper.absolutePos(coral), null) && meal.getCount() == 6, "Coral takes bone meal");
@@ -253,7 +256,9 @@ public final class GiftedWorldGameTests {
         for (BlockPos b : BlockPos.betweenClosed(1, 2, 1, 3, 2, 3)) helper.setBlock(b, Blocks.FARMLAND);
         FurnaceBlockEntity f = furnace(helper, new BlockPos(6, 2, 6), 2);
         BlockPos mid = new BlockPos(2, 3, 2), at = helper.absolutePos(mid);
-        helper.startSequence().thenIdle(10).thenExecute(() -> {
+        // As long as the light takes to be worked out: ten ticks were too few on a busy machine (PR 1433). It must still come to full dark.
+        // And no fewer than ten, so the furnace has lit its coal.
+        helper.startSequence().thenIdle(10).thenWaitUntil(() -> helper.assertTrue(level.getMaxLocalRawBrightness(at) == 0, "It is dark: " + level.getMaxLocalRawBrightness(at))).thenExecute(() -> {
             helper.assertTrue(level.getMaxLocalRawBrightness(at) == 0, "It is dark: " + level.getMaxLocalRawBrightness(at));
             helper.assertTrue(Blocks.WHEAT.defaultBlockState().canSurvive(level, at), "Wheat stands in the dark");
             for (BlockPos b : BlockPos.betweenClosed(1, 3, 1, 3, 3, 3)) helper.setBlock(b, Blocks.WHEAT);

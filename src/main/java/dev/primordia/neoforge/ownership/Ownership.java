@@ -34,8 +34,10 @@ public final class Ownership {
     private Ownership() {}
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener(Ownership::joined);
+        // Last, and told of the ones that were refused: a saved copy of a camp's guard is turned away as its chunk loads, and never leaves.
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, true, Ownership::joined);
         NeoForge.EVENT_BUS.addListener(Ownership::left);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> sweep(e.getServer()));
     }
 
     /** The rules' view of this server. */
@@ -129,9 +131,36 @@ public final class Ownership {
     // ---- roster upkeep -----------------------------------------------------------------------------------
 
     private static void joined(EntityJoinLevelEvent e) {
-        if (e.getLevel() instanceof ServerLevel level && e.getEntity() instanceof CreatureEntity c && !c.arenaCopy() && owner(c).isPresent()) {
-            record(level, c, Roster.State.LOADED);
-        }
+        if (!(e.getLevel() instanceof ServerLevel level) || !(e.getEntity() instanceof CreatureEntity c) || c.arenaCopy()) return;
+        if (e.isCanceled()) refused(level.getServer(), c);
+        else if (owner(c).isPresent()) record(level, c, Roster.State.LOADED);
+    }
+
+    /**
+     * A creature the world would not take back: the folk of camps, cities and armies are made anew each time they show, and the copies saved
+     * with their chunks are turned away. Such a one is nowhere, so its entry goes (the shared world, 31 Dec 2026: 7 more of one rival camp
+     * every run). A player's own companion is never taken off here: its entry is how it is found and brought back.
+     */
+    private static void refused(MinecraftServer server, CreatureEntity c) {
+        OwnershipData d = OwnershipData.get(server);
+        if (d.roster().get(c.getUUID()).filter(en -> en.owner().kind() != Owner.Kind.PLAYER).isPresent()) d.removeMember(c.getUUID());
+    }
+
+    /**
+     * As the server starts: every entry held for a rival tribe's camp is of a creature that is gone, or whose saved copy will be turned away
+     * when its chunk loads, because a camp's folk are made anew whenever a player comes near. Entries of players, of their tribes and towns and
+     * of anything else are left as they are. Returns how many went.
+     */
+    public static int sweep(MinecraftServer server) {
+        OwnershipData d = OwnershipData.get(server);
+        var rivals = dev.primordia.neoforge.tribe.RivalSavedData.get(server);
+        var tribes = dev.primordia.neoforge.tribe.TribeSavedData.get(server);
+        List<UUID> gone = d.roster().all().stream()
+                .filter(en -> en.owner().kind() == Owner.Kind.SETTLEMENT && rivals.get(en.owner().id()).isPresent()
+                        && d.settlement(en.owner().id()).isEmpty() && tribes.get(en.owner().id()).isEmpty())
+                .map(Roster.Entry::entity).toList();
+        gone.forEach(d::removeMember);
+        return gone.size();
     }
 
     private static void left(EntityLeaveLevelEvent e) {
