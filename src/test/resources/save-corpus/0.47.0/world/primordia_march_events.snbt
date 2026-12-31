@@ -1,0 +1,28 @@
+{
+    DataVersion: 1,
+    Players: {
+        01ce5b04-c3dc-4d5a-a5de-6fbc7f840fc7: {
+            Last: {
+                share: 0L
+            },
+            Next: 2L,
+            Since: 0L
+        },
+        5092af6a-3758-4e4f-9e8b-c977e42f7b93: {
+            Asks: "veteran",
+            Last: {
+                veteran: 0L
+            },
+            Next: 2L,
+            Since: 0L
+        },
+        6cbd5ded-7844-412d-b388-76035eab48ef: {
+            Asks: "quarrel",
+            Last: {
+                quarrel: 0L
+            },
+            Next: 4L,
+            Since: 0L
+        }
+    }
+}

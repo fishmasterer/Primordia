@@ -1,0 +1,49 @@
+{
+    DataVersion: 1,
+    Towns: {
+        3d98c461-b306-41b3-b4eb-91cb02bf7f26: {
+            Entries: [
+                {
+                    Ex: 3,
+                    Ez: 1,
+                    Kind: "statue",
+                    Quarter: "SOUTH_EAST"
+                }
+            ]
+        }
+    },
+    Wards: {
+        6c73b438-3fea-4669-843f-7415c0ef50df: {
+            Reserve: 100,
+            Wards: [
+                {
+                    Ex: 0,
+                    Ez: 2,
+                    For: "homes",
+                    Quarter: "NORTH_EAST"
+                },
+                {
+                    Ex: 2,
+                    Ez: 0,
+                    Fill: 1b,
+                    For: "homes",
+                    Quarter: "NORTH_EAST"
+                },
+                {
+                    Ex: 2,
+                    Ez: 0,
+                    Fill: 1b,
+                    For: "homes",
+                    Quarter: "SOUTH_EAST"
+                },
+                {
+                    Ex: 2,
+                    Ez: 0,
+                    Fill: 1b,
+                    For: "homes",
+                    Quarter: "SOUTH_WEST"
+                }
+            ]
+        }
+    }
+}

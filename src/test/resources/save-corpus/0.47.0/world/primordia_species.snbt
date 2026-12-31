@@ -1,0 +1,321 @@
+{
+    DataVersion: 1,
+    Species: [
+        {
+            body: {
+                author: "ba95cac2-6193-45a8-8e29-5ea61693b4f5",
+                format: 1,
+                id: "fec9a0f8-60d8-494f-9ee5-b77267850afc",
+                name: "test-mock-player",
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        seg: 0.25d
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        seg: 0.75d
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        seg: 1.0d
+                    },
+                    {
+                        angle: 30.0d,
+                        mirror: 1b,
+                        part: "primordia:eyes_basic",
+                        seg: 0.95d
+                    }
+                ],
+                spine: {
+                    length: 1.2d,
+                    segments: [
+                        {
+                            radius: 0.25d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: -5.0d,
+                            radius: 0.4d,
+                            t: 0.5d
+                        },
+                        {
+                            pitch: 10.0d,
+                            radius: 0.25d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            founder: "ba95cac2-6193-45a8-8e29-5ea61693b4f5",
+            founder_body: {
+                author: "ba95cac2-6193-45a8-8e29-5ea61693b4f5",
+                format: 1,
+                id: "fec9a0f8-60d8-494f-9ee5-b77267850afc",
+                name: "test-mock-player",
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        seg: 0.25d
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        seg: 0.75d
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        seg: 1.0d
+                    },
+                    {
+                        angle: 30.0d,
+                        mirror: 1b,
+                        part: "primordia:eyes_basic",
+                        seg: 0.95d
+                    }
+                ],
+                spine: {
+                    length: 1.2d,
+                    segments: [
+                        {
+                            radius: 0.25d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: -5.0d,
+                            radius: 0.4d,
+                            t: 0.5d
+                        },
+                        {
+                            pitch: 10.0d,
+                            radius: 0.25d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            id: "fec9a0f8-60d8-494f-9ee5-b77267850afc",
+            name: "test-mock-player",
+            owners: [
+                "ba95cac2-6193-45a8-8e29-5ea61693b4f5"
+            ],
+            stage: "civilization"
+        },
+        {
+            body: {
+                author: "ae77db14-6479-4dd4-9fdf-4453da5c1419",
+                format: 1,
+                id: "91099d2b-e7fe-446b-9cc0-afcb6ffd790e",
+                name: "test-mock-player",
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        seg: 0.25d
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        seg: 0.75d
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        seg: 1.0d
+                    },
+                    {
+                        angle: 30.0d,
+                        mirror: 1b,
+                        part: "primordia:eyes_basic",
+                        seg: 0.95d
+                    }
+                ],
+                spine: {
+                    length: 1.2d,
+                    segments: [
+                        {
+                            radius: 0.25d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: -5.0d,
+                            radius: 0.4d,
+                            t: 0.5d
+                        },
+                        {
+                            pitch: 10.0d,
+                            radius: 0.25d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            founder: "ae77db14-6479-4dd4-9fdf-4453da5c1419",
+            founder_body: {
+                author: "ae77db14-6479-4dd4-9fdf-4453da5c1419",
+                format: 1,
+                id: "91099d2b-e7fe-446b-9cc0-afcb6ffd790e",
+                name: "test-mock-player",
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        seg: 0.25d
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        seg: 0.75d
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        seg: 1.0d
+                    },
+                    {
+                        angle: 30.0d,
+                        mirror: 1b,
+                        part: "primordia:eyes_basic",
+                        seg: 0.95d
+                    }
+                ],
+                spine: {
+                    length: 1.2d,
+                    segments: [
+                        {
+                            radius: 0.25d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: -5.0d,
+                            radius: 0.4d,
+                            t: 0.5d
+                        },
+                        {
+                            pitch: 10.0d,
+                            radius: 0.25d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            id: "91099d2b-e7fe-446b-9cc0-afcb6ffd790e",
+            name: "test-mock-player",
+            owners: [
+                "ae77db14-6479-4dd4-9fdf-4453da5c1419"
+            ],
+            stage: "civilization"
+        },
+        {
+            body: {
+                author: "97905149-66ed-48de-8cab-9475a83b5a94",
+                format: 1,
+                id: "4d5a09cd-8d14-4ee9-a60f-4fd2d80091ed",
+                name: "Starter",
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        seg: 0.25d
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        seg: 0.75d
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        seg: 1.0d
+                    },
+                    {
+                        angle: 30.0d,
+                        mirror: 1b,
+                        part: "primordia:eyes_basic",
+                        seg: 0.95d
+                    }
+                ],
+                spine: {
+                    length: 1.2d,
+                    segments: [
+                        {
+                            radius: 0.25d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: -5.0d,
+                            radius: 0.4d,
+                            t: 0.5d
+                        },
+                        {
+                            pitch: 10.0d,
+                            radius: 0.25d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            founder_body: {
+                author: "97905149-66ed-48de-8cab-9475a83b5a94",
+                format: 1,
+                id: "4d5a09cd-8d14-4ee9-a60f-4fd2d80091ed",
+                name: "Starter",
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        seg: 0.25d
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        seg: 0.75d
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        seg: 1.0d
+                    },
+                    {
+                        angle: 30.0d,
+                        mirror: 1b,
+                        part: "primordia:eyes_basic",
+                        seg: 0.95d
+                    }
+                ],
+                spine: {
+                    length: 1.2d,
+                    segments: [
+                        {
+                            radius: 0.25d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: -5.0d,
+                            radius: 0.4d,
+                            t: 0.5d
+                        },
+                        {
+                            pitch: 10.0d,
+                            radius: 0.25d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            id: "4d5a09cd-8d14-4ee9-a60f-4fd2d80091ed",
+            name: "Starter"
+        }
+    ]
+}

@@ -1,0 +1,57 @@
+{
+    DataVersion: 1,
+    Chiefs: {
+        a0fd1f6e-f41c-4f97-8541-fed56e70f50e: {
+            Next: 0L,
+            Open: {
+                Prize: "fangs.107/plain_brow.94/stout_jaw.97/plain_hinge.99",
+                Quality: "plain",
+                Rivals: [
+                    {
+                        From: "Vorix Tribe",
+                        Grade: 1,
+                        Name: "Breezu",
+                        Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                    },
+                    {
+                        From: "Zanvale Tribe",
+                        Grade: 2,
+                        Name: "Draikrouk",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Yarix Tribe",
+                        Grade: 2,
+                        Name: "Kifish",
+                        Species: [I; 1335291525, 1867000418, -544141566, -784889887]
+                    },
+                    {
+                        From: "Velelvin Tribe",
+                        Grade: 3,
+                        Name: "Drik",
+                        Species: [I; -510266997, 695268120, -1479241680, 1542383804]
+                    },
+                    {
+                        From: "Nybo Tribe",
+                        Grade: 3,
+                        Name: "Chairial",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Vorix Tribe",
+                        Grade: 4,
+                        Name: "Breeshiath",
+                        Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                    },
+                    {
+                        From: "Zanvale Tribe",
+                        Grade: 1,
+                        Name: "Kriap",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    }
+                ],
+                Seed: 7432107683587771851L
+            }
+        }
+    }
+}

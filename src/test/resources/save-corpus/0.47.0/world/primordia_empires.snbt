@@ -1,0 +1,253 @@
+{
+    DataVersion: 1,
+    AllyGifts: [],
+    Beaten: {},
+    CordonDay: {},
+    CordonFirsts: [],
+    FirstSales: {},
+    Glut: {
+        "#264|emberpepper": [L; 1L, 0L]
+    },
+    LastDawn: 1L,
+    News: [
+        {
+            A: "primordia:vashti",
+            B: "primordia:tessellate",
+            Day: 0L,
+            Kind: "WAR",
+            Planet: ""
+        },
+        {
+            A: "primordia:vashti",
+            B: "primordia:tessellate",
+            Day: 0L,
+            Kind: "RAID",
+            Planet: "#98"
+        },
+        {
+            A: "primordia:vashti",
+            B: "primordia:tessellate",
+            Day: 0L,
+            Kind: "RAID_WON",
+            Planet: "#1"
+        },
+        {
+            A: "primordia:korrund",
+            B: "",
+            Day: 0L,
+            Kind: "STAR_SETTLED",
+            Planet: "#72"
+        },
+        {
+            A: "primordia:korrund",
+            B: "",
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#72"
+        },
+        {
+            A: "primordia:vashti",
+            B: "",
+            Day: 0L,
+            Kind: "STAR_SETTLED",
+            Planet: "#62"
+        },
+        {
+            A: "primordia:vashti",
+            B: "",
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#62"
+        },
+        {
+            A: "primordia:korrund",
+            B: "",
+            Day: 0L,
+            Kind: "STAR_SETTLED",
+            Planet: "#209"
+        },
+        {
+            A: "primordia:vashti",
+            B: "",
+            Day: 0L,
+            Kind: "STAR_SETTLED",
+            Planet: "#277"
+        },
+        {
+            A: "primordia:korrund",
+            B: "",
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#209"
+        },
+        {
+            A: "primordia:lumen",
+            B: "",
+            Day: 0L,
+            Kind: "STAR_SETTLED",
+            Planet: "#296"
+        },
+        {
+            A: "primordia:lumen",
+            B: "",
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#296"
+        },
+        {
+            A: "primordia:vashti",
+            B: "",
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#277"
+        },
+        {
+            A: "primordia:korrund",
+            B: "",
+            Day: 0L,
+            Kind: "STAR_SETTLED",
+            Planet: "#148"
+        },
+        {
+            A: "primordia:vashti",
+            B: "",
+            Day: 0L,
+            Kind: "STAR_SETTLED",
+            Planet: "#227"
+        },
+        {
+            A: "primordia:korrund",
+            B: "",
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#148"
+        },
+        {
+            A: "primordia:lumen",
+            B: "",
+            Day: 0L,
+            Kind: "STAR_SETTLED",
+            Planet: "#50"
+        },
+        {
+            A: "primordia:vashti",
+            B: "",
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#227"
+        },
+        {
+            A: "primordia:vashti",
+            B: "",
+            Day: 0L,
+            Kind: "STAR_SETTLED",
+            Planet: "#202"
+        },
+        {
+            A: "primordia:korrund",
+            B: "",
+            Day: 0L,
+            Kind: "STAR_SETTLED",
+            Planet: "#233"
+        },
+        {
+            A: "primordia:korrund",
+            B: "",
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#233"
+        },
+        {
+            A: "primordia:vashti",
+            B: "",
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#202"
+        },
+        {
+            A: "primordia:korrund",
+            B: "",
+            Day: 0L,
+            Kind: "STAR_SETTLED",
+            Planet: "#118"
+        },
+        {
+            A: "primordia:korrund",
+            B: "",
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#118"
+        },
+        {
+            A: "primordia:lumen",
+            B: "",
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#50"
+        },
+        {
+            A: "primordia:korrund",
+            B: "",
+            Day: 0L,
+            Kind: "STAR_SETTLED",
+            Planet: "#74"
+        },
+        {
+            A: "primordia:korrund",
+            B: "",
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#74"
+        },
+        {
+            A: "primordia:vashti",
+            B: "primordia:tessellate",
+            Day: 1L,
+            Kind: "RAID_WON",
+            Planet: "#98"
+        },
+        {
+            A: "primordia:vashti",
+            B: "town:b116280c-3b23-43fd-b8e3-c6b515f872da",
+            Day: 0L,
+            Kind: "STAR_GIVEN",
+            Planet: "#17"
+        },
+        {
+            A: "primordia:realm_1",
+            B: "town:77422930-bde2-4e88-921b-2920132ea1d7",
+            Day: 0L,
+            Kind: "STAR_GIVEN",
+            Planet: "#264"
+        },
+        {
+            A: "primordia:realm_2",
+            B: "town:d011d196-425f-4828-ac82-669414788363",
+            Day: 0L,
+            Kind: "STAR_GIVEN",
+            Planet: "#35"
+        }
+    ],
+    Owners: {
+        "primordia:brumal": "primordia:korrund",
+        "primordia:hush": "primordia:vashti",
+        "primordia:loft": "primordia:vashti",
+        "primordia:scald": "primordia:korrund",
+        "primordia:selke": "primordia:lumen",
+        "primordia:verdance": "primordia:tessellate"
+    },
+    PartyDay: {},
+    Sites: {
+        "primordia:hush": {
+            Dim: "minecraft:the_nether",
+            Pos: -264475423460835199L
+        }
+    },
+    Stock: {},
+    Stores: {
+        "90b5731d-f250-4f0e-8ae1-0cfac8487dfa|primordia:galaxy/gametest-tint30821/0": [L; 0L, 0L],
+        "af2616fb-442d-4ab2-b5ff-0fa274dd3e46|primordia:fallow": [L; 0L, 0L],
+        "d4b42657-f9a6-4bc2-8568-5ada9bbeefc6|primordia:fallow": [L; 0L, 0L],
+        "e1a8600f-119b-4891-bedb-0eedb480b0b5|primordia:galaxy/gametest-uber/0": [L; 0L, -100L]
+    }
+}

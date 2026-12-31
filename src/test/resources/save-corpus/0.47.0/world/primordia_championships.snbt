@@ -1,0 +1,113 @@
+{
+    DataVersion: 1,
+    Bets: {
+        d1cbd228-1e62-4d1f-b1ed-bdc4e840ab9e: 100
+    },
+    Day: 0L,
+    Open: {
+        011ac61e-ff8f-4eab-804c-a6168daff528: {
+            City: [I; 18531870, -7385429, -2142460394, -1917848280],
+            Day: 0L,
+            Lords: 1,
+            Prize: {
+                Design: "ram_shot.107/ring_muzzle.102/long_barrel.104/round_sac.105",
+                Quality: "plain"
+            },
+            Rivals: [
+                {
+                    From: "Testholm",
+                    Grade: 5,
+                    Name: "Droun",
+                    Species: [I; -1923661327, -1509077211, -1216163622, -564451743]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 4,
+                    Name: "Dradreep",
+                    Species: [I; -1923661327, -1509077211, -1216163622, -564451743]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 3,
+                    Name: "Papoun",
+                    Species: [I; -1923661327, -1509077211, -1216163622, -564451743]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 3,
+                    Name: "Biadroup",
+                    Species: [I; -1923661327, -1509077211, -1216163622, -564451743]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 3,
+                    Name: "Babrag",
+                    Species: [I; -1923661327, -1509077211, -1216163622, -564451743]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 3,
+                    Name: "Jeebram",
+                    Species: [I; -1923661327, -1509077211, -1216163622, -564451743]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 3,
+                    Name: "Liajeem",
+                    Species: [I; -1923661327, -1509077211, -1216163622, -564451743]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Breejath",
+                    Species: [I; -1923661327, -1509077211, -1216163622, -564451743]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Brajeem",
+                    Species: [I; -1923661327, -1509077211, -1216163622, -564451743]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Beejiath",
+                    Species: [I; -1923661327, -1509077211, -1216163622, -564451743]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Leeliag",
+                    Species: [I; -1923661327, -1509077211, -1216163622, -564451743]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Jiam",
+                    Species: [I; -1923661327, -1509077211, -1216163622, -564451743]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Liabriap",
+                    Species: [I; -1923661327, -1509077211, -1216163622, -564451743]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Boup",
+                    Species: [I; -1923661327, -1509077211, -1216163622, -564451743]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 1,
+                    Name: "Breejoug",
+                    Species: [I; -1923661327, -1509077211, -1216163622, -564451743]
+                }
+            ],
+            Seed: -7414193688670082799L
+        }
+    },
+    Practised: {},
+    Won: {}
+}

@@ -1,0 +1,132 @@
+{
+    DataVersion: 2,
+    Books: {
+        4a6d7e6b-7db7-4af4-a5cf-643714b1f790: {
+            Designs: [
+                "hooked_rake.100/plain_cuff.100/forearm.100/no_spur.100"
+            ],
+            Points: {
+                horn_ring: 4.0d
+            },
+            Stamina: 120.0d,
+            Weapons: [
+                {
+                    Design: "hooked_rake.100/plain_cuff.100/forearm.100/no_spur.100",
+                    From: "test-survivor",
+                    Id: [I; 1947358684, 506282538, -1180112498, 1502005430],
+                    Quality: "plain",
+                    Wearer: [I; 1248689771, 2109164276, -1513135049, 347207568]
+                }
+            ]
+        },
+        a8942477-b656-4ea0-b35a-8359fd6cc6e6: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "barbed_spike.95/wrapped_cuff.107/forearm.90/disc_spur.103",
+                    From: "Redcrag",
+                    Id: [I; -1405735587, 1311721687, -1793581666, -146865006],
+                    Quality: "plain",
+                    Wearer: [I; -1466686345, -1235857760, -1285913767, -43202842],
+                    Won: 1b
+                }
+            ]
+        },
+        b51d9198-b1c2-467c-ad21-6dae1ec5f080: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "needle_teeth.91/plain_brow.101/short_jaw.103/plain_hinge.94",
+                    From: "Foeholm",
+                    Id: [I; -1712878508, 1512980743, -1704017518, -938263574],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        cbfed6fb-dbae-4705-9a73-fcf8526fb45e: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "twin_sickle.100/cross_spurs.100/long_bone.100/weight_spur.100",
+                    From: "test",
+                    Id: [I; -1848085934, 33834958, -1846018691, -284949759],
+                    Quality: "plain",
+                    Wearer: [I; -872491269, -609335547, -1703674632, 1383052382],
+                    Won: 1b
+                }
+            ]
+        },
+        e6b88e72-4039-401c-b268-ef25165f3a1d: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "needle_teeth.108/plain_brow.99/broad_jaw.107/stub_hinge.100",
+                    From: "Redcrag",
+                    Id: [I; -334482981, 1112426388, -1550813439, -1480356780],
+                    Quality: "plain",
+                    Wearer: [I; -424112526, 1077493788, -1301745883, 375339549],
+                    Won: 1b
+                }
+            ]
+        },
+        e9f3b608-e257-4401-bc5a-093966bd936c: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "needle_teeth.95/plain_brow.103/short_jaw.99/plain_hinge.91",
+                    From: "Koosh of Foeholm",
+                    Id: [I; 481424046, 2057194451, -1320067944, 259159428],
+                    Quality: "inferior",
+                    Won: 1b
+                },
+                {
+                    Design: "nippers.106/wrapped_brow.93/broad_jaw.100/stub_hinge.96",
+                    From: "Koosh of Foeholm",
+                    Id: [I; 912865649, -745583075, -1383293793, 981370687],
+                    Quality: "inferior",
+                    Won: 1b
+                },
+                {
+                    Design: "tail_knot.110/plain_collar.108/short_tail.99/plain_root.93",
+                    From: "Koosh of Foeholm",
+                    Id: [I; 1987588266, -129285648, -1636771725, 1660405580],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "needle_teeth.104/wrapped_brow.93/broad_jaw.105/plain_hinge.91",
+                    From: "Koosh of Foeholm",
+                    Id: [I; 2079658965, 1845118217, -1592944949, 413280231],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "needle_teeth.109/plain_brow.92/broad_jaw.97/plain_hinge.104",
+                    From: "Koosh of Foeholm",
+                    Id: [I; 172166825, -2137501872, -1112629890, 198666164],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "needle_teeth.104/wrapped_brow.96/short_jaw.92/stub_hinge.110",
+                    From: "Koosh of Foeholm",
+                    Id: [I; 815621040, 1464221818, -1875603503, -1440997920],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        }
+    },
+    Chiefs: []
+}

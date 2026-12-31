@@ -1,0 +1,40 @@
+{
+    DataVersion: 2,
+    Books: {
+        060ef6f5-72fa-465c-816b-1d62786aa5bf: {
+            Designs: [
+                "hooked_rake.100/plain_cuff.100/forearm.100/no_spur.100"
+            ],
+            Points: {
+                stout_bone: 6.2d
+            },
+            Stamina: 110.0d,
+            Weapons: []
+        },
+        0b45827f-70e9-45b7-92af-ca51d7b2ca9a: {
+            Designs: [],
+            Points: {
+                twin_spur: 160.0d
+            },
+            Stamina: 130.0d,
+            Weapons: []
+        },
+        567c6e28-5049-455f-a60f-2cdb609d7946: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "knuckle_shot.105/ridge_muzzle.93/slim_barrel.99/ribbed_sac.90",
+                    From: "Nybo Tribe",
+                    Id: [I; 591222060, 550847324, -1851312850, -1448244523],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        }
+    },
+    Chiefs: [
+        "f9e04d0b-2947-4838-9ec8-34c472d09434"
+    ]
+}

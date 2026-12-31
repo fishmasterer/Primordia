@@ -1,0 +1,235 @@
+{
+    DataVersion: 16,
+    Beacons: [],
+    Beaten: {},
+    Climates: [],
+    Depots: {},
+    Drives: {},
+    FindsLit: [],
+    Firsts: [
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-sick-fails10978/0",
+            Player: [I; -113759360, -438219048, -1562535890, -1897283390]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-adventure-beast/0",
+            Player: [I; 202987488, -1117896204, -1866642022, 1166304491]
+        }
+    ],
+    GiantsFell: {},
+    Kiln: {
+        EveryTown: 0b,
+        Lit: [],
+        LitBy: "",
+        LitDay: -1L,
+        Players: {},
+        Towns: {},
+        Used: {},
+        Woken: {}
+    },
+    LastPlot: 4,
+    Learnt: {
+        18ecaa20-7706-41ae-8e6f-231c8d6559e9: [
+            "fight:beam",
+            "fight:lance",
+            "fight:lance:done",
+            "fight:terms"
+        ],
+        f2735a80-cc10-477b-b332-84e94504ec13: [
+            "fight:terms",
+            "fight:terms:done"
+        ]
+    },
+    Ledger: [],
+    Outposts: [],
+    Pads: {
+        b672e6c1-b96d-49e0-bd9f-5aad2764b309: {
+            Dim: "minecraft:overworld",
+            Pos: -2115860287414841403L
+        }
+    },
+    Plates: {
+        ff7c537f-38b2-4545-b3ce-5b567ffdc924: 48
+    },
+    Plots: [
+        {
+            Dim: "primordia:deep",
+            Owner: [I; -1220174986, -448836646, -1724034819, 644420200],
+            Plot: 1,
+            Pos: 3472532816527360L,
+            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; -955004248, 1195985948, -1766370020, 548451781],
+            Plot: 2,
+            Pos: -2115861112049348666L,
+            Shape: "m1|Mercy|-,-||sick_bay=101;landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; -786190205, -644003864, -1655811513, -579146510],
+            Plot: 3,
+            Pos: -2115861112049295418L,
+            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 1280101290, -40353012, -1093628236, 559416124],
+            Plot: 4,
+            Pos: -2115871007653838906L,
+            Shape: "m1|Curlew|-,-||hold=100,101,213;landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        }
+    ],
+    Relics: {
+        Found: {
+            63eb026c-063b-4352-9322-b9310b8aab41: {
+                bone_flutes.2: "Glow woods",
+                drift_glass.2: "Glow woods"
+            }
+        },
+        Paid: {},
+        Spots: {
+            63eb026c-063b-4352-9322-b9310b8aab41: [
+                "primordia:galaxy/gametest-sites/0|site:0",
+                "primordia:galaxy/gametest-sites/0|site:1"
+            ]
+        }
+    },
+    Returns: [],
+    Rooms: [],
+    SetDown: {
+        "primordia:galaxy/gametest-sick-fails10978/0|d58b5673-3c9b-3ab2-4426-dd8492d04afd": [
+            [I; -1607344804, -1396293595, -1361133612, 1582230382]
+        ]
+    },
+    Ships: [
+        {
+            Hangar: [
+                {
+                    Body: [I; -264727644, 900089776, -1655841547, -1669043074],
+                    Charge: 97,
+                    Crippled: 0b,
+                    Design: "m1|Dart|-,-|lift_beam|landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222",
+                    Energy: 2,
+                    Generation: 1,
+                    Specimens: [
+                        {
+                            Entity: {
+                                AbsorptionAmount: 0.0f,
+                                Age: 0,
+                                Air: 300s,
+                                ArmorDropChances: [
+                                    0.085f,
+                                    0.085f,
+                                    0.085f,
+                                    0.085f
+                                ],
+                                ArmorItems: [
+                                    {},
+                                    {},
+                                    {},
+                                    {}
+                                ],
+                                Brain: {
+                                    memories: {}
+                                },
+                                CanPickUpLoot: 0b,
+                                DeathTime: 0s,
+                                FallDistance: 0.0f,
+                                FallFlying: 0b,
+                                Fire: -1s,
+                                ForcedAge: 0,
+                                HandDropChances: [
+                                    0.085f,
+                                    0.085f
+                                ],
+                                HandItems: [
+                                    {},
+                                    {}
+                                ],
+                                Health: 10.0f,
+                                HurtByTimestamp: 0,
+                                HurtTime: 0s,
+                                InLove: 0,
+                                Invulnerable: 0b,
+                                LeftHanded: 0b,
+                                Motion: [
+                                    0.0d,
+                                    0.0d,
+                                    0.0d
+                                ],
+                                NeoForgeData: {},
+                                OnGround: 0b,
+                                PersistenceRequired: 1b,
+                                PortalCooldown: 0,
+                                Pos: [
+                                    -7697457.5275452845d,
+                                    -57.660274820869056d,
+                                    7758983.206183629d
+                                ],
+                                Rotation: [
+                                    3.1799123f,
+                                    0.0f
+                                ],
+                                Saddle: 0b,
+                                UUID: [I; -356696057, 1027296689, -1675314481, -1912256825],
+                                attributes: [
+                                    {
+                                        base: 0.0d,
+                                        id: "minecraft:generic.oxygen_bonus"
+                                    },
+                                    {
+                                        base: 1.0d,
+                                        id: "minecraft:generic.fall_damage_multiplier"
+                                    },
+                                    {
+                                        base: 0.08d,
+                                        id: "minecraft:generic.gravity"
+                                    },
+                                    {
+                                        base: 0.25d,
+                                        id: "minecraft:generic.movement_speed"
+                                    }
+                                ],
+                                id: "minecraft:pig"
+                            },
+                            From: "",
+                            Id: [I; -356696057, 1027296689, -1675314481, -1912256825],
+                            Name: "Pig",
+                            Slots: 3
+                        }
+                    ],
+                    Towed: -1L
+                }
+            ],
+            Out: 0,
+            Owner: [I; -151100743, 206390648, -1788140002, -1583699190]
+        },
+        {
+            Hangar: [
+                {
+                    Body: [I; -1339514140, -502444206, -1831960856, -1152719367],
+                    Crippled: 0b,
+                    Design: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222",
+                    Energy: 3,
+                    Generation: 1,
+                    Towed: -1L
+                }
+            ],
+            Out: 0,
+            Owner: [I; 901743224, 615401513, -1164863966, -1938291179]
+        }
+    ],
+    SmallTaken: [],
+    TeamFinds: [],
+    UberTurrets: {},
+    WalkPlans: {},
+    Waymarks: {}
+}

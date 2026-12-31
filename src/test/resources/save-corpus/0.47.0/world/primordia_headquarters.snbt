@@ -1,0 +1,19 @@
+{
+    DataVersion: 1,
+    Capitals: [
+        {
+            City: 0,
+            Empire: "primordia:korrund",
+            Kind: "warlike",
+            Planet: "primordia:galaxy/225/0",
+            Room: [I; -148, -16, -88, 88, 96, 88],
+            Turn: 1,
+            X: -42,
+            Y: 65,
+            Z: -546
+        }
+    ],
+    Received: {},
+    Since: 0L,
+    Stations: []
+}

@@ -1,0 +1,89 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 177,
+        lifetime_dna: 77,
+        stages: {
+            creature: {
+                goals: {
+                    alpha_species: [
+                        "237d3d27-576c-8ce7-366c-2da8e7d75e0f"
+                    ]
+                },
+                social_acts: 3
+            }
+        },
+        unlocked: [
+            "primordia:ears_round",
+            "primordia:leg_stout_2",
+            "primordia:eyes_basic",
+            "primordia:ears_long",
+            "primordia:mouth_basic",
+            "primordia:mouth_basic_2",
+            "primordia:kit_home_walker",
+            "primordia:eyes_slit",
+            "primordia:leg_stout",
+            "primordia:ears_pointed"
+        ]
+    },
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "1416fd58-2da8-4fe8-846d-1602242089f7",
+                    format: 1,
+                    id: "118e2a8d-f2a1-48c3-8bd7-5e57ced5de18",
+                    name: "Starter",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        },
+                        {
+                            part: "primordia:mouth_grazer",
+                            seg: 1.0d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        book_given: 1b,
+        data_version: 3,
+        dna_by_source: {
+            eating: 1
+        }
+    }
+}

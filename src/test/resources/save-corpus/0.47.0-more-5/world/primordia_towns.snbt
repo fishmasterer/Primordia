@@ -1,0 +1,79 @@
+{
+    DataVersion: 5,
+    Buildings: [
+        {
+            Done: 0b,
+            Ex: 1,
+            Ez: 0,
+            Kind: "house",
+            Level: 1,
+            Order: [I; -1907515883, 962874089, -1604969426, 1370163007],
+            Quarter: "SOUTH_EAST",
+            Repairing: 1b,
+            Town: [I; -1965048495, -1994306315, -1100810287, 1049112001]
+        },
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 0,
+            Kind: "house",
+            Level: 1,
+            Order: [I; -1767964001, -1096072250, -1348195362, -1685854785],
+            Quarter: "NORTH_EAST",
+            Town: [I; -1965048495, -1994306315, -1100810287, 1049112001]
+        }
+    ],
+    Ledgers: [
+        {
+            Cap: 1000L,
+            Day: 0L,
+            Materials: 340L,
+            MaterialsOver: 0,
+            MaterialsToday: 400,
+            MoneyOver: 0,
+            MoneyToday: 0,
+            Town: [I; -1965048495, -1994306315, -1100810287, 1049112001],
+            Wealth: 0L
+        }
+    ],
+    Looks: {},
+    Moods: [],
+    OnlineDays: {},
+    Posts: [],
+    Towns: [
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697519, -59, 7758852],
+            Id: [I; 2129867316, -894743428, -1240126066, -610298794],
+            Leader: [I; -1833584304, -690797745, -1211241228, 1854466510],
+            Level: 0,
+            Name: "Hearth",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697459, -59, 7758904],
+            Id: [I; -1795282779, 1490698969, -1970662867, -541995319],
+            Leader: [I; -2070092671, -289193907, -1849640693, 700961400],
+            Level: 0,
+            Name: "Golemford",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7669058, -44, 7758931],
+            Id: [I; -1965048495, -1994306315, -1100810287, 1049112001],
+            Leader: [I; -137006453, -430946614, -1195536246, 1241238903],
+            Level: 0,
+            Name: "Lookmere",
+            Style: "MERCANTILE"
+        }
+    ],
+    Version: 2
+}

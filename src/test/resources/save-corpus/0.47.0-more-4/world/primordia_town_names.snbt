@@ -1,0 +1,13 @@
+{
+    DataVersion: 1,
+    Towns: {
+        dd9749c7-8683-44e8-bead-57a9b29b6d56: {
+            Last: {
+                hungry: 0L
+            },
+            Points: {
+                giving: -3
+            }
+        }
+    }
+}

@@ -1,0 +1,27 @@
+{
+    "primordia:evolution": {
+        biomes: [
+            "minecraft:plains"
+        ],
+        data_version: 2,
+        dna: 140,
+        lifetime_dna: 40,
+        unlocked: [
+            "primordia:ears_round",
+            "primordia:ears_long",
+            "primordia:eyes_basic",
+            "primordia:ears_pointed",
+            "primordia:mouth_basic",
+            "primordia:leg_stout"
+        ]
+    },
+    "primordia:journal": {
+        book_given: 1b,
+        data_version: 3,
+        extras: {
+            tallies: {
+                vehicles_built: 1
+            }
+        }
+    }
+}

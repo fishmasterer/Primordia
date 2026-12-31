@@ -1,0 +1,69 @@
+{
+    DataVersion: 1,
+    Wagers: [
+        {
+            Due: [
+                {
+                    Parcels: [
+                        {
+                            Dna: 100,
+                            Item: {}
+                        },
+                        {
+                            Dna: 0,
+                            Item: {
+                                count: 6,
+                                id: "minecraft:diamond"
+                            }
+                        },
+                        {
+                            Dna: 50,
+                            Item: {}
+                        },
+                        {
+                            Dna: 0,
+                            Item: {
+                                components: {
+                                    "minecraft:custom_name": '"Old Tooth"',
+                                    "minecraft:damage": 7
+                                },
+                                count: 1,
+                                id: "minecraft:iron_sword"
+                            }
+                        }
+                    ],
+                    Player: [I; 2037123542, -1435351907, -1231317864, 2056238119],
+                    Won: 1b
+                }
+            ],
+            Id: [I; -1175103841, -380155417, -1259035128, 86438633],
+            Open: 0b,
+            Stakes: [
+                {
+                    Dna: 100,
+                    Items: [
+                        {
+                            count: 6,
+                            id: "minecraft:diamond"
+                        }
+                    ],
+                    Player: [I; 2037123542, -1435351907, -1231317864, 2056238119]
+                },
+                {
+                    Dna: 50,
+                    Items: [
+                        {
+                            components: {
+                                "minecraft:custom_name": '"Old Tooth"',
+                                "minecraft:damage": 7
+                            },
+                            count: 1,
+                            id: "minecraft:iron_sword"
+                        }
+                    ],
+                    Player: [I; -330882918, -110146590, -1438840477, -23686651]
+                }
+            ]
+        }
+    ]
+}

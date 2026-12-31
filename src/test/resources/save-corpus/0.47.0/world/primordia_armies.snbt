@@ -1,0 +1,247 @@
+{
+    DataVersion: 3,
+    Parties: [
+        {
+            Dim: "minecraft:overworld",
+            Food: 100,
+            Hungry: 0,
+            Id: [I; 330599250, 1721978318, -1145735578, -1981769859],
+            Leader: [I; 778166799, 154420360, -1157814506, 1515562283],
+            LedBy: "PLAYER",
+            Spirit: 0,
+            Stacks: [
+                {
+                    Home: "settlement/9100bd7f-9f54-48ef-99f2-a2faa7d3fd73",
+                    Hurt: [L;],
+                    Id: [I; -351900882, 849235134, -1232253051, 799997290],
+                    Rank: "GUARD",
+                    Size: 12,
+                    Species: [I; -1233048992, 1529037423, -1840135932, -1609366294],
+                    Troop: "frillneck",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            State: "MARCH",
+            Town: [I; -1862222465, -1621866257, -1712151814, -1479279245],
+            X: -7648119.414472421d,
+            Z: 7758777.778358768d
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 54,
+            Hungry: 0,
+            Id: [I; 1017066270, -427472993, -1128362536, 1463749098],
+            Leader: [I; 1246592333, -1273476745, -1539692770, 70383925],
+            LedBy: "PLAYER",
+            Spirit: 0,
+            Stacks: [
+                {
+                    Home: "settlement/2fa54f6f-95a9-45e6-b493-cafc93f935dd",
+                    Hurt: [L;],
+                    Id: [I; 525134305, -181647263, -2028532989, 1139389955],
+                    Rank: "LEVY",
+                    Size: 3,
+                    Species: [I; 91655821, 1511083947, -1615737819, 977228666],
+                    Troop: "meadow_levy",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "settlement/2fa54f6f-95a9-45e6-b493-cafc93f935dd",
+                    Hurt: [L;],
+                    Id: [I; 1750097044, -2082388311, -1976731357, 219905768],
+                    Rank: "GUARD",
+                    Size: 6,
+                    Species: [I; 91655821, 1511083947, -1615737819, 977228666],
+                    Troop: "domehead",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            State: "MARCH",
+            Town: [I; 1926592423, 1727414333, -1426700767, 1131574647],
+            X: -7697446.0d,
+            Z: 7759009.0d
+        },
+        {
+            Captives: [
+                {
+                    Home: "city/1cb121fc-af39-2198-60f4-313c039a4191",
+                    Hurt: [L;],
+                    Id: [I; 70514924, -1389343618, -1787229509, -1663008589],
+                    Rank: "GUARD",
+                    Size: 3,
+                    Species: [I; -1108945129, -900251574, -1563877444, -1664429874],
+                    Troop: "grasper",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Dim: "minecraft:overworld",
+            Food: 100,
+            Hungry: 0,
+            Id: [I; 1559707180, 1773225308, -1861784491, -225142681],
+            Leader: [I; -62955978, -1666560532, -1476491690, 1243011937],
+            LedBy: "PLAYER",
+            Spirit: 0,
+            Stacks: [
+                {
+                    Home: "settlement/092f0118-aad0-4b68-9da7-259070321ea1",
+                    Hurt: [L;],
+                    Id: [I; 526743483, 163006393, -1608310606, -1949267209],
+                    Rank: "GUARD",
+                    Size: 12,
+                    Species: [I; -304163739, 212027153, -2039195083, -1019848799],
+                    Troop: "frillneck",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            State: "MARCH",
+            Town: [I; 154075416, -1429189784, -1649990256, 1882332833],
+            X: -7662913.5d,
+            Z: 7759078.5d
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 100,
+            Hungry: 0,
+            Id: [I; -1076574118, -113881923, -1895535723, -52342840],
+            Leader: [I; -108827664, -1291958224, -1861869499, -1265453411],
+            LedBy: "PLAYER",
+            Spirit: 0,
+            Stacks: [
+                {
+                    Home: "settlement/84904af9-b4fe-4f25-bae3-543f74ad8a08",
+                    Hurt: [L;],
+                    Id: [I; 1638501711, 1774143055, -1862421743, 96371823],
+                    Rank: "GUARD",
+                    Size: 8,
+                    Species: [I; -795447835, 1995391665, -1673075042, 1093710978],
+                    Troop: "frillneck",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            State: "MARCH",
+            Town: [I; -2070918407, -1258402011, -1159506881, 1957530120],
+            X: -7646845.5d,
+            Z: 7759040.5d
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 100,
+            Hungry: 0,
+            Id: [I; -1439769834, 2108506668, -1186130529, -702935747],
+            Leader: [I; 537154680, -483963720, -1133124561, -1429431897],
+            LedBy: "PLAYER",
+            Spirit: 0,
+            Stacks: [
+                {
+                    Home: "settlement/ea08ced4-63e6-462f-beb7-1517f09c97e2",
+                    Hurt: [L;],
+                    Id: [I; 1644938492, 1670466780, -1231505663, 2137373439],
+                    Rank: "LEVY",
+                    Size: 3,
+                    Species: [I; 2076432893, -1657189468, -1554602893, 492628532],
+                    Troop: "yoke_youth",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "settlement/ea08ced4-63e6-462f-beb7-1517f09c97e2",
+                    Hurt: [L;],
+                    Id: [I; 579711020, 953240094, -1747803616, 1936697816],
+                    Rank: "LEVY",
+                    Size: 3,
+                    Species: [I; 2076432893, -1657189468, -1554602893, 492628532],
+                    Troop: "yoke_horn",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "settlement/ea08ced4-63e6-462f-beb7-1517f09c97e2",
+                    Hurt: [L;],
+                    Id: [I; 1613676698, 709773056, -1859558873, 901942788],
+                    Rank: "LEVY",
+                    Size: 3,
+                    Species: [I; 2076432893, -1657189468, -1554602893, 492628532],
+                    Troop: "sun_horn",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "settlement/ea08ced4-63e6-462f-beb7-1517f09c97e2",
+                    Hurt: [L;],
+                    Id: [I; -790229703, -193838446, -1418488611, -99113309],
+                    Rank: "LEVY",
+                    Size: 3,
+                    Species: [I; 2076432893, -1657189468, -1554602893, 492628532],
+                    Troop: "sun_gorer",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "settlement/ea08ced4-63e6-462f-beb7-1517f09c97e2",
+                    Hurt: [L;],
+                    Id: [I; -1661181430, 1553943886, -1714216820, -539344933],
+                    Rank: "LEVY",
+                    Size: 3,
+                    Species: [I; 2076432893, -1657189468, -1554602893, 492628532],
+                    Troop: "sun_sovereign",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "settlement/ea08ced4-63e6-462f-beb7-1517f09c97e2",
+                    Hurt: [L;],
+                    Id: [I; -674253466, -311474537, -1519479035, -1486572660],
+                    Rank: "LEVY",
+                    Size: 3,
+                    Species: [I; 2076432893, -1657189468, -1554602893, 492628532],
+                    Troop: "sand_levy",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "settlement/ea08ced4-63e6-462f-beb7-1517f09c97e2",
+                    Hurt: [L;],
+                    Id: [I; -1871459452, 126176577, -1663218898, -2132122939],
+                    Rank: "LEVY",
+                    Size: 3,
+                    Species: [I; 2076432893, -1657189468, -1554602893, 492628532],
+                    Troop: "frillneck",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "settlement/ea08ced4-63e6-462f-beb7-1517f09c97e2",
+                    Hurt: [L;],
+                    Id: [I; -764507173, -855095703, -1342980331, -916752968],
+                    Rank: "LEVY",
+                    Size: 3,
+                    Species: [I; 2076432893, -1657189468, -1554602893, 492628532],
+                    Troop: "frillguard",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "settlement/ea08ced4-63e6-462f-beb7-1517f09c97e2",
+                    Hurt: [L;],
+                    Id: [I; 1052215539, -1270657314, -1359736172, -401150823],
+                    Rank: "LEVY",
+                    Size: 3,
+                    Species: [I; 2076432893, -1657189468, -1554602893, 492628532],
+                    Troop: "frillwall",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            State: "HOME",
+            Town: [I; -368521516, 1676035631, -1095297769, -258172958],
+            X: -7697104.033631788d,
+            Z: 7759112.0d
+        }
+    ]
+}

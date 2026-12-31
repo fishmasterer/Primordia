@@ -1,0 +1,51 @@
+{
+    DataVersion: 2,
+    Day: 0L,
+    Home: [],
+    Out: [
+        {
+            City: [I; -980457058, 2020820974, -1713335531, -117430753],
+            Dim: "minecraft:overworld",
+            Food: 0,
+            HideX: -7697256.5d,
+            HideZ: 7788852.5d,
+            Id: [I; 457849227, -1644608808, -1916007554, -1724802705],
+            Inside: 0L,
+            Kind: "CART",
+            Loot: {
+                Crates: 2,
+                From: [I; -492624441, 1838370757, 36451828, 572855054],
+                Item: "minecraft:leather",
+                To: [I; -980457058, 2020820974, -1713335531, -117430753]
+            },
+            Name: "Holholm Tribe",
+            Purpose: {
+                Goal: "deliver",
+                Since: 6346L,
+                Target: [I; -980457058, 2020820974, -1713335531, -117430753],
+                X: -7697138.5d,
+                Z: 7788852.5d
+            },
+            SetOut: 0L,
+            Stacks: [
+                {
+                    Home: "city/c58f699e-7873-47ee-99e0-9315f900261f",
+                    Hurt: [L;],
+                    Id: [I; 1539183848, -732608542, -1199648692, -2138048160],
+                    Rank: "LEVY",
+                    Size: 2,
+                    Species: [I; 1197238864, 994987906, -1647381394, -1891430897],
+                    Troop: "meadow_levy",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Until: 0L,
+            X: -7697506.5d,
+            Z: 7758852.5d
+        }
+    ],
+    Rested: {},
+    Trouble: [],
+    Walked: {}
+}

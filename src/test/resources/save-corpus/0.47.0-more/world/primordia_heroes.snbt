@@ -1,0 +1,209 @@
+{
+    DataVersion: 6,
+    Begun: [
+        [I; 642131318, 244860117, -2085264960, 559836310],
+        [I; -377099828, 874269698, -1134901571, 536316681]
+    ],
+    Heroes: [
+        {
+            Id: [I; 1639326470, 1613975183, -1672160572, -327544738],
+            Kind: "COMPANION",
+            Name: "Busy",
+            Owner: [I; 1836765324, 703743184, -1577286613, -250347799],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 0.0d
+                },
+                Skills: {}
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; 1657187766, -1016901704, -2039577632, -1583138315],
+            Kind: "COMPANION",
+            Name: "Driap",
+            Owner: [I; 642131318, 244860117, -2085264960, 559836310],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 0.0d
+                },
+                Skills: {}
+            },
+            Unpaid: 0
+        },
+        {
+            Heart: {
+                Doubts: -1L,
+                Feels: 0,
+                Heard: 1b,
+                Leaves: 0b,
+                Spoke: -1L,
+                Temper: "kind",
+                Until: -1L,
+                Warned: -1L
+            },
+            Id: [I; -1576884824, 1040204161, -1955190642, 1603967952],
+            Kind: "COMPANION",
+            Name: "Leen",
+            Owner: [I; -377099828, 874269698, -1134901571, 536316681],
+            Pay: 20,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        building: 1,
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        scouting: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 377.0d
+                },
+                Skills: {
+                    building: 17.570821529745043d,
+                    leading: 150.0d,
+                    scouting: 0.5366666666666667d
+                },
+                Today: {
+                    Day: 5L,
+                    Learnt: {
+                        building: 375,
+                        scouting: 2
+                    }
+                }
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; 766645141, -140425400, -1096760594, -2000472590],
+            Kind: "COMPANION",
+            Name: "Broujeeth",
+            Owner: [I; -377099828, 874269698, -1134901571, 536316681],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 1.0d
+                },
+                Skills: {
+                    scouting: 0.21d
+                },
+                Today: {
+                    Day: 5L,
+                    Learnt: {
+                        scouting: 1
+                    }
+                }
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; -1833437506, 1587561077, -1128178927, -1729812318],
+            Kind: "COMPANION",
+            Name: "Liag",
+            Owner: [I; -377099828, 874269698, -1134901571, 536316681],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 1.0d
+                },
+                Skills: {
+                    scouting: 0.21d
+                },
+                Today: {
+                    Day: 5L,
+                    Learnt: {
+                        scouting: 1
+                    }
+                }
+            },
+            Unpaid: 0
+        }
+    ],
+    Hired: {}
+}

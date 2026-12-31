@@ -1,0 +1,19 @@
+{
+    DataVersion: 1,
+    Capitals: [],
+    Received: {
+        "ba574a59-0a93-4944-a366-7030d9a271e9|primordia:realm_1": 0L
+    },
+    Since: 0L,
+    Stations: [
+        {
+            Empire: "primordia:realm_1",
+            Kind: "builder",
+            Room: [I; -108, -76, -96, 108, 92, 96],
+            Star: 239,
+            X: 324083,
+            Y: -33,
+            Z: 45999
+        }
+    ]
+}

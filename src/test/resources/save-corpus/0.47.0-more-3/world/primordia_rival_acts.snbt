@@ -1,0 +1,33 @@
+{
+    DataVersion: 3,
+    AbsorbedBy: {},
+    Festivals: {},
+    LastAct: {},
+    Minds: {},
+    Partner: {},
+    Pending: {},
+    Plans: {
+        Old: 0b,
+        Towns: {
+            dfbaaf0a-f380-43f5-b7c2-7f2bf19b78b2: {
+                Alone: {},
+                Asked: {},
+                Four: -1L,
+                Knows: 1b,
+                Last: 0b,
+                Moves: [],
+                Next: 6L,
+                Pair: 0b,
+                Raided: [],
+                Skips: [
+                    {
+                        City: [I; 353513577, 1032866648, -1927400036, 758016112],
+                        Left: 2,
+                        Nation: [I; 1704207082, -1566486918, -1874436510, -955153903]
+                    }
+                ]
+            }
+        }
+    },
+    Shores: {}
+}

@@ -1,0 +1,57 @@
+{
+    DataVersion: 5,
+    Buildings: [],
+    Dress: [
+        {
+            Colour: "cyan",
+            Redress: 1b,
+            Town: [I; -913552393, 1299269981, -1446089857, 18097848]
+        }
+    ],
+    Ledgers: [
+        {
+            Cap: 1000L,
+            Day: -1L,
+            Materials: 0L,
+            MaterialsOver: 0,
+            MaterialsToday: 0,
+            MoneyOver: 0,
+            MoneyToday: 0,
+            Town: [I; -913552393, 1299269981, -1446089857, 18097848],
+            Wealth: 0L
+        }
+    ],
+    Looks: {
+        c98c4bf7-4d71-495d-a9ce-6b7f011426b8: "DEVOUT"
+    },
+    Moods: [],
+    OnlineDays: {
+        c98c4bf7-4d71-495d-a9ce-6b7f011426b8: 48L
+    },
+    Posts: [],
+    Towns: [
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697519, -59, 7758709],
+            Id: [I; 1340315709, 310526609, -1622682341, 1528572461],
+            Leader: [I; -1164588350, 1637041576, -1909891418, 378778869],
+            Level: 0,
+            Name: "Cinderholt",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7675506, -58, 7758710],
+            Id: [I; -913552393, 1299269981, -1446089857, 18097848],
+            Leader: [I; -1367876844, 1685671380, -1612757933, -631499751],
+            Level: 0,
+            Name: "Lookmere",
+            Style: "MERCANTILE"
+        }
+    ],
+    Version: 2
+}

@@ -1,0 +1,265 @@
+{
+    DataVersion: 13,
+    Atlas: {
+        c3dff66a-8efd-4784-87ac-0da4dc1277ef: [
+            "f322aae2-180a-400d-89b8-40ea96072753",
+            "202e0180-ea4b-482a-b7da-6b8f2f0e23aa"
+        ]
+    },
+    Castles: [],
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house"
+            ],
+            Citizens: 20,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/f322aae2-180a-400d-89b8-40ea96072753",
+                    Hurt: [L;],
+                    Id: [I; 1118958223, -93569803, -1481497491, -1342946354],
+                    Rank: "GUARD",
+                    Size: 8,
+                    Species: [I; 1497828858, -1459272737, -1552364433, -98384389],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/f322aae2-180a-400d-89b8-40ea96072753",
+                    Hurt: [L;],
+                    Id: [I; -2110571053, 1830565937, -1208928737, 1589160553],
+                    Rank: "GUARD",
+                    Size: 6,
+                    Species: [I; 1497828858, -1459272737, -1552364433, -98384389],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            Id: [I; -215831838, 403324941, -1984413462, -1777916077],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Fernhaven",
+            Pos: [I; -7637447, -59, 7758709],
+            RingLevel: 2,
+            Speciality: "minecraft:wheat",
+            Species: [I; 1497828858, -1459272737, -1552364433, -98384389],
+            StockFOOD: 596L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "BUILDER",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "sly",
+                        "gentle"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "gentle",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "fierce",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "gentle",
+                        "loyal"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        },
+        {
+            Buildings: [
+                "house"
+            ],
+            Citizens: 20,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/202e0180-ea4b-482a-b7da-6b8f2f0e23aa",
+                    Hurt: [L;],
+                    Id: [I; 1471623515, -826392950, -1737160810, 1217504862],
+                    Rank: "GUARD",
+                    Size: 8,
+                    Species: [I; 1790138669, 653542956, -1153425702, -1521396235],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            Id: [I; 539885952, -364165078, -1210422385, 789455786],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Oldmoor",
+            Pos: [I; -7637247, -59, 7758709],
+            RingLevel: 2,
+            Speciality: "minecraft:wheat",
+            Species: [I; 1790138669, 653542956, -1153425702, -1521396235],
+            StockFOOD: 500L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "MERCHANT",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "sly",
+                        "fierce"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "sly",
+                        "grasping"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "gentle",
+                        "loyal"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "loyal",
+                        "generous"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    Conquest: [],
+    Far: {},
+    FarCastles: [],
+    FarOn: 0b,
+    GarrisonSize: 2,
+    Halves: {},
+    Lords: {},
+    MetTowns: {},
+    MopUp: {},
+    Nodes: {},
+    Races: [],
+    RacesMoved: {},
+    Settled: [],
+    Shelves: {},
+    Shown: {},
+    Standings: [
+        {
+            Attacked: 0b,
+            City: [I; -215831838, 403324941, -1984413462, -1777916077],
+            CutSince: -1L,
+            Events: [
+                {
+                    Amount: 0,
+                    Day: 3L,
+                    Relation: 1b,
+                    What: "a pact against Oldmoor"
+                },
+                {
+                    Amount: 10,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "a gift"
+                },
+                {
+                    Amount: 35,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "test"
+                }
+            ],
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: -1L,
+            Loyalty: 0,
+            Met: 1b,
+            NoVisitorsUntil: -1L,
+            Progress: {
+                dealings: {
+                    bargained: 4,
+                    demand: 500,
+                    demandLeft: 0,
+                    giftDay: 1,
+                    spared: 7
+                },
+                embargo: {
+                    202e0180-ea4b-482a-b7da-6b8f2f0e23aa: 5
+                },
+                pact: {
+                    202e0180-ea4b-482a-b7da-6b8f2f0e23aa: 4
+                }
+            },
+            Town: [I; -1008732566, -1896003708, -2018767452, -602769425],
+            Treaty: 1b
+        },
+        {
+            Attacked: 0b,
+            City: [I; 539885952, -364165078, -1210422385, 789455786],
+            CutSince: -1L,
+            Events: [
+                {
+                    Amount: -70,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "test"
+                }
+            ],
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: -1L,
+            Loyalty: 0,
+            Met: 1b,
+            NoVisitorsUntil: -1L,
+            Progress: {
+                dealings: {
+                    fought: 8
+                }
+            },
+            Town: [I; -1008732566, -1896003708, -2018767452, -602769425],
+            Treaty: 0b
+        }
+    ],
+    Version: 1,
+    Works: {}
+}

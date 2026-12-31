@@ -1,0 +1,122 @@
+{
+    DataVersion: 7,
+    Garages: [
+        {
+            Designs: [
+                {
+                    Author: "test-mock-player",
+                    By: [I; 1131417696, 742606983, -1522462372, -1608777068],
+                    Code: "v3|m1|Hauler|9c6b3c,e8dcc0||v_beam=202,204;v_wheel=1034,303;v_bed=203;v_crate=213;v_bench=214",
+                    Created: 0L,
+                    Id: [I; -1593069758, 2107720469, -1631192804, -939843142],
+                    Locked: 0b,
+                    Name: "Hauler",
+                    Updated: 0L
+                }
+            ],
+            Player: [I; 1131417696, 742606983, -1522462372, -1608777068]
+        },
+        {
+            Designs: [
+                {
+                    Author: "test-mock-player",
+                    By: [I; 1547919219, -1052489384, -1440718822, -1093171296],
+                    Code: "v2|Ram|cart|wheels@under,ram@front|9c6b3c|e8dcc0|1|",
+                    Created: 3L,
+                    Id: [I; 78683189, 660752595, -1262051916, -1307558248],
+                    Locked: 0b,
+                    Name: "Ram",
+                    Updated: 3L
+                }
+            ],
+            Player: [I; 1547919219, -1052489384, -1440718822, -1093171296]
+        }
+    ],
+    Posts: [],
+    Towns: [
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; -85833765, 76041083, -1961228421, 370773703],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Own: 1b,
+            Shelf: [],
+            Town: [I; 1389137873, -1919663419, -1312554110, -951412948],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [
+                {
+                    Cargo: [],
+                    Code: "v2|Test|cart|wheels@under,cargo_crate@deck|9c6b3c|e8dcc0|1|",
+                    Day: 0L,
+                    Dim: "minecraft:overworld",
+                    How: "Test was slain by test-mock-player",
+                    Id: [I; -1905736271, 1417496286, -1132788503, 1887275973],
+                    Plate: {
+                        Built: 0L,
+                        Far: 0.0d,
+                        Fights: 1,
+                        Loads: 0,
+                        Rebuilt: 0
+                    },
+                    Pos: [I; -7697518, -20, 7758951]
+                }
+            ],
+            Shelf: [],
+            Town: [I; -1712740022, 1275416024, -1919731494, 165501909],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 1992913582, 1298022957, -1995762021, -143485874],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [
+                {
+                    Domain: "land",
+                    Harvests: 0b,
+                    Id: [I; 435847014, 754796685, -1983925973, -2065323178],
+                    Name: "First"
+                },
+                {
+                    Domain: "land",
+                    Harvests: 0b,
+                    Id: [I; -749926420, 620318405, -1545543537, -1692276370],
+                    Name: "Stray",
+                    Tow: {
+                        At: 0L,
+                        Dim: "minecraft:overworld",
+                        Pos: [I; -7697482, -20, 7759087]
+                    }
+                }
+            ],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 563791269, 755385933, -1900220156, 1264256879],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 609066396, -1691922462, -1152167196, -315906960],
+            Wrecks: []
+        }
+    ]
+}

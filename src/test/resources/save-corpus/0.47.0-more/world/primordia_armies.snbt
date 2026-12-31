@@ -1,0 +1,57 @@
+{
+    DataVersion: 3,
+    Parties: [
+        {
+            Captives: [
+                {
+                    Home: "city/48dc9f95-bd9d-41f1-a45b-62cf4416371b",
+                    Hurt: [L;],
+                    Id: [I; -1952696500, -1320465532, -1549633412, 357270512],
+                    Rank: "LEVY",
+                    Size: 2,
+                    Species: [I; -302345583, -204651734, -1621140700, 162018980],
+                    Troop: "shellbacks",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Dim: "minecraft:overworld",
+            Food: 3000,
+            Hungry: 0,
+            Id: [I; -542217774, -29668684, -1318473789, 906445797],
+            Leader: [I; -369904120, -497597439, -1134950087, 1723700076],
+            LedBy: "PLAYER",
+            Spirit: 0.7017470082261632d,
+            Stacks: [
+                {
+                    Home: "settlement/997c9c2a-9ee0-4f08-a3fb-d60f17dd7d15",
+                    Hurt: [L;],
+                    Id: [I; 880988244, 1019888051, -1340361552, 19167086],
+                    Rank: "LEVY",
+                    Size: 8,
+                    Species: [I; -481027431, 652103538, -2009705141, 487922531],
+                    Troop: "prongs",
+                    Unpaid: 0,
+                    Xp: 194
+                }
+            ],
+            State: "MARCH",
+            Town: [I; -1719886806, -1629466872, -1543776753, 400391445],
+            Willing: [
+                {
+                    Home: "city/48dc9f95-bd9d-41f1-a45b-62cf4416371b",
+                    Hurt: [L;],
+                    Id: [I; 669920509, 684609009, -1226346259, 520724638],
+                    Rank: "LEVY",
+                    Size: 2,
+                    Species: [I; 1115554732, 1011566874, -2121124749, -697256079],
+                    Troop: "shellbacks",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            X: -7697468.0d,
+            Z: 7758751.0d
+        }
+    ]
+}

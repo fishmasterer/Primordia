@@ -1,0 +1,100 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 3950,
+        lifetime_dna: 3950,
+        stages: {
+            creature: {
+                goals: {
+                    style: "KINDRED"
+                },
+                predator_acts: 10,
+                social_acts: 60
+            }
+        }
+    },
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "c7a2dc80-c3cc-4a9d-a1ed-2f8174b43f69",
+                    format: 1,
+                    id: "bbd2b793-0dc5-41b2-ae42-28adae07224e",
+                    name: "test-mock-player",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        book_given: 1b,
+        chronicle: [
+            {
+                detail: "fossil",
+                kind: "part",
+                subject: "primordia:detail_crest"
+            }
+        ],
+        data_version: 3,
+        dna_by_source: {
+            defending: 50,
+            fossils: 15,
+            instincts: 25,
+            other: 10
+        },
+        extras: {
+            tallies: {
+                fossils: 3,
+                migrations: 1,
+                raids_held: 1
+            },
+            unread: [
+                "part:primordia:detail_crest",
+                "chronicle"
+            ]
+        },
+        parts: {
+            "primordia:detail_crest": "fossil"
+        }
+    }
+}
