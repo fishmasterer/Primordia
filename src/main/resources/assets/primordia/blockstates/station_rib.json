@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "primordia:block/station/rib"
+    },
+    "axis=z": {
+      "model": "primordia:block/station/rib",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "primordia:block/station/rib",
+      "x": 90,
+      "y": 90
+    }
+  }
+}
