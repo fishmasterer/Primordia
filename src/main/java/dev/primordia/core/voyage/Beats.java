@@ -10,8 +10,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The four goals of the Voyage stage, one for each beat, each a town's: sell a first load of spice, make a friend and
- * raise a world to Settled, hold four stars, rekindle the Kiln. A town never goes back a beat, whatever it loses, and
+ * The goals of the Voyage stage, one for each beat, each a town's: sell a first load of spice, make a friend and
+ * raise a world to Settled, hold four stars, rekindle the Kiln, and last, wake five of the Gloam's worlds. A town never goes back a beat, whatever it loses, and
  * one that has met a later goal is past the earlier ones. Also which stars count as a town's, and which jobs help the
  * goal it is on. Pure.
  */
@@ -27,7 +27,7 @@ public final class Beats {
 
     /** The ids are saved. */
     public enum Beat {
-        COLONY("colony"), NEIGHBOURS("neighbours"), EMPIRE("empire"), CROSSING("crossing");
+        COLONY("colony"), NEIGHBOURS("neighbours"), EMPIRE("empire"), CROSSING("crossing"), WAKING("waking");
 
         public final String id;
 
@@ -56,9 +56,13 @@ public final class Beats {
      * @param spices   the spices its colonies' worlds give
      * @param bare     the name of a Barren world of its whose star would count at Sheltered, or ""
      * @param ally     the name of an ally it has no embassy with, or ""
+     * @param lit      it has lit the Kiln and holds the Kindling
+     * @param woken    worlds in the Gloam's space it has woken ({@link Kindling#WAKE})
+     * @param living   every Living world there counts for it now ({@link Kindling#livingCount})
      */
-    public record Now(boolean sold, boolean friend, int standing, TerraRules.Stage best, int stars, Set<String> spices, String bare, String ally) {
-        public static final Now NOTHING = new Now(false, false, 0, TerraRules.Stage.BARREN, 0, Set.of(), "", "");
+    public record Now(boolean sold, boolean friend, int standing, TerraRules.Stage best, int stars, Set<String> spices, String bare, String ally,
+                      boolean lit, int woken, boolean living) {
+        public static final Now NOTHING = new Now(false, false, 0, TerraRules.Stage.BARREN, 0, Set.of(), "", "", false, 0, false);
 
         public boolean settled() {
             return best.compareTo(TerraRules.Stage.SETTLED) >= 0;
@@ -67,7 +71,7 @@ public final class Beats {
 
     /** The beat a town is on, having once been on {@code kept}. */
     public static Beat reached(Now n, Beat kept) {
-        return kept.or(n.stars() >= STARS ? Beat.CROSSING : n.friend() && n.settled() ? Beat.EMPIRE : n.sold() ? Beat.NEIGHBOURS : Beat.COLONY);
+        return kept.or(n.lit() ? Beat.WAKING : n.stars() >= STARS ? Beat.CROSSING : n.friend() && n.settled() ? Beat.EMPIRE : n.sold() ? Beat.NEIGHBOURS : Beat.COLONY);
     }
 
     /** The pinned line of a beat. */
@@ -77,6 +81,7 @@ public final class Beats {
             case NEIGHBOURS -> new Goal("Goal 2 of 4: be Friendly with one empire and raise one world to Settled", (n.friend() ? 1 : 0) + (n.settled() ? 1 : 0), 2);
             case EMPIRE -> new Goal("Goal 3 of 4: hold four stars", Math.min(STARS, n.stars()), STARS);
             case CROSSING -> new Goal("Goal 4 of 4: cross the Gloam's space to the Kiln and rekindle it", 0, 1);
+            case WAKING -> new Goal("Last goal: wake five worlds in the Gloam's space with the Kindling", Math.min(Kindling.WAKE, n.woken()), Kindling.WAKE);
         };
     }
 
@@ -116,7 +121,7 @@ public final class Beats {
         return switch (b) {
             case NEIGHBOURS -> n.settled() ? Optional.empty() : Optional.of(TerraRules.Stage.SETTLED);
             case EMPIRE -> n.stars() >= STARS ? Optional.empty() : Optional.of(TerraRules.Stage.SHELTERED);
-            case COLONY, CROSSING -> Optional.empty();
+            case COLONY, CROSSING, WAKING -> Optional.empty();
         };
     }
 
@@ -135,8 +140,14 @@ public final class Beats {
             // A star to settle, or a giver on the way to being an ally.
             case EMPIRE -> j.raisesOwn() || j.kind() == EmpireJob.Kind.CHART || meets || warms && !g.allied();
             // Stars and allies earn the drive, allies lend ships, and the Gloam beaten are fewer.
-            case CROSSING -> j.kind() == EmpireJob.Kind.CHART || meets || warms && !g.allied()
-                    || (j.kind() == EmpireJob.Kind.DEFEND || j.kind() == EmpireJob.Kind.STRIKE) && !core.isEmpty() && j.target().endsWith("|" + core);
+            case CROSSING -> j.kind() == EmpireJob.Kind.CHART || meets || warms && !g.allied() || fights(j, core);
+            // The drive is earned and the way is free.
+            case WAKING -> warms && !g.allied() || fights(j, core);
         };
+    }
+
+    /** A job against the empire round the Kiln. */
+    private static boolean fights(EmpireJob j, String core) {
+        return (j.kind() == EmpireJob.Kind.DEFEND || j.kind() == EmpireJob.Kind.STRIKE) && !core.isEmpty() && j.target().endsWith("|" + core);
     }
 }

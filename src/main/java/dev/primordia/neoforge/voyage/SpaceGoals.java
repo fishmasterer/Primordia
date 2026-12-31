@@ -42,7 +42,7 @@ import java.util.UUID;
 import java.util.function.Predicate;
 
 /**
- * The four goals of the Voyage stage ({@link Beats}) in the world: how a town stands by them, read from what the game
+ * The goals of the Voyage stage ({@link Beats}) in the world: how a town stands by them, read from what the game
  * already keeps, the furthest beat it has reached, the goal tracker's lines, and the jobs that help.
  */
 public final class SpaceGoals {
@@ -126,7 +126,8 @@ public final class SpaceGoals {
             Climates.spice(server, o.planet()).ifPresent(x -> spices.add(x.id));
             if (bare.isEmpty() && wouldCount(server, o, s, stars)) bare = name(o.planet());
         }
-        return new Now(sold, friend, standing, best, stars.size(), spices, bare, ally);
+        boolean lit = Kiln.kindled(server, town);
+        return new Now(sold, friend, standing, best, stars.size(), spices, bare, ally, lit, Kiln.woken(server, town), lit && Kiln.livingCount(server, town));
     }
 
     /** What an empire and a town think of each other, if they have met. Asking makes no record of it. */
@@ -225,7 +226,7 @@ public final class SpaceGoals {
             var firsts = Voyage.Data.get(p.server).firsts(p.getUUID(), e.getKey());
             out.add(new Goal("Defeat the Keeper, or calm it with Glow, Dance, Flare and Call", firsts.contains(SurveyRules.APEX) ? 1 : 0, 1));
             // Lit for another town, it is still to do for this one.
-            out.add(new Goal("Use the hearth to rekindle the Kiln", firsts.contains(SurveyRules.WAYMARK) && PlanetLife.kilnLit(p) ? 1 : 0, 1));
+            out.add(new Goal("Use the hearth to rekindle the Kiln", firsts.contains(SurveyRules.WAYMARK) && PlanetLife.kilnLit(p) && Kiln.kindled(p) ? 1 : 0, 1));
             return true;
         }).orElse(false);
         Optional<Goal> flight = StoryFlights.goal(p);

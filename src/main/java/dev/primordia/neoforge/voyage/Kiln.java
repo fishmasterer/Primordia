@@ -2,6 +2,7 @@ package dev.primordia.neoforge.voyage;
 
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.faction.Stance;
+import dev.primordia.core.stage.Stage;
 import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.Kindling;
 import dev.primordia.core.voyage.Philosophy;
@@ -9,6 +10,7 @@ import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.core.particles.ParticleTypes;
@@ -37,7 +39,7 @@ import java.util.UUID;
 /**
  * What waits at the Kiln ({@link Kindling}): the forge's voice, heard the first time a team rekindles it and again at
  * the hearth whenever they like, and the Kindling, a belt tool that raises a planet to Living with one of a team's 42
- * charges. A team is a town, or a player with none.
+ * charges. Five of the Gloam's worlds woken end the stage. A team is a town, or a player with none.
  */
 public final class Kiln {
     private Kiln() {}
@@ -53,6 +55,8 @@ public final class Kiln {
         boolean everyTown;
         /** Who draws on which of the Kindling's charges. */
         final Kindling.Pools pools = new Kindling.Pools();
+        /** The worlds of the Gloam's space each town, or player with none, has woken. One that slips afterwards stays. */
+        final Map<UUID, java.util.Set<String>> woken = new LinkedHashMap<>();
 
         CompoundTag write() {
             CompoundTag t = new CompoundTag();
@@ -67,6 +71,13 @@ public final class Kiln {
             CompoundTag u = new CompoundTag();
             pools.used.forEach((k, v) -> u.putInt(k.toString(), v));
             t.put("Used", u);
+            CompoundTag w = new CompoundTag();
+            woken.forEach((team, worlds) -> {
+                ListTag l = new ListTag();
+                for (String id : worlds) l.add(StringTag.valueOf(id));
+                w.put(team.toString(), l);
+            });
+            t.put("Woken", w);
             return t;
         }
 
@@ -89,6 +100,9 @@ public final class Kiln {
             ids(t.getCompound("Towns"), pools.ofTown);
             CompoundTag u = t.getCompound("Used");
             for (String k : u.getAllKeys()) pools.used.put(UUID.fromString(k), u.getInt(k));
+            CompoundTag w = t.getCompound("Woken");
+            for (String k : w.getAllKeys())
+                for (Tag x : w.getList(k, Tag.TAG_STRING)) woken.computeIfAbsent(UUID.fromString(k), y -> new java.util.LinkedHashSet<>()).add(x.getAsString());
         }
     }
 
@@ -97,6 +111,7 @@ public final class Kiln {
             if (!(e.getLevel() instanceof ServerLevel level) || waves.get().isEmpty()) return;
             waves.get().removeIf(w -> w.level == level && w.play());
         });
+        WorldClock.everyPlayer(100, Kiln::look);
         // Before anyone can join and found a town that wasn't there.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> settle(e.getServer()));
         NeoForge.EVENT_BUS.addListener((LevelEvent.Unload e) -> waves.get().removeIf(w -> w.level == e.getLevel()));
@@ -167,6 +182,72 @@ public final class Kiln {
     static Optional<String> litBy(MinecraftServer server) {
         Record r = Voyage.Data.get(server).kiln;
         return r.litBy.isEmpty() ? Optional.empty() : Optional.of(r.litBy + "|" + r.litDay);
+    }
+
+    // ---- the last goal: five of the Gloam's worlds ---------------------------------------------------------------
+
+    /** Whose worlds a player's count toward: their town's, or their own with none. */
+    private static UUID team(ServerPlayer p) {
+        return townId(p.server, p.getUUID()).orElse(p.getUUID());
+    }
+
+    /** Whether a town, or a player with none, holds the Kindling: it lit the hearth itself. Free passage alone, kept from an older world, isn't that. */
+    static boolean kindled(MinecraftServer server, UUID team) {
+        Kindling.Pools pools = Voyage.Data.get(server).kiln.pools;
+        return pools.ofTown.containsKey(team) || pools.ofPlayer.containsKey(team);
+    }
+
+    static boolean kindled(ServerPlayer p) {
+        return kindled(p.server, team(p));
+    }
+
+    /** How many of the Gloam's worlds a town, or a player with none, has woken. */
+    static int woken(MinecraftServer server, UUID team) {
+        return Voyage.Data.get(server).kiln.woken.getOrDefault(team, java.util.Set.of()).size();
+    }
+
+    private static List<UUID> members(MinecraftServer server, UUID team) {
+        return dev.primordia.neoforge.civ.TownSavedData.get(server).get(team).map(t -> RivalCities.members(server, t)).orElse(List.of(team));
+    }
+
+    /** Whether the charges its members can still draw on are too few for the worlds left ({@link Kindling#livingCount}). */
+    static boolean livingCount(MinecraftServer server, UUID team) {
+        int woken = woken(server, team);
+        if (woken >= Kindling.WAKE) return false;
+        java.util.Set<UUID> pools = new java.util.HashSet<>();
+        for (UUID m : members(server, team)) pool(server, m).ifPresent(pools::add);
+        return Kindling.livingCount(woken, pools.stream().mapToInt(x -> Kindling.left(Voyage.Data.get(server).kiln.pools.used(x))).sum());
+    }
+
+    /** Whether a planet circles a star in the Gloam's space. The Kiln itself is no world to wake. */
+    private static boolean gloams(MinecraftServer server, String planet) {
+        return Planets.get(planet).map(x -> x.ring() != 0).orElse(true) && Sicknesses.star(server, planet).filter(Galaxies.galaxy(server)::gloam).isPresent();
+    }
+
+    /** Writes down a world a team has woken in the Gloam's space, and tells them how many that makes. */
+    private static void woke(MinecraftServer server, UUID team, String planet) {
+        if (!gloams(server, planet) || !Voyage.Data.get(server).kiln.woken.computeIfAbsent(team, k -> new java.util.LinkedHashSet<>()).add(planet)) return;
+        Voyage.Data.get(server).setDirty();
+        int n = woken(server, team);
+        if (n <= Kindling.WAKE) Notify.newsAll(server, members(server, team), Notify.Tone.NEWS, "voyage.kindling.gloam", Climates.name(planet), n, Kindling.WAKE);
+    }
+
+    /** Counts the Living worlds for a team too short of charges, and ends the stage for a player whose team has its five. */
+    static void look(ServerPlayer p) {
+        UUID team = team(p);
+        if (!kindled(p.server, team)) return;
+        if (livingCount(p.server, team))
+            for (String id : List.copyOf(Voyage.Data.get(p.server).climates.keySet()))
+                if (woken(p.server, team) < Kindling.WAKE && Climates.stage(p.server, id) == TerraRules.Stage.LIVING) woke(p.server, team, id);
+        finish(p, team);
+    }
+
+    /** The stage is finished, once for each player who has come to it, whenever they are next here. */
+    private static void finish(ServerPlayer p, UUID team) {
+        if (woken(p.server, team) < Kindling.WAKE || Stages.progress(p).completed().contains(Stage.VOYAGE) || !Stages.furthest(p).equals(Stage.VOYAGE)) return;
+        Stages.markCompleted(p, Stage.VOYAGE);
+        Notify.title(p, Notify.text("voyage.kindling.five_title"), Notify.text("voyage.kindling.five_sub"));
+        Notify.event(p, "voyage", "voyage.kindling.five");
     }
 
     // ---- the forge speaks --------------------------------------------------------------------------------------
@@ -282,6 +363,8 @@ public final class Kiln {
         town.ifPresent(t -> EmpireHails.deed(server, t, EmpireDeeds.WORLD_RAISED));
         for (Entity e : ship.getPassengers())
             if (e instanceof ServerPlayer sp) Notify.bar(sp, Notify.Tone.NEWS, "voyage.kindling.raised", Climates.name(id), Kindling.left(used + 1));
+        woke(server, team(p), id);
+        for (UUID m : members(server, team(p))) Optional.ofNullable(server.getPlayerList().getPlayer(m)).ifPresent(Kiln::look);
         waves.get().removeIf(x -> x.level == level); // one wave a planet at a time
         waves.get().add(new Wave(level, ship.position()));
         level.playSound(null, ship.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 3, 0.6f);
@@ -342,10 +425,23 @@ public final class Kiln {
         return Voyage.Data.get(server).kiln.write();
     }
 
+    /** The record once the whole save has been written and read again. */
+    public static CompoundTag forTestsReloaded(MinecraftServer server) {
+        return Voyage.forTestsReload(server).kiln.write();
+    }
+
     /** As in a world opened from before lighting was each town's own. */
     public static void forTestsOldWorld(MinecraftServer server) {
         Voyage.Data.get(server).kiln.everyTown = true;
         settle(server);
+    }
+
+    public static void forTestsLook(ServerPlayer p) {
+        look(p);
+    }
+
+    public static int forTestsWoken(ServerPlayer p) {
+        return woken(p.server, team(p));
     }
 
     public static void forTestsHand(ServerPlayer p) {
@@ -378,6 +474,7 @@ public final class Kiln {
         d.kiln.pools.ofPlayer.clear();
         d.kiln.pools.ofTown.clear();
         d.kiln.pools.used.clear();
+        d.kiln.woken.clear();
         d.setDirty();
     }
 }
