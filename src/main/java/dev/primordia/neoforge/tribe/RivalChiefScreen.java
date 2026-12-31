@@ -150,7 +150,7 @@ public final class RivalChiefScreen {
         }
         else {
             notes.add(Component.literal("The " + r.name() + " are " + mood.name().toLowerCase(Locale.ROOT) + " towards you.").withStyle(ChatFormatting.GRAY));
-            if (deals) notes.add(Component.literal("Gifts it will still take today: " + Rivals.giftsLeft(p.server, r) + ".").withStyle(ChatFormatting.GRAY));
+            if (deals) notes.add(Component.literal("Gifts it will take before a song or another deed: " + Rivals.giftsLeft(p.server, r) + ".").withStyle(ChatFormatting.GRAY));
             else notes.add(Component.literal("Only the chief of the " + owner(p, r) + " can deal with them.").withStyle(ChatFormatting.GRAY));
         }
 
@@ -166,7 +166,7 @@ public final class RivalChiefScreen {
             acts.add(act(WANT, "What you want?", "What it is short of, and the songs it listens to.", talks ? null : quiet));
             boolean food = held.get(DataComponents.FOOD) != null;
             acts.add(act(GIFT, "Give food", "Hand over one " + held.getHoverName().getString() + ". Gift Bundles go on its Totem.",
-                    !deals ? noDeal : !food ? "Hold food in your hand to give it." : Rivals.giftsLeft(p.server, r) == 0 ? "It takes no more gifts today." : null));
+                    !deals ? noDeal : !food ? "Hold food in your hand to give it." : Rivals.giftsLeft(p.server, r) == 0 ? "Its belly is full. Play for them first." : null));
             boolean instrument = RivalMusic.instrumentOf(held) != null;
             String songs = String.join(", ", instruments(r));
             acts.add(act(PLAY, "Play for them", "Start a performance. Play each instrument the chief calls for.",

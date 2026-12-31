@@ -137,14 +137,16 @@ public final class Moods {
     static TownMood.Needs needs(MinecraftServer server, Town t, TownMood.Civic civic, boolean walls) {
         Optional<Tribe> tribe = TribeSavedData.get(server).get(t.id());
         List<TownBuilding.Placed> placed = TownSavedData.get(server).buildings(t.id());
-        int citizens = tribe.map(Tribe::population).orElse(0), dens = 0, builders = 0, criers = 0;
+        int citizens = tribe.map(Tribe::population).orElse(0), dens = 0, stands = 0, builders = 0, criers = 0;
         double leisure = TownEffects.leisure(placed) + Townsfolk.leisure(server, t.id());
         if (tribe.isPresent()) {
             for (HutPlan h : TribeRoles.work(server, tribe.get()).huts()) {
                 if (!h.done()) continue;
                 if (h.kind() == HutKind.DEN) dens++;
                 if (h.kind() == HutKind.DRUM_CIRCLE) leisure++;
+                else if (h.kind().instrument().isPresent()) stands++;
             }
+            if (stands > 0 && TribeRoles.work(server, tribe.get()).built(HutKind.DRUM_CIRCLE) == 0) leisure++; // an old stand does the Drum Circle's work
             for (TribeMember m : tribe.get().members()) {
                 if (m.role().equals(Roles.BUILDER)) builders++;
                 if (m.role().equals(JobCatalogue.CRIER)) criers++;

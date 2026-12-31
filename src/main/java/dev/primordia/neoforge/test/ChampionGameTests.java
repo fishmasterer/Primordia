@@ -215,7 +215,7 @@ public final class ChampionGameTests {
             // Half warm already: a day's three songs take it to 90, and it joins when the chief says yes.
             dev.primordia.neoforge.faction.Relations.change(c.p.server, dev.primordia.core.faction.Side.tribe(c.record().tribe()),
                     dev.primordia.core.faction.Side.tribe(c.rival), 45 - Rivals.meter(c.p.server, c.record()));
-            for (int round = 0; round < dev.primordia.core.tribe.RivalWants.SONGS_A_DAY && !c.record().offers(Rivals.meter(c.p.server, c.record())); round++) {
+            for (int round = 0; round < dev.primordia.core.tribe.RivalWants.SONGS_IN_A_ROW && !c.record().offers(Rivals.meter(c.p.server, c.record())); round++) {
                 RivalMusic.forTestsRested(c.p.server, c.rival);
                 RivalMusic.forTestsRun(c.p.server, c.p.getUUID(), c.rival, 4);
                 RivalMusic.forTestsBand(c.rival, MusicRules.BAND_FULL);

@@ -5,6 +5,7 @@ import dev.primordia.core.social.Reputation;
 import dev.primordia.core.tribe.CampShots;
 import dev.primordia.core.tribe.CampShots.Page;
 import dev.primordia.core.tribe.HutKind;
+import dev.primordia.core.tribe.HutRules;
 import dev.primordia.core.tribe.TribeRules;
 import dev.primordia.core.tribe.Weapon;
 import dev.primordia.core.work.Blueprint;
@@ -100,6 +101,12 @@ public class CampScreen extends SceneScreen implements Slides {
         page = to;
         near = false;
         renaming = disbanding = moving = false;
+        rebuildWidgets();
+    }
+
+    /** The first press of Move camp: what comes and what stays, and the question. Nothing is packed yet. */
+    void askToMove() {
+        moving = true;
         rebuildWidgets();
     }
 
@@ -699,7 +706,7 @@ public class CampScreen extends SceneScreen implements Slides {
         if (totem.chief() && ClientContest.open() != null) high.add(FinePress.word(Tidepool.tr("contest.title"), () -> minecraft.setScreen(new ContestScreen(totem.pos(), this))));
         high.add(FinePress.word(Tidepool.tr("trophies.title"), () -> minecraft.setScreen(new TrophiesScreen(this))));
         if (totem.chief() && !TownTabs.on()) high.add(FinePress.word(Tidepool.tr("tribe.rename"), () -> { renaming = true; rebuildWidgets(); }));
-        if (totem.chief() && !TownTabs.on()) high.add(tip(FinePress.word(tr("move"), () -> { moving = true; rebuildWidgets(); }), Component.literal(tr("move_tip"))));
+        if (totem.chief() && !TownTabs.on()) high.add(tip(FinePress.word(tr("move"), this::askToMove), Component.literal(tr("move_tip"))));
         end(1, low);
         end(0, high);
     }
@@ -782,7 +789,7 @@ public class CampScreen extends SceneScreen implements Slides {
         if (near) high.add(FinePress.word(tr("all_rivals"), () -> { near = false; rebuildWidgets(); }));
         if (totem.chief()) for (String act : r.acts().isEmpty() ? new String[0] : r.acts().split(","))
             high.add(FinePress.word(Tidepool.tr("tribe.act." + act), () -> {
-                minecraft.player.connection.sendCommand("tribe " + act + (act.equals("friend") || act.equals("challenge") ? " " + r.name() : ""));
+                minecraft.player.connection.sendCommand("tribe " + (act.equals("challenge") ? "ask" : act) + (act.equals("friend") || act.equals("challenge") ? " " + r.name() : ""));
                 onClose();
             }));
         end(0, high);
@@ -1051,6 +1058,8 @@ public class CampScreen extends SceneScreen implements Slides {
         if (at != null) {
             boolean ok = fits(at) && q.refusal().isEmpty();
             String says = !q.refusal().isEmpty() ? q.refusal() : trouble != null ? tr("trouble." + (trouble == TribeHuts.Trouble.WATER && CampGround.wet(minecraft.level, totem.pos()) ? "dry" : trouble.id())) : at.equals(refused) ? tr("trouble.other") : tr(TribeHuts.onHallGround(totem.pos(), bp, at, turns) ? "fits_hall" : "fits");
+            // The price line below can be cut short, so what a click takes from the stores is said by the hut itself too.
+            if (ok && q.helped() != 0) says = TribeHuts.onHallGround(totem.pos(), bp, at, turns) ? says + ". " + tr("takes", q.takes()) : tr("takes", q.takes());
             tag(Vec3.atBottomCenterOf(at).add(0, bp.sizeY() + 0.6, 0), tr("here", q.title()), ok ? GOLD : BAD, says, ok ? GOOD : BAD, true, "");
         }
         for (int i = 0; i < tabs().huts().size(); i++) {
@@ -1061,12 +1070,13 @@ public class CampScreen extends SceneScreen implements Slides {
             f.say(Component.literal(t.built() + "/" + t.limit()), x + Fine.FRAME / 2.0 + 0.5, h - 14, t.built() >= t.limit() ? GOOD : SOFT, 0.5);
         }
         if (q == null) return;
-        String missing = q.styles().isEmpty() ? q.missing() : q.styles().get(styleOf(q)).missing();
-        // Builders gather their own wood and stone, so what the stores lack only takes longer.
-        String cost = (q.food() == 0 ? tr("costs_none") : tr("costs", q.food())) + " " + (missing.isEmpty() ? Tidepool.tr("tribe.hut_stocked") + "." : tr("gather", missing));
+        // Builders gather their own wood and stone. What the chief brings of it takes food off the price.
+        HutKind kind = HutKind.parse(q.hut()).orElse(null);
+        String cost = q.food() == 0 || kind == null ? tr("costs_none") : tr("costs_with." + q.helped(), q.food(), q.helped() == 0 ? HutRules.helpItems(kind) : q.takes(), HutRules.helpItems(kind), HutRules.helpFood(kind));
+        boolean dear = q.food() > totem.food() && q.built() < q.limit();
         boolean building = !tabs().building().isEmpty();
-        facts(f, q.title() + ": " + q.effect(), GOLD, building ? tabs().building() : !q.refusal().isEmpty() ? q.refusal() : totem.chief() && at == null ? tr("no_spot") : cost,
-                building ? SOFT : !q.refusal().isEmpty() || totem.chief() && at == null ? BAD : missing.isEmpty() ? GOOD : SOFT);
+        facts(f, q.title() + ": " + q.effect(), GOLD, building ? tabs().building() : dear ? tr("too_dear", totem.food()) + " " + cost : !q.refusal().isEmpty() ? q.refusal() : totem.chief() && at == null ? tr("no_spot") : cost,
+                building ? SOFT : !q.refusal().isEmpty() || totem.chief() && at == null ? BAD : GOOD);
         if (!q.styles().isEmpty() && mx >= factsX() && mx < room[1] && my >= factsY() + 12 && my < factsY() + 23) {
             List<String> all = new ArrayList<>(List.of(cost));
             for (var m : q.styles().get(styleOf(q)).mats())

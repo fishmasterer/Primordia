@@ -73,6 +73,7 @@ public final class Tribes {
         TribeHud.register();
         SeaCamp.register();
         TribeRivalry.register();
+        SongMatches.register();
         NightProwlers.register();
         DuskRitual.register();
         TribeGiants.register();
@@ -971,7 +972,7 @@ public final class Tribes {
                     mats.add(new dev.primordia.neoforge.network.TotemTabsPayload.Mat(e.getKey(), st.have().getOrDefault(e.getKey(), 0), e.getValue()));
                 styles.add(new dev.primordia.neoforge.network.TotemTabsPayload.Style(st.name(), items(st.missing()), mats));
             }
-            huts.add(new dev.primordia.neoforge.network.TotemTabsPayload.Hut(h.hut(), h.title(), h.effect(), h.built(), h.limit(), h.food(),
+            huts.add(new dev.primordia.neoforge.network.TotemTabsPayload.Hut(h.hut(), h.title(), h.effect(), h.built(), h.limit(), h.food(), h.helped(), h.takes(),
                     items(h.missing()), h.refusal().orElse(""), styles));
         }
         String building = TribeHuts.progress(server, t.id()).map(h -> h.hut().replace('_', ' ') + ": " + h.placed() + "/" + h.total()

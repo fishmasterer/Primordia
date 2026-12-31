@@ -70,6 +70,8 @@ public final class DevShots {
     /** {@code -Pshots=editor}: the creature editor in every mode, country, light and screen size, then all of {@code drag} ({@link EditorShots}). */
     /** {@code -Pshots=bodies}: the bodies for a tribe's jobs in the editor ({@link JobBodyShots}). */
     static final boolean BODIES = "bodies".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=song}: the song match between two players ({@link SongShots}). */
+    static final boolean SONG = "song".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=shape}: the Shape view ({@link ShapeShots}). */
     static final boolean SHAPE = "shape".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=skills}: the skill page at each stage, a hero's, and tracks on the ground ({@link SkillShots}). */
@@ -488,6 +490,10 @@ public final class DevShots {
         }
         if (JOURNAL) {
             if (JournalShots.run(mc, tick)) mc.stop();
+            return;
+        }
+        if (SONG) {
+            if (SongShots.done || SongShots.run(mc, tick)) mc.stop();
             return;
         }
         if (BODIES) {

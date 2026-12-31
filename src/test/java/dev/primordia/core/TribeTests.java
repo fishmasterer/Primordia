@@ -293,17 +293,18 @@ public final class TribeTests {
         // TribeWork: weapons owned, and the free spear of an old tribe.
         var w = new dev.primordia.core.tribe.TribeWork(UUID.randomUUID(), java.util.Map.of(), dev.primordia.core.tribe.TribeOrder.WORK, java.util.List.of());
         check("tools: a new tribe owns no weapon", w.weapons().isEmpty());
-        check("tools: a finished rack is owned, a staked one not",
+        check("tools: a finished old rack does the Armoury's work, a staked one not",
                 w.withHut(new dev.primordia.core.tribe.HutPlan(dev.primordia.core.tribe.HutKind.RACK_AXE, UUID.randomUUID(), true))
                         .withHut(new dev.primordia.core.tribe.HutPlan(dev.primordia.core.tribe.HutKind.RACK_CLUB, UUID.randomUUID(), false))
-                        .weapons().equals(java.util.EnumSet.of(axe)));
+                        .weapons().equals(all)
+                        && w.withHut(new dev.primordia.core.tribe.HutPlan(dev.primordia.core.tribe.HutKind.RACK_CLUB, UUID.randomUUID(), false)).weapons().isEmpty());
         check("tools: a finished Armoury holds all three, one being raised none", w.withHut(new dev.primordia.core.tribe.HutPlan(dev.primordia.core.tribe.HutKind.ARMOURY, UUID.randomUUID(), true)).weapons().equals(all)
                 && w.withHut(new dev.primordia.core.tribe.HutPlan(dev.primordia.core.tribe.HutKind.ARMOURY, UUID.randomUUID(), false)).weapons().isEmpty());
-        check("tools: a Drum Circle has a place for each instrument, an old stand for its own",
+        check("tools: a Drum Circle has a place for each instrument, and so has an old stand",
                 w.withHut(new dev.primordia.core.tribe.HutPlan(dev.primordia.core.tribe.HutKind.DRUM_CIRCLE, UUID.randomUUID(), true)).stands().size() == 3
-                        && w.withHut(new dev.primordia.core.tribe.HutPlan(dev.primordia.core.tribe.HutKind.STAND_HORN, UUID.randomUUID(), true)).stands()
-                                .equals(java.util.EnumSet.of(dev.primordia.core.tribe.MusicRules.Instrument.HORN)));
-        check("tools: the Huts tab offers seven huts and none of the old racks and stands", dev.primordia.core.tribe.HutKind.PLANNED.size() == 7
+                        && w.withHut(new dev.primordia.core.tribe.HutPlan(dev.primordia.core.tribe.HutKind.STAND_HORN, UUID.randomUUID(), true)).stands().size() == 3);
+        check("tools: the Huts tab offers six huts and none of the old racks and stands", dev.primordia.core.tribe.HutKind.PLANNED.size() == 6
+                && dev.primordia.core.tribe.HutKind.SMOKE_RACK.old() && dev.primordia.core.tribe.HutKind.LARDER.effect().contains("smokes") && !dev.primordia.core.tribe.HutKind.LARDER.effectAtSea().contains("smokes")
                 && dev.primordia.core.tribe.HutKind.PLANNED.stream().noneMatch(k -> k.rack() || k.instrument().isPresent() || k.old())
                 && dev.primordia.core.tribe.HutKind.RACK_CLUB.old() && dev.primordia.core.tribe.HutKind.STAND_DRUM.old());
         kinBlows();

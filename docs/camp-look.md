@@ -53,7 +53,7 @@ Each hut shows what it is for from a distance: its own roof, and a carved block 
 | Mender's Hut | moss | bowl of herbs, pale hides with a painted hand, herbs hung to dry |
 | Drum Circle | a ring of thatch open to the sky | great drum, flutes and tusk horn round the fire |
 | Armoury | bark | club and axe crossed, a wall where each weapon hangs once the tribe has made it |
-| Smoke Rack | none | fish and hides over a smoker, with a smoke of its own |
+| Smoke Rack (none can be planned since 30 Dec 2026, the Larder smokes) | none | fish and hides over a smoker, with a smoke of its own |
 
 - Walls, drums, signs and the cloth on a roof's pole wear the tribe's two colours, tinted like the Totem (`neoforge/tribe/HutBlocks`).
   Posts and roofs stay plain: paint on a block that repeats stripes the whole camp. Colour goes where someone would put it.

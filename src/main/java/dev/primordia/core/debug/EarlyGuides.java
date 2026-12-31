@@ -103,7 +103,7 @@ final class EarlyGuides {
                     "A creature body with no tribe yet. Press Your own tribe first.",
                     List.of(step("Press Your own tribe. Look round.", "You stand by a Totem on a Reef Nest. Your body has Gill slits and your first kin hatch and swim."),
                             step("Look beside the Totem.", "A warm vent stands where a camp on land has its fire."),
-                            step("Use the Totem, open Huts and plan a Den.", "Builders raise it of coral and shell, full of water. There is no Smoke Rack in the list.")),
+                            step("Use the Totem, open Huts and plan a Den.", "Builders raise it of coral and shell, full of water.")),
                     List.of(new Shortcut("Your own tribe", "early own_sea_tribe", "On the nearest sea floor with room for it"), HEAL, GOD)),
             new Guide("wild_events", "Wild events", BODY, NEXT, "The shows the wild puts on: hunters, falling stars, a ship that takes a creature.",
                     "Night, and wild creatures beside you. Each shortcut starts an event, if the land suits it.",

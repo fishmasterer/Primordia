@@ -133,6 +133,7 @@ public final class RivalMeetings {
                 if (chief != null && !r.won()) beast(server, chief, r);
                 if (r.hasTrail() && r.camp().dim().equals(t.totem().dim())) trails.add(r);
             }
+            if (chief != null) answerDare(server, t, chief);
             if (!trails.isEmpty()) onTrails(server, t, trails, quick);
         }
         hurry(quick);
@@ -348,7 +349,7 @@ public final class RivalMeetings {
         if (o.rival() == r) return;
         Rivals.apply(server, r, o, "", true, false);
         ServerPlayer p = chief(server, r.tribe());
-        if (p != null) Notify.event(p, "tribe", "tribe.rival_wants.champion_won", r.name(), o.meterDelta());
+        if (p != null) Notify.event(p, "tribe", o.meterDelta() > 0 ? "tribe.rival_wants.champion_won" : "tribe.rival_wants.champion_won_again", r.name(), o.meterDelta());
     }
 
     private static void end(Bout b) {
@@ -362,6 +363,66 @@ public final class RivalMeetings {
         if (c.isRemoved()) return;
         if (c.level() instanceof ServerLevel l) l.sendParticles(ParticleTypes.POOF, c.getX(), c.getY() + 0.5, c.getZ(), 12, 0.4, 0.4, 0.4, 0.02);
         c.discard();
+    }
+
+    // ---- the dare -----------------------------------------------------------------------------------------------
+
+    /** Within this many blocks of their own Totem a chief is home for the raid they dared a rival to make. */
+    private static final double HOME = 48;
+    /** Tribe → the rival its chief dared, until it comes. */
+    private static final ServerScoped<Map<UUID, UUID>> DARED = ServerScoped.of(HashMap::new); // memory-only: a dare is made again
+
+    /**
+     * The chief at a Warlike one's Totem dares it to raid, so its want waits on no night and no roll: a first use asks and a
+     * second dares. It comes once the chief is home ({@link #answerDare}). Returns whether the use was that.
+     */
+    static boolean dare(ServerPlayer p, RivalTribe r) {
+        if (r.won() || r.kind() != RivalKind.WARLIKE || !r.meeting().wants(WorldClock.day(p.server))) return false;
+        Tribe t = TribeSavedData.get(p.server).get(r.tribe()).orElse(null);
+        if (t == null) return false;
+        if (!raidsAllowed(p.server) || r.members() <= 0 || !LowTribes.comes(Tribes.levelOf(p.server, t), t, r)) {
+            Notify.news(p, Notify.Tone.NOTE, "tribe.rival_wants.dare_never", r.name());
+            return false; // the use goes on to say how they stand
+        }
+        if (t.population() < dev.primordia.core.tribe.NightRules.MIN_MEMBERS) {
+            Notify.bar(p, Notify.Tone.NOTE, "tribe.rival_wants.dare_small", r.name(), dev.primordia.core.tribe.NightRules.MIN_MEMBERS);
+            return true;
+        }
+        if (r.id().equals(DARED.get().get(t.id()))) {
+            Notify.bar(p, Notify.Tone.NOTE, "tribe.rival_wants.dared", r.name());
+            return true;
+        }
+        long now = p.server.overworld().getGameTime();
+        Asked asked = ASKED.get().remove(r.id());
+        if (asked == null || asked.until < now) {
+            ASKED.get().put(r.id(), new Asked(r.id(), now + RivalWants.ASK_TICKS));
+            Notify.news(p, Notify.Tone.HINT, "tribe.rival_wants.dare_asks", r.name());
+            return true;
+        }
+        DARED.get().put(t.id(), r.id());
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.WAR_HORN.get(), SoundSource.NEUTRAL, 0.8f, 1.1f);
+        Notify.event(p, "tribe", "tribe.rival_wants.dared", r.name());
+        return true;
+    }
+
+    private static boolean raidsAllowed(MinecraftServer server) {
+        return RivalRaids.enabled && dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RAIDS) && dev.primordia.neoforge.PrimordiaConfig.hostileAllowed(server);
+    }
+
+    /** The dared rival sets out once the chief is home and no other raid is on. */
+    private static void answerDare(MinecraftServer server, Tribe t, ServerPlayer chief) {
+        UUID rival = DARED.get().get(t.id());
+        if (rival == null) return;
+        RivalTribe r = RivalSavedData.get(server).get(rival).orElse(null);
+        if (r == null || r.won() || r.members() <= 0 || !r.tribe().equals(t.id()) || !r.meeting().wants(WorldClock.day(server)) || !raidsAllowed(server)) {
+            DARED.get().remove(t.id());
+            return;
+        }
+        if (RivalRaids.raidOn(t.id()).isPresent() || !chief.level().dimension().location().toString().equals(t.totem().dim())
+                || !chief.blockPosition().closerThan(Tribes.totemPos(t), HOME) || !LowTribes.comes(chief.serverLevel(), t, r)) return;
+        DARED.get().remove(t.id());
+        RivalRaids.start(server, t, r, dev.primordia.core.tribe.RivalRaidRules.WARNING_TICKS * (RivalRaids.scouted(server, t) ? dev.primordia.core.nest.NestScouting.WARNING : 1));
+        RivalSavedData.get(server).raided(t.id(), dev.primordia.core.nest.RaidRules.day(WorldClock.dayTime(server)));
     }
 
     // ---- the beast ----------------------------------------------------------------------------------------------
@@ -518,6 +579,7 @@ public final class RivalMeetings {
         for (Bout b : List.copyOf(BOUTS.get().values())) end(b);
         for (Beast b : BEASTS.get().values()) poof(b.body);
         ASKED.get().clear();
+        DARED.get().clear();
         BEASTS.get().clear();
         hurry(Set.of());
         NEXT_BEAST.get().clear();

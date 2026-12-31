@@ -45,22 +45,27 @@ Rules: `core/tribe/RivalWants` and `RivalTribe` (`Meeting`). Game side: `neoforg
 `RivalRaids`. By peace there is one way to win a rival and many ways to walk it: its relation meter. At **90** it
 offers to join, and the chief accepts at its Totem with an empty hand. Counting songs wins nothing, and swapping goods (`docs/tribe-market.md`) warms nobody.
 
+**No day sets the pace (30 Dec 2026).** What is done for a rival is food, music or a fight (`RivalWants.Deed`). The same
+kind in a row is worth less and then nothing, until another kind is done or a new day comes. So a first rival can be won
+within half an hour of founding, and no one easy thing repeated wins any. Swapping goods is no deed: it neither uses this up nor
+starts it again.
+
 | Deed | Warms by |
 |---|---|
-| Gift | as before, 3 a day, never past 55 |
-| Good song | 12 alone, 20 with kin, 30 with a full band; a third of that for the second and third each day, then it has heard enough (a Musical one still hears more until its want is met) |
-| What it wants most | 50 the first time, 15 on any later day |
+| Gift | as before, 3 in a row, never past 55 |
+| Good song | 12 alone, 20 with kin, 30 with a full band; a third of that after the first until its want is met or a new day comes, and after three in a row it has heard enough until something else is done (a Musical one still hears more until its want is met). A failed song can be tried again at once |
+| What it wants most | 50 the first time, 15 again once a good song came since (a Musical one's: a gift), or on a later day |
 | Another rival won | 10 to each of the rest |
 
 What each wants, by its place (`RivalKind`):
 
 | Rival | Wants |
 |---|---|
-| 1, Hungry | two loads of its own food in one day |
-| 2, Proud | your best kin to beat its best fighter: a bout of a minute, first to 30% health yields, nobody dies. A lost one, or one the chief walks away from, still warms it by 10. One a day |
+| 1, Hungry | two loads of its own food |
+| 2, Proud | your best kin to beat its best fighter: a bout of a minute, first to 30% health yields, nobody dies. A lost one, or one the chief walks away from, still warms it by 10, once a day. It can be fought again at once |
 | 3, Musical | a song with a full band and not one note missed |
 | 4, Frightened | the beast that prowls round its camp driven off. That also counts as feeding it |
-| 5, Warlike | one of its raids beaten back. In the Nether, from where no raid comes, it is a Hungry one |
+| 5, Warlike | one of its raids beaten back. The chief can dare it at its Totem (an empty hand, twice), and it sets out once they are home. A camp of fewer than 3 can't. In the Nether, from where no raid comes, it is a Hungry one |
 
 - A ripple (Part 1) from one deed is 30 at most.
 - **Trails.** Once the chief has been to a rival's camp twice, the grass between the two camps wears down to a path and the

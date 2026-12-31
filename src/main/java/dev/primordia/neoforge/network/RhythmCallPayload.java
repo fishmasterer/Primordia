@@ -13,7 +13,7 @@ import net.minecraft.resources.ResourceLocation;
  * the chief's bar and judges the player's bar on its own clock from {@code start} (a server game tick), then answers
  * with a {@link RhythmResultPayload}. Sent again with a later start when a hit pauses the song.
  *
- * @param mode      {@link #RIVAL}, {@link #PRACTICE}, {@link #SET} or {@link #DUEL}
+ * @param mode      {@link #RIVAL}, {@link #PRACTICE}, {@link #SET}, {@link #DUEL} or {@link #MATCH}
  * @param title     the rival's or city's name (empty in practice)
  * @param pattern   the call; one of {@code RhythmRules.ALL} is sent as its index, any other note by note
  * @param lesson    1-3 for a tutorial lesson (slow, never fails), else 0
@@ -27,8 +27,8 @@ import net.minecraft.resources.ResourceLocation;
  */
 public record RhythmCallPayload(int mode, String title, Pattern pattern, int stepTicks, long start, int lesson, int call, int calls,
                                 int nights, int needed, int slips, int slipsAllowed, int band, int carried, int temper) implements CustomPacketPayload {
-    /** Who listens: a rival tribe, nobody (at the home Totem), a city's crowd, or one whose own performer plays the calls. */
-    public static final int RIVAL = 0, PRACTICE = 1, SET = 2, DUEL = 3;
+    /** Who listens: a rival tribe, nobody (at the home Totem), a city's crowd, one whose own performer plays the calls, or another player on the same notes ({@code tribe.SongMatches}). */
+    public static final int RIVAL = 0, PRACTICE = 1, SET = 2, DUEL = 3, MATCH = 4;
 
     public static final Type<RhythmCallPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "rhythm_call"));
     public static final StreamCodec<FriendlyByteBuf, RhythmCallPayload> STREAM_CODEC = StreamCodec.ofMember(RhythmCallPayload::write, RhythmCallPayload::read);

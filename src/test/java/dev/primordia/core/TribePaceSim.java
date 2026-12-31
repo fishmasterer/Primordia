@@ -14,7 +14,7 @@ import java.util.Random;
 import java.util.UUID;
 
 /**
- * How long winning all five rivals by peace takes. The meters, daily limits, raids and distances are the game's own
+ * How long winning all five rivals by peace takes. The meters, what each deed is worth in a row, raids and distances are the game's own
  * rules. How long a person needs for each thing is a guess, written out below, so the minutes are an estimate and not a
  * measurement of play. War is left out: how long a raid takes depends on fights this can't judge.
  */
@@ -23,6 +23,8 @@ final class TribePaceSim {
 
     /** Guesses, in minutes: founding and first tools, a round of camp work after a trip, a song, and gathering one load. */
     static final double SETUP = 8, CAMP_ROUND = 5, SONG = 1.5, LOAD = 3.5, BOUT = 1.5, BEAST = 3, RAID = 3, GIFTS = 1, DAY = 20;
+    /** Rounds of food, want and song at one camp before going home. */
+    static final int ROUNDS = 4;
     /** Guesses: a sprint in blocks a minute, how much longer than a straight line the way is, and how often a song has no slip. */
     static final double SPRINT = 5.6 * 60, WINDING = 1.2, FLAWLESS = 0.4, BOUT_WON = 0.7;
 
@@ -30,7 +32,7 @@ final class TribePaceSim {
 
     private static final class Camp {
         RivalTribe r;
-        int meter, giftDay = -1, songDay = -1;
+        int meter;
         double far;
 
         double walk() { return far * (r.hasTrail() ? 1 / (1 + RivalWants.TRAIL_SPEED) : WINDING) / SPRINT; }
@@ -69,37 +71,48 @@ final class TribePaceSim {
                     if (c.r.kind() == RivalKind.WARLIKE) c.add(c.r.wantMet(day));
                 }
             }
-            Camp to = null;
-            for (Camp c : camps) if (c.songDay != day && (to == null || c.meter > to.meter)) to = c;
-            if (to == null) { // everything done today: camp work until tomorrow
-                t = (day + 1) * DAY;
-                continue;
-            }
-            boolean want = to.r.meeting().wants(day);
-            if (want && to.r.kind() == RivalKind.HUNGRY) t += LOAD * to.r.wantLoads();
+            Camp to = camps.get(0);
+            for (Camp c : camps) if (c.meter > to.meter) to = c;
             double walk = to.walk();
+            if (to.r.meeting().wants(day) && to.r.kind() == RivalKind.HUNGRY) t += LOAD * to.r.wantLoads();
             t += walk;
             longest = Math.max(longest, walk);
             walked += 2 * walk;
             trips++;
             to.r = to.r.visited();
-            for (int g = 0; g < RivalRules.GIFTS_PER_DAY && to.giftDay != day; g++) to.meter += RivalRules.giftMeter(to.meter, RivalRules.METER_GIFT);
-            to.giftDay = day;
-            t += GIFTS;
-            if (want) switch (to.r.kind()) {
-                case HUNGRY -> { for (int i = to.r.wantLoads(); i > 0; i--) to.add(to.r.wantLoad(day)); }
-                case PROUD -> { t += BOUT; to.add(rng.nextDouble() < BOUT_WON ? to.r.wantMet(day) : to.r.championWon(day)); }
-                case FRIGHTENED -> { t += BEAST; to.add(to.r.wantMet(day)); }
-                default -> { }
-            }
-            t += SONG;
-            to.add(to.r.trialPassed(0, day, trips == 1 ? 1 : 3));
-            to.songDay = day;
-            if (want && to.r.kind() == RivalKind.MUSICAL && rng.nextDouble() < FLAWLESS) to.add(to.r.wantMet(day));
-            // So close that one or two more songs, at a third of their worth, do it: a player stays and plays them.
-            for (int again = 0; again < 2 && RivalWants.JOIN - to.meter <= 2 * RivalWants.song(3, true) && !to.r.offers(to.meter); again++) {
+            int band = trips == 1 ? 1 : 3;
+            boolean dared = false;
+            // What a person would do at one camp before going home: its want, food and a song, by turns.
+            for (int round = 0; round < ROUNDS && !to.r.offers(to.meter) && !dared; round++) {
+                day = (int) (t / DAY);
+                while (to.r.giftsLeft(day) > 0 && to.meter < RivalRules.GIFT_METER_CAP) {
+                    int warm = RivalRules.giftMeter(to.meter, RivalRules.METER_GIFT);
+                    to.r = to.r.gift(day).rival();
+                    to.meter += warm;
+                }
+                t += GIFTS;
+                if (to.r.meeting().wants(day)) switch (to.r.kind()) {
+                    case HUNGRY -> {
+                        if (round > 0) t += LOAD;
+                        for (int i = to.r.wantLoads(); i > 0; i--) to.add(to.r.wantLoad(day));
+                    }
+                    case PROUD -> { t += BOUT; to.add(rng.nextDouble() < BOUT_WON ? to.r.wantMet(day) : to.r.championWon(day)); }
+                    case FRIGHTENED -> { t += BEAST; to.add(to.r.wantMet(day)); }
+                    case WARLIKE -> { dared = true; continue; }
+                    default -> { }
+                }
+                if (to.r.offers(to.meter)) break;
+                if (to.r.giftsLeft(day) == RivalRules.GIFTS_IN_A_ROW) to.r = to.r.gift(day).rival(); // a bite between songs
                 t += SONG;
-                to.add(to.r.trialPassed(0, day, trips == 1 ? 1 : 3));
+                to.add(to.r.trialPassed(0, day, band));
+                if (to.r.kind() == RivalKind.MUSICAL && band >= 3 && to.r.meeting().wants(day) && rng.nextDouble() < FLAWLESS) to.add(to.r.wantMet(day));
+            }
+            if (dared) { // home for the raid
+                t += walk + RAID;
+                to.add(to.r.wantMet((int) (t / DAY)));
+                for (int down = 0; down < 5; down++) to.add(to.r.raiderDefeated());
+                t += CAMP_ROUND;
+                if (!to.r.offers(to.meter)) continue;
             }
             if (to.r.offers(to.meter)) {
                 camps.remove(to);
