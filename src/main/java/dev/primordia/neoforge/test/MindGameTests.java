@@ -400,7 +400,8 @@ public final class MindGameTests {
         int kept = EmpireRealms.forTestsBorderStar(server, id);
         try {
             helper.assertTrue(id.equals(land.get(kept)), "It has a star left");
-            Outpost fresh = Outpost.found(town.id(), at, at, 0, 100, 0, day).struck(day - 5);
+            // Founded as late as the last dawn here, so that no ordinary threat, which the town's own id decides, comes instead.
+            Outpost fresh = Outpost.found(town.id(), at, at, 0, 100, 0, day + 4).struck(day - 5);
             d.putOutpost(fresh);
             stand(server, town.id(), id, -90, Stance.WAR);
             StarWars.forTestsVow(server, town.id(), star, id, day);
