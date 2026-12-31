@@ -110,8 +110,8 @@ final class HqPeople {
             if (war && s.use() == HqPlan.Use.GUARD) {
                 Set<Integer> down = fallen.get().computeIfAbsent(h.star(), k -> new HashSet<>());
                 if (m == null && id != null && deep.isLoaded(BlockPos.containing(at)) || m instanceof CreatureEntity c && (!c.isAlive() || c.isDowned())) down.add(i); // fought and beaten: nobody takes their place in this fight
-                if (m != null) m.setInvulnerable(false);
             }
+            if (m != null && s.use() == HqPlan.Use.GUARD) m.setInvulnerable(!war); // only in a fight
             if (war && s.use() != HqPlan.Use.GUARD && s.use() != HqPlan.Use.LEADER || fallen.get().getOrDefault(h.star(), Set.of()).contains(i)) {
                 if (id != null) gone(m, id); // the others hide until the fight is over
                 out.remove(i);

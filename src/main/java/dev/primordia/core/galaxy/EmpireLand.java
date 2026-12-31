@@ -67,8 +67,13 @@ public final class EmpireLand {
 
     /** Drops holders that are gone (a datapack took an empire away) and gives every empire its home star, unless a town has taken it. */
     public static void mend(Map<String, EmpireGen.Realm> realms, Map<Integer, String> land) {
+        mend(realms, land, Set.of());
+    }
+
+    /** {@link #mend(Map, Map)}, but for the home stars of empires that were ended for good. */
+    public static void mend(Map<String, EmpireGen.Realm> realms, Map<Integer, String> land, Set<Integer> ended) {
         land.values().removeIf(h -> !h.startsWith(TOWN) && !realms.containsKey(h));
-        realms.values().forEach(r -> land.compute(r.home(), (star, h) -> h != null && h.startsWith(TOWN) ? h : r.id()));
+        realms.values().stream().filter(r -> !ended.contains(r.home())).forEach(r -> land.compute(r.home(), (star, h) -> h != null && h.startsWith(TOWN) ? h : r.id()));
     }
 
     /** The stars one holder has, by address. */

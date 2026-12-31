@@ -157,7 +157,12 @@ public final class HqFights {
     public static Optional<String> barred(MinecraftServer server, UUID town, Field at) {
         Optional<String> star = StarWars.barred(server, at.planet, town, at.empire);
         if (star.isPresent()) return star;
-        return HeadquartersData.get(server).bound(at.empire).stream().anyMatch(t -> !t.equals(town) && TownSavedData.get(server).get(t).isPresent() && TownWars.war(server, town, t).isEmpty()) ? Optional.of("voyage.home_war.bond") : Optional.empty();
+        return bound(server, town, at.empire) ? Optional.of("voyage.home_war.bond") : Optional.empty();
+    }
+
+    /** Whether another town, one this one isn't at war with, has a Partnership or a Union with an empire. */
+    static boolean bound(MinecraftServer server, UUID town, String empire) {
+        return HeadquartersData.get(server).bound(empire).stream().anyMatch(t -> !t.equals(town) && TownSavedData.get(server).get(t).isPresent() && TownWars.war(server, town, t).isEmpty());
     }
 
     private static String name(String empire) {
@@ -354,13 +359,12 @@ public final class HqFights {
         MinecraftServer server = by.server;
         EmpireCities.razed(at.level, at.planet);
         StarWars.razed(by, town, at.empire);
-        free(server, town, at.empire, at.star);
+        free(server, town, at.empire, -1); // its world and the towns' own cities on it stay as they are
         remembered(server, town, at.empire, 3);
         Empires.tell(server, town, Notify.Tone.NEWS, "voyage.home_war.razed", name(at.empire));
-        StarWars.lost(server, town, at.star, at.planet, at.empire);
     }
 
-    /** All an empire's stars but one are nobody's from now on. The people in their cities stay. */
+    /** All an empire's stars but one are nobody's from now on, and it is ended for good. The people in their cities stay. */
     private static void free(MinecraftServer server, UUID town, String empire, int but) {
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         for (int star : EmpireLand.of(EmpireRealms.land(server), empire)) {
@@ -369,6 +373,7 @@ public final class HqFights {
             d.raw.remove(star);
             Jobs.withdraw(server, town, star);
         }
+        Optional.ofNullable(EmpireRealms.realms(server).get(empire)).ifPresent(r -> d.ended.add(r.home()));
         d.setDirty();
     }
 

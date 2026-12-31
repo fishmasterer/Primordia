@@ -476,6 +476,7 @@ public final class Capitals {
         HqPlan plan = plan(level.getServer(), p.planet(), cap);
         if (plan == null) return;
         for (ServerPlayer pl : level.players()) free(level, cap, plan, pl);
+        if (!dev.primordia.neoforge.voyage.HqFights.flagged(cap.empire())) EmpireCities.flag(level, p.planet(), false); // one left from before a restart
         Map<Integer, UUID> out = people.get().computeIfAbsent(key, k -> new HashMap<>());
         int envoy = 0;
         for (int i = 0; i < plan.spots().size(); i++) {

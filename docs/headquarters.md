@@ -137,8 +137,10 @@ in `primordia_headquarters`.
 | On foot | the white flag, then 10 seconds in the Leader's Hall with no guard left in it | the same, by a berth |
 
 - Guns are twice as strong while the empire holds three stars or more.
+- An empire that gives up in a star war never gives up its headquarters: it keeps that star until it is taken here.
+- An empire ended here, or whose home world is broken, is saved as ended (`Ended` in the realms' file) and never gets its star back by itself.
 - What bars a town from an ordinary star bars it here, and so does another town's Partnership or Union, unless the two towns are at war.
-- It is one town's fight at a time, the first to hurt the place. Left alone 60 seconds it mends. Nothing of a fight is saved.
+- It is one town's fight at a time, the first to hurt the place. Left alone 60 seconds it mends, and so it does after 30 minutes, or 10 under the white flag, so nobody keeps other towns out for ever. Nothing of a fight is saved.
 - A city gives up only after the towns at its star. At a station's star, taking every town below doesn't win the star: the station holds it.
 - Under the white flag no door is shut to that town, guards throw spears and stay beaten, and everyone else hides.
 - **Won:** `StarWars.won` gives the town the home star, the empire's other stars become nobody's (their people stay), and the empire ends. Others remember it as two stars taken.

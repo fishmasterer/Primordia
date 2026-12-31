@@ -390,6 +390,7 @@ public final class HeadquartersGameTests {
             helper.assertTrue(Stations.seen(server, star.address()).orElseThrow().getInt("State") == dev.primordia.core.voyage.headquarters.HqState.CONQUERED.ordinal(), "Everyone sees whose it is");
         } finally {
             HqFights.forTestsClear();
+            EmpireRealms.Data.get(server).forTestsEnded().clear();
             EmpireRealms.forTestsLand(server).clear();
             EmpireRealms.forTestsLand(server).putAll(land);
             EmpireRealms.forTestsUnsettle(server, star.address(), StarPlanets.id(star.address(), EmpireLand.raisedPlanet(star)).dimension());
@@ -565,9 +566,11 @@ public final class HeadquartersGameTests {
             Capitals.forTestsShown(level, city(server, level)).stream().filter(HqVisits::guard).forEach(net.minecraft.world.entity.LivingEntity::kill);
             for (int i = 0; i < 10; i++) HqFights.forTestsSecond(server);
             helper.assertTrue(city(server, level).book().owner().isPresent() && EmpireRealms.forTestsLand(server).get(star).equals(EmpireLand.TOWN + town.id()), "Held, city and star are the town's");
+            helper.assertTrue(EmpireRealms.Data.get(server).forTestsEnded().contains(star), "Ended for good");
             helper.assertTrue(!EmpireRealms.forTestsLand(server).containsValue(empire) && !level.getBlockState(flag).is(Blocks.WHITE_BANNER), "The empire is no more, and the flag is down");
         } finally {
             HqFights.forTestsClear();
+            EmpireRealms.Data.get(server).forTestsEnded().clear();
             EmpireRealms.forTestsLand(server).clear();
             EmpireRealms.forTestsLand(server).putAll(land);
         }

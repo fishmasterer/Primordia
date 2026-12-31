@@ -288,6 +288,9 @@ public final class HeadquartersTests {
         check("a minute alone", !f.mended());
         f.second(false, false, false);
         check("and it mends", f.mended());
+        HqFight held = HqFight.city(0, 1);
+        for (int i = 0; i < HqFight.FIGHT_SECONDS; i++) { if (i % 40 == 0) held.shot("a", 0, 0, beam); held.second(true, false, false); }
+        check("a fight kept open only to keep others out ends", held.mended());
         HqFight few = HqFight.city(1, 2), many = HqFight.city(1, 3);
         check("a wall twice a city's", HqFight.wall(0) >= 2 * dev.primordia.core.voyage.fight.StarWar.bombs(dev.primordia.core.civ.CitySize.CITY, 0) && HqFight.wall(3) > HqFight.wall(0));
         few.bomb("a", 0); many.bomb("a", 0);

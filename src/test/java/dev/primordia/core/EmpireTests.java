@@ -326,6 +326,9 @@ public final class EmpireTests {
         land.put(realms.get("primordia:vashti").home(), "town:x");
         EmpireLand.mend(realms, land);
         check("but not one a town has taken by war", "town:x".equals(land.get(realms.get("primordia:vashti").home())));
+        land.remove(realms.get("primordia:vashti").home());
+        EmpireLand.mend(realms, land, java.util.Set.of(realms.get("primordia:vashti").home()));
+        check("nor to an empire that was ended", !land.containsKey(realms.get("primordia:vashti").home()));
         check("a star by the seventh borders the Gloam, home doesn't", g.stars().stream().anyMatch(s -> EmpireLand.bordersGloam(g, s)) && !EmpireLand.bordersGloam(g, g.home())
                 && !EmpireLand.bordersGloam(g, g.centre()));
 

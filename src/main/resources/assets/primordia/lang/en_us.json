@@ -13477,6 +13477,7 @@
   "primordia.msg.voyage.star_war.taken": "%s is your town's now. It pays your town fund %s a day.",
   "primordia.msg.voyage.star_war.destroyed": "%s is destroyed. Nothing is left but ruins.",
   "primordia.msg.voyage.star_war.ended": "%s has lost its last star.",
+  "primordia.msg.voyage.star_war.keeps_home": "%s has lost too much and gives up every star but its home. Those stars are your town's.",
   "primordia.msg.voyage.star_war.gives_up": "%s has lost too much and gives up. The stars it had left are your town's.",
   "primordia.msg.voyage.home_war.bond": "Another town has a Partnership or a Union with this empire, so its home can't be fought for.",
   "primordia.msg.voyage.won_yard.said": "The Yard is your town's now. Everything is half price for you.",

@@ -34,6 +34,9 @@ public final class HqFight {
         return 24 + 4 * Math.max(0, step);
     }
 
+    /** The longest a fight lasts before the white flag, and the longest the flag stays up, in seconds. */
+    public static final int FIGHT_SECONDS = 1800, FLAG_SECONDS = 600;
+
     /** Bombs more, under the white flag, that destroy a city. */
     public static final int RAZES = 12;
 
@@ -59,7 +62,7 @@ public final class HqFight {
     private float guard;
     private String town = "";
     private boolean flag;
-    private int over, hall, idle, hits;
+    private int over, hall, idle, hits, lasted;
 
     private HqFight(float guard, float gun) {
         guardMost = this.guard = guard;
@@ -127,6 +130,7 @@ public final class HqFight {
     private Hit after(Hit hit) {
         if (guard > 0 || gunsLeft() > 0) return hit;
         flag = true;
+        lasted = 0;
         return Hit.FLAG;
     }
 
@@ -171,14 +175,15 @@ public final class HqFight {
      */
     public boolean second(boolean near, boolean inHall, boolean guarded) {
         idle = flag && near ? 0 : idle + 1;
+        lasted++;
         if (!flag) return false;
         if (inHall && !guarded) hall++;
         else if (!inHall) hall = 0;
         return hall >= HALL_SECONDS;
     }
 
-    /** Whether it has been left alone long enough to be as it was. */
+    /** Whether it is as it was: it was left alone, or the fight went on so long that it only keeps other towns out. */
     public boolean mended() {
-        return idle >= MEND_SECONDS;
+        return idle >= MEND_SECONDS || lasted >= (flag ? FLAG_SECONDS : FIGHT_SECONDS);
     }
 }
