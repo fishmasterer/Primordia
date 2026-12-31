@@ -894,6 +894,10 @@ public final class JournalScenes {
                     step("Snow gives it fur.", "In its first third.", item("minecraft:snow_block", Spot.LEFT), item("primordia:creature_egg", Spot.MID), item("minecraft:ice", Spot.RIGHT)),
                     step("Fire makes it slim.", "In its second third. Cold makes it bulky.", item("primordia:creature_egg", Spot.LEFT), item("minecraft:campfire", Spot.RIGHT)),
                     step("A bell calls a Guard.", "In its last third, it hears work.", item("primordia:creature_egg", Spot.LEFT), item("minecraft:bell", Spot.RIGHT)))),
+            new Scene("egg_thieves", List.of(
+                    step("A thief takes your egg.", "It glows as it runs.", wild(Spot.LEFT), item("primordia:creature_egg", Spot.ABOVE_LEFT), item("primordia:nest", Spot.RIGHT)),
+                    step("Catch it.", "It drops the egg, as far along as it was.", you(Spot.LEFT), wild(Spot.RIGHT), item("primordia:creature_egg", Spot.ABOVE_MID)),
+                    step("Put a decoy out.", "A Turtle Egg nearer to them goes first.", wild(Spot.LEFT), item("minecraft:turtle_egg", Spot.MID), item("primordia:creature_egg", Spot.RIGHT)))),
             new Scene("remains", List.of(
                     step("Take a part from remains.", "Look at it and right-click.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:bone", Spot.ABOVE_RIGHT)),
                     step("Your journal learns it.", "After a clean kill, or from a friend.", you(Spot.LEFT), item("primordia:journal", Spot.RIGHT)),

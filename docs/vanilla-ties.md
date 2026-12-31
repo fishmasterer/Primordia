@@ -9,6 +9,7 @@ Each of these adds a Minecraft way in beside what Primordia already has, and non
 | Shared tags: `c:gems`, `c:gems/<mineral>`, `c:ores`, `c:ores/<mineral>` (items and blocks) for the 8 minerals and their seams | `data/c/tags` |
 | Smelting and blasting a seam gives its mineral | `data/primordia/recipe/<mineral>_from_smelting.json`, `_from_blasting.json` |
 | Redstone at an Alarm Drum calls the tribe to it. The drum gives a full signal while the tribe is called to it and a one-second pulse on any blow; a comparator reads 15 from every drum while the tribe is at arms (`docs/drum-posts.md`) | `AlarmDrumBlock`, `DrumPosts` |
+| Egg thieves take a Turtle Egg or Sniffer Egg that is nearer than yours, and a comparator beside an egg goes out as it is taken (`docs/hatchery.md`) | `EggThieves`, tag `thief_decoys` |
 | A Signal Post gives a 1.5-second pulse when rung and when someone arrives at it | `SignalPostBlock.pulse` |
 | Genetic Samples in Minecraft's chests: already there, by a part's `loot` unlock (`PartSampleLootModifier`). That stays the one way | `data/primordia/parts` |
 | The Waymark Rubbing, found in some structure chests: read, it names a story planet whose Waymark still holds a relic for your team, and keeps it written on it | `vanilla/VanillaTies`, `loot_modifiers/vanilla_rubbings.json`, `RelicHunt.waymarksLeft` |

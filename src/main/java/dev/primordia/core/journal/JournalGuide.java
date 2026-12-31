@@ -1242,6 +1242,13 @@ public final class JournalGuide {
                     "Last third: work it hears within 8 blocks gives it a head start in that Nest job. A bell calls a Guard, chests a Hauler, crops or a composter a Gatherer, and building a Builder.",
                     "Arrows and kills call a Hunter, note blocks and horns a Scout, and eating a Healer. The loudest wins, so wool between them keeps other work out. Redstone can ring a bell for you.",
                     "Take the same part two generations in a row and it stays in the family. A comparator beside an egg gives 5, 10 or 15 for its three thirds, so pistons can swap snow for a fire in time.")),
+            new Page("egg_thieves", "Egg thieves", List.of(
+                    "Raiders that come for your Nest's food want eggs too. From the second raid on, one of them may go for an egg you set down within 20 blocks of the Nest. It takes the one nearest to it.",
+                    "The thief glows and is slower than you are when you run. Beat it, or win it over, and it drops the egg. Set the egg down again and it goes on from where it was.",
+                    "If it gets away, it sets the egg down some way off, and a message says where. The egg goes on growing there for at least five minutes, and takes up what it lies among.",
+                    "Go after it: drive them off and it hatches for you, or break it and carry it home, as far along as it is. If one of them is still by it when it hatches, they raise the young one as a wild creature.",
+                    "A thief can't take what it can't get to, so walls and shut doors keep an egg safe. A Turtle Egg or Sniffer Egg nearer to where they come from is taken instead, and yours is left alone.",
+                    "The signal of a comparator beside an egg goes out as the egg is taken. Let that shut a door on the thief: one that can't get out sets the egg down after a minute.")),
             new Page("remains", "Remains", List.of(
                     "A creature you bring down leaves remains. Look at its head, middle or rear and right-click to take that part. Sneak and right-click to feed on it.",
                     "A part from a clean kill, or from an alpha or bigger, goes into that species' body outline in your journal. Creatures you befriend teach you their parts too.",
@@ -1318,7 +1325,7 @@ public final class JournalGuide {
                     new Group("pack", "pack", "pack_fight", "creature_care", "team"),
                     new Group("body", "skills", "levels", "elements", "sea", "caves", "abilities", "style", "stealth"),
                     new Group("fight", "fighting", "made_weapons", "evade", "bosses", "downed", "apex"),
-                    new Group("home", "migration", "eggs", "hatchery", "remains", "handy"),
+                    new Group("home", "migration", "eggs", "hatchery", "egg_thieves", "remains", "handy"),
                     new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether")),
             new Chapter("tribe",
                     new Group("kin", "tribe", "kin", "jobs", "outfits"),
