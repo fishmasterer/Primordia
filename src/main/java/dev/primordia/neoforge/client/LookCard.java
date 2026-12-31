@@ -243,6 +243,14 @@ public final class LookCard {
         // The rest, beside it.
         if (!c.givenName().isEmpty()) w.more("parts", Component.literal(c.speciesName()));
         if (known != null && !known.tribe().isEmpty() && !rival) w.more("banner", Component.translatable("primordia.look.tribe", known.tribe()));
+        // Its marking, when it is one to be learnt from it.
+        String coat = c.genome().map(g -> g.paint() == null ? "" : g.paint().pattern()).orElse("");
+        if (!dev.primordia.core.genome.CoatPatterns.free(coat)) {
+            boolean own = dev.primordia.core.genome.CoatPatterns.known(coat, ClientState.unlocked());
+            w.more("parts", Component.translatable(own ? "primordia.look.pattern" : "primordia.look.pattern.new",
+                    Component.translatable("primordia.ui.editor.pattern." + dev.primordia.core.genome.CoatPatterns.kind(coat)),
+                    Component.translatable("primordia.ui.journal.species.rarity." + dev.primordia.core.genome.CoatPatterns.tier(coat).id())));
+        }
         // What it would be good at, wild ones too: the reason to befriend one creature over another (Nest system design).
         if (!rival && c.genome().isPresent()) {
             List<String> seasoned = known == null || known.seasoned().isEmpty() ? List.of() : List.of(known.seasoned().split(","));

@@ -897,6 +897,7 @@ public class CreatureEntity extends TamableAnimal {
         level().broadcastEntityEvent(this, (byte) 7);
         playSound(PrimordiaSounds.REWARD_CHIME.get(), 0.8f, 1.2f);
         for (var p : genome.parts()) if (!apexOnly(p.partId())) Progression.unlockPart(player, p.partId());
+        Progression.learnPattern(player, genome());
         if (full) dev.primordia.neoforge.nest.WhoRests.ask(player, this);
         else dev.primordia.neoforge.util.Notify.event(player, "pack", genome(), Notify.text("entity.creature_entity.has_befriended", getName().getString()).withStyle(net.minecraft.ChatFormatting.GREEN));
     }

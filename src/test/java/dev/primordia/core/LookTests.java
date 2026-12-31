@@ -827,8 +827,9 @@ final class LookTests {
             check("hsv round trip " + Integer.toHexString(rgb), dev.primordia.core.genome.PaintColours.fromHsv(hsv[0], hsv[1], hsv[2]) == rgb);
         }
         check("hue wraps", dev.primordia.core.genome.PaintColours.fromHsv(1.0, 1, 1) == 0xFF0000);
-        check("patterns step and wrap", dev.primordia.core.genome.PaintColours.nextPattern("banded_tail", 1).equals("solid")
-                && dev.primordia.core.genome.PaintColours.nextPattern("solid", -1).equals("banded_tail")
+        check("patterns step and wrap", dev.primordia.core.genome.PaintColours.nextPattern("glow_spots", 1).equals("solid")
+                && dev.primordia.core.genome.PaintColours.nextPattern("solid", -1).equals("glow_spots")
+                && dev.primordia.core.genome.PaintColours.nextPattern("calm_spots", 1).equals("saddle")
                 && dev.primordia.core.genome.PaintColours.nextPattern("unknown", 1).equals("gradient"));
         List<Integer> recent = List.of();
         for (int i = 0; i < 12; i++) recent = dev.primordia.core.genome.PaintColours.remember(recent, i);

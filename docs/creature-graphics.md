@@ -160,6 +160,27 @@ finished sheet of every creature but the small swimmers of the sea, which wait f
 - Eyes, lids and what no box shows at rest keep the shades they were drawn in. Pupils, highlights, teeth and claws are fixed as before.
 - `LivingSkin`'s corner shading and all light effects go on top. A design takes 2 to 3 ms more to make, once, when it is first seen.
 
+## Coat patterns
+
+Sky, 31 Dec 2026: "How about body patterns?" and "lets have tiers of rarity of patterns too. the player can also unlock them by befriending a creature with such patterns".
+`core/look/CoatPattern` draws them, inside `CleanCoat`, from where a texel is on the body at rest, so a marking runs on over the neck, legs and tail in any three
+colours. A sculpted hide in the body colour takes the pattern by itself. Eyes, teeth and claws never do. Before this, most patterns didn't show on sculpted bodies.
+
+| Tier | Patterns | Who may wear them |
+| --- | --- | --- |
+| Common | Plain, dark back, pale belly, stripes, spots, saddle, ridge, mottled, banded tail | Everybody |
+| Uncommon | Bands, long lines, dapples, patches, belt | Whoever learnt them |
+| Rare | Rosettes, giraffe patches, scales, mask and socks | Whoever learnt them |
+| Very rare | Warning rings, eyespots, glow spots | Whoever learnt them |
+
+- `core/genome/CoatPatterns` holds the tiers. Learnt ones are saved with a player's unlocked parts as `pattern:<kind>`. `GenomeValidator` refuses one that isn't
+  learnt, unless the body wore it already. The editor lets you try any on, and says how to get it.
+- **Learning one:** `Progression.learnPattern`, for befriending a creature that wears it, being taken in by its herd, or bonding with its species (Allied or Dominated).
+- **Wild species:** `core/wild/WildPatterns.wear` marks a design as it is made, by its kind of animal, its land and its own number. The tier is drawn first, with
+  `BucketOdds.DEFAULT` (60, 30, 8.5 and 1.5 in 100). It works in worlds already begun. Creatures already there keep the coat they were saved with. Glow spots
+  are only on natives of other planets. A creature's coat, if it is one to be learnt, is on its look label.
+- Tests: `coatPatternTests`, and `befriendingTeachesACoatPattern` in the game.
+
 ## Standing on the ground
 
 All of a body shows over the ground, whatever its shape (Sky, 27 Dec 2026: "half of the body is in the water"). `CreatureRig` lays a body with no legs on the
