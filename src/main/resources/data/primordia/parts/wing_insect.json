@@ -1,0 +1,24 @@
+{
+  "model": "primordia:parts/wing_insect",
+  "slot": "wing",
+  "socket": "side",
+  "complexity": 17,
+  "cost": 110,
+  "tiers": 3,
+  "reach": 0.75,
+  "stats": {
+    "speed": 0.025,
+    "jump": 0.06
+  },
+  "abilities": [
+    "primordia:glide"
+  ],
+  "unlock": {
+    "type": "fossil",
+    "biome_tag": "c:is_floral"
+  },
+  "display": {
+    "type": "primordia:flare",
+    "power": 2
+  }
+}

@@ -715,8 +715,23 @@ public final class CreatureLook {
     public double lift() { return lift; }
 
     private double lift(PartLookup parts, CreatureRig rig) {
+        boolean lies = rig.plan().legs().isEmpty();
+        double low = lowest(parts, rig, 0);
+        if (low == Double.MAX_VALUE) return 0;
+        double up = lies ? -low : Math.max(0, -low);
+        // A tail end or a wing turns up only as far as the ground makes it (LocomotionLook.offGround), so it hangs otherwise once the body is moved.
+        for (int i = 0; i < 4 && up != 0; i++) {
+            double left = lowest(parts, rig, up);
+            if (left > -1e-9) break;
+            up -= left;
+        }
+        return up;
+    }
+
+    /** The lowest of all but the legs at rest, held {@code up} higher than its spine alone asks for. */
+    private double lowest(PartLookup parts, CreatureRig rig, double up) {
         CreatureRig.Motion rest = new CreatureRig.Motion(0, 0, 0, 0);
-        BodyMesher.Built all = BodyMesher.built(genome, parts, rig, rig.pose(rest, CreatureRig.FLAT), rest, 0, this, FaceInput.NONE);
+        BodyMesher.Built all = BodyMesher.built(genome, parts, rig, rig.pose(rest, CreatureRig.FLAT, up), rest, 0, this, FaceInput.NONE);
         double low = Double.MAX_VALUE;
         for (int i = 0; i < all.boxes().size(); i++) {
             int of = i < all.owners().size() ? all.owners().get(i) : -1;
@@ -725,8 +740,7 @@ public final class CreatureLook {
             OrientedBox b = all.boxes().get(i);
             low = Math.min(low, b.center().y() - Math.abs(b.ax().y()) * b.hx() - Math.abs(b.ay().y()) * b.hy() - Math.abs(b.az().y()) * b.hz());
         }
-        if (low == Double.MAX_VALUE) return 0;
-        return rig.plan().legs().isEmpty() ? -low : Math.max(0, -low);
+        return low;
     }
 
     /** Paints and clothes the body as it stands at rest. */
