@@ -118,6 +118,17 @@ public final class MomentTests {
         check("nothing settled, nobody there", ends);
         check("a ring that lies still stays faint", java.util.stream.IntStream.range(0, 100).mapToDouble(i -> RivalShow.breath(i * 0.1)).allMatch(k -> k >= 0.249 && k <= 0.451));
         var thrown = RivalShow.people(RivalShow.What.NEMESIS, Bar.FORCE, CityFront.Kind.RAIDER, 0, false, true, flat, RivalShow.ROARS);
+        boolean smooth = true, apart = true;
+        for (var kind : CityFront.Kind.values()) for (boolean angry : new boolean[]{false, true}) {
+            var was = dev.primordia.core.anim.GatePoses.rules(kind, angry, 0);
+            for (double t = 0.05; t < 8; t += 0.05) {
+                var now = dev.primordia.core.anim.GatePoses.rules(kind, angry, t);
+                for (var c : dev.primordia.core.anim.FightPose.Ch.values()) smooth &= Math.abs(now.get(c) - was.get(c)) < (c == dev.primordia.core.anim.FightPose.Ch.SPIN ? 13 : 0.25);
+                was = now;
+            }
+            for (var other : CityFront.Kind.values()) apart &= other == kind || !java.util.Arrays.equals(was.of(), dev.primordia.core.anim.GatePoses.rules(other, angry, 7.95).of());
+        }
+        check("every kind of ruler bears itself in its own way, and none of them jerks", smooth && apart);
         check("a ruler is there with half the crowd too", thrown.stream().anyMatch(RivalShow.Actor::ruler));
     }
 

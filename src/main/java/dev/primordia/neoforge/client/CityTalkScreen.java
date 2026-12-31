@@ -1,5 +1,8 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.anim.GatePoses;
+import dev.primordia.core.civ.rival.ChiefTalk;
+import dev.primordia.core.civ.rival.CityFront;
 import dev.primordia.core.civ.rival.TalkShots;
 import dev.primordia.core.tribe.CampShots;
 import dev.primordia.neoforge.client.ui.Fine;
@@ -38,6 +41,8 @@ public class CityTalkScreen extends WordsScreen {
     /** Who speaks, as long as the talk goes on, and the view of them. */
     @Nullable private Entity speaker;
     @Nullable private TalkLook look;
+    /** Ticks since they began to talk. */
+    private int age;
 
     public CityTalkScreen(CityTalkPayload talk) {
         super(talk.title());
@@ -116,12 +121,20 @@ public class CityTalkScreen extends WordsScreen {
         if (speaker instanceof CreatureEntity c && c.genome().isPresent()) {
             stand(cast, now, "", c, look.feet(), look.to(), TroopYardScreen.whole(c) * look.speaking());
             out.add(c.getId());
+            if (talk.manner() >= 0 && talk.manner() < CityFront.Kind.values().length)
+                c.staged(GatePoses.rules(CityFront.Kind.values()[talk.manner()], talk.relation() <= ChiefTalk.HOSTILE, age++ / 20.0));
         }
         if (you != null) stand(cast, now, "you", you, look.you(), speaker == null ? eye : look.yours(), TroopYardScreen.whole(you) * look.size());
         for (Entity e : minecraft.level.entitiesForRendering())
             if (e != speaker && e instanceof CreatureEntity && (e.position().closerThan(look.you(), 1.4) || e.position().closerThan(look.feet(), 0.8))) out.add(e.getId());
         cast(cast, now, out, eye);
         CampView.ghost(List.of());
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        if (speaker instanceof CreatureEntity c && talk.manner() >= 0) c.staged(null);
     }
 
     /** A letter is read where the player stands. */

@@ -107,6 +107,26 @@ public final class GatePoses {
         return base.plus(FightPose.of(LEAN, 0.28, HEAD, -0.35, JAW, 1, FLARE, 1, TAIL, 0.35), says);
     }
 
+    /**
+     * How a ruler bears itself to one who has come to talk: what its kind does as they come, and then how it stands. One who can't bear their
+     * town shows that instead.
+     */
+    public static FightPose rules(Kind kind, boolean angry, double t) {
+        double comes = bump(t, 0.3, 1.7), wild = angry ? bump(t, 0.3, 2.1) : 0, sulks = angry ? Ease.soft(0.3, 1.5, t) : 0, breath = 0.02 * Math.sin(t * 1.4);
+        return switch (kind) {
+            // Wide, low, the head forward. It stamps once and looks one over, or roars.
+            case RAIDER -> FightPose.of(ON, 1, SINK, 0.14, LEAN, -0.04 + 0.26 * wild, REACH, 0.1, HEAD, 0.08 + breath - 0.4 * wild, JAW, wild, PAW, angry ? 0 : comes, YAW, angry ? 0 : 0.3 * bump(t, 1.8, 4) - 0.3 * bump(t, 4, 6), TAIL, 0.15 + 0.3 * wild);
+            // Tall, its neck long. It opens up to one, or turns its back.
+            case PREACHER -> FightPose.of(ON, 1, LEAN, 0.12 + 0.1 * comes * (1 - sulks), HEAD, -0.2 + breath + 0.3 * sulks, WIDE, 0.9 * comes * (1 - sulks), FLARE, comes * (1 - sulks), SPIN, 150 * sulks, TAIL, 0.3);
+            // Leans over its table. It nods, and counts while it talks, or sweeps the lot aside.
+            case TRADER -> FightPose.of(ON, 1, LEAN, -0.1, REACH, 0.08, HEAD, 0.12 + 0.3 * (angry ? 0 : bump(t, 0.3, 0.9) + bump(t, 0.9, 1.5)) + 0.05 * Math.max(0, Math.sin(t * 2.6)), TWIST, 0.6 * wild, ROLL, 0.08, TAIL, 0.1);
+            // Looks up at its city. It points at what goes up, or goes back to its work.
+            case BUILDER -> FightPose.of(ON, 1, LEAN, 0.06 - 0.12 * sulks, REACH, 0.14 * comes * (1 - sulks), HEAD, -0.36 + breath + 0.6 * sulks, YAW, 0.45 * (1 - sulks), SPIN, 70 * sulks, TAIL, 0.2);
+            // Half turned away. It takes its time to look at one, or doesn't.
+            case HERMIT -> FightPose.of(ON, 1, SPIN, 55 + 45 * sulks - 25 * Ease.soft(1.6, 2.6, t) * (1 - sulks), SINK, 0.06, HEAD, 0.14 + breath, YAW, -0.5 * Ease.soft(1.6, 2.6, t) * (1 - sulks), TAIL, -0.1);
+        };
+    }
+
     /** Up from the first and down again by the second, 0 to 1. */
     private static double bump(double u, double a, double b) { return u <= a || u >= b ? 0 : Math.sin(Math.PI * (u - a) / (b - a)); }
 }

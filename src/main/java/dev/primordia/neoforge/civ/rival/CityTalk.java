@@ -169,7 +169,8 @@ public final class CityTalk {
             return;
         }
         Listeners.listen(p, speaker);
-        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(Civilizations.chief(p.server, c)), Component.literal(said), notes, acts, relation(p, c), feeling(p, c)));
+        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(Civilizations.chief(p.server, c)), Component.literal(said), notes, acts, relation(p, c), feeling(p, c),
+                dev.primordia.core.civ.rival.CityFront.of(c.trait(), RivalMinds.leaning(p.server, c)).ordinal()));
     }
 
     /** How the city feels about the player's town, for the face under the speaker. */

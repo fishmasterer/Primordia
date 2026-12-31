@@ -98,6 +98,9 @@ guest, and `client/moment/RivalScenes` shows it. **Nothing calls it yet.** Whoev
 
 Several can stand at one place. Before a free rival city they stand 14 blocks further out than its own front. A full square has room for fewer pieces.
 
+A ruler one talks to bears itself as its kind does (`GatePoses.rules`): a Raider stands low and stamps, a Preacher opens up, a Trader nods, a
+Builder points at its city, a Hermit stands half turned away. One whose city can't bear the player's town shows that instead.
+
 ## Pictures
 
 The release run (`-Pshots=release`) wins a city in each way, loses it, and wins two at once: `won-*` and `lost-*`. Before that it shows each kind of
