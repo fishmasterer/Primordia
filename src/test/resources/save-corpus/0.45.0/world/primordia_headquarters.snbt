@@ -1,0 +1,11 @@
+{
+    DataVersion: 1,
+    Stations: {
+        "primordia:vashti": {
+            Kind: "trader",
+            X: 12650,
+            Y: 14,
+            Z: 20480
+        }
+    }
+}

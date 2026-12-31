@@ -25,7 +25,8 @@ public final class HqSites {
     public record Site(int x, int y, int z) {}
 
     /**
-     * The places for a station, the best first: the nearest ring round the home world, on the side away from the sun.
+     * The places for a station, the best first: the nearest ring round the home world, and in it the one most to its
+     * east, so that the world hangs to the west of the station. Models are made for that: the leader's window looks west.
      *
      * @param home the home world's id, or anything else where the star has no world: then it is round the sun
      */
@@ -34,13 +35,12 @@ public final class HqSites {
         Optional<SystemLayout.Body> world = s.body(home);
         SystemLayout.Body round = world.orElse(sun);
         double from = world.isPresent() ? round.air() + OUT : sun.radius() * DeepRules.HOT + OUT;
-        double away = Math.atan2(round.z() - sun.z(), round.x() - sun.x());
         List<Site> out = new ArrayList<>();
         for (int ring = 0; ring < RINGS; ring++) {
             List<double[]> of = new ArrayList<>();
             for (int i = 0; i < ROUND; i++) {
                 double turn = Math.PI * 2 * ((i + 1) / 2) / ROUND * (i % 2 == 0 ? 1 : -1), r = from + CLEAR + ring * 90;
-                double x = round.x() + Math.cos(away + turn) * r, z = round.z() + Math.sin(away + turn) * r;
+                double x = round.x() + Math.cos(turn) * r, z = round.z() + Math.sin(turn) * r;
                 if (clear(s, x, round.y(), z)) of.add(new double[]{Math.abs(turn), x, z});
             }
             of.sort(Comparator.comparingDouble(a -> a[0]));

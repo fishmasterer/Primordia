@@ -307,8 +307,8 @@ public final class JournalScenes {
                     step("Trade pays your town.", "Deliver crates on a route.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), item("minecraft:gold_ingot", Spot.RIGHT)),
                     step("Level up with money.", "The fund pays at the bell.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), item("minecraft:emerald", Spot.RIGHT)))),
             new Scene("crews", List.of(
-                    step("Open the Hall's Work page.", "Each job has 0 to 4 blocks.", item("primordia:town_hall", Spot.LEFT), you(Spot.RIGHT)),
-                    step("Give a crew more blocks.", "More of the town works at that job.", kin(Spot.LEFT), item("minecraft:iron_axe", Spot.ABOVE_LEFT), kin(Spot.RIGHT), item("minecraft:iron_axe", Spot.ABOVE_RIGHT)),
+                    step("Place a building.", "Each one asks for citizens.", you(Spot.LEFT), item("primordia:town_hall", Spot.RIGHT)),
+                    step("Citizens take up the work.", "They choose it by themselves.", kin(Spot.LEFT), item("minecraft:iron_axe", Spot.ABOVE_LEFT), kin(Spot.RIGHT), item("minecraft:iron_axe", Spot.ABOVE_RIGHT)),
                     step("Pick a leader.", "A creature you befriended makes the crew better.", wild(Spot.LEFT), item("minecraft:gold_ingot", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("Order a whole crew.", "Point at who, then at the order.", you(Spot.LEFT), item("primordia:bone_whistle", Spot.ABOVE_LEFT), key("orders", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("crew_goals", List.of(
