@@ -27,7 +27,7 @@ import java.util.Set;
  * Who governs a place, or who gets it (docs/heroes.md, "Governors"): everybody who could stands before its Hall, whoever has it now at the
  * door between two banners ({@link HeroLine}). A click on one says what they would bring, and the gold button gives it to them.
  */
-public final class HeroLineScreen extends HeroPickScreen {
+public class HeroLineScreen extends HeroPickScreen {
     /** With more than this many, or in a narrow window, only the chosen one says more than their name. */
     private static final int FEW = 6, NARROW = TroopYardScreen.NARROW;
     @Nullable private MusterYard.Yard yard;
@@ -38,30 +38,33 @@ public final class HeroLineScreen extends HeroPickScreen {
 
     // ---- what is chosen ----------------------------------------------------------------------------------------------
 
+    /** The rows that are shown now, one for each hero. */
+    List<Row> shown() { return view.rows(); }
+
     /** The rows that somebody stands for, from left to right as the keys and the wheel go; whoever has no body here is a word. */
-    private List<Row> line() { return view.rows().stream().filter(r -> who(r.hero()).filter(x -> body(x) != null).isPresent()).toList(); }
+    private List<Row> line() { return shown().stream().filter(r -> who(r.hero()).filter(x -> body(x) != null).isPresent()).toList(); }
 
     @Nullable
-    private Row now() { return view.rows().stream().filter(Row::now).findFirst().orElse(null); }
+    private Row now() { return shown().stream().filter(Row::now).findFirst().orElse(null); }
 
     @Override
-    List<String> ids() { return view.rows().stream().map(r -> r.hero().toString()).toList(); }
+    List<String> ids() { return shown().stream().map(r -> r.hero().toString()).toList(); }
 
     @Override
     String chosen() { return picked == null ? "" : picked.hero().toString(); }
 
     @Override
-    void press(String id) { view.rows().stream().filter(r -> r.hero().toString().equals(id)).findFirst().ifPresent(this::pick); }
+    void press(String id) { shown().stream().filter(r -> r.hero().toString().equals(id)).findFirst().ifPresent(this::pick); }
 
     @Override
     void step(int by) {
-        int n = view.rows().size();
-        if (n > 0) pick(view.rows().get(Math.floorMod(view.rows().indexOf(picked) + by, n)));
+        int n = shown().size();
+        if (n > 0) pick(shown().get(Math.floorMod(shown().indexOf(picked) + by, n)));
     }
 
     @Override
     void buttons() {
-        List<Row> rows = view.rows(), line = line();
+        List<Row> rows = shown(), line = line();
         if (picked == null) picked = rows.stream().filter(r -> r.can() && !r.now()).findFirst().or(() -> rows.stream().findFirst()).orElse(null);
         List<FinePress> words = new ArrayList<>();
         for (Row r : rows) if (!line.contains(r)) {
@@ -73,12 +76,20 @@ public final class HeroLineScreen extends HeroPickScreen {
         if (picked != null) {
             if (who(picked.hero()).filter(Who::hero).isPresent()) words.add(page(picked.hero()));
             says.add(new Said(text(picked.label()), GOLD));
-            says.add(new Said(text(picked.more()), picked.can() ? WHITE : picked.now() ? GOOD : BAD));
+            String[] more = text(picked.more()).split("\n");
+            says.add(new Said(more[0], picked.can() ? WHITE : picked.now() ? GOOD : BAD));
+            for (int i = 1; i < more.length; i++) says.add(new Said(more[i], SOFT));
             Row now = now();
             if (now != null && now != picked && picked.can() && picked.group().equals("govern")) says.add(new Said(Tidepool.tr("hero.pick.instead", text(now.label())), SOFT));
         }
-        lay(words, List.of(leave()), picked == null ? null : gold(picked), says);
+        place(words, picked == null ? null : gold(picked), says);
     }
+
+    /** Lays all that out along the bottom. */
+    void place(List<FinePress> words, @Nullable FinePress gold, List<Said> says) { lay(words, List.of(leave()), gold, says); }
+
+    /** The colour of what stands over a hero. */
+    int tint(Row r) { return r.now() ? GOOD : r.can() ? SOFT : BAD; }
 
     // ---- before the Hall ---------------------------------------------------------------------------------------------
 
@@ -137,10 +148,10 @@ public final class HeroLineScreen extends HeroPickScreen {
         }
         does(f);
         boolean few = standing.size() <= FEW && w >= NARROW;
-        for (Standing s : standing) for (Row r : view.rows()) if (r.hero().toString().equals(s.id())) {
+        for (Standing s : standing) for (Row r : shown()) if (r.hero().toString().equals(s.id())) {
             boolean on = r == picked;
             body(s, s.id());
-            tag(s.feet().add(0, s.tall() + 0.3, 0), text(r.label()), on ? GOLD : WHITE, few || on || r.now() ? text(r.brief()) : "", r.now() ? GOOD : r.can() ? SOFT : BAD, on, s.id());
+            tag(s.feet().add(0, s.tall() + 0.3, 0), text(r.label()), on ? GOLD : WHITE, few || on || r.now() ? text(r.brief()) : "", tint(r), on, s.id());
         }
     }
 }

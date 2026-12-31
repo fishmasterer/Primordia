@@ -1,0 +1,65 @@
+{
+    DataVersion: 5,
+    Begun: [[I; 5, 5, 5, 5]],
+    Heroes: [
+        {
+            Id: [I; 1, 1, 1, 1],
+            Kind: "COMPANION",
+            Name: "Governs",
+            Owner: [I; 5, 5, 5, 5],
+            Pay: 20,
+            Duty: {
+                Kind: "GOVERN",
+                Of: [I; 9, 9, 9, 9],
+                X: 0,
+                Z: 0
+            },
+            Sheet: {
+                Skills: {
+                    providing: 120.5d
+                }
+            },
+            Unpaid: 1
+        },
+        {
+            Id: [I; 2, 2, 2, 2],
+            Kind: "KIN",
+            Name: "Helps",
+            Owner: [I; 5, 5, 5, 5],
+            Pay: 0,
+            Duty: {
+                Kind: "HELP",
+                Of: [I; 8, 8, 8, 8],
+                X: 1,
+                Z: 40
+            },
+            Sheet: {
+                Skills: {
+                    trading: 44.0d
+                }
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; 3, 3, 3, 3],
+            Kind: "COMPANION",
+            Name: "Guards",
+            Owner: [I; 5, 5, 5, 5],
+            Pay: 0,
+            Duty: {
+                Kind: "GUARD",
+                Of: [I; 0, 0, 0, 0],
+                X: 100,
+                Z: -40
+            },
+            SetOut: 12,
+            Sheet: {
+                Skills: {
+                    leading: 90.0d
+                }
+            },
+            Unpaid: 0
+        }
+    ],
+    Hired: {}
+}
