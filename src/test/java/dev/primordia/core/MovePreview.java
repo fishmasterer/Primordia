@@ -58,13 +58,15 @@ public final class MovePreview {
         Tick now = new Tick(Vec3.ZERO, 0, 0);
         double speed = 0, up = 0;
         var climb = new dev.primordia.core.companion.Scramble();
+        double before = dev.primordia.core.companion.Scramble.before(java.util.stream.IntStream.range(0, n).mapToDouble(i -> g[i].spineLength() * scale[i]).max().orElse(1), 0.28);
         for (int t = 0; t < last; t++) {
             Tick was = now;
             speed += ((LEDGE > 0 ? t < 8 || t > 75 ? 0 : 0.28 : want(t)) - speed) * 0.45;
             if (t == LEAP) up = 0.42;
             double go = speed, floor = now.at.z() > EDGE - 0.299 ? LEDGE : 0;
             if (LEDGE > 0) {
-                if (climb.ready() && now.at.y() < LEDGE && now.at.z() >= EDGE - 0.301) climb.takes(LEDGE, 0.28, 0, 1, dev.primordia.core.companion.Scramble.climbs(rig[0].plan(), 1.6));
+                if (climb.ready() && now.at.y() < LEDGE && EDGE - 0.3 - now.at.z() <= Math.max(1e-3, before))
+                    climb.takes(LEDGE, 0.28, 0, 1, dev.primordia.core.companion.Scramble.climbs(rig[0].plan(), 1.6), Math.max(0, EDGE - 0.3 - now.at.z()));
                 double[] v = climb.tick(now.at.y(), true);
                 if (v != null) {
                     up = v[1];
@@ -106,7 +108,7 @@ public final class MovePreview {
         double yaw = Math.toRadians(was.yaw + (now.yaw - was.yaw) * pt);
         double az = Math.toRadians(was.eyeYaw + (now.eyeYaw - was.eyeYaw) * pt - 68), el = Math.toRadians(9);
         Vec3 dir = new Vec3(Math.sin(az) * Math.cos(el), -Math.sin(el), Math.cos(az) * Math.cos(el)), right = dir.cross(Vec3.UP).normalize(), up = right.cross(dir).normalize();
-        Vec3 eye = new Vec3(at.x(), 1.0 + at.y() * 0.4, at.z()).sub(dir.scale(5.2));
+        Vec3 eye = new Vec3(at.x(), 1.0 + at.y() * (LEDGE > 0 ? 0.8 : 0.4), at.z()).sub(dir.scale(5.2));
         var c = new LookPreview.Cam(eye, right, up, dir, H / 2.0 / Math.tan(Math.toRadians(27)), 0, 0, W, H);
         r.clear(0x78A7FF, 0xC9DDF5, c);
         int cx = (int) Math.floor(at.x()), cz = (int) Math.floor(at.z());

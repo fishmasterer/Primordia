@@ -25,7 +25,7 @@ Gliding, and skidding on water at the end of one, has its own page (`gliding.md`
   or at an edge once you let go, every body moves as sharply as Minecraft's player. `momentum` in `primordia-client.toml` turns it off. Each game moves its own
   player, so nothing is sent.
 - **Ledges** (`core/companion/Scramble`, `client/ScrambleFeel`): sprint or jump at a ledge up to two blocks high (less for a small body) and the body goes up its face
-  and on, as fast as it came. Many legs are the quickest. Fences, walls, gates and bars still keep it in or out, sneaking or letting go stops it, and falling fast
+  and on, as fast as it came. In a sprint, facing it squarely, it rears up its own length before the wall, so that its head never goes into it. Many legs are the quickest. Fences, walls, gates and bars still keep it in or out, sneaking or letting go stops it, and falling fast
   it can't hold on, so it is no way out of a fall. `scramble` in `primordia-client.toml` turns it off. Others see it from how the body rises, so nothing is sent.
 - **Jump** (`core/companion/JumpGrace`): pressed up to 4 ticks after walking off an edge or before landing, it still jumps. With wings or a Jump Pack only the
   first 2 ticks off an edge count, and a press before landing stays a wingbeat or the pack's. Not in creative, where a second press is for flying.

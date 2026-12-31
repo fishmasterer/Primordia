@@ -31,9 +31,9 @@ public final class ScrambleFeel {
     /** Whether a body goes up a ledge: anyone else's is seen to rise beside a wall without slowing, as no jump does. */
     static boolean goesUp(Player p) {
         if (p == Minecraft.getInstance().player) return on();
-        double up = p.getY() - p.yo;
-        return !p.onGround() && !p.onClimbable() && !p.isInWater() && !p.isPassenger() && !p.isFallFlying() && up > 0.15 && up < 0.42 && Math.hypot(p.getX() - p.xo, p.getZ() - p.zo) < 0.08
-                && !p.level().noCollision(p, p.getBoundingBox().inflate(0.12, -0.05, 0.12));
+        double up = p.getY() - p.yo, dx = p.getX() - p.xo, dz = p.getZ() - p.zo, go = Math.hypot(dx, dz), far = go < 0.02 ? 0 : 1.2 / go;
+        return !p.onGround() && !p.onClimbable() && !p.isInWater() && !p.isPassenger() && !p.isFallFlying() && up > 0.15 && up < 0.42 && go < Scramble.AHEAD + 0.02
+                && !p.level().noCollision(p, p.getBoundingBox().inflate(0.12, -0.05, 0.12).expandTowards(dx * far, 0, dz * far));
     }
 
     /** After {@link MomentumFeel}, whose speed it takes over from. */
@@ -49,17 +49,27 @@ public final class ScrambleFeel {
         double sin = Mth.sin(p.getYRot() * Mth.DEG_TO_RAD), cos = Mth.cos(p.getYRot() * Mth.DEG_TO_RAD);
         if (able && SCRAMBLE.ready() && p.horizontalCollision && !p.minorHorizontalCollision && p.getDeltaMovement().y > -Scramble.FALLS && (p.isSprinting() || !p.onGround())) {
             double dx = (left * cos - ahead * sin) / much, dz = (ahead * cos + left * sin) / much;
-            double top = ledge(p, dx, dz);
-            if (!Double.isNaN(top)) SCRAMBLE.takes(top, Math.max(came, p.getSpeed()), dx, dz, Scramble.climbs(self.rig().plan(), p.getBbHeight()));
+            double top = ledge(p, dx * 0.3, dz * 0.3);
+            if (!Double.isNaN(top)) SCRAMBLE.takes(top, Math.max(came, p.getSpeed()), dx, dz, Scramble.climbs(self.rig().plan(), p.getBbHeight()), 0);
+        } else if (able && SCRAMBLE.ready() && p.isSprinting() && p.onGround()) { // before its head is at the wall
+            double dx = (left * cos - ahead * sin) / much, dz = (ahead * cos + left * sin) / much;
+            boolean x = Math.abs(dx) > Math.abs(dz);
+            double ux = x ? Math.signum(dx) : 0, uz = x ? 0 : Math.signum(dz);
+            double before = ux * dx + uz * dz < Scramble.SQUARE ? 0 : Scramble.before(self.genome.spineLength() * self.drawScale(p), came);
+            for (double d = 0.3; d <= before; d += 0.2) {
+                double top = ledge(p, ux * d, uz * d);
+                if (!Double.isNaN(top)) SCRAMBLE.takes(top, Math.max(came, p.getSpeed()), dx, dz, Scramble.climbs(self.rig().plan(), p.getBbHeight()), d - 0.1);
+                if (!Double.isNaN(top) || !p.level().noCollision(p, p.getBoundingBox().move(ux * d, p.maxUpStep() + 0.01, uz * d))) break;
+            }
         }
         if (!p.horizontalCollision) came = Math.hypot(p.getX() - p.xo, p.getZ() - p.zo);
-        double[] to = SCRAMBLE.tick(p.getY(), able);
+        double[] to = SCRAMBLE.tick(p.getY(), able && SCRAMBLE.along(left * cos - ahead * sin, ahead * cos + left * sin) > 0.5 * much);
         if (to != null) p.setDeltaMovement(to[0], to[1], to[2]);
     }
 
-    /** The top of a ledge just ahead that the body can get onto, or NaN. */
+    /** The top of a ledge so far ahead that the body can get onto, or NaN. */
     private static double ledge(LocalPlayer p, double dx, double dz) {
-        AABB at = p.getBoundingBox(), to = at.move(dx * 0.3, 0, dz * 0.3);
+        AABB at = p.getBoundingBox(), to = at.move(dx, 0, dz);
         double feet = p.getY(), most = Scramble.reach(p.getBbHeight(), p.onGround()), least = p.onGround() ? p.maxUpStep() : 0.05, top = Double.NaN;
         var level = p.level();
         for (var shape : level.getBlockCollisions(p, to.setMaxY(feet + most + 0.01))) for (AABB box : shape.toAabbs()) {

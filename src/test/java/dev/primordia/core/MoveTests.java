@@ -258,7 +258,7 @@ public final class MoveTests {
         for (int who : new int[]{5, 41, 61, 51}) {
             var plan = new CreatureRig(RealParts.species(who, who / 10 % 10, 0), RealParts.PARTS).plan();
             var s = new Scramble();
-            s.takes(2, 0.28, 0.6, 0.8, Scramble.climbs(plan, 1.8));
+            s.takes(2, 0.28, 0.6, 0.8, Scramble.climbs(plan, 1.8), 0);
             double y = 0, jump = 0;
             int t = 0;
             double[] v = null;
@@ -272,13 +272,23 @@ public final class MoveTests {
                     t <= 11 && y > 2 && y < 2.1 && jump < 0.4 && Math.abs(Math.hypot(v[0], v[2]) - 0.28) < 1e-9 && v[2] > v[0]);
         }
         var s = new Scramble();
-        s.takes(2, 0.28, 0, 1, 0.28);
+        s.takes(2, 0.28, 0, 1, 0.28, 0);
         s.tick(0, true);
         check("it lets go when told to, and doesn't take hold again at once", s.tick(0.3, false) == null && !s.on() && !s.ready());
         s = new Scramble();
-        s.takes(2, 0.28, 0, 1, 0.28);
+        s.takes(2, 0.28, 0, 1, 0.28, 0);
         for (int i = 0; i < 40; i++) s.tick(0.5, true);
         check("under something it can't pass it gives up", !s.on());
+        double off = Scramble.before(1.8, 0.28), z = 0, y = 0;
+        s = new Scramble();
+        s.takes(2, 0.28, 0, 1, 0.28, off);
+        while (y < 1.9) {
+            double[] v = s.tick(y, true);
+            z += v[2];
+            y += v[1];
+            check("it never goes as fast as a jump, by which others know a climb", v[2] <= Scramble.AHEAD);
+        }
+        check("a sprinting body begins a head's length off the wall (" + off + ") and is at it as it gets to the top (" + z + ")", off > 0.9 && z > 0.8 * off && z < off + 0.2);
     }
 
     private static void grace() {
