@@ -12,6 +12,18 @@ isn't there yet.
 model takes its kind's place with one line in `HqModels`; raise its version when its blocks change, and stations that stand
 are laid again.
 
+## The other three stations
+
+All four share `station/Kit` (gates, guns, stalls, halls, doors). `LensStation` is the Scholar's: a great eye turned on their
+world, with a tower of books behind it. `WorksStation` is the Builder's: a scaffold round a half-built ship you walk in through.
+`RoundStation` is the Envoy's: a garden ring round a round table, eight equal arms in eight colours, and guns under white caps.
+
+`HqModels.plan(kind, dress, other, state, gunsOut)` is a station as things stand (`HqState`): attacked (red `station_alarm`
+lights, doors shut on the way to the Seat, a smoking wreck for each gun that is out; once all four are, the doors open and the
+lights by the leader's window burn white), conquered (the winner's colour, their own place dark) or partnered (cloth of both by
+turns). Spots and boxes never change. `StationMoves.of` takes the same state for what the client draws. Who stands about, and
+which ships wait, is for the server to say.
+
 ## A station in the world
 
 `neoforge/voyage/headquarters/Stations`. The first time anyone is at an empire's home star, the first place in `HqSites`

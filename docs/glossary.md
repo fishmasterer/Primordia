@@ -363,6 +363,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Food web, row | The life that holds a planet's level: each row is a small plant, a bush, a tree, two grazers and a hunter, all of kinds no other row uses | ecosystem |
 | Spice vent | Where a planet's spice comes out of the ground; a Works within 48 blocks makes spice | geyser |
 | Works, Hall, Turret | What a Workshop, a Temple and a Watchtower are called at a colony (a town's own Works is another building, with no use there) | factory, entertainment |
+| Hauler (at a colony) | A vehicle with a hold, built at a colony, that brings it spice or minerals each dawn. The Hauler with a capital is a ship | truck, miner |
 | Post (soldiers to a colony) | To send soldiers of the garrison to stand guard at a colony, and what they are while there. A Guard Post is a building at home | station, deploy, assign |
 | Mood (of a colony) | How its people feel, 0 to 100, in a town's words; the unhappier, the slower it works | cheer, happiness, morale |
 | Uber Turret | Spore's: the big gun bought for a colony, which no raid gets past. One a colony | great gun, super turret |
