@@ -311,7 +311,7 @@ public final class EmpireHails {
         d.setDirty();
     }
 
-    /** Once a second: the Gloam come for a pilot in orbit of a star by their border, once a day, while at war and the Kiln is dark. */
+    /** Once a second: the Gloam come for a pilot in orbit of a star by their border, once a day, while at war and until their town lights the Kiln. */
     static void second(ServerPlayer p) {
         Talks.second(p);
         EmpireShips.second(p);
@@ -322,7 +322,7 @@ public final class EmpireHails {
         if (at == null || gloam == null || town == null || p.isCreative()) return;
         EmpireRealms.Data d = EmpireRealms.Data.get(p.server);
         long today = WorldClock.day(p.server);
-        if (d.raided.getOrDefault(p.getUUID().toString(), -1L) == today || PlanetLife.kilnLit(p.server) || !EmpireLand.bordersGloam(Galaxies.galaxy(p.server), at)
+        if (d.raided.getOrDefault(p.getUUID().toString(), -1L) == today || PlanetLife.kilnLit(p.server, town.id()) || !EmpireLand.bordersGloam(Galaxies.galaxy(p.server), at)
                 || Empires.relation(p.server, town.id(), gloam.getKey()).stance() != Stance.WAR) return;
         d.raided.put(p.getUUID().toString(), today);
         d.setDirty();

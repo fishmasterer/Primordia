@@ -41,7 +41,7 @@ public final class Favours {
     /** How the chief feels about the town now. */
     static ChiefTalk.Mood mood(MinecraftServer server, RivalCity c, Town t) {
         boolean attacked = RivalCityData.get(server).existing(c.id(), t.id()).map(CityStanding::attacked).orElse(false);
-        return ChiefTalk.mood(c.trait(), RivalCities.relation(server, c, t), attacked);
+        return ChiefTalk.mood(RivalCities.relation(server, c, t), attacked);
     }
 
     /** Whether the chief talks of favours and news with this town at all: not a free or Charter city. */

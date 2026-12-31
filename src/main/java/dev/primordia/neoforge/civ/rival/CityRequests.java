@@ -126,7 +126,7 @@ public final class CityRequests {
         RivalCityData data = RivalCityData.get(server);
         data.put(data.standing(c.id(), t.id(), online).withProgress(ROUTE, FILLED, (int) online + 1));
         boolean holds = holds(server, c, t);
-        int got = holds ? RivalCities.addLoyalty(server, c.id(), t.id(), RequestRules.LOYALTY, LoyaltySource.REQUEST, false)
+        int got = holds ? RivalCities.addLoyalty(server, c.id(), t.id(), RequestRules.LOYALTY, LoyaltySource.REQUEST)
                 : RivalCities.warm(server, c.id(), t.id(), RequestRules.STANDING, Notify.text("civ.city_requests.why").getString());
         Item spec = BuiltInRegistries.ITEM.get(ResourceLocation.parse(c.speciality()));
         if (spec != Items.AIR) {

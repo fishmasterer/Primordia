@@ -109,7 +109,7 @@ public final class TradeRoutes {
         if (!isOpen(server, c.id(), town.id())) {
             boolean free = town.style() == TownStyle.MERCANTILE;
             out.add("No route yet. Open one with its market keeper: " + (free ? "free for a Mercantile town" : Money.text(CivTuning.money(TradeRoute.OPEN_COST)).getString())
-                    + ", " + dev.primordia.core.civ.rival.AtlasView.opensWhen(c.trait().routeOpensAt()) + ".");
+                    + ", " + dev.primordia.core.civ.rival.AtlasView.opensWhen(dev.primordia.core.civ.rival.TradeRoute.OPENS) + ".");
             if (CityMarket.known(server, c, town)) out.add("  Its market keeper: " + KeeperMarket.offer(server, c, town));
             return out;
         }
@@ -170,10 +170,10 @@ public final class TradeRoutes {
 
     private static Optional<String> refusal(MinecraftServer server, RivalCity c, Town town, long money) {
         int relation = RivalCities.relation(server, c, town);
-        return TradeRoute.openRefusal(isOpen(server, c.id(), town.id()), relation, c.trait(),
+        return TradeRoute.openRefusal(isOpen(server, c.id(), town.id()), relation,
                 money, town.style() == TownStyle.MERCANTILE).map(no -> switch (no) {
                     case ALREADY_OPEN -> "Your route to " + c.name() + " is already open.";
-                    case RELATION -> c.name() + " will open a route " + dev.primordia.core.civ.rival.AtlasView.opensWhen(c.trait().routeOpensAt()) + ".";
+                    case RELATION -> c.name() + " will open a route " + dev.primordia.core.civ.rival.AtlasView.opensWhen(dev.primordia.core.civ.rival.TradeRoute.OPENS) + ".";
                     case MONEY -> "Opening a route costs " + Money.text(CivTuning.money(TradeRoute.OPEN_COST)).getString() + " from your town's fund.";
                 });
     }
@@ -234,9 +234,8 @@ public final class TradeRoutes {
         int done = doneToday(server, cityId, town.id());
         TradeRoute.Worth w = TradeRoute.worth(item, band, Markets.broughtBack(server, c, town.id(), item) ? item : c.speciality());
         boolean holds = RivalCityData.get(server).existing(cityId, town.id()).filter(s -> s.holds()).isPresent();
-        int gained = w.loyalty() == 0 ? 0 : holds ? RivalCities.addLoyalty(server, cityId, town.id(), w.loyalty(), w.source(), false)
-                : RivalCities.add(server, c, town, (int) Math.round(TradeRace.hundredths(TradeRace.value(band), 1 + RivalMinds.held(server, town), RivalCities.relation(server, c, town))
-                        * c.trait().multiplier(w.source(), false)), w.source());
+        int gained = w.loyalty() == 0 ? 0 : holds ? RivalCities.addLoyalty(server, cityId, town.id(), w.loyalty(), w.source())
+                : RivalCities.add(server, c, town, TradeRace.hundredths(TradeRace.value(band), 1 + RivalMinds.held(server, town), RivalCities.relation(server, c, town)), w.source());
         RivalCities.warm(server, cityId, town.id(), RivalCityRules.DELIVERY, "a delivery");
         long online = online(server, town.id());
         put(server, cityId, town.id(), TradeRoute.DAY, (int) online);
