@@ -109,6 +109,7 @@ public final class Errands {
         private boolean halted;
         private int stuck, held;
         private final Detour round = new Detour();
+        private final WayFinder way = new WayFinder();
         private double wasX, wasZ;
 
         Trip(Errand what, @Nullable UUID city, double x, double z, double fromX, double fromZ) {
@@ -193,6 +194,11 @@ public final class Errands {
         return FleetRules.purpose(v.design());
     }
 
+    /** How far ahead a driver looks, in blocks. */
+    private static final double AHEAD = 3;
+    /** How near a drop it stops, in blocks; the faster it goes the sooner it begins to. */
+    private static final double BRAKES = 1.2;
+
     private static boolean sea(VehicleEntity v) {
         return v.design().chassis().domain == VehiclePart.Domain.SEA;
     }
@@ -219,19 +225,35 @@ public final class Errands {
             if (on != null) return on;
         }
         if (close) return stop;
-        double aside = t.round.turn(blocked(v), 1 / 20.0);
-        if (aside != 0) {
-            double a = Math.toRadians(aside), rx = dx * Math.cos(a) - dz * Math.sin(a);
-            dz = dx * Math.sin(a) + dz * Math.cos(a);
-            dx = rx;
+        double[] next = t.way.next((ServerLevel) v.level(), v, x, z);
+        return aside(v, next[0] - v.getX(), next[1] - v.getZ(), t.round);
+    }
+
+    /** After its leader, round what is between them, and stopping short of them. */
+    static CrewOrders.Steer follow(VehicleEntity v, LivingEntity leader, WayFinder way, Detour round) {
+        double dx = leader.getX() - v.getX(), dz = leader.getZ() - v.getZ();
+        CrewOrders.Steer on = CrewOrders.follow(dx, dz, v.getYRot());
+        if (on.throttle() == 0) {
+            round.reset();
+            return on;
         }
-        return CrewOrders.charge(dx, dz, v.getYRot());
+        double[] next = way.next((ServerLevel) v.level(), v, leader.getX(), leader.getZ());
+        return aside(v, next[0] - v.getX(), next[1] - v.getZ(), round);
+    }
+
+    /** Towards (dx, dz), and round what it runs into on the way. */
+    private static CrewOrders.Steer aside(VehicleEntity v, double dx, double dz, Detour round) {
+        double a = Math.toRadians(round.turn(blocked(v), 1 / 20.0));
+        CrewOrders.Steer on = CrewOrders.charge(dx * Math.cos(a) - dz * Math.sin(a), dx * Math.sin(a) + dz * Math.cos(a), v.getYRot());
+        // Before a drop it stops, and turns where it stands until it faces firm ground.
+        Vec3 ahead = v.position().add(Vec3.directionFromRotation(0, on.yaw()).scale(BRAKES + 6 * v.getDeltaMovement().horizontalDistance()));
+        return !sea(v) && WayFinder.drops((ServerLevel) v.level(), v, ahead.x, ahead.z) ? new CrewOrders.Steer(on.yaw(), 0) : on;
     }
 
     /** Whether something is in its way: a wall, water for wheels, or land for a boat. */
     static boolean blocked(VehicleEntity v) {
         if (v.horizontalCollision) return true;
-        Vec3 ahead = v.position().add(Vec3.directionFromRotation(0, v.getYRot()).scale(3));
+        Vec3 ahead = v.position().add(Vec3.directionFromRotation(0, v.getYRot()).scale(AHEAD));
         BlockPos at = BlockPos.containing(ahead.x, v.getY(), ahead.z);
         if (!v.level().isLoaded(at)) return false;
         boolean water = v.level().getFluidState(at).is(FluidTags.WATER) || v.level().getFluidState(at.below()).is(FluidTags.WATER);
@@ -1174,6 +1196,11 @@ public final class Errands {
             v.trip().stuck = ErrandRules.STUCK + 1;
         }
         step(level, v);
+    }
+
+    /** Sends a crew to a place, as the whistle does. */
+    public static Optional<Component> forTestsTo(ServerPlayer p, VehicleEntity v, double x, double z) {
+        return sendTo(p, v, x, z, null);
     }
 
     /** Has a crew run between two loading posts, as the whistle's screen does. */

@@ -673,6 +673,50 @@ public final class VehicleGameTests {
         });
     }
 
+    /** A floor high over the land, 34 by 30, with a wall across the middle that is open at its far end; or a basin of water with a mole. */
+    private static void course(GameTestHelper helper, net.minecraft.world.level.block.state.BlockState floor, net.minecraft.world.level.block.state.BlockState wall, boolean water) {
+        for (int x = -2; x < 32; x++) for (int z = -2; z < 28; z++) for (int y = 0; y <= 4; y++) {
+            boolean rim = x == -2 || z == -2 || x == 31 || z == 27, mole = x >= 14 && x <= 15 && z < 17;
+            var is = y == 0 ? floor : (rim && water || mole) ? wall : water && y <= 2 ? net.minecraft.world.level.block.Blocks.WATER.defaultBlockState() : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+            helper.getLevel().setBlock(helper.absolutePos(new BlockPos(x, 40 + y, z)), is, 2 | 16);
+        }
+    }
+
+    private static void goesRound(GameTestHelper helper, VehicleDesign d, boolean water) {
+        ServerLevel level = helper.getLevel();
+        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        var none = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        course(helper, stone, stone, water);
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, true);
+        VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(5, water ? 42 : 41, 5)), d, t.id(), -90);
+        var guard = crew(level, p, v);
+        var to = helper.absoluteVec(new net.minecraft.world.phys.Vec3(25.5, 42, 5.5));
+        p.moveTo(to.x, to.y + 6, to.z, 0, 89); // it looks at where it should come to
+        helper.assertTrue(Errands.forTestsTo(p, v, to.x, to.z).isEmpty(), "It sets out");
+        double[] most = {0};
+        helper.onEachTick(() -> most[0] = Math.max(most[0], helper.relativeVec(v.position()).z));
+        helper.succeedWhen(() -> {
+            var at = helper.relativeVec(v.position());
+            helper.assertTrue(at.x > 20 && at.y > 40, "It gets to the other side and falls off nothing: " + at + ", as far round as " + most[0]);
+            helper.assertTrue(most[0] > 16, "By going round the wall: " + most[0]);
+            guard.discard();
+            v.discard();
+            course(helper, none, none, false);
+            cleanUp(helper, t);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_round", timeoutTicks = 500)
+    public static void aCrewDrivesRoundAWall(GameTestHelper helper) {
+        goesRound(helper, design(VehiclePart.CART, VehiclePart.WHEELS), false);
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_round_water", timeoutTicks = 700)
+    public static void aCrewSailsRoundAMole(GameTestHelper helper) {
+        goesRound(helper, design(VehiclePart.SKIFF, VehiclePart.OARS), true);
+    }
+
     @GameTest(template = "floor", batch = "vehicle_errand", timeoutTicks = 4000)
     public static void aCrewIsSentToPreachOutOfSightAndComesHome(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
