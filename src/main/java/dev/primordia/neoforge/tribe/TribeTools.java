@@ -377,8 +377,7 @@ public final class TribeTools {
         }
         for (ServerPlayer p : side(server, t)) Notify.alert(p, "tribe.tools.to_arms", t.name(), by);
         TribeRoles.setOrder(server, TribeSavedData.get(server).get(t.id()).orElse(t), TribeOrder.HOLD);
-        RivalRaids.raidOn(t.id()).flatMap(r -> RivalSavedData.get(server).get(r.rival))
-                .ifPresent(r -> Tactics.alarm(server, t, new net.minecraft.world.phys.Vec3(r.camp().x() - t.totem().x(), 0, r.camp().z() - t.totem().z())));
+        RivalRaids.from(server, t).ifPresent(way -> Tactics.alarm(server, t, way));
         return true;
     }
 
