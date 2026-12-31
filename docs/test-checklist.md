@@ -112,6 +112,21 @@ Each Alarm Drum can call a few of your tribe, so several ways in are watched at 
 - [ ] Watch as the raiders come.
   - **Should happen:** Those on the far side run back before the Totem.
 
+### Ambush at a drum
+
+Redstone under an Alarm Drum sends the line that stands there charging, and rivals beaten at your drums try another way in.
+
+**Set it up:** Four kin, who grow up in a minute, a drum, two levers and redstone.
+
+- [ ] Put the drum ten blocks from your Totem. Put one lever beside it, and one on the side of the block under it.
+  - **Should happen:** Nothing sounds yet.
+- [ ] Press Raid that learnt.
+  - **Should happen:** The warning says you beat them twice, and where they come from now. It gives you a minute.
+- [ ] When they are close, flip the lever beside the drum.
+  - **Should happen:** Your kin take weapons and line up there.
+- [ ] Flip the lever under it.
+  - **Should happen:** A horn sounds, the line charges, and forms up again a few seconds later.
+
 ## 0.46.0
 
 ### Every time

@@ -146,6 +146,13 @@ final class EarlyTests {
             case "kin" -> then(tribe(p), () -> kin(p));
             case "drum_posts" -> then(tribe(p), () -> drums(p, 1));
             case "drum_crews" -> then(tribe(p), () -> drums(p, 2));
+            case "drum_ambush" -> then(tribe(p), () -> {
+                String had = drums(p, 1);
+                give(p, Items.LEVER, 1);
+                give(p, Items.REDSTONE, 32);
+                give(p, Items.REPEATER, 8);
+                return had + ". One more lever, redstone and repeaters are for the ambush";
+            });
             case "camp_ground" -> then(tribe(p), () -> {
                 Tribe t = Tribes.ledBy(p).orElseThrow();
                 if (Towns.ledBy(p).isPresent()) return NO + "your tribe is a town, and levels its ground as one. Use Start as a new player";

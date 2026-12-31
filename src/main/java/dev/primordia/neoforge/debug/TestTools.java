@@ -94,7 +94,7 @@ public final class TestTools {
     public static final String TAG = "primordia_test";
     static final String NEST_STAGE = "nest", SPACE = "space";
     static final List<String> STAGES = List.of(Stage.TIDE_POOL, Stage.CREATURE, NEST_STAGE, Stage.TRIBE, Stage.CIVILIZATION, SPACE);
-    static final List<String> RAIDS = List.of("nest", "tribe", "prowlers", "town");
+    static final List<String> RAIDS = List.of("nest", "tribe", "learnt", "prowlers", "town");
     static final int RAID_WARNING = 100;
 
     static final List<String[]> HELP = List.of(
@@ -122,7 +122,7 @@ public final class TestTools {
             new String[]{"test rank <1-10>", "raise your Voyage rank"},
             new String[]{"test badge <badge|all> [tier]", "earn a badge (tier 1 to 3)"},
             new String[]{"test boss <boss>", "alpha, giant, or any apex by where it lives"},
-            new String[]{"test raid <nest|tribe|prowlers|town>", "that raid comes now"},
+            new String[]{"test raid <nest|tribe|learnt|prowlers|town>", "that raid comes now; learnt is a rival tribe beaten twice at a drum"},
             new String[]{"test roam <ally|lord|robbers|caravan|cart|scores|war|peace|enemy|siege|storm|fall|army|join|townwar|offer|hideout|robbed|cleared>", "the nearest city's lord or caravan sets out before you, robbers hide by its road, what the nearest lord weighs, its side goes to war, makes peace, an enemy lord comes, the nearest lord falls, or the nearest city is robbed near or its roads are cleared"},
             new String[]{"test war <empire>", "go to war with an empire and meet its war party now"},
             new String[]{"test land <planet> <star>", "land on a star's generated planet, by its number and the star's name or number"},
@@ -463,6 +463,14 @@ public final class TestTools {
                 Genome g = WildSpawns.designFor(level, nest.getBlockPos(), level.getRandom().nextLong());
                 return Raids.start(p, nest, g.id().toString(), g.name(), g, RAID_WARNING) == null ? SpaceTests.NO + "something called the raid off"
                         : "A raid comes in a few seconds. Stay near your Nest";
+            }
+            case "learnt" -> {
+                Rivals.appearAll(server, tribe.get());
+                Optional<RivalTribe> r = Rivals.of(server, tribe.get().id()).stream().filter(x -> !x.won() && x.dwelling() == dev.primordia.core.dwell.Dwelling.LAND && x.kind() != dev.primordia.core.tribe.RivalKind.PROUD).findFirst();
+                if (r.isEmpty()) return SpaceTests.NO + "no rival tribe is left that would try another way in";
+                dev.primordia.neoforge.tribe.RivalSavedData.get(server).beatenAtDrum(r.get().id(), dev.primordia.core.tribe.RaidWays.BEATEN);
+                RivalRaids.start(server, tribe.get(), r.get(), RAID_WARNING);
+                return r.get().name() + " raid you in a minute, by another way than their own side. Stay near your Totem";
             }
             case "tribe" -> {
                 Rivals.appearAll(server, tribe.get());

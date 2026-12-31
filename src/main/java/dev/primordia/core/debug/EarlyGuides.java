@@ -251,5 +251,12 @@ final class EarlyGuides {
                             step("Give the order Work and flip that drum's lever.", "Three come, guards first. The others go on working."),
                             step("Set the second drum to 3 too. Press Raid on you, then flip both levers off and on.", "Three stand at the first drum, and whoever is left at the second."),
                             step("Watch as the raiders come.", "Those on the far side run back before the Totem.")),
-                    List.of(HEAL, GOD, new Shortcut("Raid on you", "test raid tribe", "A rival tribe raids your village"), CLEAR)));
+                    List.of(HEAL, GOD, new Shortcut("Raid on you", "test raid tribe", "A rival tribe raids your village"), CLEAR)),
+            new Guide("drum_ambush", "Ambush at a drum", TestGuides.TRIBE, "0.47.0", "Redstone under an Alarm Drum sends the line that stands there charging, and rivals beaten at your drums try another way in.",
+                    "Four kin, who grow up in a minute, a drum, two levers and redstone.",
+                    List.of(step("Put the drum ten blocks from your Totem. Put one lever beside it, and one on the side of the block under it.", "Nothing sounds yet."),
+                            step("Press Raid that learnt.", "The warning says you beat them twice, and where they come from now. It gives you a minute."),
+                            step("When they are close, flip the lever beside the drum.", "Your kin take weapons and line up there."),
+                            step("Flip the lever under it.", "A horn sounds, the line charges, and forms up again a few seconds later.")),
+                    List.of(HEAL, GOD, new Shortcut("Raid that learnt", "test raid learnt", "A rival beaten twice at a drum raids you by another way"), CLEAR)));
 }
