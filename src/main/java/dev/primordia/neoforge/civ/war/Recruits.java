@@ -375,7 +375,7 @@ public final class Recruits {
         bodies.put(at.people().id(), at.people());
         for (Squad s : party.stacks()) Garrisons.look(server, s).ifPresent(b -> bodies.putIfAbsent(s.species(), b));
         return new RecruitsPayload(open, at.name(), at.land(), voices, List.copyOf(bodies.values()), party, t.name(),
-                new RecruitsPayload.Numbers(Armies.most(p, t.id()), Garrisons.day(server, t.id()), Money.fund(server, t.id()), Garrisons.colour(server, t)),
+                new RecruitsPayload.Numbers(Armies.most(p, t.id()), Garrisons.day(server, t.id()), Money.fund(server, t.id()), Garrisons.colour(server, t), Armies.of(p).map(x -> Armies.before(server, x)).orElse(0)),
                 stop(p, t, at), mayForce(p, t, at, now));
     }
 

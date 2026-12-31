@@ -2366,6 +2366,7 @@ public class CreatureEntity extends TamableAnimal {
         pounceAir = 0; // out of the air: no bite on the way down
         if (chargeLeft > 0) endCharge();
         combat.stun(dev.primordia.core.companion.StaggerRules.COLLAPSE_TICKS);
+        dev.primordia.neoforge.weapon.GiantBones.felled(this);
         playSound(PrimordiaSounds.STAGGER.get(), 1.4f, 0.8f);
         if (level() instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY(0.3), getZ(), 2, getBbWidth() * 0.3, 0.1, getBbWidth() * 0.3, 0);

@@ -51,9 +51,24 @@ public final class RosterRules {
         return (int) Math.ceil(TribeRules.upkeep(troops) * SquadTuning.now().eats());
     }
 
-    /** What a garrison and the captives in its Jail eat a day at home: each as a citizen past the first 20 does. The free guard eats nothing. */
+    /** What a party of so many troops and captives eats a day, {@code free} of its troops nothing ({@link #free}). */
+    public static int eats(int mouths, int free) {
+        return eats(Math.max(0, mouths - Math.max(0, free)));
+    }
+
+    /** How many of these troops eat nothing: a town has one free guard, and {@code before} of its troops have had their share of it. */
+    public static int free(int troops, int before) {
+        return Math.max(0, Math.min(troops, SquadTuning.now().freeGuard() - before));
+    }
+
+    /** The same with nobody on the road. */
     public static int eatsHome(int troops, int captives) {
-        return (int) Math.ceil(TribeRules.UPKEEP_IN_A_CROWD * (Math.max(0, troops - SquadTuning.now().freeGuard()) + Math.max(0, captives)) * SquadTuning.now().eats());
+        return eatsHome(troops, captives, 0);
+    }
+
+    /** What a garrison and the captives in its Jail eat a day at home: each as a citizen past the first 20 does. The free guard eats nothing, and those of the town who are {@code out} on the road come first in it. */
+    public static int eatsHome(int troops, int captives, int out) {
+        return (int) Math.ceil(TribeRules.UPKEEP_IN_A_CROWD * (Math.max(0, troops - free(troops, out)) + Math.max(0, captives)) * SquadTuning.now().eats());
     }
 
     /** What a dawn without food does. The first makes them slow. From the second on they won't leave the town's land, and from the third some fall ill. Nobody leaves for it. */
@@ -64,9 +79,13 @@ public final class RosterRules {
         return hungry > 0 ? SquadTuning.now().hungryPace() : 1;
     }
 
-    /** The whole days a store of food lasts them. */
-    public static int days(int food, int troops) {
-        return troops <= 0 ? 0 : Math.max(0, food) / eats(troops);
+    /** The most days anything says a store lasts. */
+    public static final int LASTS = 99;
+
+    /** The whole days a store of food lasts a party. One that eats nothing never runs out. */
+    public static int days(int food, int mouths, int free) {
+        int eats = eats(mouths, free);
+        return mouths <= 0 ? 0 : eats == 0 ? LASTS : Math.min(LASTS, Math.max(0, food) / eats);
     }
 
     /** A stack without {@code n} of its own, the hurt last to go. What those had learnt goes with them. */

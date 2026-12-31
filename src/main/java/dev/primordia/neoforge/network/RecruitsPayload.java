@@ -29,14 +29,14 @@ import java.util.UUID;
  * @param force   whether the player may take them all for nothing, having beaten the place
  */
 public record RecruitsPayload(boolean open, String place, String land, List<Voice> voices, List<Genome> bodies, Roster party, String town, Numbers numbers, String stop, boolean force) implements CustomPacketPayload {
-    public static final RecruitsPayload NONE = new RecruitsPayload(false, "", "", List.of(), List.of(), Roster.NONE, "", new Numbers(16, 0, 0, 0), "", false);
+    public static final RecruitsPayload NONE = new RecruitsPayload(false, "", "", List.of(), List.of(), Roster.NONE, "", new Numbers(16, 0, 0, 0, 0), "", false);
 
     public static final Type<RecruitsPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "recruits"));
     public static final StreamCodec<FriendlyByteBuf, RecruitsPayload> STREAM_CODEC = StreamCodec.of(RecruitsPayload::write, RecruitsPayload::read);
     private static final StreamCodec<ByteBuf, Genome> BODY = ByteBufCodecs.fromCodec(GenomeCodecs.GENOME);
 
     /** The most troops of the party, the day wounds are told by, what the town's fund holds, and its colour. */
-    public record Numbers(int most, long day, int fund, int colour) {}
+    public record Numbers(int most, long day, int fund, int colour, int before) {}
 
     /** Somebody with a name who offers troops, and how well they think of the player. */
     public record Voice(String id, String name, String role, Genome body, int standing, List<Slot> slots) {}
@@ -75,6 +75,7 @@ public record RecruitsPayload(boolean open, String place, String land, List<Voic
         b.writeVarLong(m.numbers.day);
         b.writeInt(m.numbers.fund);
         b.writeInt(m.numbers.colour);
+        b.writeVarInt(m.numbers.before);
         b.writeUtf(m.stop);
         b.writeBoolean(m.force);
     }
@@ -87,7 +88,7 @@ public record RecruitsPayload(boolean open, String place, String land, List<Voic
         List<Genome> bodies = b.readList(BODY);
         CompoundTag t = b.readNbt();
         return new RecruitsPayload(open, place, land, voices, bodies, new Roster(SquadNbt.readAll(t == null ? new CompoundTag() : t, "Party")), b.readUtf(),
-                new Numbers(b.readVarInt(), b.readVarLong(), b.readInt(), b.readInt()), b.readUtf(), b.readBoolean());
+                new Numbers(b.readVarInt(), b.readVarLong(), b.readInt(), b.readInt(), b.readVarInt()), b.readUtf(), b.readBoolean());
     }
 
     @Override

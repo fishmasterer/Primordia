@@ -2011,7 +2011,7 @@ public final class GarrisonGameTests {
         helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(move(false, foot, 12), move(false, guards, 4), move(true, foot, 2))), "They set out");
         Party army = Armies.of(at.p).orElseThrow();
         helper.assertTrue(army.roster().size() == 14 && at.garrison().roster().size() == 10, "Fourteen go, and ten stay: " + army.roster().size());
-        helper.assertTrue(army.food() == 3 * RosterRules.eats(14) && TribeSavedData.get(server).get(at.town.id()).orElseThrow().food() == store - army.food(), "with food for three days out of the store: " + army.food());
+        helper.assertTrue(army.food() == 3 * RosterRules.eats(14, 6) && TribeSavedData.get(server).get(at.town.id()).orElseThrow().food() == store - army.food(), "with food for three days out of the store: " + army.food());
         helper.assertTrue(Garrisons.defence(server, at.town).strength() < before, "The town is weaker without them");
         helper.assertTrue(Armies.forTestsReads(server), "All of it is read as it was written");
         SaveCorpusWriter.snapshot(server);
@@ -2057,7 +2057,7 @@ public final class GarrisonGameTests {
         // Two dawns on the road: they eat, and up to five of the hurt mend each time.
         for (int i = 0; i < 2; i++) Garrisons.dawn(server, at.town);
         now = Armies.of(at.p).orElseThrow();
-        helper.assertTrue(Armies.number(server, now) == 13 && now.food() == 3 * RosterRules.eats(14) - 2 * RosterRules.eats(13) && now.roster().stacks().stream().allMatch(x -> x.unpaid() == 0), "All are well again and food is left for a day: " + now);
+        helper.assertTrue(Armies.number(server, now) == 13 && now.food() == 3 * RosterRules.eats(14, 6) - 2 * RosterRules.eats(13, 6) && now.roster().stacks().stream().allMatch(x -> x.unpaid() == 0), "All are well again and food is left for a day: " + now);
         for (int i = 0; i < 4; i++) Garrisons.dawn(server, at.town);
         now = Armies.of(at.p).orElseThrow();
         helper.assertTrue(now.hungry() == 3 && now.roster().size() == 13 && Armies.number(server, now) < 13 && RosterRules.morale(Armies.morale(server, now)) <= 20, "Starved, many are ill and all lose heart: " + now);

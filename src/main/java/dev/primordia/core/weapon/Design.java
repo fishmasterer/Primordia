@@ -92,7 +92,7 @@ public record Design(Piece blade, Piece knuckle, Piece bone, Piece spur, int bla
     /** Its tier, 1 to 4, with fractions: the blade counts for half and the bone for most of the rest. */
     public double tier() {
         double sum = 0;
-        for (Piece p : pieces()) sum += p.slot.weight * p.tier;
+        for (Piece p : pieces()) sum += p.slot.weight * (p == blade ? bladeTier() : p.tier);
         return sum / 200;
     }
 
@@ -103,11 +103,14 @@ public record Design(Piece blade, Piece knuckle, Piece bone, Piece spur, int bla
         return d;
     }
 
+    /** The blade's tier. One of a giant's bone is as good as the best it is bound with, so it is never outgrown. */
+    public int bladeTier() { return blade.giant() ? topTier() : blade.tier; }
+
     /** The highest tier among its pieces, which is what a place must have opened to make it. */
     public int topTier() { return pieces().stream().mapToInt(p -> p.tier).max().orElse(1); }
 
     /** Its name: what the blade is made of, and the blade ("Iron long hook"). */
-    public String title() { return Material.of(blade.tier).title + " " + blade.title.toLowerCase(java.util.Locale.ROOT); }
+    public String title() { return blade.giant() ? blade.title : Material.of(blade.tier).title + " " + blade.title.toLowerCase(java.util.Locale.ROOT); }
 
     /** "hooked_rake.100/plain_cuff.100/forearm.100/no_spur.100". */
     public String code() {

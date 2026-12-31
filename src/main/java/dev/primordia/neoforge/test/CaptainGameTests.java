@@ -178,9 +178,9 @@ public final class CaptainGameTests {
     /** They go where they are told, whether or not anyone is near, come home when told, and taking them out of Storage calls them back. */
     @GameTest(template = "floor", batch = "captain_go", timeoutTicks = 200)
     public static void captainsGoWhereTheyAreTold(GameTestHelper helper) {
-        Place at = place(helper, "Taskton", 12);
+        Place at = place(helper, "Taskton", 13);
         var server = at.server();
-        helper.assertTrue(at.hand(6), "Six go");
+        helper.assertTrue(at.hand(7), "Seven go, one more than the town feeds for nothing");
         int x = at.town.hall().x() + 3_000, z = at.town.hall().z();
         helper.assertTrue(Duties.give(at.p, at.id(), Duty.guard(x, z).asked()) && at.now().duty().equals(Duty.guard(x, z)), "Guard a spot");
         helper.assertTrue(!Duties.give(at.p, at.id(), Duty.of(Duty.Kind.PATROL, UUID.randomUUID()).asked()), "No road to nowhere");
@@ -195,7 +195,7 @@ public final class CaptainGameTests {
         int serve = Garrisons.of(server, at.town.id()).roster().size();
         Armies.all(server).stream().filter(q -> q.leader().id().equals(at.id())).findFirst().ifPresent(q -> Armies.forTestsPut(server, q.at(at.town.hall().x() + 1, at.town.hall().z() + 1)));
         Armies.forTestsTick(server);
-        helper.assertTrue(Garrisons.of(server, at.town.id()).roster().size() == serve + 6 || serve == 6, "Their troops are the garrison's: " + Garrisons.of(server, at.town.id()).roster().size());
+        helper.assertTrue(Garrisons.of(server, at.town.id()).roster().size() == serve + 7 || serve == 7, "Their troops are the garrison's: " + Garrisons.of(server, at.town.id()).roster().size());
         helper.assertTrue(at.now().duty().equals(Duty.NONE), "and they are free: " + at.now().duty());
 
         CreatureEntity back = helper.getLevel().getEntity(at.id()) instanceof CreatureEntity c ? c : CreatureStorage.release(at.p, at.id(), helper.getLevel(), at.p.blockPosition().below());
@@ -204,7 +204,7 @@ public final class CaptainGameTests {
         CreatureEntity out = CreatureStorage.release(at.p, at.id(), helper.getLevel(), at.p.blockPosition().below());
         Heroes.forTestsStep(at.p);
         helper.assertTrue(at.now().duty().equals(Duty.NONE) && at.party().isEmpty(), "Taken out of Storage, they lead nobody");
-        helper.assertTrue(Armies.all(server).stream().filter(q -> q.town().equals(at.town.id())).mapToInt(q -> q.roster().size()).sum() + Garrisons.of(server, at.town.id()).roster().size() == 12, "Nobody is lost by it");
+        helper.assertTrue(Armies.all(server).stream().filter(q -> q.town().equals(at.town.id())).mapToInt(q -> q.roster().size()).sum() + Garrisons.of(server, at.town.id()).roster().size() == 13, "Nobody is lost by it");
         out.discard();
         at.done();
     }

@@ -70,8 +70,9 @@ What the Tribe stage taught goes on in the town.
 - **The fighter body.** A town's own people wear the body their leader shaped for fighters (`docs/job-bodies.md`), as troops too, and change as soon as it does (`Garrisons.look`).
 - **Houses raise them.** A town can have the free guard and 4 of its citizens for each House under arms, more for a raised House (`RosterRules.raises`, `per_house`).
   Troops hired elsewhere don't count. When there are too many nobody leaves, and nobody else can join.
-- **They eat in place of pay.** At home each eats 3 a day, as a citizen of a large town does, and the free guard of 6 eats nothing (`eatsHome`, `free_guard`).
-  On the road all of them eat, as so many citizens: 6 each for the first 20 and 3 for each past them (`eats`). `eats` in `civ_tuning.json` multiplies both.
+- **They eat in place of pay.** A town's first 6 soldiers, the free guard, eat nothing wherever they are (`RosterRules.free`, `free_guard`):
+  those on the road count first, party by party, then those at home, so an army split into small parties eats no less. At home each other eats 3 a day, as a citizen
+  of a large town does (`eatsHome`). On the road they eat as so many citizens: 6 each for 20 and 3 for each past them (`Armies.eats`). `eats` in `civ_tuning.json` multiplies both.
 - **Hunger** never makes anybody leave. From the first day without food they are a quarter slower (`hungry_pace`). From the second a garrison won't set out with a party.
   From the third some fall ill each dawn and nobody mends. One full meal ends it.
 - **Wages** are what a troop is worth: a held city's limit, a lord's oath and what a party asks on the road still count in them. `town_wages` says how
