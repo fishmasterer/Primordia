@@ -210,6 +210,8 @@ public final class HeadquartersGameTests {
                     helper.assertTrue(gets.test(HqPlace.SEAT), "And the leader's hall");
                     var leader = HqVisits.forTestsShown(p, HqPlan.Use.LEADER);
                     helper.assertTrue(leader != null && leader.distanceToSqr(at.apply(HqPlace.SEAT)) < 1, "The leader is there");
+                    var dress = dev.primordia.core.look.Dress.unpack(((dev.primordia.neoforge.entity.CreatureEntity) leader).dress(), 0);
+                    helper.assertTrue(dress.job() == dev.primordia.core.look.Dress.Job.REGENT && dress.skill() == HqVisits.here(p).orElseThrow().kind().ordinal() && ((dev.primordia.neoforge.entity.CreatureEntity) leader).getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.SCALE) >= 1.4 - 1e-6, "Dressed as who leads this kind, and tall: " + dress);
                     helper.assertTrue(!HqVisits.received(server, town.id(), empire), "They are strangers yet");
                     helper.assertTrue(p.interactOn(leader, net.minecraft.world.InteractionHand.MAIN_HAND).consumesAction(), "The leader is spoken to");
                     helper.assertTrue(HqVisits.forTestsReceivedNow(server, town.id(), empire), "And has received the town");
@@ -280,7 +282,8 @@ public final class HeadquartersGameTests {
                         Vec3 stall = at.apply(HqPlace.EXCHANGE);
                         p.teleportTo(stall.x, stall.y, stall.z);
                         HqVisits.forTestsShown(p, HqPlan.Use.KEEPER);
-                        var keeper = deep.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, p.getBoundingBox().inflate(1.5)).get(0);
+                        var keeper = deep.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, p.getBoundingBox().inflate(1.5),
+                                c -> HqVisits.keeps(HqVisits.here(p).orElseThrow(), c).filter(HqPlace.EXCHANGE::equals).isPresent()).get(0); // a guest may stand by the counter too
                         int purse = dev.primordia.neoforge.money.Money.balance(p);
                         dev.primordia.neoforge.voyage.HqMarket.forTestsSell(p, keeper, salt);
                         int two = dev.primordia.core.voyage.headquarters.ExchangeRules.pays(salt.base, 0, 2);
@@ -329,6 +332,26 @@ public final class HeadquartersGameTests {
                             helper.assertTrue(dev.primordia.neoforge.voyage.Homes.forTestsStars(server, town.id()).isEmpty(), "Not in a war");
                             standing.accept(70, Stance.ALLIED);
                         }
+                        // The Yard rebuilds the ship where it lies, from what its pilot carries and what is in its hold.
+                        Vec3 slip = at.apply(HqPlace.YARD);
+                        p.teleportTo(slip.x, slip.y, slip.z);
+                        var bigger = ShipyardGameTests.wayfarer();
+                        helper.assertTrue(!dev.primordia.neoforge.voyage.YardTalk.forTestsBuild(p, bigger) && ship.docked() != 0, "Not without the parts");
+                        var pay = dev.primordia.core.voyage.ship.ShipCost.refit(ship.design(), bigger).pay();
+                        String some = pay.keySet().iterator().next();
+                        var held = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(some));
+                        pay.forEach((id, n) -> {
+                            if (!id.equals(some)) TownGameTests.give(p, java.util.Map.of(id, n));
+                        });
+                        dev.primordia.neoforge.voyage.Cargo.put(ship, held, pay.get(some));
+                        int own = p.getInventory().countItem(held);
+                        helper.assertTrue(dev.primordia.neoforge.voyage.YardTalk.forTestsBuild(p, bigger) && ship.design().equals(bigger), "Rebuilt at once");
+                        helper.assertTrue(ship.docked() != 0 && ship.work() == null && dev.primordia.neoforge.voyage.Cargo.count(ship, held) + p.getInventory().countItem(held) - own < pay.get(some), "Still docked, and paid for");
+                        dev.primordia.neoforge.voyage.Docking.forTestsArrive(server);
+                        Vec3 now = ship.collar().orElseThrow()[0];
+                        helper.assertTrue(plan[0].all(HqPlan.Use.BERTH).anyMatch(b -> now.distanceTo(in.apply(b).add(0, 1.3, 0)) < 1), "With its collar at the doorway again: " + now);
+                        var bare = bigger.withModules(bigger.modules().stream().filter(m -> !bigger.of(dev.primordia.core.voyage.ship.ModuleKind.COLLAR).contains(m)).toList());
+                        helper.assertTrue(!dev.primordia.neoforge.voyage.YardTalk.forTestsBuild(p, bare), "But not without the collar it hangs by");
                         p.teleportTo(ship.getX(), ship.getY(), ship.getZ());
                         helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.enter(p, ship), "Inside");
                         dev.primordia.neoforge.voyage.Interiors.forTestsUse(p, dev.primordia.core.voyage.ship.Rooms.Piece.HATCH);

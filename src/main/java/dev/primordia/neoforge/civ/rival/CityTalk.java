@@ -824,7 +824,7 @@ public final class CityTalk {
         if (dev.primordia.neoforge.tribe.RivalChiefScreen.act(p, e, action)) return;
         if (WellspringDeals.act(p, e, action)) return;
         if (dev.primordia.neoforge.voyage.Commissions.act(p, e, action)) return; // an empire's leader
-        if (dev.primordia.neoforge.voyage.HqMarket.act(p, e, action) || dev.primordia.neoforge.voyage.OwnPlaces.act(p, e, action) || dev.primordia.neoforge.voyage.EnvoysRow.act(p, e, action) || dev.primordia.neoforge.voyage.WonYard.act(p, e, action)) return; // its keepers
+        if (dev.primordia.neoforge.voyage.HqMarket.act(p, e, action) || dev.primordia.neoforge.voyage.OwnPlaces.act(p, e, action) || dev.primordia.neoforge.voyage.EnvoysRow.act(p, e, action) || dev.primordia.neoforge.voyage.WonYard.act(p, e, action) || dev.primordia.neoforge.voyage.YardTalk.act(p, e, action)) return; // its keepers
         if (TribeContracts.act(p, e, action)) return;
         if (dev.primordia.neoforge.voyage.people.CityVisits.act(p, e, action)) return;
         if (CityFolk.act(p, e, action) || HallLords.act(p, e, action) || HallCourt.act(p, e, action) || LordCells.act(p, e, action)) return;

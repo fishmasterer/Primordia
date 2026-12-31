@@ -27,7 +27,9 @@ public record Dress(Job job, int skill, boolean war, int cloth, int paint, int f
         /** Between jobs, or in one with no clothes of its own. */
         PLAIN, GATHERER, HUNTER, BUILDER, GUARD, TRADER, HEALER, CHIEF,
         /** Who leads a city's troops on the roads, and who rules a civilization: in a cloak ({@link dev.primordia.core.anim.Cloak}), a ruler with a crown. */
-        LORD, RULER;
+        LORD, RULER,
+        /** Who leads an empire of the stars: in a cloak, and with what the leaders of its kind wear on their heads. Their {@code skill} is which kind ({@link KinWear#REGENTS}). */
+        REGENT;
 
         /** By a role's id; anything without clothes of its own is dressed plainly. */
         public static Job of(String role) {
@@ -89,7 +91,7 @@ public record Dress(Job job, int skill, boolean war, int cloth, int paint, int f
 
     /** One of a face's traits: 0 for the marking of the face, 1 of the back, 2 the keepsake, 3 the shade, 4 the size. */
     int trait(int which) {
-        if (face == 0) return 0;
+        if (face == 0 || job == Job.REGENT && which == 3) return 0; // an empire's leader keeps its people's colour
         int f = face - 1;
         int[] of = {MARKS, BACKS, KEEPSAKES, SHADES, SIZES};
         for (int i = 0; i < which; i++) f /= of[i];
@@ -100,7 +102,7 @@ public record Dress(Job job, int skill, boolean war, int cloth, int paint, int f
     public double size() { return face == 0 ? 1 : 0.92 + 0.04 * trait(4); }
 
     /** Whether they wear a cloak and no paint, as lords and rulers do. */
-    public boolean noble() { return job == Job.LORD || job == Job.RULER; }
+    public boolean noble() { return job == Job.LORD || job == Job.RULER || job == Job.REGENT; }
 
     public boolean on() { return job != Job.NONE; }
 
@@ -133,6 +135,23 @@ public record Dress(Job job, int skill, boolean war, int cloth, int paint, int f
     /** A lord or a ruler as one number for the network, with who they are ({@link #leader}) in the bits that they have no use for. */
     public static int pack(Job job, int cloth, int leader) { return pack(job, 0, false, cloth) | (leader & 31) << 15 | (leader >> 5 & 255) << 24; }
 
+    /**
+     * The leader of an empire as one number for the network.
+     *
+     * @param kind which of {@link KinWear#REGENTS} their empire is
+     * @param born what they were born with: any number, always the same for one leader
+     */
+    public static int regent(int kind, int cloth, long born) { return pack(Job.REGENT, 0, false, cloth) | (kind & 7) << 15 | (leader(born) & 255) << 24; }
+
+    /** Which of a kind of empire's two cloths its leader's cloak is: the one that stands out more on their hide. */
+    public static int regentCloth(int kind, int hide) {
+        int[] two = CLOTHS[kind & 7];
+        return apart(hide, two[0]) >= apart(hide, two[1]) ? two[0] : two[1];
+    }
+
+    /** A dark cloth and a pale one for each of {@link KinWear#REGENTS}. */
+    private static final int[][] CLOTHS = {{0x6E1F3A, 0xF0E2B8}, {0x2F3B57, 0xE8893A}, {0x24385E, 0xE6EEF2}, {0x1F5A54, 0xF2ECDC}, {0x33262B, 0xD8C6A0}, {0x2C4A8C, 0xFBF6E6}, {0x2F4F2C, 0xDCE3A8}, {0x5A2A78, 0xF7C95A}};
+
     /** What {@link #pack} made, on a creature with this hide. */
     public static Dress unpack(int bits, int hide) {
         int job = bits >> 20 & 15, r = bits >> 10 & 31, g = bits >> 5 & 31, b = bits & 31;
@@ -140,6 +159,7 @@ public record Dress(Job job, int skill, boolean war, int cloth, int paint, int f
         Job is = Job.values()[job];
         int cloth = (r << 3 | r >> 2) << 16 | (g << 3 | g >> 2) << 8 | b << 3 | b >> 2;
         if (is == Job.LORD || is == Job.RULER) return of(is, 0, false, cloth, hide).with(bits >> 15 & 31 | (bits >>> 24) << 5);
+        if (is == Job.REGENT) return new Dress(is, bits >> 15 & 7, false, cloth, paintOn(hide, cloth), 1 + (bits >>> 24) * 2621 % (FACES * BUILDS));
         return of(is, bits >> 18 & 3, (bits >> 17 & 1) != 0, cloth, hide);
     }
 }

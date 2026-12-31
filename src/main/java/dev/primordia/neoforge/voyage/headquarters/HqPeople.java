@@ -160,7 +160,10 @@ final class HqPeople {
         HqPlace place = h.plan().placeAt(s.x(), s.y(), s.z()).orElse(HqPlace.DOCK);
         String who = HqVisits.empire(of);
         switch (s.use()) {
-            case LEADER -> m.setCustomName(Notify.text("voyage.headquarters.leader", who));
+            case LEADER -> {
+                m.setCustomName(Notify.text("voyage.headquarters.leader", who));
+                dev.primordia.neoforge.tribe.RivalLife.regent(m, h.kind(), of);
+            }
             case KEEPER -> m.setCustomName(place == HqPlace.DOCK ? Notify.text("voyage.headquarters.dock_master") : Notify.text("voyage.headquarters.keeper", HqVisits.name(h.kind(), place)));
             case ENVOY -> m.setCustomName(Notify.text("voyage.empire.envoy_name", who));
             case EMBASSY -> m.setCustomName(dev.primordia.neoforge.voyage.EnvoysRow.name(deep.getServer(), UUID.fromString(of)));

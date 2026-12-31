@@ -58,7 +58,7 @@ public record LookQueryPayload(int entityId) implements CustomPacketPayload {
     /** "lord" or "ruler" for who leads a city's troops or a civilization, told by their cloak; "" for anybody else. */
     private static String lead(CreatureEntity c) {
         var dress = dev.primordia.core.look.Dress.unpack(c.dress(), 0);
-        return dress.noble() ? dress.job().name().toLowerCase(java.util.Locale.ROOT) : "";
+        return !dress.noble() ? "" : dress.job() == dev.primordia.core.look.Dress.Job.LORD ? "lord" : "ruler"; // who leads an empire of the stars rules too
     }
 
     /** What the player may learn about the creature with this id, if it is near enough to be looked at. */

@@ -112,6 +112,8 @@ in `primordia_headquarters`.
   the leader's hall open too, from 40 the kind's own place, and to an ally everything. A place that isn't open can't be walked
   into: who tries is back where they last stood by right, told what it opens at. It goes by the model's box for the place, not
   by its doors, so each player meets their own. While a white flag is up over a capital, or once its empire has lost it, nothing is shut.
+- **The leader's look** (`Dress.Job.REGENT`, `RivalLife.regent`): 1.4 times as big as their people, in a cloak, with one of eight
+  headdresses after the kind's own headquarters (`KinWear.REGENTS`, drawn by `tools/art/redesign/lord_wear.py`).
 - **Being received**: the first of a town to speak to the leader is received for all of it (`Received` in
   `primordia_headquarters`, by town and empire). `Since` is the day the world got headquarters. A town that had met the empire
   before that day counts as received while its Standing is 0 or more. Then the leader deals as an envoy does (`Empires.open`).
@@ -153,6 +155,10 @@ in `primordia_headquarters`.
   | Devout | Shrine | another empire forgets the worst thing it holds against the town: free |
   | Warden | Garden | 8 each of a small plant, a bush and a tree, the plants of a food row: 800 |
   | Minstrel | Stage | the player's engineer or gunner works at 3 pips from then on (`Trained`): 1,600 |
+- **Editing a ship at the Yard** (`YardTalk`): the Yard's keeper opens the Shipyard on the ship a guest came in, at its berth or on the
+  landing field. The work is free and done at once (`DryDock.yard`), from what the pilot carries and what is in the hold; what comes off
+  goes to the pilot. At a berth the ship has to keep a collar that opens and must not end up in the station's walls
+  (`Docking.refit`), and it is drawn in again by where the collar is now. New ships and the hangar stay at the pilot's own pad.
 - **Yard**: licences and ships of class C are sold only here, while the empire has a headquarters. Other yards of theirs say so.
 - **Envoys' Row** (`neoforge/voyage/EnvoysRow`): a word with an envoy is the town's first meeting with their empire. The Row's keeper
   opens an ally's Embassy for 1,600, no badge asked. It has no building, like those of older worlds; the town's envoy stands in it.

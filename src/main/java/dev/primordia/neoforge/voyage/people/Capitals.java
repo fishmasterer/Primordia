@@ -272,11 +272,17 @@ public final class Capitals {
 
     /** The empire on whose capital's ground a ship stands. */
     public static Optional<String> port(net.minecraft.server.level.ServerLevel level, ShipEntity ship) {
-        Capital cap = ship.onGround() && level instanceof PlanetLevel ? on(level.dimension().location().toString()) : null;
-        if (cap == null || !cap.holds(ship.getX(), ship.getZ())) return Optional.empty();
+        Capital cap = lies(level, ship).isEmpty() ? null : on(level.dimension().location().toString());
+        if (cap == null) return Optional.empty();
         PlanetPeople pp = PlanetPeoples.of(level.getServer(), level.dimension().location().toString()).orElse(null);
         if (pp == null || pp.cities().isEmpty() || pp.cities().get().cities().size() <= cap.city()) return Optional.empty();
         return EmpireCities.holder(level.getServer(), pp, PlanetCities.now(level.getServer(), pp, cap.city())).filter(cap.empire()::equals);
+    }
+
+    /** Whose capital a ship is landed at, whoever holds it now. */
+    public static Optional<String> lies(net.minecraft.server.level.ServerLevel level, ShipEntity ship) {
+        Capital cap = ship.onGround() && level instanceof PlanetLevel ? on(level.dimension().location().toString()) : null;
+        return cap == null || !cap.holds(ship.getX(), ship.getZ()) ? Optional.empty() : Optional.of(cap.empire());
     }
 
     /** Whether an empire has its capital on its home world, or will: not where the common city stays, is a ruin or is somebody else's. */
@@ -535,6 +541,10 @@ public final class Capitals {
             } else if (guest != null) {
                 m.setGenome(dev.primordia.neoforge.voyage.EnvoysRow.body(level.getServer(), guest).orElseThrow());
                 m.setCustomName(dev.primordia.neoforge.voyage.EnvoysRow.name(level.getServer(), guest));
+            }
+            if (u == HqPlan.Use.LEADER) {
+                m.setCustomName(dev.primordia.neoforge.util.Notify.text("voyage.headquarters.leader", dev.primordia.neoforge.voyage.Empires.get(cap.empire()).map(dev.primordia.core.voyage.Empire::name).orElse("?")));
+                dev.primordia.neoforge.tribe.RivalLife.regent(m, cap.kind(), cap.empire());
             }
             if (!role.isEmpty()) m.getPersistentData().getCompound(PlanetCitizens.TAG).putString(CityVisits.ROLE, role);
             out.put(i, m.getUUID());

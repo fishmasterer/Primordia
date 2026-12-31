@@ -121,11 +121,16 @@ public final class Docking {
         pull(ship, DockRules.meet(mine, other.placed(pose(to)), DockRules.gap(ship.design(), mine, to.design(), other)), false);
     }
 
+    /** Whether nothing is in the way of a ship of this layout that lies so. Only blocks are, and only of the hull itself: a berth's wall may be right before a collar in the side of a long ship. */
+    private static boolean room(ShipEntity ship, dev.primordia.core.voyage.ship.ShipLayout as, DockRules.Pose at) {
+        for (double[] b : DockRules.hull(as, at))
+            if (ship.level().getBlockCollisions(ship, new AABB(b[0], b[1], b[2], b[3], b[4], b[5])).iterator().hasNext()) return false;
+        return true;
+    }
+
     private static void pull(ShipEntity ship, DockRules.Pose to, boolean follows) {
         DockRules.Pose from = pose(ship);
-        // Only blocks are in the way, and only of the hull itself: a berth's wall may be right before a collar in the side of a long ship.
-        for (double[] b : DockRules.hull(ship.design(), to))
-            if (ship.level().getBlockCollisions(ship, new AABB(b[0], b[1], b[2], b[3], b[4], b[5])).iterator().hasNext()) return;
+        if (!room(ship, ship.design(), to)) return;
         pulls.get().put(ship.getUUID(), new Pull(from, to, ship.getServer().getTickCount(), DockRules.ticks(from, to), follows));
     }
 
@@ -399,6 +404,26 @@ public final class Docking {
             s.setDocked(0);
             sound(s, false);
         });
+    }
+
+    /** Why a ship can't be rebuilt to this where it is docked, as a message; empty if it can. */
+    static Optional<String> refit(ShipEntity ship, dev.primordia.core.voyage.ship.ShipLayout to) {
+        if (ship.docked() == 0) return Optional.empty();
+        Moored m = moored(ship.getUUID());
+        if (m == null) return Optional.of("voyage.dock.undock_first");
+        if (Interiors.anyone(ship.getServer(), m.plot())) return Optional.of("voyage.yard.aboard");
+        DockRules.Port by = DockRules.port(to, ModuleKind.COLLAR).orElse(null);
+        if (by == null || !Interiors.hasHatch(to)) return Optional.of("voyage.yard.keep_collar");
+        return room(ship, to, DockRules.meet(by, DockRules.Port.of(m.berth().doorway()), DockRules.LEAST)) ? Optional.empty() : Optional.of("voyage.yard.no_room");
+    }
+
+    /** A ship at a berth has been rebuilt: its rooms are drawn as they are now, and it is drawn in again by where its collar is now. */
+    static void refitted(ShipEntity ship) {
+        Moored m = moored(ship.getUUID());
+        ShipRecord r = ShipTools.record(ship).orElse(null);
+        if (m == null || r == null) return;
+        Interiors.prepare(ship.getServer(), ship, r);
+        port(ship).ifPresent(by -> pull(ship, DockRules.meet(by, DockRules.Port.of(m.berth().doorway()), DockRules.LEAST), true));
     }
 
     // ---- the open hatch ---------------------------------------------------------------------------------------
