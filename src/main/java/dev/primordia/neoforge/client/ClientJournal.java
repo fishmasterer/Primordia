@@ -72,9 +72,9 @@ public final class ClientJournal {
         });
     }
 
-    /** A guide paragraph with each key token replaced by the key the player has bound, e.g. "V". */
+    /** A guide paragraph with each key token replaced by the key the player has bound, e.g. "V", and each price by what it is in this world. */
     public static String guideText(String paragraph) {
-        return JournalGuide.resolve(paragraph, ClientJournal::keyName);
+        return dev.primordia.core.civ.vehicle.FleetRules.costs(JournalGuide.resolve(paragraph, ClientJournal::keyName));
     }
 
     static String keyName(String token) {

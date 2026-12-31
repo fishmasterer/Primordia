@@ -36,6 +36,9 @@ public class VehicleWorkshopBlockEntity extends BlockEntity {
     /** The saved design it is, and the lost vehicle it is to be again. */
     @Nullable private UUID saved, again;
     private long doneAt;
+    /** The money the build took, and the player whose purse it was from, or null for the town's fund. */
+    private int paid;
+    @Nullable private UUID payer;
     /** Begun before Workshops had pads: it is set down as they were then. */
     private boolean padless;
     /** The town whose builders make the pad level, until they are done. */
@@ -63,6 +66,8 @@ public class VehicleWorkshopBlockEntity extends BlockEntity {
         this.builder = builder;
         this.doneAt = doneAt;
         saved = again = null;
+        paid = 0;
+        payer = null;
         padless = told = false;
         stage = VehicleStages.FRAME;
         show();
@@ -109,6 +114,21 @@ public class VehicleWorkshopBlockEntity extends BlockEntity {
         this.saved = saved;
         this.again = again;
         setChanged();
+    }
+
+    /** Notes the money it took, and from whose purse, or null for the town's fund. */
+    void paid(int money, @Nullable UUID purse) {
+        paid = money;
+        payer = purse;
+        setChanged();
+    }
+
+    /** Gives back the money of a build that comes to nothing, to whoever paid it. */
+    void refund(net.minecraft.server.MinecraftServer server) {
+        if (building == null || paid <= 0) return;
+        if (payer != null) dev.primordia.neoforge.money.Money.earn(server, payer, paid, dev.primordia.core.money.MoneyRules.SOLD);
+        else if (town != null) dev.primordia.neoforge.money.Money.earnFund(server, town, paid, dev.primordia.core.money.MoneyRules.SOLD);
+        paid = 0;
     }
 
     /** Finishes the build now (tests and ops). */
@@ -174,6 +194,8 @@ public class VehicleWorkshopBlockEntity extends BlockEntity {
         if (!padless) tag.putBoolean("Pad", true);
         if (saved != null) tag.putUUID("Saved", saved);
         if (again != null) tag.putUUID("Again", again);
+        if (paid > 0) tag.putInt("Paid", paid); // one begun before vehicles cost money has none, and gives none back
+        if (payer != null) tag.putUUID("Payer", payer);
     }
 
     @Override
@@ -188,5 +210,7 @@ public class VehicleWorkshopBlockEntity extends BlockEntity {
         stage = tag.getInt("Stage");
         saved = tag.hasUUID("Saved") ? tag.getUUID("Saved") : null;
         again = tag.hasUUID("Again") ? tag.getUUID("Again") : null;
+        paid = tag.getInt("Paid");
+        payer = tag.hasUUID("Payer") ? tag.getUUID("Payer") : null;
     }
 }
