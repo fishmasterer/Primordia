@@ -301,8 +301,7 @@ public final class JournalScenes {
             new Scene("wealth", List.of(
                     step("Treasure in the Town Chest.", "Emeralds, gold and diamonds.", item("minecraft:emerald", Spot.LEFT), item("primordia:town_chest", Spot.MID), item("minecraft:diamond", Spot.RIGHT)),
                     step("Trade pays your town.", "Deliver crates on a route.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), item("minecraft:gold_ingot", Spot.RIGHT)),
-                    step("Cheer drops when you help.", "Walk over the hearts.", kin(Spot.LEFT), item("primordia:cheer", Spot.ABOVE_MID), you(Spot.RIGHT)),
-                    step("The bell spends Cheer.", "From level 2 on.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), item("primordia:cheer", Spot.RIGHT)))),
+                    step("Level up with money.", "The fund pays at the bell.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), item("minecraft:emerald", Spot.RIGHT)))),
             new Scene("crews", List.of(
                     step("Open the Hall's Work page.", "Each job has 0 to 4 blocks.", item("primordia:town_hall", Spot.LEFT), you(Spot.RIGHT)),
                     step("Give a crew more blocks.", "More of the town works at that job.", kin(Spot.LEFT), item("minecraft:iron_axe", Spot.ABOVE_LEFT), kin(Spot.RIGHT), item("minecraft:iron_axe", Spot.ABOVE_RIGHT)),
@@ -310,7 +309,7 @@ public final class JournalScenes {
                     step("Order a whole crew.", "Point at who, then at the order.", you(Spot.LEFT), item("primordia:bone_whistle", Spot.ABOVE_LEFT), key("orders", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("crew_goals", List.of(
                     step("Set a goal in the morning.", "One crew a day, on the Work page.", item("primordia:town_hall", Spot.LEFT), you(Spot.RIGHT)),
-                    step("Meet it by dusk.", "It earns 1 Cheer and a better day tomorrow.", kin(Spot.LEFT), item("minecraft:wheat", Spot.ABOVE_LEFT), bar(0.9, Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("Meet it by dusk.", "The crew works better tomorrow.", kin(Spot.LEFT), item("minecraft:wheat", Spot.ABOVE_LEFT), bar(0.9, Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Ten goals make a speciality.", "Pick one of two. The crew keeps it.", wild(Spot.LEFT), item("minecraft:gold_ingot", Spot.ABOVE_LEFT), kin(Spot.RIGHT)))),
             new Scene("mood", List.of(
                     step("Click Loyalty on the town sheet.", "It lists what lifts it and what hurts it.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), bar(0.6, Spot.ABOVE_MID)),

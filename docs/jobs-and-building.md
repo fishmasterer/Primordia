@@ -39,7 +39,7 @@ those of allies (team, species, settlement), so species- and settlement-owned cr
 - **Moving a town building:** the leader or a steward sneak-uses the Town Blueprint on it, twice.
   `TownBuildings.packUp` takes it down, frees the plot and sets the blueprint's `PACKED` component: placing that kind
   again is free. The Unity Spire can't be moved.
-- A moved building goes up as a repair, so first-build rewards (DNA, the cheer drop) aren't paid twice. A settlement's
+- A moved building goes up as a repair, so first-build rewards (DNA, the citizens' thanks) aren't paid twice. A settlement's
   finished work orders are never pruned: each is the record of where a standing building is.
 
 ## Your own designs (town buildings)

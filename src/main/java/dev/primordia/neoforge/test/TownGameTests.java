@@ -372,7 +372,7 @@ public final class TownGameTests {
         helper.assertTrue(Towns.ring(p, hall), "Level 1");
         var steps = dev.primordia.neoforge.progress.LoopGoals.goals(p);
         helper.assertTrue(steps.get(0).text().startsWith("Build a House"), "After level 1 the tracker says what to build: " + steps);
-        helper.assertTrue(steps.stream().anyMatch(g -> g.text().startsWith("Level 2 needs")), "And what level 2 waits for: " + steps);
+        helper.assertTrue(steps.stream().anyMatch(g -> g.text().contains("level 2")), "And what level 2 waits for: " + steps);
         dev.primordia.neoforge.civ.CivHints.check(p);
         helper.assertTrue(dev.primordia.neoforge.civ.CivHints.waiting(p) == 7, "Level 1 queues the build and money hints: " + dev.primordia.neoforge.civ.CivHints.waiting(p));
         dev.primordia.neoforge.civ.CivHints.check(p);
@@ -4216,27 +4216,31 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** An old world's Cheer pays its town once, by what its levels to come asked, and its leader hears of it once. */
     @GameTest(template = "floor", batch = "town_cheer", timeoutTicks = 100)
-    public static void cheerIsPickedUpInPersonAndBanked(GameTestHelper helper) {
+    public static void oldCheerIsPaidIntoTheFundOnce(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
         var server = p.server;
-        var level = helper.getLevel();
-        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
-        dev.primordia.neoforge.civ.Cheer.drop(level, at, p, 3);
-        var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(3),
-                e -> e.getItem().is(dev.primordia.neoforge.civ.Cheer.CHEER.get()));
-        helper.assertTrue(drops.size() == 3 && drops.stream().allMatch(e -> p.getUUID().equals(e.getTarget())), "Three drops, for that player only");
-
-        ServerPlayer stranger = TestPlayers.mock(helper);
-        dev.primordia.neoforge.civ.Cheer.forTestsPickup(stranger, drops.get(0));
-        helper.assertTrue(!drops.get(0).isRemoved() && dev.primordia.neoforge.civ.Cheer.banked(server, town.id()) == 0, "Not someone else's");
-        for (var e : drops) dev.primordia.neoforge.civ.Cheer.forTestsPickup(p, e);
-        helper.assertTrue(dev.primordia.neoforge.civ.Cheer.banked(server, town.id()) == 3, "Banked with the town");
-        helper.assertTrue(drops.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved)
-                && p.getInventory().items.stream().noneMatch(s -> s.is(dev.primordia.neoforge.civ.Cheer.CHEER.get())), "Never in the inventory");
+        var towns = TownSavedData.get(server);
+        var data = dev.primordia.neoforge.civ.Cheer.Data.get(server);
+        int before = dev.primordia.neoforge.money.Money.fund(server, town.id());
+        UUID gone = UUID.randomUUID();
+        towns.put(town.withLevel(4));
+        data.bank(town.id(), 100);
+        data.bank(gone, 50);
+        dev.primordia.neoforge.civ.Cheer.fold(server);
+        dev.primordia.neoforge.civ.Cheer.fold(server);
+        int paid = dev.primordia.neoforge.money.Money.fund(server, town.id()) - before;
+        helper.assertTrue(paid == 4_900, "The 70 that level 5 would have asked, at 70 each, once: " + paid);
+        helper.assertTrue(data.of(town.id()) == 0 && data.of(gone) == 0 && data.untold(gone) == 0, "The bank is empty");
+        var saved = data.save(new net.minecraft.nbt.CompoundTag(), helper.getLevel().registryAccess());
+        var back = dev.primordia.neoforge.civ.Cheer.Data.FACTORY.deserializer().apply(saved, helper.getLevel().registryAccess());
+        helper.assertTrue(back.untold(town.id()) == 4_900, "A leader who was away is still told after a restart");
+        dev.primordia.neoforge.civ.Cheer.tell(p);
+        helper.assertTrue(data.untold(town.id()) == 0, "Told once");
         cleanUp(helper, tribe);
         helper.succeed();
     }

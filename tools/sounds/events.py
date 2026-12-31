@@ -223,7 +223,7 @@ EVENTS = {
     "PROWLER_HOWL": ("prowler.howl", "Night prowlers howl", [("entity.wolf.howl", 1, 1, 1)], {"spread": True, "attenuation_distance": 48}),
     "PROWLER_RAID": ("prowler.raid", "Prowler raids the stores", [("entity.fox.eat", 1, 1, 1)], {"spread": True}),
     "PARTY_SUPPLY": ("party.supply", "Supplies taken", [("block.barrel.open", 1, 1, 1)], {"spread": True}),
-    "CHEER": ("town.cheer", "Cheer gathered", [("block.amethyst_block.chime", 1, 1, 1)], {"spread": True}),
+    "CHEER": ("town.cheer", "Citizens give thanks", [("block.amethyst_block.chime", 1, 1, 1)], {"spread": True}),
     "JOB_POSTED": ("town.job_posted", "Job posted", [("entity.item_frame.add_item", 1, 1, 1)], {"spread": True}),
     "JOB_TAKEN_DOWN": ("town.job_removed", "Job taken down", [("entity.item_frame.remove_item", 1, 1, 1)], {"spread": True}),
     "SPIRE_BELL": ("spire.bell", "Spire bell tolls", [("block.bell.use", 1, 1, 1)], {"attenuation_distance": 64}),
@@ -278,6 +278,10 @@ for _room, _text in ROOMS.items():
 for _apex in ("mire", "ravager", "scree", "wreck"):
     for _way, _text in (("friend", "A gift is given"), ("beaten", "A power is taken")):
         EVENTS[f"GRANT_{_apex.upper()}_{_way.upper()}"] = (f"grant.{_apex}.{_way}", _text, [(f"primordia:grant/{_apex}_{_way}", 1, 1, 1)], {"stream": True})
+
+# A city changes hands (tools/sounds/cities.py): the ring of light that runs out over it, core/moment/LightRing.java.
+for _way in ("force", "influence", "trade"):
+    EVENTS[f"CITY_RING_{_way.upper()}"] = (f"city.ring.{_way}", "Light runs through the streets", [(f"primordia:city/ring_{_way}", 1, 1, 1)], {})
 
 # The apexes (tools/sounds/apexes.py): each its own voice, warnings and blows. core/voice/ApexVoice.java says when each is heard.
 APEXES = {"ravager": "Redcrag Ravager", "stalker": "Vinefang Stalker", "colossus": "Frostmane Colossus", "mire": "Miremother", "hart": "Rootcrown Hart", "mantis": "Goldenreap",

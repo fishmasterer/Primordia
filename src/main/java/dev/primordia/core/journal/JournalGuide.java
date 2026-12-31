@@ -94,7 +94,7 @@ public final class JournalGuide {
                     "Why does a gatehouse or its roof look cut in half? It isn't finished. Citizens raise the wall a few columns at a time, gates first, and only while you are near. Stay close for a few minutes and it fills in.",
                     "Why is nobody building? Use the Hall and look at Needs you. The town may be short of materials, money or builders, or something of yours may stand in the way: they never break what you built.",
                     "How do I get materials? Put logs, stone or iron in a Town Chest. A chest takes only so much in each 20 minutes played, so a second trip later beats one big load.",
-                    "How do I get money? Put a Works beside Houses, open a trade route from a Market, and win cities, which pay every day. See Money and Cheer.",
+                    "How do I get money? Put a Works beside Houses, open a trade route from a Market, and win cities, which pay every day. See Money.",
                     "Why does nobody move in? You need a House with room, food in the store and citizens who aren't Weary or Angry. After a lost raid it takes 2 days.",
                     "What is the point of it all? Win every rival city on your Atlas, then raise the Unity Spire. See Winning a city.")),
             new Page("ask_rivals", "Raids and rivals", List.of(
@@ -247,7 +247,7 @@ public final class JournalGuide {
                     "Traders come along with crates on their backs when you trade. Builders with nothing to build carry what lies about. A Watch Post sees raids sooner. A Mender's Hut opens the Healer. A creature from your Nest keeps its job.",
                     "The Work page shows what each job does, what it brought in today and who holds it. Kin choose their own; press - or + to fix a count, Let kin choose to hand it back. Click a kin to give it the job, or sneak-use the Bone Whistle on it.",
                     "The tribe keeps a day: a meal at dawn, a break at midday, the fire at dusk, and sleep at night, in a Den's beds if there are some. Work late on the order wheel keeps them at work until midnight, once.",
-                    "In a town the Hall's Work page sets whole crews (see Crews), and each tool on a job board keeps one citizen at that job. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer.")),
+                    "In a town the Hall's Work page sets whole crews (see Crews), and each tool on a job board keeps one citizen at that job. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who entertains the town.")),
             new Page("huts", "Huts", List.of(
                     "Pick a hut on the Totem's Huts page and click the ground where it should stand. It takes some food, and less if there are logs and stone in the Totem's stores or a chest beside it. A crafted Hut Stake does the same on foot.",
                     "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA.",
@@ -308,7 +308,7 @@ public final class JournalGuide {
             new Page("civ_start", "Your first days as a town", List.of(
                     "The goal of the Civilization stage is to win every rival city on your Atlas. The grey line at the top of your screen counts them, and the gold line under it is your next step.",
                     "Start at home. Place a Town Chest and fill it with logs and stone: they become materials. Then carry 16 logs to the Town Hall and ring its bell for level 1.",
-                    "Next, take a House Blueprint at the Town Hall and use it on a plot between the streets. Your builders raise it from the town's stores, and a finished building makes your citizens drop Cheer.",
+                    "Next, take a House Blueprint at the Town Hall and use it on a plot between the streets. Your builders raise it from the town's stores, and your citizens thank you when it stands.",
                     "When the town can feed itself, use your Atlas and walk to the nearest rival city to meet it. The Winning a city page has the steps from there.",
                     "Firsts pay your creature DNA: each of the first ten cities won, the first lord beaten, and the first battle won on each kind of land.")),
             new Page("goods", "Materials and money", List.of(
@@ -318,12 +318,12 @@ public final class JournalGuide {
                     "Materials and money pay for buildings and for ringing the bell to level up.",
                     "To move a building, sneak and use the Town Blueprint on it, twice, then place it on another plot for nothing, or sneak and use it on the Hall to sell it. A building that loses a quarter of its blocks stops counting until builders repair it.",
                     "Buildings are used too: citizens sleep in the Houses' beds and mend overnight, the dawn meal is eaten at the Granary, a Watchtower shoots at raiders and monsters further than a Watch Post, a Playhouse entertains, and a Works makes money.")),
-            new Page("wealth", "Money and Cheer", List.of(
+            new Page("wealth", "Money", List.of(
                     "Your town has one money, [money], kept in its fund. It starts with 1,000. A Works earns 400 a day for each House beside it and for the Hall, as long as citizens staff it, and each city you hold pays up to 2,000.",
                     "Crates you deliver on a trade route pay too, and a city won by trade sends caravans every day. A Claim Post on a river crossing or a coast pays a little. A Town Chest takes an emerald for 50, gold for 25 and a diamond for 100.",
                     "A chest takes 50 [money] per citizen in each 20 minutes played. A party doubles that in a happy town and a riot halves it in an unhappy one. Vehicles and Claim Posts cost 50 a day each.",
-                    "Cheer is your citizens' thanks. It drops as glowing hearts when you are there: a building finishes, a raid is beaten off, a crate is handed over, a festival earns stars, or a Crier plays near you.",
-                    "Walk over the hearts within 5 minutes to bank them. From level 2 the bell needs Cheer as well as goods. At the Town Hall, hover the Cheer line under the bell, or a good on the Goods page, to see where it comes from.",
+                    "Raising the town's level costs [money] too: 500 for level 2, then 1,500, 4,000 and 8,000. The fund pays, or your own purse when the fund holds too little.",
+                    "Most of it comes from what you do yourself: bring goods home from wellsprings, carry crates to cities and do what a city asks. Those pay as soon as you arrive, without waiting for dawn.",
                     "Towns lists every city and town you have met. Use the Hall, press Your town, then Towns. There you invite a city to your next festival, open a trade route and set a held city's governor.")),
             new Page("crews", "Crews", List.of(
                     "A town is run in crews, not one citizen at a time. On the Work page each job has 0 to 4 blocks. The more blocks a job has, the more of the town works at it, and the crews grow as the town grows.",
@@ -334,7 +334,7 @@ public final class JournalGuide {
                     "Try this: give your builders one more block, then pick a befriended creature as their leader. Friends near you wear a name tag with the medal of their job.")),
             new Page("crew_goals", "Crew goals", List.of(
                     "One crew a day can have a goal. Open the Hall's Work page, pick a crew and press More, then Set the goal. It asks for about as much as the crew brought in yesterday, so set it early in the day.",
-                    "Met by dusk, the town gains 1 Cheer and the crew works a tenth better the next day. Missed, nothing is lost. A goal for builders is to finish a building.",
+                    "Met by dusk, the crew works a tenth better the next day. Missed, nothing is lost. A goal for builders is to finish a building.",
                     "After ten goals met under a leader, a crew picks one of two specialities and keeps it for good. Read both first. Hunters may become Trappers, who let their catch go.",
                     "Try this: give your gatherers a leader, and a goal each morning. Guards, healers, traders, scouts, criers and street diggers have no goals.")),
             new Page("mood", "Your citizens' mood", List.of(
@@ -395,7 +395,7 @@ public final class JournalGuide {
             new Page("scenes", "Scenes in a town", List.of(
                     "Walk through a town and look at its people. Those with nothing to do act out small scenes, and what they act tells you how the place is doing: a ring game, an argument, a queue at an empty stall.",
                     "Scenes go by the mood, the hour, what the city is known for and what has just happened there: a festival, a raid, a new banner. Some are meant for you. A city that likes you greets you, and one that doesn't turns its back.",
-                    "Use someone in a scene to read what it is about. Stand in a circle for three seconds to join in. A joyful one in your own town gives you 1 cheer, once a day.",
+                    "Use someone in a scene to read what it is about. Stand in a circle for three seconds to join in. Its people look round and show you how they feel.",
                     "To have one where you like, craft a Scene Stand from a lectern, a painting and a lantern and place it on your town's land. Use it to choose the scene, sneak and use it to choose the hour. Citizens play it once a day.",
                     "They react too. When a building burns, two run over to put it out. They search ruins, and when a city is taken by force some of its people give themselves up in the square.")),
             new Page("cities", "Rival cities", List.of(
@@ -534,7 +534,7 @@ public final class JournalGuide {
                     "Force: plant a War Banner by day within 64 blocks of the city's gate, build engines there and sound the assault. A city taken so is wrecked but for its Hall, and its people rebuild a building a day.",
                     "Mind its face too, from Hostile to Allied. Hover it to see why it feels that way. A Hostile city's bar stops at half until gifts and deliveries mend it.")),
             new Page("festivals", "Festivals and visitors", List.of(
-                    "Influence makes cities come to you. Each Temple pulls at the cities round your town every day. Districts, buildings and Cheer make the pull stronger, and a grander rival close by makes it weaker.",
+                    "Influence makes cities come to you. Each Temple pulls at the cities round your town every day. Districts, buildings and good neighbours make the pull stronger, and a grander rival close by makes it weaker.",
                     "Visitors from cities you have met walk in while you are near the Hall. One that passes a Granary or Market and sees a Temple goes home impressed. Greet it with a display its kind likes and it counts double.",
                     "For a festival you need a Temple, 120 food and 500 [money]. Invite up to two cities with the Hall's Towns button. Then at dusk use the lectern in the Temple and choose a Feast or a Song.",
                     "A Feast wants many kinds of food in a chest by the lectern: 4 for one star, 7 for three. In a Song the crowd asks for Call, Dance, Flare or Glow, and you answer with the same.",

@@ -1541,7 +1541,7 @@ Citizens work in crews, with a share of the hands, a leader, a goal and a specia
 - [ ] Pick Builders, then Choose a leader.
   - **Should happen:** Your friends who can build stand in the street, with stars for how good they are. The crew works better with one.
 - [ ] Press More, then Set the goal. Then press Finish builds.
-  - **Should happen:** Goal met: 1 Cheer, and the crew can pick a speciality.
+  - **Should happen:** Goal met, and the crew can pick a speciality.
 - [ ] Hold the Bone Whistle, hold the order wheel's key and pick a crew on the inner ring.
   - **Should happen:** The outer ring has that crew's orders, and only that crew follows them.
 
@@ -1838,4 +1838,4 @@ A rival city raids your town by night.
 - [ ] Hold the Bone Whistle, hold the order wheel's key and pick the guards.
   - **Should happen:** The guards follow the order you give them.
 - [ ] Beat the raiders, or press Next dawn.
-  - **Should happen:** A message says how it ended. A beaten raid cheers your town up.
+  - **Should happen:** A message says how it ended. Citizens thank whoever stood near the Hall.
