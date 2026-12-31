@@ -108,7 +108,7 @@ public final class Aboard {
     /** Whether a closed cabin takes this hit for its rider: anything a mob does with its body or throws, but not what blows up or goes through armour. */
     static boolean shuts(VehicleEntity v, Entity rider, DamageSource by) {
         var at = v.place(rider);
-        return at != null && at.closed() && !v.knockedOut() && !(rider instanceof LivingEntity l && l.isSleeping()) && by.getEntity() instanceof Mob
+        return at != null && at.closed() && !v.knockedOut() && !dev.primordia.neoforge.civ.war.Machines.strikes(v, by.getEntity()) && !(rider instanceof LivingEntity l && l.isSleeping()) && by.getEntity() instanceof Mob
                 && !by.is(DamageTypeTags.IS_EXPLOSION) && !by.is(DamageTypeTags.BYPASSES_ARMOR);
     }
 

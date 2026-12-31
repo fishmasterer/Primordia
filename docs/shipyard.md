@@ -460,6 +460,7 @@ The size is Spore's: a roll of 1,000 to 10,000 of its coins at the first step, t
 4,000 to 20,000, 6,000 to 30,000, and 8,500 to 50,000 at the last, the same for every kind. The step is by the place the ship was met at ("How they fight"). A Corsair pays about 1,400 of them a kill on
 average at first: pocket change beside a star, as in Spore. Nothing reads who fired last, their ship or how many they are. A
 strongbox holds three times the drop, so a ship is always worth more taken whole than destroyed.
+A ship taken by boarding can also be sold, and only its boarders decide about it (`docs/ship-interiors.md`, "What it gives").
 
 What Spore does: a downed ship may drop money, the chance by kind, the size a roll between a least and a most looked up
 by level. What we do: the same. Differences: Spore rounds to steps of 25 credits; the chances are ours; a merchant drops cargo, not money.

@@ -43,6 +43,8 @@ public final class Champion {
     public static Kind could(CreatureEntity c) {
         if (c.level().isClientSide || c.isTame()) return Kind.NONE;
         if (RivalCamps.isChief(c)) return RivalCamps.unwonMember(c) && !RivalCamps.isFree(c) ? Kind.TRIBE : Kind.NONE;
+        var bridge = dev.primordia.neoforge.voyage.PrizeCrew.captain(c);
+        if (bridge.isPresent()) return bridge.get().big() ? Kind.BIG_CAPTAIN : Kind.CAPTAIN;
         return Sieges.captain(c).isPresent() ? Kind.CITY : Kind.NONE;
     }
 
@@ -51,12 +53,17 @@ public final class Champion {
         if (on() || by == null || !chief.isAlive()) return;
         Kind could = could(chief);
         if (could == Kind.NONE || chief.isAlliedTo(by) || RivalCamps.rivalOf(by).isPresent() || !chief.canAttack(by)) return;
-        BlockPos middle = could == Kind.TRIBE ? RivalCamps.campOf(chief) : could == Kind.CITY ? Sieges.captain(chief).orElse(null) : null;
+        BlockPos middle = could == Kind.TRIBE ? RivalCamps.campOf(chief) : could == Kind.CITY ? Sieges.captain(chief).orElse(null)
+                : dev.primordia.neoforge.voyage.PrizeCrew.captain(chief).map(dev.primordia.neoforge.voyage.PrizeCrew.Bridge::middle).orElse(null);
         if (middle == null) return;
         kind = could;
         chief.championShown(true);
         chief.bossUnstick().setLair(middle);
-        chief.bossUnstick().ring().set(middle, could == Kind.TRIBE ? ChampionRules.CAMP_RING : RivalCityLayout.SQUARE);
+        chief.bossUnstick().ring().set(middle, switch (could) {
+            case TRIBE -> ChampionRules.CAMP_RING;
+            case CITY -> RivalCityLayout.SQUARE;
+            default -> dev.primordia.core.voyage.fight.CrewPlan.BRIDGE;
+        });
     }
 
     /** The fight is over: an ordinary chief again. */

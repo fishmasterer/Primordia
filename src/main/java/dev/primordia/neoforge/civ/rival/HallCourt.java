@@ -102,7 +102,7 @@ public final class HallCourt {
     }
 
     /** Where to go to see a place's lord: the door of its great hall, or of the Hall on its square. */
-    static BlockPos door(MinecraftServer server, RivalCity c) {
+    public static BlockPos door(MinecraftServer server, RivalCity c) {
         return place(server, c).map(h -> at(c, h, GreatHall.DOOR)).orElseGet(() -> new BlockPos(c.x() + RivalCityLayout.CHIEF_HALL[0], c.y() + 1, c.z() + RivalCityLayout.CHIEF_HALL[1]));
     }
 

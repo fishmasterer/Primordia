@@ -21,14 +21,19 @@ import java.util.Map;
  * @param engines  Guard Posts with an engine on them. What a rival city has on its walls comes with the wall and isn't counted again
  * @param iron     iron golems, and snow golems after them
  * @param heroes   soldiers that the heroes who guard it count for
+ * @param machines war vehicles at home with a crew aboard: they stand before the wall, so it adds nothing to them ({@link MachineRules#atHome})
  */
-public record CityDefence(int soldiers, int citizens, int towers, int engines, int iron, int snow, int heroes, Wall wall) {
+public record CityDefence(int soldiers, int citizens, int towers, int engines, int iron, int snow, int heroes, Wall wall, int machines) {
     public static CityDefence of(int soldiers, int citizens, int towers, int engines, int iron, int snow, Wall wall) {
-        return new CityDefence(Math.max(0, soldiers), Math.max(0, citizens), Math.max(0, towers), Math.max(0, engines), Math.max(0, iron), Math.max(0, snow), 0, wall);
+        return of(soldiers, citizens, towers, engines, iron, snow, wall, 0);
+    }
+
+    public static CityDefence of(int soldiers, int citizens, int towers, int engines, int iron, int snow, Wall wall, int machines) {
+        return new CityDefence(Math.max(0, soldiers), Math.max(0, citizens), Math.max(0, towers), Math.max(0, engines), Math.max(0, iron), Math.max(0, snow), 0, wall, Math.max(0, machines));
     }
 
     /** The same with heroes who guard it and count for so many soldiers ({@link dev.primordia.core.civ.hero.HeroErrand#KEEP}). */
-    public CityDefence with(int heroes) { return new CityDefence(soldiers, citizens, towers, engines, iron, snow, Math.max(0, heroes), wall); }
+    public CityDefence with(int heroes) { return new CityDefence(soldiers, citizens, towers, engines, iron, snow, Math.max(0, heroes), wall, machines); }
 
     /** Its Defenders. */
     public int sum() {
@@ -38,7 +43,7 @@ public record CityDefence(int soldiers, int citizens, int towers, int engines, i
             case NONE -> 1;
             case PALISADE -> w.palisade;
             case STONE -> w.stone;
-        });
+        } + MachineRules.atHome(machines));
     }
 
     static Weights now() { return CivTuning.now().bars().defenders(); }
@@ -59,20 +64,19 @@ public record CityDefence(int soldiers, int citizens, int towers, int engines, i
      * @param garrison  what a city of each level keeps by itself
      * @param traits    and how many times that by its trait
      * @param leave     the share of those above it who leave at a dawn
-     * @param vehicle   what a war vehicle counts for in an army
      * @param open      Force is open to an army so many times the Defenders, and half open from {@code half}
      * @param mood      Influence is open to so many lit pips of Mood, and half open to {@code halfMood}
      * @param standing  Trade is open from this Standing, and half open from {@code halfStanding}
      */
     public record Weights(double citizen, double tower, double engine, double iron, double snow, int ironMost, int snowMost, double palisade, double stone, List<Integer> garrison, Map<RivalTrait, Double> traits, double leave,
-                          double vehicle, double open, double half, int mood, int halfMood, int standing, int halfStanding) {
+                          double open, double half, int mood, int halfMood, int standing, int halfStanding) {
         public static final Weights USUAL = new Weights(0.05, 4, 8, 4, 1, 3, 3, 1.33, 1.67, List.of(5, 8, 13, 14, 21),
-                Map.of(RivalTrait.MARTIAL, 1.6, RivalTrait.DEVOUT, 0.5, RivalTrait.MERCHANT, 1.0, RivalTrait.BUILDER, 1.7, RivalTrait.HERMIT, 0.8), 0.25, 5, 2, 1.5, 2, 3, 20, 0);
+                Map.of(RivalTrait.MARTIAL, 1.6, RivalTrait.DEVOUT, 0.5, RivalTrait.MERCHANT, 1.0, RivalTrait.BUILDER, 1.7, RivalTrait.HERMIT, 0.8), 0.25, 2, 1.5, 2, 3, 20, 0);
 
         public Weights {
             garrison = List.copyOf(garrison);
             traits = Map.copyOf(traits);
-            if (citizen < 0 || tower < 0 || engine < 0 || iron < 0 || snow < 0 || ironMost < 0 || snowMost < 0 || vehicle < 0) throw new IllegalArgumentException("nothing that defends can count below 0");
+            if (citizen < 0 || tower < 0 || engine < 0 || iron < 0 || snow < 0 || ironMost < 0 || snowMost < 0) throw new IllegalArgumentException("nothing that defends can count below 0");
             if (palisade < 1 || stone < palisade) throw new IllegalArgumentException("a wall helps, and stone no less than a palisade");
             if (garrison.isEmpty() || garrison.stream().anyMatch(n -> n < 1)) throw new IllegalArgumentException("every city keeps somebody");
             if (leave <= 0 || leave > 1) throw new IllegalArgumentException("leave is above 0 and at most 1");
@@ -93,7 +97,7 @@ public record CityDefence(int soldiers, int citizens, int towers, int engines, i
                 if (d.getAsJsonObject("traits").has(key)) traits.put(t, d.getAsJsonObject("traits").get(key).getAsDouble());
             }
             return new Weights(of(d, "citizen", u.citizen), of(d, "tower", u.tower), of(d, "engine", u.engine), of(d, "iron_golem", u.iron), of(d, "snow_golem", u.snow), (int) of(d, "iron_golems_most", u.ironMost), (int) of(d, "snow_golems_most", u.snowMost),
-                    of(d, "palisade", u.palisade), of(d, "stone", u.stone), garrison, traits, of(d, "leave", u.leave), of(d, "vehicle", u.vehicle),
+                    of(d, "palisade", u.palisade), of(d, "stone", u.stone), garrison, traits, of(d, "leave", u.leave),
                     of(d, "force_open", u.open), of(d, "force_half", u.half), (int) of(d, "mood_open", u.mood), (int) of(d, "mood_half", u.halfMood),
                     (int) of(d, "standing_open", u.standing), (int) of(d, "standing_half", u.halfStanding));
         }

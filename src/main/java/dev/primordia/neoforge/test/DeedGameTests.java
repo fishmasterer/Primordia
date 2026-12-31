@@ -678,7 +678,8 @@ public final class DeedGameTests {
 
                 dawn.run();
                 int found = yard.store().countItem(spice);
-                helper.assertTrue(found == dev.primordia.core.voyage.SpiceRules.GATHERED, "Its Builders find as much as a colony's kin by hand: " + found);
+                int kin = dev.primordia.core.voyage.SpiceRules.gathers(dev.primordia.neoforge.voyage.Climates.spice(server, id), dev.primordia.core.voyage.TerraRules.Stage.SHELTERED);
+                helper.assertTrue(found == kin && kin == 3, "Its Builders find as much as a colony's kin by hand: " + found);
                 var o = dev.primordia.core.voyage.Outpost.found(t.town.id(), id, planet.dimension(), 0, 64, 0, 0);
                 Voyage.Data.get(server).putOutpost(o);
                 dawn.run();

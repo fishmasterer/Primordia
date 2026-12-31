@@ -1027,7 +1027,7 @@ public final class Vehicles {
         return out;
     }
 
-    static net.minecraft.nbt.ListTag floats(float... fs) {
+    public static net.minecraft.nbt.ListTag floats(float... fs) {
         net.minecraft.nbt.ListTag l = new net.minecraft.nbt.ListTag();
         for (float f : fs) l.add(net.minecraft.nbt.FloatTag.valueOf(f));
         return l;
