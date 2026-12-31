@@ -38,6 +38,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BoneMealItem;
 import net.minecraft.world.item.BucketItem;
@@ -245,7 +246,8 @@ public final class Stations {
     private static boolean free(ServerLevel deep, HqPlan.Box room, List<LevelChunk> chunks) {
         if (DeepShips.get(deep.getServer()).any(b -> room.holds(b.getX(), b.getY(), b.getZ()))) return false;
         AABB box = new AABB(room.x0(), room.y0(), room.z0(), room.x1() + 1, room.y1() + 1, room.z1() + 1);
-        if (!deep.getEntitiesOfClass(Entity.class, box).isEmpty()) return false;
+        // Something its own laying dropped is nobody's.
+        if (!deep.getEntitiesOfClass(Entity.class, box, e -> !(e instanceof ItemEntity) || laid(deep.getChunkAt(e.blockPosition())) == 0).isEmpty()) return false;
         for (LevelChunk c : chunks) {
             if (Claims.map(deep.getServer()).ownerAt(new ChunkRef(Deep.ID, c.getPos().x, c.getPos().z)).isPresent()) return false;
             if (c.getExistingData(LAID).orElse(0) != 0) continue; // its own blocks, from before a crash lost where it stands

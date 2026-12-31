@@ -566,6 +566,8 @@ public final class PlanetCities {
 
     /** Shows the engines that stand, and has them shoot at what the city is fighting. */
     private static void guns(PlanetLevel level, PlanetPeople p, City c, @Nullable ShipEntity foe) {
+        var capital = Capitals.of(p.planet(), c);
+        if (capital != null && Capitals.plan(level.getServer(), p.planet(), capital) == null) return; // where they stand isn't known yet
         String key = key(p, c);
         List<UUID> up = engines.get().getOrDefault(key, List.of());
         boolean near = nearestPlayer(level, c) <= GUNS_SHOWN && RivalCityWorld.loaded(level, c.x(), c.z(), RivalCityLayout.footprint(c.size()));

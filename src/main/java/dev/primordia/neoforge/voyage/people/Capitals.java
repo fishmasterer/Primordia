@@ -188,9 +188,9 @@ public final class Capitals {
         if (!all) return null;
         // What the planet itself is made of here, by the chunks nobody has touched.
         Set<Block> wild = new HashSet<>();
-        for (LevelChunk ch : chunks) if (!PlanetChanges.changedHere(ch)) for (var section : ch.getSections()) if (!section.hasOnlyAir()) section.getStates().getAll(st -> wild.add(st.getBlock()));
+        if (chunks.stream().anyMatch(PlanetChanges::maybeSomebodys)) for (LevelChunk ch : chunks) if (!PlanetChanges.maybeSomebodys(ch)) for (var section : ch.getSections()) if (!section.hasOnlyAir()) section.getStates().getAll(st -> wild.add(st.getBlock()));
         for (LevelChunk ch : chunks) {
-            if (!PlanetChanges.changedHere(ch) || Stations.laid(ch) != 0) continue; // as the planet made it, or this capital's own, from before a crash lost its place
+            if (!PlanetChanges.maybeSomebodys(ch) || Stations.laid(ch) != 0) continue; // as the planet made it, or this capital's own, from before a crash lost its place
             // A chunk of the city that stands is changed by the city itself: nobody can build on its ground, but beyond that they can.
             int held = CityRules.held(c), x0 = ch.getPos().getMinBlockX(), z0 = ch.getPos().getMinBlockZ();
             if (!c.started() || x0 > c.x() + held || x0 + 15 < c.x() - held || z0 > c.z() + held || z0 + 15 < c.z() - held) return no(p, "changed ground", ch.getPos().getMinBlockX(), ch.getPos().getMinBlockZ());
@@ -242,7 +242,9 @@ public final class Capitals {
             CompletableFuture<CityBuilder.Plan> plan = made.thenApply(whole -> {
                 Drawn d = new Drawn(new HqPlan(whole.form(), new CityBuilder.Plan(whole.blocks().half), whole.spots(), whole.places(), whole.air()), whole.ground());
                 server.execute(() -> into.put(planet, d));
-                return ruin ? CityLook.ruin(whole.blocks(), dress.seed()) : whole.blocks();
+                CityBuilder.Plan lays = ruin ? CityLook.ruin(whole.blocks(), dress.seed()) : whole.blocks();
+                lays.forEach(0, 0, (x, y, z, id) -> {}); // sorts them by row, here and not on the server's thread
+                return lays;
             }).exceptionally(e -> {
                 LOG.error("Primordia: the model of the headquarters of {} could not be made", cap.empire(), e);
                 return null;
@@ -279,6 +281,7 @@ public final class Capitals {
                 PlanetCities.edit(server, planet, cap.city(), x -> x.builtTo(cap.at().getY(), City.DONE));
                 continue;
             }
+            if (c.book().ruin() && c.built()) continue; // its ground is anybody's
             long until = System.nanoTime() + NANOS;
             for (int i = 0; i < MOST && System.nanoTime() < until; i++) if (!lay(level, p, c, cap)) break;
         }
@@ -292,6 +295,8 @@ public final class Capitals {
         Map<LevelChunk, Double> far = new HashMap<>();
         boolean all = true;
         for (int x = b.x0() >> 4; x <= b.x1() >> 4; x++) for (int z = b.z0() >> 4; z <= b.z1() >> 4; z++) {
+            // A ruin's ground is free once all of it is down, so all of it is loaded, however near players see.
+            if (!c.built()) level.getChunkSource().addRegionTicket(LOOK, new ChunkPos(x, z), 1, new ChunkPos(x, z));
             LevelChunk ch = level.getChunkSource().getChunkNow(x, z);
             if (ch != null && Stations.laid(ch) == version) continue;
             all = false;
@@ -309,7 +314,9 @@ public final class Capitals {
         next.sort(Comparator.comparingDouble(far::get));
         for (LevelChunk ch : next) {
             if (!clear(level, cap, plan, ch.getPos())) continue;
-            lay(level, c, cap, d, plan, ch);
+            // As the planet's own doing: a tree felled across the edge doesn't make the next chunk somebody's.
+            PlanetChanges.byItself(level, () -> lay(level, c, cap, d, plan, ch));
+            if (cap.room().moved(cap.at().getX(), 0, cap.at().getZ()).meets(new HqPlan.Box(ch.getPos().getMinBlockX(), 0, ch.getPos().getMinBlockZ(), ch.getPos().getMaxBlockX(), 0, ch.getPos().getMaxBlockZ()))) PlanetChanges.changed(level, ch);
             Stations.laid(ch, version);
             return true;
         }
@@ -334,15 +341,19 @@ public final class Capitals {
         PlanetRecipe planet = level.recipe();
         BlockPos o = cap.at();
         // The land round it is graded once, and never where somebody has been at work.
-        boolean first = Stations.laid(ch) == 0, wild = first && !PlanetChanges.changedHere(ch) && Claims.map(level.getServer()).ownerAt(new ChunkRef(level.dimension().location().toString(), ch.getPos().x, ch.getPos().z)).isEmpty();
+        boolean first = Stations.laid(ch) == 0, wild = first && !PlanetChanges.maybeSomebodys(ch) && Claims.map(level.getServer()).ownerAt(new ChunkRef(level.dimension().location().toString(), ch.getPos().x, ch.getPos().z)).isEmpty();
         BlockState top = state(CampKit.ground(planet, o.getX(), o.getZ()), Blocks.GRASS_BLOCK), under = state(planet.palette().under(), Blocks.DIRT);
-        var ground = new RivalCityWorld.Ground(o.getX(), o.getY(), o.getZ(), (x, z) -> true, top, under);
+        var ground = new RivalCityWorld.Ground(o.getX(), o.getY(), o.getZ(), (x, z) -> {
+            if (x >> 4 == ch.getPos().x && z >> 4 == ch.getPos().z || cap.holds(x, z)) return true;
+            LevelChunk beside = level.getChunkSource().getChunkNow(x >> 4, z >> 4); // a tree that reaches there
+            return beside != null && !PlanetChanges.maybeSomebodys(beside);
+        }, top, under);
         HqPlan.Box g = d.ground();
         int x0 = ch.getPos().getMinBlockX() - o.getX(), z0 = ch.getPos().getMinBlockZ() - o.getZ();
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int x = x0; x < x0 + 16; x++) for (int z = z0; z < z0 + 16; z++) {
             // What stood higher than levelling the ground clears: the common city's towers, or an older model's.
-            if (!first || CityRules.held(c, x + o.getX() + 0.5, z + o.getZ() + 0.5) && c.started())
+            if (!first && cap.holds(x + o.getX(), z + o.getZ()) || first && CityRules.held(c, x + o.getX() + 0.5, z + o.getZ() + 0.5) && c.started())
                 for (int y = 1; y <= cap.room().y1(); y++)
                     if (plan.get(x, y, z) == null && !level.getBlockState(at.set(x + o.getX(), y + o.getY(), z + o.getZ())).isAir())
                         level.setBlock(at.immutable(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
@@ -354,7 +365,6 @@ public final class Capitals {
         RivalCityWorld.stampRows(level, ground, plan, x0 + plan.half, x0 + 16 + plan.half, z0, z0 + 15);
         for (int x = x0; x < x0 + 16; x++) for (int z = z0; z < z0 + 16; z++)
             if (cap.holds(x + o.getX(), z + o.getZ())) dev.primordia.neoforge.voyage.TerraChunks.used(level, at.set(x + o.getX(), o.getY(), z + o.getZ()).immutable());
-        if (cap.room().moved(o.getX(), 0, o.getZ()).meets(new HqPlan.Box(x0 + o.getX(), 0, z0 + o.getZ(), x0 + o.getX() + 15, 0, z0 + o.getZ() + 15))) PlanetChanges.changed(level, ch);
     }
 
     private static BlockState state(String id, Block otherwise) {
