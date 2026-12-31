@@ -568,7 +568,7 @@ public class InteriorGameTests {
                 }).thenSucceed();
     }
 
-    private static ShipLayout collared() {
+    static ShipLayout collared() {
         return ShipLayout.starter(dev.primordia.core.voyage.Hull.DART);
     }
 

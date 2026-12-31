@@ -20,6 +20,10 @@ without touching a build. The blocks are laid a chunk at a time near players, an
 version it has (chunk attachment `station_chunk`). The room a station keeps (`HqPlan.STATION`) is held: nobody builds or
 breaks there. In its boxes of air one breathes and has weight. The strip along the top of the screen shows where it is.
 
+**Berths** (`HqBerths`): a pilot whose collar is within 24 blocks of a free berth is told so once, and the key that docks with
+ships docks there, by `Docking.dockAt`. The hatch then leads onto the Dock and back. At war the Dock is shut to them. Without a
+collar one flies up and walks in by an open berth.
+
 ## A city in the world
 
 `neoforge/voyage/people/Capitals`. The first city of the empire's home world, on its kind's plan. Its record is still that

@@ -161,7 +161,7 @@ public final class HeadquartersGameTests {
                     var s = Stations.of(server, star.address());
                     plan[0] = s.map(x -> Stations.forTestsPlan(server, x)).orElse(null);
                     helper.assertTrue(plan[0] != null, "Waiting for the model");
-                    for (HqPlan.Spot x : plan[0].spots()) if (x.use().stands()) helper.assertTrue(Stations.forTestsLaid(deep.getChunkAt(first.offset((int) Math.floor(x.x()), 0, (int) Math.floor(x.z()))), -1) != 0, "Waiting for it to be laid");
+                    for (HqPlan.Spot x : plan[0].spots()) if (x.use().stands() || x.use() == HqPlan.Use.BERTH) helper.assertTrue(Stations.forTestsLaid(deep.getChunkAt(first.offset((int) Math.floor(x.x()), 0, (int) Math.floor(x.z()))), -1) != 0, "Waiting for it to be laid");
                 })
                 .thenExecute(() -> {
                     String empire = Stations.of(server, star.address()).orElseThrow().empire();
@@ -197,6 +197,33 @@ public final class HeadquartersGameTests {
                     helper.assertTrue(java.util.Arrays.stream(HqPlace.values()).noneMatch(x -> HqVisits.open(p, empire, x)), "At war nothing is open");
                     standing.accept(70, Stance.ALLIED);
                     helper.assertTrue(gets.test(HqPlace.OWN), "To an ally everything is");
+                    // A ship docks at a berth, unless at war, and its hatch leads onto the Dock.
+                    HqPlan.Spot berth = plan[0].all(HqPlan.Use.BERTH).findFirst().orElseThrow();
+                    double way = Math.toRadians(berth.yaw());
+                    Vec3 off = in.apply(berth).add(-Math.sin(way) * 14, 0, Math.cos(way) * 14);
+                    p.teleportTo(off.x, off.y, off.z);
+                    var ship = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, deep, BlockPos.containing(off), InteriorGameTests.collared().withName("Heron"));
+                    try {
+                        helper.assertTrue(p.startRiding(ship, true), "At the helm");
+                        standing.accept(0, Stance.WAR);
+                        dev.primordia.neoforge.voyage.Docking.press(p);
+                        helper.assertTrue(ship.docked() == 0, "Not at war");
+                        standing.accept(0, Stance.NEUTRAL);
+                        dev.primordia.neoforge.voyage.Docking.press(p);
+                        helper.assertTrue(ship.docked() != 0, "Docked at the berth");
+                        dev.primordia.neoforge.voyage.Docking.forTestsArrive(server);
+                        Vec3 collar = ship.collar().orElseThrow()[0];
+                        helper.assertTrue(plan[0].all(HqPlan.Use.BERTH).anyMatch(b -> collar.distanceTo(in.apply(b).add(0, 1.3, 0)) < 1), "Its collar is at the nearest one's doorway: " + collar);
+                        helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.enter(p, ship), "Inside");
+                        dev.primordia.neoforge.voyage.Interiors.forTestsUse(p, dev.primordia.core.voyage.ship.Rooms.Piece.HATCH);
+                        helper.assertTrue(p.level() == deep && plan[0].placeAt(p.getX() - first.getX(), p.getY() - first.getY(), p.getZ() - first.getZ()).orElse(null) == HqPlace.DOCK, "Out on the Dock: " + p.position());
+                        Stations.forTestsTick(server);
+                        helper.assertTrue(Planets.sheltered(p), "Where there is air");
+                    } finally {
+                        p.stopRiding();
+                        dev.primordia.neoforge.voyage.Docking.apart(ship);
+                        ship.discard();
+                    }
                     BlockPos o = helper.absolutePos(BlockPos.ZERO);
                     p.teleportTo(helper.getLevel(), o.getX(), o.getY() + 2, o.getZ(), 0, 0);
                     HqVisits.forTestsShown(p, HqPlan.Use.LEADER);
