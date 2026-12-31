@@ -20,7 +20,8 @@ sun moves at all.
 | Soldiers posted there | `PostRules` | `civ/war/ColonyPosts`, `PostHints` |
 | The colony's page, and what to build | `ColonyAdvice` | `ColonyDesk`, `ColonyBuilds`, `client/ColonySceneScreen`, `client/ColonyBuildScreen` |
 | Vehicles built there | `HaulRules` | `civ/vehicle/ColonyVehicles`, `PostHints` |
-| Its planet, cargo, soldiers, vehicles, colours, sanctuary | | `client/ColonyScreen` |
+| Its planet, cargo, colours, sanctuary | | `client/ColonyScreen` |
+| Its soldiers, its vehicles | | `client/ColonySoldiersScreen`, `client/ColonyVehiclesScreen` |
 
 ## Levels
 
