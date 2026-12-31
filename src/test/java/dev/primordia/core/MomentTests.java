@@ -290,7 +290,7 @@ public final class MomentTests {
         }
         VoyageBeats.Kind k = VoyageBeats.Kind.HOME;
         check("its parts and its card come in turn", k.from(false) == HomeBeats.OVER && HomeBeats.OUTSIDE < k.cardAt(true) && k.cardAt(true) == 9 && k.cardAt(false) == 9
-                && StarBeats.ring(true).over(HomeBeats.OUTSIDE - HomeBeats.STAR) && k.ordinal() == VoyageBeats.Kind.values().length - 1);
+                && StarBeats.ring(true).over(HomeBeats.OUTSIDE - HomeBeats.STAR) && k.ordinal() == VoyageBeats.Kind.RAID.ordinal() - 1);
     }
 
     private static final LightRing.Light[] WAYS = {LightRing.Light.FORCE, LightRing.Light.INFLUENCE, LightRing.Light.TRADE};
