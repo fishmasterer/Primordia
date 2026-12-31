@@ -737,16 +737,45 @@ final class VehicleShots {
     /** Looks at what is shown at a place from {@code far} out and {@code side} beside it, or from nearer, higher or the other side when a hill or a house is in the way. */
     private static void clear(ServerPlayer p, Vec3 at, int outX, int outZ, double far, double side, double up) {
         Vec3 to = at.add(3 * outX, up, 3 * outZ);
-        for (double high : new double[]{4, 7, 11, 16}) for (double near : new double[]{1, 0.8, 0.6, 0.45}) for (int hand = 1; hand >= -1; hand -= 2) {
-            double f = far * near, s = side * hand;
-            Vec3 from = at.add(f * outX + s * outZ, high, f * outZ - s * outX), eye = from.add(0, p.getEyeHeight(), 0);
-            if (!p.serverLevel().noCollision(p, p.getDimensions(p.getPose()).makeBoundingBox(from)) || !sees(p, eye, to) || !sees(p, eye, to.add(4 * outZ, 0, -4 * outX)) || !sees(p, eye, to.add(-4 * outZ, 0, 4 * outX))) continue;
-            CivShotsWorld.view(p, from.x, from.y, from.z, to.x, to.y, to.z);
-            return;
+        // Twice: a gate in a wood has no clear view from anywhere (0.47.0 and 0.48.0: treetops in every picture of one), so the tour fells the wood round it and looks again.
+        for (int go = 0; go < 2; go++) {
+            for (double high : new double[]{4, 7, 11, 16}) for (double near : new double[]{1, 0.8, 0.6, 0.45}) for (int hand = 1; hand >= -1; hand -= 2) {
+                double f = far * near, s = side * hand;
+                Vec3 from = at.add(f * outX + s * outZ, high, f * outZ - s * outX), eye = from.add(0, p.getEyeHeight(), 0);
+                if (!p.serverLevel().noCollision(p, p.getDimensions(p.getPose()).makeBoundingBox(from)) || !sees(p, eye, to) || !sees(p, eye, to.add(4 * outZ, 0, -4 * outX)) || !sees(p, eye, to.add(-4 * outZ, 0, 4 * outX))) continue;
+                CivShotsWorld.view(p, from.x, from.y, from.z, to.x, to.y, to.z);
+                return;
+            }
+            if (go == 0) LOG.info("Shots: felled {} blocks of trees round {} for a view", fell(p.serverLevel(), at, (int) Math.abs(far) + 10), at);
         }
         LOG.warn("Shots: nothing has a clear view of {}", at);
         double y = p.serverLevel().getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(to.x), (int) Math.floor(to.z)) + 14;
         CivShotsWorld.view(p, to.x + 6 * outX, Math.max(y, to.y + 14), to.z + 6 * outZ, to.x, to.y, to.z);
+    }
+
+    /** Takes the trees away round a place, in the tour's own world, and says how many blocks went. A city's own beams stay: a trunk is a log with leaves over it. */
+    private static int fell(net.minecraft.server.level.ServerLevel level, Vec3 at, int round) {
+        int n = 0;
+        BlockPos mid = BlockPos.containing(at);
+        // From the top down, so a trunk is judged while its crown still stands over it.
+        for (int y = 36; y >= -3; y--) for (int x = -round; x <= round; x++) for (int z = -round; z <= round; z++) {
+            BlockPos b = mid.offset(x, y, z);
+            var state = level.getBlockState(b);
+            if (!state.is(net.minecraft.tags.BlockTags.LOGS)) continue;
+            boolean trunk = false;
+            for (int up = 1; up <= 14 && !trunk; up++) trunk = level.getBlockState(b.above(up)).is(net.minecraft.tags.BlockTags.LEAVES);
+            if (!trunk) continue;
+            for (BlockPos c = b; level.getBlockState(c).is(net.minecraft.tags.BlockTags.LOGS); c = c.below()) {
+                level.setBlock(c, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                n++;
+            }
+        }
+        for (BlockPos b : BlockPos.betweenClosed(mid.offset(-round, -3, -round), mid.offset(round, 36, round))) {
+            if (!level.getBlockState(b).is(net.minecraft.tags.BlockTags.LEAVES)) continue;
+            level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            n++;
+        }
+        return n;
     }
 
     private static boolean sees(ServerPlayer p, Vec3 eye, Vec3 to) {
