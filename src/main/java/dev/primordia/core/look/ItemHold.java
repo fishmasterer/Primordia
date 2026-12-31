@@ -104,19 +104,26 @@ public final class ItemHold {
         };
     }
 
+    /** The way of a handle: as the fist has it, leaning a little ahead; or {@code plain}, for a hand that isn't drawn closed round it. */
+    private static Vec3 round(Grasp.Spot s, Vec3 plain, double lean) {
+        double k = s.haft().length();
+        return k < 1e-3 ? plain : plain.normalize().scale(1 - k).add(s.haft()).add(s.along().scale(lean * k));
+    }
+
+    /** Whether it is held by a handle that a hand closes round. */
+    public static boolean hafted(Kind k) {
+        return k == Kind.TOOL || k == Kind.ROD || k == Kind.STEM || k == Kind.BOW || k == Kind.TRIDENT;
+    }
+
     private static Put hand(Kind k, Grasp.Spot s, double size, double raised) {
         Vec3 ahead = s.along().flatDir(), out = s.out().sub(Vec3.UP.scale(s.out().y()));
         if (ahead.length() < 1e-3) ahead = new Vec3(0, 0, 1);
         out = out.length() < 1e-3 ? s.out() : out.normalize();
         double px = size / 16;
         return switch (k) {
-            case TOOL, ROD, TRIDENT -> { // carried upright; in a blow it stands square to the forearm, whichever way that points
-                double f = s.firm() * s.firm() * (3 - 2 * s.firm());
-                Vec3 up = out.scale(0.3).add(Vec3.UP.scale(0.85)).add(ahead.scale(0.45)).normalize();
-                yield stood(k, s.at(), up.scale(1 - f).add(s.palm().scale(-f)), ahead.scale(1 - f).add(s.along().scale(f)), size);
-            }
-            case STEM -> stood(k, s.at(), out.scale(0.2).add(Vec3.UP).add(ahead.scale(0.2)), ahead, size);
-            case BOW -> stood(k, s.at(), Vec3.UP.add(out.scale(0.35 * (1 - raised))).add(ahead.scale(0.25 * (1 - raised))), ahead, size);
+            case TOOL, ROD, TRIDENT -> stood(k, s.at(), round(s, out.scale(0.3).add(Vec3.UP.scale(0.85)).add(ahead.scale(0.45)), 0.2), s.haft().length() > 0.5 ? s.along() : ahead, size);
+            case STEM -> stood(k, s.at(), round(s, out.scale(0.2).add(Vec3.UP).add(ahead.scale(0.2)), 0), ahead, size);
+            case BOW -> stood(k, s.at(), round(s, Vec3.UP.add(out.scale(0.35 * (1 - raised))).add(ahead.scale(0.25 * (1 - raised))), 0), ahead, size);
             case CROSSBOW -> stood(k, s.at(), out, ahead, size);
             // Between the tips of the fingers, clear of the paw.
             case SMALL -> new Put(s.at().add(s.along().scale(0.8 * s.room())), ahead, Vec3.UP, ahead.cross(Vec3.UP).normalize(), new Vec3(6, 4, 8), size);

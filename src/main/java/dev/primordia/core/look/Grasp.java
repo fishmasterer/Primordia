@@ -2,6 +2,7 @@ package dev.primordia.core.look;
 
 import dev.primordia.core.anim.BodyMesher;
 import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.anim.FightPose;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.Genome;
@@ -31,9 +32,9 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
      * @param palm  out of the palm; down from the jaws; off the flank
      * @param out   across it, to the side it is on; to the right of the jaws; ahead along a flank
      * @param room  how far the fingers or lips go on past {@code at}
-     * @param firm  how far what is in it turns with the forearm, as in a blow, and isn't carried upright: 0 to 1
+     * @param haft  the way a handle in it goes, out past the thumb, if there is one: as long as the hand is closed round it, 0 to 1
      */
-    public record Spot(Vec3 at, Vec3 along, Vec3 palm, Vec3 out, double room, double firm) {}
+    public record Spot(Vec3 at, Vec3 along, Vec3 palm, Vec3 out, double room, Vec3 haft) {}
 
     private static final double PX = CreatureLook.PX;
 
@@ -62,7 +63,7 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
             if (def == null || !def.slot().is(PartSlot.ARM) || right != null) continue;
             List<CreatureLook.Mount> at = mesh.mounts().get(i);
             for (int k = 0; k < p.instances(); k++) {
-                Spot s = hand(spine, rig, p, def, k, motion, attack, known(look, p.partId(), id -> look.art(id) == null ? new double[]{2, 1, 2} : fist(look.art(id).geo())), at == null || k >= at.size() ? null : at.get(k));
+                Spot s = hand(spine, rig, p, def, k, motion, attack, look, known(look, p.partId(), id -> look.art(id) == null ? new double[]{2, 1, 2} : fist(look.art(id).geo())), at == null || k >= at.size() ? null : at.get(k));
                 boolean first = k == 0 != (p.mirror() && p.angleDeg() > 180); // the right one, as in Minecraft
                 if (first) right = s;
                 else left = s;
@@ -70,15 +71,15 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
         }
         double[] m = known(look, "lips", k -> lips(look, mesh));
         CreatureLook.Frame h = mesh.head();
-        Spot jaws = new Spot(h.o().add(h.x().scale(m[0])).add(h.y().scale(m[1])).add(h.z().scale(m[2])), h.z(), h.y().scale(-1), h.x(), m[3], 1);
+        Spot jaws = new Spot(h.o().add(h.x().scale(m[0])).add(h.y().scale(m[1])).add(h.z().scale(m[2])), h.z(), h.y().scale(-1), h.x(), m[3], Vec3.ZERO);
         double seg = 0.6;
         Vec3 fwd = spine.tangentAt(seg).flatDir(), side = new Vec3(-fwd.z(), 0, fwd.x());
         Vec3 across = side.x() > 0 ? side.scale(-1) : side;
         Vec3 from = spine.pointAt(seg);
-        return new Grasp(right, left, jaws, new Spot(from.add(across.scale(known(look, "flank", k -> flank(mesh, from, across, rig.radiusAt(seg)))[0])), Vec3.UP, across, fwd, 0, 0));
+        return new Grasp(right, left, jaws, new Spot(from.add(across.scale(known(look, "flank", k -> flank(mesh, from, across, rig.radiusAt(seg)))[0])), Vec3.UP, across, fwd, 0, Vec3.ZERO));
     }
 
-    private static Spot hand(BodyMesher.Spine spine, CreatureRig rig, PartPlacement p, PartDefinition def, int side, CreatureRig.Motion motion, double attack, double[] fist, CreatureLook.Mount mount) {
+    private static Spot hand(BodyMesher.Spine spine, CreatureRig rig, PartPlacement p, PartDefinition def, int side, CreatureRig.Motion motion, double attack, CreatureLook look, double[] fist, CreatureLook.Mount mount) {
         double seg = Math.max(0, Math.min(1, p.seg())), angle = side == 0 ? p.angleDeg() : 360 - p.angleDeg();
         Vec3 fwd = spine.tangentAt(seg), radial = BodyMesher.radialDir(fwd, angle);
         boolean sculpted = mount != null && mount.hold() == CreatureLook.Hold.SOCKET;
@@ -88,7 +89,17 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
         Vec3 along = j.foreDir(), palm = BodyMesher.rotate(along, j.lateral(), -Math.PI / 2);
         Vec3 out = palm.cross(along).normalize();
         if (out.dot(radial) < 0) out = out.scale(-1);
-        return new Spot(j.wrist().add(along.scale(fist[0] * PX)).add(palm.scale(fist[1] * PX)), along, palm, out, fist[2] * PX, Math.min(1, 2 * Math.sin(Math.PI * Math.max(0, Math.min(1, attack)))));
+        double haft = motion == null ? 0 : motion.life().fight(side == 0 ? FightPose.Ch.HAFT : FightPose.Ch.HAFT_LEFT), at = fist[0], off = fist[1];
+        Vec3 thumb = Vec3.ZERO;
+        if (haft > 0) {
+            PartArt art = look.art(p.partId());
+            Fist round = art == null ? new Fist(at, 0, java.util.Map.of()) : fist(look, art);
+            palm = thumbUp(palm, along, radial, haft);
+            thumb = thumbUp(out.scale(-1), along, radial, haft).scale(haft);
+            at += (round.along() - at) * haft;
+            off += (round.palm() - off) * haft;
+        }
+        return new Spot(j.wrist().add(along.scale(at * PX)).add(palm.scale(off * PX)), along, palm, out, fist[2] * PX, thumb);
     }
 
     /**
@@ -120,6 +131,18 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
         for (GeoModel.Cube c : hand.cubes()) if (c.origin().y() - 0.5 <= wrist - at + 1) front = Math.min(front, c.origin().z());
         return new double[]{at, Math.min(3.5, -front) + 0.4, n == 1 ? 2 : Math.max(1, Math.min(7, wrist - at - end))};
     }
+
+    /** A direction of a hand turned with it about the forearm, from palm down to palm inward, as a hand takes a handle. */
+    static Vec3 thumbUp(Vec3 v, Vec3 along, Vec3 radial, double haft) {
+        return BodyMesher.rotate(v, along, (radial.x() < 0 ? 1 : -1) * Math.toRadians(85) * haft);
+    }
+
+    /** How the hand of this arm closes round a handle. */
+    static Fist fist(CreatureLook look, PartArt art) {
+        return FISTS.computeIfAbsent(look, l -> new java.util.concurrent.ConcurrentHashMap<>()).computeIfAbsent(art.partId(), id -> Fist.of(art));
+    }
+
+    private static final java.util.Map<CreatureLook, java.util.Map<String, Fist>> FISTS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
     /**
      * What is found once for each look, in the first pose it is drawn in: the fist of each arm by its id, the lips and the flank. By the look

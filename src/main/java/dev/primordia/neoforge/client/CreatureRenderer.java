@@ -374,6 +374,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             } else if (tier == MeshLod.Tier.REDUCED && cache != null) {
                 posed = cache.get(entity.tickCount);
             }
+            if (tier != MeshLod.Tier.KEYFRAME && entity instanceof net.minecraft.world.entity.LivingEntity l) motion = HeldItems.closed(motion, l, l instanceof CreatureEntity c && dev.primordia.core.look.KinWear.SCULPTED.contains(toolShown(c)));
             this.tier = tier;
             this.motion = motion;
             this.stepOffset = stepOffset;

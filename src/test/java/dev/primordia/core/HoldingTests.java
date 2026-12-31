@@ -2,6 +2,7 @@ package dev.primordia.core;
 
 import dev.primordia.core.anim.BodyMesher;
 import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.anim.FightPose;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.RigAnimator;
 import dev.primordia.core.anim.Vec3;
@@ -34,6 +35,21 @@ public final class HoldingTests {
         return least;
     }
 
+    /** How many of a hand's fingers go most of the way round a handle in it. */
+    private static int wrapped(String arm) {
+        var geo = RealParts.art().get(arm).orElseThrow().geo();
+        var fist = dev.primordia.core.look.Fist.of(geo);
+        int n = 0;
+        for (var root : geo.bones()) {
+            if (!root.name().matches("grip_[0-8]_0")) continue;
+            double turned = 0;
+            for (var b : geo.bones()) if (b.name().startsWith(root.name().substring(0, 7))) turned += Math.abs(b.rotation().x() + fist.bends().get(b.name()).x());
+            check(turned > 70 && turned < 300, arm + " " + root.name() + " bends round a handle: " + turned);
+            n++;
+        }
+        return n;
+    }
+
     public static void main(String[] args) {
         int hands = 0, jaws = 0;
         for (int k = 0; k < 40; k++) {
@@ -48,6 +64,8 @@ public final class HoldingTests {
                 an.tick(rig.plan(), g.spineLength(), RigAnimator.Move.walking(0, 0.1, 0, true, 0));
                 if (tick % 5 != 0) continue;
                 CreatureRig.Motion m = an.motion(0.5f);
+                double shut = m.life().fight(FightPose.Ch.GRIP);
+                m = m.withLife(m.life().fighting(m.life().fight().with(FightPose.Ch.HAFT, shut).with(FightPose.Ch.HAFT_LEFT, shut), null));
                 CreatureRig.Pose pose = rig.pose(m, CreatureRig.FLAT, look.lift());
                 BodyMesher.Built built = BodyMesher.built(g, PARTS, rig, pose, m, attack, look, FaceInput.NONE);
                 Grasp grasp = Grasp.of(g, PARTS, rig, pose, m, attack, look, built.mesh());
@@ -69,6 +87,9 @@ public final class HoldingTests {
                 }
             }
         }
+        int fingers = 0;
+        for (String id : new String[]{"claw", "claw_2", "claw_3", "grasper", "grasper_2", "grasper_3"}) fingers += wrapped("primordia:arm_" + id);
+        check(fingers == 18, "Every finger goes round the handle it holds, and not past it: " + fingers);
         check(hands > 20 && jaws > 20, "Bodies with hands and without: " + hands + " " + jaws);
         System.out.println("HoldingTests: " + checks + " checks passed");
     }

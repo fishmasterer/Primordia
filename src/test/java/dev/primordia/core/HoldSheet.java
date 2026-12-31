@@ -25,7 +25,7 @@ import java.util.Map;
 /**
  * Bodies with Minecraft's things in their hands and jaws, drawn with no game running: a row for each body, a column for each item.
  * {@code HoldSheet out.png minecraftTextures widthEach yaw item,item world:row:index[:arm]...}; the textures are a folder with Minecraft's own
- * {@code item} and {@code block} pictures. An arm given takes the place of the body's own.
+ * {@code item} and {@code block} pictures. {@code CLOSE=1} looks at the hand. An arm given takes the place of the body's own.
  */
 public final class HoldSheet {
     static final PartLookup PARTS = RealParts.PARTS;
@@ -76,15 +76,26 @@ public final class HoldSheet {
 
     private static Vec3 mul(Vec3 a, Vec3 b) { return new Vec3(a.x() * b.x(), a.y() * b.y(), a.z() * b.z()); }
 
-    /** As the game holds it now. */
-    static Mat now(String item, dev.primordia.core.look.Grasp g, boolean other, double radius, double tipped, double raised) {
-        ItemHold.Kind k = switch (kind(item)) {
+    static ItemHold.Kind what(String item) {
+        return switch (kind(item)) {
             case "handheld" -> ItemHold.Kind.TOOL;
             case "block" -> ItemHold.Kind.BLOCK;
             case "bow" -> ItemHold.Kind.BOW;
             case "shield" -> ItemHold.Kind.SHIELD;
             default -> item.contains("torch") ? ItemHold.Kind.STEM : item.contains("bucket") ? ItemHold.Kind.HANGS : ItemHold.Kind.SMALL;
         };
+    }
+
+    /** The same body with this in its main hand. */
+    static CreatureRig.Motion holding(CreatureRig.Motion m, String item) {
+        if (item.equals("none")) return m;
+        var p = m.life().fight().with(dev.primordia.core.anim.FightPose.Ch.GRIP, 1);
+        return m.withLife(m.life().fighting(ItemHold.hafted(what(item)) ? p.with(dev.primordia.core.anim.FightPose.Ch.HAFT, 1) : p, m.life().kit()));
+    }
+
+    /** As the game holds it now. */
+    static Mat now(String item, dev.primordia.core.look.Grasp g, boolean other, double radius, double tipped, double raised) {
+        ItemHold.Kind k = what(item);
         ItemHold.Put h = ItemHold.held(k, g, other, radius, tipped, raised);
         Vec3 o = h.point(0, 0, 0);
         return new Mat(h.point(1, 0, 0).sub(o), h.point(0, 1, 0).sub(o), h.point(0, 0, 1).sub(o), o);
@@ -176,18 +187,21 @@ public final class HoldSheet {
         for (int row = 0; row < rows; row++) {
             Who w = new Who(a[5 + row]);
             CreatureRig.Pose pose = w.rig.pose(still, CreatureRig.FLAT, w.look.lift());
-            BodyMesher.Built built = BodyMesher.built(w.g, PARTS, w.rig, pose, still, 0, w.look, FaceInput.NONE);
             BodyMesher.Hold hold = BodyMesher.holdPoint(w.g, PARTS, w.rig, pose, still, 0);
             Vec3 at = ToolHold.of(w.g, PARTS, w.rig, w.look, "").now(hold, pose, still).at();
-            double tall = 0;
-            for (OrientedBox b : built.boxes()) for (int k = 0; k < 8; k++) tall = Math.max(tall, b.corner(k).y());
-            dev.primordia.core.look.Grasp grasp = dev.primordia.core.look.Grasp.of(w.g, PARTS, w.rig, pose, still, 0, w.look, built.mesh());
+            boolean before = System.getenv("BEFORE") != null, close = System.getenv("CLOSE") != null;
             for (int i = 0; i < items.length; i++) {
-                LookPreview.Cam c = LookPreview.Cam.orbit(new Vec3(0, tall * 0.5, at.z() * 0.55), yaw, 10, Math.max(tall, 1.1) * 0.68 / Math.tan(Math.toRadians(15)), i * each, row * each, each, each);
+                CreatureRig.Motion m = before ? still : holding(still, items[i]);
+                BodyMesher.Built built = BodyMesher.built(w.g, PARTS, w.rig, pose, m, 0, w.look, FaceInput.NONE);
+                dev.primordia.core.look.Grasp grasp = dev.primordia.core.look.Grasp.of(w.g, PARTS, w.rig, pose, m, 0, w.look, built.mesh());
+                double tall = 0;
+                for (OrientedBox b : built.boxes()) for (int k = 0; k < 8; k++) tall = Math.max(tall, b.corner(k).y());
+                LookPreview.Cam c = close && grasp.right() != null ? LookPreview.Cam.orbit(grasp.right().at(), yaw, 15, 1.7, i * each, row * each, each, each)
+                        : LookPreview.Cam.orbit(new Vec3(0, tall * 0.5, at.z() * 0.55), yaw, 10, Math.max(tall, 1.1) * 0.68 / Math.tan(Math.toRadians(15)), i * each, row * each, each, each);
                 r.clear(0x9CC7F0, 0xD7E8F7, c);
                 r.ground(c);
                 for (OrientedBox b : built.boxes()) r.box(c, b, w.skin, 0x888888, false);
-                if (!items[i].equals("none")) item(r, c, tex, items[i], System.getenv("BEFORE") != null ? before(items[i], at, hold.forward(), hold.inMouth())
+                if (!items[i].equals("none")) item(r, c, tex, items[i], before ? before(items[i], at, hold.forward(), hold.inMouth())
                         : now(items[i], grasp, false, w.g.maxRadius(), 0, 0));
             }
         }

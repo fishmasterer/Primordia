@@ -8,7 +8,11 @@ How any body holds Minecraft's items. All of it is drawing: nothing here changes
   blocks are carried under the paw. A body without arms has its main item in its jaws and the other one at its flank; a shield always goes to the flank.
 - **Which kind** (`client/HeldItems.kind`): from the item's class, or from how its flat picture leans in a player's hand, so other mods' tools work. An item with a
   shape of its own is held as its model asks, upright.
-- **In a blow** a tool turns with the forearm (`Grasp.Spot.firm`); otherwise it is carried upright.
+- **The fist** (`core/look/Fist`): a handle goes across the palm. The hand is turned thumb up (`FightPose.Ch.HAFT`, `HAFT_LEFT`, set by `HeldItems.closed`), and each finger
+  bends at each of its joints until it lies against the handle. It is worked out from the arm's model, so a new arm needs a `hand` bone, fingers `grip_0_0`,
+  `grip_0_1`... with a bone for each joint, and a thumb `grip_9_0` if it has one. An arm may say it itself: a bone `hold` at the middle
+  of the handle, and a clip `hold` that shuts the fingers. A hand without fingers has the handle right through it.
+- A tool turns with the fist, so it follows the forearm in a blow.
 - **Fingers**: `FightPose.Ch.GRIP` and `GRIP_LEFT` shut a hand: `BodyMesher.HELD` is how far.
 - A tribe's sculpted tools are still placed by `ToolHold`, now from the drawn hand.
 
