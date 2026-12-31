@@ -26,8 +26,9 @@ alone, or for a player who turned staged moments off.
 
 ## Sounds
 
-`tools/sounds/cities.py`: one rush of air for every ring, over a low drum (Force), a choir (Influence) or a bell (Trade). Gold has no sound
-of its own, because the town's bell rings with it.
+`tools/sounds/moments.py`: one rush of air for every ring, over a low drum (Force), a choir (Influence) or a bell (Trade). It draws in for half
+a second before the ring sets out (`LightRing.LEADS`). Gold has no sound of its own, because the town's bell rings with it. The file also makes
+the sounds of the founding, the grand acts and a riot, which have no events until those moments use them.
 
 ## Winning a city
 
@@ -55,7 +56,7 @@ the screen until the light is there, for 15 seconds at most.
 
 `CityMoments` listens to `CityEvent.Left`. Only a city that somebody took (`takenBy`, and `bar` for the way) is seen to fall, by everyone within
 96 blocks. One that rebelled or was let go is not. Members of a town that took it see that they won instead. The player keeps the controls: the ring runs through the
-streets, the rival's colour comes up behind it, the town's anthem breaks off, a low bell rings, and the rival's cart stands at the south gate.
+streets, the rival's colour comes up behind it, the town's anthem goes out under the sound of a string that snaps, one low bell is left, and the rival's cart stands at the south gate.
 
 ## Pictures
 
