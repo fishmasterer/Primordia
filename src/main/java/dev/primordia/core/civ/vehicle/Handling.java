@@ -44,8 +44,8 @@ public final class Handling {
 
     /** The share of a boat's way sideways that is left after a tick, so it slides a little through a turn. */
     public static final double DRIFT = 0.75;
-    /** The share of its way a boat keeps each tick with its sails furled and nobody rowing. */
-    public static final double COAST = 0.97;
+    /** The share of its way a boat keeps each tick with its sails furled and nobody rowing, and what a driver who lets go rolls on with on land. */
+    public static final double COAST = 0.97, ROLL_ON = 0.93;
 
     // ---- sails ------------------------------------------------------------------------------------------------
 
@@ -171,6 +171,42 @@ public final class Handling {
                 moves[i] = next[1];
             }
         }
+
+        /** How springy it is on its wheels in height, and how soon it stops bouncing: a little past where it should be and back. */
+        private static final double SPRING = 0.2, DAMP = 0.6;
+        /** The furthest it is from where its wheels stand, in blocks. */
+        private static final double OFF = 1.2;
+
+        /**
+         * On land: it tips as above, but its height is sprung in the world and not over its foot, which goes up a step all at once.
+         *
+         * @param to   how its wheels would have it, its rise over the foot
+         * @param foot how high its foot is now, and {@code from} a tick ago
+         */
+        public void ride(Lie to, double from, double foot) {
+            double high = from + at[2];
+            tick(to);
+            was[2] = high - from;
+            if (Math.abs(foot - from) > 3) { // put somewhere else
+                was[2] = at[2] = to.rise();
+                moves[2] = 0;
+                return;
+            }
+            lifts += (foot + to.rise() - high) * SPRING - lifts * DAMP;
+            at[2] = Math.clamp(high + lifts - foot, -OFF, OFF);
+        }
+
+        /** The most it is put up in one tick beyond its springs, in blocks: a wheel that hits a high step is in it for a tick, which is less to see than a jolt. */
+        private static final double SHOVE = 0.25;
+
+        /** Up by this much more, where a wheel would be in the ground. */
+        public void lift(double by) {
+            if (by <= 0) return;
+            at[2] += Math.min(by, SHOVE);
+            lifts = Math.max(lifts, 0);
+        }
+
+        private double lifts;
 
         public Lie at(double partial) {
             double[] l = new double[3];

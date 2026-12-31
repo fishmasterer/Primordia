@@ -4,6 +4,7 @@ import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.breeding.BreedingRules;
+import dev.primordia.core.breeding.EggBuild;
 import dev.primordia.core.breeding.LandGift;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.neoforge.data.PartDataLoader;
@@ -55,6 +56,14 @@ public class EggBlockEntity extends BlockEntity {
     /** The gifts whose part its keeper had found when they were last online, by bit: they may be away when it hatches. */
     private int found;
 
+    /** The same for its build ({@link EggBuild}), in its second third. */
+    private int buildLooks;
+    private final int[] buildSeen = new int[EggBuild.values().length];
+    private boolean built;
+    @Nullable private EggBuild build;
+    /** Whether the cold slows it at the moment. */
+    private boolean cold;
+
     public EggBlockEntity(BlockPos pos, BlockState state) {
         super(Primordia.EGG_ENTITY.get(), pos, state);
     }
@@ -75,6 +84,11 @@ public class EggBlockEntity extends BlockEntity {
         this.settled = false;
         this.gift = null;
         this.found = 0;
+        this.buildLooks = 0;
+        java.util.Arrays.fill(buildSeen, 0);
+        this.built = false;
+        this.build = null;
+        this.cold = false;
         if (keeper instanceof ServerPlayer p) learn(p);
         setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
@@ -92,6 +106,9 @@ public class EggBlockEntity extends BlockEntity {
     /** Whether its first third is over, and with it what the land can give. */
     public boolean settled() { return settled; }
 
+    /** What warmth made of its build, once its second third is over. */
+    public Optional<EggBuild> build() { return Optional.ofNullable(build); }
+
     private void learn(ServerPlayer p) {
         found = 0;
         for (LandGift g : LandGift.values()) if (LandGifts.found(p, g)) found |= 1 << g.ordinal();
@@ -102,11 +119,22 @@ public class EggBlockEntity extends BlockEntity {
     /** Looks at the land round it. */
     private void look(ServerLevel level) {
         if (keeper != null && level.getServer().getPlayerList().getPlayer(keeper) instanceof ServerPlayer p) learn(p);
-        if (settled) return;
+        LandGift.Spot spot = LandGifts.spot(level, worldPosition);
+        Optional<EggBuild> shapes = EggBuild.of(spot);
+        cold = shapes.orElse(null) == EggBuild.BULKIER;
+        if (settled) {
+            if (built || !EggBuild.during(progress)) return;
+            buildLooks++;
+            shapes.ifPresent(b -> {
+                buildSeen[b.ordinal()]++;
+                if (changes(b)) puff(level, LandGifts.sign(b), 2);
+            });
+            return;
+        }
         looks++;
-        LandGift.of(LandGifts.spot(level, worldPosition)).ifPresent(g -> {
+        LandGift.of(spot).ifPresent(g -> {
             seen[g.ordinal()]++;
-            if (takes(g)) puff(level, g, 2);
+            if (takes(g)) puff(level, LandGifts.sign(g), 2);
         });
     }
 
@@ -119,8 +147,29 @@ public class EggBlockEntity extends BlockEntity {
     private void settle(ServerLevel level, @Nullable LandGift g) {
         settled = true;
         gift = g;
-        if (g != null && takes(g)) puff(level, g, 16);
+        if (g != null && takes(g)) puff(level, LandGifts.sign(g), 16);
         setChanged();
+    }
+
+    /** Its second third is over: its build is what warmth made of it most of that time. */
+    private void settleBuild(ServerLevel level) {
+        built = true;
+        cold = false;
+        // Hurried through it by a command, it has not looked yet.
+        build = (buildLooks == 0 ? EggBuild.of(LandGifts.spot(level, worldPosition)) : EggBuild.most(buildLooks, buildSeen)).orElse(null);
+        if (build != null && changes(build)) puff(level, LandGifts.sign(build), 16);
+        setChanged();
+    }
+
+    /** The body it hatches with before warmth has its say. */
+    private Genome gifted() {
+        return gift != null && takes(gift) ? gift.give(data.genome(), PartDataLoader.INSTANCE).body() : data.genome();
+    }
+
+    private boolean changes(EggBuild b) {
+        if (data == null) return false;
+        Genome body = gifted();
+        return !b.shape(body, PartDataLoader.INSTANCE).equals(body);
     }
 
     /** Lightning struck beside it. */
@@ -132,21 +181,33 @@ public class EggBlockEntity extends BlockEntity {
         return data != null && g.fate(data.genome(), found(g), PartDataLoader.INSTANCE) == LandGift.Fate.TAKES;
     }
 
-    private void puff(ServerLevel level, LandGift g, int n) {
-        level.sendParticles(LandGifts.sign(g), worldPosition.getX() + 0.5, worldPosition.getY() + 0.6, worldPosition.getZ() + 0.5, n, 0.25, 0.2, 0.25, 0.01);
+    private void puff(ServerLevel level, net.minecraft.core.particles.ParticleOptions sign, int n) {
+        level.sendParticles(sign, worldPosition.getX() + 0.5, worldPosition.getY() + 0.6, worldPosition.getZ() + 0.5, n, 0.25, 0.2, 0.25, 0.01);
     }
 
     /** How long it has left, and what the land does for it. */
     public Component state(ServerLevel level) {
         boolean warmNow = isWarm(level, worldPosition) || warm;
-        int minutes = Math.max(1, (int) Math.ceil((BreedingRules.INCUBATION_TICKS - progress) / (1200.0 * BreedingRules.incubationStep(warmNow))));
-        return Notify.text("breeding.land.left", minutes).append(" ").append(landLine(level));
+        LandGift.Spot spot = LandGifts.spot(level, worldPosition);
+        boolean coldNow = !built && EggBuild.of(spot).orElse(null) == EggBuild.BULKIER;
+        int minutes = Math.max(1, (int) Math.ceil(EggBuild.ticksLeft(progress, warmNow, coldNow) / 1200.0));
+        var line = Notify.text("breeding.land.left", minutes).append(" ");
+        if (!settled) return line.append(landLine(spot));
+        if (!built) return line.append(buildLine(spot));
+        line.append(landLine(spot));
+        return build != null && changes(build) ? line.append(" ").append(Notify.text("breeding.build." + build.id + ".took")) : line;
     }
 
-    private Component landLine(ServerLevel level) {
+    private Component buildLine(LandGift.Spot spot) {
+        if (data == null) return Component.empty();
+        if (spot.fire() && spot.isCold()) return Notify.text("breeding.build.fire_and_cold");
+        return EggBuild.of(spot).map(b -> Notify.text("breeding.build." + b.id + (changes(b) ? ".gives" : ".full")))
+                .orElseGet(() -> Notify.text("breeding.build.nothing_yet"));
+    }
+
+    private Component landLine(LandGift.Spot spot) {
         if (data == null) return Component.empty();
         if (settled) return gift == null ? Notify.text("breeding.land.nothing_took") : line(gift, true);
-        LandGift.Spot spot = LandGifts.spot(level, worldPosition);
         if (spot.mixed()) return Notify.text(spot.fire() ? "breeding.land.fire_and_cold" : "breeding.land.water_and_cold");
         return LandGift.of(spot).map(g -> line(g, false)).orElseGet(() -> Notify.text("breeding.land.nothing_yet"));
     }
@@ -179,9 +240,10 @@ public class EggBlockEntity extends BlockEntity {
             if (egg.warm) server.sendParticles(ParticleTypes.SMALL_FLAME, pos.getX() + 0.5, pos.getY() + 0.7, pos.getZ() + 0.5, 1, 0.15, 0.1, 0.15, 0);
             egg.look(server);
         }
-        egg.progress += BreedingRules.incubationStep(egg.warm);
+        if (!egg.cold || !EggBuild.during(egg.progress) || level.getGameTime() % EggBuild.COLD_SLOWS == 0) egg.progress += BreedingRules.incubationStep(egg.warm);
         if (egg.progress % 20 == 0) egg.setChanged();
         if (!egg.settled && LandGift.over(egg.progress)) egg.settle(server);
+        if (egg.settled && !egg.built && EggBuild.over(egg.progress)) egg.settleBuild(server);
 
         int crack = Math.min(2, egg.progress * 3 / BreedingRules.INCUBATION_TICKS);
         if (crack != state.getValue(EggBlock.HATCH)) {
@@ -223,6 +285,10 @@ public class EggBlockEntity extends BlockEntity {
             body = given.body();
             LandGifts.mark(c.getPersistentData(), took, given.was());
         }
+        Genome shaped = build == null ? body : build.shape(body, PartDataLoader.INSTANCE);
+        EggBuild grew = shaped.equals(body) ? null : build;
+        if (grew != null) LandGifts.markBuild(c.getPersistentData(), body.maxRadius());
+        body = shaped;
         c.setGenome(body);
         c.setDwelling(dev.primordia.core.dwell.Dwelling.byId(d.born()));
         c.hatchYoung(BreedingRules.GROWTH_TICKS);
@@ -244,6 +310,7 @@ public class EggBlockEntity extends BlockEntity {
                     Progression.unlockPart(owner, p.partId());
             Notify.event(owner, "pack", Optional.of(body), "breeding.egg_block_entity.hatchling_has_hatched_fragile", d.genome().name());
             if (took != null) Notify.event(owner, "pack", Optional.of(body), "breeding.land." + took.id + ".hatched");
+            if (grew != null) Notify.event(owner, "pack", Optional.of(body), "breeding.build." + grew.id + ".hatched");
             if (CreatureEntity.packSize(owner) > CreatureEntity.packLimit(owner)) {
                 if (Nests.hasRoom(owner)) {
                     Nests.sendHome(owner, c);
@@ -271,6 +338,10 @@ public class EggBlockEntity extends BlockEntity {
         land.putInt("Looks", looks);
         land.putIntArray("Seen", seen);
         land.putInt("Found", found);
+        land.putBoolean("Built", built);
+        if (build != null) land.putString("Build", build.id);
+        land.putInt("BuildLooks", buildLooks);
+        land.putIntArray("BuildSeen", buildSeen);
         tag.put("Land", land);
     }
 
@@ -285,9 +356,17 @@ public class EggBlockEntity extends BlockEntity {
         settled = !tag.contains("Land") || land.getBoolean("Settled"); // an egg set down before there was any of this hatches as it was laid
         gift = LandGift.byId(land.getString("Gift")).orElse(null);
         looks = land.getInt("Looks");
-        int[] saw = land.getIntArray("Seen");
-        for (int i = 0; i < seen.length; i++) seen[i] = i < saw.length ? saw[i] : 0;
+        read(land.getIntArray("Seen"), seen);
         found = land.getInt("Found");
+        // One from before warmth shaped anything keeps its build if it is past its second third.
+        built = !tag.contains("Land") || (land.contains("Built") ? land.getBoolean("Built") : EggBuild.over(progress));
+        build = EggBuild.byId(land.getString("Build")).orElse(null);
+        buildLooks = land.getInt("BuildLooks");
+        read(land.getIntArray("BuildSeen"), buildSeen);
+    }
+
+    private static void read(int[] from, int[] into) {
+        for (int i = 0; i < into.length; i++) into[i] = i < from.length ? from[i] : 0;
     }
 
     /** Clients get the whole egg: they need its colours to tint the shell. */
