@@ -3,6 +3,8 @@ package dev.primordia.neoforge.client;
 import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.core.civ.rival.CityFront;
+import dev.primordia.neoforge.civ.rival.CityFronts;
 import dev.primordia.neoforge.client.moment.CityMoment;
 import com.mojang.logging.LogUtils;
 import dev.primordia.core.civ.CitySize;
@@ -620,6 +622,26 @@ final class VehicleShots {
         }));
     }
 
+    /** What stands before the gate of each kind of rival, by day, and those that are out by night. */
+    private static void fronts(Minecraft mc, Scene s) {
+        for (CityFront.Kind k : CityFront.Kind.values()) {
+            s.step(1, null, () -> server(mc, p -> {
+                free(p);
+                CityFronts.forShots(k);
+                for (var g : CityFronts.before(p, rival(p)).stream().toList()) {
+                    var to = g.gate().getCenter();
+                    CivShotsWorld.view(p, to.x + 21 * g.outX() - 7 * g.outZ(), to.y + 4, to.z + 21 * g.outZ() + 7 * g.outX(), to.x + 3 * g.outX(), to.y + 1.5, to.z + 3 * g.outZ());
+                }
+            }));
+            s.step(110, "front-" + k.name().toLowerCase(java.util.Locale.ROOT), () -> { });
+            if (k != CityFront.Kind.RAIDER && k != CityFront.Kind.HERMIT) continue;
+            s.step(1, null, () -> mc.player.connection.sendCommand("time set 15000"));
+            s.step(60, "front-" + k.name().toLowerCase(java.util.Locale.ROOT) + "-night", () -> { });
+            s.step(1, null, () -> mc.player.connection.sendCommand("time set 3000"));
+        }
+        s.step(1, null, () -> CityFronts.forShots(null));
+    }
+
     /** The first two cities answer to nobody again. */
     private static void free(ServerPlayer p) {
         for (int i = 0; i < 2; i++) CivShotsWorld.city(p, i).ifPresent(c -> RivalCities.leave(p.server, c.id(), Towns.ledBy(p).orElseThrow().id(), 0, "shots"));
@@ -699,6 +721,7 @@ final class VehicleShots {
             Sieges.forTestsForget(p.server, rival(p).id());
             p.server.setDifficulty(Difficulty.PEACEFUL, true);
         }));
+        fronts(mc, s);
         won(mc, s);
         return s;
     }

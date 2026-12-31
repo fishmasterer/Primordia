@@ -7,7 +7,9 @@ import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.rival.CityFronts;
 import dev.primordia.neoforge.civ.rival.CityMoments;
+import dev.primordia.neoforge.civ.rival.RivalMinds;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
@@ -169,5 +171,28 @@ public final class CityMomentGameTests {
             }
             helper.succeed();
         });
+    }
+
+    /** What stands before a rival's gate is told to whoever is near, and is gone once the city is somebody's. */
+    @GameTest(template = "floor", batch = "city_moment_front", timeoutTicks = 200)
+    public static void aRivalsGateShowsWhatItIs(GameTestHelper helper) {
+        Field f = Field.of(helper, 65_800);
+        var front = CityFronts.before(f.p, f.city);
+        helper.assertTrue(front.isPresent(), "A free city has something before its gate");
+        var m = front.get();
+        var kind = dev.primordia.core.civ.rival.CityFront.of(f.city.trait(), RivalMinds.leaning(f.p.server, f.city));
+        helper.assertTrue(m.kind() == kind.ordinal() && m.people().isPresent() == dev.primordia.neoforge.species.SpeciesRegistry.get(f.p.server).find(f.city.species()).isPresent() && !m.dye().isEmpty(), "Its own kind, people and colour: " + m);
+        double in = Math.hypot(m.gate().getX() - f.city.x(), m.gate().getZ() - f.city.z()), out = Math.hypot(m.gate().getX() + m.outX() - f.city.x(), m.gate().getZ() + m.outZ() - f.city.z());
+        helper.assertTrue(out > in, "The way out leads away from the city");
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        dev.primordia.neoforge.network.GatePayload.STREAM_CODEC.encode(buf, m);
+        helper.assertTrue(dev.primordia.neoforge.network.GatePayload.STREAM_CODEC.decode(buf).equals(m) && !buf.isReadable(), "It arrives as it was sent");
+        try {
+            helper.assertTrue(f.wins(f.city, HeldKind.PARTNER), "Won");
+            helper.assertTrue(CityFronts.before(f.p, f.city).isEmpty(), "A city that is somebody's has nothing of a rival's before its gate");
+        } finally {
+            f.over();
+        }
+        helper.succeed();
     }
 }

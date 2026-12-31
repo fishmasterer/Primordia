@@ -1,6 +1,10 @@
 package dev.primordia.core;
 
 import dev.primordia.core.anim.CityPoses;
+import dev.primordia.core.civ.rival.CityFront;
+import dev.primordia.core.civ.rival.RivalAims;
+import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.fx.GateFx;
 import dev.primordia.core.moment.CityBeats;
 import dev.primordia.core.moment.Cut;
 import dev.primordia.core.anim.GrantPoses;
@@ -47,8 +51,41 @@ public final class MomentTests {
         grants();
         ring();
         cities();
+        fronts();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** What stands before each kind of rival's gate. */
+    private static void fronts() {
+        var kinds = new java.util.HashSet<CityFront.Kind>();
+        for (RivalTrait t : RivalTrait.values()) for (var l : RivalAims.Leaning.values()) kinds.add(CityFront.of(t, java.util.Optional.of(l)));
+        check("every kind of front is some rival's", kinds.size() == CityFront.Kind.values().length);
+        check("a Hermit and a Builder are that whatever they lean to", CityFront.of(RivalTrait.HERMIT, java.util.Optional.empty()) == CityFront.Kind.HERMIT
+                && CityFront.of(RivalTrait.BUILDER, java.util.Optional.of(RivalAims.Leaning.HAWK)) == CityFront.Kind.BUILDER && CityFront.of(RivalTrait.MERCHANT, java.util.Optional.of(RivalAims.Leaning.HAWK)) == CityFront.Kind.RAIDER);
+        for (var k : CityFront.Kind.values()) {
+            var day = CityFront.people(k, false, false);
+            check(k + ": few enough people, all near the gate, and the road clear", day.size() <= CityFront.MOST && CityFront.people(k, false, true).size() <= CityFront.MOST / 2
+                    && day.stream().allMatch(s -> s.z() > 0 && s.z() <= CityFront.DEEP) && day.stream().map(CityFront.Stand::nth).distinct().count() == day.size());
+            check(k + ": by night only a Raider has anyone out", CityFront.people(k, true, false).isEmpty() == (k != CityFront.Kind.RAIDER));
+            int[] sides = {0};
+            double[] far = {0, 0};
+            var pen = new dev.primordia.core.fx.FxPen() {
+                @Override
+                protected void side(String block, float[] p, float u0, float v0, float u1, float v1, int argb, boolean bright) {
+                    sides[0]++;
+                    for (int i = 0; i < 4; i++) {
+                        far[0] = Math.max(far[0], p[3 * i]);
+                        far[1] = Math.min(far[1], p[3 * i]);
+                    }
+                }
+            };
+            new GateFx(pen, 0, 0, 0, 1, 0, (x, z) -> 0, 3).front(k, null, "red"); // a gate to the east
+            check(k + ": its things stand outside whichever way the gate looks, and not too many", sides[0] > 100 && sides[0] < 6000 && far[0] <= CityFront.DEEP && far[1] > -1.5);
+            sides[0] = 0;
+            new GateFx(pen, 0, 0, 0, 0, 1, (x, z) -> Double.NaN, 3).front(k, CityFront.Kind.PREACHER, "red");
+            check(k + ": nothing hangs in the air where there is no ground", sides[0] == 0);
+        }
     }
 
     /** The ring of light: it leaves from its middle, gets to the end, and never goes back over what it has passed. */

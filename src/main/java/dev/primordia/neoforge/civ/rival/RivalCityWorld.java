@@ -126,6 +126,7 @@ public final class RivalCityWorld {
         WorldClock.every(WIDE_TICKS, RivalCityWorld::buildWide);
         CityLooks.register();
         CityMoments.register();
+        CityFronts.register();
         CityHands.register();
         Doors.register();
         Colosseums.register();

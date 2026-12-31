@@ -58,6 +58,27 @@ the screen until the light is there, for 15 seconds at most.
 96 blocks. One that rebelled or was let go is not. Members of a town that took it see that they won instead. The player keeps the controls: the ring runs through the
 streets, the rival's colour comes up behind it, the town's anthem goes out under the sound of a string that snaps, one low bell is left, and the rival's cart stands at the south gate.
 
+## What stands before a rival's gate
+
+One look at a free rival city's great gate says what kind of a neighbour it is. `core/civ/rival/CityFront` reads the kind from the city's trait
+and from what it leans to, and `core/fx/GateFx` draws it.
+
+| Kind | Which cities | Before the gate |
+|---|---|---|
+| Raider | lean to war | two fires, spears, two drums, ranks that drill |
+| Preacher | lean to faith | bells, streamers to two poles, a choir in half a ring |
+| Trader | lean to trade | three stalls, crates, a lane of lamps, a keeper who waves |
+| Builder | the trait, whatever it leans to | a crane, a scaffold, half a wall, and one thing of what it leans to |
+| Hermit | the trait | thorns, one lamp, low mist, nobody, and a pair of eyes on the wall. The mist lifts for a town it would open a route to |
+
+- `civ/rival/CityFronts` tells players within 112 blocks every three seconds, and `client/moment/GateScenes` draws it. **Nothing is placed in
+  the world**, so nothing can be stolen or is left behind. One can walk through all of it.
+- It keeps to level, dry ground within 14 blocks of the gate. What has no ground to stand on is left out.
+- At most 12 people are out, and 6 on a phone or with minimal particles. By night only a Raider has anyone out.
+- A city that changes its mind changes what stands there at the next dawn.
+- A city that a town holds, a castle, an underwater city, ruins and a besieged city have nothing.
+
 ## Pictures
 
-The release run (`-Pshots=release`) wins a city in each way, loses it, and wins two at once: `won-*` and `lost-*`.
+The release run (`-Pshots=release`) wins a city in each way, loses it, and wins two at once: `won-*` and `lost-*`. Before that it shows each kind of
+rival's gate: `front-*`.

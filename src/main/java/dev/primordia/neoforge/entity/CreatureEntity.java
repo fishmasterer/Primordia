@@ -3158,6 +3158,14 @@ public class CreatureEntity extends TamableAnimal {
         return (float) net.minecraft.util.Mth.clamp((deathTime - 1 + pt - from) / (to - from), 0, 1);
     }
 
+    /** Client: this body is only drawn, so nobody can point at it. */
+    private boolean scenery;
+
+    public void scenery() { scenery = true; }
+
+    @Override
+    public boolean isPickable() { return !scenery && super.isPickable(); }
+
     /** Client: a staged moment holds this body in a pose. */
     public void staged(dev.primordia.core.anim.FightPose pose) { animator.staged(pose); }
 
