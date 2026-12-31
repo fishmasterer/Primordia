@@ -95,6 +95,7 @@ public final class ClientForms {
         forms.clear();
         curled.clear();
         talking.clear();
+        SKIDDING.clear();
     }
 
     /** Players lying curled up to travel between Nests: entity id to the game time they get up. */
@@ -135,12 +136,22 @@ public final class ClientForms {
                 eating, false, p.getHealth() / Math.max(1, p.getMaxHealth()), false, false, false, move == RigAnimator.Combat.NONE ? HandsClient.cue(p) : move);
     }
 
+    /** The players who skid on water now, by entity id, so that the first touch splashes. */
+    private static final java.util.Set<Integer> SKIDDING = new java.util.HashSet<>();
+
     /** On its wings a body points the way it goes, wherever the game would turn it, and its feet reach for ground that comes near. */
     private static void glide(Player p, RigAnimator a) {
         double dx = p.getX() - p.xo, dy = p.getY() - p.yo, dz = p.getZ() - p.zo;
         float to = Math.hypot(dx, dz) > 0.05 ? (float) Math.toDegrees(Math.atan2(-dx, dz)) : p.getYRot();
         p.yBodyRot = p.yBodyRotO + Mth.clamp(Mth.wrapDegrees(to - p.yBodyRotO) * 0.6f, -12, 12);
-        a.landing(dy < 0 && !p.level().noCollision(p, p.getBoundingBox().expandTowards(dx * 6, Math.min(-2, dy * 7), dz * 6)));
+        boolean skids = WaterSkid.skids(p);
+        if (skids) {
+            if (!SKIDDING.contains(p.getId())) WaterSkid.splash(p, Math.hypot(dx, dz));
+            SKIDDING.add(p.getId());
+            WaterSkid.spray(p);
+        } else SKIDDING.remove(p.getId());
+        // On the water it stands on its feet, held out before it, with its wings spread.
+        a.landing(skids || dy < 0 && !Double.isNaN(WaterSkid.surface(p.level(), p.getX() + dx * 6, p.getY(), p.getY() + Math.min(-2, dy * 7), p.getZ() + dz * 6)) || dy < 0 && !p.level().noCollision(p, p.getBoundingBox().expandTowards(dx * 6, Math.min(-2, dy * 7), dz * 6)));
     }
 
     /** On a ladder or a vine a body faces what it climbs. */
@@ -184,6 +195,7 @@ public final class ClientForms {
                 f.animator.talks(talk(p), t == null ? 0 : level.getGameTime() - t.from);
                 boolean glides = dev.primordia.neoforge.form.Movement.isGliding(p) || cruises(p);
                 if (glides) glide(p, f.animator);
+                else SKIDDING.remove(p.getId());
                 boolean climbs = p.onClimbable() && !p.onGround() && !p.isPassenger() && !p.getAbilities().flying;
                 if (climbs) climb(p);
                 var kit = HandsClient.kit(p, f);

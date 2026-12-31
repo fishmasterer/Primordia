@@ -1,6 +1,6 @@
 # Moving on foot, on ladders and in the water
 
-Gliding has its own page (`gliding.md`). None of this changes how fast or how high a body goes: it is look and feel, on each player's own game.
+Gliding, and skidding on water at the end of one, has its own page (`gliding.md`). None of this changes how fast or how high a body goes: it is look and feel, on each player's own game.
 
 - **Leaning** (`core/anim/Carriage`): a running body leans into turns, dips its nose as it sets off and sits back as it stops. `CreatureRig.lean` is
   turned about the ground by the renderer, and `CreatureRig.pose` puts the feet where they then stay on it. Companions and wild creatures do it too;

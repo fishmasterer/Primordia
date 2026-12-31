@@ -1046,13 +1046,13 @@ tasks.register('flightPreview', JavaExec) {
     args = [project.findProperty('out') ?: "${buildDir}/flight"]
 }
 
-// ./gradlew glidePreview -Pout=/tmp/glide.png [-Pfirst=0] [-Pevery=6]   (a player's glide as a sheet; -Pout=/tmp/glide for a film's pictures, 60 a second)
+// ./gradlew glidePreview -Pout=/tmp/glide.png [-Pfirst=0] [-Pevery=6] [-Pover=water]   (a player's glide as a sheet; -Pout=/tmp/glide for a film's pictures, 60 a second)
 tasks.register('glidePreview', JavaExec) {
     group = 'verification'
     description = "Renders a player's glide to a contact sheet or a film's pictures (software rasteriser, no game needed)."
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.primordia.core.GlidePreview'
-    args = [project.findProperty('out') ?: "${buildDir}/glide.png", project.findProperty('first') ?: '0', project.findProperty('every') ?: '6']
+    args = [project.findProperty('out') ?: "${buildDir}/glide.png", project.findProperty('first') ?: '0', project.findProperty('every') ?: '6', project.findProperty('over') ?: 'land']
 }
 
 // ./gradlew movePreview -Pout=/tmp/move.png   (a run, turns, a stop, backing up and a ladder, before and now; -Pout=/tmp/move for a film's pictures, 40 a second)
