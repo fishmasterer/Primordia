@@ -445,4 +445,70 @@ public final class TribeTacticsGameTests {
     private static long at(Field f, double from, double to) {
         return f.kin.stream().map(Tactics::forTestsPost).filter(p -> p != null && p.x - f.spot(0, 0).x >= from && p.x - f.spot(0, 0).x <= to).count();
     }
+
+    /** Redstone under a drum sends those who stand there charging, and does nothing with nobody there. */
+    @GameTest(template = "floor", batch = "tactics_drum_ambush", timeoutTicks = 300)
+    public static void redstoneUnderADrumIsAnAmbush(GameTestHelper helper) {
+        Field f = field(helper, 26, 3);
+        RivalRaids.reset();
+        BlockPos drum = drum(f, 10);
+        Zombie foe = zombie(f, 20, 0, true);
+        f.level().setBlockAndUpdate(drum.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+        boolean early = f.kin.stream().anyMatch(Tactics::rushes) || f.kin.stream().anyMatch(Tactics::holds);
+        f.level().setBlockAndUpdate(drum.below(), Blocks.STONE.defaultBlockState());
+        signal(f, drum, true);
+        boolean stand = f.kin.stream().allMatch(Tactics::holds);
+        f.level().setBlockAndUpdate(drum.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+        try {
+            helper.assertTrue(!early, "From below it calls nobody");
+            helper.assertTrue(stand, "From the side it calls them");
+            helper.assertTrue(f.kin.stream().allMatch(Tactics::rushes) && f.kin.stream().allMatch(c -> c.getTarget() == foe), "From below it sends them charging");
+        } catch (RuntimeException e) {
+            done(f);
+            throw e;
+        }
+        helper.runAfterDelay(150, () -> {
+            try {
+                helper.assertTrue(f.kin.stream().allMatch(Tactics::holds), "They form up again");
+            } finally {
+                done(f);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A rival beaten twice at a drum comes by another way with a minute's warning, and a frightened one stops at the drum. */
+    @GameTest(template = "floor", batch = "tactics_drum_learnt", timeoutTicks = 1500)
+    public static void aRivalBeatenTwiceAtADrumComesAnotherWay(GameTestHelper helper) {
+        Field f = field(helper, 36, 3);
+        var server = f.level().getServer();
+        RivalTribe r = rival(f, -200, 3);
+        var data = RivalSavedData.get(server);
+        RivalRaids.reset();
+        BlockPos drum = drum(f, -10);
+        try {
+            for (int i = 1; i <= 2; i++) {
+                var raid = RivalRaids.start(server, f.tribe, r, 200);
+                signal(f, drum, true);
+                RivalRaids.endForTests(server, raid, RivalRaids.Outcome.DEFENDED);
+                TribeRoles.setOrder(server, f.tribe, TribeOrder.WORK);
+                dev.primordia.neoforge.tribe.TribeWorkData w = dev.primordia.neoforge.tribe.TribeWorkData.get(server);
+                w.put(w.of(f.tribe).withGear(w.of(f.tribe).gear().stoodDown()));
+                Tactics.reset();
+                dev.primordia.neoforge.tribe.DrumPosts.reset();
+                signal(f, drum, false);
+                f.level().setBlockAndUpdate(drum, dev.primordia.neoforge.tribe.TribeTools.ALARM_DRUM.get().defaultBlockState());
+                helper.assertTrue(data.beatenAtDrum(r.id()) == i, "Beaten at a drum " + i + " times: " + data.beatenAtDrum(r.id()));
+            }
+            helper.assertTrue(RivalSavedData.load(data.save(new net.minecraft.nbt.CompoundTag(), f.level().registryAccess()), f.level().registryAccess()).beatenAtDrum(r.id()) == 2, "And it is saved");
+            RivalRaids.start(server, f.tribe, r, 0);
+            var view = RivalRaids.view(server, f.tribe.id());
+            double off = Math.abs(view.bearing() - 270);
+            helper.assertTrue(view.secondsLeft() >= 59, "A minute's warning: " + view.secondsLeft());
+            helper.assertTrue(off >= 44 && off <= 91, "An eighth to a quarter round from the west: " + view.bearing());
+        } finally {
+            done(f);
+        }
+        helper.succeed();
+    }
 }

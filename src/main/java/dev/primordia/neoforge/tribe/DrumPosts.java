@@ -32,7 +32,7 @@ import java.util.UUID;
 public final class DrumPosts {
     private DrumPosts() {}
 
-    private static final String TOLD = "PrimordiaDrumCrews";
+    private static final String TOLD = "PrimordiaDrumCrews", TOLD_NEXT = "PrimordiaDrumAmbush";
 
     /** A tribe called to one drum: everyone, or {@code many} of them, whose names are in {@code who}. */
     private static final class Call {
@@ -43,7 +43,7 @@ public final class DrumPosts {
         final int many;
         Set<UUID> who = Set.of();
         final long since;
-        long seen;
+        long seen, rushUntil;
         boolean met;
 
         Call(TribeGear.Spot drum, Vec3 at, Vec3 face, boolean raid, boolean hand, int many, long now) {
@@ -120,6 +120,7 @@ public final class DrumPosts {
         long now = server.overworld().getGameTime();
         for (Call c : calls(t.id())) if (c.drum.equals(drum)) {
             c.seen = now;
+            if (c.raid) RivalRaids.drumSounds(server, t, Vec3.atBottomCenterOf(pos));
             return true;
         }
         int many = DrumRules.crew(level.getBlockState(pos).getValue(AlarmDrumBlock.CREW));
@@ -158,6 +159,7 @@ public final class DrumPosts {
             begin(server, t, c);
             stand(level, t, c);
         }
+        if (raid.isPresent()) RivalRaids.drumSounds(server, t, Vec3.atBottomCenterOf(pos));
         level.playSound(null, pos, net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BASEDRUM.value(), net.minecraft.sounds.SoundSource.BLOCKS, 2f, 0.5f);
         for (ServerPlayer p : TribeTools.side(server, t)) {
             if (many == 0) Notify.bar(p, Notify.Tone.NEWS, "tribe.tools.to_drum", t.name(), compass(t, drum));
@@ -173,8 +175,41 @@ public final class DrumPosts {
     }
 
     private static void stand(ServerLevel level, Tribe t, Call c) {
+        if (level.getServer().overworld().getGameTime() < c.rushUntil) return;
         if (c.many > 0) crew(level, t, c);
         else Tactics.muster(level, t, c.at, c.face, crewed(t.id()));
+    }
+
+    /**
+     * Redstone reached a drum from below: whoever stands in line there charges the nearest foe and those with it, by the rules of the
+     * chief's own Charge and with its rest, and forms up again. Nobody stands there, or no foe is near: nothing.
+     */
+    static boolean charge(ServerLevel level, BlockPos pos) {
+        MinecraftServer server = level.getServer();
+        TribeGear.Spot drum = TribeTools.spot(level, pos);
+        for (UUID id : List.copyOf(CALLS.get().keySet())) for (Call c : calls(id)) {
+            Tribe t = c.drum.equals(drum) ? TribeSavedData.get(server).get(id).orElse(null) : null;
+            if (t == null) continue;
+            LivingEntity foe = Tactics.foeNear(level, t, c.at, dev.primordia.core.tribe.TribeTactics.SIGHT);
+            Set<UUID> not = c.many > 0 ? Set.of() : crewed(id);
+            if (foe == null || !Tactics.ambush(level, t, m -> c.many > 0 ? c.who.contains(m) : !not.contains(m), c.at, foe)) return false;
+            c.rushUntil = server.overworld().getGameTime() + dev.primordia.core.tribe.TribeTactics.RUSH_TICKS;
+            level.playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.TRIBE_HORN.get(), net.minecraft.sounds.SoundSource.BLOCKS, 1.2f, 1.3f);
+            for (ServerPlayer p : TribeTools.side(server, t)) Notify.bar(p, Notify.Tone.NEWS, "tribe.tools.drum_charge", compass(t, drum));
+            return true;
+        }
+        return false;
+    }
+
+    /** Whether everyone's line at a drum is out on its charge, so nobody is told to stand in it. */
+    static boolean rushing(MinecraftServer server, UUID tribe) {
+        Call c = main(tribe);
+        return c != null && server.overworld().getGameTime() < c.rushUntil;
+    }
+
+    /** Whether some of the tribe hold a drum in the raid that is on. */
+    static boolean heldInRaid(UUID tribe) {
+        return calls(tribe).stream().anyMatch(c -> c.raid);
     }
 
     /** With no raid on, whether a blow on the drum here has anybody to call them to. */
@@ -191,19 +226,20 @@ public final class DrumPosts {
         TribeTools.drumSignal(server, c.drum, true);
     }
 
-    /** Once a drum has been of use, its chief is told, once ever, that drums can call just a few. */
-    private static void nextLesson(MinecraftServer server, Tribe t) {
+    /** Once a drum has been of use, its chief is told, once ever, that drums can call just a few; once one of those has, about ambushes. */
+    private static void nextLesson(MinecraftServer server, Tribe t, boolean few) {
+        String told = few ? TOLD_NEXT : TOLD;
         ServerPlayer p = server.getPlayerList().getPlayer(t.chief());
         if (p == null) return;
         var data = p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
-        if (data.getBoolean(TOLD)) return;
-        data.putBoolean(TOLD, true);
+        if (data.getBoolean(told)) return;
+        data.putBoolean(told, true);
         p.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, data);
-        Notify.news(p, Notify.Tone.NEWS, "tribe.tools.drum_lesson");
+        Notify.news(p, Notify.Tone.NEWS, few ? "tribe.tools.drum_ambush_lesson" : "tribe.tools.drum_lesson");
     }
 
     private static void end(MinecraftServer server, Tribe t, Call c) {
-        if (c.met) nextLesson(server, t);
+        if (c.met) nextLesson(server, t, c.many > 0);
         List<Call> all = CALLS.get().get(t.id());
         if (all != null && all.remove(c) && all.isEmpty()) CALLS.get().remove(t.id());
         TribeTools.drumSignal(server, c.drum, false);
@@ -221,8 +257,7 @@ public final class DrumPosts {
             Tactics.hold(server, t);
             return;
         }
-        Vec3 toward = RivalRaids.raidOn(t.id()).flatMap(r -> RivalSavedData.get(server).get(r.rival))
-                .map(r -> new Vec3(r.camp().x() - t.totem().x(), 0, r.camp().z() - t.totem().z())).orElse(c.face);
+        Vec3 toward = RivalRaids.from(server, t).orElse(c.face);
         Tactics.home(server, t, toward);
     }
 
@@ -255,7 +290,7 @@ public final class DrumPosts {
         else if (c.many > 0) {
             c.met |= r.get().spawned();
             Tactics.foeWay(level, t, c.at, c.face).ifPresent(f -> c.face = f);
-            crew(level, t, c);
+            stand(level, t, c);
         } else c.met |= r.get().spawned();
     }
 
