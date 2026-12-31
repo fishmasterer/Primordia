@@ -874,11 +874,20 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> RIVAL_ACTS = Versioned.nbt("rival_acts")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::rivalMinds)
+            .step(2, SaveFormats::rivalPlans)
             .build();
 
     /** v2 (rival cities choose whom to go for): {@code Minds}, the side each went for last and its nemesis. Nobody has one until the next dawn. */
     static CompoundTag rivalMinds(CompoundTag in) {
         in.put("Minds", new CompoundTag());
+        return in;
+    }
+
+    /** v3 (moves are chosen days ahead): {@code Plans}, none yet. {@code Old} says that towns which hold a city by now need no introduction to them. */
+    static CompoundTag rivalPlans(CompoundTag in) {
+        CompoundTag plans = new CompoundTag();
+        plans.putBoolean("Old", true);
+        in.put("Plans", plans);
         return in;
     }
 
