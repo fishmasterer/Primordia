@@ -491,6 +491,29 @@ public final class RivalRoads {
         return p != null && c != null && p.vehicle != null && EarlyCarts.come(server, by.serverLevel(), p.crew, c, p.vehicle.position(), by);
     }
 
+    /**
+     * A trade cart, for a tribe that walks with it.
+     *
+     * @param leg     which of its journeys back and forth this is
+     * @param length  blocks of one journey
+     * @param vehicle null while nobody is near enough to see it, or it is in a city
+     * @param at      where it is, or null while it is in a city
+     */
+    record Cart(UUID from, UUID to, long leg, double length, @Nullable VehicleEntity vehicle, List<CreatureEntity> crew, @Nullable RoadParties.Spot at) {}
+
+    /** The trade cart that goes to and fro between a city and another, if one is on the road today. */
+    static Optional<Cart> cart(MinecraftServer server, UUID city) {
+        for (Party p : parties.get().values()) {
+            if (p.kind != Kind.TRADE || p.caravan != null || !p.from.equals(city) && !p.to.equals(city)) continue; // a caravan chooses its own road
+            RivalCity c = RivalCityData.get(server).get(p.from).orElse(null), o = RivalCityData.get(server).get(p.to).orElse(null);
+            if (c == null || o == null) continue;
+            RoadParties.Way way = way(c, o);
+            long gone = WorldClock.now(server) - p.leaves;
+            return Optional.of(new Cart(p.from, p.to, Math.floorDiv(gone, way.ticks() + RoadParties.WAIT), way.length(), p.vehicle, List.copyOf(p.crew), way.shuttle(gone)));
+        }
+        return Optional.empty();
+    }
+
     // ---- for tests --------------------------------------------------------------------------------------------
 
     /** The vehicle of the party this city has out, if a player is near enough to see it. */

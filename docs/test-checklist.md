@@ -258,6 +258,23 @@ Kin fill the holes and cut the bumps of their camp, and the ground under its hut
 - [ ] Place a hut on a slope and press Finish builds.
   - **Should happen:** They fill the gaps under it, then even out the ground round it.
 
+### Tribe contracts
+
+Rival cities hire your tribe before it has a town: walk a cart, clear a lair, hold a waystation or raid.
+
+**Set it up:** Your tribe by its Totem, with more kin and full food, and no town yet.
+
+- [ ] Press Lair and wait by the Totem. Use the messenger who walks up.
+  - **Should happen:** It says what the work is and what it pays.
+- [ ] Take the contract and follow the map.
+  - **Should happen:** A pack waits there. Beat it for food, an axe and Standing with that city's people.
+- [ ] Press Escort, take it, and walk within 32 blocks of the cart.
+  - **Should happen:** Robbers come once. The pay comes when the cart arrives.
+- [ ] Press Waystation, take it, go there and press Night.
+  - **Should happen:** Robbers come twice. Hold it until morning for the pay.
+- [ ] Press Raid and use the messenger.
+  - **Should happen:** It names one of your rival tribes to conquer, and a veteran joins you for it.
+
 ### Soldiers eat in place of pay
 
 Your fighters are your first soldiers, your Houses raise more, and all of them eat from your store.
