@@ -317,7 +317,12 @@ public final class Towns {
     public static List<dev.primordia.core.progress.CreatureGoals.Goal> goals(MinecraftServer server, UUID town) {
         if (TownSavedData.get(server).get(town).filter(t -> Union.offered(server, t)).isPresent())
             return List.of(new dev.primordia.core.progress.CreatureGoals.Goal(Notify.text("civ.union.goal").getString(), 0, 0));
-        return guide(server, town).map(dev.primordia.core.civ.CivGuide::steps).orElse(List.of());
+        List<dev.primordia.core.progress.CreatureGoals.Goal> steps = guide(server, town).map(dev.primordia.core.civ.CivGuide::steps).orElse(List.of());
+        List<dev.primordia.core.progress.CreatureGoals.Goal> end = TownSavedData.get(server).get(town).map(t -> EndingChoice.goals(server, t)).orElse(List.of());
+        if (end.isEmpty()) return steps;
+        List<dev.primordia.core.progress.CreatureGoals.Goal> out = new ArrayList<>(end);
+        out.addAll(steps);
+        return List.copyOf(out.subList(0, Math.min(out.size(), dev.primordia.core.civ.CivGuide.MAX_STEPS)));
     }
 
     /** The rival city this town should work on now, as its guide picks it ({@link dev.primordia.core.civ.CivGuide#target}). */
@@ -456,6 +461,7 @@ public final class Towns {
         CivLessons.founded(p); // what came along, on one card; each new thing is shown where it is, in its turn
         dev.primordia.neoforge.tribe.TribeRivalry.carryOver(p.server, town);
         dev.primordia.neoforge.tribe.TribeRoles.letChoose(p, town.id()); // the counts of a small tribe don't fit a town
+        dev.primordia.neoforge.civ.rival.TribeContracts.founded(p, town);
         TeamTowns.joined(p.server, p.getUUID()); // teammates' towns are allied from the start
         Residents.founded(p.server, p.getUUID());
         dev.primordia.neoforge.data.Journals.note(p, dev.primordia.core.journal.Chronicle.Kind.FOUNDED, town.name(), "town");

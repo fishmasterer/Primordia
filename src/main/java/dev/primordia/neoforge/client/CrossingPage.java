@@ -2,12 +2,15 @@ package dev.primordia.neoforge.client;
 
 import dev.primordia.core.galaxy.MapCamera;
 import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.StarPlanets;
 import dev.primordia.core.voyage.CrossingRules;
+import dev.primordia.core.voyage.Kindling;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.client.GalaxyMapScreen.Dot;
 import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.FinePress;
 import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.voyage.GloamPeace;
 import dev.primordia.neoforge.voyage.VoyagePayloads;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -42,9 +45,13 @@ final class CrossingPage {
     /** What would raise a line: a sentence, and a button if there is somewhere to go or somebody to ask. */
     private record Raise(String advice, String label, @Nullable Runnable run) {}
 
+    /** One of the Gloam's worlds once the town holds the Kindling: woken, or asleep and near. Without a star it is one the map doesn't show yet. */
+    private record Wake(String name, @Nullable Dot star, String planet, boolean woken) {}
+
     private final GalaxyMapScreen map;
     private final AtlasMarks<Dot> marks = new AtlasMarks<>();
     private List<Line> lines = List.of();
+    private List<Wake> wakes = List.of();
     private List<String> lent = List.of();
     private List<ShipLayout> beside = List.of();
     private int picked;
@@ -64,7 +71,6 @@ final class CrossingPage {
             if (l.getString("Id").equals(id.id)) all.add(new Line(id, l.getBoolean("Strong"), l.getString("Says"), args(l.getList("Args", Tag.TAG_STRING))));
         }
         lines = all;
-        picked = Math.min(picked, Math.max(0, all.size() - 1));
         ListTag allies = map.crossing.getList("Allies", Tag.TAG_COMPOUND);
         lent = allies.stream().map(t -> ((CompoundTag) t).getString("Id")).toList();
         beside = allies.stream().flatMap(t -> ShipLayout.decode(((CompoundTag) t).getString("Design")).stream()).limit(2).toList();
@@ -73,7 +79,62 @@ final class CrossingPage {
     /** It opens on the first weak line, the one that most needs the player. */
     void open() {
         picked = 0;
-        for (int i = lines.size() - 1; i >= 0; i--) if (!lines.get(i).strong()) picked = i;
+        if (waking()) {
+            wakes = wakes();
+            for (int i = wakes.size() - 1; i >= 0; i--) if (!wakes.get(i).woken()) picked = i;
+        } else for (int i = lines.size() - 1; i >= 0; i--) if (!lines.get(i).strong()) picked = i;
+    }
+
+    // ---- the Gloam's worlds, once the Kiln is lit --------------------------------------------------------------
+
+    /** Whether the board lists the Gloam's worlds to wake instead of what the trip hangs on. */
+    private boolean waking() {
+        return map.crossing.contains("Woken");
+    }
+
+    private ListTag woken() {
+        return map.crossing.getList("Woken", Tag.TAG_COMPOUND);
+    }
+
+    /** As many worlds as the stage asks for: those woken first, then the nearest to the ship at the Gloam's stars on this map. */
+    private List<Wake> wakes() {
+        List<Wake> out = new ArrayList<>();
+        List<String> done = new ArrayList<>();
+        for (Tag t : woken()) {
+            CompoundTag c = (CompoundTag) t;
+            done.add(c.getString("Planet"));
+            if (out.size() < Kindling.WAKE) out.add(new Wake(c.getString("Name"), c.contains("Star") ? map.stars.get(c.getInt("Star")) : null, c.getString("Planet"), true));
+        }
+        Dot here = map.stars.get(map.at);
+        for (Dot d : map.stars.values().stream().filter(d -> theirs(d) && d.charted()).sorted(Comparator.comparingDouble(here::distance).thenComparingInt(Dot::address)).toList())
+            for (GalaxyMapScreen.World v : map.worlds(d)) {
+                if (out.size() >= Kindling.WAKE) return out;
+                if (v.planet() != null && (v.planet().ring() == 0 || !v.planet().reachable())) continue;
+                String id = v.id().isEmpty() && v.stub() >= 0 ? StarPlanets.id(d.address(), v.stub()).dimension() : v.id();
+                if (!done.contains(id)) out.add(new Wake(v.planet() != null ? v.planet().name() : GalaxyPage.name(d) + " " + v.label(), d, id, false));
+            }
+        while (out.size() < Kindling.WAKE) out.add(new Wake(tr("wake.unknown"), null, "", false));
+        return out;
+    }
+
+    private boolean finished() {
+        return woken().size() >= Kindling.WAKE;
+    }
+
+    private Raise raise(Wake v) {
+        if (v.star() == null) return new Raise(v.woken() || finished() ? "" : tr("wake.do.chart"), "", null);
+        String advice = v.woken() || finished() ? "" : tr(map.crossing.getInt("Left") > 0 ? "wake.do" : "wake.do.empty");
+        return v.woken() ? new Raise(advice, "", null) : new Raise(advice, tr("go", v.name()), () -> map.show(v.star().address(), v.planet(), ""));
+    }
+
+    private int boxCount() {
+        return waking() ? wakes.size() : lines.size();
+    }
+
+    /** What would raise the picked box. */
+    private Raise raise() {
+        if (boxCount() == 0) return new Raise("", "", null);
+        return waking() ? raise(wakes.get(picked)) : raise(lines.get(picked));
     }
 
     /** Ships of allies to draw beside the pilot's own; a narrow window has no room for them. */
@@ -108,9 +169,9 @@ final class CrossingPage {
                 Dot d = map.crossing.contains("Station") ? map.stars.get(map.crossing.getInt("Station")) : null;
                 yield d == null ? new Raise(tr("do.stations.none"), "", null) : new Raise(tr("do.stations", GalaxyPage.name(d)), tr("go", GalaxyPage.name(d)), () -> map.closer(d));
             }
-            case FLEET -> fleet();
+            case FLEET -> l.says().endsWith(".home") ? new Raise("", "", null) : fleet(); // at peace with the Gloam nobody comes, and nobody new allies
             case SHIP -> yard(l.says().endsWith(".crippled") ? "mend" : "ship");
-            case GLOAM -> new Raise(tr("do.gloam"), "", null);
+            case GLOAM -> new Raise(tr("do.gloam"), tr("hail_gloam"), () -> PacketDistributor.sendToServer(new VoyagePayloads.EnvoyAct(GloamPeace.PLACE, "open", "")));
         };
     }
 
@@ -147,7 +208,9 @@ final class CrossingPage {
     void init() {
         w = Fine.from(map.width);
         h = Fine.from(map.height);
-        Raise r = lines.isEmpty() ? new Raise("", "", null) : raise(lines.get(picked));
+        if (waking()) wakes = wakes();
+        picked = Math.max(0, Math.min(picked, boxCount() - 1));
+        Raise r = raise();
         double x = w - EDGE, y = h - (narrow() ? 30 : 38);
         if (r.run() != null) {
             FinePress b = FinePress.gold(r.label(), r.run());
@@ -156,7 +219,7 @@ final class CrossingPage {
             map.place(b).at(x, y);
             x -= 10;
         }
-        if (fitted()) { // never hidden once the drive is right, however weak the lines are
+        if (fitted() && !waking()) { // never hidden once the drive is right, however weak the lines are
             String no = map.hopRefusal(), label = tr(narrow() ? "set_out.short" : "set_out");
             FinePress b = r.run() == null ? FinePress.gold(label, map::go) : narrow() ? FinePress.word(label, map::go).colour(WHITE) : FinePress.plaque(label, map::go);
             b.active = no == null && !map.busy() && !map.readOnly();
@@ -179,13 +242,14 @@ final class CrossingPage {
     }
 
     private double wide() {
-        return (w - 2 * EDGE - 15) / 4;
+        int n = waking() ? Kindling.WAKE : CrossingRules.Id.values().length;
+        return (w - 2 * EDGE - 5 * (n - 1)) / n;
     }
 
     /** The line whose box is at a place in fine pixels, or -1. */
     private int box(double x, double y) {
         if (y < boxes() || y >= boxes() + high()) return -1;
-        for (int i = 0; i < lines.size(); i++) if (x >= left(i) && x < left(i) + wide()) return i;
+        for (int i = 0; i < boxCount(); i++) if (x >= left(i) && x < left(i) + wide()) return i;
         return -1;
     }
 
@@ -217,13 +281,18 @@ final class CrossingPage {
             g.fillGradient(0, 0, (int) Math.ceil(w), 54, 0x8A0A0708, 0x000A0708);
             f.shade(0, h - 108, w, 108, 0xD20A0708, true);
             marks.start(w, h - 50, narrow(), 2, dev.primordia.core.civ.rival.AtlasRace.Tally.NONE);
-            way(f);
+            if (!waking()) way(f);
             tags(font, hot);
             marks.drawTags(f, hot, stationPicked());
-            head(f, font);
+            if (waking()) wakingHead(f, font);
+            else head(f, font);
             int over = box(Fine.from(mouseX), Fine.from(mouseY));
-            for (int i = 0; i < lines.size(); i++) line(f, font, i, i == over);
-            if (!lines.isEmpty()) foot(f, font, lines.get(picked));
+            for (int i = 0; i < boxCount(); i++) {
+                if (waking()) wake(f, font, i, i == over);
+                else line(f, font, i, i == over);
+            }
+            if (waking()) wakingFoot(f, font);
+            else if (!lines.isEmpty()) foot(f, font, lines.get(picked));
         }
     }
 
@@ -243,6 +312,32 @@ final class CrossingPage {
                 y += 11;
             }
         }
+    }
+
+    private void wakingHead(Fine f, Font font) {
+        f.say(Tidepool.title(Tidepool.fitTitle(font, tr("wake.title"), (int) (w * 0.5))), EDGE, 9, WHITE, 0);
+        f.say(Component.literal(Tidepool.fit(font, finished() ? tr("wake.all") : tr("wake.count", woken().size(), Kindling.WAKE), (int) (w * 0.5))), EDGE, 24, finished() ? GOOD : GOLD, 0);
+        f.say(Component.literal(tr(narrow() ? "wake.left.short" : "wake.left", map.crossing.getInt("Left"))), w - EDGE, 9, WHITE, 1);
+    }
+
+    private void wake(Fine f, Font font, int i, boolean over) {
+        Wake v = wakes.get(i);
+        double x = left(i), y = boxes();
+        boolean on = i == picked;
+        f.box(x, y, wide(), high(), on || over ? GOLD : RIM);
+        f.box(x + 1, y + 1, wide() - 2, high() - 2, 0xFF000000 | BOX);
+        f.say(Component.literal(Tidepool.fit(font, v.name(), (int) wide() - 10)), x + 5, y + (narrow() ? 4 : 5), on ? GOLD : WHITE, 0);
+        String under = v.woken() ? tr("wake.woken") : v.star() == null ? "" : tr("wake.asleep");
+        f.say(Component.literal(Tidepool.fit(font, under, (int) wide() - 10)), x + 5, y + (narrow() ? 15 : 18), v.woken() ? GOOD : SOFT, 0);
+    }
+
+    private void wakingFoot(Fine f, Font font) {
+        Wake v = wakes.get(picked);
+        double y = h - (narrow() ? 43 : 47);
+        String at = v.star() == null || narrow() ? "" : "  " + tr("wake.at", GalaxyPage.name(v.star()));
+        f.say(Component.literal(Tidepool.fit(font, v.name() + at, (int) room)), EDGE, y, WHITE, 0);
+        f.say(Component.literal(Tidepool.fit(font, v.name(), (int) room)), EDGE, y, GOLD, 0);
+        for (String s : split(font, raise(v).advice(), room).stream().limit(3).toList()) f.say(Component.literal(s), EDGE, y += 11, SOFT, 0);
     }
 
     private static List<String> split(Font font, String text, double room) {
@@ -323,22 +418,33 @@ final class CrossingPage {
         }
     }
 
-    /** The star the picked line is about, if it is about one. */
+    /** The star the picked box is about, if it is about one. */
     @Nullable
     private Dot stationPicked() {
+        if (waking()) return wakes.isEmpty() ? null : wakes.get(picked).star();
         return !lines.isEmpty() && lines.get(picked).id() == CrossingRules.Id.STATIONS && !lines.get(picked).strong() && map.crossing.contains("Station") ? map.stars.get(map.crossing.getInt("Station")) : null;
     }
 
+    private static boolean depot(int[] depots, Dot d) {
+        return java.util.Arrays.stream(depots).anyMatch(a -> a == d.address());
+    }
+
+    /** The ship's star and those of the worlds listed. */
+    private List<Dot> wakeStars() {
+        return java.util.stream.Stream.concat(java.util.stream.Stream.of(map.stars.get(map.at)), wakes.stream().map(Wake::star).filter(java.util.Objects::nonNull)).distinct().toList();
+    }
+
     private void tags(Font font, @Nullable Dot hot) {
-        List<Dot> all = stops();
+        List<Dot> all = waking() ? wakeStars() : stops();
         Dot station = stationPicked();
+        int[] depots = map.crossing.getIntArray("Depots");
         int warps = map.crossing.getInt("Warps");
         for (Dot d : all) {
             double[] p = at(d);
             if (p == null) continue;
             boolean kiln = d.role().equals(Star.Role.CENTRE.id), here = d.address() == map.at, yours = map.yours(d);
-            if (!kiln && !here && !yours && d != station && d != hot) continue;
-            String under = kiln && !here ? warps == 0 ? "" : tr(narrow() ? "jumps" : "jumps_away", warps) : here ? Tidepool.tr("voyage.map.here") : yours ? tr("refuel") : d == station ? tr("no_colony") : "";
+            if (!kiln && !here && !yours && !waking() && !depot(depots, d) && d != station && d != hot) continue;
+            String under = kiln && !here ? warps == 0 ? "" : tr(narrow() ? "jumps" : "jumps_away", warps) : here ? Tidepool.tr("voyage.map.here") : waking() ? "" : depot(depots, d) ? tr("depot") : yours ? tr("refuel") : d == station ? tr("no_colony") : "";
             marks.tag(font, p[0], p[1] - (kiln ? 11 : here ? 15 : 6), GalaxyPage.name(d), kiln ? WHITE : GOLD, under, SOFT, null, d, true);
         }
         if (hot != null && !all.contains(hot)) {

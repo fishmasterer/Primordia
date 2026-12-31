@@ -19,6 +19,7 @@ public final class DealTests {
         bar();
         ways();
         stars();
+        twoTowns();
         peace();
         pacts();
         tribute();
@@ -131,6 +132,20 @@ public final class DealTests {
             guess &= Deals.STAR_OFFERS[0] < 0.8 * Deals.starPrice(w, 1) && Deals.STAR_OFFERS[4] >= Deals.starPrice(w, 1);
         }
         check("the lowest offer is always an insult and the top one always covers the price", guess);
+    }
+
+    static void twoTowns() {
+        java.util.UUID a = new java.util.UUID(0, 1), b = new java.util.UUID(0, 2);
+        java.util.function.Function<java.util.List<dev.primordia.core.galaxy.StarClaim>, java.util.UUID> who = l -> dev.primordia.core.galaxy.StarClaim.holder(l).orElse(null);
+        check("a star with no colony is nobody's", who.apply(java.util.List.of()) == null);
+        check("the highest level first, whatever else", who.apply(java.util.List.of(claim(a, 1, 9, 0), claim(a, 1, 9, 0), claim(b, 2, 0, 50))).equals(b));
+        check("then most buildings, all its colonies' together", who.apply(java.util.List.of(claim(a, 2, 5, 0), claim(b, 2, 3, 50), claim(b, 0, 3, 60))).equals(b));
+        check("then who founded first", who.apply(java.util.List.of(claim(a, 2, 5, 9), claim(b, 2, 5, 8))).equals(b));
+        check("the same day still goes to one, whichever comes first in the list", who.apply(java.util.List.of(claim(a, 2, 5, 8), claim(b, 2, 5, 8))).equals(who.apply(java.util.List.of(claim(b, 2, 5, 8), claim(a, 2, 5, 8)))));
+    }
+
+    private static dev.primordia.core.galaxy.StarClaim claim(java.util.UUID town, int level, int buildings, long founded) {
+        return new dev.primordia.core.galaxy.StarClaim(town, level, buildings, founded);
     }
 
     static void peace() {

@@ -109,6 +109,10 @@ public final class VoyageMoment implements Moment {
             Greeting.told(m);
             return;
         }
+        if (m.what() == VoyageBeats.Kind.CROSSING) {
+            CrossingScene.told(m);
+            return;
+        }
         if (m.what() == VoyageBeats.Kind.KILN && !m.fact()) {
             KilnFlare.told();
             return;
@@ -223,11 +227,11 @@ public final class VoyageMoment implements Moment {
     /** Development only: every star's scene as the first of its kind. */
     public static boolean forShotsWhole;
 
-    /** Whether nothing else has this player's eyes: a ship that flies isn't at rest. */
+    /** Whether nothing else has this player's eyes, and they are at rest ({@link VoyageBeats#rests}). */
     private static boolean free(Minecraft mc) {
         LocalPlayer me = mc.player;
         Entity in = me.getRootVehicle();
-        return me.isAlive() && !me.isSpectator() && me.tickCount - lastHurt >= CALM && (me.onGround() || me.isInWater() || in != me && in.getDeltaMovement().lengthSqr() < 0.0025)
+        return me.isAlive() && !me.isSpectator() && me.tickCount - lastHurt >= CALM && VoyageBeats.rests(me.onGround() || me.isInWater(), in != me || me.getAbilities().flying, in.getDeltaMovement().lengthSqr())
                 && !MomentPlayer.holding() && (mc.screen == null || waiting.what() == VoyageBeats.Kind.STAR && mc.screen instanceof HailScreen && waited >= 50); // long enough to read what they said
     }
 

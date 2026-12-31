@@ -1,0 +1,40 @@
+{
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "cloth": "primordia:block/capital/banner_end",
+  "particle": "primordia:block/capital/banner"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    7
+   ],
+   "to": [
+    16,
+    16,
+    9
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cloth",
+     "tintindex": 0
+    },
+    "south": {
+     "texture": "#cloth",
+     "tintindex": 0
+    },
+    "east": {
+     "texture": "#cloth",
+     "tintindex": 0
+    },
+    "west": {
+     "texture": "#cloth",
+     "tintindex": 0
+    }
+   }
+  }
+ ]
+}

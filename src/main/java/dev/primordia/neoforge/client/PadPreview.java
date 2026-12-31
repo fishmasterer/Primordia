@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.primordia.core.civ.vehicle.VehiclePad;
 import dev.primordia.neoforge.Primordia;
-import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.vehicle.Pads;
 import dev.primordia.neoforge.civ.vehicle.Vehicles;
 import net.minecraft.client.Minecraft;
@@ -95,7 +94,7 @@ public final class PadPreview {
         // Where a vehicle stands, with a line the way it faces.
         LevelRenderer.renderLineBox(pose, lines, new AABB(m.x() - 1, floor, m.z() - 1, m.x() + 2, floor + 0.02, m.z() + 2).expandTowards(pad.dx(), 0, pad.dz()).expandTowards(-pad.dx(), 0, -pad.dz()), r, g, b, 0.6f);
         for (BlockPos p : lies.inTheWay()) {
-            boolean land = RivalCityWorld.natural(mc.level.getBlockState(p));
+            boolean land = Pads.land(mc.level.getBlockState(p));
             LevelRenderer.renderLineBox(pose, lines, new AABB(p).inflate(0.01), 1f, land ? 0.7f : 0.25f, 0.2f, 0.9f);
         }
         for (BlockPos p : lies.holes()) LevelRenderer.renderLineBox(pose, lines, new AABB(p).deflate(0.05), 1f, 0.7f, 0.2f, 0.5f);

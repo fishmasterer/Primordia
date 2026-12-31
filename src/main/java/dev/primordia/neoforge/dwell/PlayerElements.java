@@ -104,7 +104,7 @@ public final class PlayerElements {
 
     private static void tick(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || p.tickCount % SENSE_EVERY != 0) return;
-        boolean feels = feels(p) && !p.isCreative() && !p.isSpectator() && p.isAlive();
+        boolean feels = feels(p) && !dev.primordia.neoforge.arena.TestFights.in(p) && !p.isCreative() && !p.isSpectator() && p.isAlive();
         if (p.tickCount % 20 == 0) wetSecond(p, feels);
         ElementsPayload now = feels ? new ElementsPayload((float) dry(p), look(p).id()) : CLEAR;
         if (!now.equals(told.get().getOrDefault(p.getUUID(), CLEAR)) || p.tickCount % 200 == 0 && !now.equals(CLEAR)) Net.send(p, now);

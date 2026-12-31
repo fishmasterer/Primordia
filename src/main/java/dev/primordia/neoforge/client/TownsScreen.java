@@ -103,7 +103,7 @@ public class TownsScreen extends WordsScreen {
         int cut = own ? a.id().indexOf(':') : -1;
         String what = cut < 0 ? a.id() : a.id().substring(0, cut), about = own ? cut < 0 ? "" : a.id().substring(cut + 1) : entry().id();
         PacketDistributor.sendToServer(new TownsActionPayload(about, what));
-        if (what.equals("acts")) onClose(); // the answer is in the chat
+        if (what.equals("acts")) onClose(); // they have a screen of their own
     }
 
     @Override

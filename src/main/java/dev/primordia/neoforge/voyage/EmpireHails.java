@@ -74,7 +74,8 @@ public final class EmpireHails {
             if (first == null) Notify.toast(p, "voyage.toast.contact", Notify.text("voyage.empire.contact_first", e.name()));
             Empires.tell(p.server, town, Notify.Tone.NEWS, "voyage.empire.contact", c.player(), e.name());
             post(online(p.server, town), DeedEvent.EMPIRE_MET, empireId);
-            if (!e.core()) FirstMeetings.how(p).ifPresent(won -> {
+            if (!e.core()) FirstMeetings.how(p).ifPresent(heard -> {
+                String won = EndingGifts.met(p, town) ? EmpireDeeds.UNION_ENDED : heard; // the first one ever makes more of a union
                 Standing.feel(p.server, town, empireId, won, 1, null);
                 VoyageMoments.greets(p, town, empireId, e, won);
             });
@@ -155,7 +156,7 @@ public final class EmpireHails {
                 "embassy", EmpireRules.embassyRefusal(e, r.stance(), d.embassies.contains(key), Embassies.open(p), money).orElse(""),
                 "demand", EmpireRules.demandRefusal(e, r.stance(), asked == null ? -1 : WorldClock.day(server) - asked).orElse(""),
                 "star", starRefusal(server, town, empireId, e, r, sale, money),
-                "ship", r.stance() != Stance.ALLIED ? "no_ally" : StarInfluence.snubbed(server, town, empireId) ? "snubbed" : d.shipLost.getOrDefault(p.getUUID() + "|" + empireId, -1L) == WorldClock.day(server) ? "ship_tomorrow" : "",
+                "ship", r.stance() != Stance.ALLIED ? "no_ally" : GloamPeace.grounded(server, town) ? "gloam_peace" : StarInfluence.snubbed(server, town, empireId) ? "snubbed" : d.shipLost.getOrDefault(p.getUUID() + "|" + empireId, -1L) == WorldClock.day(server) ? "ship_tomorrow" : "",
                 "monolith", EmpireRules.monolithRefusal(e, r.stance(), money).orElse(""));
     }
 
@@ -310,6 +311,7 @@ public final class EmpireHails {
         Talks.second(p);
         EmpireShips.second(p);
         EmpireFleets.second(p);
+        BountyHunts.second(p);
         Star at = Galaxies.orbiting(p).orElse(null);
         var gloam = Empires.core().orElse(null);
         Town town = Voyage.town(p).orElse(null);

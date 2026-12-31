@@ -1,8 +1,12 @@
 package dev.primordia.neoforge.client;
 
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.level.ClipContext;
 import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.act.GrandActs;
+import dev.primordia.neoforge.client.moment.ActMoment;
 import dev.primordia.core.civ.rival.CityFront;
 import dev.primordia.core.civ.rival.RivalShow;
 import dev.primordia.core.civ.rival.RivalShow.What;
@@ -15,6 +19,7 @@ import dev.primordia.core.moment.LightRing;
 import com.mojang.logging.LogUtils;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.act.GrandAct;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
@@ -688,6 +693,59 @@ final class VehicleShots {
         s.step(5, null, () -> VoyageMoment.forShotsWhole = false);
     }
 
+    /** Every grand act that falls on a city, from before its great gate: in the middle of its strike, and its sign (docs/grand-acts.md). */
+    private static void acts(Minecraft mc, Scene s) {
+        s.step(20, null, () -> server(mc, p -> from(p, -14, 5, 72, 0, 9, 0)));
+        for (GrandAct act : List.of(GrandAct.STONEFALL, GrandAct.DARK_SKY, GrandAct.GOLDEN_WEEK, GrandAct.BROKEN_GATES, GrandAct.GOOD_WORD, GrandAct.DEAD_CALM, GrandAct.FAT_PURSE)) {
+            if (act == GrandAct.GOOD_WORD || act == GrandAct.FAT_PURSE) s.step(20, null, () -> server(mc, p -> { // these two are at a gate: from out before it, a little to one side
+                var g = rival(p).ground().gates(rival(p).size()).get(0);
+                int out = act == GrandAct.GOOD_WORD ? 12 : 26;
+                from(p, g.dx() + g.outX() * out + g.outZ() * 5, 5, g.dz() + g.outZ() * out + g.outX() * 5, g.dx() + g.outX() * (out - 20), 3, g.dz() + g.outZ() * (out - 20));
+            }));
+            if (act == GrandAct.DEAD_CALM) s.step(20, null, () -> server(mc, p -> from(p, -14, 5, 72, 0, 9, 0)));
+            s.step(1, null, () -> server(mc, p -> GrandActs.forTestsShow(p.server, rival(p), act)));
+            s.await(() -> ActMoment.playing(act) >= (act == GrandAct.DARK_SKY ? 4.7 : act == GrandAct.BROKEN_GATES ? 1.3 : 2.6), 200);
+            s.step(1, "act-" + act.id, () -> { });
+            s.await(() -> ActMoment.playing(act) < 0, 400);
+        }
+    }
+
+    /** The end of the stage in each way at the Hall, a picture at each beat, and the screen where the three stand side by side. */
+    private static void ended(Minecraft mc, Scene s) {
+        for (String way : List.of("every_city", "last_march", "great_chorus", "grand_bargain", "union")) {
+            s.step(60, null, () -> server(mc, p -> dev.primordia.neoforge.civ.Endings.forShots(p, Towns.ledBy(p).orElseThrow(), way)));
+            int[] n = {0};
+            for (double at : new double[]{2, 5.2, 7.6, 10, 13}) {
+                int i = ++n[0];
+                s.await(() -> dev.primordia.neoforge.client.moment.EndingMoment.playing() >= at, 600);
+                s.step(1, "ending-" + way + "-" + i, () -> { });
+            }
+            s.await(() -> !dev.primordia.neoforge.client.moment.EndingMoment.on(), 600);
+        }
+        s.step(40, null, () -> server(mc, p -> dev.primordia.neoforge.civ.EndingChoice.forShots(p, Towns.ledBy(p).orElseThrow())));
+        s.step(40, "ending-choice", () -> { });
+        s.step(5, null, () -> mc.setScreen(null));
+    }
+
+    /** Looks at what is shown at a place from {@code far} out and {@code side} beside it, or from nearer, higher or the other side when a hill or a house is in the way. */
+    private static void clear(ServerPlayer p, Vec3 at, int outX, int outZ, double far, double side, double up) {
+        Vec3 to = at.add(3 * outX, up, 3 * outZ);
+        for (double high : new double[]{4, 7, 11, 16}) for (double near : new double[]{1, 0.8, 0.6, 0.45}) for (int hand = 1; hand >= -1; hand -= 2) {
+            double f = far * near, s = side * hand;
+            Vec3 from = at.add(f * outX + s * outZ, high, f * outZ - s * outX), eye = from.add(0, p.getEyeHeight(), 0);
+            if (!p.serverLevel().noCollision(p, p.getDimensions(p.getPose()).makeBoundingBox(from)) || !sees(p, eye, to) || !sees(p, eye, to.add(4 * outZ, 0, -4 * outX)) || !sees(p, eye, to.add(-4 * outZ, 0, 4 * outX))) continue;
+            CivShotsWorld.view(p, from.x, from.y, from.z, to.x, to.y, to.z);
+            return;
+        }
+        LOG.warn("Shots: nothing has a clear view of {}", at);
+        double y = p.serverLevel().getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(to.x), (int) Math.floor(to.z)) + 14;
+        CivShotsWorld.view(p, to.x + 6 * outX, Math.max(y, to.y + 14), to.z + 6 * outZ, to.x, to.y, to.z);
+    }
+
+    private static boolean sees(ServerPlayer p, Vec3 eye, Vec3 to) {
+        return p.serverLevel().clip(new ClipContext(eye, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p)).getType() == HitResult.Type.MISS;
+    }
+
     /** What stands before the gate of each kind of rival, by day, and those that are out by night. */
     private static void fronts(Minecraft mc, Scene s) {
         for (CityFront.Kind k : CityFront.Kind.values()) {
@@ -696,7 +754,7 @@ final class VehicleShots {
                 CityFronts.forShots(k);
                 for (var g : CityFronts.before(p, rival(p)).stream().toList()) {
                     var to = g.gate().getCenter();
-                    CivShotsWorld.view(p, to.x + 21 * g.outX() - 7 * g.outZ(), to.y + 4, to.z + 21 * g.outZ() + 7 * g.outX(), to.x + 3 * g.outX(), to.y + 1.5, to.z + 3 * g.outZ());
+                    clear(p, to, g.outX(), g.outZ(), 21, 7, 1.5);
                 }
             }));
             s.step(110, "front-" + k.name().toLowerCase(java.util.Locale.ROOT), () -> { });
@@ -718,7 +776,7 @@ final class VehicleShots {
                 RivalShows.forTestsTold(p.server, id).ifPresent(m -> {
                     var to = m.at().getCenter();
                     double far = w.what == What.EYES ? -24 : 17, side = w.what == What.EYES ? 0 : -6;
-                    CivShotsWorld.view(p, to.x + far * m.outX() + side * m.outZ(), to.y + 4.5, to.z + far * m.outZ() - side * m.outX(), to.x + 3 * m.outX(), to.y + 1, to.z + 3 * m.outZ());
+                    clear(p, to, m.outX(), m.outZ(), far, side, 1);
                 });
             })));
             double was = 0;
@@ -811,6 +869,8 @@ final class VehicleShots {
         }));
         fronts(mc, s);
         won(mc, s);
+        acts(mc, s);
+        ended(mc, s);
         return s;
     }
 }

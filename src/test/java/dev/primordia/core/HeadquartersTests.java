@@ -7,17 +7,27 @@ import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.StarPlanets;
 import dev.primordia.core.galaxy.SystemLayout;
+import dev.primordia.core.voyage.headquarters.FestivalPlan;
+import dev.primordia.core.voyage.headquarters.GrovePlan;
 import dev.primordia.core.voyage.headquarters.CapitalSites;
+import dev.primordia.core.voyage.headquarters.CommissionRules;
+import dev.primordia.core.voyage.headquarters.ExchangeRules;
 import dev.primordia.core.voyage.headquarters.HqKind;
 import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlan;
 import dev.primordia.core.voyage.headquarters.HqPlace;
 import dev.primordia.core.voyage.headquarters.HqSites;
+import dev.primordia.core.voyage.headquarters.OwnRules;
+import dev.primordia.core.voyage.headquarters.KeepPlan;
+import dev.primordia.core.voyage.headquarters.Livery;
+import dev.primordia.core.voyage.headquarters.SanctuaryPlan;
+import dev.primordia.core.voyage.headquarters.HqState;
 import dev.primordia.core.voyage.headquarters.station.FarStation;
 import dev.primordia.core.voyage.headquarters.station.StationMoves;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /** Dependency-free checks for empires' headquarters. Run with {@code ./gradlew headquartersTests}. */
 public final class HeadquartersTests {
@@ -27,9 +37,17 @@ public final class HeadquartersTests {
         kinds();
         models();
         broken();
+        capital("the Keep", KeepPlan::plan, KeepPlan::seatAlone, KeepPlan.SEAT_GROUND);
+        capital("the Sanctuary", SanctuaryPlan::plan, SanctuaryPlan::seatAlone, SanctuaryPlan.SEAT_GROUND);
+        capital("the Grove", GrovePlan::plan, GrovePlan::seatAlone, GrovePlan.SEAT_GROUND);
+        capital("the Festival", FestivalPlan::plan, FestivalPlan::seatAlone, FestivalPlan.SEAT_GROUND);
         far();
+        standing();
         sites();
         turned();
+        doors();
+        commissions();
+        exchange();
         capitals();
         System.out.println("Headquarters tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -66,12 +84,60 @@ public final class HeadquartersTests {
         check("a place that is missing is named", new HqPlan(q.form(), q.blocks(), q.spots(), q.places().stream().filter(r -> r.place() != HqPlace.YARD).toList(), q.air()).problems().contains("needs one box for YARD"));
     }
 
+    interface City {
+        HqPlan plan(HqModels.Dress dress, String other, HqState state, Set<Integer> gunsOut);
+    }
+
+    interface Seat {
+        dev.primordia.core.civ.CityBuilder.Plan plan(HqModels.Dress dress, String other, HqState state);
+    }
+
+    /** A capital is the same place however things stand with it, and cheap to have near; and its Seat can stand alone. */
+    static void capital(String name, City city, Seat seat, HqPlan.Box ground) {
+        HqModels.Dress dress = new HqModels.Dress("red", 7);
+        HqPlan busy = city.plan(dress, "red", HqState.BUSY, Set.of());
+        for (HqState state : HqState.values()) {
+            HqPlan p = city.plan(dress, "light_blue", state, state == HqState.ATTACKED ? Set.of(0, 1, 2, 3) : Set.of());
+            check(name + " keeps its spots and places when " + state, p.spots().equals(busy.spots()) && p.places().equals(busy.places()));
+            // Its gate is shut in an attack, so there one lands, but walks in only once it is over.
+            if (state != HqState.ATTACKED) check("everyone can be reached at " + name + " when " + state + ": " + p.problems(), p.problems().isEmpty());
+        }
+        int[] data = {0};
+        busy.blocks().forEach((x, y, z, b) -> {
+            for (String with : new String[]{"campfire", "barrel", "furnace", "smoker", "_bed[", "skull", "_banner", "chest", "lectern", "hopper"}) if (!b.startsWith("primordia:") && b.contains(with)) data[0]++;
+        });
+        // The room a city has in the world, as the thread that lays it gives it.
+        Set<String> strange = new java.util.TreeSet<>();
+        busy.blocks().forEach((x, y, z, b) -> {
+            if (!b.startsWith("primordia:")) return;
+            String id = b.substring(10).split("\\[")[0];
+            if (!id.startsWith("capital_") && Livery.SETS.values().stream().noneMatch(set -> id.startsWith(set + "_") && Livery.PIECES.contains(id.substring(set.length() + 1)))) strange.add(id);
+        });
+        check(name + " is built of blocks there are: " + strange, strange.isEmpty());
+        int[] over = {0};
+        busy.blocks().forEach((x, y, z, b) -> {
+            if (Math.abs(x) > 88 || y < -16 || y > 96 || z < -88 || z > 148) over[0]++;
+        });
+        check(name + " keeps to the room a city has: " + over[0] + " outside", over[0] == 0);
+        check(name + " has few blocks that hold data: " + data[0], data[0] <= 600);
+        int[] out = {0};
+        seat.plan(dress, "red", HqState.BUSY).forEach((x, y, z, b) -> {
+            if (!ground.holds(x, y, z)) out[0]++;
+        });
+        check("the Seat of " + name + " keeps to its ground by itself: " + out[0] + " outside", out[0] == 0);
+    }
+
     /** What is drawn of the Trader's station from far off, and what moves on it. */
+    /** What is drawn of each station from far off, what moves on it, and what stands on what. */
     static void far() {
-        HqPlan p = HqModels.plan(HqKind.TRADER, new HqModels.Dress("red", 7));
+        for (HqKind k : HqKind.values()) if (k.form == HqKind.Form.STATION) far(k);
+    }
+
+    private static void far(HqKind k) {
+        HqPlan p = HqModels.plan(k, new HqModels.Dress("red", 7));
         var far = FarStation.of(p, 5, 11, b -> b.contains("lamp") ? 0xFFFFFF | FarStation.LIT : b.equals("minecraft:air") ? FarStation.NOTHING : 0x808080);
         int faces = far.values().stream().mapToInt(List::size).sum();
-        check("a phone can draw it: " + faces + " faces", faces > 2000 && faces < 40000);
+        check("a phone can draw " + k + ": " + faces + " faces", faces > 2000 && faces < 40000);
         boolean in = far.entrySet().stream().allMatch(e -> e.getValue().stream().allMatch(f -> {
             double x = (f.at()[0] + f.at()[6]) / 2 + 5, z = (f.at()[2] + f.at()[8]) / 2 + 11;
             return x >= e.getKey().x() * 16 && x <= e.getKey().x() * 16 + 16 && z >= e.getKey().z() * 16 && z <= e.getKey().z() * 16 + 16;
@@ -80,12 +146,48 @@ public final class HeadquartersTests {
         HqPlan.Spot leader = p.all(HqPlan.Use.LEADER).findFirst().orElseThrow();
         check("nothing of its rooms is drawn", far.values().stream().flatMap(List::stream).noneMatch(f ->
                 Math.abs(f.at()[0] - leader.x()) < 4 && Math.abs(f.at()[1] - leader.y() - 2) < 4 && Math.abs(f.at()[2] - leader.z()) < 4));
-        var parts = StationMoves.of(HqKind.TRADER, p);
+        var parts = StationMoves.of(k, p);
         check("four guns turn on it", parts.stream().filter(m -> m.id().startsWith("gun/")).count() == 4);
         // A rail knows its neighbours: laid a block at a time, only half of them would.
         boolean[] bare = {false};
         p.blocks().forEach((x, y, z, b) -> bare[0] |= b.equals("primordia:station_railing"));
         check("every rail is joined", !bare[0]);
+        check(k + " has nothing loose: " + loose(p), loose(p).isEmpty());
+    }
+
+    /** What has nothing under it falls off as an item the moment it is laid, and then the station isn't what was planned. */
+    private static List<String> loose(HqPlan p) {
+        List<String> loose = new java.util.ArrayList<>();
+        p.blocks().forEach((x, y, z, b) -> {
+            String under = p.blocks().get(x, y - 1, z);
+            boolean none = under == null || under.equals("minecraft:air");
+            if (b.matches(".*(tulip|daisy|bluet|:fern|short_grass|azalea).*") && !b.contains("potted") && !b.contains("leaves") && (none || !under.matches(".*(moss_block|dirt|grass_block).*"))
+                    || b.matches(".*(_carpet|candle|pressure_plate|potted_|:cake|_powder|anvil).*") && none || b.equals("minecraft:lantern") && none) loose.add(b + " at " + x + " " + y + " " + z);
+        });
+        return loose;
+    }
+
+    /** A station attacked, given up, taken and shared is the same place, dressed otherwise. */
+    static void standing() {
+        for (HqKind k : HqKind.values()) if (k.form == HqKind.Form.STATION) {
+            HqModels.Dress dress = new HqModels.Dress("red", 7);
+            HqPlan calm = HqModels.plan(k, dress), shut = HqModels.plan(k, dress, "lime", HqState.ATTACKED, Set.of(1)), beaten = HqModels.plan(k, dress, "lime", HqState.ATTACKED, Set.of(0, 1, 2, 3)),
+                    won = HqModels.plan(k, dress, "lime", HqState.CONQUERED, Set.of()), shared = HqModels.plan(k, dress, "lime", HqState.PARTNERED, Set.of());
+            for (HqPlan p : List.of(shut, beaten, won, shared)) check(k + " keeps its spots and boxes, and nothing comes loose: " + loose(p), p.spots().equals(calm.spots()) && p.air().equals(calm.air()) && loose(p).isEmpty());
+            check(k + " can't be walked to its leader while a gun stands", shut.problems().stream().anyMatch(s -> s.contains("LEADER")));
+            check(k + " opens when the last gun is out: " + beaten.problems(), beaten.problems().isEmpty());
+            check(k + " can be walked through once won: " + won.problems() + shared.problems(), won.problems().isEmpty() && shared.problems().isEmpty());
+            check(k + " burns red when attacked and wears the winner's colour when won", count(shut, "station_alarm") > 100 && count(calm, "station_alarm") == 0 && count(won, "lime_") > count(calm, "lime_") + 20 && count(won, "station_band") == 0);
+            check(k + " shows both when shared", count(shared, "lime_wool") > count(calm, "lime_wool") && count(shared, "station_band") > 0);
+            var parts = StationMoves.of(k, shut, HqState.ATTACKED, Set.of(1));
+            check(k + " has a gun that hangs dark", parts.stream().filter(m -> m.id().equals("gun/2")).allMatch(m -> m.turn() == 0 && m.boxes().stream().noneMatch(StationMoves.Box::lit)) && parts.stream().filter(m -> m.id().startsWith("gun/")).count() == 4);
+        }
+    }
+
+    private static int count(HqPlan p, String what) {
+        int[] n = {0};
+        p.blocks().forEach((x, y, z, b) -> n[0] += b.contains(what) ? 1 : 0);
+        return n[0];
     }
 
     /** Every empire of a few galaxies has somewhere to put a station, whatever kind it is. */
@@ -149,6 +251,49 @@ public final class HeadquartersTests {
         }
         check("every home world has room for a capital: " + none + " of " + count + " have none", none == 0 && count > 15);
         check("away from where ships first land, and found again there", near == 0 && stays == 0);
+    }
+
+    /** Each place opens at its own Standing, war shuts all of them and an alliance opens all. */
+    static void doors() {
+        var n = dev.primordia.core.faction.Stance.NEUTRAL;
+        java.util.function.IntFunction<Long> open = s -> java.util.Arrays.stream(dev.primordia.core.voyage.headquarters.HqPlace.values()).filter(p -> dev.primordia.core.voyage.headquarters.HqRules.open(p, s, n)).count();
+        check("two places are open below 0, five from there and all from 40", open.apply(-100) == 2 && open.apply(-1) == 2 && open.apply(0) == 5 && open.apply(39) == 5 && open.apply(40) == 6);
+        for (var p : dev.primordia.core.voyage.headquarters.HqPlace.values())
+            check("war and alliance at " + p, !dev.primordia.core.voyage.headquarters.HqRules.open(p, 100, dev.primordia.core.faction.Stance.WAR) && dev.primordia.core.voyage.headquarters.HqRules.open(p, 0, dev.primordia.core.faction.Stance.ALLIED));
+    }
+
+    /** Which commission comes next, which bar it fills, and how long a leader waits after a failure. */
+    private static void commissions() {
+        java.util.function.BiFunction<String, List<dev.primordia.core.voyage.EmpireJob.Kind>, dev.primordia.core.voyage.JobChain> chain = (t, kinds) -> new dev.primordia.core.voyage.JobChain("T", t,
+                kinds.stream().map(k -> new dev.primordia.core.voyage.JobChain.Step(k, "x")).toList(), 1, 1);
+        var fight = List.of(dev.primordia.core.voyage.EmpireJob.Kind.ESCORT, dev.primordia.core.voyage.EmpireJob.Kind.CORSAIRS, dev.primordia.core.voyage.EmpireJob.Kind.STRIKE);
+        check("a warlike empire respects a fight", CommissionRules.bar(chain.apply("warlike", fight)) == CommissionRules.Bar.FORCE);
+        check("anyone else is grateful for it", CommissionRules.bar(chain.apply("trader", fight)) == CommissionRules.Bar.INFLUENCE);
+        check("hauling is trade", CommissionRules.bar(chain.apply("trader", List.of(dev.primordia.core.voyage.EmpireJob.Kind.ESCORT, dev.primordia.core.voyage.EmpireJob.Kind.DELIVER, dev.primordia.core.voyage.EmpireJob.Kind.CORSAIRS))) == CommissionRules.Bar.TRADE);
+        var all = java.util.Map.of("a", chain.apply("trader", fight), "b", chain.apply("trader", fight), "c", chain.apply("devout", fight));
+        var done = new dev.primordia.core.voyage.JobChain.State(3, 0, true);
+        check("only their own, the first first", CommissionRules.next(all, "trader", java.util.Map.of(), 0).equals(List.of("a", "b")));
+        check("one done goes to the end", CommissionRules.next(all, "trader", java.util.Map.of("a", done), 2).equals(List.of("b", "a")));
+        check("with all done they go round", !CommissionRules.next(all, "trader", java.util.Map.of("a", done, "b", done), 2).equals(CommissionRules.next(all, "trader", java.util.Map.of("a", done, "b", done), 3)));
+        var failed = dev.primordia.core.voyage.JobChain.State.NEW.failed(10);
+        check("three days after a failure", CommissionRules.rest(java.util.Map.of("a", failed), all, "trader", 11) == 2 && CommissionRules.rest(java.util.Map.of("a", failed), all, "trader", 13) == 0
+                && CommissionRules.rest(java.util.Map.of(), all, "trader", 0) == 0);
+    }
+
+    /** The Exchange pays plain worth and tires as a post does; the Floor pays the best post's price, once in three days. */
+    private static void exchange() {
+        var salt = dev.primordia.core.voyage.Spice.MOONSALT;
+        check("the first lot at its worth", ExchangeRules.pays(salt.base, 0) == salt.base);
+        check("the next at less", ExchangeRules.pays(salt.base, 0, 2) < 2 * salt.base && ExchangeRules.pays(salt.base, 0, 2) == ExchangeRules.pays(salt.base, 0) + ExchangeRules.pays(salt.base, 1));
+        check("a post's good day pays more", ExchangeRules.floor(salt, 3 * salt.base) == 3 * salt.base && ExchangeRules.floor(salt, 0) == salt.base);
+        check("an own place rests three days", OwnRules.rest(HqKind.TRADER, -1, 5) == 0 && OwnRules.rest(HqKind.TRADER, 5, 5) == 3 && OwnRules.rest(HqKind.TRADER, 5, 8) == 0);
+        check("a Council and a Shrine do it once", OwnRules.rest(HqKind.ENVOY, 5, 500) == -1 && OwnRules.rest(HqKind.DEVOUT, -1, 5) == 0);
+        var sizes = dev.primordia.core.voyage.FoodWeb.Size.values();
+        java.util.Set<String> plants = new java.util.HashSet<>();
+        for (var set : OwnRules.SETS) for (int i = 0; i < sizes.length; i++) {
+            var plant = dev.primordia.core.voyage.FoodWeb.plant(set.get(i)).orElse(null);
+            check("a set has a small plant, a bush and a tree, all its own: " + set.get(i), plant != null && plant.size() == sizes[i] && plants.add(plant.species()));
+        }
     }
 
     private static void check(String what, boolean ok) {

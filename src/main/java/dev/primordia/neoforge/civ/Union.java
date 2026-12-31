@@ -2,10 +2,11 @@ package dev.primordia.neoforge.civ;
 
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.primordia.core.civ.Ending;
+import dev.primordia.core.civ.EndingSteps;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.UnionRules;
 import dev.primordia.core.civ.rival.CityStanding;
-import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.neoforge.civ.rival.FreeCities;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -79,6 +80,18 @@ public final class Union {
         return UnionRules.count(List.copyOf(atlas(server, t).values()), charters);
     }
 
+    /** The cities still to win over for a union, and what each lacks. */
+    static List<EndingSteps.Left> left(MinecraftServer server, Town t) {
+        RivalCityData data = RivalCityData.get(server);
+        List<EndingSteps.Left> out = new ArrayList<>();
+        atlas(server, t).forEach((id, s) -> {
+            if (s != UnionRules.Stand.OUT) return;
+            data.get(RivalActs.Data.get(server).absorbedBy(id).orElse(id)).ifPresent(c -> out.add(new EndingSteps.Left(c.name(), UnionRules.likes(RivalCities.relation(server, c, t)),
+                    dev.primordia.neoforge.civ.rival.Dealings.treaty(server, c.id(), t.id()), Math.hypot(c.x() - t.hall().x(), c.z() - t.hall().z()))));
+        });
+        return out;
+    }
+
     /** Whether the allies' offer stands. */
     public static boolean offered(MinecraftServer server, Town t) {
         return RivalCities.enabled() && !Spire.raised(server, t.id()) && count(server, t).ready();
@@ -131,14 +144,15 @@ public final class Union {
         return true;
     }
 
-    /** Every allied city that is free, and no other town's ally too, joins the town, and the stage ends as it does when the last banner goes up. */
+    /** The stage ends. Every ally stays an ally, in its own colour and with its own ruler. */
     private static void unite(ServerPlayer leader, Town t) {
-        MinecraftServer server = leader.server;
-        List<UUID> join = new ArrayList<>();
-        atlas(server, t).forEach((id, s) -> { if (s == UnionRules.Stand.ALLIED && !RivalCities.heldByAnother(server, id, t.id())
-                && !dev.primordia.neoforge.civ.rival.Dealings.hasAlly(server, id, t.id())) join.add(id); });
-        for (UUID id : join) RivalCities.join(server, id, t.id(), HeldKind.JOINED, 100);
-        Spire.ended(leader, t, Spire.Data.get(server).stone(t.id()).filter(s -> s.dim().equals(t.hall().dim())).map(Spire.Stone::pos)
-                .orElse(new net.minecraft.core.BlockPos(t.hall().x(), t.hall().y(), t.hall().z())), true);
+        Spire.ended(leader, t, Spire.foot(leader.server, t), Ending.UNION, false, Map.of(), allies(leader.server, t));
+    }
+
+    /** The cities on the town's Atlas that are its allies now. */
+    static List<UUID> allies(MinecraftServer server, Town t) {
+        List<UUID> out = new ArrayList<>();
+        atlas(server, t).forEach((id, s) -> { if (s == UnionRules.Stand.ALLIED) out.add(id); });
+        return out;
     }
 }

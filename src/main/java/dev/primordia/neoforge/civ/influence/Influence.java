@@ -135,7 +135,7 @@ public final class Influence {
             if (oc.isEmpty() || os.isEmpty() || !os.get().met()) continue;
             RivalCity c = oc.get();
             CityStanding s = os.get();
-            double d = distance(t, c);
+            double d = data.rings().usual(distance(t, c));
             if (s.holds()) {
                 HeldKind kind = s.held().get().kind();
                 if (outshone(server, t, c, renown)) {

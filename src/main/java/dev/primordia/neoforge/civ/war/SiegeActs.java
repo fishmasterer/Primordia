@@ -50,6 +50,12 @@ public final class SiegeActs {
         return out;
     }
 
+    /** Whether the town is in camp before a city none of whose gates has a scratch yet. */
+    public static boolean beforeWholeGates(MinecraftServer server, UUID town) {
+        return targets(server, town, GrandAct.STONEFALL).stream().map(c -> Sieges.on(server, c.id()).orElse(null)).anyMatch(s -> s != null && s.phase == SiegeRules.Phase.DECLARED
+                && !s.wayIn() && java.util.Arrays.stream(s.gates).allMatch(g -> g == 0));
+    }
+
     private static boolean mayStrike(MinecraftServer server, Sieges.Siege s) {
         return !RivalCities.heldByAnother(server, s.city, s.town) || Sieges.war(server, s).isPresent();
     }
@@ -149,6 +155,15 @@ public final class SiegeActs {
     /** Whether a dark sky lies over this city now. */
     static boolean dark(MinecraftServer server, UUID city) {
         return Sieges.Data.get(server).on(city).filter(s -> WorldClock.now(server) < s.darkUntil).isPresent();
+    }
+
+    /** The acts whose sign lies over a city while its siege is fought. */
+    public static void signs(MinecraftServer server, java.util.function.BiConsumer<UUID, GrandAct> to) {
+        long now = WorldClock.now(server);
+        for (Sieges.Siege s : Sieges.Data.get(server).all()) {
+            if (now < s.darkUntil) to.accept(s.city, GrandAct.DARK_SKY);
+            if (now < s.calmUntil) to.accept(s.city, GrandAct.DEAD_CALM);
+        }
     }
 
     /** Whether another town besieges this city. */

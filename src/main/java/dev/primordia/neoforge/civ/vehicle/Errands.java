@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.vehicle;
 
+import dev.primordia.core.civ.CivLesson;
 import dev.primordia.core.civ.ClaimNodes;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.WellspringRules;
@@ -24,6 +25,7 @@ import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.voyage.HaulRules;
 import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.civ.CivLessons;
 import dev.primordia.neoforge.civ.ClaimPosts;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.Dealings;
@@ -492,6 +494,7 @@ public final class Errands {
                     TradeRoutes.take(hold, item.get(), TradeRoute.CRATE);
                     n++;
                 }
+                if (n > 0) CivLessons.carried(server, town.id(), c.name(), n);
                 tell(server, town, n == 0 ? "civ.errands.sold_none" : "civ.errands.sold", name, c.name(), n);
                 goHome(level, v, t);
             }
@@ -597,6 +600,7 @@ public final class Errands {
         }
         switch (LoadingPosts.waits(level, v)) {
             case NOTHING -> {
+                if (t.laden && t.fills != null && Math.sqrt(t.fills.distSqr(t.empties)) >= CivLesson.ROUTE_LONG) CivLessons.carried(server, town, t.empties);
                 if (!t.told || t.stuck % ErrandRules.STUCK == 0) loop(level, v, t, !t.laden); // no room by the other: it asks again now and then
             }
             case ROOM -> {

@@ -28,7 +28,7 @@ public final class CityFx {
         return x - Math.floor(x);
     }
 
-    private static String wool(String colour) { return "block/" + colour + "_wool"; }
+    static String wool(String colour) { return "block/" + colour + "_wool"; }
 
     /**
      * @param x     the plan's middle and the bottom of its pavement, less the view's place

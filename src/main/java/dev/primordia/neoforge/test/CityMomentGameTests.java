@@ -179,6 +179,36 @@ public final class CityMomentGameTests {
         });
     }
 
+    /** A last act that ends the stage: its cities have no scene of their own, and the town that loses one still sees it fall. */
+    @GameTest(template = "floor", batch = "city_moment_quiet", timeoutTicks = 200)
+    public static void aStageThatEndsHasOneSceneForItAll(GameTestHelper helper) {
+        Field f = Field.of(helper, 69_000);
+        var server = f.p.server;
+        ServerPlayer q = TestPlayers.survival(helper);
+        q.moveTo(f.p.position());
+        Town theirs = new Town(UUID.randomUUID(), q.getUUID(), "Loserton", f.town.hall(), TownStyle.MERCANTILE, 14, 0);
+        TownSavedData.get(server).put(theirs);
+        helper.assertTrue(RivalCities.join(server, f.city.id(), theirs.id(), HeldKind.PARTNER, 80), "Theirs first");
+        helper.runAfterDelay(3, () -> {
+            CityMoments.watches(q, true); // their own scene is over with
+            CityMoments.watches(q, false);
+            int falls = CityMoments.forTestsFalls();
+            RivalCities.leave(server, f.city.id(), theirs.id(), 0, "taken", f.town.id(), Bar.FORCE);
+            helper.assertTrue(f.wins(f.city, HeldKind.OCCUPIED), "Taken");
+            helper.assertTrue(CityMoments.quiet(f.town.id()).keySet().equals(java.util.Set.of(f.city.id())), "Only what was won now");
+            helper.runAfterDelay(3, () -> {
+                try {
+                    helper.assertTrue(!CityMoments.forTestsOffered(f.p), "No scene of the city");
+                    helper.assertTrue(CityMoments.forTestsFalls() == falls + 1, "The loser sees it fall, and the winner doesn't: " + (CityMoments.forTestsFalls() - falls));
+                } finally {
+                    TownSavedData.get(server).remove(theirs.id());
+                    f.over();
+                }
+                helper.succeed();
+            });
+        });
+    }
+
     /** What stands before a rival's gate is told to whoever is near, and is gone once the city is somebody's. */
     @GameTest(template = "floor", batch = "city_moment_front", timeoutTicks = 200)
     public static void aRivalsGateShowsWhatItIs(GameTestHelper helper) {
@@ -194,6 +224,17 @@ public final class CityMomentGameTests {
         dev.primordia.neoforge.network.GatePayload.STREAM_CODEC.encode(buf, m);
         helper.assertTrue(dev.primordia.neoforge.network.GatePayload.STREAM_CODEC.decode(buf).equals(m) && !buf.isReadable(), "It arrives as it was sent");
         try {
+            if (!f.city.size().atLeast(dev.primordia.core.civ.CitySize.CITY)) {
+                var level = helper.getLevel();
+                java.util.List<net.minecraft.core.BlockPos> hill = new java.util.ArrayList<>();
+                for (int side = -6; side <= 6; side++) for (int o = 0; o <= 14; o++) for (int y = 0; y < 5; y++) hill.add(m.gate().offset(o * m.outX() + side * m.outZ(), y, o * m.outZ() - side * m.outX()));
+                hill.removeIf(b -> !level.getBlockState(b).isAir());
+                hill.forEach(b -> level.setBlock(b, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2));
+                var other = CityFronts.before(f.p, f.city).orElseThrow();
+                hill.forEach(b -> level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2));
+                helper.assertTrue(!other.gate().equals(m.gate()), "With a hill before its great gate it is before another: " + other.gate());
+                helper.assertTrue(CityFronts.before(f.p, f.city).orElseThrow().gate().equals(m.gate()), "And before the great one again without");
+            }
             helper.assertTrue(f.wins(f.city, HeldKind.PARTNER), "Won");
             helper.assertTrue(CityFronts.before(f.p, f.city).isEmpty(), "A city that is somebody's has nothing of a rival's before its gate");
         } finally {

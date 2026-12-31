@@ -137,7 +137,8 @@ public final class VehicleCheck {
         int cap = road ? VehicleRules.CARGO_ROAD_CAP : VehicleRules.CARGO_SPEED_CAP;
         if (most > 0 && s.weight() > s.pull()) {
             double plain = most + (s.weight() - s.pull()) / VehicleTuning.OVER_A_SPEED * (s.steps() && !flies ? VehicleRules.LEGS_FACTOR : 1);
-            if (first(l, VehiclePartSpec::onBed).isEmpty() || s.rail() || most < cap) add(out, Code.SLOW, "Heavy for its pull: speed " + speed(most) + " of " + speed(plain) + ". Add an engine or take weight off.", null);
+            // A block a second nobody misses, and the guide's own carts lose that much.
+            if (plain - most > 1 && (first(l, VehiclePartSpec::onBed).isEmpty() || s.rail() || most < cap)) add(out, Code.SLOW, "Heavy for its pull: speed " + speed(most) + " of " + speed(plain) + ". Add an engine or take weight off.", null);
         }
         if (s.needsPull()) add(out, Code.LARGE_BODY, "Heavy: only a large body can drive it. Add an engine.", null);
         if (s.rail()) add(out, Code.RAILS, "On rails it goes " + speed(s.speed()) + ", crates or not. Off them it crawls at " + speed(RailRules.CRAWL) + ".", null);

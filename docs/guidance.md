@@ -62,12 +62,13 @@ are short, so they are one plain list: `new Group("", ...)`.
 | Town | Building (`build`) | Districts, plans, wards, town looks |
 | Town | Roads and spice (`roads`) | Roads, vehicles, spice and its caves |
 | Town | Rival cities (`cities`) | What a city is, winning and keeping one |
+| Town | Cities you hold (`held`) | Running a won city, its neighbours, holding it |
 | Town | Dealing with chiefs (`chiefs`) | Talks, requests, demands, favours |
 | Town | Guards and troops (`troops`) | Guards, recruiting, better troops, your party |
 | Town | Battles (`battles`) | Meeting an army, fighting, orders, captives |
 | Town | Sieges (`sieges`) | Laying a siege and how it ends, engines, the last stand |
 | Town | Other players' towns (`towns`) | Alliances and wars between players |
-| Town | The last goal (`end`) | The Unity Spire and after |
+| Town | The last goal (`end`) | The three ways to finish, the Unity Spire and after |
 | Space | First steps (`first`) | The ship, flying, the map, landing |
 | Space | Your ship (`ship`) | Building, powering and boarding ships |
 | Space | On a planet (`ground`) | Finds, hazards, gear, tools |
@@ -122,7 +123,33 @@ Rules for a lesson, and for anything added to one:
 - **A screen may walk a player through itself once.** It asks `CivLessons.walks(player, lesson)` and says `walked` at the end or when it is closed.
 - A friend who joins a town that is past a lesson meets its page the first time they come to what it is about.
 
-What needs one line for a while but no lesson (a raid, falling Mood, Quiet Day, a Fair) goes in `CivGuide.Now`.
+What needs one line for a while but no lesson (a raid, falling Mood, a grand act that would help now, a Fair) goes in `CivGuide.Now`.
+
+## The second city
+
+The same rules, with what a won city brings. `CivLesson.Nation` holds what they read.
+
+| Lesson | Opens | Is done |
+| --- | --- | --- |
+| `GOVERN` | the town holds a city it won | a building is placed there, or a hero governs it |
+| `RULER` | the nearest ruler comes because of it | the talk has ended, whatever was chosen |
+| `HOLD` | that ruler's first move on the city is announced | their flag is off the bar, or the city changed hands |
+| `ROUTE` | `HOLD` is done | a crew or a hero sent to trade sold goods at a city, or a crew emptied it at a loading post 64 blocks or more from the one that filled it, with no player along |
+| `SAIL` | the town has a shore or a boat (else it is passed over) | a player stepped ashore 64 blocks or more from where they went aboard |
+| `FLY` | the town has 4 cities, itself among them | a player flew 200 blocks at one go and landed |
+
+`ROUTE` is told by `Errands` and `Envoys` (`CivLessons.carried`). The shore is the nearest water 2 deep on the town's loaded land, looked for once a minute.
+
+Rivals time their first visit and first move by `CivLessons.townDone`. `HOLD` has no toast: a move against a city has messages of its own.
+
+## The end of the stage
+
+`CivLesson.ENDINGS` opens at 6 cities, the town's own counted (`EndingChoice.open`), with one toast, a line and a light over the Spire Stone where one stands. It is
+done once the player has looked at the three ways side by side. It waits only for a lesson up to `HOLD` that is open, and goes ahead of
+routes, sailing and flying, so a town that never got to those still hears how its stage can end.
+
+After that the tracker's lines come from `EndingChoice.goals`, with their words in `core/civ/EndingSteps`: what the town works toward, for a union the city that needs
+least, and a last act as soon as it can be called and paid. Nothing pops up for those. Their page is `endings`.
 
 ## One system at a time
 
@@ -144,6 +171,7 @@ it first has something to act on:
 | `meeting` | a raid is on its way and a Barracks stands |
 | `hideouts` | a Barracks stands and a second rival city is met |
 | `squad_upgrades` | a squad is ready for the next rank |
+| `siege_vehicles` | the town holds a city, has a Workshop and has met a city with a wall. With a siege camp at one it goes ahead of all but `war_map` |
 | `wards` | the town is a Town |
 | `demands` | the town could demand tribute of a ruler it has met |
 | `offices` | three players live in the town |
@@ -154,6 +182,9 @@ waits until the player is done with it (`CivTopics.waits`): they opened the page
 tracker names the page meanwhile. No clock runs, even in an old town where every moment has long come. None of them comes while a lesson of the
 first city is open, except a fight, which can't wait. Until its moment a page says "later" in the Guide, but it can be opened and read.
 
+Two moments of a siege have help of their own. The first time guards climb on one of your vehicles, a toast says how many to keep beside it
+(`CivHints`, once for each player). While the walls are won and the Hall's doors still stand (`Storm.atHallDoors`), the tracker's first line says to break them.
+
 **A new town system** gets a page (what it is, how it works, one "Try this") and an entry in `CivTopics` at its place in the
 order, in the PR that ships it. Don't add a toast of its own at founding. The planned moments for what is coming:
 
@@ -163,7 +194,6 @@ order, in the PR that ships it. Don't add a toast of its own at founding. The pl
 | Trade rank | 2,000 credits of profit |
 | Loyalty and order of a held city | the first city won |
 | Captives, hired tribes | the first time there is somebody to do it to |
-| War vehicles for the army | a Workshop and a Barracks stand |
 | Alliances and war pacts | a second player's town met |
 | The Wider World | the Known World is yours |
 

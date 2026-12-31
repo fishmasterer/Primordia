@@ -50,6 +50,11 @@ public enum GrandAct {
         return kind == Kind.LAST;
     }
 
+    /** Whether it is one of the three that open a capital: a town may call only one of them in so many days. */
+    public boolean big() {
+        return this == BROKEN_GATES || this == DARK_SKY || this == GOLDEN_WEEK;
+    }
+
     /** Cities the town must have, itself among them. */
     public int cities() {
         return GrandActTuning.now().whole(last() ? "last_cities" : id + "_cities");

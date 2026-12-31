@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "axis=y": {
+   "model": "primordia:block/capital/keep/column"
+  },
+  "axis=z": {
+   "model": "primordia:block/capital/keep/column",
+   "x": 90
+  },
+  "axis=x": {
+   "model": "primordia:block/capital/keep/column",
+   "x": 90,
+   "y": 90
+  }
+ }
+}

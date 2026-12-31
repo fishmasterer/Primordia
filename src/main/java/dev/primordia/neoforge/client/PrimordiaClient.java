@@ -105,6 +105,8 @@ public final class PrimordiaClient {
         event.register((state, level, pos, tint) -> ClientTribes.paint(pos, tint), dev.primordia.neoforge.tribe.HutBlocks.tinted());
         event.register((state, level, pos, tint) -> level == null || pos == null ? net.minecraft.world.level.GrassColor.getDefaultColor()
                 : net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, pos), dev.primordia.neoforge.tribe.CampBlocks.TRODDEN.get());
+        event.register((state, level, pos, tint) -> dev.primordia.neoforge.voyage.headquarters.CapitalBlocks.tint(state), dev.primordia.neoforge.voyage.headquarters.CapitalBlocks.CLOTH.get(),
+                dev.primordia.neoforge.voyage.headquarters.CapitalBlocks.PANEL.get(), dev.primordia.neoforge.voyage.headquarters.CapitalBlocks.BANNER.get());
         // A carved head: 0 the colour of the rival it was won from, 1 its eyes, 3 and 4 its own tribe's crest over the top one.
         event.register((state, level, pos, tint) -> {
             if (tint == 1) return state.getValue(dev.primordia.neoforge.tribe.TotemBlock.ALERT) ? EMBER_EYES : 0xFFFFE9A8;

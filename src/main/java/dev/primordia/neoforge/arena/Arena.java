@@ -56,6 +56,12 @@ public final class Arena {
     /** How many came. It stays when somebody leaves. */
     int group;
     boolean started;
+    /** One from the Test menu ({@link TestFights}): it counts for nothing, and nobody loses anything by it. */
+    boolean test;
+    /** In a test: whoever brings fewer companions than they may gets some for the fight. */
+    boolean lends;
+    /** In a test: what each had when they came. */
+    final Map<UUID, TestKept> kept = new HashMap<>();
     /** What they came to do, or null when they only look round. */
     @Nullable Challenges.Challenge challenge;
     /** The harm each player and their pack did it. */
@@ -91,6 +97,9 @@ public final class Arena {
     // ---- what a handler works with --------------------------------------------------------------------------------
 
     public ArenaLand land() { return land; }
+
+    /** Whether this is a test, which counts for nothing. */
+    public boolean test() { return test; }
 
     public ArenaPlan plan() { return plan; }
 

@@ -247,6 +247,11 @@ public final class CityLooks {
         return h.map(x -> TownSavedData.get(server).onlineDays(x.town().id())).orElseGet(() -> WorldClock.day(server));
     }
 
+    /** Cities whose looks wait until a tick, so that what brings a house down is seen before it falls. */
+    private static final ServerScoped<Map<UUID, Long>> HELD = ServerScoped.of(HashMap::new); // memory-only: they change at once after a restart
+
+    public static void hold(MinecraftServer server, UUID city, int ticks) { HELD.get().put(city, WorldClock.now(server) + ticks); }
+
     // ---- changing ---------------------------------------------------------------------------------------------------
 
     static void tick(MinecraftServer server) {
@@ -254,6 +259,8 @@ public final class CityLooks {
             if (!c.placed()) continue;
             Optional<Dressed> d = Data.get(server).of(c.id());
             boolean waiting = CityPlanning.waiting(server, c.id());
+            if (HELD.get().getOrDefault(c.id(), 0L) > WorldClock.now(server)) continue;
+            HELD.get().remove(c.id());
             if (!waiting && !on() && d.filter(x -> !x.ruins().isEmpty() || !x.shown().isEmpty()).isEmpty()) continue; // whole
             ServerLevel level = level(server, c).orElse(null);
             if (level == null || !level.hasChunkAt(new BlockPos(c.x(), 0, c.z()))) continue;
@@ -453,13 +460,22 @@ public final class CityLooks {
     /** The middle of each piece that stands in ruins in the world now, on its ground, and how far it reaches from there. */
     public static java.util.Map<BlockPos, Integer> rubble(MinecraftServer server, RivalCity c) {
         java.util.Map<BlockPos, Integer> out = new java.util.LinkedHashMap<>();
-        for (int i : Data.get(server).of(c.id()).map(Dressed::shown).orElse(List.of())) {
-            boolean ward = i >= CityDress.WARDS;
-            int half = (ward ? CityGrid.WARD : CityGrid.LOT) / 2;
-            int x0 = ward ? CityGrid.WARDS.get(i - CityDress.WARDS).x0() : CityGrid.LOTS.get(i).x0(), z0 = ward ? CityGrid.WARDS.get(i - CityDress.WARDS).z0() : CityGrid.LOTS.get(i).z0();
-            out.put(new BlockPos(c.x() + x0 + half, c.y(), c.z() + z0 + half), half);
-        }
+        for (int i : Data.get(server).of(c.id()).map(Dressed::shown).orElse(List.of())) out.put(middle(c, i), reach(i));
         return out;
+    }
+
+    private static int reach(int i) { return (i >= CityDress.WARDS ? CityGrid.WARD : CityGrid.LOT) / 2; }
+
+    /** The middle of one piece of a city, on its ground. */
+    public static BlockPos middle(RivalCity c, int i) {
+        boolean ward = i >= CityDress.WARDS;
+        int x0 = ward ? CityGrid.WARDS.get(i - CityDress.WARDS).x0() : CityGrid.LOTS.get(i).x0(), z0 = ward ? CityGrid.WARDS.get(i - CityDress.WARDS).z0() : CityGrid.LOTS.get(i).z0();
+        return new BlockPos(c.x() + x0 + reach(i), c.y(), c.z() + z0 + reach(i));
+    }
+
+    /** How many of a city's buildings stand. */
+    public static int standingCount(MinecraftServer server, RivalCity c) {
+        return Data.get(server).of(c.id()).map(d -> Math.max(0, CityRuins.buildings(d.pieces(), old(c, c.size())).size() - ruins(server, c.id()).size())).orElse(0);
     }
 
     /** The share of a city's buildings that stand, 0 to 1. */

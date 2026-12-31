@@ -138,6 +138,22 @@ final class GrantLight extends RenderType {
         }
     }
 
+    /** A straight beam between two places, that turns its face to the view and is brightest along its middle. {@code kFar} is how strong it is at its second end. */
+    static void beam(Vec3 a, Vec3 b, double wide, int rgb, double k, double kFar) {
+        if (k < 0.01 && kFar < 0.01) return;
+        Vec3 side = b.subtract(a).cross(a.add(b).scale(0.5));
+        if (side.lengthSqr() < 1e-8) return;
+        side = side.normalize().scale(wide);
+        double[] far = {-1, -0.3, 0, 0.3, 1}, lit = {0, 0.45, 1, 0.45, 0};
+        for (int i = 0; i < 4; i++) {
+            Vec3 p = side.scale(far[i]), q = side.scale(far[i + 1]);
+            put(a.x + p.x, a.y + p.y, a.z + p.z, argb(rgb, k * lit[i]));
+            put(a.x + q.x, a.y + q.y, a.z + q.z, argb(rgb, k * lit[i + 1]));
+            put(b.x + q.x, b.y + q.y, b.z + q.z, argb(rgb, kFar * lit[i + 1]));
+            put(b.x + p.x, b.y + p.y, b.z + p.z, argb(rgb, kFar * lit[i]));
+        }
+    }
+
     /** A piece of a curtain of light between two places on the ground, from one height to another. */
     static void wall(double ax, double az, double bx, double bz, double y, double high, int low, double kLow, int top, double kTop) {
         int l = argb(low, kLow), t = argb(top, kTop);
