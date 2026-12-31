@@ -47,7 +47,7 @@ import java.util.TreeSet;
 public final class CrossingBoard {
     private CrossingBoard() {}
 
-    /** For the map: {@code Drive} and its {@code DriveArgs}, {@code Open}, {@code Warps}, {@code Odds}, the stops the map shows as {@code Route}, {@code Station} where a colony would help, the ships of {@code Allies} beside yours, how many wait at {@code Each} stop, and {@code Lines} of {@code Id}, {@code Strong}, {@code Says} and {@code Args}. {@code kilnLit}: the Gloam have left the way for this player. */
+    /** For the map: {@code Drive} and its {@code DriveArgs}, {@code Open}, {@code Warps}, {@code Odds}, the stops the map shows as {@code Route}, {@code Station} where a colony would help, the ships of {@code Allies} beside yours, how many wait at {@code Each} stop, the Gloam's worlds once the Kiln is lit ({@link Kiln#chart}), and {@code Lines} of {@code Id}, {@code Strong}, {@code Says} and {@code Args}. {@code kilnLit}: the Gloam have left the way for this player. */
     static CompoundTag chart(ServerPlayer p, ShipEntity ship, ShipRecord r, boolean kilnLit) {
         Optional<CrossingRules.Trip> trip = trip(p, r);
         CrossingRules.Board b = of(p, ship, r, kilnLit, trip);
@@ -65,6 +65,7 @@ public final class CrossingBoard {
             allies.add(one);
         }
         t.put("Allies", allies);
+        Kiln.chart(p, t);
         t.putIntArray("Route", trip.map(CrossingRules.Trip::stars).orElse(List.of()).stream().filter(shown::contains).toList());
         return t;
     }
