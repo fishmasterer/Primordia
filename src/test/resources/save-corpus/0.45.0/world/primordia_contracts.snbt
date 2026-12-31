@@ -1,0 +1,45 @@
+{
+    Banks: [
+        {
+            Credits: 200,
+            Last: 12L,
+            Online: 9L,
+            Rests: {
+                "00000001-0000-0002-0000-000300000005": 12L
+            },
+            Standing: {
+                "00000001-0000-0002-0000-000300000004": 10
+            },
+            Tribe: [I; 1, 2, 3, 4]
+        }
+    ],
+    DataVersion: 1,
+    Hires: [
+        {
+            Day: 12L,
+            Dim: "minecraft:overworld",
+            Hirer: "city:00000001-0000-0002-0000-000300000005",
+            Id: [I; 1, 2, 3, 7],
+            Price: 100,
+            Taken: 1b,
+            Work: "waystation",
+            Worker: "tribe:00000001-0000-0002-0000-000300000004",
+            X: 120,
+            Y: 71,
+            Z: -40
+        },
+        {
+            Day: 13L,
+            Dim: "minecraft:overworld",
+            Hirer: "city:00000001-0000-0002-0000-000300000005",
+            Id: [I; 1, 2, 3, 8],
+            Price: 100,
+            Target: [I; 1, 2, 3, 9],
+            Work: "raid",
+            Worker: "tribe:00000001-0000-0002-0000-000300000006",
+            X: 200,
+            Y: -2147483648,
+            Z: 60
+        }
+    ]
+}

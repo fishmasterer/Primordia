@@ -471,6 +471,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.rival.HallCourt.register();
         dev.primordia.neoforge.civ.rival.WellspringWorld.register();
         dev.primordia.neoforge.civ.rival.RivalRoads.register();
+        dev.primordia.neoforge.civ.rival.TribeContracts.register(); // after the roads: it follows where their carts are
         dev.primordia.neoforge.civ.vehicle.GiantSongs.register();
         dev.primordia.neoforge.tribe.TribeOffers.register();
         dev.primordia.neoforge.ownership.OwnershipCommands.register();
@@ -695,6 +696,16 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.WayMark.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.CityMomentPayload.TYPE, dev.primordia.neoforge.network.CityMomentPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.CityMoment.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.EndingPayload.TYPE, dev.primordia.neoforge.network.EndingPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.EndingMoment.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.FallingStarPayload.TYPE, dev.primordia.neoforge.network.FallingStarPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.FallingStar.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.SpireLightPayload.TYPE, dev.primordia.neoforge.network.SpireLightPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.SpireLight.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.EndingChoicePayload.TYPE, dev.primordia.neoforge.network.EndingChoicePayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.EndingsScreen.told(msg)));
+        r.playToServer(dev.primordia.neoforge.network.EndingChoicePayload.Press.TYPE, dev.primordia.neoforge.network.EndingChoicePayload.Press.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer p) dev.primordia.neoforge.civ.EndingChoice.press(p, msg.what()); }));
         r.playToClient(dev.primordia.neoforge.network.GatePayload.TYPE, dev.primordia.neoforge.network.GatePayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.GateScenes.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.RivalShowPayload.TYPE, dev.primordia.neoforge.network.RivalShowPayload.STREAM_CODEC,
@@ -1157,6 +1168,22 @@ public final class Primordia {
                     for (String line : dev.primordia.neoforge.tribe.MeetingStones.list(c.getSource().getServer())) c.getSource().sendSuccess(() -> Component.literal(line), false);
                     if (free.isEmpty() && villages.isEmpty()) c.getSource().sendFailure(Component.literal("No early peoples in this world"));
                     return free.size() + villages.size();
+                })))
+                // Test shortcut: a city's messenger comes to your Totem with this contract, and the work is close by.
+                .then(Commands.literal("contract").then(Commands.argument("work", com.mojang.brigadier.arguments.StringArgumentType.word())
+                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.Arrays.stream(dev.primordia.core.tribe.Contracts.Work.values()).map(w -> w.id()), b))
+                        .executes(c -> {
+                    var work = dev.primordia.core.tribe.Contracts.Work.byId(com.mojang.brigadier.arguments.StringArgumentType.getString(c, "work"));
+                    var no = work.map(w -> {
+                        try {
+                            return dev.primordia.neoforge.civ.rival.TribeContracts.forTests(c.getSource().getPlayerOrException(), w);
+                        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException x) {
+                            return java.util.Optional.of("Only a player can be hired");
+                        }
+                    }).orElse(java.util.Optional.of("Choose escort, lair, waystation or raid"));
+                    if (no.isPresent()) c.getSource().sendFailure(Component.literal(no.get()));
+                    else c.getSource().sendSuccess(() -> Component.literal("A messenger is walking to your Totem. Use it to take the contract"), false);
+                    return no.isPresent() ? 0 : 1;
                 })))
                 .then(Commands.literal("devolve").executes(c -> {
                     dev.primordia.neoforge.form.Forms.set(c.getSource().getPlayerOrException(), java.util.Optional.empty());
