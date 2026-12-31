@@ -53,7 +53,8 @@ the screen until the light is there, for 15 seconds at most.
 
 ## Losing a city
 
-`CityMoments.lost(server, city, town, way)`, to be called once a rival has it. The player keeps the controls: the ring runs through the
+`CityMoments` listens to `CityEvent.Left`. Only a city that somebody took (`takenBy`, and `bar` for the way) is seen to fall, by everyone within
+96 blocks. One that rebelled or was let go is not. Members of a town that took it see that they won instead. The player keeps the controls: the ring runs through the
 streets, the rival's colour comes up behind it, the town's anthem breaks off, a low bell rings, and the rival's cart stands at the south gate.
 
 ## Pictures

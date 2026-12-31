@@ -53,17 +53,23 @@ public final class CityMoments {
 
     private record Won(UUID town, UUID city, Bar way, String was) {}
 
+    private record Lost(UUID city, UUID town, UUID by, Bar way, String was) {}
+
     private static final class State {
         final List<Won> won = new ArrayList<>();
+        final List<Lost> lost = new ArrayList<>();
         /** Until when each player may begin one, and until when nothing hurts them. */
         final Map<UUID, Long> offered = new HashMap<>(), safe = new HashMap<>();
-        int scenes; // sent in all, for tests
+        int scenes, falls; // sent in all, for tests
     }
 
     private static final ServerScoped<State> STATE = ServerScoped.of(State::new); // memory-only: seconds long
 
     static void register() {
         NeoForge.EVENT_BUS.addListener((CityEvent.Joined e) -> joined(e.getServer(), e.getCity(), e.getTown(), e.kind));
+        NeoForge.EVENT_BUS.addListener((CityEvent.Left e) -> {
+            if (e.takenBy != null && !e.bar.isEmpty()) lost(e.getServer(), e.getCity(), e.getTown(), e.takenBy, Bar.valueOf(e.bar)); // one that rebelled or was let go is nobody's prize
+        });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (LivingIncomingDamageEvent e) -> {
             if (!(e.getEntity() instanceof ServerPlayer p) || e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
             if (safe(p)) e.setCanceled(true);
@@ -80,11 +86,14 @@ public final class CityMoments {
 
     private static void tick(MinecraftServer server) {
         State s = STATE.get();
-        if (!s.won.isEmpty()) {
-            List<Won> won = List.copyOf(s.won);
-            s.won.clear();
+        List<Won> won = List.copyOf(s.won);
+        List<Lost> lost = List.copyOf(s.lost);
+        s.won.clear();
+        s.lost.clear();
+        if (!won.isEmpty()) {
             won.stream().map(Won::town).distinct().forEach(t -> show(server, t, won.stream().filter(w -> w.town.equals(t)).toList()));
         }
+        for (Lost l : lost) falls(server, l, won);
         long now = WorldClock.now(server);
         s.offered.values().removeIf(until -> now > until);
         s.safe.values().removeIf(until -> now > until);
@@ -128,19 +137,30 @@ public final class CityMoments {
     // ---- lost ---------------------------------------------------------------------------------------------------------------
 
     /**
-     * A rival has taken a city of the town's: the light runs through its streets, and their colour goes up behind it. Everyone who is there sees
-     * it and keeps the controls. To be called once the city is theirs.
+     * The nation {@code by}, a town or a rival civilization, has taken a city of the town's: the light runs through its streets, and their colour
+     * goes up behind it. Everyone who is there sees it and keeps the controls, but for those who took it, who see that they won.
      */
-    public static void lost(MinecraftServer server, UUID city, UUID town, Bar way) {
+    public static void lost(MinecraftServer server, UUID city, UUID town, UUID by, Bar way) {
         RivalCity c = RivalCityData.get(server).get(city).orElse(null);
-        Town t = TownSavedData.get(server).get(town).orElse(null);
+        if (c == null || !c.placed() || c.castle()) return;
+        level(server, c).ifPresent(l -> STATE.get().lost.add(new Lost(city, town, by, way, flies(l, c))));
+    }
+
+    /** At the end of the tick, when whoever took it has it. */
+    private static void falls(MinecraftServer server, Lost l, List<Won> won) {
+        RivalCity c = RivalCityData.get(server).get(l.city).orElse(null);
+        Town t = TownSavedData.get(server).get(l.town).orElse(null);
         ServerLevel level = c == null || !c.placed() ? null : level(server, c).orElse(null);
-        if (t == null || level == null || c.castle()) return;
-        String was = flies(level, c), now = PrimordiaConfig.get(PrimordiaConfig.TOWN_LOOKS) ? CityLooks.decider(server, city).map(h -> TownLooks.now(server, h).colour())
-                .orElseGet(() -> CityKit.nearestColour(Civilizations.colour(server, c))) : was;
-        CityMomentPayload m = new CityMomentPayload(CityMomentPayload.LOST, LightRing.Light.of(way).ordinal(), c.x(), c.y(), c.z(), far(c), false, c.name(), t.name(), was, now, rgb(now),
+        if (t == null || level == null) return;
+        String now = PrimordiaConfig.get(PrimordiaConfig.TOWN_LOOKS) ? TownSavedData.get(server).get(l.by).map(h -> TownLooks.now(server, h).colour())
+                .orElseGet(() -> CityKit.nearestColour(Civilizations.all(server).stream().filter(n -> n.id().equals(l.by)).findFirst().map(n -> n.colour()).orElseGet(() -> Civilizations.colour(server, c)))) : l.was;
+        CityMomentPayload m = new CityMomentPayload(CityMomentPayload.LOST, LightRing.Light.of(l.way).ordinal(), c.x(), c.y(), c.z(), far(c), false, c.name(), t.name(), l.was, now, rgb(now),
                 t.id(), tune(server, t), List.of(), List.of(), 0);
-        for (ServerPlayer p : level.players()) if (away(server, city, p) <= NEAR + 32) Net.send(p, m);
+        List<UUID> winners = won.stream().filter(w -> w.city.equals(l.city) && !w.town.equals(l.town)).flatMap(w -> TownSavedData.get(server).get(w.town).stream()).flatMap(w -> RivalCities.members(server, w).stream()).toList();
+        for (ServerPlayer p : level.players()) if (away(server, l.city, p) <= NEAR + 32 && !winners.contains(p.getUUID())) {
+            STATE.get().falls++;
+            Net.send(p, m);
+        }
     }
 
     // ---- who watches --------------------------------------------------------------------------------------------------------
@@ -159,6 +179,8 @@ public final class CityMoments {
     public static boolean forTestsOffered(ServerPlayer p) { return STATE.get().offered.containsKey(p.getUUID()); }
 
     public static int forTestsScenes() { return STATE.get().scenes; }
+
+    public static int forTestsFalls() { return STATE.get().falls; }
 
     // ---- of a city ----------------------------------------------------------------------------------------------------------
 

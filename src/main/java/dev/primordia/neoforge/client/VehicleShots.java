@@ -2,7 +2,6 @@ package dev.primordia.neoforge.client;
 
 import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.HeldKind;
-import dev.primordia.neoforge.civ.rival.CityMoments;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.client.moment.CityMoment;
 import com.mojang.logging.LogUtils;
@@ -600,7 +599,7 @@ final class VehicleShots {
             s.step(30, "won-" + w.name + "-after", () -> { });
         }
         s.step(40, null, () -> server(mc, p -> from(p, 4, 1, 14, 0, 4, 0)));
-        s.step(1, null, () -> server(mc, p -> CityMoments.lost(p.server, rival(p).id(), Towns.ledBy(p).orElseThrow().id(), Bar.FORCE)));
+        s.step(1, null, () -> server(mc, p -> RivalCities.leave(p.server, rival(p).id(), Towns.ledBy(p).orElseThrow().id(), 0, "shots", rival(p).id(), Bar.FORCE)));
         for (int i = 1; i <= 4; i++) s.step(i == 1 ? 12 : 25, "lost-" + i, () -> { });
         // Two at once, from outside both: the light goes out over the land, and one card says it.
         s.step(140, null, () -> server(mc, p -> {

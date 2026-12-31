@@ -2,6 +2,7 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownStyle;
+import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.neoforge.Primordia;
@@ -28,7 +29,7 @@ public final class CityMomentGameTests {
         static Field of(GameTestHelper helper, int offset) {
             RivalCity c = RivalCityGameTests.city(helper, offset);
             var level = helper.getLevel();
-            RivalCityWorld.lay(level, c);
+            for (int i = 0; i < 400 && RivalCityWorld.lay(level, c) == null; i++) java.util.concurrent.locks.LockSupport.parkNanos(1_000_000); // its ground is read a bit at a time
             c = RivalCityData.get(level.getServer()).get(c.id()).orElseThrow();
             helper.assertTrue(c.placed(), "The city stands");
             ServerPlayer p = TestPlayers.survival(helper);
@@ -125,6 +126,40 @@ public final class CityMomentGameTests {
                 helper.assertTrue(CityMoments.forTestsOffered(f.p) && CityMoments.forTestsScenes() == before + 1, "One scene, not two");
             } finally {
                 RivalCityWorld.forget(f.p.server, other.id());
+                f.over();
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A rival takes it: seen by who is there. One that is let go is nobody's, and a town that wins it from another sees its own scene instead. */
+    @GameTest(template = "floor", batch = "city_moment_lost", timeoutTicks = 200)
+    public static void aCityTakenIsSeenToFall(GameTestHelper helper) {
+        Field f = Field.of(helper, 65_000);
+        var server = f.p.server;
+        ServerPlayer q = TestPlayers.survival(helper);
+        q.moveTo(f.p.position());
+        Town theirs = new Town(UUID.randomUUID(), q.getUUID(), "Takerton", f.town.hall(), TownStyle.MERCANTILE, 14, 0);
+        TownSavedData.get(server).put(theirs);
+        helper.assertTrue(f.wins(f.city, HeldKind.PARTNER), "Theirs");
+        int[] before = {CityMoments.forTestsFalls()};
+        RivalCities.leave(server, f.city.id(), f.town.id(), 0, "let go");
+        helper.runAfterDelay(3, () -> {
+            helper.assertTrue(CityMoments.forTestsFalls() == before[0], "Nobody took it");
+            helper.assertTrue(f.wins(f.city, HeldKind.PARTNER), "Theirs again");
+            RivalCities.leave(server, f.city.id(), f.town.id(), 0, "taken", f.city.id(), Bar.FORCE);
+        });
+        helper.runAfterDelay(6, () -> {
+            helper.assertTrue(CityMoments.forTestsFalls() == before[0] + 2, "Both who are there see it: " + (CityMoments.forTestsFalls() - before[0]));
+            helper.assertTrue(f.wins(f.city, HeldKind.PARTNER), "Theirs once more");
+            RivalCities.leave(server, f.city.id(), f.town.id(), 0, "taken", theirs.id(), Bar.TRADE);
+            helper.assertTrue(RivalCities.join(server, f.city.id(), theirs.id(), HeldKind.PARTNER, 80), "The other town's");
+        });
+        helper.runAfterDelay(9, () -> {
+            try {
+                helper.assertTrue(CityMoments.forTestsFalls() == before[0] + 3 && CityMoments.forTestsOffered(q), "One sees it lost, the other won");
+            } finally {
+                TownSavedData.get(server).remove(theirs.id());
                 f.over();
             }
             helper.succeed();
