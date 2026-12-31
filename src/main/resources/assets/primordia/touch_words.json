@@ -60,6 +60,8 @@
 
   "primordia.ui.journal.guide.meeting_stones.1#tap": "By day one of the tribe waits in the pool. Hold a finger on them, or tap the carved stone, to trade. The stone also tells you which way the camp lies. By night nobody comes.",
 
+  "primordia.msg.form.active_abilities.needs_part_with": "%s: %s needs a part with %s.",
+  "primordia.msg.apex_move.none_told": "%s: say how your meeting with the apex ended to learn its move. Tap Actions, then Change move, then Trophies.",
   "primordia.msg.tooltip.shift_for_more": "Hold a finger on it for more",
   "primordia.msg.civ.planner.no.busy": "Something is already going up there. Hold a finger on it to call it off.",
   "primordia.msg.civ.preaching.set.lessons": "First, three slow songs to learn the buttons. They can't go wrong.",
