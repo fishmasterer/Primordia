@@ -145,6 +145,10 @@ public final class SaveFormats {
     /** World data {@code primordia_relations}: the relations ledger and team loyalty. */
     public static final Migrations<CompoundTag> RELATIONS = Versioned.nbt("relations")
             .step(0, Versioned.introduced())
+            // v2 (one standing for each nation): what a civilization thinks of a town is one number, a "nation" side, where every "city"
+            // had its own. Which city is in which civilization is in another file, so the step leaves them and Opinions.gather
+            // averages them once both are read. The version warns an older release, which would know no city's number.
+            .step(1, tag -> tag)
             .build();
 
     /** World data {@code primordia_groups}: off-screen tribes and rival towns, with their stores. */
@@ -232,6 +236,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_villages} (Villages.Data): the tribes that belong to each rival city, and how many were looked for round it. */
     public static final Migrations<CompoundTag> VILLAGES = Versioned.nbt("villages")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_pledges} (Pledges.Data): what each town has done to win the tribes of rival cities over. */
+    public static final Migrations<CompoundTag> PLEDGES = Versioned.nbt("pledges")
             .step(0, Versioned.introduced())
             .build();
 

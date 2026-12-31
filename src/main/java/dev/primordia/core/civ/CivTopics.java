@@ -7,9 +7,9 @@ import java.util.function.Predicate;
 
 /**
  * The town's larger systems, brought in one at a time (playtest, Dec 2026: "these feel like a lot of new mechanisms").
- * Each is told once, the first time it has something to act on, and never sooner than {@link #GAP_TICKS} after the one
- * before, however many moments have come: an old town that qualifies for all of them still meets them one by one. Until
- * then its Journal page is marked "later" but can be read. A new system goes in here at its place in the order
+ * Each is told once, the first time it has something to act on, and never while the one before still waits for the player: it is
+ * done with once they open its page, do what it is about, or its moment has passed ({@link #waits}). An old town that qualifies for all
+ * of them still meets them one by one. None but a fight comes while a {@link CivLesson} is open. Until then its Journal page is marked "later" but can be read. A new system goes in here at its place in the order
  * (docs/guidance.md, "One system at a time"), with a page in the Town chapter of the same id.
  */
 public enum CivTopics {
@@ -17,8 +17,6 @@ public enum CivTopics {
     WAR_MAP("war_map", Facts::warDue),
     /** The first building stands: the Work page and its crews. */
     CREWS("crews", f -> f.standing() >= 1),
-    /** Another building stands, so there are numbers to read: the town sheet and what idle builders do. */
-    TOWN_SHEET("town_sheet", f -> f.standing() >= 2),
     /** The first rival city is met: how its people live, on its Atlas card. */
     CITY_SHEET("city_sheet", f -> f.citiesMet() > 0),
     /** A second city is met: who rules whom begins to matter. */
@@ -50,11 +48,6 @@ public enum CivTopics {
     /** City size: what is left to grow into. */
     GREAT_CITY("great_city", f -> f.size().atLeast(CitySize.CITY));
 
-    /** Ticks of play between two of them: ten minutes, half a Minecraft day. */
-    public static final int GAP_TICKS = 12_000;
-    /** Ticks after joining or founding before the first: two minutes. */
-    public static final int FIRST_TICKS = 2_400;
-
     /**
      * What the moments look at.
      *
@@ -83,8 +76,33 @@ public enum CivTopics {
 
     /** The one to bring in next: the first in order whose moment has come and that {@code known} doesn't say was told. Never before level 1. */
     public static Optional<CivTopics> next(Facts f, Predicate<String> known) {
+        return next(f, known, false);
+    }
+
+    /** The same, or with {@code lesson} open only a fight, which can't wait. */
+    public static Optional<CivTopics> next(Facts f, Predicate<String> known, boolean lesson) {
         if (f.level() < 1) return Optional.empty();
-        return Arrays.stream(values()).filter(t -> !known.test(t.page) && t.moment.test(f)).findFirst();
+        return Arrays.stream(values()).filter(t -> (!lesson || t.fight()) && !known.test(t.page) && t.moment.test(f)).findFirst();
+    }
+
+    /** Whether it is about a fight that is on its way, and goes ahead of everything. */
+    public boolean fight() {
+        return this == WAR_MAP || this == MEETING;
+    }
+
+    /** The one the player was told of and hasn't got to: its page is {@code unread} and its moment still holds. */
+    public static Optional<CivTopics> waits(Facts f, Predicate<String> unread) {
+        return Arrays.stream(values()).filter(t -> unread.test(t.page) && t.moment.test(f) && !t.used(f)).findFirst();
+    }
+
+    /** Whether the player already does what it is about, as far as the facts show. */
+    private boolean used(Facts f) {
+        return this == CREWS && f.crewLeader();
+    }
+
+    /** The Journal's key for a page the player was told of and hasn't opened. */
+    public static String key(String page) {
+        return "page:" + page;
     }
 
     /** Every page brought in this way, in order. */
@@ -94,6 +112,6 @@ public enum CivTopics {
 
     /** Whether a page belongs to a system the player hasn't been brought to yet ({@code met} holds the pages that are ticked). */
     public static boolean later(String page, java.util.Set<String> met) {
-        return !met.contains(page) && pages().contains(page);
+        return !met.contains(page) && (pages().contains(page) || Arrays.stream(CivLesson.values()).anyMatch(l -> l.page.equals(page)));
     }
 }

@@ -1,6 +1,12 @@
 package dev.primordia.neoforge.test;
 
 import net.minecraft.network.chat.Component;
+import dev.primordia.neoforge.progress.Prompts;
+import dev.primordia.neoforge.data.Journals;
+import dev.primordia.neoforge.civ.CivLessons;
+import dev.primordia.neoforge.civ.CivHints;
+import dev.primordia.core.civ.CivTopics;
+import dev.primordia.core.civ.CivLesson;
 import dev.primordia.neoforge.civ.Arrivals;
 import dev.primordia.neoforge.civ.Homes;
 import dev.primordia.neoforge.civ.Townsfolk;
@@ -347,45 +353,72 @@ public final class TownGameTests {
         helper.succeed();
     }
 
-    /** Founding hints come one at a time, and the one-off hints are told once (playtest: five lines at once, one read). */
+    /** A first city is introduced one thing at a time, and each new thing waits for the player, not for a clock. */
     @GameTest(template = "floor", batch = "town_hints")
-    public static void foundingHintsComeOneAtATime(GameTestHelper helper) {
-        dev.primordia.neoforge.civ.CivHints.reset();
+    public static void aFirstCityIsIntroducedOneThingAtATime(GameTestHelper helper) {
+        CivHints.reset();
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         TownHallBlockEntity hall = hall(helper, p);
         helper.assertTrue(Towns.found(p, hall, "Hintwick").isPresent(), "Founded");
-        int queued = dev.primordia.neoforge.civ.CivHints.waiting(p);
-        helper.assertTrue(queued == 6, "The goal, the three gifts and two notes wait in line: " + queued);
-        helper.assertTrue(dev.primordia.neoforge.civ.CivHints.showNext(p), "The first hint shows");
-        helper.assertTrue(!dev.primordia.neoforge.civ.CivHints.showNext(p) && dev.primordia.neoforge.civ.CivHints.waiting(p) == 5, "The next one waits its turn");
-
-        var stage = dev.primordia.neoforge.progress.LoopGoals.goals(p);
-        helper.assertTrue(stage.size() == 1 && stage.get(0).text().startsWith("Fill a Town Chest"), "A new founder reads one step: " + stage);
-        dev.primordia.neoforge.civ.CivHints.check(p);
-        helper.assertTrue(dev.primordia.neoforge.civ.CivHints.waiting(p) == 5, "No one-off hints before level 1");
-
+        helper.assertTrue(CivHints.waiting(p) == 0, "Its card says what came along, and no toast does: " + CivHints.waiting(p));
+        helper.assertTrue(Journals.get(p).extras().isUnread(CivTopics.key("town_carried")), "The page of the same is marked as new");
         var data = TownSavedData.get(p.server);
+        Runnable step = () -> CivLessons.step(p, data.get(tribe.id()).orElseThrow());
+        java.util.function.Supplier<String> says = () -> dev.primordia.neoforge.progress.LoopGoals.goals(p).get(0).text();
+
+        step.run();
+        CivLessons.brought(p, 40);
+        helper.assertTrue(CivLessons.done(p, CivLesson.WELLSPRING) && CivHints.waiting(p) == 1, "The first load home ends the first lesson, with one toast");
+        CivLessons.brought(p, 40);
+        helper.assertTrue(CivHints.waiting(p) == 1, "And only the first");
+        helper.assertTrue(CivHints.showNext(p) && !CivHints.showNext(p), "It shows once");
+        helper.assertTrue(CivLessons.open(p, CivLesson.TOWN) && !CivLessons.walks(p, CivLesson.TOWN), "The town's lesson is next, and its page has nothing to walk through yet");
+        helper.assertTrue(says.get().startsWith("Fill a Town Chest"), "It starts at the chest: " + says.get());
+
         data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 60, 0));
         p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SPRUCE_LOG, 16));
         helper.assertTrue(Towns.ring(p, hall), "Level 1");
-        var steps = dev.primordia.neoforge.progress.LoopGoals.goals(p);
-        helper.assertTrue(steps.get(0).text().startsWith("Build a House"), "After level 1 the tracker says what to build: " + steps);
-        helper.assertTrue(steps.stream().anyMatch(g -> g.text().contains("level 2")), "And what level 2 waits for: " + steps);
-        dev.primordia.neoforge.civ.CivHints.check(p);
-        helper.assertTrue(dev.primordia.neoforge.civ.CivHints.waiting(p) == 7, "Level 1 queues the build and money hints: " + dev.primordia.neoforge.civ.CivHints.waiting(p));
-        dev.primordia.neoforge.civ.CivHints.check(p);
-        helper.assertTrue(dev.primordia.neoforge.civ.CivHints.waiting(p) == 7, "Each one-off hint is told once");
-        helper.assertTrue(dev.primordia.neoforge.data.Journals.get(p).hasLearned(dev.primordia.core.civ.CivGuide.Hint.BUILD.mark()), "The journal remembers it");
+        helper.assertTrue(says.get().startsWith("Build a House"), "After level 1 the tracker says what to build: " + says.get());
+        CivHints.check(p);
+        helper.assertTrue(CivHints.waiting(p) == 0, "And no hint repeats it");
+        var south = dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST;
+        data.addBuilding(tribe.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, new dev.primordia.core.civ.CityPlan.Plot(south, 0, 1), UUID.randomUUID(), true));
+        helper.assertTrue(says.get().startsWith("Put a Works beside a House"), "Then what earns: " + says.get());
+        helper.assertTrue(!CivHints.introduce(p), "No larger system while a lesson is open");
+        data.addBuilding(tribe.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.WORKS, new dev.primordia.core.civ.CityPlan.Plot(south, 0, 0), UUID.randomUUID(), true));
+        helper.assertTrue(CivLessons.walks(p, CivLesson.TOWN), "Now Your town has something to walk through");
+        helper.assertTrue(dev.primordia.neoforge.civ.TownSheets.view(p, data.get(tribe.id()).orElseThrow()).getInt("Walk") == 400, "Its screen is told to, and what a House beside a Works pays");
+        CivLessons.walked(p, CivLesson.TOWN);
+        helper.assertTrue(!dev.primordia.neoforge.civ.TownSheets.view(p, data.get(tribe.id()).orElseThrow()).contains("Walk") && dev.primordia.neoforge.civ.TownSheets.view(p, data.get(tribe.id()).orElseThrow()).getBoolean("Learning"), "Not twice, and the rest still says later");
+        helper.assertTrue(dev.primordia.neoforge.civ.TownWalk.due(p, data.get(tribe.id()).orElseThrow()), "The next dawn's pay is shown over the Hall");
+        step.run();
+        helper.assertTrue(!CivLessons.walks(p, CivLesson.TOWN) && !CivLessons.done(p, CivLesson.TOWN), "Once is enough, and the lesson waits for the dawn");
+        data.tickOnlineDay(tribe.id());
+        step.run();
+        helper.assertTrue(CivLessons.done(p, CivLesson.TOWN) && CivHints.waiting(p) == 1, "Dawn pays, and that ends it");
+        helper.assertTrue(!dev.primordia.neoforge.civ.TownWalk.due(p, data.get(tribe.id()).orElseThrow()) && !dev.primordia.neoforge.civ.TownSheets.view(p, data.get(tribe.id()).orElseThrow()).contains("Learning"), "No later dawn is shown, and nothing on the screen says later");
 
-        helper.assertTrue(!dev.primordia.neoforge.civ.CivHints.introduce(p), "No larger system before a building stands");
-        data.addBuilding(tribe.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE,
-                new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST, 1, 0), java.util.UUID.randomUUID(), true));
-        helper.assertTrue(dev.primordia.neoforge.civ.CivHints.introduce(p) && dev.primordia.neoforge.progress.Prompts.met(p, "crews"), "The first building brings crews in");
-        helper.assertTrue(dev.primordia.neoforge.civ.CivHints.introduce(p) && dev.primordia.neoforge.progress.Prompts.met(p, "townsfolk"), "Then who comes to live in an empty House");
-        helper.assertTrue(!dev.primordia.neoforge.civ.CivHints.introduce(p) && dev.primordia.neoforge.civ.CivHints.waiting(p) == 9, "And nothing else yet: " + dev.primordia.neoforge.civ.CivHints.waiting(p));
-        dev.primordia.neoforge.civ.CivHints.reset();
+        CivLessons.drove(p, CivLesson.DRIVE - 1);
+        step.run();
+        helper.assertTrue(!CivLessons.done(p, CivLesson.VEHICLE), "Not driven far enough");
+        CivLessons.drove(p, 5);
+        step.run();
+        helper.assertTrue(CivLessons.done(p, CivLesson.VEHICLE), "A drive ends the third");
+        UUID city = UUID.randomUUID();
+        CivLessons.pick(p, city, Bar.FORCE);
+        CivLessons.pick(p, city, Bar.TRADE);
+        helper.assertTrue(CivLessons.picked(p, city).orElseThrow() == Bar.TRADE, "A way can be picked again");
+
+        // With no lesson open the larger systems come, and each waits until the last one's page was read.
+        Journals.update(p, j -> j.learn(CivLesson.CITY.mark()));
+        helper.assertTrue(CivHints.introduce(p) && Prompts.met(p, "crews"), "The first building brings crews in");
+        helper.assertTrue(!CivHints.introduce(p) && !Prompts.met(p, "townsfolk"), "The next waits while that page is new");
+        helper.assertTrue(says.get().startsWith("New in your Journal"), "The tracker says so: " + says.get());
+        Journals.update(p, j -> j.withExtras(j.extras().read(CivTopics.key("crews"))));
+        helper.assertTrue(CivHints.introduce(p) && Prompts.met(p, "townsfolk"), "Once read, who comes to live in an empty House");
+        CivHints.reset();
         cleanUp(helper, tribe);
         helper.succeed();
     }
@@ -2691,7 +2724,7 @@ public final class TownGameTests {
         int fund = dev.primordia.neoforge.money.Money.fund(server, town.id());
         helper.assertTrue(CivilizationGameTests.war(p, strong, town, weak) && dev.primordia.neoforge.money.Money.fund(server, town.id()) == fund, "A friend goes to war for nothing");
         helper.assertTrue(data.existing(strong.id(), town.id()).orElseThrow().treaty() && Dealings.pact(server, strong.id(), town.id()).filter(o -> o.id().equals(weak.id())).isPresent(), "A pact against the weak city");
-        helper.assertTrue(dev.primordia.neoforge.faction.Relations.get(server, dev.primordia.core.faction.Side.town(town.id()), dev.primordia.core.faction.Side.city(weak.id())).meter() <= -40, "which counts it as our war");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Opinions.of(server, weak.id(), town.id()) <= -40, "which counts it as our war");
         long today = dev.primordia.neoforge.clock.WorldClock.day(server);
         helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalActs.act(server, data.get(strong.id()).orElseThrow(), today), "At war, it acts");
         helper.assertTrue(data.get(weak.id()).orElseThrow().amount(W) == 80, "and raids the weak city: " + data.get(weak.id()).orElseThrow().amount(W));
@@ -3243,8 +3276,7 @@ public final class TownGameTests {
         data.put(data.standing(cityId, town.id(), 0).withTreaty(false));
         helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.declare(p, banner, true), "Declared by day near the city");
         helper.assertTrue(!dev.primordia.neoforge.civ.war.Sieges.declare(p, banner, true), "Not twice");
-        int meter = dev.primordia.neoforge.faction.Relations.get(server, dev.primordia.core.faction.Side.town(town.id()),
-                dev.primordia.core.faction.Side.city(cityId)).meter();
+        int meter = dev.primordia.neoforge.civ.rival.Opinions.of(server, cityId, town.id());
         helper.assertTrue(meter <= dev.primordia.core.civ.war.SiegeRules.DECLARE_CITY, "Declaring drops the relation to -40: " + meter);
 
         // The town's own signal opens it, by day: on foot once the camp has stood two minutes.

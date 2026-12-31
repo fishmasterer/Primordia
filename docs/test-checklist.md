@@ -628,9 +628,26 @@ A huge creature that wanders in and roams for days.
 - [ ] Fill its stagger bar, and bring it to half health.
   - **Should happen:** It falls over. After that it roars, and its stomp lands twice.
 - [ ] Beat it. If you have a tribe, stand by its Totem at dusk.
-  - **Should happen:** It leaves DNA, a part sample and bones. The tribe's store is full, and the great feast costs no food.
+  - **Should happen:** You get DNA, a part sample and a giant's bone. The tribe's store is full, and the great feast costs no food.
 - [ ] With a tribe, play an instrument about 20 blocks from another one, then walk home.
   - **Should happen:** It follows you, and settles by the camp until morning. Raiders that night turn back.
+
+### Giant's bone
+
+A blade that sleeps until you fight well, and then makes one Heavy move a giant's.
+
+**Set it up:** A Nest, every part unlocked, two giant's bones and what a weapon costs.
+
+- [ ] Give your creature claws at the Nest. In Shape weapon, pick Blade, Cut, then Giant's claws. Make it and wear it.
+  - **Should happen:** It is pale with dark tips. Making it takes one giant's bone.
+- [ ] Press Alpha. Parry it, or sidestep its blows, three times.
+  - **Should happen:** Above the hotbar the bone stirs, then wakes. Sparks rise round you.
+- [ ] Press your Heavy key beside several creatures.
+  - **Should happen:** It hits all the way round. The ground flies up, and small ones are thrown down.
+- [ ] Press it again when it is ready.
+  - **Should happen:** It is your plain Heavy move. The bone sleeps again.
+- [ ] With a tribe and an Armoury, use the other bone on a hunter or guard.
+  - **Should happen:** They carry a weapon of giant's bone. In a fight its trick takes in everyone round them.
 
 ### Finds below
 
@@ -1003,15 +1020,15 @@ Two or three tribes round each rival city feed it, send it goods and go with it.
 **Set it up:** A town that has met two cities. You stand outside one by day, and one of its tribes settles 40 blocks ahead. The city takes a while to build the first time.
 
 - [ ] Walk ahead to the camp and use its chief.
-  - **Should happen:** They say which city they answer to, what they bring it and how they do. You can ask for recruits, but not trade.
-- [ ] Open the Atlas and point at the camp.
-  - **Should happen:** It has a tent in its city's colour, and says whom it belongs to and what it brings.
-- [ ] Come closer to the city on the Atlas and point at the line under its name.
-  - **Should happen:** One line is for what its tribes bring.
-- [ ] Go back to the chief and press Raid them. Beat everyone in the camp.
+  - **Should happen:** They say which city they answer to, how to win them over, and what your town has done so far.
+- [ ] Open the Atlas, point at the camp, then at the line under its city's name.
+  - **Should happen:** The camp says whom it belongs to and what it brings. The line is for what all its tribes bring.
+- [ ] Take 32 of what they are short of and give the chief two loads. Then look at the raid.
+  - **Should happen:** They are won over, and Trade at their city goes up. They are friends now, so no raid.
+- [ ] Press City tribe here for another one. Go to its chief, press Raid them and beat everyone in the camp.
   - **Should happen:** They fight back, and your party helps if it is near. A red bar says to beat them first.
 - [ ] Stay by the Totem for 8 minutes, then look at the city's food again.
-  - **Should happen:** The bar counts down. Crates lie there, the camp smokes, and its tribes bring less. Chat says how many left it.
+  - **Should happen:** The bar counts down. The camp smokes, its tribes bring less, and chat says how many left it.
 
 ### Raids at dawn
 

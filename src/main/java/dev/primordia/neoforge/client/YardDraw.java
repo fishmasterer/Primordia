@@ -90,6 +90,18 @@ final class YardDraw {
         return p == null ? 0 : dev.primordia.core.civ.vehicle.VehiclePay.have(item, Map.of(item, Vehicles.count(p, item)), open.pad().chests(), open.pad().stock());
     }
 
+    /** What keeps the player from paying the money for a new vehicle, or "". */
+    static String poor(WorkshopPayloads.Open open, dev.primordia.core.civ.vehicle.VehicleDesign d) {
+        var p = Minecraft.getInstance().player;
+        int price = open.price(d);
+        return price <= open.purse() || p != null && p.getAbilities().instabuild ? "" : Tidepool.tr("vehicle.editor.no_money" + (open.own() ? ".own" : ""), dev.primordia.neoforge.money.Money.number(price));
+    }
+
+    /** The money a new vehicle costs, in red where there isn't as much. Ends at x with {@code right}. */
+    static void price(Fine f, WorkshopPayloads.Open open, dev.primordia.core.civ.vehicle.VehicleDesign d, double x, double y, boolean right) {
+        f.say(text(Tidepool.tr("vehicle.editor.price", dev.primordia.neoforge.money.Money.number(open.price(d)))), x, y, poor(open, d).isEmpty() ? WHITE : BAD, right ? 1 : 0);
+    }
+
     /** Whether all of it can be paid. */
     static boolean paid(WorkshopPayloads.Open open, Map<String, Integer> cost) {
         var p = Minecraft.getInstance().player;

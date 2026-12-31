@@ -259,8 +259,8 @@ public final class JournalGuide {
                     "An Armoury arms your hunters and guards. A club's third hit stuns, an axe hits two foes, a spear is thrown and stops a charge. Pick their weapons on the Work page. Use the Armoury with an empty hand to hang the weapon you wear as a design.",
                     "The Drum Circle has a drum, a flute and a horn, so you needn't bring them to a rival, and kin who play along answer calls you miss.",
                     "The chief crafts a Chief's Staff from sticks, a bone block, a feather and a gold nugget, and uses it on the Totem once. From then on kin near you or the Totem work faster and take less from blows.",
-                    "Put down an Alarm Drum on your land. When a raid comes a guard strikes it, or you do, and every grown member takes a weapon and defends the camp.",
-                    "Keep logs in the Totem's stores. The firepit burns 2 each dusk, and breakfast cooked on a stoked fire heals more. Fire also keeps night prowlers away.",
+                    "Put an Alarm Drum on your land: when a raid comes, every grown member takes a weapon. Keep logs in the Totem's stores: a fire each dusk makes a better breakfast and keeps prowlers away.",
+                    "Hand a giant's bone to a hunter or guard to make them your bone bearer. Their club stuns, their axe strikes and their spear stops everyone round them. There is one champion at a time, and the bone always comes back.",
                     "Show, on the Totem's Camp page, is how grand your tribe looks: weapons, instruments, outfits, members and the staff. New rivals start out liking a tribe with more of it, and give in to its staff.")),
             new Page("camp_rooms", "A camp inside a mountain", List.of(
                     "Your camp can be anywhere: inside a mountain, on a cliff or under a dome. It is every floor your kin can walk to from the Totem. They open wooden doors by themselves.",
@@ -299,17 +299,22 @@ public final class JournalGuide {
                     "Your citizens raise the big Hall building by themselves, for nothing. It goes up just north of the square and is 21 blocks wide and 9 deep. Keep that strip clear: they never touch what you built, so they wait.",
                     "They fill dips of up to 8 blocks there and cut rises of up to 5. If the ground is steeper, level it by hand. The building has one floor in a village, two in a town, three in a city and four in a Great City.")),
             new Page("town_sheet", "The town sheet", List.of(
-                    "Use the Hall for the town sheet: People, Food, Loyalty, Security and Militia. Beside each is what the next dawn does to it. Click one to see why.",
+                    "Use the Hall for your town. Spice, Income, Build and Cities stand along the bottom, and it opens on the one that needs you most. Click one to read what to do next. Click a number over the town to see what the next dawn does to it.",
                     "The arrows by its name go to the cities you hold. At the top is the governor of each place: click them to pick one of your heroes. For any other city press Its numbers in Towns. Robberies nearby lower its Security. Below 50 it earns less.",
                     "Security is how well your guards watch the town. It grows with guards on posts, one for every 6 citizens and at least 2. At 100, a lost raid takes half as much and robbers stop your caravans half as often. A low number costs you nothing.",
                     "Builders with nothing to build do the work you pick: Feast lifts loyalty, Drill arms more militia, Fields brings 4 food each a day and Coin 20 [money]. Up to 5 builders count. The leader or a steward picks.",
                     "The tiles below open the fund, what each day earns and costs, and your town's bell, look, name and other pages.",
                     "Try this: click Food and see what brings it in. Then set idle builders to Fields and look at the change again.")),
+            new Page("town_carried", "Your tribe is a town now", List.of(
+                    "Your kin are your citizens now and keep their jobs. Your huts stay, and they still sleep there. New citizens need Houses, which you build from Blueprints.",
+                    "Your fighters are the town's first soldiers. Follow, Charge and Hold work as before. A small guard eats nothing, and the others eat from the food store, as everyone does.",
+                    "Your Totem stands, and so does all you built. The Totem, a Job Board and the Hall's bell all open your town's page.",
+                    "The Hall gave you a Town Chest, a Claim Post and an Atlas. The chest turns goods into materials and [money]. The post claims a wellspring. The Atlas shows the cities around you.")),
             new Page("civ_start", "Your first days as a town", List.of(
-                    "The goal of the Civilization stage is to win every rival city on your Atlas. The grey line at the top of your screen counts them, and the gold line under it is your next step.",
-                    "Start at home. Place a Town Chest and fill it with logs and stone: they become materials. Then carry 16 logs to the Town Hall and ring its bell for level 1.",
-                    "Next, take a House Blueprint at the Town Hall and use it on a plot between the streets. Your builders raise it from the town's stores, and your citizens thank you when it stands.",
-                    "When the town can feed itself, use your Atlas and walk to the nearest rival city to meet it. The Winning a city page has the steps from there.",
+                    "Your first goal in the Civilization stage is to win one city. The top line on your screen says so, and the line under it is always the one next thing to do. After that city, the goal is all of them.",
+                    "New things come one at a time. First a light leads you to a wellspring. Claim it and carry a load home. The next thing comes once you have done that one, however long you take, and you may always go ahead by yourself.",
+                    "Then the town. Fill a Town Chest with logs and stone, carry 16 logs to the Hall and ring its bell for level 1. Build a House and put a Works beside it. It pays your town at every dawn.",
+                    "With that money build a Workshop and your first vehicle, and drive it. Then go to the nearest rival city. The Winning a city page has the three ways to win it.",
                     "Firsts pay your creature DNA: each of the first ten cities won, the first lord beaten, and the first battle won on each kind of land.")),
             new Page("goods", "Materials and money", List.of(
                     "A town runs on food, materials and money. Put items in a Town Chest on your town's land and they turn into these.",
@@ -493,6 +498,7 @@ public final class JournalGuide {
                     "Most rival cities have two or three tribes round them. They send the city food and carts of goods, and their chiefs offer recruits. Whoever holds the city has its tribes too.",
                     "A tribe left in peace grows, up to 12 people and their chief. A large tribe sends more food. A small one sends little, and its carts are half empty. Use the chief to hear how they are doing.",
                     "A raid drives two in five of its people away for good, and the tribe sends nothing for 8 days. Raid it again and again and hardly anyone is left, and its city goes hungry.",
+                    "Win them over as you won rival tribes: play for them twice, bring two loads of what they are short of, or raid them. That raises your Influence, Trade or Force at their city. All of a city's tribes together fill a third of a bar.",
                     "Look after the tribes of a city you hold. Keep lords and robbers away from them, and help one that was raided when the city's priest asks. It recovers in half the time, and one of those who left comes back.")),
             new Page("town_name", "What people say of you", List.of(
                     "People talk about what your town does. In time it gets a name for being merciful or harsh, honest or faithless, generous or greedy, brave or cowardly. Your Journal's Town tab shows what you are known for.",
@@ -575,8 +581,8 @@ public final class JournalGuide {
                     "Your blow is your body's. A sword, an axe or a mace in your hand adds a little, half a point at most. To hit harder, grow better claws, teeth or horns, and learn Claws by fighting.",
                     "From the Creature stage you can shape a weapon that your body wears: at your Nest open the editor, then Shape weapon. Bone ones come first. A tribe opens iron, a town diamond, and a rival city won netherite.",
                     "A made weapon counts whatever is in your hand, and then a sword adds nothing. Looting, Fire Aspect and Knockback on a held one still work, and so do shields and tools.",
-                    "Enchanted books go onto a made weapon too. Put the weapon on, then sneak and use the book on an anvil. It costs the book and 5 experience levels for each level of it.",
-                    "A weapon holds two books, and only one that adds damage: Sharpness, Smite or Bane of Arthropods, or Power on a shooter. Up to level III counts. Knockback, Fire Aspect and Flame go on as well.",
+                    "Enchanted books go on too. Wear the weapon, then sneak and use the book on an anvil, for 5 experience levels a level. It holds two, and one that adds damage: Sharpness, Smite, Bane of Arthropods, or Power on a shooter.",
+                    "A blade of giant's bone sleeps. Parry, sidestep a blow or knock a big foe down to wake it, and your next Heavy move is a giant's: all the way round you, or straight through a crowd. Bosses fall sooner, but take no more damage.",
                     "Rival chiefs, giants and the apex are fights for your body. Arrows do half to a chief and never fill a stagger bar. All you have learnt and wear adds 60% at most.")),
             new Page("levels", "Levels and focus", List.of(
                     "All you do counts toward your level as well. Each level gives you a focus point to place, and every fourth an attribute point. Press [key:skills]: the top right says how many wait.",
@@ -603,7 +609,7 @@ public final class JournalGuide {
             new Page("giants", "Giants", List.of(
                     "From level 2, a giant of a local species now and then wanders in. You feel it first: heavy footfalls, a tremor, and wild creatures running from it.",
                     "A giant roams for a few days and hits hard. It never notices a sneaking player, and players Allied with its species may walk beside it.",
-                    "Fill its stagger bar to knock it down. Felled, it leaves DNA, a part sample and bones, and its meat makes your tribe's next dusk feast a great one. Or play to it and lead it home: raiders turn back that night. It leaves at dawn.",
+                    "Fill its stagger bar to knock it down. Felled, it leaves DNA, a part sample, a great feast for your tribe and a giant's bone for each hunter. Or play to it and lead it home: raiders turn back that night. It leaves at dawn.",
                     "Giants come back in the Civilization stage and go for vehicles too. A vehicle with a horn, drum, harp or stage can charm one: for 90 seconds it follows you, spares your town and breaks the gates of a city you besiege.",
                     "In open sea, a Drifting Giant swims a slow loop and harms nobody who lets it be. Hurt it, and its tail sends out a wave: dash through it. It won't follow you out of the water, but then the fight is over.",
                     "In high caves, a Burrowing Giant sinks into the floor and comes up elsewhere. At half health it does so under whoever stays far off: when the ground shakes, step aside. A floor somebody laid stops it, but it shakes you off.")),
@@ -625,10 +631,10 @@ public final class JournalGuide {
             new Page("orders", "Whistle orders", List.of(
                     "With a Bone Whistle in hand, hold [key:orders] to order your town's guards within 48 blocks: move, follow, charge, hold, or back to their posts.",
                     "Move and Charge go where you look. An order lapses after 10 minutes, or once you have gone.",
-                    "Use the whistle on a vehicle to call guards aboard. Use it again to give their crew an order: follow, park, go where you point, go home, or work at a city or a wellspring.",
+                    "Use the whistle on an empty vehicle and choose who drives: a companion, hero, guard or citizen near you. Use it again to give the crew an order: follow, park, go where you point, go home, or work at a city or a wellspring.",
                     "A crew drives itself, and gets there even when nobody watches. It waits while nobody from your town is on.")),
             new Page("spice_cave", "Spice caves", List.of(
-                    "A Spice wellspring's spice lies in a cave about 40 blocks under it. Until your vehicles can get down there, your town gets none of it. One with no room for a cave gives its spice above ground.",
+                    "A Spice wellspring's spice lies in a cave about 40 blocks under it. Until somebody gets down there, your town gets none of it. One with no room for a cave gives its spice above ground.",
                     "Take the wellspring first, then dig a tunnel 3 wide. Wheels need slabs to climb: half a block at a time. A Boring wagon does it all: hold the jump key to dig ahead, and look up or down to slope the tunnel.",
                     "The bore needs coal in its hold, and lays rails and torches from there too. It stops near water, drops, anything built and other people's land.",
                     "Drive a vehicle into the cave and stop, and it loads there. Your harvester crews know the way from then on.",
@@ -637,7 +643,7 @@ public final class JournalGuide {
             new Page("wellsprings", "Wellsprings", List.of(
                     "Wellsprings are a few rich sites in the land between the rival cities. Your Atlas marks each with a drop: pale is free, gold has a city on its way, red is held, green is yours.",
                     "Place a Claim Post within 12 blocks of a free wellspring to take it. It needs no survey, counts toward your cap and fades if nobody visits. The wellspring fills up a little each dawn, but gives your town nothing until someone fetches it.",
-                    "Send a harvester, a vehicle with a tap rig, to work it: its crew goes back and forth by itself, and a third of each load is lost on the way. Any other vehicle carries a little if you drive it there and home.",
+                    "On foot, stand still by its goods to load an armful and carry it to your Hall. A vehicle driven there and home brings more. A harvester, one with a tap rig, goes back and forth by itself. A third of each load is lost on the way.",
                     "Rival cities want wellsprings too. A city without one sends its people to the nearest free one and holds it 3 days later. Your town is told when they set out, so you can get a post there first.",
                     "A city's wellspring is guarded. Talk to a guard, or send a vehicle: a trader buys it or bribes the guards, and a preacher wins its people over. Your Claim Post then goes up there. You can also beat the guards, or win the city.",
                     "Another team's wellspring is safe behind its Claim Post. Use the post with an empty hand to offer to buy it. Only a war between your towns lets you break it.")),
@@ -652,7 +658,7 @@ public final class JournalGuide {
                     "Build a Workshop from its Blueprint at the Town Hall. Then place a Vehicle Workshop on your town's land. The 9 by 11 blocks before it are its pad: vehicles are built, changed and scrapped there. Boats need a pad on water to sail from.",
                     "Use the Vehicle Workshop to build a vehicle from parts, as you build a ship: a body, a bench, and wheels, legs or a hull. Build a starter as it is, or change it first. Chests by the pad and your town's wood help pay. Try it drives it first.",
                     "A heavy vehicle needs a large body or engine. Turning needs speed. Forward and back set a boat's sails, jump sets all. With 4 cities your town can build balloons, and planes, which take off from a road or water. Jump climbs, sprint sinks.",
-                    "Each vehicle costs 50 [money] a day. A city fits 6 each on land, at sea and in the air, a house 1 each, up to 36, plus 2 harvesters. Cities save a quarter: Martial on war, Devout on preachers, Merchant on traders, Builder on harvesters.",
+                    "Vehicles cost [cost:land] [money], [cost:sea] at sea, [cost:air] in the air, then [cost:day] a day. A city fits 6 of each, a house 1, up to 36, and 2 harvesters. A quarter off: Martial war, Devout preachers, Merchant trade, Builder harvest.",
                     "To preach, park a vehicle with a horn, drum, harp or stage within 24 blocks of a rival city. Press [key:power] aboard to play a set: good calls win citizens, failed ones anger the crowd. Left to itself it wins a few. They drift back after.",
                     "A wrecked vehicle can be built again. Its cargo and half its parts wait in the wreck for 7 days, and the Atlas or a compass in your hand shows where. A Builder's Mallet mends a vehicle on the road with what it is made of.")),
             new Page("own_vehicles", "Vehicles of your own", List.of(
@@ -1228,7 +1234,7 @@ public final class JournalGuide {
                     new Group("camp", "huts", "tribe_tools", "camp_rooms"),
                     new Group("rivals", "rivals", "rival_music", "rival_trade", "gifts")),
             new Chapter("civilization",
-                    new Group("first", "town", "town_hall", "civ_start", "town_sheet", "offices"),
+                    new Group("first", "town", "town_hall", "town_carried", "civ_start", "town_sheet", "offices"),
                     new Group("work", "goods", "wealth", "workshops", "own_caravans", "crews", "crew_goals"),
                     new Group("people", "mood", "townsfolk", "heroes", "captains", "tracks", "festivals", "scenes", "anthem"),
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),

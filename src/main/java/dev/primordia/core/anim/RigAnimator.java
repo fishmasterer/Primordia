@@ -19,9 +19,22 @@ public final class RigAnimator {
      * @param inWater     the body is in water
      * @param sneaking    the player is sneaking
      * @param gliding     the glide ability is holding the body up
+     * @param ahead       how much of the movement goes the way the body faces, below 0 for backwards
+     * @param climbing    the body hangs on a ladder or a vine
      */
     public record Move(double dx, double dz, double dy, boolean onGround, double yawDeltaDeg, double scale,
-                       boolean inWater, boolean sneaking, boolean gliding) {
+                       boolean inWater, boolean sneaking, boolean gliding, double ahead, boolean climbing) {
+        /** A body that goes the way it faces. */
+        public Move(double dx, double dz, double dy, boolean onGround, double yawDeltaDeg, double scale,
+                    boolean inWater, boolean sneaking, boolean gliding) {
+            this(dx, dz, dy, onGround, yawDeltaDeg, scale, inWater, sneaking, gliding, Math.hypot(dx, dz), false);
+        }
+
+        /** How much of a movement goes the way a body faces, by the game's yaw. */
+        public static double ahead(double dx, double dz, double yawDeg) {
+            return dz * Math.cos(Math.toRadians(yawDeg)) - dx * Math.sin(Math.toRadians(yawDeg));
+        }
+
         public static Move walking(double dx, double dz, double dy, boolean onGround, double yawDeltaDeg) {
             return new Move(dx, dz, dy, onGround, yawDeltaDeg, 1, false, false, false);
         }
@@ -89,6 +102,9 @@ public final class RigAnimator {
     static final double IDLE_PADDLE = 0.8;
     /** Ticks off the ground before the legs tuck up, so walking off a stair edge doesn't twitch. */
     static final int AIR_DELAY = 3;
+    /** For so many ticks after a swimmer's head and back come out of the water it still swims, unless it leaps out faster than this. */
+    static final int BOBS = 8;
+    static final double BREACH = 0.25;
     /** How fast a leap goes up or down, in blocks a tick, when its legs are stretched as far as they go. */
     private static final double LEAP_SPEED = 0.42;
     /** Faster up than any jump: the legs are flung out behind at once. */
@@ -107,6 +123,11 @@ public final class RigAnimator {
     static final int TOUCHDOWN_TICKS = 10;
     private int ticks, airTicks;
     private final Soar.Moves soar = new Soar.Moves();
+    private final Carriage.Moves carriage = new Carriage.Moves();
+    /** Which way its legs step: 1 forward, -1 back. */
+    private double way = 1;
+    /** Ticks since it was in water off its feet. */
+    private int dry = 1000;
     private boolean landing;
     private double lastAirDy;
     private double hurt, prevHurt, eat, prevEat, work, prevWork, celebrate, prevCelebrate, rest, prevRest, health = 1, prevHealth = 1,
@@ -269,10 +290,14 @@ public final class RigAnimator {
         // Turning on the spot shuffles the feet as if walking slowly.
         double turnSpeed = Math.abs(turnRate) * 0.25 * Math.max(plan.stepLength(), 0.2);
         double effective = Math.max(speed, Math.min(turnSpeed, 1.0));
+        boolean climbs = m.climbing() && !m.onGround() && !m.inWater();
+        if (climbs) effective = Math.abs(m.dy()) * 20.0 / scale; // hand over hand, as fast as it gets up or down
 
-        boolean water = m.inWater() && !m.onGround();
-        airTicks = m.onGround() || m.inWater() ? 0 : airTicks + 1;
-        boolean air = !m.onGround() && !m.inWater() && (airTicks >= AIR_DELAY || m.dy() > 0.05);
+        // At the surface a swimmer bobs in and out of the water: it swims on.
+        dry = m.onGround() || climbs ? 1000 : m.inWater() ? 0 : dry + 1;
+        boolean water = !m.onGround() && (m.inWater() || dry <= BOBS && !m.gliding() && Math.abs(m.dy()) < BREACH);
+        airTicks = m.onGround() || water || climbs ? 0 : airTicks + 1;
+        boolean air = !m.onGround() && !water && !climbs && (airTicks >= AIR_DELAY || m.dy() > 0.05);
 
         prevStride = stride;
         stride += (strideFor(plan, effective) - stride) * 0.2;
@@ -282,7 +307,12 @@ public final class RigAnimator {
         if (plan.legs().isEmpty()) freq = Math.min(3.0, effective / Math.max(0.2, 0.5 * bodyLength));
         else freq = plan.stepLength() <= 0 ? 0 : Math.min(4.0, effective * plan.duty() / (plan.stepLength() * stride));
         if (water) freq = Math.max(freq, IDLE_PADDLE + 0.8 * Math.min(effective, 2.0));
-        cyclePhase += freq / 20.0 * (1 - 0.8 * airborne);
+        // Backing up, the legs step backwards; coming down a ladder too.
+        boolean back = climbs ? m.dy() < -0.01 : !water && speed > 0.2 && m.ahead() < -0.3 * Math.hypot(m.dx(), m.dz());
+        way += ((back ? -1 : 1) - way) * 0.4;
+        cyclePhase += freq / 20.0 * (1 - 0.8 * airborne) * way;
+        // An apex's bearing is part of its sculpture and its fight.
+        carriage.tick(apex == null && m.onGround() && !m.inWater() ? 1 : 0, m.ahead() * 20.0 / scale, turnRate, climbs);
 
         prevMoving = moving;
         double movingTarget = smooth((effective - 0.05) / 0.5);
@@ -517,7 +547,7 @@ public final class RigAnimator {
         return new CreatureRig.Motion(cyclePhase(pt), (ticks + pt) / 20.0, lerp(pt, prevBend, bend), lerp(pt, prevMoving, moving),
                 lerp(pt, prevStride, stride), lerp(pt, prevAirborne, airborne), lerp(pt, prevSwim, swim),
                 lerp(pt, prevCrouch, crouch), lerp(pt, prevLand, land), lerp(pt, prevGlide, glide), life(pt),
-                lerp(pt, prevDescend, descend), lerp(pt, prevTouchdown, touchdown), soar.at(pt), lerp(pt, prevRise, rise));
+                lerp(pt, prevDescend, descend), lerp(pt, prevTouchdown, touchdown), soar.at(pt), lerp(pt, prevRise, rise), carriage.at(pt));
     }
 
     public double cyclePhase(float partialTick) {

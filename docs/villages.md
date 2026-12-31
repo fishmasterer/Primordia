@@ -86,10 +86,29 @@ A tribe's goods go to its city by cart, as Bannerlord's villagers walk to town. 
 - While its city is besieged none sets out, and one on the way waits. After a day it goes home.
 - A city a town holds while nobody of that town is on gets its goods without a cart, as it did before there were any, and one on the way waits unseen. The same goes for all cities with `roamingParties` or `rivalRoads` off.
 
+## Winning them over
+
+A city's own tribes are the first step to winning the city, and the ways are those of the Tribe stage. Rules: `core/civ/rival/PledgeRules`; world side:
+`neoforge/tribe/Pledges`, saved in `primordia_pledges`.
+
+| Way | What it takes | The city's bar |
+| --- | --- | --- |
+| Songs | Two good songs at their Totem, with the instruments their chief calls for. The town's own kin and stands play along | Influence |
+| Goods | Two loads of 16 of the good they are short of, given to their chief or at their Totem | Trade |
+| A raid | One raid carried through ("Raids" below) | Force |
+
+- Each town wins each tribe once, in whichever way it finishes first. What another town did there changes nothing for it.
+- **All the tribes of a city together move a bar by a third**, so one of two is worth 16 and one of three 11. Won in different ways, each moves its own bar.
+- A tribe won by songs or goods is a friend, and the town can't raid it any more. One won by a raid can be raided again, for its goods only.
+- Not for a town that holds the city, nor where the town can't win the city at all (`ConquestTowns.refusal`).
+- The good they are short of never changes, so that nobody carries the wrong one there.
+
+**Ours:** the numbers. A rival of the Tribe stage takes more songs, but a town has 16 tribes round its first 7 cities.
+
 ## Whose they are
 
 - Always their city's. A town that holds the city, unless as Occupied, is a friend there and hires at half price.
-- They stand with a town as their city does. Their chief says whom they answer to, and doesn't deal by itself.
+- They stand with a town as their city does. Their chief says whom they answer to, and doesn't trade by itself.
 - When a city leaves the record, those that stand are free tribes on their own, and those that were never built are gone.
 - The Atlas shows them in their city's colour once the town has met the city.
 

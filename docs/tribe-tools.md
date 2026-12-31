@@ -7,7 +7,7 @@ Part T-b: the instrument stands, fishing, the firepit and the food pile.
 ## Weapons: the Armoury
 
 One hut (90 food) holds the club, the axe and the spear, and the designs the chief hangs for them (Tribe plan, step 6). It
-took the place of three racks, one for each weapon. Code: `core/tribe/Weapon`, `KinBlows`, `TribeGear`,
+took the place of three racks, one for each weapon. One of the kin may carry theirs of a giant's bone (`docs/giant-bone.md`). Code: `core/tribe/Weapon`, `KinBlows`, `TribeGear`,
 `HutKind.ARMOURY`, `neoforge/tribe/TribeTools`, `KinFight`.
 
 | Weapon | In the hand | What only it does |

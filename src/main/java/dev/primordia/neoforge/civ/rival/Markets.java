@@ -663,7 +663,7 @@ public final class Markets {
         if (by == null) return;
         RivalCities.townOf(server, by.getUUID()).ifPresent(t -> {
             RivalCities.addRelation(server, from, t.id(), ROBBED_FROM, "a robbed caravan");
-            RivalCities.addRelation(server, to, t.id(), ROBBED_TO, "a robbed caravan");
+            if (!Opinions.same(server, from, to)) RivalCities.addRelation(server, to, t.id(), ROBBED_TO, "a robbed caravan");
             TownNames.did(server, t.id(), TownName.Deed.ROBBED);
             Notify.news(by, Notify.Tone.DANGER, "civ.market.you_robbed", sent, ROBBED_FROM, waits, ROBBED_TO);
         });

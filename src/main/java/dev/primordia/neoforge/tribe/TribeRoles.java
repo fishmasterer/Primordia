@@ -607,7 +607,9 @@ public final class TribeRoles {
         w = cleaned;
         Map<UUID, String> pins = new HashMap<>(Crews.pins(server, t, w.pins()));
         for (RoleAssignment.Member m : members) if (m.role().equals(Roles.TRADER) && TribeTrade.onTheWay(loaded.get(m.id()))) pins.put(m.id(), Roles.TRADER);
-        Map<UUID, String> jobs = Allocation.assign(members, w.targets(), pins, w.jobOrder(), u);
+        // Whoever drives a vehicle leaves their job to somebody else for as long as they do. A guard is a guard there too.
+        List<RoleAssignment.Member> here = members.stream().filter(m -> m.role().equals(Roles.GUARD) || !dev.primordia.neoforge.civ.vehicle.Drivers.busy(loaded.get(m.id()))).toList();
+        Map<UUID, String> jobs = Allocation.assign(here, w.targets(), pins, w.jobOrder(), u);
         Crews.lead(server, t, members.stream().filter(m -> !loaded.get(m.id()).isDowned())
                 .collect(java.util.stream.Collectors.toMap(RoleAssignment.Member::id, RoleAssignment.Member::skills)));
         var owns = TribeTools.owns(server, t);
@@ -630,9 +632,10 @@ public final class TribeRoles {
             // A town's guards and militia never do: their parts are their weapons.
             boolean bare = armed || role.equals(Roles.GUARD) && dev.primordia.neoforge.civ.TownSavedData.get(server).get(t.id()).isPresent();
             Optional<dev.primordia.core.tribe.Weapon> weapon = bare ? Optional.empty() : w.gear().weaponFor(role, owns);
+            boolean giant = w.gear().champion(m.id());
             var design = weapon.flatMap(w.gear()::design);
-            c.setKinDesign(design.map(dev.primordia.core.weapon.Design::code).orElse(""));
-            String tool = bare ? "" : weapon.map(dev.primordia.core.tribe.Weapon::tool).orElse(toolFor(role, m.kin(), w));
+            c.setKinDesign(giant ? "" : design.map(dev.primordia.core.weapon.Design::code).orElse(""));
+            String tool = bare ? "" : weapon.map(x -> giant ? x.giantTool() : x.tool()).orElse(toolFor(role, m.kin(), w));
             if (bare || weapon.isEmpty() || !ArmFetch.sent(level, t, c, tool)) c.setTribeTool(tool);
             // Hunters and guards fight with their skill; the weapon and the guard's shield count in a fight.
             TribeCombat.apply(c, role, m.skills().getOrDefault(role, 1.0) + Crews.bonus(server, t.id(), role), !bare && w.hasTool(role), weapon, design);

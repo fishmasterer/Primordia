@@ -330,12 +330,19 @@ public final class CreatureRig {
      * @param life        reactions and activities layered on top (hurt, eat, work, celebrate, rest, ...)
      * @param soar        what the wings do in a glide, and the lean into its turns
      * @param rise        which way a leap goes: 1 up off its feet, 0 over the top, -1 down to the ground
+     * @param carriage    how it leans into turns, starts and stops on its feet, and whether it climbs
      */
     public record Motion(double cyclePhase, double timeSeconds, double bend, double moving,
                          double stride, double airborne, double swim, double crouch, double land, double glide, Life life,
-                         double descend, double touchdown, Soar soar, double rise) {
+                         double descend, double touchdown, Soar soar, double rise, Carriage carriage) {
         public Motion {
             if (life == null) life = Life.NONE;
+        }
+
+        public Motion(double cyclePhase, double timeSeconds, double bend, double moving,
+                      double stride, double airborne, double swim, double crouch, double land, double glide, Life life,
+                      double descend, double touchdown, Soar soar, double rise) {
+            this(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, life, descend, touchdown, soar, rise, Carriage.NONE);
         }
 
         public Motion(double cyclePhase, double timeSeconds, double bend, double moving,
@@ -366,8 +373,42 @@ public final class CreatureRig {
         }
 
         public Motion withLife(Life l) {
-            return new Motion(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, l, descend, touchdown, soar, rise);
+            return new Motion(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, l, descend, touchdown, soar, rise, carriage);
         }
+    }
+
+    // ------------------------------------------------------------------------------------- on its feet
+
+    /** How steeply a climber's back stands, radians: nearly upright, with its belly to the ladder. */
+    static final double CLIMB_PITCH = Math.toRadians(80);
+
+    /**
+     * How far a body on its feet leans over into a turn, radians, positive to its right. Turn all that is drawn of it about the ground
+     * under its middle by this: {@link #pose} has already put the feet where they then come down on the ground.
+     */
+    public double lean(Motion m) {
+        return m.carriage().lean() * (1 - m.airborne()) * (1 - m.swim()) * (1 - m.carriage().climb()) * (1 - Math.min(1, Math.abs(m.life().fight(FightPose.Ch.ON))));
+    }
+
+    /** Where a climber hangs: turned nose up about its middle by {@code pitch}, and moved up and back from the wall, in rig units. */
+    public record Hang(double pitch, double up, double back) {}
+
+    /**
+     * A climber walks up the wall: the ground it stands on is tipped up to be the ladder. A body that stands upright already is tipped the less.
+     *
+     * @param wall how far the ladder is from the middle of where it stands, in rig units
+     * @return null for a body that doesn't climb
+     */
+    public Hang hang(Motion m, double wall) {
+        double k = m.carriage().climb();
+        if (k <= 1e-3) return null;
+        Vec3 back = spinePoint(0.9).sub(spinePoint(0.1));
+        double stands = Math.max(0, Math.min(CLIMB_PITCH, Math.atan2(back.y(), Math.max(1e-6, back.z()))));
+        double pitch = CLIMB_PITCH - stands, len = genome.spineLength();
+        // Its feet, or its belly, are on the ladder, and its hind end no lower than it stood.
+        double out = plan.legs().isEmpty() || pitch < 0.5 ? genome.maxRadius() : bodyHeight;
+        double up = Math.max(0, len / 2 * Math.sin(pitch) - bodyHeight * (1 - Math.cos(pitch)));
+        return new Hang(pitch * k, up * k, (out - wall) * Math.min(1, 1.6 * k)); // back from the wall first, so that its head doesn't go through
     }
 
     // ------------------------------------------------------------------------------------- flight
@@ -448,7 +489,10 @@ public final class CreatureRig {
      * @param lift how much higher than its spine alone asks for the body is held, so that nothing it wears is in the ground
      *             ({@link dev.primordia.core.look.CreatureLook#lift}); its feet stay on the ground as far as its legs reach
      */
-    public Pose pose(Motion m, GroundHeight ground, double lift) {
+    public Pose pose(Motion m, GroundHeight land, double lift) {
+        double climb = m.carriage().climb(), leans = lean(m), cl = Math.cos(leans), sl = Math.sin(leans);
+        // What a climber walks on is the ladder, which is flat.
+        GroundHeight ground = climb > 0 ? (x, z) -> land.at(x, z) * (1 - climb) : land;
         double free = Math.max(m.airborne(), m.swim()); // 0 = feet on the ground, 1 = hanging or paddling
         // Off the ground, stop following the terrain below (it may be far away); fully let go by 80% free.
         double onGround = 1 - smooth(Math.min(1, free * 1.25));
@@ -543,6 +587,7 @@ public final class CreatureRig {
                 Vec3 inAir = tucked.add(reaching.sub(tucked).scale(m.descend()));
                 hanging = hanging.add(inAir.sub(hanging).scale(fly));
             }
+            if (leans != 0) grounded = new Vec3(grounded.x() * cl - grounded.y() * sl, grounded.y() * cl + grounded.x() * sl, grounded.z()); // the body leans over its feet, and they stay
             target[i] = grounded.scale(onGround).add(hanging.scale(1 - onGround));
             if (i == paws) {
                 // Scraping the ground: up and forward, then hard back along it.
@@ -832,7 +877,7 @@ public final class CreatureRig {
         double t = m.timeSeconds(), still = 1 - m.moving();
         double run = m.moving() * Math.max(0, Math.min(1, (m.stride() - 1) / 0.7));
         double chop = Math.pow(Math.max(0, Math.sin(2 * Math.PI * 1.1 * t)), 2);
-        double slope = (-RUN_LEAN * run - WORK_DIP * life.work() * chop - 0.12 * life.eat() + 0.1 * life.celebrate()
+        double slope = (-RUN_LEAN * run + m.carriage().tilt() * (1 - Math.min(1, Math.abs(life.fight(FightPose.Ch.ON)))) - WORK_DIP * life.work() * chop - 0.12 * life.eat() + 0.1 * life.celebrate()
                 + 0.06 * life.hurt()
                 // Rearing back lifts the front; a charger and a pouncer point their front down; spent bodies pant.
                 + TELL_REAR * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK) - 0.14 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) - 0.08 * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH)

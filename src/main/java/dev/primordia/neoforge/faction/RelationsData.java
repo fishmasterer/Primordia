@@ -31,6 +31,7 @@ public final class RelationsData extends SavedData {
     public static final Factory<RelationsData> FACTORY = new Factory<>(RelationsData::new, RelationsData::load, null);
 
     final RelationLedger ledger = new RelationLedger();
+    private boolean perCity;
 
     static RelationsData load(CompoundTag saved, HolderLookup.Provider registries) {
         CompoundTag tag = Versioned.upgrade(saved, SaveFormats.RELATIONS);
@@ -45,6 +46,7 @@ public final class RelationsData extends SavedData {
             d.ledger.restore(a.get(), b.get(), new Relation(e.getInt("Meter"), Stance.parse(e.getString("Stance")),
                     e.getLong("Since"), e.getLong("GiftDay"), e.getInt("Gifts")));
         }
+        d.perCity = !d.sides(Side.CITY).isEmpty();
         for (Tag t : tag.getList("Loyalty", Tag.TAG_COMPOUND)) {
             CompoundTag e = (CompoundTag) t;
             Optional<Side> team = Side.parse(e.getString("Team"));
@@ -55,6 +57,22 @@ public final class RelationsData extends SavedData {
             }
         }
         return d;
+    }
+
+    /** Whether cities still have a number each, as before each nation had one ({@code civ.rival.Opinions} gathers them). */
+    public boolean perCity() { return perCity; }
+
+    public void gathered() { perCity = false; }
+
+    public void forTestsPerCity() { perCity = true; }
+
+    /** Every side of one kind that has dealt with anybody. */
+    public java.util.List<Side> sides(String kind) {
+        return ledger.all().keySet().stream().flatMap(p -> java.util.stream.Stream.of(p.a(), p.b())).filter(s -> s.is(kind)).distinct().toList();
+    }
+
+    public void gather(Side into, java.util.List<Side> from, boolean over) {
+        if (ledger.gather(into, from, over)) setDirty();
     }
 
     @Override

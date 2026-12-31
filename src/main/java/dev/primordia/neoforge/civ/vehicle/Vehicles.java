@@ -3,6 +3,8 @@ package dev.primordia.neoforge.civ.vehicle;
 import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.money.Money;
+import dev.primordia.core.money.MoneyRules;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -297,7 +299,7 @@ public final class Vehicles {
         }
         String status = unpaidToday(p.server, keeper) ? "Vehicle upkeep was short today: no new builds until it is paid." : "";
         return new WorkshopPayloads.Open(pos, start.encode(), cards(data.garage(p.getUUID()), VehicleRules.GARAGE_SIZE, built, e -> true),
-                cards(data.shelf(town), VehicleRules.SHELF_SIZE, built, e -> mayChange(p, t, e)), leads, lost, says, building, left, status, mine((ServerLevel) p.level(), pos, keeper), own ? ownFleet(p.server, keeper) : fleet(p.server, keeper), air(p.server, town), pad, own);
+                cards(data.shelf(town), VehicleRules.SHELF_SIZE, built, e -> mayChange(p, t, e)), leads, lost, says, building, left, status, mine((ServerLevel) p.level(), pos, keeper), own ? ownFleet(p.server, keeper) : fleet(p.server, keeper), air(p.server, town), pad, own, !own && data.count(keeper, false) + data.count(keeper, true) == 0 && !dev.primordia.neoforge.civ.CivLessons.done(p, dev.primordia.core.civ.CivLesson.VEHICLE), own ? Money.balance(p) : Money.reach(p, keeper));
     }
 
     private static List<WorkshopPayloads.Card> cards(List<DesignEntry> all, int most, Map<UUID, Integer> built, java.util.function.Predicate<DesignEntry> may) {
@@ -618,9 +620,14 @@ public final class Vehicles {
         if (blocked.isPresent()) return Optional.of(blocked.get().getString());
         boolean sea = d.layout().vehicle() && FrameStats.domain(d.layout()) == dev.primordia.core.civ.vehicle.VehiclePart.Domain.LAND && Pads.survey(level, Pads.of(level, be.getBlockPos())).water();
         if (sea) return Optional.of(Notify.text("civ.vehicles.pad.over_water").getString());
+        int price = p.getAbilities().instabuild ? 0 : FleetRules.price(d, own ? Set.of() : fleet(p.server, town).purposes());
+        boolean purse = own || Money.payer(p, town, price).equals(Optional.of(dev.primordia.core.money.Bank.Payer.PURSE));
+        if (price > (own ? Money.balance(p) : Money.reach(p, town))) return Optional.of(Notify.text(own ? "civ.vehicles.no_money.own" : "civ.vehicles.no_money", Money.text(price)).getString());
         Optional<String> lacks = Pads.pay(p, be.getBlockPos(), town, FleetRules.cost(d, own ? Set.of() : fleet(p.server, town).purposes()));
         if (lacks.isPresent()) return lacks;
+        if (price > 0 && !(own ? Money.pay(p, price, MoneyRules.VEHICLE) : Money.payForTown(p, town, price, MoneyRules.VEHICLE))) price = 0;
         be.start(d, town, p.getUUID(), p.level().getGameTime() + VehicleRules.stats(d).buildTicks());
+        be.paid(price, purse ? p.getUUID() : null);
         if (own) VehicleSavedData.get(p.server).keepsOwn(town);
         VehicleSavedData.get(p.server).startBuild(town, net.minecraft.core.GlobalPos.of(p.level().dimension(), be.getBlockPos().immutable()), FleetRules.purpose(d) == FrameStats.Purpose.HARVESTER, FleetRules.domain(d));
         return Optional.empty();
@@ -855,19 +862,32 @@ public final class Vehicles {
             Errands.open(p, v);
             return;
         }
+        if (v.crewMode() == dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && Errands.enabled()) {
+            if (!Drivers.ask(p, v)) Notify.bar(p, Notify.Tone.NEWS, "civ.drivers.nobody", (int) Drivers.RANGE);
+            return;
+        }
         order(p, v, v.crewMode().next());
     }
 
     /** Gives a crew one of the plain orders: board and follow, park and work, climb down. */
     static void order(ServerPlayer p, VehicleEntity v, dev.primordia.core.civ.vehicle.CrewOrders.Mode next) {
         if (next == dev.primordia.core.civ.vehicle.CrewOrders.Mode.FOLLOW) {
-            int boarded = boardGuards(p, v);
-            if (boarded == 0) {
+            if (boardGuards(p, v) == 0) {
                 Notify.bar(p, Notify.Tone.NEWS, "civ.vehicles.no_guard_yours_within", (int) dev.primordia.core.civ.vehicle.CrewOrders.CALL_RANGE);
                 return;
             }
+            if (v.getPassengers().isEmpty()) { // they are on their way, and it follows once one is in
+                Notify.bar(p, Notify.Tone.NEWS, "civ.drivers.coming.guards", v.design().name());
+                return;
+            }
         }
-        if (next == dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE) v.ejectPassengers();
+        if (next == dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE) {
+            List<net.minecraft.world.entity.Entity> crew = List.copyOf(v.getPassengers());
+            Drivers.callOff(v);
+            v.ejectPassengers();
+            v.setCrew(next, null);
+            crew.forEach(Drivers::recheck);
+        }
         v.setCrew(next, next == dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE ? null : p.getUUID());
         String note = "";
         if (next != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && v.driver() != null && !VehicleRules.canDrive(v.design(), dev.primordia.neoforge.form.Movement.drawnHeight(v.driver())))
@@ -877,7 +897,7 @@ public final class Vehicles {
                 0.8f + next.ordinal() * 0.2f);
     }
 
-    /** Puts your nearest idle guards aboard, up to the free seats. Returns how many are aboard now. */
+    /** Sends your nearest idle guards aboard, up to the free seats. Returns how many are aboard or on their way. */
     public static int boardGuards(ServerPlayer p, VehicleEntity v) {
         double r = dev.primordia.core.civ.vehicle.CrewOrders.CALL_RANGE;
         List<dev.primordia.neoforge.entity.CreatureEntity> guards = p.serverLevel().getEntitiesOfClass(
@@ -885,10 +905,10 @@ public final class Vehicles {
                 c -> c.isOwnedBy(p) && !c.isDowned() && !c.isPassenger() && c.work.job() == dev.primordia.core.work.Job.GUARD);
         guards.sort(java.util.Comparator.comparingDouble(c -> c.distanceToSqr(v)));
         for (var g : guards) {
-            if (v.getPassengers().size() >= v.stats().seats()) break;
-            g.startRiding(v, true);
+            if (v.getPassengers().size() + Drivers.coming(v) >= v.stats().seats()) break;
+            Drivers.aboard(g, v, p);
         }
-        return v.getPassengers().size();
+        return v.getPassengers().size() + Drivers.coming(v);
     }
 
     /** A crewed ram's report, once a second. Returns whether it was against a gate. */

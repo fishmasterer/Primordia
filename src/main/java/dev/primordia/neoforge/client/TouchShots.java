@@ -542,7 +542,7 @@ final class TouchShots {
         step(4, () -> {
             var wagon = dev.primordia.core.civ.vehicle.VehicleDesign.framed(dev.primordia.core.civ.vehicle.VehicleStarter.WAGON_STARTER.layout(dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT));
             var open = new dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Open(FEET, wagon.encode(), List.of(), List.of(), true, List.of(), "", "", 0, "", List.of(),
-                    dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Fleet.NONE, 2, dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Pad.NONE, true);
+                    dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Fleet.NONE, 2, dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Pad.NONE, true, false, 0);
             mc.setScreen(new VehicleEditorScreen(open, wagon, null, null));
         });
         shot(mc, "17-workshop");

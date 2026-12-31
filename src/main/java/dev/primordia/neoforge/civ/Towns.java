@@ -426,9 +426,8 @@ public final class Towns {
 
         // The land grows around the Totem. Chunks a neighbour holds, or that cover a stranger's home, are skipped.
         Claimant land = new Claimant(Claimant.SETTLEMENT, tribe.id());
-        int grown = 0;
         for (ChunkRef c : TownFounding.growth(site(p, level), tribe.totem().dim(), tribe.totem().x(), tribe.totem().z()))
-            if (Claims.claim(p.server, c, land, 0, p.getUUID()) == ClaimMap.Result.CLAIMED) grown++;
+            Claims.claim(p.server, c, land, 0, p.getUUID());
 
         // The settlement is the same one; only its name changes.
         OwnershipData owners = OwnershipData.get(p.server);
@@ -447,24 +446,17 @@ public final class Towns {
         p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(townName).withStyle(ChatFormatting.GOLD)));
         p.connection.send(new ClientboundSetSubtitleTextPacket(Notify.text("civ.towns.welcome_civilization_stage")));
         Notify.event(p, "town", "civ.towns.founded_members_are_now", townName, carry.citizens());
-        // One line at a time from here (CivHints): the goal first, then what each gift is for.
-        CivHints.queue(p, "goal", Primordia.TOWN_HALL_ITEM.get(), "civ.hints.goal");
         // The first-hour step 1 (research 9.3): a Town Chest comes with the Hall.
         net.minecraft.world.item.ItemStack chest = new net.minecraft.world.item.ItemStack(Primordia.TOWN_CHEST_ITEM.get());
         if (!p.getInventory().add(chest)) p.drop(chest, false);
-        CivHints.queue(p, "chest", Primordia.TOWN_CHEST_ITEM.get(), "civ.towns.here_town_chest_place");
         // The first-hour step 4: the first Claim Post is free.
         net.minecraft.world.item.ItemStack post = new net.minecraft.world.item.ItemStack(ClaimPosts.CLAIM_POST_ITEM.get());
         if (!p.getInventory().add(post)) p.drop(post, false);
-        CivHints.queue(p, "post", ClaimPosts.CLAIM_POST_ITEM.get(), "civ.towns.claim_post_place_on");
         // The Atlas comes with the Hall too: the rival cities around the town, rumoured until met.
         net.minecraft.world.item.ItemStack atlas = dev.primordia.neoforge.civ.rival.Atlas.stack();
         if (!p.getInventory().add(atlas)) p.drop(atlas, false);
-        CivHints.queue(p, "atlas", atlas.getItem(), "civ.towns.atlas_rival_cities_have");
-        CivHints.queue(p, "style", Primordia.TOWN_HALL_ITEM.get(), "civ.towns.style_town_land_grew", carry.style().displayName, carry.style().perk(), grown);
-        CivHints.queue(p, "totem", net.minecraft.world.item.Items.BELL, "civ.towns.totem_huts_stay_keep");
-        int soldiers = dev.primordia.neoforge.civ.war.Garrisons.founded(p.server, town);
-        if (soldiers > 0) CivHints.queue(p, "soldiers", Primordia.TOWN_HALL_ITEM.get(), "civ.towns.first_soldiers", soldiers);
+        dev.primordia.neoforge.civ.war.Garrisons.founded(p.server, town);
+        CivLessons.founded(p); // what came along, on one card; each new thing is shown where it is, in its turn
         dev.primordia.neoforge.tribe.TribeRivalry.carryOver(p.server, town);
         TeamTowns.joined(p.server, p.getUUID()); // teammates' towns are allied from the start
         Residents.founded(p.server, p.getUUID());
@@ -560,6 +552,7 @@ public final class Towns {
                 TownGroundLayer.answer(p, t, text.equals("yes"));
                 openScreen(p, hall);
             });
+            case TownHallActionPayload.WALKED -> CivLessons.walked(p, dev.primordia.core.civ.CivLesson.TOWN);
             case TownHallActionPayload.DOOR -> HallDoors.open(p, hall, text);
             case TownHallActionPayload.CITIZENS -> Roles.citizens(p);
             case TownHallActionPayload.TOWNS -> Diplomacy.list(p);
