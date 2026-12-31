@@ -204,8 +204,8 @@ meeting are gone: repeats, fading and fit do their work.
 
 **Territory** (`core/galaxy/EmpireLand`). Each dawn an empire may settle a free star within a level 2 drive's reach
 of its own, up to 8. In a war between two generated empires the stronger takes a border star every second day, up
-to 12. Nobody loses its home star. A town's stars are those it was sold, given or ceded, and those where it has the
-most colonies (`EmpireRealms.territory` is where colonies on stars plug in). A town's stars and colonies are never
+to 12. Nobody loses its home star. A town's stars are those it was sold, given or ceded, and those no empire
+holds where it has the best colonies (`StarClaim`): on the planet at the highest level, then with most buildings, then founded first. A town's stars and colonies are never
 taken.
 
 **Hailing.** At a star an empire holds, the galaxy map has a Hail button; an envoy at a Trade Post opens the same

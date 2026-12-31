@@ -115,6 +115,19 @@ public final class StarWar {
         }
     }
 
+    /** Days a star won by war pays half, and the soldiers posted at colonies there that make it pay in full at once. */
+    public static final int UNREST_DAYS = 3, UNREST_SOLDIERS = 4;
+
+    /** Dawns a star still pays half for, by the days since it was won. */
+    public static int unrest(long since, int soldiers) {
+        return since < 0 || since >= UNREST_DAYS || soldiers >= UNREST_SOLDIERS ? 0 : (int) (UNREST_DAYS - since);
+    }
+
+    /** What is paid at a star in unrest, of what it would be: half, and never nothing. */
+    public static int half(int pay) {
+        return (pay + 1) / 2;
+    }
+
     /**
      * How likely an empire is to give up all it has left when it loses another star: never before it has lost as many in
      * this war as it still holds, then the share it has lost.
