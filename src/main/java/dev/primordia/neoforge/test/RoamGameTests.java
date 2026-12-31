@@ -1257,19 +1257,18 @@ public final class RoamGameTests {
         var meat = Presets.ALL.get("hexapod").apply(p.getUUID());
         Land at = land(helper, p, AWAY, 0, meat);
         BlockPos here = helper.absolutePos(new BlockPos(2, 0, 2)).offset(16, 0, 0); // open ground beside the test's own box
+        // A bigger arena that stood here before can have left its stone floor: the rabbit was put inside it, out of sight.
+        BlockPos.betweenClosed(here.offset(-8, 0, -8), here.offset(12, 6, 8)).forEach(q -> level.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2));
         var rabbit = helper.spawn(net.minecraft.world.entity.EntityType.RABBIT, new BlockPos(21, 0, 2));
         rabbit.setNoAi(true);
-        for (BlockPos b : BlockPos.betweenClosed(here.offset(-2, 0, -2), here.offset(7, 3, 2))) level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2); // a neighbour's test may have left walls between them
-        long was = level.getDayTime();
-        level.setDayTime(Math.floorDiv(was, 24_000L) * 24_000L + 6_000); // whatever other tests left: a dark night, or an animal nearer than this one
-        for (var other : level.getEntitiesOfClass(net.minecraft.world.entity.animal.Animal.class, new net.minecraft.world.phys.AABB(here).inflate(40), e -> e != rabbit)) other.discard();
+        // On top of the ground: a test before this one may have left a floor there, and inside it nobody sees the rabbit.
+        rabbit.setPos(rabbit.getX(), level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, rabbit.getBlockX(), rabbit.getBlockZ()), rabbit.getZ());
         try {
             CreatureEntity wild = dev.primordia.neoforge.Primordia.CREATURE.get().create(level);
             wild.setGenome(meat);
             Armies.set(level, wild, here.below());
             level.addFreshEntity(wild);
-            helper.assertTrue(goesFor(wild, rabbit), "A wild one of their kind hunts it: " + wild.position() + " and " + rabbit.position() + ", in sight " + level.clip(new net.minecraft.world.level.ClipContext(wild.getEyePosition(), rabbit.getEyePosition(),
-                    net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, wild)).getType() + ", it can " + wild.canAttack(rabbit) + ", eats " + wild.diet() + ", light " + level.getMaxLocalRawBrightness(rabbit.blockPosition()));
+            helper.assertTrue(goesFor(wild, rabbit), "A wild one of their kind hunts it");
             wild.discard();
             Squad troop = null;
             for (boolean robbers : new boolean[]{true, false}) { // the lord after them: together they would fight
@@ -1295,7 +1294,6 @@ public final class RoamGameTests {
             soldier.discard();
         } finally {
             rabbit.discard();
-            level.setDayTime(was);
             at.leave();
         }
         helper.succeed();

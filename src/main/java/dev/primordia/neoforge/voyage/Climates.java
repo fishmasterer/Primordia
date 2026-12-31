@@ -527,8 +527,11 @@ public final class Climates {
 
     static void remember(MinecraftServer server, Outpost o, FoodWeb.Census counted) {
         World w = world(server, o.planet());
-        if (counted.equals(w.lands.put(landKey(o), counted))) return;
+        int rows = w.rows();
+        FoodWeb.Census had = w.lands.put(landKey(o), counted);
+        if (counted.equals(had)) return;
         settle(server, w);
+        if (had != null && w.rows() > rows) ColonyLessons.raising(server, o); // the first count is what grew there anyway
     }
 
     private static void add(Map<String, FoodWeb.Count> to, String species, String name) {

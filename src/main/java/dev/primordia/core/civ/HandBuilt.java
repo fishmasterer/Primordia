@@ -32,7 +32,7 @@ public final class HandBuilt {
 
     /** Whether the kind may be built by hand at all. The Unity Spire keeps its own shape, a Bone Arch needs its Great Bone, and a World Garden its minerals. */
     public static boolean may(TownBuilding kind) {
-        return kind != TownBuilding.SPIRE && kind != TownBuilding.BONE_ARCH && kind != TownBuilding.WORLD_GARDEN;
+        return kind != TownBuilding.SPIRE && kind != TownBuilding.BONE_ARCH && kind != TownBuilding.WORLD_GARDEN && !kind.colonyOnly();
     }
 
     /**

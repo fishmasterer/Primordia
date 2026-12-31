@@ -488,8 +488,8 @@ public final class FleetGameTests {
                 var calm = EmpireFleets.forTestsGuards(old.p);
                 var war = EmpireFleets.forTestsGuards(fresh.p);
                 helper.assertTrue(!calm.isEmpty() && !war.isEmpty() && calm.stream().noneMatch(war::contains), "Each has ships of its own to meet: " + calm.size() + " and " + war.size());
-                int place = Voids.strength(level, OVER.getCenter(), empire); // an empire that other tests let grow has tougher ships
-                helper.assertTrue(war.stream().allMatch(c -> c.step() == place && c.hostileTo(fresh.p) && !c.hostileTo(old.p)), "The newcomer's are as the place has them, and fight nobody else");
+                int place = Voids.forTestsStrength(server, Galaxies.galaxy(server).home(), empire); // the empire may have grown big by now
+                helper.assertTrue(war.stream().allMatch(c -> c.step() == place && c.hostileTo(fresh.p) && !c.hostileTo(old.p)), "The newcomer's are as the place has them (" + place + "), and fight nobody else: " + war.stream().map(c -> c.step() + " " + c.hostileTo(fresh.p) + " " + c.hostileTo(old.p)).toList());
                 helper.assertTrue(calm.stream().noneMatch(c -> c.hostileTo(fresh.p) || c.hostileTo(old.p)), "The old captain's fight nobody");
 
                 // The newcomer fires on the calm ones: they keep to their own fight, already on them.
