@@ -142,6 +142,11 @@ public final class InfluenceTests {
         check("a friendly bout: at 70% worn they yield", InfluenceRules.wornOut(InfluenceRules.wear(w, 7, 20)) && !InfluenceRules.wornOut(0.69));
     }
 
+    /** A change where nobody but this town has come anywhere. */
+    static RivalCityRules.Applied change(CityStanding s, RivalCity c, int amount, LoyaltySource source, boolean lessRenowned, int relation, boolean closed, boolean seatFree, long today) {
+        return RivalCityRules.addLoyalty(s, dev.primordia.core.civ.rival.CityRace.of(s.town(), s.bars()), c, amount, source, lessRenowned, relation, RivalCityRules.JOIN, closed, seatFree, today);
+    }
+
     static void grandFestival() {
         check("no envoy below 75 or before two honours", !InfluenceRules.envoy(74, 2) && !InfluenceRules.envoy(90, 1) && InfluenceRules.envoy(75, 2));
         check("the only guest and two stars: it joins", InfluenceRules.grandWin(true, 1, 2));
@@ -150,9 +155,9 @@ public final class InfluenceTests {
         // A festival's tag wins a Kindred city through the shared hook.
         RivalCity c = city(1, RivalTrait.DEVOUT);
         CityStanding s = CityStanding.fresh(c.id(), UUID.randomUUID(), 0).withBar(dev.primordia.core.civ.rival.Bar.SWAY, 90);
-        var a = RivalCityRules.addLoyalty(s, c, 10, LoyaltySource.SONG, false, 0, false, true, 3);
+        var a = change(s, c, 10, LoyaltySource.SONG, false, 0, false, true, 3);
         check("a Song past 100 joins as Kindred", a.joined() && a.standing().held().orElseThrow().kind() == HeldKind.KINDRED && a.delta() == 10);
-        var m = RivalCityRules.addLoyalty(s, c, 6, LoyaltySource.MONUMENT, false, 0, false, true, 3);
+        var m = change(s, c, 6, LoyaltySource.MONUMENT, false, 0, false, true, 3);
         check("landmark pull fills Influence and does nothing for an idle trade route", m.standing().lastGainDay() == 0 && m.delta() == 6);
     }
 

@@ -11,6 +11,7 @@ import dev.primordia.api.event.CityEvent;
 import dev.primordia.api.event.WorldClockEvent;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.civ.rival.CityRace;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.LoyaltySource;
@@ -49,6 +50,7 @@ import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
 import net.neoforged.neoforge.common.NeoForge;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -138,6 +140,7 @@ public final class RivalCities {
 
     static void ensureRings(MinecraftServer server) {
         if (!enabled() || dev.primordia.neoforge.util.SharedTestWorld.is(server)) return; // cities would land on other tests
+        Races.tellMoved(server);
         long now = server.overworld().getGameTime();
         for (ServerPlayer p : server.getPlayerList().getPlayers())
             if (Stage.order(Stages.holdings(p).furthest()) >= Stage.order(Stage.CIVILIZATION)) Roles.Data.get(server).grew(p.getUUID());
@@ -547,6 +550,7 @@ public final class RivalCities {
         if (safe < dev.primordia.core.civ.rival.CitySafety.UNEASY) RealmBench.note("city safety, " + dev.primordia.core.civ.rival.CitySafety.band(safe), safe);
         if (RealmBench.asked() && safe < dev.primordia.core.civ.rival.CitySafety.UNSAFE) RealmBench.note("city safety under 40: " + Safety.why(server, c), safe);
         if (!next.equals(c)) data.put(next);
+        Races.tidy(server, c.id());
         data.evenOut(next, today);
         dev.primordia.neoforge.civ.war.Sieges.dayOver(server, next, shutIn);
     }
@@ -566,8 +570,8 @@ public final class RivalCities {
             driftRelation(server, c.get(), t);
             CityStanding after = keep(server, c.get(), t, s, online).after();
             if (after != s) {
-                data.put(after);
-                if (s.holds() && !after.holds()) left(server, c.get(), t, "it rebelled");
+                keepBars(data, after);
+                if (s.holds() && !after.holds()) left(server, c.get(), t, "it rebelled", null, null);
                 else if (s.loyalty() > RivalCityRules.RESTLESS && after.loyalty() <= RivalCityRules.RESTLESS && after.held().filter(h -> h.kind() == HeldKind.OCCUPIED).isPresent())
                     Notify.eventAll(server, members(server, t), "town", "civ.garrison.restless", c.get().name(), dev.primordia.core.civ.war.HeldRules.needs(c.get().citizens()));
             }
@@ -769,17 +773,16 @@ public final class RivalCities {
         if (c.isEmpty() || t.isEmpty()) return 0;
         long online = TownSavedData.get(server).onlineDays(town);
         CityStanding s = data.standing(city, town, online);
-        RivalCityRules.Applied a = RivalCityRules.addLoyalty(s, c.get(), amount, source, lessRenowned, relation(server, c.get(), t.get()),
-                closed(server, city, town), seatFree(server, city), online);
         // Courting a city another town holds: each bar stops at the challenge cap (rival multiplayer design, step 6).
-        if (a.delta() > 0 && !s.holds() && Contest.courtingHeld(server, city, town) && a.standing().bar(source.bar) > dev.primordia.core.civ.rival.ContestRules.CHALLENGE_CAP) {
-            int top = Math.max(dev.primordia.core.civ.rival.ContestRules.CHALLENGE_CAP, s.bar(source.bar));
-            a = new RivalCityRules.Applied(a.standing().withBar(source.bar, top), top - s.bar(source.bar), false, false);
-        }
+        int most = !s.holds() && Contest.courtingHeld(server, city, town) ? dev.primordia.core.civ.rival.ContestRules.CHALLENGE_CAP : RivalCityRules.JOIN;
+        RivalCityRules.Applied a = RivalCityRules.addLoyalty(s, data.race(city), c.get(), amount, source, lessRenowned, relation(server, c.get(), t.get()), most,
+                closed(server, city, town), seatFree(server, city), online);
+        data.setRace(city, a.race());
         data.put(a.standing());
+        a.passed().ifPresent(was -> Races.passed(server, city, source.bar, was, town));
         if (a.delta() != 0)
             NeoForge.EVENT_BUS.post(new CityEvent.LoyaltyChanged(server, city, town, a.delta(),
-                    s.holds() ? a.standing().loyalty() : a.standing().bar(source.bar), source.name(), s.holds() ? "" : source.bar.name()));
+                    s.holds() || a.joined() ? a.standing().loyalty() : a.standing().bar(source.bar), source.name(), s.holds() ? "" : source.bar.name()));
         if (a.joined()) {
             joined(server, c.get(), t.get(), a.standing().held().orElseThrow().kind());
             if (a.standing().held().orElseThrow().kind() == HeldKind.OCCUPIED) CityLooks.wreck(server, city);
@@ -805,11 +808,17 @@ public final class RivalCities {
         if (c == null || t == null) return false;
         long online = TownSavedData.get(server).onlineDays(town);
         CityStanding s = data.standing(city, town, online);
-        int was = s.progress(PreachRules.ROUTE, PreachRules.SWAYED);
-        if (s.holds() || was == swayed) return false;
-        int bar = s.bar(Bar.SWAY), now = Math.max(0, Math.min(RivalCityRules.JOIN, bar + PreachRules.points(swayed, c.citizens()) - PreachRules.points(was, c.citizens())));
-        CityStanding next = s.withProgress(PreachRules.ROUTE, PreachRules.SWAYED, swayed);
-        if (now != bar) next = next.withBar(Bar.SWAY, now).tallied(online, now - bar, now > bar ? LoyaltySource.PREACHING.words : "preached to, and drifted back", false);
+        CityRace race = data.race(city);
+        int had = race.at(Bar.SWAY, town), kept = s.progress(PreachRules.ROUTE, PreachRules.SWAYED), was = PreachRules.left(kept, had, c.citizens());
+        if (s.holds() || kept == swayed && was == kept) return false;
+        int by = PreachRules.exact(swayed, c.citizens()) - PreachRules.exact(was, c.citizens());
+        CityRace.Push push = race.push(Bar.SWAY, town, by, influenceCap(server, c, t) * CityRace.POINT);
+        CityRace after = by < 0 ? race.fall(Bar.SWAY, town, -by) : push.race();
+        int bar = s.bar(Bar.SWAY), now = after.at(Bar.SWAY, town) / CityRace.POINT;
+        // Those won over while somebody else still leads only took from what the other had: none of them are the town's to lose.
+        int mine = PreachRules.left(swayed, after.at(Bar.SWAY, town), c.citizens());
+        CityStanding next = s.withProgress(PreachRules.ROUTE, PreachRules.SWAYED, mine);
+        if (now != bar) next = next.tallied(online, now - bar, now > bar ? LoyaltySource.PREACHING.words : "preached to, and drifted back", false);
         boolean joins = now >= RivalCityRules.JOIN && !closed(server, city, town);
         if (joins) next = next.withProgress(PreachRules.ROUTE, PreachRules.SWAYED, 0)
                 .won(new CityStanding.Held(HeldKind.KINDRED, online, seatFree(server, city), true), RivalCityRules.JOIN);
@@ -819,7 +828,9 @@ public final class RivalCities {
             Relations.change(server, Side.town(town), Side.city(city), cost);
             next = next.tallied(online, cost, "you won its people over", true);
         }
+        data.setRace(city, joins ? CityRace.NONE : after);
         data.put(next);
+        if (!joins) push.passed().ifPresent(p -> Races.passed(server, city, Bar.SWAY, p, town));
         if (now != bar) NeoForge.EVENT_BUS.post(new CityEvent.LoyaltyChanged(server, city, town, now - bar, joins ? next.loyalty() : now, LoyaltySource.PREACHING.name(), joins ? "" : Bar.SWAY.name()));
         if (joins) joined(server, c, t, HeldKind.KINDRED);
         return joins;
@@ -846,16 +857,21 @@ public final class RivalCities {
         RivalCityData data = RivalCityData.get(server);
         long online = TownSavedData.get(server).onlineDays(town);
         CityStanding s = data.standing(city, town, online);
-        data.put(s.withFooting(loyalty).logged(online, loyalty - s.footing(), reason, false));
+        if (s.holds()) data.put(s.withLoyalty(loyalty).logged(online, loyalty - s.footing(), reason, false));
+        else setBar(server, city, town, s.bars().lead(), loyalty, reason);
     }
 
-    /** Sets one bar of a town outright, or its loyalty if it holds the city. */
+    /** Sets one bar of a town outright, whoever led it, or its loyalty if it holds the city. */
     public static void setBar(MinecraftServer server, UUID city, UUID town, Bar bar, int value, String reason) {
         RivalCityData data = RivalCityData.get(server);
         long online = TownSavedData.get(server).onlineDays(town);
         CityStanding s = data.standing(city, town, online);
         if (s.holds()) setLoyalty(server, city, town, value, reason);
-        else data.put(s.withBar(bar, value).logged(online, value - s.bar(bar), reason, false));
+        else {
+            CityRace race = data.race(city);
+            if (value > 0 || race.at(bar, town) > 0) data.setRace(city, race.set(bar, town, value * CityRace.POINT));
+            data.put(s.logged(online, value - s.bar(bar), reason, false));
+        }
     }
 
     /** The city joins the town as {@code kind}, at {@code loyalty}. Refused while another town holds it. */
@@ -869,6 +885,7 @@ public final class RivalCities {
         long online = TownSavedData.get(server).onlineDays(town);
         CityStanding s = data.standing(city, town, online);
         if (s.holds()) return false;
+        data.setRace(city, CityRace.NONE);
         data.put(s.won(new CityStanding.Held(kind, online, seatFree(server, city), true), loyalty));
         joined(server, c.get(), t.get(), kind);
         return true;
@@ -876,14 +893,31 @@ public final class RivalCities {
 
     /** The town no longer holds the city; {@code left} stays in the bar it was won by. The seat passes on. */
     public static void leave(MinecraftServer server, UUID city, UUID town, int left, String why) {
+        leave(server, city, town, left, why, null, null);
+    }
+
+    /** The same, to the nation {@code by} ({@link Races#nation}), which took it by {@code way}. */
+    public static void leave(MinecraftServer server, UUID city, UUID town, int left, String why, @Nullable UUID by, @Nullable Bar way) {
         RivalCityData data = RivalCityData.get(server);
         Optional<RivalCity> c = data.get(city);
         Optional<Town> t = TownSavedData.get(server).get(town);
         Optional<CityStanding> s = data.existing(city, town);
         if (c.isEmpty() || t.isEmpty() || s.isEmpty() || !s.get().holds()) return;
         long online = TownSavedData.get(server).onlineDays(town);
-        data.put(s.get().released(left).logged(online, 0, why, false));
-        left(server, c.get(), t.get(), why);
+        keepBars(data, s.get().released(left).logged(online, 0, why, false));
+        left(server, c.get(), t.get(), why, by, way);
+    }
+
+    /** Keeps a standing whose own bars a day or a release changed: they go into the race wherever nobody else is further. */
+    private static void keepBars(RivalCityData data, CityStanding s) {
+        CityRace race = data.race(s.city());
+        for (Bar b : Bar.values()) {
+            int at = s.bar(b) * CityRace.POINT, had = race.at(b, s.town());
+            if (s.bar(b) == had / CityRace.POINT || had == 0 && race.lead(b).filter(l -> l.at() >= at).isPresent()) continue;
+            race = race.set(b, s.town(), at);
+        }
+        data.setRace(s.city(), race);
+        data.put(s);
     }
 
     /** Takes up to {@code n} of a good from the city's stockpile (a siege's fifth, a Merchant's pay-off). Returns what was taken. */
@@ -965,7 +999,7 @@ public final class RivalCities {
         dev.primordia.neoforge.civ.Anthems.play(server, t.id());
     }
 
-    static void left(MinecraftServer server, RivalCity c, Town t, String why) {
+    static void left(MinecraftServer server, RivalCity c, Town t, String why, @Nullable UUID by, @Nullable Bar way) {
         for (UUID m : members(server, t)) {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
             if (p != null) Notify.alert(p, "civ.rival_cities.no_longer_answers", c.name(), t.name(), why);
@@ -980,6 +1014,6 @@ public final class RivalCities {
         }
         Civilizations.update(server);
         CityLooks.handedOver(server, c.id());
-        NeoForge.EVENT_BUS.post(new CityEvent.Left(server, c.id(), t.id(), why));
+        NeoForge.EVENT_BUS.post(new CityEvent.Left(server, c.id(), t.id(), why, by, way == null ? "" : way.name()));
     }
 }
