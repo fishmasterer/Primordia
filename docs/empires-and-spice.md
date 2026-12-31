@@ -102,7 +102,7 @@ same everywhere, and so is everything about the Gloam. An empire with no `names`
 - **Alliance:** 16 spice as a gift, a quarter more at its posts, and its enemies cool toward you by 15.
 - **Each dawn** (`EmpirePolitics`) the empires' own meters drift by trait and chance; they ally at 70, go to war at
   the temperament's threshold, make peace after 6 days (2 with an Envoy empire beside them), and the winner of a war
-  between two that run posts takes one (never the last). The galaxy map's Empires button lists stances, posts and the news.
+  between two that run posts takes one (never the last). The galaxy map's **Empires and news** (Empires beside a star) lists stances, posts and the news.
 
 ## The galaxy's empires
 
@@ -321,7 +321,7 @@ chart a star, bring down Corsairs, meet an empire, or a **hunt** (below). A job 
 fails. Your home town offers three too, from the galaxy map at your home star; they never fail.
 
 **Hunts** (`core/galaxy/Clues`, `neoforge/voyage/Hunts`; Spore's star and planet clues). A hunt names no star. The
-empire gives two or three clues to the star and one to the planet, and the galaxy map's **Hunts** button (top left)
+empire gives two or three clues to the star and one to the planet, and the galaxy map's **Hunts** (top right, or top left beside a star)
 shows them and dims every light they rule out:
 
 | Clue | Reads |
@@ -415,6 +415,25 @@ fight only the job's town: they neither hurt nor can be hurt by anyone else, and
 the table says (no `beat_them`, no peace count). What is kept in memory only: which towns played since the last
 dawn, and which raids and flower spots were already counted, so a restart can bring a Defend raid or a Strike garrison
 twice in one day.
+
+**Jobs that help the goal** (`Beats.helps`, `SpaceGoals.helps`). When a giver opens a job and none of its open ones helps the goal the town
+is on, the new one does, if it has any that would; so of three open jobs one helps. Open jobs are never swapped. The last free place is kept
+for it ahead of a chain's step. A gold edge on the card, and a line on hover, say which.
+
+| Goal | What helps |
+| --- | --- |
+| Sell a first load | Deliver, of a spice your colonies give (any, with no colony) |
+| A friend and a Settled world | without a friend, an empire's jobs worth 6 standing or more, and your town's jobs to meet someone; without a Settled world, raising your own |
+| Four stars | Chart, your town's jobs to meet someone, raising your own world to Sheltered, and jobs worth 6 or more from an empire that is no ally |
+| The Kiln | Chart, your town's jobs to meet someone, jobs worth 6 or more from an empire that is no ally, and any Defend or Strike against the Gloam |
+
+**Jobs from what is happening** (`Jobs.source`, `Jobs.offer`, `Jobs.over`). There is one list of jobs. A system whose events make work registers a
+`Source`: whenever an empire has a free place for a town, sources are asked before any job is drawn. `offer` puts one there at once, for a ship that is
+hailed, and says no when there is no free place; `over` takes one back with no penalty when its event ends. The reason is the job's text. Neither
+may take the last place while it is kept for a job that helps the goal.
+
+**Raise your own world** (`TERRAFORM` with `base` 1 or 2, `EmpireJob.raisesOwn`): to Sheltered for 1,000 or Settled for 1,500, +6. Asked by any giver,
+your town's too, but by one at a time for each world. It goes if your last colony there does. The pay is a starting number.
 
 **Chains** (`core/voyage/JobChain`, `data/primordia/job_chains/*.json`: `title`, `temperament`, `steps` of
 `{kind, text}`, `money`, `standing`). An empire offers the chains written for its temperament, one step at a time,

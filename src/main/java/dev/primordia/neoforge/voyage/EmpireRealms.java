@@ -299,6 +299,10 @@ public final class EmpireRealms {
                 .map(i -> dev.primordia.core.galaxy.StarPlanets.id(address, i).dimension());
     }
 
+    public static void forTestsEmbassy(MinecraftServer server, UUID town, String empire) {
+        Data.get(server).embassies.add(Empires.key(town, empire));
+    }
+
     public static void forTestsBuy(MinecraftServer server, int address, UUID town) {
         give(server, address, town, true);
     }

@@ -52,7 +52,7 @@ public final class StarCards {
     static void rest(ServerPlayer p, CompoundTag t) {
         MinecraftServer server = p.server;
         t.putInt("Ships", ships(p));
-        t.putInt("Stars", Voyage.town(p).map(own -> EmpireDeals.stars(server, own.id())).orElse(0));
+        t.putInt("Stars", Voyage.town(p).map(own -> SpaceGoals.stars(server, own.id()).size()).orElse(0));
         String team = PlanetPeoples.team(server, p.getUUID());
         CompoundTag force = new CompoundTag(), people = new CompoundTag();
         Map<Integer, int[]> cities = new HashMap<>(); // beaten and all, of every world at the star

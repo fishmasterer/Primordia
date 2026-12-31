@@ -413,7 +413,10 @@ public final class DealGameTests {
             stand(p, town, other, -60, Stance.WAR);
             helper.assertTrue(Empires.chart(p).getInt("Light") != address, "Not while every way but war is shut");
             helper.assertTrue(!Empires.act(p, star, "follow", "nothing", true) && Empires.act(p, star, "follow", "trade", true), "From anywhere, and only by a way there is");
-            helper.assertTrue(StarFollow.of(server, town.id()).equals(java.util.Optional.of(new StarFollow.Goal(address, StarFollow.Way.TRADE))) && Empires.chart(p).getInt("Light") == -1, "It is followed, and the light is out");
+            helper.assertTrue(StarFollow.of(server, town.id()).equals(java.util.Optional.of(new StarFollow.Aim(address, StarFollow.Way.TRADE))) && Empires.chart(p).getInt("Light") == -1, "It is followed, and the light is out");
+            stand(p, town, other, 40, Stance.NEUTRAL);
+            var line = StarFollow.line(server, town.id()).orElseThrow();
+            helper.assertTrue(line.have() == bar && line.need() == StarBars.FULL && line.text().contains("by Trade"), "The tracker follows its bar: " + line);
         } finally {
             Empires.forTestsClearGlut(server, star);
             dev.primordia.neoforge.voyage.Galaxies.forTestsForget(server, java.util.List.of(town.id(), p.getUUID()), Integer.parseInt(star.substring(1)));
