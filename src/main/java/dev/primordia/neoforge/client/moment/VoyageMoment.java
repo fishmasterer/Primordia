@@ -336,6 +336,9 @@ public final class VoyageMoment implements Moment {
 
     public static boolean on() { return now != null; }
 
+    /** Whether a scene plays or is about to, for the picture sets. */
+    public static boolean due() { return now != null || waiting != null; }
+
     /** Which second of one plays, or -1. For pictures of it. */
     public static double playing() { return now == null ? -1 : now.seconds; }
 

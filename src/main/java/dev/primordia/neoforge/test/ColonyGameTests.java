@@ -410,6 +410,9 @@ public final class ColonyGameTests {
             var order = dev.primordia.neoforge.work.WorkData.get(server).board().get(now.buildings().get(0).order()).orElseThrow();
             BlockPos seen = BlockPos.of(tower.getLong("Origin"));
             helper.assertTrue(order.x() == seen.getX() && order.y() == seen.getY() && order.z() == seen.getZ() && order.turns() == tower.getInt("Turns"), "It goes where the page showed it: " + seen + " but " + order);
+            FirstSpaceScene.build(p); // what the pictures of a colony are taken of
+            FirstSpaceScene.build(p);
+            helper.assertTrue(FirstSpaceScene.stands(p), "A colony for the pictures stands: " + Voyage.Data.get(server).outposts(town.id()).get(o.key()).buildings());
             Outposts.forTestsForget(server, town.id());
         } finally {
             forget(server, recipe, o);

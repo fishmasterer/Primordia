@@ -297,6 +297,9 @@ public final class VoyageMoments {
         woken(p, Voyage.town(p).map(Town::id).orElse(p.getUUID()), ids, List.of(p));
     }
 
+    /** Development only: the scene of a planet that comes to life, as if it did now. */
+    public static void forShotsLife(MinecraftServer server, String planetId) { rose(server, planetId, TerraRules.Stage.LIVING); }
+
     private static boolean shots;
 
     private static void put(CompoundTag to, String key, Optional<Genome> g) { g.flatMap(VoyageMoments::tag).ifPresent(t -> to.put(key, t)); }

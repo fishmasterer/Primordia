@@ -108,7 +108,9 @@ what each setup answered. `-Pshots=bargain` films the bargaining table. `-Pshots
 
 `-Pshots=space` films a town's first steps in space: the pad, the launch, space, the first landing, a colony by a vent, the market and
 the first spice sale, each at a computer's size and a phone's with the goal showing. A step that isn't done in time is done for the
-player and named in the log (search for `hung`), so the rest is still filmed. `-Pshots=release` plays it too.
+player and named in the log (search for `hung`), so the rest is still filmed. A scene that takes the view is played
+to its end, a picture every 1.5 seconds. Last come the colony with buildings, its page, what to build, and its world coming to life.
+`-Pshots=release` plays it too.
 
 A new system is one entry in `core/debug/TestGuides` (what it is, its steps and what should happen) and one setup under the same id.
 The stages before the town have their entries in `EarlyGuides` and their setups in `debug/EarlyTests`, battles and
