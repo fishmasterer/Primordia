@@ -1,0 +1,25 @@
+{
+ "model": "primordia:parts/horns_goat",
+ "slot": "detail",
+ "blunt": true,
+ "family": "horn",
+ "socket": "surface",
+ "complexity": 6,
+ "cost": 40, "tiers": 3,
+ "reach": 0.5,
+ "stats": {
+  "attack": 2,
+  "defence": 1
+ },
+ "unlock": {
+  "type": "mob",
+  "mob": "minecraft:goat"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 2
+ },
+ "moves": [
+  "primordia:charge"
+ ]
+}

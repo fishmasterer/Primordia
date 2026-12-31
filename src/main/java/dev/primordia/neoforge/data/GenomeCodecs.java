@@ -129,16 +129,17 @@ public final class GenomeCodecs {
             s -> Diet.parse(s).map(DataResult::success).orElseGet(() -> DataResult.error(() -> "Unknown diet: " + s)),
             Diet::id);
 
-    private record UnlockJson(String type, String biomeTag, String lootTable, double chance) {}
+    private record UnlockJson(String type, String biomeTag, String lootTable, double chance, String mob) {}
 
     private static final Codec<UnlockJson> UNLOCK_JSON = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("type").forGetter(UnlockJson::type),
             Codec.STRING.optionalFieldOf("biome_tag", "").forGetter(UnlockJson::biomeTag),
             Codec.STRING.optionalFieldOf("loot_table", "").forGetter(UnlockJson::lootTable),
-            Codec.DOUBLE.optionalFieldOf("chance", 0.5).forGetter(UnlockJson::chance)
+            Codec.DOUBLE.optionalFieldOf("chance", 0.5).forGetter(UnlockJson::chance),
+            Codec.STRING.optionalFieldOf("mob", "").forGetter(UnlockJson::mob)
     ).apply(i, UnlockJson::new));
 
-    /** {"type": "starter"}, {"type": "fossil", "biome_tag": ...} or {"type": "loot", "loot_table": ..., "chance": 0.5}. */
+    /** {"type": "starter"}, {"type": "fossil", "biome_tag": ...} {"type": "loot", "loot_table": ..., "chance": 0.5} or {"type": "mob", "mob": "minecraft:goat"}. */
     public static final Codec<UnlockRule> UNLOCK = UNLOCK_JSON.comapFlatMap(j -> {
         var type = UnlockRule.Type.parse(j.type());
         if (type.isEmpty()) return DataResult.error(() -> "Unknown unlock type: " + j.type());
@@ -147,6 +148,8 @@ public final class GenomeCodecs {
                     : DataResult.success(new UnlockRule(UnlockRule.Type.FOSSIL, j.biomeTag(), 0));
             case LOOT -> j.lootTable().isEmpty() ? DataResult.error(() -> "Loot unlock needs loot_table")
                     : DataResult.success(new UnlockRule(UnlockRule.Type.LOOT, j.lootTable(), j.chance()));
+            case MOB -> j.mob().isEmpty() ? DataResult.error(() -> "Mob unlock needs mob")
+                    : DataResult.success(new UnlockRule(UnlockRule.Type.MOB, j.mob(), 0));
             case STARTER -> DataResult.success(UnlockRule.STARTER);
             case ALIEN -> DataResult.success(UnlockRule.ALIEN);
             case SPACE -> DataResult.success(UnlockRule.SPACE);
@@ -155,7 +158,7 @@ public final class GenomeCodecs {
             case NONE -> DataResult.success(j.biomeTag().isEmpty() ? UnlockRule.NONE : new UnlockRule(UnlockRule.Type.NONE, j.biomeTag(), 0));
         };
     }, r -> new UnlockJson(r.type().id(), r.type() == UnlockRule.Type.FOSSIL || r.type() == UnlockRule.Type.NONE ? r.where() : "",
-            r.type() == UnlockRule.Type.LOOT ? r.where() : "", r.chance()));
+            r.type() == UnlockRule.Type.LOOT ? r.where() : "", r.chance(), r.type() == UnlockRule.Type.MOB ? r.where() : ""));
 
     /** The JSON body of a part file. The id comes from the file path, so it is not in the JSON. */
     public record PartJson(String model, PartSlot slot, String socket, int complexity, int cost, Stats stats,
