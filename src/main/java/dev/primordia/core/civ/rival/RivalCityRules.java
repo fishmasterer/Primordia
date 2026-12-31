@@ -392,29 +392,39 @@ public final class RivalCityRules {
     public static final int OCCUPIED_UPKEEP = -4, VISIT = 8, PARTNER_CUT_DAYS = 3, PARTNER_CUT = -5;
 
     /**
-     * The result of a change: the new standing, how far the loyalty or bar moved, whether the town now holds the city,
-     * and whether its Trade bar has just filled, so that it can be bought ({@link CityPrice}).
+     * The result of a change: the new standing, the city's race with it, how far the change went in the town's favour (what it raised
+     * and what it pulled somebody else down), whether the town now holds the city, whether its Trade bar has just filled, so that it
+     * can be bought ({@link CityPrice}), and who lost a lead to it.
      */
-    public record Applied(CityStanding standing, int delta, boolean joined, boolean forSale) {}
+    public record Applied(CityStanding standing, CityRace race, int delta, boolean joined, boolean forSale, Optional<java.util.UUID> passed) {}
 
     /**
-     * Applies a change from {@code source}: to the loyalty of a city the town holds, else to that source's own bar.
-     * The trait multiplies gains, a hostile city caps them, and the change goes in the log. A full Influence or Force
-     * bar wins the city, unless another town already holds it. A full
-     * Trade bar only puts it up for sale.
+     * Applies a change from {@code source}. At a city the town holds it moves its loyalty, and whoever leads that source's bar falls
+     * back by as much. At any other it goes to that bar of the city's race: off whoever leads it first, then to the town
+     * ({@link CityRace#push}). The trait multiplies gains, a hostile city caps them, and the change goes in the log. A full Influence
+     * or Force bar wins the city, unless it is {@code closed} to the town. A full Trade bar only puts it up for sale.
+     *
+     * @param most how far a bar of the town's can go there, whatever the city thinks of it
      */
-    public static Applied addLoyalty(CityStanding s, RivalCity c, int amount, LoyaltySource source, boolean lessRenowned,
-                                     int relation, boolean heldByAnother, boolean seatFree, long today) {
+    public static Applied addLoyalty(CityStanding s, CityRace race, RivalCity c, int amount, LoyaltySource source, boolean lessRenowned,
+                                     int relation, int most, boolean closed, boolean seatFree, long today) {
         int scaled = amount > 0 ? (int) Math.round(amount * c.trait().multiplier(source, lessRenowned)) : amount;
-        int cap = relation <= HOSTILE ? HOSTILE_LOYALTY_CAP : 100;
-        int was = s.holds() ? s.loyalty() : s.bar(source.bar);
-        int now = scaled > 0 ? Math.min(was + scaled, Math.max(cap, was)) : Math.max(0, was + scaled);
-        CityStanding next = (s.holds() ? s.withLoyalty(now) : s.withBar(source.bar, now)).logged(today, now - was, source.words, false);
-        if (scaled > 0 && source.gain && (s.holds() || source.bar == Bar.TRADE)) next = next.gainedOn(today);
-        boolean full = !s.holds() && now >= JOIN && !heldByAnother;
-        boolean joined = full && source.bar != Bar.TRADE;
+        int cap = Math.min(most, relation <= HOSTILE ? HOSTILE_LOYALTY_CAP : JOIN);
+        if (s.holds()) {
+            int was = s.loyalty(), now = scaled > 0 ? Math.min(was + scaled, Math.max(cap, was)) : Math.max(0, was + scaled);
+            CityStanding next = s.withLoyalty(now).logged(today, now - was, source.words, false);
+            if (scaled > 0 && source.gain) next = next.gainedOn(today);
+            return new Applied(next, race.defend(source.bar, scaled * CityRace.POINT), now - was, false, false, Optional.empty());
+        }
+        int had = race.at(source.bar, s.town());
+        CityRace.Push p = race.push(source.bar, s.town(), scaled * CityRace.POINT, cap * CityRace.POINT);
+        CityRace after = scaled > 0 ? p.race() : race.fall(source.bar, s.town(), -scaled * CityRace.POINT);
+        int now = after.at(source.bar, s.town()), delta = scaled > 0 ? p.points() : Math.round((now - had) / (float) CityRace.POINT);
+        CityStanding next = s.withBars(after.bars(s.town())).logged(today, delta, source.words, false);
+        if (scaled > 0 && source.gain && source.bar == Bar.TRADE) next = next.gainedOn(today);
+        boolean full = now >= CityRace.FULL && !closed, joined = full && source.bar != Bar.TRADE;
         if (joined) next = next.won(new CityStanding.Held(source.bar.wins, today, seatFree, true), JOIN);
-        return new Applied(next, now - was, joined, full && !joined && was < JOIN);
+        return new Applied(next, joined ? CityRace.NONE : after, delta, joined, full && !joined && had < CityRace.FULL, p.passed());
     }
 
     /**

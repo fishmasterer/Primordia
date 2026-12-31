@@ -1488,7 +1488,7 @@ public final class Sieges {
         TownSavedData towns = TownSavedData.get(server);
         dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).free(c.id()); // a siege frees an absorbed city
         Optional<TownWars.War> war = war(server, s);
-        war.ifPresent(w -> RivalCities.leave(server, c.id(), w.defender(), dev.primordia.core.civ.war.PlayerSiegeRules.CITY_LOST, "taken by " + t.name()));
+        war.ifPresent(w -> RivalCities.leave(server, c.id(), w.defender(), dev.primordia.core.civ.war.PlayerSiegeRules.CITY_LOST, "taken by " + t.name(), t.id(), dev.primordia.core.civ.rival.Bar.FORCE));
         boolean joined = RivalCities.join(server, c.id(), t.id(), HeldKind.OCCUPIED, SiegeRules.OCCUPIED_JOINS_AT);
         if (joined && war.isEmpty()) Clans.takenByTown(server, c.id());
         long online = towns.onlineDays(t.id());

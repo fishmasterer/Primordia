@@ -16,6 +16,7 @@ import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.rival.Races;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -190,6 +191,37 @@ public final class RivalAimGameTests {
                     "Friends with the town, it preaches in a free city: " + data.existing(free.id(), t.id()).orElseThrow().bar(Bar.SWAY));
         } finally {
             cleanUp(helper, off);
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    /** One race a city: a rival nation pulls a town's lead down and takes it, the town takes it back, and nobody is counted twice. */
+    @GameTest(template = "floor", batch = "rival_races")
+    public static void aRivalNationRacesATownForACity(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p.getUUID(), AWAY + 9000);
+        try {
+            var rival = city(helper, t, "Ironwatch", RivalTrait.BUILDER, AWAY, 12, 100);
+            var prize = city(helper, t, "Fernhaven", RivalTrait.BUILDER, AWAY + 300, 12, 100);
+            var data = RivalCityData.get(server);
+            UUID nation = Races.nation(server, rival.id());
+            RivalCities.setBar(server, prize.id(), t.id(), Bar.TRADE, 20, "test");
+            Races.push(server, prize.id(), Bar.TRADE, nation, 500);
+            helper.assertTrue(data.existing(prize.id(), t.id()).orElseThrow().bar(Bar.TRADE) == 15 && Races.others(server, prize.id(), t.id()).isEmpty(), "Its delivery pulls the town's lead down");
+            var push = Races.push(server, prize.id(), Bar.TRADE, nation, 2700);
+            helper.assertTrue(push.passed().equals(java.util.Optional.of(t.id())) && data.existing(prize.id(), t.id()).orElseThrow().bar(Bar.TRADE) == 0
+                    && data.race(prize.id()).at(Bar.TRADE, nation) == 1200, "and what is left over leads: " + data.race(prize.id()));
+            helper.assertTrue(Races.others(server, prize.id(), t.id()).get(Bar.TRADE).equals("Ironwatch 12"), "The town's card says who: " + Races.others(server, prize.id(), t.id()));
+            Races.push(server, prize.id(), Bar.TRADE, nation, 9000);
+            helper.assertTrue(data.race(prize.id()).at(Bar.TRADE, nation) == 7500, "It stops at the cap");
+            Races.push(server, prize.id(), Bar.TRADE, Races.owner(server, prize.id()), 7000);
+            helper.assertTrue(data.race(prize.id()).at(Bar.TRADE, nation) == 500, "The city's own side only pulls it down");
+            RivalCities.addLoyalty(server, prize.id(), t.id(), 10, dev.primordia.core.civ.rival.LoyaltySource.TRADE, false);
+            int at = data.existing(prize.id(), t.id()).orElseThrow().bar(Bar.TRADE);
+            helper.assertTrue(at > 0 && at <= 5 && Races.others(server, prize.id(), t.id()).isEmpty(), "The town takes it back with what its own is over: " + at);
+        } finally {
             cleanUp(helper, t);
         }
         helper.succeed();

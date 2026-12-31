@@ -1,7 +1,9 @@
 package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.CityPrices;
+import dev.primordia.core.civ.rival.CityRace;
 import dev.primordia.core.civ.rival.CityRoster;
 import dev.primordia.core.civ.rival.CityGround;
 import dev.primordia.core.civ.rival.CityStanding;
@@ -41,7 +43,12 @@ public final class RivalCityData extends SavedData {
     private final Map<UUID, RivalCity> castles = new LinkedHashMap<>();
     /** castle id → the city whose lord holds it. */
     private final Map<UUID, UUID> lords = new HashMap<>();
+    /** Each standing's bars are kept as the city's race has them ({@link #setRace}), so that they can be read off it. */
     private final Map<String, CityStanding> standings = new LinkedHashMap<>();
+    /** How far anybody has come in winning each city. One nobody has begun with isn't here. */
+    private final Map<UUID, CityRace> races = new LinkedHashMap<>();
+    /** The towns that weren't furthest along when bars became the city's, with the cities it cost them something at: each is told once. */
+    private final Map<UUID, List<UUID>> moved = new LinkedHashMap<>();
     private final Map<UUID, List<UUID>> atlas = new LinkedHashMap<>();
     /** Before cities had stock ({@link Markets}): crates more or fewer of a good than a city usually has, and the server day that was so ({@link CityPrices}). */
     private record Shelf(int over, long day) {}
@@ -245,16 +252,39 @@ public final class RivalCityData extends SavedData {
     }
 
     public CityStanding standing(UUID city, UUID town, long today) {
-        return standings.getOrDefault(key(city, town), CityStanding.fresh(city, town, today));
+        CityStanding s = standings.get(key(city, town));
+        return s != null ? s : CityStanding.fresh(city, town, today).withBars(race(city).bars(town));
     }
 
     public Optional<CityStanding> existing(UUID city, UUID town) {
         return Optional.ofNullable(standings.get(key(city, town)));
     }
 
+    /** Keeps a standing. Its bars are not taken from it: they are the city's, and only {@link #setRace} changes them. */
     public void put(CityStanding s) {
-        standings.put(key(s.city(), s.town()), s);
+        standings.put(key(s.city(), s.town()), s.withBars(race(s.city()).bars(s.town())));
         setDirty();
+    }
+
+    public CityRace race(UUID city) {
+        return races.getOrDefault(city, CityRace.NONE);
+    }
+
+    public void setRace(UUID city, CityRace race) {
+        if (race.equals(race(city))) return;
+        if (race.leads().isEmpty()) races.remove(city);
+        else races.put(city, race);
+        standings.replaceAll((k, s) -> s.city().equals(city) ? s.withBars(race.bars(s.town())) : s);
+        setDirty();
+    }
+
+    /** Who is to be told of what the move to one race a city cost them, and forgets it. */
+    Map<UUID, List<UUID>> takeMoved() {
+        if (moved.isEmpty()) return Map.of();
+        Map<UUID, List<UUID>> out = new LinkedHashMap<>(moved);
+        moved.clear();
+        setDirty();
+        return out;
     }
 
     /** Every town's standing with a city. */
@@ -419,6 +449,7 @@ public final class RivalCityData extends SavedData {
         lords.remove(city);
         lords.values().removeIf(city::equals);
         standings.values().removeIf(s -> s.city().equals(city));
+        races.remove(city);
         atlas.values().forEach(l -> l.remove(city));
         far.values().forEach(l -> l.remove(city));
         charters.values().forEach(l -> l.remove(city));
@@ -435,6 +466,9 @@ public final class RivalCityData extends SavedData {
         charters.remove(town);
         chartersTaken.remove(town);
         standings.values().removeIf(s -> s.town().equals(town));
+        races.replaceAll((city, r) -> r.without(town));
+        races.values().removeIf(r -> r.leads().isEmpty());
+        moved.remove(town);
         mopUp.remove(town);
         nodes.remove(town);
         metTowns.remove(town);
@@ -458,6 +492,26 @@ public final class RivalCityData extends SavedData {
         ListTag ss = new ListTag();
         for (CityStanding s : standings.values()) ss.add(write(s));
         tag.put("Standings", ss);
+        ListTag rs = new ListTag();
+        races.forEach((city, r) -> {
+            CompoundTag t = new CompoundTag();
+            t.putUUID("City", city);
+            r.leads().forEach((b, l) -> {
+                CompoundTag x = new CompoundTag();
+                x.putUUID("Who", l.who());
+                x.putInt("At", l.at());
+                t.put(b.name(), x);
+            });
+            rs.add(t);
+        });
+        tag.put("Races", rs);
+        CompoundTag mv = new CompoundTag();
+        moved.forEach((town, list) -> {
+            ListTag l = new ListTag();
+            for (UUID id : list) l.add(StringTag.valueOf(id.toString()));
+            mv.put(town.toString(), l);
+        });
+        tag.put("RacesMoved", mv);
         CompoundTag at = new CompoundTag();
         atlas.forEach((town, list) -> {
             ListTag l = new ListTag();
@@ -567,6 +621,16 @@ public final class RivalCityData extends SavedData {
             CityStanding s = readStanding((CompoundTag) t);
             if (s != null) d.standings.put(key(s.city(), s.town()), s);
         }
+        for (Tag t : tag.getList("Races", Tag.TAG_COMPOUND)) {
+            CompoundTag x = (CompoundTag) t;
+            if (!x.hasUUID("City")) continue;
+            CityRace r = CityRace.NONE;
+            for (Bar b : Bar.values()) if (x.getCompound(b.name()).hasUUID("Who")) r = r.set(b, x.getCompound(b.name()).getUUID("Who"), x.getCompound(b.name()).getInt("At"));
+            if (!r.leads().isEmpty()) d.races.put(x.getUUID("City"), r);
+        }
+        d.standings.replaceAll((k, s) -> s.withBars(d.race(s.city()).bars(s.town())));
+        CompoundTag mv = tag.getCompound("RacesMoved");
+        for (String k : mv.getAllKeys()) d.moved.put(UUID.fromString(k), mv.getList(k, Tag.TAG_STRING).stream().map(t -> UUID.fromString(t.getAsString())).toList());
         // Garrisons grew from about ten to hundreds. A city a town holds keeps what the town pays for.
         if (!tag.contains(GARRISONS)) {
             java.util.Set<UUID> held = new java.util.HashSet<>();
@@ -765,9 +829,6 @@ public final class RivalCityData extends SavedData {
         t.putUUID("Town", s.town());
         t.putBoolean("Met", s.met());
         t.putInt("Loyalty", s.loyalty());
-        t.putInt("TradeBar", s.bars().trade());
-        t.putInt("SwayBar", s.bars().sway());
-        t.putInt("ForceBar", s.bars().force());
         s.held().ifPresent(h -> {
             CompoundTag x = new CompoundTag();
             x.putString("Kind", h.kind().name());
@@ -826,7 +887,7 @@ public final class RivalCityData extends SavedData {
             pr.put(route, m);
         }
         return new CityStanding(t.getUUID("City"), t.getUUID("Town"), t.getBoolean("Met"), t.getInt("Loyalty"),
-                new dev.primordia.core.civ.rival.Bars(t.getInt("TradeBar"), t.getInt("SwayBar"), t.getInt("ForceBar")), held,
+                dev.primordia.core.civ.rival.Bars.NONE, held,
                 t.getLong("LastGain"), t.getLong("LastVisit"), t.getLong("LastDecay"), t.getLong("NoVisitorsUntil"),
                 t.getBoolean("Attacked"), t.getBoolean("Treaty"), t.getLong("CutSince"), ev, pr);
     }
