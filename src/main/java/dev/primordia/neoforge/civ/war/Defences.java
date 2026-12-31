@@ -57,7 +57,7 @@ public final class Defences {
 
     /** A city's Defenders, whoever holds it. */
     public static int ofCity(MinecraftServer server, UUID city) {
-        return city(server, city).map(CityDefence::sum).orElse(0);
+        return city(server, city).map(d -> dev.primordia.neoforge.civ.rival.Shoring.defenders(server, city, d.sum())).orElse(0);
     }
 
     /** What makes a town's Defenders. */
