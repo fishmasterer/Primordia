@@ -11,12 +11,20 @@ import sys
 
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")]
 from fine import B, A, D, Sculpt, limb, ramp, hash2, grain, finish, fl, fur, locks, FRILL, FR, BONE, DARK  # noqa: E402
-from fine_organs import blob, HEAT, SOUL  # noqa: E402
+from fine_organs import HEAT, SOUL  # noqa: E402
 
 CRYSTAL = ((0xF4, 0xFF, 0xFF), (0xC2, 0xF0, 0xF6), (0x86, 0xCC, 0xE0), (0x4E, 0x94, 0xB8), (0x30, 0x60, 0x84))
 
 
 def row(s, i, z): return s.bone(f"row{i}", "socket", pivot=(0, 0, z))
+
+
+def blob(s, bone, at, size, tag="skin", mat=None, rot=None, pivot=None):
+    """A rounded lump about the middle `at`: three boxes, each long in one way and cut back in the others, so no corner of a cube is left."""
+    x, y, z = at; w, h, d = size
+    for i, (kw, kh, kd) in enumerate(((1, 0.62, 0.7), (0.7, 1, 0.66), (0.66, 0.66, 1), (0.86, 0.82, 0.84))):
+        a, b, c = max(1, round(w * kw)), max(1, round(h * kh)), max(1, round(d * kd))
+        s.box(bone, (x - a / 2 + 0.013 * i, y - b / 2 + 0.017 * i, z - c / 2 + 0.011 * i), (a, b, c), tag, rot=rot, pivot=pivot or at, mat=mat)
 
 
 def arch(s, b, z, d, mat=None, t=2, top=10, drop=5, flare=8, lift=0.0, slope=36, tag="skin", at=None):
@@ -30,7 +38,7 @@ def arch(s, b, z, d, mat=None, t=2, top=10, drop=5, flare=8, lift=0.0, slope=36,
 def spike(s, b, at, segs, mats, rot=(0, 0, 0)):
     """A tapering run of boxes up from `at`: (length, width, tilt back, tilt out)."""
     for i, (l, w, rx, rz) in enumerate(segs):
-        b = s.bone(f"{b}s{fl(at[0] * 10)}_{fl(at[2] * 10)}_{i}", b, pivot=at, rot=(rx, 0, rz)); s.box(b, (at[0] - w / 2, at[1] - 0.4, at[2] - w / 2), (w, l + 0.6 if False else l + 1, w), mat=mats(i, len(segs))); at = (at[0], at[1] + l, at[2])
+        b = s.bone(f"{b}s{fl(at[0] * 10)}_{fl(at[2] * 10)}_{i}", b, pivot=at, rot=(rx, 0, rz)); s.box(b, (at[0] - w / 2, at[1] - 0.4, at[2] - w / 2), (w, l + 1, w), mat=mats(i, len(segs))); at = (at[0], at[1] + l, at[2])
 
 
 def hill(s, f, coat, y=0):
@@ -48,7 +56,7 @@ def rimmed(ch=B, rim=A, tone=0.0, edge=1, knob=0):
     def m(c):
         up = abs(c.n[1]) > 0.5; t = c.tone + tone
         if c.n[1] < -0.5: return (3.2, ch)
-        hind = c.fh - 1 - c.fy if False else c.fy if up else (c.fw - 1 - c.fx if c.n[0] < -0.5 else c.fx) if abs(c.n[0]) > 0.5 else 9
+        hind = c.fy if up else (c.fw - 1 - c.fx if c.n[0] < -0.5 else c.fx) if abs(c.n[0]) > 0.5 else 9
         if c.n[2] > 0.5 or hind < edge or not up and abs(c.n[0]) > 0.5 and c.fy >= c.fh - edge: return (1.2, rim)
         if hind < edge + 1: return (t + 1, ch)
         u = fl(c.x if up else c.y) % 4

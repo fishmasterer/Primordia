@@ -16,7 +16,7 @@ import java.util.Map;
  *   <li>{@code row0 ...}: a row of a hide, that lifts a hair with each breath.</li>
  * </ul>
  */
-final class OrganMotion {
+public final class OrganMotion {
     private OrganMotion() {}
 
     /** Where in an attack's swing the organ lets go. */
@@ -38,6 +38,11 @@ final class OrganMotion {
     /** Whether any of the part's bones moves this way. */
     static boolean has(PartArt art) {
         return art.geo().bone("fill0").isPresent() || art.geo().bone("row0").isPresent();
+    }
+
+    /** Whether the part is an organ, which can grow anywhere on a creature ({@link OrganSeat}). */
+    public static boolean organ(PartArt art) {
+        return art.geo().bone("fill0").isPresent();
     }
 
     /** Adds the turns of the part's bones to {@code pose} and how many times their size they are, along their own axes, to {@code size}. */
