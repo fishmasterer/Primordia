@@ -139,7 +139,7 @@ public final class FirstSpaceScene {
         Climates.forTestsLevel(p.server, o.planet(), 2);
         var work = dev.primordia.neoforge.work.WorkData.get(p.server).board();
         for (String kind : KINDS.subList(Math.min(KINDS.size(), o.buildings().size()), KINDS.size())) {
-            if (!dev.primordia.neoforge.voyage.ColonyDesk.act(p, core, "build", kind)) return;
+            if (!dev.primordia.neoforge.voyage.ColonyDesk.act(p, core, "raise", kind)) return;
             // Up at once, and its plan closed: only a few may be open.
             work.get(colony(p).orElseThrow().buildings().getLast().order()).ifPresent(order -> {
                 var bp = dev.primordia.neoforge.work.Blueprints.get(order.blueprint()).orElseThrow();
