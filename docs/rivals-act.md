@@ -47,8 +47,38 @@ preach; of larger ones a third each. A city alone goes by its trait (Martial rai
 gives the first of those. As cities come to answer to it, a Merchant or Builder city may turn. Hermits keep to themselves.
 
 - A Merchant's route runs whatever it leans to. A Devout city with nobody to preach to holds a festival.
-- A city that did none of this may take in a much weaker neighbour, as before. A pact's war comes before all of it.
+- A city that did none of this may take in a much weaker neighbour, within the limits below. A pact's war comes before all of it.
 - Raiders and preachers bound for another city go there by road, and it happens when they arrive.
+
+## How big they grow
+
+Rival nations grow with the player, never with the days (`RivalGrowth`). What counts is how many cities the largest town that has the city on
+its Atlas has, its own first town among them. All of it is ours, and none of it playtested.
+
+| The player's cities | What rivals take for themselves |
+| --- | --- |
+| 1 | Nothing. They race for wellsprings, raid, preach and trade |
+| 2 and 3 | Cities that stand alone |
+| 4 and 5 | Those of larger nations too. If no nation has 3 cities, the largest announces at dawn that it takes in its weakest neighbour within 512 blocks, however strong |
+| 6 and more | Nothing |
+
+A nation holds at most the player's cities and one more, and always up to 3. One that is larger already, as in an older world, loses nothing and takes no
+more. The lords' sieges of each other's cities (`docs/sieges.md`) keep to the same limits, but not their sieges of a city a town holds, the
+Conquest's cities, nor cities no town has on its Atlas. Nations still raid, preach and trade at the limit.
+
+A free city's level keeps step too: it rises above the level its ring gave it by none at 1 city, by 1 at 2 to 5 and by 2 from 6. Under 6 cities only one free
+city on the town's Atlas is ever at level 5. One that is higher already keeps its level. A city a town holds has no such limit. A fed army opens
+Force on level 1, 2, 3 and 4 at 1, 2, 4 and 6 cities, so there is always one left that it can take.
+
+## How a new ring is dealt
+
+The three cities nearest a town are each most open to a different way (`DealRules`), so that whichever way a player likes there is one to begin with:
+a Devout one by Force, for it has few Defenders, a Martial one by Influence, for its people are unhappy, and a Merchant one by Trade. The first village of a
+new world is one of these at random, its partner another, and the nearest band of a town's first ring is filled up with what is missing. The cities further
+out take their trait from their seed.
+
+It is only for cities that are made then. A city that is on record keeps its trait, in an older world too, and a town that has its ring gets later cities
+from their seed, as when another member joins. The nearest band is level 1, the next level 2 and the outer level 4 (`RivalCityRules.BANDS`).
 
 ## On the road
 
@@ -87,3 +117,14 @@ The server setting `rivalRoads` turns this off. Then raids and preaching happen 
 
 The server setting `rivalAims` turns choosing, leanings, nemeses and the dislike of size off. Then a Martial city raids the weakest
 neighbour it dislikes, a Devout one holds festivals and a Merchant trades.
+
+## The next move, saved
+
+`RivalPlans` holds, for each town, the moves rival nations mean to make against it, in `primordia_rival_acts` v3 (`Plans`). Days are the town's own online days, so nothing happens while nobody from it is on.
+
+- **Choosing.** Two dawns before a move lands (sooner with a Watchtower) `MoveRules` says how many nations move. They are taken in the order of Spore's score. Each picks a way by its lean and by how open the doors of its target are. A town alone sees one raid and one visit of preachers, once it has a Works. At 2 and 3 cities the newest city is the target, at 4 and 5 two different ones, from 6 the one with the fewest Defenders.
+- **Peaceful towns** are attacked only for something they did. Preachers and carts come to them as to anybody.
+- **Carrying out.** `newDay` hands what is due to a `Carry`. Nothing calls `newDay` yet: `RivalMinds` still acts as before until there is one.
+- **Stages.** A nation is seen on EYES, CHOSEN, ROAD, LEADING and LAST_PUSH, and ends as BEATEN or DROPPED. Each change posts `RivalEvent.Moved` once it is saved. `RivalPlans.against(town)` and `at(target)` answer the same at any time. A party on the road isn't saved, so after a restart it sets out again.
+- **After a beating** its nation leaves that place out of the next two rounds. After a raid that won, its next Force move there is a storm.
+- **Introductions.** After its first city a town gets a visit (`visit`, `spoken`), then the first move (`firstMove`): that nation, that city, that way. Towns that held a city before v3 get neither.

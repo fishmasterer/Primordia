@@ -270,6 +270,7 @@ public final class RivalMinds {
         UUID now = RivalAims.nemesis(c.id(), foes, round).orElse(null);
         acts.putNemesis(c.id(), now, AimTuning.now().nemesisDays(), round);
         Demands.chose(server, c.id());
+        if (!java.util.Objects.equals(was, now)) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new dev.primordia.api.event.RivalEvent.NemesisChosen(server, Races.nation(server, c.id()), c.id(), was, now));
         if (now == null || now.equals(was)) return;
         TownSavedData.get(server).get(now).ifPresent(t -> RivalActs.tell(server, t, Notify.text("civ.rival_acts.nemesis", Civilizations.label(server, c), t.name()).withStyle(ChatFormatting.RED)));
     }

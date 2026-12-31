@@ -269,6 +269,9 @@ public final class CivTests {
         wounds();
         townRaidRules();
         rivalActRules();
+        rivalGrowth();
+        dealtRing();
+        rivalMoves();
         governorRules();
         signalRules();
         charterRules();
@@ -3946,6 +3949,63 @@ public final class CivTests {
                 && !RivalActRules.canAbsorb(20, 11, 200) && !RivalActRules.canAbsorb(20, 5, 300));
         check("the nearest absorbable city", RivalActRules.absorbTarget(java.util.List.of(new RivalActRules.Partner<>("a", false, true, 10),
                 new RivalActRules.Partner<>("b", false, false, 90), new RivalActRules.Partner<>("c", false, false, 50))).orElse("").equals("c"));
+    }
+
+    static void rivalMoves() {
+        var F = Bar.FORCE; var I = Bar.SWAY; var T = Bar.TRADE;
+        check("moves: one at a time until 4 cities, then two", MoveRules.atOnce(1) == 1 && MoveRules.atOnce(3) == 1 && MoveRules.atOnce(4) == 2 && MoveRules.atOnce(8) == 2);
+        check("moves: every 3 dawns, 4 on easy and 2 on hard", MoveRules.gap(dev.primordia.core.civ.CivDifficulty.NORMAL) == 3 && MoveRules.gap(dev.primordia.core.civ.CivDifficulty.EASY) == 4 && MoveRules.gap(dev.primordia.core.civ.CivDifficulty.HARD) == 2);
+        check("moves: chosen a dawn before the town is warned, sooner with a Watchtower", !MoveRules.choose(7, 10, 0) && MoveRules.choose(8, 10, 0) && MoveRules.choose(6, 10, 2) && !MoveRules.choose(5, 10, 2));
+        check("moves: a friend never attacks, and nobody does with fewer than the Defenders", MoveRules.force(50, 10, 0) == WayIn.SHUT && MoveRules.force(9, 10, -10) == WayIn.SHUT
+                && MoveRules.force(10, 10, -10) == WayIn.HALF && MoveRules.force(20, 10, -10) == WayIn.OPEN);
+        var third = java.util.Map.of(F, 1 / 3.0, I, 1 / 3.0, T, 1 / 3.0);
+        var doors = java.util.Map.of(F, WayIn.SHUT, I, WayIn.OPEN, T, WayIn.HALF);
+        var n = new java.util.EnumMap<Bar, Integer>(Bar.class);
+        for (int i = 0; i < 3000; i++) n.merge(MoveRules.way(third, doors, i / 3000.0).orElseThrow(), 1, Integer::sum);
+        check("moves: an open door counts twice a half open one, and a shut one never: " + n, !n.containsKey(F) && Math.abs(n.get(I) - 2000) < 3 && Math.abs(n.get(T) - 1000) < 3);
+        check("moves: none with every door shut, and one at the very end of the roll", MoveRules.way(third, java.util.Map.of(), 0.5).isEmpty() && MoveRules.way(third, doors, 1).isPresent());
+        check("moves: a nation goes only by the ways it leans to", MoveRules.way(java.util.Map.of(T, 1.0), doors, 0.1).orElseThrow() == T && MoveRules.way(java.util.Map.of(F, 1.0), doors, 0.1).isEmpty());
+        var town = new java.util.UUID(1, 1); var city = new java.util.UUID(2, 2);
+        var m = new RivalMove(new java.util.UUID(4, 4), new java.util.UUID(3, 3), town, city, I, 8, 10);
+        check("moves: the stages of one in their order", MoveRules.stage(m, 8, 0, false, false, 0) == RivalMove.Stage.EYES && MoveRules.stage(m, 9, 0, false, false, 0) == RivalMove.Stage.CHOSEN
+                && MoveRules.stage(m, 10, 0, true, false, 0) == RivalMove.Stage.ROAD && MoveRules.stage(m, 11, 0, true, true, 40) == RivalMove.Stage.LEADING && MoveRules.stage(m, 12, 0, true, true, 75) == RivalMove.Stage.LAST_PUSH);
+        var norm = dev.primordia.core.civ.CivDifficulty.NORMAL;
+        check("moves: it sends more the more cities you have, and never over half of what defends its own", MoveRules.sends(1, 99, norm) == 8 && MoveRules.sends(3, 99, norm) == 20 && MoveRules.sends(4, 99, norm) == 36
+                && MoveRules.sends(6, 199, norm) == 50 && MoveRules.sends(6, 30, norm) == 15 && MoveRules.sends(1, 99, dev.primordia.core.civ.CivDifficulty.EASY) == 6 && MoveRules.sends(3, 99, dev.primordia.core.civ.CivDifficulty.HARD) == 25);
+        check("moves: crews and carts by your cities, and no carts to a first town", MoveRules.crews(1) == 1 && MoveRules.crews(7) == 4 && MoveRules.deliveries(1) == 0 && MoveRules.deliveries(2) == 2 && MoveRules.deliveries(6) == 4);
+        var D = dev.primordia.core.civ.rival.RivalAims.Leaning.DOVE;
+        check("moves: a city on its own goes by its trait, a nation by Spore's shares", MoveRules.lean(D, 1).equals(java.util.Map.of(T, 1.0)) && MoveRules.lean(D, 2).get(F) > 0 && Math.abs(MoveRules.lean(D, 3).values().stream().mapToDouble(x -> x).sum() - 1) < 1e-9);
+        check("moves: a first town never comes to the last push", MoveRules.stage(new RivalMove(m.id(), m.from(), town, town, I, 8, 10), 12, 0, true, true, 90) == RivalMove.Stage.LEADING);
+    }
+
+    static void dealtRing() {
+        var all = java.util.EnumSet.allOf(Bar.class);
+        boolean each = true, kept = true;
+        for (long seed = 0; seed < 500; seed++) {
+            var near = new java.util.ArrayList<RivalTrait>();
+            for (int i = 0; i < DealRules.NEAREST; i++) near.add(DealRules.trait((seed * 31 + i) << 7, java.util.List.copyOf(near)));
+            each &= near.stream().map(DealRules::open).collect(java.util.stream.Collectors.toSet()).equals(all);
+            kept &= DealRules.trait(seed << 7, near) == RivalCityRules.trait(seed << 7);
+        }
+        check("dealing: the three nearest are each open to a different way", each);
+        check("dealing: the ones after them come from the seed as ever", kept);
+        check("dealing: it fills in round cities that stand there already", DealRules.trait(7, java.util.List.of(RivalTrait.BUILDER, RivalTrait.HERMIT)) == RivalTrait.MARTIAL);
+    }
+
+    static void rivalGrowth() {
+        check("rival growth: a nation holds at most the player's cities and one more, and 3 at least", RivalGrowth.ceiling(1) == 3 && RivalGrowth.ceiling(2) == 3 && RivalGrowth.ceiling(4) == 5);
+        check("rival growth: nobody grows while the player has only a town", !RivalGrowth.may(1, 1) && !RivalGrowth.may(0, 1));
+        check("rival growth: from 2 cities up to the ceiling", RivalGrowth.may(2, 2) && !RivalGrowth.may(2, 3) && RivalGrowth.may(4, 4) && !RivalGrowth.may(4, 5));
+        check("rival growth: nobody grows from 6 cities", RivalGrowth.may(5, 5) && !RivalGrowth.may(6, 1));
+        check("rival growth: only cities that stand alone until the player has 4", RivalGrowth.from(3, 2, 1) && !RivalGrowth.from(3, 2, 2) && RivalGrowth.from(4, 2, 2));
+        check("rival growth: a match for the player from 4 cities, if none has 3", RivalGrowth.wantsPeer(4, 2) && !RivalGrowth.wantsPeer(4, 3) && !RivalGrowth.wantsPeer(3, 2) && !RivalGrowth.wantsPeer(6, 2) && !RivalGrowth.wantsPeer(4, 0));
+        check("rival growth: levels rise with the player's cities, not with the days", RivalGrowth.level(1, 1, false) == 1 && RivalGrowth.level(2, 1, false) == 2 && RivalGrowth.level(5, 2, false) == 3
+                && RivalGrowth.level(6, 2, false) == 4 && RivalGrowth.level(6, 4, false) == 5);
+        check("rival growth: one city at the top until the player has 6", RivalGrowth.level(4, 4, false) == 5 && RivalGrowth.level(4, 4, true) == 4 && RivalGrowth.level(6, 4, true) == 5);
+        check("rival growth: a city at the limit pays for no level, and one past it keeps its own", RivalCityRules.levelCost(city(2, RivalTrait.DEVOUT).metNow(), 2).isEmpty()
+                && RivalCityRules.levelCost(city(2, RivalTrait.DEVOUT).metNow(), 3).isPresent() && RivalCityRules.levelCost(city(4, RivalTrait.DEVOUT).metNow(), 2).isEmpty());
+        check("rival growth: it takes in the weakest neighbour, the nearest on a tie", RivalGrowth.weakest(java.util.List.of(new RivalGrowth.Neighbour<>("strong", 9, 10), new RivalGrowth.Neighbour<>("far", 4, 300),
+                new RivalGrowth.Neighbour<>("near", 4, 200))).orElse("").equals("near") && RivalGrowth.weakest(java.util.List.<RivalGrowth.Neighbour<String>>of()).isEmpty());
     }
 
     static void governorRules() {
