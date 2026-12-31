@@ -100,7 +100,7 @@ public final class Deep {
     /** Someone with no ship they can reach is taken back to one, or home, after this many seconds. */
     private static final int ALONE = 60;
     /** How near a ship counts as in reach of someone outside, in blocks. */
-    private static final double REACH = 128;
+    private static final double REACH = 128, STATION_REACH = 320;
     /** The most other ships one player is told of. */
     static final int BLIPS = 32;
 
@@ -560,6 +560,9 @@ public final class Deep {
         }
         boolean near = p.getVehicle() instanceof ShipEntity || Jumps.seating(p) || p.getAbilities().flying
                 || !p.level().getEntitiesOfClass(ShipEntity.class, p.getBoundingBox().inflate(REACH), s -> Jumps.mayBoard(p, s)).isEmpty();
+        // From one end of a station to the ships at the other.
+        near = near || dev.primordia.neoforge.voyage.headquarters.Stations.air(p.level(), p.position())
+                && !p.level().getEntitiesOfClass(ShipEntity.class, p.getBoundingBox().inflate(STATION_REACH), s -> Jumps.mayBoard(p, s)).isEmpty();
         if (near) alone.get().remove(p.getUUID());
         else if (alone.get().merge(p.getUUID(), 1, Integer::sum) >= ALONE) {
             alone.get().remove(p.getUUID());

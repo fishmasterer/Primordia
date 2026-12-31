@@ -1,11 +1,14 @@
 {
     DataVersion: 1,
-    Stations: {
-        "primordia:vashti": {
+    Stations: [
+        {
+            Empire: "primordia:vashti",
             Kind: "trader",
+            Room: [I; -108, -76, -96, 108, 92, 96],
+            Star: 81,
             X: 12650,
             Y: 14,
             Z: 20480
         }
-    }
+    ]
 }

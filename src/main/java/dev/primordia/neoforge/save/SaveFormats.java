@@ -557,6 +557,7 @@ public final class SaveFormats {
             .step(11, SaveFormats::voyageRooms)
             .step(12, SaveFormats::voyageOldMarks)
             .step(13, SaveFormats::voyageLedger)
+            .step(14, SaveFormats::voyageKilnTowns)
             .build();
 
     /** Chunk attachment {@code primordia:painted_biomes} (Tinting): the biomes a ship painted, by cells four blocks square. */
@@ -689,6 +690,21 @@ public final class SaveFormats {
      */
     static CompoundTag voyageLedger(CompoundTag in) {
         if (!in.contains("Ledger")) in.put("Ledger", new net.minecraft.nbt.ListTag());
+        return in;
+    }
+
+    /**
+     * v15 (lighting the Kiln is each town's own): the {@code Kiln} keeps the towns that {@code Lit} it. Lit by anyone before, it
+     * was lit for all, so every town there is keeps that: the towns are in another file, so the step marks {@code EveryTown} and
+     * {@code Kiln.settle} writes them down as the world opens.
+     */
+    static CompoundTag voyageKilnTowns(CompoundTag in) {
+        boolean lit = in.getList("Firsts", net.minecraft.nbt.Tag.TAG_COMPOUND).stream().map(t -> (CompoundTag) t).anyMatch(e -> e.getString("Planet").equals("primordia:kiln")
+                && e.getList("Firsts", net.minecraft.nbt.Tag.TAG_STRING).stream().anyMatch(x -> x.getAsString().equals(dev.primordia.core.voyage.SurveyRules.WAYMARK)));
+        CompoundTag kiln = in.getCompound("Kiln");
+        if (!kiln.contains("Lit")) kiln.put("Lit", new net.minecraft.nbt.ListTag());
+        if (!kiln.contains("EveryTown")) kiln.putBoolean("EveryTown", lit);
+        in.put("Kiln", kiln);
         return in;
     }
 

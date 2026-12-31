@@ -55,6 +55,9 @@ public final class HqSites {
         double out = Math.hypot(x - sun.x(), z - sun.z());
         if (Math.max(Math.abs(x - sun.x()), Math.abs(z - sun.z())) + CLEAR > SystemLayout.EDGE) return false;
         if (s.belt().isPresent() && Math.abs(out - s.belt().get().radius()) < s.belt().get().half() + 16 + CLEAR) return false;
+        // Ships from other stars come out on a ring round the sun, on the side they came from.
+        double[] arrives = s.arrival(x - sun.x(), z - sun.z());
+        if (Math.hypot(arrives[0] - x, arrives[2] - z) < CLEAR) return false;
         for (SystemLayout.Body b : s.bodies())
             if (b.distance(x, y, z) < CLEAR + (b == sun ? b.radius() * DeepRules.HOT : b.air())) return false;
         return true;

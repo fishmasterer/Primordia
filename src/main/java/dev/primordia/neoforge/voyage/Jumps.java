@@ -109,7 +109,8 @@ public final class Jumps {
         t.putInt("Reach", reach(p));
         t.putString("Design", r.design().encode()); // the map shows your own ship
         t.putString("Here", Deep.is(ship.level()) ? "deep" : Planets.entryAt(ship.level()).map(Map.Entry::getKey).orElse(PlanetRules.HOME));
-        t.putBoolean("KilnLit", PlanetLife.kilnLit(p.server));
+        t.putBoolean("KilnLit", PlanetLife.kilnLit(p)); // for the pilot's town: the Gloam's stars are free to it
+        t.putBoolean("KilnBurns", PlanetLife.kilnBurns(p.server));
         t.putString("KilnLitBy", Kiln.litBy(p.server).orElse(""));
         CompoundTag cover = new CompoundTag();
         for (var e : Planets.all().entrySet()) cover.putDouble(e.getKey(), Planets.cover(p, e.getValue()));
