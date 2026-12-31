@@ -1,9 +1,15 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.core.civ.CityPlan;
+import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.CivHints;
+import dev.primordia.neoforge.civ.CivLessons;
+import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.vehicle.BoltThrowers;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -13,7 +19,9 @@ import dev.primordia.neoforge.civ.vehicle.WreckEntity;
 import dev.primordia.neoforge.civ.war.Machines;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.civ.war.Storm;
+import dev.primordia.neoforge.data.Journals;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.progress.Prompts;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -58,6 +66,7 @@ public final class MachineGameTests {
                 helper.assertTrue(ram.knockedOut(), "Not yet knocked out: " + most[0] + " were on it");
                 helper.assertTrue(most[0] >= 1 && most[0] <= 3 && ram.getHealth() < hull, "One to three of them climb on: " + most[0]);
                 helper.assertTrue(Machines.forTestsBoarders(ram)[1] == 0, "And they let it be then");
+                helper.assertTrue(Journals.get(f.p()).hasLearned(CivHints.BOARDED), "The first time, its players are told why");
                 f.done();
             });
         });
@@ -127,6 +136,33 @@ public final class MachineGameTests {
         return RivalCityData.get(f.server()).race(f.city()).at(Bar.FORCE, f.town().id()) / 100;
     }
 
+    /** The first line of the tracker for its player. */
+    private static String first(SiegeGameTests.Field f) {
+        var lines = CivLessons.goals(f.p(), f.town(), java.util.List.of());
+        return lines.isEmpty() ? "" : lines.get(0).text();
+    }
+
+    /** What vehicles do in a siege is told once the town holds a city, has a Workshop and besieges a city with a wall. */
+    @GameTest(template = "floor", batch = "siege_lesson", timeoutTicks = 200)
+    public static void vehiclesAreIntroducedAtASecondCitysCamp(GameTestHelper helper) {
+        SiegeGameTests.Field f = SiegeGameTests.Field.of(helper, 63400);
+        helper.runAfterDelay(5, () -> {
+            f.p().setInvulnerable(true);
+            TownSavedData.get(f.server()).put(f.town().withLevel(2));
+            var data = RivalCityData.get(f.server());
+            data.put(data.standing(f.city(), f.town().id(), 0).metNow());
+            while (CivHints.introduce(f.p())) if (Prompts.met(f.p(), "siege_vehicles")) break;
+            helper.assertTrue(!Prompts.met(f.p(), "siege_vehicles"), "Not at a first city");
+            var other = data.atlas(f.town().id()).stream().filter(c -> !c.equals(f.city())).findFirst().orElseThrow();
+            RivalCities.join(f.server(), other, f.town().id(), HeldKind.OCCUPIED, 50);
+            helper.assertTrue(!CivHints.introduce(f.p()) || !Prompts.met(f.p(), "siege_vehicles"), "Nor without a Workshop");
+            TownSavedData.get(f.server()).addBuilding(f.town().id(), new TownBuilding.Placed(TownBuilding.WORKSHOP, CityPlan.plots(2).get(0), java.util.UUID.randomUUID(), true));
+            helper.assertTrue(CivHints.introduce(f.p()) && Prompts.met(f.p(), "siege_vehicles"), "With both it comes, whatever else waits");
+            f.done();
+            helper.succeed();
+        });
+    }
+
     /** A ram that got to the Hall early does nothing there, and once the walls are won it breaks the doors, which is the last of the town's Force. */
     @GameTest(template = "floor", batch = "siege_doors", timeoutTicks = 300)
     public static void theHallsDoorsFallOnlyOnceTheWallsAreWon(GameTestHelper helper) {
@@ -140,11 +176,13 @@ public final class MachineGameTests {
             f.p().startRiding(ram, true);
             for (int i = 0; i < 4; i++) f.night();
             helper.assertTrue(Storm.forTestsDoors(f.city()).isEmpty() && f.siege().fighting(), "Its defenders still hold");
+            helper.assertTrue(!first(f).startsWith("Break the doors of "), "So nothing sends them to the doors: " + first(f));
             f.down();
             f.night();
             int left = Storm.forTestsDoors(f.city()).orElse(-1);
             helper.assertTrue(left == 400 && force(f) == 60, "The walls are won and the doors whole: " + left + ", Force " + force(f));
             for (int i = 0; i < 20; i++) f.night();
+            helper.assertTrue(first(f).startsWith("Break the doors of "), "The tracker's first line is the doors now: " + first(f));
             left = Storm.forTestsDoors(f.city()).orElse(-1);
             helper.assertTrue(left == 200 && force(f) >= 75 && force(f) <= 80, "Ten blows of a ram are half of them: " + left + ", Force " + force(f));
             f.timeUp();
@@ -181,8 +219,8 @@ public final class MachineGameTests {
         });
     }
 
-    /** The gate is down and nobody defends the city any more: the ram's crew drives it in and beats the Hall's doors down. */
-    @GameTest(template = "floor", batch = "siege_rolls_in", timeoutTicks = 2400)
+    /** The gate is down and nobody defends the city any more: the ram's crew drives it in and beats the Hall's doors down. It takes 1,600 to 2,200 ticks, and now and then more. */
+    @GameTest(template = "floor", batch = "siege_rolls_in", timeoutTicks = 3600)
     public static void aRamRollsInOnceTheGateIsHeld(GameTestHelper helper) {
         SiegeGameTests.Field f = SiegeGameTests.Field.of(helper, 57000);
         seconds(helper, f);

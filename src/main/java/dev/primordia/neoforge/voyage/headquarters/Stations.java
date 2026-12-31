@@ -111,6 +111,7 @@ public final class Stations {
     public static void register(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
         WorldClock.every(PERIOD, Stations::tick);
+        HqVisits.register();
         NeoForge.EVENT_BUS.addListener((BlockEvent.BreakEvent e) -> {
             if (e.getLevel() instanceof Level l && refused(e.getPlayer(), l, e.getPos())) e.setCanceled(true);
         });
@@ -180,6 +181,33 @@ public final class Stations {
         return of(level.getServer(), dev.primordia.core.galaxy.SystemLayout.starAt(p.getX(), p.getZ())).filter(s -> s.keeps(p));
     }
 
+    /** The station a player is in, while its empire holds the star and its model is ready. */
+    static Optional<HqVisits.Here> here(ServerPlayer p) {
+        Station s = at(p.level(), p.blockPosition()).orElse(null);
+        if (s == null) return Optional.empty();
+        int star = dev.primordia.core.galaxy.SystemLayout.starAt(p.getBlockX(), p.getBlockZ());
+        Ready m = !holds(p, star, s.empire()) ? null : model(p.server, s);
+        return m == null ? Optional.empty() : Optional.of(new HqVisits.Here(s.empire(), s.kind(), star, m.plan(), s.at()));
+    }
+
+    /** Whether a station's empire still holds its star, as this player's town sees it. */
+    static boolean holds(ServerPlayer p, int star, String empire) {
+        return EmpireRealms.empireAt(p.server, star, dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID()).map(dev.primordia.core.civ.Town::id).orElse(null)).filter(empire::equals).isPresent();
+    }
+
+    /** A station's plan, without its blocks; null until it is worked out. */
+    @Nullable
+    static HqPlan plan(MinecraftServer server, Station s) {
+        Ready m = model(server, s);
+        return m == null ? null : m.plan();
+    }
+
+    /** Whether the blocks of a station's chunk are laid. */
+    static boolean stands(ServerLevel deep, BlockPos at) {
+        LevelChunk c = deep.getChunkSource().getChunkNow(at.getX() >> 4, at.getZ() >> 4);
+        return c != null && laid(c) != 0;
+    }
+
     // ---- the clock --------------------------------------------------------------------------------------------
 
     private static void tick(MinecraftServer server) {
@@ -189,6 +217,7 @@ public final class Stations {
             if (!Deep.is(p.level())) continue;
             deep = p.serverLevel();
             weigh(p);
+            HqBerths.tell(p);
             Star star = Deep.systemOf(p).orElse(null);
             if (star == null) continue;
             Optional<Station> s = of(server, star.address());
@@ -403,7 +432,7 @@ public final class Stations {
         if (in) e.setCanceled(true);
     }
 
-    private static String name(String empire) {
+    static String name(String empire) {
         return Empires.get(empire).map(dev.primordia.core.voyage.Empire::name).orElse("?");
     }
 
@@ -459,10 +488,8 @@ public final class Stations {
         tick(server);
     }
 
-    /** A station's plan, without its blocks; null until it is worked out. */
     @Nullable
     public static HqPlan forTestsPlan(MinecraftServer server, Station s) {
-        Ready m = model(server, s);
-        return m == null ? null : m.plan();
+        return plan(server, s);
     }
 }

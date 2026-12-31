@@ -6,6 +6,7 @@ import dev.primordia.core.debug.TestGuides;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.StarPlanets;
 import dev.primordia.core.voyage.Badges;
+import dev.primordia.neoforge.arena.TestFights;
 import dev.primordia.neoforge.civ.CivTests;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.network.TestMenuPayload;
@@ -62,7 +63,7 @@ final class TestMenu {
 
     /** Shortcuts with nothing to see behind the menu. */
     private static final Set<String> STAYS = Set.of("test god", "test egg", "test egg lightning", "test heal", "test town stock", "finish", "test clear", "dna add 1000", "test food 200", "test food 0",
-            "stock food 500", "test clocks full", "test clocks empty", "test born land", "test born water", "test born underground", "space energy 99", "space unlock", "space galaxy reveal 60");
+            "stock food 500", "test clocks full", "test clocks empty", "test born land", "test born water", "test born underground", "space energy 99", "space unlock", "test apex companions", "space galaxy reveal 60");
 
     private static List<Guide> guides(ServerPlayer p) {
         List<Guide> out = new ArrayList<>();
@@ -157,8 +158,19 @@ final class TestMenu {
             war.add(go(name, "test war " + e.getKey(), "War with " + e.getValue() + ", and their war party now"));
             ships.add(go(name, "space empire ship \"" + e.getKey() + "\"", "A ship of " + e.getValue() + " flies with you"));
         }
+        List<Button> apexes = new ArrayList<>(), with = new ArrayList<>(), asked = new ArrayList<>();
+        for (dev.primordia.neoforge.progress.ApexDesigns.Lair l : dev.primordia.neoforge.progress.ApexDesigns.Lair.values())
+            apexes.add(go(title(l.name().toLowerCase(java.util.Locale.ROOT)), "test apex " + l.name().toLowerCase(java.util.Locale.ROOT), "Fight " + TestFights.name(p, l) + ". Nothing counts, and you come back as you went"));
+        with.add(toggle("Companions", "test apex companions", "Those near each player come, or some are lent. Off: no companions", TestFights.pack(p)));
+        p.server.getPlayerList().getPlayers().stream().filter(o -> o != p).limit(60).forEach(o -> with.add(toggle(o.getGameProfile().getName(), "test apex invite " + o.getGameProfile().getName(),
+                "Asked along when you pick an apex. Up to three players", TestFights.asks(p, o))));
+        if (TestFights.waiting(p)) {
+            asked.add(go("Start now", "test apex now", "Goes with those who said yes"));
+            asked.add(stay("Call it off", "test apex off", "Nobody goes"));
+        }
         return new Tab("Bosses and raids", List.of(
-                new Section("Bosses", bosses),
+                new Section("Fight an apex in its own arena", apexes), new Section("Who comes with you there (none lit: alone)", with), new Section("Waiting for answers", asked),
+                new Section("Bosses, right here", bosses),
                 new Section("Places below", EarlyTests.FINDS.stream().map(f -> go(title(f.replace('_', ' ')), "test find " + f,
                         dev.primordia.core.home.HomeFinds.Kind.of(f).filter(k -> k.layer == dev.primordia.core.home.HomeFinds.Layer.SEA).isPresent() ? "Be over deep water" : "In the rock under you")).toList()),
                 new Section("Raids on you", List.of(go("Nest raid", "test raid nest", "Wild creatures come for your Nest's food"), go("Tribe raid", "test raid tribe", "A rival tribe comes to your village"),

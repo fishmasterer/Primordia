@@ -74,7 +74,8 @@ public final class EmpireHails {
             if (first == null) Notify.toast(p, "voyage.toast.contact", Notify.text("voyage.empire.contact_first", e.name()));
             Empires.tell(p.server, town, Notify.Tone.NEWS, "voyage.empire.contact", c.player(), e.name());
             post(online(p.server, town), DeedEvent.EMPIRE_MET, empireId);
-            if (!e.core()) FirstMeetings.how(p).ifPresent(won -> {
+            if (!e.core()) FirstMeetings.how(p).ifPresent(heard -> {
+                String won = EndingGifts.met(p, town) ? EmpireDeeds.UNION_ENDED : heard; // the first one ever makes more of a union
                 Standing.feel(p.server, town, empireId, won, 1, null);
                 VoyageMoments.greets(p, town, empireId, e, won);
             });

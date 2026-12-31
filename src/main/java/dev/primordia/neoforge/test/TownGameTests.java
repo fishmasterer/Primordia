@@ -419,6 +419,49 @@ public final class TownGameTests {
         helper.assertTrue(says.get().startsWith("New in your Journal"), "The tracker says so: " + says.get());
         Journals.update(p, j -> j.withExtras(j.extras().read(CivTopics.key("crews"))));
         helper.assertTrue(CivHints.introduce(p) && Prompts.met(p, "townsfolk"), "Once read, who comes to live in an empty House");
+
+        // A first city won is the next thing to see to, and it goes ahead of the town's own systems again.
+        var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(p.server);
+        BlockPos at = helper.absolutePos(HALL).offset(300, 0, 0);
+        var won = new dev.primordia.core.civ.rival.RivalCity(UUID.randomUUID(), "Gatewick", UUID.randomUUID(), 0, dev.primordia.core.civ.rival.RivalTrait.MERCHANT, p.level().dimension().location().toString(),
+                at.getX(), at.getY(), at.getZ(), 2, 2, 24, List.of(dev.primordia.core.civ.TownBuilding.HOUSE), dev.primordia.core.sim.Stockpile.EMPTY, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
+        rivals.put(won);
+        rivals.addToAtlas(tribe.id(), won.id());
+        helper.assertTrue(CivLessons.open(p).isEmpty(), "Nothing before it is won");
+        rivals.put(rivals.standing(won.id(), tribe.id(), 0).won(new dev.primordia.core.civ.rival.CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.PARTNER, 0, false, true), 60));
+        helper.assertTrue(CivLessons.open(p, CivLesson.GOVERN) && says.get().startsWith("Gatewick builds nothing by itself"), "The way to it: " + says.get());
+        p.moveTo(at.getX(), at.getY(), at.getZ(), 0, 0);
+        helper.assertTrue(says.get().startsWith("Use Gatewick's Hall"), "And what to do there: " + says.get());
+        step.run();
+        helper.assertTrue(!CivLessons.done(p, CivLesson.GOVERN) && !CivLessons.townDone(p.server, tribe.id(), CivLesson.GOVERN) && CivLessons.busy(p.server, tribe.id()), "Holding it is not running it");
+
+        // Then its neighbour's ruler comes, and what they said they do.
+        Journals.update(p, j -> j.learn(CivLesson.GOVERN.mark()));
+        var neighbour = new dev.primordia.core.civ.rival.RivalCity(UUID.randomUUID(), "Oldmoor", UUID.randomUUID(), 0, dev.primordia.core.civ.rival.RivalTrait.MERCHANT, won.dim(),
+                at.getX() + 200, at.getY(), at.getZ(), 2, 2, 24, List.of(dev.primordia.core.civ.TownBuilding.HOUSE), dev.primordia.core.sim.Stockpile.EMPTY, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
+        rivals.put(neighbour);
+        rivals.addToAtlas(tribe.id(), neighbour.id());
+        java.util.function.Consumer<Boolean> dawn = met -> {
+            data.tickOnlineDay(tribe.id());
+            dev.primordia.neoforge.civ.rival.RivalPlans.newDay(p.server, data.get(tribe.id()).orElseThrow(), new dev.primordia.neoforge.civ.rival.RivalPlans.Ready(true, met),
+                    (s, m, size, storm) -> dev.primordia.neoforge.civ.rival.RivalMoves.Done.COULD_NOT_GO);
+        };
+        helper.assertTrue(CivLessons.open(p).isEmpty(), "Nothing until they come");
+        dawn.accept(false);
+        helper.assertTrue(CivLessons.open(p, CivLesson.RULER) && says.get().startsWith("Hear "), "The ruler comes: " + says.get());
+        CivLessons.heard(p, won.id());
+        helper.assertTrue(CivLessons.open(p, CivLesson.RULER), "Somebody else's words don't count");
+        CivLessons.heard(p, neighbour.id());
+        step.run();
+        helper.assertTrue(CivLessons.done(p, CivLesson.RULER) && CivLessons.open(p).isEmpty(), "Heard");
+        dawn.accept(true);
+        helper.assertTrue(CivLessons.open(p, CivLesson.HOLD) && says.get().contains("Gatewick"), "Their move is announced: " + says.get());
+        dawn.accept(true);
+        step.run();
+        helper.assertTrue(CivLessons.done(p, CivLesson.HOLD), "Over, and so is the lesson");
+        dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(p.server, neighbour.id());
+        dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(p.server, won.id());
+        rivals.forgetTown(tribe.id());
         CivHints.reset();
         cleanUp(helper, tribe);
         helper.succeed();
@@ -4089,10 +4132,30 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.rival.CityMoments.forTestsOffered(p), "The leader is shown the end of the stage");
         helper.assertTrue(dev.primordia.neoforge.civ.Skyfall.Data.get(server).pending(town.id()), "A star will fall");
         helper.assertFalse(dev.primordia.neoforge.civ.Union.press(p), "Once only");
+        gifts(helper, town, 3 * 4 + (free.size() - 3));
+        var empires = dev.primordia.neoforge.voyage.EmpireRealms.realms(server).keySet().stream().filter(e -> dev.primordia.neoforge.voyage.Empires.get(e).isPresent()).limit(2).toList();
+        for (String e : empires) dev.primordia.neoforge.voyage.Sanctuaries.forTestsMeet(p, town.id(), e);
+        var first = dev.primordia.neoforge.voyage.Standing.forTestsMemories(server, town.id(), empires.get(0)).get(dev.primordia.core.voyage.EmpireDeeds.UNION_ENDED);
+        helper.assertTrue(first != null && first.value() >= dev.primordia.core.voyage.EndingGifts.WARMER, "The first empire has heard of the union: " + first);
+        helper.assertFalse(dev.primordia.neoforge.voyage.Standing.forTestsMemories(server, town.id(), empires.get(1)).containsKey(dev.primordia.core.voyage.EmpireDeeds.UNION_ENDED), "The next has not");
         dev.primordia.neoforge.civ.Spire.Data.get(server).forget(town.id());
         dev.primordia.neoforge.civ.Skyfall.Data.get(server).forget(town.id());
         cleanUp(helper, tribe);
         helper.succeed();
+    }
+
+    /** The dawn's goods from a town's cities: none without a Launch Pad, and then so many. */
+    private static void gifts(GameTestHelper helper, Town town, int items) {
+        var server = helper.getLevel().getServer();
+        var V = dev.primordia.neoforge.voyage.Voyage.Data.get(server);
+        java.util.function.IntSupplier lies = () -> V.depot(town.id()).values().stream().mapToInt(Integer::intValue).sum();
+        int before = lies.getAsInt();
+        dev.primordia.neoforge.voyage.EndingGifts.dawn(server);
+        helper.assertTrue(lies.getAsInt() == before, "No pad, no goods");
+        V.setPad(town.id(), new dev.primordia.neoforge.voyage.Voyage.Site(town.hall().dim(), new BlockPos(town.hall().x(), town.hall().y(), town.hall().z())));
+        dev.primordia.neoforge.voyage.EndingGifts.dawn(server);
+        helper.assertTrue(lies.getAsInt() - before == items, "The cities send " + items + ": " + V.depot(town.id()));
+        dev.primordia.neoforge.voyage.EndingGifts.forTestsClear(server, town.id());
     }
 
     @GameTest(template = "floor", batch = "town_spire", timeoutTicks = 100)
@@ -4146,6 +4209,7 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.Spire.forTestsUse(p, stone);
         helper.assertTrue(dev.primordia.neoforge.civ.Spire.raised(server, town.id()), "The leader raised the last banner");
         helper.assertTrue(dev.primordia.neoforge.civ.Endings.of(server, town.id()).equals(java.util.Optional.of(dev.primordia.core.civ.Ending.EVERY_CITY)), "Won one by one");
+        gifts(helper, town, Math.min(24, 4 * dev.primordia.neoforge.civ.Spire.count(server, town).banners()));
         helper.assertTrue(dev.primordia.neoforge.civ.Endings.colour(server, town) == (net.minecraft.world.item.DyeColor.byName(dev.primordia.neoforge.civ.TownLooks.now(server, town).colour(), net.minecraft.world.item.DyeColor.WHITE).getTextureDiffuseColor() & 0xFFFFFF), "The light on the Spire is the town's colour");
         helper.assertTrue(level.getBlockState(last).getBlock() instanceof net.minecraft.world.level.block.WallBannerBlock, "Its banner hangs");
         helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, dev.primordia.neoforge.civ.Spire.RAISED), "The advancement");
