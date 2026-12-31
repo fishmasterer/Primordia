@@ -26,13 +26,16 @@ import org.jetbrains.annotations.Nullable;
  * <p>
  * Redstone that reaches it calls the tribe to this drum ({@link DrumPosts}); how strong the signal is makes no difference. It gives a
  * signal too: full strength for as long as the tribe is called to it, and a one-second pulse on any blow, so lamps, bells and doors can
- * be wired to it. A comparator reads 15 from every drum while the tribe is called to arms. While a drum gives its signal it
- * listens to none, so its own wires never set it off. It works the same without any wiring.
+ * be wired to it. A signal from below, which never calls, sends those who stand there charging.
+ * A comparator reads 15 from every drum while the tribe is called to arms. While a drum gives its signal it hears no call, so its own
+ * wires never set it off. It works the same without any wiring.
  */
 public final class AlarmDrumBlock extends Block {
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
     /** Whether redstone reached it when it last listened: only a new signal calls. */
     public static final BooleanProperty TRIGGERED = BlockStateProperties.TRIGGERED;
+    /** Whether redstone reached it from below when it last listened: a new signal there sends the line charging. */
+    public static final BooleanProperty BELOW = BooleanProperty.create("below");
     /** How many it calls ({@link dev.primordia.core.tribe.DrumRules#crew}); everyone unless told otherwise. */
     public static final net.minecraft.world.level.block.state.properties.IntegerProperty CREW =
             net.minecraft.world.level.block.state.properties.IntegerProperty.create("crew", 0, dev.primordia.core.tribe.DrumRules.SETTINGS - 1);
@@ -41,12 +44,12 @@ public final class AlarmDrumBlock extends Block {
 
     public AlarmDrumBlock(Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(POWERED, false).setValue(TRIGGERED, false).setValue(CREW, 0));
+        registerDefaultState(stateDefinition.any().setValue(POWERED, false).setValue(TRIGGERED, false).setValue(CREW, 0).setValue(BELOW, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(POWERED, TRIGGERED, CREW);
+        b.add(POWERED, TRIGGERED, CREW, BELOW);
     }
 
     @Override
@@ -56,7 +59,7 @@ public final class AlarmDrumBlock extends Block {
 
     @Override
     protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
-        return state.getValue(POWERED) ? 15 : 0;
+        return state.getValue(POWERED) && side != Direction.UP ? 15 : 0; // none to the block it stands on, which is where it hears Charge
     }
 
     /** Sets the drum's signal on or off, if a drum still stands there and is loaded. */
@@ -77,15 +80,27 @@ public final class AlarmDrumBlock extends Block {
     private static boolean listen(Level level, BlockPos pos) {
         BlockState s = level.getBlockState(pos);
         if (!(s.getBlock() instanceof AlarmDrumBlock) || s.getValue(POWERED)) return false;
-        boolean in = level.hasNeighborSignal(pos);
+        boolean in = false;
+        for (Direction d : Direction.values()) in |= d != Direction.DOWN && level.hasSignal(pos.relative(d), d);
         if (in == s.getValue(TRIGGERED)) return false;
         level.setBlock(pos, s.setValue(TRIGGERED, in), Block.UPDATE_CLIENTS);
         return in;
     }
 
+    /** The same for the block it stands on. It hears that one while it gives its own signal too. */
+    private static boolean listenBelow(Level level, BlockPos pos) {
+        BlockState s = level.getBlockState(pos);
+        boolean in = level.hasSignal(pos.below(), Direction.DOWN);
+        if (!(s.getBlock() instanceof AlarmDrumBlock) || in == s.getValue(BELOW)) return false;
+        level.setBlock(pos, s.setValue(BELOW, in), Block.UPDATE_CLIENTS);
+        return in;
+    }
+
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block from, BlockPos fromPos, boolean moved) {
-        if (level instanceof ServerLevel sl && listen(level, pos)) DrumPosts.signal(sl, pos);
+        if (!(level instanceof ServerLevel sl)) return;
+        if (listen(level, pos)) DrumPosts.signal(sl, pos);
+        if (listenBelow(level, pos)) DrumPosts.charge(sl, pos);
     }
 
     @Override
@@ -141,6 +156,7 @@ public final class AlarmDrumBlock extends Block {
         super.setPlacedBy(level, pos, state, by, stack);
         if (level instanceof ServerLevel sl) {
             TribeTools.drumPlaced(sl, pos);
+            listenBelow(sl, pos);
             listen(sl, pos); // put down by a wire that is on already, it waits for the next signal
         }
     }

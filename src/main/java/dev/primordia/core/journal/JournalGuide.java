@@ -276,6 +276,12 @@ public final class JournalGuide {
                     "In a raid the others stand before the Totem, or by the last drum that called everyone. When the raiders leave a drum behind, its few go back to the others.",
                     "With no raid on the others just go on working, so a drum that calls 3 is a good one for a path where cows wander. Keep the drum that calls everyone for the gate your rivals come by.",
                     "Few at a drum can be too few. If the lamp by a drum stays lit and you hear a fight, strike a drum set to everyone nearby, or give an order yourself.")),
+            new Page("drum_ambush", "Ambush", List.of(
+                    "A line that holds can also strike. Redstone that reaches a drum from below makes everyone who stands at it charge the nearest foe, then form up again. It works only while they stand there, and your tribe rests 10 seconds between charges.",
+                    "Try it with one tripwire and two paths of redstone: one straight to the drum, one through repeaters to the block under it. The first calls your line, the second sends it charging as the raiders come close.",
+                    "Know who comes. The Hungry like to go round a line for your food, so keep some kin by the Totem. The Proud come straight at you every time. The Frightened stop for 10 seconds when a drum sounds near them, once a raid, or until struck.",
+                    "Beat a rival at your drums twice in a row and its next raid comes by another way. You have a full minute's warning, and it says from where. The raid after that comes from their own side again. The Proud never change their way.",
+                    "Wires warn, call and steer, but they never win a fight for you. Weapons, guards with shields and a healer behind the line do that.")),
             new Page("camp_rooms", "A camp inside a mountain", List.of(
                     "Your camp can be anywhere: inside a mountain, on a cliff or under a dome. It is every floor your kin can walk to from the Totem. They open wooden doors by themselves.",
                     "With a roof over your Totem, raiders and thieves come in by your own way in, and your first guard holds it. Iron doors keep them out. If they can't get in at all, they wait outside and leave.",
@@ -1317,7 +1323,7 @@ public final class JournalGuide {
                     new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether")),
             new Chapter("tribe",
                     new Group("kin", "tribe", "kin", "jobs", "outfits"),
-                    new Group("camp", "huts", "tribe_tools", "drum_posts", "drum_crews", "camp_rooms"),
+                    new Group("camp", "huts", "tribe_tools", "drum_posts", "drum_crews", "drum_ambush", "camp_rooms"),
                     new Group("rivals", "rivals", "rival_music", "rival_trade", "gifts")),
             new Chapter("civilization",
                     new Group("first", "town", "town_hall", "town_carried", "civ_start", "town_sheet", "offices"),
