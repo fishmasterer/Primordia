@@ -74,7 +74,10 @@ public final class EmpireHails {
             if (first == null) Notify.toast(p, "voyage.toast.contact", Notify.text("voyage.empire.contact_first", e.name()));
             Empires.tell(p.server, town, Notify.Tone.NEWS, "voyage.empire.contact", c.player(), e.name());
             post(online(p.server, town), DeedEvent.EMPIRE_MET, empireId);
-            if (!e.core()) FirstMeetings.how(p).ifPresent(won -> Standing.feel(p.server, town, empireId, won, 1, null));
+            if (!e.core()) FirstMeetings.how(p).ifPresent(won -> {
+                Standing.feel(p.server, town, empireId, won, 1, null);
+                VoyageMoments.greets(p, town, empireId, e, won);
+            });
         }
         deal(p, town, empireId, kind);
     }
@@ -248,6 +251,7 @@ public final class EmpireHails {
         EmpireRealms.give(server, star, town, how.equals("bought"));
         Empires.addNews(server, new EmpirePolitics.Event(EmpirePolitics.Kind.STAR_GIVEN, empireId, EmpireLand.TOWN + town, EmpireLand.STAR + star, WorldClock.day(server)));
         Empires.tell(server, town, Notify.Tone.NEWS, "voyage.hail.star_" + how, Empires.get(empireId).map(Empire::name).orElse("?"), Galaxies.galaxy(server).star(star).map(Star::name).orElse("?"));
+        if (!how.equals("ceded")) VoyageMoments.starWon(server, town, empireId, star, how);
     }
 
     /**
@@ -261,6 +265,7 @@ public final class EmpireHails {
         Optional<Integer> star = EmpireLand.border(Galaxies.galaxy(server), EmpireRealms.land(server), realm, List.of(at.address()));
         star.ifPresent(s -> {
             gain(server, town, empireId, s, "ceded");
+            VoyageMoments.ceded(server, town, empireId, List.of(s));
             Standing.feel(server, town, empireId, EmpireDeeds.TOOK_STAR);
         });
         return star.isPresent();

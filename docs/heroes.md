@@ -133,6 +133,9 @@ A hero can also be sent to a rival city whose people ask for help, from the page
 - **Beaten**, their troops go home and the hero is hurt for a day (or dead, one in ten, where `heroDeath` is on).
 - One who leaves the team, is given away or is dismissed leads no more, and the party goes home to the town that pays it.
 
+**From home.** Beside the Hall a hero can also take soldiers of the garrison along: under Lead a party the player says how many with - and + and where to, on cards (`Captains.leadOut`, asked for as
+`lead:<how many>:<duty>`). They may leave nobody at home, and pack what the town has for `RosterRules.PACK_DAYS` days. Change their troops still opens the Party screen for the details. Nobody may be sent while the town's alarm is on.
+
 ## Governors
 
 Choose a governor on the town sheet shows all the player's heroes before the Hall, whoever governs now at the door between two banners (`client/HeroLineScreen`, places in
@@ -146,6 +149,27 @@ A governor whose player leaves the team, or whose city is lost, gives up the pla
 **A colony** (`neoforge/voyage/ColonyGovernors`) is governed as a city is, and its governor needn't be flown there. Their loyalty is added to its mood, as a town's, and their income its spice: 15% more a dawn at Providing 300 and half
 again at the most, and always at least 1. Goods don't grow. They are chosen on the hero's own list or on the Outpost block's screen, learn only while the colony is awake, and are free when it is gone. A colony is
 known to them by where it stands, since a new one takes the number of one that is gone. A hero who crews a ship governs nowhere, and a governor crews no ship.
+
+## Sent to a city
+
+`core/civ/hero/HeroErrand` and `ErrandTuning` (the `heroes` section of `civ_tuning.json`), `neoforge/civ/hero/Envoys`, `client/HeroSendScreen`. A leader or steward sends a hero to a
+city on the Atlas for 3 days, from Send to a city on the hero's list of duties or Send a hero beside the city on the Atlas. What you do there yourself always does more.
+
+| Errand | Skill | At 0, 100 and 300 | Needs |
+| --- | --- | --- | --- |
+| Trade | Trading | a delivery of 4, 6 and 8 crates a day, where a cart has 6 | an open route, unless the town holds the city; goods in the Market's chests |
+| Perform | Befriending | 0.5, 0.6 and 0.75 of a stage vehicle somebody plays on | a stage vehicle of the town's that no other hero uses |
+| Guard | how they fight | 3, 5 and 8 soldiers more among the Defenders, before the walls | a city the town holds |
+
+- **When.** Everything happens at a dawn of the town's: the fund pays 100, the day's work is done and the hero learns. After the third they walk home and are there at the next dawn. Called back, they are home at the next dawn too.
+- **What it moves.** Trade counts as one of the route's deliveries of the day. At a city that is free or a rival's, Trade and Influence rise for the town as by its own carts and stages, a rival's lead first falling. At a city
+  the town holds they only pull back whoever leads (`Races.push` by the holder), so the screen offers them only while somebody does. What a performer wins has the city's drift of a day taken off,
+  so alone they win nobody over where more drift back; at home nobody does.
+- **How many.** One out from 2 cities, two from 4 and three from 6, for the whole town.
+- **Risk.** A hostile city (Standing -50) lets nobody trade or perform. Below 0 each day has 1 chance in 6 that they are run out: they come home hurt and the day's goods are lost. No hero dies of it.
+- **What it leaves out.** The stage vehicle isn't driven there and can't be harmed: like a captain's body, the trip is unseen. A crew sent with a real vehicle is `docs/vehicle-orders.md`.
+
+Others read them by `Heroes.errand`, `canSend` and `guarding`.
 
 ## On a battlefield
 

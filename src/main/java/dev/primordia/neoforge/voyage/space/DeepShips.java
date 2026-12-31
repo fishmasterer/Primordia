@@ -41,6 +41,11 @@ public final class DeepShips extends SavedData {
         if (!now.equals(left.put(owner, now))) setDirty();
     }
 
+    /** Whether any pilot's ship was last left at a place like this. */
+    public boolean any(java.util.function.Predicate<BlockPos> where) {
+        return left.values().stream().anyMatch(l -> where.test(l.at()));
+    }
+
     void forget(UUID owner) {
         if (left.remove(owner) != null) setDirty();
     }

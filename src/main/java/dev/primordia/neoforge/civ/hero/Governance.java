@@ -91,6 +91,7 @@ final class Governance {
         if (h.duty().kind().leads()) return "leads";
         if (h.duty().kind() == Duty.Kind.CARAVAN) return "caravan";
         if (h.duty().kind() == Duty.Kind.HELP) return "helps";
+        if (h.duty().errand().isPresent()) return "sent";
         Optional<Tribe> lives = TribeSavedData.get(server).withMember(h.id());
         if (place.equals(t.id())) return lives.filter(x -> x.id().equals(t.id())).isPresent() ? "" : "must_live";
         if (!held(server, t, place)) return "not_held";

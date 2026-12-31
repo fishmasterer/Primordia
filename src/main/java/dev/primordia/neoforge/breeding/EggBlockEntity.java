@@ -305,7 +305,7 @@ public class EggBlockEntity extends BlockEntity implements GameEventListener.Pro
 
         int crack = Math.min(2, egg.progress * 3 / BreedingRules.INCUBATION_TICKS);
         if (crack != state.getValue(EggBlock.HATCH)) {
-            level.setBlock(pos, state.setValue(EggBlock.HATCH, crack), 2);
+            level.setBlock(pos, state.setValue(EggBlock.HATCH, crack), 3); // comparators are told too
             level.playSound(null, pos, PrimordiaSounds.EGG_CRACK.get(), SoundSource.BLOCKS, 0.7f, 0.9f + level.random.nextFloat() * 0.2f);
         }
         if (egg.progress >= BreedingRules.INCUBATION_TICKS) egg.hatch(server, pos);
@@ -341,7 +341,7 @@ public class EggBlockEntity extends BlockEntity implements GameEventListener.Pro
         if (took != null) {
             LandGift.Given given = took.give(body, PartDataLoader.INSTANCE);
             body = given.body();
-            LandGifts.mark(c.getPersistentData(), took, given.was());
+            if (!d.lines().contains(took.id)) LandGifts.mark(c.getPersistentData(), took, given.was()); // else it is its own now, and its young's
         }
         Genome shaped = build == null ? body : build.shape(body, PartDataLoader.INSTANCE);
         EggBuild grew = shaped.equals(body) ? null : build;
@@ -370,7 +370,7 @@ public class EggBlockEntity extends BlockEntity implements GameEventListener.Pro
                 if (!PartDataLoader.INSTANCE.get(p.partId()).map(dev.primordia.core.voyage.SurveyRules::apexOnly).orElse(false))
                     Progression.unlockPart(owner, p.partId());
             Notify.event(owner, "pack", Optional.of(body), "breeding.egg_block_entity.hatchling_has_hatched_fragile", d.genome().name());
-            if (took != null) Notify.event(owner, "pack", Optional.of(body), "breeding.land." + took.id + ".hatched");
+            if (took != null) Notify.event(owner, "pack", Optional.of(body), "breeding.land." + took.id + (d.lines().contains(took.id) ? ".true" : ".hatched"));
             if (grew != null) Notify.event(owner, "pack", Optional.of(body), "breeding.build." + grew.id + ".hatched");
             if (called != null) Notify.event(owner, "pack", Optional.of(body), "breeding.calling.hatched", jobName(called), EggCalling.DAYS, NestService.DAYS);
             if (CreatureEntity.packSize(owner) > CreatureEntity.packLimit(owner)) {

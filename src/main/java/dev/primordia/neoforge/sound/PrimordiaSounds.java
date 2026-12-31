@@ -623,6 +623,44 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CITY_LAMPS_BACK = register("city.lamps.back");
     /** A flame leaps to the Hall. */
     public static final DeferredHolder<SoundEvent, SoundEvent> CITY_FLAME_LEAP = register("city.flame_leap");
+    /** A ship touches down. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_TOUCHDOWN = register("voyage.moment.touchdown");
+    /** First steps on new ground. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_NEW_GROUND = register("voyage.moment.new_ground");
+    /** Light runs out over the land. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_RING_GOLD = register("voyage.moment.ring_gold");
+    /** A world comes to life. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_LIFE_FRONT = register("voyage.moment.life_front");
+    /** Light runs through a star system. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_STAR_FORCE = register("voyage.moment.star_force");
+    /** Light runs through a star system. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_STAR_INFLUENCE = register("voyage.moment.star_influence");
+    /** Light runs through a star system. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_STAR_TRADE = register("voyage.moment.star_trade");
+    /** An empire salutes. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_MEET_SALUTE = register("voyage.moment.meet_salute");
+    /** An empire raises its shields. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_MEET_SHIELDS = register("voyage.moment.meet_shields");
+    /** An empire sings. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_MEET_SONG = register("voyage.moment.meet_song");
+    /** Darkness closes in. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_RING_DARK = register("voyage.moment.ring_dark");
+    /** A raider pulls at the light. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_RAIDER_PULL = register("voyage.moment.raider_pull");
+    /** A raider falls. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_RAIDER_FALLS = register("voyage.moment.raider_falls");
+    /** A fleet gathers. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_CROSSING_FLEET = register("voyage.moment.crossing_fleet");
+    /** Silence between the stars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_CROSSING_ALONE = register("voyage.moment.crossing_alone");
+    /** The Kiln's pillars wake. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_KILN_PILLARS = register("voyage.moment.kiln_pillars");
+    /** The Kiln is lit. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_KILN_COLUMN = register("voyage.moment.kiln_column");
+    /** Light runs through the galaxy. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_GALAXY_LIGHT = register("voyage.moment.galaxy_light");
+    /** A dark world wakes. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_FIFTH_WORLD = register("voyage.moment.fifth_world");
     /** Redcrag Ravager stirs. */
     public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RAVAGER_IDLE = register("apex.ravager.idle");
     /** Redcrag Ravager calls far off. */
