@@ -110,7 +110,11 @@ public final class ItemHold {
         out = out.length() < 1e-3 ? s.out() : out.normalize();
         double px = size / 16;
         return switch (k) {
-            case TOOL, ROD, TRIDENT -> stood(k, s.at(), out.scale(0.3).add(Vec3.UP.scale(0.85)).add(ahead.scale(0.45)), ahead, size);
+            case TOOL, ROD, TRIDENT -> { // carried upright; in a blow it stands square to the forearm, whichever way that points
+                double f = s.firm() * s.firm() * (3 - 2 * s.firm());
+                Vec3 up = out.scale(0.3).add(Vec3.UP.scale(0.85)).add(ahead.scale(0.45)).normalize();
+                yield stood(k, s.at(), up.scale(1 - f).add(s.palm().scale(-f)), ahead.scale(1 - f).add(s.along().scale(f)), size);
+            }
             case STEM -> stood(k, s.at(), out.scale(0.2).add(Vec3.UP).add(ahead.scale(0.2)), ahead, size);
             case BOW -> stood(k, s.at(), Vec3.UP.add(out.scale(0.35 * (1 - raised))).add(ahead.scale(0.25 * (1 - raised))), ahead, size);
             case CROSSBOW -> stood(k, s.at(), out, ahead, size);

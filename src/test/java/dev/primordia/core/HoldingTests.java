@@ -2,8 +2,6 @@ package dev.primordia.core;
 
 import dev.primordia.core.anim.BodyMesher;
 import dev.primordia.core.anim.CreatureRig;
-import dev.primordia.core.anim.FightPose;
-import dev.primordia.core.anim.HandMoves;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.RigAnimator;
 import dev.primordia.core.anim.Vec3;
@@ -46,7 +44,7 @@ public final class HoldingTests {
             for (int tick = 0; tick < 24; tick++) {
                 boolean swings = tick > 11;
                 double attack = swings ? tick % 6 / 6.0 : 0;
-                an.hands(swings ? HandMoves.swing(HandMoves.Swing.PICK, attack, 30, true, false) : FightPose.NONE, 0.75, true, true);
+                an.holds(true, true);
                 an.tick(rig.plan(), g.spineLength(), RigAnimator.Move.walking(0, 0.1, 0, true, 0));
                 if (tick % 5 != 0) continue;
                 CreatureRig.Motion m = an.motion(0.5f);

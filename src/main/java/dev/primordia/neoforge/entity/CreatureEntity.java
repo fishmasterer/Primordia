@@ -3895,7 +3895,7 @@ public class CreatureEntity extends TamableAnimal {
         animator.dies(fallsDead() ? deathTime : -1, isApex());
         if (fallsDead()) yBodyRot = net.minecraft.util.Mth.rotLerp(0.3f, yBodyRot, getYRot());
         animator.fights(fightKit, isAggressive() || bout() > 0 || dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension()), swinging && !wasSwinging, deathTime > 0);
-        animator.hands(dev.primordia.core.anim.FightPose.NONE, 0.3, !getMainHandItem().isEmpty() || dev.primordia.core.look.KinWear.SCULPTED.contains(tribeTool()), !getOffhandItem().isEmpty());
+        animator.holds(!getMainHandItem().isEmpty() || dev.primordia.core.look.KinWear.SCULPTED.contains(tribeTool()), !getOffhandItem().isEmpty());
         animator.talks(isDowned() ? dev.primordia.core.anim.BodyTalk.NONE : talk(), talkTicks());
         if (talk() == dev.primordia.core.anim.BodyTalk.GLOWING && tickCount % 4 == 0 && talk().inTime(talkTicks())) // for a body with nothing that glows, too
             level().addParticle(net.minecraft.core.particles.ParticleTypes.GLOW, getRandomX(0.7), getRandomY(), getRandomZ(0.7), 0, 0.02, 0);

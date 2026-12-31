@@ -176,7 +176,7 @@ public final class HoldSheet {
         for (int row = 0; row < rows; row++) {
             Who w = new Who(a[5 + row]);
             CreatureRig.Pose pose = w.rig.pose(still, CreatureRig.FLAT, w.look.lift());
-            BodyMesher.Built built = BodyMesher.built(w.g, PARTS, w.rig, pose, still, 0, w.look, FaceInput.NONE.holding(System.getenv("BEFORE") == null));
+            BodyMesher.Built built = BodyMesher.built(w.g, PARTS, w.rig, pose, still, 0, w.look, FaceInput.NONE);
             BodyMesher.Hold hold = BodyMesher.holdPoint(w.g, PARTS, w.rig, pose, still, 0);
             Vec3 at = ToolHold.of(w.g, PARTS, w.rig, w.look, "").now(hold, pose, still).at();
             double tall = 0;

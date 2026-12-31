@@ -32,14 +32,6 @@ public final class ClientForms {
             return kit;
         }
 
-        private Boolean arms;
-
-        /** Whether it has arms to use things with; any other body takes them in its jaws. */
-        boolean arms() {
-            if (arms == null) arms = genome.parts().stream().anyMatch(p -> dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(p.partId()).filter(d -> d.slot().is(dev.primordia.core.part.PartSlot.ARM)).isPresent());
-            return arms;
-        }
-
         /** How many of its blows a player's body knows, by a troop's tier. */
         private static final int KIT_TIER = 4;
 
@@ -216,7 +208,7 @@ public final class ClientForms {
                 f.animator.fights(kit, kit != null, false, false);
                 var staged = dev.primordia.neoforge.client.moment.GrantMoment.pose(p);
                 f.animator.staged(staged != null ? staged : dev.primordia.neoforge.client.moment.ActMoment.pose(p));
-                HeldItems.tick(p, f.animator, f.arms());
+                f.animator.holds(!p.getMainHandItem().isEmpty(), !p.getOffhandItem().isEmpty());
                 var move = ApexMoveClient.borrow(p, f.animator);
                 f.animator.tick(f.rig().plan(), f.genome.spineLength(), new RigAnimator.Move(
                         p.getX() - p.xo, p.getZ() - p.zo, p.getY() - p.yo, p.onGround(), Mth.wrapDegrees(p.yBodyRot - p.yBodyRotO),

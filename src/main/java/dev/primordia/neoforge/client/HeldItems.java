@@ -4,18 +4,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.FightPose;
-import dev.primordia.core.anim.HandMoves;
-import dev.primordia.core.anim.RigAnimator;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.look.Grasp;
 import dev.primordia.core.look.ItemHold;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.tags.ItemTags;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.CrossbowItem;
@@ -34,7 +29,7 @@ import org.joml.Quaternionf;
 
 import javax.annotation.Nullable;
 
-/** Minecraft's things in the hands and jaws of creatures ({@link ItemHold}), and how a player's body uses them ({@link HandMoves}). See docs/holding.md. */
+/** Minecraft's things in the hands and jaws of creatures ({@link ItemHold}). See docs/holding.md. */
 final class HeldItems {
     private HeldItems() {}
 
@@ -102,48 +97,5 @@ final class HeldItems {
         pose.mulPose(Axis.YP.rotationDegrees(180));
         float size = (float) (0.75 * dev.primordia.core.look.KinWear.toolSize(radius));
         pose.scale(size, size, size);
-    }
-
-    // ---- how a player uses them --------------------------------------------------------------------------------
-
-    /** Tells a player's body what its hands do this tick. */
-    static void tick(Player p, RigAnimator body, boolean arms) {
-        boolean right = !p.getMainHandItem().isEmpty(), left = !p.getOffhandItem().isEmpty();
-        if (p.isUsingItem()) {
-            ItemStack stack = p.getUseItem();
-            double ticks = p.getTicksUsingItem();
-            HandMoves.Use use = switch (stack.getUseAnimation()) {
-                case DRINK -> HandMoves.Use.DRINK;
-                case BOW -> HandMoves.Use.BOW;
-                case CROSSBOW -> HandMoves.Use.CROSSBOW;
-                case BLOCK -> HandMoves.Use.SHIELD;
-                case SPEAR -> HandMoves.Use.THROW;
-                case SPYGLASS, TOOT_HORN -> HandMoves.Use.LOOK;
-                default -> HandMoves.Use.NONE;
-            };
-            if (use != HandMoves.Use.NONE) {
-                double full = use == HandMoves.Use.CROSSBOW ? CrossbowItem.getChargeDuration(stack, p) : use == HandMoves.Use.THROW ? 10 : 20;
-                body.hands(HandMoves.use(use, ticks / full, ticks, p.getXRot(), arms, p.getUsedItemHand() == InteractionHand.OFF_HAND), 0.4, right, left);
-                return;
-            }
-        }
-        if (CrossbowItem.isCharged(p.getMainHandItem())) {
-            body.hands(HandMoves.use(HandMoves.Use.CROSSBOW, 0, 0, p.getXRot(), arms, false), 0.3, right, left);
-            return;
-        }
-        if (p.swinging && p.swingingArm != InteractionHand.OFF_HAND) {
-            body.hands(HandMoves.swing(swing(p.getMainHandItem()), p.getAttackAnim(1), p.getXRot(), arms, (p.tickCount / 6 & 1) == 0), 0.75, right, left);
-            return;
-        }
-        body.hands(FightPose.NONE, 0.35, right, left);
-    }
-
-    private static HandMoves.Swing swing(ItemStack held) {
-        if (held.isEmpty()) return HandMoves.Swing.HAND;
-        if (held.is(ItemTags.PICKAXES) || held.is(ItemTags.HOES)) return HandMoves.Swing.PICK;
-        if (held.is(ItemTags.AXES)) return HandMoves.Swing.AXE;
-        if (held.is(ItemTags.SHOVELS)) return HandMoves.Swing.SHOVEL;
-        if (held.is(ItemTags.SWORDS) || held.getItem() instanceof TridentItem) return HandMoves.Swing.BLADE;
-        return HandMoves.Swing.PLACE;
     }
 }

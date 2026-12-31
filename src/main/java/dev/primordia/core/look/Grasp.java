@@ -31,8 +31,9 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
      * @param palm  out of the palm; down from the jaws; off the flank
      * @param out   across it, to the side it is on; to the right of the jaws; ahead along a flank
      * @param room  how far the fingers or lips go on past {@code at}
+     * @param firm  how far what is in it turns with the forearm, as in a blow, and isn't carried upright: 0 to 1
      */
-    public record Spot(Vec3 at, Vec3 along, Vec3 palm, Vec3 out, double room) {}
+    public record Spot(Vec3 at, Vec3 along, Vec3 palm, Vec3 out, double room, double firm) {}
 
     private static final double PX = CreatureLook.PX;
 
@@ -69,12 +70,12 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
         }
         double[] m = known(look, "lips", k -> lips(look, mesh));
         CreatureLook.Frame h = mesh.head();
-        Spot jaws = new Spot(h.o().add(h.x().scale(m[0])).add(h.y().scale(m[1])).add(h.z().scale(m[2])), h.z(), h.y().scale(-1), h.x(), m[3]);
+        Spot jaws = new Spot(h.o().add(h.x().scale(m[0])).add(h.y().scale(m[1])).add(h.z().scale(m[2])), h.z(), h.y().scale(-1), h.x(), m[3], 1);
         double seg = 0.6;
         Vec3 fwd = spine.tangentAt(seg).flatDir(), side = new Vec3(-fwd.z(), 0, fwd.x());
         Vec3 across = side.x() > 0 ? side.scale(-1) : side;
         Vec3 from = spine.pointAt(seg);
-        return new Grasp(right, left, jaws, new Spot(from.add(across.scale(known(look, "flank", k -> flank(mesh, from, across, rig.radiusAt(seg)))[0])), Vec3.UP, across, fwd, 0));
+        return new Grasp(right, left, jaws, new Spot(from.add(across.scale(known(look, "flank", k -> flank(mesh, from, across, rig.radiusAt(seg)))[0])), Vec3.UP, across, fwd, 0, 0));
     }
 
     private static Spot hand(BodyMesher.Spine spine, CreatureRig rig, PartPlacement p, PartDefinition def, int side, CreatureRig.Motion motion, double attack, double[] fist, CreatureLook.Mount mount) {
@@ -87,7 +88,7 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
         Vec3 along = j.foreDir(), palm = BodyMesher.rotate(along, j.lateral(), -Math.PI / 2);
         Vec3 out = palm.cross(along).normalize();
         if (out.dot(radial) < 0) out = out.scale(-1);
-        return new Spot(j.wrist().add(along.scale(fist[0] * PX)).add(palm.scale(fist[1] * PX)), along, palm, out, fist[2] * PX);
+        return new Spot(j.wrist().add(along.scale(fist[0] * PX)).add(palm.scale(fist[1] * PX)), along, palm, out, fist[2] * PX, Math.min(1, 2 * Math.sin(Math.PI * Math.max(0, Math.min(1, attack)))));
     }
 
     /**
