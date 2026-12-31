@@ -1,0 +1,27 @@
+{
+  "model": "primordia:parts/wing_dragon",
+  "slot": "wing",
+  "socket": "side",
+  "complexity": 28,
+  "cost": 200,
+  "tiers": 3,
+  "reach": 1.05,
+  "stats": {
+    "speed": 0.02,
+    "defence": 1,
+    "perception": 2,
+    "jump": 0.14
+  },
+  "abilities": [
+    "primordia:glide"
+  ],
+  "unlock": {
+    "type": "loot",
+    "loot_table": "minecraft:chests/end_city_treasure",
+    "chance": 0.3
+  },
+  "display": {
+    "type": "primordia:flare",
+    "power": 4
+  }
+}

@@ -56,6 +56,7 @@ public final class LookPreview {
             loco("leg_fast", PartSlot.LEG, 0.7), loco("leg_jumper", PartSlot.LEG, 0.7), loco("leg_armored", PartSlot.LEG, 0.6),
             loco("leg_strider", PartSlot.LEG, 0.9), loco("leg_paddle", PartSlot.LEG, 0.5),
             loco("wing_membrane", PartSlot.WING, 0.75), loco("wing_feather", PartSlot.WING, 0.75), loco("wing_stub", PartSlot.WING, 0.4),
+            loco("wing_dragon", PartSlot.WING, 1.05), loco("wing_great", PartSlot.WING, 1.05), loco("wing_insect", PartSlot.WING, 0.9),
             loco("fin_dorsal", PartSlot.FIN, 0.4), loco("fin_side", PartSlot.FIN, 0.3), loco("fin_tail", PartSlot.FIN, 0.4),
             loco("detail_tail_club", PartSlot.DETAIL, 0.5),
             // Head and weapon parts (stats here only matter for the rig; the game reads data/primordia/parts).
@@ -127,7 +128,7 @@ public final class LookPreview {
 
     /** Every part with art, by part id. */
     static final List<String> ART_IDS = List.of("eyes_basic", "mouth_basic", "leg_stout", "mouth_grazer", "spikes_back",
-            "leg_fast", "leg_jumper", "leg_armored", "leg_strider", "leg_paddle", "wing_membrane", "wing_feather", "wing_stub",
+            "leg_fast", "leg_jumper", "leg_armored", "leg_strider", "leg_paddle", "wing_membrane", "wing_feather", "wing_stub", "wing_dragon", "wing_great", "wing_insect",
             "fin_dorsal", "fin_side", "fin_tail", "detail_tail_club",
             "mouth_fangs", "mouth_crusher", "mouth_beak", "mouth_filter", "mouth_tusks", "mouth_spitter", "eyes_compound", "eyes_glow", "eyes_stalk",
             "detail_horns", "detail_frill", "detail_quills", "body_plates", "arm_claw", "arm_pincer", "arm_grasper",

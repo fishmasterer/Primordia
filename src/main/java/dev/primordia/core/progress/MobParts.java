@@ -50,7 +50,7 @@ public final class MobParts {
             Map.entry("minecraft:elder_guardian", List.of(p("eyes_turret"), p("spikes_back"), p("body_plates"))),
             Map.entry("minecraft:bat", List.of(p("wing_membrane"), p("ears_pointed"))),
             Map.entry("minecraft:phantom", List.of(p("wing_membrane"), p("eyes_glow"), p("tail_fins"))),
-            Map.entry("minecraft:bee", List.of(p("mouth_proboscis"), p("wing_stub"), p("eyes_compound"))),
+            Map.entry("minecraft:bee", List.of(p("mouth_proboscis"), p("wing_insect"), p("eyes_compound"))),
             Map.entry("minecraft:spider", List.of(p("leg_insect"), p("eyes_cluster"), p("mouth_mandibles"))),
             Map.entry("minecraft:cave_spider", List.of(p("leg_insect"), p("eyes_cluster"), p("mouth_fangs"))),
             Map.entry("minecraft:silverfish", List.of(p("torso_segments"), p("antennae"))),
@@ -91,12 +91,12 @@ public final class MobParts {
             Map.entry("minecraft:skeleton_horse", List.of(p("hollow_bones"), p("leg_fast"))),
             Map.entry("minecraft:zombie_horse", List.of(p("leg_fast"))),
             Map.entry("minecraft:trader_llama", List.of(p("mouth_spitter"), p("body_fur"))),
-            Map.entry("minecraft:ender_dragon", List.of(p("wing_membrane"), p("horn_single"), p("tail_blade"), p("spikes_back"))),
+            Map.entry("minecraft:ender_dragon", List.of(p("wing_dragon"), p("horn_single"), p("tail_blade"), p("spikes_back"))),
             Map.entry("minecraft:wither", List.of(p("hollow_bones"), p("spikes_back"), p("head_dome"))));
 
     /**
      * The two vanilla bosses: the first one a player brings down always leaves a sample of a part they lack, once per
-     * boss per player (balance guard: one sure sample, never more).
+     * boss per player (balance guard: one sure sample, never more). That one is the first of its parts they lack, so the dragon teaches its wings.
      */
     public static final java.util.Set<String> BOSSES = java.util.Set.of("minecraft:ender_dragon", "minecraft:wither");
 

@@ -279,7 +279,8 @@ final class EditorDragTests {
 
     /** From some side, every part is what a click on it finds, and its two copies are told apart by their side. */
     private static void everyPartCanBePointedAt() {
-        Shown s = Shown.of(creature(null));
+        // With an insect's wings too: their blades are cut out of a plane, where the other parts here are solid.
+        Shown s = Shown.of(GenomeEdits.addPart(creature(null), parts.get("primordia:wing_insect").orElseThrow()));
         Set<Integer> found = new java.util.HashSet<>();
         int solid = 0, seen = 0;
         for (int turn = 0; turn < 8; turn++) {

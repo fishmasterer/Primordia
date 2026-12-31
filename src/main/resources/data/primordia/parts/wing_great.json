@@ -1,0 +1,24 @@
+{
+  "model": "primordia:parts/wing_great",
+  "slot": "wing",
+  "socket": "side",
+  "complexity": 25,
+  "cost": 170,
+  "tiers": 3,
+  "reach": 1.05,
+  "stats": {
+    "speed": 0.04,
+    "jump": 0.15
+  },
+  "abilities": [
+    "primordia:glide"
+  ],
+  "unlock": {
+    "type": "fossil",
+    "biome_tag": "c:is_windswept"
+  },
+  "display": {
+    "type": "primordia:flare",
+    "power": 3
+  }
+}
