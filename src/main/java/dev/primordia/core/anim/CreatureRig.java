@@ -330,11 +330,12 @@ public final class CreatureRig {
      * @param life        reactions and activities layered on top (hurt, eat, work, celebrate, rest, ...)
      * @param soar        what the wings do in a glide, and the lean into its turns
      * @param rise        which way a leap goes: 1 up off its feet, 0 over the top, -1 down to the ground
+     * @param flow        what runs through it as it moves: run and gallop, weight, and what trails after
      * @param carriage    how it leans into turns, starts and stops on its feet, and whether it climbs
      */
     public record Motion(double cyclePhase, double timeSeconds, double bend, double moving,
                          double stride, double airborne, double swim, double crouch, double land, double glide, Life life,
-                         double descend, double touchdown, Soar soar, double rise, Carriage carriage) {
+                         double descend, double touchdown, Soar soar, double rise, Carriage carriage, Flow flow) {
         public Motion {
             if (life == null) life = Life.NONE;
         }
@@ -342,7 +343,7 @@ public final class CreatureRig {
         public Motion(double cyclePhase, double timeSeconds, double bend, double moving,
                       double stride, double airborne, double swim, double crouch, double land, double glide, Life life,
                       double descend, double touchdown, Soar soar, double rise) {
-            this(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, life, descend, touchdown, soar, rise, Carriage.NONE);
+            this(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, life, descend, touchdown, soar, rise, Carriage.NONE, Flow.NONE);
         }
 
         public Motion(double cyclePhase, double timeSeconds, double bend, double moving,
@@ -373,7 +374,7 @@ public final class CreatureRig {
         }
 
         public Motion withLife(Life l) {
-            return new Motion(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, l, descend, touchdown, soar, rise, carriage);
+            return new Motion(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, l, descend, touchdown, soar, rise, carriage, flow);
         }
     }
 
@@ -447,7 +448,8 @@ public final class CreatureRig {
         return -FLAP_PITCH * beat * Math.cos(flapAngle(t))
                 + 0.04 * hold * Math.sin(2 * Math.PI * 0.35 * t)
                 + 0.2 * fly * m.soar().heave()
-                + FLARE_PITCH * fly * m.descend() * (1 - 0.3 * m.glide()) * (1 - m.soar().tuck()) + TOUCHDOWN_PITCH * touchdownCurve(m.touchdown()) * (winged ? 1 : 0);
+                + FLARE_PITCH * fly * m.descend() * (1 - 0.3 * m.glide()) * (1 - m.soar().tuck()) + TOUCHDOWN_PITCH * touchdownCurve(m.touchdown()) * (winged ? 1 : 0)
+                + fly * m.flow().skid() * (0.16 + 0.05 * Math.sin(2 * Math.PI * 1.3 * t)) + fly * m.flow().nose();
     }
 
     /**
@@ -503,14 +505,18 @@ public final class CreatureRig {
         FightPose fight = apex ? life.fight() : life.fight().times(onGround);
         double leaps = m.airborne() * (1 - m.swim()) * (1 - flight(m)), folded = fight.get(FightPose.Ch.FOLD);
         double t = m.timeSeconds(), still = 1 - m.moving();
-        double walkBob = -0.02 * Math.cos(2 * Math.PI * 2 * m.cyclePhase()) * m.moving();
+        Flow flow = m.flow();
+        double walkBob = apex ? -0.02 * Math.cos(4 * Math.PI * m.cyclePhase()) * m.moving() : 0; // any other body has one for each point of its spine, see stream
+        double duty = Flow.duty(plan, flow.run());
         // Resting bodies breathe slower and deeper.
         double breathe = (0.012 + 0.012 * life.rest()) * Math.sin(2 * Math.PI * (0.25 - 0.1 * life.rest()) * t) * still;
         // Asleep: a deep sigh now and then, and the body curls round to its sleeping side, head toward tail.
         breathe += SIGH * sigh(life.seed(), t) * life.rest();
         double bend = m.bend() + SLEEP_CURL * life.rest() * life.sleepSide() + fight.get(FightPose.Ch.TWIST);
         Extra extra = extra(m, life, onGround);
-        extra = new Extra(extra.slope(), extra.sway(), extra.back(), extra.shake(), extra.time(), flight(m), m.glide(), flapAngle(t));
+        extra = new Extra(extra.slope(), extra.sway(), extra.back(), extra.shake(), extra.time(), flight(m), m.glide(), flapAngle(t), apex ? null : stream(m, duty, onGround));
+
+        Extra calm = new Extra(extra.slope(), extra.sway(), extra.back(), 0, 0); // what its legs hold up, without what its steps send through it
 
         // Floating bodies rise and fall gently on the water.
         double floatBob = SWIM_BOB * Math.sin(2 * Math.PI * 0.5 * m.timeSeconds()) * m.swim();
@@ -520,7 +526,7 @@ public final class CreatureRig {
         double flapBob = Math.max(0.05, FLAP_BOB * bodyHeight) * (-Math.sin(flap) * beat + (0.3 * Math.sin(2 * Math.PI * 0.35 * t) + 1.2 * m.soar().heave()) * hold);
         double bob = (walkBob + breathe) * (1 - m.airborne()) + floatBob + flapBob;
         // Legless bodies slither, and every body undulates while swimming, harder when it swims forward.
-        double waveAmp = WAVE * genome.spineLength() * Math.max(plan.legs().isEmpty() ? m.moving() : 0, m.swim() * (0.7 + 0.8 * m.moving()));
+        double waveAmp = WAVE * genome.spineLength() * Math.max(plan.legs().isEmpty() ? m.moving() : 0, m.swim() * (0.7 + 0.8 * m.moving())) * (1 + 0.6 * flow.run());
 
         double level = level(m);
         Vec3[] line = level > 1e-3 ? stretched(level) : null;
@@ -551,11 +557,16 @@ public final class CreatureRig {
             double r = radiusAt(leg.seg());
             hip[i] = attach[i].add(new Vec3(leg.side() * r * 0.8, -r * HIP_DROP, 0));
 
-            double phase = m.cyclePhase() + lp.offset();
-            planted[i] = FootCycle.isPlanted(phase, plan.duty());
+            double phase = m.cyclePhase() + Flow.offset(plan, lp, flow.gallop());
+            planted[i] = FootCycle.isPlanted(phase, duty);
             // Longer strides at speed; the cycle frequency accounts for it so planted feet still don't slide.
             double stride = plan.stepLength() * Math.max(1, m.stride());
-            Vec3 step = FootCycle.footOffset(phase, plan.duty(), stride, LIFT_FRACTION * leg.reach());
+            Vec3 step = FootCycle.footOffset(phase, duty, stride, (LIFT_FRACTION + RUN_LIFT * flow.run()) * leg.reach());
+            if (flow.run() > 0 && !planted[i]) { // a running foot is flung up behind as it leaves the ground, and reaches out before it comes down
+                double s = (FootCycle.wrap(phase) - duty) / (1 - duty);
+                step = step.add(new Vec3(0, 0.16 * Math.sin(2 * Math.PI * s) * (1 - s), -0.2 * Math.sin(Math.PI * s) * Math.cos(Math.PI * s)).scale(flow.run() * leg.reach()));
+                if (step.y() < 0) step = new Vec3(step.x(), 0, step.z());
+            }
             if (!apex) { // standing still the feet come in under the hips; an apex's stance is part of its sculpture
                 double walking = Math.min(1, 4 * m.moving());
                 step = new Vec3(step.x(), step.y() * walking, step.z() * (STANCE + (1 - STANCE) * walking));
@@ -581,6 +592,8 @@ public final class CreatureRig {
                         ? new Vec3(hip[i].x() + leg.side() * 0.05 * leg.reach(), hip[i].y() - 0.35 * leg.reach() + rock, hip[i].z() + 0.3 * leg.reach())
                         : new Vec3(hip[i].x() + leg.side() * 0.05 * leg.reach(), hip[i].y() - 0.3 * leg.reach() + rock, hip[i].z() - 0.75 * leg.reach());
                 Vec3 reaching = new Vec3(fx, hip[i].y() - 0.95 * leg.reach(), hip[i].z() + 0.25 * leg.reach());
+                if (flow.skid() > 0) // braced against the water, one foot a little before the other, and shaken by it
+                    reaching = reaching.add(new Vec3(leg.side() * 0.08, 0.1 + 0.05 * Math.sin(2 * Math.PI * 7 * t + 2.1 * i), 0.24 + 0.14 * Math.sin(2 * Math.PI * 1.3 * t + Math.PI * (i % 2))).scale(flow.skid() * leg.reach()));
                 // In a glide all of them stream out behind, close under the body.
                 Vec3 trailing = new Vec3(hip[i].x() - leg.side() * 0.04 * leg.reach(), hip[i].y() - (front ? 0.1 : 0.06) * leg.reach(), hip[i].z() - (front ? 0.7 : 0.97) * leg.reach());
                 tucked = tucked.add(trailing.sub(tucked).scale(m.glide()));
@@ -613,14 +626,25 @@ public final class CreatureRig {
                 planted[i] = false;
             }
 
-            if (planted[i] && onGround > 0) crouch = Math.max(crouch, crouchNeeded(hip[i], target[i], leg) * onGround);
+            if (onGround > 0 && apex && planted[i]) crouch = Math.max(crouch, crouchNeeded(hip[i], target[i], leg) * onGround);
+            else if (onGround > 0 && !apex) {
+                Vec3 held = shape(tipped(spineAt(line, leg.seg()), about, lean), terrain, bend, 0, 0, 0, calm).add(ahead).add(hip[i].sub(attach[i]));
+                double even = walkingCrouch(m, leg, stride, step.z(), held, braced, ground);
+                // Over an edge the foot goes further down than where it stands at rest, and the body goes down with it, little by little as the foot comes down.
+                double under = ground.at(fx, fz), edge = Math.min(1, Math.max(0, Math.max(ground.at(fx, hip[i].z() - braced), terrain.lift() + terrain.slope() * fz) - under) / 0.04);
+                if (edge > 0) {
+                    double s = planted[i] ? 0 : (FootCycle.wrap(phase) - duty) / (1 - duty), weight = smooth(Math.max(0, Math.max(1 - s / 0.4, 1 - (1 - s) / 0.4)));
+                    even += edge * weight * Math.max(0, crouchNeeded(hip[i], new Vec3(target[i].x(), target[i].y() - step.y() * onGround, target[i].z()), leg) - even);
+                }
+                crouch = Math.max(crouch, even * onGround);
+            }
         }
         // Pass 2: crouch just enough that every planted foot reaches the ground (e.g. stepping off a ledge).
         crouch = Math.min(crouch, MAX_CROUCH * bodyHeight);
         // Sneaking and landing lower the body on bent legs (crawlers just flatten a little).
         // Resting lies down; a flinch ducks a little.
         // Tells: a pouncer sinks onto its haunches, a charger drops its shoulders; a spent body sags.
-        double squat = (SNEAK_DROP * m.crouch() + LAND_DROP * m.land() + REST_DROP * life.rest() + HURT_DROP * life.hurt()
+        double squat = (flow.sink() + RUN_LOW * flow.run() + SNEAK_DROP * m.crouch() + LAND_DROP * m.land() + REST_DROP * life.rest() + HURT_DROP * life.hurt()
                 + low(fight.get(FightPose.Ch.SINK)) * (1 - 1.5 * Math.max(0, clampTo(fight.get(FightPose.Ch.LEAN), 0.4))) // rearing up, it can't crouch as well
                 + TELL_CROUCH * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH) + 0.1 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) + SPENT_DROP * life.spent()
                 + 0.1 * life.windup(dev.primordia.core.companion.MoveRules.Pose.SWIPE) + 0.08 * life.windup(dev.primordia.core.companion.MoveRules.Pose.TAIL_HIGH)
@@ -744,6 +768,20 @@ public final class CreatureRig {
     /** The most the body may crouch, as a fraction of its standing height. */
     static final double MAX_CROUCH = 0.4;
 
+    /** How far out of the half step a walking body bends its legs for; beyond that a foot comes up on its toes. */
+    private static final double TOES = 0.9;
+
+    /**
+     * How far the hip must drop for a leg to walk, the same all through the step: a body that sank for every foot as it came down would twitch with
+     * each of them. Standing, for the foot as it stands.
+     */
+    private double walkingCrouch(Motion m, GaitPlanner.Leg leg, double stride, double at, Vec3 hip, double braced, GroundHeight ground) {
+        double walking = Math.min(1, 4 * m.moving()), out = Math.abs(at) + (TOES * stride / 2 - Math.abs(at)) * walking;
+        double fx = hip.x() + leg.side() * splay * leg.reach(), fz = hip.z() - braced, reach = 2 * BONE_FRACTION * leg.reach() * 0.98;
+        double wide = Math.min(0.8 * reach, Math.hypot(fx - hip.x(), out + Math.abs(braced)));
+        return Math.max(0, hip.y() - ground.at(fx, fz) - Math.sqrt(reach * reach - wide * wide));
+    }
+
     /** How far the hip must drop for a straight-ish leg (98% of full length) to reach the target. */
     static double crouchNeeded(Vec3 hip, Vec3 target, GaitPlanner.Leg leg) {
         double reach = 2 * BONE_FRACTION * leg.reach() * 0.98;
@@ -796,9 +834,15 @@ public final class CreatureRig {
         double wave = waveAmp * along * Math.sin(2 * Math.PI * (cyclePhase - along));
         // A wet shake twists the body in opposite directions front and back.
         double shake = e.shake() * len * Math.sin(2 * Math.PI * 6 * e.time()) * (along - 0.5);
-        double x = p.x() + bend * p.z() * p.z() + wave + e.sway() + shake;
-        double y = p.y() + t.lift() + (t.slope() + e.slope()) * p.z() + bob;
-        double z = p.z() + e.back();
+        Stream s = e.stream();
+        double fore = Math.max(0, 0.5 - along) * 2, aft = Math.max(0, along - 0.5) * 2;
+        if (s != null && s.flow() != Flow.NONE) { // the neck is ahead of the turn, and the tail has not come to it yet
+            double turn = s.bend(), tail = Math.min(1, aft), mid = s.flow().mid() - turn, tip = s.flow().tip() - turn;
+            bend += (s.flow().look() - turn) * 0.8 * Math.min(1, fore) + (tail < 0.5 ? mid * 2 * tail : mid + (tip - mid) * (2 * tail - 1));
+        }
+        double x = p.x() + bend * p.z() * p.z() + wave + e.sway() + shake + (s == null ? 0 : s.x(p.z() / len, len));
+        double y = p.y() + (s == null ? 0 : s.y(p.z() / len, len)) + t.lift() + (t.slope() + e.slope()) * p.z() + bob;
+        double z = p.z() * (s == null ? 1 : s.draw()) + e.back();
         if (e.fly() > 0) {
             // In flight the neck stretches forward to lead, and the tail streams out behind: it trails each stroke
             // in a wave running down it, and steers with a slow sweep in a glide.
@@ -816,9 +860,70 @@ public final class CreatureRig {
      * The life layer's whole-body shaping: extra nose-down slope, sideways sway, a shift backwards (flinch) and the
      * shake amount, all in rig units.
      */
-    record Extra(double slope, double sway, double back, double shake, double time, double fly, double glide, double flap) {
+    /** How much higher a running foot is lifted, of its reach, and how much lower a running body is held, of its height. */
+    static final double RUN_LIFT = 0.2, RUN_LOW = 0.05;
+
+    /**
+     * The wave a step sends along the spine: each point rises and falls a little after the one before it, the back bends and stretches in a
+     * gallop, and shoulders and hips swing against each other in a walk.
+     *
+     * @param on    how much it is on its feet and moving
+     * @param duty  the share of a step a foot is down
+     * @param tall  the height the legs hold it at
+     * @param bend  the turn its middle makes
+     * @param twice whether there are two footfalls to a step: all but a gallop and a hop
+     */
+    record Stream(Flow flow, double phase, double on, double duty, double tall, double twice, boolean legs, boolean upright, double bend) {
+        double run() { return flow.run(); }
+
+        private double beat(double late) {
+            double p = phase - late;
+            // Lowest with its weight on its feet, highest in between.
+            double two = -Math.cos(4 * Math.PI * (p - duty / 2)), one = Math.cos(2 * Math.PI * (p - 0.88)) + 0.25 * Math.cos(4 * Math.PI * (p - 0.9));
+            return two * twice * (0.022 + 0.07 * run()) + one * (1 - twice) * 0.19;
+        }
+
+        /** @param at from -0.5 at the tail to 0.5 at the head */
+        double y(double at, double len) {
+            double tail = Math.max(0, Math.min(1, -2 * at)), head = Math.max(0, Math.min(1, 2 * at));
+            double y = len * 0.5 * tail * tail * flow.rise() * 0.5 + flow.nose() * at * len;
+            if (!legs || on <= 0) return y;
+            // The tail swings wide and late; the head is held steadier than the shoulders.
+            y += on * tall * beat(0.13 * tail - 0.03 * head) * (1 + 0.9 * tail - 0.45 * head);
+            double g = 1 - twice;
+            // Gathered, the back is arched with all feet under it; stretched, it sags between them.
+            y += on * g * len * 0.15 * Math.cos(2 * Math.PI * (phase - 0.93)) * (0.33 - 4 * at * at);
+            // The front goes up as the hind feet push, and down onto the front feet.
+            y += on * g * len * 0.26 * at * Math.cos(2 * Math.PI * (phase - 0.17));
+            // A trot and a run nod twice.
+            return y + on * twice * run() * len * 0.035 * at * Math.sin(4 * Math.PI * (phase - 0.1));
+        }
+
+        double x(double at, double len) {
+            if (!legs || on <= 0) return 0;
+            double tail = Math.max(0, -2 * at);
+            // On two legs the weight goes from foot to foot; on more the back snakes from hips to shoulders.
+            double snake = upright ? 0.022 * Math.sin(2 * Math.PI * phase) : 0.045 * at * 2 * Math.sin(2 * Math.PI * phase);
+            return on * len * twice * (snake * (1 - 0.4 * run()) + 0.05 * tail * tail * Math.sin(2 * Math.PI * (phase - 0.2 * tail)));
+        }
+
+        /** A gathered body is shorter, and a stretched one longer. */
+        double draw() { return legs ? 1 - 0.08 * on * (1 - twice) * Math.cos(2 * Math.PI * (phase - 0.93)) : 1; }
+    }
+
+    private Stream stream(Motion m, double duty, double onGround) {
+        double calm = onGround * (1 - Math.min(1, Math.abs(m.life().fight(FightPose.Ch.ON))));
+        double twice = switch (plan.gait()) {
+            case HOP -> 0;
+            case TROT -> 1 - m.flow().gallop();
+            default -> 1;
+        };
+        return new Stream(m.flow(), m.cyclePhase(), m.moving() * calm, duty, bodyHeight, twice, !plan.legs().isEmpty(), plan.legs().size() == 2, m.bend());
+    }
+
+    record Extra(double slope, double sway, double back, double shake, double time, double fly, double glide, double flap, Stream stream) {
         Extra(double slope, double sway, double back, double shake, double time) {
-            this(slope, sway, back, shake, time, 0, 0, 0);
+            this(slope, sway, back, shake, time, 0, 0, 0, null);
         }
     }
 

@@ -1055,13 +1055,13 @@ tasks.register('glidePreview', JavaExec) {
     args = [project.findProperty('out') ?: "${buildDir}/glide.png", project.findProperty('first') ?: '0', project.findProperty('every') ?: '6', project.findProperty('over') ?: 'land']
 }
 
-// ./gradlew movePreview -Pout=/tmp/move.png   (a run, turns, a stop, backing up and a ladder, before and now; -Pout=/tmp/move for a film's pictures, 40 a second)
+// ./gradlew movePreview -Pout=/tmp/move.png [-Pwho=5,1] [-Pfirst=0] [-Pevery=8] [-Plast=280]   (bodies walk, run, turn, leap, stop and back up; -Pout=/tmp/move for a film's pictures, 60 a second)
 tasks.register('movePreview', JavaExec) {
     group = 'verification'
     description = 'Renders a body moving on foot and up a ladder to a contact sheet or a film (software rasteriser, no game needed).'
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.primordia.core.MovePreview'
-    args = [project.findProperty('out') ?: "${buildDir}/move.png"]
+    args = [project.findProperty('out') ?: "${buildDir}/move.png", project.findProperty('who') ?: '5,1', project.findProperty('first') ?: '0', project.findProperty('every') ?: '8', project.findProperty('last') ?: '280']
 }
 
 // ./gradlew wingPreview -Pout=/tmp/wings.png   [-Pround=90]   (every kind of wing folded, beating, gliding, diving and landing; -Pout=/tmp/wings for a film's pictures)

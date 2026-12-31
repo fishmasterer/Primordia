@@ -145,6 +145,7 @@ public final class ClientForms {
         float to = Math.hypot(dx, dz) > 0.05 ? (float) Math.toDegrees(Math.atan2(-dx, dz)) : p.getYRot();
         p.yBodyRot = p.yBodyRotO + Mth.clamp(Mth.wrapDegrees(to - p.yBodyRotO) * 0.6f, -12, 12);
         boolean skids = WaterSkid.skids(p);
+        a.ploughs(skids ? Math.hypot(dx, dz) : 0);
         if (skids) {
             if (!SKIDDING.contains(p.getId())) WaterSkid.splash(p, Math.hypot(dx, dz));
             SKIDDING.add(p.getId());

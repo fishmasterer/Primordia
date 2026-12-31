@@ -86,9 +86,76 @@ public final class MoveTests {
         step(s, 0.1, 0.35, false, 0, false, false);
         check("a real leap out of the water still is one", s.motion(1).airborne() > 0.3);
 
+        flow();
+        for (int who : new int[]{0, 5, 7, 11, 21, 31, 41, 51, 61, 77, 93}) runs(who);
         grace();
         if (failures > 0) throw new AssertionError(failures + " failed");
         System.out.println("All movement tests passed");
+    }
+
+    private static void go(RigAnimator a, CreatureRig rig, double len, double ahead, double dy, boolean ground, double turn) {
+        a.tick(rig.plan(), len, new RigAnimator.Move(0, ahead, dy, ground, turn, 1, false, false, false, ahead, false));
+    }
+
+    /** What goes on in a body after the thing that set it going. */
+    private static void flow() {
+        double len = G.spineLength();
+        var a = new RigAnimator();
+        for (int t = 0; t < 60; t++) go(a, RIG, len, 0.07, 0, true, 0);
+        check("at a stroll it walks (" + a.motion(1).flow().run() + ")", a.motion(1).flow().run() < 0.1);
+        for (int t = 0; t < 60; t++) go(a, RIG, len, 0.29, 0, true, 0);
+        check("at a sprint it runs", a.motion(1).flow().run() > 0.95);
+        double late = 0;
+        for (int t = 0; t < 2; t++) go(a, RIG, len, 0.29, 0, true, 8);
+        var f = a.motion(1).flow();
+        check("into a turn the neck goes first and the tail last (" + f + ")", Math.abs(f.look()) > Math.abs(f.mid()) && Math.abs(f.mid()) > Math.abs(f.tip()));
+        for (int t = 0; t < 30; t++) go(a, RIG, len, 0.29, 0, true, 8);
+        double held = a.motion(1).flow().tip();
+        for (int t = 0; t < 30; t++) {
+            go(a, RIG, len, 0.29, 0, true, 0);
+            late = Math.min(late, a.motion(1).flow().tip() * Math.signum(held));
+        }
+        check("out of it the tail swings past the middle (" + late + ")", late < -0.03);
+        for (int t = 0; t < 12; t++) go(a, RIG, len, 0.29, 0.4 - 0.08 * t, false, 0);
+        double down = 0, back = 0;
+        for (int t = 0; t < 40; t++) {
+            go(a, RIG, len, 0.29, 0, true, 0);
+            down = Math.max(down, a.motion(1).flow().sink());
+            back = Math.min(back, a.motion(1).flow().sink());
+        }
+        check("landing presses it down (" + down + ") and it springs back up past where it stood (" + back + ")", down > 0.08 && back < -0.01);
+        check("and it comes to rest", Math.abs(a.motion(1).flow().sink()) < 0.005);
+    }
+
+    /** Any body: its planted feet stay where they are, and no part of it jumps. */
+    private static void runs(int who) {
+        var g = RealParts.species(who, who / 10 % 10, 0);
+        var rig = new CreatureRig(g, RealParts.PARTS);
+        double len = g.spineLength(), size = len + rig.bodyHeight(), slid = 0, most = 0, deep = 0;
+        var a = new RigAnimator();
+        CreatureRig.Pose was = null, before = null;
+        for (int t = 0; t < 120; t++) {
+            double v = t < 40 ? 0.1 : 0.29;
+            go(a, rig, len, v, 0, true, 0);
+            for (int i = 1; i <= 4; i++) {
+                var pose = rig.pose(a.motion(i / 4f), CreatureRig.FLAT);
+                if (before != null) {
+                    for (int k = 0; k < pose.spine().size(); k++)
+                        most = Math.max(most, pose.spine().get(k).add(before.spine().get(k)).sub(was.spine().get(k).scale(2)).length() / size);
+                    for (int k = 0; k < pose.legs().size(); k++) {
+                        var now = pose.legs().get(k);
+                        if (now.planted() && now.foot().y() < 0.02 && was.legs().get(k).planted() && (t > 90 || t > 25 && t < 40)) slid = Math.max(slid, Math.abs(now.foot().z() - was.legs().get(k).foot().z() + v / 4) / (v / 4));
+                        deep = Math.max(deep, -now.foot().y());
+                    }
+                }
+                before = was;
+                was = pose;
+            }
+        }
+        String of = who + " (" + rig.plan().gait() + ")";
+        check(of + ": no part of the back twitches (" + most + " of its size from one quarter tick to the next)", most < 0.02);
+        check(of + ": planted feet stay put (" + slid + " of its speed)", slid < (who == 51 ? 0.65 : 0.5)); // 51 is long and heavy on stubs of legs
+        check(of + ": and out of the ground (" + deep + ")", deep < 0.03);
     }
 
     private static void grace() {

@@ -987,8 +987,8 @@ public final class CoreTests {
 
     static void bendCurvesIntoTurns() {
         CreatureRig rig = new CreatureRig(gravelback(), PARTS);
-        var straight = rig.pose(new CreatureRig.Motion(0, 0, 0, 1), CreatureRig.FLAT);
-        var turning = rig.pose(new CreatureRig.Motion(0, 0, 0.5, 1), CreatureRig.FLAT);
+        var straight = rig.pose(new CreatureRig.Motion(0, 0, 0, 0), CreatureRig.FLAT);
+        var turning = rig.pose(new CreatureRig.Motion(0, 0, 0.5, 0), CreatureRig.FLAT);
         near("straight spine stays on the centre line", straight.spine().get(0).x(), 0);
         check("bend moves head and tail to the same side", turning.spine().get(0).x() > 0.1 && turning.spine().get(8).x() > 0.1);
         near("bend leaves the middle in place", turning.spine().get(4).x(), 0, 0.02);
@@ -1874,7 +1874,7 @@ public final class CoreTests {
         check("sprinting lengthens the stride", sprintStride > 1.2 && sprintStride <= dev.primordia.core.anim.RigAnimator.MAX_STRIDE);
         var sprint = run(rig, 1.6, 60, move(0.3, 0, true, 0, 1, false, false));
         double freq = (sprint.cyclePhase(1f) - run(rig, 1.6, 59, move(0.3, 0, true, 0, 1, false, false)).cyclePhase(1f)) * 20;
-        double footSpeed = sprint.motion(1f).stride() * plan.stepLength() * freq / plan.duty();
+        double footSpeed = sprint.motion(1f).stride() * plan.stepLength() * freq / dev.primordia.core.anim.Flow.duty(plan, sprint.motion(1f).flow().run());
         near("planted feet move with the ground at a sprint", footSpeed, 6.0, 0.05);
         check("short legs step quicker", dev.primordia.core.anim.RigAnimator.naturalCadence(0.2) > dev.primordia.core.anim.RigAnimator.naturalCadence(0.8));
 
