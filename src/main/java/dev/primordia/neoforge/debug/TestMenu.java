@@ -61,7 +61,7 @@ final class TestMenu {
     }
 
     /** Shortcuts with nothing to see behind the menu. */
-    private static final Set<String> STAYS = Set.of("test god", "test heal", "test town stock", "finish", "test clear", "dna add 1000", "test food 200", "test food 0",
+    private static final Set<String> STAYS = Set.of("test god", "test egg", "test egg lightning", "test heal", "test town stock", "finish", "test clear", "dna add 1000", "test food 200", "test food 0",
             "stock food 500", "test clocks full", "test clocks empty", "test born land", "test born water", "test born underground", "space energy 99", "space unlock", "space galaxy reveal 60");
 
     private static List<Guide> guides(ServerPlayer p) {

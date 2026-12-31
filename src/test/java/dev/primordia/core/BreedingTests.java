@@ -2,6 +2,7 @@ package dev.primordia.core;
 
 import dev.primordia.core.breeding.BreedingRules;
 import dev.primordia.core.breeding.Inheritance;
+import dev.primordia.core.breeding.LandGift;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.part.PartLookup;
@@ -27,6 +28,7 @@ public final class BreedingTests {
         courtshipFoods();
         moulting();
         saddlebags();
+        landGifts();
         System.out.println("BreedingTests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -172,6 +174,31 @@ public final class BreedingTests {
                 && !dev.primordia.core.companion.Saddlebags.mayWear(1, 0));
         check("bags: a pack carries 45 slots at most",
                 dev.primordia.core.companion.Saddlebags.MAX_WORN * dev.primordia.core.companion.Saddlebags.slots(4) == 45);
+    }
+
+    /** The hatchery, part one: what the land round an egg gives it. */
+    static void landGifts() {
+        var fur = LandGift.FUR; var eyes = LandGift.NIGHT_EYES;
+        check("land: four blocks of cold give fur", LandGift.of(new LandGift.Spot(4, 0, false, false)).orElse(null) == fur && LandGift.of(new LandGift.Spot(3, 0, false, false)).isEmpty());
+        check("land: water gives gills, in the dark too", LandGift.of(new LandGift.Spot(0, 9, false, true)).orElse(null) == LandGift.GILLS);
+        check("land: the dark gives eyes", LandGift.of(new LandGift.Spot(0, 0, false, true)).orElse(null) == eyes);
+        check("land: cold with water, or with fire, cancels out", LandGift.of(new LandGift.Spot(9, 4, false, true)).isEmpty() && LandGift.of(new LandGift.Spot(9, 0, true, false)).isEmpty());
+        check("land: more than half of the looks", LandGift.most(10, new int[]{6, 4, 0, 0}).orElse(null) == fur && LandGift.most(10, new int[]{5, 5, 0, 0}).isEmpty() && LandGift.most(0, new int[4]).isEmpty());
+        check("land: over after a third", LandGift.over(8000) && !LandGift.over(7999));
+        for (LandGift g : LandGift.values()) check("land: id " + g.id, LandGift.byId(g.id).orElse(null) == g);
+
+        java.util.Map<String, dev.primordia.core.part.PartDefinition> more = java.util.Map.of(
+                fur.part, new dev.primordia.core.part.PartDefinition(fur.part, dev.primordia.core.part.PartSlot.BODY, 4, 30, dev.primordia.core.part.Stats.ZERO, java.util.Set.of(), 0.2),
+                eyes.part, new dev.primordia.core.part.PartDefinition(eyes.part, dev.primordia.core.part.PartSlot.EYES, 7, 50, dev.primordia.core.part.Stats.ZERO, java.util.Set.of("primordia:night_eyes"), 0.12));
+        PartLookup parts = id -> more.containsKey(id) ? java.util.Optional.of(more.get(id)) : PARTS.get(id);
+        Genome g = wild(5);
+        check("land: a part not found isn't given", fur.fate(g, false, parts) == LandGift.Fate.UNFOUND && fur.fate(g, true, parts) == LandGift.Fate.TAKES);
+        var furry = fur.give(g, parts);
+        check("land: one part more, and never twice", furry.body().parts().size() == g.parts().size() + 1 && fur.fate(furry.body(), true, parts) == LandGift.Fate.HAS);
+        check("land: its young are born without it", fur.without(furry.body(), furry.was()).equals(g));
+        var seeing = eyes.give(g, parts);
+        check("land: new eyes take the place of the old", !seeing.was().isEmpty() && seeing.body().parts().size() == g.parts().size());
+        check("land: its young have the old eyes", eyes.without(seeing.body(), seeing.was()).equals(g));
     }
 
     static void check(String name, boolean ok) {
