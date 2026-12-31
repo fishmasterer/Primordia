@@ -102,7 +102,7 @@ public final class EmpireShips {
         if (stop) for (String id : allies) {
             if (place >= StopRules.ALLIES) break;
             Empire e = Empires.get(id).orElse(null);
-            if (e == null || d.lent.contains(mine + id) || java.util.Objects.equals(d.shipLost.get(mine + id), WorldClock.day(p.server))) continue;
+            if (e == null || StarInfluence.snubbed(p.server, town.id(), id) || d.lent.contains(mine + id) || java.util.Objects.equals(d.shipLost.get(mine + id), WorldClock.day(p.server))) continue;
             place++;
             AllyShip s = flying(p).get(id);
             if (s != null && s.isAlive() && !s.isRemoved() && s.level() == p.level() && s.distanceTo(p) < 96) continue;
