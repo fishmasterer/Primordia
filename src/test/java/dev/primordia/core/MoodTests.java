@@ -88,7 +88,7 @@ public final class MoodTests {
         check("the lower the mood, the slower the work", falls);
         check("a content town is the town as it was", Band.CONTENT.work() == 1);
         check("a mood by itself changes no money", MoodState.of(100).pay(0, false) == 1 && MoodState.of(0).pay(0, false) == 1);
-        check("five faces each way, none at neutral", TownMood.pips(50) == 0 && TownMood.pips(100) == 5 && TownMood.pips(0) == -5 && TownMood.pips(80) == 3 && TownMood.pips(30) == -2);
+        check("pips to light", TownMood.lit(0) == 0 && TownMood.lit(30) == 2 && TownMood.lit(50) == 3 && TownMood.lit(70) == 4 && TownMood.lit(100) == 5);
         check("a new town is content", MoodState.NEW.band() == Band.CONTENT && MoodState.NEW.pay(0, false) == 1);
         check("mood stays in 0 to 100, whatever a save says", MoodState.of(400).mood() == 100 && MoodState.of(-3).mood() == 0 && MoodState.of(Double.NaN).mood() == 50);
     }

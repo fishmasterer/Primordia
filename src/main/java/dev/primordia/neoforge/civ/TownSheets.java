@@ -9,12 +9,15 @@ import dev.primordia.core.civ.TownIncome;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.folk.Trade;
 import dev.primordia.core.civ.mood.TownMood;
+import dev.primordia.core.civ.sheet.LoopStep;
 import dev.primordia.core.civ.sheet.Security;
 import dev.primordia.core.civ.sheet.SheetRow;
 import dev.primordia.core.civ.sheet.SheetRow.Cause;
 import dev.primordia.core.civ.sheet.SheetRules;
 import dev.primordia.core.civ.sheet.StandingWork;
 import dev.primordia.core.civ.sheet.TownSheet;
+import dev.primordia.core.civ.Wellsprings;
+import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.job.JobCatalogue;
@@ -30,10 +33,14 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.rival.CitySheets;
 import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.WellspringWorld;
 import dev.primordia.neoforge.civ.vehicle.VehicleSavedData;
+import dev.primordia.neoforge.civ.vehicle.Vehicles;
 import dev.primordia.neoforge.civ.war.Garrisons;
 import dev.primordia.neoforge.civ.war.Payroll;
 import dev.primordia.neoforge.civ.war.GuardPosts;
+import dev.primordia.neoforge.civ.war.TownRaids;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.job.JobToday;
 import dev.primordia.neoforge.money.Money;
@@ -297,6 +304,8 @@ public final class TownSheets {
         BlockPos hall = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
         GuardPosts.Data.get(server).of(t.id()).stream().filter(p -> p.dim().equals(t.hall().dim())).map(GuardPosts.Post::pos).min(Comparator.comparingDouble(p -> p.distSqr(hall)))
                 .or(() -> site(server, t, TownBuilding.WATCHTOWER)).ifPresent(p -> c.putLong(SheetRow.Kind.SECURITY.name(), p.asLong()));
+        site(server, t, TownBuilding.WORKS).ifPresent(p -> c.putLong(LoopStep.INCOME.name(), p.asLong()));
+        site(server, t, TownBuilding.WORKSHOP).ifPresent(p -> c.putLong(LoopStep.BUILD.name(), p.asLong()));
         site(server, t, TownBuilding.BARRACKS).ifPresent(p -> c.putLong(SheetRow.Kind.MILITIA.name(), p.asLong()));
         return c;
     }
@@ -306,6 +315,50 @@ public final class TownSheets {
         return TownSavedData.get(server).buildings(t.id()).stream().filter(b -> b.kind() == kind && b.done())
                 .min(Comparator.comparingInt(b -> Math.abs(b.plot().minX() + half) + Math.abs(b.plot().minZ() + half)))
                 .map(b -> new BlockPos(t.hall().x() + b.plot().minX() + half, Arrivals.door(server, t, b).getY(), t.hall().z() + b.plot().minZ() + half));
+    }
+
+    /**
+     * The four steps along the bottom of the town's screen ({@link LoopStep}): what each says, the city to work on, the step that needs the
+     * player most, and what threatens the town. Public for tests.
+     */
+    public static CompoundTag loop(MinecraftServer server, Town t) {
+        CompoundTag c = new CompoundTag();
+        TownSavedData data = TownSavedData.get(server);
+        int springs = 0;
+        boolean known = false;
+        for (Wellsprings.Site s : WellspringWorld.Data.get(server).all()) {
+            if (s.state() == Wellsprings.State.TOWN && t.id().equals(s.who())) springs++;
+            else if (s.dim().equals(t.hall().dim()) && s.distanceTo(t.hall().x(), t.hall().z()) <= Wellsprings.REACH) known = true;
+        }
+        int pays = springs == 0 || data.posts(t.id()).isEmpty() ? 0 : RivalCityRules.worth(ClaimPosts.day(server, t).yields().getOrDefault(Resource.WEALTH, 0));
+        int works = (int) data.buildings(t.id()).stream().filter(b -> b.kind() == TownBuilding.WORKS && b.done()).count();
+        List<Cause> money = money(server, t);
+        double day = money.stream().mapToDouble(Cause::n).sum(), made = money.stream().filter(m -> m.key().equals("works")).mapToDouble(Cause::n).sum();
+        var fleet = Vehicles.fleet(server, t.id());
+        var count = Spire.count(server, t);
+        var target = Towns.workOn(server, t);
+        boolean met = target.flatMap(x -> RivalCityData.get(server).existing(x.id(), t.id())).map(s -> s.met()).orElse(false);
+        LoopStep.Facts f = new LoopStep.Facts(springs, known, works, day, data.buildings(t.id()).stream().anyMatch(b -> b.kind() == TownBuilding.WORKSHOP && b.done()),
+                fleet.vehicles(), fleet.most(), count.banners(), count.need(), target.isPresent(), met, "look");
+        c.putInt("Springs", springs);
+        c.putInt("SpringPays", pays);
+        c.putInt("Works", works);
+        c.putInt("WorksPay", (int) made);
+        c.putInt("Vehicles", f.vehicles());
+        c.putInt("Room", f.room());
+        c.putInt("Held", f.held());
+        c.putInt("Cities", f.cities());
+        c.putString("Next", LoopStep.next(f).name());
+        for (LoopStep s : LoopStep.values()) c.putString("Say" + s.name(), s.advice(f));
+        target.ifPresent(x -> {
+            c.putString("City", x.name());
+            if (!met) return; // its place is a secret until somebody has been there
+            c.putString("CityId", x.id().toString());
+            c.putLong("CityAt", new BlockPos(x.x(), x.y(), x.z()).asLong());
+            c.putString("CityDim", x.dim());
+        });
+        TownRaids.due(server, t).ifPresent(r -> c.putString("Raid", r));
+        return c;
     }
 
     /** Everything the sheet of the player's own town shows. Public for tests. */
@@ -321,6 +374,7 @@ public final class TownSheets {
         c.put("Sites", sites(server, t));
         c.putInt("Fund", Money.fund(server, t.id()));
         c.put("Money", SheetTags.causes(money(server, t)));
+        c.put("Loop", loop(server, t));
         c.putBoolean("May", dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.BUILD));
         c.putBoolean("Leads", t.leader().equals(p.getUUID()));
         c.putBoolean("Reshape", TownGroundLayer.asks(p.server, t));
