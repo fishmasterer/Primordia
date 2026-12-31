@@ -343,12 +343,22 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** Server → client: a hulk to claim or strip. {@code claim} is whether there is room in the hangar, {@code teaches} the module stripping it teaches, or "". */
-    public record Hulk(int hulk, String design, boolean claim, String teaches, int seconds) implements CustomPacketPayload {
+    /**
+     * Server → client: a hulk to claim or strip. {@code claim} is whether there is room in the hangar, {@code teaches} the module stripping it teaches, or "".
+     * One taken by boarding can be sold for {@code price} to {@code buyer}, or to scrappers if that is ""; at 0 nobody buys it.
+     */
+    public record Hulk(int hulk, String design, boolean claim, String teaches, int seconds, String buyer, int price) implements CustomPacketPayload {
         public static final Type<Hulk> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_hulk"));
-        public static final StreamCodec<ByteBuf, Hulk> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Hulk::hulk,
-                ByteBufCodecs.stringUtf8(dev.primordia.core.voyage.ship.ShipLayout.MAX_CODE * 2), Hulk::design, ByteBufCodecs.BOOL, Hulk::claim,
-                ByteBufCodecs.stringUtf8(256), Hulk::teaches, ByteBufCodecs.VAR_INT, Hulk::seconds, Hulk::new);
+        private static final StreamCodec<ByteBuf, String> DESIGN = ByteBufCodecs.stringUtf8(dev.primordia.core.voyage.ship.ShipLayout.MAX_CODE * 2), NAME = ByteBufCodecs.stringUtf8(256);
+        public static final StreamCodec<ByteBuf, Hulk> STREAM_CODEC = StreamCodec.of((b, m) -> {
+            ByteBufCodecs.VAR_INT.encode(b, m.hulk);
+            DESIGN.encode(b, m.design);
+            b.writeBoolean(m.claim);
+            NAME.encode(b, m.teaches);
+            ByteBufCodecs.VAR_INT.encode(b, m.seconds);
+            NAME.encode(b, m.buyer);
+            ByteBufCodecs.VAR_INT.encode(b, m.price);
+        }, b -> new Hulk(ByteBufCodecs.VAR_INT.decode(b), DESIGN.decode(b), b.readBoolean(), NAME.decode(b), ByteBufCodecs.VAR_INT.decode(b), NAME.decode(b), ByteBufCodecs.VAR_INT.decode(b)));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

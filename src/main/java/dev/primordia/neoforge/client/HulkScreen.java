@@ -14,10 +14,10 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** A hulk alongside: claim it for the hangar, or strip it for what it teaches. */
+/** A hulk alongside: claim it for the hangar, strip it for what it teaches, or sell it if it was taken by boarding. */
 public class HulkScreen extends Screen {
     private static final Theme T = Theme.VOYAGE;
-    private static final int W = 230, H = 172, PICTURE = 62;
+    private static final int W = 250, H = 172, PICTURE = 62;
     private final VoyagePayloads.Hulk msg;
     private final ShipLayout ship;
     private final long opened = net.minecraft.Util.getMillis();
@@ -29,12 +29,12 @@ public class HulkScreen extends Screen {
     }
 
     private Tidepool.Rect frame() {
-        return Tidepool.frame(width, height, W, H);
+        return Tidepool.frame(width, height, W, msg.price() > 0 ? H + 26 : H);
     }
 
-    private void choice(String key, boolean claim, int x, int w, boolean on) {
+    private void choice(String key, net.minecraft.network.protocol.common.custom.CustomPacketPayload what, int x, int w, boolean on) {
         var b = TidepoolButton.tide(Component.literal(Tidepool.tr(key)), q -> {
-            PacketDistributor.sendToServer(new VoyagePayloads.Salvage(msg.hulk(), claim));
+            PacketDistributor.sendToServer(what);
             onClose();
         }).bounds(x, frame().bottom() - 28, w, 18).theme(T).build();
         b.active = on;
@@ -45,11 +45,16 @@ public class HulkScreen extends Screen {
     protected void init() {
         this.font = Tidepool.font();
         Tidepool.Rect f = frame();
-        int third = (f.w() - 32) / 3;
-        choice("voyage.hulk.claim", true, f.x() + 12, third, msg.claim());
-        choice("voyage.hulk.strip", false, f.x() + 16 + third, third, true);
+        boolean sells = msg.price() > 0;
+        int n = sells ? 4 : 3, w = (f.w() - 24 - 4 * (n - 1)) / n, x = f.x() + 12;
+        if (sells) {
+            choice("voyage.hulk.sell", new dev.primordia.neoforge.voyage.DoorPayloads.Sell(msg.hulk()), x, w, true);
+            x += w + 4;
+        }
+        choice("voyage.hulk.claim", new VoyagePayloads.Salvage(msg.hulk(), true), x, w, msg.claim());
+        choice("voyage.hulk.strip", new VoyagePayloads.Salvage(msg.hulk(), false), x + w + 4, w, true);
         addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.hulk.leave")), b -> onClose())
-                .bounds(f.x() + 20 + 2 * third, f.bottom() - 28, third, 18).theme(T).build());
+                .bounds(x + 2 * (w + 4), f.bottom() - 28, w, 18).theme(T).build());
     }
 
     @Override
@@ -76,6 +81,10 @@ public class HulkScreen extends Screen {
         String gone = Tidepool.tr("voyage.hulk.left", "%d:%02d".formatted(left / 60, left % 60));
         g.drawString(font, gone, x + w - 5 - font.width(gone), y + 5, left < 60 ? T.text() : T.muted(), false);
         y += PICTURE + 6;
+        if (msg.price() > 0) {
+            String money = dev.primordia.neoforge.money.Money.text(msg.price()).getString();
+            y = line(g, msg.buyer().isEmpty() ? Tidepool.tr("voyage.hulk.sell_scrap", money) : Tidepool.tr("voyage.hulk.sell_line", money, msg.buyer()), x, y, w, true) + 3;
+        }
         y = line(g, Tidepool.tr(msg.claim() ? "voyage.hulk.claim_line" : "voyage.hulk.claim_full"), x, y, w, msg.claim());
         line(g, msg.teaches().isEmpty() ? Tidepool.tr("voyage.hulk.strip_none")
                 : Tidepool.tr("voyage.hulk.strip_line", Modules.get(msg.teaches()).map(ModuleVariant::name).orElse(msg.teaches())), x, y + 3, w, true);

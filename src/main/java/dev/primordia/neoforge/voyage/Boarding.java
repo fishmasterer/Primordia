@@ -776,7 +776,9 @@ public final class Boarding {
     private static void taken(MinecraftServer server, Party b, Voids.CorsairEntity prize) {
         ServerPlayer to = server.getPlayerList().getPlayer(b.leader);
         for (UUID id : b.falls.keySet()) if (to == null) to = server.getPlayerList().getPlayer(id);
-        Hulks.leave((ServerLevel) prize.level(), prize.position(), prize.getYRot(), prize.design(), to == null ? b.leader : to.getUUID()); // with nobody online it waits for who led them
+        UUID leads = to == null ? b.leader : to.getUUID(); // with nobody online it waits for who led them
+        Prizes.Prize taken = Prizes.taken((ServerLevel) prize.level(), prize, leads, b.falls.keySet());
+        Hulks.leave((ServerLevel) prize.level(), prize.position(), prize.getYRot(), prize.design(), leads).ifPresent(h -> h.prize = taken);
         prize.discard();
     }
 

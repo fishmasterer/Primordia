@@ -4,9 +4,7 @@ import dev.primordia.api.event.DeedEvent;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.VoidRules;
 import dev.primordia.core.voyage.ship.ModuleVariant;
-import dev.primordia.core.voyage.ship.Modules;
 import dev.primordia.core.voyage.ship.ShipLayout;
-import dev.primordia.core.voyage.ship.Yards;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.voyage.space.Deep;
@@ -95,11 +93,21 @@ public final class Hulks {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.hulk.not_yours");
             return;
         }
-        Net.send(p, new VoyagePayloads.Hulk(h.getId(), h.design().encode(), Hangars.room(p), Yards.teaches(h.design(), Voyage.found(p)).orElse(""), h.left));
+        Prizes.Offer o = h.prize == null ? null : Prizes.offer(p, p.serverLevel(), h.position(), h.prize);
+        Net.send(p, new VoyagePayloads.Hulk(h.getId(), h.design().encode(), Hangars.room(p), Prizes.teaches(h.design(), Voyage.found(p)).orElse(""), h.left,
+                o == null ? "" : Prizes.buyer(o), o == null ? 0 : o.price()));
     }
 
-    /** Claims or strips a hulk. Whether it was done; then the hulk is gone. */
+    /** What becomes of a hulk. */
+    public enum Choice { CLAIM, STRIP, SELL }
+
     public static boolean decide(ServerPlayer p, int id, boolean claim) {
+        return decide(p, id, claim ? Choice.CLAIM : Choice.STRIP);
+    }
+
+    /** Claims, strips or sells a hulk; only a ship taken by boarding sells. Whether it was done; then the hulk is gone. */
+    public static boolean decide(ServerPlayer p, int id, Choice choice) {
+        boolean claim = choice == Choice.CLAIM;
         if (!(p.level().getEntity(id) instanceof HulkEntity h) || h.isRemoved()) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.hulk.gone");
             return false;
@@ -112,14 +120,21 @@ public final class Hulks {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.hail.no.yard_hangar");
             return false;
         }
+        if (choice == Choice.SELL && h.prize == null) return false;
         ServerLevel level = p.serverLevel();
         h.discard();
+        if (choice == Choice.SELL) {
+            Prizes.sell(p, level, h.position(), h.prize, h.design().name());
+            level.playSound(null, h.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1, 0.7f);
+            return true;
+        }
         if (claim) {
             Hangars.arrive(p, ShipRecord.fresh(p.getUUID(), h.design()).withCrippled(true).withOwed(dev.primordia.core.voyage.ship.ShipCost.of(h.design()))); // nobody paid for it, so it scraps for nothing
             Notify.chat(p, Notify.Tone.NEWS, "voyage.hulk.claimed", h.design().name());
             level.playSound(null, h.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1, 0.7f);
         } else {
-            Optional<ModuleVariant> v = Yards.teaches(h.design(), Voyage.found(p)).flatMap(Modules::get);
+            Optional<ModuleVariant> v = Prizes.teaches(h.design(), Voyage.found(p)).flatMap(dev.primordia.core.voyage.ship.Modules::get);
+            if (h.prize != null) v.ifPresent(m -> Prizes.taught(p.server, h.prize, p.getUUID(), m));
             if (v.isPresent()) {
                 Voyage.Data.get(p.server).addDrive(p.getUUID(), v.get().unlock());
                 Notify.chat(p, Notify.Tone.NEWS, "voyage.hulk.stripped", v.get().name());
@@ -141,6 +156,8 @@ public final class Hulks {
      */
     public static class HulkEntity extends ShipEntity {
         @Nullable private UUID by;
+        /** What it is worth, if it was taken by boarding: only then does anyone buy it. */
+        @Nullable Prizes.Prize prize;
         private int left = LASTS;
         /** Who has been asked since they came near. */
         private final Set<UUID> asked = new HashSet<>();

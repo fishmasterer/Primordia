@@ -698,7 +698,7 @@ public class MakerGameTests {
     public static void aPrizesCrewAnswerWhoeverFightsThem(GameTestHelper helper) {
         ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
         var server = y.level.getServer();
-        ServerPlayer p = TestPlayers.survival(helper);
+        ServerPlayer p = y.p;
         Runnable end = () -> {
             dev.primordia.neoforge.voyage.Boarding.forTestsEndAll(server);
             y.cleanUp();
@@ -807,6 +807,7 @@ public class MakerGameTests {
             helper.assertTrue(java.util.Arrays.stream(CrewPlan.Job.values()).filter(j -> j.fights() && j != CrewPlan.Job.CAPTAIN).flatMap(j -> PrizeCrew.forTestsPosts(plot, j).stream()).anyMatch(s -> away(s, helm) <= CrewPlan.BRIDGE), "Somebody comes");
 
             // Won, and everyone gone: it is theirs all the same.
+            int purse = dev.primordia.neoforge.money.Money.balance(p);
             captain.invulnerableTime = 0;
             stand(p, plot, plan.around(helm, 1).getFirst());
             captain.hurt(hit, 9000);
@@ -815,6 +816,14 @@ public class MakerGameTests {
             for (int i = 0; i < 3; i++) dev.primordia.neoforge.voyage.Boarding.forTestsSecond(server);
             PrizeCrew.forTestsTicks(plot, 80);
             helper.assertTrue(!y.level.getEntitiesOfClass(dev.primordia.neoforge.voyage.Hulks.HulkEntity.class, new net.minecraft.world.phys.AABB(y.pad).inflate(24)).isEmpty(), "A ship that was won stays won");
+            int opened = dev.primordia.neoforge.money.Money.balance(p);
+            helper.assertTrue(opened >= purse + 3 * dev.primordia.core.voyage.fight.DropRules.least(0), "Its strongbox is theirs: " + (opened - purse));
+            var hulk = y.level.getEntitiesOfClass(dev.primordia.neoforge.voyage.Hulks.HulkEntity.class, new net.minecraft.world.phys.AABB(y.pad).inflate(24)).getFirst();
+            p.teleportTo(y.level, hulk.getX(), hulk.getY() + 2, hulk.getZ(), 0, 0);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Hulks.decide(p, hulk.getId(), dev.primordia.neoforge.voyage.Hulks.Choice.SELL) && hulk.isRemoved(), "It sells");
+            int paid = dev.primordia.neoforge.money.Money.balance(p) - opened;
+            helper.assertTrue(paid > 0 && paid < dev.primordia.core.voyage.ship.Yards.SHIP, "For something, and far less than a new one: " + paid);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Hulks.decide(p, hulk.getId(), dev.primordia.neoforge.voyage.Hulks.Choice.SELL) && dev.primordia.neoforge.money.Money.balance(p) == opened + paid, "Once");
             end.run();
             helper.succeed();
         });

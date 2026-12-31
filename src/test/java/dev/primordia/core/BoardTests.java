@@ -9,7 +9,9 @@ import dev.primordia.core.voyage.fight.BoardRules;
 import dev.primordia.core.voyage.fight.CrewPlan;
 import dev.primordia.core.voyage.fight.CrewPlan.Job;
 import dev.primordia.core.voyage.fight.CrewPlan.Post;
+import dev.primordia.core.voyage.fight.DropRules;
 import dev.primordia.core.voyage.fight.NpcShip;
+import dev.primordia.core.voyage.fight.PrizeRules;
 import dev.primordia.core.voyage.ship.Rooms;
 import dev.primordia.core.voyage.ship.Rooms.Spot;
 import dev.primordia.core.voyage.ship.ShipClass;
@@ -43,6 +45,7 @@ public final class BoardTests {
         places();
         closeQuarters();
         lengths();
+        prizes();
         System.out.println("Board tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -118,6 +121,44 @@ public final class BoardTests {
         check(CloseRules.dashCost(false, dash, 6, 0) == dash && CloseRules.dashCost(true, dash, 6, 6) == dash && CloseRules.dashCost(true, dash, 6, 0) == dash / 2 && CloseRules.dashCost(true, dash, 6, 4.5) == dash * 0.75, "A dash a wall cuts short costs less");
         // What can't be braced in a room of four blocks can still be stepped through, wall or no wall.
         for (EvadeRules.Step step : EvadeRules.Step.values()) check(step.untouchable > 0, step + " can't be touched for a moment, however short it is cut");
+    }
+
+    // ---- what it is worth -----------------------------------------------------------------------------------------
+
+    /** Spice sold in a day by whoever flies it in the second beat and in the last (space-remaster/balance.md, 4). */
+    private static final int SPICE_EARLY = 3_000, SPICE_LATE = 12_000;
+
+    private static double box(int step) {
+        return DropRules.BOX_TIMES * (DropRules.least(step) + DropRules.most(step)) / 2.0;
+    }
+
+    /** What a hunter who takes so many ships of a class every day earns a day, once the yards have had their fill. */
+    private static double daily(ShipClass c, int step, int aDay) {
+        List<Long> sold = new ArrayList<>();
+        double all = 0;
+        for (long day = 0; day < 20; day++) for (int i = 0; i < aDay; i++) {
+            int lately = PrizeRules.lately(sold, day);
+            if (day >= 10) all += box(step) + (i == 0 ? PrizeRules.price(c, 0.75, false, lately) : PrizeRules.scrap(c, 0.75, lately));
+            sold.add(day);
+        }
+        return all / 10;
+    }
+
+    private static void prizes() {
+        for (ShipClass c : ShipClass.values()) {
+            int fresh = Yards.SHIP * (c.ordinal() + 1);
+            check(PrizeRules.price(c, 1, true, 0) < fresh / 2, "A prize never fetches half of a new ship's price: " + c);
+            check(PrizeRules.price(c, 0.1, false, 0) >= PrizeRules.scrap(c, 1, 0), "A yard pays at least what scrappers do, whatever is left of the hull: " + c);
+            check(PrizeRules.price(c, 1, true, 0) > PrizeRules.price(c, 1, false, 0) && PrizeRules.price(c, 1, false, 0) > PrizeRules.price(c, 0.5, false, 0), "An enemy of its owner pays more, and a sound hull brings more: " + c);
+        }
+        check(PrizeRules.glut(0) == 1 && PrizeRules.glut(1) == 0.8 && PrizeRules.glut(50) == PrizeRules.GLUT_LEAST, "Each one sold takes a fifth off the next, down to two fifths");
+        check(PrizeRules.lately(List.of(1L, 5L, 8L), 8) == 2, "A week clears it");
+        check(PrizeRules.buys(false, false, false, false, false) && !PrizeRules.buys(true, false, false, false, false) && !PrizeRules.buys(false, true, false, false, false)
+                && !PrizeRules.buys(false, false, true, false, false) && !PrizeRules.buys(false, false, false, true, false) && !PrizeRules.buys(false, false, false, false, true), "Who buys");
+        for (int step = 0; step <= DropRules.MAX_STEP; step++) check(DropRules.BOX_TIMES * DropRules.least(step) > DropRules.size(DropRules.BOX_TIMES * DropRules.least(step)) && box(step) > (DropRules.least(step) + DropRules.most(step)) / 2.0 * 2, "Taking a ship pays more than sinking the same one: " + step);
+        double early = daily(ShipClass.A, 0, 2), late = daily(ShipClass.B, DropRules.MAX_STEP, 2);
+        System.out.printf("two prizes a day: %.0f early, %.0f late%n", early, late);
+        check(early >= SPICE_EARLY / 2.0 && early <= SPICE_EARLY && late >= SPICE_LATE / 2.0 && late <= SPICE_LATE, "Two prizes a day earn between half of a spice run and all of it: " + early + " " + late);
     }
 
     // ---- how long it takes -----------------------------------------------------------------------------------------
