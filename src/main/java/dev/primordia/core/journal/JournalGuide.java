@@ -551,7 +551,7 @@ public final class JournalGuide {
                     "The face over a ruler shows what they think of your whole nation, from Hostile to Allied. Hover it for the reasons, the largest first: how near you are, how many cities you hold and how you won them.",
                     "What they say is a warning. It names the city you won and the way they mean to take it: Force, Influence or Trade.",
                     "Answer as you like. A gift raises your standing with them, but you never have to give one. Walking away is an answer too.",
-                    "Try this: hear the ruler out, then hover the face to see what weighs the most.")),
+                    "Try this: hear the ruler out, then look at the reasons for the face. The first weighs the most.")),
             new Page("holding_city", "Holding a city", List.of(
                     "The three ways work on your cities too. A rival can buy one, win its people over or attack it. Your Atlas shows who is coming and by which way, a day ahead.",
                     "Trade: deliver what the city's market wants, more than they do. Influence: raise its Mood with a Playhouse or a party. Force: post soldiers there, so that it has more Defenders.",

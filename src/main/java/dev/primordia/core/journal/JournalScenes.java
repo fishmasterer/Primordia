@@ -361,7 +361,7 @@ public final class JournalScenes {
                     step("Or let a hero govern.", "Loyalty and income grow.", kin(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:gold_nugget", Spot.ABOVE_RIGHT)))),
             new Scene("ruler_visit", List.of(
                     step("A ruler comes to you.", "You won a city near theirs.", you(Spot.LEFT), wild(Spot.RIGHT)),
-                    step("Hover the face.", "It says why they feel that way.", you(Spot.LEFT), item("minecraft:poppy", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Look at the face.", "It says why they feel that way.", you(Spot.LEFT), item("minecraft:poppy", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Heed the warning.", "It names the city and the way.", wild(Spot.LEFT), item("minecraft:iron_sword", Spot.MID), item("primordia:trade_tally", Spot.RIGHT)))),
             new Scene("holding_city", List.of(
                     step("A rival wants your city.", "The Atlas shows how.", wild(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_MID), item("primordia:town_hall", Spot.RIGHT)),
