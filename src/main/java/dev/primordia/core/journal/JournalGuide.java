@@ -122,7 +122,8 @@ public final class JournalGuide {
                     "In the Tide Pool you start as a tiny Spawnling. Eat kelp, seagrass and sea pickles for plants, or catch fish and micro-swimmers for meat. To catch one, sprint and swim into it mouth first: you bite by yourself, and harder than with a click.",
                     "Every bite grows you. Five growth steps take you to full size, and each step pays DNA and opens new swim parts. To wear them, press [key:stance] to call a mate and swim to it: the Swim Editor opens.",
                     "A swimmer may drop the part it wears when caught. A Ringfin's spark gland zaps all near you with [key:ability1]. A Bloatfin's ink sac hides you in a stinging cloud with [key:ability2]. A Leechling's sucker mouth rides bigger swimmers.",
-                    "What you eat most sets your first mouth on land: mostly plants makes a plant eater, mostly meat a meat eater, and a mix an omnivore. Your swim parts come ashore with you and change: the spark makes your next bite stun.")),
+                    "What you eat most sets your first mouth on land: mostly plants makes a plant eater, mostly meat a meat eater, and a mix an omnivore. Your swim parts come ashore with you and change: the spark makes your next bite stun.",
+                    "Some food is too big to swallow. Charge it, bite it with fangs, or let a hunter gnaw it and eat the crumbs. Eggs feed you, but hatch if you keep near for 20 seconds. Ice in cold water melts against you. Eggs and ice may give a part.")),
             new Page("tidepool_ashore", "Leave the pool", List.of(
                     "At full size, swim to the shore and climb out onto dry ground. Hold [key:sneak] there and you crawl ashore as a creature, with legs and the mouth your meals chose.",
                     "Crawling ashore pays 60 DNA and ends the Tide Pool. Before full size, a Spawnling out of water dries out and washes back to its pool.",
@@ -940,7 +941,7 @@ public final class JournalGuide {
                     "A town may plant a War Banner by a gate to assault a city: work the gate open, then hold the square. A city taken pays your town for ten days, then is free and remembers. A city another team likes can't be taken.")),
             new Page("kiln", "The Kiln", List.of(
                     "The Kiln is the cold forge at the centre of the galaxy, for your town to rekindle. No drive below level 4 goes into the heart of the Gloam's space. Chart 25 stars, and any empire not at war with you sells a Rift drive licence.",
-                    "An ally gives you the licence for nothing, and so do 100 stars. Fit the drive, mend and charge, then pick the Kiln on the galaxy map and warp star by star. Drives reach less there, and at war with the Gloam, interceptors wait.",
+                    "An ally gives you the licence for nothing, and so do 100 stars. Fit the drive, mend and charge, then pick the Kiln on the map and warp star by star. Drives reach less there. At war with the Gloam, interceptors wait and hold your drive back.",
                     "It is airless, hot, cold and dark at once, so wear the parts the planets gave you: your body's cover is on the map.",
                     "The Keeper wakes at the hearth. It asks for Glow, Dance, Flare and Call in turn, so a body with a display part from every planet can calm it. Or fight it. Then use the hearth to light the Kiln for your town: the Gloam let it pass.",
                     "Rekindling gives you a Kiln Fire to carry home, the Kindler mark on your Lineage, and the Starseed. Use it by water on any world to hatch your next generation there. It is never used up. The galaxy stays open to play in.",
@@ -982,7 +983,7 @@ public final class JournalGuide {
                     "A teammate in the second seat is the gunner. One in the third seat works the tools once they have finished Civilization. Flying alone, you do it all. Weapons hurt another team only in a war between your towns.",
                     "Hold use with the Lift beam to lift a creature or item aboard. Creatures take bay slots. Attack sets the last one down. Parked at your pad or an outpost, use it over bare ground to swap creatures with Storage.",
                     "Seen from behind, the white cross is where a shot lands and the small square is the way the ship goes. The dash shows where you are, how high, and the places near you. Use a Survey scanner to find more of them.",
-                    "In a fight a panel shows the other ship's shield and hull. Its shield takes hits first. With the shield down, shoot on to destroy it, or press [key:mark] to aim at its engines and knock out every pip to disable it. Then you can board it.")),
+                    "In a fight a panel shows the other ship's shield and hull. Shields go down first. Then shoot on to destroy it, or press [key:mark] to aim at its engines and wear out every pip. Beat its friends or they restart. Once stopped, board it.")),
             new Page("space_weapons", "Weapon parts from space", List.of(
                     "Ships that fight back sometimes teach you a weapon part when you shoot them down. Stripping a hulk always does, until you know them all. Add them to your creature in the editor like any other part.",
                     "Four are made to kill: the Beam organ and Rail spine shoot, the Arm edge cuts and the Arm breaker knocks shields aside. Four only stun and glow blue: the Stun gland and Shock fan shoot, the Arm shock jabs and the Shock horn sweeps.",
@@ -1071,7 +1072,7 @@ public final class JournalGuide {
                     "With every city taken or gone, the star is your town's. Cities you spared pay your town fund each dawn. An empire that has lost enough may give up all its stars at once. A star you buy keeps half its cities.",
                     "When one empire raids another you can see it: three ships over the world its people live on. They leave you alone. Shoot all three down and the raid fails, even one your own town paid for.")),
             new Page("raiders", "Corsairs, raids and the Gloam", List.of(
-                    "Corsairs raid the sky, more often round far stars. Shoot them down, or fly off until they give up. The first leaves its Ward shield for your Shipyard. All raiders are tougher and pay more the higher your team's best rank there.",
+                    "Corsairs raid the sky, more often round far stars. Shoot them down, or fly off until they give up. The first leaves its Ward shield for your Shipyard. Ships are tougher and pay more the farther from home, and a big empire's more still.",
                     "A colony may be raided, or a blight may drive its creatures mad: never two days running or while your whole team is away. Full food rows stop blights. Get there in 5 minutes. 2 Watchtowers, 8 tier II soldiers or an Uber Turret settle it.",
                     "The Gloam hold the Kiln. At war with them, their raiders meet you by their border and on the outer planets, once a day, and their cordon bars the Kiln's hearth until you beat it or make peace. They never come onto Living land.",
                     "An empire at war with your town, or one that hates it, sends three interceptors when you reach its star. Fly out or make peace and they go. Its planets have guard ships, which leave you be unless you shoot first.",

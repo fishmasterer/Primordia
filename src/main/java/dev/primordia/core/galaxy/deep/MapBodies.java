@@ -124,6 +124,36 @@ public final class MapBodies {
         if (ring != null) scene.around(at, ring, light, sun, l.seed);
     }
 
+    /**
+     * A planet that changes: as {@code now} where it is turned {@code way} to within {@code angle}, and still as {@code was} elsewhere. Its edge
+     * moves in steps, so that few balls are made for it.
+     */
+    public void changing(String key, Looks was, Looks now, double[] way, double angle, double x, double y, double z, double r, double[] light, int sun) {
+        light = DeepScene.unit(light[0], light[1], light[2]);
+        BallMesh before = mesh(key + "/was", was, light, sun, FINE), after = mesh(key + "/now", now, light, sun, FINE);
+        int step = (int) Math.round(angle / Math.PI * STEPS);
+        BallMesh mesh = step <= 0 ? before : step >= STEPS ? after : null;
+        if (mesh == null) {
+            if (joined == null || joinedOf[0] != before || joinedOf[1] != after || joinedStep != step) {
+                joined = BallMesh.joined(after, before, way, Math.cos(step * Math.PI / STEPS));
+                joinedOf = new BallMesh[]{before, after};
+                joinedStep = step;
+            }
+            mesh = joined;
+        }
+        int air = step * 2 >= STEPS ? now.look.air() : was.look.air();
+        DeepScene.Ball at = ball(x, y, z, r);
+        if (air >= 0) scene.air(at, air, light, 1);
+        pen.ball(mesh, x, y, z, r);
+        if (air >= 0) scene.haze(at, air, light);
+    }
+
+    /** How many places the edge of a change stops at on its way round. */
+    public static final int STEPS = 40;
+    private BallMesh joined;
+    private BallMesh[] joinedOf = new BallMesh[2];
+    private int joinedStep;
+
     /** The moons and the ring of a planet, as they go round it. */
     public void round(PlanetCharacter.Sky sky, double x, double y, double z, double r, double[] light, int sun, long seed) {
         scene.around(ball(x, y, z, r), sky, DeepScene.unit(light[0], light[1], light[2]), sun, seed);

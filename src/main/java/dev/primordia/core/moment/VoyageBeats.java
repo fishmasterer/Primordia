@@ -20,7 +20,11 @@ public final class VoyageBeats {
         /** An empire gives up a star or more of its own accord: only a card. */
         CEDED(5, 5, 0, -1, 0),
         /** An empire that has only heard of a town meets it ({@link GreetBeats}): it plays over play and has no card. */
-        GREET(11, 11, 0, -1, 0);
+        GREET(11, 11, 0, -1, 0),
+        /** A town lights the Kiln ({@link KilnBeats}): the hearth, the fires and the column, then the galaxy from above. */
+        KILN(14, 6, 12, KilnBeats.LEANS, 48),
+        /** The Kindling wakes one of the Gloam's worlds ({@link WakeBeats}). The whole of it is for the last of the five; its light runs round the planet, seen from above. */
+        WOKEN(10, 3, 7, -1, 0);
 
         /** Seconds of the whole and of the short one, and in the whole one when its card comes and its ring sets out; -1 for none. */
         public final double length, brief, card, turns;
