@@ -5,7 +5,6 @@ import dev.primordia.core.skill.Growth;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillParts;
 import dev.primordia.core.stage.Stage;
-import dev.primordia.core.stage.StageFlow;
 import dev.primordia.core.voyage.Philosophy;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.form.Forms;
@@ -32,7 +31,7 @@ public final class Past {
         Growth was = Skills.of(p.server, p.getUUID()).growth();
         if (was.gifts().containsAll(Philosophy.STAGES)) return;
         Set<String> done = Stages.progress(p).completed();
-        int now = Stage.order(StageFlow.furthest(Stages.current(p), done));
+        int now = Stage.order(Stages.furthest(p));
         List<String> due = Philosophy.STAGES.stream().filter(s -> !was.gifts().contains(s) && (done.contains(s) || Stage.order(s) < now)).toList();
         if (due.isEmpty()) return;
         List<Path> paths = Deeds.paths(p);

@@ -376,6 +376,9 @@ public final class PlanetPeopleGameTests {
             land.remove(free.address());
             PeopleStars.dawn(server);
             helper.assertTrue(ours.equals(land.get(free.address())) && PeopleStars.bar(server, planet, team).orElse(-1) == 100, "Friends bring their star");
+            helper.assertTrue(dev.primordia.neoforge.voyage.VoyageMoments.forTestsSent(p).stream().filter(m -> m.what() == dev.primordia.core.moment.VoyageBeats.Kind.STAR).count() == 1, "And its scene, once");
+            PeopleStars.dawn(server);
+            helper.assertTrue(dev.primordia.neoforge.voyage.VoyageMoments.forTestsSent(p).stream().filter(m -> m.what() == dev.primordia.core.moment.VoyageBeats.Kind.STAR).count() == 1, "Not at every dawn");
             PlanetPeoples.forTestsForget(server, planet);
             PeopleStars.dawn(server);
             helper.assertTrue(!land.containsKey(free.address()), "Which is nobody's once they are gone");

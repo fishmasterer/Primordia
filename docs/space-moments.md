@@ -14,6 +14,24 @@ with no scene yet, or a player with staged moments off, gets its ring, its card 
 | `LANDING` | `Jumps.firstLanding` | Each player aboard who never landed on a planet | Always |
 | `COLONY` | `Outposts.found` | Its founder, and members within 96 blocks | The founder, for the town's first |
 | `LIFE` | `Climates.settle`, when the level rises | Members of each town with a colony there who are on the planet | The town's first Living planet. Below Living the view is left alone |
+| `STAR` | `EmpireHails.gain`, `StarWars.peopleJoin` | Every member who is on. It takes the view only of who is in space, or where it was decided: on a world of that star, or of a star of whoever sold it. Others get the card | Where it was decided, on level ground, the first time for each way |
+| `CEDED` | `EmpireHails.cede`, `StarWars.won` | Every member who is on. Only a card, one for all the stars given up at once | Never |
+| `GREET` | `EmpireHails.meet`, at a town's first contact with an empire | Whoever spoke to it, and members near them. Over play, with no card | Never |
+
+## A star is won
+
+`core/moment/StarBeats` has where everything is, for each way. For four seconds it shows where it was decided: a table, a banner on a square or
+a circle round a fire (`StarFx`). Then `client/StarWonView` draws the star from above with the galaxy map's tools, over the whole screen: the ring
+crosses it, each world it goes over raises a light in the town's colour, and ships come in the way that won it. In space, or after the first time,
+only the last three seconds play. The payload's `extra` has the star's system, one ship of each side and the bodies; worlds the player's team hasn't
+charted are sent without what they look like. Pictures: `-Pshots=star` from above, and with the city's own set where it was decided.
+
+## An empire meets you, and has heard
+
+What the first memory is worth (`StarMemory.firstMeeting`) says how its ships stand (`core/moment/GreetBeats`): at 12 or more they greet in the way the
+town won, with crossed beams, ribbons of its own anthem or a lane of lamps. At 3 one comes forward and dips its nose, at 0 they wait, and from -3
+their shields are up. `client/moment/Greeting` only draws them, so they take no part in a fight. It waits up to 90 seconds for the hail to end. Over a
+planet one ship crosses the sky. A town that won no way, or had met the empire before, gets none.
 
 ## The shared frame
 

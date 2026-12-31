@@ -221,6 +221,24 @@ empire's first line names how the town won Civilization (`first_won_*` in `empir
 | Demand | neutral, once in 7 days | two lots of spice if your stars, allies and wins outweigh theirs (-15), else -10 |
 | War, peace | war as at a Trade Post; peace for one of five offers (below) | war ends the pact and embassy; from three war parties beaten they may sue for peace on a call, with a sum, and cede the star or their nearest to it |
 
+### The card for a star
+
+A charted star of an empire you have met, and one only its own people live at, has a card over the galaxy map (`client/StarCard`): press
+**Win this star** beside it, or double-click the star from further out. The map goes on drawing the star; the view goes to its largest
+world. Trade hangs on their trading ship, Influence on their world and Force on their warships, each saying open, half open or shut and
+why. The three bars are along the bottom, and it opens on the one furthest along (`StarBars.leading`). A click picks a way, and a second
+one does what the gold button does: fly there, sell, make an offer, talk, or on to the worlds. A people's star has one bar. An empire's
+home star says that only Force wins it. What it says comes from `StarCards` in `Empires.chart`: also `TradeDay` and `InfluenceDay`, what the
+next dawn adds, `Route`, `Craves`, two ships of their yard (`Fleet`) and how many stars your town holds (`Stars`).
+
+**How it is introduced.** While a town holds fewer than 4 stars and has not set out to win one, the map has a gold light and "you could
+win this star" on the nearest charted one that Trade or Influence is at least half open to, or whose people are partly won
+(`StarFollow.chart`). Picking a way on a card sets the town's one goal of this kind (`StarFollow`, a mark in `EmpireRealms.Data`), and
+the light goes out. The first lot sold by hand under a pact says what it added.
+
+`core/voyage/StarCardPlan` places all its words, so `./gradlew starCardTests` can lay it out with the longest names at six sizes of window and
+fail if any leave their room or cross. `-Pshots=star` takes its pictures from the title screen, and the galaxy map's set has them too.
+
 ### Deals and demands (brief H)
 
 The numbers that are Spore's own are in `data/primordia/space_tuning.json`, read by `core/voyage/SpaceTuning`, at Spore's
@@ -408,6 +426,7 @@ for it ahead of a chain's step. A gold edge on the card, and a line on hover, sa
 | A friend and a Settled world | without a friend, an empire's jobs worth 6 standing or more, and your town's jobs to meet someone; without a Settled world, raising your own |
 | Four stars | Chart, your town's jobs to meet someone, raising your own world to Sheltered, and jobs worth 6 or more from an empire that is no ally |
 | The Kiln | Chart, your town's jobs to meet someone, jobs worth 6 or more from an empire that is no ally, and any Defend or Strike against the Gloam |
+| Five of the Gloam's worlds | Jobs worth 6 or more from an empire that is no ally, and any Defend or Strike against the Gloam |
 
 **Jobs from what is happening** (`Jobs.source`, `Jobs.offer`, `Jobs.over`). There is one list of jobs. A system whose events make work registers a
 `Source`: whenever an empire has a free place for a town, sources are asked before any job is drawn. `offer` puts one there at once, for a ship that is
@@ -742,6 +761,13 @@ Kiln is given the Rift drive's licence at login (`Deeds.oldMarks`).
   later lights it for itself.
 - Someone who lit it once and is in another town now uses the hearth again, past the cordon, to light it for that town.
   The Starseed, the Kiln Fire and the Kindling's 42 charges are not given twice.
+- **The last goal** ends the stage: five different planets of stars in the Gloam's space woken with the Kindling by one town (`Kiln.woke`,
+  saved from v16 as `Woken`, by town, or by player for one with none). A world that slips afterwards still counts, and one two towns
+  both woke counts for each. When the charges a town's members who are online can draw on are fewer than the worlds left, every Living world there
+  counts, however it was raised (`Kindling.livingCount`), so a town that lit the Kiln can always finish. Every member who has come to
+  Voyage finishes the stage, at once or when they next log in (`Kiln.finish`). Lighting the Kiln used to end it: whoever had finished by then
+  has still. The Starseed, Kiln Fire, Kindler mark, Kindling and free passage come with the lighting. A town with free passage only from an
+  older world has not lit the hearth and holds no Kindling (`Kiln.kindled`): the Kiln is still its goal.
 
 - Play goes on afterwards: the tracker turns to worlds to wake, the Heart drive and the next pilot rank (`VoyageGuide.after`).
 

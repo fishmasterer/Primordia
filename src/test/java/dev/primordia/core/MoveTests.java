@@ -6,6 +6,9 @@ import dev.primordia.core.anim.RigAnimator;
 import dev.primordia.core.companion.JumpGrace;
 import dev.primordia.core.companion.JumpGrace.Does;
 import dev.primordia.core.companion.Momentum;
+import dev.primordia.core.companion.MoveTuning;
+import dev.primordia.core.companion.Pounce;
+import dev.primordia.core.companion.Scramble;
 
 /** How a body carries itself on its feet, on a ladder and at the water's surface, and which jumps are forgiven. */
 public final class MoveTests {
@@ -91,6 +94,8 @@ public final class MoveTests {
         for (int who : new int[]{0, 5, 7, 11, 21, 31, 41, 51, 61, 77, 93}) runs(who);
         grace();
         momentum();
+        ledges();
+        pounces();
         if (failures > 0) throw new AssertionError(failures + " failed");
         System.out.println("All movement tests passed");
     }
@@ -211,7 +216,7 @@ public final class MoveTests {
         var four = new Momentum.Body(0.7, true);
         var plain = new Runner(Momentum.Body.PLAYER);
         check("a light body moves just as Minecraft's player", plain.starts(walk) == 4 && Math.abs(plain.stops() - walk * 1.2) < 0.05);
-        var giant = new Runner(new Momentum.Body(Momentum.HEAVIEST, false));
+        var giant = new Runner(new Momentum.Body(MoveTuning.USUAL.heaviest(), false));
         int slow = giant.starts(walk);
         double on = giant.stops();
         check("a giant takes half a second to its speed (" + slow + " ticks) and a stride or two to stop (" + on + " blocks)", slow >= 9 && slow <= 14 && on > 0.7 && on < 1.4);
@@ -246,7 +251,119 @@ public final class MoveTests {
             low = Math.min(low, keep);
             high = Math.max(high, keep);
         }
-        check("bodies differ (" + low + " to " + high + ")", low < 0.6 && high > 0.7 && high <= Momentum.HEAVIEST);
+        check("bodies differ (" + low + " to " + high + ")", low < 0.6 && high > 0.7 && high <= MoveTuning.USUAL.heaviest());
+    }
+
+    private static void ledges() {
+        check("a body of a player's height gets over two blocks, a small one over less, and nothing over three",
+                Scramble.reach(1.8, true) == 2 && Scramble.reach(0.6, true) < 1.3 && Scramble.reach(0.6, true) > 1 && Scramble.reach(4, true) == 2);
+        check("from the top of a jump too", 1.25 + Scramble.reach(1.8, false) >= 2);
+        for (int who : new int[]{5, 41, 61, 51}) {
+            var plan = new CreatureRig(RealParts.species(who, who / 10 % 10, 0), RealParts.PARTS).plan();
+            var s = new Scramble();
+            s.takes(2, 0.28, 0.6, 0.8, Scramble.climbs(plan, 1.8), 0);
+            double y = 0, jump = 0;
+            int t = 0;
+            double[] v = null;
+            while (s.on() && t++ < 40) {
+                double from = y;
+                v = s.tick(y, true);
+                if (v != null) y += v[1];
+                jump = Math.max(jump, y - from);
+            }
+            check(who + " (" + plan.gait() + "): over two blocks in half a second (" + t + " ticks), and on as fast as it came",
+                    t <= 11 && y > 2 && y < 2.1 && jump < 0.4 && Math.abs(Math.hypot(v[0], v[2]) - 0.28) < 1e-9 && v[2] > v[0]);
+        }
+        var s = new Scramble();
+        s.takes(2, 0.28, 0, 1, 0.28, 0);
+        s.tick(0, true);
+        check("it lets go when told to, and doesn't take hold again at once", s.tick(0.3, false) == null && !s.on() && !s.ready());
+        s = new Scramble();
+        s.takes(2, 0.28, 0, 1, 0.28, 0);
+        for (int i = 0; i < 40; i++) s.tick(0.5, true);
+        check("under something it can't pass it gives up", !s.on());
+        double off = Scramble.before(1.8, 0.28), z = 0, y = 0;
+        s = new Scramble();
+        s.takes(2, 0.28, 0, 1, 0.28, off);
+        while (y < 1.9) {
+            double[] v = s.tick(y, true);
+            z += v[2];
+            y += v[1];
+            check("it never goes as fast as a jump, by which others know a climb", v[2] <= Scramble.AHEAD);
+        }
+        check("a sprinting body begins a head's length off the wall (" + off + ") and is at it as it gets to the top (" + z + ")", off > 0.9 && z > 0.8 * off && z < off + 0.2);
+    }
+
+    private static Pounce.Tick keys(boolean ground, boolean sneak, boolean jump, double speed, double look, boolean builds) {
+        return new Pounce.Tick(true, ground, sneak, jump, true, speed > 0.25, speed, 0, look, 0, builds);
+    }
+
+    private static void pounces() {
+        var legs = new Pounce.Body(MoveTuning.USUAL.slideKeep(), 1);
+        double[] far = new double[2];
+        for (int k = 0; k < 2; k++) {
+            var body = new Pounce.Body(k == 0 ? MoveTuning.USUAL.slideKeep() : MoveTuning.USUAL.slideBelly(), 1);
+            var p = new Pounce();
+            double v = 0.28;
+            p.tick(body, keys(true, false, false, v, 0, false));
+            for (int t = 0; t < 80; t++) {
+                var d = p.tick(body, keys(true, true, false, v, 0, false));
+                if (d == null) break;
+                v = Math.hypot(d.x(), d.z());
+                far[k] += v;
+            }
+            check("a slide comes to an end", !p.slides());
+        }
+        check("it slides a few blocks (" + far[0] + "), and without legs much further (" + far[1] + ")", far[0] > 2.5 && far[0] < 5 && far[1] > 1.5 * far[0]);
+
+        var p = new Pounce();
+        check("sneaking at a walk is only sneaking", p.tick(legs, keys(true, true, false, 0.2, 0, false)) == null);
+        p = new Pounce();
+        p.tick(legs, keys(true, false, false, 0.28, 0, false));
+        var d = p.tick(legs, keys(true, true, false, 0.28, 0, false));
+        for (int t = 0; t < 4; t++) d = p.tick(legs, keys(true, true, false, 0.28, Math.PI / 2, false));
+        double way = Math.toDegrees(Math.atan2(d.x(), d.z()));
+        check("it steers a little (" + way + ")", way > 10 && way < 25);
+        double v = Math.hypot(d.x(), d.z());
+        d = p.tick(legs, keys(true, true, true, v, Math.PI / 2, false));
+        double leap = Math.hypot(d.x(), d.z());
+        check("Jump out of a slide pounces with its speed and more (" + v + " to " + leap + ")", d.leaps() && leap > v + 0.2 && leap <= MoveTuning.USUAL.pounceMost() && !p.slides());
+        d = p.tick(legs, keys(false, false, true, leap, 0, false));
+        check("and the ground doesn't eat it", d != null && !d.leaps() && Math.abs(Math.hypot(d.x(), d.z()) - leap * 0.91) < 1e-9);
+        check("then it flies as any jump does", p.tick(legs, keys(false, false, true, leap, 0, false)) == null);
+        d = p.tick(legs, keys(true, true, false, 0.1, 0, false));
+        for (int t = 0; t < 8; t++) p.tick(legs, keys(true, true, false, 0, 0, false));
+        check("it can't pounce again at once", p.tick(legs, keys(true, true, true, 0, 0, false)) == null);
+        for (int t = 0; t < 20; t++) p.tick(legs, keys(true, true, false, 0, 0, false));
+        check("with a block in hand a crouch and a jump are what they were", p.tick(legs, keys(true, true, true, 0, 0, true)) == null);
+        p.tick(legs, keys(true, true, false, 0, 0, false));
+        d = p.tick(legs, keys(true, true, true, 0, 0, false));
+        check("out of a crouch it pounces", d != null && d.leaps() && d.z() > 0.5);
+        for (int who : new int[]{5, 11, 41, 61, 51}) {
+            var genome = RealParts.species(who, who / 10 % 10, 0);
+            var rig = new CreatureRig(genome, RealParts.PARTS);
+            var a = new RigAnimator();
+            for (int t = 0; t < 30; t++) a.tick(rig.plan(), genome.spineLength(), new RigAnimator.Move(0, 0.28, 0, true, 0, 1, false, false, false, 0.28, false));
+            double stood = rig.pose(a.motion(1), CreatureRig.FLAT).bodyHeight();
+            a.slides(true);
+            for (int t = 0; t < 8; t++) a.tick(rig.plan(), genome.spineLength(), new RigAnimator.Move(0, 0.3, 0, true, 0, 1, false, true, false, 0.3, false));
+            var pose = rig.pose(a.motion(1), CreatureRig.FLAT);
+            check(who + ": a slide is low (" + stood + " to " + pose.bodyHeight() + "), and nothing of its back is in the ground", pose.bodyHeight() < 0.85 * stood && pose.spine().stream().allMatch(s -> s.y() > 0));
+            a.slides(false);
+            for (int t = 0; t < 4; t++) a.tick(rig.plan(), genome.spineLength(), new RigAnimator.Move(0, 0.6 - 0.05 * t, 0.35 - 0.08 * t, false, 0, 1, false, false, false, 0.6, false));
+            check(who + ": a pounce stretches it out", a.motion(1).flow().pounce() > 0.7);
+        }
+        var problems = new java.util.ArrayList<String>();
+        var read = MoveTuning.read(java.util.Map.of("pounce", 0.6, "heaviest", 7.0, "nonsense", 1.0), problems);
+        check("the tuning file is read by name, within bounds", read.pounce() == 0.6 && read.heaviest() == 0.9 && read.gallop() == MoveTuning.USUAL.gallop() && problems.size() == 1);
+        try (var in = MoveTests.class.getResourceAsStream("/data/primordia/movement_tuning.json")) {
+            var numbers = new java.util.HashMap<String, Double>();
+            com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject().entrySet().forEach(e -> numbers.put(e.getKey(), e.getValue().getAsDouble()));
+            problems.clear();
+            check("and ours has every number as it is", MoveTuning.read(numbers, problems).equals(MoveTuning.USUAL) && problems.isEmpty() && numbers.size() == MoveTuning.class.getRecordComponents().length);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     private static void grace() {

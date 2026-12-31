@@ -369,6 +369,8 @@ public final class EmpireTests {
         check("a friend alone isn't enough", Beats.reached(now(true, true, Stage.SHELTERED, 1), Beats.Beat.COLONY) == Beats.Beat.NEIGHBOURS);
         check("a friend and a Settled world", Beats.reached(now(true, true, Stage.SETTLED, 1), Beats.Beat.COLONY) == Beats.Beat.EMPIRE);
         check("four stars, whatever came before", Beats.reached(now(false, false, Stage.BARREN, 4), Beats.Beat.COLONY) == Beats.Beat.CROSSING);
+        var lit = new Beats.Now(false, false, 0, Stage.BARREN, 0, java.util.Set.of(), "", "", true, 2, false);
+        check("the Kiln lit: the last, whatever came before", Beats.reached(lit, Beats.Beat.COLONY) == Beats.Beat.WAKING && Beats.goal(Beats.Beat.WAKING, lit).have() == 2);
         for (Beats.Beat b : Beats.Beat.values()) {
             check("never back from " + b, Beats.reached(none, b) == b);
             check("its id is kept", Beats.Beat.byId(b.id).orElseThrow() == b);
@@ -386,7 +388,7 @@ public final class EmpireTests {
         EmpireJob settle = new EmpireJob(EmpireJob.Kind.TERRAFORM, "x", 2, 1_500, 6).withBase(Stage.SETTLED.ordinal()), theirs = new EmpireJob(EmpireJob.Kind.TERRAFORM, "x", 2, 2_000, 8).withBase(3);
         EmpireJob chart = new EmpireJob(EmpireJob.Kind.CHART, "5", 1, 800, 5), defend = new EmpireJob(EmpireJob.Kind.DEFEND, "p|gloam", 1, 900, 7);
         check("a world of the town's own is told from theirs", settle.raisesOwn() && !theirs.raisesOwn());
-        var grows = new Beats.Now(false, false, 0, Stage.BARREN, 0, java.util.Set.of("emberpepper"), "", "");
+        var grows = new Beats.Now(false, false, 0, Stage.BARREN, 0, java.util.Set.of("emberpepper"), "", "", false, 0, false);
         check("first goal: a spice the colony has", Beats.helps(Beats.Beat.COLONY, none, stranger, salt, "gloam") && !Beats.helps(Beats.Beat.COLONY, grows, stranger, salt, "gloam")
                 && !Beats.helps(Beats.Beat.COLONY, none, stranger, cure, "gloam"));
         var friend = now(true, true, Stage.SHELTERED, 1);
@@ -396,10 +398,12 @@ public final class EmpireTests {
         check("third: stars to settle, and allies to make", Beats.helps(Beats.Beat.EMPIRE, friend, home, chart, "gloam") && Beats.helps(Beats.Beat.EMPIRE, friend, stranger, cure, "gloam")
                 && !Beats.helps(Beats.Beat.EMPIRE, friend, ally, cure, "gloam"));
         check("fourth: the Gloam beaten, even for an ally", Beats.helps(Beats.Beat.CROSSING, friend, ally, defend, "gloam") && !Beats.helps(Beats.Beat.CROSSING, friend, ally, defend, "other"));
+        check("last: the Gloam beaten and friends made, and no more stars to chart", Beats.helps(Beats.Beat.WAKING, friend, ally, defend, "gloam") && Beats.helps(Beats.Beat.WAKING, friend, stranger, cure, "gloam")
+                && !Beats.helps(Beats.Beat.WAKING, friend, home, chart, "gloam"));
     }
 
     private static Beats.Now now(boolean sold, boolean friend, Stage best, int stars) {
-        return new Beats.Now(sold, friend, 0, best, stars, java.util.Set.of(), "", "");
+        return new Beats.Now(sold, friend, 0, best, stars, java.util.Set.of(), "", "", false, 0, false);
     }
 
     static void jobs() {

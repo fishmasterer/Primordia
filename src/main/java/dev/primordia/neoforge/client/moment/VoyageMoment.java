@@ -10,6 +10,7 @@ import dev.primordia.core.moment.VoyageBeats;
 import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.AnthemPlayer;
+import dev.primordia.neoforge.client.HailScreen;
 import dev.primordia.neoforge.client.Touch;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.AnthemPayloads;
@@ -59,6 +60,8 @@ public final class VoyageMoment implements Moment {
     /** Each kind's scene. A new one is put in here. */
     private static final Map<VoyageBeats.Kind, Maker> SCENES = new EnumMap<>(VoyageBeats.Kind.class);
 
+    static { SCENES.put(VoyageBeats.Kind.STAR, StarScene::make); }
+
     private static VoyageMoment now;
     private static VoyageMomentPayload waiting;
     private static int waited, lastHurt = -CALM;
@@ -98,6 +101,10 @@ public final class VoyageMoment implements Moment {
     public static void told(VoyageMomentPayload m) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
+        if (m.what() == VoyageBeats.Kind.GREET) {
+            Greeting.told(m);
+            return;
+        }
         if (!m.takesView() || !SCENES.containsKey(m.what())) {
             plain(mc, m);
             return;
@@ -120,6 +127,21 @@ public final class VoyageMoment implements Moment {
                 kick = I18n.get(k + (m.first() ? "colony.first" : "colony"));
                 line = I18n.get(k + (m.fact() ? "colony.vent" : "colony.no_vent"));
             }
+            case STAR -> {
+                String way = switch (StarScene.way(m)) {
+                    case TRADE -> "trade";
+                    case FORCE -> "force";
+                    default -> "influence";
+                };
+                kick = I18n.get(k + "star." + way);
+                line = I18n.get(k + "star." + way + ".line", m.planet());
+                return new MomentCard(kick, m.planet(), line, StarScene.way(m).mid);
+            }
+            case CEDED -> {
+                int stars = m.extra().getInt("Stars");
+                String of = m.extra().getString("Of");
+                return new MomentCard(I18n.get(k + "star.force"), stars > 1 ? of : m.planet(), stars > 1 ? I18n.get(k + "ceded.all") : I18n.get(k + "ceded", of), LightRing.Light.FORCE.mid);
+            }
             default -> {
                 TerraRules.Stage s = TerraRules.Stage.of(m.level());
                 boolean living = s == TerraRules.Stage.LIVING;
@@ -141,6 +163,7 @@ public final class VoyageMoment implements Moment {
             sound(PrimordiaSounds.VOYAGE_RING_GOLD.get(), 0.9f);
             anthem(m);
         }
+        if (kind == VoyageBeats.Kind.STAR) sound(StarScene.sound(StarScene.way(m)), 0.8f);
         MomentCard.show(card(m));
     }
 
@@ -154,7 +177,8 @@ public final class VoyageMoment implements Moment {
         VoyageMomentPayload m = waiting;
         waiting = null;
         MomentPlayer.stop();
-        VoyageMoment v = new VoyageMoment(mc.level, m, m.first() && MomentPlayer.length() == Opening.Length.FULL);
+        if (mc.screen instanceof HailScreen) mc.setScreen(null);
+        VoyageMoment v = new VoyageMoment(mc.level, m, m.first() && MomentPlayer.length() == Opening.Length.FULL && (m.what() != VoyageBeats.Kind.STAR || wholeStar(mc, m)));
         now = v;
         v.scene = SCENES.get(v.kind).make(v);
         if (v.scene == null || !MomentPlayer.play(v, v.from)) {
@@ -165,12 +189,18 @@ public final class VoyageMoment implements Moment {
         PacketDistributor.sendToServer(new CityMomentPayload.Watch(true));
     }
 
+    /** A star's whole scene needs level ground, and comes once for each way to win one. */
+    private static boolean wholeStar(Minecraft mc, VoyageMomentPayload m) { return StarScene.place(mc.level, m).isPresent() && (forShotsWhole | StagedMoments.first("star." + m.level())); }
+
+    /** Development only: every star's scene as the first of its kind. */
+    public static boolean forShotsWhole;
+
     /** Whether nothing else has this player's eyes: a ship that flies isn't at rest. */
     private static boolean free(Minecraft mc) {
         LocalPlayer me = mc.player;
         Entity in = me.getRootVehicle();
         return me.isAlive() && !me.isSpectator() && me.tickCount - lastHurt >= CALM && (me.onGround() || me.isInWater() || in != me && in.getDeltaMovement().lengthSqr() < 0.0025)
-                && !MomentPlayer.holding() && mc.screen == null;
+                && !MomentPlayer.holding() && (mc.screen == null || waiting.what() == VoyageBeats.Kind.STAR && mc.screen instanceof HailScreen && waited >= 50); // long enough to read what they said
     }
 
     @SubscribeEvent
@@ -254,10 +284,14 @@ public final class VoyageMoment implements Moment {
     public boolean hintAtOnce() { return true; }
 
     @Override
-    public void overlay(GuiGraphics g, double t) { card.draw(g, kind.cardAt(whole), kind.length, t); }
+    public void overlay(GuiGraphics g, double t) {
+        if (scene != null) scene.overlay(g, t);
+        card.draw(g, kind.cardAt(whole), kind.length, t);
+    }
 
     @Override
     public void ended() {
+        if (scene != null) scene.ended();
         if (now == this) now = null;
         for (Entity e : bodies) level.removeEntity(e.getId(), Entity.RemovalReason.DISCARDED);
         if (Minecraft.getInstance().getConnection() != null) PacketDistributor.sendToServer(new CityMomentPayload.Watch(false));
@@ -266,6 +300,9 @@ public final class VoyageMoment implements Moment {
     // ---- who is in the picture ------------------------------------------------------------------------------------
 
     public static boolean on() { return now != null; }
+
+    /** Which second of one plays, or -1. For pictures of it. */
+    public static double playing() { return now == null ? -1 : now.seconds; }
 
     /** Whether this body is only of a scene, with no name over it. */
     public static boolean actor(Entity e) { return now != null && e.getId() <= FIRST_ID && e.getId() > FIRST_ID - MOST_BODIES && now.bodies.contains(e); }
@@ -292,9 +329,12 @@ public final class VoyageMoment implements Moment {
         if (now == null || now.scene == null || now.level != Minecraft.getInstance().level || e.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
         double t = now.seconds + e.getPartialTick().getGameTimeDeltaPartialTick(false) / 20;
         Vec3 cam = e.getCamera().getPosition();
+        now.scene.night();
         GrantLight.begin(Minecraft.getInstance().renderBuffers().bufferSource(), e.getCamera());
         if (now.ring != null) RingLight.draw(now.level, now.ring, light(now.kind), -1, t, cam);
-        now.scene.lights(new Vec3(now.at[0] - cam.x, now.at[1] - cam.y, now.at[2] - cam.z), cam, t);
+        Vec3 o = new Vec3(now.at[0] - cam.x, now.at[1] - cam.y, now.at[2] - cam.z);
+        now.scene.lights(o, cam, t);
         GrantLight.end();
+        now.scene.solids(o, t);
     }
 }

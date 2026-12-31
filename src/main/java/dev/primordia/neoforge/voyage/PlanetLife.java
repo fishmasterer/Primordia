@@ -646,8 +646,9 @@ public final class PlanetLife {
             Notify.event(p, "voyage", "voyage.life.living", planet.name());
         var refusal = SurveyRules.waymarkRefusal(tools(p), d.firsts(p.getUUID(), id), planet.life().hasApex());
         if (refusal.isPresent() && refusal.get() == SurveyRules.WaymarkRefusal.TAKEN && planet.ring() == 0) {
-            // Lit once before, and in another town since: the hearth is lit for this one too, past the same guard. The rewards are paid once.
-            if (Voyage.town(p).isPresent() && !kilnLit(p)) {
+            // Lit once before, and in another town since, or before the Kiln gave anyone the Kindling: the hearth is lit for
+            // this team too, past the same guard. The rewards are paid once.
+            if (!kilnLit(p) || !Kiln.kindled(p)) {
                 if (barred(p, id)) return;
                 Kiln.relit(p);
                 tellLit(p, false);
@@ -728,11 +729,11 @@ public final class PlanetLife {
 
     /**
      * Rekindling: the Keeper dealt with, a player lays a hand on the hearth. The forge's eight fires light and stay
-     * lit, the town is let past the Gloam from then on (everyone is told of the first lighting), and the player gets Voyage's rewards once: the Starseed, a Kiln Fire to
-     * carry home, and the Kindler mark on their Lineage.
+     * lit, the town is let past the Gloam from then on (everyone is told of the first lighting), and the player gets the Kiln's rewards once: the Starseed, a Kiln Fire to
+     * carry home, and the Kindler mark on their Lineage. The stage is finished later, with what the Kiln gives ({@link Kiln#finish}).
      */
     static void rekindle(ServerPlayer p, ServerLevel level, BlockPos pos, String id, Planet planet) {
-        boolean firstEver = !kilnBurns(p.server), forTown = !kilnLit(p);
+        boolean firstEver = !kilnBurns(p.server), forTown = !kilnLit(p) || !Kiln.kindled(p);
         Voyage.Data d = Voyage.Data.get(p.server);
         boolean calmed = d.firsts(p.getUUID(), id).contains(SurveyRules.APEX_CALMED);
         first(p, id, planet, SurveyRules.WAYMARK);
@@ -746,7 +747,6 @@ public final class PlanetLife {
         for (ItemStack reward : List.of(new ItemStack(Voyage.STARSEED.get()), new ItemStack(Voyage.KILN_FIRE_ITEM.get())))
             if (!p.getInventory().add(reward)) p.drop(reward, false);
         dev.primordia.neoforge.stage.Lineage.voyageDone(p, calmed);
-        dev.primordia.neoforge.stage.Stages.markCompleted(p, dev.primordia.core.stage.Stage.VOYAGE);
         Notify.title(p, Notify.text("voyage.kiln.rekindled_title"), Notify.text("voyage.kiln.rekindled_sub"));
         Notify.event(p, "voyage", "voyage.kiln.rekindled");
         if (forTown) tellLit(p, firstEver);

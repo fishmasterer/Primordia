@@ -18,6 +18,7 @@ import dev.primordia.neoforge.civ.act.GrandActs;
 import dev.primordia.neoforge.civ.TownLooks;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.influence.Influence;
+import dev.primordia.neoforge.civ.rival.Races;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
@@ -240,7 +241,7 @@ public final class Preaching {
                 if (c == null) continue;
                 Sermon s = sermons.get().get(key(t.id(), c.id()));
                 CityStanding at = data.existing(c.id(), t.id()).orElse(null);
-                if (s == null && (at == null || at.holds() || at.progress(PreachRules.ROUTE, PreachRules.SWAYED) == 0)) continue;
+                if (s == null && (at == null || at.holds() || at.progress(PreachRules.ROUTE, PreachRules.SWAYED) == 0 || dev.primordia.neoforge.civ.hero.Heroes.performs(server, t.id(), id))) continue; // a day of a hero's has the drift in it
                 ServerLevel level = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
                         net.minecraft.resources.ResourceLocation.parse(c.dim())));
                 List<VehicleEntity> preachers = s == null || level == null || at != null && at.holds() ? List.of() : heard(level, s);
@@ -313,6 +314,42 @@ public final class Preaching {
         CityRace race = RivalCityData.get(server).race(c.id());
         int mine = race.at(Bar.SWAY, t.id()), rival = race.lead(Bar.SWAY).filter(l -> !l.who().equals(t.id())).map(CityRace.Lead::at).orElse(0);
         return PreachRules.room(mine, swayed(server, t.id(), c, s), RivalCities.influenceCap(server, c, t), c.citizens(), rival);
+    }
+
+    // ---- a hero who performs ({@link dev.primordia.neoforge.civ.hero.Envoys}) -------------------------------------------
+
+    /** Why a hero of a town's wouldn't be heard at a city now, as a message key; null if they would. */
+    @Nullable
+    public static String deaf(MinecraftServer server, RivalCity c, Town t) { return enabled() ? refusal(server, c, t) : "civ.preaching.off_atlas"; }
+
+    /**
+     * By how many hundredths of a point a day of a hero who does {@code share} of what somebody playing on a stage vehicle would moves a city's
+     * Influence bar, before what holds it back there.
+     */
+    public static int heroMoves(MinecraftServer server, RivalCity c, Town t, double share) {
+        int won = (int) Math.round(100 * heroCitizens(server, c, t, share));
+        return won < 0 ? -PreachRules.exact(-won, c.citizens()) : PreachRules.exact(won, c.citizens());
+    }
+
+    /** The same in citizens, less those who drift back in the day: below 0 where more do than one hero wins, so that nobody wins a content city from afar. */
+    private static double heroCitizens(MinecraftServer server, RivalCity c, Town t, double share) {
+        boolean raised = Vehicles.fleet(server, t.id()).purposes().contains(FrameStats.Purpose.MISSIONARY);
+        // At home its people come back to the town rather than away from it.
+        double back = RivalCityData.get(server).existing(c.id(), t.id()).filter(CityStanding::holds).isPresent() ? 0 : PreachRules.turnedBack(GrandActs.mood(server, c));
+        return (PreachRules.strength(List.of(1), raised) * ease(server, t, c) * share - back) * DAY_MINUTES;
+    }
+
+    /** A day of time played, which is what passes between a town's dawns. */
+    private static final int DAY_MINUTES = 20;
+
+    /** A day of a hero who performs: citizens won over, or won back at a city the town holds. Returns by how many hundredths of a point the bar moved. */
+    public static int hero(MinecraftServer server, RivalCity c, Town t, double share) {
+        RivalCityData data = RivalCityData.get(server);
+        int was = Races.stands(server, c.id(), t.id(), Bar.SWAY);
+        CityStanding s = data.standing(c.id(), t.id(), TownSavedData.get(server).onlineDays(t.id()));
+        if (s.holds()) Races.push(server, c.id(), Bar.SWAY, t.id(), heroMoves(server, c, t, share));
+        else RivalCities.preached(server, c.id(), t.id(), PreachRules.after(swayed(server, t.id(), c, s), heroCitizens(server, c, t, share), room(server, t, c, s)));
+        return Races.stands(server, c.id(), t.id(), Bar.SWAY) - was;
     }
 
     // ---- a set played for the crowd ({@link PreachSongs}) --------------------------------------------------------
