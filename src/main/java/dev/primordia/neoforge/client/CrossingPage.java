@@ -304,7 +304,14 @@ final class CrossingPage {
         if (!narrow()) f.say(Component.literal(tr("strong." + lines.stream().filter(Line::strong).count())), EDGE, 36, SOFT, 0);
         double r = w - EDGE;
         f.say(Component.literal(tr("level", map.drive())), r, 9, WHITE, 1);
-        if (fitted()) f.say(Component.literal(tr(narrow() ? "enough.short" : "enough")), r, 22, GOOD, 1);
+        String no = fitted() ? map.hopRefusal() : null;
+        if (no != null) { // the drive is right, and still it can't go: why "Set out now" is grey, said where it is seen
+            int y = 22;
+            for (String s : split(font, Tidepool.tr("voyage.chart.why_hop." + no), w * 0.42)) {
+                f.say(Component.literal(s), r, y, no.equals("already_there") ? SOFT : BAD, 1);
+                y += 11;
+            }
+        } else if (fitted()) f.say(Component.literal(tr(narrow() ? "enough.short" : "enough")), r, 22, GOOD, 1);
         else { // what the drive needs, where it would say that it is strong enough
             int y = 22;
             for (String s : split(font, tr(map.crossing.getString("Drive"), args(map.crossing.getList("DriveArgs", Tag.TAG_STRING))), w * 0.42)) {
