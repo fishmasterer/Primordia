@@ -1259,6 +1259,7 @@ public final class RoamGameTests {
         BlockPos here = helper.absolutePos(new BlockPos(2, 0, 2)).offset(16, 0, 0); // open ground beside the test's own box
         var rabbit = helper.spawn(net.minecraft.world.entity.EntityType.RABBIT, new BlockPos(21, 0, 2));
         rabbit.setNoAi(true);
+        for (BlockPos b : BlockPos.betweenClosed(here.offset(-2, 0, -2), here.offset(7, 3, 2))) level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2); // a neighbour's test may have left walls between them
         long was = level.getDayTime();
         level.setDayTime(Math.floorDiv(was, 24_000L) * 24_000L + 6_000); // whatever other tests left: a dark night, or an animal nearer than this one
         for (var other : level.getEntitiesOfClass(net.minecraft.world.entity.animal.Animal.class, new net.minecraft.world.phys.AABB(here).inflate(40), e -> e != rabbit)) other.discard();
@@ -1267,7 +1268,8 @@ public final class RoamGameTests {
             wild.setGenome(meat);
             Armies.set(level, wild, here.below());
             level.addFreshEntity(wild);
-            helper.assertTrue(goesFor(wild, rabbit), "A wild one of their kind hunts it");
+            helper.assertTrue(goesFor(wild, rabbit), "A wild one of their kind hunts it: " + wild.position() + " and " + rabbit.position() + ", in sight " + level.clip(new net.minecraft.world.level.ClipContext(wild.getEyePosition(), rabbit.getEyePosition(),
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, wild)).getType() + ", it can " + wild.canAttack(rabbit) + ", eats " + wild.diet() + ", light " + level.getMaxLocalRawBrightness(rabbit.blockPosition()));
             wild.discard();
             Squad troop = null;
             for (boolean robbers : new boolean[]{true, false}) { // the lord after them: together they would fight

@@ -41,20 +41,14 @@ Every apex teaches a move now: one if you befriend it, another if you defeat it.
 
 **Set it up:** You with a tribe and every helpful move, and seeds, saplings and bone meal.
 
-- [ ] Hold ` and pick Mow. Face some ripe crops and tap `.
-  - **Should happen:** One swing picks them all, and they are sown again.
-- [ ] Pick Fell, look at the trunk of a tree and tap `.
-  - **Should happen:** The whole tree comes down as logs and a sapling stands there.
-- [ ] Pick Pride Call near some animals, tap ` and walk.
-  - **Should happen:** They follow you for 45 seconds.
-- [ ] Pick Clamp, look at a chest with something in it and tap `. Walk, then tap ` again.
-  - **Should happen:** You carry it over your head, and it stands there with all that was in it.
-- [ ] Pick Snow Ramp and look at a ledge or over a gap. Then pick Vine and look up at a cliff.
-  - **Should happen:** You can walk up the snow and climb the vine. The snow is gone after a minute.
-- [ ] Go underground and use Click. Then stand under a cliff and use Bubble.
-  - **Should happen:** Ores and cave floors show through the rock, and you float up.
-- [ ] Pick Grasp and build something.
-  - **Should happen:** You reach blocks much further away for 30 seconds.
+- [ ] Hold ` and pick Mow. Face some ripe crops and tap `. Then pick Fell, look at the trunk of a tree and tap `.
+  - **Should happen:** The crops are picked and sown again. The whole tree comes down as logs, and a sapling stands there.
+- [ ] Use Pride Call near some animals and walk. Then use Clamp on a full chest, walk, and use it again.
+  - **Should happen:** The animals follow you. You carry the chest over your head, and it stands there with all that was in it.
+- [ ] Look at a ledge or over a gap and use Snow Ramp. Then stand under a cliff and use Vine, and after it Bubble.
+  - **Should happen:** You can walk up the snow and climb the vine, and the bubble floats you up. The snow is gone after a minute.
+- [ ] Go underground and use Click. Then pick Grasp and build something.
+  - **Should happen:** Ores and cave floors show through the rock. You reach blocks much further away for 30 seconds.
 - [ ] Press Fighting moves, then try each on monsters.
   - **Should happen:** Each does what the ring says of it, and none breaks a block.
 
