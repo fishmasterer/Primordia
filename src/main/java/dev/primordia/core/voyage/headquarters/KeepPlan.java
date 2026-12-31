@@ -30,7 +30,7 @@ public final class KeepPlan {
     static final int DECK = 18, ROCK = 14, WALL = 13;
     private static final int WAY = 5, FRONT = 80, BACK = 46;
 
-    private static final String STEEL = "iron_block", SLIT = "shroomlight", BULB = "waxed_copper_bulb[lit=true]", DARK = "waxed_copper_bulb[lit=false]";
+    private static final String STEEL = "iron_block", SLIT = "shroomlight", BULB = "waxed_copper_bulb[lit=true]", DARK = "waxed_copper_bulb[lit=false]", ALARM = "primordia:carnelite_lamp";
     private static final Mix BODY = (x, y, z) -> {
         if (Math.floorMod(y, 6) == 5) return "polished_deepslate";
         double r = Mason.chance(x, y, z, 3);
@@ -91,6 +91,7 @@ public final class KeepPlan {
         k.guns();
         k.mainWay();
         k.field();
+        k.alarm();
         return new HqPlan(HqKind.Form.CITY, k.m.p, k.spots, List.of(
                 new Room(HqPlace.DOCK, new Box(-HALF, 1, FRONT + 1, HALF, 40, FIELD)),
                 new Room(HqPlace.SEAT, new Box(-14, ROCK + 1, -74, 14, 46, -45)),
@@ -98,6 +99,30 @@ public final class KeepPlan {
                 new Room(HqPlace.YARD, new Box(19, 1, BACK + 5, 43, 12, FRONT)),
                 new Room(HqPlace.ROW, new Box(10, 1, 11, 73, 12, 42)),
                 new Room(HqPlace.OWN, new Box(-71, 1, -33, -17, 24, -6))), List.of());
+    }
+
+    /**
+     * The Seat by itself, on its rock with the stair before it, for a world where the old city stays and the whole Keep has no room.
+     * It is counted from the same middle as the city is, so its ground is {@link #SEAT_GROUND}.
+     */
+    public static CityBuilder.Plan seatAlone(HqModels.Dress dress, String other, State state) {
+        KeepPlan k = new KeepPlan(dress.colour(), other, state, Set.of(), (int) dress.seed());
+        k.rock();
+        k.seat();
+        return k.m.p;
+    }
+
+    /** What the Seat by itself takes up, blades and all; one walks up to it from the south. */
+    public static final Box SEAT_GROUND = new Box(-50, 0, -80, 50, 100, -22);
+
+    /** While it is attacked every light in it burns red: the light of the forges, the lamps, and whatever guns still stand. */
+    private void alarm() {
+        if (state != State.ATTACKED) return;
+        List<int[]> lit = new ArrayList<>();
+        m.p.forEach((x, y, z, b) -> {
+            if (b.endsWith(SLIT) || b.endsWith(BULB)) lit.add(new int[] {x, y, z});
+        });
+        for (int[] at : lit) m.set(at[0], at[1], at[2], ALARM);
     }
 
     private void spot(Use use, double x, int y, double z, int yaw) {
@@ -319,6 +344,12 @@ public final class KeepPlan {
             }
         int back = BACK + 4;
         for (int x = cx - 11; x <= cx + 11; x++) for (int y = 1; y < high; y++) if (Math.abs(x - cx) + Math.max(0, y - 9) < 12) m.set(x, y, back, Math.floorMod(x - cx, 6) == 0 ? RIB.at(x, y, back) : y == 7 ? SLIT : BODY.at(x, y, back));
+        // Its door comes down when the city is attacked.
+        if (state == State.ATTACKED) for (int x = cx - 11; x <= cx + 11; x++) for (int y = 1; y < high; y++) {
+            int dx = Math.abs(x - cx);
+            if (dx + Math.max(0, y - (high - 4)) >= 12) continue;
+            m.set(x, y, FRONT - 2, y == 1 ? Math.floorMod(x, 4) < 2 ? "yellow_concrete" : "black_concrete" : y % 4 == 0 || dx % 6 == 5 ? "polished_blackstone" : y % 4 == 2 ? "waxed_exposed_copper" : "waxed_exposed_cut_copper");
+        }
         if (n >= 0) {
             spot(Use.WAITING, cx, 1, 65, 0);
             // A gallery along its back wall, and what a crew leaves lying.
@@ -672,14 +703,14 @@ public final class KeepPlan {
         for (int x = x0 + 5; x <= x1 - 4; x++) {
             int r = Math.floorMod(x - x0 - 4, 9);
             if (r >= 3 && r <= 6) for (int y = 6; y <= 9; y++) for (int z : new int[] {z0 + 1, z1 - 1}) {
-                m.set(x, y, z, "orange_stained_glass");
+                m.set(x, y, z, dark ? "black_stained_glass" : "orange_stained_glass");
                 m.set(x, y, z == z0 + 1 ? z + 1 : z - 1, r == 3 || r == 6 ? RIB.at(x, y, z) : "air");
             }
         }
         // The door on the parade ground, between two blades, and the great cloth over it.
         for (int z = cz - 3; z <= cz + 4; z++) for (int y = 1; y <= 9; y++) {
             boolean frame = z == cz - 3 || z == cz + 4 || y == 9;
-            for (int x = x1 - 1; x <= x1; x++) m.set(x, y, z, frame ? STEEL : dark ? "waxed_exposed_cut_copper" : "air");
+            for (int x = x1 - 1; x <= x1; x++) m.set(x, y, z, frame ? STEEL : "air");
         }
         for (int side : new int[] {-1, 1})
             m.blade(false, x1 + 2, new double[] {cz + .5 + side * 7, 0}, new double[] {cz + .5 + side * 12, 11}, new double[] {cz + .5 + side * 9, 20}, new double[] {cz + .5 + side * 1.5, 24}, 4, 1, 3, BLADE, STEEL);
@@ -734,7 +765,7 @@ public final class KeepPlan {
                     m.box(x - 1, 1, z, x + 2, 1, z + in, "polished_blackstone");
                     m.set(x, 2, z, STEEL);
                     m.set(x, 3, z, "chiseled_polished_blackstone");
-                    m.set(x, 4, z, n % 4 == 0 ? "skeleton_skull" : "waxed_chiseled_copper");
+                    m.set(x, 4, z, "waxed_chiseled_copper");
                     m.set(x + 1, 2, z, GUESTS[(n + 3) % 8] + "_wool");
                     m.set(x + 1, 3, z, GUESTS[(n + 3) % 8] + "_wool");
                     m.set(x + 1, 4, z, GUESTS[(n + 3) % 8] + "_wool");
@@ -880,8 +911,9 @@ public final class KeepPlan {
                     if (y <= y0 + 9 && z < -48) continue;
                     if (y <= y0 + 9) m.set(x, y, z, frame ? RIB.at(x, y, z) : "air");
                     else if (y == y0 + 10) m.set(x, y, z, z < -48 ? "air" : RIB.at(x, y, z));
+                    else if (z == face - 2 && !frame && state == State.CONQUERED) m.set(x, y, z, "sea_lantern"); // white behind the winner's own colour
                     else if (z < face - 1) m.set(x, y, z, z == -51 && y <= 34 ? "air" : "polished_blackstone");
-                    else if (z == face - 1) m.set(x, y, z, frame ? RIB.at(x, y, z) : SLIT);
+                    else if (z == face - 1) m.set(x, y, z, frame ? RIB.at(x, y, z) : state == State.CONQUERED ? other + "_stained_glass" : SLIT);
                     else if (z >= face) m.set(x, y, z, frame && z == face + 1 ? STEEL : frame ? RIB.at(x, y, z) : "air");
                 }
         }
@@ -901,7 +933,16 @@ public final class KeepPlan {
             spot(Use.PERSON, side * 8, y0, -64, side < 0 ? 270 : 90);
         }
         seatInside(y0, top);
-        if (state == State.ATTACKED && guns.size() == 4) for (int y = 34; y <= 44; y++) for (int x = -5; x <= 5; x++) m.set(x, y, z1 + 1, "white_wool");
+        if (state == State.ATTACKED && guns.size() == 4) surrender(cz);
+    }
+
+    /** With the last gun gone, a white cloth hangs between the horns, from a chain that runs from one to the other. */
+    private void surrender(int z) {
+        for (int side : new int[] {-1, 1}) for (int x = 0; x <= 40 && m.empty(side * x, 80, z); x++) m.set(side * x, 80, z, "chain[axis=x]");
+        for (int x = -10; x <= 10; x++) for (int y = 58; y <= 79; y++) {
+            if (y < 62 && Math.abs(x) < 62 - y) continue; // two tails, as their own have
+            m.set(x, y, z + (int) Math.round(Math.sin(x * .45 + y * .2)), y == 79 ? STEEL : "white_wool");
+        }
     }
 
     private void seatInside(int y0, int top) {
@@ -975,6 +1016,11 @@ public final class KeepPlan {
                     boolean seam = Math.abs(dx) == 2 || h == 5;
                     m.set(x + dx, y + h, z + dir * dz, out ? Mason.chance(dx, h, dz, 13) < .4 ? "coal_block" : "cobbled_deepslate" : seam ? "polished_blackstone" : Math.abs(dx) <= 1 && h == 8 ? BULB : "waxed_exposed_cut_copper");
                 }
+        // One light on its back, by which the four can be counted at night.
+        if (!out) {
+            m.box(x - 1, y + 9, z - dir * 2, x + 1, y + 10, z - dir, SLIT);
+            m.box(x - 1, y + 11, z - dir * 2, x + 1, y + 11, z - dir, "polished_blackstone");
+        }
         int long_ = out ? 8 : 20;
         for (int bx : new int[] {-3, 3})
             for (int d = 3; d <= long_; d++) {
@@ -987,7 +1033,11 @@ public final class KeepPlan {
                 }
                 if (d == long_ - 1 && !out) m.set(x + bx, by, z + dir * d, "black_concrete");
             }
-        if (out) m.set(x, y + 7, z, "campfire[lit=true,signal_fire=true]");
+        if (out) for (int[] at : new int[][] {{0, 7, 0}, {-3, 4, 1}, {3, 5, -2}}) {
+            m.set(x + at[0], y + at[1] - 1, z + at[2], "coal_block");
+            m.set(x + at[0], y + at[1], z + at[2], "campfire[lit=true,signal_fire=true]");
+            for (int h = at[1] + 1; h <= 9; h++) m.set(x + at[0], y + h, z + at[2], "air");
+        }
     }
 
     /** A figure of one of theirs, twice a player's height: a plinth, a body bent forward and two scythes for arms. */

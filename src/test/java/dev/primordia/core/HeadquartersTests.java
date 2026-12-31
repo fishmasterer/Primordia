@@ -11,9 +11,11 @@ import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlan;
 import dev.primordia.core.voyage.headquarters.HqPlace;
 import dev.primordia.core.voyage.headquarters.HqSites;
+import dev.primordia.core.voyage.headquarters.KeepPlan;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /** Dependency-free checks for empires' headquarters. Run with {@code ./gradlew headquartersTests}. */
 public final class HeadquartersTests {
@@ -23,6 +25,7 @@ public final class HeadquartersTests {
         kinds();
         models();
         broken();
+        keep();
         sites();
         System.out.println("Headquarters tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -57,6 +60,33 @@ public final class HeadquartersTests {
         HqPlan airless = new HqPlan(q.form(), q.blocks(), q.spots(), q.places(), q.air().subList(0, 1));
         check("a way with no air is no way", !airless.problems().isEmpty());
         check("a place that is missing is named", new HqPlan(q.form(), q.blocks(), q.spots(), q.places().stream().filter(r -> r.place() != HqPlace.YARD).toList(), q.air()).problems().contains("needs one box for YARD"));
+    }
+
+    /** The Keep is the same place however things stand with it, and cheap to have near. */
+    static void keep() {
+        HqModels.Dress dress = new HqModels.Dress("red", 7);
+        HqPlan busy = KeepPlan.plan(dress);
+        for (KeepPlan.State state : KeepPlan.State.values()) {
+            HqPlan p = KeepPlan.plan(dress, "light_blue", state, state == KeepPlan.State.ATTACKED ? Set.of(0, 1, 2, 3) : Set.of());
+            check("the Keep keeps its spots and places when " + state, p.spots().equals(busy.spots()) && p.places().equals(busy.places()));
+            // Its gate is shut in an attack, so there one lands, but walks in only once it is over.
+            if (state != KeepPlan.State.ATTACKED) check("everyone can be reached when " + state + ": " + p.problems(), p.problems().isEmpty());
+        }
+        int[] ticking = {0};
+        busy.blocks().forEach((x, y, z, b) -> {
+            if (b.startsWith("campfire") || b.startsWith("barrel") || b.contains("furnace") || b.startsWith("smoker") || b.contains("_bed") || b.contains("skull") || b.contains("_banner") || b.contains("chest")) ticking[0]++;
+        });
+        check("the Keep has few blocks that hold data: " + ticking[0], ticking[0] <= 600);
+        int[] out = {0}, box = {99, 999, 999, -999, -999, -999};
+        KeepPlan.seatAlone(dress, "red", KeepPlan.State.BUSY).forEach((x, y, z, b) -> {
+            if (!KeepPlan.SEAT_GROUND.holds(x, y, z)) out[0]++;
+            int[] at = {x, y, z};
+            for (int i = 0; i < 3; i++) {
+                box[i] = Math.min(box[i], at[i]);
+                box[i + 3] = Math.max(box[i + 3], at[i]);
+            }
+        });
+        check("the Seat by itself keeps to its ground: " + java.util.Arrays.toString(box), out[0] == 0);
     }
 
     /** Every empire of a few galaxies has somewhere to put a station, whatever kind it is. */
