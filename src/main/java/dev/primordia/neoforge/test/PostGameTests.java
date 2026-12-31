@@ -272,7 +272,8 @@ public final class PostGameTests {
                 helper.assertTrue(Journals.get(p).extras().isUnread("page:" + GloamRaids.PAGE) && PostHints.goal(p).isPresent() && GloamRaids.forTestsLog(server, town).day() == 5, "The first one called brings the page and a line");
                 // The dawn it was called for: it comes to a town at war that is far enough along, and to no other.
                 Empires.forTestsStored(server, s.colony, 60);
-                ColonyThreats.forTestsDawn(server, s.colony, 4);
+                // The day after the last raid, which is always calm: later an ordinary raid could be rolled for the colony.
+                ColonyThreats.forTestsDawn(server, s.colony, Voyage.Data.get(server).outposts(town).get(s.colony.key()).threat() + 1);
                 helper.assertTrue(GloamRaids.forTestsLog(server, town).colony().isEmpty(), "A town at its first goals is left alone, and the call is dropped");
                 SpaceGoals.forTestsBeat(server, town, dev.primordia.core.voyage.Beats.Beat.EMPIRE);
                 GloamRaids.forTestsCall(server, s.colony, 21);
