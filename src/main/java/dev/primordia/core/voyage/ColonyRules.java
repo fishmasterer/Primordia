@@ -52,7 +52,7 @@ public final class ColonyRules {
             case HOUSE -> "+1 lot a day, and 2 more colonists for each of the first 10";
             case MARKET -> "The route home carries 2 more lots a day, for up to 3 Markets";
             case GRANARY -> "Stores 32 lots instead of 8 while the route catches up";
-            case WORKSHOP -> "The colony's Works: makes spice within 48 blocks of a spice vent, more on better land and beside a House. Opens the Shipyard here";
+            case WORKSHOP -> "The colony's Works: makes spice within 48 blocks of a spice vent, more on better land and beside a House, with 5 colonists to run it. Opens the Shipyard here";
             case TEMPLE -> "The colony's Hall: lifts its mood, more for each House beside it and less for each Works";
             case WATCHTOWER -> "The colony's Turret: shoots at raiders. One halves what a raid can take, two stop it";
             default -> null;
@@ -116,47 +116,6 @@ public final class ColonyRules {
     /** As above, in this {@link ColonyMood}. */
     public static int made(Outpost o, TerraRules.Stage stage, boolean flooded, double mood) {
         return flooded ? Math.max(1, WaterRules.flooded(made(o, stage, mood))) : made(o, stage, mood);
-    }
-
-    /** Works close enough to a vent to make spice. */
-    public static int fedWorks(Outpost o, List<int[]> vents) {
-        int n = 0;
-        for (TownBuilding.Placed p : o.buildings()) if (p.kind() == TownBuilding.WORKSHOP && p.done() && fed(o, p, vents)) n++;
-        return n;
-    }
-
-    private static boolean fed(Outpost o, TownBuilding.Placed p, List<int[]> vents) {
-        int half = dev.primordia.core.civ.CityPlan.PLOT / 2;
-        return Vents.reaches(vents, o.x() + p.plot().minX() + half, o.z() + p.plot().minZ() + half);
-    }
-
-    /**
-     * Spice a dawn: what the kin gather, and what each Works by a vent makes: 1, and 1 more for each level of the
-     * planet and for each House beside it.
-     */
-    public static int spice(Outpost o, Optional<Spice> spice, TerraRules.Stage stage, List<int[]> vents, boolean flooded) {
-        return spice(o, spice, stage, vents, flooded, ColonyMood.middle());
-    }
-
-    /** As above, in this {@link ColonyMood}. */
-    public static int spice(Outpost o, Optional<Spice> spice, TerraRules.Stage stage, List<int[]> vents, boolean flooded, double mood) {
-        int out = SpiceRules.gathers(spice, stage);
-        if (out == 0) return 0;
-        for (TownBuilding.Placed p : o.buildings()) {
-            if (p.kind() != TownBuilding.WORKSHOP || !p.done() || !fed(o, p, vents)) continue;
-            out += 1 + stage.ordinal();
-            var next = p.plot().neighbours(RINGS);
-            for (TownBuilding.Placed q : o.buildings()) if (q.kind() == TownBuilding.HOUSE && q.done() && next.contains(q.plot())) out++;
-        }
-        return flooded ? WaterRules.flooded(ColonyMood.made(mood, out)) : ColonyMood.made(mood, out);
-    }
-
-    /** The most of its spice again that a colony gains by its governor. */
-    public static final double GOVERNOR_MOST = 0.5;
-
-    /** The spice of a dawn with a governor whose skill adds this share: at least 1 for one who adds anything, as a young colony makes too little for a share of it to show. */
-    public static int governed(int made, double share) {
-        return made <= 0 || share <= 0 ? made : made + Math.max(1, (int) (made * Math.min(GOVERNOR_MOST, share) + 1e-9));
     }
 
     /** Spice the colony's store holds. */

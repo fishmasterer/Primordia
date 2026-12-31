@@ -17,7 +17,7 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
 | Skyanise | Loft | 3 | 400 |
 | Dustroot | Fallow, once its land is Living | 3 | 700 |
 
-- A lot is 4 items. A colony gathers 2 a dawn (more on better land), and more with a Works by a spice vent, into a
+- A lot is 4 items. A colony gathers 2 a dawn (up to 6 on better land), and more with a Works by a spice vent, into a
   store of 16 (see `docs/colonies.md`). Use the Outpost block to collect it or to set its route to a post.
 - Every made planet grows one of the seven spices, rolled from the world seed and its address; dearer ones on fewer.
 - A Trade Post also sells 4 lots a day of its own planet's spice.

@@ -63,6 +63,9 @@ public class ColonyScreen extends Screen implements Busy {
         } else Minecraft.getInstance().setScreen(new ColonyScreen(screen));
     }
 
+    /** The Works that was pressed once to turn it into a House: the second press does it. */
+    private String swapping = "";
+
     private Tidepool.Rect frame() {
         return Tidepool.frame(width, height, W, H);
     }
@@ -414,6 +417,14 @@ public class ColonyScreen extends Screen implements Busy {
                 return true;
             }
         }
+        String works = tab == COLONY && button == 0 ? swapAt(mx, my) : "";
+        if (!works.isEmpty()) {
+            Tidepool.click();
+            if (works.equals(swapping)) send("swap", works);
+            swapping = works.equals(swapping) ? "" : works;
+            return true;
+        }
+        swapping = "";
         if (overGovernor(mx, my) && choosesGovernor()) {
             Tidepool.click();
             HeroPickScreen.askGovernor(data.getCompound("Governor").getUUID("Place"));
@@ -512,6 +523,19 @@ public class ColonyScreen extends Screen implements Busy {
         return tab == COLONY && over((int) mx, (int) my, f.x() + 12, f.y() + 46 + CELL * CELLS + 8 + 23, 156, 11);
     }
 
+    /** The finished Works under the mouse that may become a House for nothing, by its plot; empty for none. */
+    private String swapAt(double mx, double my) {
+        if (data.getInt("Swaps") <= 0) return "";
+        Tidepool.Rect f = frame();
+        int gx = f.x() + 12 + (156 - CELL_W * CELLS) / 2 + 1, gy = f.y() + 50;
+        for (CityPlan.Plot p : CityPlan.plots(ColonyRules.RINGS)) {
+            CompoundTag b = built(p);
+            if (b != null && b.getBoolean("Done") && b.getString("Kind").equals("workshop")
+                    && over((int) mx, (int) my, gx + cell(p.minX()) * CELL_W, gy + cell(p.minZ()) * CELL, CELL_W - 2, CELL - 2)) return p.minX() + "," + p.minZ();
+        }
+        return "";
+    }
+
     /** The plots drawn as they lie, north at the top, with the Outpost block in the middle. */
     private List<String> colony(GuiGraphics g, Tidepool.Rect f, int mx, int my) {
         List<String> tip = List.of();
@@ -531,6 +555,8 @@ public class ColonyScreen extends Screen implements Busy {
                 tip = b == null ? List.of(Tidepool.tr("voyage.colony.empty_plot")) : List.of(Tidepool.tr("voyage.colony.kind." + b.getString("Kind")),
                         Tidepool.tr(done ? "voyage.colony.does." + b.getString("Kind") : "voyage.colony.building"));
         }
+        String works = swapAt(mx, my);
+        if (!works.isEmpty()) tip = List.of(tip.get(0), tip.get(1), works.equals(swapping) ? Tidepool.tr("voyage.colony.swap_sure") : Tidepool.tr("voyage.colony.swap", data.getInt("Swaps")));
         g.fill(gx + 3 * CELL_W + 6, gy + 3 * CELL + 3, gx + 4 * CELL_W - 8, gy + 4 * CELL - 5, 0xFFF2C14E);
         int ty = y + side + 2;
         double mood = data.getDouble("Mood");
@@ -568,10 +594,12 @@ public class ColonyScreen extends Screen implements Busy {
         ry += 12;
         T.bar(g, rx, ry, rw, data.getInt("Stored") / (double) Math.max(1, data.getInt("Room")), 0xFF000000 | spice.colour);
         ry += 12;
-        ry = line(g, Tidepool.tr("voyage.colony.a_dawn", data.getInt("ADawn")), rx, ry, rw, T.text()) + 2;
+        ry = line(g, Tidepool.tr(data.getBoolean("SecondAtStar") ? "voyage.colony.a_dawn_half" : "voyage.colony.a_dawn", data.getInt("ADawn")), rx, ry, rw, T.text()) + 2;
         int[] vent = data.getIntArray("Vent");
         if (vent.length == 3 && ry < f.y() + 128) ry = line(g, data.getInt("Fed") > 0 ? Tidepool.tr("voyage.colony.fed", data.getInt("Fed"))
                 : Tidepool.tr("voyage.colony.vent", vent[2], vent[0], vent[1]), rx, ry, rw, data.getInt("Fed") > 0 ? GOOD : T.muted());
+        if (data.contains("FallsTo") && ry <= f.y() + 118)
+            line(g, Tidepool.tr(data.getInt("Swaps") > 0 ? "voyage.colony.falls_swap" : "voyage.colony.falls", data.getInt("FallsTo")), rx, ry + 2, rw, WARN);
         g.drawString(font, Tidepool.tr("voyage.colony.route"), rx, f.y() + 148, T.muted(), false);
         int at = sellingTo(), by = f.y() + 160;
         // A post that no longer buys this spice pays nothing: the spice waits in the store until the route is moved.
