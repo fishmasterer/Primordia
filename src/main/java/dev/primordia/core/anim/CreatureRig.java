@@ -883,7 +883,7 @@ public final class CreatureRig {
             double p = phase - late;
             // Lowest with its weight on its feet, highest in between.
             double two = -Math.cos(4 * Math.PI * (p - duty / 2)), one = Math.cos(2 * Math.PI * (p - 0.88)) + 0.25 * Math.cos(4 * Math.PI * (p - 0.9));
-            return two * twice * (0.022 + 0.07 * run() + 0.045 * flow.walk()) + one * (1 - twice) * 0.19;
+            return two * twice * (0.022 + 0.07 * run() + 0.03 * flow.walk()) + one * (1 - twice) * 0.19;
         }
 
         /** @param at from -0.5 at the tail to 0.5 at the head */
@@ -893,14 +893,14 @@ public final class CreatureRig {
             if (!legs || on <= 0) return y;
             // The tail swings wide and late; the head is held steadier than the shoulders.
             // In a walk on four legs the shoulders sink as the hips rise, for their feet come down between each other's.
-            y += on * tall * beat(0.13 * tail - 0.03 * head - (upright ? 0 : 0.25 * (at + 0.5) * flow.walk())) * (1 + 0.9 * tail - 0.45 * head);
+            y += on * tall * beat(0.13 * tail - 0.03 * head - (upright ? 0 : 0.25 * (at + 0.5) * flow.walk())) * (1 + (0.9 - 1.5 * walk) * tail - 0.45 * head);
             double g = 1 - twice;
             // Gathered, the back is arched with all feet under it; stretched, it sags between them.
             y += on * g * len * 0.15 * Math.cos(2 * Math.PI * (phase - 0.93)) * (0.33 - 4 * at * at);
             // The front goes up as the hind feet push, and down onto the front feet.
             y += on * g * len * 0.26 * at * Math.cos(2 * Math.PI * (phase - 0.17));
-            // The head nods with each front foot, the more the longer the neck.
-            y += walk * len * 0.09 * head * head * Math.sin(4 * Math.PI * (phase - 0.12));
+            // The head nods with each front foot, no further for a long neck, which would bob like a toy's. The tail only sways.
+            y += walk * tall * 0.035 * head * head * Math.sin(4 * Math.PI * (phase - 0.12));
             // A trot and a run nod twice.
             return y + on * twice * run() * len * 0.035 * at * Math.sin(4 * Math.PI * (phase - 0.1));
         }

@@ -133,7 +133,7 @@ public final class MoveTests {
     private static void runs(int who) {
         var g = RealParts.species(who, who / 10 % 10, 0);
         var rig = new CreatureRig(g, RealParts.PARTS);
-        double len = g.spineLength(), size = len + rig.bodyHeight(), slid = 0, most = 0, deep = 0;
+        double len = g.spineLength(), size = len + rig.bodyHeight(), slid = 0, most = 0, deep = 0, low = 9, high = 0;
         var a = new RigAnimator();
         CreatureRig.Pose was = null, before = null;
         for (int t = 0; t < 120; t++) {
@@ -150,12 +150,17 @@ public final class MoveTests {
                         deep = Math.max(deep, -now.foot().y() * Math.cos(rig.lean(a.motion(i / 4f))) + now.foot().x() * Math.sin(rig.lean(a.motion(i / 4f))));
                     }
                 }
+                if (t > 20 && t < 40) {
+                    low = Math.min(low, pose.spine().get(8).y());
+                    high = Math.max(high, pose.spine().get(8).y());
+                }
                 before = was;
                 was = pose;
             }
         }
         String of = who + " (" + rig.plan().gait() + ")";
         check(of + ": no part of the back twitches (" + most + " of its size from one quarter tick to the next)", most < 0.025);
+        check(of + ": its head doesn't bob like a toy's as it walks (" + (high - low) + ")", high - low < 0.2 * rig.bodyHeight());
         check(of + ": planted feet stay put (" + slid + " of its speed)", slid < (who == 51 ? 0.65 : 0.5)); // 51 is long and heavy on stubs of legs
         check(of + ": and out of the ground (" + deep + ")", deep < 0.03);
     }
