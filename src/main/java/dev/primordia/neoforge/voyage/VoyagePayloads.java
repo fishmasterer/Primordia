@@ -300,12 +300,12 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** Server → client: the colours a team gave the world you are in ({@code PlanetTint}); strength 0 for its own. */
-    public record Tint(ResourceLocation dimension, int sky, int water, int strength, int gauge) implements CustomPacketPayload {
+    /** Server → client: the colours a team gave the world you are in ({@code PlanetTint}); strength 0 for its own. {@code air}: whether it has air to carry sound. */
+    public record Tint(ResourceLocation dimension, int sky, int water, int strength, int gauge, boolean air) implements CustomPacketPayload {
         public static final Type<Tint> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "planet_tint"));
         public static final StreamCodec<ByteBuf, Tint> STREAM_CODEC = StreamCodec.composite(ResourceLocation.STREAM_CODEC, Tint::dimension,
                 ByteBufCodecs.VAR_INT, Tint::sky, ByteBufCodecs.VAR_INT, Tint::water, ByteBufCodecs.VAR_INT, Tint::strength,
-                ByteBufCodecs.VAR_INT, Tint::gauge, Tint::new);
+                ByteBufCodecs.VAR_INT, Tint::gauge, ByteBufCodecs.BOOL, Tint::air, Tint::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

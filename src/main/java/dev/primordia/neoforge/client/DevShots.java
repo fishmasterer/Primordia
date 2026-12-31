@@ -2445,10 +2445,12 @@ public final class DevShots {
                 }
                 kept.put("Kinds", board);
                 tag.put("Sanctuary", kept);
-                mc.execute(() -> mc.setScreen(new ColonyScreen(tag)));
+                mc.execute(() -> mc.setScreen(new ColonySceneScreen(tag)));
             });
             case 900 -> shot(mc, "colony-screen-colony");
-            case 905 -> { if (mc.screen instanceof ColonyScreen s) s.show(true); }
+            case 905 -> { if (mc.screen instanceof ColonySceneScreen s) s.show("spice"); }
+            case 915 -> shot(mc, "colony-screen-spice");
+            case 920 -> { if (mc.screen instanceof ColonySceneScreen s) mc.setScreen(new ColonyScreen(s.data, ColonyScreen.PLANET)); }
             case 930 -> shot(mc, "colony-screen-planet");
             case 935 -> { if (mc.screen instanceof ColonyScreen s) s.showSanctuary(); }
             case 960 -> shot(mc, "colony-screen-sanctuary");

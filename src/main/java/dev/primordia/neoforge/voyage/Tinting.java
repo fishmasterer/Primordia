@@ -300,7 +300,12 @@ public final class Tinting {
         if (!(player instanceof ServerPlayer p)) return;
         PlanetTint t = Planets.entryAt(p.level()).map(e -> shown(p.server, e.getKey())).orElse(PlanetTint.NONE);
         int gauge = Planets.entryAt(p.level()).map(e -> Climates.peek(p.server, e.getKey()).water()).orElse(dev.primordia.core.voyage.Climate.BEST);
-        Net.send(p, new VoyagePayloads.Tint(p.level().dimension().location(), t.sky(), t.water(), t.strength(), gauge));
+        Net.send(p, new VoyagePayloads.Tint(p.level().dimension().location(), t.sky(), t.water(), t.strength(), gauge, air(p)));
+    }
+
+    /** A Living planet has air, whatever it had. */
+    static boolean air(ServerPlayer p) {
+        return Planets.entryAt(p.level()).map(e -> !e.getValue().hazards().contains("no_air") || Climates.stage(p.server, e.getKey()) == dev.primordia.core.voyage.TerraRules.Stage.LIVING).orElse(true);
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------

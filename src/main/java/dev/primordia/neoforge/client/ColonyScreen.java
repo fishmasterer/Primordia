@@ -1,18 +1,13 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.neoforge.client.ui.ValueSlider;
-import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.voyage.CargoLink;
 import dev.primordia.core.voyage.PlanetTint;
 import dev.primordia.core.voyage.PostRules;
 import dev.primordia.core.voyage.Sanctuary;
 import dev.primordia.core.voyage.Climate;
-import dev.primordia.core.civ.mood.MoodValue;
-import dev.primordia.core.civ.mood.TownMood;
-import dev.primordia.core.voyage.ColonyMood;
 import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.FoodWeb;
-import dev.primordia.core.voyage.Spice;
 import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
@@ -31,8 +26,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.List;
 
 /**
- * A colony's screen, opened at its Outpost block. One tab is the colony: its plots, its mood, the spice in its store
- * and where the route sells it. One is its cargo link to another colony or home. One is the soldiers posted there and those of the garrison who could be. One is the planet, shared by every team: its air, heat and water, and the rows of life
+ * The pages behind a colony ({@link ColonySceneScreen}). One is its cargo link to another colony or home. One is the soldiers posted there and those of the garrison who could be. One is the planet, shared by every team: its air, heat and water, and the rows of life
  * that hold its level. A Living planet has two more: the colours of its sky and
  * water, and whether it is the town's sanctuary and what lives there. Every button sends one act; the server checks it and sends the screen again.
  */
@@ -42,8 +36,8 @@ public class ColonyScreen extends Screen implements Busy {
     private static final int GOOD = 0xFF8FE08A, WARN = 0xFFF2C14E, BAD = 0xFFFF8A6A;
 
     private CompoundTag data;
-    private static final int COLONY = 0, PLANET = 1, COLOURS = 2, SANCTUARY = 3, CARGO = 4, SOLDIERS = 5, VEHICLES = 6;
-    private static final String[] TABS = {"voyage.colony.tab_colony", "voyage.colony.tab_planet", "voyage.colony.tab_colours", "voyage.colony.tab_sanctuary", "voyage.colony.tab_cargo", "voyage.colony.tab_soldiers", "voyage.colony.tab_vehicles"};
+    static final int PLANET = 0, COLOURS = 1, SANCTUARY = 2, CARGO = 3, SOLDIERS = 4, VEHICLES = 5;
+    private static final String[] TABS = {"voyage.colony.tab_planet", "voyage.colony.tab_colours", "voyage.colony.tab_sanctuary", "voyage.colony.tab_cargo", "voyage.colony.tab_soldiers", "voyage.colony.tab_vehicles"};
 
     private int tab;
     /** Whether the button that gives the sanctuary up was pressed once. */
@@ -51,20 +45,28 @@ public class ColonyScreen extends Screen implements Busy {
     /** The colours on the sliders, not yet chosen; null until the tab is opened. */
     private PlanetTint tint;
 
-    public ColonyScreen(CompoundTag data) {
+    ColonyScreen(CompoundTag data, int tab) {
         super(Component.literal(Tidepool.tr("voyage.colony.title")));
         this.data = data;
+        this.tab = tab;
     }
 
+    /** From the server: opens the colony itself or what it could build, or brings the open page up to date. */
     public static void open(CompoundTag screen) {
-        if (Minecraft.getInstance().screen instanceof ColonyScreen open) {
+        Minecraft mc = Minecraft.getInstance();
+        if (screen.contains("Choices")) {
+            if (mc.screen instanceof ColonyBuildScreen open) open.told(screen);
+            else mc.setScreen(new ColonyBuildScreen(screen));
+        } else if (mc.screen instanceof ColonySceneScreen open) open.told(screen);
+        else if (mc.screen instanceof ColonyScreen open) {
             open.data = screen;
             open.rebuildWidgets();
-        } else Minecraft.getInstance().setScreen(new ColonyScreen(screen));
+        } else mc.setScreen(new ColonySceneScreen(screen));
     }
 
-    /** The Works that was pressed once to turn it into a House: the second press does it. */
-    private String swapping = "";
+    /** Back to the colony itself. */
+    @Override
+    public void onClose() { minecraft.setScreen(new ColonySceneScreen(data)); }
 
     private Tidepool.Rect frame() {
         return Tidepool.frame(width, height, W, H);
@@ -78,28 +80,12 @@ public class ColonyScreen extends Screen implements Busy {
         PacketDistributor.sendToServer(new ColonyDesk.Act(BlockPos.of(data.getLong("Pos")), act, arg));
     }
 
-    /** The posts the route can sell to, after "nowhere". */
-    private ListTag posts() {
-        return data.getList("Posts", Tag.TAG_COMPOUND);
-    }
-
-    private int sellingTo() {
-        for (int i = 0; i < posts().size(); i++) if (posts().getCompound(i).getString("Planet").equals(data.getString("Sells"))) return i;
-        return -1;
-    }
-
-    /** Moves the route on to the next post, round past "nowhere". */
-    private void nextPost(int step) {
-        int n = posts().size() + 1, at = Math.floorMod(sellingTo() + 1 + step, n) - 1;
-        send("sell", at < 0 ? "" : posts().getCompound(at).getString("Planet"));
-    }
-
     @Override
     protected void init() {
         this.font = Tidepool.font();
         Tidepool.Rect f = frame();
         int y = f.bottom() - 28;
-        addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.colony.home")), b -> { send("home", ""); onClose(); })
+        addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("colony_place.back")), b -> onClose())
                 .bounds(f.x() + 12, y, 74, Tidepool.BUTTON_H).theme(T).build());
         if (!tabs().contains(tab)) tab = PLANET;
         if (tab == COLOURS) {
@@ -131,41 +117,11 @@ public class ColonyScreen extends Screen implements Busy {
             soldiers(f);
             return;
         }
-        int dna = training().nextColonistDna();
-        var train = TidepoolButton.tide(Component.literal(dna < 0 ? Tidepool.tr("voyage.colony.train_done") : Tidepool.tr("voyage.colony.train", Tidepool.number(dna))), b -> send("train", ""))
-                .bounds(f.x() + TRAIN_X, y, TRAIN_W, Tidepool.BUTTON_H).theme(T).build();
-        train.active = dna >= 0 && ClientState.dna() >= dna;
-        addRenderableWidget(train);
-        if (!data.contains("Spice")) return;
-        int rx = f.x() + 178, rw = f.right() - 12 - rx;
-        var take = TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.colony.collect")), b -> send("collect", "")).bounds(f.right() - 12 - 98, y, 98, Tidepool.BUTTON_H).theme(T).primary().build();
-        take.active = data.getInt("Stored") > 0;
-        addRenderableWidget(take);
-        int sy = f.y() + 160;
-        addRenderableWidget(TidepoolButton.tide(Component.literal("<"), b -> nextPost(-1)).bounds(rx, sy, 18, Tidepool.BUTTON_H).theme(T).build());
-        addRenderableWidget(TidepoolButton.tide(Component.literal(">"), b -> nextPost(1)).bounds(rx + rw - 18, sy, 18, Tidepool.BUTTON_H).theme(T).build());
-    }
-
-    /** Where the button for the colonists' training stands in the bottom row, between Home and Collect. */
-    private static final int TRAIN_X = 90, TRAIN_W = 156;
-
-    /** The town's colonist training, as the server told it. */
-    private dev.primordia.core.tribe.TribeUpgrades.State training() {
-        return new dev.primordia.core.tribe.TribeUpgrades.State(data.getInt("Training"));
-    }
-
-    /** What the next tier does, or what the last one did. */
-    private List<String> trainTip() {
-        var s = training();
-        var next = s.nextColonistDna() < 0 ? s : s.trainColonists();
-        return List.of(Tidepool.tr("voyage.colony.train_tip", next.colonistTier(), dev.primordia.core.tribe.TribeUpgrades.COLONIST_TRAINING_DNA.length, Math.round(next.colonistBonus() * 100)),
-                Tidepool.tr(next.colonistTier() >= dev.primordia.core.tribe.TribeUpgrades.COLONISTS_HOLD ? "voyage.colony.train_tip.hold" : "voyage.colony.train_tip.fight"),
-                Tidepool.tr("voyage.colony.train_tip.dna", Tidepool.number(ClientState.dna())));
     }
 
     /** The tabs there are: the last two only where the server offers them. */
     private List<Integer> tabs() {
-        List<Integer> out = new java.util.ArrayList<>(List.of(COLONY, CARGO, SOLDIERS, VEHICLES, PLANET));
+        List<Integer> out = new java.util.ArrayList<>(List.of(CARGO, SOLDIERS, VEHICLES, PLANET));
         if (data.contains("Tint")) out.add(COLOURS);
         if (data.contains("Sanctuary")) out.add(SANCTUARY);
         return out;
@@ -235,7 +191,13 @@ public class ColonyScreen extends Screen implements Busy {
         if (c.getInt("Arrived") > 0) y = line(g, Tidepool.tr("voyage.colony.cargo_arrived", c.getInt("Arrived")), x, y, w, WARN) + 1;
         List<String> from = new java.util.ArrayList<>();
         for (Tag t : c.getList("From", Tag.TAG_STRING)) from.add(t.getAsString());
-        if (!from.isEmpty()) g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.colony.cargo_from", String.join(", ", from)), w), x, y, T.muted(), false);
+        if (!from.isEmpty()) {
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.colony.cargo_from", String.join(", ", from)), w), x, y, T.muted(), false);
+            y += 11;
+        }
+        String made = Tidepool.tr("voyage.colony.kin", data.getInt("Kin")) + ", " + Tidepool.tr("voyage.colony.lots", data.getInt("Lots"), data.getInt("Waiting"), data.getInt("Store"));
+        g.drawString(font, Tidepool.fit(font, made, w), x, y, T.muted(), false);
+        if (data.contains("Mineral")) g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.colony.mineral_tip", ColonyRules.MINERAL, Component.translatable(data.getString("Mineral")).getString()), w), x, y + 11, T.muted(), false);
         return List.of();
     }
 
@@ -500,25 +462,7 @@ public class ColonyScreen extends Screen implements Busy {
                 return true;
             }
         }
-        String works = tab == COLONY && button == 0 ? swapAt(mx, my) : "";
-        if (!works.isEmpty()) {
-            Tidepool.click();
-            if (works.equals(swapping)) send("swap", works);
-            swapping = works.equals(swapping) ? "" : works;
-            return true;
-        }
-        swapping = "";
-        if (overGovernor(mx, my) && choosesGovernor()) {
-            Tidepool.click();
-            HeroPickScreen.askGovernor(data.getCompound("Governor").getUUID("Place"));
-            return true;
-        }
         return super.mouseClicked(mx, my, button);
-    }
-
-    /** Turns to a tab. Also for {@link DevShots}. */
-    void show(boolean planet) {
-        turn(planet ? PLANET : COLONY);
     }
 
     /** Turns to the cargo link's tab, for {@link DevShots}. */
@@ -574,8 +518,7 @@ public class ColonyScreen extends Screen implements Busy {
             case CARGO -> cargo(g, f);
             case SOLDIERS -> soldiers(g, f, mouseX, mouseY);
             case VEHICLES -> vehicles(g, f, mouseX, mouseY);
-            case PLANET -> planet(g, f, mouseX, mouseY);
-            default -> colony(g, f, mouseX, mouseY);
+            default -> planet(g, f, mouseX, mouseY);
         };
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
         if (!tip.isEmpty()) T.tooltip(g, font, tip, mouseX, mouseY, width, height);
@@ -591,150 +534,6 @@ public class ColonyScreen extends Screen implements Busy {
             y += 10;
         }
         return y;
-    }
-
-    // ---- the colony -------------------------------------------------------------------------------------------
-
-    /** Whether this player may choose who governs here, and has a hero to choose. */
-    private boolean choosesGovernor() {
-        CompoundTag g = data.getCompound("Governor");
-        return g.getBoolean("May") && g.getBoolean("Heroes");
-    }
-
-    /** The line with the governor's name, the last under the plots. */
-    private boolean overGovernor(double mx, double my) {
-        Tidepool.Rect f = frame();
-        return tab == COLONY && over((int) mx, (int) my, f.x() + 12, f.y() + 46 + CELL * CELLS + 8 + 23, 156, 11);
-    }
-
-    /** The finished Works under the mouse that may become a House for nothing, by its plot; empty for none. */
-    private String swapAt(double mx, double my) {
-        if (data.getInt("Swaps") <= 0) return "";
-        Tidepool.Rect f = frame();
-        int gx = f.x() + 12 + (156 - CELL_W * CELLS) / 2 + 1, gy = f.y() + 50;
-        for (CityPlan.Plot p : CityPlan.plots(ColonyRules.RINGS)) {
-            CompoundTag b = built(p);
-            if (b != null && b.getBoolean("Done") && b.getString("Kind").equals("workshop")
-                    && over((int) mx, (int) my, gx + cell(p.minX()) * CELL_W, gy + cell(p.minZ()) * CELL, CELL_W - 2, CELL - 2)) return p.minX() + "," + p.minZ();
-        }
-        return "";
-    }
-
-    /** The plots drawn as they lie, north at the top, with the Outpost block in the middle. */
-    private List<String> colony(GuiGraphics g, Tidepool.Rect f, int mx, int my) {
-        List<String> tip = List.of();
-        int x = f.x() + 12, y = f.y() + 46, side = CELL * CELLS + 8;
-        T.card(g, x, y, 156, side + 34);
-        int gx = x + (156 - CELL_W * CELLS) / 2 + 1, gy = y + 4;
-        for (CityPlan.Plot p : CityPlan.plots(ColonyRules.RINGS)) {
-            int cx = gx + cell(p.minX()) * CELL_W, cy = gy + cell(p.minZ()) * CELL;
-            CompoundTag b = built(p);
-            boolean done = b != null && b.getBoolean("Done");
-            g.fill(cx, cy, cx + CELL_W - 2, cy + CELL - 2, 0x50101C2C);
-            if (b != null) {
-                g.fill(cx + 1, cy + 1, cx + CELL_W - 3, cy + CELL - 3, (done ? 0xFF000000 : 0x60000000) | colour(b.getString("Kind")));
-                Tidepool.centred(g, font, Tidepool.tr("voyage.colony.short." + b.getString("Kind")), cx + CELL_W / 2 - 1, cy + 3, 0xFF12263E, false);
-            }
-            if (over(mx, my, cx, cy, CELL_W - 2, CELL - 2))
-                tip = b == null ? List.of(Tidepool.tr("voyage.colony.empty_plot")) : List.of(Tidepool.tr("voyage.colony.kind." + b.getString("Kind")),
-                        Tidepool.tr(done ? "voyage.colony.does." + b.getString("Kind") : "voyage.colony.building"));
-        }
-        String works = swapAt(mx, my);
-        if (!works.isEmpty()) tip = List.of(tip.get(0), tip.get(1), works.equals(swapping) ? Tidepool.tr("voyage.colony.swap_sure") : Tidepool.tr("voyage.colony.swap", data.getInt("Swaps")));
-        g.fill(gx + 3 * CELL_W + 6, gy + 3 * CELL + 3, gx + 4 * CELL_W - 8, gy + 4 * CELL - 5, 0xFFF2C14E);
-        int ty = y + side + 2;
-        double mood = data.getDouble("Mood");
-        g.drawString(font, Tidepool.tr("voyage.colony.mood", Math.round(mood)), x + 8, ty, mood < MoodValue.RESTLESS_FROM.get() ? BAD : ColonyMood.unhappy(mood) ? WARN : GOOD, false);
-        Tidepool.right(g, font, Tidepool.tr("voyage.colony.kin", data.getInt("Kin")), x + 148, ty, T.muted(), false);
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.colony.lots", data.getInt("Lots"), data.getInt("Waiting"), data.getInt("Store")), 142), x + 8, ty + 11, T.text(), false);
-        CompoundTag rules = data.getCompound("Governor");
-        String who = rules.getString("Name");
-        if (!who.isEmpty() || choosesGovernor())
-            g.drawString(font, Tidepool.fit(font, who.isEmpty() ? Tidepool.tr("voyage.colony.governor_none") : Tidepool.tr("voyage.colony.governor", who), 142), x + 8, ty + 22,
-                    choosesGovernor() && overGovernor(mx, my) ? T.head() : who.isEmpty() ? T.muted() : T.text(), false);
-        if (overGovernor(mx, my)) tip = List.of(who.isEmpty() ? Tidepool.tr("voyage.colony.governor_tip") : Tidepool.tr("voyage.colony.governor_gives", rules.getInt("Loyalty"), rules.getInt("Income")),
-                Tidepool.tr(choosesGovernor() ? "voyage.colony.governor_choose" : "voyage.colony.governor_who"));
-        if (over(mx, my, x, ty - 2, 156, 11)) tip = moodTip();
-        if (over(mx, my, x, ty + 9, 156, 12)) {
-            String carries = Tidepool.tr("voyage.colony.route_tip", data.getInt("Carries"));
-            tip = data.contains("Mineral") ? List.of(carries, Tidepool.tr("voyage.colony.mineral_tip", ColonyRules.MINERAL, Component.translatable(data.getString("Mineral")).getString())) : List.of(carries);
-        }
-
-        if (over(mx, my, f.x() + TRAIN_X, f.bottom() - 28, TRAIN_W, Tidepool.BUTTON_H)) tip = trainTip();
-
-        int rx = f.x() + 178, rw = f.right() - 12 - rx, ry = f.y() + 48;
-        if (!data.getBoolean("Awake")) {
-            ry = line(g, Tidepool.tr("voyage.colony.asleep", stage().colonies), rx, ry, rw, BAD) + 3;
-        }
-        Spice spice = Spice.byId(data.getString("Spice")).orElse(null);
-        if (spice == null) {
-            line(g, Tidepool.tr("voyage.colony.no_spice"), rx, ry, rw, T.muted());
-            return tip;
-        }
-        g.fill(rx, ry, rx + 8, ry + 8, 0xFF12263E);
-        g.fill(rx + 1, ry + 1, rx + 7, ry + 7, 0xFF000000 | spice.colour);
-        g.drawString(font, HailScreen.spiceName(spice), rx + 12, ry, T.head(), false);
-        Tidepool.right(g, font, data.getInt("Stored") + " / " + data.getInt("Room"), rx + rw, ry, T.text(), false);
-        ry += 12;
-        T.bar(g, rx, ry, rw, data.getInt("Stored") / (double) Math.max(1, data.getInt("Room")), 0xFF000000 | spice.colour);
-        ry += 12;
-        ry = line(g, Tidepool.tr(data.getBoolean("SecondAtStar") ? "voyage.colony.a_dawn_half" : "voyage.colony.a_dawn", data.getInt("ADawn")), rx, ry, rw, T.text()) + 2;
-        if (data.getInt("Unrest") > 0) ry = line(g, Tidepool.tr("voyage.colony.unrest", data.getInt("Unrest"), dev.primordia.core.voyage.fight.StarWar.UNREST_SOLDIERS), rx, ry, rw, WARN) + 2;
-        int[] vent = data.getIntArray("Vent");
-        if (vent.length == 3 && ry < f.y() + 128) ry = line(g, data.getInt("Fed") > 0 ? Tidepool.tr("voyage.colony.fed", data.getInt("Fed"))
-                : Tidepool.tr("voyage.colony.vent", vent[2], vent[0], vent[1]), rx, ry, rw, data.getInt("Fed") > 0 ? GOOD : T.muted());
-        if (data.contains("FallsTo") && ry <= f.y() + 118)
-            line(g, Tidepool.tr(data.getInt("Swaps") > 0 ? "voyage.colony.falls_swap" : "voyage.colony.falls", data.getInt("FallsTo")), rx, ry + 2, rw, WARN);
-        g.drawString(font, Tidepool.tr("voyage.colony.route"), rx, f.y() + 148, T.muted(), false);
-        int at = sellingTo(), by = f.y() + 160;
-        // A post that no longer buys this spice pays nothing: the spice waits in the store until the route is moved.
-        boolean stalled = at >= 0 && posts().getCompound(at).getInt("Pays") == 0;
-        String to = at < 0 ? Tidepool.tr("voyage.colony.keep") : stalled ? Tidepool.tr("voyage.colony.sells_none", posts().getCompound(at).getString("Name"))
-                : Tidepool.tr("voyage.colony.sells", posts().getCompound(at).getString("Name"), Tidepool.number(posts().getCompound(at).getInt("Pays")));
-        Tidepool.centred(g, font, Tidepool.fit(font, to, rw - 42), rx + rw / 2, by + 6, at < 0 ? T.text() : stalled ? BAD : GOOD, false);
-        if (over(mx, my, rx + 20, by, rw - 40, 20)) tip = List.of(Tidepool.tr("voyage.colony.sell_tip"), Tidepool.tr("voyage.colony.sell_tip2"));
-        return tip;
-    }
-
-    /** What the mood is, where it is heading, and each thing that makes it. */
-    private List<String> moodTip() {
-        double mood = data.getDouble("Mood");
-        long now = Math.round(mood), heads = Math.round(data.getDouble("MoodHeads"));
-        List<String> out = new java.util.ArrayList<>();
-        out.add(Tidepool.tr("voyage.colony.mood_now", Tidepool.tr("town.mood.band." + TownMood.band(mood).id()), now)
-                + (heads == now ? "" : " " + Tidepool.tr("voyage.colony.mood_heads", heads)));
-        for (Tag t : data.getList("MoodRows", Tag.TAG_COMPOUND)) {
-            CompoundTag r = (CompoundTag) t;
-            int value = r.getInt("Value");
-            out.add(Tidepool.tr("voyage.colony.mood_row", Tidepool.tr("voyage.colony.mood_cause." + r.getString("Source")), (value > 0 ? "+" : "") + value,
-                    Tidepool.tr("voyage.colony.mood_from." + r.getString("Source"), r.getInt("Have"), r.getInt("Need"))));
-        }
-        out.add(Tidepool.tr("voyage.colony.mood_does", Math.round(100 * ColonyMood.work(mood))));
-        return out;
-    }
-
-    /** Where a plot's north-west corner puts it on the drawing's seven by seven. */
-    private static int cell(int min) {
-        return min < -20 ? 0 : min < -10 ? 1 : min < 0 ? 2 : min < 10 ? 4 : min < 20 ? 5 : 6;
-    }
-
-    private CompoundTag built(CityPlan.Plot p) {
-        for (Tag t : data.getList("Plots", Tag.TAG_COMPOUND)) {
-            CompoundTag b = (CompoundTag) t;
-            if (b.getInt("X") == p.minX() && b.getInt("Z") == p.minZ()) return b;
-        }
-        return null;
-    }
-
-    private static int colour(String kind) {
-        return switch (kind) {
-            case "house" -> 0xE0B878;
-            case "workshop" -> 0xE8855A;
-            case "temple" -> 0xB79CEB;
-            case "watchtower" -> 0x9AA8BD;
-            case "market" -> 0x8FE08A;
-            default -> 0x6EC5E9;
-        };
     }
 
     // ---- the planet -------------------------------------------------------------------------------------------
@@ -754,7 +553,7 @@ public class ColonyScreen extends Screen implements Busy {
         }
         y += 27;
         g.drawString(font, Tidepool.tr("voyage.colony.devices", data.getInt("Working"), Climate.MAX_DEVICES), x, y, T.text(), false);
-        Tidepool.right(g, font, Tidepool.tr("voyage.colony.colonies", data.getInt("Colonies"), stage().colonies, stage().buildings), x + w, y, T.text(), false);
+        Tidepool.right(g, font, Tidepool.tr(data.getBoolean("HomeStar") ? "voyage.colony.colonies_home" : "voyage.colony.colonies", data.getInt("Colonies"), stage().colonies, stage().buildings), x + w, y, T.text(), false);
         y += 13;
 
         // The food web: a row for each level, a place in it for each kind of life.
@@ -782,7 +581,7 @@ public class ColonyScreen extends Screen implements Busy {
             y += 22;
         }
         y += 1;
-        line(g, advice(), x, y, w, data.getBoolean("Slipping") ? BAD : T.text());
+        line(g, advice(data), x, y, w, data.getBoolean("Slipping") ? BAD : T.text());
         // Beside the button: what the sea and the fighting are doing to the place.
         String word = data.getBoolean("Flooded") ? Tidepool.tr("voyage.colony.flooded") : marked();
         if (!word.isEmpty()) line(g, word, f.x() + 94, f.bottom() - 27, f.right() - 12 - f.x() - 94, data.getBoolean("Flooded") ? BAD : WARN);
@@ -802,12 +601,14 @@ public class ColonyScreen extends Screen implements Busy {
     }
 
     /** The one thing to do next. */
-    private String advice() {
+    static String advice(CompoundTag data) {
         int level = data.getInt("Level"), climate = data.getInt("ClimateLevel"), rows = Math.max(data.getInt("Filled"), data.getInt("Rooted"));
         if (data.getBoolean("Slipping")) return Tidepool.tr("voyage.colony.say.slipping", TerraRules.Stage.of(rows + 1).title);
         int resting = data.getInt("Resting");
         if (resting > 0 && climate <= rows) return Tidepool.tr("voyage.colony.say.resting", TerraRules.Stage.of(resting).title);
+        if (climate > rows && data.getBoolean("Steady")) return Tidepool.tr("voyage.colony.say.steady", TerraRules.Stage.of(rows + 1).title);
         if (climate > rows) return Tidepool.tr("voyage.colony.say.fill", TerraRules.Stage.of(rows + 1).title, Math.max(0, Climate.GRACE - data.getInt("Unfilled")));
+        if (level == 3 && data.getBoolean("Steady")) return Tidepool.tr("voyage.colony.say.living_steady");
         if (level == 3) return Tidepool.tr(data.getInt("Filled") >= FoodWeb.ROWS ? "voyage.colony.say.living_well" : "voyage.colony.say.living");
         if (data.getInt("Working") == 0) return Tidepool.tr("voyage.colony.say.devices");
         return Tidepool.tr("voyage.colony.say.wait", TerraRules.Stage.of(climate + 1).title);

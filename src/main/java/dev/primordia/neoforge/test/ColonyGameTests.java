@@ -4,6 +4,7 @@ import dev.primordia.neoforge.civ.rival.CityMoments;
 import dev.primordia.neoforge.voyage.VoyageMoments;
 import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.neoforge.voyage.ColonyGovernors;
+import dev.primordia.neoforge.voyage.ColonyBuilds;
 import dev.primordia.neoforge.voyage.ColonyDesk;
 import dev.primordia.neoforge.nest.CreatureStorage;
 import dev.primordia.neoforge.civ.hero.Heroes;
@@ -24,6 +25,7 @@ import dev.primordia.neoforge.voyage.Climates;
 import dev.primordia.neoforge.voyage.ColonyMoods;
 import dev.primordia.neoforge.voyage.ColonyThreats;
 import dev.primordia.neoforge.voyage.Empires;
+import dev.primordia.neoforge.voyage.KitSpot;
 import dev.primordia.neoforge.voyage.Outposts;
 import dev.primordia.neoforge.voyage.TerraChunks;
 import dev.primordia.neoforge.voyage.UberTurrets;
@@ -335,6 +337,96 @@ public final class ColonyGameTests {
         } finally {
             p.teleportTo(helper.getLevel(), p.getX(), 2, p.getZ(), 0, 0);
             forget(server, recipe, own, theirs);
+        }
+        helper.succeed();
+    }
+
+    /** A kit in the hand shows where its colony would stand and why it can't, and used on nothing near founds it right there. */
+    @GameTest(template = "floor", batch = "colonies", timeoutTicks = 200)
+    public static void aKitFoundsWhereItsLightStands(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe recipe = moon("kit-spot", 49);
+        ServerLevel level = RuntimePlanets.make(server, recipe);
+        net.minecraft.server.level.ServerPlayer p = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        var town = dev.primordia.neoforge.civ.Towns.found(p, TownGameTests.hall(helper, p), "Spotton").orElseThrow();
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p); // Civilization, which gives the tools of the next
+        helper.assertTrue(KitSpot.word(p).isEmpty(), "At home there is nothing to say");
+        BlockPos core = new BlockPos(8, 200, 8);
+        try {
+            for (BlockPos b : BlockPos.betweenClosed(core.offset(-12, -1, -12), core.offset(12, -1, 12))) level.setBlock(b, Blocks.DIRT.defaultBlockState(), 18);
+            p.teleportTo(level, core.getX() + 0.5, core.getY(), core.getZ() + 0.5, 0, 0);
+            BlockPos spot = KitSpot.of(p).orElseThrow();
+            helper.assertTrue(spot.equals(core.offset(0, 0, 6)), "Looking ahead it is on the ground there: " + spot);
+            var word = KitSpot.word(p).orElseThrow();
+            helper.assertTrue(word.no().isEmpty() && word.first(), "It can stand there, and is the first: " + word);
+            var vents = Climates.vents(server, recipe.id().dimension());
+            helper.assertTrue(word.vents() == !vents.isEmpty() && word.vent() == dev.primordia.core.voyage.Vents.reaches(vents, spot.getX(), spot.getZ()), "It knows of the vents: " + word);
+            for (int y = 0; y < 3; y++) level.setBlockAndUpdate(core.offset(0, y, 4), Blocks.STONE.defaultBlockState());
+            helper.assertTrue(KitSpot.of(p).filter(b -> b.getX() == core.getX() && b.getZ() == core.getZ() + 3).isPresent(), "A block looked at takes it beside its face");
+            for (int y = 0; y < 3; y++) level.setBlockAndUpdate(core.offset(0, y, 4), Blocks.AIR.defaultBlockState());
+            var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+            var kit = new net.minecraft.world.item.ItemStack(Outposts.KIT.get());
+            p.setItemInHand(hand, kit);
+            helper.assertTrue(kit.use(level, p, hand).getResult().consumesAction() && kit.isEmpty(), "Used, the kit is gone");
+            helper.assertTrue(level.getBlockState(spot).is(Outposts.OUTPOST.get()) && Voyage.Data.get(server).outposts(town.id()).size() == 1, "and the colony stands where its light was");
+            var second = new net.minecraft.world.item.ItemStack(Outposts.KIT.get());
+            p.setItemInHand(hand, second);
+            helper.assertTrue(!KitSpot.word(p).orElseThrow().no().isEmpty() && !KitSpot.word(p).orElseThrow().first(), "Beside it no other can stand");
+            helper.assertTrue(!second.use(level, p, hand).getResult().consumesAction() && second.getCount() == 1, "and the kit is kept");
+        } finally {
+            Outposts.forTestsForget(server, town.id());
+            forget(server, recipe);
+        }
+        helper.succeed();
+    }
+
+    /** The page of what to build names each kind's best plot, and its button has the colonists raise it exactly there, once it can be paid for. */
+    @GameTest(template = "floor", batch = "colonies", timeoutTicks = 200)
+    public static void aColonyBuildsFromItsPage(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe recipe = moon("builds", 47);
+        String id = recipe.id().dimension();
+        ServerLevel level = RuntimePlanets.make(server, recipe);
+        net.minecraft.server.level.ServerPlayer p = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        var town = dev.primordia.neoforge.civ.Towns.found(p, TownGameTests.hall(helper, p), "Buildton").orElseThrow();
+        var towns = dev.primordia.neoforge.civ.TownSavedData.get(server);
+        BlockPos core = new BlockPos(8, 200, 8);
+        Outpost o = Outpost.found(town.id(), id, id, core.getX(), core.getY(), core.getZ(), 1);
+        Voyage.Data.get(server).putOutpost(o);
+        try {
+            for (BlockPos b : BlockPos.betweenClosed(core.offset(-32, -1, -32), core.offset(32, -1, 32))) level.setBlock(b, Blocks.DIRT.defaultBlockState(), 18);
+            level.setBlockAndUpdate(core, Outposts.OUTPOST.get().defaultBlockState());
+            p.teleportTo(level, core.getX() + 1.5, core.getY(), core.getZ() + 0.5, 0, 0);
+            helper.assertTrue(!ColonyDesk.act(p, core, "raise", "watchtower"), "Nothing is built that can't be paid for");
+            helper.assertTrue(Voyage.Data.get(server).outposts(town.id()).get(o.key()).buildings().isEmpty(), "nor planned");
+            towns.putLedger(town.id(), towns.ledger(town.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 400, 0));
+            dev.primordia.neoforge.money.Money.earn(p, 5000, dev.primordia.core.money.MoneyRules.BUILDING);
+            var page = ColonyBuilds.forTests(p, o);
+            var all = page.getList("Choices", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            helper.assertTrue(all.size() == ColonyBuilds.KINDS.size(), "Every kind is on the page");
+            net.minecraft.nbt.CompoundTag tower = null;
+            for (int i = 0; i < all.size(); i++) {
+                helper.assertTrue(all.getCompound(i).contains("Origin"), "Flat ground has a plot for a " + all.getCompound(i).getString("Kind"));
+                if (all.getCompound(i).getString("Kind").equals("watchtower")) tower = all.getCompound(i);
+            }
+            helper.assertTrue(tower.getBoolean("Affords") && tower.getInt("Defence") == page.getInt("Defence") + 1, "A Watchtower adds 1 defence: " + tower);
+            helper.assertTrue(!ColonyDesk.act(p, core, "raise", "nothing"), "Only what is on the page can be built");
+            helper.assertTrue(ColonyDesk.act(p, core, "raise", "watchtower"), "It is built from the page");
+            Outpost now = Voyage.Data.get(server).outposts(town.id()).get(o.key());
+            helper.assertTrue(now.buildings().size() == 1 && now.buildings().get(0).kind() == dev.primordia.core.civ.TownBuilding.WATCHTOWER, "One Watchtower is planned: " + now.buildings());
+            var order = dev.primordia.neoforge.work.WorkData.get(server).board().get(now.buildings().get(0).order()).orElseThrow();
+            BlockPos seen = BlockPos.of(tower.getLong("Origin"));
+            helper.assertTrue(order.x() == seen.getX() && order.y() == seen.getY() && order.z() == seen.getZ() && order.turns() == tower.getInt("Turns"), "It goes where the page showed it: " + seen + " but " + order);
+            FirstSpaceScene.build(p); // what the pictures of a colony are taken of
+            FirstSpaceScene.build(p);
+            helper.assertTrue(FirstSpaceScene.stands(p), "A colony for the pictures stands: " + Voyage.Data.get(server).outposts(town.id()).get(o.key()).buildings());
+            Outposts.forTestsForget(server, town.id());
+        } finally {
+            forget(server, recipe, o);
         }
         helper.succeed();
     }
