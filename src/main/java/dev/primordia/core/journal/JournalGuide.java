@@ -314,9 +314,9 @@ public final class JournalGuide {
                     "They fill dips of up to 8 blocks there and cut rises of up to 5. If the ground is steeper, level it by hand. The building has one floor in a village, two in a town, three in a city and four in a Great City.")),
             new Page("town_sheet", "The town sheet", List.of(
                     "Use the Hall for your town. Spice, Income, Build and Cities stand along the bottom, and it opens on the one that needs you most. Click one to read what to do next. Click a number over the town to see what the next dawn does to it.",
-                    "The arrows by its name go to the cities you hold. At the top is the governor of each place: click them to pick one of your heroes. For any other city press Its numbers in Towns. Robberies nearby lower its Security. Below 50 it earns less.",
-                    "Security is how well your guards watch the town. It grows with guards on posts, one for every 6 citizens and at least 2. At 100, a lost raid takes half as much and robbers stop your caravans half as often. A low number costs you nothing.",
-                    "Builders with nothing to build do the work you pick: Feast lifts loyalty, Drill arms more militia, Fields brings 4 food each a day and Coin 20 [money]. Up to 5 builders count. The leader or a steward picks.",
+                    "The arrows by its name go to the cities you hold. At the top is the governor of each place: click them to pick one of your heroes. For any other city press Its numbers in Towns. Robberies near a city make it earn less.",
+                    "Defenders counts all that would hold the town: soldiers and guards at home, citizens who help, Watchtowers, Guard Posts with an engine, golems and the wall. When a raid is announced, it says whether they are enough.",
+                    "Builders with nothing to build do the work you pick: Feast lifts Mood, Drill has more citizens take up arms, Fields brings 4 food each a day and Coin 20 [money]. Up to 5 builders count. The leader or a steward picks.",
                     "The tiles below open the fund, what each day earns and costs, and your town's bell, look, name and other pages.",
                     "Try this: click Food and see what brings it in. Then set idle builders to Fields and look at the change again.")),
             new Page("town_carried", "Your tribe is a town now", List.of(
@@ -425,7 +425,7 @@ public final class JournalGuide {
                     "Rival cities act on their own: some raid, some send preachers to turn cities against you, some trade. They like you a little less for each city you hold, and leave you be while nobody from your town is on.",
                     "Its people talk. Those at work trade, find you troops, or take a crate or a candle. One a day wants help. Use anyone in the street with an empty hand for news. Ask three in a day and the city's numbers stay on your Atlas for 10 days.")),
             new Page("city_sheet", "The city sheet", List.of(
-                    "Every city runs on the same few numbers. Come closer to a city you have met on your Atlas and point at the line under its name to see them, or press Its numbers in Towns for all five and why they move.",
+                    "Every city runs on the same few numbers. Come closer to a city you have met on your Atlas and point at the line under its name to see them, or press Its numbers in Towns for all of them and why they move.",
                     "Food is how many days its stores last. Order is the mood of its people. Garrison is its guards who are fit to fight. Militia is the citizens who join when it is under siege.",
                     "You see true numbers for 3 days after one of you was there, for 10 days if you talk to three of its people in a day, or always if the city is Friendly or yours. Otherwise the card only says how it looks from outside.",
                     "Try this: visit the nearest city, then read its card. Look at the Garrison before you plan a siege.")),
@@ -545,7 +545,7 @@ public final class JournalGuide {
                     "Doing it pays your town's fund and the city thinks better of you. Letting it down costs more standing than turning it down. If things change so that it can't be done, it ends and costs nothing.",
                     "A trader walks after you and waits if you leave it behind. A city that is hostile to you may send robbers after it on the way, so don't go alone.",
                     "A city you hold asks for what it lacks when it is unhappy, for loyalty. Your own citizens do too: put right what they ask for, and your town's mood goes up at once.",
-                    "A captain, market keeper or priest may have a real trouble: robbers near by, few guards, an empty market, a raided tribe. It costs the city Security until it is over. Bring what they ask for, send a hero, or clear out the robbers' hideout.")),
+                    "A captain, market keeper or priest may have a real trouble: robbers near by, few guards, an empty market, a raided tribe. The city is less safe until it is over. Bring what they ask for, send a hero, or clear out the robbers' hideout.")),
             new Page("winning", "Winning a city", List.of(
                     "Fill a city's bar to win it, by Trade (blue), Influence (green) or Force (red). They don't add up: your best one fills the bar and the others are marks on it. A city's trait makes one way easier at first, so look at it on your Atlas.",
                     "Trade: talk to the city's market keeper to open a route, then deliver what its market board wants. The ruler must not think ill of you. Merchant cities start friendly, and Hermit ones start cold.",
@@ -733,7 +733,7 @@ public final class JournalGuide {
                     "A Watchtower sees raids coming a dusk earlier. With a Bone Whistle in hand, hold [key:orders] to order your guards. Sneak and use a helmet or chestplate on a guard to equip it.",
                     "Your town can have siege engines. Craft a Ballista, Wall Catapult or Fire Pots and set it on a bare Guard Post. The ballista and pots need a high post; the catapult works anywhere. The post's guard works it when raiders come.",
                     "On the day of a raid the city's army walks to your town, to be there by dusk. Meet and beat it on the way and there is no raid: see Meeting an army.",
-                    "Raiders want your square, by the Hall. If they hold it alone for 2 minutes they carry off a fifth of your goods and food, and some money. Security halves that at best. Last until dawn or beat them all to win. No raid can take your town.")),
+                    "Raiders want your square, by the Hall. If they hold it alone for 2 minutes they carry off a fifth of your goods and food, and some money. Guards on posts halve that at best. Last to dawn or beat them all. No raid can take your town.")),
             new Page("squads", "Your troops", List.of(
                     "Your tribe's fighters are your first soldiers, in the fighter body you shaped. Soldiers eat in place of wages. They aren't citizens and don't work. They count in stacks: 12 Sand Levies are one row. Companions and heroes are never troops.",
                     "The troops at home are your garrison: 6 at the Hall, and 50 more for each level of a Barracks. Press [key:party] there and Recruit a citizen to make one a soldier for free. Each House can send 4 in all. Hire others abroad: see Recruiting.",

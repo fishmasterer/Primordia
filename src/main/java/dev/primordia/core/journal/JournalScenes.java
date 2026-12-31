@@ -241,7 +241,7 @@ public final class JournalScenes {
                     step("Use it to found the town.", "Pick a name, a look and a colour.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:white_banner", Spot.ABOVE_MID)),
                     step("Keep the north side clear.", "Your citizens raise the big Hall there.", kin(Spot.LEFT), item("minecraft:oak_planks", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("town_sheet", List.of(
-                    step("Use the Hall.", "Five numbers, and what tomorrow does to them.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), bar(0.6, Spot.ABOVE_MID)),
+                    step("Use the Hall.", "Four numbers, and what tomorrow does to them.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), bar(0.6, Spot.ABOVE_MID)),
                     step("Click a number.", "The right side says why it moves.", you(Spot.LEFT), item("minecraft:bread", Spot.MID), item("minecraft:shield", Spot.RIGHT)),
                     step("Give idle builders work.", "Feast, Drill, Fields or Coin.", kin(Spot.LEFT), item("minecraft:wheat", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("town_carried", List.of(

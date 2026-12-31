@@ -296,7 +296,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Daily Instincts | The day's small goals | quests, dailies |
 | Journal | The one book, opened with J | Creature Journal, guide book |
 | Body trait; Bulky, Slender, Long-legged, Stocky, Armoured back | A small stat trade a body earns from how it is shaped (`core/part/BodyTraits`), shown in the editor's summary | perk, bonus, synergy |
-| Town sheet; Security; standing work | The screen the Hall opens, with People, Food, Loyalty, Security and Militia. Security is how well its guards watch a town, 0 to 100. Standing work (Feast, Drill, Fields, Coin) is what builders do with nothing to build | overview, stats; safety, order; daily default |
+| Town sheet; Security; standing work | The screen the Hall opens, with People, Food, Mood (Loyalty in a held city) and Defenders. Security, how well its guards watch a town, 0 to 100, is worked out and not shown. Standing work (Feast, Drill, Fields, Coin) is what builders do with nothing to build | overview, stats; safety, order; daily default |
 | City sheet; Food, Order, Garrison | The four numbers every city runs on, Militia the fourth, shown on the Atlas. Order is its people's mood; Garrison its guards | stats |
 | Free tribe | A tribe that was in the world before you and is nobody's rival yet; once your tribe settles near, it is a rival like any other | neutral tribe, wild tribe, early tribe |
 | Contract (for a tribe); messenger | One piece of work a rival city pays your tribe for: walk a cart, clear a lair, hold a waystation or conquer a camp; whoever brings the offer to your Totem | job, quest, mercenary, runner |
