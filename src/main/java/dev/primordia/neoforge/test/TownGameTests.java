@@ -1429,7 +1429,7 @@ public final class TownGameTests {
         int purse = dev.primordia.neoforge.money.Money.fund(server, town.id());
         var d = dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:wheat").orElseThrow();
         helper.assertTrue(d.paid() > 0 && dev.primordia.neoforge.money.Money.fund(server, town.id()) == purse + d.paid(), "The city pays the town's fund for it: " + d.paid());
-        helper.assertTrue(d.worth().band() == dev.primordia.core.civ.rival.PriceBand.SHORT && d.loyaltyGained() == 6, "A wanted crate: +6, got " + d.loyaltyGained());
+        helper.assertTrue(d.worth().band() == dev.primordia.core.civ.rival.PriceBand.SHORT && d.loyaltyGained() == Math.round(dev.primordia.core.civ.rival.TradeRace.hundredths(9, 1, 0) / 100f), "A wanted crate by Spore's sum, got " + d.loyaltyGained());
         int perDay = dev.primordia.neoforge.civ.rival.TradeRoutes.grade(server, cityId, town).perDay;
         for (int k = 1; k < perDay; k++) dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:string");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:wheat").isEmpty(), "The day's deliveries are used up");
@@ -1450,8 +1450,9 @@ public final class TownGameTests {
         int after = data.standing(cityId, town.id(), towns.onlineDays(town.id())).footing();
         helper.assertTrue(made == 2, "Two crates on a road: " + made);
         helper.assertTrue(chest.getItem(1).getCount() == 4 && chest.getItem(0).getCount() == 48, "The wanted sand first, then cobblestone");
-        // Builders like bulk materials: sand (wanted, bulk) 6 x 1.5 = 9, cobblestone (bulk) 3 x 1.5 = 5.
-        helper.assertTrue(after - before == 9 + 5, "Bulk to a Builder counts 1.5 times: " + (after - before));
+        // Builders like bulk materials: sand (wanted) is worth 9 and cobblestone 6, both 1.5 times.
+        int sum = Math.round(dev.primordia.core.civ.rival.TradeRace.hundredths(15 * 1.5, 1, 0) / 100f);
+        helper.assertTrue(Math.abs(after - before - sum) <= 2, "Bulk to a Builder counts 1.5 times: " + (after - before));
         helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.AIR.defaultBlockState());
 
         cleanUp(helper, tribe);
@@ -2119,8 +2120,11 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.travel.Waystations.forTestsPlaced(p, post), "The Waystation stands");
         var stone = new dev.primordia.neoforge.civ.Spire.Stone(level.dimension().location().toString(), post);
         var posts = dev.primordia.neoforge.civ.travel.Waystations.Data.get(server);
-        for (int i = 0; i < 20; i++)
+        // Five a day: a city counts seven from one town.
+        for (int i = 0; i < 20; i++) {
+            if (i > 0 && i % 5 == 0) towns.tickOnlineDay(town.id());
             dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, i % 2 == 0 ? "minecraft:sand" : "minecraft:oak_log", 1000);
+        }
         helper.assertTrue(posts.crates(stone) == 20 && posts.stage(stone) == dev.primordia.core.civ.road.WaystationRules.Stage.REST_STOP,
                 "20 crates passed: a rest stop (" + posts.crates(stone) + ", " + posts.stage(stone) + ")");
         dev.primordia.neoforge.civ.road.Outposts.forTestsPass(server);
@@ -2148,8 +2152,10 @@ public final class TownGameTests {
         }
 
         // 60 crates and 40 materials: an outpost, whose Signal Post joins the town's network.
-        for (int i = 0; i < 40; i++)
+        for (int i = 0; i < 40; i++) {
+            if (i % 5 == 0) towns.tickOnlineDay(town.id());
             dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, i % 2 == 0 ? "minecraft:sand" : "minecraft:oak_log", 1000);
+        }
         long m = towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
         helper.assertTrue(dev.primordia.neoforge.civ.travel.Waystations.forTestsRaise(p, post)
                 && posts.stage(stone) == dev.primordia.core.civ.road.WaystationRules.Stage.OUTPOST

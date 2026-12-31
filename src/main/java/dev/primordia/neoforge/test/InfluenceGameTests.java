@@ -307,6 +307,7 @@ public final class InfluenceGameTests {
         RivalCity c = nearest(server, town);
         meet(p, c);
         var data = RivalCityData.get(server);
+        data.put(TownGameTests.withTrait(data.get(c.id()).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.MERCHANT)); // one that thinks well enough of the town for its trade to count
         int before = data.existing(c.id(), town.id()).orElseThrow().footing();
         var s = Festivals.start(p, InfluenceRules.Kind.FAIR, true).orElseThrow();
         helper.assertTrue(c.id().equals(s.rival) && s.lots.size() == InfluenceRules.FAIR_BUYERS, "Six buyers from the nearest met city");
