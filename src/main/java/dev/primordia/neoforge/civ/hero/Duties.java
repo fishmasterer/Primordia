@@ -6,6 +6,7 @@ import dev.primordia.core.civ.hero.Duty;
 import dev.primordia.core.civ.hero.ErrandTuning;
 import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.hero.HeroErrand;
+import dev.primordia.core.genome.Genome;
 import dev.primordia.core.skill.Boon;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.rival.CityMissions;
@@ -34,6 +35,7 @@ import dev.primordia.neoforge.network.HeroPickPayload.Row;
 import dev.primordia.neoforge.network.HeroPickPayload.Who;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.skill.PartySkills;
+import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -49,12 +51,12 @@ public final class Duties {
     private Duties() {}
 
     /** Rows that are no duty: set out with a party, change its troops, bring it home, or leave a place that is governed. */
-    static final String LEAD = "lead", TROOPS = "troops", HOME = "home", RELIEVE = "relieve", CALL_IN = "call_in";
+    static final String LEAD = HeroPickPayload.LEAD, TROOPS = "troops", HOME = "home", RELIEVE = "relieve", CALL_IN = "call_in", ROUTE = "route";
 
     /** Shows a player what a hero of theirs could do. */
     static void show(ServerPlayer p, UUID hero) {
         own(p, hero).ifPresent(h -> Net.send(p, new HeroPickPayload(true, Notify.text("civ.heroes.duty.title", h.name()), Component.translatable("primordia.ui.hero.task." + HeroDesk.task(p, hero, HeroDesk.find(p.server, hero)),
-                HeroDesk.hours(p, hero)), rows(p, h), List.of(who(p, h)), Optional.empty(), colour(p))));
+                HeroDesk.hours(p, hero)), rows(p, h), List.of(who(p, h)), Optional.empty(), colour(p), Optional.empty(), home(p, h))));
     }
 
     /** Shows a player which of their heroes could govern a place. */
@@ -123,7 +125,7 @@ public final class Duties {
         }
         Component under = leads.stream().filter(l -> !l.yours()).max(java.util.Comparator.comparingInt(l -> l.points())).map(l -> Notify.text("civ.heroes.send.back", l.who())).orElseGet(() -> Notify.text("civ.heroes.send.how"));
         Net.send(p, new HeroPickPayload(false, Notify.text(holds ? "civ.heroes.duty.helper" : "civ.heroes.send.title", c.name()), under, out, heroes.stream().map(h -> who(p, h)).toList(),
-                HeldCities.before(p, t, holds ? city : t.id()), colour(p), Optional.of(new HeroPickPayload.City(ways, leads))));
+                HeldCities.before(p, t, holds ? city : t.id()), colour(p), Optional.of(new HeroPickPayload.City(ways, leads)), Optional.empty()));
     }
 
     /** What a hero would do at a city, or what stops them. {@code no} is what stops everybody. */
@@ -157,6 +159,31 @@ public final class Duties {
         return new Row(h.id(), duty, e.id(), name, brief, Component.empty().append(more).append("\n").append(uses), true, false);
     }
 
+    /** What a screen asked for a party that sets out from home: how many, and where to. */
+    private static boolean leadOut(ServerPlayer p, Town t, Hero h, String[] said) {
+        if (said.length < 3 || !said[1].matches("[0-9]{1,4}")) return false;
+        Duty d = Duty.asked(said[2]).orElse(Duty.NONE);
+        if (d.kind() == Duty.Kind.GUARD) d = inside(p.server, d);
+        else if (rows(p, h).stream().noneMatch(r -> r.can() && r.duty().equals(LEAD + ":0:" + said[2]))) return false;
+        if (!Captains.leadOut(p, t, h, Integer.parseInt(said[1]), d)) return false;
+        Notify.bar(p, Notify.Tone.NEWS, "civ.heroes.duty.done." + d.kind().id(), h.name());
+        return true;
+    }
+
+    private static Duty inside(MinecraftServer server, Duty d) {
+        var border = server.overworld().getWorldBorder();
+        return Duty.guard((int) Math.max(border.getMinX(), Math.min(border.getMaxX() - 1, d.x())), (int) Math.max(border.getMinZ(), Math.min(border.getMaxZ() - 1, d.z())));
+    }
+
+    /** Who a hero could take along from home, for the picture and the count. */
+    private static Optional<HeroPickPayload.Home> home(ServerPlayer p, Hero h) {
+        Town t = RivalCities.townOf(p.server, p.getUUID()).orElse(null);
+        int there = t == null || h.duty().kind() != Duty.Kind.NONE || !Captains.stop(p, h).isEmpty() ? 0 : Captains.home(p, t, h);
+        if (there == 0) return Optional.empty();
+        List<Genome> bodies = Garrisons.of(p.server, t.id()).roster().stacks().stream().map(s -> Garrisons.look(p.server, s)).flatMap(Optional::stream).distinct().limit(3).toList();
+        return Optional.of(new HeroPickPayload.Home(there, Captains.most(p.server, t.id(), h), TribeSavedData.get(p.server).get(t.id()).map(x -> x.food()).orElse(0), bodies));
+    }
+
     private static Who who(ServerPlayer p, Hero h) { return new Who(h.id(), h.name(), Governance.body(p.server, h), true); }
 
     private static int colour(ServerPlayer p) { return RivalCities.townOf(p.server, p.getUUID()).map(t -> Garrisons.colour(p.server, t)).orElse(0xFFFFFF); }
@@ -186,8 +213,11 @@ public final class Duties {
             return out;
         }
         if (h.duty().kind() == Duty.Kind.GOVERN) out.add(row(h, RELIEVE, "relieve_row", "", ""));
-        out.add(row(h, LEAD, "lead", Captains.stop(p, h), ""));
+        String leads = Captains.stop(p, h);
+        out.add(row(h, LEAD, "lead", leads, ""));
         if (t == null) return out;
+        if (leads.isEmpty() && Captains.home(p, t, h) > 0) posts(p, t, h, LEAD + ":0:", out);
+        if (h.duty().kind() == Duty.Kind.NONE) out.add(new Row(h.id(), ROUTE, ROUTE, Notify.text("civ.heroes.duty.route"), Component.empty(), Notify.text("civ.heroes.duty.route.more"), false, false));
         if (h.duty().kind() == Duty.Kind.NONE && Envoys.most(p.server, t) > 0) for (UUID id : java.util.stream.Stream.concat(RivalCityData.get(p.server).citiesOf(t.id()).stream(), RivalCityData.get(p.server).atlas(t.id()).stream()).distinct().toList())
             RivalCityData.get(p.server).get(id).filter(c -> Envoys.open(p.server, t, c)).ifPresent(c -> out.add(row(h, HeroPickPayload.SEND + id, "send", "", c.name())));
         out.add(govern(p, t, h, t.id(), Notify.text("civ.heroes.duty.govern", t.name()), true));
@@ -218,11 +248,21 @@ public final class Duties {
     }
 
     private static void captain(ServerPlayer p, Town t, Hero h, List<Row> out) {
+        posts(p, t, h, "", out);
+        out.add(row(h, TROOPS, "troops", Captains.stopTroops(p, h), ""));
+        out.add(row(h, HOME, "home", "", ""));
+    }
+
+    /** Where a captain could go. {@code before} stands before what is asked for. */
+    private static void posts(ServerPlayer p, Town t, Hero h, String before, List<Row> all) {
         MinecraftServer server = p.server;
+        List<Row> out = new ArrayList<>();
         out.add(row(h, Duty.FOLLOW.asked(), "follow", "", ""));
         out.add(row(h, HeroPickPayload.PLACE, "place", "", ""));
         out.add(row(h, Duty.guard(t.hall().x(), t.hall().z()).asked(), "guard_town", "", t.name()));
         String dim = t.hall().dim();
+        for (UUID id : RivalCityData.get(server).citiesOf(t.id())) if (Governance.holds(server, t, id)) RivalCityData.get(server).get(id).filter(c -> c.dim().equals(dim))
+                .ifPresent(c -> out.add(row(h, Duty.guard(c.x(), c.z()).asked(), "guard_town", "", c.name())));
         for (WarMap.Pin x : WarMaps.pins(server, t.id())) if (x.dim().equals(dim)) out.add(row(h, Duty.guard(x.x(), x.z()).asked(), "guard_plan", "", x.text()));
         RivalCityData data = RivalCityData.get(server);
         for (UUID id : data.atlas(t.id())) data.get(id).filter(c -> c.dim().equals(dim) && road(server, t, c))
@@ -235,8 +275,7 @@ public final class Duties {
         }
         for (CityMissions.Mission m : CityAsks.all(server, t.id())) if (m.active() && m.kind() == CityMissions.Kind.ESCORT)
             data.get(m.giver()).ifPresent(c -> out.add(row(h, Duty.of(Duty.Kind.ESCORT, c.id()).asked(), "escort_trader", "", c.name())));
-        out.add(row(h, TROOPS, "troops", Captains.stopTroops(p, h), ""));
-        out.add(row(h, HOME, "home", "", ""));
+        for (Row r : out) all.add(before.isEmpty() ? r : new Row(r.hero(), before + r.duty(), LEAD, r.label(), r.brief(), r.more(), r.can(), false));
     }
 
     private static boolean road(MinecraftServer server, Town t, RivalCity c) {
@@ -253,6 +292,7 @@ public final class Duties {
         boolean leads = h.duty().kind().leads();
         if (d.kind() == Duty.Kind.HELP) return Helpers.send(p, h, t, d);
         if (d.errand().isPresent()) return Envoys.send(p, h, t, d);
+        if (what.startsWith(LEAD + ":")) return leadOut(p, t, h, what.split(":", 3));
         // A spot on the map can be any; whatever else is asked for has to be in the list.
         if (d.kind() != Duty.Kind.GUARD && rows(p, h).stream().noneMatch(r -> r.can() && r.duty().equals(what))) return false;
         switch (what) {
@@ -281,10 +321,7 @@ public final class Duties {
         }
         if (d.kind() == Duty.Kind.GOVERN) return Governance.set(p, hero, d.of());
         if (!leads || !d.kind().leads()) return false;
-        if (d.kind() == Duty.Kind.GUARD) {
-            var border = server.overworld().getWorldBorder();
-            d = Duty.guard((int) Math.max(border.getMinX(), Math.min(border.getMaxX() - 1, d.x())), (int) Math.max(border.getMinZ(), Math.min(border.getMaxZ() - 1, d.z())));
-        }
+        if (d.kind() == Duty.Kind.GUARD) d = inside(server, d);
         Heroes.duty(server, hero, d);
         Armies.all(server).stream().filter(x -> x.leader().kind() == Party.Leader.Kind.COMPANION && x.leader().id().equals(hero)).findFirst().ifPresent(x -> Armies.start(server, x.with(Party.State.MARCH)));
         Notify.bar(p, Notify.Tone.NEWS, "civ.heroes.duty.done." + d.kind().id(), h.name());

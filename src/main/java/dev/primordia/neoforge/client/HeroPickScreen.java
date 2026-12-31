@@ -74,21 +74,28 @@ public abstract class HeroPickScreen extends WordsScreen {
         rebuildWidgets();
     }
 
+    /** How the rows begin that set out with soldiers from home, before their number is chosen. */
+    static final String HOME = HeroPickPayload.LEAD + ":0:";
+
+    /** How many soldiers from home are chosen. */
+    int troops() { return 0; }
+
     /** Does what the gold button says. */
     void done() {
         Row r = picked;
         if (r == null || !r.can()) return;
         onClose();
-        if (r.duty().equals(HeroPickPayload.PLACE)) {
-            if (under instanceof AtlasScreen map) map.placeFor(r.hero());
-            else AtlasScreen.openPlacing(r.hero());
+        if (r.duty().endsWith(HeroPickPayload.PLACE)) {
+            int with = r.duty().equals(HeroPickPayload.PLACE) ? 0 : troops();
+            if (under instanceof AtlasScreen map) map.placeFor(r.hero(), with);
+            else AtlasScreen.openPlacing(r.hero(), with);
             return;
         }
         if (r.duty().startsWith(HeroPickPayload.SEND)) {
             askSend(UUID.fromString(r.duty().substring(HeroPickPayload.SEND.length())));
             return;
         }
-        send(Action.DUTY, r.hero(), r.duty());
+        send(Action.DUTY, r.hero(), r.duty().startsWith(HOME) ? HeroPickPayload.LEAD + ":" + troops() + ":" + r.duty().substring(HOME.length()) : r.duty());
         // What it was opened from shows how things are now.
         if (under instanceof AtlasScreen) PacketDistributor.sendToServer(new WarMapPayload(WarMapPayload.AGAIN, 0, 0, ""));
         else if (under instanceof HeroScreen) HeroScreen.ask(r.hero());

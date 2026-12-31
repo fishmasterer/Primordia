@@ -133,6 +133,9 @@ A hero can also be sent to a rival city whose people ask for help, from the page
 - **Beaten**, their troops go home and the hero is hurt for a day (or dead, one in ten, where `heroDeath` is on).
 - One who leaves the team, is given away or is dismissed leads no more, and the party goes home to the town that pays it.
 
+**From home.** Beside the Hall a hero can also take soldiers of the garrison along: under Lead a party the player says how many with - and + and where to, on cards (`Captains.leadOut`, asked for as
+`lead:<how many>:<duty>`). They may leave nobody at home, and pack what the town has for `RosterRules.PACK_DAYS` days. Change their troops still opens the Party screen for the details. Nobody may be sent while the town's alarm is on.
+
 ## Governors
 
 Choose a governor on the town sheet shows all the player's heroes before the Hall, whoever governs now at the door between two banners (`client/HeroLineScreen`, places in

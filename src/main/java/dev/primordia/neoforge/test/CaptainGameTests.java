@@ -663,4 +663,24 @@ public final class CaptainGameTests {
         }
         helper.succeed();
     }
+
+    /** At home a hero takes soldiers of the garrison along, as many as the player says, and goes straight where they are sent. */
+    @GameTest(template = "floor", batch = "captain_out", timeoutTicks = 200)
+    public static void aHeroSetsOutWithSoldiersFromHome(GameTestHelper helper) {
+        Place at = place(helper, "Outham", 0);
+        MinecraftServer server = at.server();
+        UUID town = at.town.id();
+        var body = Presets.ALL.get("starter").apply(at.p.getUUID());
+        Garrisons.look(server, body);
+        Garrisons.forTestsPut(server, town, Roster.NONE.with(Squad.levies(UUID.randomUUID(), 10, body.id(), new Claimant(Claimant.SETTLEMENT, town)).withTroop(FOOT)));
+        String there = Duty.guard(at.town.hall().x() + 60, at.town.hall().z()).asked();
+        helper.assertTrue(!Duties.give(at.p, at.id(), "lead:0:" + there) && !Duties.give(at.p, at.id(), "lead:-4:" + there) && !Duties.give(at.p, at.id(), "lead:4:govern") && !Duties.give(at.p, at.id(), "lead:4"), "Only some soldiers, and only a captain's duty");
+        helper.assertTrue(at.party().isEmpty() && Garrisons.of(server, town).roster().size() == 10, "Nobody has left");
+        helper.assertTrue(Duties.give(at.p, at.id(), "lead:7:" + there) && at.hero.isRemoved(), "They set out");
+        helper.assertTrue(at.party().orElseThrow().roster().size() == 7 && Garrisons.of(server, town).roster().size() == 3 && at.now().setOut() == 7, "Seven go and three stay: " + at.party());
+        helper.assertTrue(at.now().duty().asked().equals(there), "Straight there: " + at.now().duty());
+        helper.assertTrue(!Duties.give(at.p, at.id(), "lead:3:" + there), "One party each");
+        at.done();
+        helper.succeed();
+    }
 }

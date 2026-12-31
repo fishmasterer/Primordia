@@ -148,6 +148,29 @@ public final class Captains {
         return true;
     }
 
+    /** How many soldiers a hero could take along from home now: those who are well there, if the two stand by the Hall and the player may send them. */
+    static int home(ServerPlayer p, Town t, Hero h) {
+        CreatureEntity c = body(p, h);
+        if (c == null || !p.level().dimension().location().toString().equals(t.hall().dim()) || Math.hypot(c.getX() - t.hall().x(), c.getZ() - t.hall().z()) > PartyRules.GATE
+                || !Roles.may(p.server, t, p.getUUID(), TownRoles.Act.WAR_BANNER) || GuardPosts.alarmed(p.server, t.id())) return 0;
+        return Garrisons.of(p.server, t.id()).roster().fit(Garrisons.day(p.server, t.id()));
+    }
+
+    /** A hero sets out from home at the head of {@code n} of the garrison, with food from the town for some days, to do a duty of a captain's. */
+    static boolean leadOut(ServerPlayer p, Town t, Hero h, int n, Duty d) {
+        int go = Math.min(n, Math.min(home(p, t, h), most(p.server, t.id(), h)));
+        if (go <= 0 || !d.kind().leads() || !stop(p, h).isEmpty()) return false;
+        CreatureEntity c = body(p, h);
+        Vec3 at = c.position();
+        if (!CreatureStorage.store(p, c, true)) return false;
+        Party party = Armies.filled(p.server, new Party(UUID.randomUUID(), t.id(), new Party.Leader(Party.Leader.Kind.COMPANION, h.id()), Roster.NONE, Party.State.MARCH, t.hall().dim(), at.x, at.z, 0, 0, 0, Captives.NONE), go, go);
+        Heroes.duty(p.server, h.id(), d);
+        Heroes.setOut(p.server, h.id(), party.roster().size());
+        Armies.start(p.server, party.withFood(Tribes.takeFood(p.server, t.id(), Armies.eats(p.server, party) * RosterRules.PACK_DAYS), 0));
+        Notify.event(p, "town", "civ.heroes.captain", h.name(), party.roster().size());
+        return true;
+    }
+
     /** Whether a hero is still where whoever is away on duty is kept. */
     static boolean away(MinecraftServer server, Hero h) {
         return CreatureStorage.get(server).stored(h.owner(), h.id()).isPresent();

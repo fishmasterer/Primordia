@@ -23,6 +23,7 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.AtlasPlacePayload;
 import dev.primordia.neoforge.network.CityTalkActionPayload;
 import dev.primordia.neoforge.network.HeroActionPayload;
+import dev.primordia.neoforge.network.HeroPickPayload;
 import dev.primordia.neoforge.network.OpenAtlasPayload;
 import dev.primordia.neoforge.network.WarMapPayload;
 import net.minecraft.Util;
@@ -93,6 +94,8 @@ public class AtlasScreen extends Screen implements Slides {
     /** The captain a place is chosen for instead of a plan. {@code waiting} is one for whom the map is on its way. */
     @Nullable private UUID captain;
     @Nullable private static UUID waiting;
+    /** How many soldiers from home the captain sets out with; 0 for one who has a party. */
+    private static int troops;
     private EditBox plan;
     private String draft = "";
 
@@ -115,18 +118,20 @@ public class AtlasScreen extends Screen implements Slides {
             if (msg.onWar()) s.show = Show.WAR;
             s.rebuildWidgets();
         } else mc.setScreen(new AtlasScreen(msg));
-        if (waiting != null && mc.screen instanceof AtlasScreen s) s.placeFor(waiting);
+        if (waiting != null && mc.screen instanceof AtlasScreen s) s.placeFor(waiting, troops);
         waiting = null;
     }
 
     /** Opens the map to choose a spot for a captain to guard. */
-    static void openPlacing(UUID hero) {
+    static void openPlacing(UUID hero, int with) {
+        troops = with;
         waiting = hero;
         PacketDistributor.sendToServer(new WarMapPayload(WarMapPayload.AGAIN, 0, 0, ""));
     }
 
     /** The next click on the land is where a captain is to stand guard. */
-    void placeFor(UUID hero) {
+    void placeFor(UUID hero, int with) {
+        troops = with;
         captain = hero;
         placing = true;
         picked = null;
@@ -1139,7 +1144,7 @@ public class AtlasScreen extends Screen implements Slides {
         placing = false;
         if (captain == null) writing = true;
         else {
-            PacketDistributor.sendToServer(new HeroActionPayload(HeroActionPayload.Action.DUTY, captain, Duty.guard(pinX, pinZ).asked()));
+            PacketDistributor.sendToServer(new HeroActionPayload(HeroActionPayload.Action.DUTY, captain, (troops > 0 ? HeroPickPayload.LEAD + ":" + troops + ":" : "") + Duty.guard(pinX, pinZ).asked()));
             PacketDistributor.sendToServer(new WarMapPayload(WarMapPayload.AGAIN, 0, 0, ""));
             captain = null;
         }
