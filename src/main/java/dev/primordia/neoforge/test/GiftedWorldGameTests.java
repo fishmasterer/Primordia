@@ -255,7 +255,8 @@ public final class GiftedWorldGameTests {
         FurnaceBlockEntity f = furnace(helper, new BlockPos(6, 2, 6), 2);
         BlockPos mid = new BlockPos(2, 3, 2), at = helper.absolutePos(mid);
         // As long as the light takes to be worked out: ten ticks were too few on a busy machine (PR 1433). It must still come to full dark.
-        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(level.getMaxLocalRawBrightness(at) == 0, "It is dark: " + level.getMaxLocalRawBrightness(at))).thenExecute(() -> {
+        // And no fewer than ten, so the furnace has lit its coal.
+        helper.startSequence().thenIdle(10).thenWaitUntil(() -> helper.assertTrue(level.getMaxLocalRawBrightness(at) == 0, "It is dark: " + level.getMaxLocalRawBrightness(at))).thenExecute(() -> {
             helper.assertTrue(level.getMaxLocalRawBrightness(at) == 0, "It is dark: " + level.getMaxLocalRawBrightness(at));
             helper.assertTrue(Blocks.WHEAT.defaultBlockState().canSurvive(level, at), "Wheat stands in the dark");
             for (BlockPos b : BlockPos.betweenClosed(1, 3, 1, 3, 3, 3)) helper.setBlock(b, Blocks.WHEAT);
