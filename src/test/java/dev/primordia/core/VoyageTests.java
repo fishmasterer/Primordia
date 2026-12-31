@@ -14,6 +14,8 @@ import dev.primordia.core.voyage.Sanctuary;
 import dev.primordia.core.voyage.SpecimenRules;
 import dev.primordia.core.voyage.Temperament;
 import dev.primordia.core.voyage.BeltRules;
+import dev.primordia.core.civ.mood.TownMood;
+import dev.primordia.core.voyage.ColonyMood;
 import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.FoodWeb;
 import dev.primordia.core.voyage.Hazard;
@@ -786,10 +788,29 @@ public final class VoyageTests {
         check("a Works far from a vent makes none", ColonyRules.spice(alone, moon, T0, far, false) == bare && ColonyRules.fedWorks(alone, far) == 0);
         check("a House beside a Works adds one", ColonyRules.spice(alone.add(stand(B, next)), moon, T0, vents, false) == bare + 2);
         check("a House across the colony doesn't", ColonyRules.spice(alone.add(stand(B, apart)), moon, T0, vents, false) == bare + 1);
-        check("a Hall beside a House cheers, and beside a Works sulks", ColonyRules.cheer(o.add(stand(hall, a)).add(stand(B, next))) == 1
-                && ColonyRules.cheer(o.add(stand(hall, a)).add(stand(works, next))) == -1 && ColonyRules.cheer(o.add(stand(hall, a)).add(stand(B, apart))) == 0);
-        Outpost sulking = o.add(stand(hall, a)).add(stand(works, next)).add(stand(B, apart)).add(stand(B, apart)).add(stand(B, apart));
-        check("below zero cheer the colony makes half", ColonyRules.cheer(sulking) < 0 && ColonyRules.made(sulking, T0) == 2 && ColonyRules.spice(sulking, moon, T0, vents, false) <= (bare + 4) / 2);
+        java.util.function.ToDoubleFunction<Outpost> heads = x -> TownMood.target(ColonyMood.rows(x, T0, 0, 0));
+        check("a Hall lifts the mood, more beside a House, and a Works lowers it, more beside a Hall", heads.applyAsDouble(o.add(stand(hall, a))) == 55
+                && heads.applyAsDouble(o.add(stand(hall, a)).add(stand(B, next))) == 58 && heads.applyAsDouble(alone) == 47
+                && heads.applyAsDouble(o.add(stand(hall, a)).add(stand(works, next))) == 49 && heads.applyAsDouble(o.add(stand(hall, a)).add(stand(works, apart))) == 52);
+        Outpost starter = alone.add(stand(B, next)).add(stand(B, apart)).add(stand(B, apart)), crowded = starter.add(stand(B, apart));
+        check("a first Sheltered colony of 1 Works and 3 Houses is content", TownMood.target(ColonyMood.rows(starter, TerraRules.Stage.SHELTERED, 0, 0)) == 52);
+        check("ten colonists want a Hall", heads.applyAsDouble(crowded) == 42 && heads.applyAsDouble(crowded.add(stand(hall, apart))) == 52);
+        check("a governor and a feast help", TownMood.target(ColonyMood.rows(alone, T0, 3, 1)) == 53);
+        check("it works at a town's speeds, and at half when Angry", ColonyRules.made(crowded, T0) == 5 && ColonyRules.made(crowded, T0, 80.0) == 6 && ColonyRules.made(crowded, T0, 49.0) == 5
+                && ColonyRules.made(crowded, T0, 34.0) == 4 && ColonyRules.made(crowded, T0, 19.0) == 3 && ColonyRules.spice(crowded, moon, T0, vents, false, 19.0) == 2);
+        var sad = ColonyMood.rows(alone, T0, 0, 0);
+        double mood = ColonyMood.first(sad);
+        check("a colony begins in the middle, or higher with reason", mood == 50 && ColonyMood.first(ColonyMood.rows(o, TerraRules.Stage.LIVING, 0, 0)) == 65);
+        check("a mood moves a dawn at a time, and stops where it was heading", ColonyMood.dawn(mood, sad) == 49 && ColonyMood.dawn(47.5, sad) == 47 && ColonyMood.dawn(47, sad) == 47 && ColonyMood.dawn(97, sad) == 87);
+        check("no cause outweighs a town's own", ColonyMood.rows(o, TerraRules.Stage.LIVING, 99, 99).stream().allMatch(r -> r.value() <= 20));
+        int well = 0;
+        for (long day = 0; day < 1000; day++) if (dev.primordia.core.voyage.Sickness.keepsWell(7, "p", day, 2)) well++;
+        int blights = 0;
+        for (long day = 0; day < 1000; day++) if (dev.primordia.core.voyage.Threats.comes(dev.primordia.core.voyage.Threats.Kind.BLIGHT, T0, 7, "p", day, 2)) blights++;
+        check("two full rows halve blights, three end them, and raiders come all the same", blights > 430 && blights < 570
+                && dev.primordia.core.voyage.Threats.comes(dev.primordia.core.voyage.Threats.Kind.BLIGHT, T0, 7, "p", 1, 1) && !dev.primordia.core.voyage.Threats.comes(dev.primordia.core.voyage.Threats.Kind.BLIGHT, T0, 7, "p", 1, 3)
+                && dev.primordia.core.voyage.Threats.comes(dev.primordia.core.voyage.Threats.Kind.RAID, T0, 7, "p", 1, 3));
+        check("two full rows halve sickness, and three end it", well > 430 && well < 570 && dev.primordia.core.voyage.Sickness.keepsWell(7, "p", 1, 3) && !dev.primordia.core.voyage.Sickness.keepsWell(7, "p", 1, 1));
         check("no spice, no work for a Works", ColonyRules.spice(alone, Optional.empty(), T0, vents, false) == 0);
         check("each Works makes room for more", ColonyRules.spiceRoom(alone) == 2 * ColonyRules.spiceRoom(o));
 
@@ -804,8 +825,8 @@ public final class VoyageTests {
         check("no route or no room, no cargo", link.send(0, 99).lots() == 0 && link.send(2, -3).items().isEmpty());
         check("unlinked, what was packed goes back to the chests", link.withTo("").out().isEmpty() && link.withTo("").in().equals(link.out()));
         check("pointed elsewhere, it stays packed", link.withTo("brumal").out().equals(link.out()));
-        check("the colony's goods get what cargo leaves of the route", ColonyRules.dawn(o.worked(5, 10), T0, true, false, 0, 0, 99, 0, 1).sent() == 1
-                && ColonyRules.dawn(o.worked(5, 10), T0, true, false, 0, 0, 99, 0, 2).sent() == 0 && ColonyRules.dawn(o.worked(5, 10), T0, true, false, 0, 0, 99, 0, 2).waiting() == 5);
+        check("the colony's goods get what cargo leaves of the route", ColonyRules.dawn(o.worked(5, 10), T0, true, false, 0, 0, 99, 50.0, 1).sent() == 1
+                && ColonyRules.dawn(o.worked(5, 10), T0, true, false, 0, 0, 99, 50.0, 2).sent() == 0 && ColonyRules.dawn(o.worked(5, 10), T0, true, false, 0, 0, 99, 50.0, 2).waiting() == 5);
         var asleep = ColonyRules.dawn(o.worked(3, 10), T0, false, false, 5, 0, 99);
         check("a sleeping colony makes nothing and loses nothing", asleep.made() == 0 && asleep.sent() + asleep.waiting() == 3);
         check("a second colony has its own key", o.key().equals("primordia:hush") && o.withNumber(2).key().equals("primordia:hush#2"));
@@ -1043,8 +1064,8 @@ public final class VoyageTests {
         check("a post never buys its own spice back, and pays nothing for spices it doesn't want", noCounterProfit && unwanted);
         check("carrying spice to a post that wants it pays", runsPay);
         check("a glut lowers the price and an ally's post pays more", glutBites && alliedMore);
-        check("the glut stops at the floor", dev.primordia.core.voyage.SpiceRules.glutFactor(99) == 0.4 && dev.primordia.core.voyage.SpiceRules.glutAfterSale(5, 9) == 6);
-        check("a glut clears in a few days", dev.primordia.core.voyage.SpiceRules.glutAfterDays(6, 1) == 4 && dev.primordia.core.voyage.SpiceRules.glutAfterDays(6, 4) == 0);
+        check("the glut stops at the floor", dev.primordia.core.voyage.SpiceRules.glutFactor(99) == 0.4 && dev.primordia.core.voyage.SpiceRules.glutAfterSale(5, 19) == 15 && Math.abs(dev.primordia.core.voyage.SpiceRules.glutFactor(15) - 0.4) < 1e-9);
+        check("a glut clears in a few days", dev.primordia.core.voyage.SpiceRules.glutAfterDays(15, 1) == 7 && dev.primordia.core.voyage.SpiceRules.glutAfterDays(15, 4) == 0);
         check("the dead world's spice is the dearest", dust.base > glow.base && glow.base > moon.base);
         check("a post's stock refills each day", dev.primordia.core.voyage.SpiceRules.stockLeft(4, 4, 4) == 0 && dev.primordia.core.voyage.SpiceRules.stockLeft(4, 4, 5) == 4);
         check("an outpost gathers its planet's spice, more on better land", dev.primordia.core.voyage.SpiceRules.gathers(dev.primordia.core.voyage.Spice.ofPlanet("hush"), TerraRules.Stage.BARREN) == 2

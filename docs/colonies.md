@@ -13,7 +13,8 @@ sun moves at all.
 | Rows of plants and animals | `FoodWeb` | `Climates.census` |
 | Levels T0 to T3 and what they give | `TerraRules` | `Climates.settle` |
 | Ground and air at each level | `TerraLook` | `TerraChunks` |
-| Colonies, plots, cheer, lots | `ColonyRules`, `Outpost` | `Outposts` |
+| Colonies, plots, lots | `ColonyRules`, `Outpost` | `Outposts` |
+| Mood | `ColonyMood` | `ColonyMoods` |
 | Spice, vents, routes | `SpiceRules`, `Vents` | `Outposts.sell`, `Empires` |
 | Raids and blights | `Threats` | `ColonyThreats` |
 | Soldiers posted there | `PostRules` | `civ/war/ColonyPosts`, `PostHints` |
@@ -49,7 +50,7 @@ sun moves at all.
   saved in `primordia_tribe_upgrades`): 600, then 1,200, for the colonists of every colony of the town. 15% and 30% more health and attack, over a
   body's own, with the crest and war paint that kin wear. From tier 1 they fight a blight's sick creatures as a Nest's Guards do; at tier 2 they
   count as one more turret when a raid or a blight isn't answered. The price is under what the four planets of the first two stars pay (about 2,700 DNA; `VoyageTests.spacePays`).
-- **A governor.** One of the team's heroes can govern a colony for more spice and cheer (`docs/heroes.md`, "Governors").
+- **A governor.** One of the team's heroes can govern a colony for more spice and a better mood (`docs/heroes.md`, "Governors").
 - **Kin.** The first 10 Houses bring 2 colonists each, so a big colony has as many as before: 22, and its friends' camps'.
 
 - One climate and one level for a planet, shared by every team, saved in `primordia_voyage` under `Climates`.
@@ -84,6 +85,8 @@ blocks of a colony. No kind counts twice on a planet. The land is counted every 
 when the Outpost block is used, and remembered after. Grass doesn't count. Residents with the Gatherer or Hunter role (a
 tribe's, or fed ones of a Nest there) can stand in for one grazer or one hunter, one place in a row at most.
 
+A planet with two full rows falls sick half as often, and one with all three never, whatever its level (`Sickness.keepsWell`). A sickness already there goes on.
+
 ## Ground
 
 `TerraChunks` turns a chunk when it loads or when its planet's level changes, at most 3 ms a tick. What each column
@@ -97,7 +100,21 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
 
 - Founding goes through one method, `Outposts.found`. The Outpost Kit calls it, used on the ground or on a Nest.
 - A Works (Workshop) within 48 blocks of a vent makes 1 spice a dawn, 1 more a level and 1 more for each House beside
-  it. A Hall (Temple) has +1 cheer for a House beside it and -1 for a Works. Below 0 cheer everything halves.
+  it.
+- **Mood** (`ColonyMood`; until January 2027 a colony had "cheer"). A town's mood (`docs/town-mood.md`), in its words, 0 to 100 with 50
+  in the middle, from fewer causes. It starts at 50, or higher if its causes say so, and moves a fifth of the way to where it is heading, a
+  point at least, at each dawn someone of the town is on for.
+
+  | Cause | Gives |
+  | --- | --- |
+  | Building links | 3 for each House beside a Hall (Temple), -3 for each Works beside one, -3 for each Works, 20 at most either way |
+  | Entertainment | One Hall needed for every 10 colonists: +5 each, or -5 for each missing. A governor's loyalty (1 to 5), and 3 with Pleasing Performance, 20 at most either way |
+  | The land | 5 for each level of the planet |
+
+  A colony makes goods and spice at the speed a town in that mood works: x1.1 from 80, x1 from 50, x0.95 from 35, x0.85 from 20, and half
+  below that. There are no protests. The town is told when one falls below 50. The server setting `townMoods` turns it off, and every
+  colony stays in the middle. Saved in `primordia_colony_moods` by where the colony stands; one with nothing saved starts afresh.
+- A new colony has 4 spice in its store (`SpiceRules.FIRST`), a lot to sell the day after.
 - A planet has 6 to 10 vents at spots fixed by its seed, the first two a short walk from the landing zone.
 - **Built by hand** (after No Man's Sky's bases). A House, Market, Granary, Workshop, Temple or Watchtower a player builds
   on a free plot counts as the colony's once it passes the town's own check: the kind's work block, a door and a roof
@@ -143,7 +160,8 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   4 (73 minutes). A sickness brings the calm day too, and an empire at war waits 3 days after any trouble. None comes in a colony's first 3 days, nor while
   its whole team is offline. Every member online is told, wherever they are, and so are the players of allied towns
   (`ColonyThreats.ally`); the star map marks the star. They have 5 minutes to get there if one of the team is flying in that
-  star system, else 10. Any of them who gets there starts the fight. If nobody online can fly, turrets settle it at once. Only blights come to a Living planet. If the whole team leaves while one is under way it
+  star system, else 10. Any of them who gets there starts the fight. If nobody online can fly, turrets settle it at once. Only blights come to a Living planet. Full
+  food rows keep a blight off by the rule of a planet's sickness (`Threats.comes`): half as many with two rows, none with three. If the whole team leaves while one is under way it
   is called off, on purpose: a crash or a bedtime must never cost spice.
   Otherwise turrets settle it: one spice at least is lost, a thirty-second of the store at rank 1 and up to a quarter at rank 10 by Spore's six-step curve, half that with one Turret, none with
   two. The server option `colonyFullStakes` puts the whole store at risk and lets threats come while a team is away.

@@ -45,7 +45,7 @@ first, and only finished buildings count.
 Playhouse, Works, House (30) and Watchtower (40) keep Spore's order of 2, 3, 4 and 5. A civic object's real price is its
 plot. It names no district, adds no pull (Renown in code), so decorations alone never make a city, and the lamps and
 flowers standing on its plot aren't counted a second time. Houses are unhappy in a ward painted for Craft or Arms
-(one unhappy point each, `docs/planner.md`), not in a whole quarter as before. Rival cities and colonies don't build any of these; a colony's "Works" is still its Workshop.
+(one unhappy point each, `docs/planner.md`), not in a whole quarter as before. Rival cities and colonies don't build any of these (a colony has a mood of its own: `docs/colonies.md`, "Mood"); a colony's "Works" is still its Workshop.
 
 ## What it does
 

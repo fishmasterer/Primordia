@@ -236,7 +236,7 @@ public final class JournalScenes {
                     step("Click a number.", "The right side says why it moves.", you(Spot.LEFT), item("minecraft:bread", Spot.MID), item("minecraft:shield", Spot.RIGHT)),
                     step("Give idle builders work.", "Feast, Drill, Fields or Coin.", kin(Spot.LEFT), item("minecraft:wheat", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("town_carried", List.of(
-                    step("Kin become citizens.", "They keep their jobs.", kin(Spot.LEFT), item("primordia:town_hall", Spot.MID), kin(Spot.RIGHT)),
+                    step("Kin become citizens.", "Jobs you gave them stay.", kin(Spot.LEFT), item("primordia:town_hall", Spot.MID), kin(Spot.RIGHT)),
                     step("Fighters become soldiers.", "Your orders work as before.", kin(Spot.LEFT), item("minecraft:shield", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Your Totem and huts stay.", "So does your food store.", you(Spot.LEFT), item("primordia:totem", Spot.MID), item("minecraft:bread", Spot.RIGHT)))),
             new Scene("civ_start", List.of(

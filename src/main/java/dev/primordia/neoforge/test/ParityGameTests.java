@@ -211,7 +211,7 @@ public final class ParityGameTests {
             helper.assertTrue(Climates.stage(server, id) == TerraRules.Stage.LIVING, "Living at once: " + Climates.stage(server, id) + " " + Climates.climate(server, id));
             Climates.forTestsDawn(server, id, true);
             helper.assertTrue(Climates.stage(server, id) == TerraRules.Stage.LIVING, "It holds at Living over a dawn: " + Climates.stage(server, id));
-            helper.assertTrue(Kiln.forTestsWaves(level) == 1, "A wave of green runs out from the ship");
+            helper.assertTrue(Kiln.forTestsWaves(level) == 1, "A white wave runs out from the ship");
             helper.assertTrue(Kiln.forTestsLeft(rig.p) == Kindling.CHARGES - 1, "One charge spent: " + Kiln.forTestsLeft(rig.p));
             rig.press(rig.p, ShipPart.KINDLING, false);
             helper.assertTrue(Kiln.forTestsLeft(rig.p) == Kindling.CHARGES - 1, "Living already: no charge spent");
