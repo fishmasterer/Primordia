@@ -61,8 +61,8 @@ def bevel(p, y0, y1, x0, x1, up=14, down=-22):
 SETS = {
     'sanctuary': dict(name='Sanctuary', stone=(235, 231, 224), joint=(-34, -30, -22), trim=(222, 184, 104), roof=((70, 116, 160), (128, 182, 216)),
                       inlay=(122, 166, 198), dark=(160, 170, 184), lamp=((238, 253, 255), (150, 224, 240)), glass=(140, 190, 236), tool='pickaxe', style='ashlar'),
-    'keep': dict(name='Keep', stone=(82, 82, 92), joint=(-30, -30, -30), trim=(194, 196, 202), roof=((92, 52, 40), (160, 98, 70)),
-                 inlay=(150, 78, 48), dark=(98, 98, 102), lamp=((255, 214, 140), (244, 128, 44)), glass=(240, 140, 50), tool='pickaxe', style='rough'),
+    'keep': dict(name='Keep', stone=(84, 84, 92), frame=(50, 47, 56), joint=(-30, -30, -30), trim=(194, 196, 202), roof=((92, 52, 40), (160, 98, 70)),
+                 inlay=(150, 78, 48), dark=(70, 69, 74), lamp=((255, 214, 140), (244, 128, 44)), glass=(240, 140, 50), tool='pickaxe', style='rough'),
     'grove': dict(name='Grove', stone=(168, 130, 84), joint=(-40, -36, -28), trim=(86, 158, 132), roof=((96, 66, 40), (150, 112, 70)),
                   inlay=(120, 160, 70), dark=(134, 102, 74), lamp=((244, 255, 220), (176, 226, 120)), glass=(150, 214, 70), tool='axe', style='wood'),
     'festival': dict(name='Festival', stone=(236, 216, 176), joint=(-38, -40, -44), trim=(206, 116, 76), roof=((176, 74, 48), (232, 138, 84)),
@@ -111,7 +111,10 @@ def mark(p, style, tr, st, inlay):
 def textures(k, s):
     n, style = k + '/', s['style']
     st, j, tr, seed = s['stone'], np.array(s['joint']), np.array(s['trim']), sum(map(ord, k))
-    smooth = base(st, 2, seed)
+    fr = s.get('frame', st)  # what stands before the walls: posts, ribs, copings
+    smooth = base(fr, 2, seed)
+    if style == 'rough':  # hammered, with a chiselled edge
+        smooth = base(fr, 5, seed); bevel(smooth, 0, 16, 0, 16, 11, -11)
     save(smooth, n + 'smooth')
     # Wall: four pictures the game deals out by place. Courses run through at the same heights in all, so a wall is one piece of masonry.
     if style in ('ashlar', 'rough'):
@@ -177,12 +180,12 @@ def textures(k, s):
         add(p, 11, 12, 0, 16, j); put(p, 12, 13, 0, 16, s['inlay'])
     save(p, n + 'band')
     # Column: flutes that catch the light on one side.
-    p = base(st, 1, seed + 10)
+    p = base(fr, 1, seed + 10)
     for x in range(16):
         add(p, 0, 16, x, x + 1, (-26, 6, 12, -4)[x % 4])
     add(p, 0, 16, 0, 1, -8); add(p, 0, 16, 15, 16, -16)
     save(p, n + 'column')
-    p = base(st, 2, seed + 11); bevel(p, 0, 16, 0, 16); bevel(p, 3, 13, 3, 13, -14, 12); save(p, n + 'column_end')
+    p = base(fr, 2, seed + 11); bevel(p, 0, 16, 0, 16); bevel(p, 3, 13, 3, 13, -14, 12); save(p, n + 'column_end')
     # Trim: metal in relief, a beaded line between two rolls, not a flat sheet of gold.
     p = base(tr, 2, seed + 12)
     for y, d in enumerate((44, 26, 4, -34, -46, -8, 0, 6, 6, 0, -8, -46, 30, 14, -10, -48)):
@@ -246,7 +249,7 @@ def textures(k, s):
         if ax and az: put(p, 5, 12, 5, 12, s['inlay']); bevel(p, 5, 12, 5, 12, 22, -30)
         save(p, n + f'paving_{v}')
     # Coping: a moulding on each of a slope's four courses.
-    p = base(st, 1, seed + 54)
+    p = base(fr, 1, seed + 54)
     for y in range(16): add(p, y, y + 1, 0, 16, (12, 0, -8, j)[y % 4])
     save(p, n + 'coping')
     # Lamp: light behind a cage of metal.
