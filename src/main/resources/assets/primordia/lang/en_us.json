@@ -9469,6 +9469,7 @@
   "primordia.msg.civ.free_cities.no_siege": "%s is a free city. It can't be besieged: the town with the fullest bar there holds it, so court it with trade and festivals.",
   "primordia.msg.civ.sieges.being_built": "%s is being built. It can be besieged once that is done.",
   "primordia.msg.civ.siege_lock.quay": "The way over the open side of %s is barred while it is besieged. The great gate is the way in.",
+  "primordia.msg.civ.races.ally": "Your ally %s leads %s in %s, so what you do there for it doesn't count.",
   "primordia.msg.civ.races.lost": "%s leads %s in %s now. What you do there takes from theirs first, and then you lead again.",
   "primordia.msg.civ.races.passed": "You have passed %s: your town leads %s in %s now.",
   "primordia.msg.civ.races.moved": "Force, Influence and Trade are now one race at each city, and only one can lead each. Another town was further along than yours in: %s. The cities you hold are yours as before.",

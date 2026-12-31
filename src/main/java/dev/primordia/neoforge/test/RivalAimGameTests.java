@@ -6,6 +6,8 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownStyle;
 import dev.primordia.core.civ.rival.AimTuning;
+import dev.primordia.core.faction.Side;
+import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalAims.Leaning;
@@ -222,6 +224,35 @@ public final class RivalAimGameTests {
             int at = data.existing(prize.id(), t.id()).orElseThrow().bar(Bar.TRADE);
             helper.assertTrue(at > 0 && at <= 5 && Races.others(server, prize.id(), t.id()).isEmpty(), "The town takes it back with what its own is over: " + at);
         } finally {
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    /** Allied towns never pull each other down, and a city's own tribes move its bars. */
+    @GameTest(template = "floor", batch = "rival_races_allies")
+    public static void alliesDontPullEachOtherDownAndTribesCount(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper), q = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p.getUUID(), AWAY + 11000), o = town(helper, q.getUUID(), AWAY + 13000);
+        try {
+            var prize = city(helper, t, "Fernhaven", RivalTrait.BUILDER, AWAY, 12, 100);
+            var data = RivalCityData.get(server);
+            data.addToAtlas(o.id(), prize.id());
+            RivalCities.setBar(server, prize.id(), t.id(), Bar.TRADE, 20, "test");
+            var before = Relations.get(server, Side.town(t.id()), Side.town(o.id()));
+            Relations.restore(server, Side.town(t.id()), Side.town(o.id()), new dev.primordia.core.faction.Relation(50, dev.primordia.core.faction.Stance.ALLIED, 1, 0, 0));
+            RivalCities.addLoyalty(server, prize.id(), o.id(), 10, dev.primordia.core.civ.rival.LoyaltySource.TRADE, false);
+            helper.assertTrue(Races.tribeWon(server, prize.id(), o.id(), Bar.TRADE, 2).off() == 0 && data.race(prize.id()).at(Bar.TRADE, t.id()) == 2000, "An ally's trade leaves the lead alone: " + data.race(prize.id()));
+            Relations.restore(server, Side.town(t.id()), Side.town(o.id()), before);
+            var push = Races.tribeWon(server, prize.id(), o.id(), Bar.TRADE, 1);
+            helper.assertTrue(push.off() == 2000 && push.gained() == 1300 && data.race(prize.id()).at(Bar.TRADE, o.id()) == 1300, "Friends no more, its tribe counts for a third of the bar, off the leader first: " + push);
+            Races.tribeWon(server, prize.id(), t.id(), Bar.FORCE, 3);
+            helper.assertTrue(data.race(prize.id()).at(Bar.FORCE, t.id()) == 1100, "One of three tribes is a ninth of it: " + data.race(prize.id()));
+            RivalCities.join(server, prize.id(), t.id(), HeldKind.JOINED, 60);
+            helper.assertTrue(Races.tribeWon(server, prize.id(), t.id(), Bar.SWAY, 1).points() == 0 && data.existing(prize.id(), t.id()).orElseThrow().loyalty() == 60, "At a city the town holds it does nothing");
+        } finally {
+            cleanUp(helper, o);
             cleanUp(helper, t);
         }
         helper.succeed();

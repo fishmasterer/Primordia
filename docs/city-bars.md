@@ -25,6 +25,11 @@ lead is told, and its card names who else leads what.
 | Influence | Feasts, Songs, championships won there, Temples, visitors, a parked banner mast, preaching vehicles (`docs/preaching.md`) | the city joins as Kindred; the Grand Festival can win it from 75 |
 | Force | a won siege, all at once (`docs/sieges.md`) | the city joins as Occupied |
 
+- **Trade** goes by Spore's sum (`TradeRace`): a delivery adds 8 times its value over the nation's cities and 6. Its value is ours: 6 (a cart of six crates),
+  half again more for what the city is short of, half for what it has far too much of, and 1% more for each point of relation above 0. Under 0 none
+  counts. A city counts 7 deliveries a day from one town at most. Each sale at a Fair is worth 1, up to 10.
+- **A city's own tribes** are worth 33 points together, shared equally, on the bar of the way each was won (`Races.tribeWon`).
+- **Allied towns** never pull each other down: while one leads a bar, what the other does for that bar isn't counted, and it is told so.
 - Three online days without a crate and Trade falls 2 a day. Citizens won by preaching drift back; nothing else falls.
 - While the relation is -50 or worse, no bar passes 50. While another town holds the city, none passes 75.
 - Where one number is needed (who holds a free city, who is ahead in a contest, how many guards stand down) a town's
