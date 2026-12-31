@@ -2100,9 +2100,9 @@ public final class GarrisonGameTests {
         Garrisons.dawn(server, at.town);
         helper.assertTrue(Armies.of(at.p).orElseThrow().roster().size() == 38, "and a quarter of the ten too many leave at dawn");
         at.serve(20, FOOT);
-        helper.assertFalse(PartyOrders.settle(at.p, at.town, List.of(move(true, s, 31))), "Thirty-one more don't fit beside twenty");
-        helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(move(true, s, 30))) && at.garrison().roster().size() == 50, "Thirty do");
-        helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(new PartyDraft.Step(PartyDraft.What.DISMISS, true, s.species(), FOOT.id(), "", 8))) && Armies.of(at.p).isEmpty(), "The last are sent away, and there is no party");
+        helper.assertFalse(PartyOrders.settle(at.p, at.town, List.of(move(true, s, 37))), "Thirty-seven more don't fit beside twenty");
+        helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(move(true, s, 36))) && at.garrison().roster().size() == 56, "Thirty-six do: the free guard has places of its own");
+        helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(new PartyDraft.Step(PartyDraft.What.DISMISS, true, s.species(), FOOT.id(), "", 2))) && Armies.of(at.p).isEmpty(), "The last are sent away, and there is no party");
         Garrisons.forget(server, at.town.id());
         TownGameTests.cleanUp(helper, at.tribe);
         helper.succeed();

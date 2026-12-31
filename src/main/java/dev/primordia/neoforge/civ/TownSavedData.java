@@ -181,12 +181,11 @@ public final class TownSavedData extends WorldStore<TownSavedData.Towns> {
             WorldCodecs.field(Codec.INT, "Low", 0).forGetter(p -> p.getSecond().low()),
             WorldCodecs.field(Codec.INT, "Civic", 0).forGetter(p -> p.getSecond().civic().all()),
             WorldCodecs.field(Codec.INT, "CivicCount", 0).forGetter(p -> p.getSecond().civic().count()),
-            WorldCodecs.field(Codec.BOOL, "Walls", false).forGetter(p -> p.getSecond().walls()),
             WorldCodecs.field(TIMED, "Timed", MoodState.Timed.NONE).forGetter(p -> p.getSecond().timed()),
             WorldCodecs.field(UNREST, "Unrest", MoodState.Unrest.NONE).forGetter(p -> p.getSecond().unrest()),
             WorldCodecs.optional(PROMISE, "Promise").forGetter(p -> p.getSecond().promise())
-    ).apply(i, (town, mood, angry, low, civic, count, walls, timed, unrest, promise) ->
-            Pair.of(town, new MoodState(mood, angry, low, new TownMood.Civic(civic, count), walls, timed, unrest, promise))));
+    ).apply(i, (town, mood, angry, low, civic, count, timed, unrest, promise) ->
+            Pair.of(town, new MoodState(mood, angry, low, new TownMood.Civic(civic, count), timed, unrest, promise))));
 
     /**
      * {@code Towns}, {@code Ledgers}, flat {@code Buildings} and {@code Posts} lists, {@code OnlineDays}, {@code Looks},

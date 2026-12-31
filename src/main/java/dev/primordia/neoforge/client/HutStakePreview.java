@@ -293,7 +293,6 @@ public final class HutStakePreview {
             case MOOD -> new ItemStack(switch (dev.primordia.core.civ.mood.TownMood.Source.byId(status.detail()).orElse(dev.primordia.core.civ.mood.TownMood.Source.LINKS)) {
                 case FOOD -> net.minecraft.world.item.Items.BREAD;
                 case HOMES -> net.minecraft.world.item.Items.RED_BED;
-                case WORK -> net.minecraft.world.item.Items.IRON_SHOVEL;
                 case LEISURE -> net.minecraft.world.item.Items.NOTE_BLOCK;
                 case SAFETY -> net.minecraft.world.item.Items.SHIELD;
                 default -> net.minecraft.world.item.Items.BRICKS;
