@@ -238,6 +238,7 @@ public final class EditorStage {
             BufferBuilder b = begin();
             for (Corner c : ground) put(b, view, c, -x, -z, 1, light, glows);
             List<OrientedBox> cast = new ArrayList<>(boxes);
+            for (Guest q : guests) cast.addAll(q.boxes());
             for (Baked p : props) {
                 double px = p.prop.x() - x, pz = p.prop.z() - z;
                 double k = Diorama.shown(px * near.x() + pz * near.z(), px * right.x() + pz * right.z(), p.prop.tall(), pitch, size / 2);
@@ -252,6 +253,7 @@ public final class EditorStage {
         }
         if (dark) flatCreature(view, boxes, look, genome, SHAPE);
         else creature(view, boxes, look, genome, light, glows, right, near);
+        if (!dark) for (Guest q : guests) creature(view, q.boxes(), q.look(), q.genome(), light, List.of(), right, near);
         if (above) pool(view, x, z, light, glows);
         halos(view, scale, glows, light);
         motes(view, scale, time, hour, size);
@@ -264,7 +266,7 @@ public final class EditorStage {
     /** How far off the viewer's eye is in the wide scenes, in screen heights: a view 32 degrees tall. */
     private static final float EYE = 1.74f;
 
-    /** Somebody else in a wide scene, whose boxes are already where they stand. */
+    /** Somebody else in the scene, whose boxes are already where they stand. */
     public record Guest(List<OrientedBox> boxes, CreatureLooks.Entry look, Genome genome) {}
 
     private List<Guest> guests = List.of();

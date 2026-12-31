@@ -122,7 +122,8 @@ public final class JournalGuide {
                     "In the Tide Pool you start as a tiny Spawnling. Eat kelp, seagrass and sea pickles for plants, or catch fish and micro-swimmers for meat. To catch one, sprint and swim into it mouth first: you bite by yourself, and harder than with a click.",
                     "Every bite grows you. Five growth steps take you to full size, and each step pays DNA and opens new swim parts. To wear them, press [key:stance] to call a mate and swim to it: the Swim Editor opens.",
                     "A swimmer may drop the part it wears when caught. A Ringfin's spark gland zaps all near you with [key:ability1]. A Bloatfin's ink sac hides you in a stinging cloud with [key:ability2]. A Leechling's sucker mouth rides bigger swimmers.",
-                    "What you eat most sets your first mouth on land: mostly plants makes a plant eater, mostly meat a meat eater, and a mix an omnivore. Your swim parts come ashore with you and change: the spark makes your next bite stun.")),
+                    "What you eat most sets your first mouth on land: mostly plants makes a plant eater, mostly meat a meat eater, and a mix an omnivore. Your swim parts come ashore with you and change: the spark makes your next bite stun.",
+                    "Some food is too big to swallow. Charge it, bite it with fangs, or let a hunter gnaw it and eat the crumbs. Eggs feed you, but hatch if you keep near for 20 seconds. Ice in cold water melts against you. Eggs and ice may give a part.")),
             new Page("tidepool_ashore", "Leave the pool", List.of(
                     "At full size, swim to the shore and climb out onto dry ground. Hold [key:sneak] there and you crawl ashore as a creature, with legs and the mouth your meals chose.",
                     "Crawling ashore pays 60 DNA and ends the Tide Pool. Before full size, a Spawnling out of water dries out and washes back to its pool.",

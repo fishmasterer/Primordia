@@ -225,29 +225,33 @@ public final class Kiln {
         return Planets.get(planet).map(x -> x.ring() != 0).orElse(true) && Sicknesses.star(server, planet).filter(Galaxies.galaxy(server)::gloam).isPresent();
     }
 
-    /** Writes down a world a team has woken in the Gloam's space, and tells them how many that makes. */
-    private static void woke(MinecraftServer server, UUID team, String planet) {
-        if (!gloams(server, planet) || !Voyage.Data.get(server).kiln.woken.computeIfAbsent(team, k -> new java.util.LinkedHashSet<>()).add(planet)) return;
+    /** Writes down a world a team has woken in the Gloam's space, and tells them how many that makes. True if it is one more. */
+    private static boolean woke(MinecraftServer server, UUID team, String planet) {
+        if (!gloams(server, planet) || !Voyage.Data.get(server).kiln.woken.computeIfAbsent(team, k -> new java.util.LinkedHashSet<>()).add(planet)) return false;
         Voyage.Data.get(server).setDirty();
         int n = woken(server, team);
         if (n <= Kindling.WAKE) Notify.newsAll(server, members(server, team), Notify.Tone.NEWS, "voyage.kindling.gloam", Climates.name(planet), n, Kindling.WAKE);
+        return true;
     }
 
     /** Counts the Living worlds for a team too short of charges, and ends the stage for a player whose team has its five. */
-    static void look(ServerPlayer p) {
+    static void look(ServerPlayer p) { look(p, false); }
+
+    /** @param sees whether they are about to see the last of the five wake, so that nothing else needs to tell them */
+    private static void look(ServerPlayer p, boolean sees) {
         UUID team = team(p);
         if (!kindled(p.server, team)) return;
         if (livingCount(p.server, team))
             for (String id : List.copyOf(Voyage.Data.get(p.server).climates.keySet()))
                 if (woken(p.server, team) < Kindling.WAKE && Climates.stage(p.server, id) == TerraRules.Stage.LIVING) woke(p.server, team, id);
-        finish(p, team);
+        finish(p, team, sees);
     }
 
     /** The stage is finished, once for each player who has come to it, whenever they are next here. */
-    private static void finish(ServerPlayer p, UUID team) {
+    private static void finish(ServerPlayer p, UUID team, boolean sees) {
         if (woken(p.server, team) < Kindling.WAKE || Stages.progress(p).completed().contains(Stage.VOYAGE) || !Stages.furthest(p).equals(Stage.VOYAGE)) return;
         Stages.markCompleted(p, Stage.VOYAGE);
-        Notify.title(p, Notify.text("voyage.kindling.five_title"), Notify.text("voyage.kindling.five_sub"));
+        if (!sees) VoyageMoments.fiveWoken(p, team);
         Notify.event(p, "voyage", "voyage.kindling.five");
     }
 
@@ -256,7 +260,7 @@ public final class Kiln {
     /**
      * The hearth has just been rekindled by this player. The first lighting on the server is written down for the map; their
      * town is let past the Gloam;
-     * the first of their team is given the Kindling (every member may fit it); and the forge speaks.
+     * and the first of their team is given the Kindling (every member may fit it). The forge speaks next ({@link #speak}).
      */
     static void rekindled(ServerPlayer p) {
         Voyage.Data d = Voyage.Data.get(p.server);
@@ -268,7 +272,6 @@ public final class Kiln {
         if (lit(p)) Notify.chat(p, Notify.Tone.NEWS, "voyage.kindling.given", Kindling.CHARGES);
         d.setDirty();
         hand(p);
-        speak(p);
     }
 
     /** Someone who lit it before lights it for the town they are in now. They have their Kindling already, but for one who lit it before there was any. */
@@ -297,18 +300,21 @@ public final class Kiln {
         Notify.chat(p, Notify.Tone.NEWS, "voyage.kindling.fitted");
     }
 
+    /** Whether a player's town has its peace with the Gloam. They start at war with everyone they meet: met, and not at war, is a peace made or an alliance. */
+    static boolean peace(ServerPlayer p) {
+        var core = Empires.core();
+        Optional<Town> town = Voyage.town(p);
+        return core.isPresent() && town.isPresent() && dev.primordia.neoforge.faction.Relations.ledger(p.server).known(
+                dev.primordia.core.faction.Side.town(town.get().id()), dev.primordia.core.voyage.Empire.side(core.get().getKey()))
+                && Empires.relation(p.server, town.get().id(), core.get().getKey()).stance() != Stance.WAR;
+    }
+
     /** What the forge says to this player now. */
     static List<Kindling.Line> speech(ServerPlayer p) {
         Philosophy philosophy = Deeds.philosophy(p).orElse(Philosophy.WANDERER);
         int worlds = Deeds.count(p, dev.primordia.api.event.DeedEvent.WORLD_LIVING);
         Kindling.Gloam gloam = Kindling.Gloam.NEITHER;
-        var core = Empires.core();
-        Optional<Town> town = Voyage.town(p);
-        // The Gloam start at war with everyone they meet: met, and not at war, is a peace made or an alliance.
-        if (core.isPresent() && town.isPresent() && dev.primordia.neoforge.faction.Relations.ledger(p.server).known(
-                dev.primordia.core.faction.Side.town(town.get().id()), dev.primordia.core.voyage.Empire.side(core.get().getKey()))
-                && Empires.relation(p.server, town.get().id(), core.get().getKey()).stance() != Stance.WAR)
-            gloam = Kindling.Gloam.PEACE;
+        if (peace(p)) gloam = Kindling.Gloam.PEACE;
         else if (Deeds.count(p, dev.primordia.api.event.DeedEvent.GLOAM_BEATEN) > 0) gloam = Kindling.Gloam.BROKE;
         return Kindling.speech(teamName(p), philosophy, worlds, gloam, RelicHunt.kilnLines(p));
     }
@@ -364,8 +370,12 @@ public final class Kiln {
         town.ifPresent(t -> EmpireHails.deed(server, t, EmpireDeeds.WORLD_RAISED));
         for (Entity e : ship.getPassengers())
             if (e instanceof ServerPlayer sp) Notify.bar(sp, Notify.Tone.NEWS, "voyage.kindling.raised", Climates.name(id), Kindling.left(used + 1));
-        woke(server, team(p), id);
-        for (UUID m : members(server, team(p))) Optional.ofNullable(server.getPlayerList().getPlayer(m)).ifPresent(Kiln::look);
+        UUID team = team(p);
+        boolean more = woke(server, team, id);
+        List<ServerPlayer> on = members(server, team).stream().map(server.getPlayerList()::getPlayer).filter(java.util.Objects::nonNull).toList();
+        List<ServerPlayer> there = !more ? List.of() : on.stream().filter(m -> m == p || m.isAlive() && !m.isSpectator() && m.level() == level && m.distanceTo(p) < VoyageMoments.NEAR).toList();
+        for (ServerPlayer m : on) look(m, there.contains(m));
+        VoyageMoments.woken(p, team, List.copyOf(r.woken.getOrDefault(team, java.util.Set.of())), there);
         waves.get().removeIf(x -> x.level == level); // one wave a planet at a time
         waves.get().add(new Wave(level, ship.position()));
         level.playSound(null, ship.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 3, 0.6f);

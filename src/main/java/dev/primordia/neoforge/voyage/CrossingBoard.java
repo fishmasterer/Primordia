@@ -98,6 +98,16 @@ public final class CrossingBoard {
         return CrossingRules.trip(Galaxies.galaxy(p.server), Galaxies.at(p), s.reach(), s.ring(), s.tank(), s.powerMade(), colonies(p, Voyage.town(p).orElse(null)));
     }
 
+    /** The way a pilot came to the Kiln, home first and the Kiln's star last, as far as their map can tell: the way their ship would take. */
+    static List<Star> came(ServerPlayer p) {
+        Galaxy g = Galaxies.galaxy(p.server).core();
+        List<Star> out = new ArrayList<>(List.of(g.home()));
+        Voyage.Data.get(p.server).ship(p.getUUID()).map(ShipRecord::stats)
+                .flatMap(s -> CrossingRules.trip(g, g.home(), s.reach(), s.ring(), s.tank(), s.powerMade(), colonies(p, Voyage.town(p).orElse(null))))
+                .ifPresentOrElse(t -> t.stars().forEach(a -> g.star(a).ifPresent(out::add)), () -> out.add(g.centre()));
+        return out;
+    }
+
     /** The stars where a town has a colony, on a planet of the story or a made one. */
     private static Set<Integer> colonies(ServerPlayer p, Town town) {
         Set<Integer> out = new TreeSet<>();
