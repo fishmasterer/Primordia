@@ -13,12 +13,13 @@ import java.util.List;
 public final class RoadParties {
     private RoadParties() {}
 
-    public enum Kind { TRADE, PREACH, RAID }
+    /** A trader goes to and fro on a route. The rest go one way: preachers, raiders, and a nation's goods for a city a town holds. */
+    public enum Kind { TRADE, PREACH, RAID, GOODS }
 
     /** What each drives: a cart on legs, which rough ground doesn't slow. */
     public static VehicleDesign design(Kind kind) {
         return switch (kind) {
-            case TRADE -> cart("Trade cart", VehiclePart.CARGO_CRATE);
+            case TRADE, GOODS -> cart("Trade cart", VehiclePart.CARGO_CRATE);
             case PREACH -> cart("Preachers' cart", VehiclePart.BANNER_MAST);
             case RAID -> cart("War cart", VehiclePart.IRON_PLATING);
         };
@@ -28,7 +29,7 @@ public final class RoadParties {
     public static VehicleDesign design(Kind kind, int colour) {
         VehicleLooks looks = VehicleLooks.DEFAULT.withPaint(colour);
         looks = switch (kind) {
-            case TRADE -> looks.withAccent(0xE9C46A).with(VehicleLooks.Anchor.TOP, VehicleLooks.Trim.AWNING).with(VehicleLooks.Anchor.FRONT, VehicleLooks.Trim.LANTERN);
+            case TRADE, GOODS -> looks.withAccent(0xE9C46A).with(VehicleLooks.Anchor.TOP, VehicleLooks.Trim.AWNING).with(VehicleLooks.Anchor.FRONT, VehicleLooks.Trim.LANTERN);
             case PREACH -> looks.withAccent(0xF4EFE2).with(VehicleLooks.Anchor.FRONT, VehicleLooks.Trim.BELL).with(VehicleLooks.Anchor.LEFT, VehicleLooks.Trim.BUNTING)
                     .with(VehicleLooks.Anchor.RIGHT, VehicleLooks.Trim.BUNTING);
             case RAID -> looks.withAccent(0x9B2F2F).with(VehicleLooks.Anchor.FRONT, VehicleLooks.Trim.FIGUREHEAD).with(VehicleLooks.Anchor.LEFT, VehicleLooks.Trim.SHIELDS)
