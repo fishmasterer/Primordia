@@ -1467,6 +1467,8 @@ The ground is checked before a Town Hall goes down.
 
 - [ ] Place the Town Hall right beside your Totem, on flat ground, and use it.
   - **Should happen:** You can name your town and found it. No warning.
+- [ ] Name it and press Found. Watch, then wait for the cards.
+  - **Should happen:** A flame leaps from the Totem to the Hall and your kin cheer. Then a card says what came with you.
 - [ ] Or try it with a hill or water close by.
   - **Should happen:** It warns you how many plots are level and dry. Placing it again builds there anyway.
 - [ ] Wait a few minutes near the Hall.
