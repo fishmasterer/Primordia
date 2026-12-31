@@ -915,7 +915,7 @@ public final class Tribes {
             msg = new dev.primordia.neoforge.network.OpenTotemPayload(totem.getBlockPos(), true, t.name(), refusal, s.displayName, s.ability,
                     evo.dna(), TribeRules.FOUNDING_DNA, 0, 0, t.population(), t.cap(maxMembers(p.server, t.id())), t.food(), foodCap(p.server, t), t.starving(),
                     TribeRules.FREE_KIN - t.freeHatched(), t.foundedDay(), chief, TribeRules.hatchFood(hearthbound), members,
-                    chief ? cardView(p) : dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, TribeTools.showTenths(p.server, t), dev.primordia.core.civ.war.RosterRules.eats(dev.primordia.neoforge.civ.war.Garrisons.of(p.server, t.id()).roster().size()), chief ? ChiefPowers.view(p) : dev.primordia.neoforge.network.TribeHudPayload.Powers.NONE);
+                    chief ? cardView(p) : dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, TribeTools.showTenths(p.server, t), dev.primordia.core.civ.war.RosterRules.eatsHome(dev.primordia.neoforge.civ.war.Garrisons.of(p.server, t.id()).roster().size(), 0, dev.primordia.neoforge.civ.war.Armies.out(p.server, t.id())), chief ? ChiefPowers.view(p) : dev.primordia.neoforge.network.TribeHudPayload.Powers.NONE);
         }
         if (p.connection.hasChannel(msg)) { // test players have no client
             if (tribe.isEmpty()) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new dev.primordia.neoforge.network.CampScenePayload(totem.getBlockPos(), List.of(), List.of(), joining(p, level, totem.getBlockPos())));
