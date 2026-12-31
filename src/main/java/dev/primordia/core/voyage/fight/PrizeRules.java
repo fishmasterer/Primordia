@@ -16,7 +16,7 @@ public final class PrizeRules {
     /** A pirate's ship that is taken counts this many times for a job that wants pirates beaten; one shot down counts once. */
     public static final int JOB_COUNTS = 2;
     /** A sound prize fetches this share of what a yard asks for a new ship of its class. */
-    public static final double OF_NEW = 0.25;
+    public static final double OF_NEW = 0.1;
     /** An empire at war with whose ship it was pays this much. */
     public static final double ENEMYS = 1.25;
     /** With no yard to buy it, scrappers give this share. */

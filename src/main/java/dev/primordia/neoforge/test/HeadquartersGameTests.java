@@ -65,6 +65,8 @@ public final class HeadquartersGameTests {
     public static void modelsAreMadeOfRealBlocks(GameTestHelper helper) {
         java.util.Set<String> all = new java.util.TreeSet<>();
         for (HqKind k : HqKind.values()) HqModels.plan(k, new HqModels.Dress("light_blue", 1)).blocks().forEach((x, y, z, b) -> all.add(b));
+        for (HqKind k : HqKind.values()) for (var state : dev.primordia.core.voyage.headquarters.HqState.values())
+            HqModels.plan(k, new HqModels.Dress("light_blue", 1), "lime", state, java.util.Set.of(0, 2)).blocks().forEach((x, y, z, b) -> all.add(b));
         for (String b : all) {
             var s = dev.primordia.neoforge.work.Building.stateOf(b);
             helper.assertTrue(s.isPresent(), "No such block: " + b);
