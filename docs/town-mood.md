@@ -9,9 +9,9 @@ Mood is never spent. Cheer, which the bell spent until December 2026, is money n
 
 ## What makes it
 
-Spore's six sources, of equal weight. Each line is on the sheet under Loyalty, with a tooltip. The target is 50, plus every
+Spore's six sources, of equal weight. Each line is on the town screen under Mood, with a tooltip. The target is 50, plus every
 happy point, less every unhappy one (`TownMood.target`); at each dawn of a day a member was on, the mood moves a fifth of the
-way to it. `TownMood.pips` turns a mood into the card's faces, -5 to 5, one for every 10 away from 50: the only place that does.
+way to it. `TownMood.lit` turns a mood into the pips that are lit, 0 to 5, one for every 20 points: the only place that does.
 
 | Line | Gives, -20 to +20 each |
 | --- | --- |

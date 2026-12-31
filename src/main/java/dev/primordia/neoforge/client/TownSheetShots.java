@@ -34,7 +34,7 @@ final class TownSheetShots {
     private static final Logger LOG = LogUtils.getLogger();
     private static final int FROM = 400, STEP = 25;
     /** What the numbers hang over, built before the pictures are taken. */
-    private static final List<dev.primordia.core.civ.TownBuilding> BUILT = List.of(dev.primordia.core.civ.TownBuilding.HOUSE, dev.primordia.core.civ.TownBuilding.GRANARY, dev.primordia.core.civ.TownBuilding.WATCHTOWER, dev.primordia.core.civ.TownBuilding.BARRACKS);
+    private static final List<dev.primordia.core.civ.TownBuilding> BUILT = List.of(dev.primordia.core.civ.TownBuilding.HOUSE, dev.primordia.core.civ.TownBuilding.GRANARY, dev.primordia.core.civ.TownBuilding.WATCHTOWER, dev.primordia.core.civ.TownBuilding.BARRACKS, dev.primordia.core.civ.TownBuilding.WORKS, dev.primordia.core.civ.TownBuilding.WORKSHOP);
     /** Whether the server has done what the last picture asked for, and for how many ticks it hadn't: the pictures wait for one that is behind. */
     private static boolean answered = true;
     private static int late;
@@ -44,6 +44,10 @@ final class TownSheetShots {
 
     private static final List<Shot> ALL = List.of(
             new Shot("needs", TownSheetShots::open),
+            new Shot("spice", mc -> TownSheetScreen.show("step:SPICE")),
+            new Shot("income", mc -> TownSheetScreen.show("step:INCOME")),
+            new Shot("build", mc -> TownSheetScreen.show("step:BUILD")),
+            new Shot("cities", mc -> TownSheetScreen.show("step:CITIES")),
             new Shot("people", mc -> TownSheetScreen.show(Kind.PEOPLE.name())),
             new Shot("food", mc -> TownSheetScreen.show(Kind.FOOD.name())),
             new Shot("loyalty", mc -> TownSheetScreen.show(Kind.LOYALTY.name())),
@@ -69,6 +73,7 @@ final class TownSheetShots {
             new Shot("jobs", mc -> TownTabs.go(HallDoors.JOBS)),
             new Shot("nest", mc -> TownTabs.go(HallDoors.NEST)),
             new Shot("small-needs", mc -> { size(mc, 960, 720, 3); open(mc); }),
+            new Shot("small-cities", mc -> TownSheetScreen.show("step:CITIES")),
             new Shot("small-loyalty", mc -> TownSheetScreen.show(Kind.LOYALTY.name())),
             new Shot("small-town", mc -> TownSheetScreen.show("town")),
             new Shot("small-held", mc -> city(mc, 0)),
