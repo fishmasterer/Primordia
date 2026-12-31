@@ -96,30 +96,6 @@ def head_dome():
     finish(p, "DETAIL", 0.4, "forms", 0.92, 0, False, view="head")
 
 
-def head_jowls():
-    """New. Jowls: a flange of bone and muscle on each side of the jaw that makes the head far wider at the bottom than
-    the top, with a knob at the corner."""
-    p = Part("head_jowls")
-    p.box("socket", [-3, 0, -4], [6, 2, 8], under(BASE, ACCENT))
-    p.box("socket", [-2, 2, -3], [4, 1, 6], sh(ACCENT))
-    chain(p, "knob", "socket", (0, 2.5, 2), [(2, 2, 2, [30, 0, 0]), (2, 1, 1, [10, 0, 0])], lambda j, n: hornmid() if j == 0 else horn())
-    finish(p, "DETAIL", 0.35, "forms", 0.9, 115, True, view="head")
-
-
-def head_casque():
-    """New. A casque: a smooth, narrow crest that starts between the eyes and sweeps back far past the head in four
-    steps, like a helmet's comb. It makes a short head read as a long, swept-back one."""
-    p = Part("head_casque")
-    p.box("socket", [-2, 0, -4], [4, 2, 6], sh(BASE))
-    p.bone("c1", pivot=(0, 1, 1), rotation=[14, 0, 0])
-    p.box("c1", [-1.5, 1, 0], [3, 3, 6], sh(BASE, lambda f, x, y, fw, fh: grey(LIGHT, DETAIL) if f == "up" and x == fw // 2 else None))
-    p.bone("c2", parent="c1", pivot=(0, 3, 5), rotation=[10, 0, 0])
-    p.box("c2", [-1, 2, 5], [2, 3, 6], sh(BASE, lambda f, x, y, fw, fh: grey(LIGHT, DETAIL) if f == "up" and x == fw // 2 else None))
-    p.bone("c3", parent="c2", pivot=(0, 4, 10), rotation=[8, 0, 0])
-    p.box("c3", [-0.5, 3, 10], [1, 2, 5], sh(DETAIL))
-    finish(p, "DETAIL", 0.5, "forms", 0.93, 0, False, view="head")
-
-
 # ------------------------------------------------------------------------------------------------ torso forms
 # Socket: on the body's surface (angle 0 is the back, 180 the belly). +Y outward, -Z toward the head.
 
@@ -152,5 +128,4 @@ def torso_ruff():
     finish(p, "BODY", 0.3, "forms", 0.74, 0, False, view="body", min_w=64)
 
 
-ALL = [head_dome, head_jowls, head_casque,
-       torso_keel, torso_ruff]
+ALL = [head_dome, torso_keel, torso_ruff]

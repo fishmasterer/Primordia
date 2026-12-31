@@ -19,7 +19,7 @@ public final class MobParts {
             Map.entry("minecraft:cow", List.of(p("mouth_grazer"), p("detail_horns"), p("torso_belly"))),
             Map.entry("minecraft:mooshroom", List.of(p("mouth_grazer"), p("fungal_maw"), p("detail_horns"))),
             Map.entry("minecraft:sheep", List.of(p("body_fur"), p("mouth_grazer"), p("horns_ram"))),
-            Map.entry("minecraft:goat", List.of(p("horns_ram"), p("leg_jumper"), p("chin_barbels"), p("eyes_goat"))),
+            Map.entry("minecraft:goat", List.of(p("horns_goat"), p("leg_jumper"), p("chin_barbels"), p("eyes_goat"))),
             Map.entry("minecraft:pig", List.of(p("snout_barb"), p("ears_round"), p("leg_stout"))),
             Map.entry("minecraft:hoglin", List.of(p("mouth_tusks"), p("torso_hump"), p("leg_stout"))),
             Map.entry("minecraft:chicken", List.of(p("mouth_beak"), p("wing_stub"), p("detail_crest"))),
@@ -38,7 +38,7 @@ public final class MobParts {
             Map.entry("minecraft:turtle", List.of(p("body_shell"), p("leg_paddle"), p("mouth_beak"))),
             Map.entry("minecraft:armadillo", List.of(p("body_plates"), p("torso_shell"), p("arm_claw"))),
             Map.entry("minecraft:frog", List.of(p("leg_jumper"), p("eyes_stalk"), p("eyes_frog"))),
-            Map.entry("minecraft:axolotl", List.of(p("detail_frill"), p("fin_tail"), p("leg_paddle"))),
+            Map.entry("minecraft:axolotl", List.of(p("detail_frill"), p("fin_tail"), p("axolotl_gills"))),
             Map.entry("minecraft:cod", List.of(p("fin_side"), p("fin_tail"))),
             Map.entry("minecraft:salmon", List.of(p("fin_tail"), p("fin_dorsal"))),
             Map.entry("minecraft:tropical_fish", List.of(p("fin_dorsal"), p("fin_side"))),
@@ -67,7 +67,7 @@ public final class MobParts {
             Map.entry("minecraft:ghast", List.of(p("mouth_spitter"), p("eyes_basic"))),
             Map.entry("minecraft:ravager", List.of(p("horn_single"), p("head_jowls"), p("leg_armored"))),
             Map.entry("minecraft:sniffer", List.of(p("snout_barb"), p("torso_ruff"), p("arm_claw"))),
-            Map.entry("minecraft:warden", List.of(p("ear_plates"), p("torso_ruff"), p("head_dome"))),
+            Map.entry("minecraft:warden", List.of(p("warden_horns"), p("warden_chest"), p("ear_plates"))),
             // Newer and other-dimension mobs (second vanilla audit, finding 2).
             Map.entry("minecraft:breeze", List.of(p("fin_jet"), p("hollow_bones"))),
             Map.entry("minecraft:shulker", List.of(p("torso_shell"), p("body_shell"))),
@@ -95,10 +95,11 @@ public final class MobParts {
             Map.entry("minecraft:wither", List.of(p("hollow_bones"), p("spikes_back"), p("head_dome"))));
 
     /**
-     * The two vanilla bosses: the first one a player brings down always leaves a sample of a part they lack, once per
-     * boss per player (balance guard: one sure sample, never more). That one is the first of its parts they lack, so the dragon teaches its wings.
+     * The two vanilla bosses, and the warden, as hard to bring down as either: the first one a player brings down always leaves a sample of a part they lack, once per
+     * boss per player (balance guard: one sure sample, never more). That one is the first of its
+     * parts they lack: the dragon's wings, the warden's horns.
      */
-    public static final java.util.Set<String> BOSSES = java.util.Set.of("minecraft:ender_dragon", "minecraft:wither");
+    public static final java.util.Set<String> BOSSES = java.util.Set.of("minecraft:ender_dragon", "minecraft:wither", "minecraft:warden");
 
     /** The journal tally that remembers a boss already gave its sure sample. */
     public static String bossTally(String entityId) {

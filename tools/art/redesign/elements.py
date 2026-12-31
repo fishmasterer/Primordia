@@ -24,26 +24,6 @@ LURE_HI, LURE, LURE_LO = (0xF4, 0xFF, 0xD8), (0xBE, 0xF2, 0x8A), (0x5E, 0xA8, 0x
 # ------------------------------------------------------------------------------------------------ Gill slits
 # Side of the neck: +Y outward, -Z toward the head, X round the neck.
 
-def gill_slits():
-    """Three curved flaps of hide, one behind the other, each lifting off a red comb of gill. They open and close in turn
-    as the body breathes."""
-    p = Part("gill_slits")
-    widths = (5, 7, 5)
-
-    def comb(face, x, y, fw, fh):
-        return fix(GILL_LO if x % 2 else GILL if face != "up" else GILL_HI)
-    for i, w in enumerate(widths):
-        z = -3.5 + i * 2.5
-        p.box("socket", [-w / 2 + 0.5, -0.5, z + 0.5], [w - 1, 1, 2], sh(BASE, comb))
-        b = p.bone(f"flap{i}", pivot=(0, 0, z), rotation=[-20, 0, 0])
-        p.box(b, [-w / 2, 0, z], [w, 1, 2], sh(BASE, lambda f, x, y, fw, fh: grey(LIGHT, ACCENT) if f == "up" and y == 0 else fix(GILL_LO) if f == "south" else None))
-        for s in (-1, 1):  # the flap's ends curl in to the neck
-            p.box(b, [s * (w / 2 + 0.5) - 0.5, -1, z], [1, 1, 2], dark(BASE))
-    p.clip("idle", 2.4, {f"flap{i}": [(0, [0, 0, 0]), (0.3 + i * 0.25, [0, 0, 0]), (0.9 + i * 0.25, [-16, 0, 0]), (1.6 + i * 0.25, [0, 0, 0]), (2.4, [0, 0, 0])]
-                             for i in range(3)}, loop=True)
-    finish(p, "DETAIL", 0.15, "elements", 0.88, 92, True, view="side", min_w=32)
-
-
 # ------------------------------------------------------------------------------------------------ Lung sac
 # Under the chest: +Y outward (down), -Z toward the head.
 
@@ -126,7 +106,7 @@ def side_line():
     finish(p, "BODY", 0.15, "elements", 0.55, 78, True, view="side", min_w=32)
 
 
-ALL = [gill_slits, lung_sac, eyes_lidded, lure_light, side_line]
+ALL = [lung_sac, eyes_lidded, lure_light, side_line]
 
 if __name__ == "__main__":
     from make_redesign import snap_to_grid
