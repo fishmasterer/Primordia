@@ -522,7 +522,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Trade pact | An agreement that an empire pays a tenth more, and whose bar, filling each day, lets you make an offer for a star | treaty |
 | Offer | A sum you name for a star or for peace, one of five; an empire weighs it against its own price | bid |
 | Tribute | A sum a war-minded empire demands of a town before war; paid or withheld within 3 days played | ransom, protection money |
-| Embassy | A building bought from an empire and set down by its post or city; raises your standing with it by one a day, up to 50 | consulate |
+| Embassy | A building bought from an empire and set down by its post or city; raises your standing with it by one a day, up to 50, and an ally then fills and mends your ship from orbit | consulate |
 | War party | The group an empire you are at war with sends to meet you on a planet where it has a post | raid, squad |
 | The Gloam | The hostile half-machine empire round the Kiln, at war with everyone (name is a placeholder) | the enemy, the swarm |
 | Cordon | The Gloam's guard at the Kiln's hearth; the hearth can't be used while one of them stands | blockade, gate |

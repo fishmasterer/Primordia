@@ -776,6 +776,9 @@ public final class EmpireRealms {
         /** Tests: who holds which star here, and the same data saved and read back, before the Reach is worked out again. */
         public Map<Integer, String> forTestsLand() { return land; }
 
+        /** Tests: closes a town's Embassy. */
+        public void forTestsNoEmbassy(UUID town, String empire) { embassies.remove(Empires.key(town, empire)); }
+
         /** Tests: the home stars of ended empires. */
         public Set<Integer> forTestsEnded() { return ended; }
 

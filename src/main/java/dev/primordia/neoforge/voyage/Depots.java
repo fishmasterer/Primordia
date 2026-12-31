@@ -8,6 +8,7 @@ import dev.primordia.core.faction.Side;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.voyage.DepotRules;
+import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.Outpost;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -34,6 +35,7 @@ import java.util.UUID;
 
 /**
  * Depots in the world (rules in {@link DepotRules}): what they burn each dawn, and the ships they serve in the Deep over their planet.
+ * An allied empire serves ships the same way over any planet of its stars, once the town has its Embassy.
  * Saved in {@code primordia_depots}, by {@link ColonyGovernors#place} and by the ship's owner.
  */
 public final class Depots {
@@ -122,16 +124,36 @@ public final class Depots {
                 .min(Comparator.comparing(o -> !o.town().equals(town)));
     }
 
+    /** The allied empire that serves a town's ships at this star as a Depot does: it holds the star, and the town has its Embassy. */
+    static Optional<Empire> embassy(MinecraftServer server, int star, UUID town) {
+        return EmpireRealms.empireAt(server, star, town)
+                .filter(e -> EmpireRealms.Data.get(server).embassies.contains(Empires.key(town, e)) && Relations.allied(server, Side.town(town), Empire.side(e)))
+                .flatMap(Empires::get);
+    }
+
     /** Whether a Depot has served this owner's ship since dawn: none does again today. */
     static boolean served(MinecraftServer server, UUID owner) {
         return Data.KIND.get(server).get().served().getOrDefault(owner, -1L) >= WorldClock.day(server);
     }
 
+    /** Who serves ships at a place: a Depot on a named world, or an allied empire. */
+    private record Host(boolean empire, String name) {}
+
+    /** Who would serve a town's ship here: the town's own Depot, else an allied town's, else an allied empire with its Embassy. */
+    private static Optional<Host> host(ServerLevel level, Vec3 at, UUID town) {
+        MinecraftServer server = level.getServer();
+        Star star = Deep.systemOf(level, at).orElse(null);
+        SystemLayout.Body b = star == null ? null : over(server, star, at).orElse(null);
+        if (b == null) return Optional.empty();
+        return Voyage.Data.get(server).allOutposts().stream()
+                .filter(o -> o.planet().equals(b.id()) && state(server, o) == DepotRules.State.OPEN && serves(server, o, town))
+                .min(Comparator.comparing(o -> !o.town().equals(town))).map(o -> new Host(false, CargoLinks.name(o)))
+                .or(() -> embassy(server, star.address(), town).map(e -> new Host(true, e.name())));
+    }
+
     /** The planet this place in space hangs over, near enough to be served from. */
-    private static Optional<SystemLayout.Body> over(ServerLevel level, Vec3 at) {
-        Optional<Star> star = Deep.systemOf(level, at);
-        if (star.isEmpty()) return Optional.empty();
-        return Deep.layout(level.getServer(), star.get()).bodies().stream().filter(SystemLayout.Body::planet)
+    private static Optional<SystemLayout.Body> over(MinecraftServer server, Star star, Vec3 at) {
+        return Deep.layout(server, star).bodies().stream().filter(SystemLayout.Body::planet)
                 .filter(b -> b.distance(at.x, at.y, at.z) <= b.radius() + DepotRules.REACH).findFirst();
     }
 
@@ -144,7 +166,7 @@ public final class Depots {
 
     private static final ServerScoped<Map<UUID, Wait>> waits = ServerScoped.of(HashMap::new); // memory-only: seconds long
 
-    /** Once a second for a ship: over a planet with a Depot that serves it, and holding still, it is filled and mended. */
+    /** Once a second for a ship: over a planet where somebody serves it, and holding still, it is filled and mended. */
     static void second(ServerLevel level, ShipEntity ship) {
         if (!Deep.is(level) || ship.owner() == null || !(ship.getControllingPassenger() instanceof ServerPlayer p)) {
             waits.get().remove(ship.getUUID());
@@ -152,10 +174,8 @@ public final class Depots {
         }
         MinecraftServer server = level.getServer();
         Optional<Town> town = RivalCities.townOf(server, ship.owner());
-        Optional<Outpost> depot = town.isEmpty() ? Optional.empty() : over(level, ship.position()).flatMap(b -> Voyage.Data.get(server).allOutposts().stream()
-                .filter(o -> o.planet().equals(b.id()) && state(server, o) == DepotRules.State.OPEN && serves(server, o, town.get().id()))
-                .min(Comparator.comparing(o -> !o.town().equals(town.get().id()))));
-        if (depot.isEmpty()) {
+        Host host = town.flatMap(t -> host(level, ship.position(), t.id())).orElse(null);
+        if (host == null) {
             waits.get().remove(ship.getUUID());
             return;
         }
@@ -166,16 +186,17 @@ public final class Depots {
         long today = WorldClock.day(server);
         DepotRules.Service does = DepotRules.service(tank || ship.crippled() || ship.getHealth() < ship.getMaxHealth(),
                 served(server, ship.owner()), enemies(level, ship, p), w.still);
-        String name = CargoLinks.name(depot.get());
+        String name = host.name();
+        boolean ally = host.empire();
         if (does == DepotRules.Service.SERVE) {
             serve(server, ship, today);
             level.playSound(null, ship.blockPosition(), PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.PLAYERS, 0.7f, 1.2f);
-            Notify.bar(p, Notify.Tone.NEWS, "voyage.depot.served", name);
+            Notify.bar(p, Notify.Tone.NEWS, ally ? "voyage.depot.embassy.served" : "voyage.depot.served", name);
             does = DepotRules.Service.SERVED_TODAY; // said already
         } else if (does != w.told) switch (does) {
-            case SERVED_TODAY -> Notify.bar(p, Notify.Tone.NOTE, "voyage.depot.again", name);
-            case ENEMIES -> Notify.bar(p, Notify.Tone.DANGER, "voyage.depot.enemies", name);
-            case HOLD_STILL -> Notify.bar(p, Notify.Tone.NOTE, "voyage.depot.hold", name);
+            case SERVED_TODAY -> Notify.bar(p, Notify.Tone.NOTE, ally ? "voyage.depot.embassy.again" : "voyage.depot.again", name);
+            case ENEMIES -> Notify.bar(p, Notify.Tone.DANGER, ally ? "voyage.depot.embassy.enemies" : "voyage.depot.enemies", name);
+            case HOLD_STILL -> Notify.bar(p, Notify.Tone.NOTE, ally ? "voyage.depot.embassy.hold" : "voyage.depot.hold", name);
             default -> { }
         }
         w.told = does;
