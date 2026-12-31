@@ -835,6 +835,10 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openAtlas(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.AtlasPlacePayload.TYPE, dev.primordia.neoforge.network.AtlasPlacePayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.AtlasScreen.place(msg)));
+        r.playToClient(dev.primordia.neoforge.network.AtlasNationPayload.TYPE, dev.primordia.neoforge.network.AtlasNationPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.AtlasScreen.nation(msg)));
+        r.playToServer(dev.primordia.neoforge.network.AtlasNationPayload.Ask.TYPE, dev.primordia.neoforge.network.AtlasNationPayload.Ask.STREAM_CODEC,
+                dev.primordia.neoforge.network.AtlasNationPayload.Ask::handle);
         r.playToClient(dev.primordia.neoforge.network.TownViewPayload.TYPE, dev.primordia.neoforge.network.TownViewPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.TownTabs.view(msg.hall(), msg.page())));
         r.playToClient(dev.primordia.neoforge.network.OpenTotemPayload.TYPE, dev.primordia.neoforge.network.OpenTotemPayload.STREAM_CODEC,

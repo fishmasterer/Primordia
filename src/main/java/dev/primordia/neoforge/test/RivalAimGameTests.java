@@ -30,6 +30,7 @@ import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.RivalMinds;
 import dev.primordia.neoforge.civ.rival.RivalPlans;
 import dev.primordia.neoforge.civ.rival.RivalRoads;
+import dev.primordia.neoforge.civ.rival.RulerVisits;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.civ.war.TownRaids;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -153,8 +154,12 @@ public final class RivalAimGameTests {
             dawn.run();
             var eyes = RivalPlans.against(server, t.id());
             helper.assertTrue(eyes.size() == 1 && eyes.get(0).stage() == Stage.EYES && eyes.get(0).days() == 2 && eyes.get(0).target().equals(won.id()) && eyes.get(0).way() == Bar.TRADE && eyes.get(0).takeable(), "Chosen two days ahead: " + eyes);
+            helper.assertTrue(atlas(p, trader).move().isEmpty(), "Which the Atlas doesn't tell yet");
             dawn.run();
             helper.assertTrue(RivalPlans.at(server, won.id()).get(0).stage() == Stage.CHOSEN && sent[0] == 0, "Told a day ahead, and nobody has come yet");
+            var told = atlas(p, trader);
+            helper.assertTrue(told.way() == Bar.TRADE && told.move().filter(m -> m.x() == won.x() && m.z() == won.z() && m.days() == 1 && !m.early() && !m.first() && m.points() == 0).isPresent()
+                    && told.places().stream().anyMatch(o -> o.x() == trader.x() && o.z() == trader.z() && o.role() == dev.primordia.neoforge.network.AtlasNationPayload.Role.SEAT), "The Atlas tells of it: " + told);
 
             // Saved and read back, it is the same move.
             CompoundTag saved = acts.save(new CompoundTag(), helper.getLevel().registryAccess());
@@ -176,6 +181,45 @@ public final class RivalAimGameTests {
             helper.assertTrue(RivalPlans.against(server, t.id()).isEmpty(), "A nation that was beaten there stays away: " + heard);
         } finally {
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(ear);
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    /** What the Atlas shows of a city's nation, asked for as its list has it. */
+    private static dev.primordia.neoforge.network.AtlasNationPayload atlas(ServerPlayer p, RivalCity c) {
+        var data = RivalCityData.get(p.server);
+        data.put(data.standing(c.id(), RivalCities.townOf(p.server, p.getUUID()).orElseThrow().id(), 0).metNow());
+        String name = Races.name(p.server, Races.nation(p.server, c.id())).orElseThrow();
+        return dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow().tally().others().stream().filter(n -> n.name().equals(name)).findFirst()
+                .flatMap(n -> dev.primordia.neoforge.civ.rival.AtlasNations.view(p, n.name(), n.colour())).orElseThrow();
+    }
+
+    /** The ruler stands at the Hall until they have been spoken to, or three days are over, and then goes home. */
+    @GameTest(template = "floor", batch = "rival_plans_visit", timeoutTicks = 200)
+    public static void aVisitingRulerStandsAtTheHall(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p.getUUID(), 0);
+        try {
+            var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID());
+            dev.primordia.neoforge.species.SpeciesRegistry.get(server).ensureWild(body, body.name());
+            RivalCity trader = city(helper, t, "Oldmoor", RivalTrait.MERCHANT, 420, 0, body.id(), 36, 0), won = city(helper, t, "Ash", RivalTrait.BUILDER, 300, 10, 0);
+            RivalCities.join(server, won.id(), t.id(), HeldKind.JOINED, 100);
+            Runnable dawn = () -> {
+                TownSavedData.get(server).tickOnlineDay(t.id());
+                RivalPlans.newDay(server, t, new RivalPlans.Ready(true, false), (s, m, size, storm) -> RivalPlans.Result.COULD_NOT_GO);
+            };
+            helper.assertTrue(RulerVisits.forTestsAt(server, t).isEmpty(), "Nobody is there before");
+            dawn.run();
+            var ruler = RulerVisits.forTestsAt(server, t).orElseThrow();
+            helper.assertTrue(RivalCityWorld.cityOf(ruler).filter(trader.id()::equals).isPresent() && Math.hypot(ruler.getX() - t.hall().x(), ruler.getZ() - t.hall().z()) < 12, "The ruler of " + trader.name() + " stands near the Hall: " + ruler.position());
+            helper.assertTrue(RulerVisits.forTestsAt(server, t).filter(e -> e == ruler).isPresent(), "And only one of them");
+            p.moveTo(ruler.getX() + 200, ruler.getY(), ruler.getZ());
+            for (int i = 0; i < RivalPlans.STAYS; i++) dawn.run();
+            helper.assertTrue(RivalPlans.visit(server, t.id()).orElseThrow().over() && RivalPlans.firstMove(server, t.id()).isPresent(), "After three days they leave, and the first move comes all the same");
+            helper.assertTrue(RulerVisits.forTestsAt(server, t).isEmpty() && ruler.isRemoved(), "They have gone home");
+        } finally {
             cleanUp(helper, t);
         }
         helper.succeed();

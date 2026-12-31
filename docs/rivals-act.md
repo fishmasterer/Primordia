@@ -126,5 +126,6 @@ neighbour it dislikes, a Devout one holds festivals and a Merchant trades.
 - **Peaceful towns** are attacked only for something they did. Preachers and carts come to them as to anybody.
 - **Carrying out.** `newDay` hands what is due to a `Carry`. Nothing calls `newDay` yet: `RivalMinds` still acts as before until there is one.
 - **Stages.** A nation is seen on EYES, CHOSEN, ROAD, LEADING and LAST_PUSH, and ends as BEATEN or DROPPED. Each change posts `RivalEvent.Moved` once it is saved. `RivalPlans.against(town)` and `at(target)` answer the same at any time. A party on the road isn't saved, so after a restart it sets out again.
+- **A Dead Calm** over the city it sets out from puts a move off by a day.
 - **After a beating** its nation leaves that place out of the next two rounds. After a raid that won, its next Force move there is a storm.
-- **Introductions.** After its first city a town gets a visit (`visit`, `spoken`), then the first move (`firstMove`): that nation, that city, that way. Towns that held a city before v3 get neither.
+- **Introductions.** After its first city a town gets a visit from the nearest nation's ruler, who stands at its Hall (`RulerVisits`, `visit`, `spoken`) for three days at most, then the first move (`firstMove`): that nation, that city, that way. Towns that held a city before v3 get neither.

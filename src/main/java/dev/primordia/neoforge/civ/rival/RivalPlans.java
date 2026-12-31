@@ -52,6 +52,9 @@ import java.util.UUID;
 public final class RivalPlans {
     private RivalPlans() {}
 
+    /** How many days a ruler waits at the Hall to be spoken to. */
+    public static final int STAYS = 3;
+
     /** How a move went when it was carried out. {@code ROAD} says its party is on the way, and {@link #arrived} is called when it is there. */
     public enum Result { LANDED, BEATEN, COULD_NOT_GO, ROAD }
 
@@ -70,7 +73,7 @@ public final class RivalPlans {
 
     /** One move and how far it is. {@code settled} is the most points it has had there, {@code stage} the last one told. */
     static final class Plan {
-        final RivalMove move;
+        RivalMove move;
         final boolean storm;
         State state = State.WAITING;
         int settled;
@@ -276,6 +279,11 @@ public final class RivalPlans {
         return out;
     }
 
+    /** The cities that have announced a move on a town's side for its next dawn. */
+    public static List<UUID> announced(MinecraftServer server, UUID town) {
+        return against(server, town).stream().filter(u -> u.stage() == Stage.CHOSEN && u.days() <= 1).map(Under::from).distinct().toList();
+    }
+
     /** The ruler who comes to a town after its first city is won. They come to its Hall, {@code dim} and {@code x} to {@code z}. */
     public record Visit(UUID rulerCity, String ruler, String nation, String dim, int x, int y, int z, UUID city, Bar way, boolean over) {}
 
@@ -334,6 +342,10 @@ public final class RivalPlans {
         for (Plan p : List.copyOf(s.plans)) {
             boolean carts = p.state == State.DONE && p.move.way() == Bar.TRADE; // they run every day
             if (!s.plans.contains(p) || !stands(server, t, p) || p.state != State.WAITING && !carts || today < p.move.lands()) continue;
+            if (GrandActs.calm(server, p.move.from())) { // a Dead Calm holds it up for a day
+                if (!carts) p.move = new RivalMove(p.move.id(), p.move.from(), p.move.town(), p.move.target(), p.move.way(), p.move.chosen(), today + 1);
+                continue;
+            }
             Result r = carry.out(server, p.move, size(server, t, p.move.from(), p.move.way(), yours), p.storm);
             if (s.plans.contains(p)) went(server, s, p, r);
         }
@@ -458,7 +470,10 @@ public final class RivalPlans {
             });
             return false;
         }
-        if (!s.came.over() || !ready.met()) return false;
+        // Nobody has to talk to them: they go home after a while, which is an answer too.
+        boolean left = !s.came.over() && today >= s.came.day() + STAYS;
+        if (left) spoken(server, t.id());
+        if (!s.came.over() || !ready.met() && !left && today < s.came.day() + STAYS) return false;
         Came came = s.came;
         // The nation may be gone, or the city lost, before it comes to that: then there is nothing to introduce.
         RivalCity city = RivalCityData.get(server).existing(came.city(), t.id()).filter(CityStanding::holds).flatMap(x -> RivalCityData.get(server).get(came.city())).orElse(null);
