@@ -114,6 +114,7 @@ final class EarlyTests {
                 return "You have three companions and a Bone Whistle";
             });
             case "eggs" -> then(creature(p, 1), () -> eggs(p));
+            case "egg_land" -> then(creature(p, 1), () -> eggLand(p));
             case "nest_raid" -> then(nest(p), () -> TestTools.raid(p, "nest"));
             case "found_tribe" -> Stages.leadsTribe(p) ? NO + "you lead a tribe already. Use Start as a new player" : SkipToTribe.run(p) == 1 ? "You are ready to found a tribe, and carry what it takes" : NO + "the Creature stage could not be finished here";
             case "kin" -> then(tribe(p), () -> kin(p));
@@ -238,6 +239,35 @@ final class EarlyTests {
         Item food = four.getFirst().isFood(new ItemStack(Items.BREAD)) ? Items.BREAD : Items.COOKED_BEEF;
         give(p, food, 32);
         return "You have " + four.size() + " companions of one kind, and food they eat";
+    }
+
+    /** Three eggs of one kind, what to put round them, and the parts the land can give. */
+    private static String eggLand(ServerPlayer p) {
+        EvolutionData d = Evolution.get(p);
+        for (var g : dev.primordia.core.breeding.LandGift.values()) d = d.unlock(g.part);
+        Evolution.set(p, d);
+        var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(java.util.UUID.randomUUID());
+        for (int i = 0; i < 3; i++) p.getInventory().placeItemBackInInventory(dev.primordia.neoforge.breeding.EggBlockEntity.stackFor(new dev.primordia.neoforge.breeding.EggData(body, "", List.of())));
+        give(p, Items.SNOW_BLOCK, 16);
+        give(p, Items.WATER_BUCKET, 2);
+        return "You have three eggs, snow and water, and have found fur, gill slits, glowing eyes and a spark gland";
+    }
+
+    /** Moves the nearest egg on by a third, or strikes lightning beside it. */
+    static String egg(ServerPlayer p, boolean lightning) {
+        ServerLevel level = p.serverLevel();
+        BlockPos at = BlockPos.findClosestMatch(p.blockPosition(), 16, 8, b -> level.getBlockEntity(b) instanceof dev.primordia.neoforge.breeding.EggBlockEntity).orElse(null);
+        if (at == null || !(level.getBlockEntity(at) instanceof dev.primordia.neoforge.breeding.EggBlockEntity egg)) return NO + "there is no egg set down within 16 blocks";
+        if (!lightning) {
+            egg.advance(dev.primordia.core.breeding.BreedingRules.INCUBATION_TICKS / 3);
+            return "The egg is a third further along";
+        }
+        var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(level);
+        if (bolt == null) return NO + "no lightning came";
+        bolt.moveTo(at.getX() + 2.5, at.getY(), at.getZ() + 0.5);
+        bolt.setVisualOnly(true); // no fire, and nobody is hurt
+        level.addFreshEntity(bolt);
+        return "Lightning struck beside the egg";
     }
 
     /** The player's tribe, or a new one, and them at its Totem. */
