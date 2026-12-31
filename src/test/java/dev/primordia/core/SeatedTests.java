@@ -78,6 +78,11 @@ public final class SeatedTests {
         List<Genome> out = new ArrayList<>();
         for (int i = 0; i < BodyPlan.ALL.size(); i++) out.add(WildDesigns.generate(new Random(40 + i), i, common, List.of(), PARTS));
         Genome eel = out.get(0);
+        for (int i : new int[]{9, 1}) { // on two legs, with arms
+            List<dev.primordia.core.genome.PartPlacement> with = new ArrayList<>(out.get(i).parts());
+            with.add(new dev.primordia.core.genome.PartPlacement(i == 1 ? "primordia:arm_claw" : "primordia:arm_ape", 0.7, 100, Vec3.ZERO, 1, true));
+            out.add(out.get(i).withParts(with));
+        }
         out.add(eel.withParts(eel.parts().stream().filter(p -> !p.partId().contains("leg_")).toList()));
         return out;
     }
@@ -107,7 +112,10 @@ public final class SeatedTests {
 
     public static void main(String[] args) {
         places();
-        for (Genome g : bodies()) sits(g);
+        for (Genome g : bodies()) {
+            sits(g);
+            drives(g);
+        }
         System.out.println("Seated tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -138,6 +146,43 @@ public final class SeatedTests {
             }
             check(on + "it sits still", !spine.isEmpty() && Seated.sit(rig, new CreatureRig.Motion(0.8, 5, -0.4, 1), seat, scale).pose().equals(s.pose()));
         }
+    }
+
+    /** Whoever drives has the bar in reach and turns it the way they go, and all aboard lean, duck and cheer without coming apart. */
+    private static void drives(Genome g) {
+        CreatureRig rig = new CreatureRig(g, PARTS);
+        String on = g.name() + " drives: ";
+        CreatureRig.Motion m = new CreatureRig.Motion(0, 5, 0, 0);
+        boolean armed = Seated.armed(g, PARTS);
+        for (double scale : new double[]{0.4, scale(g, rig), 2.5}) {
+            Seated.Seat seat = new Seated.Seat(0.42, 0.77, 2.2, 1.35);
+            Seated.Sitting rest = Seated.sit(rig, m, seat, scale);
+            check(on + "one that only rides has no controls", rest.helm() == null);
+            for (double turn : new double[]{-1, 0, 1}) for (double brace : new double[]{0, 1}) for (double cheer : new double[]{0, 1}) {
+                Seated.Sitting s = Seated.sit(rig, m, seat, scale, new Seated.Ride(true, turn, brace, cheer), g, PARTS);
+                check(on + "it stays as big as it is", s.size() == rest.size());
+                Vec3 head = s.pose().spine().getLast(), was = rest.pose().spine().getLast();
+                if (turn != 0) check(on + "it leans into the turn", (head.x() - was.x()) * turn > 0);
+                if (brace > 0) check(on + "it ducks", head.y() < was.y());
+                Seated.Helm h = s.helm();
+                if (turn != 0) check(on + "the bar's end comes back on the side it turns to", h.end(1).z() * turn < h.end(-1).z() * turn);
+                for (CreatureRig.LegPose leg : s.pose().legs()) {
+                    double bone = 0.55 * leg.leg().reach();
+                    check(on + "its bones keep their length", Math.abs(leg.hip().distanceTo(leg.knee()) - bone) < 1e-3 && Math.abs(leg.knee().distanceTo(leg.foot()) - bone) < 1e-3);
+                }
+                if (cheer > 0 || armed) continue;
+                double first = s.pose().legs().stream().mapToDouble(l -> l.leg().seg()).max().orElse(0), hind = s.pose().legs().stream().mapToDouble(l -> l.leg().seg()).min().orElse(0);
+                if (first - hind > 0.12) for (CreatureRig.LegPose leg : s.pose().legs())
+                    if (leg.leg().seg() == first) check(on + "its front feet are on the bar: " + leg.foot().distanceTo(h.end(leg.leg().side())), leg.foot().distanceTo(h.end(leg.leg().side())) < 0.4 * leg.leg().reach());
+            }
+        }
+        if (!armed) return;
+        CreatureRig.Pose pose = Seated.sit(rig, m, new Seated.Seat(0.42, 0.77, 2.2, 1.35), 1).pose();
+        var ahead = dev.primordia.core.anim.BodyMesher.holdPoint(g, PARTS, rig, pose, Seated.still(m, new Seated.Ride(true, 0, 0, 0)), 0).at();
+        var right = dev.primordia.core.anim.BodyMesher.holdPoint(g, PARTS, rig, pose, Seated.still(m, new Seated.Ride(true, 1, 0, 0)), 0).at();
+        var left = dev.primordia.core.anim.BodyMesher.holdPoint(g, PARTS, rig, pose, Seated.still(m, new Seated.Ride(true, -1, 0, 0)), 0).at();
+        check(on + "its hands go round with the bar", (left.z() - right.z()) * ahead.x() > 0);
+        check(on + "its hands are before it", ahead.z() > pose.spine().get(pose.spine().size() / 2).z());
     }
 
     /** Every seat there is says where it is sat on, in the parts and in the vehicles from before them. */

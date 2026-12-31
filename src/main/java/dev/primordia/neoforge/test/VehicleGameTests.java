@@ -2,6 +2,7 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.CitySize;
+import dev.primordia.neoforge.civ.vehicle.Drivers;
 import dev.primordia.neoforge.civ.vehicle.Errands;
 import dev.primordia.neoforge.civ.vehicle.Pens;
 import dev.primordia.neoforge.civ.vehicle.Aboard;
@@ -673,6 +674,37 @@ public final class VehicleGameTests {
         });
     }
 
+    /** A companion who is no guard is chosen to drive, walks over, and takes the helm from the guard who had it while the vehicle keeps its order. */
+    @GameTest(template = "floor", batch = "vehicle_driver", timeoutTicks = 500)
+    public static void aCompanionIsChosenToDrive(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, true);
+        VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(2, 1, 2)), design(VehiclePart.CART, VehiclePart.WHEELS), t.id(), 0);
+        var guard = crew(level, p, v);
+        v.setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.WORK, p.getUUID());
+        var friend = helper.spawn(Primordia.CREATURE.get(), new BlockPos(6, 1, 6));
+        friend.tame(p);
+        friend.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()));
+        p.moveTo(v.getX() + 3, v.getY(), v.getZ(), 0, 0);
+        Errands.act(p, guard, "crew:who");
+        Errands.act(p, friend, "crew:seat:" + friend.getUUID().toString().substring(0, 13));
+        helper.assertTrue(friend.getVehicle() == null && !Drivers.busy(friend), "Named, they answer first");
+        Errands.act(p, friend, "crew:drive!");
+        helper.assertTrue(friend.getVehicle() == null && Drivers.busy(friend) && v.getFirstPassenger() == guard, "Then they walk over");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(v.getFirstPassenger() == friend, "They take the helm");
+            helper.assertTrue(v.crewMode() == dev.primordia.core.civ.vehicle.CrewOrders.Mode.WORK, "The order goes on");
+            helper.assertTrue(v.getControllingPassenger() == null, "No player drives it");
+            Errands.act(p, friend, "crew:down");
+            helper.assertTrue(friend.getVehicle() == null && !Drivers.busy(friend), "Told to climb down they are free again");
+            guard.discard();
+            friend.discard();
+            v.discard();
+            cleanUp(helper, t);
+        });
+    }
+
     /** A floor high over the land, 34 by 30, with a wall across the middle that is open at its far end; or a basin of water with a mole. */
     private static void course(GameTestHelper helper, net.minecraft.world.level.block.state.BlockState floor, net.minecraft.world.level.block.state.BlockState wall, boolean water) {
         for (int x = -2; x < 32; x++) for (int z = -2; z < 28; z++) for (int y = 0; y <= 4; y++) {
@@ -924,7 +956,7 @@ public final class VehicleGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "floor", batch = "vehicle_crew", timeoutTicks = 120)
+    @GameTest(template = "floor", batch = "vehicle_crew", timeoutTicks = 240)
     public static void guardsCrewAVehicleAndFollowTheWhistle(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer p = TestPlayers.mock(helper);
@@ -941,13 +973,15 @@ public final class VehicleGameTests {
         idle.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()));
 
         Vehicles.whistleCrew(p, v);
-        helper.assertTrue(v.crewMode() == dev.primordia.core.civ.vehicle.CrewOrders.Mode.FOLLOW, "First whistle: follow");
-        helper.assertTrue(guard.getVehicle() == v && idle.getVehicle() == null, "Only the guard boards");
-        helper.runAfterDelay(60, () -> {
+        helper.assertTrue(v.getPassengers().isEmpty(), "First whistle: it asks who drives");
+        Errands.act(p, guard, "crew:guards");
+        helper.assertTrue(guard.getVehicle() == null && Drivers.busy(guard) && !Drivers.busy(idle), "Only the guard is called, and walks over");
+        helper.runAfterDelay(140, () -> {
             // It turned round from facing away and drove up to you, stopping at the follow gap.
             double gap = Math.hypot(p.getX() - v.getX(), p.getZ() - v.getZ());
             helper.assertTrue(gap <= dev.primordia.core.civ.vehicle.CrewOrders.FOLLOW_GAP + 0.5, "The crew drove it up to you: " + gap + " blocks away");
             helper.assertTrue(Math.abs(dev.primordia.core.civ.vehicle.CrewOrders.wrap(v.getYRot() - 180)) > 45, "It turned round");
+            helper.assertTrue(guard.getVehicle() == v && idle.getVehicle() == null, "The guard is aboard");
             Vehicles.whistleCrew(p, v);
             helper.assertTrue(v.crewMode() == dev.primordia.core.civ.vehicle.CrewOrders.Mode.FOLLOW && guard.getVehicle() == v, "Second whistle: it asks what to do, and nothing changes yet");
             Errands.act(p, guard, "crew:park");
