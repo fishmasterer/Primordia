@@ -344,9 +344,13 @@ public final class PackFightGameTests {
         int[] cues = {0}, most = {0};
         boolean[] was = {false}, looked = {false};
         helper.onEachTick(() -> {
-            // Turned to where they faced until one of them has noticed: which way it idles is not what this is about.
+            // Held where they stand, and turned that way, until one of them has noticed: one that strolled nearer would see it after all.
             long alert = pack.stream().filter(c -> WildSpawnGameTests.running(c).contains("AlertGoal")).count();
-            if (alert == 0 && helper.getTick() < 45) for (CreatureEntity c : pack) c.setYBodyRot(0);
+            if (cues[0] == 0 && alert == 0) for (int i = 0; i < pack.size(); i++) {
+                Vec3 at = helper.absoluteVec(new Vec3(1.5 + 3 * i, 1, 2));
+                pack.get(i).setPos(at.x, pack.get(i).getY(), at.z);
+                pack.get(i).setYBodyRot(0);
+            }
             if (helper.getTick() > 4 && helper.getTick() % 20 == 0) dev.primordia.neoforge.entity.PackSenses.tick(p);
             most[0] = (int) Math.max(most[0], alert);
             if (alert > 0 && !was[0]) cues[0]++;
