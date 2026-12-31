@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.neoforge.breeding.EggBlockEntity;
+import dev.primordia.neoforge.nest.EggThieves;
 import dev.primordia.core.nest.MigrationRules;
 import dev.primordia.core.nest.RaidRules;
 import dev.primordia.neoforge.Primordia;
@@ -367,6 +369,140 @@ public final class NestGameTests {
         helper.assertTrue(r.spawned() && r.raiders.size() == RaidRules.raiders(Evolution.get(p).level()), "Raiders arrive: " + r.raiders.size());
         helper.assertTrue(r.raiders.stream().allMatch(c -> c.getTags().contains(Raids.RAIDER_TAG)), "Raiders are tagged");
         return r;
+    }
+
+    /** An egg of {@code p}'s at {@code rel}, {@code along} ticks along. */
+    private static EggBlockEntity egg(GameTestHelper helper, ServerPlayer p, BlockPos rel, int along) {
+        helper.setBlock(rel, Primordia.CREATURE_EGG.get());
+        var egg = (EggBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(rel));
+        egg.start(new dev.primordia.neoforge.breeding.EggData(Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()), "", java.util.List.of()), p);
+        egg.advance(along);
+        return egg;
+    }
+
+    /** A raid with one that wants an egg, held still where {@code rel} is. */
+    private static Raids.Raid thieves(GameTestHelper helper, ServerPlayer p, NestBlockEntity nest, BlockPos rel) {
+        Raids.Raid r = Raids.start(p, nest, "test:raider", "Raider", Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()), 0);
+        helper.assertTrue(!r.wantsEggs, "A first raid is after food only");
+        r.wantsEggs = true;
+        Raids.tickAll(p.server);
+        helper.assertTrue(r.thief != null && r.thief != r.leader() && r.egg != null, "One is after an egg");
+        for (CreatureEntity c : r.raiders) c.setNoAi(true);
+        r.thief.moveTo(helper.absoluteVec(Vec3.atBottomCenterOf(rel)));
+        return r;
+    }
+
+    /** A thief takes an egg and the raid goes on. Beaten, it drops the egg, which goes on from where it was. */
+    @GameTest(template = "floor", batch = "nest_thief")
+    public static void aBeatenThiefDropsTheEgg(GameTestHelper helper) {
+        var level = helper.getLevel();
+        ServerPlayer p = creature(helper, dev.primordia.core.progress.DnaRewards.nextLevelDna(1));
+        NestBlockEntity nest = nest(helper, p);
+        BlockPos rel = new BlockPos(6, 1, 6), at = helper.absolutePos(rel);
+        egg(helper, p, rel, 9000);
+        Raids.Raid r = thieves(helper, p, nest, new BlockPos(5, 1, 5));
+        CreatureEntity thief = r.thief;
+        Raids.tickAll(p.server);
+        helper.assertBlockPresent(Blocks.AIR, rel);
+        helper.assertTrue(EggThieves.carries(thief) && r.outcome == null && !r.raiders.contains(thief), "It has the egg, and the raid goes on");
+        thief.kill();
+        Raids.tickAll(p.server);
+        var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(5), i -> i.getItem().is(Primordia.CREATURE_EGG_ITEM.get()));
+        helper.assertTrue(drops.size() == 1 && !EggThieves.carries(thief), "It drops the egg: " + drops.size());
+        helper.setBlock(rel, Primordia.CREATURE_EGG.get());
+        var stack = drops.get(0).getItem();
+        var back = (EggBlockEntity) level.getBlockEntity(at);
+        back.setDown(stack, stack.get(Primordia.EGG_DATA.get()), p);
+        helper.assertTrue(back.progress() >= 9000 && back.takenBy().isEmpty() && p.getUUID().equals(back.keeper()), "It goes on from where it was: " + back.progress());
+        drops.get(0).discard();
+        Raids.reset();
+        r.raiders.forEach(CreatureEntity::discard);
+        helper.succeed();
+    }
+
+    /** One that got away sets the egg down. It hatches wild while they are by it, and for its keeper once they are gone. One that was saved with an egg sets it down too. */
+    @GameTest(template = "floor", batch = "nest_thief")
+    public static void aStolenEggIsSetDownAndCanBeWonBack(GameTestHelper helper) {
+        var level = helper.getLevel();
+        ServerPlayer p = creature(helper, dev.primordia.core.progress.DnaRewards.nextLevelDna(1));
+        NestBlockEntity nest = nest(helper, p);
+        BlockPos rel = new BlockPos(6, 1, 6);
+        for (int round = 0; round < 3; round++) {
+            egg(helper, p, rel, 23000);
+            Raids.Raid r = thieves(helper, p, nest, new BlockPos(5, 1, 5));
+            CreatureEntity thief = r.thief;
+            Raids.tickAll(p.server);
+            helper.assertTrue(EggThieves.carries(thief), "It has the egg");
+            if (round == 2) { // its chunk goes and comes back
+                var saved = new net.minecraft.nbt.CompoundTag();
+                thief.save(saved);
+                Raids.reset();
+                r.raiders.forEach(CreatureEntity::discard);
+                thief.discard();
+                thief = (CreatureEntity) net.minecraft.world.entity.EntityType.create(saved, level).orElseThrow();
+                thief.setUUID(java.util.UUID.randomUUID());
+                helper.assertTrue(level.addFreshEntity(thief), "It comes back");
+                Raids.tickAll(p.server);
+            } else Raids.stopping(p.server);
+            BlockPos at = BlockPos.findClosestMatch(helper.absolutePos(rel), 5, 3, b -> level.getBlockEntity(b) instanceof EggBlockEntity).orElse(null);
+            helper.assertTrue(at != null && !EggThieves.carries(thief) && thief.isAlive() && !thief.getTags().contains(Raids.RAIDER_TAG), "It sets the egg down and stays, round " + round);
+            var egg = (EggBlockEntity) level.getBlockEntity(at);
+            helper.assertTrue(egg.progress() == dev.primordia.core.breeding.BreedingRules.INCUBATION_TICKS - dev.primordia.core.nest.EggThiefRules.LEAST_LEFT, "With five minutes left: " + egg.progress());
+            if (round == 1) thief.discard();
+            CreatureEntity young = egg.hatch(level, at);
+            helper.assertTrue(young != null && young.isTame() == (round == 1), "Theirs while they are by it, round " + round);
+            young.discard();
+            thief.discard();
+        }
+        helper.succeed();
+    }
+
+    /** By itself it walks to the egg, takes it and carries it away from the Nest. */
+    @GameTest(template = "floor", batch = "nest_thief_walk", timeoutTicks = 400)
+    public static void aThiefWalksToTheEggAndRuns(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, dev.primordia.core.progress.DnaRewards.nextLevelDna(1));
+        NestBlockEntity nest = nest(helper, p);
+        BlockPos rel = new BlockPos(3, 1, 3);
+        egg(helper, p, rel, 0);
+        Raids.Raid r = thieves(helper, p, nest, new BlockPos(6, 1, 6));
+        CreatureEntity thief = r.thief;
+        thief.setNoAi(false);
+        Vec3[] took = {null};
+        helper.onEachTick(() -> {
+            Raids.tickAll(p.server);
+            if (took[0] == null && EggThieves.carries(thief)) took[0] = thief.position();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(took[0] != null, "It takes the egg, now at " + thief.blockPosition());
+            Vec3 at = Vec3.atBottomCenterOf(nest.getBlockPos()); // the test's walls are close by, so it can't get far
+            helper.assertTrue(thief.position().distanceTo(took[0]) > 2 && thief.position().distanceTo(at) > took[0].distanceTo(at) - 0.5, "It runs with it, from " + took[0] + " to " + thief.position());
+            Raids.reset();
+            r.raiders.forEach(CreatureEntity::discard);
+            thief.discard();
+        });
+    }
+
+    /** Behind walls an egg is safe, and a Turtle Egg nearer to the thief goes first. */
+    @GameTest(template = "floor", batch = "nest_thief")
+    public static void wallsAndDecoysKeepAnEgg(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, dev.primordia.core.progress.DnaRewards.nextLevelDna(1));
+        NestBlockEntity nest = nest(helper, p);
+        BlockPos rel = new BlockPos(6, 1, 6);
+        egg(helper, p, rel, 0);
+        for (var d : net.minecraft.core.Direction.values()) if (d != net.minecraft.core.Direction.DOWN) helper.setBlock(rel.relative(d), Blocks.GLASS);
+        Raids.Raid r = thieves(helper, p, nest, new BlockPos(4, 1, 6));
+        CreatureEntity thief = r.thief;
+        Raids.tickAll(p.server);
+        helper.assertTrue(!EggThieves.carries(thief) && helper.getBlockState(rel).is(Primordia.CREATURE_EGG.get()), "Not through the glass");
+        BlockPos decoy = new BlockPos(3, 1, 6);
+        helper.setBlock(decoy, Blocks.TURTLE_EGG);
+        r.egg = helper.absolutePos(decoy);
+        Raids.tickAll(p.server);
+        helper.assertTrue(EggThieves.carries(thief) && helper.getBlockState(decoy).isAir(), "It takes the Turtle Egg");
+        Raids.stopping(p.server);
+        helper.assertTrue(thief.isRemoved() && helper.getBlockState(rel).is(Primordia.CREATURE_EGG.get()), "And is off with it");
+        for (var d : net.minecraft.core.Direction.values()) helper.setBlock(rel.relative(d), d == net.minecraft.core.Direction.DOWN ? helper.getBlockState(rel.below()) : Blocks.AIR.defaultBlockState());
+        helper.succeed();
     }
 
     @GameTest(template = "floor", batch = "nest", timeoutTicks = 200)

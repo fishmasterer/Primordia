@@ -114,6 +114,59 @@ public final class FirstSpaceScene {
         return Voyage.town(p).map(t -> Voyage.Data.get(p.server).outposts(t.id())).orElse(Map.of());
     }
 
+    private static final List<String> KINDS = List.of("workshop", "house", "house", "temple", "watchtower");
+
+    private static Optional<Outpost> colony(ServerPlayer p) { return colonies(p).values().stream().findFirst(); }
+
+    /** To the town's colony on foot. */
+    public static void toColony(ServerPlayer p) {
+        colony(p).ifPresent(o -> {
+            ServerLevel level = p.server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, net.minecraft.resources.ResourceLocation.parse(o.dim())));
+            if (level == null) return;
+            p.stopRiding();
+            p.teleportTo(level, o.x() + 0.5, o.y(), o.z() + 3.5, 180, 10);
+        });
+    }
+
+    /** A few buildings on their best plots, up at once, on Settled land, for a town that can pay for more. */
+    public static void build(ServerPlayer p) {
+        Outpost o = colony(p).orElse(null);
+        if (o == null || !p.level().dimension().location().toString().equals(o.dim()) || stands(p)) return;
+        BlockPos core = new BlockPos(o.x(), o.y(), o.z());
+        var towns = dev.primordia.neoforge.civ.TownSavedData.get(p.server);
+        towns.putLedger(o.town(), towns.ledger(o.town()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 600, 0));
+        dev.primordia.neoforge.money.Money.earn(p, 5000, dev.primordia.core.money.MoneyRules.BUILDING);
+        Climates.forTestsLevel(p.server, o.planet(), 2);
+        var work = dev.primordia.neoforge.work.WorkData.get(p.server).board();
+        for (String kind : KINDS.subList(Math.min(KINDS.size(), o.buildings().size()), KINDS.size())) {
+            if (!dev.primordia.neoforge.voyage.ColonyDesk.act(p, core, "raise", kind)) return;
+            // Up at once, and its plan closed: only a few may be open.
+            work.get(colony(p).orElseThrow().buildings().getLast().order()).ifPresent(order -> {
+                var bp = dev.primordia.neoforge.work.Blueprints.get(order.blueprint()).orElseThrow();
+                for (var s : dev.primordia.neoforge.work.Building.steps(bp, order.turns()))
+                    dev.primordia.neoforge.work.Building.stateOf(s.block()).ifPresent(is -> p.serverLevel().setBlock(dev.primordia.neoforge.work.Building.posOf(order, s), is, 18));
+                order.retire();
+            });
+            Outposts.forTestsFinish(p.server, o);
+        }
+    }
+
+    public static boolean stands(ServerPlayer p) {
+        return colony(p).filter(o -> o.buildings().stream().filter(dev.primordia.core.civ.TownBuilding.Placed::done).count() >= KINDS.size()).isPresent();
+    }
+
+    public static void useColony(ServerPlayer p) {
+        colony(p).ifPresent(o -> Outposts.forTestsUse(p, p.serverLevel(), new BlockPos(o.x(), o.y(), o.z())));
+    }
+
+    /** The colony's world comes to life. */
+    public static void live(ServerPlayer p) {
+        colony(p).ifPresent(o -> {
+            Climates.forTestsLevel(p.server, o.planet(), 3);
+            dev.primordia.neoforge.voyage.VoyageMoments.forShotsLife(p.server, o.planet());
+        });
+    }
+
     /** The nearest home star of an empire that buys a spice today. The colony's own spice if anybody near wants it. */
     public static Optional<Buyer> buyer(ServerPlayer p) {
         var town = Voyage.town(p).orElseThrow().id();

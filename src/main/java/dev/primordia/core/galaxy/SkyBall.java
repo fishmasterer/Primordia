@@ -28,6 +28,12 @@ public record SkyBall(double[] at, double degrees, double[][] axes, boolean gian
     public static final double AWAY = 4500;
     /** The height of the land under it. */
     private static final double GROUND = 64;
+    /** The story planet home is seen from, where in its sky home hangs, and how large. A moon shows home one side, so home never moves there. */
+    public static final String HOME_FROM = "primordia:hush";
+    public static final double[] HOME_AT = norm(new double[]{0.34, 0.6, -0.86});
+    /** Where its light comes from: that sky is always at midnight, and by the game's sun home would be dark. */
+    public static final double[] HOME_SUN = norm(new double[]{-0.75, 0.35, 0.55});
+    private static final double HOME_DEGREES = 11;
     /** The dark side's colour, as a share of the ball's own. */
     public static final double DARK = 0.07;
 
@@ -50,6 +56,13 @@ public record SkyBall(double[] at, double degrees, double[][] axes, boolean gian
         }
         return new SkyBall(new double[]{d[0] / far, d[1] / far, d[2] / far}, wide, axes, true, new Clouds(g.colour(), g.bands(), seed), null,
                 n -> GiantBands.at(seed, g.colour(), g.bands(), n));
+    }
+
+    /** Home, as it looks from its moon. */
+    public static SkyBall home() {
+        Globe ground = GROUNDS.computeIfAbsent(new Face(null, -1), k -> new dev.primordia.core.galaxy.deep.BallGround(dev.primordia.core.galaxy.deep.BallLook.HOME, 0));
+        double[] right = norm(cross(HOME_AT, new double[]{0, 1, 0})), up = cross(right, HOME_AT);
+        return new SkyBall(HOME_AT, HOME_DEGREES, new double[][]{right, up, {-HOME_AT[0], -HOME_AT[1], -HOME_AT[2]}}, false, "home", ground, n -> ground.at(n).rgb());
     }
 
     /** A moon {@code turn} of the way round a path leant by {@code tilt} degrees; {@code index} keeps two alike moons' marks apart. It always shows one side, as ours does. */

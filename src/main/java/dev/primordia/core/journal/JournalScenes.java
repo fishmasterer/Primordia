@@ -685,6 +685,10 @@ public final class JournalScenes {
                     step("Wear a part from every planet.", "The Kiln is every hazard at once.", you(Spot.LEFT), item("primordia:genetic_sample", Spot.ABOVE_LEFT), item("primordia:kiln_fire", Spot.RIGHT)),
                     step("Answer the Keeper in all four displays.", "Or fight it.", you(Spot.LEFT), glyph("display_glow", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Use the hearth to rekindle the Kiln.", "You get the Starseed and a Kiln Fire.", you(Spot.LEFT), item("primordia:kiln_fire", Spot.MID), item("primordia:starseed", Spot.RIGHT)))),
+            new Scene("pack_senses", List.of(
+                    step("It stops and stares.", "There is danger you haven't seen.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
+                    step("Night eyes see in the dark.", "Eyes need a clear view.", kin(Spot.LEFT), item("minecraft:spyglass", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
+                    step("Ears hear beyond a wall.", "And what is behind it.", kin(Spot.LEFT), item("minecraft:stone", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("pack_fight", List.of(
                     step("Look at a creature for its Might.", "One number for how strong it is.", you(Spot.LEFT), glyph("icon_level", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Each takes its place round a boss.", "Bruisers in front, Healers far out.", kin(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
@@ -899,6 +903,10 @@ public final class JournalScenes {
                     step("Snow gives it fur.", "In its first third.", item("minecraft:snow_block", Spot.LEFT), item("primordia:creature_egg", Spot.MID), item("minecraft:ice", Spot.RIGHT)),
                     step("Fire makes it slim.", "In its second third. Cold makes it bulky.", item("primordia:creature_egg", Spot.LEFT), item("minecraft:campfire", Spot.RIGHT)),
                     step("A bell calls a Guard.", "In its last third, it hears work.", item("primordia:creature_egg", Spot.LEFT), item("minecraft:bell", Spot.RIGHT)))),
+            new Scene("egg_thieves", List.of(
+                    step("A thief takes your egg.", "It glows as it runs.", wild(Spot.LEFT), item("primordia:creature_egg", Spot.ABOVE_LEFT), item("primordia:nest", Spot.RIGHT)),
+                    step("Catch it.", "It drops the egg, as far along as it was.", you(Spot.LEFT), wild(Spot.RIGHT), item("primordia:creature_egg", Spot.ABOVE_MID)),
+                    step("Put a decoy out.", "A Turtle Egg nearer to them goes first.", wild(Spot.LEFT), item("minecraft:turtle_egg", Spot.MID), item("primordia:creature_egg", Spot.RIGHT)))),
             new Scene("remains", List.of(
                     step("Take a part from remains.", "Look at it and right-click.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:bone", Spot.ABOVE_RIGHT)),
                     step("Your journal learns it.", "After a clean kill, or from a friend.", you(Spot.LEFT), item("primordia:journal", Spot.RIGHT)),

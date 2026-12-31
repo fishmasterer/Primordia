@@ -97,11 +97,11 @@ public class EggBlock extends BaseEntityBlock {
     @Override
     protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) { return 5 * (state.getValue(HATCH) + 1); }
 
-    /** Breaking an egg gives the same egg back (incubation starts over). */
+    /** Breaking an egg gives the same egg back (incubation starts over, but not for one won back from thieves). */
     @Override
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         BlockEntity be = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
-        if (be instanceof EggBlockEntity egg && egg.data() != null) return List.of(EggBlockEntity.stackFor(egg.data()));
+        if (be instanceof EggBlockEntity egg && egg.data() != null) return List.of(egg.takenBy().isEmpty() ? EggBlockEntity.stackFor(egg.data()) : egg.stackAsItIs(params.getLevel().registryAccess()));
         return List.of();
     }
 

@@ -7,6 +7,7 @@ import dev.primordia.core.voyage.Badges;
 import dev.primordia.core.crown.Crown;
 import dev.primordia.core.journal.JournalGuide;
 import dev.primordia.core.journal.JournalPages;
+import dev.primordia.core.journal.LifeStats;
 import dev.primordia.core.journal.RulersPage;
 import dev.primordia.core.social.Reputation;
 import dev.primordia.core.lineage.YourPast;
@@ -1346,6 +1347,7 @@ public class JournalScreen extends Screen implements Slides, Busy {
             String blurbKey = "primordia.ui.journal.parts.blurb." + p.id().replace(':', '.');
             var q = h.left("does", Tidepool.tr("journal.parts.does")).brief(3);
             q.words(net.minecraft.client.resources.language.I18n.exists(blurbKey) ? net.minecraft.client.resources.language.I18n.get(blurbKey) : JournalPages.blurb(def));
+            dev.primordia.core.companion.SenseRules.of(def).ifPresent(s -> q.words(Tidepool.tr(s.key())));
             abilities(q, def.abilities(), true);
             if (!def.display().isNone()) {
                 String d = def.display().type();
@@ -1445,12 +1447,45 @@ public class JournalScreen extends Screen implements Slides, Busy {
         } else {
             h.name = Tidepool.tr("journal.records.title");
             h.sub = Tidepool.tr("journal.records.sub");
-            var q = h.left("records", Tidepool.tr("journal.records.numbers"));
-            var most = h.right("most", Tidepool.tr("journal.records.most"));
-            for (var r : JournalPages.records(snap)) (Character.isDigit(r.value().charAt(0)) ? q : most).line(Tidepool.tr("journal.records." + r.key())).value(r.value());
-            q.brief(99);
-            most.brief(99);
+            headRecords(h);
         }
+    }
+
+    /** The records: your whole life and what stands out in it, and a group for each stage that has something to tell. */
+    private void headRecords(Head h) {
+        var stats = ClientJournal.stats();
+        var groups = new java.util.EnumMap<LifeStats.Group, JournalGroup>(LifeStats.Group.class);
+        for (var at : LifeStats.Group.values()) {
+            String title = at == LifeStats.Group.LIFE ? Tidepool.tr("journal.records.life") : stageTitle(at.id);
+            groups.put(at, (at.ordinal() <= LifeStats.Group.CREATURE.ordinal() ? h.left(at.id, title) : h.right(at.id, title)).brief(5));
+        }
+        var most = h.right("most", Tidepool.tr("journal.records.most")).word(Tidepool.tr("journal.records.most_word")).brief(5);
+        for (var r : JournalPages.records(snap)) (switch (JournalPages.recordPlace(r.key())) {
+            case LIFE -> groups.get(LifeStats.Group.LIFE);
+            case CREATURE -> groups.get(LifeStats.Group.CREATURE);
+            case MOST -> most;
+        }).line(Tidepool.tr("journal.records." + r.key())).value(r.value());
+        groups.forEach((at, q) -> {
+            boolean young = stats.young(at);
+            String since = young ? Tidepool.tr("journal.records.since", stats.since() + 1) : "";
+            for (var r : stats.of(at)) {
+                boolean late = young && r.stat().counted;
+                var l = q.line(Tidepool.tr("journal.records." + r.stat().id())).value(recordValue(r) + (late ? "*" : ""));
+                if (late) l.tip(since);
+            }
+            if (young) q.words("* " + since).colour(DIM);
+        });
+    }
+
+    private static String recordValue(LifeStats.Row r) {
+        String n = String.format(java.util.Locale.ROOT, "%,d", r.n()) + (r.atLeast() ? "+" : "");
+        return switch (r.stat().form) {
+            case COUNT -> n;
+            case TIME -> LifeStats.time(r.n());
+            case WAY -> LifeStats.way(r.n());
+            case SKILL -> Tidepool.tr("skill." + r.text()) + " (" + n + ")";
+            case NAME -> r.text() + " (" + n + ")";
+        };
     }
 
     // ---- your past ---------------------------------------------------------------------------------------------------------

@@ -74,7 +74,7 @@ All start with `/primordia test`.
 | `boss <boss>` | `alpha`, `giant`, or an apex by where it lives |
 | `apex <land>` | Fight that land's apex in its own arena: `badlands`, `jungle`, `reef` and so on |
 | `apex <companions, invite name, now or off>` | Whether companions come to those fights, who else is asked along, start without waiting for the answers, or call it off |
-| `raid <nest, tribe, learnt, prowlers or town>` | That raid comes now; `learnt` is a rival tribe beaten twice at a drum, which comes another way. You get the Nest, tribe or town it needs |
+| `raid <nest, eggs, tribe, learnt, prowlers or town>` | That raid comes now; `eggs` is a Nest raid with one that is after an egg (one is set down for you); `learnt` is a rival tribe beaten twice at a drum, which comes another way. You get the Nest, tribe or town it needs |
 | `roam <lord, robbers, hideout, cart or scores>` | The nearest city's lord sets out a few steps before you, or robbers hide there by its road, or the cart of one of its tribes goes by. `hideout` has them settle 25 blocks ahead. `robbed` is another robbery on the nearest city's roads, `cleared` robbers beaten there. `scores` lists what the nearest lord could do and what each is worth |
 | `dealing <tribute, embargo or enemy>` | Sets rival cities near your town up so that you can demand tribute, ask for an embargo or name an enemy, and says which chief to visit |
 | `war <empire>` | War with an empire, and its war party now |
@@ -123,8 +123,9 @@ what each setup answered. `-Pshots=bargain` films the bargaining table. `-Pshots
 
 `-Pshots=space` films a town's first steps in space: the pad, the launch, space, the first landing, a colony by a vent, the market and
 the first spice sale, each at a computer's size and a phone's with the goal showing. A step that isn't done in time is done for the
-player and named in the log (search for `hung`), so the rest is still filmed. `-Pshots=release` plays it too,
-and after it `-Pshots=colony`: Hush at each level and every tab of a colony's page.
+player and named in the log (search for `hung`), so the rest is still filmed. A scene that takes the view is played
+to its end, a picture every 1.5 seconds. Last come the colony with buildings, its page, what to build, and its world coming to life.
+`-Pshots=release` plays it too, and after it `-Pshots=colony`: Hush at each level and every page of a colony.
 
 A new system is one entry in `core/debug/TestGuides` (what it is, its steps and what should happen) and one setup under the same id.
 The stages before the town have their entries in `EarlyGuides` and their setups in `debug/EarlyTests`, battles and

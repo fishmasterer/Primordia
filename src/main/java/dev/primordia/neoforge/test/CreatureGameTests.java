@@ -180,7 +180,7 @@ public final class CreatureGameTests {
             if (!helper.getBlockState(new BlockPos(x, y, z)).isAir()) helper.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.AIR);
     }
 
-    private static ServerPlayer playerNear(GameTestHelper helper) {
+    static ServerPlayer playerNear(GameTestHelper helper) {
         clearArena(helper);
         ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); // mock players start in creative, which never uses up items

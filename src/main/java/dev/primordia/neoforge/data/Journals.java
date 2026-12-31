@@ -91,7 +91,12 @@ public final class Journals {
 
     /** One more of something the journal keeps a running count of ({@link dev.primordia.core.journal.JournalExtras}). */
     public static void tally(ServerPlayer p, String what) {
-        update(p, j -> j.withExtras(j.extras().count(what, 1)));
+        count(p, what, 1);
+    }
+
+    /** So many more of it. */
+    public static void count(ServerPlayer p, String what, int by) {
+        update(p, j -> j.withExtras(j.extras().count(what, by)));
     }
 
     public static void earned(ServerPlayer p, String reason, int amount) {
@@ -534,7 +539,9 @@ public final class Journals {
                 dev.primordia.neoforge.voyage.PlanetLife.writeWithRelics(p)));
         dev.primordia.neoforge.voyage.Deeds.send(p);
         dev.primordia.neoforge.progress.Crowns.send(p);
-        dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.SyncJournalPayload(snapshot(p)));
+        var pages = snapshot(p);
+        dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.SyncStatsPayload(dev.primordia.neoforge.progress.PlayerStats.page(p, pages)));
+        dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.SyncJournalPayload(pages));
     }
 
     /** Gives the journal book once: on first joining, or on hatching for saves from before 0.17.2. Returns true if it was given now. */

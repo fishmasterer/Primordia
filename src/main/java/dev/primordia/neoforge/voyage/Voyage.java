@@ -324,6 +324,7 @@ public final class Voyage {
         r.playToServer(VoyagePayloads.Jump.TYPE, VoyagePayloads.Jump.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) dev.primordia.neoforge.voyage.space.Warps.choose(p, msg.target()); }));
         ColonyDesk.payloads(r);
+        KitSpot.payloads(r);
     }
 
     // ---- who may do what --------------------------------------------------------------------------------------
@@ -1418,6 +1419,11 @@ public final class Voyage {
         /** The planets a player has any first on, in the order they were reached. */
         public java.util.List<String> planetsOf(UUID player) {
             return java.util.List.copyOf(firsts.getOrDefault(player, Map.of()).keySet());
+        }
+
+        /** How many planets a player has stood on. */
+        public int landed(UUID player) {
+            return (int) firsts.getOrDefault(player, Map.of()).values().stream().filter(f -> f.contains(dev.primordia.core.voyage.SurveyRules.LANDED)).count();
         }
 
         /** Records a first. True if it is new. */

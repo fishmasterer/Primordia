@@ -169,6 +169,13 @@ public final class CityLooks {
         Data.get(server).remove(city);
     }
 
+    /** Test hook: every ward of a held city lies in ruins as of today. */
+    public static void forTestsRuins(MinecraftServer server, UUID city) {
+        Optional<Holder> h = holder(server, city);
+        List<Integer> wards = java.util.stream.IntStream.range(0, dev.primordia.core.civ.rival.CityPlans.WARDS).mapToObj(w -> CityDress.WARDS + w).toList();
+        Data.get(server).put(city, new Dressed(java.util.Collections.nCopies(CityDress.PIECES, ""), day(server, h), h.map(x -> x.town().id()), false, wards, List.of(), false));
+    }
+
     /** Test hook: whether anything is saved of how a city looks. */
     public static boolean forTestsSaved(MinecraftServer server, UUID city) {
         return Data.get(server).of(city).isPresent();

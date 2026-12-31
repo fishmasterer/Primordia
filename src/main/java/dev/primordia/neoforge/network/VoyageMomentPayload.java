@@ -25,7 +25,7 @@ import java.util.UUID;
  * @param fact   what its last line goes by. LANDING: home hangs in this sky. COLONY: it stands on a vent. LIFE: its air was the danger. STAR: they are in space, or where
  *               it was decided, so it may take their view. GREET: they are in space. KILN: they are at the hearth; if not, a star flares in their sky. WOKEN: they are by the ship. HOME: they are at that headquarters, which is {@code first} too, or in space
  * @param townId the town, and {@code tune} its anthem, or ""
- * @param extra  STAR: its system, ships and people ({@code VoyageMoments}); CEDED: whose they were, and how many; GREET: how they stand, and one of their ships; KILN: who came, their ships, the stars and the way there; WOKEN: the ship, and how the worlds look; CROSSING: the ships; HOME: as STAR, and the headquarters; else empty
+ * @param extra  STAR: its system, ships and people ({@code VoyageMoments}); CEDED: whose they were, and how many; GREET: how they stand, and one of their ships; KILN: who came, their ships, the stars and the way there; WOKEN: the ship, and how the worlds look; CROSSING: the ships; COLONY: its vent ({@link #there}); HOME: as STAR, and the headquarters; else empty
  */
 public record VoyageMomentPayload(int kind, boolean first, BlockPos at, String planet, int level, boolean fact, UUID townId, String tune, CompoundTag extra) implements CustomPacketPayload {
     public VoyageMomentPayload(int kind, boolean first, BlockPos at, String planet, int level, boolean fact, UUID townId, String tune) { this(kind, first, at, planet, level, fact, townId, tune, new CompoundTag()); }
@@ -42,6 +42,16 @@ public record VoyageMomentPayload(int kind, boolean first, BlockPos at, String p
         b.writeUtf(m.tune);
         b.writeNbt(m.extra);
     }, b -> new VoyageMomentPayload(b.readVarInt(), b.readBoolean(), b.readBlockPos(), b.readUtf(), b.readVarInt(), b.readBoolean(), b.readUUID(), b.readUtf(), java.util.Objects.requireNonNullElseGet(b.readNbt(), CompoundTag::new)));
+
+    /** Another place it is of: a colony's vent, if it stands on one; else {@link #at}. */
+    public BlockPos there() { return extra.contains("There") ? BlockPos.of(extra.getLong("There")) : at; }
+
+    /** What {@link #there} is read from. */
+    public static CompoundTag there(BlockPos at) {
+        CompoundTag t = new CompoundTag();
+        t.putLong("There", at.asLong());
+        return t;
+    }
 
     public VoyageBeats.Kind what() { return VoyageBeats.Kind.values()[Math.clamp(kind, 0, VoyageBeats.Kind.values().length - 1)]; }
 
