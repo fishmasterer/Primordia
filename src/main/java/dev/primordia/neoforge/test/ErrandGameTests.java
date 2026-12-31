@@ -42,6 +42,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /** The empires' freighters: what landing and losing one does to a price, hailing one, robbing it, and saving it from raiders. */
 @GameTestHolder(Primordia.MODID)
@@ -498,7 +499,7 @@ public final class ErrandGameTests {
             // The same captain, on another trip from the same planet.
             int id = 1 + dev.primordia.core.voyage.errand.Captains.EACH * (int) Deep.bodies(s.server, s.from).stream().filter(dev.primordia.core.galaxy.SystemLayout.Body::planet).count();
             Errand again = Errand.of(Errand.Kind.ENVOY, s.empire, s.from.address(), s.to.address(), FOE, after.clock() - ErrandRules.LEG / 2, false);
-            Errands.forTestsSet(s.server, new ErrandBook(after.clock(), id, List.of(), List.of(), List.of(), List.of(), after.words(), List.of()).start(again));
+            Errands.forTestsSet(s.server, new ErrandBook(after.clock(), id, List.of(), List.of(), List.of(), List.of(), after.words(), List.of(), List.of(), List.of()).start(again));
             s.stand(0, Stance.NEUTRAL);
             s.second();
             CorsairEntity next = Errands.forTestsShip(id);
@@ -517,6 +518,110 @@ public final class ErrandGameTests {
             s.ship();
             helper.assertTrue(Errands.forTestsWings(1).size() == 1, "Two of them");
             helper.assertTrue(ErrandRules.patrolled(Errands.forTestsBook(s.server), Galaxies.at(s.r.p).address()), "And the pilot's star is kept");
+        });
+    }
+
+    /** What a route sells to an empire its town has a pact with goes aboard its freighter: the town is paid the same, when it lands. */
+    @GameTest(template = "floor", batch = "errands_pact", timeoutTicks = PATIENCE, skyAccess = true)
+    public static void aPactsFreighterPaysWhenItLands(GameTestHelper helper) {
+        new Scene(helper, false).run(s -> {
+            java.util.UUID town = s.r.town.id();
+            String colony = dev.primordia.core.galaxy.StarPlanets.id(s.from.address(), 0).dimension();
+            var plain = dev.primordia.core.voyage.Outpost.found(town, colony, s.spice.planet, 0, 100, 0, 0).withSells(s.place());
+            List<Integer> sales = new java.util.ArrayList<>();
+            Consumer<dev.primordia.api.event.SpiceRouteEvent> hear = e -> { if (e.getTown().equals(town)) sales.add(e.getPaid()); };
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(hear);
+            var money = dev.primordia.neoforge.money.Money.fund(s.server, town);
+            java.util.function.IntSupplier earned = () -> dev.primordia.neoforge.money.Money.fund(s.server, town) - money;
+            java.util.function.BooleanSupplier ships = () -> Errands.forTestsShips(s.server, plain, s.place(), s.spice, 3, 777);
+            try {
+                dev.primordia.neoforge.voyage.EmpireHails.forTestsPact(s.server, town, s.empire, true);
+                Errands.forTestsOnline = false;
+                Errands.forTestsSet(s.server, ErrandBook.EMPTY);
+                helper.assertTrue(!ships.getAsBoolean(), "With nobody of the town on, it is paid at once");
+                Errands.forTestsOnline = true;
+                dev.primordia.neoforge.voyage.EmpireHails.forTestsPact(s.server, town, s.empire, false);
+                helper.assertTrue(!ships.getAsBoolean(), "And so it is without a pact");
+                dev.primordia.neoforge.voyage.EmpireHails.forTestsPact(s.server, town, s.empire, true);
+                helper.assertTrue(ships.getAsBoolean() && s.flying() && earned.getAsInt() == 0 && !ships.getAsBoolean(), "With one it goes aboard, one load at a time");
+                ErrandBook flying = Errands.forTestsBook(s.server);
+                helper.assertTrue(Errands.forTestsReload(s.server).get().equals(flying), "A load is read back as it was saved");
+                Empires.forTestsClearGlut(s.server, s.place());
+                int usual = s.pays();
+
+                s.second();
+                helper.assertTrue(earned.getAsInt() == 0 && sales.isEmpty(), "Nothing while it flies");
+                Errands.forTestsSet(s.server, flying.pass(ErrandRules.TRIP + ErrandRules.LOOK, java.util.Set.of()));
+                s.second();
+                helper.assertTrue(!s.flying() && earned.getAsInt() == 777 && sales.equals(List.of(777)), "Paid in full as it lands, once: " + earned.getAsInt() + ", " + sales);
+                helper.assertTrue(s.pays() == usual, "The price fell when it was sold, not again");
+                s.second();
+                helper.assertTrue(earned.getAsInt() == 777, "And no more after");
+
+                Errands.forTestsSet(s.server, flying);
+                Errands.forTestsOnline = false;
+                s.second();
+                helper.assertTrue(earned.getAsInt() == 2 * 777 && Errands.forTestsBook(s.server).loads().isEmpty() && Errands.forTestsBook(s.server).errand(1).filter(e -> e.lots() > 0).isEmpty(), "With the last of the town gone it is paid there and then");
+
+                Errands.forTestsOnline = true;
+                Errands.forTestsSet(s.server, flying);
+                Errands.forTestsSunk(s.server, 1);
+                s.second();
+                helper.assertTrue(earned.getAsInt() == 2 * 777 && Errands.forTestsBook(s.server).loads().isEmpty() && Errands.forTestsBook(s.server).shorts().isEmpty(), "One that pirates took pays nothing");
+            } finally {
+                Errands.forTestsOnline = null;
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(hear);
+                dev.primordia.neoforge.voyage.EmpireHails.forTestsPact(s.server, town, s.empire, false);
+                dev.primordia.neoforge.money.Money.forget(s.server, town, town);
+            }
+        });
+    }
+
+    /** A patrol asks a pilot for what was stolen from its empire: they give it back, pay for it, or are fired on. */
+    @GameTest(template = "floor", batch = "errands_stolen", timeoutTicks = PATIENCE, skyAccess = true)
+    public static void aPatrolAsksForStolenSpice(GameTestHelper helper) {
+        new Scene(helper, false).run(s -> {
+            String town = s.r.town.id().toString();
+            CorsairEntity freighter = s.ship();
+            Errands.struck(freighter, s.r.town.id());
+            Errands.forTestsLost(s.server, 1);
+            freighter.discard();
+            int took = Errands.forTestsBook(s.server).taken(town, s.empire).stream().mapToInt(ErrandBook.Taken::count).sum();
+            helper.assertTrue(took == ErrandRules.LOTS * SpiceRules.LOT / 2, "Robbing a freighter is written down: " + took);
+            ErrandBook wanted = Errands.forTestsBook(s.server);
+            Runnable patrol = () -> {
+                s.out(Errand.Kind.PATROL, "");
+                Errands.forTestsSet(s.server, new ErrandBook(Errands.forTestsBook(s.server).clock(), 2, Errands.forTestsBook(s.server).out(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), wanted.taken()));
+            };
+            Function<CorsairEntity, List<String>> asks = c -> ShipHails.forTestsTalk(s.r.p, c).actions().stream().map(a -> a.id()).filter(a -> a.endsWith("_back")).toList();
+
+            patrol.run();
+            CorsairEntity c = s.ship();
+            helper.assertTrue(asks.apply(c).isEmpty(), "With none of it in the hold there is nothing to ask");
+            Cargo.put(s.r.ship, Empires.item(s.spice), took + 3);
+            s.second();
+            helper.assertTrue(asks.apply(c).equals(List.of("give_back", "pay_back")) && !Errands.fights(c, s.r.town.id()), "It asks before it fires: " + asks.apply(c));
+            ShipHails.forTestsAct(s.r.p, c, "give_back");
+            helper.assertTrue(Cargo.count(s.r.ship, Empires.item(s.spice)) == 3 && Errands.forTestsBook(s.server).taken().isEmpty() && asks.apply(c).isEmpty(), "Given back, what is the pilot's own stays, and it asks no more");
+
+            patrol.run();
+            c = s.ship();
+            Cargo.put(s.r.ship, Empires.item(s.spice), took);
+            dev.primordia.neoforge.money.Money.earn(s.r.p, 100000, "test");
+            int had = dev.primordia.neoforge.money.Money.balance(s.r.p);
+            ShipHails.forTestsAct(s.r.p, c, "pay_back");
+            helper.assertTrue(had - dev.primordia.neoforge.money.Money.balance(s.r.p) == ErrandRules.fine(s.spice.base, took) && Cargo.count(s.r.ship, Empires.item(s.spice)) == took + 3
+                    && Errands.forTestsBook(s.server).taken().isEmpty(), "Or paid for, and kept");
+
+            patrol.run();
+            s.ship();
+            ErrandBook b = Errands.forTestsBook(s.server);
+            helper.assertTrue(Errands.forTestsReload(s.server).get().equals(b), "What was taken is saved");
+            for (int i = 0; i < ErrandRules.ANSWERS / 20 + 1; i++) s.second();
+            c = Errands.forTestsShip(1);
+            helper.assertTrue(c != null && Errands.fights(c, s.r.town.id()), "Whoever stays and says nothing is fired on");
+            ShipHails.forTestsAct(s.r.p, c, "give_back");
+            helper.assertTrue(!Errands.fights(c, s.r.town.id()), "And may still give it back");
         });
     }
 }

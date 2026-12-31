@@ -117,6 +117,22 @@ public final class Errands {
                 Codec.INT.fieldOf("Captain").forGetter(ErrandBook.Word::captain),
                 WorldCodecs.byId(Captains.Deed::byId, k -> k.id, "captain's memory").fieldOf("Deed").forGetter(ErrandBook.Word::deed)
         ).apply(i, ErrandBook.Word::new));
+        private static final Codec<ErrandBook.Load> LOAD = RecordCodecBuilder.create(i -> i.group(
+                Codec.LONG.fieldOf("Id").forGetter(ErrandBook.Load::id),
+                Codec.STRING.fieldOf("Town").forGetter(ErrandBook.Load::town),
+                Codec.STRING.fieldOf("Planet").forGetter(ErrandBook.Load::planet),
+                Codec.STRING.fieldOf("Post").forGetter(ErrandBook.Load::post),
+                Codec.STRING.fieldOf("Spice").forGetter(ErrandBook.Load::spice),
+                Codec.INT.fieldOf("Lots").forGetter(ErrandBook.Load::lots),
+                Codec.INT.fieldOf("Paid").forGetter(ErrandBook.Load::paid)
+        ).apply(i, ErrandBook.Load::new));
+        private static final Codec<ErrandBook.Taken> TAKEN = RecordCodecBuilder.create(i -> i.group(
+                Codec.STRING.fieldOf("Town").forGetter(ErrandBook.Taken::town),
+                Codec.STRING.fieldOf("Empire").forGetter(ErrandBook.Taken::empire),
+                Codec.STRING.fieldOf("Spice").forGetter(ErrandBook.Taken::spice),
+                Codec.INT.fieldOf("Count").forGetter(ErrandBook.Taken::count),
+                Codec.LONG.fieldOf("Since").forGetter(ErrandBook.Taken::since)
+        ).apply(i, ErrandBook.Taken::new));
         static final Codec<ErrandBook> CODEC = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.field(Codec.LONG, "Clock", 0L).forGetter(ErrandBook::clock),
                 WorldCodecs.field(Codec.LONG, "Next", 1L).forGetter(ErrandBook::next),
@@ -125,7 +141,9 @@ public final class Errands {
                 WorldCodecs.field(WorldCodecs.list(SHORT), "Shorts", List.<ErrandBook.Short>of()).forGetter(ErrandBook::shorts),
                 WorldCodecs.unless(WorldCodecs.list(LOSS), "Losses", List.<ErrandBook.Loss>of()).forGetter(ErrandBook::losses),
                 WorldCodecs.unless(WorldCodecs.list(WORD), "Words", List.<ErrandBook.Word>of()).forGetter(ErrandBook::words),
-                WorldCodecs.unless(WorldCodecs.list(MISSING), "Missing", List.<ErrandBook.Missing>of()).forGetter(ErrandBook::missing)
+                WorldCodecs.unless(WorldCodecs.list(MISSING), "Missing", List.<ErrandBook.Missing>of()).forGetter(ErrandBook::missing),
+                WorldCodecs.unless(WorldCodecs.list(LOAD), "Loads", List.<ErrandBook.Load>of()).forGetter(ErrandBook::loads),
+                WorldCodecs.unless(WorldCodecs.list(TAKEN), "Taken", List.<ErrandBook.Taken>of()).forGetter(ErrandBook::taken)
         ).apply(i, ErrandBook::new));
         public static final Kind<ErrandBook, Data> KIND = WorldStore.kind(NAME, SaveFormats.ERRANDS, CODEC, () -> ErrandBook.EMPTY, Data::new);
         public static final Factory<Data> FACTORY = KIND.factory();
@@ -147,6 +165,8 @@ public final class Errands {
         int down;
         /** The towns that fired on it. */
         final Set<UUID> foes = new HashSet<>();
+        /** The towns this patrol has asked for stolen spice, and since when they have been near it, on the errands' clock. */
+        final Map<UUID, Long> asked = new HashMap<>();
         /** Raiders have found it, so it waits where it is. */
         boolean trouble;
         final List<CorsairEntity> raiders = new ArrayList<>();
@@ -213,6 +233,7 @@ public final class Errands {
         if (d.get().clock() % ErrandRules.LOOK < 20) look(server);
         for (Errand e : d.get().out()) if (!flown.contains(e.id())) step(server, e);
         lives.get().keySet().removeIf(id -> d.get().errand(id).isEmpty());
+        pay(server);
     }
 
     /** Once a second for each player: the freighters near them are there, and one says so. */
@@ -232,6 +253,7 @@ public final class Errands {
             if (at == null || at.distanceTo(p.position()) > EmpireFleets.NEAR) continue;
             Live v = lives.get().computeIfAbsent(e.id(), k -> new Live());
             if (v.ship == null) launch(p, e, v, at);
+            if (e.kind() == Errand.Kind.PATROL && v.ship != null && seeks(p, e, v)) continue;
             if (v.ship != null && !needed) call(p, e, "voyage.errand.passes");
         }
     }
@@ -249,7 +271,9 @@ public final class Errands {
         for (String empire : EmpireRealms.realms(server).keySet()) Harbour.home(server, empire).ifPresent(homes::add);
         ErrandRules.next(d.get(), stops(server, here), here, homes, EmpireLand.REACH, (a, b) -> Empires.between(server, a, b) != Stance.WAR,
                 new java.util.Random(server.overworld().getRandom().nextLong())).ifPresent(e -> d.update(b -> b.start(e)));
-        if (server.overworld().getRandom().nextInt(ErrandRules.PATROLS) == 0) patrol(server, here);
+        int roll = server.overworld().getRandom().nextInt(ErrandRules.PATROLS);
+        if (roll > 0) here.removeIf(star -> roll > ErrandRules.SEEKS || server.getPlayerList().getPlayers().stream().noneMatch(p -> Galaxies.at(p).address() == star && wanted(p, EmpireRealms.land(server).get(star)).isPresent())); // they send more after spice of theirs
+        patrol(server, here);
     }
 
     /** An empire whose headquarters was taken by force has nobody to send ships: those that are out make for the largest star it has left. */
@@ -416,7 +440,7 @@ public final class Errands {
         }
         if (v.trouble) trouble(server, e, v, at);
         else if (ErrandRules.found(e, clock) && !ErrandRules.patrolled(d.get(), at.star) && server.getWorldData().getDifficulty() != Difficulty.PEACEFUL)
-            for (ServerPlayer p : pilots(server, at.star)) if (call(p, e, "voyage.errand.trouble")) v.trouble = true;
+            for (ServerPlayer p : pilots(server, at.star)) if (theirs(server, e, p) && call(p, e, "voyage.errand.trouble")) v.trouble = true;
     }
 
     // ---- where it is ------------------------------------------------------------------------------------------
@@ -550,12 +574,12 @@ public final class Errands {
     }
 
     /** A town fired on a ship that is on an errand: those that fight, fight it from now on. */
-    static void struck(CorsairEntity c, UUID town) {
+    public static void struck(CorsairEntity c, UUID town) {
         for (Live v : lives.get().values()) if (v.ship == c || v.wings.contains(c)) v.foes.add(town);
     }
 
     /** Whether an armed ship on an errand fights this town: only one that fired on its own. */
-    static boolean fights(CorsairEntity c, UUID town) {
+    public static boolean fights(CorsairEntity c, UUID town) {
         return lives.get().values().stream().anyMatch(v -> v.foes.contains(town) && (v.ship == c || v.wings.contains(c)));
     }
 
@@ -570,6 +594,7 @@ public final class Errands {
 
     /** It is in. One that set out from its empire's headquarters goes back there, with nothing aboard. */
     private static void land(MinecraftServer server, Errand e) {
+        boolean loaded = book(server).loaded(e.id()).isPresent(); // the town is paid in a moment (pay), and its price fell when it was sold
         if (ErrandRules.returns(e, Harbour.home(server, e.empire()).filter(h -> h == e.from()).isPresent()))
             Data.get(server).update(b -> b.start(Errand.of(Errand.Kind.HOME, e.empire(), e.to(), e.from(), "", b.clock(), false), Captains.of(e)));
         Data.get(server).update(b -> b.land(e.id()));
@@ -577,7 +602,7 @@ public final class Errands {
             if (e.kind().act) EmpireMinds.lands(server, e);
             return;
         }
-        Spice.byId(e.spice()).ifPresent(s -> Empires.landed(server, Galaxies.STAR + e.to(), s, ErrandRules.counts(e.lots(), SpiceRules.GLUT_STEP)));
+        if (!loaded) Spice.byId(e.spice()).ifPresent(s -> Empires.landed(server, Galaxies.STAR + e.to(), s, ErrandRules.counts(e.lots(), SpiceRules.GLUT_STEP)));
     }
 
     /** It was brought down, or taken: the post goes short. Whoever did it is remembered for it where it was hit ({@link EmpireFleets#downed}). */
@@ -588,6 +613,14 @@ public final class Errands {
             v.wings.forEach(EmpireFleets::leave); // with whoever they flew with gone, they go home
         }
         lives.get().remove(e.id());
+        ErrandBook.Load load = book(server).loaded(e.id()).orElse(null);
+        // Another town's doing isn't the town's loss: its empire pays all the same.
+        if (load != null) {
+            boolean theirs = v == null || v.foes.isEmpty() || v.foes.contains(UUID.fromString(load.town()));
+            Data.get(server).update(b -> theirs ? b.lose(e.id()).settled(e.id()) : b.lose(e.id()));
+            if (theirs) tell(server, load, "voyage.outpost.load_lost", Climates.name(load.planet()));
+            return;
+        }
         if (!e.freight()) {
             Data.get(server).update(b -> b.lose(e.id()));
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
@@ -611,6 +644,8 @@ public final class Errands {
     /** Towns stopped a ship: its captain remembers, an envoy's hosts blame them too, and whoever sent them for it has the job done. */
     private static void stopped(MinecraftServer server, Errand e, Set<UUID> towns) {
         for (UUID town : towns) {
+            if (e.kind() == Errand.Kind.PATROL) Data.get(server).update(b -> b.forgave(town.toString(), e.empire())); // beaten, they ask no more: that costs standing instead
+            if (e.freight() && e.lots() > 0) Data.get(server).update(b -> b.took(town.toString(), e.empire(), e.spice(), dev.primordia.core.voyage.fight.AdriftRules.handed(e.lots() * SpiceRules.LOT)));
             if (book(server).remembered(town.toString(), e).filter(d -> d == Captains.Deed.ROBBED).isEmpty()) remember(server, town, e, Captains.Deed.DOWNED);
             if (e.kind() == Errand.Kind.ENVOY && Relations.ledger(server).known(Side.town(town), Empire.side(e.other())))
                 Standing.feel(server, town, e.other(), EmpireDeeds.ALLY_SHIP_DOWNED);
@@ -671,6 +706,102 @@ public final class Errands {
         } catch (IllegalArgumentException no) {
             return Optional.empty();
         }
+    }
+
+    // ---- what a town's routes sold ----------------------------------------------------------------------------
+
+    /**
+     * What a colony's route sold to an empire its town has a pact with leaves aboard one of that empire's freighters, and
+     * the town is paid when it lands. False if it can't, and the town is paid at once: with nobody of it on, no ship to spare, one of
+     * that colony's still out, or no way to fly.
+     */
+    static boolean ships(MinecraftServer server, dev.primordia.core.voyage.Outpost o, String post, Spice s, int lots, int paid) {
+        if (SharedTestWorld.is(server) && forTestsOnline == null) return false;
+        String town = o.town().toString(), empire = Empires.postEmpire(server, post, o.town()).orElse("");
+        Star from = EmpireRealms.planetStar(server, o.planet()).orElse(null), to = Galaxies.starTarget(post).map(a -> Galaxies.galaxy(server).star(a)).orElseGet(() -> EmpireRealms.planetStar(server, post)).orElse(null);
+        ErrandBook b = book(server);
+        if (empire.isEmpty() || from == null || to == null || from.address() == to.address() || !EmpireHails.pact(server, o.town(), empire) || !online(server, o.town()) || ErrandRules.full(b)
+                || Harbour.fallen(server, empire) || b.loads().stream().anyMatch(l -> l.town().equals(town) && l.planet().equals(o.planet())) || planets(server, from).isEmpty() || planets(server, to).isEmpty()) return false;
+        var r = server.overworld().getRandom();
+        Errand e = new Errand(0, empire, from.address(), to.address(), s.id, lots, b.clock() + r.nextInt((int) ErrandRules.LOOK), r.nextInt(ErrandRules.TROUBLE) == 0);
+        Data.get(server).update(x -> x.load(e, town, o.planet(), post, paid));
+        ErrandBook.Load l = book(server).loads().getLast();
+        tell(server, l, "voyage.outpost.loaded", Climates.name(o.planet()), lots * SpiceRules.LOT, spice(e), Empires.get(empire).map(Errands::bare).orElse(""), star(server, to.address()), dev.primordia.neoforge.money.Money.text(paid));
+        return true;
+    }
+
+    /** Towns are paid for loads that are in, or whose ship is out no more for any reason but its loss; and at once where nobody of the town is on any more. */
+    private static void pay(MinecraftServer server) {
+        for (ErrandBook.Load l : book(server).loads()) {
+            UUID town = UUID.fromString(l.town());
+            boolean out = book(server).errand(l.id()).isPresent();
+            if (out && online(server, town)) continue;
+            Live v = lives.get().get(l.id());
+            Data.get(server).update(b -> {
+                ErrandBook now = b.settled(l.id());
+                return !out ? now : v == null || v.ship == null ? now.drop(l.id()) : now.change(l.id(), e -> e.with(0));
+            });
+            Spice.byId(l.spice()).ifPresent(s -> Outposts.sold(server, town, l.planet(), l.post(), s, l.lots(), l.paid()));
+        }
+    }
+
+    private static boolean online(MinecraftServer server, UUID town) {
+        return forTestsOnline != null ? forTestsOnline : dev.primordia.neoforge.civ.TownSavedData.get(server).get(town).filter(t -> Climates.anyOnline(server, dev.primordia.neoforge.civ.rival.RivalCities.members(server, t))).isPresent();
+    }
+
+    private static void tell(MinecraftServer server, ErrandBook.Load l, String key, Object... args) {
+        dev.primordia.neoforge.civ.TownSavedData.get(server).get(UUID.fromString(l.town())).ifPresent(t -> Notify.chatAll(server, dev.primordia.neoforge.civ.rival.RivalCities.members(server, t), Notify.Tone.NEWS, key, args));
+    }
+
+    /** Whether raiders may come for a ship because of this pilot: one with a town's own load only for a pilot of that town. */
+    private static boolean theirs(MinecraftServer server, Errand e, ServerPlayer p) {
+        return book(server).loaded(e.id()).map(l -> Voyage.town(p).filter(t -> t.id().toString().equals(l.town())).isPresent()).orElse(true);
+    }
+
+    /** The load a trip has aboard for a town, if it is this one's. */
+    static Optional<ErrandBook.Load> load(MinecraftServer server, Errand e) {
+        return book(server).loaded(e.id());
+    }
+
+    // ---- stolen spice -----------------------------------------------------------------------------------------
+
+    /** Spice of an empire's that a pilot's town took, and that is in the hold of the ship they fly. */
+    static Optional<ErrandBook.Taken> wanted(ServerPlayer p, @Nullable String empire) {
+        ShipEntity hold = Jumps.piloting(p).orElse(null);
+        String town = Voyage.town(p).map(t -> t.id().toString()).orElse("");
+        return hold == null || empire == null || p.server.getWorldData().getDifficulty() == Difficulty.PEACEFUL ? Optional.empty()
+                : book(p.server).taken(town, empire).stream().filter(t -> Spice.byId(t.spice()).filter(s -> Cargo.count(hold, Empires.item(s)) > 0).isPresent()).findFirst();
+    }
+
+    /** A patrol asks a pilot who has spice of its empire's aboard for it, once; whoever stays near it without an answer is fired on. Whether it is after them. */
+    private static boolean seeks(ServerPlayer p, Errand e, Live v) {
+        UUID town = Voyage.town(p).map(Town::id).orElse(null);
+        ErrandBook.Taken t = town == null || v.foes.contains(town) ? null : wanted(p, e.empire()).orElse(null);
+        if (t == null || v.ship == null) return false;
+        long now = book(p.server).clock();
+        boolean near = v.ship.distanceTo(p) <= ErrandRules.HAIL;
+        Long since = v.asked.get(town);
+        if (since == null && near) {
+            v.asked.put(town, now);
+            Notify.chat(p, Notify.Tone.DANGER, "voyage.errand.stolen", Empires.get(e.empire()).map(Errands::bare).orElse(""), spice(t), Component.keybind("key.primordia.hail"), ErrandRules.ANSWERS / 20);
+        } else if (since != null && !near && now - since < ErrandRules.ANSWERS) v.asked.put(town, now); // whoever keeps away is left alone
+        else if (since != null && near && now - since >= ErrandRules.ANSWERS) {
+            v.foes.add(town);
+            Notify.chat(p, Notify.Tone.DANGER, "voyage.errand.stolen_fire", Empires.get(e.empire()).map(Errands::bare).orElse(""));
+        }
+        return true;
+    }
+
+    /** They have their spice back, or its worth: this patrol has nothing against the town any more. */
+    static void settled(CorsairEntity c, UUID town) {
+        for (Live v : lives.get().values()) if (v.ship == c || v.wings.contains(c)) {
+            v.foes.remove(town);
+            v.asked.remove(town);
+        }
+    }
+
+    static Component spice(ErrandBook.Taken t) {
+        return Spice.byId(t.spice()).map(s -> (Component) Component.translatable(Empires.item(s).getDescriptionId())).orElse(Component.empty());
     }
 
     // ---- raiders ----------------------------------------------------------------------------------------------
@@ -899,7 +1030,7 @@ public final class Errands {
 
     /** Where a pilot who is near enough meets a freighter that may fly with them. */
     static Optional<Vec3> joins(ServerPlayer p, Errand e) {
-        if (!ErrandRules.joinable(e, book(p.server).clock()) || troubled(e)) return Optional.empty();
+        if (!ErrandRules.joinable(e, book(p.server).clock()) || troubled(e) || !theirs(p.server, e, p)) return Optional.empty();
         Live v = lives.get().get(e.id());
         if (v != null && v.ship != null && (v.ship.adrift() || v.ship.boarded() || v.ship.leaving())) return Optional.empty();
         return place(p.server, e, book(p.server).clock()).map(Place::at).filter(at -> Deep.systemOf(p).filter(s -> s.address() == e.from()).isPresent()
@@ -953,7 +1084,7 @@ public final class Errands {
         for (Errand e : d.get().out()) {
             Place at = place(server, e, clock).orElse(null);
             Star there = at == null ? null : Galaxies.galaxy(server).star(at.star).orElse(null);
-            if (there == null || !e.freight() && (!e.trouble() || !ErrandRules.alone(d.get(), e)) || at.star == here.address() || here.distance(there) > reach || troubled(e) || Escorts.trips(server).contains(e.id())) continue;
+            if (there == null || !e.freight() && (!e.trouble() || !ErrandRules.alone(d.get(), e)) || !theirs(server, e, p) || at.star == here.address() || here.distance(there) > reach || troubled(e) || Escorts.trips(server).contains(e.id())) continue;
             if (lives.get().containsKey(e.id()) || !pilots(server, at.star).isEmpty() || !answers(p, ship, town.id(), e, true)) continue;
             calledOn.get().put(p.getUUID(), today);
             Live v = new Live();
@@ -990,6 +1121,21 @@ public final class Errands {
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------
+
+    /** Set by a test that wants what a route sells to go by ship: whether its town counts as on. */
+    @Nullable public static Boolean forTestsOnline;
+
+    public static boolean forTestsShips(MinecraftServer server, dev.primordia.core.voyage.Outpost o, String post, Spice s, int lots, int paid) {
+        return ships(server, o, post, s, lots, paid);
+    }
+
+    public static void forTestsSunk(MinecraftServer server, long id) {
+        sunk(server, id);
+    }
+
+    public static void forTestsLost(MinecraftServer server, long id) {
+        book(server).errand(id).ifPresent(e -> lost(server, e, lives.get().get(id)));
+    }
 
     public static ErrandBook forTestsBook(MinecraftServer server) {
         return book(server);

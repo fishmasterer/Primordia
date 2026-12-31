@@ -669,6 +669,15 @@ from or to, the act is done at once. They leave from the empire's home star if i
 - Settlers and builders don't land while anyone is on the ground at that star. They wait a day at most, then go home.
 - **Patrols** set out now and then where a pilot is in an empire's space, for its nearest other star. No Corsairs find a pilot, or a
   freighter, at a star with one.
+- **Stolen spice.** What a town takes from a freighter is written down (`ErrandBook.Taken`, for 48000 ticks somebody is on). While a pilot
+  of that town has some of it in the hold in that empire's space, half the looks send a patrol, not one in six. Within 96 blocks it
+  says so once; hailed, it takes the spice back or twice its worth. A pilot still near it 30 seconds later without an answer is fired on, one who
+  flies off isn't. Beaten, that empire asks no more, and the town has the standing it lost for it. Nothing on Peaceful.
+- **A pact's freighter.** What a colony's route sells to an empire its town has a pact with is priced at dawn as ever, leaves aboard one
+  of that empire's freighters, and is paid into the fund when it lands (`ErrandBook.Load`; `SpiceRouteEvent` is posted then, so the pact's bar moves then
+  too). It moves no price a second time, sells nothing on its way, and only its own town's pilots can escort it or draw raiders to it.
+  Lost to raiders, or taken by the town itself, nothing is paid; lost to another town, the town is still paid. With nobody of the
+  town on it is paid at once, and so it is with no ship to spare, one of that colony's out, or no way to fly.
 - **Armed ships** (`Duty.WING`) leave everyone be until a town fires on them. A fleet or patrol is lost when all its ships are beaten.
 - **Raiders** find one in four of the others, as they do freighters, but not settlers with ships beside them.
 - **Hailed**, each says what it is out for. Settlers, builders and envoys that have struck can be told to turn back, which is a robbery without

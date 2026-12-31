@@ -168,6 +168,7 @@ public final class ShipHails {
             notes.add(x.freight() ? Notify.text("voyage.ship_hail.load", x.lots(), Errands.spice(x))
                     : Notify.text("voyage.ship_hail.out." + x.kind().id, Empires.get(x.other()).map(Empire::name).orElse("")));
             notes.add(Notify.text("voyage.ship_hail.way", Errands.star(server, x.from()), Errands.star(server, x.to())));
+            Errands.load(server, x).filter(l -> l.town().equals(town.id().toString())).ifPresent(l -> notes.add(Notify.text("voyage.ship_hail.yours", Climates.name(l.planet()), Money.text(l.paid()))));
         } else if (waits != null) {
             notes.add(Notify.text("voyage.ship_hail.captain", Errands.captain(server, waits)));
             notes.add(waits.kind() == Errand.Kind.HOME ? Notify.text("voyage.ship_hail.waits") : Notify.text("voyage.ship_hail.waits_for", Errands.what(waits), Errands.star(server, waits.to())));
@@ -175,8 +176,15 @@ public final class ShipHails {
         if (said == null) said = waits != null && !foe ? home(p, town, waits) : greeting(p, town, x, foe);
 
         List<CityTalkPayload.Action> out = new ArrayList<>();
+        ErrandBook.Taken t = x == null || x.kind() != Errand.Kind.PATROL ? null : Errands.wanted(p, c.empire()).orElse(null);
+        if (t != null) {
+            int have = have(p, t), fine = fine(t);
+            notes.add(Notify.text("voyage.ship_hail.stolen", t.count(), Errands.spice(t)));
+            out.add(button("give_back", "give_back", true, have, Errands.spice(t)));
+            out.add(button("pay_back", Money.balance(p) < fine ? "no_money" : "pay_back", Money.balance(p) >= fine, Money.text(fine).getString()));
+        }
         if (!foe) {
-            if (x != null && x.freight() && Spice.byId(x.spice()).isPresent()) {
+            if (x != null && x.freight() && Spice.byId(x.spice()).isPresent() && Errands.load(server, x).isEmpty()) {
                 int price = price(server, town, x);
                 String no = x.lots() <= 0 ? "empty" : !EmpireRules.trades(r.stance()) ? "no_trade" : Cargo.shipOf(p).filter(s -> Cargo.fits(s, item(x), SpiceRules.LOT)).isEmpty() ? "no_room"
                         : Money.balance(p) < price ? "no_money" : "";
@@ -240,7 +248,11 @@ public final class ShipHails {
         Errand x = Errands.of(c).orElse(null);
         boolean foe = EmpireFleets.hostile(p.server, town.id(), c.empire()) || Errands.fights(c, town.id());
         switch (act) {
-            case "buy" -> { if (x != null && x.freight() && Spice.byId(x.spice()).isPresent() && !foe) open(p, c, buy(p, town, c, x)); }
+            case "give_back", "pay_back" -> {
+                ErrandBook.Taken t = x == null || x.kind() != Errand.Kind.PATROL ? null : Errands.wanted(p, c.empire()).orElse(null);
+                if (t != null) settle(p, town, c, t, act.equals("pay_back"));
+            }
+            case "buy" -> { if (x != null && Errands.load(p.server, x).isEmpty() && x.freight() && Spice.byId(x.spice()).isPresent() && !foe) open(p, c, buy(p, town, c, x)); }
             case "bound" -> {
                 if (x == null || foe) return;
                 Talks.tell(p.server, town.id(), x.to());
@@ -251,6 +263,25 @@ public final class ShipHails {
             case "demand", "turn_back" -> { if (c.duty == CorsairEntity.Duty.TRADE) demand(p, town, c, x); }
             default -> { }
         }
+    }
+
+    /** How much of what was stolen is in the pilot's hold, and what it costs to keep it. */
+    private static int have(ServerPlayer p, ErrandBook.Taken t) {
+        return Math.min(t.count(), Jumps.piloting(p).map(s -> Cargo.count(s, Empires.item(Spice.byId(t.spice()).orElseThrow()))).orElse(0));
+    }
+
+    private static int fine(ErrandBook.Taken t) {
+        return ErrandRules.fine(Spice.byId(t.spice()).orElseThrow().base, t.count());
+    }
+
+    /** The patrol has its empire's spice back out of the hold, or is paid for it. */
+    private static void settle(ServerPlayer p, Town town, CorsairEntity c, ErrandBook.Taken t, boolean money) {
+        int have = have(p, t);
+        if (money && !Money.pay(p, fine(t), MoneyRules.SPICE_BOUGHT)) return;
+        if (!money) Jumps.piloting(p).ifPresent(s -> Cargo.take(s, Empires.item(Spice.byId(t.spice()).orElseThrow()), have));
+        Errands.update(p.server, b -> money ? b.back(t.town(), t.empire(), t.spice()) : b.gave(t.town(), t.empire(), t.spice(), have));
+        Errands.settled(c, town.id());
+        open(p, c, Notify.text(money ? "voyage.ship_hail.paid_back" : "voyage.ship_hail.gave_back"));
     }
 
     @Nullable

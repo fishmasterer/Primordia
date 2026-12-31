@@ -61,6 +61,8 @@ public final class ErrandRules {
     public static final int LOST_BEFORE_SURE = 3;
     /** One look in this many brings a patrol out where a pilot is in an empire's space. */
     public static final int PATROLS = 6;
+    /** How many more of those six looks send one where a pilot has spice aboard that was stolen from them. */
+    public static final int SEEKS = 2;
     /** What stopping an enemy's settlers or its war fleet pays. */
     public static final int HINDER_PAY = 1100;
     /** How far in at its star a ship that somebody was sent to stop is when it is held there for them. */
@@ -70,6 +72,16 @@ public final class ErrandRules {
     public static final long MISSED = 3 * 24000;
     /** What finding a missing captain pays, and adds to the meter. */
     public static final int FIND_PAY = 1500, FIND_STANDING = 8;
+
+    /** Ticks an empire's patrols look for spice a town took from its ships: two days somebody is on. */
+    public static final long WANTED = 2 * 24000;
+    /** Ticks somebody has, near a patrol that asked for its spice back, to answer or fly off. */
+    public static final int ANSWERS = 600;
+
+    /** What a patrol takes in place of spice that was stolen: twice its worth. */
+    public static int fine(int base, int count) {
+        return Math.max(1, 2 * base * count / dev.primordia.core.voyage.SpiceRules.LOT);
+    }
 
     /** Whether a trip that is in goes back where it came from: any that set out from its empire's headquarters for another star. */
     public static boolean returns(Errand e, boolean headquarters) {
