@@ -69,7 +69,7 @@ and from what it leans to, and `core/fx/GateFx` draws it.
 | Preacher | lean to faith | bells, streamers to two poles, a choir in half a ring |
 | Trader | lean to trade | three stalls, crates, a lane of lamps, a keeper who waves |
 | Builder | the trait, whatever it leans to | a crane, a scaffold, half a wall, and one thing of what it leans to |
-| Hermit | the trait | thorns, one lamp, low mist, nobody, and a pair of eyes on the wall. The mist lifts for a town it would open a route to |
+| Hermit | the trait | thorns, one lamp, low mist, two gate leaves ajar, nobody, and a pair of eyes on the wall. The leaves open and the mist lifts for a town it would open a route to |
 
 - `civ/rival/CityFronts` tells players within 112 blocks every three seconds, and `client/moment/GateScenes` draws it. **Nothing is placed in
   the world**, so nothing can be stolen or is left behind. One can walk through all of it.
@@ -78,7 +78,27 @@ and from what it leans to, and `core/fx/GateFx` draws it.
 - A city that changes its mind changes what stands there at the next dawn.
 - A city that a town holds, a castle, an underwater city, ruins and a besieged city have nothing.
 
+## What a rival does, seen
+
+`core/civ/rival/RivalShow` says who stands where at each second, `GateFx` draws their things, `civ/rival/RivalShows` tells everyone near, member or
+guest, and `client/moment/RivalScenes` shows it. **Nothing calls it yet.** Whoever decides what a rival does calls
+`RivalShows.show(server, id, what, way, from, at, amount)` once it is settled and saved, again with the same id for each step, and
+`RivalShows.end(id)`. It is never saved, so after a restart what still stands has to be said again.
+
+| `What` | Seen | Until |
+|---|---|---|
+| `EYES` | two scouts and a small banner on a hill 60 to 90 blocks off the wall, and a glint. They run from whoever comes within 18 blocks, and bow first with an amount of 1 | said |
+| `CHOSEN` | its banner before the gate, over crossed spears, a bell or a purse | said |
+| `LEADING` | a camp outside the gate, or its singers or stalls on the square, one for each of `RivalShow.pieces` | said |
+| `LAST_PUSH` | the same, with a thin ring that lies still round the place, a bell at dawn, and ranks before the gate at night for Force | said |
+| `BEATEN` | people cheer, its cart turns, its walkers go | 14 seconds, then `BROKEN`: its banner lies there until the next dawn |
+| `NEMESIS` | its ruler breaks one of the town's banners, plants its own and says what it thinks | 21 seconds, then `SCORNED`: both banners, until one of the town's walks up |
+| `SHORED` | stakes and guards, lanterns and a dance, or carts, once or twice | said |
+| `GIVES_IN` | a ruler kneels on the square with its banner laid down | said |
+
+Several can stand at one place. Before a free rival city they stand 14 blocks further out than its own front. A full square has room for fewer pieces.
+
 ## Pictures
 
 The release run (`-Pshots=release`) wins a city in each way, loses it, and wins two at once: `won-*` and `lost-*`. Before that it shows each kind of
-rival's gate: `front-*`.
+rival's gate, `front-*`, and what a rival does there, `rival-*`.

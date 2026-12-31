@@ -684,6 +684,8 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.CityMoment.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.GatePayload.TYPE, dev.primordia.neoforge.network.GatePayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.GateScenes.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.RivalShowPayload.TYPE, dev.primordia.neoforge.network.RivalShowPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.RivalScenes.told(msg)));
         r.playToServer(dev.primordia.neoforge.network.CityMomentPayload.Watch.TYPE, dev.primordia.neoforge.network.CityMomentPayload.Watch.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer p) dev.primordia.neoforge.civ.rival.CityMoments.watches(p, msg.on()); }));
         r.playToServer(dev.primordia.neoforge.network.UseStyleAbilityPayload.TYPE, dev.primordia.neoforge.network.UseStyleAbilityPayload.STREAM_CODEC,

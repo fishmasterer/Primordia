@@ -2,6 +2,7 @@ package dev.primordia.core.fx;
 
 import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.CityFront.Kind;
+import dev.primordia.core.civ.rival.RivalShow;
 
 /**
  * Draws what stands before a city's gate: what tells one kind of rival from another ({@link dev.primordia.core.civ.rival.CityFront}), the
@@ -199,10 +200,10 @@ public final class GateFx {
                 scaffold();
                 wall();
                 crane();
-                crates(-10.6, 9, 4);
+                crates(-13.4, 8, 4);
                 if (extra == Kind.RAIDER) spears(3);
                 if (extra == Kind.PREACHER) bells();
-                if (extra == Kind.TRADER) stall(-4.4, 11.2, cloth, 1);
+                if (extra == Kind.TRADER) stall(-9, 12.2, cloth, 1);
             }
             case HERMIT -> {
                 for (int i = 0; i < 26; i++) {
@@ -212,6 +213,14 @@ public final class GateFx {
             }
         }
         for (double[] l : lamps(kind)) lamp(l);
+    }
+
+    /** A Hermit's gate: its two leaves stand ajar with room for one to walk through, or wide open for a friend. Only where there is a gatehouse. */
+    public void leaves(boolean open) {
+        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 5; i++) for (int j = 0; j < 4; j++) {
+            double u = (i + 0.5) * 0.44, a = open ? 0 : 0.75, x = s * (2.45 - Math.sin(a) * u), z = -1 - Math.cos(a) * u;
+            box(j == 0 || j == 3 ? POLE : "block/spruce_planks", x, j + 0.5, z, 0.14, 1, 0.45, s * a, i);
+        }
     }
 
     private void spears(int n) { for (int i = 0; i < n; i++) spear(-8.8 - i * 1.1, 1.8, 3.4, 0.1); }
@@ -328,5 +337,121 @@ public final class GateFx {
         for (int i = 0; i < 7; i++) box(i > 1 && i < 5 ? PAPER : wool(colour), x - 1.1 + i * 0.36, y + 0.05 + 0.02 * (i % 2), z + (i * 37 % 5) * 0.05, 0.35, 0.06, 0.9 + 0.24 * (i * 13 % 4), 0, i);
         beam(POLE, at(x - 1.4, y + 0.12, z - 0.3), at(x + 1, y + 0.12, z + 0.75), 0.13, 1);
         beam(POLE, at(x + 1.25, y + 0.1, z + 0.6), at(x + 2.2, y + 0.1, z + 0.15), 0.13, 3);
+    }
+
+    /** What goes with a rival's move and with whatever else {@link RivalShow} has, but for people and carts.
+     * @param colour the rival's dye, and {@code own} the place's
+     * @param since  seconds since it began, for what takes a while
+     */
+    public void show(RivalShow.What what, Bar way, Kind kind, int nth, int amount, String colour, String own, java.util.List<double[]> spots, double since) {
+        switch (what) {
+            case EYES, FLEES -> flagAt(-2.2, 0.8, 3, 1.3, 0.8, wool(colour), nth);
+            case CHOSEN -> warning(nth, way, colour);
+            case LEADING, LAST_PUSH -> settled(way, amount, colour, spots);
+            case BEATEN, BROKEN -> broken(-0.6, 9.4, colour);
+            case NEMESIS, SCORNED -> scorn(kind, colour, own, what == RivalShow.What.SCORNED ? 99 : since);
+            case SHORED -> { for (int k = 0; k < Math.min(RivalShow.STACKS, amount); k++) shored(way, k); }
+            case GIVES_IN -> broken(-0.8, 6.2, colour);
+        }
+    }
+
+    private void settled(Bar way, int amount, String colour, java.util.List<double[]> spots) {
+        for (int i = 0; i < Math.min(RivalShow.PIECES, amount); i++) {
+            if (way == Bar.FORCE) {
+                double[] c = RivalShow.CAMP[i];
+                tent(c[0] - Math.signum(c[0]) * -2.6, c[1] + 1.6, wool(colour));
+                campfire(c[0], c[1]);
+                continue;
+            }
+            if (i >= spots.size()) return;
+            double x = spots.get(i)[0], z = spots.get(i)[1], y = top(x, z);
+            if (way == Bar.TRADE) stall(x, z, wool(colour), i);
+            else if (!Double.isNaN(y)) { // a bell on a post and a strip of cloth
+                for (int s = -1; s <= 1; s += 2) beam(LOG, at(x + s * 1.3, y, z - 1), at(x + s * 1.3, y + 2.7, z - 1), 0.15, s + 2);
+                beam(LOG, at(x - 1.5, y + 2.7, z - 1), at(x + 1.5, y + 2.7, z - 1), 0.16, 2);
+                bell(x, y + 2.1, z - 1, 0.55, i);
+                for (int s = -1; s <= 1; s += 2) box(wool(colour), x + s * 0.85, y + 2.15, z - 0.98 + 0.03 * Math.sin(t * 2 + i + s), 0.5, 1, 0.06, 0, i);
+            }
+        }
+    }
+
+    private void campfire(double x, double z) {
+        double y = top(x, z);
+        if (Double.isNaN(y)) return;
+        for (int i = 0; i < 8; i++) box(COBBLE, x + Math.cos(i * 0.785) * 0.7, y + 0.12, z + Math.sin(i * 0.785) * 0.7, 0.3, 0.26, 0.3, i, i);
+        for (int i = 0; i < 3; i++) beam(LOG, at(x + Math.cos(i * 1.047) * 0.55, y + 0.12, z + Math.sin(i * 1.047) * 0.55), at(x - Math.cos(i * 1.047) * 0.55, y + 0.2, z - Math.sin(i * 1.047) * 0.55), 0.16, i);
+        box(EMBER, x, y + 0.14, z, 0.6, 0.1, 0.6, 0.4, 0, 2, 1, true);
+    }
+
+    /** Two slopes of cloth over a ridge pole, open to the road. */
+    private void tent(double x, double z, String cloth) {
+        double y = top(x, z);
+        if (Double.isNaN(y)) return;
+        beam(OAK, at(x, y + 1.95, z - 1.5), at(x, y + 1.95, z + 1.5), 0.1, 1);
+        for (int e = -1; e <= 1; e += 2) beam(OAK, at(x, y, z + e * 1.4), at(x, y + 2.1, z + e * 1.4), 0.1, 3);
+        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 5; i++) for (int j = 0; j < 3; j++) {
+            double u = (i + 0.5) / 5;
+            box(j == 1 ? PAPER : cloth, x + s * 1.35 * u, y + 1.95 * (1 - u) + 0.05, z - 1 + j, 0.32, 0.44, 1, 0, i + j);
+        }
+    }
+
+    private void shored(Bar way, int k) {
+        switch (way) {
+            case FORCE -> {
+                for (int i = 0; i < 14; i++) {
+                    double x = (i < 7 ? -1 : 1) * (3.4 + i % 7 * 1.2), z = 7 + k * 2, y = top(x, z);
+                    if (Double.isNaN(y)) continue;
+                    beam(LOG, at(x, y - 0.2, z), at(x + 0.1, y + 1.1, z + 1), 0.24, i);
+                    beam(OAK, at(x + 0.1, y + 1.1, z + 1), at(x + 0.13, y + 1.45, z + 1.27), 0.12, i);
+                }
+            }
+            case SWAY -> { for (double[] l : shoredLamps(k)) lamp(l); }
+            case TRADE -> crates(k == 0 ? -12 : 10.4, 7, 5);
+        }
+    }
+
+    /** Where the lanterns of a neighbour who digs in with a feast hang, as {@link #lamps} says it. */
+    public double[][] shoredLamps(int k) {
+        double[][] out = new double[4][];
+        for (int i = 0; i < 4; i++) out[i] = at((k == 0 ? -7 : 7.5) + (i % 2 * 2 - 1) * 3.2, 2.5, 6.4 + (i / 2 * 2 - 1) * 2.8, 2.5);
+        return level(out);
+    }
+
+    /** Where the fires of a camp burn. */
+    public double[][] campfires(int amount) {
+        double[][] out = new double[Math.min(RivalShow.PIECES, amount)][];
+        for (int i = 0; i < out.length; i++) out[i] = at(RivalShow.CAMP[i][0], 0.3, RivalShow.CAMP[i][1], 0);
+        return level(out);
+    }
+
+    /** One of the town's banners is broken and thrown down, and another is planted by it. */
+    private void scorn(Kind kind, String colour, String own, double s) {
+        double x = -1.6, z = 4.2, y = top(x, z);
+        if (Double.isNaN(y)) return;
+        if (s < RivalShow.SNAPS) flag(x, y, z, 4.4, 1.8, 1.2, wool(own), 1);
+        else if (s < RivalShow.THROWS + 0.5) { // it comes down over the stump
+            double k = Math.min(1, (s - RivalShow.SNAPS) / (RivalShow.THROWS + 0.5 - RivalShow.SNAPS)), a = k * k * Math.PI / 2;
+            beam(POLE, at(x, y, z), at(x, y + 1.1, z), 0.17, 1);
+            double[] foot = at(x, y + 1.1 - k, z + 0.2), head = at(x + Math.sin(a) * 3, y + 1.1 - k + Math.cos(a) * 3, z + 0.2 + 1.4 * k);
+            beam(POLE, foot, head, 0.15, 2);
+            for (int i = 0; i < 4; i++) box(wool(own), foot[0] + (head[0] - foot[0]) * (0.6 + 0.1 * i) + 0.3, foot[1] + (head[1] - foot[1]) * (0.6 + 0.1 * i), foot[2] + (head[2] - foot[2]) * (0.6 + 0.1 * i), 0.7, 0.34, 0.08, k, i);
+        } else {
+            beam(POLE, at(x, y, z), at(x, y + 1.1, z), 0.17, 1);
+            broken(x + 1.6, z + 2.6, own);
+        }
+        double up = Math.clamp((s - RivalShow.PLANTS + 0.5) / 0.5, 0, 1), px = RivalShow.PLANTED[0], pz = RivalShow.PLANTED[1], py = top(px, pz);
+        if (up > 0 && !Double.isNaN(py)) flag(px, py + 2 * (1 - up), pz, 5.4, 2.4, 1.6, wool(colour), 2);
+        if (kind == Kind.TRADER && s > RivalShow.ROARS) for (int i = 0; i < 18; i++) { // a purse emptied on the doorstep
+            double k = Math.min(1, (s - RivalShow.ROARS - i * 0.06) / 0.5), a = i * 2.4, r = 0.25 * Math.sqrt(i), cx = 0.6 + Math.cos(a) * r, cz = 3.6 + Math.sin(a) * r, cy = top(cx, cz);
+            if (k > 0 && !Double.isNaN(cy)) box(GOLD, cx, cy + 0.05 + 1.6 * (1 - k * k), cz, 0.24, 0.08, 0.24, a, i);
+        }
+    }
+
+    /** Both banners of two who stand together, on one pole by the gate. */
+    public void allied(String a, String b) {
+        double y = top(-4.4, 1.2);
+        if (Double.isNaN(y)) return;
+        flag(-4.4, y, 1.2, 6.6, 2.2, 1.3, wool(a), 1);
+        for (int i = 0; i < 7; i++) box(i / 3 == 1 ? PAPER : wool(b), -4.2 + i * 0.3, y + 4.6, 1.2 + 0.04 * i * Math.sin(t * 4 - i * 0.75), 0.31, 1.3, 0.07, 0, i);
     }
 }

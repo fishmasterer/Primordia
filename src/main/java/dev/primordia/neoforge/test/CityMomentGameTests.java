@@ -5,11 +5,13 @@ import dev.primordia.core.civ.TownStyle;
 import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalShow.What;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.CityFronts;
 import dev.primordia.neoforge.civ.rival.CityMoments;
 import dev.primordia.neoforge.civ.rival.RivalMinds;
+import dev.primordia.neoforge.civ.rival.RivalShows;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
@@ -194,5 +196,42 @@ public final class CityMomentGameTests {
             f.over();
         }
         helper.succeed();
+    }
+
+    /** What a rival does at a place is seen there, turns into what is left of it, and ends. */
+    @GameTest(template = "floor", batch = "city_moment_rival", timeoutTicks = 500)
+    public static void aRivalsMoveIsSeenAndEnds(GameTestHelper helper) {
+        Field f = Field.of(helper, 66_400);
+        RivalCity by = RivalCityGameTests.city(helper, 67_000);
+        var server = f.p.server;
+        UUID move = UUID.randomUUID(), other = UUID.randomUUID(), scorn = UUID.randomUUID();
+        RivalShows.show(server, move, What.CHOSEN, Bar.TRADE, by.id(), f.city.id(), 0);
+        RivalShows.show(server, other, What.CHOSEN, Bar.FORCE, by.id(), f.city.id(), 0);
+        var m = RivalShows.forTestsTold(server, move).orElseThrow();
+        helper.assertTrue(m.way() == Bar.TRADE.ordinal() && m.nth() == 0 && RivalShows.forTestsTold(server, other).orElseThrow().nth() == 1, "Two warnings stand beside each other");
+        helper.assertTrue(CityFronts.before(f.p, f.city).filter(g -> !g.gate().closerThan(m.at(), 10)).isPresent(), "And clear of what the city has before its gate itself");
+        var genome = new dev.primordia.neoforge.network.RivalShowPayload(m.id(), m.what(), m.way(), m.kind(), m.amount(), m.nth(), m.at(), m.outX(), m.outZ(), m.bell(), m.far(), m.age(), m.dye(), m.rgb(), m.own(),
+                java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(UUID.randomUUID())), m.dress(), m.crown(), java.util.Optional.empty());
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        dev.primordia.neoforge.network.RivalShowPayload.STREAM_CODEC.encode(buf, genome);
+        helper.assertTrue(dev.primordia.neoforge.network.RivalShowPayload.STREAM_CODEC.decode(buf).equals(genome) && !buf.isReadable(), "It arrives as it was sent");
+        RivalShows.show(server, move, What.LEADING, Bar.TRADE, by.id(), f.city.id(), 4);
+        helper.assertTrue(RivalShows.showing(move).orElse(null) == What.LEADING && RivalShows.forTestsTold(server, move).orElseThrow().at().getX() == f.city.x(), "It settles on the square");
+        RivalShows.show(server, move, What.BEATEN, Bar.TRADE, by.id(), f.city.id(), 0);
+        RivalShows.show(server, scorn, What.NEMESIS, Bar.FORCE, by.id(), f.city.id(), 0);
+        RivalShows.end(other);
+        helper.assertTrue(RivalShows.showing(other).isEmpty(), "Dropped, it is gone");
+        helper.runAfterDelay((long) (What.NEMESIS.seconds * 20) + 30, () -> {
+            try {
+                helper.assertTrue(RivalShows.showing(move).orElse(null) == What.BROKEN, "Beaten back, its banner lies there");
+                helper.assertTrue(RivalShows.showing(scorn).orElse(null) == What.SCORNED, "Its ruler has gone and left its own");
+            } finally {
+                RivalShows.end(move);
+                RivalShows.end(scorn);
+                RivalCityWorld.forget(server, by.id());
+                f.over();
+            }
+            helper.succeed();
+        });
     }
 }

@@ -84,7 +84,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         packedLight = dev.primordia.neoforge.client.ground.LairPresence.light(entity, PoolMeetings.light(entity, packedLight));
         // Its name's plate is tested against nothing, so a body drawn after it would be over it: if bodies wait, the name waits behind them.
         int nameLight = packedLight;
-        if (!dev.primordia.neoforge.client.moment.GrantMoment.actor(entity) && !dev.primordia.neoforge.client.moment.CityMoment.actor(entity) && !dev.primordia.neoforge.client.moment.GateScenes.actor(entity)) BodyQueue.after(poseStack, buffers, stack -> super.render(entity, entityYaw, partialTick, stack, buffers, nameLight));
+        if (!dev.primordia.neoforge.client.moment.GrantMoment.actor(entity) && !dev.primordia.neoforge.client.moment.CityMoment.actor(entity) && !dev.primordia.neoforge.client.moment.Ground.actor(entity)) BodyQueue.after(poseStack, buffers, stack -> super.render(entity, entityYaw, partialTick, stack, buffers, nameLight));
         TroopLooks.Look look = TroopLooks.of(entity);
         if (look == null || look.rig() == null) return;
         Genome genome = look.genome();

@@ -1,8 +1,10 @@
 package dev.primordia.core;
 
 import dev.primordia.core.anim.CityPoses;
+import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.CityFront;
 import dev.primordia.core.civ.rival.RivalAims;
+import dev.primordia.core.civ.rival.RivalShow;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.fx.GateFx;
 import dev.primordia.core.moment.CityBeats;
@@ -52,6 +54,7 @@ public final class MomentTests {
         ring();
         cities();
         fronts();
+        shows();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -86,6 +89,36 @@ public final class MomentTests {
             new GateFx(pen, 0, 0, 0, 0, 1, (x, z) -> Double.NaN, 3).front(k, CityFront.Kind.PREACHER, "red");
             check(k + ": nothing hangs in the air where there is no ground", sides[0] == 0);
         }
+    }
+
+    /** A rival's move, its scorn, and a neighbour that digs in. */
+    private static void shows() {
+        var flat = RivalShow.spots((x, z) -> 0);
+        check("a square has room for all a rival brings, apart and off the bell", flat.size() == RivalShow.PIECES && flat.stream().allMatch(a -> Math.hypot(a[0], a[1]) > 4 && flat.stream().allMatch(b -> a == b || Math.hypot(a[0] - b[0], a[1] - b[1]) >= 5)));
+        check("a full square has none", RivalShow.spots((x, z) -> Double.NaN).isEmpty());
+        check("each quarter won back takes a piece", RivalShow.pieces(1) == 4 && RivalShow.pieces(0.76) == 4 && RivalShow.pieces(0.75) == 3 && RivalShow.pieces(0.5) == 2 && RivalShow.pieces(0.01) == 1 && RivalShow.pieces(0) == 0);
+        boolean calm = true, few = true, own = true, ends = true;
+        double fastest = 0;
+        for (var w : RivalShow.What.values()) for (var way : Bar.values()) for (var kind : CityFront.Kind.values()) for (int amount = 0; amount <= 5; amount++) for (boolean night : new boolean[]{false, true}) {
+            java.util.Map<Integer, RivalShow.Actor> was = new java.util.HashMap<>();
+            for (double t = 0; t < (w.seconds > 0 ? w.seconds : 3); t += 0.05) {
+                var all = RivalShow.people(w, way, kind, amount, night, false, flat, t);
+                few &= all.size() <= CityFront.MOST && RivalShow.people(w, way, kind, amount, night, true, flat, t).size() <= CityFront.MOST / 2;
+                own &= all.stream().map(RivalShow.Actor::nth).distinct().count() == all.size();
+                for (var a : all) {
+                    var b = was.put(a.nth(), a);
+                    if (b != null) fastest = Math.max(fastest, Math.hypot(a.x() - b.x(), a.z() - b.z()) / 0.05);
+                    calm &= Double.isFinite(a.x() + a.z() + a.turn());
+                }
+            }
+            ends &= amount > 0 || w != RivalShow.What.LEADING || RivalShow.people(w, way, kind, 0, night, false, flat, 1).isEmpty();
+        }
+        check("few enough people in every show, each with a number of its own", few && own);
+        check("nobody jumps from place to place: " + fastest, calm && fastest < 7);
+        check("nothing settled, nobody there", ends);
+        check("a ring that lies still stays faint", java.util.stream.IntStream.range(0, 100).mapToDouble(i -> RivalShow.breath(i * 0.1)).allMatch(k -> k >= 0.249 && k <= 0.451));
+        var thrown = RivalShow.people(RivalShow.What.NEMESIS, Bar.FORCE, CityFront.Kind.RAIDER, 0, false, true, flat, RivalShow.ROARS);
+        check("a ruler is there with half the crowd too", thrown.stream().anyMatch(RivalShow.Actor::ruler));
     }
 
     /** The ring of light: it leaves from its middle, gets to the end, and never goes back over what it has passed. */
