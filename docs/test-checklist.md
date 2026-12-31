@@ -35,6 +35,21 @@ One of a Nest raid goes for an egg, and you can catch it, go after the egg or fo
 - [ ] Set it by the Nest, put the Turtle Egg out ten blocks on each side in turn, and press Egg raid.
   - **Should happen:** If the Turtle Egg is nearer to the thief, it goes and your egg stays.
 
+### Apex moves
+
+Three more apexes teach a move: Goldenreap, the Rootcrown Hart and the Sunmane Sovereign.
+
+**Set it up:** You with a tribe and every helpful move, and seeds, saplings and bone meal.
+
+- [ ] Hold ` and pick Mow. Face some ripe crops and tap `.
+  - **Should happen:** One swing picks them all, and they are sown again.
+- [ ] Pick Fell, look at the trunk of a tree and tap `.
+  - **Should happen:** The whole tree comes down as logs and a sapling stands there.
+- [ ] Pick Pride Call near some animals, tap ` and walk.
+  - **Should happen:** They follow you for 45 seconds.
+- [ ] Press Fighting moves, then try Scythe, Toss and Grass Fire on monsters.
+  - **Should happen:** Scythe cuts all in front, Toss throws one up, and Grass Fire burns a line and no block.
+
 ### Ambush at a drum
 
 Redstone under an Alarm Drum sends the line that stands there charging, and rivals beaten at your drums try another way in.

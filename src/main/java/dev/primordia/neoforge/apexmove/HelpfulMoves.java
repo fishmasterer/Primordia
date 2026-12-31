@@ -72,12 +72,13 @@ final class HelpfulMoves {
                 yield true;
             }
             case ANCHOR -> drop(p);
+            case MOW, FELL, PRIDE_CALL -> HomeMoves.use(p, m);
             default -> false;
         };
     }
 
     /** Whether they could break this block by hand, as far as whose land it is goes. */
-    private static boolean may(ServerPlayer p, BlockPos b) {
+    static boolean may(ServerPlayer p, BlockPos b) {
         return p.mayBuild() && p.level().mayInteract(p, b) && Claims.may(p, p.level().dimension(), b, ClaimAction.BREAK) && !SiegeGround.locked(p.level(), b);
     }
 
@@ -126,12 +127,19 @@ final class HelpfulMoves {
         return all.size() > ApexMove.TONGUE_STACKS ? all.subList(0, ApexMove.TONGUE_STACKS) : all;
     }
 
+    /** A plant that picking gives something of now, and that grows again. */
+    static boolean ripe(ServerLevel level, BlockPos b, BlockState s) {
+        if (s.getBlock() instanceof CocoaBlock) return s.getValue(CocoaBlock.AGE) >= CocoaBlock.MAX_AGE;
+        if (s.getBlock() instanceof NetherWartBlock) return s.getValue(NetherWartBlock.AGE) >= NetherWartBlock.MAX_AGE;
+        boolean plant = s.getBlock() instanceof CropBlock || s.getBlock() instanceof SweetBerryBushBlock || CaveVines.hasGlowBerries(s) || s.is(net.minecraft.world.level.block.Blocks.MELON) || s.is(net.minecraft.world.level.block.Blocks.PUMPKIN);
+        return plant && TribeGoals.harvestValue(level, b, s) > 0;
+    }
+
     /** What picking this ripe plant by hand gives, picked; it stays and grows again. Null for anything else. */
     @Nullable
-    private static List<ItemStack> pick(ServerPlayer p, ServerLevel level, BlockPos b, BlockState s) {
-        boolean pod = s.getBlock() instanceof CocoaBlock && s.getValue(CocoaBlock.AGE) >= CocoaBlock.MAX_AGE, wart = s.getBlock() instanceof NetherWartBlock && s.getValue(NetherWartBlock.AGE) >= NetherWartBlock.MAX_AGE;
-        boolean plant = s.getBlock() instanceof CropBlock || s.getBlock() instanceof SweetBerryBushBlock || CaveVines.hasGlowBerries(s) || s.is(net.minecraft.world.level.block.Blocks.MELON) || s.is(net.minecraft.world.level.block.Blocks.PUMPKIN);
-        if (!pod && !wart && !(plant && TribeGoals.harvestValue(level, b, s) > 0)) return null;
+    static List<ItemStack> pick(ServerPlayer p, ServerLevel level, BlockPos b, BlockState s) {
+        if (!ripe(level, b, s)) return null;
+        boolean pod = s.getBlock() instanceof CocoaBlock, wart = s.getBlock() instanceof NetherWartBlock;
         List<ItemStack> out = new ArrayList<>(Block.getDrops(s, level, b, null, p, ItemStack.EMPTY));
         if (s.getBlock() instanceof CropBlock || pod || wart) { // one goes back into the ground
             Item seed = s.getBlock().getCloneItemStack(level, b, s).getItem();

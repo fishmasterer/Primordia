@@ -716,8 +716,8 @@ public final class TribeTests {
             check("a move of a land that has an apex: " + m, java.util.Arrays.stream(dev.primordia.core.crown.Crown.Land.values()).anyMatch(l -> l.name().equals(m.land)));
             check("each land has one of each kind: " + m, ApexMove.of(m.land, m.helpful) == m && ApexMove.of(m.land, !m.helpful) != null && ApexMove.of(m.land, !m.helpful) != m);
         }
-        check("a land with no move yet teaches none", ApexMove.of("PLAINS", true) == null);
-        var all = ApexMove.earned(Set.of("SWAMP", "PLAINS"), Set.of("COAST"));
+        check("a land with no move yet teaches none", ApexMove.of("CAVES", true) == null);
+        var all = ApexMove.earned(Set.of("SWAMP", "CAVES"), Set.of("COAST"));
         check("those won, by how each ended", all.equals(List.of(ApexMove.LONG_TONGUE, ApexMove.SHELL)));
         check("the one chosen is ready, else the first", ApexMove.ready(all, "COAST") == ApexMove.SHELL && ApexMove.ready(all, "") == ApexMove.LONG_TONGUE
                 && ApexMove.ready(all, "HILLS") == ApexMove.LONG_TONGUE && ApexMove.ready(List.of(), "COAST") == null);
@@ -725,6 +725,9 @@ public final class TribeTests {
         check("steers the short way round, and no faster than it may", Math.abs(ApexMove.steer(170, -170, 5) - 175) < 1e-9 && Math.abs(ApexMove.steer(10, 12, 5) - 12) < 1e-9 && Math.abs(ApexMove.steer(0, -90, 7) + 7) < 1e-9);
         check("a furrow meets what is in its way as it gets there", ApexMove.ripped(0, 0, 5.5, 0.4, 5, 6) && !ApexMove.ripped(0, 0, 5.5, 0.4, 2, 3) && !ApexMove.ripped(0, 3, 5.5, 0.4, 5, 6) && ApexMove.ripped(90, -5.5, 0, 0.4, 5, 6));
         check("and throws it to the side it stands on", ApexMove.aside(0, 1, 5) == 1 && ApexMove.aside(0, -1, 5) == -1);
+        check("a swing takes what is in front, by its nearest side", ApexMove.swept(0, 0, 5, 0.4, 0.3, 5, 170) && !ApexMove.swept(0, 0, 6, 0.4, 0.3, 5, 170) && !ApexMove.swept(0, 0, -3, 0.4, 0.3, 5, 170)
+                && ApexMove.swept(90, -4, 0, 0.4, 0.3, 5, 20) && ApexMove.swept(0, 0.2, -0.2, 0.4, 0.3, 5, 10));
+        check("to the right is more", Math.abs(ApexMove.bearing(0, -1, 0) - 90) < 1e-9 && Math.abs(ApexMove.bearing(170, 0, -1) - 10) < 1e-9);
         check("the same ore in another stone", ApexMove.ore("minecraft:deepslate_iron_ore").equals(ApexMove.ore("minecraft:iron_ore")) && !ApexMove.ore("minecraft:gold_ore").equals(ApexMove.ore("minecraft:iron_ore")));
     }
 

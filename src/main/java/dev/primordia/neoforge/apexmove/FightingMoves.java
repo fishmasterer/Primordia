@@ -33,7 +33,7 @@ final class FightingMoves {
     static boolean use(ServerPlayer p, ApexMove m) {
         switch (m) {
             case TONGUE_LASH -> {
-                LivingEntity e = aimed(p);
+                LivingEntity e = aimed(p, ApexMove.TONGUE_REACH);
                 if (e == null) return ApexPowers.refuse(p, "no_foe", (int) ApexMove.TONGUE_REACH);
                 ApexPowers.begin(new Lash(p, e), 30);
                 ApexPowers.cry(p, PrimordiaSounds.APEX_MIRE_TONGUE.get(), 1.4f, 1.1f);
@@ -50,6 +50,7 @@ final class FightingMoves {
                 ApexPowers.begin(new Shell(p), ApexMove.SHELL_LASTS);
                 ApexPowers.cry(p, PrimordiaSounds.APEX_WRECK_DOOR.get(), 1.5f, 1.1f);
             }
+            case SCYTHE, TOSS, GRASS_FIRE -> { if (!HomeMoves.use(p, m)) return false; }
             default -> { return false; }
         }
         Stealth.reveal(p, StealthRules.Reveal.ABILITY);
@@ -57,8 +58,8 @@ final class FightingMoves {
     }
 
     /** The foe they look at. */
-    private static LivingEntity aimed(ServerPlayer p) {
-        Vec3 eye = p.getEyePosition(), end = eye.add(p.getLookAngle().scale(ApexMove.TONGUE_REACH));
+    static LivingEntity aimed(ServerPlayer p, double far) {
+        Vec3 eye = p.getEyePosition(), end = eye.add(p.getLookAngle().scale(far));
         end = p.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getLocation();
         var hit = ProjectileUtil.getEntityHitResult(p.level(), p, eye, end, p.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1.5),
                 e -> e instanceof LivingEntity l && ApexPowers.foe(p, l, false), 0.6f);
@@ -102,7 +103,7 @@ final class FightingMoves {
     }
 
     /** Hits those in a wide blow: true if this one may be thrown or knocked down by it. */
-    private static boolean strikes(ServerPlayer p, LivingEntity e, float damage) {
+    static boolean strikes(ServerPlayer p, LivingEntity e, float damage) {
         boolean great = ApexPowers.great(e);
         if (!ApexPowers.hit(p, e, great ? damage * ApexMove.GREAT_TAKES : damage) || !e.isAlive()) return false;
         if (great) ApexPowers.shake(e);

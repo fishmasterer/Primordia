@@ -92,6 +92,7 @@ public final class ApexPowers {
     /** Somebody on the way to where a move sends it, whatever it would do itself. */
     private record Carried(LivingEntity who, Vec3 step, int[] left) {}
 
+    private static final ServerScoped<java.util.Set<UUID>> ASKED = ServerScoped.perPlayer(java.util.HashSet::new); // memory-only: who was asked this visit how an old apex ended
     private static final ServerScoped<Map<UUID, Run>> RUNS = ServerScoped.perPlayer(HashMap::new); // memory-only: seconds long
     private static final ServerScoped<Map<UUID, Long>> BLOWS = ServerScoped.perPlayer(HashMap::new); // memory-only: when each player last gave or took a blow
     private static final ServerScoped<Map<UUID, Long>> SPARED = ServerScoped.of(HashMap::new); // memory-only: seconds long
@@ -149,6 +150,7 @@ public final class ApexPowers {
 
     /** Says once, when they may be used, that all of those won so far are ready. */
     private static void unlock(ServerPlayer p) {
+        askOfOld(p);
         Move m = Evolution.get(p).goals().hunts().move();
         if (m.told() || !unlocked(p)) return;
         List<ApexMove> all = earned(p);
@@ -157,6 +159,23 @@ public final class ApexPowers {
         var names = Component.empty();
         for (int i = 0; i < all.size(); i++) names.append(i == 0 ? "" : ", ").append(name(all.get(i)));
         Notify.event(p, "creature", all.size() == 1 ? "apex_move.unlocked_one" : "apex_move.unlocked", names, Component.keybind("key.primordia.apex_move"));
+        send(p);
+    }
+
+    /** An old save doesn't know how some of their apexes ended, and only they can say: they are asked once a visit, as long as one would teach a move. */
+    private static void askOfOld(ServerPlayer p) {
+        if (!unlocked(p) || !ASKED.get().add(p.getUUID())) return;
+        Hunts h = Crowns.hunts(p);
+        long old = h.dealt().stream().filter(l -> !h.befriended().contains(l) && !h.defeated().contains(l) && ApexMove.of(l, true) != null).count();
+        if (old > 0) Notify.event(p, "creature", "apex_move.old", old, Component.keybind("key.primordia.apex_move"));
+    }
+
+    /** The Test menu's: every move of one kind, rested, whatever they had won before. */
+    public static void teachAll(ServerPlayer p, boolean befriended) {
+        Hunts had = Evolution.get(p).goals().hunts(), h = Hunts.NONE.withCrown(had.crown());
+        for (ApexMove m : ApexMove.values()) if (m.helpful == befriended) h = h.withDealt(m.land, befriended);
+        var d = Evolution.get(p);
+        Evolution.set(p, d.withGoals(d.goals().withHunts(h.withMove(new Move("", 0, true)))));
         send(p);
     }
 

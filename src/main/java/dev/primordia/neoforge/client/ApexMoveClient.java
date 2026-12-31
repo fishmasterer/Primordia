@@ -145,6 +145,11 @@ public final class ApexMoveClient {
             case ROLL -> Kind.ROLL_UP;
             case ANCHOR -> Kind.ANCHOR;
             case SHELL -> Kind.DOOR_SHUT;
+            case MOW -> Kind.MOW;
+            case SCYTHE -> Kind.SCYTHE;
+            case FELL, TOSS -> Kind.TOSS;
+            case PRIDE_CALL -> Kind.PRIDE;
+            case GRASS_FIRE -> Kind.SWAT;
         };
         long all = q.until - q.from, shuts = all - DOOR;
         if (q.move == ApexMove.SHELL && now - q.from < shuts) return new RigAnimator.Combat(k, Phase.TELL, (now - q.from) / (double) shuts, 6);

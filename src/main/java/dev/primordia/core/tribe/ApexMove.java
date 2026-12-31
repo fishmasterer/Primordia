@@ -17,7 +17,13 @@ public enum ApexMove {
     SLATES("HILLS", true, "scree"),
     ROLL("HILLS", false, "scree"),
     ANCHOR("COAST", true, "wreck"),
-    SHELL("COAST", false, "wreck");
+    SHELL("COAST", false, "wreck"),
+    MOW("PLAINS", true, "mantis"),
+    SCYTHE("PLAINS", false, "mantis"),
+    FELL("FOREST", true, "hart"),
+    TOSS("FOREST", false, "hart"),
+    PRIDE_CALL("SAVANNA", true, "sun"),
+    GRASS_FIRE("SAVANNA", false, "sun");
 
     /** The land of its apex ({@link dev.primordia.core.crown.Crown.Land}), as a save names it. */
     public final String land;
@@ -63,6 +69,24 @@ public enum ApexMove {
     public static final double SHELL_REACH = 5, SHELL_THROW = 5;
     public static final float SHELL_DAMAGE = 8;
 
+    public static final double MOW_REACH = 8, MOW_ARC = 150;
+    /** How long one swing takes to go round, ticks, and the most it picks. */
+    public static final int MOW_TICKS = 8, MOW_MOST = 100;
+    public static final double SCYTHE_REACH = 5, SCYTHE_ARC = 170, SCYTHE_THROW = 2;
+    public static final float SCYTHE_DAMAGE = 10;
+    public static final int SCYTHE_DOWN = 20;
+
+    public static final double FELL_REACH = 6;
+    public static final double TOSS_REACH = 5, TOSS_HIGH = 6;
+    public static final float TOSS_DAMAGE = 8;
+    public static final int TOSS_TICKS = 10, TOSS_DOWN = 40;
+
+    public static final double PRIDE_REACH = 20, PRIDE_NEAR = 3;
+    public static final int PRIDE_LASTS = 45 * 20, PRIDE_MOST = 12;
+    public static final double GRASS_FIRE_FAR = 12, GRASS_FIRE_SPEED = 0.8;
+    public static final float GRASS_FIRE_DAMAGE = 7;
+    public static final int GRASS_FIRE_BURNS = 4 * 20;
+
     /** What a greater foe (a rival chief, an alpha, a giant, an apex) takes of a wide blow, and how much of its stagger bar that fills. */
     public static final float GREAT_TAKES = 0.5f;
     public static final double GREAT_STAGGER = 0.25;
@@ -107,6 +131,16 @@ public enum ApexMove {
         double a = Math.toRadians(yaw), along = -Math.sin(a) * dx + Math.cos(a) * dz, side = Math.cos(a) * dx + Math.sin(a) * dz;
         return along + half >= from && along - half < to && Math.abs(side) <= FURROW_WIDE / 2 + half;
     }
+
+    /** Whether something so wide there is in a swing {@code arc} degrees wide that reaches {@code far} past a body {@code own} wide to each side. */
+    public static boolean swept(double yaw, double dx, double dz, double half, double own, double far, double arc) {
+        double away = Math.hypot(dx, dz);
+        if (away - half - own > far) return false;
+        return away <= half + own || Math.abs(bearing(yaw, dx, dz)) <= arc / 2 + Math.toDegrees(Math.asin(Math.min(1, half / away)));
+    }
+
+    /** How far to the right of the way they face it is, degrees from -180 to 180. */
+    public static double bearing(double yaw, double dx, double dz) { return ((Math.toDegrees(Math.atan2(-dx, dz)) - yaw) % 360 + 540) % 360 - 180; }
 
     /** Which side of its way it throws a body to: 1 or -1, along (cos yaw, sin yaw). */
     public static int aside(double yaw, double dx, double dz) {

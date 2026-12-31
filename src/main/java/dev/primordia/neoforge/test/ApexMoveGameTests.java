@@ -268,6 +268,115 @@ public final class ApexMoveGameTests {
         done(helper, p);
     }
 
+    /** One swing picks what is ripe before them and sows it again, and leaves what still grows. */
+    @GameTest(template = "floor", batch = "apex_move_mow")
+    public static void mowPicksEveryRipeCrop(GameTestHelper helper) {
+        ServerPlayer p = with(helper, ApexMove.MOW);
+        helper.assertTrue(!ApexPowers.use(p) && ApexPowers.restLeft(p) == 0, "Nothing ripe, nothing spent");
+        CropBlock wheat = (CropBlock) Blocks.WHEAT;
+        for (int x = 1; x < 9; x++) for (int z = 4; z < 9; z++) {
+            helper.setBlock(new BlockPos(x, UP - 1, z), Blocks.FARMLAND);
+            helper.setBlock(new BlockPos(x, UP, z), wheat.getStateForAge(x == 1 ? 3 : 7));
+        }
+        helper.assertTrue(ApexPowers.use(p), "Mown");
+        ticks(p, ApexMove.MOW_TICKS + 1);
+        int ripe = 0, young = 0;
+        for (int x = 1; x < 9; x++) for (int z = 4; z < 9; z++) {
+            int age = wheat.getAge(helper.getBlockState(new BlockPos(x, UP, z)));
+            if (age == 7) ripe++;
+            if (x == 1 && age == 3) young++;
+        }
+        int got = helper.getLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(12), e -> e.getItem().is(Items.WHEAT)).stream().mapToInt(e -> e.getItem().getCount()).sum();
+        helper.assertTrue(ripe == 0 && young == 5 && got == 35, "All sown again, the young left: " + ripe + ", " + young + ", wheat " + got);
+        helper.assertTrue(ApexPowers.restLeft(p) == ApexMove.HELPFUL_WAIT, "It rests");
+        done(helper, p);
+    }
+
+    /** A whole tree comes down and is planted again; a wall of logs is no tree. */
+    @GameTest(template = "floor", batch = "apex_move_fell")
+    public static void fellTakesAWholeTree(GameTestHelper helper) {
+        ServerPlayer p = with(helper, ApexMove.FELL);
+        helper.setBlock(new BlockPos(4, UP, 6), Blocks.OAK_LOG);
+        aim(helper, p, new Vec3(4.5, UP + 0.5, 6));
+        helper.assertTrue(!ApexPowers.use(p) && ApexPowers.restLeft(p) == 0, "A lone log is no tree");
+        helper.setBlock(new BlockPos(4, UP - 1, 6), Blocks.DIRT);
+        var leaf = Blocks.OAK_LEAVES.defaultBlockState();
+        for (int x = 2; x < 7; x++) for (int z = 4; z < 9; z++) for (int y = 3; y < 5; y++) helper.setBlock(new BlockPos(x, UP + y, z), leaf.setValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE, Math.max(1, Math.abs(x - 4) + Math.abs(z - 6))));
+        for (int y = 0; y < 5; y++) helper.setBlock(new BlockPos(4, UP + y, 6), Blocks.OAK_LOG);
+        helper.assertTrue(ApexPowers.use(p), "One blow");
+        ticks(p, 8);
+        for (int y = 1; y < 5; y++) helper.assertBlockPresent(Blocks.AIR, new BlockPos(4, UP + y, 6));
+        helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, UP + 3, 6));
+        helper.assertBlockPresent(Blocks.OAK_SAPLING, new BlockPos(4, UP, 6));
+        int logs = helper.getLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(12), e -> e.getItem().is(Items.OAK_LOG)).stream().mapToInt(e -> e.getItem().getCount()).sum();
+        helper.assertTrue(logs == 5, "Every log lies there: " + logs);
+        done(helper, p);
+    }
+
+    /** Animals come along, and somebody's pet doesn't. */
+    @GameTest(template = "floor", batch = "apex_move_pride")
+    public static void prideCallLeadsAnimals(GameTestHelper helper) {
+        ServerPlayer p = with(helper, ApexMove.PRIDE_CALL);
+        helper.assertFalse(ApexPowers.use(p), "Nobody to call");
+        var cow = helper.spawn(net.minecraft.world.entity.EntityType.COW, new BlockPos(4, UP, 14));
+        cow.setOnGround(true); // no way is looked for in the air
+        helper.assertTrue(ApexPowers.use(p), "Called");
+        ticks(p, 6);
+        helper.assertTrue(cow.getNavigation().getTargetPos() != null && cow.getNavigation().getTargetPos().closerThan(p.blockPosition(), 3), "It comes: " + cow.getNavigation().getTargetPos());
+        helper.assertTrue(ApexPowers.forTestsBusy(p), "For a while");
+        cow.discard();
+        ticks(p, 1);
+        helper.assertFalse(ApexPowers.forTestsBusy(p), "Until none is left");
+        done(helper, p);
+    }
+
+    /** Up it goes and down it comes; an apex stays where it is. */
+    @GameTest(template = "floor", batch = "apex_move_toss")
+    public static void tossThrowsThemUp(GameTestHelper helper) {
+        ServerPlayer p = with(helper, ApexMove.TOSS);
+        CreatureEntity foe = creature(helper, 4.5, 5.5);
+        double y = foe.getY();
+        aim(helper, p, foe.getEyePosition().subtract(helper.absoluteVec(Vec3.ZERO)));
+        helper.assertTrue(ApexPowers.use(p), "Tossed");
+        double high = 0;
+        for (int i = 0; i < 20; i++) {
+            ticks(p, 1);
+            high = Math.max(high, foe.getY() - y);
+        }
+        helper.assertTrue(lost(foe) > 0 && high > 3, "Up: " + high + ", lost " + lost(foe));
+        ApexPowers.forTestsReset(p);
+        foe.discard();
+        CreatureEntity apex = creature(helper, 4.5, 6.5);
+        apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
+        aim(helper, p, apex.getEyePosition().subtract(helper.absoluteVec(Vec3.ZERO)));
+        Vec3 stood = apex.position();
+        helper.assertTrue(ApexPowers.use(p), "An apex too");
+        ticks(p, 16);
+        helper.assertTrue(lost(apex) > 0 && apex.position().distanceTo(stood) < 0.1, "is hurt and stays");
+        done(helper, p);
+    }
+
+    /** The cut takes who is in front, the fire who is in its line, and neither who is behind or a block. */
+    @GameTest(template = "floor", batch = "apex_move_scythe")
+    public static void scytheAndGrassFire(GameTestHelper helper) {
+        ServerPlayer p = with(helper, ApexMove.SCYTHE);
+        CreatureEntity left = creature(helper, 7, 4.5), right = creature(helper, 2, 4.5), back = creature(helper, 4.5, -0.5);
+        helper.assertTrue(ApexPowers.use(p), "Cut");
+        ticks(p, 6);
+        helper.assertTrue(lost(left) > 0 && lost(right) > 0 && lost(back) == 0, "In front: " + lost(left) + ", " + lost(right) + ", " + lost(back));
+        ApexPowers.forTestsReset(p);
+        for (CreatureEntity c : new CreatureEntity[] {left, right}) c.discard();
+        won(p, Hunts.NONE.withDealt("SAVANNA", false));
+        CreatureEntity near = creature(helper, 4.5, 6), far = creature(helper, 4.5, 13), aside = creature(helper, 9.5, 9);
+        helper.setBlock(new BlockPos(3, UP, 9), Blocks.SHORT_GRASS);
+        look(p, 0, 0);
+        helper.assertTrue(ApexPowers.use(p), "Lit");
+        ticks(p, 18);
+        helper.assertTrue(lost(near) > 0 && lost(far) > 0 && near.isOnFire() && lost(aside) == 0 && lost(back) == 0, "In its line: " + lost(near) + ", " + lost(far) + ", " + lost(aside));
+        helper.assertBlockPresent(Blocks.SHORT_GRASS, new BlockPos(3, UP, 9));
+        done(helper, p);
+    }
+
     /** Rolling hits each once; shut in the shell nothing gets through but some of an apex's blow, and then it bursts. */
     @GameTest(template = "floor", batch = "apex_move_shell")
     public static void rollAndShell(GameTestHelper helper) {
