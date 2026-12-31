@@ -705,6 +705,10 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.EndingsScreen.told(msg)));
         r.playToServer(dev.primordia.neoforge.network.EndingChoicePayload.Press.TYPE, dev.primordia.neoforge.network.EndingChoicePayload.Press.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer p) dev.primordia.neoforge.civ.EndingChoice.press(p, msg.what()); }));
+        r.playToClient(dev.primordia.neoforge.network.GatePayload.TYPE, dev.primordia.neoforge.network.GatePayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.GateScenes.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.RivalShowPayload.TYPE, dev.primordia.neoforge.network.RivalShowPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.RivalScenes.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.VoyageMomentPayload.TYPE, dev.primordia.neoforge.network.VoyageMomentPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.VoyageMoment.told(msg)));
         r.playToServer(dev.primordia.neoforge.network.CityMomentPayload.Watch.TYPE, dev.primordia.neoforge.network.CityMomentPayload.Watch.STREAM_CODEC,

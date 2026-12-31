@@ -245,7 +245,7 @@ public final class CityMoment implements Moment {
         cart = null;
     }
 
-    private static VehicleEntity vehicle(ClientLevel level, dev.primordia.core.civ.vehicle.VehicleDesign d, Vec3 at, double yaw, int id) {
+    static VehicleEntity vehicle(ClientLevel level, dev.primordia.core.civ.vehicle.VehicleDesign d, Vec3 at, double yaw, int id) {
         VehicleEntity v = dev.primordia.neoforge.civ.vehicle.Vehicles.VEHICLE.get().create(level);
         v.setDesign(d, null, true);
         still(v, id);
