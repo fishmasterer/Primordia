@@ -2,13 +2,13 @@
   "model": "primordia:parts/wing_great",
   "slot": "wing",
   "socket": "side",
-  "complexity": 25,
-  "cost": 170,
+  "complexity": 22,
+  "cost": 155,
   "tiers": 3,
   "reach": 0.75,
   "stats": {
-    "speed": 0.04,
-    "jump": 0.15
+    "speed": 0.035,
+    "jump": 0.14
   },
   "abilities": [
     "primordia:glide"
