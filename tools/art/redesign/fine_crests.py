@@ -61,33 +61,6 @@ def detail_frill():
     finish(s.p, "DETAIL", 0.6, "head", 0.84, 0, False, view="head", min_w=64); grain("detail_frill")
 
 
-def tail_fins():
-    """A tail fan: the tail runs on and thins, and ends in seven long feathers, each apart from the next at its end and the middle
-    ones longest, with short soft ones over their roots."""
-    s = Sculpt("tail_fins", limb("fur", 95, 0)); s.bone("tail_end"); b, z = "tail_end", 2.5
-    for i, (l, w, h, rx) in enumerate(((6, 5, 5, -12), (6, 4, 4, -14), (5, 3, 3, -14))):
-        b = s.bone(f"ext{i}", b, pivot=(0, 0, z), rot=(rx, 0, 0)); s.box(b, (-w / 2, -h / 2, z - l), (w, h, l + 1)); z -= l
-    z += 4; f = s.bone("fin", b, pivot=(0, 0, z), rot=(-6, 0, 0))
-
-    def feathers(w, h, n, spread, R, wd):
-        g = [["."] * w for _ in range(h)]
-        for i in sorted(range(n), key=lambda i: -abs(i - (n - 1) / 2)):
-            a = math.radians(-spread + 2 * spread * i / (n - 1)); L = R * (1 - 0.3 * abs(a) / math.radians(spread)); odd = i % 2
-            for y in range(h):
-                for x in range(w):
-                    dx, dy = x + 0.5 - w / 2, h - y - 0.5; r, o = dx * math.sin(a) + dy * math.cos(a), dx * math.cos(a) - dy * math.sin(a); t = r / L
-                    half = wd / 2 * min(1, 0.35 + t * 1.1) * (1 if t < 0.8 else math.sqrt(max(0, 1 - ((t - 0.8) / 0.21) ** 2)))
-                    if t < 0 or abs(o) > half: continue
-                    g[y][x] = "u" if abs(o) < 0.5 and t < 0.9 else ("x" if t > 0.93 else "k") if t > (0.74 if odd else 0.82) else "2" if o * (1 if a < 0 else -1) > half - 0.9 else "0" if t > 0.45 else "1"
-        return ["".join(r) for r in g]
-    down = {"0": (1, B), "1": (1.8, B), "2": (2.7, B), "k": (2.4, B), "x": (1.6, B), "u": (1.4, B)}
-    for W, R, n, sp, wd, y, legend in ((32, 23, 7, 44, 4.4, 0, FAN), (16, 11, 5, 36, 3.6, 0.8, down)):
-        rows = feathers(W, R, n, sp, R, wd)
-        for x, cut in ((1, slice(0, W // 2)), (-1, slice(W // 2, W))):
-            s.plane(f, (-W / 2 if x < 0 else 0, y, z - R), (W // 2, 0, R), [r[cut] for r in rows], legend, rot=(0, 0, x * -10), pivot=(0, y, z))
-    finish(s.p, "DETAIL", 0.6, "tail", 0, 0, False, view="rear", min_w=64); grain("tail_fins")
-
-
 def detail_crest():
     """A crest: one swept comb of plumes down the middle of the skull, short on the brow, tallest over the nape, with a shorter
     row leaning out on each side."""
@@ -125,4 +98,4 @@ def arm_grasper():
     s.check(); finish(s.p, "ARM", 0.75, "arms", 0.8, 105, True); grain("arm_grasper")
 
 
-ALL = [tail_fins, arm_grasper, detail_frill, detail_crest, detail_sail]
+ALL = [arm_grasper, detail_frill, detail_crest, detail_sail]

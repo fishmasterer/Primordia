@@ -169,7 +169,7 @@ final class LocomotionLook {
 
     /** The elbow closes forward, the wrist back over it, and the fingers and feathers come together along the hand. The shoulder swings the whole wing back. */
     private static final Joint[] JOINTS = {new Joint("wing_fore", 130, 0, 1, 0), new Joint("wing_hand", -121, 1, 1, 0),
-            new Joint("wing_tip", 16, 2, 1, 0), new Joint("wing_finger_2", 33, 2, 0, 4), new Joint("wing_finger_3", 49, 2, 0, 8),
+            new Joint("wing_tip", 16, 2, 1, 0), new Joint("wing_finger_2", 42, 2, 0, 4), new Joint("wing_finger_3", 66, 2, 0, 8),
             new Joint("wing_rib", 44, 1, 0, 3), new Joint("wing_tuft", 78, 2, 0, 0), new Joint("wing_fan_1", -47, 2, 0, 0), new Joint("wing_fan_2", -51, 2, 0, 0),
             new Joint("wing_quill_1", 58, 2, 0.2, 0), new Joint("wing_quill_2", 47, 2, 0.4, 0), new Joint("wing_quill_3", 35, 2, 0.6, 0),
             new Joint("wing_quill_4", 22, 2, 0.8, 0), new Joint("wing_quill_5", 8, 2, 1, 0)};

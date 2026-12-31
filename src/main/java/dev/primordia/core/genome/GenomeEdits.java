@@ -2,6 +2,7 @@ package dev.primordia.core.genome;
 
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.part.PartDefinition;
+import dev.primordia.core.part.PartTiers;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -103,7 +104,7 @@ public final class GenomeEdits {
             case MOUTH -> new PartPlacement(id, 1.0, 0, Vec3.ZERO, 1.0, false);
             case EYES -> new PartPlacement(id, 0.92, 40, Vec3.ZERO, 1.0, true);
             case WING -> new PartPlacement(id, 0.6, 75, Vec3.ZERO, 0.8, true);
-            case FIN -> switch (id) { // a pair at the flanks, a sail on the back, and the rest at the tail
+            case FIN -> switch (PartTiers.baseOf(id)) { // a pair at the flanks, a sail on the back, and the rest at the tail
                 case "primordia:fin_side", "primordia:fin_flipper" -> new PartPlacement(id, 0.62, 105, Vec3.ZERO, 1.0, true);
                 case "primordia:fin_dorsal" -> new PartPlacement(id, 0.5, 0, Vec3.ZERO, 1.0, false);
                 default -> new PartPlacement(id, 0.0, 0, Vec3.ZERO, 1.0, false);
