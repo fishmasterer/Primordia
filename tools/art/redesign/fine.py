@@ -251,12 +251,12 @@ def mouth_fangs():
     """The hunter: a long wedge of a snout with a ridge down it, lips drawn off a saw of teeth, two sabres that pass outside
     the jaw, and the jaw hung open."""
     s = Sculpt("mouth_fangs", muzzled(limb("scales", 3), corner=-1, climb=0.5))
-    s.box("socket", (-5, 0, -4), (10, 6, 7), "lip")
-    s.box("socket", (-4, 0.02, -10.4), (8, 5, 8), "lip")
-    s.box("socket", (-3, 0.04, -15.4), (6, 4, 6), "lip")
-    s.box("socket", (-2, 2, -15), (4, 4, 17), rot=(-9, 0, 0), pivot=(0, 5, -15))
-    s.box("socket", (-1, 5.4, -11), (2, 1, 12), "mark", rot=(-9, 0, 0), pivot=(0, 5, -15))
-    s.box("socket", (-2.5, 2, -16.2), (5, 3, 3), mat=nose, rot=(8, 0, 0), pivot=(0, 3, -14))
+    s.box("socket", (-5, 0, -4), (10, 3, 7), "lip"); s.box("socket", (-3, 2.4, -4), (6, 3, 7))                                       # low at the sides, to look over
+    s.box("socket", (-4, 0.02, -10.4), (8, 3, 8), "lip"); s.box("socket", (-3, 2, -10.4), (6, 2, 8))
+    s.box("socket", (-3, 0.04, -15.4), (6, 3, 6), "lip")
+    s.box("socket", (-1.5, 1, -15), (3, 3, 17), rot=(-7, 0, 0), pivot=(0, 4, -15))
+    s.box("socket", (-1, 3.4, -11), (2, 1, 12), "mark", rot=(-7, 0, 0), pivot=(0, 4, -15))
+    s.box("socket", (-2.5, 1.2, -16.2), (5, 3, 3), mat=nose, rot=(8, 0, 0), pivot=(0, 3, -14))
     saw = ["tttttttttttt", "tutututut.tu", "u.t.u.t...u."]
     for x in (1, -1):
         s.box("socket", (x * 4.4 - 1, -2.4, -2.6), (2, 5, 5), "lip")                                                         # the cheek, over the hinge of the jaw
@@ -685,8 +685,8 @@ ALL = [mouth_basic, mouth_fangs, mouth_grazer, eyes_basic, leg_fast, leg_padded,
        tail_blade, kit_home_stalker, kit_home_newt, kit_home_glypto, kit_home_critter, kit_home_tallneck]
 
 if __name__ == "__main__":
-    import fine_mouths, fine_soft_mouths, fine_eyes, fine_legs, fine_crests, fine_bodies_big, fine_bodies_long, fine_bodies_small, fine_bodies_insect, fine_sea  # noqa: E401
+    import fine_mouths, fine_soft_mouths, fine_eyes, fine_legs, fine_crests, fine_bodies_big, fine_bodies_long, fine_bodies_small, fine_bodies_insect, fine_sea, fine_faces, fine_jaws  # noqa: E401
     wanted = sys.argv[1:]
-    for part in ALL + [p for m in (fine_mouths, fine_soft_mouths, fine_eyes, fine_legs, fine_crests, fine_bodies_big, fine_bodies_long, fine_bodies_small, fine_bodies_insect, fine_sea) for p in m.ALL]:
+    for part in ALL + [p for m in (fine_mouths, fine_soft_mouths, fine_eyes, fine_legs, fine_crests, fine_bodies_big, fine_bodies_long, fine_bodies_small, fine_bodies_insect, fine_sea, fine_faces, fine_jaws) for p in m.ALL]:
         if not wanted or part.__name__ in wanted:
             part()

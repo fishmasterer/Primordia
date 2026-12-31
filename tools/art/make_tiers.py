@@ -15,6 +15,7 @@ Run from the repo root: python3 tools/art/make_tiers.py [part ...]
 """
 import copy
 import json
+import math
 import os
 import re
 import shutil
@@ -217,6 +218,20 @@ def add_arm(T):
         T.cube("ik_lower", [-0.5, y1 - 1, z1 + 3], [1, 1, 2], horn)
 
 
+def over(cubes, z, low):
+    """How high the muzzle's middle line stands at z, its sloping pieces (turned about x) too."""
+    top = low
+    for c in cubes:
+        (x, y, z0), (w, h, d) = c["origin"], c["size"]
+        rx, ry, rz = c.get("rotation", (0, 0, 0))
+        if x > -0.4 or x + w < 0.4 or ry or rz: continue
+        _, py, pz = c.get("pivot", (0, 0, 0)); a = math.radians(rx)
+        for i in range(int(d * 4) + 1):
+            dy, dz = y + h - py, z0 + i / 4 - pz
+            if abs(pz + dz * math.cos(a) + dy * math.sin(a) - z) < 0.4: top = max(top, py + dy * math.cos(a) - dz * math.sin(a))
+    return top
+
+
 def add_mouth(T):
     """Mouths keep the muzzle: cheek teeth at tier 2, small lower tusks and muzzle spines at tier 3. No sabres."""
     jaw = T.bones.get("jaw"); sock = T.bones.get("socket")
@@ -230,7 +245,7 @@ def add_mouth(T):
     if T.t == 3 and sock and sock.get("cubes"):
         sx0, sx1, sy0, sy1, sz0, sz1 = bbox(sock["cubes"])
         for z in (sz0 + (sz1 - sz0) * 0.3, sz0 + (sz1 - sz0) * 0.6):
-            T.cube("socket", [-0.5, sy1, z], [1, 2, 1], horn)
+            T.cube("socket", [-0.5, over(sock["cubes"], z + 0.5, sy0) - 0.3, z], [1, 2, 1], horn)
 
 
 def chain_roots(T):

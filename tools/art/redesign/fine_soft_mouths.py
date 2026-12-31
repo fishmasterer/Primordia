@@ -2,7 +2,7 @@
 sniffer: a nibbler with cheek pouches, an ape's muzzle, a trunk, a ring of feelers, a grin, a flower and a snuffling snout.
 
 Each has an "eat" clip of its own beside its bite and its idle. It loops while the creature eats. Its bone "head" is not a bone of the
-part: it turns the whole head, on top of the dip that every eater makes."""
+part: it turns the whole head, on top of the dip that every eater makes (core/look/HomeFace)."""
 from fine import *  # noqa: F401,F403
 from fine_mouths import tooth, older, curve
 
@@ -16,6 +16,7 @@ def done(s, reach, diet):
 
 
 def loop(s, length, bones):
+    if "head" in bones: bones = {**bones, "head": [(t, [-v[0], v[1], v[2]]) for t, v in bones["head"]]}                             # here down is plus, in the clip it is minus
     s.clip("eat", length, bones, loop=True)
 
 
@@ -76,7 +77,7 @@ def mouth_muzzle():
     s.box("socket", (-4.5, 0, -2.4), (9, 5, 5)); s.box("socket", (-5, 0.02, -4.6), (10, 3, 6), mat=lip); s.box("socket", (-4, 0.04, -6.6), (8, 3, 4), mat=lip); s.box("socket", (-2.5, 0.5, -7.2), (5, 2, 3), mat=lambda c: (c.tone - 0.6, A))
     s.box("socket", (-1.5, 2.6, -5.6), (3, 3, 7), "mark", rot=(-14, 0, 0), pivot=(0, 5, -4)); s.box("socket", (-3, 2.2, -7.4), (6, 2, 4), mat=nostrils, rot=(-10, 0, 0), pivot=(0, 3, -6))
     for x in (1, -1):
-        s.box("socket", (x * 2.9 - 1.5, 2, -5.6), (3, 2, 6), mat=ribs, rot=(-12, 0, -x * 16), pivot=(x * 2.6, 3, -4))
+        s.box("socket", (x * 2.6 - 1.5, 1.4, -5.6), (3, 2, 6), mat=ribs, rot=(-12, 0, -x * 18), pivot=(x * 2.6, 3, -4))
         s.box("socket", (x * 4.4 - 1, -2.4, -2), (2, 5, 5), rot=(0, 0, x * 6), pivot=(x * 4, 0, 0))
     j = s.bone("jaw", "socket", pivot=(0, 0, 2)); s.box(j, (-4, -3, -4), (8, 3, 7), mat=GUMMY); s.box(j, (-3, -4, -3), (6, 2, 5), "belly")
     l = s.bone("lip", j, pivot=(0, -1, -4)); s.box(l, (-3.5, -2.6, -6.4), (7, 2, 3), mat=GUMMY); s.box(l, (-2.5, -1.4, -6.8), (5, 1, 2), mat=lambda c: (c.tone - 0.4, A))
@@ -170,26 +171,25 @@ def mouth_grin():
     def upper(c):
         if c.n[1] < -0.5: return ramp(GUM, 2.4)
         if UP(c) and c.fy == c.fh - 1: return ramp(GUM, 1)
-        if UP(c) and c.fy == c.fh - 2: return ramp(DARK, 3.2)
         return s.material(c)
 
     def under(c):
         if c.n[1] > 0.5: return ramp(GUM, 1.6)
         if UP(c) and c.fy == 0: return ramp(GUM, 0.8)
         return (c.tone + scales(c, 5) * 0.8 + 0.2, A)
-    s.box("socket", (-5, 1.6, -3), (10, 4, 6), mat=upper); s.box("socket", (-4.5, 1.62, -5.4), (9, 3, 5), mat=upper)
-    s.box("socket", (-2.5, 3.2, -5.8), (5, 2, 7), rot=(-12, 0, 0), pivot=(0, 5, -4)); s.box("socket", (-4, -1.8, -4), (8, 4, 6), mat=lambda c: ramp(GUM, 3.4))
-    for x in (1, -1): s.box("socket", (x * 1.4 - 0.5, 4, -6), (1, 1, 1), mat=HOLE, rot=(-12, 0, 0), pivot=(0, 5, -4))
+    s.box("socket", (-5, 0.8, -3), (10, 2, 6), mat=upper); s.box("socket", (-4.5, 0.82, -5.4), (9, 2, 5), mat=upper); s.box("socket", (-3, 1.4, -3), (6, 4, 6))
+    s.box("socket", (-2.5, 2.2, -5.8), (5, 2, 7), rot=(-12, 0, 0), pivot=(0, 4, -4)); s.box("socket", (-4, -2.4, -4), (8, 4, 6), mat=lambda c: ramp(GUM, 3.4))
+    for x in (1, -1): s.box("socket", (x * 1.4 - 0.5, 3, -6), (1, 1, 1), mat=HOLE, rot=(-12, 0, 0), pivot=(0, 4, -4))
     top = lambda w: ["".join("tuu"[(i * 5) % 3] if i % 3 != 2 else "v" for i in range(w)), "".join("ttu"[(i * 7) % 3] if i % 3 != 2 else "." for i in range(w)), "".join("u" if i % 3 == (i // 3) % 2 else "." for i in range(w))]
     low = lambda w: ["".join("u" if i % 3 == 1 + (i // 3) % 2 - 1 else "." for i in range(w)), "".join("t" if i % 3 != 1 else "." for i in range(w)), "".join("uvv"[i % 3] for i in range(w))]
-    s.plane("socket", (-4, -0.6, -5.2), (8, 3, 0), top(8), TEETH)
-    for x in (1, -1): s.plane("socket", (x * 4.3, -0.6, -5.2), (0, 3, 6), top(6), TEETH)
-    j = s.bone("jaw", "socket", pivot=(0, 0.4, 2)); s.box(j, (-5.5, -3.4, -5.6), (11, 3, 8), mat=under); s.box(j, (-4.5, -3.2, -7), (9, 3, 3), mat=under); s.box(j, (-4, -4.8, -5), (8, 2, 6), "belly")
-    s.plane(j, (-4, -0.6, -6.4), (8, 3, 0), low(8), TEETH)
+    s.plane("socket", (-4, -1.4, -5.2), (8, 3, 0), top(8), TEETH)
+    for x in (1, -1): s.plane("socket", (x * 4.3, -1.4, -5.2), (0, 3, 6), top(6), TEETH)
+    j = s.bone("jaw", "socket", pivot=(0, -0.4, 2)); s.box(j, (-5.5, -4.2, -5.6), (11, 3, 8), mat=under); s.box(j, (-4.5, -4, -7), (9, 3, 3), mat=under); s.box(j, (-4, -5.6, -5), (8, 2, 6), "belly")
+    s.plane(j, (-4, -1.4, -6.4), (8, 3, 0), low(8), TEETH)
     for x in (1, -1):
-        s.plane(j, (x * 4.9, -0.6, -5.4), (0, 3, 6), low(6), TEETH)
-        s.box(j, (x * 5 - 1, -2.6, -2.6), (2, 5, 5), mat=under, rot=(-16, 0, x * 6), pivot=(x * 5, 0, 0))                                # the corner, curling up the cheek
-        curve(s, "tusk" + "lr"[x > 0], j, (x * 5.6, -1.4, -5.6), [(3, 2, (4, 0, -x * 26)), (3, 1, (0, 0, x * 24))], lambda i, n: lambda c: ramp(BONE, c.tone * 0.5 + 0.8 * (1 - i)), sign=1)
+        s.plane(j, (x * 4.9, -1.4, -5.4), (0, 3, 6), low(6), TEETH)
+        s.box(j, (x * 5 - 1, -3.6, -2.6), (2, 5, 5), mat=under, rot=(-16, 0, x * 6), pivot=(x * 5, -1, 0))                                # the corner, curling up the cheek
+        curve(s, "tusk" + "lr"[x > 0], j, (x * 5.4, -2.6, -5.6), [(3, 2, (4, 0, -x * 34)), (2, 1, (0, 0, x * 40))], lambda i, n: lambda c: ramp(BONE, c.tone * 0.5 + 0.8 * (1 - i)), sign=1)
     s.clip("bite", 1.0, {"jaw": [(0, [0, 0, 0]), (0.3, [-34, 0, 0]), (0.44, [-34, 0, 0]), (0.5, [4, 0, 0]), (0.58, [0, 0, 0]), (1, [0, 0, 0])]})
     s.clip("idle", 1.4, {"jaw": [(0, [0, 0, 0]), (0.25, [-10, 0, 0]), (0.32, [2, 0, 0]), (0.6, [0, 5, 0]), (0.85, [0, -5, 0]), (1.1, [0, 0, 0]), (1.4, [0, 0, 0])]})
     loop(s, 2.0, {"jaw": [(0, [-30, 0, 0]), (0.14, [2, 0, 0]), (0.36, [-26, 0, 0]), (0.48, [2, 0, 0]), (0.7, [-26, 0, 0]), (0.82, [2, 0, 0]), (1.1, [-40, 0, 0]), (1.4, [-40, 0, 0]), (1.52, [2, 0, 0]), (1.75, [0, 0, 0]), (2.0, [-30, 0, 0])],

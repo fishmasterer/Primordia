@@ -143,6 +143,11 @@ planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, t
   model holds the bones `iris`, `pupil`, `lid`, `lid_line` and `lid_low` (`living_eye` in `fine.py`). The slit, spider, turret and stalk eyes
   use them too; the fly's eye and the glowing eye have no pupil and keep their painted frames.
 - **Iris colours** are an animal's ambers, browns, greens and greys, never bright blue or cyan.
+- **Starter faces**: the Basic mouth is drawn anew for each of the 24 home bodies (`fine_faces.py`, art `mouth_basic_home_<body>`), a beak on a bird, jaws on an
+  ant. It stays one part with one set of stats; `core/look/HomeFace` picks the drawing, and any other mouth takes the face's place.
+- **Mouths grown from faces** (`fine_jaws.py`): Long bill, Duck bill, Horned beak, River jaws, Stag jaws, Wide gape and Tube snout, for any body. Wild species
+  don't wear them (`WildDesigns.settled`), so those of a world that is being played stay as they are.
+- **Eating**: a mouth with a clip `eat` in its `anim.json` eats in its own way. The clip's bone `head` turns the whole head: x up, y to the right, z a tilt.
 - After `fine.py`, run `tools/art/make_tiers.py` with the parts' names for their levels 2 and 3.
 
 ## The coat every creature wears

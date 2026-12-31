@@ -27,8 +27,8 @@ def mouth_crusher():
     """A bone breaker: a short stubborn face over an underjaw deeper and wider than itself that juts past it, blunt pegs
     standing up outside the lip, and jaw muscle that swells right back to the cheek."""
     s = Sculpt("mouth_crusher", muzzled(limb("scales", 12), corner=-3))
-    s.box("socket", (-6, 0, -3), (12, 7, 6), "lip"); s.box("socket", (-5.5, 0.02, -7), (11, 5, 6), "lip")
-    s.box("socket", (-3, 3.6, -7.6), (6, 4, 9), rot=(-16, 0, 0), pivot=(0, 6, -7.6)); s.box("socket", (-2.5, 3, -8.6), (5, 3, 2), mat=nose)
+    s.box("socket", (-6, 0, -3), (12, 3, 6), "lip"); s.box("socket", (-5.5, 0.02, -7), (11, 2, 6), "lip"); s.box("socket", (-2.5, 1.6, -3), (5, 4, 6))   # low at the sides: the eyes look over it
+    s.box("socket", (-2.5, 1.2, -7.6), (5, 3, 9), rot=(-14, 0, 0), pivot=(0, 4, -7.6)); s.box("socket", (-2, 1, -8.6), (4, 3, 2), mat=nose)
     s.box("socket", (-4.5, -0.1, -6.4), (9, 1, 7), "gum")
     j = s.bone("jaw", "socket", pivot=(0, 0, 2), rot=(-4, 0, 0))
     s.box(j, (-7.5, -5, -7), (15, 5, 9), mat=GUMMY); s.box(j, (-6.5, -4.6, -10), (13, 5, 5), mat=GUMMY)
@@ -36,9 +36,9 @@ def mouth_crusher():
     s.box(j, (-2.5, -0.4, -7), (5, 1, 8), mat=lambda c: ramp(GUM, 0.4))
     for x in (1, -1):
         s.box(j, (x * 6.8 - 1.5, -4.6, -3), (3, 7, 7), rot=(-8, 0, x * 8), pivot=(x * 6, -2, 0))
-        s.box(j, (x * 5.6 - 1.5, -1, -10.3), (3, 4, 3), mat=tooth, rot=(6, 0, -x * 9), pivot=(x * 5, -1, -9))                              # corner pegs, over the lip
-        s.box(j, (x * 5.6 - 1, 2.6, -9.9), (2, 3, 2), mat=tooth, rot=(6, 0, -x * 9), pivot=(x * 5, -1, -9))
-        s.box(j, (x * 2 - 1, -1, -10.4), (2, 4, 2), mat=tooth, rot=(4, 0, -x * 4), pivot=(x * 2, -1, -9))
+        s.box(j, (x * 5.6 - 1.5, -1, -10.3), (3, 3, 3), mat=tooth, rot=(6, 0, -x * 9), pivot=(x * 5, -1, -9))                              # corner pegs, over the lip
+        s.box(j, (x * 5.6 - 1, 1.6, -9.9), (2, 2, 2), mat=tooth, rot=(6, 0, -x * 9), pivot=(x * 5, -1, -9))
+        s.box(j, (x * 2 - 1, -1, -10.4), (2, 3, 2), mat=tooth, rot=(4, 0, -x * 4), pivot=(x * 2, -1, -9))
         s.box(j, (x * 5.8 - 0.5, -0.8, -6), (1, 3, 2), mat=tooth, rot=(0, 0, -x * 10), pivot=(x * 6, -1, -5))
     s.clip("bite", 1.0, {"jaw": [(0, [0, 0, 0]), (0.32, [-28, 0, 0]), (0.44, [-28, 0, 0]), (0.5, [5, 0, 0]), (0.6, [2, 0, 0]), (1, [0, 0, 0])]})
     s.clip("idle", 1.6, {"jaw": [(0, [0, 0, 0]), (0.2, [-5, 4, 0]), (0.45, [-3, -4, 0]), (0.7, [-5, 4, 0]), (0.95, [-3, -4, 0]), (1.2, [-3, 3, 0]), (1.4, [0, 0, 0]), (1.6, [0, 0, 0])]})
