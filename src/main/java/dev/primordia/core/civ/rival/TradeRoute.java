@@ -70,7 +70,7 @@ public final class TradeRoute {
 
     /** The same, where the door on the way ({@link DoorRules}) lets {@code more} through. */
     public static int left(Grade grade, int done, int more) {
-        return Math.max(0, grade.perDay + more - done);
+        return Math.max(0, Math.min(dev.primordia.core.civ.CivTuning.now().bars().trade().aDay(), grade.perDay + more) - done);
     }
 
     // ---- grading the road by riding it -------------------------------------------------------------------------
