@@ -384,6 +384,11 @@ public final class Machines {
 
     // ---- for tests ---------------------------------------------------------------------------------------------------
 
+    /** One who took cover gets up now. */
+    public static void forTestsUp(CreatureEntity c) {
+        TASKS.get().remove(c.getUUID());
+    }
+
     public static boolean forTestsPinned(CreatureEntity c) {
         return pinned(c);
     }

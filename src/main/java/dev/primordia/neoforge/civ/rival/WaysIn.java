@@ -25,7 +25,7 @@ public final class WaysIn {
         RivalCity c = RivalCityData.get(server).get(city).orElse(null);
         Town t = TownSavedData.get(server).get(town).orElse(null);
         if (c == null || t == null) return out;
-        out.put(Bar.FORCE, WayIn.force(Defences.army(server, t), Defences.ofCity(server, city)));
+        out.put(Bar.FORCE, Defences.against(server, t, city).way());
         out.put(Bar.SWAY, WayIn.influence(TownMood.lit(GrandActs.mood(server, c))));
         out.put(Bar.TRADE, WayIn.trade(RivalCities.relation(server, c, t)));
         return out;

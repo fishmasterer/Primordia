@@ -78,11 +78,12 @@ brought in the most, or of the newest gain in the log, or Trade. Held cities kee
 
 - **Defenders** are one number for a town or a city (`core/civ/war/CityDefence`, read through `neoforge/civ/war/Defences`): each soldier at
   home 1, a citizen 0.05, a Watchtower 4, a Guard Post with an engine 8, an iron golem 4, a snow golem 1 (3 of each at most, since they can be farmed), and all of it times 1.33 behind a
-  palisade or 1.67 behind stone. It is never saved. What only a look can tell, such as golems, is as it was when the place was last loaded.
+  palisade or 1.67 behind stone. A war vehicle at home with a crew aboard adds 4, three at most. It is never saved. What only a look can tell, such as golems, is as it was when the place was last loaded.
 - **Garrisons are smaller** than before the remaster (12, 25, 45, 70 and 100). In an old world a quarter of the troops above the new size
   leave a city at each dawn, unless a town holds it or it is besieged.
 - **Ways in** (`WayIn`, read through `WaysIn.of(server, city, town)`): Force is open to an army of 2 times the Defenders and half open from
   1.5; Influence is open at a Mood of 0 to 2 pips and half open at 3; Trade is open from a Standing of 20 and half open from 0. An army is
-  the town's soldiers wherever they are, and 5 for each war vehicle built from a saved design.
+  the town's soldiers wherever they are, times what its war vehicles add (docs/sieges.md, "Machines and people"). `Defences.against` has all of
+  it for one city, and its words for the card (`ForceDoor`).
 - The numbers are `bars.defenders` in `civ_tuning.json`, all ours. The garrisons (5, 8, 13, 14, 21) are set so that
   a new Merchant city reads 6, 12, 19, 33 and 45 Defenders by its level, with its citizens, tower and wall: set them from that, not by themselves.

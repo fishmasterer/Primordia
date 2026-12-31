@@ -6946,6 +6946,7 @@
   "primordia.ui.siege.time.seconds": "%s seconds",
   "primordia.ui.siege.time.minute": "1 minute",
   "primordia.ui.siege.time.minutes": "%s minutes",
+  "primordia.ui.siege.ram_short": "This ram is knocked out before a stone gate falls. Bring one with plates, add a catapult or bolt thrower to pin the guards, or break the wall first.",
   "primordia.ui.siege.stop.rank": "Your leader, a steward or the Marshal orders this.",
   "primordia.ui.siege.stop.full": "Every plot is taken.",
   "primordia.ui.siege.stop.cost": "You are short of what it takes.",

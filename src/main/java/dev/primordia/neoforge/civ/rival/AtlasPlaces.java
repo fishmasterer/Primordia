@@ -57,7 +57,7 @@ public final class AtlasPlaces {
                 AtlasView.who(c.size().displayName, c.people(), under(server, t, c)),
                 CitySheet.known(s, relation, online) ? AtlasView.guards(sheet.garrison()) : AtlasView.garrison(sheet.strength()),
                 "Sells " + RivalCityWorld.itemName(c.speciality()).toLowerCase(Locale.ROOT),
-                s.holds() ? List.of() : List.of(AtlasView.next(Bar.TRADE, s, c.people()), AtlasView.next(Bar.SWAY, s, c.people()), AtlasView.next(Bar.FORCE, s, c.people())),
+                s.holds() ? List.of() : List.of(AtlasView.next(Bar.TRADE, s, c.people()), AtlasView.next(Bar.SWAY, s, c.people()), s.progress(AtlasView.FORCE, AtlasView.SIEGE) > 0 ? AtlasView.next(Bar.FORCE, s, c.people()) : dev.primordia.neoforge.civ.war.Defences.against(server, t, c.id()).brief()),
                 cap.value() < RivalCityRules.JOIN && !s.holds() ? AtlasView.limit(cap.value(), relation) : "");
     }
 

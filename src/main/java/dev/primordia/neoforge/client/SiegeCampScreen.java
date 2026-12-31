@@ -10,6 +10,7 @@ import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.war.AssaultRules;
 import dev.primordia.core.civ.war.CampGround;
 import dev.primordia.core.civ.war.CampWork;
+import dev.primordia.core.civ.war.MachineRules;
 import dev.primordia.core.civ.war.YardRanks;
 import dev.primordia.core.tribe.CampShots;
 import dev.primordia.neoforge.civ.vehicle.Vehicles;
@@ -452,7 +453,9 @@ public class SiegeCampScreen extends WordsScreen {
         List<Said> says = new ArrayList<>();
         says.add(new Said((c.work() != null ? Tidepool.tr("camp.work." + c.work().id + ".tip") + " " : "") + Tidepool.tr("siege.takes", time), WHITE));
         says.add(new Said(cost(c), stop.equals("cost") ? BAD : SOFT));
+        VehicleDesign looks = c.looks();
         if (!stop.isEmpty()) says.add(new Said(Tidepool.tr("siege.stop." + stop), BAD));
+        else if (msg.state().ramShort() && looks != null && looks.has(dev.primordia.core.civ.vehicle.VehiclePart.RAM) && !MachineRules.plated(looks)) says.add(new Said(Tidepool.tr("siege.ram_short"), BAD));
         lay(words, right, gold, says);
     }
 
@@ -464,7 +467,7 @@ public class SiegeCampScreen extends WordsScreen {
         return switch (picked) {
             case "assault" -> {
                 String how = !msg.refusal().isEmpty() ? msg.refusal() : !s.walled() ? "open" : s.walls() <= 0 ? "breach" : s.gate() <= 0 ? "gate_down" : s.gate() <= 40 ? "gate_nearly" : "ready";
-                yield List.of(new Said(Tidepool.tr("siege.assault.how") + " " + Tidepool.tr("siege.outlook." + s.outlook()), WHITE),
+                yield List.of(new Said(Tidepool.tr("siege.assault.how") + " " + String.join(" ", s.force()), WHITE),
                         new Said(Tidepool.tr("siege.storm." + how, time(Math.max(0, msg.onFoot() - gone()))), msg.refusal().isEmpty() ? SOFT : BAD));
             }
             case "send" -> {

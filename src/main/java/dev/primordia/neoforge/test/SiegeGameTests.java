@@ -40,6 +40,7 @@ import dev.primordia.neoforge.civ.war.CityTroops;
 import dev.primordia.neoforge.civ.war.DawnRaids;
 import dev.primordia.neoforge.civ.war.HeldCities;
 import dev.primordia.neoforge.civ.war.PartyOrders;
+import dev.primordia.neoforge.civ.war.Machines;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.civ.war.Storm;
 import dev.primordia.neoforge.civ.war.TownEngines;
@@ -549,12 +550,13 @@ public final class SiegeGameTests {
             helper.assertTrue(BoltThrowers.forTestsShoot(f.level, v), "Where you look");
             foe.invulnerableTime = 0;
             BoltThrowers.forTestsLand();
-            helper.assertTrue(foe.getHealth() < health, "The bolt hits: " + health + " to " + foe.getHealth());
+            helper.assertTrue(foe.getHealth() == health && Machines.forTestsPinned(foe), "Whom it aims at takes cover and is out of it for a while, unhurt: " + health + " to " + foe.getHealth());
             foe.moveTo(f.before(-2).getX() + 0.5, foe.getY(), f.before(-2).getZ() + 0.5);
             f.p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, foe.getBoundingBox().getCenter());
             helper.assertTrue(!BoltThrowers.forTestsShoot(f.level, v), "Not past 20 blocks");
 
-            // A companion aboard takes the nearest by itself.
+            // A companion aboard takes the nearest by itself, once that one is out of cover.
+            Machines.forTestsUp(foe);
             f.p.stopRiding();
             foe.moveTo(Vec3.atBottomCenterOf(f.before(8)));
             CreatureEntity mate = creature(f, f.before(20));

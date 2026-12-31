@@ -1,6 +1,7 @@
 package dev.primordia.core;
 
 import dev.primordia.core.civ.rival.RivalCityLayout.Wall;
+import dev.primordia.core.civ.war.ForceDoor;
 import dev.primordia.core.civ.war.MachineRules;
 import dev.primordia.core.civ.war.MachineTuning;
 
@@ -27,6 +28,16 @@ final class MachineTests {
         check("at a village there is nothing for them to break", MachineRules.working(4, Wall.NONE) == 0 && MachineRules.working(4, Wall.PALISADE) == 2 && MachineRules.working(7, Wall.STONE) == 4 && MachineRules.working(1, Wall.STONE) == 1);
         check("against 20 one brings 30 alone and 25 with a ram", MachineRules.bring(20, 0, 1.5) == 30 && MachineRules.bring(20, 1, 1.5) == 25 && MachineRules.strength(25, 1) >= 30);
         check("at home three crewed ones count, 4 Defenders each", MachineRules.atHome(0) == 0 && MachineRules.atHome(2) == 8 && MachineRules.atHome(7) == 12);
+
+        var alone = new ForceDoor(20, 0, 20, Wall.STONE);
+        check("the card says how many soldiers to bring", alone.way() == dev.primordia.core.civ.rival.WayIn.SHUT && alone.brief().equals("Shut. Bring 30 soldiers") && alone.lines().size() == 1);
+        var iron = new ForceDoor(0, 4, 20, Wall.STONE);
+        check("four machines and nobody on foot are shut out", iron.way() == dev.primordia.core.civ.rival.WayIn.SHUT && iron.brief().equals("Shut. You bring no soldiers") && iron.lines().getFirst().contains("must be beaten by people") && iron.lines().size() == 1);
+        var both = new ForceDoor(25, 1, 20, Wall.STONE);
+        check("a ram makes 25 as good as 30", both.way() == dev.primordia.core.civ.rival.WayIn.HALF && both.sure() == 34 && both.lines().getLast().contains("20% more"));
+        check("a village has nothing for one to break", new ForceDoor(5, 3, 5, Wall.NONE).army() == 5 && new ForceDoor(5, 3, 5, Wall.NONE).lines().getLast().contains("count for nothing"));
+        check("all it says of Force is found by its first word", java.util.stream.Stream.of(alone, iron, both).allMatch(d -> d.lines().stream().allMatch(l -> l.startsWith("Force"))));
+        check("crewed vehicles at home stand before the wall", dev.primordia.core.civ.war.CityDefence.of(30, 0, 0, 0, 0, 0, Wall.PALISADE, 2).sum() == 48);
 
         // A vehicle that goes south (yaw 0) at the origin, 1.6 wide, and people 0.6 wide.
         double half = 1.1;

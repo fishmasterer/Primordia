@@ -3,9 +3,9 @@ package dev.primordia.neoforge.civ.war;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.rival.RivalCityLayout;
-import dev.primordia.core.civ.vehicle.FleetRules;
-import dev.primordia.core.civ.vehicle.FrameStats;
 import dev.primordia.core.civ.war.CityDefence;
+import dev.primordia.core.civ.war.ForceDoor;
+import dev.primordia.core.civ.war.MachineRules;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.sim.Roles;
@@ -15,9 +15,11 @@ import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
+import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.civ.vehicle.VehicleSavedData;
 import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.core.BlockPos;
@@ -45,8 +47,8 @@ public final class Defences {
     /** How far from a Hall or a bell a golem still guards it, and how long what was seen there is good for, in ticks. */
     private static final int GOLEMS = 48, LOOK = 200;
 
-    /** What only a look at the place tells: engines on Guard Posts, golems, and whether the wall is up. */
-    private record Seen(long at, int engines, int iron, int snow, boolean wall) {}
+    /** What only a look at the place tells: engines on Guard Posts, golems, whether the wall is up, and war vehicles with a crew. */
+    private record Seen(long at, int engines, int iron, int snow, boolean wall, int machines) {}
 
     private static final ServerScoped<Map<UUID, Seen>> SEEN = ServerScoped.of(HashMap::new); // memory-only: looked at again when somebody is near
 
@@ -67,7 +69,7 @@ public final class Defences {
             int people = TribeSavedData.get(server).get(id).map(x -> (int) x.members().stream().filter(m -> !m.role().equals(Roles.GUARD)).count()).orElse(0);
             int towers = (int) TownSavedData.get(server).buildings(id).stream().filter(b -> b.kind() == TownBuilding.WATCHTOWER && b.done()).count();
             Seen s = seen(server, id, id, new Claimant(Claimant.SETTLEMENT, id), t.hall().dim(), Towns.hallOf(t), () -> TownWallLayer.stands(server, t, true));
-            return CityDefence.of(guards, people, towers, s.engines, s.iron, s.snow, s.wall ? RivalCityLayout.Wall.of(Towns.size(server, t)) : RivalCityLayout.Wall.NONE);
+            return CityDefence.of(guards, people, towers, s.engines, s.iron, s.snow, s.wall ? RivalCityLayout.Wall.of(Towns.size(server, t)) : RivalCityLayout.Wall.NONE, s.machines);
         });
     }
 
@@ -75,7 +77,7 @@ public final class Defences {
     public static Optional<CityDefence> city(MinecraftServer server, UUID id) {
         return RivalCityData.get(server).get(id).map(c -> {
             Optional<UUID> holder = RivalCities.holder(server, id);
-            Seen s = holder.isEmpty() ? new Seen(0, 0, 0, 0, true) : seen(server, id, holder.get(), new Claimant(Claimant.CITY, id), c.dim(), new BlockPos(c.x(), c.y(), c.z()), () -> true);
+            Seen s = holder.isEmpty() ? new Seen(0, 0, 0, 0, true, 0) : seen(server, id, holder.get(), new Claimant(Claimant.CITY, id), c.dim(), new BlockPos(c.x(), c.y(), c.z()), () -> true);
             return CityDefence.of(c.guards(WorldClock.day(server)), c.citizens(), c.count(TownBuilding.WATCHTOWER), s.engines, s.iron, s.snow, RivalCityWorld.wall(server, c));
         });
     }
@@ -86,15 +88,15 @@ public final class Defences {
                 .map(t -> SquadRules.holdsUnseen(Garrisons.defence(server, t).strength(), TownRaids.count(server, t)));
     }
 
-    /** The army a town could send against a city, for whether Force is open: its soldiers wherever they are, and its war vehicles. */
-    public static double army(MinecraftServer server, Town t) {
+    /** How a town's army stands against a city, for whether Force is open: its soldiers wherever they are, and what its war vehicles add there. */
+    public static ForceDoor against(MinecraftServer server, Town t, UUID city) {
         long day = Garrisons.day(server, t.id());
         int soldiers = Garrisons.guards(server, t.id()) + Armies.all(server).stream().filter(p -> p.town().equals(t.id())).mapToInt(p -> p.roster().fit(day)).sum();
         VehicleSavedData fleet = VehicleSavedData.get(server);
         List<UUID> members = RivalCities.members(server, t);
         int war = fleet.built(t.id()).entrySet().stream().filter(e -> members.stream().map(m -> fleet.design(m, t.id(), e.getKey())).flatMap(Optional::stream).findFirst()
-                .flatMap(f -> f.entry().design()).filter(d -> FleetRules.purpose(d) == FrameStats.Purpose.MILITARY).isPresent()).mapToInt(Map.Entry::getValue).sum();
-        return soldiers + war * dev.primordia.core.civ.CivTuning.now().bars().defenders().vehicle();
+                .flatMap(f -> f.entry().design()).filter(MachineRules::machine).isPresent()).mapToInt(Map.Entry::getValue).sum();
+        return new ForceDoor(soldiers, war, ofCity(server, city), RivalCityData.get(server).get(city).map(c -> RivalCityWorld.wall(server, c)).orElse(RivalCityLayout.Wall.NONE));
     }
 
     /** What stands at a place that is {@code town}'s, as it was last seen: nothing is loaded for it. */
@@ -103,14 +105,15 @@ public final class Defences {
         long now = server.getTickCount();
         if (was != null && now - was.at < LOOK && now >= was.at) return was;
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(dim)));
-        if (level == null || !level.isLoaded(middle)) return was != null ? was : new Seen(now, 0, 0, 0, true);
+        if (level == null || !level.isLoaded(middle)) return was != null ? was : new Seen(now, 0, 0, 0, true, 0);
         int engines = 0;
         for (GuardPosts.Post p : GuardPosts.Data.get(server).of(town))
             if (p.dim().equals(dim) && level.isLoaded(p.pos()) && Claims.ownerAt(server, level.dimension(), p.pos()).filter(land::equals).isPresent()
                     && level.getBlockState(p.pos()).getOptionalValue(GuardPostBlock.HUNG).flatMap(GuardPostBlock.Hung::engine).isPresent()) engines++;
         AABB box = new AABB(middle).inflate(GOLEMS);
         Seen s = new Seen(now, engines, level.getEntitiesOfClass(IronGolem.class, box, g -> g.isAlive() && g.isPlayerCreated()).size(),
-                level.getEntitiesOfClass(SnowGolem.class, box, LivingEntity::isAlive).size(), wall.getAsBoolean());
+                level.getEntitiesOfClass(SnowGolem.class, box, LivingEntity::isAlive).size(), wall.getAsBoolean(),
+                level.getEntitiesOfClass(VehicleEntity.class, box, v -> town.equals(v.town()) && !v.knockedOut() && MachineRules.machine(v.design()) && v.getPassengers().stream().anyMatch(CreatureEntity.class::isInstance)).size());
         SEEN.get().put(place, s);
         return s;
     }

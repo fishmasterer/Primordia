@@ -35,7 +35,6 @@
       "garrison": [5, 8, 13, 14, 21],
       "traits": {"martial": 1.6, "devout": 0.5, "merchant": 1, "builder": 1.7, "hermit": 0.8},
       "leave": 0.25,
-      "vehicle": 5,
       "force_open": 2,
       "force_half": 1.5,
       "mood_open": 2,
