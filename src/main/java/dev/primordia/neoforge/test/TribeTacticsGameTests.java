@@ -176,6 +176,7 @@ public final class TribeTacticsGameTests {
                     helper.assertTrue(post != null && post.subtract(c.position()).horizontalDistance() < 1.5, "In its place: " + c.position().subtract(f.spot(0, 0)) + " for " + (post == null ? "none" : post.subtract(f.spot(0, 0))));
                 }
                 helper.assertTrue(foe.getHealth() == 400, "Nobody left the line for the foe");
+                helper.assertTrue(f.kin.stream().allMatch(CreatureEntity::isAggressive), "They are seen to stand ready");
                 helper.assertTrue(Tactics.charge(f.chief), "They charge");
                 helper.assertTrue(f.kin.stream().allMatch(Tactics::rushes), "All four run");
                 helper.assertTrue(TribeRoles.order(f.level().getServer(), f.tribe.id()) == TribeOrder.FOLLOW, "and follow after");

@@ -608,6 +608,9 @@ public class CreatureEntity extends TamableAnimal {
     /** What it wears, packed ({@link dev.primordia.core.look.Dress}); 0 for nothing. */
     public int dress() { return entityData.get(DRESS); }
 
+    /** One of a player's tribe or of a rival's people, out in the world: in a fight it moves with the colosseum's blows. */
+    public boolean tribal() { return dress() != 0 && squadMarks() == 0; }
+
     public void setDress(int dress) {
         if (dress != dress()) entityData.set(DRESS, dress);
     }
@@ -3798,7 +3801,8 @@ public class CreatureEntity extends TamableAnimal {
             fightsAs = squadMarks();
             fightKit = dev.primordia.core.anim.SquadMarks.troop(fightsAs).map(dev.primordia.core.anim.FightStyle::of).orElse(null);
         }
-        if (bout() > 0 && fightKit == null) fightKit = genome().map(g -> dev.primordia.core.anim.FightStyle.of(g, bout(), dev.primordia.core.weapon.Design.parse(weaponDesign()).map(dev.primordia.core.weapon.Design::family).orElse(null))).orElse(null);
+        if (bout() > 0 && (fightKit == null || fightKit == tribeKit)) fightKit = genome().map(g -> dev.primordia.core.anim.FightStyle.of(g, bout(), dev.primordia.core.weapon.Design.parse(weaponDesign()).map(dev.primordia.core.weapon.Design::family).orElse(null))).orElse(null);
+        tribeFights();
         String body = apexBody();
         animator.apex(body).bare(entityData.get(SHED)).proud(isAlpha() && !isDowned());
         animator.dies(fallsDead() ? deathTime : -1, isApex());
@@ -3819,6 +3823,33 @@ public class CreatureEntity extends TamableAnimal {
                 new dev.primordia.core.anim.RigAnimator.Cues(hurtTime, activity(), eatTicks > 0, celebrateTicks > 0,
                         getHealth() / Math.max(1, getMaxHealth()), happy, night && !isAggressive() && !isDowned(), true, combatCue()));
         if (animator.struck()) plucked = WorkFx.land(this, animator.toil());
+    }
+
+    /** Client: how long one of a tribe's people keeps its way of fighting once a fight is over, to stand easy again, and what its kit was made for. */
+    private static final int TRIBE_EASES = 20;
+    private int tribeFought;
+    @Nullable
+    private Genome tribeBody;
+    private String tribeHeld = "";
+    @Nullable
+    private dev.primordia.core.anim.FightStyle.Kit tribeKit;
+
+    /** Client: in a fight, and only then, one of a tribe's people has the blows of its parts, or of the weapon it holds. At work its arms and jaws work. */
+    private void tribeFights() {
+        if (bout() > 0 || squadMarks() != 0) return;
+        var phase = combatPhase();
+        if (tribal() && (isAggressive() || phase != dev.primordia.core.companion.MoveRules.Phase.NONE)) tribeFought = TRIBE_EASES;
+        else if (tribeFought > 0) tribeFought--;
+        if (tribeFought == 0) {
+            if (fightKit == tribeKit) fightKit = null;
+            return;
+        }
+        if (tribeKit == null || tribeBody != genome || !tribeHeld.equals(tribeTool())) {
+            tribeBody = genome;
+            tribeHeld = tribeTool();
+            tribeKit = genome == null ? null : dev.primordia.core.anim.FightStyle.of(genome, dev.primordia.core.tribe.Weapon.ofTool(tribeHeld).orElse(null));
+        }
+        fightKit = tribeKit;
     }
 
     /** The kind of blow a troop makes on a battlefield; null for any other move. */
