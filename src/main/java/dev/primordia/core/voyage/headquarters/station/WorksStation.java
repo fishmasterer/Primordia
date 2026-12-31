@@ -131,6 +131,17 @@ public final class WorksStation extends Kit {
                 else if (Math.abs(y - SHIP) < 1 || Math.abs(z) < 1 || y == SHIP + 14) c.set(x, y, z, COPPER);
             }
         }
+        // Her prow runs out over the dock to a point: frames and stringers, and the first plates at the very tip, in their colour.
+        int tip = BOW + 32;
+        for (int x = BOW; x <= tip; x++) {
+            double t = (x - BOW) / 32.0, w = wide(BOW) * (1 - Math.pow(t, 1.7)) + 0.8, mid = SHIP + 23 * Math.pow(t, 0.8);
+            for (int z = -18; z <= 18; z++) for (int y = 18; y <= 40; y++) {
+                double h = y < mid ? w * 0.7 + 1 : w * (1.12 - 0.5 * t), q = Math.cbrt(Math.pow(Math.abs(z) / w, 3) + Math.pow(Math.abs(y - mid) / h, 3)), in = Math.cbrt(Math.pow(Math.abs(z) / Math.max(0.1, w - 1.6), 3) + Math.pow(Math.abs(y - mid) / Math.max(0.1, h - 1.6), 3));
+                if (q > 1 || in <= 1) continue;
+                if (x > tip - 9) c.add(x, y, z, x > tip - 3 ? LAMP : x > tip - 6 ? HULL : BAND);
+                else if (Math.floorMod(x, 6) == 0 || z == 0 || Math.abs(y - mid) < 0.6) c.add(x, y, z, COPPER);
+            }
+        }
         // The engines, dark and cold as yet.
         for (int s = -1; s <= 1; s += 2) for (int e = -1; e <= 1; e += 2) for (int x = STERN - 7; x < STERN; x++) for (int y = -4; y <= 4; y++) for (int z = -4; z <= 4; z++) {
             double r = Math.hypot(y, z);
