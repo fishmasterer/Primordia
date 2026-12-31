@@ -192,6 +192,15 @@ public final class RigAnimator {
         return this;
     }
 
+    /** A pose a staged moment puts it in, over all it would do of itself, or null for none. Told once a tick. */
+    public RigAnimator staged(FightPose now) {
+        prevStaged = staged == null ? now : staged;
+        staged = now;
+        return this;
+    }
+
+    private FightPose staged, prevStaged;
+
     /** Says what this body shows of itself, and for how many ticks already. Call it before every tick. */
     public RigAnimator talks(BodyTalk what, double ticks) {
         talk = what;
@@ -446,6 +455,8 @@ public final class RigAnimator {
             // The blow that did it still shows; everything else it was busy with stops.
             return new Life(lerp(pt, prevHurt, hurt), 0, 0, 0, 0, 0, 0, 0, false, 0, pose, 0, 0, Personality.Act.NONE, 0, 0, seed, t < 5 ? last.unwound().to(p, t / 5) : p, null);
         }
+        // Whatever else is the matter with it waits: it neither limps nor lies down in the middle of a scene.
+        if (staged != null) return new Life(0, 0, 0, 0, 0, 0, 1, 0, false, 0, pose, 0, 0, Personality.Act.NONE, 0, 0, seed, prevStaged.to(staged, pt), null);
         double shake = shakeTicks <= 0 ? 0 : Math.sin(Math.PI * Math.min(1, (shakeTicks - pt) / SHAKE_TICKS));
         // A dry shake to fluff up: the same twist, shorter.
         if (act == Personality.Act.SHAKE) shake = Math.max(shake, Math.sin(Math.PI * Math.min(1, (actTick + pt) / (act.seconds * 20))) * actBlend);

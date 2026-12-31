@@ -78,11 +78,14 @@ public final class ApexMoveClient {
 
     static int restLeft(long now) { return (int) Math.max(0, restsUntil - now); }
 
-    static String name(ApexMove m) { return Tidepool.tr("apex_move." + m.id()); }
+    public static String name(ApexMove m) { return Tidepool.tr("apex_move." + m.id()); }
 
-    static String does(ApexMove m) { return Tidepool.tr("apex_move." + m.id() + ".does"); }
+    public static String does(ApexMove m) { return Tidepool.tr("apex_move." + m.id() + ".does"); }
 
-    static String glyph(ApexMove m) { return "move_" + m.id(); }
+    /** When the moves can be used: which key does it, or what is still to be done for them. */
+    public static String when() { return mine.unlocked() ? Tidepool.tr("apex_move.yours", PlayerFormClient.APEX_MOVE.getTranslatedKeyMessage().getString()) : Tidepool.tr("apex_move.waits"); }
+
+    public static String glyph(ApexMove m) { return "move_" + m.id(); }
 
     static void use() { PacketDistributor.sendToServer(new ApexMoveAskPayload(ApexMoveAskPayload.USE, "")); }
 

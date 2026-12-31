@@ -1,0 +1,151 @@
+package dev.primordia.core.moment;
+
+import java.util.Map;
+
+/**
+ * The ten seconds after an apex is won over or beaten, in which its own move becomes the player's: it bows or lies there, its light
+ * goes over to them, and they do its move. Places are counted from where the apex stands, z towards whoever it faces, and turn and
+ * grow with the stage ({@link Stage}). The sounds in {@code tools/sounds/grants.py} are laid to the same beats.
+ */
+public final class GrantBeats {
+    private GrantBeats() {}
+
+    /** Seconds: its light sets out; the power lands and the move is made; the card comes; the end. */
+    public static final double FLOWS = 2.6, LANDS = 5.6, CARD = 6.9, LENGTH = 10;
+    /** Where the short version begins. */
+    public static final double SHORT_FROM = 3.8;
+    /** Most players who stand in one. */
+    public static final int MOST = 4;
+
+    /** Bright, middle and deep, RGB, and the colour of the card's edge. */
+    public record Colours(int hot, int mid, int cold, int card) {}
+
+    /**
+     * How one apex's scene is laid out.
+     * @param big    how large the apex was when the places were chosen; one drawn larger spreads them ({@link #grown})
+     * @param friend where it stands from the player who makes its move, over x and z, and its and their yaw; then the same when beaten
+     */
+    private record Cast(double big, Colours helped, Colours fought, double[] friend, double[] beaten) {}
+
+    private static final Map<String, Cast> CASTS = Map.of(
+            "mire", new Cast(2, new Colours(0xF2FFB0, 0xA8E060, 0x4FA83C, 0xA8E060), new Colours(0xE4FF9A, 0x8ED04A, 0x2E8A50, 0x8ED04A),
+                    new double[]{2.8, -5.1, 16, 38}, new double[]{1.7, -5.7, -24, -66}),
+            "ravager", new Cast(2, new Colours(0xFFF0B0, 0xFFC060, 0xE8803A, 0xFFC060), new Colours(0xFFD890, 0xFF6A30, 0xB82A18, 0xFF7A3A),
+                    new double[]{4.2, -2.1, 12, -8}, new double[]{3.4, -5.4, -4, -62}),
+            "scree", new Cast(1.55, new Colours(0xFFF0C0, 0xFFB850, 0xE08A30, 0xFFB850), new Colours(0xFFE0A0, 0xFF9A22, 0xB0561A, 0xFF9A22),
+                    new double[]{4.1, -2.6, 14, -16}, new double[]{3.1, -6.6, -8, 26}),
+            "wreck", new Cast(1.5, new Colours(0xC4FFF6, 0x58E4E0, 0x1C9CC4, 0x6FE8F0), new Colours(0xD0FFF8, 0x46D8E0, 0x1C6AA0, 0x46D8E0),
+                    new double[]{4.1, -4.6, 10, -26}, new double[]{2.9, -6.4, -4, -14}));
+
+    public static boolean known(String body) { return CASTS.containsKey(body); }
+
+    public static Colours colours(String body, boolean friend) { return friend ? CASTS.get(body).helped : CASTS.get(body).fought; }
+
+    /** How much further apart everything stands for an apex drawn this large. */
+    public static double grown(String body, double size) { return Math.clamp(size / CASTS.get(body).big * 1.12, 1, 1.8); }
+
+    /** The apex behind the one who makes its move: x and z from them, and its yaw and theirs from the stage's. */
+    public static double[] beside(String body, boolean friend) { return friend ? CASTS.get(body).friend : CASTS.get(body).beaten; }
+
+    private static final double[][][] MARKS = {{{0, 4.9}}, {{-1.8, 5}, {1.8, 5}}, {{-3.1, 4.8}, {0, 5.7}, {3.1, 4.8}}, {{-4, 4.6}, {-1.5, 5.9}, {1.6, 5.9}, {4.1, 4.6}}};
+
+    /** Where each of so many players stands. */
+    public static double[][] marks(int players) { return MARKS[Math.clamp(players, 1, MOST) - 1]; }
+
+    /** Where in the world the stage is, which way it faces (Minecraft's yaw) and how much it is grown. */
+    public record Stage(double x, double y, double z, double yaw, double grown) {
+        public double[] at(double lx, double ly, double lz) {
+            double a = Math.toRadians(yaw), s = Math.sin(a), c = Math.cos(a);
+            return new double[]{x + (c * lx - s * lz) * grown, y + ly * grown, z + (s * lx + c * lz) * grown};
+        }
+
+        /** Which way one looks from a place on it to another, in the world's yaw. */
+        public double facing(double[] from, double[] to) { return yaw + Math.toDegrees(Math.atan2(-(to[0] - from[0]), to[1] - from[1])); }
+    }
+
+    /** Where the view stands and looks, and how wide: numbers on the stage. */
+    record Shot(double[] eye, double[] to, double fov) {}
+
+    /** @param t seconds; @param mark where the one who watches stands; @param players how many are given it together */
+    static Shot shot(boolean friend, double[] mark, int players, double t) {
+        if (t < FLOWS) return friend ? new Shot(new double[]{6.8, 1.7, 6.4}, new double[]{-0.6, 1.5, 0.9}, 44) : new Shot(new double[]{5.8, 1.6, 6.2}, new double[]{-0.4, 1.1, 1.4}, 46);
+        if (t < LANDS) return players > 1 ? new Shot(new double[]{0.6, 2.5, 14.2}, new double[]{0.1, 1.75, 2}, 45)
+                : new Shot(new double[]{6.9, 1.6, 6.2}, new double[]{-0.3, friend ? 1.75 : 1.45, 1.9}, 45);
+        return friend ? new Shot(new double[]{mark[0] + 1.6, 1.4, mark[1] + 7.9}, new double[]{mark[0] + 1.3, 1.35, mark[1] - 2.2}, 46)
+                : new Shot(new double[]{mark[0] + 2, 1.5, mark[1] + 8.4}, new double[]{mark[0] + 1.7, 1.65, mark[1] - 2.5}, 52);
+    }
+
+    /** What the screen shows. Every shot creeps in a little; the last one starts with the blow, so it shakes. */
+    public static View view(Stage at, boolean friend, double[] mark, int players, double t, double from) {
+        Shot s = shot(friend, mark, players, t);
+        double start = t < FLOWS ? 0 : t < LANDS ? FLOWS : LANDS, in = 0.05 * Ease.line(start, t < FLOWS ? FLOWS : t < LANDS ? LANDS : LENGTH, t);
+        // The blow throws the view back a hand's breadth, and it settles.
+        if (t >= LANDS) in += 0.07 * (1 - Ease.out(LANDS, LANDS + 0.9, t)) * (t - LANDS < 0.06 ? 0 : 1);
+        double[] eye = s.eye.clone();
+        for (int i = 0; i < 3; i++) eye[i] += (s.to[i] - eye[i]) * in;
+        double black = Math.max(1 - Ease.soft(from, from + 0.5, t), Ease.soft(LENGTH - 0.45, LENGTH - 0.1, t));
+        double shake = t >= LANDS ? 1.6 * Math.exp(-(t - LANDS) * 4.5) : 0.14 * Ease.in(FLOWS, LANDS, t);
+        return View.at(at.at(eye[0], eye[1], eye[2]), at.at(s.to[0], s.to[1], s.to[2]), s.fov).outside().bars(1).faded(black, 0).shaken(shake);
+    }
+
+    /** How dark the land goes round the light, 0 to 1. */
+    public static double dim(boolean friend, double t) {
+        double k = friend ? 0.12 + 0.2 * Ease.soft(FLOWS - 0.3, FLOWS + 0.8, t) : 0.34 + 0.18 * Ease.soft(FLOWS - 0.3, FLOWS + 0.8, t);
+        return t < LANDS ? k : friend ? 0.1 : 0.42;
+    }
+
+    // ---- where in an arena ------------------------------------------------------------------------------------------------
+
+    /** The ground a stage is looked for on. */
+    public interface Ground {
+        /** The height one stands at there, or NaN where one can't. */
+        double top(int x, int z);
+
+        /** Whether nothing is in the way there. */
+        boolean open(double x, double y, double z);
+    }
+
+    /** Where feet have to be. */
+    private static final double[][] FEET = {{0, 0}, {1.6, 0}, {-1.6, 0}, {0, 1.8}, {0, -1.8}, {0, 4.9}, {0, 3.4}, {-1.5, 4.9}, {1.5, 4.9}, {2.8, 0}, {4.1, 2.4}, {3, -1.4}, {-3.1, 4.8}, {3.1, 4.8}, {0, 7}, {2, 8}, {0, 4.1}, {1, 5.8}, {-1, 4.1}, {2.6, 5.4}, {4, 5.6}};
+    /** Lines nothing may stand in: from each place the view has to what it looks at. */
+    private static final double[][] LINES = {{6.8, 1.7, 6.4, 0, 1.5, 2}, {6.8, 1.7, 6.4, 0, 1.2, 4.9}, {5.8, 1.6, 6.2, 0, 1.2, 1}, {1.6, 1.5, 13.3, 0, 1.2, 5}, {1.6, 1.5, 13.3, 3, 2, 0}, {2, 1.5, 13.3, 5, 1.5, 6},
+            {2, 1.5, 13.3, -3.5, 1.5, 6}, {6.8, 1.7, 6.4, 0, 0.5, 5.3}, {1.6, 1.5, 13.3, 0, 0.4, 5.6}, {0.6, 2.5, 14.2, 0, 2, 1}, {0, 3.4, 0.8, 0, 3.4, -0.8}, {6.8, 1.7, 6.4, 1.6, 1.2, -0.6}, {6.8, 1.7, 6.4, 0.4, 3, 0}, {1.6, 1.5, 13.3, 4.4, 2, 0.4}, {0, 1, 5, 0, 1, 0}, {-1.2, 1, 3.4, 2.4, 1, 1}, {2.2, 1, 5, 2.2, 1, -2}, {-1.8, 1, 4.6, -1.8, 1, -1}};
+
+    /**
+     * The best place for one within {@code far} of here: flat, with nothing before the view, and near. Null if nowhere will do; the best of what
+     * there is comes with how bad it is in {@code cost[0]}.
+     */
+    public static Stage find(Ground g, double x, double z, double cx, double cz, double far, double grown, double[] cost) {
+        Stage best = null;
+        double least = 90;
+        for (int dx = -36; dx <= 36; dx += 2) for (int dz = -36; dz <= 36; dz += 2) {
+            double sx = Math.floor(x) + dx + 0.5, sz = Math.floor(z) + dz + 0.5, away = 0.1 * Math.hypot(dx, dz);
+            if (Math.hypot(sx - cx, sz - cz) > far || away >= least) continue;
+            double y = g.top((int) Math.floor(sx), (int) Math.floor(sz));
+            if (Double.isNaN(y)) continue;
+            for (int turn = 0; turn < 360; turn += 15) {
+                Stage s = new Stage(sx, y, sz, turn, grown);
+                double bad = away;
+                for (int i = 0; i < FEET.length && bad < least; i++) {
+                    double[] p = s.at(FEET[i][0], 0, FEET[i][1]);
+                    double h = g.top((int) Math.floor(p[0]), (int) Math.floor(p[2]));
+                    bad += Double.isNaN(h) ? 9 : Math.min(9, 2 * Math.abs(h - y) * Math.max(1, Math.abs(h - y)));
+                }
+                for (int i = 0; i < LINES.length && bad < least; i++) {
+                    double[] l = LINES[i], a = s.at(l[0], l[1], l[2]), b = s.at(l[3], l[4], l[5]);
+                    int n = (int) Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 0.6);
+                    for (int k = 0; k <= n && bad < least; k++) {
+                        double u = (double) k / n;
+                        if (!g.open(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u)) bad += k < 5 ? 12 : 4; // right before the view is worst
+                    }
+                }
+                if (bad < least) {
+                    least = bad;
+                    best = s;
+                }
+            }
+        }
+        cost[0] = least;
+        return best;
+    }
+}

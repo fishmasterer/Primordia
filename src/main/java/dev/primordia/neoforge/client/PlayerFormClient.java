@@ -113,7 +113,7 @@ public final class PlayerFormClient {
         @SubscribeEvent
         public static void renderPlayer(RenderPlayerEvent.Pre e) {
             var player = e.getEntity();
-            if (HelmClient.hides(player) || ApexMoveClient.rolled(player)) {
+            if (HelmClient.hides(player) || ApexMoveClient.rolled(player) || dev.primordia.neoforge.client.moment.GrantMoment.hides(player)) {
                 e.setCanceled(true);
                 return;
             }
@@ -129,7 +129,7 @@ public final class PlayerFormClient {
             HelmClient.sit(player, e.getPoseStack(), pt, (form.genome.spineLength() + 2 * form.genome.maxRadius()) * scale);
             VehicleFeel.sit(player, e.getPoseStack(), pt);
             CreatureRenderer.renderBody(player, shown.genome(), shown.rig(), form.animator.motion(pt), stepOffset, form.animator.pitch(pt),
-                    Mth.rotLerp(pt, player.yBodyRotO, player.yBodyRot), form.downed, scale,
+                    Mth.rotLerp(pt, player.yBodyRotO, player.yBodyRot), form.downed && dev.primordia.neoforge.client.moment.GrantMoment.pose(player) == null, scale,
                     Mth.lerp(pt, player.xo, player.getX()), Mth.lerp(pt, player.yo, player.getY()) + stepOffset, Mth.lerp(pt, player.zo, player.getZ()),
                     cam, Minecraft.getInstance().getEntityRenderDispatcher().shouldRenderHitBoxes(),
                     e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), LivingEntityRenderer.getOverlayCoords(player, 0));

@@ -71,6 +71,11 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     }
 
     @Override
+    public boolean shouldRender(CreatureEntity e, net.minecraft.client.renderer.culling.Frustum view, double x, double y, double z) {
+        return !dev.primordia.neoforge.client.moment.GrantMoment.leavesOut(e) && super.shouldRender(e, view, x, y, z);
+    }
+
+    @Override
     public void render(CreatureEntity entity, float entityYaw, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffers, int packedLight) {
         // A stalking creature (stealth) is hidden like any invisible mob; spectators still see it.
@@ -79,7 +84,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         packedLight = dev.primordia.neoforge.client.ground.LairPresence.light(entity, PoolMeetings.light(entity, packedLight));
         // Its name's plate is tested against nothing, so a body drawn after it would be over it: if bodies wait, the name waits behind them.
         int nameLight = packedLight;
-        BodyQueue.after(poseStack, buffers, stack -> super.render(entity, entityYaw, partialTick, stack, buffers, nameLight));
+        if (!dev.primordia.neoforge.client.moment.GrantMoment.actor(entity)) BodyQueue.after(poseStack, buffers, stack -> super.render(entity, entityYaw, partialTick, stack, buffers, nameLight));
         TroopLooks.Look look = TroopLooks.of(entity);
         if (look == null || look.rig() == null) return;
         Genome genome = look.genome();
@@ -766,7 +771,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                                dev.primordia.neoforge.client.look.CreatureLooks.Entry look, CreatureRig.Pose pose,
                                CreatureRig.Motion motion, double attack, PoseStack poseStack, MultiBufferSource buffers, int light) {
         var stack = entity.getMainHandItem();
-        if (stack.isEmpty()) return;
+        if (stack.isEmpty() || entity instanceof net.minecraft.world.entity.player.Player p && dev.primordia.neoforge.client.moment.GrantMoment.pose(p) != null) return;
         BodyMesher.Hold hold = BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack);
         Vec3 d = hold.inMouth() ? hold.forward().add(new Vec3(0, -0.6, 0)).normalize() : hold.forward(), at = grip(genome, rig, look, "", hold, pose, motion).at();
         poseStack.pushPose();

@@ -3153,6 +3153,9 @@ public class CreatureEntity extends TamableAnimal {
         return (float) net.minecraft.util.Mth.clamp((deathTime - 1 + pt - from) / (to - from), 0, 1);
     }
 
+    /** Client: a staged moment holds this body in a pose. */
+    public void staged(dev.primordia.core.anim.FightPose pose) { animator.staged(pose); }
+
     /** Client: whether its eyes have closed for good. */
     public boolean eyesShut() { return deathTime > 0 && dev.primordia.core.anim.DeathMotion.shut(apexBody(), isApex(), deathTime); }
 

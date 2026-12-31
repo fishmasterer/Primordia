@@ -274,6 +274,11 @@ ROOMS = {"pipes": "Pipes tick", "blips": "Dash blips", "chart": "Star chart chim
 for _room, _text in ROOMS.items():
     EVENTS[f"ROOM_{_room.upper()}"] = (f"room.{_room}", _text, [(f"primordia:room/{_room}{n}", 1, 1, 1) for n in (1, 2, 3)], {"attenuation_distance": 12})
 
+# An apex's move becomes the player's (tools/sounds/grants.py): one piece for each apex, befriended and beaten, laid to core/moment/GrantBeats.java.
+for _apex in ("mire", "ravager", "scree", "wreck"):
+    for _way, _text in (("friend", "A gift is given"), ("beaten", "A power is taken")):
+        EVENTS[f"GRANT_{_apex.upper()}_{_way.upper()}"] = (f"grant.{_apex}.{_way}", _text, [(f"primordia:grant/{_apex}_{_way}", 1, 1, 1)], {"stream": True})
+
 # The apexes (tools/sounds/apexes.py): each its own voice, warnings and blows. core/voice/ApexVoice.java says when each is heard.
 APEXES = {"ravager": "Redcrag Ravager", "stalker": "Vinefang Stalker", "colossus": "Frostmane Colossus", "mire": "Miremother", "hart": "Rootcrown Hart", "mantis": "Goldenreap",
           "sun": "Sunmane Sovereign", "dune": "Dunesting Tyrant", "scree": "Screeback", "wreck": "Wreckback", "bellow": "Nightbellow", "ribwalker": "Ashen Ribwalker",
