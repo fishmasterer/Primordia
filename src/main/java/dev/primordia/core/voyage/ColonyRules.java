@@ -55,6 +55,7 @@ public final class ColonyRules {
             case WORKSHOP -> "The colony's Works: makes spice within 48 blocks of a spice vent, more on better land and beside a House, with 5 colonists to run it. Opens the Shipyard here";
             case TEMPLE -> "The colony's Hall: lifts its mood, more for each House beside it and less for each Works";
             case WATCHTOWER -> "The colony's Turret: shoots at raiders. One halves what a raid can take, two stop it";
+            case DEPOT -> "Fills your ships' tanks and mends them from orbit, once a dawn each, and your allies' too. Burns 2 spice a dawn. One a colony, on a Sheltered world";
             default -> null;
         });
     }

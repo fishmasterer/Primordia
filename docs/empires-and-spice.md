@@ -217,7 +217,7 @@ empire's first line names how the town won Civilization (`first_won_*` in `empir
 | --- | --- | --- |
 | Trade, gift | not at war | as at a Trade Post; or a gift of credits, small, fair or generous (below) |
 | Trade pact | standing 20, and room: a town holds 1 to 6 pacts in all, by rank | pays a tenth more; a bar toward buying a star fills by trade (below) |
-| Embassy | a first alliance with any empire (the badge Common cause at tier 1) or the badge Stargazer at tier 3 (Spore: Diplomat 5 or Traveler 5), and 1,600 credits, from the town fund or your purse | a building: set down within 64 blocks of one of their Trade Posts or cities, standing +1 a day while it stands. One for each empire. Embassies opened before it was a building go on without one |
+| Embassy | a first alliance with any empire (the badge Common cause at tier 1) or the badge Stargazer at tier 3 (Spore: Diplomat 5 or Traveler 5), and 1,600 credits, from the town fund or your purse | a building: set down within 64 blocks of one of their Trade Posts or cities, standing +1 a day while it stands. While allied, they fill and mend your ship from orbit at their stars, once a dawn (`Depots.embassy`). One for each empire. Embassies opened before it was a building go on without one |
 | Buy star | a pact whose bar is full, at a star that isn't their home | one of five offers (below); sold, the star is your town's, paid from the town fund or your purse |
 | Alliance | standing 40, and the day's roll (below) | as below; an Influence bar fills, and full, they give a border star, once (below) |
 | Ask for a ship | an alliance, and none of theirs lost today | their ship joins your fleet (below) |
@@ -669,6 +669,15 @@ from or to, the act is done at once. They leave from the empire's home star if i
 - Settlers and builders don't land while anyone is on the ground at that star. They wait a day at most, then go home.
 - **Patrols** set out now and then where a pilot is in an empire's space, for its nearest other star. No Corsairs find a pilot, or a
   freighter, at a star with one.
+- **Stolen spice.** What a town takes from a freighter is written down (`ErrandBook.Taken`, for 48000 ticks somebody is on). While a pilot
+  of that town has some of it in the hold in that empire's space, half the looks send a patrol, not one in six. Within 96 blocks it
+  says so once; hailed, it takes the spice back or twice its worth. A pilot still near it 30 seconds later without an answer is fired on, one who
+  flies off isn't. Beaten, that empire asks no more, and the town has the standing it lost for it. Nothing on Peaceful.
+- **A pact's freighter.** What a colony's route sells to an empire its town has a pact with is priced at dawn as ever, leaves aboard one
+  of that empire's freighters, and is paid into the fund when it lands (`ErrandBook.Load`; `SpiceRouteEvent` is posted then, so the pact's bar moves then
+  too). It moves no price a second time, sells nothing on its way, and only its own town's pilots can escort it or draw raiders to it.
+  Lost to raiders, or taken by the town itself, nothing is paid; lost to another town, the town is still paid. With nobody of the
+  town on it is paid at once, and so it is with no ship to spare, one of that colony's out, or no way to fly.
 - **Armed ships** (`Duty.WING`) leave everyone be until a town fires on them. A fleet or patrol is lost when all its ships are beaten.
 - **Raiders** find one in four of the others, as they do freighters, but not settlers with ships beside them.
 - **Hailed**, each says what it is out for. Settlers, builders and envoys that have struck can be told to turn back, which is a robbery without
@@ -678,6 +687,16 @@ from or to, the act is done at once. They leave from the empire's home star if i
 - **Captains** (`Captains`): three an empire, named in its people's sounds from the galaxy's seed. Each remembers the last thing a town did
   to them (helped, traded, robbed, shot down) and greets it so. Saved with the errands.
 - Game tests share one world, so there turns act at once; `forTestsCarries` sends a ship.
+- **At the headquarters** (`neoforge/voyage/Harbour`): each captain has a place there, the model's `WAITING` spots, and their ship lies at
+  it while they are home and until they leave. Trips from the home star start there, one freighter in two does where there is the choice,
+  and every ship that lands one flies back (`Errand.Kind.HOME`, empty, counted against no limit). At a city the ships lie on its pads, and trips
+  start over its world. "What ships are out?" on the leader's talk, or using the wall by the board, lists what each captain is doing and offers escorts, also
+  for ships that haven't left yet.
+- **A captain whose ship is lost is missing** (`ErrandBook.Missing`) for three days somebody is on. They fly nothing, their place is empty,
+  and the leader asks a town that didn't shoot them down to find the ship: a `SEEK` hunt with clues to the star, 1,500, +8. Its
+  log handed in, the captain is home and remembers who helped. A ship shot down at its own place needs no finding.
+- **With the headquarters taken by force** an empire sends no more ships: what it picks on its turns isn't done. Ships still leaving turn for its largest
+  other star, the others fly on and do nothing there. A Partnership or a Union changes nothing.
 
 ### Taking a star by war
 
@@ -692,7 +711,7 @@ planet's own people's (`docs/planet-peoples.md`), laid when someone first comes 
 | You bomb a city until it raises a white flag | the same: 13 to 22 Ground bombs for a walled city, 8 to 13 for a town, by the highest rank of your town there (our numbers); left alone a minute it mends | only a town at war with the empire can hurt it, so one player's stray bomb never starts a war for the rest; each town's bombs are counted apart |
 | Spare it and it is yours, or keep firing and destroy it | hold your fire 10 s with someone near and it is your town's for good, and pays the town fund each dawn; 4 to 6 more bombs leave a ruin | the flag is for the town it was raised to |
 | All cities taken or gone, the system is yours | the same, for the town | never while another town has a colony at the star, a trade pact with that empire whose bar has begun to fill, or an open job of theirs there (as for the Frenzy); jobs any empire gave other towns there are withdrawn with no loss of standing. A town's own cities can't be bombed by anyone, even in a town war |
-| An empire that has lost enough stars may give up, by a roll | when it has lost as many in this war as it has left: the chance is the share lost (our numbers), and all its stars but those with another town's colony or open job are your town's. The clock is in the seed, so each surrender is its own roll | never while another town is allied with it or in a pact with it, unless (for an alliance) the two towns are at war |
+| An empire that has lost enough stars may give up, by a roll | when it has lost as many in this war as it has left: the chance is the share lost (our numbers), and all its stars but its headquarters and those with another town's colony or open job are your town's. The clock is in the seed, so each surrender is its own roll | never while another town is allied with it, in a pact with it, or has a Partnership or a Union with it, unless (for an alliance or those two) the two towns are at war |
 | An empire's home can be taken, and an empire wiped out | the same | the home star not while another town is allied with it, unless the two towns are at war. An allied town is called (`Calls.Kind.SIEGE`) when a white flag goes up at any star of its ally |
 | A star you buy keeps a share of its planets, cities and buildings | half its cities, rounded up (our number); the others are left as ruins | |
 | Star captures in a war change the price of peace | 10,000 off for each star you took (our number) | |

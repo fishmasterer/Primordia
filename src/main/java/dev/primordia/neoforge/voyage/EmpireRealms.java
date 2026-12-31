@@ -218,8 +218,9 @@ public final class EmpireRealms {
         if (d.mended != realms) d.free(); // before mending, which drops the stars of empires that are gone
         if (d.land.isEmpty()) {
             d.land.putAll(EmpireLand.start(realms));
+            d.land.keySet().removeAll(d.ended);
             d.setDirty();
-        } else if (d.mended != realms) EmpireLand.mend(realms, d.land);
+        } else if (d.mended != realms) EmpireLand.mend(realms, d.land, d.ended);
         if (d.mended != realms) d.fill(EmpireLand.start(made(server).reach));
         d.mended = realms;
         return d.land;
@@ -275,7 +276,7 @@ public final class EmpireRealms {
      * The planet an empire has raised at a star, by id: Spore's empires turn the world they live on fit to live on. The
      * star is one an empire has developed, or a town got from one that had.
      */
-    static Optional<String> raisedPlanet(MinecraftServer server, int address) {
+    public static Optional<String> raisedPlanet(MinecraftServer server, int address) {
         String holder = land(server).get(address);
         Data d = Data.get(server);
         boolean developed = holder != null && !holder.startsWith(EmpireLand.TOWN) && !d.raw.contains(address);
@@ -390,6 +391,8 @@ public final class EmpireRealms {
         private Map<Integer, String> begun;
         /** Those of them nobody holds any more. */
         private final Set<Integer> freed = new java.util.TreeSet<>();
+        /** The home stars of empires that were ended at their headquarters, or whose world was broken: they never get them back by themselves. */
+        final Set<Integer> ended = new java.util.TreeSet<>();
         /** The realms {@link #land} was last checked against. Not saved. */
         private Map<String, EmpireGen.Realm> mended;
         /** The first player of a town to meet each empire, and the first of anyone (keyed by the empire alone). */
@@ -499,6 +502,7 @@ public final class EmpireRealms {
             free();
             land.forEach((star, holder) -> { if (begun == null || !holder.equals(begun.get(star))) l.putString(String.valueOf(star), holder); });
             if (!freed.isEmpty()) tag.put("Freed", new net.minecraft.nbt.IntArrayTag(List.copyOf(freed)));
+            if (!ended.isEmpty()) tag.put("Ended", new net.minecraft.nbt.IntArrayTag(List.copyOf(ended)));
             contacts.forEach((k, v) -> {
                 CompoundTag e = new CompoundTag();
                 e.putString("Player", v.player());
@@ -669,6 +673,7 @@ public final class EmpireRealms {
             CompoundTag l = tag.getCompound("Land"), c = tag.getCompound("Contacts"), b = tag.getCompound("Boards");
             for (String k : l.getAllKeys()) d.land.put(Integer.parseInt(k), l.getString(k));
             for (int a : tag.getIntArray("Freed")) d.freed.add(a);
+            for (int a : tag.getIntArray("Ended")) d.ended.add(a);
             for (String k : c.getAllKeys()) d.contacts.put(k, new Contact(c.getCompound(k).getString("Player"), c.getCompound(k).getLong("Day")));
             for (Tag t : tag.getList("Lent", Tag.TAG_STRING)) d.lent.add(t.getAsString());
             for (Tag t : tag.getList("ShipsSent", Tag.TAG_STRING)) d.sent.add(t.getAsString());
@@ -770,6 +775,12 @@ public final class EmpireRealms {
 
         /** Tests: who holds which star here, and the same data saved and read back, before the Reach is worked out again. */
         public Map<Integer, String> forTestsLand() { return land; }
+
+        /** Tests: closes a town's Embassy. */
+        public void forTestsNoEmbassy(UUID town, String empire) { embassies.remove(Empires.key(town, empire)); }
+
+        /** Tests: the home stars of ended empires. */
+        public Set<Integer> forTestsEnded() { return ended; }
 
         public Data forTestsAgain(HolderLookup.Provider reg) { return load(save(new CompoundTag(), reg), reg); }
 

@@ -26,6 +26,7 @@ public final class SmallFindsTests {
         shut();
         compass();
         minerals();
+        gifts();
         tasks();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -144,6 +145,19 @@ public final class SmallFindsTests {
         }
         for (String k : looks) check(k + " has a mineral", worlds.contains(k) || k.equals("Anomaly"));
         check("the Kiln has none", PlanetMinerals.ofStory("primordia:kiln").isEmpty() && PlanetMinerals.ofStory("").isEmpty());
+    }
+
+    /** What each kind of world is good for. */
+    private static void gifts() {
+        Set<WorldGifts> all = new HashSet<>();
+        for (PlanetMinerals.Mineral m : PlanetMinerals.Mineral.values()) all.add(WorldGifts.of(m));
+        check("Every kind of world has a gift of its own", all.size() == WorldGifts.values().length);
+        check("Story planets go by their kind", WorldGifts.ofStory("primordia:scald").orElse(null) == WorldGifts.VOLCANO && WorldGifts.ofStory("primordia:kiln").isEmpty());
+        check("It reaches 48 blocks, as climate devices do", WorldGifts.near(0, 0, 48, 0) && !WorldGifts.near(0, 0, 40, 40));
+        int ticks = 0;
+        for (int done = 1; done < 200; done = WorldGifts.sooner(done, 200) + 1) ticks++;
+        check("A furnace is four times as fast: " + ticks, ticks >= 48 && ticks <= 52);
+        check("And the game takes the last step itself", WorldGifts.sooner(199, 200) == 199 && WorldGifts.sooner(0, 200) == 0);
     }
 
     private static void tasks() {

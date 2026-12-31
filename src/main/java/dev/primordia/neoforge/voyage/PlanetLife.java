@@ -840,7 +840,7 @@ public final class PlanetLife {
             List<String[]> species = species(p.serverLevel(), planet).stream().map(g -> new String[]{g.id().toString(), g.name()}).toList();
             Optional<PlanetRecipe> recipe = RuntimePlanets.recipe(p.server, id);
             out.add(SurveyRules.page(id, planet, species, recipe.map(dev.primordia.core.wild.PlanetNatives::giant).orElse(Optional.empty()).isPresent(), recipe.map(PlanetRecipe::sites).orElse(List.of()), d.firsts(p.getUUID(), id), Planets.cover(p, planet))
-                    .withTraits(recipe.map(dev.primordia.core.galaxy.PlanetTraits::lines).orElse(List.of()))
+                    .withTraits(recipe.map(dev.primordia.core.galaxy.PlanetTraits::lines).orElseGet(() -> dev.primordia.core.galaxy.WorldGifts.ofStory(planet.dimension()).map(dev.primordia.core.galaxy.WorldGifts::lines).orElse(List.of())))
                     .withLines(small(p.server, planet, recipe, d.firsts(p.getUUID(), id)))
                     .withLines(mineral(planet, recipe, d.firsts(p.getUUID(), id))));
         }

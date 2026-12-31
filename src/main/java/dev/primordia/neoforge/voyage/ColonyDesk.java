@@ -64,7 +64,7 @@ public final class ColonyDesk {
         Net.send(p, new Show(screen(p, now)));
     }
 
-    /** {@code collect} takes the spice, {@code sell} sets the post the route sells to (none for ""), {@code sell_also} the second one a Market allows, {@code link} points the cargo link ("" for nowhere), {@code turret} buys an Uber Turret, {@code plan} shows what could be built, {@code raise} builds a kind on its best plot, {@code swap} turns an old colony's Works ("x,z" of its plot) into a House, {@code train} the colonists' next training, {@code home} goes home, {@code tint} colours the sky and water, {@code sanctuary} makes the planet the town's sanctuary and {@code sanctuary_end} gives it up, {@code post} and {@code recall} move soldiers (a stack's id, a colon and how many), {@code build} builds a saved vehicle design and {@code haul} sends a hauler for the other thing. */
+    /** {@code collect} takes the spice, {@code sell} sets the post the route sells to (none for ""), {@code sell_also} the second one a Market allows, {@code link} points the cargo link ("" for nowhere), {@code from_home} has home's barrels send here ("" to stop), {@code turret} buys an Uber Turret, {@code plan} shows what could be built, {@code raise} builds a kind on its best plot, {@code swap} turns an old colony's Works ("x,z" of its plot) into a House, {@code train} the colonists' next training, {@code depot} switches the Depot off or on, {@code home} goes home, {@code tint} colours the sky and water, {@code sanctuary} makes the planet the town's sanctuary and {@code sanctuary_end} gives it up, {@code post} and {@code recall} move soldiers (a stack's id, a colon and how many), {@code build} builds a saved vehicle design and {@code haul} sends a hauler for the other thing. */
     public static boolean act(ServerPlayer p, BlockPos pos, String act, String arg) {
         Optional<Outpost> found = Outposts.at(p.server, Voyage.dim(p.level()), pos);
         if (found.isEmpty() || !Outposts.friend(p, found.get()) || p.distanceToSqr(pos.getCenter()) > Voyage.REACH * Voyage.REACH * 2) return false;
@@ -83,6 +83,9 @@ public final class ColonyDesk {
             }
             case "link" -> {
                 if (!CargoLinks.link(p.server, o, arg)) return false;
+            }
+            case "from_home" -> {
+                if (!CargoLinks.fromHome(p.server, o, !arg.isEmpty())) return false;
             }
             case "tint" -> {
                 if (!Tinting.choose(p, o, arg)) return false;
@@ -110,6 +113,9 @@ public final class ColonyDesk {
                     return false; // not one of the screen's own
                 }
             }
+            case "food" -> {
+                if (!ColonyPosts.feed(p, o)) return false;
+            }
             case "plan" -> {
                 CompoundTag t = screen(p, o);
                 ColonyBuilds.screen(p, o, t);
@@ -119,6 +125,9 @@ public final class ColonyDesk {
             case "raise" -> {
                 if (!ColonyBuilds.build(p, o, arg)) return false;
                 o = Outposts.current(p.server, o);
+            }
+            case "depot" -> {
+                if (!Depots.toggle(p, o)) return false;
             }
             case "build", "haul" -> {
                 try {
@@ -154,6 +163,8 @@ public final class ColonyDesk {
         Sanctuaries.screen(p, o).ifPresent(s -> t.put("Sanctuary", s));
         Outposts.town(p.server, o).ifPresent(town -> t.put("Governor", dev.primordia.neoforge.civ.TownSheets.governor(p, town, ColonyGovernors.place(o), true)));
         t.put("Vehicles", ColonyVehicles.screen(p, o, Climates.vents(p.server, o.planet()), Minerals.dug(p.server, o.dim()).isPresent(), Outposts.spiceInPeace(p.server, o), stores(p, o)));
+        t.putInt("Manned", ColonyThreats.manned(p.server, o));
+        t.putBoolean("Gloam", GloamRaids.near(p.server, o) > 0);
         t.put("Soldiers", ColonyPosts.screen(p, o, Climates.world(p.server, o.planet()).rows()));
         return t;
     }
@@ -210,6 +221,7 @@ public final class ColonyDesk {
         t.putInt("Training", dev.primordia.neoforge.tribe.TribeUpgradeData.of(server, o.town()).colonistTier());
         Minerals.dug(server, o.dim()).ifPresent(m -> t.putString("Mineral", Minerals.set(m).piece().get().getDescriptionId()));
         t.put("Cargo", CargoLinks.screen(server, o));
+        Depots.screen(server, o).ifPresent(x -> t.put("Depot", x));
         Climates.spice(server, o.planet()).ifPresent(s -> {
             t.putString("Spice", s.id);
             t.putInt("Stored", Empires.stored(server, o.town(), o.key()));

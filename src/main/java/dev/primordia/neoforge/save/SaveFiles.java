@@ -76,6 +76,8 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.start.StartWorld.Data.NAME, SaveFormats.START, dev.primordia.neoforge.start.StartWorld.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Sanctuaries.Data.NAME, SaveFormats.SANCTUARIES, dev.primordia.neoforge.voyage.Sanctuaries.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.SpaceGoals.Data.NAME, SaveFormats.SPACE_BEATS, dev.primordia.neoforge.voyage.SpaceGoals.Data.FACTORY);
+        world(dev.primordia.neoforge.voyage.GloamRaids.Data.NAME, SaveFormats.GLOAM_RAIDS, dev.primordia.neoforge.voyage.GloamRaids.Data.FACTORY);
+        world(dev.primordia.neoforge.voyage.Depots.Data.NAME, SaveFormats.DEPOTS, dev.primordia.neoforge.voyage.Depots.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.ColonyMoods.Data.NAME, SaveFormats.COLONY_MOODS, dev.primordia.neoforge.voyage.ColonyMoods.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Adventures.Data.NAME, SaveFormats.ADVENTURES, dev.primordia.neoforge.voyage.Adventures.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Catalogues.Data.NAME, SaveFormats.CATALOGUE, dev.primordia.neoforge.voyage.Catalogues.Data.FACTORY);
@@ -199,6 +201,7 @@ public final class SaveFiles {
         player("tide_pool", SaveFormats.TIDE_POOL, dev.primordia.neoforge.tidepool.SpawnlingData.CODEC);
         player("left_things", SaveFormats.LEFT_THINGS, dev.primordia.neoforge.moment.LeftThings.CODEC);
         player("old_bones", SaveFormats.OLD_BONES, dev.primordia.neoforge.remains.OldBones.CODEC);
+        player("clamped", SaveFormats.CLAMPED, dev.primordia.neoforge.apexmove.Clamped.CODEC);
         player("party_goods", SaveFormats.PARTY_GOODS, dev.primordia.neoforge.civ.war.GoodsStore.CODEC);
         player("eaten", SaveFormats.EATEN, dev.primordia.neoforge.voyage.Galleys.EATEN);
         player("captain_gear", SaveFormats.CAPTAIN_GEAR, dev.primordia.neoforge.voyage.CaptainGear.WORN_CODEC);

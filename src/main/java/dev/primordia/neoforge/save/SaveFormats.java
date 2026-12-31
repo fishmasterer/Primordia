@@ -72,6 +72,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** Player attachment {@code primordia:clamped}: the chest a player carries, with what is in it. */
+    public static final Migrations<Dynamic<?>> CLAMPED = Versioned.dynamic("clamped")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** Player attachment {@code primordia:party_goods}: what the player's party carries. */
     public static final Migrations<Dynamic<?>> PARTY_GOODS = Versioned.dynamic("party_goods")
             .step(0, Versioned.introduced())
@@ -281,6 +286,16 @@ public final class SaveFormats {
 
     /** World data {@code primordia_space_beats} (SpaceGoals.Data): the furthest beat of the Voyage stage each town has reached. */
     public static final Migrations<CompoundTag> SPACE_BEATS = Versioned.nbt("space_beats")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_gloam_raids} (GloamRaids.Data): each town's raids beaten, and the one that is called. */
+    public static final Migrations<CompoundTag> GLOAM_RAIDS = Versioned.nbt("gloam_raids")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_depots} (Depots.Data): how each colony's Depot stands, and which ships were served. */
+    public static final Migrations<CompoundTag> DEPOTS = Versioned.nbt("depots")
             .step(0, Versioned.introduced())
             .build();
 

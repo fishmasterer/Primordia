@@ -1078,12 +1078,24 @@ public final class JournalGuide {
                     "Each spice hauler needs a vent of its own, and 4 haulers at most are busy. Together they add up to half of the spice the colony makes itself, never over 8. Nothing is hauled while your whole town is away, or by a knocked-out vehicle.",
                     "While you are near, a colonist climbs in and drives each hauler to its vent and back. It stands parked when nobody is near, or when no colonist is free or big enough to drive it. What it brings at dawn is the same either way.",
                     "A vehicle with a weapon guards the colony: each counts as 1 Turret, 2 at most. If you are there when a raid comes, a colonist drives it out at the raiders, and a bolt thrower or catapult shoots at them.")),
+            new Page("gloam_raids", "Gloam raids", List.of(
+                    "The Gloam raid colonies near their space once your goal is to hold four stars. One hop away it can be 1 dawn in 4, two hops away 1 in 8. Each is called a day ahead, replaces an ordinary raid, and never comes while your whole town is away.",
+                    "Defence 3 holds them off with nobody there, but at least 1 of it must be soldiers or a governing hero: 4 tier II soldiers are 1. Turrets alone only halve the loss. The Outpost block's Soldiers page shows a colony's Defence.",
+                    "They take spice, a quarter of the store at most, and shut a Depot until the next dawn. They never take a building or a star. Go there and bring down the Raider before it is over your store, or while it flees, and you lose nothing.",
+                    "Beat 3 of their raids in person, or patrols that find you at a star by their border, one a day at most. From then on one ship less meets you at every stop on the way to the Kiln. Peace with them, or a lit Kiln, ends the raids.")),
             new Page("terraforming", "Terraforming", List.of(
                     "Air and heat set a planet's level, best at 50 each; water follows them. A colony teaches six devices: Air Pump, Air Vent, Heater, Cooler, Water Pump and Drain. Within 48 blocks of it each moves its gauge 2 a dawn, and 5 count on one planet.",
                     "A planet goes from Barren to Sheltered, Settled and Living, for every team there. Each level needs a row of life by a colony: 8 each of a small plant, a bush and a tree, and 4 each of two grazers and a hunter. Each row needs new kinds.",
                     "A better planet holds more colonies, up to 3, and they make more. Its ground greens, its hazards slow, and on a Living planet they are gone. Leave a row empty for 3 dawns and the planet slips back, but nothing you built is lost.",
                     "Your ship can push a planet faster from above: see Planet tools. Bring creatures for the rows with the Lift beam.",
                     "Your town may keep one Living planet as a sanctuary: choose it at its Outpost block. Bring species from other worlds with the Lift beam, up to 5 from each. At 5, 10 and 20 you earn a badge, and empires visit and pay.")),
+            new Page("world_gifts", "What each world is good for", List.of(
+                    "Each kind of world does one job better than any other. Within 48 blocks of your colony there, that job goes about four times as fast and costs less. It stays so for good, at every level.",
+                    "Volcano world: furnaces on magma or beside lava need no fuel. Cratered moon: amethyst and dripstone grow fast. Strange highlands: brewing stands are fast and need no blaze powder. Mesa badlands: TNT breaks a far wider hole.",
+                    "Dune sea: by day, sand laid in the open turns to glass and clay to terracotta. Broken ice shelf: water poured in the open freezes, and ice pushed by a piston becomes packed ice.",
+                    "Sinkhole karst: crops grow in the dark, and bone meal feeds the plants around too. Archipelago: kelp and sugar cane grow fast, and bone meal makes living coral spread.",
+                    "Each kind has one hardship too, such as no fire on a moon. It is gone while the planet is Settled or better. The galaxy map tells you both before you land, and what stops you says how to get round it.",
+                    "So let one world make what the next one needs. Every climate device takes glass, and a Cooler takes packed ice. The Cargo tab of an Outpost block sends goods home or to another colony. Point at its link to see what each world is good for.")),
             new Page("planet_peoples", "Peoples of other planets", List.of(
                     "Some planets have people of their own, in camps or walled cities. The ground they live on is theirs: nobody can build or break there. Use the Survey Lens on nothing to find the nearest one your team hasn't seen.",
                     "A city remembers what your team did. It greets a stranger's ship with a crowd. Hover low over it or use a ship's tool there and it panics. Hurt it and its wall engines shoot at your ship for three days.",
@@ -1143,7 +1155,7 @@ public final class JournalGuide {
             new Page("star_war", "Taking a star by war", List.of(
                     "An empire's people live in cities on one world of each star it holds. At war with them, drop Ground bombs on a city until its white flag goes up. Hold your fire for 10 seconds nearby and it is your town's, or bomb on and leave a ruin.",
                     "Bombs do nothing unless your town is at war with that empire. The city's engines shoot at you; a bomb by a corner knocks one out for half a minute. Left alone for a minute, a city mends. Another town's colony, pact or job can save a star.",
-                    "With every city taken or gone, the star is your town's. It pays half for 3 days, unless 4 soldiers are posted there. Cities you spared pay each dawn. An empire losing enough may give up all its stars. A star you buy keeps half its cities.",
+                    "With every city taken or gone, the star is yours. It pays half for 3 days, or until 4 soldiers are posted. Its loser may raid it once. Spared cities pay each dawn. A beaten empire may give up its stars. A bought star keeps half its cities.",
                     "When one empire raids another you can see it: three ships over the world its people live on. They leave you alone. Shoot all three down and the raid fails, even one your own town paid for.")),
             new Page("raiders", "Corsairs, raids and the Gloam", List.of(
                     "Corsairs raid the sky, more often round far stars. Shoot them down, or fly off until they give up. The first leaves its Ward shield for your Shipyard. Ships are tougher and pay more the farther from home, and a big empire's more still.",
@@ -1362,7 +1374,7 @@ public final class JournalGuide {
                     new Group("ship", "shipyard", "dry_dock", "ship_power", "ship_inside", "docking", "ship_tools", "ship_makers"),
                     new Group("ground", "small_finds", "sickness", "planet_tools", "gear", "space_weapons", "terraforming", "adventures"),
                     new Group("peoples", "tribes", "planet_cities", "planet_peoples", "friendly_tools"),
-                    new Group("trade", "colonies", "colony_soldiers", "colony_vehicles", "empires", "empire_jobs", "money"),
+                    new Group("trade", "colonies", "world_gifts", "colony_soldiers", "colony_vehicles", "gloam_raids", "empires", "empire_jobs", "money"),
                     new Group("empires", "hailing", "diplomacy", "star_war", "raiders", "boarding"),
                     new Group("end", "deeds", "ranks", "past_powers", "world_breaker", "kiln")),
             new Chapter("journal", new Group("", "journal", "catalogue")));

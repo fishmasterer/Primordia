@@ -5,6 +5,7 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.faction.Side;
 import dev.primordia.core.galaxy.PlanetId;
+import dev.primordia.core.moment.RaidBeats;
 import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.voyage.PostRules;
@@ -92,6 +93,10 @@ public final class ColonyThreats {
         /** Whether a raider has taken its share, and how long it has been running with it. */
         boolean stolen;
         int stole, fleeing;
+        /** A Gloam raid: who is there and who has been told of it, for the scene ({@link VoyageMoments#raid}), whether it was beaten, and the last thief. */
+        final Set<UUID> here = new HashSet<>(), told = new HashSet<>();
+        boolean won;
+        @javax.annotation.Nullable Voids.CorsairEntity thief;
 
         Strike(Outpost colony, Threats.Kind kind, long until, String by) {
             this.colony = colony;
@@ -132,7 +137,13 @@ public final class ColonyThreats {
         if (!Climates.awake(server, o)) return;
         // One roll for the whole town, which may name this colony.
         Map<String, Long> founded = new HashMap<>();
-        for (Outpost x : Voyage.Data.get(server).outposts(o.town()).values()) if (Climates.awake(server, x)) founded.put(Climates.landKey(x), x.founded());
+        Map<String, Outpost> open = new HashMap<>();
+        for (Outpost x : Voyage.Data.get(server).outposts(o.town()).values()) if (Climates.awake(server, x)) {
+            founded.put(Climates.landKey(x), x.founded());
+            if (today - x.founded() >= Threats.PEACE) open.put(Climates.landKey(x), x);
+        }
+        if (StarWars.comesBack(server, o, today)) return;
+        if (Climates.anyOnline(server, members) && GloamRaids.dawn(server, o, today, open)) return;
         Threats.today(server.overworld().getSeed(), o.town().toString(), today, founded, lastTrouble(server, o.town()),
                         Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.PIRATES_B_GONE) ? dev.primordia.core.voyage.StagePower.RARER : 1)
                 .filter(c -> c.colony().equals(Climates.landKey(o)))
@@ -164,10 +175,18 @@ public final class ColonyThreats {
         Voyage.Data.get(server).putOutpost(Outposts.current(server, o).struck(WorldClock.day(server)));
         List<UUID> members = members(server, o);
         List<ServerPlayer> all = server.getPlayerList().getPlayers();
+        // A colony that is safe from it settles it without a call, unless somebody is there to see it. An empire at war always calls.
+        if (kind != Threats.Kind.BLIGHT && by.isEmpty() && holds(server, o, kind) && all.stream().noneMatch(p -> (members.contains(p.getUUID()) || ally(p, o)) && Voyage.dim(p.level()).equals(o.dim())
+                && p.distanceToSqr(Outposts.pos(o).getCenter()) <= NEAR * NEAR)) {
+            settle(server, o, kind);
+            unseen(server, o, members);
+            return;
+        }
         // Whoever is there already, or has a ship to come in from wherever they are.
         if (all.stream().noneMatch(p -> members.contains(p.getUUID()) && (inSystem(p, o.planet()) || Voyage.mayPilot(p)))) {
             settle(server, o, kind);
             unseen(server, o, members);
+            ColonyLessons.over(server, o, kind);
             return;
         }
         boolean away = all.stream().anyMatch(p -> members.contains(p.getUUID()) && inSystem(p, o.planet()) && (Planets.at(p.level()).isPresent() || p.getVehicle() instanceof ShipEntity));
@@ -200,7 +219,7 @@ public final class ColonyThreats {
     }
 
     /** The address of the star a planet circles. */
-    private static int star(MinecraftServer server, String planet) {
+    static int star(MinecraftServer server, String planet) {
         return Landings.star(server, planet).orElseGet(() -> Galaxies.galaxy(server).role(Planets.get(planet).orElseThrow().starRole())).address();
     }
 
@@ -213,12 +232,23 @@ public final class ColonyThreats {
         return here.equals(there);
     }
 
-    /** The colony's turrets, and its soldiers by their strength. A fed Guard at a Nest of the town's in its land holds off as much as one more, and so do fully trained colonists. */
+    /** The colony's turrets, and its soldiers by their strength. A fed Guard at a Nest of the town's in its land holds off as much as one more, and so do fully trained colonists and a governing hero. */
     static int turrets(MinecraftServer server, Outpost o) {
         int towers = o.count(TownBuilding.WATCHTOWER);
         boolean watch = towers > 0 && Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.ARMS_DEALER); // the Watchtowers stage power
         return towers + (watch ? dev.primordia.core.voyage.StagePower.WATCHTOWERS_MORE : 0) + (PlanetNests.guarded(server, o) ? 1 : 0)
-                + (trained(server, o, TribeUpgrades.COLONISTS_HOLD) ? 1 : 0) + ColonyPosts.turrets(server, o) + ColonyVehicles.turrets(server, o);
+                + (trained(server, o, TribeUpgrades.COLONISTS_HOLD) ? 1 : 0) + manned(server, o) + ColonyVehicles.turrets(server, o);
+    }
+
+    /** What of that is soldiers and a governing hero, without whom the Gloam aren't stopped. */
+    static int manned(MinecraftServer server, Outpost o) {
+        return ColonyPosts.turrets(server, o) + (Outposts.town(server, o).flatMap(t -> dev.primordia.neoforge.civ.hero.Heroes.governorOf(server, t, ColonyGovernors.place(o))).isPresent() ? 1 : 0);
+    }
+
+    /** Whether a colony loses nothing to this with nobody there. */
+    private static boolean holds(MinecraftServer server, Outpost o, Threats.Kind kind) {
+        int all = turrets(server, o);
+        return UberTurrets.of(server, o).isPresent() || (kind == Threats.Kind.GLOAM ? dev.primordia.core.voyage.GloamRules.holds(all, manned(server, o)) : all >= Threats.HOLDS);
     }
 
     /** Whether somebody lives at a colony and its town's colonists are trained to this tier. */
@@ -239,17 +269,36 @@ public final class ColonyThreats {
 
     private static void settle(MinecraftServer server, Outpost seen, Threats.Kind kind, @javax.annotation.Nullable Strike s) {
         Outpost o = Outposts.current(server, seen);
-        int lost = take(server, o, s);
+        int lost = take(server, o, s, kind);
+        if (s != null) s.stole = lost;
         Notify.chatAll(server, members(server, o), lost == 0 ? Notify.Tone.NOTE : Notify.Tone.DANGER,
                 "voyage.threat." + kind.id + (lost == 0 ? "_held" : "_lost"), Climates.name(o.planet()), lost);
+        if (lost > 0) robbed(server, o, kind);
     }
 
-    private static int take(MinecraftServer server, Outpost o, @javax.annotation.Nullable Strike s) {
-        if (UberTurrets.of(server, o).isPresent()) return 0; // nothing gets past an Uber Turret
-        int had = Empires.stored(server, o.town(), o.key()), lost = Threats.loss(had, turrets(server, o, s), PrimordiaConfig.COLONY_FULL_STAKES.get(),
-                Deeds.topRank(server, o.town(), p -> true));
-        if (lost > 0) Empires.setStored(server, o, had - lost);
+    /** A thief is away with what it took. */
+    private static void escaped(MinecraftServer server, Strike s, Outpost o, List<UUID> members) {
+        Notify.chatAll(server, members, Notify.Tone.DANGER, "voyage.threat.raid_escaped", Climates.name(o.planet()), s.stole);
+        if (s.stole > 0) robbed(server, o, s.kind);
+    }
+
+    /** A raid of the Gloam's that got away with spice also shuts the colony's Depot until the next dawn. */
+    private static void robbed(MinecraftServer server, Outpost o, Threats.Kind kind) {
+        if (kind == Threats.Kind.GLOAM && Depots.shut(server, o)) Notify.chatAll(server, members(server, o), Notify.Tone.DANGER, "voyage.threat.gloam_depot", Climates.name(o.planet()));
+    }
+
+    private static int take(MinecraftServer server, Outpost o, @javax.annotation.Nullable Strike s, Threats.Kind kind) {
+        int lost = loss(server, o, s, kind);
+        if (lost > 0) Empires.setStored(server, o, Empires.stored(server, o.town(), o.key()) - lost);
         return lost;
+    }
+
+    /** What it would take now. */
+    private static int loss(MinecraftServer server, Outpost o, @javax.annotation.Nullable Strike s, Threats.Kind kind) {
+        if (UberTurrets.of(server, o).isPresent()) return 0; // nothing gets past an Uber Turret
+        int had = Empires.stored(server, o.town(), o.key()), all = turrets(server, o, s), rank = Deeds.topRank(server, o.town(), p -> true);
+        boolean full = PrimordiaConfig.COLONY_FULL_STAKES.get();
+        return kind == Threats.Kind.GLOAM ? dev.primordia.core.voyage.GloamRules.loss(had, all, manned(server, o), full, rank) : Threats.loss(had, all, full, rank);
     }
 
     // ---- the fight --------------------------------------------------------------------------------------------
@@ -278,7 +327,9 @@ public final class ColonyThreats {
         if (strikes.get().isEmpty()) return;
         for (var e : List.copyOf(strikes.get().entrySet())) if (step(server, e.getValue())) {
             strikes.get().remove(e.getKey());
+            if (e.getValue().kind == Threats.Kind.GLOAM) seenOut(server, e.getValue());
             Outpost at = e.getValue().colony;
+            ColonyLessons.over(server, at, e.getValue().kind);
             if (!Climates.anyOnline(server, members(server, at))) ColonyPosts.calledOff(at);
             else if (e.getValue().party != null) ColonyPosts.fought(server, Outposts.current(server, at), Climates.name(at.planet()), e.getValue().party.size());
             if (e.getValue().party != null) for (LivingEntity c : e.getValue().party) {
@@ -311,10 +362,10 @@ public final class ColonyThreats {
         // A raider that left with its chunk wasn't beaten: flying off until the party unloads is not answering, so the turrets settle it.
         if (s.party.stream().anyMatch(ColonyThreats::unloaded)) {
             if (!s.stolen) settle(server, o, s.kind, s);
-            else Notify.chatAll(server, members, Notify.Tone.DANGER, "voyage.threat.raid_escaped", Climates.name(o.planet()), s.stole);
+            else escaped(server, s, o, members);
             return true;
         }
-        if (s.kind == Threats.Kind.RAID) return raid(server, s, o, level, core, near, members);
+        if (s.kind != Threats.Kind.BLIGHT) return raid(server, s, o, level, core, near, members);
         List<CreatureEntity> alive = s.party.stream().filter(c -> c.isAlive() && !c.isRemoved()).map(CreatureEntity.class::cast).toList();
         if (alive.isEmpty()) {
             Notify.chatAll(server, members, Notify.Tone.NEWS, "voyage.threat.beaten", Climates.name(o.planet()));
@@ -427,20 +478,25 @@ public final class ColonyThreats {
     private static boolean raid(MinecraftServer server, Strike s, Outpost o, ServerLevel level, BlockPos core, List<ServerPlayer> near, List<UUID> members) {
         List<Voids.CorsairEntity> alive = s.party.stream().filter(c -> c.isAlive() && !c.isRemoved() && c instanceof Voids.CorsairEntity)
                 .map(Voids.CorsairEntity.class::cast).toList();
+        if (s.kind == Threats.Kind.GLOAM) seen(s, o, near);
         List<Voids.CorsairEntity> raiders = alive.stream().filter(c -> c.kind() == ShipKind.RAIDER).toList();
         if (!s.stolen && (alive.isEmpty() || raiders.isEmpty())) {
             // Every thief down before it took anything: the rest break off.
+            s.won = true;
             Notify.chatAll(server, members, Notify.Tone.NEWS, "voyage.threat.beaten", Climates.name(o.planet()));
+            if (s.kind == Threats.Kind.GLOAM) GloamRaids.won(server, o.town());
             return true;
         }
         if (s.stolen) {
             List<Voids.CorsairEntity> carrying = raiders.stream().filter(c -> c.carry > 0).toList();
             if (carrying.isEmpty()) {
+                s.won = true;
                 Notify.chatAll(server, members, Notify.Tone.NEWS, "voyage.threat.raid_case", Climates.name(o.planet()), s.stole);
+                if (s.kind == Threats.Kind.GLOAM) GloamRaids.won(server, o.town());
                 return true;
             }
             if (++s.fleeing >= RaidRules.FLEE_SECONDS || carrying.stream().allMatch(c -> c.position().distanceTo(core.getCenter()) >= RaidRules.ESCAPE)) {
-                Notify.chatAll(server, members, Notify.Tone.DANGER, "voyage.threat.raid_escaped", Climates.name(o.planet()), s.stole);
+                escaped(server, s, o, members);
                 return true;
             }
         }
@@ -462,7 +518,10 @@ public final class ColonyThreats {
                         c.goal = home.add(away.normalize().scale(RaidRules.ESCAPE * 1.5)).add(0, 40, 0);
                     } else if (!s.stolen) {
                         c.goal = home.add(0, 4, 0);
-                        if (c.position().distanceTo(c.goal) <= 6 + Spacing.crowded(c) && ++s.held >= c.spec().holdSeconds()) steal(server, s, o, c, members);
+                        if (c.position().distanceTo(c.goal) <= 6 + Spacing.crowded(c)) {
+                            if (s.held == 0 && s.kind == Threats.Kind.GLOAM) pulls(server, s, o, c, near);
+                            if (++s.held >= c.spec().holdSeconds()) steal(server, s, o, c, members);
+                        }
                     } else c.goal = home.add(0, 60, 0); // another raider took it: this one leaves with nothing
                 }
                 case BOMBER -> {
@@ -486,10 +545,43 @@ public final class ColonyThreats {
         return false;
     }
 
+    /** Whoever is there for a Gloam raid sees the dark come in, once, or again if they left and are back. */
+    private static void seen(Strike s, Outpost o, List<ServerPlayer> near) {
+        for (ServerPlayer p : near) if (!s.here.contains(p.getUUID())) VoyageMoments.raid(p, o, RaidBeats.Phase.COMES, new CompoundTag());
+        s.here.clear();
+        near.forEach(p -> s.here.add(p.getUUID()));
+        s.told.addAll(s.here);
+        s.party.stream().filter(c -> c instanceof Voids.CorsairEntity x && x.kind() == ShipKind.RAIDER && !x.isRemoved()).findFirst().ifPresent(c -> s.thief = (Voids.CorsairEntity) c);
+    }
+
+    /** A thief has begun on the store: crates go up for the share it would take. */
+    private static void pulls(MinecraftServer server, Strike s, Outpost o, Voids.CorsairEntity c, List<ServerPlayer> near) {
+        CompoundTag extra = new CompoundTag();
+        extra.putInt("Ship", c.getId());
+        extra.putInt("Crates", RaidBeats.crates(loss(server, o, s, s.kind), Empires.stored(server, o.town(), o.key())));
+        for (ServerPlayer p : near) VoyageMoments.raid(p, o, RaidBeats.Phase.PULLS, extra);
+    }
+
+    /** It is over: the lamps burn again if it was beaten or took nothing, else at the next dawn. A thief shot down is seen to fall. */
+    private static void seenOut(MinecraftServer server, Strike s) {
+        boolean won = s.won || s.stole == 0;
+        CompoundTag extra = new CompoundTag();
+        if (s.won && s.thief != null && !s.thief.isAlive()) {
+            extra.putString("Theirs", s.thief.design().encode());
+            extra.putDouble("X", s.thief.getX());
+            extra.putDouble("Y", s.thief.getY());
+            extra.putDouble("Z", s.thief.getZ());
+        }
+        for (UUID id : s.told) {
+            ServerPlayer p = server.getPlayerList().getPlayer(id);
+            if (p != null) VoyageMoments.raid(p, s.colony, won ? RaidBeats.Phase.WON : RaidBeats.Phase.LOST, extra);
+        }
+    }
+
     /** The raider takes the share the standing turrets allow from the store, and runs with it. */
     private static void steal(MinecraftServer server, Strike s, Outpost seen, Voids.CorsairEntity c, List<UUID> members) {
         Outpost o = Outposts.current(server, seen);
-        int n = take(server, o, s);
+        int n = take(server, o, s, s.kind);
         s.stolen = true;
         s.stole = n;
         // What the store holds, as the route sells it; a store that holds any on a planet growing none came from a post.
@@ -555,31 +647,32 @@ public final class ColonyThreats {
         return RaidRules.mayOpen(robbed, age);
     }
 
-    /** A raid's ships, sized by the town's rank: Corsairs that wait high over the colony, then come in. */
-    private static List<Voids.CorsairEntity> ships(ServerLevel level, Outpost o, ServerPlayer first) {
+    /** A raid's ships, sized by the town's rank, that wait high over the colony, then come in: Corsairs, or the Gloam's own with an interceptor more. */
+    private static List<Voids.CorsairEntity> ships(ServerLevel level, Outpost o, ServerPlayer first, boolean gloam) {
         List<Voids.CorsairEntity> out = new ArrayList<>();
         BlockPos core = Outposts.pos(o);
         int rank = Deeds.rankAround(first);
         java.util.Random r = Voids.random(level);
-        List<ShipKind> kinds = RankScale.colonyRaid(rank, r);
+        List<ShipKind> kinds = new ArrayList<>(RankScale.colonyRaid(rank, r));
+        if (gloam) for (int i = 0; i < dev.primordia.core.voyage.GloamRules.INTERCEPTORS; i++) kinds.add(ShipKind.INTERCEPTOR);
         for (int i = 0; i < kinds.size(); i++) {
             double turn = Math.PI * 2 * i / kinds.size() + level.random.nextDouble() * 0.5, way = 40;
             Voids.CorsairEntity c = Voids.CORSAIR.get().create(level);
             if (c == null) continue;
             c.step = Voids.strength(level, net.minecraft.world.phys.Vec3.atCenterOf(core), null);
-            c.fly(false, kinds.get(i), r);
+            c.fly(gloam, kinds.get(i), r);
             c.raiding = true;
             c.moveTo(core.getX() + Math.cos(turn) * way, Math.min(core.getY() + 24, level.getMaxBuildHeight() - 12), core.getZ() + Math.sin(turn) * way, 0, 0);
             if (level.addFreshEntity(c)) out.add(c);
         }
         level.playSound(null, core, PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 3, 1.0f);
-        Notify.alert(first, "voyage.threat.raid_here", out.size());
+        Notify.alert(first, gloam ? "voyage.threat.gloam_here" : "voyage.threat.raid_here", out.size());
         return out;
     }
 
     /** Raiders wear the body of the power at the centre; a blight sends the planet's own creatures mad. */
     private static List<? extends LivingEntity> muster(ServerLevel level, Outpost o, Threats.Kind kind, String by, ServerPlayer first) {
-        if (kind == Threats.Kind.RAID) return ships(level, o, first);
+        if (kind != Threats.Kind.BLIGHT) return ships(level, o, first, kind == Threats.Kind.GLOAM);
         List<CreatureEntity> out = new ArrayList<>();
         BlockPos core = Outposts.pos(o);
         var sender = by.isEmpty() ? Empires.core().map(Map.Entry::getValue) : Empires.get(by);
@@ -617,6 +710,11 @@ public final class ColonyThreats {
     /** One second of whatever is under way. */
     public static void forTestsSecond(MinecraftServer server) {
         second(server);
+    }
+
+    /** What a dawn of this day brings a colony. */
+    public static void forTestsDawn(MinecraftServer server, Outpost o, long day) {
+        dawn(server, Outposts.current(server, o), day);
     }
 
     /** As if the time to get to a colony had run out. */

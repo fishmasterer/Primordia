@@ -39,11 +39,58 @@ final class CargoLinks {
 
     /** While the colony is loaded: its barrels are packed for the next dawn, and what came is put in its chests. */
     static void tick(ServerLevel level, Outpost o) {
-        CargoLink was = of(level.getServer(), o), link = was;
+        tick(level, o.town(), o.key(), Outposts.pos(o), CargoLink.hold(o));
+    }
+
+    /** The same for the barrels by a town's Launch Pad, which send to the one colony chosen. */
+    static void homeTick(MinecraftServer server) {
+        Voyage.Data d = Voyage.Data.get(server);
+        for (UUID town : d.allOutposts().stream().map(Outpost::town).distinct().toList()) {
+            if (d.cargo(town, CargoLink.HOME).empty()) continue;
+            d.pad(town).ifPresent(site -> {
+                ServerLevel home = Outposts.level(server, site.dim());
+                if (home != null && home.isLoaded(site.pos())) tick(home, town, CargoLink.HOME, site.pos(), CargoLink.LOAD * homeLoads(server, town));
+            });
+        }
+    }
+
+    private static int homeLoads(MinecraftServer server, UUID town) {
+        return CargoLink.homeLoads(dev.primordia.neoforge.civ.TownSavedData.get(server).get(town).map(t -> RivalCities.held(server, t)).orElse(0));
+    }
+
+    /** Whether home sends to a colony at all: then the barrels there are for that, and what comes home goes in the chests. */
+    static boolean homeSends(MinecraftServer server, UUID town) {
+        return Voyage.Data.get(server).cargo(town, CargoLink.HOME).linked();
+    }
+
+    /** Has home send to this colony, or to none if it did. */
+    static boolean fromHome(MinecraftServer server, Outpost o, boolean on) {
+        Voyage.Data d = Voyage.Data.get(server);
+        CargoLink link = d.cargo(o.town(), CargoLink.HOME);
+        if (d.pad(o.town()).isEmpty() || on == link.to().equals(o.key())) return false;
+        d.putCargo(o.town(), CargoLink.HOME, link.withTo(on ? o.key() : ""));
+        return true;
+    }
+
+    /** A dawn at the colony home sends to: a shipment sets out and is here. */
+    static void homeDawn(MinecraftServer server, Outpost o) {
+        Voyage.Data d = Voyage.Data.get(server);
+        CargoLink link = d.cargo(o.town(), CargoLink.HOME);
+        if (!link.to().equals(o.key()) || link.out().isEmpty()) return;
+        CargoLink.Sent sent = link.send(homeLoads(server, o.town()), CargoLink.ARRIVALS - CargoLink.count(of(server, o).in()));
+        if (sent.lots() == 0) return;
+        d.putCargo(o.town(), CargoLink.HOME, sent.left());
+        d.putCargo(o.town(), o.key(), of(server, o).arrive(sent.items()));
+        Outposts.town(server, o).ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS,
+                "voyage.outpost.cargo_from_home", CargoLink.count(sent.items()), name(o)));
+    }
+
+    private static void tick(ServerLevel level, UUID town, String key, net.minecraft.core.BlockPos at, int hold) {
+        CargoLink was = Voyage.Data.get(level.getServer()).cargo(town, key), link = was;
         if (link.empty()) return;
-        List<Container> all = Building.containers(level, Outposts.pos(o), ColonyRules.HOME_CHESTS);
+        List<Container> all = Building.containers(level, at, ColonyRules.HOME_CHESTS);
         if (link.linked()) {
-            int room = CargoLink.hold(o) - CargoLink.count(link.out());
+            int room = hold - CargoLink.count(link.out());
             for (Container c : all) {
                 if (!(c instanceof BarrelBlockEntity)) continue;
                 for (int i = 0; i < c.getContainerSize() && room > 0; i++) {
@@ -65,7 +112,7 @@ final class CargoLinks {
                 link = link.unload(e.getKey(), n);
                 left -= n;
             }
-        if (!link.equals(was)) Voyage.Data.get(level.getServer()).putCargo(o.town(), o.key(), link);
+        if (!link.equals(was)) Voyage.Data.get(level.getServer()).putCargo(town, key, link);
     }
 
     /**
@@ -111,6 +158,11 @@ final class CargoLinks {
         d.putCargo(town, key, CargoLink.NONE);
         for (String other : List.copyOf(d.outposts(town).keySet()))
             if (d.cargo(town, other).to().equals(key)) d.putCargo(town, other, d.cargo(town, other).withTo(""));
+        CargoLink home = d.cargo(town, CargoLink.HOME);
+        if (!home.to().equals(key)) return;
+        home.out().forEach((item, n) -> d.addDepot(town, item, n));
+        home.in().forEach((item, n) -> d.addDepot(town, item, n));
+        d.putCargo(town, CargoLink.HOME, CargoLink.NONE);
     }
 
     /** What the Send goods page shows. */
@@ -127,10 +179,16 @@ final class CargoLinks {
             CompoundTag e = new CompoundTag();
             e.putString("Key", q.key());
             e.putString("Name", name(q));
+            e.putString("World", GiftedWorlds.of(server, q.planet()).map(w -> w.id).orElse(""));
             places.add(e);
             if (of(server, q).to().equals(o.key())) from.add(StringTag.valueOf(name(q)));
         }
+        t.putString("World", GiftedWorlds.of(server, o.planet()).map(w -> w.id).orElse(""));
         t.put("Places", places);
+        CargoLink home = Voyage.Data.get(server).cargo(o.town(), CargoLink.HOME);
+        t.putBoolean("FromHome", home.to().equals(o.key()));
+        t.putInt("HomePacked", CargoLink.count(home.out()));
+        t.putInt("HomeHold", CargoLink.LOAD * homeLoads(server, o.town()));
         t.put("From", from);
         return t;
     }

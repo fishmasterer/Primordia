@@ -20,7 +20,10 @@ sun moves at all.
 | Soldiers posted there | `PostRules` | `civ/war/ColonyPosts`, `PostHints` |
 | The colony's page, and what to build | `ColonyAdvice` | `ColonyDesk`, `ColonyBuilds`, `client/ColonySceneScreen`, `client/ColonyBuildScreen` |
 | Vehicles built there | `HaulRules` | `civ/vehicle/ColonyVehicles`, `PostHints` |
-| Its planet, cargo, soldiers, vehicles, colours, sanctuary | | `client/ColonyScreen` |
+| Its planet, cargo, colours, sanctuary | | `client/ColonyScreen` |
+| Its soldiers, its vehicles | | `client/ColonySoldiersScreen`, `client/ColonyVehiclesScreen` |
+| What is said once, when it first matters | | `ColonyLessons` |
+| Depots | `DepotRules` | `Depots` |
 
 ## Levels
 
@@ -52,6 +55,16 @@ sun moves at all.
   saved in `primordia_tribe_upgrades`): 600, then 1,200, for the colonists of every colony of the town. 15% and 30% more health and attack, over a
   body's own, with the crest and war paint that kin wear. From tier 1 they fight a blight's sick creatures as a Nest's Guards do; at tier 2 they
   count as one more turret when a raid or a blight isn't answered. The price is under what the four planets of the first two stars pay (about 2,700 DNA; `VoyageTests.spacePays`).
+- **A Depot** (40 materials and 1,500 money, a building's place, on a Sheltered world or better, one a colony) fills the tank and mends the whole hull of a ship that
+  holds still over its planet in the Deep for 3 seconds, once a dawn for each ship. It serves the town's ships and its allies', and none while an enemy
+  is within 160 blocks. It burns 2 spice from the store each dawn that somebody of the town is on, before the route sells; with less it is closed until it
+  can pay. It can be switched off, and a lost raid can shut it until the next dawn (`Depots.shut`). Landing at any colony still refuels for nothing.
+  Saved in `primordia_depots`. `Depots.atStar` tells the galaxy map where one is open.
+  An allied empire that has the town's Embassy serves ships the same way over any planet of the stars it holds (`Depots.embassy`), on the same
+  once a dawn. It ends with the alliance or the Embassy.
+- **Goods from home.** One colony at a time can be chosen, at its Send goods page, for the barrels within 8 blocks of the town's Launch Pad to send to: 2 loads of 16 items a
+  dawn, 1 more for each city the town holds, 8 at most (`CargoLink.homeLoads`). It is the cargo link run the other way, kept under the town's own key `@home`, so the save is the same.
+  While it is on, what the routes bring home goes in the chests there and not in the barrels.
 - **A governor.** One of the team's heroes can govern a colony for more spice and a better mood (`docs/heroes.md`, "Governors").
 - **Kin.** The first 10 Houses bring 2 colonists each, so a big colony has as many as before: 22, and its friends' camps'.
 
@@ -145,6 +158,8 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   and *Copy this plot* works on a colony's plot. A plan for a whole ward is not used here: a colony's buildings fill one plot each.
 - A route can sell whole lots to one Trade Post each dawn at 70% of the day's price, paid into the town
   fund (`docs/empires-and-spice.md`, "Credits"). It posts `SpiceRouteEvent`.
+  With a pact with the empire that buys, the load flies on that empire's freighter and is paid when it lands (`docs/empires-and-spice.md`,
+  "What empires do, done by ships").
   With a **Market** it may name two posts (`Outpost.buyers`) and sells the dawn's lots at the one that pays more that day, or the
   only one that buys the spice or still trades with the town. One Market is enough. The event names the post that bought, so a
   pact's bar fills for that empire alone. The second post is saved as `SellsToo`, only where there is one.
@@ -163,13 +178,17 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   - Saved in `primordia_voyage` under `CargoLinks`, by town and colony; older saves have none.
 - **A star just won by war** makes half for 3 days, or all of it as soon as 4 soldiers are posted at the town's colonies there
   (`StarWar.unrest`, `StarWars.unrest`). It halves the spice of its colonies and what its spared cities pay the town fund.
-- **Soldiers.** The Soldiers tab of the Outpost block's screen sends soldiers of the town's garrison to the colony, 12 at most with those on
+  - **The loser comes back once** (`StarWars.comesBack`): at the first of the next 3 dawns that the town isn't being left alone after other trouble,
+    it raids one of the town's colonies at that star, as any raid of an empire's at war. Not after peace, not if it has no star left, and not if it is
+    a Trader or a Diplomat. A raid it makes there on its own turn counts as the one.
+- **Soldiers.** The Soldiers page of the Outpost block's screen (`ColonySoldiersScreen`) sends soldiers of the town's garrison to the colony, 12 at most with those on
   their way (`PostRules`, `ColonyPosts`). Whoever may plant the War Banner gives the order, and not while there is trouble at the colony, an
   alarm at home or a garrison too hungry to march. They leave the garrison at once, are there at the next dawn, and come home the same way.
   - They are the same stacks as at home: they are in one place at a time, still count as the town's own (`Garrisons.ownTroops`), and learn,
     heal and fall by the garrison's rules. If the colony goes, all of them are in the garrison again; if the town goes, they go too.
   - They eat 3 food each a dawn, from the colony and never from the town: its food store (64, or 256 with a Granary), 6 for each filled row,
-    then spice from its store, 1 for 6 food, before the route sells any. Food used on the Outpost block goes into the store. With too little of
+    then spice from its store, 1 for 6 food, before the route sells any. Food used on the Outpost block goes into the store, and so does what
+    "Hand in food" takes from the bag: the first plain food, never a rare one or one with an effect. With too little of
     both the spice stays and they go hungry as a garrison does: slower, and from the third dawn some ill. None leave.
   - In a raid nobody answers, each 4 strength (a tier II soldier is 1) counts as one more Turret, and who falls follows from their strength.
     With somebody there they stand by the Outpost block, never saved: they shoot at the nearest ship within 32 blocks for a share of a
@@ -178,7 +197,7 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   - The first dawn there is something to guard (a raid came once, or the planet is Sheltered) and somebody to send, whoever may send them
     gets a toast, a new Journal page and a tracker line (`PostHints`).
   - Saved in `primordia_colony_posts`, by town and colony.
-- **Vehicles.** The Vehicles tab builds a saved design, the player's own or the town's, at a colony with a finished Works (`HaulRules`,
+- **Vehicles.** The Vehicles page (`ColonyVehiclesScreen`) builds a saved design, the player's own or the town's, at a colony with a finished Works (`HaulRules`,
   `ColonyVehicles`). Whoever may build for the town orders one at a time, ready at the next online dawn; it is stood before the Works once the colony is loaded.
   - It costs its items and its money as at home. The items come from the player's pockets and the containers within 8 blocks of the Outpost block. Land vehicles only.
   - It is the town's like any other and counts toward the same limits (`Vehicles.limits`), but is never towed to another world.
@@ -193,6 +212,17 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
     somebody there, a colonist drives each at the nearest foe within 64 blocks of the Outpost block, taking a hauler's driver if nobody is free. One with a bolt thrower or
     catapult hits as hard as a Turret, every other second, within 40 blocks. Nothing here goes by the numbers of a siege, and it is not play-tested.
   - Saved in `primordia_colony_vehicles`, by town and colony.
+- **Their two pages** (`ColonyPlaceScreen`) are line-ups before the Outpost block, like the Barracks' own. The posted soldiers stand by kind, with their food in barrels and
+  a box each with - and +; held down, all of a kind go. The designs stand three at a time, with what building one changes under them, and "Here" shows those already there.
+  Both say **Defence**: what `ColonyThreats.turrets` counts for a raid nobody answers. With 2 (`Threats.HOLDS`) nothing is lost. A click picks, a second one does the gold button.
+- **Defence** is what `ColonyThreats.turrets` counts: Watchtowers, a fed Nest Guard, trained colonists, each 4 strength of soldiers, war vehicles (2 at most) and a governing hero (1).
+  A colony with 2 settles an ordinary raid by itself: no call and no loss, one line in the chat. Somebody within reach of it still gets the fight, and an empire at war always calls.
+- **Gloam raids** (`GloamRules`, `GloamRaids`). From the goal of four stars on, while the town is at war with the Gloam and hasn't lit the Kiln, they raid its colonies near their
+  space: 1 dawn in 4 where that is one hop (`EmpireLand.REACH`), 1 in 8 at two. Each is called a dawn ahead, takes the place of an ordinary raid, waits out a calm day and never comes while the town is offline.
+  - An ordinary raid's ships and one interceptor, all the Gloam's. Defence 3 holds them, with at least 1 from soldiers or a governing hero; any less only halves the loss, a quarter of the store at most.
+  - Beating one in person, or the patrol at a star by their border, is a win, one a day. After 3 a ship less rises at each stop in their space (`GloamRaids.rising`), and the Crossing board counts it.
+  - One that gets away with spice also shuts the colony's Depot until the next dawn (`Depots.shut`). The raid's dark ring and red beam come with the space moments. The numbers are the plan's and not play-tested.
+  - Saved in `primordia_gloam_raids`, by town. `/primordia space climate threat gloam` sends one at once.
 - Any member of the town may collect the spice or set the route, whether or not they have finished Civilization. Only
   founding needs that, and only the leader or a steward places buildings.
 - Raids and blights are rolled once a dawn for the whole town: a chance of 1 in 8 for each of its colonies, counting 3 at most, then a calm

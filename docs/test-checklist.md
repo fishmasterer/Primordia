@@ -35,6 +35,23 @@ One of a Nest raid goes for an egg, and you can catch it, go after the egg or fo
 - [ ] Set it by the Nest, put the Turtle Egg out ten blocks on each side in turn, and press Egg raid.
   - **Should happen:** If the Turtle Egg is nearer to the thief, it goes and your egg stays.
 
+### Apex moves
+
+Every apex teaches a move now: one if you befriend it, another if you defeat it.
+
+**Set it up:** You with a tribe and every helpful move, and seeds, saplings and bone meal.
+
+- [ ] Hold ` and pick Mow. Face some ripe crops and tap `. Then pick Fell, look at the trunk of a tree and tap `.
+  - **Should happen:** The crops are picked and sown again. The whole tree comes down as logs, and a sapling stands there.
+- [ ] Use Pride Call near some animals and walk. Then use Clamp on a full chest, walk, and use it again.
+  - **Should happen:** The animals follow you. You carry the chest over your head, and it stands there with all that was in it.
+- [ ] Look at a ledge or over a gap and use Snow Ramp. Then stand under a cliff and use Vine, and after it Bubble.
+  - **Should happen:** You can walk up the snow and climb the vine, and the bubble floats you up. The snow is gone after a minute.
+- [ ] Go underground and use Click. Then pick Grasp and build something.
+  - **Should happen:** Ores and cave floors show through the rock. You reach blocks much further away for 30 seconds.
+- [ ] Press Fighting moves, then try each on monsters.
+  - **Should happen:** Each does what the ring says of it, and none breaks a block.
+
 ### Ambush at a drum
 
 Redstone under an Alarm Drum sends the line that stands there charging, and rivals beaten at your drums try another way in.
@@ -49,6 +66,114 @@ Redstone under an Alarm Drum sends the line that stands there charging, and riva
   - **Should happen:** Your kin take weapons and line up there.
 - [ ] Flip the lever under it.
   - **Should happen:** A horn sounds, the line charges, and forms up again a few seconds later.
+
+### Cratered moon
+
+Amethyst and dripstone grow fast, and nothing burns.
+
+**Set it up:** You beside a colony of yours on such a planet, which is Barren. You have amethyst, a furnace, coal and iron.
+
+- [ ] Put the furnace down and use it.
+  - **Should happen:** A message says that fire needs air here. Coal and iron in it don't burn.
+- [ ] Put the budding amethyst down in the open and wait two minutes.
+  - **Should happen:** Buds show on its sides and grow, four times as fast as at home.
+- [ ] Press Settled, then use the furnace again.
+  - **Should happen:** It burns after a few seconds. The amethyst still grows fast.
+
+### Volcano world
+
+Furnaces on hot ground need no fuel, and water dries up.
+
+**Set it up:** You beside a colony of yours on such a planet, which is Barren. You have magma, a furnace, raw iron and a water bucket.
+
+- [ ] Pour the water out.
+  - **Should happen:** It hisses away, and a message says that it stays once the planet is Settled.
+- [ ] Put the furnace on the magma block and only the raw iron in it.
+  - **Should happen:** It burns with no fuel, and an ingot takes under 3 seconds.
+- [ ] Press Settled and pour a bucket again.
+  - **Should happen:** The water stays, and the furnace is as fast as before.
+
+### Dune sea
+
+The sun bakes sand and clay, and farmland dries out.
+
+**Set it up:** You beside a colony of yours on such a planet, which is Barren. You have sand, clay, a hoe, dirt and a water bucket.
+
+- [ ] By day, lay sand and clay on firm ground in the open.
+  - **Should happen:** After 10 seconds the sand is glass and the clay is terracotta.
+- [ ] Break the glass by hand.
+  - **Should happen:** You get the glass.
+- [ ] Put dirt down and use the hoe on it, away from water.
+  - **Should happen:** A message says that water must touch farmland here.
+- [ ] Press Settled, and till dirt 3 blocks from water.
+  - **Should happen:** It turns dark and wet, with no message.
+
+### Archipelago
+
+Water plants grow fast and coral spreads. Crops need a roof.
+
+**Set it up:** You beside a colony of yours on such a planet, which is Barren. You have coral, kelp, bone meal, wheat seeds, a hoe and dirt.
+
+- [ ] Put a coral block in water and use bone meal on it.
+  - **Should happen:** Up to four more coral blocks grow beside it.
+- [ ] Plant kelp in deep water and wait a few minutes.
+  - **Should happen:** It grows four times as fast as at home.
+- [ ] Plant wheat under the open sky and use bone meal on it.
+  - **Should happen:** It doesn't grow, the bone meal is kept, and a message says to put a roof over it.
+- [ ] Put a block over the wheat and use bone meal again.
+  - **Should happen:** It grows.
+
+### Mesa badlands
+
+TNT breaks a far wider hole, and saplings don't grow.
+
+**Set it up:** You beside a colony of yours on such a planet, which is Barren. You have TNT, flint and steel, saplings and bone meal.
+
+- [ ] Dig down 4 blocks, put TNT there, light it and step back.
+  - **Should happen:** The hole is about four times as big as at home, and the blocks lie in it.
+- [ ] Plant a sapling and use bone meal on it.
+  - **Should happen:** Nothing grows, the bone meal is kept, and a message says why.
+- [ ] Press Settled and use bone meal on the sapling until it grows.
+  - **Should happen:** It grows into a tree.
+
+### Sinkhole karst
+
+Crops grow in the dark and bone meal spreads. Fuel lasts half as long.
+
+**Set it up:** You beside a colony of yours on such a planet, which is Barren. You have seeds, bone meal, a hoe, dirt, a furnace, coal and iron.
+
+- [ ] In a dark hole, till dirt and plant wheat on several blocks side by side.
+  - **Should happen:** The wheat stands there, though no light reaches it.
+- [ ] Use one bone meal on the wheat in the middle.
+  - **Should happen:** All the wheat within 2 blocks grows.
+- [ ] Put the furnace down and smelt iron with one piece of coal.
+  - **Should happen:** A message says that fuel lasts half as long. One coal smelts 4, and 8 once you press Settled.
+
+### Broken ice shelf
+
+Water freezes in seconds and pistons pack ice. Crops need a roof.
+
+**Set it up:** You beside a colony of yours on such a planet, which is Barren. You have ice, a water bucket, a piston, a lever and wheat seeds.
+
+- [ ] Pour water out under the open sky.
+  - **Should happen:** After 3 seconds it is ice.
+- [ ] Put ice in front of the piston, a lever on the piston, and pull it.
+  - **Should happen:** The ice it pushes is packed ice.
+- [ ] Plant wheat under the open sky.
+  - **Should happen:** A message says that the frost stops crops, and that a roof helps.
+
+### Strange highlands
+
+Brewing stands are fast and need no blaze powder. Animals don't breed.
+
+**Set it up:** You beside a colony of yours on such a planet, which is Barren. You have a brewing stand, water bottles, nether wart, cows and wheat.
+
+- [ ] Put the bottles and the nether wart in the brewing stand.
+  - **Should happen:** It brews with no blaze powder and is done in 5 seconds.
+- [ ] Feed wheat to both cows.
+  - **Should happen:** No calf is born, and a message says why.
+- [ ] Press Settled. The cows can be fed again after 5 minutes.
+  - **Should happen:** A calf is born, and brewing is as fast as before.
 
 ## 0.47.0
 

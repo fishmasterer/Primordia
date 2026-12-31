@@ -91,7 +91,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | The Old One | The Tide Pool's optional boss: a giant swimmer that passes as a shadow from step 3 and can be fought from step 4. Leaves the Old One's crest (a swim part) | dragon, boss cell, epic |
 | Remains | The body a creature leaves: take a part from it or feed on it | corpse, carcass |
 | Old bones | The skeleton a player leaves where they died, with what they carried, for them alone to dig up | grave, gravestone, death chest |
-| Apex move | An apex's own move, learnt by dealing with it: a helpful one if you befriended it, a fighting one if you defeated it. One is **ready** at a time, and all share one rest. Yours to use once you found a tribe or become King of creatures. The eight so far: Long Tongue, Tongue Lash, Ram, Furrow, Slates, Roll, Anchor, Shell | apex power, spell, skill |
+| Apex move | An apex's own move, learnt by dealing with it: a helpful one if you befriended it, a fighting one if you defeated it. One is **ready** at a time, and all share one rest. Yours to use once you found a tribe or become King of creatures. They are: Long Tongue, Tongue Lash, Ram, Furrow, Slates, Roll, Anchor, Shell, Mow, Scythe, Fell, Toss, Pride Call, Grass Fire, Clamp, Sting, Snow Ramp, Boulder, Vine, Drop, Click, Snuff, Bubble, Wave, Grasp, Bone Hands | apex power, spell, skill |
 | Granting | The scene right after an apex is defeated or befriended, where its move passes to you | cutscene, unlock |
 | Trophies | The page of every apex you have dealt with: a skull for one defeated, a garland for one befriended, and the move it taught. Opened from the Totem and from the ring of apex moves. The page and its marks only, never an item | bestiary |
 | Body piece | A part of a species you know, shown in its journal outline. Never an item | keepsake, trophy, creature-part loot |
@@ -374,6 +374,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Raid, blight | The two threats to a colony: raiders, or wild creatures gone mad | eco-disaster, invasion |
 | Sickness, sick | One species of a planet with life falls ill: destroy six **sick** creatures with ship weapons or the Lift beam within four days, or the species is gone from that planet. Not a blight, which is a colony's | plague, epidemic, eco-disaster |
 | Terraforming | Raising a planet through the levels Barren, Sheltered, Settled and Living (T0 to T3) | habitability, greening |
+| What a world is good for; its hardship | The one Minecraft job a kind of world does four times as fast near a colony, and the one thing that goes wrong there until it is Settled ([world gifts](world-gifts.md)). Say what happens, not "bonus" | biome bonus, buff, debuff, perk |
 | Outpost Kit | The item that founds an outpost where you use it on a planet | colony kit |
 | Ship; Dart, Hauler, Ark | The craft you fly in Voyage; you can own a few, with one out at a time; the three ships the Shipyard starts from (names are placeholders) | rocket, spaceship |
 | Energy | What a ship's tank holds and hops and tools use. It fills for free at your pad, your outposts and friendly Trade Posts, and slowly in daylight. It was called fuel before the tool belt, and still is in some code | fuel, power, charge (as a noun) |
@@ -521,7 +522,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Trade pact | An agreement that an empire pays a tenth more, and whose bar, filling each day, lets you make an offer for a star | treaty |
 | Offer | A sum you name for a star or for peace, one of five; an empire weighs it against its own price | bid |
 | Tribute | A sum a war-minded empire demands of a town before war; paid or withheld within 3 days played | ransom, protection money |
-| Embassy | A building bought from an empire and set down by its post or city; raises your standing with it by one a day, up to 50 | consulate |
+| Embassy | A building bought from an empire and set down by its post or city; raises your standing with it by one a day, up to 50, and an ally then fills and mends your ship from orbit | consulate |
 | War party | The group an empire you are at war with sends to meet you on a planet where it has a post | raid, squad |
 | The Gloam | The hostile half-machine empire round the Kiln, at war with everyone (name is a placeholder) | the enemy, the swarm |
 | Cordon | The Gloam's guard at the Kiln's hearth; the hearth can't be used while one of them stands | blockade, gate |

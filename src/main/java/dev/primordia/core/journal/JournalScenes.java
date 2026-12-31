@@ -845,11 +845,20 @@ public final class JournalScenes {
                     step("Finish a Works at a colony.", "It builds your designs.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_LEFT), item("primordia:outpost_kit", Spot.RIGHT)),
                     step("Open Vehicles and press Build.", "Paid from the barrels there.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), item("primordia:outpost_kit", Spot.RIGHT)),
                     step("It hauls every dawn.", "Spice or minerals, as you pick.", item("minecraft:barrel", Spot.LEFT), item("primordia:outpost_kit", Spot.MID), kin(Spot.RIGHT)))),
+            new Scene("gloam_raids", List.of(
+                    step("A raid is called a day ahead.", "Near the Gloam's space.", you(Spot.LEFT), item("primordia:outpost_kit", Spot.RIGHT)),
+                    step("Post soldiers for tomorrow.", "Defence 3 holds them off.", kin(Spot.LEFT), item("minecraft:bread", Spot.MID), item("primordia:outpost_kit", Spot.RIGHT)),
+                    step("Or be there and beat them.", "3 wins thin their stops.", you(Spot.LEFT), item("primordia:outpost_kit", Spot.RIGHT)))),
             new Scene("terraforming", List.of(
                     step("Stand climate devices by your colony.", "Within 48 blocks of it.", you(Spot.LEFT), item("primordia:air_pump", Spot.MID), item("primordia:outpost_kit", Spot.RIGHT)),
                     step("The gauges move every dawn.", "Bring all three close to 50.", item("primordia:heater", Spot.LEFT), item("minecraft:dirt", Spot.MID), item("minecraft:grass_block", Spot.RIGHT)),
                     step("Fill a row of life for each level.", "Three plants and three herds.", item("minecraft:sweet_berries", Spot.LEFT), item("minecraft:oak_sapling", Spot.MID), wild(Spot.RIGHT)),
                     step("A Living planet is safe ground.", "Walk there with no gear.", you(Spot.LEFT), item("minecraft:oak_sapling", Spot.MID), item("minecraft:poppy", Spot.RIGHT)))),
+            new Scene("world_gifts", List.of(
+                    step("Pick a kind of world.", "The galaxy map says what each is good for.", you(Spot.LEFT), item("minecraft:spyglass", Spot.MID), item("minecraft:magma_block", Spot.RIGHT)),
+                    step("Work close to your colony.", "Within 48 blocks of its Outpost block.", you(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), item("minecraft:furnace", Spot.RIGHT)),
+                    step("Send what it makes to the next world.", "Glass and packed ice make climate devices.", item("minecraft:glass", Spot.LEFT), item("minecraft:packed_ice", Spot.MID), item("primordia:cooler", Spot.RIGHT)),
+                    step("Settle the planet.", "Its hardship is gone, and its gift stays.", you(Spot.LEFT), item("minecraft:grass_block", Spot.MID), item("minecraft:oak_sapling", Spot.RIGHT)))),
             new Scene("planet_peoples", List.of(
                     step("Some planets have people.", "Look for fires and city lights.", you(Spot.LEFT), item("minecraft:campfire", Spot.MID), item("minecraft:bell", Spot.RIGHT)),
                     step("Come in peace.", "A crowd comes out to stare.", item("primordia:launch_pad", Spot.ABOVE_LEFT), wild(Spot.MID), wild(Spot.RIGHT)),

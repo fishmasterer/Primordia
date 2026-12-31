@@ -16,6 +16,8 @@ written by `python3 tools/art/make_minerals.py`: change that, not the files. Tes
 | Rimeglass | Broken ice shelf | Brumal |
 | Violite | Strange highlands | Loft |
 
+What each kind of world is good for besides goes by the same table: [world gifts](world-gifts.md).
+
 An anomaly has one of the eight, by its seed. The hidden home planet, the Kiln and the End have none.
 
 - **Where.** A seam lies only where rock is open: a cave's wall, a cliff's face, or a sea floor under more than 4 blocks of

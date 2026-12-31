@@ -38,7 +38,11 @@ public final class Captains {
 
     /** Which of its empire's captains flies a trip. */
     public static int of(Errand e) {
-        return Math.floorMod(e.id(), EACH);
+        return of(e.id());
+    }
+
+    static int of(long id) {
+        return Math.floorMod(id, EACH);
     }
 
     /** A captain's name. No two of an empire share one. */

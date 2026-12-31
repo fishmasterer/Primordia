@@ -87,9 +87,14 @@ final class PlanetSkyEffects extends DimensionSpecialEffects.OverworldEffects {
         return c.multiply((fog >> 16 & 255) / 255.0, (fog >> 8 & 255) / 255.0, (fog & 255) / 255.0);
     }
 
-    /** Moons, a ring or a giant light the night: the sky's share of the light map is never lower than they leave it. */
+    /** Moons, a ring or a giant light the night: the sky's share of the light map is never lower than they leave it. The lamps' share is less while the Gloam raid here. */
     @Override
     public void adjustLightmapColors(ClientLevel level, float partial, float skyDarken, float flicker, float skyLight, int block, int sky, Vector3f colours) {
+        float dark = dev.primordia.neoforge.client.moment.RaidScene.dark(level, partial);
+        if (dark > 0) { // takes back what the game has added for lamps, and nothing of the sky's
+            float b = LightTexture.getBrightness(level.dimensionType(), block) * flicker;
+            colours.sub(new Vector3f(b, b * ((b * 0.6f + 0.4f) * 0.6f + 0.4f), b * (b * b * 0.6f + 0.4f)).mul(0.96f * dark)).max(new Vector3f());
+        }
         PlanetSkyMsg m = PlanetSkyClient.forLevel(level);
         if (m == null) return;
         float least = 0.2f + 0.8f * (float) PlanetClock.nightFloor(m.heavens());

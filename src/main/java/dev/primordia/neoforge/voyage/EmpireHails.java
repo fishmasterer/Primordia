@@ -252,7 +252,7 @@ public final class EmpireHails {
         EmpireRealms.give(server, star, town, how.equals("bought"));
         Empires.addNews(server, new EmpirePolitics.Event(EmpirePolitics.Kind.STAR_GIVEN, empireId, EmpireLand.TOWN + town, EmpireLand.STAR + star, WorldClock.day(server)));
         Empires.tell(server, town, Notify.Tone.NEWS, "voyage.hail.star_" + how, Empires.get(empireId).map(Empire::name).orElse("?"), Galaxies.galaxy(server).star(star).map(Star::name).orElse("?"));
-        if (!how.equals("ceded")) VoyageMoments.starWon(server, town, empireId, star, how);
+        if (!how.equals("ceded") && !HqFights.winning(empireId)) VoyageMoments.starWon(server, town, empireId, star, how);
     }
 
     /**
@@ -298,6 +298,7 @@ public final class EmpireHails {
                 // An embassy's day and fading memories are Standing.dawn's.
                 if (!on) continue;
                 if (r.stance() == Stance.ALLIED) StarInfluence.dawn(server, t.id(), x.getValue());
+                Homes.dawn(server, t.id(), x.getValue(), r);
             }
         }
         // A town that is gone holds nothing.
@@ -460,5 +461,12 @@ public final class EmpireHails {
         yard.put("Tools", EmpireYards.tools(e.trait(), part -> ""));
         t.put("Yard", yard);
         return t;
+    }
+
+    /** A town has, or hasn't, a pact with an empire. */
+    public static void forTestsPact(MinecraftServer server, UUID town, String empireId, boolean on) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        if (on) d.pacts.put(Empires.key(town, empireId), 0);
+        else d.pacts.remove(Empires.key(town, empireId));
     }
 }

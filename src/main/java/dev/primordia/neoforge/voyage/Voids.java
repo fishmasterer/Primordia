@@ -102,6 +102,7 @@ public final class Voids {
      * bring a ship down in as many shots at any level; players' own guns don't.
      */
     static float toughness(LivingEntity e) {
+        if (e instanceof HqGun g) return (float) dev.primordia.core.voyage.fight.NpcShip.strength(strength((ServerLevel) g.level(), g.position(), g.empire));
         return e instanceof CorsairEntity c ? (float) dev.primordia.core.voyage.fight.NpcShip.strength(c.step()) : 1;
     }
 
@@ -301,7 +302,8 @@ public final class Voids {
 
     private static int strength(net.minecraft.server.MinecraftServer server, dev.primordia.core.galaxy.Star star, @Nullable String empire) {
         if (empire != null && Empires.get(empire).filter(dev.primordia.core.voyage.Empire::core).isPresent()) return PlaceStrength.GLOAM;
-        return PlaceStrength.step(star.distance(Galaxies.galaxy(server).home()), empire == null ? 0 : dev.primordia.core.galaxy.EmpireLand.of(EmpireRealms.land(server), empire).size());
+        int step = PlaceStrength.step(star.distance(Galaxies.galaxy(server).home()), empire == null ? 0 : dev.primordia.core.galaxy.EmpireLand.of(EmpireRealms.land(server), empire).size());
+        return empire != null && HqFights.home(server, star.address(), empire) ? Math.min(PlaceStrength.MOST, step + 1) : step; // a headquarters is the strongest place an empire has
     }
 
     public static int forTestsStrength(net.minecraft.server.MinecraftServer server, dev.primordia.core.galaxy.Star star, @Nullable String empire) {
@@ -438,6 +440,9 @@ public final class Voids {
             return !raiding;
         }
 
+        /** One of the Gloam's that came for a pilot, not for a colony. */
+        boolean ofPatrol() { return gloam && corsair() && !raiding; }
+
         @Override
         public boolean adrift() {
             return adriftAt >= 0;
@@ -546,6 +551,7 @@ public final class Voids {
             }
             coveredAt = -1;
             adriftAt = tickCount;
+            if (ofPatrol() && prey != null && sl.getPlayerByUUID(prey) instanceof ServerPlayer hunted) GloamRaids.patrol(hunted, this);
             stance = ShipMind.Stance.STRIKE;
             charging = 0;
             sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 40, 1.2, 0.6, 1.2, 0.3);
@@ -1149,6 +1155,7 @@ public final class Voids {
                     dropMoney(sl, this, kind, step(), by);
                     if (fought) dev.primordia.neoforge.progress.SpaceParts.fromShip(by);
                     Hulks.beaten(sl, this, gloam, by);
+                    if (ofPatrol()) GloamRaids.patrol(by, this);
                     Shelves.beat(by, this, corsair() ? "" : empire);
                 }
             }

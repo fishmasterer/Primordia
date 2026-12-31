@@ -527,8 +527,11 @@ public final class Climates {
 
     static void remember(MinecraftServer server, Outpost o, FoodWeb.Census counted) {
         World w = world(server, o.planet());
-        if (counted.equals(w.lands.put(landKey(o), counted))) return;
+        int rows = w.rows();
+        FoodWeb.Census had = w.lands.put(landKey(o), counted);
+        if (counted.equals(had)) return;
         settle(server, w);
+        if (had != null && w.rows() > rows) ColonyLessons.raising(server, o); // the first count is what grew there anyway
     }
 
     private static void add(Map<String, FoodWeb.Count> to, String species, String name) {
@@ -721,6 +724,7 @@ public final class Climates {
                 .then(Commands.literal("dawn").executes(c -> dawns(c.getSource(), 1))
                         .then(Commands.argument("n", IntegerArgumentType.integer(1, 100)).executes(c -> dawns(c.getSource(), IntegerArgumentType.getInteger(c, "n")))))
                 .then(Commands.literal("threat")
+                        .then(Commands.literal("gloam").executes(c -> threat(c.getSource(), dev.primordia.core.voyage.Threats.Kind.GLOAM)))
                         .then(Commands.literal("raid").executes(c -> threat(c.getSource(), dev.primordia.core.voyage.Threats.Kind.RAID)))
                         .then(Commands.literal("blight").executes(c -> threat(c.getSource(), dev.primordia.core.voyage.Threats.Kind.BLIGHT)))))));
     }

@@ -25,7 +25,8 @@ import java.util.List;
 /**
  * A colony, opened at its Outpost block (picture 3, docs/colonies.md): the colony as it stands, with a few words over what matters in it. The four boxes
  * are the round a colony goes in, and it opens on the one that needs the player most ({@link ColonyAdvice}). The gold button does what the two lines are
- * about. Its planet, cargo, soldiers, colours and sanctuary are pages of {@link ColonyScreen}.
+ * about. Its planet, cargo, colours and sanctuary are pages of {@link ColonyScreen}; its soldiers and vehicles are
+ * line-ups of their own ({@link ColonyPlaceScreen}).
  */
 public final class ColonySceneScreen extends ColonyViewScreen {
     private static final String MOOD = "mood", GOVERNOR = "governor", PLOT = "plot:";
@@ -140,8 +141,8 @@ public final class ColonySceneScreen extends ColonyViewScreen {
     @Override
     void buttons() {
         List<FinePress> row = new ArrayList<>();
-        if (data.contains("Soldiers")) row.add(page("soldiers", ColonyScreen.SOLDIERS));
-        if (data.contains("Vehicles")) row.add(page("vehicles", ColonyScreen.VEHICLES));
+        if (data.contains("Soldiers")) row.add(FinePress.word(tr("soldiers"), () -> ColonySoldiersScreen.open(data)));
+        if (data.contains("Vehicles")) row.add(FinePress.word(tr("vehicles"), () -> ColonyVehiclesScreen.open(data)));
         row.add(page("goods", ColonyScreen.CARGO));
         if (choosesGovernor() || !governor().getString("Name").isEmpty()) row.add(FinePress.word(tr("governor"), () -> press(GOVERNOR)).on(() -> picked.equals(GOVERNOR)));
         if (data.contains("Tint")) row.add(page("colours", ColonyScreen.COLOURS));
@@ -158,6 +159,7 @@ public final class ColonySceneScreen extends ColonyViewScreen {
         Built b = building();
         if (b != null) {
             boolean works = b.done() && b.kind().equals(TownBuilding.WORKSHOP.id) && data.getInt("Swaps") > 0;
+            if (depot(b)) beside.add(FinePress.word(tr(data.getCompound("Depot").getString("State").equals("OFF") ? "depot_on" : "depot_off"), () -> send("depot", "")).colour(WHITE));
             does = FinePress.gold(works ? tr("swap") : tr("choose"), () -> { if (works) send("swap", b.plot()); else send("plan", ""); });
             does.active = works || free() > 0;
             if (works) tip(does, Component.literal(tr("swap_tip", data.getInt("Swaps"))));
@@ -309,10 +311,20 @@ public final class ColonySceneScreen extends ColonyViewScreen {
         if (i < n - 1) f.tip(x + wide + GAP / 2.0, y + BOX_H / 2.0, 0, 3, GOLD);
     }
 
+    /** Whether it is the colony's Depot, and stands. */
+    private boolean depot(Built b) {
+        return b.done() && b.kind().equals(TownBuilding.DEPOT.id) && data.contains("Depot");
+    }
+
     /** The two lines about what is chosen. */
     private void lines(Fine f) {
         Built b = building();
         if (b != null) {
+            if (depot(b)) {
+                String state = data.getCompound("Depot").getString("State");
+                facts(f, Tidepool.tr("voyage.colony.kind." + b.kind()), WHITE, tr("depot." + state.toLowerCase(java.util.Locale.ROOT), data.getCompound("Depot").getInt("Burns")), state.equals("OPEN") ? GOOD : BAD);
+                return;
+            }
             boolean works = b.kind().equals(TownBuilding.WORKSHOP.id) && data.getInt("Swaps") > 0;
             facts(f, Tidepool.tr("voyage.colony.kind." + b.kind()), WHITE, works ? tr("swap_line", data.getInt("Swaps")) : Tidepool.tr(b.done() ? "voyage.colony.does." + b.kind() : "voyage.colony.building"), SOFT);
             return;

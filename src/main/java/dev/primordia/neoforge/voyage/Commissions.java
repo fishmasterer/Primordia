@@ -171,6 +171,8 @@ public final class Commissions {
         }
         if (Empires.relation(p.server, town.id(), empire).stance() == Stance.ALLIED)
             acts.add(new CityTalkPayload.Action(TABLE, Notify.text("voyage.table.see").getString(), Notify.text("voyage.table.see_hint").getString(), true));
+        acts.add(Harbour.see());
+        acts.add(Homes.button(p.server, town.id(), empire));
         acts.add(new CityTalkPayload.Action(DEAL, Notify.text("voyage.commission.deal").getString(), Notify.text("voyage.commission.deal_hint").getString(), true));
         acts.add(new CityTalkPayload.Action(BYE, Notify.text("voyage.commission.bye").getString(), "", true));
         Component title = leader.getCustomName() == null ? Component.literal(name(empire)) : leader.getCustomName();
@@ -224,7 +226,7 @@ public final class Commissions {
 
     /** A button on a leader's talk was pressed: checked again here. Whether it was one. */
     public static boolean act(ServerPlayer p, Entity e, String action) {
-        if (!action.equals(TAKE) && !action.equals(DEAL) && !action.equals(BYE) && !action.equals(TABLE) && !action.equals(BACK)) return false;
+        if (!action.equals(TAKE) && !action.equals(DEAL) && !action.equals(BYE) && !action.equals(TABLE) && !action.equals(BACK) && !Homes.ours(action)) return false;
         HqVisits.Here h = HqVisits.leads(p, e).orElse(null);
         Town town = Voyage.town(p).orElse(null);
         if (h == null || town == null || action.equals(BYE)) return true;
@@ -236,6 +238,7 @@ public final class Commissions {
             table(p, h, e);
             return true;
         }
+        if (Homes.act(p, town, h, e, action)) return true;
         if (action.equals(TAKE)) take(p, town, h.empire());
         talk(p, town, h, e);
         return true;

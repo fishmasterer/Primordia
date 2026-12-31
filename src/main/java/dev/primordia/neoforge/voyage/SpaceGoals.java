@@ -172,6 +172,7 @@ public final class SpaceGoals {
             var realm = EmpireRealms.realms(server).get(id);
             if (realm != null && relation(server, town, id).filter(r -> r.stance() == Stance.ALLIED).isPresent()) out.add(realm.home());
         }
+        out.addAll(Homes.stars(server, town)); // and that of each it has a Partnership or a Union with
         return out;
     }
 
@@ -257,6 +258,10 @@ public final class SpaceGoals {
 
     public static boolean forTestsHelps(MinecraftServer server, UUID town, String giver, EmpireJob j) {
         return helps(server, town, giver).test(j);
+    }
+
+    public static void forTestsBeat(MinecraftServer server, UUID town, Beat beat) {
+        Data.get(server).update(m -> WorldCodecs.with(m, town, beat));
     }
 
     public static void forTestsForget(MinecraftServer server, UUID town) {

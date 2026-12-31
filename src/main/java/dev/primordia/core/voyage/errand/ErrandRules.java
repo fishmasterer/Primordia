@@ -61,10 +61,32 @@ public final class ErrandRules {
     public static final int LOST_BEFORE_SURE = 3;
     /** One look in this many brings a patrol out where a pilot is in an empire's space. */
     public static final int PATROLS = 6;
+    /** How many more of those six looks send one where a pilot has spice aboard that was stolen from them. */
+    public static final int SEEKS = 2;
     /** What stopping an enemy's settlers or its war fleet pays. */
     public static final int HINDER_PAY = 1100;
     /** How far in at its star a ship that somebody was sent to stop is when it is held there for them. */
     public static final double MEETS = 0.35;
+
+    /** Ticks a captain whose ship was lost is missed for, before another takes their place: three days somebody is on. */
+    public static final long MISSED = 3 * 24000;
+    /** What finding a missing captain pays, and adds to the meter. */
+    public static final int FIND_PAY = 1500, FIND_STANDING = 8;
+
+    /** Ticks an empire's patrols look for spice a town took from its ships: two days somebody is on. */
+    public static final long WANTED = 2 * 24000;
+    /** Ticks somebody has, near a patrol that asked for its spice back, to answer or fly off. */
+    public static final int ANSWERS = 600;
+
+    /** What a patrol takes in place of spice that was stolen: twice its worth. */
+    public static int fine(int base, int count) {
+        return Math.max(1, 2 * base * count / dev.primordia.core.voyage.SpiceRules.LOT);
+    }
+
+    /** Whether a trip that is in goes back where it came from: any that set out from its empire's headquarters for another star. */
+    public static boolean returns(Errand e, boolean headquarters) {
+        return headquarters && e.kind() != Errand.Kind.HOME && e.from() != e.to();
+    }
 
     /** Whether an empire has a ship to spare for an act of its turn. */
     public static boolean room(ErrandBook b, String empire) {
@@ -73,7 +95,7 @@ public final class ErrandRules {
 
     /** Whether a server has as many freighters and patrols out as it may. */
     public static boolean full(ErrandBook b) {
-        return b.out().stream().filter(e -> !e.kind().act).count() >= MOST;
+        return b.out().stream().filter(e -> !e.kind().act && e.kind() != Errand.Kind.HOME).count() >= MOST;
     }
 
     /** Whether a ship may be found by raiders, or call for help: never one with others that fight beside it. */
@@ -120,9 +142,9 @@ public final class ErrandRules {
         }
     }
 
-    /** Whether a trip can still be flown with somebody: it is on its way out from the star it loaded at. */
+    /** Whether a trip can still be flown with somebody: it hasn't left, or is on its way out from the star it loaded at. */
     public static boolean joinable(Errand e, long clock) {
-        return leg(e, clock).filter(Leg::leaving).isPresent();
+        return clock < e.leaves() || leg(e, clock).filter(Leg::leaving).isPresent();
     }
 
     /** What a job about a trip names: the star it is about, then the trip. */
@@ -193,9 +215,10 @@ public final class ErrandRules {
      * freighter about comes first: one leaves it, or else one is sent there. Elsewhere an empire keeps a ship in hand.
      *
      * @param here  the stars pilots are at
+     * @param homes the stars with a headquarters: one freighter in two leaves from there, where there is the choice
      * @param trade whether two empires trade with each other
      */
-    public static Optional<Errand> next(ErrandBook book, Collection<Stop> stops, Set<Integer> here, double reach, BiPredicate<String, String> trade, Random r) {
+    public static Optional<Errand> next(ErrandBook book, Collection<Stop> stops, Set<Integer> here, Set<Integer> homes, double reach, BiPredicate<String, String> trade, Random r) {
         if (full(book)) return Optional.empty();
         List<Stop> from = new ArrayList<>(), to = new ArrayList<>();
         for (Stop s : stops) {
@@ -216,6 +239,7 @@ public final class ErrandRules {
         if (pick.isEmpty()) return Optional.empty();
         Collections.shuffle(pick, r);
         Stop[] way = pick.get(0);
+        if (r.nextBoolean()) way = pick.stream().filter(w -> homes.contains(w[0].star())).findFirst().orElse(way);
         return Optional.of(new Errand(book.next(), way[0].empire(), way[0].star(), way[1].star(), way[0].sells(), LOTS,
                 book.clock() + (long) (r.nextDouble() * (pick == far ? WAIT : LOOK)), r.nextInt(TROUBLE) == 0));
     }

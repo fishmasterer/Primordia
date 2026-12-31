@@ -432,8 +432,9 @@ final class CrossingPage {
         return !lines.isEmpty() && lines.get(picked).id() == CrossingRules.Id.STATIONS && !lines.get(picked).strong() && map.crossing.contains("Station") ? map.stars.get(map.crossing.getInt("Station")) : null;
     }
 
-    private static boolean depot(int[] depots, Dot d) {
-        return java.util.Arrays.stream(depots).anyMatch(a -> a == d.address());
+    /** Whether this is the stop where a Depot or an ally with your Embassy serves the ship. */
+    private boolean depot(Dot d) {
+        return map.crossing.contains("Depot") && map.crossing.getInt("Depot") == d.address();
     }
 
     /** The ship's star and those of the worlds listed. */
@@ -444,14 +445,13 @@ final class CrossingPage {
     private void tags(Font font, @Nullable Dot hot) {
         List<Dot> all = waking() ? wakeStars() : stops();
         Dot station = stationPicked();
-        int[] depots = map.crossing.getIntArray("Depots");
         int warps = map.crossing.getInt("Warps");
         for (Dot d : all) {
             double[] p = at(d);
             if (p == null) continue;
             boolean kiln = d.role().equals(Star.Role.CENTRE.id), here = d.address() == map.at, yours = map.yours(d);
-            if (!kiln && !here && !yours && !waking() && !depot(depots, d) && d != station && d != hot) continue;
-            String under = kiln && !here ? warps == 0 ? "" : tr(narrow() ? "jumps" : "jumps_away", warps) : here ? Tidepool.tr("voyage.map.here") : waking() ? "" : depot(depots, d) ? tr("depot") : yours ? tr("refuel") : d == station ? tr("no_colony") : "";
+            if (!kiln && !here && !yours && !waking() && !depot(d) && d != station && d != hot) continue;
+            String under = kiln && !here ? warps == 0 ? "" : tr(narrow() ? "jumps" : "jumps_away", warps) : here ? Tidepool.tr("voyage.map.here") : waking() ? "" : depot(d) ? tr(map.crossing.getBoolean("Embassy") ? "embassy" : "depot") : yours ? tr("refuel") : d == station ? tr("no_colony") : "";
             marks.tag(font, p[0], p[1] - (kiln ? 11 : here ? 15 : 6), GalaxyPage.name(d), kiln ? WHITE : GOLD, under, SOFT, null, d, true);
         }
         if (hot != null && !all.contains(hot)) {

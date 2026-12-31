@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.neoforge.network.VoyageMomentPayload;
+import dev.primordia.core.moment.RaidBeats;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.Troop;
@@ -17,8 +19,10 @@ import dev.primordia.neoforge.voyage.Climates;
 import dev.primordia.neoforge.voyage.ColonyDesk;
 import dev.primordia.neoforge.voyage.ColonyThreats;
 import dev.primordia.neoforge.voyage.Empires;
+import dev.primordia.neoforge.voyage.GloamRaids;
 import dev.primordia.neoforge.voyage.Outposts;
 import dev.primordia.neoforge.voyage.PostHints;
+import dev.primordia.neoforge.voyage.SpaceGoals;
 import dev.primordia.neoforge.voyage.Voids;
 import dev.primordia.neoforge.voyage.Voyage;
 import dev.primordia.neoforge.worldgen.RuntimePlanets;
@@ -122,6 +126,17 @@ public final class PostGameTests {
             helper.assertTrue(Garrisons.ownTroops(s.server(), s.colony.town()) == own, "Nobody was lost or counted twice");
             var tab = ColonyDesk.screen(s.at.p(), s.colony).getCompound("Soldiers");
             helper.assertTrue(tab.getBoolean("May") && tab.getList("Here", 10).size() == 1 && tab.getList("Garrison", 10).size() == 1 && tab.getInt("Eats") == 24, "The screen shows them: " + tab);
+            helper.assertTrue(tab.getList("Here", 10).getCompound(0).contains("Body"), "and what they look like");
+            helper.assertTrue(ColonyDesk.screen(s.at.p(), s.colony).getInt("Defence") == ColonyThreats.forTestsTurrets(s.server(), s.colony), "with the Defence a raid would meet");
+            BlockPos desk = new BlockPos(0, 100, 0);
+            var bag = s.at.p().getInventory();
+            bag.clearContent();
+            bag.setItem(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ROTTEN_FLESH, 5));
+            bag.setItem(4, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLDEN_APPLE, 5));
+            helper.assertFalse(ColonyDesk.act(s.at.p(), desk, "food", ""), "Nothing in the bag is plain food");
+            int had = s.post().food();
+            bag.setItem(5, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 2));
+            helper.assertTrue(ColonyDesk.act(s.at.p(), desk, "food", "") && s.post().food() > had && bag.getItem(5).isEmpty() && bag.getItem(3).getCount() == 5, "Bread is handed in, and nothing else");
 
             ServerPlayer stranger = TestPlayers.mock(helper);
             stranger.teleportTo(s.level, 2.5, 100, 0.5, 0, 0);
@@ -216,6 +231,85 @@ public final class PostGameTests {
             s.end(helper);
         }
         helper.succeed();
+    }
+
+    /** The Gloam are held by three with soldiers among them, take half from less, and a raid beaten in person counts, once a day. */
+    @GameTest(template = "floor", batch = "colony_posts", timeoutTicks = 1200)
+    public static void aGloamRaidIsHeldOrBeaten(GameTestHelper helper) {
+        Scene s = scene(helper, "Duskholm", 79);
+        MinecraftServer server = s.server();
+        ServerPlayer p = s.at.p();
+        UUID town = s.colony.town();
+        var difficulty = server.getWorldData().getDifficulty();
+        server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+        s.at.serve(12, SECOND);
+        Roster twelve = s.at.garrison().roster();
+        Garrisons.forTestsPut(server, town, Roster.NONE);
+        Runnable end = () -> {
+            server.setDifficulty(difficulty, true);
+            GloamRaids.forget(server, town);
+            SpaceGoals.forTestsForget(server, town);
+            s.end(helper);
+        };
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(s.level.isPositionEntityTicking(new BlockPos(0, 100, 0)), "The colony is loaded")).thenExecute(() -> {
+            try {
+                BlockPos back = helper.absolutePos(new BlockPos(1, 2, 1));
+                p.teleportTo(helper.getLevel(), back.getX(), back.getY(), back.getZ(), 0, 0);
+                ColonyPosts.forTestsPut(server, s.colony, twelve, 60);
+                Empires.forTestsStored(server, s.colony, 60);
+                GarrisonGameTests.fate(0, () -> Climates.forTestsStrike(server, s.colony, Threats.Kind.GLOAM));
+                helper.assertTrue(!ColonyThreats.forTestsWaiting(s.colony) && s.spice() >= 60, "Twelve hold the colony, and nobody is called: " + s.spice());
+                helper.assertTrue(GloamRaids.forTestsLog(server, town).wins() == 0, "Held is not beaten");
+                ColonyPosts.forTestsPut(server, s.colony, Roster.NONE, 0);
+                Empires.forTestsStored(server, s.colony, 60);
+                Climates.forTestsSet(server, s.colony.planet(), 50, 50, 1);
+                Outposts.add(server, s.colony, new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.DEPOT, dev.primordia.core.civ.CityPlan.plots(dev.primordia.core.voyage.ColonyRules.RINGS).get(0), UUID.randomUUID(), true));
+                java.util.function.Supplier<dev.primordia.core.voyage.DepotRules.State> depot = () -> dev.primordia.neoforge.voyage.Depots.state(server, Voyage.Data.get(server).outposts(town).get(s.colony.key()));
+                helper.assertTrue(depot.get() == dev.primordia.core.voyage.DepotRules.State.OPEN, "A Depot stands there: " + depot.get());
+                Climates.forTestsStrike(server, s.colony, Threats.Kind.GLOAM);
+                helper.assertTrue(s.spice() < 60, "With nobody it takes some: " + s.spice());
+                helper.assertTrue(depot.get() == dev.primordia.core.voyage.DepotRules.State.SHUT, "And shuts the Depot: " + depot.get());
+
+                GloamRaids.forTestsCall(server, s.colony, 5);
+                helper.assertTrue(Journals.get(p).extras().isUnread("page:" + GloamRaids.PAGE) && PostHints.goal(p).isPresent() && GloamRaids.forTestsLog(server, town).day() == 5, "The first one called brings the page and a line");
+                // The dawn it was called for: it comes to a town at war that is far enough along, and to no other.
+                Empires.forTestsStored(server, s.colony, 60);
+                // The day after the last raid, which is always calm: later an ordinary raid could be rolled for the colony.
+                ColonyThreats.forTestsDawn(server, s.colony, Voyage.Data.get(server).outposts(town).get(s.colony.key()).threat() + 1);
+                helper.assertTrue(GloamRaids.forTestsLog(server, town).colony().isEmpty(), "A town at its first goals is left alone, and the call is dropped");
+                SpaceGoals.forTestsBeat(server, town, dev.primordia.core.voyage.Beats.Beat.EMPIRE);
+                GloamRaids.forTestsCall(server, s.colony, 21);
+                ColonyThreats.forTestsDawn(server, s.colony, 20);
+                helper.assertTrue(!GloamRaids.forTestsLog(server, town).colony().isEmpty() && s.spice() == 60, "The day before nothing else comes");
+                ColonyThreats.forTestsDawn(server, s.colony, 21);
+                helper.assertTrue(GloamRaids.forTestsLog(server, town).colony().isEmpty() && s.spice() < 60, "On its day it comes: " + s.spice());
+                p.teleportTo(s.level, 2.5, 100, 0.5, 0, 0);
+                for (int raid = 0; raid < 2; raid++) {
+                    int told = raids(p).size();
+                    Climates.forTestsStrike(server, s.colony, Threats.Kind.GLOAM);
+                    ColonyThreats.forTestsSecond(server);
+                    var party = ColonyThreats.forTestsParty(s.colony);
+                    helper.assertTrue(party.stream().anyMatch(c -> ((Voids.CorsairEntity) c).kind() == dev.primordia.core.voyage.fight.ShipKind.INTERCEPTOR), "An interceptor comes with them: " + party);
+                    for (int i = 0; i < 40 && ColonyThreats.forTestsWaiting(s.colony); i++) {
+                        ColonyThreats.forTestsParty(s.colony).forEach(c -> { if (c.isAlive()) c.kill(); });
+                        ColonyThreats.forTestsSecond(server);
+                    }
+                    var seen = raids(p).subList(told, raids(p).size());
+                    helper.assertTrue(seen.get(0).level() == RaidBeats.Phase.COMES.ordinal() && seen.get(seen.size() - 1).level() == RaidBeats.Phase.WON.ordinal()
+                            && seen.stream().filter(m -> m.level() == RaidBeats.Phase.COMES.ordinal()).count() == 1 && !seen.get(seen.size() - 1).extra().getString("Theirs").isEmpty() && seen.stream().noneMatch(VoyageMomentPayload::takesView),
+                            "Whoever is there sees the dark come once, and the thief fall: " + seen);
+                    helper.assertTrue(!ColonyThreats.forTestsWaiting(s.colony) && GloamRaids.forTestsLog(server, town).wins() == 1, "Beaten, and one counts a day: " + GloamRaids.forTestsLog(server, town));
+                }
+                helper.assertTrue(GloamRaids.forTestsRising(server, town, 3) == 3, "One win thins nothing");
+            } catch (RuntimeException | Error e) {
+                end.run();
+                throw e;
+            }
+        }).thenExecute(end).thenSucceed();
+    }
+
+    private static List<VoyageMomentPayload> raids(ServerPlayer p) {
+        return dev.primordia.neoforge.voyage.VoyageMoments.forTestsSent(p).stream().filter(m -> m.what() == dev.primordia.core.moment.VoyageBeats.Kind.RAID).toList();
     }
 
     /** With somebody there they stand by the Outpost block, shoot at the raid, and those who fall are hurt after it. */
@@ -333,6 +427,7 @@ public final class PostGameTests {
                 helper.assertTrue(v != null && s.colony.town().equals(v.town()) && v.holdSlots() > 0, "The town's, with a hold");
                 var tab = ColonyDesk.screen(p, s.colony).getCompound("Vehicles");
                 int brings = tab.getList("Here", 10).getCompound(0).getInt("Brings");
+                helper.assertTrue(dev.primordia.core.civ.vehicle.VehicleDesign.decode(tab.getList("Here", 10).getCompound(0).getString("Design")).isPresent(), "and what it looks like");
                 helper.assertTrue(brings > 0 && tab.getInt("Spice") == (tab.getInt("Vents") > 0 ? Math.min(brings, Outposts.forTestsSpice(server, s.colony) / 2) : 0), "The tab says what it brings: " + tab);
                 Empires.forTestsStored(server, s.colony, 0);
                 int dug = s.spice();

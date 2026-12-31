@@ -1,5 +1,8 @@
 {
     DataVersion: 1,
+    Bonds: {
+        "00000000-0000-0001-0000-000000000002|primordia:vashti": "partnership"
+    },
     Capitals: [
         {
             City: 0,
@@ -25,6 +28,9 @@
     },
     Hired: {
         "00000000-0000-0002-0000-000000000003|primordia:korrund": 17L
+    },
+    Lots: {
+        "00000000-0000-0001-0000-000000000002|primordia:vashti": [I; 14, 6]
     },
     NoPlace: [
         "primordia:tessellate"
