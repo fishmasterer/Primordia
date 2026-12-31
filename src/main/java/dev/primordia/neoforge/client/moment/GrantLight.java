@@ -128,6 +128,25 @@ final class GrantLight extends RenderType {
         }
     }
 
+    /** A piece of a curtain of light between two places on the ground, from one height to another. */
+    static void wall(double ax, double az, double bx, double bz, double y, double high, int low, double kLow, int top, double kTop) {
+        int l = argb(low, kLow), t = argb(top, kTop);
+        put(ax, y, az, l);
+        put(bx, y, bz, l);
+        put(bx, y + high, bz, t);
+        put(ax, y + high, az, t);
+    }
+
+    /** A piece of a ring that lies on ground of any height, between two ways out from its middle. */
+    static void strip(dev.primordia.core.moment.LightRing ring, Vec3 cam, double ax, double az, double bx, double bz, double in, double out, double ya, double yb, int inner, double kIn, int outer, double kOut) {
+        double x = ring.x() - cam.x, z = ring.z() - cam.z;
+        int i = argb(inner, kIn), o = argb(outer, kOut);
+        put(x + ax * in, ya, z + az * in, i);
+        put(x + ax * out, ya, z + az * out, o);
+        put(x + bx * out, yb, z + bz * out, o);
+        put(x + bx * in, yb, z + bz * in, i);
+    }
+
     private static void put(double x, double y, double z, int argb) { out.addVertex((float) x, (float) y, (float) z).setColor(argb); }
 
     /** Takes a body as it is drawn, whatever it is drawn with, and makes it one of light: dark where it faces the view and bright along its edges. */
