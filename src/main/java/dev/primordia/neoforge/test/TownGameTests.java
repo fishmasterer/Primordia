@@ -4093,7 +4093,7 @@ public final class TownGameTests {
         var empires = dev.primordia.neoforge.voyage.EmpireRealms.realms(server).keySet().stream().filter(e -> dev.primordia.neoforge.voyage.Empires.get(e).isPresent()).limit(2).toList();
         for (String e : empires) dev.primordia.neoforge.voyage.Sanctuaries.forTestsMeet(p, town.id(), e);
         var first = dev.primordia.neoforge.voyage.Standing.forTestsMemories(server, town.id(), empires.get(0)).get(dev.primordia.core.voyage.EmpireDeeds.UNION_ENDED);
-        helper.assertTrue(first != null && first.value() == dev.primordia.core.voyage.EndingGifts.WARMER, "The first empire has heard of the union: " + first);
+        helper.assertTrue(first != null && first.value() >= dev.primordia.core.voyage.EndingGifts.WARMER, "The first empire has heard of the union: " + first);
         helper.assertFalse(dev.primordia.neoforge.voyage.Standing.forTestsMemories(server, town.id(), empires.get(1)).containsKey(dev.primordia.core.voyage.EmpireDeeds.UNION_ENDED), "The next has not");
         dev.primordia.neoforge.civ.Spire.Data.get(server).forget(town.id());
         dev.primordia.neoforge.civ.Skyfall.Data.get(server).forget(town.id());

@@ -154,6 +154,6 @@ The numbers are in `core/voyage/EndingGifts`, the world side in `neoforge/voyage
 | --- | --- |
 | Every city | each city sends a lot (4) of what it sells to the Launch Pad each dawn |
 | A last act | the cities it took send half a lot, and after The Last March nothing until they are mended. Half of the pad's iron and obsidian comes back, once |
-| Union | an ally sends a quarter of a lot. The first empire the town meets is 20 warmer. An ally's ship comes along on each pilot's first 3 flights to another star |
+| Union | an ally sends a quarter of a lot. The first empire the town meets is 20 warmer (25 for one led by an envoy). An ally's ship comes along on each pilot's first 3 flights to another star |
 
 All cities together send 6 lots a dawn at most, and nothing once the pad's depot is full. In every ending a city won one by one sends a whole lot. A town that finished before the game kept how gets half a lot from each city and nothing else.

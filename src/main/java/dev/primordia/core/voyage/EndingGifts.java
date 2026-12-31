@@ -14,7 +14,7 @@ public final class EndingGifts {
     public static final int MOST_LOTS = 6;
     /** How many of a pilot's first flights to another star an ally's ship comes along on, and for how long it stays at each stop. */
     public static final int FLIGHTS = 3, STAYS_SECONDS = 180;
-    /** What the first empire a town meets thinks better of it for its union: the row is {@link EmpireDeeds#UNION_ENDED}. */
+    /** What the first empire a town meets thinks better of it for its union, and one led by an envoy a little more: the row is {@link EmpireDeeds#UNION_ENDED}. */
     public static final int WARMER = 20;
     /** After a last act this share of the Launch Pad's iron and obsidian comes back, once. */
     public static final double PAD_BACK = 0.5;
