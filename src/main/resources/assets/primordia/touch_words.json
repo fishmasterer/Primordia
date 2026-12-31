@@ -62,6 +62,10 @@
 
   "primordia.msg.form.active_abilities.needs_part_with": "%s: %s needs a part with %s.",
   "primordia.msg.apex_move.none_told": "%s: say how your meeting with the apex ended to learn its move. Tap Actions, then Change move, then Trophies.",
+  "primordia.msg.apex_move.unlocked": "Your apex moves are ready: %s. Tap Actions, then %s to use one, or Change move to pick another.",
+  "primordia.msg.apex_move.unlocked_one": "Your apex move is ready: %s. Tap Actions, then %s.",
+  "primordia.msg.apex_move.old": "Apexes you met before the game kept how it ended: %s. Say how, and each teaches you an %s: tap Actions, then Change move, then Trophies.",
+  "primordia.ui.apex_move.yours": "Yours to use now: Actions, then %s",
   "primordia.msg.tooltip.shift_for_more": "Hold a finger on it for more",
   "primordia.msg.civ.planner.no.busy": "Something is already going up there. Hold a finger on it to call it off.",
   "primordia.msg.civ.preaching.set.lessons": "First, three slow songs to learn the buttons. They can't go wrong.",

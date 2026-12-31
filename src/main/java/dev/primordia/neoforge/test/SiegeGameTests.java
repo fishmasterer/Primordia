@@ -2504,7 +2504,8 @@ public final class SiegeGameTests {
             if (t % 20 == 0) {
                 if (f.siege().fighting()) f.night();
                 unhurt(f);
-                for (CreatureEntity d : Sieges.forTestsDefenders(f.level, f.city)) d.setHealth(d.getMaxHealth());
+                // Those inside, so that the city keeps defenders. One who came out can be beaten, or whoever meets them fights below the wall for good.
+                for (CreatureEntity d : Sieges.forTestsDefenders(f.level, f.city)) if (d.getZ() > ring + 1) d.setHealth(d.getMaxHealth());
                 tower.setInvulnerable(true); // the guards climb on one that stands alone and wreck it, and then it is no way in
                 for (CreatureEntity e : with) e.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1); // one who is struck out through the gate didn't go
             }
@@ -2522,7 +2523,7 @@ public final class SiegeGameTests {
             if (t < docked[0] + 300 || in.size() < 6 && t < docked[0] + 600) return;
             // At its foot, among its wheels, is not on top.
             helper.assertTrue(up[0].getY() <= tower.getY() + 1.5 || !tower.getBoundingBox().expandTowards(0, 1, 0).contains(up[0].position()), "Nobody stands on top of it: " + up[0].position().subtract(tower.position()));
-            helper.assertTrue(in.size() >= 6, "Most are in: " + with.stream().map(e -> e.blockPosition().subtract(f.before(0)).toShortString()).toList());
+            helper.assertTrue(in.size() >= 6, "Most are in: " + in.size() + ", " + with.stream().map(e -> e.blockPosition().subtract(f.before(0)).toShortString() + (e.isDowned() ? " down" : "") + (e.getTarget() == null ? "" : " after " + e.getTarget().blockPosition().subtract(f.before(0)).toShortString())).toList());
             helper.assertTrue(below.values().stream().allMatch(n -> n <= 100), "Nobody waits beside it but to fight: " + below.values());
             helper.assertTrue(out[0] == 0, "and whoever is in stays in: " + out[0]);
             tower.discard();

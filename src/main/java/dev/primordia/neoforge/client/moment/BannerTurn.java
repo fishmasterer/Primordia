@@ -2,11 +2,13 @@ package dev.primordia.neoforge.client.moment;
 
 import dev.primordia.core.civ.TownWall;
 import dev.primordia.core.moment.LightRing;
+import dev.primordia.neoforge.voyage.headquarters.CapitalBlocks;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -44,7 +46,9 @@ public final class BannerTurn {
     private static boolean mine;
 
     /** Holds every block of one dye round a city's bell stone as it is. */
-    static void hold(ClientLevel l, BlockPos bell, double far, String was, String now) {
+    static void hold(ClientLevel l, BlockPos bell, double far, String was, String now) { hold(l, bell, far, was, now, LOW, HIGH); }
+
+    static void hold(ClientLevel l, BlockPos bell, double far, String was, String now, int low, int high) {
         release();
         level = l;
         until = -1;
@@ -56,23 +60,27 @@ public final class BannerTurn {
             ResourceLocation to = id.withPath(now + id.getPath().substring(was.length()));
             if (BuiltInRegistries.BLOCK.containsKey(to) && TownWall.sameButColour(id.toString(), to.toString())) pairs.put(b, BuiltInRegistries.BLOCK.get(to));
         }
-        int r = (int) Math.ceil(far), y0 = Math.max(l.getMinBuildHeight(), bell.getY() - LOW), y1 = Math.min(l.getMaxBuildHeight() - 1, bell.getY() + HIGH);
+        DyeColor old = DyeColor.byName(was, null), next = DyeColor.byName(now, null); // a capital city's cloth has its colour in its state
+        int r = (int) Math.ceil(far), y0 = Math.max(l.getMinBuildHeight(), bell.getY() - low), y1 = Math.min(l.getMaxBuildHeight() - 1, bell.getY() + high);
         for (int cx = SectionPos.blockToSectionCoord(bell.getX() - r); cx <= SectionPos.blockToSectionCoord(bell.getX() + r); cx++)
             for (int cz = SectionPos.blockToSectionCoord(bell.getZ() - r); cz <= SectionPos.blockToSectionCoord(bell.getZ() + r); cz++) {
                 if (!l.hasChunk(cx, cz)) continue;
                 LevelChunk chunk = l.getChunk(cx, cz);
                 for (int s = SectionPos.blockToSectionCoord(y0); s <= SectionPos.blockToSectionCoord(y1); s++) {
                     var section = chunk.getSection(l.getSectionIndexFromSectionY(s));
-                    if (section.hasOnlyAir() || !section.maybeHas(b -> pairs.containsKey(b.getBlock()))) continue;
+                    if (section.hasOnlyAir() || !section.maybeHas(b -> pairs.containsKey(b.getBlock()) || dyed(b, old))) continue;
                     for (int i = 0; i < 4096; i++) {
                         int x = i & 15, y = i >> 8, z = i >> 4 & 15;
                         BlockState b = section.getBlockState(x, y, z);
                         Block to = pairs.get(b.getBlock());
-                        if (to != null) held.put(new BlockPos((cx << 4) + x, (s << 4) + y, (cz << 4) + z), new Held(b, to.withPropertiesOf(b)));
+                        boolean dyed = to == null && next != null && dyed(b, old);
+                        if (to != null || dyed) held.put(new BlockPos((cx << 4) + x, (s << 4) + y, (cz << 4) + z), new Held(b, dyed ? b.setValue(CapitalBlocks.DYE, next) : to.withPropertiesOf(b)));
                     }
                 }
             }
     }
+
+    private static boolean dyed(BlockState b, DyeColor c) { return c != null && b.hasProperty(CapitalBlocks.DYE) && b.getValue(CapitalBlocks.DYE) == c; }
 
     /** Turns what the ring has passed. */
     static void turn(LightRing ring, double t) {

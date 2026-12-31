@@ -27,6 +27,8 @@ public final class VoyageBeats {
         WOKEN(10, 3, 7, -1, 0),
         /** The way through the Gloam's space ({@link CrossBeats}): it plays over play and has no card. */
         CROSSING(CrossBeats.LENGTH, CrossBeats.LENGTH, 0, -1, 0),
+        /** An empire is won at its headquarters ({@link HomeBeats}). The short one is what somebody elsewhere sees: all but the leader's hall. */
+        HOME(12, 12 - HomeBeats.OVER, 9, -1, 0),
         /** The Gloam raid a colony ({@link RaidBeats}): it plays over play for as long as the fight, so these are only the dark's coming and the card of the first. */
         RAID(8, 8, 0, -1, 0);
 

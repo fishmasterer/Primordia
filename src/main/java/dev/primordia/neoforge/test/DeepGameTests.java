@@ -304,7 +304,7 @@ public final class DeepGameTests {
                     };
                     Runnable wait = () -> { for (int i = 0; i < 6; i++) dev.primordia.neoforge.voyage.Depots.forTestsSecond(deep, s); };
                     java.util.function.BooleanSupplier full = () -> s.getHealth() == s.getMaxHealth() && Voyage.Data.get(server).ship(p.getUUID()).orElseThrow().fuel() == s.stats().tank();
-                    foe[0] = dev.primordia.neoforge.voyage.Voids.forTestsCorsair(deep, s.blockPosition().offset(0, 0, 30));
+                    foe[0] = dev.primordia.neoforge.voyage.Voids.forTestsCorsair(deep, s.blockPosition().offset(0, 0, Math.floorMod(s.getBlockZ(), 16) < 8 ? 8 : -8)); // in the ship's own chunk, which is held: one two chunks off isn't always found
                     c.after.add(foe[0]::discard);
                     low.run();
                     wait.run();
@@ -317,10 +317,13 @@ public final class DeepGameTests {
                     Voyage.Data.get(server).putOutpost(dev.primordia.core.voyage.Outpost.found(c.town.id(), id, "minecraft:the_end", 0, 100, 0, 1)
                             .add(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.DEPOT, plot, java.util.UUID.randomUUID(), true)));
                     check(helper, state.get() == dev.primordia.core.voyage.DepotRules.State.OPEN, "A new one starts afresh: " + state.get());
+                    var board = dev.primordia.neoforge.voyage.CrossingBoard.forTestsDepots(p);
+                    check(helper, board.own().equals(java.util.Set.of(Galaxies.galaxy(server).home().address())) && board.lent().isEmpty(), "The Crossing board counts on it: " + board);
                     dev.primordia.neoforge.voyage.Depots.forTestsSecond(deep, s);
                     check(helper, !full.getAsBoolean(), "Not in passing");
                     wait.run();
                     check(helper, full.getAsBoolean(), "Holding still, it is filled and whole");
+                    check(helper, dev.primordia.neoforge.voyage.CrossingBoard.forTestsDepots(p).own().isEmpty(), "The board counts on no Depot again today");
                     low.run();
                     wait.run();
                     check(helper, !full.getAsBoolean(), "Once a dawn");

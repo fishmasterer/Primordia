@@ -170,23 +170,37 @@ public final class EmpireShips {
             return;
         }
         AllyShip s = flying(p).get(empireId);
-        if (s != null && s.isAlive() && !s.isRemoved() && s.level() == p.level() && s.distanceTo(p) < 96) return;
+        boolean first = s != null && s.isAlive() && !s.isRemoved() && s.level() == p.level() && s.distanceTo(p) < 96;
+        String other = empireId + SECOND;
+        if (!Homes.union(p.server, town.id(), empireId)) sendHome(p, other);
+        else if (first) {
+            AllyShip o = flying(p).get(other);
+            if (o == null || !o.isAlive() || o.isRemoved() || o.level() != p.level() || o.distanceTo(p) >= 96) join(p, other, e);
+        }
+        if (first) return;
         if (Planets.entryAt(p.level()).isEmpty() && !Deep.is(p.level()) || p.isSpectator() || !p.isAlive()) return;
         join(p, empireId, e);
+    }
+
+    /** What the second ship of a Union is known by beside its first. */
+    private static final String SECOND = "#2";
+
+    private static String lender(String key) {
+        return key.endsWith(SECOND) ? key.substring(0, key.length() - SECOND.length()) : key;
     }
 
     /** The ship comes down out of the sky beside its pilot, in place of the one it had. */
     static Optional<AllyShip> join(ServerPlayer p, String empireId, Empire e) {
         AllyShip old = flying(p).get(empireId);
         float well = old == null ? 1 : old.getHealth() / old.getMaxHealth(); // one that caught up is as hurt as it was
-        sendHome(p, empireId);
+        if (old != null && !old.isRemoved()) old.discard(); // only this one: a Union's other ship flies on
         ServerLevel level = p.serverLevel();
         AllyShip s = ALLY_SHIP.get().create(level);
         if (s == null) return Optional.empty();
         s.pilot = p.getUUID();
-        s.lender = empireId;
-        s.dress(EmpireYards.offers(level.getServer(), empireId, e).get(0));
-        s.strength = FleetRules.allyStrength(EmpireDeals.tier(level.getServer(), empireId, e));
+        s.lender = lender(empireId);
+        s.dress(EmpireYards.offers(level.getServer(), s.lender, e).get(0));
+        s.strength = FleetRules.allyStrength(EmpireDeals.tier(level.getServer(), s.lender, e));
         java.util.Objects.requireNonNull(s.getAttribute(Attributes.MAX_HEALTH)).setBaseValue(s.getMaxHealth() * s.strength);
         s.setHealth(Math.max(1, s.getMaxHealth() * well));
         s.setCustomName(Notify.text("voyage.hail.ship_name", e.name()));
@@ -270,6 +284,7 @@ public final class EmpireShips {
     static void sendHome(ServerPlayer p, String empireId) {
         AllyShip s = flying(p).remove(empireId);
         if (s != null && !s.isRemoved()) s.discard();
+        if (!empireId.endsWith(SECOND)) sendHome(p, empireId + SECOND);
     }
 
     /**
@@ -406,7 +421,8 @@ public final class EmpireShips {
                 EmpireRealms.Data d = EmpireRealms.Data.get(pilot().server);
                 d.shipLost.put(pilot + "|" + lender, WorldClock.day(pilot().server));
                 d.lent.remove(pilot + "|" + lender);
-                flying(pilot()).remove(lender);
+                flying(pilot()).values().remove(this);
+                sendHome((ServerPlayer) pilot(), lender); // a Union's other ship goes with it, until one is sent again
                 d.setDirty();
                 // A lent ship lost is a deal broken: the lender remembers it.
                 ServerPlayer by = pilot();

@@ -175,6 +175,7 @@ public final class HqMarket {
         String at = place(empire);
         int glut = Empires.glut(p.server, at, s);
         Empires.Data.get(p.server).glut.put(Empires.key(at, s.id), new long[]{SpiceRules.glutAfterSale(glut, n), WorldClock.day(p.server)});
+        Homes.sold(p, town, empire, s.id, n);
         Empires.sold(p, town, empire, e, at, hold, s, n, ExchangeRules.pays(worth, glut, n));
         return true;
     }

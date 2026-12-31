@@ -50,6 +50,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -92,6 +93,7 @@ public final class ApexPowers {
     /** Somebody on the way to where a move sends it, whatever it would do itself. */
     private record Carried(LivingEntity who, Vec3 step, int[] left) {}
 
+    private static final ServerScoped<java.util.Set<UUID>> ASKED = ServerScoped.perPlayer(java.util.HashSet::new); // memory-only: who was asked this visit how an old apex ended
     private static final ServerScoped<Map<UUID, Run>> RUNS = ServerScoped.perPlayer(HashMap::new); // memory-only: seconds long
     private static final ServerScoped<Map<UUID, Long>> BLOWS = ServerScoped.perPlayer(HashMap::new); // memory-only: when each player last gave or took a blow
     private static final ServerScoped<Map<UUID, Long>> SPARED = ServerScoped.of(HashMap::new); // memory-only: seconds long
@@ -105,10 +107,15 @@ public final class ApexPowers {
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
             if (!(e.getSource().getEntity() instanceof LivingEntity by) || by == e.getEntity()) return;
             if (e.getEntity() instanceof ServerPlayer p) BLOWS.get().put(p.getUUID(), now(p));
-            if (by instanceof ServerPlayer p) BLOWS.get().put(p.getUUID(), now(p));
+            if (!(by instanceof ServerPlayer p)) return;
+            BLOWS.get().put(p.getUUID(), now(p));
+            if (RUNS.get().get(p.getUUID()) instanceof DeepMoves.Snuff s) s.struck = true;
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BlockEvent.BreakEvent e) -> {
             if (e.getPlayer() instanceof ServerPlayer p && RUNS.get().get(p.getUUID()) instanceof HelpfulMoves.Slates s) s.broke(e.getPos(), e.getState());
+        });
+        NeoForge.EVENT_BUS.addListener((LivingChangeTargetEvent e) -> {
+            if (e.getNewAboutToBeSetTarget() instanceof ServerPlayer p && RUNS.get().get(p.getUUID()) instanceof DeepMoves.Snuff s && s.blinds(e.getEntity())) e.setCanceled(true);
         });
         WorldClock.every(1, ApexPowers::carry);
         WorldClock.everyPlayer(20, ApexPowers::unlock);
@@ -126,7 +133,10 @@ public final class ApexPowers {
 
     public static List<ApexMove> earned(ServerPlayer p) {
         Hunts h = Crowns.hunts(p);
-        return ApexMove.earned(h.befriended(), h.defeated());
+        var nether = Evolution.get(p).goals().nether(); // it has no lair on their map of lands, and is kept by itself
+        java.util.Set<String> friends = new java.util.HashSet<>(h.befriended()), beaten = new java.util.HashSet<>(h.defeated());
+        if (nether.dealt()) (nether.calmed() ? friends : beaten).add(ApexMovesPayload.NETHER);
+        return ApexMove.earned(friends, beaten);
     }
 
     /** The move that is ready, resting or not; null before the first is won. */
@@ -149,6 +159,7 @@ public final class ApexPowers {
 
     /** Says once, when they may be used, that all of those won so far are ready. */
     private static void unlock(ServerPlayer p) {
+        askOfOld(p);
         Move m = Evolution.get(p).goals().hunts().move();
         if (m.told() || !unlocked(p)) return;
         List<ApexMove> all = earned(p);
@@ -157,6 +168,24 @@ public final class ApexPowers {
         var names = Component.empty();
         for (int i = 0; i < all.size(); i++) names.append(i == 0 ? "" : ", ").append(name(all.get(i)));
         Notify.event(p, "creature", all.size() == 1 ? "apex_move.unlocked_one" : "apex_move.unlocked", names, Component.keybind("key.primordia.apex_move"));
+        send(p);
+    }
+
+    /** An old save doesn't know how some of their apexes ended, and only they can say: they are asked once a visit, as long as one would teach a move. */
+    private static void askOfOld(ServerPlayer p) {
+        if (!unlocked(p) || !ASKED.get().add(p.getUUID())) return;
+        Hunts h = Crowns.hunts(p);
+        long old = h.dealt().stream().filter(l -> !h.befriended().contains(l) && !h.defeated().contains(l) && ApexMove.of(l, true) != null).count();
+        if (old > 0) Notify.event(p, "creature", "apex_move.old", old, Component.keybind("key.primordia.apex_move"));
+    }
+
+    /** The Test menu's: every move of one kind, rested, whatever they had won before. */
+    public static void teachAll(ServerPlayer p, boolean befriended) {
+        Hunts had = Evolution.get(p).goals().hunts(), h = Hunts.NONE.withCrown(had.crown());
+        for (ApexMove m : ApexMove.values()) if (m.helpful == befriended && !m.land.equals(ApexMovesPayload.NETHER)) h = h.withDealt(m.land, befriended);
+        var d = Evolution.get(p);
+        var n = d.goals().nether();
+        Evolution.set(p, d.withGoals(d.goals().withNether(new dev.primordia.neoforge.stage.CreatureProgress.Goals.NetherLair(n.has(), n.x(), n.z(), true, befriended)).withHunts(h.withMove(new Move("", 0, true)))));
         send(p);
     }
 
@@ -172,7 +201,7 @@ public final class ApexPowers {
         for (var l : dev.primordia.core.crown.Crown.Land.values()) if (h.dealt().contains(l.name()))
             won.add(new ApexMovesPayload.Won(l.name(), h.befriended().contains(l.name()) ? ApexMovesPayload.FRIEND : h.defeated().contains(l.name()) ? ApexMovesPayload.BEATEN : ApexMovesPayload.UNKNOWN));
         if (nether.dealt()) won.add(new ApexMovesPayload.Won(ApexMovesPayload.NETHER, nether.calmed() ? ApexMovesPayload.FRIEND : ApexMovesPayload.BEATEN));
-        Net.send(p, new ApexMovesPayload(won, m == null ? -1 : m.ordinal(), unlocked(p), restLeft(p), r != null || HelpfulMoves.anchored(p)));
+        Net.send(p, new ApexMovesPayload(won, m == null ? -1 : m.ordinal(), unlocked(p), restLeft(p), r != null || HelpfulMoves.anchored(p) || Clamped.holds(p)));
     }
 
     // ---- asked for --------------------------------------------------------------------------------------------------
@@ -196,7 +225,8 @@ public final class ApexPowers {
         if (!unlocked(p)) return refuse(p, "locked");
         if (!Stages.allows(p, StageRules.Feature.ACTIVE_ABILITIES) || p.isSleeping()) return false;
         if (p.isPassenger()) return refuse(p, "riding");
-        if (m.staysOut() && fixed(p.level())) return refuse(p, "not_here", name(m));
+        if ((m.staysOut() || Clamped.holds(p)) && fixed(p.level())) return refuse(p, "not_here", name(m));
+        if (Clamped.holds(p)) return Clamped.drop(p);
         if (m == ApexMove.ANCHOR && HelpfulMoves.anchored(p)) return HelpfulMoves.haul(p);
         int left = restLeft(p);
         if (left > 0) return refuse(p, "rests", name(m), (left + 19) / 20);
@@ -209,7 +239,7 @@ public final class ApexPowers {
     /** Makes another of their moves the one that is ready. */
     public static boolean choose(ServerPlayer p, ApexMove m) {
         if (!earned(p).contains(m) || m == ready(p)) return false;
-        if (RUNS.get().containsKey(p.getUUID())) return refuse(p, "under_way");
+        if (RUNS.get().containsKey(p.getUUID()) || Clamped.holds(p)) return refuse(p, "under_way");
         if (!calm(p)) return refuse(p, "fighting", ApexMove.CALM / 20);
         if (HelpfulMoves.anchored(p)) HelpfulMoves.dropped(p);
         Move had = Evolution.get(p).goals().hunts().move();
@@ -250,6 +280,7 @@ public final class ApexPowers {
     /** Once a tick (also called by tests, whose mock players don't tick). */
     public static void tick(ServerPlayer p) {
         HelpfulMoves.anchorTick(p);
+        Clamped.tick(p);
         Run r = RUNS.get().get(p.getUUID());
         if (r == null) return;
         r.age++;
@@ -268,6 +299,7 @@ public final class ApexPowers {
         Run r = RUNS.get().get(p.getUUID());
         if (r != null) finish(r);
         if (HelpfulMoves.anchored(p)) HelpfulMoves.dropped(p);
+        Clamped.leave(p);
     }
 
     /** Sends a player along: their own game moves them, so it is told every tick. */

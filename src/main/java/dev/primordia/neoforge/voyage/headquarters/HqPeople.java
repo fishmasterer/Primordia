@@ -41,12 +41,14 @@ import java.util.UUID;
 final class HqPeople {
     private HqPeople() {}
 
-    private static final String TAG = "PrimordiaStation", T_STAR = "Star", T_SPOT = "Spot", T_OF = "Of";
+    private static final String TAG = "PrimordiaStation", T_STAR = "Star", T_SPOT = "Spot", T_OF = "Of", T_GUARD = "Guard";
     /** In blocks: they are there this near a player, and go again past the second. */
     private static final int SHOWN = 56, GONE = 72;
 
     private static final ServerScoped<Map<Integer, Map<Integer, UUID>>> shown = ServerScoped.of(HashMap::new); // memory-only: entities shown now, by star and spot
     private static final ServerScoped<Set<UUID>> ours = ServerScoped.of(HashSet::new); // memory-only: entities spawned this session
+
+    private static final ServerScoped<Map<Integer, Set<Integer>>> fallen = ServerScoped.of(HashMap::new); // memory-only: guards beaten in a fight that is itself not kept, by star and spot
 
     static void register() {
         WorldClock.every(20, HqPeople::second);
@@ -84,16 +86,37 @@ final class HqPeople {
         return u == HqPlan.Use.LEADER || u == HqPlan.Use.KEEPER || u == HqPlan.Use.GUARD || u == HqPlan.Use.ENVOY || u == HqPlan.Use.EMBASSY;
     }
 
+    /** Whether somebody is a guard at a station. */
+    static boolean guard(Entity e) {
+        return e.getPersistentData().getCompound(TAG).getBoolean(T_GUARD);
+    }
+
     private static void station(ServerLevel deep, HqVisits.Here h) {
         Map<Integer, UUID> out = shown.get().computeIfAbsent(h.star(), k -> new HashMap<>());
+        boolean war = dev.primordia.neoforge.voyage.HqFights.flagged(h.empire());
+        if (!war) fallen.get().remove(h.star());
         int envoy = 0;
         for (int i = 0; i < h.plan().spots().size(); i++) {
             HqPlan.Spot s = h.plan().spots().get(i);
             int row = s.use() == HqPlan.Use.ENVOY ? envoy++ : -1;
             if (!still(s.use()) && s.use() != HqPlan.Use.PERSON) continue;
+            if (h.taken() && !HqVisits.stays(s, h.plan())) {
+                if (out.remove(i) instanceof UUID left) gone(deep.getEntity(left), left);
+                continue;
+            }
             Vec3 at = new Vec3(h.at().getX() + s.x(), h.at().getY() + s.y(), h.at().getZ() + s.z());
             UUID id = out.get(i);
             Entity m = id == null ? null : deep.getEntity(id);
+            if (war && s.use() == HqPlan.Use.GUARD) {
+                Set<Integer> down = fallen.get().computeIfAbsent(h.star(), k -> new HashSet<>());
+                if (m == null && id != null && deep.isLoaded(BlockPos.containing(at)) || m instanceof CreatureEntity c && (!c.isAlive() || c.isDowned())) down.add(i); // fought and beaten: nobody takes their place in this fight
+            }
+            if (m != null && s.use() == HqPlan.Use.GUARD) m.setInvulnerable(!war); // only in a fight
+            if (war && s.use() != HqPlan.Use.GUARD && s.use() != HqPlan.Use.LEADER || fallen.get().getOrDefault(h.star(), Set.of()).contains(i)) {
+                if (id != null) gone(m, id); // the others hide until the fight is over
+                out.remove(i);
+                continue;
+            }
             double near = deep.players().stream().filter(p -> !p.isSpectator()).mapToDouble(p -> p.position().distanceTo(at)).min().orElse(Double.MAX_VALUE);
             String guest = s.use() == HqPlan.Use.EMBASSY ? dev.primordia.neoforge.voyage.EnvoysRow.guest(deep.getServer(), h.empire()).map(UUID::toString).orElse("") : null;
             if (m != null && m.isAlive() && near <= GONE && (guest == null || guest.equals(m.getPersistentData().getCompound(TAG).getString(T_OF)))) {
@@ -147,6 +170,7 @@ final class HqPeople {
         t.putInt(T_STAR, h.star());
         t.putInt(T_SPOT, spot);
         t.putString(T_OF, of);
+        t.putBoolean(T_GUARD, s.use() == HqPlan.Use.GUARD);
         m.getPersistentData().put(TAG, t);
         ours.get().add(m.getUUID());
         if (deep.addFreshEntity(m)) return m;

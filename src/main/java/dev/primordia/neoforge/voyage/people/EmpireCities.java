@@ -15,6 +15,7 @@ import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.voyage.HqFights;
 import dev.primordia.neoforge.voyage.StarWars;
 import dev.primordia.neoforge.worldgen.PlanetLevel;
 import net.minecraft.Util;
@@ -48,6 +49,9 @@ public final class EmpireCities {
     private static final ServerScoped<Map<String, StarWar.Siege>> sieges = ServerScoped.of(HashMap::new); // memory-only: a city left alone for a minute has mended
     /** Planets with no room for a city, so it is looked for once. */
     private static final ServerScoped<Set<String>> full = ServerScoped.of(HashSet::new); // memory-only: worked out from the recipe
+
+    /** In blocks: how near one of a headquarters' great guns a bomb falls to hurt it. */
+    private static final double GUN_REACH = 14;
 
     static void clear() {
         sieges.get().clear();
@@ -149,8 +153,7 @@ public final class EmpireCities {
         if (empire == null) return Optional.empty();
         UUID town = town(team);
         if (town == null || !StarWars.hostile(server, town, empire)) return Optional.of(CityRules.Welcome.CROWD);
-        StarWar.Siege s = sieges.get().get(PlanetCities.key(p, c));
-        return Optional.of(s != null && !s.flag().isEmpty() ? CityRules.Welcome.INDOORS : CityRules.Welcome.GUNS); // nobody shoots from under a white flag
+        return Optional.of(flagged(p, c) ? CityRules.Welcome.INDOORS : CityRules.Welcome.GUNS); // nobody shoots from under a white flag
     }
 
     @Nullable
@@ -160,12 +163,16 @@ public final class EmpireCities {
 
     /** Whether a white flag is up over a city. */
     static boolean flagged(PlanetPeople p, City c) {
+        var capital = Capitals.of(p.planet(), c);
+        if (capital != null) return HqFights.flagged(capital.empire());
         StarWar.Siege s = sieges.get().get(PlanetCities.key(p, c));
         return s != null && !s.flag().isEmpty();
     }
 
     /** Whether the engine on a corner stands now. */
     static boolean stands(PlanetLevel level, PlanetPeople p, City c, int corner) {
+        var capital = Capitals.of(p.planet(), c);
+        if (capital != null) return HqFights.stands(capital.empire(), corner);
         StarWar.Siege s = sieges.get().get(PlanetCities.key(p, c));
         return s == null || s.stands(corner, now(level.getServer()));
     }
@@ -186,6 +193,10 @@ public final class EmpireCities {
         Optional<String> barred = StarWars.barred(server, p.planet(), town.id(), empire);
         if (barred.isPresent()) {
             Notify.bar(by, Notify.Tone.NOTE, barred.get());
+            return true;
+        }
+        if (Capitals.of(p.planet(), c) != null) {
+            capital(level, p, c, at, by, town.id());
             return true;
         }
         String team = Side.town(town.id()).key(), key = PlanetCities.key(p, c);
@@ -223,6 +234,54 @@ public final class EmpireCities {
             }
         }
         return true;
+    }
+
+    /** A bomb on an empire's headquarters: only once the other towns at the star are taken or gone, and then by its own rules ({@link HqFights}). */
+    private static void capital(PlanetLevel level, PlanetPeople p, City c, Vec3 at, ServerPlayer by, UUID town) {
+        MinecraftServer server = level.getServer();
+        for (PlanetPeople o : at(server, StarWars.star(server, p.planet()))) for (City x : o.cities().orElseThrow().cities()) {
+            if (o.planet().equals(p.planet()) && x.index() == c.index() || holder(server, o, x).isEmpty()) continue;
+            Notify.bar(by, Notify.Tone.NOTE, "voyage.home_war.towns_first", x.name());
+            return;
+        }
+        var field = Capitals.field(server, p.planet()).orElse(null);
+        if (field == null) return;
+        Optional<String> barred = HqFights.barred(server, town, field);
+        if (barred.isPresent()) {
+            Notify.bar(by, Notify.Tone.NOTE, barred.get());
+            return;
+        }
+        int gun = -1;
+        double best = GUN_REACH;
+        for (int i = 0; i < c.engines(); i++) {
+            Vec3 g = PlanetCities.corner(p, c, i);
+            double far = Math.hypot(g.x - at.x, g.z - at.z);
+            if (far > best || !HqFights.stands(field.empire(), i)) continue;
+            gun = i;
+            best = far;
+        }
+        var hit = HqFights.bomb(by, town, field, gun);
+        if (hit == dev.primordia.core.voyage.headquarters.HqFight.Hit.GUN_OUT) {
+            Vec3 g = PlanetCities.corner(p, c, gun);
+            level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, g.x, g.y + 1, g.z, 1, 0, 0, 0, 0);
+        }
+        PlanetCities.alarm(level, p, c, Side.town(town).key());
+    }
+
+    /** An empire's headquarters was destroyed under its white flag. */
+    public static void razed(net.minecraft.server.level.ServerLevel in, String planet) {
+        PlanetPeople p = PlanetPeoples.of(in.getServer(), planet).orElse(null);
+        var capital = Capitals.on(planet);
+        if (!(in instanceof PlanetLevel level) || p == null || capital == null) return;
+        PlanetCities.edit(in.getServer(), planet, capital.city(), CityDeals::ruined);
+        PlanetCities.relaid(level, p, PlanetCities.now(in.getServer(), p, capital.city()));
+    }
+
+    /** Puts up or takes down the white flag over an empire's headquarters. */
+    public static void flag(net.minecraft.server.level.ServerLevel in, String planet, boolean up) {
+        PlanetPeople p = PlanetPeoples.of(in.getServer(), planet).orElse(null);
+        var capital = Capitals.on(planet);
+        if (in instanceof PlanetLevel level && p != null && capital != null) flag(level, p, PlanetCities.now(in.getServer(), p, capital.city()), up);
     }
 
     private static List<ServerPlayer> near(PlanetLevel level, PlanetPeople p, City c, UUID town) {
@@ -275,6 +334,12 @@ public final class EmpireCities {
         int star = StarWars.star(server, planet);
         for (PlanetPeople p : at(server, star))
             for (City c : p.cities().orElseThrow().cities()) if (holder(server, p, c).isPresent()) return;
+        // Their station still holds the star: only taking that wins it.
+        String empire = StarWars.holder(server, planet).orElse(null);
+        if (empire != null && HqFights.holdsStar(server, star, empire)) {
+            HqFights.stationHolds(server, town, empire);
+            return;
+        }
         StarWars.won(server, town, planet);
     }
 
@@ -311,6 +376,11 @@ public final class EmpireCities {
         StarWar.Siege s = sieges.get().get(PlanetCities.key(p, c));
         if (s != null) s.waited(StarWar.HOLD_SECONDS);
         second(level, p, c);
+    }
+
+    /** As if a town had taken a city. */
+    public static void forTestsTake(PlanetLevel level, int city, UUID town) {
+        PlanetCities.edit(level.getServer(), level.dimension().location().toString(), city, x -> CityDeals.keeps(x, Side.town(town).key(), 0));
     }
 
     public static void forTestsClear() {
