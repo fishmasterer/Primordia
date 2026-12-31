@@ -243,8 +243,12 @@ else a tap rig, bore head, reaper, drill, saw or net Harvester, else a crate or 
   town has and may have of each kind (none in the air until it can build there), `Vehicles.fleet` the totals and `Vehicles.full` why there is no
   room; the server setting `vehicleLimits` turns it off. The numbers are in `civ_tuning.json`, section `vehicles`.
 - **Old worlds.** A vehicle saved before this counts by the design it was built from, else as a land vehicle, until it loads and shows its own.
+- **Price.** A new vehicle takes money as well as its items [Spore's]: 1,000 for land, 1,500 for sea and 3,000 for air, before `money_scale`
+  (`price_land`, `price_sea`, `price_air`; `FleetRules.price`). A harvester costs what its kind does. The town's fund pays when the build starts,
+  or the player's purse where they may not spend the fund or it holds too little; at a Field Workshop always the purse. A Workshop broken
+  during a build gives the money back to whoever paid, and a build from before this gives none. Changes, sieges' camps and mending take no money.
 - **What a held city is best at.** Martial: Military. Devout: Missionary. Merchant: Trader. Builder: Harvester. Hermit: nothing. New
-  vehicles of that kind cost a quarter less at the Workshop, and a Devout city also makes the town's preachers a step better.
+  vehicles of that kind cost a quarter less at the Workshop, in items and in money, and a Devout city also makes the town's preachers a step better.
   Refits and siege camps cost the same as ever.
 
 The numbers are in `civ_tuning.json`, section `vehicles` (`FleetTuning`).

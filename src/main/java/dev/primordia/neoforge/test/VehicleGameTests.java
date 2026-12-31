@@ -101,6 +101,7 @@ public final class VehicleGameTests {
 
     /** A Workshop with a clear pad to its north, and the player by it. */
     private static VehicleWorkshopBlockEntity yard(GameTestHelper helper, ServerPlayer p) {
+        dev.primordia.neoforge.money.Money.earn(p, 20_000, "debug"); // vehicles cost money
         floor(helper, net.minecraft.world.level.block.Blocks.STONE);
         helper.setBlock(YARD, Vehicles.WORKSHOP.get().defaultBlockState());
         p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(YARD.getX() + 2.5, YARD.getY(), YARD.getZ() + 0.5)));
@@ -145,7 +146,14 @@ public final class VehicleGameTests {
         p.getInventory().add(new ItemStack(Items.STICK, 12));
         p.getInventory().add(new ItemStack(Items.CHEST, 2));
         p.getInventory().add(new ItemStack(Items.BIRCH_PLANKS, 5));
+        dev.primordia.neoforge.money.Money.pay(p, dev.primordia.neoforge.money.Money.balance(p), "debug");
+        dev.primordia.neoforge.money.Money.earnFund(server, t.id(), 999, "debug");
+        var poor = Vehicles.startBuild(p, be, t.id(), cart);
+        helper.assertTrue(poor.isPresent() && Vehicles.count(p, "minecraft:chest") == 2 && dev.primordia.neoforge.money.Money.fund(server, t.id()) == 999, "Without the money nothing is taken: " + poor.orElse(""));
+        dev.primordia.neoforge.money.Money.earnFund(server, t.id(), 1, "debug");
+        helper.assertTrue(Vehicles.view(p, be.getBlockPos()).purse() == 1000 && Vehicles.view(p, be.getBlockPos()).price(cart) == 1000, "The Workshop shows the price it takes");
         var why = Vehicles.startBuild(p, be, t.id(), cart);
+        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, t.id()) == 0, "The town's fund paid 1,000: " + dev.primordia.neoforge.money.Money.fund(server, t.id()));
         helper.assertTrue(why.isEmpty(), "Built with the materials: " + why.orElse(""));
         helper.assertTrue(Vehicles.count(p, "#minecraft:planks") == 5 && Vehicles.count(p, "minecraft:stick") == 0
                 && Vehicles.count(p, "minecraft:chest") == 0, "The materials were taken, any planks count");
@@ -1288,9 +1296,11 @@ public final class VehicleGameTests {
             cleanUp(helper, t);
             helper.getLevel().getEntitiesOfClass(VehicleEntity.class, new AABB(at).inflate(70, 12, 70)).forEach(VehicleEntity::discard);
             helper.assertTrue(Vehicles.startBuild(p, be, p.getUUID(), cart).isEmpty(), "Another, now that both are gone");
+            helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 18_000, "Each took 1,000 from the player's purse: " + dev.primordia.neoforge.money.Money.balance(p));
             helper.setBlock(YARD, net.minecraft.world.level.block.Blocks.AIR);
             int planks = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(3)).stream().filter(e -> e.getItem().is(net.minecraft.tags.ItemTags.PLANKS)).mapToInt(e -> e.getItem().getCount()).sum();
             helper.assertTrue(planks == VehicleRules.cost(cart).get("#minecraft:planks") && data.fleet(p.getUUID()).isEmpty() && data.count(p.getUUID(), false) + data.count(p.getUUID(), true) == 0, "A broken Workshop gives back what the build cost: " + planks);
+            helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 19_000, "And the money: " + dev.primordia.neoforge.money.Money.balance(p));
             noYard(helper);
         }).thenSucceed();
     }
