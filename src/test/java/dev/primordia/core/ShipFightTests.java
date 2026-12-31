@@ -11,12 +11,14 @@ import dev.primordia.core.voyage.ship.PowerSystem;
 import dev.primordia.core.voyage.fight.NpcShip;
 import dev.primordia.core.voyage.fight.NpcShips;
 import dev.primordia.core.voyage.fight.RaidRules;
+import dev.primordia.core.voyage.fight.PlaceStrength;
 import dev.primordia.core.voyage.fight.RankScale;
 import dev.primordia.core.faction.Stance;
 import dev.primordia.core.voyage.fight.FleetRules;
 import dev.primordia.core.voyage.fight.ShipKind;
 import dev.primordia.core.voyage.fight.SpacingRules;
 import dev.primordia.core.voyage.fight.StarWar;
+import dev.primordia.core.voyage.fight.StopRules;
 import dev.primordia.core.voyage.ship.ShipClass;
 
 import java.util.List;
@@ -38,6 +40,8 @@ public final class ShipFightTests {
         raidKinds();
         targets();
         raidMix();
+        placeStrength();
+        stops();
         flyingPack();
         towersAndCases();
         strength();
@@ -149,7 +153,7 @@ public final class ShipFightTests {
         check("at war or hostile, they come", FleetRules.hostile(Stance.WAR, null) && FleetRules.hostile(Stance.NEUTRAL, band));
         check("nobody else", !FleetRules.hostile(Stance.ALLIED, band) && java.util.Arrays.stream(dev.primordia.core.social.Reputation.Band.values())
                 .filter(b -> b != band).noneMatch(b -> FleetRules.hostile(Stance.NEUTRAL, b)));
-        check("two to four ships circle a planet", RankScale.ownShips(1) == 2 && RankScale.ownShips(5) == 3 && RankScale.ownShips(10) == 4 && RankScale.ownShips(99) == 4);
+        check("two ships circle a planet, and three where ships are tougher", PlaceStrength.guards(0) == 2 && PlaceStrength.guards(1) == 2 && PlaceStrength.guards(2) == 3 && PlaceStrength.guards(PlaceStrength.MOST) == 3);
         check("pilots share eight allied ships, one each at least", FleetRules.friends(1) == 8 && FleetRules.friends(3) == 2 && FleetRules.friends(20) == 1);
         check("a larger empire's ship is stronger", FleetRules.allyStrength(1) < FleetRules.allyStrength(2) && FleetRules.allyStrength(4) == 1.5);
         check("never more than eight about one place", FleetRules.room(3, 6) == 2 && FleetRules.room(3, 8) == 0 && FleetRules.room(3, 20) == 0 && FleetRules.room(3, 0) == 3);
@@ -339,6 +343,37 @@ public final class ShipFightTests {
         check("a beginner's raid has no bomber", RankScale.bombers(1)[1] == 0 && RankScale.bombers(3)[1] == 1);
         check("strength runs from the first step at rank 1 to the last at 10", RankScale.step(1) == 0 && RankScale.step(10) == DropRules.MAX_STEP && RankScale.step(0) == 0 && RankScale.step(99) == DropRules.MAX_STEP);
         check("a raid nobody met takes a quarter at most, and an eighth of that at first", Math.abs(RankScale.taken(1) - 0.25 / 8) < 1e-9 && RankScale.taken(10) == 0.25);
+    }
+
+    /** Ships are as tough as the place, and a captain who belongs there takes about as long over them as a beginner does near home. */
+    static void placeStrength() {
+        check("near home ships are at their plainest", PlaceStrength.step(0, 0) == 0 && PlaceStrength.step(20, 0) == 0);
+        check("a level 3 drive's stars are a step up, and the far ones two", PlaceStrength.step(34, 0) == 1 && PlaceStrength.step(64, 0) == 1 && PlaceStrength.step(65, 0) == 2 && PlaceStrength.step(9999, 0) == 2);
+        check("no empire is one win away from being tougher when it begins", dev.primordia.core.galaxy.EmpireGen.MAX_START + 1 < PlaceStrength.BIG_EMPIRE);
+        check("a big empire's are a step more, to the top one", PlaceStrength.step(34, PlaceStrength.BIG_EMPIRE) == 2 && PlaceStrength.step(500, 90) == PlaceStrength.MOST && PlaceStrength.MOST < DropRules.MAX_STEP);
+        List<NpcShip> pair = List.of(NpcShips.of(ShipKind.FIGHTER), NpcShips.of(ShipKind.FIGHTER)), three = List.of(NpcShips.of(ShipKind.INTERCEPTOR), NpcShips.of(ShipKind.INTERCEPTOR), NpcShips.of(ShipKind.INTERCEPTOR));
+        FightModel.Crew alone = FightModel.Crew.ALONE, crew = new FightModel.Crew(4, 3, true);
+        FightModel.Outcome first = FightModel.fight(pair, ShipClass.A, 0, 1, alone), mid = FightModel.fight(pair, ShipClass.B, 1, 2, alone), far = FightModel.fight(pair, ShipClass.C, 2, 2, crew);
+        check("a starter ship beats a pair near home (" + first.hullLeft() + " of its hull left)", first.hullLeft() > 0.4 && FightModel.fight(pair, ShipClass.A, 0).hullLeft() > 0.4);
+        check("a middling ship takes no longer over a pair in the middle ring (" + mid.total() + " s against " + first.total() + ")", mid.total() <= first.total() * 1.2 && mid.hullLeft() > 0.4);
+        check("nor the best one far out (" + far.total() + " s)", far.total() <= first.total() * 1.2 && far.total() >= first.total() / 2 && far.hullLeft() > 0.4);
+        check("a starter that goes there is outmatched", FightModel.fight(pair, ShipClass.A, 2, 1, alone).hullLeft() < 0.4);
+        check("three of the Gloam's beat a class B ship that comes alone, and not the best there is", FightModel.fight(three, ShipClass.B, PlaceStrength.GLOAM, 2, alone).hullLeft() == 0 && FightModel.fight(three, ShipClass.C, PlaceStrength.GLOAM, 2, crew).hullLeft() > 0.4);
+        check("with two allies that take one each, the last is any ship's to beat", java.util.Arrays.stream(ShipClass.values()).allMatch(c -> FightModel.fight(three.subList(0, 1), c, PlaceStrength.GLOAM, 1, alone).hullLeft() > 0.3));
+    }
+
+    /** The Crossing's stops. */
+    static void stops() {
+        check("three rise for one pilot, and one more for each friend, to five", StopRules.rise(1) == 3 && StopRules.rise(2) == 4 && StopRules.rise(3) == 5 && StopRules.rise(9) == StopRules.MOST);
+        long ran = java.util.stream.LongStream.range(0, 800).filter(t -> !StopRules.held(t)).count();
+        check("a plain drive takes 40 seconds near an interceptor", ran == 160 && StopRules.left(160, true) == 800 && StopRules.left(160, false) == 160);
+        check("each ally takes one", StopRules.faced(3, 2) == 1 && StopRules.faced(3, 5) == 0);
+        // Running: nobody shoots back for 40 seconds.
+        double shot = 3 * FightModel.perSecond(NpcShips.of(ShipKind.INTERCEPTOR)) * 40;
+        for (ShipClass c : ShipClass.values()) {
+            double left = FightModel.fight(new double[]{40}, new double[]{shot / 40}, FightModel.playerHull(c), dev.primordia.core.voyage.ship.Combat.capacity(FightModel.PLAYER_WARD, FightModel.playerHull(c))).hull() / FightModel.playerHull(c);
+            check("running from three leaves a plain class " + c + " " + left + " of its hull", c == ShipClass.A ? left < 0.2 : c == ShipClass.B ? left < 0.6 : left < 0.8);
+        }
     }
 
     static void flyingPack() {

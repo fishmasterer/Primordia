@@ -14,7 +14,7 @@ import dev.primordia.core.voyage.fight.DropRules;
 import dev.primordia.core.voyage.fight.NpcShip;
 import dev.primordia.core.voyage.fight.NpcShips;
 import dev.primordia.core.voyage.fight.RaidRules;
-import dev.primordia.core.voyage.fight.RankScale;
+import dev.primordia.core.voyage.fight.PlaceStrength;
 import dev.primordia.core.voyage.fight.ShipMind;
 import dev.primordia.core.voyage.fight.SpacingRules;
 import dev.primordia.core.voyage.fight.ShipKind;
@@ -285,6 +285,28 @@ public final class Voids {
         corsairs(p, VoidRules.corsairPack(Deeds.rankAround(p), n, r), false, null, RaidRules.budget(n));
     }
 
+    /** How tough ships met here are ({@link PlaceStrength}): by the star, and by how many stars the empire they are of holds (null for raiders). */
+    public static int strength(ServerLevel level, Vec3 at, @Nullable String empire) {
+        var g = Galaxies.galaxy(level.getServer());
+        var star = dev.primordia.neoforge.voyage.space.Deep.systemOf(level, at).or(() -> Landings.star(level.getServer(), Planets.dim(level)))
+                .orElseGet(() -> g.role(Planets.at(level).map(dev.primordia.core.voyage.Planet::starRole).orElse(dev.primordia.core.galaxy.Star.Role.HOME)));
+        return strength(level.getServer(), star, empire);
+    }
+
+    /** How tough the ships met at a star are for whoever sets out for it: those of the empire that holds it, or raiders. */
+    public static int strength(MinecraftServer server, dev.primordia.core.galaxy.Star star) {
+        return strength(server, star, EmpireRealms.empireAt(server, star.address()).orElse(null));
+    }
+
+    private static int strength(net.minecraft.server.MinecraftServer server, dev.primordia.core.galaxy.Star star, @Nullable String empire) {
+        if (empire != null && Empires.get(empire).filter(dev.primordia.core.voyage.Empire::core).isPresent()) return PlaceStrength.GLOAM;
+        return PlaceStrength.step(star.distance(Galaxies.galaxy(server).home()), empire == null ? 0 : dev.primordia.core.galaxy.EmpireLand.of(EmpireRealms.land(server), empire).size());
+    }
+
+    public static int forTestsStrength(net.minecraft.server.MinecraftServer server, dev.primordia.core.galaxy.Star star, @Nullable String empire) {
+        return strength(server, star, empire);
+    }
+
     /** Corsairs come out of the sky behind a player. */
     public static int spawnCorsairs(ServerPlayer p, int n) {
         return spawnCorsairs(p, n, false);
@@ -316,7 +338,7 @@ public final class Voids {
             c.moveTo(p.getX() + Math.cos(a) * 36, Math.min(p.getY() + 12, level.getMaxBuildHeight() - 12), p.getZ() + Math.sin(a) * 36, 0, 0);
             c.prey = p.getUUID();
             if (quarry != null) c.quarry = quarry.getUUID();
-            c.step = RankScale.step(Deeds.rankAround(p));
+            c.step = strength(level, p.position(), null);
             c.fly(gloam, kinds.get(i), r);
             level.addFreshEntity(c);
             out.add(c);
@@ -528,6 +550,7 @@ public final class Voids {
             sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 40, 1.2, 0.6, 1.2, 0.3);
             sl.playSound(null, blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 1.2f, 0.7f);
             offerTerms(sl, by, "voyage.adrift.now");
+            if (by != null) FightLessons.done(by, FightLessons.Lesson.LANCE);
             return true;
         }
 
@@ -541,6 +564,7 @@ public final class Voids {
             for (ServerPlayer p : to) {
                 if (p.level() != level() || distanceTo(p) > AdriftRules.TERMS_RANGE) continue;
                 Notify.chat(p, Notify.Tone.NEWS, key, getDisplayName());
+                FightLessons.show(p, FightLessons.Lesson.TERMS);
                 p.sendSystemMessage(Component.empty()
                         .append(termsButton("voyage.terms.take", "/terms " + getUUID() + " take", "voyage.terms.take_hover"))
                         .append(Component.literal("  "))
@@ -563,6 +587,7 @@ public final class Voids {
                 return false;
             }
             if (!terms.take()) return false;
+            FightLessons.done(p, FightLessons.Lesson.TERMS);
             int box = DropRules.strongbox(step(), random(sl));
             // Split between the claiming team's players near the ship (design 4.9), the taker first in line.
             String team = team(p);
@@ -635,7 +660,7 @@ public final class Voids {
         private NpcShip spec = NpcShips.of(ShipKind.FIGHTER);
         /** Where it flies when it has nobody to hunt, set by the raid it is in; null to climb away. */
         @Nullable Vec3 goal;
-        /** Its strength step, for its hull, its shield and the money drop: by the highest rank there when it came ({@link RankScale}). */
+        /** Its strength step, for its hull, its shield and the money drop: by the star it was met at and its empire's size ({@link PlaceStrength}). */
         int step;
         /** Ticks its heavy gun has charged for the next shot. */
         int charging;
@@ -707,11 +732,22 @@ public final class Voids {
             return !ShipPowers.calm(this) && !gaveUp && !adrift() && (pilot.getUUID().equals(prey) || ship.getUUID().equals(quarry));
         }
 
+        /** Whether it is an interceptor still in the fight: neither stopped, beaten, leaving nor gone. */
+        boolean intercepting() {
+            return duty == Duty.INTERCEPT && !corsair() && isAlive() && !isRemoved() && !enginesOut() && !adrift() && !gaveUp && !leaving() && !boarded();
+        }
+
         /** Once a second for an empire's ship: the nearest ship it has a quarrel with, a pilot's or one of their fleet. */
         private void acquire(ServerLevel sl) {
             prey = null;
             quarry = null;
             if (duty == Duty.TRADE) return;
+            // Each allied ship takes one interceptor on itself; the rest go for the pilots.
+            EmpireShips.AllyShip taker = EmpireShips.takes(this, sl);
+            if (taker != null) {
+                quarry = taker.getUUID();
+                return;
+            }
             double best = VoidRules.CORSAIR_LEASH;
             for (ServerPlayer p : sl.players()) {
                 if (p.gameMode.isCreative() || p.isSpectator() || !(p.getVehicle() instanceof ShipEntity s) || s.getControllingPassenger() != p || !hostileTo(p)) continue;
@@ -720,6 +756,7 @@ public final class Voids {
                     prey = p.getUUID();
                     quarry = null;
                 }
+                if (duty == Duty.INTERCEPT && prey != null) continue;
                 for (EmpireShips.AllyShip a : sl.getEntitiesOfClass(EmpireShips.AllyShip.class, getBoundingBox().inflate(best), a -> a.isAlive() && p.getUUID().equals(a.pilot)))
                     if (distanceTo(a) < best) {
                         best = distanceTo(a);
@@ -781,7 +818,7 @@ public final class Voids {
 
         /** Its strength step: what the rank there set, and never a beginner's for the Gloam. */
         public int step() {
-            return gloam ? Math.max(DropRules.GLOAM_LEAST, step) : step;
+            return gloam ? PlaceStrength.GLOAM : step;
         }
 
         /** Its Ward shield's pool: its kind's, by strength, not the module's share of its hull. */
@@ -1066,6 +1103,8 @@ public final class Voids {
         @Override
         protected void onSecond(ServerLevel level) {
             if (!corsair()) acquire(level);
+            if (raiding && kind == ShipKind.RAIDER) for (ServerPlayer p : level.players())
+                if (p.getVehicle() instanceof ShipEntity s && s.getControllingPassenger() == p && distanceTo(p) <= VoidRules.CORSAIR_LEASH) FightLessons.show(p, FightLessons.Lesson.RAID);
             checkAdrift(null);
             // Covered by its party, its engines start again; left alone a while, what wore at them is mended.
             if (coveredAt >= 0 && !(enginesOut() && escorted())) coveredAt = -1;
@@ -1091,6 +1130,7 @@ public final class Voids {
             if (level() instanceof ServerLevel sl && !isRemoved() && !dead) {
                 sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.5, getZ(), 3, 0.8, 0.4, 0.8, 0);
                 if (!gaveUp && !byTurret) for (var e : VoidRules.corsairLoot(Voids.random(sl)).entrySet()) spawnAtLocation(stack(e.getKey(), e.getValue()), 0.5f); // a Corsair that gave up has nothing left
+                if (carry > 0 && source.getEntity() instanceof ServerPlayer p) FightLessons.done(p, FightLessons.Lesson.RAID);
                 if (carry > 0 && carryItem != null) ColonyThreats.dropCase(sl, position(), carryItem, carry, caseTown);
                 ServerPlayer by = source.getEntity() instanceof ServerPlayer sp ? sp : null;
                 if (duty == Duty.TRADE && !corsair()) EmpireFleets.merchantLost(this);
@@ -1525,6 +1565,10 @@ public final class Voids {
     }
 
     /** Whether it is stopped but its party covers it. */
+    public static boolean forTestsAdrift(CorsairEntity c, ServerPlayer by) {
+        return c.checkAdrift(by);
+    }
+
     public static boolean forTestsCovered(CorsairEntity c) {
         return c.covered();
     }

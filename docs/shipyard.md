@@ -331,9 +331,18 @@ takes nothing, because a player's ship is never robbed. Colony raids are in `doc
 
 Every ship that isn't a player's is a real ship (`core/voyage/fight`): its kind's file sets its hull and a Ward
 shield pool, raised from the start, both growing over six strength steps by Spore's own curve: 1, 1.5, 2.5, 4, 6 and 8 times
-(`data/primordia/space_tuning.json`, `core/voyage/SpaceTuning`). As in Spore the step follows the player's level: rank 1 is the first and rank 10 the last, by the highest
-rank among the town's members in the same world when the ship comes (`RankScale`), and it sets the money it drops too
-(design 4.7). Eight times a heavy ship's hull is more than the 1,024 health vanilla allows, so the mod raises that limit to 16,384
+(`data/primordia/space_tuning.json`, `core/voyage/SpaceTuning`). In Spore the step follows the player's level. Here it follows the place (`PlaceStrength`), and it sets the money a ship drops too (design 4.7):
+
+| Where the star is | Raiders, and most empires | An empire of 6 stars or more |
+| --- | --- | --- |
+| as far from home as a level 2 drive hops (26) | first step, 1 time | second, 1.5 |
+| as far as a level 4 drive hops (64) | second, 1.5 times | third, 2.5 |
+| beyond | third, 2.5 times | fourth, 4 |
+| the Gloam's ships, anywhere | third, 2.5 times | |
+
+Two of its own ships circle an empire's planet, and three from the third step on. A captain's rank only sets how many ships raid a colony or find them in flight. The best guns do barely more than a plain Pulse cannon: a ship grows by its pair,
+its turrets and its class, to about three times a starter's fire. So the last two steps are never met, and two raiders in the last ring
+take a class C ship with a pair and a crew at four turrets as long as two near home take a starter. Eight times a heavy ship's hull is more than the 1,024 health vanilla allows, so the mod raises that limit to 16,384
 (`Voids.MOST_HULL`). It is raised for every mob, other mods' too; nothing gets more health by it unless something asked for more
 than 1,024. A wild boss three players fight does: it now has its full 1,300 (`BossCoop`). Its pool takes hits first by P4's weapon kinds and refills after 6 quiet seconds while its Shield has a
 pip. Knocked-out Engines slow it, and with them all out it drifts. Every 2 seconds `ShipMind` picks a stance from its
@@ -350,7 +359,7 @@ and shield than the design's, for pairs' sake, and a pilot with a pair counts as
 of their hull (band 40 to 70%). Heavy ships hit hard and slowly: a gunship 8 every 6 seconds, a flagship 18, each after
 a charge that can be seen (1 and 1.5 seconds) so a pilot can break away. A lone Corsair fighter takes about 31
 seconds, so the Corsair job for three pays 900 credits and 300 a ring. Corsairs that find a lone pilot come one at a time at ranks 1
-and 2 and at most two after: three fighters beat an average starter pilot at every step (and the bands above are for the first step; at rank 10 the same ship has eight times the hull and shield, so one takes about 4 minutes with a plain cannon), so a lone pilot's pack
+and 2 and at most two after: three fighters beat an average starter pilot at every step (and the bands above are for the first step; beyond a level 4 drive's hop a ship has 2.5 times the hull and shield, so one takes over a minute with a plain cannon), so a lone pilot's pack
 stays at two until players fly bigger ships (`VoidRules.MOST_IN_PACK`). Each more piloted ship within 64 blocks brings
 one more, up to four. The pack is also held to a threat budget by kind (`RaidRules.threat`): a fighter is 2, a raider
 1, a bomber or interceptor 3, a gunship 6, a flagship 12; a lone pilot's budget is 4, each more ship adds 2, 8 at
@@ -448,7 +457,7 @@ down, with the reason `ship_drop`; the item loot and the 1 in 4 hulk are unchang
 | Merchant | never: it drops cargo | B |
 
 The size is Spore's: a roll of 1,000 to 10,000 of its coins at the first step, then 1,500 to 12,000, 2,500 to 15,000,
-4,000 to 20,000, 6,000 to 30,000, and 8,500 to 50,000 at the last, the same for every kind. The step is by the highest rank there when the ship came; the Gloam's is never under the second. A Corsair pays about 1,400 of them a kill on
+4,000 to 20,000, 6,000 to 30,000, and 8,500 to 50,000 at the last, the same for every kind. The step is by the place the ship was met at ("How they fight"). A Corsair pays about 1,400 of them a kill on
 average at first: pocket change beside a star, as in Spore. Nothing reads who fired last, their ship or how many they are. A
 strongbox holds three times the drop, so a ship is always worth more taken whole than destroyed.
 
