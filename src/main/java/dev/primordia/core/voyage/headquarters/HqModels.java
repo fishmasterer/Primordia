@@ -49,6 +49,10 @@ public final class HqModels {
 
     // A model takes its kind's place with a line here: MODELS.put(HqKind.TRADER, new Entry(TraderStation::plan, 2));
     static {
+        put(HqKind.WARLIKE, KeepPlan::plan, KeepPlan::plan, 2);
+        put(HqKind.DEVOUT, SanctuaryPlan::plan, SanctuaryPlan::plan, 2);
+        put(HqKind.WARDEN, GrovePlan::plan, GrovePlan::plan, 2);
+        put(HqKind.MINSTREL, FestivalPlan::plan, FestivalPlan::plan, 2);
         put(HqKind.TRADER, PortStation::plan, PortStation::plan, 3);
         put(HqKind.SCHOLAR, LensStation::plan, LensStation::plan, 2);
         put(HqKind.BUILDER, WorksStation::plan, WorksStation::plan, 2);

@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -49,8 +50,12 @@ public final class EarlyHunters {
     private static final String TAG = "PrimordiaEarlyHunter";
     private static final int NEAR = 64;
 
-    /** @param thanks who struck them, and where they fell: called for each once all are down */
-    private record Hunt(ServerLevel level, List<CreatureEntity> hunters, Set<UUID> helpers, long ends, Supplier<List<CreatureEntity>> prey, BiConsumer<ServerPlayer, Vec3> thanks) {}
+    /**
+     * @param thanks called once all are down, for each creature who struck them, with where they fell
+     * @param beaten called once all are down
+     */
+    private record Hunt(ServerLevel level, List<CreatureEntity> hunters, Set<UUID> helpers, long ends, Supplier<? extends List<? extends LivingEntity>> prey, BiConsumer<ServerPlayer, Vec3> thanks,
+                        Runnable beaten) {}
 
     private static final ServerScoped<Map<UUID, Hunt>> hunts = ServerScoped.of(HashMap::new); // memory-only: hunters out now, never saved
     private static final ServerScoped<Set<UUID>> ours = ServerScoped.of(HashSet::new); // memory-only: hunters spawned this session
@@ -99,7 +104,22 @@ public final class EarlyHunters {
 
     /** Sends hunters after {@code prey}, as many and as strong as suits the player by. */
     public static boolean start(ServerLevel level, UUID people, Vec3 at, ServerPlayer p, Supplier<List<CreatureEntity>> prey, BiConsumer<ServerPlayer, Vec3> thanks) {
-        EarlyDeeds.huntedNow(level.getServer(), people);
+        EarlyDeeds.huntedNow(level.getServer(), people); // not for a contract's, which has its own count
+        return start(level, people, at, p, prey, thanks, () -> {});
+    }
+
+    /** The same for a tribe under contract: {@code beaten} once they are all down, whoever did it. */
+    public static boolean start(ServerLevel level, UUID people, Vec3 at, ServerPlayer p, Supplier<? extends List<? extends LivingEntity>> prey, Runnable beaten) {
+        return start(level, people, at, p, prey, (by, fell) -> {}, beaten);
+    }
+
+    /** Whether hunters sent for these are still about. */
+    public static boolean out(UUID people) {
+        return hunts.get().containsKey(people);
+    }
+
+    private static boolean start(ServerLevel level, UUID people, Vec3 at, ServerPlayer p, Supplier<? extends List<? extends LivingEntity>> prey,
+                                 BiConsumer<ServerPlayer, Vec3> thanks, Runnable beaten) {
         drop(people);
         BlockPos centre = BlockPos.containing(at);
         Genome body = WildSpawns.designForEvent(level, centre, "runner", "early_hunt|" + people, false);
@@ -122,7 +142,7 @@ public final class EarlyHunters {
             if (level.addFreshEntity(c)) out.add(c);
         }
         if (out.isEmpty()) return false;
-        hunts.get().put(people, new Hunt(level, out, new HashSet<>(), WorldClock.now(level.getServer()) + CreatureDeeds.HUNT_TICKS, prey, thanks));
+        hunts.get().put(people, new Hunt(level, out, new HashSet<>(), WorldClock.now(level.getServer()) + CreatureDeeds.HUNT_TICKS, prey, thanks, beaten));
         level.playSound(null, centre, SoundEvents.WOLF_HOWL, SoundSource.HOSTILE, 3f, 0.7f);
         return true;
     }
@@ -150,13 +170,14 @@ public final class EarlyHunters {
                     if (p != null && p.level() == h.level() && EarlyDeeds.creature(p)) h.thanks().accept(p, fell);
                 }
                 h.hunters().forEach(c -> ours.get().remove(c.getUUID()));
+                h.beaten().run();
                 continue;
             }
             if (now >= h.ends() || h.level().players().stream().noneMatch(p -> p.distanceTo(up.get(0)) <= NEAR)) {
                 drop(id);
                 continue;
             }
-            List<CreatureEntity> prey = h.prey().get().stream().filter(c -> c.isAlive() && !c.isDowned()).toList();
+            List<? extends LivingEntity> prey = h.prey().get().stream().filter(c -> c.isAlive() && !(c instanceof CreatureEntity e && e.isDowned())).toList();
             for (CreatureEntity c : up)
                 if (c.getTarget() == null && !prey.isEmpty()) c.setTarget(prey.stream().min(java.util.Comparator.comparingDouble(c::distanceToSqr)).orElseThrow());
         }

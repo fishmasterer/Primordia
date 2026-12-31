@@ -46,6 +46,27 @@ public final class WorldShowsGameTests {
         helper.succeed();
     }
 
+    /** Whoever leads a town by then isn't walked up to: the befriending would open over what they are being told. */
+    @GameTest(template = "floor", batch = "neighbours")
+    public static void theCuriousOneLeavesATownsFounderBe(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.survival(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        var curious = FirstNeighbours.place(p);
+        if (curious.isPresent()) {
+            CreatureEntity c = curious.get();
+            Social.setStance(p, true);
+            Social.greet(p, c);
+            helper.assertTrue(c.impress().isWith(p), "Setup: a befriending is open");
+            helper.assertTrue(dev.primordia.neoforge.stage.Stages.enter(p, dev.primordia.core.stage.Stage.TRIBE), "Setup: into the Tribe stage");
+            helper.assertFalse(Social.inStance(p), "The social stance is put away");
+            c.impress().tick(c);
+            c.moveTo(p.getX() + 2, p.getY(), p.getZ());
+            FirstNeighbours.tickCuriousForTest(p.server);
+            helper.assertTrue(!c.impress().active() && !Social.inStance(p), "Nothing opens by itself");
+        }
+        helper.succeed();
+    }
+
     /** Bones lie on the surface over a shallow fossil vein. */
     @GameTest(template = "floor", batch = "neighbours")
     public static void bonesMarkShallowFossils(GameTestHelper helper) {

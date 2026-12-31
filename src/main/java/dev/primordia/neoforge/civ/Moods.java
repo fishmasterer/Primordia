@@ -232,6 +232,10 @@ public final class Moods {
         SQUARES.get().remove(t.id());
         show(server, t);
         MoodState.Dawn d = s.dawn(needs(server, t, scan(server, t, s.civic())), online, Arrivals.comfortable(server, t.id()));
+        if (dev.primordia.neoforge.civ.act.GrandActs.quiet(server, t.id())) { // a Quiet Day that is still on: nobody is unhappier than it says, and nobody protests
+            data.putMood(t.id(), d.state().quieted(dev.primordia.core.civ.act.GrandActTuning.now().get("quiet_day_mood")));
+            return;
+        }
         data.putMood(t.id(), d.state());
         TownMood.Band was = s.band(), now = d.state().band();
         Component wants = want(d.state().unrest().cause());

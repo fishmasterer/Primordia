@@ -294,6 +294,10 @@ public class HailScreen extends Screen implements Busy {
 
     private List<Option> options() {
         List<Option> out = new ArrayList<>();
+        if (data.contains("Gloam")) { // with the Gloam there is only war or peace, on a screen of its own
+            out.add(new Option("gloam", Tidepool.tr("voyage.peace.option"), Tidepool.tr("voyage.peace.option_line"), ""));
+            return out;
+        }
         boolean allied = data.getString("Stance").equals("ALLIED");
         CompoundTag no = data.getCompound("No"), asks = data.getCompound("Asks?");
         if (data.contains("Pact")) out.add(new Option("", Tidepool.tr("voyage.hail.pact"), Tidepool.tr("voyage.deal.pact_bar", data.getInt("Pact")), ""));
@@ -302,7 +306,7 @@ public class HailScreen extends Screen implements Busy {
                 : new Option("embassy", Tidepool.tr("voyage.talk.embassy"), Tidepool.tr("voyage.talk.embassy_line", Tidepool.money(EmpireRules.EMBASSY_PRICE)), whyNo(no.getString("embassy"))));
         out.add(allied ? new Option("end", Tidepool.tr(breaking ? "voyage.deal.end_confirm" : "voyage.envoy.end"), Tidepool.tr("voyage.hail.end_line"), whyNo(asks.getString("END_ALLIANCE")))
                 : new Option("ally", Tidepool.tr("voyage.envoy.ally"), Tidepool.tr("voyage.deal.ally_line", Tidepool.tr("voyage.deal.chance." + data.getString("AllyChance"))),
-                        data.getBoolean("AllyAsked") ? Tidepool.tr("voyage.deal.why_asked") : war() ? whyNo("not_now") : ""));
+                        data.getBoolean("AllyAsked") ? Tidepool.tr("voyage.deal.why_asked") : war() ? whyNo("not_now") : asks.getString("ALLY").equals("gloam_peace") ? whyNo("gloam_peace") : ""));
         out.add(new Option("ship", Tidepool.tr(data.getBoolean("Ship") ? "voyage.hail.ship_send" : "voyage.hail.ship"), Tidepool.tr("voyage.hail.ship_line"), whyNo(no.getString("ship"))));
         out.add(data.contains("StarOffers") ? new Option("star", Tidepool.tr("voyage.talk.star"), Tidepool.tr("voyage.deal.star_line", Tidepool.money(data.getInt("StarWorth"))),
                 data.getBoolean("StarAsked") ? Tidepool.tr("voyage.deal.why_asked") : whyNo(no.getString("star")))
@@ -310,7 +314,7 @@ public class HailScreen extends Screen implements Busy {
         out.add(new Option("demand", Tidepool.tr("voyage.hail.demand"), Tidepool.tr("voyage.hail.demand_line"), whyNo(no.getString("demand"))));
         out.add(allied ? new Option("strike", Tidepool.tr("voyage.deal.strike.option"), Tidepool.tr("voyage.deal.strike.line"),
                         talk().getBoolean("StrikeAsked") ? Tidepool.tr("voyage.deal.why_asked") : talk().getList("Strikes", net.minecraft.nbt.Tag.TAG_COMPOUND).isEmpty() ? Tidepool.tr("voyage.deal.strike.none") : "")
-                : war() ? new Option("peace", Tidepool.tr("voyage.envoy.peace"), data.getBoolean("GloamPeace") ? Tidepool.tr("voyage.deal.peace_gloam_line", Tidepool.money(dev.primordia.core.voyage.Deals.GLOAM_LOT), Tidepool.money(dev.primordia.core.voyage.Deals.GLOAM_LEAST)) : Tidepool.tr("voyage.deal.peace_line"), data.contains("PeaceOffers") ? "" : whyNo("not_now"))
+                : war() ? new Option("peace", Tidepool.tr("voyage.envoy.peace"), Tidepool.tr("voyage.deal.peace_line"), data.contains("PeaceOffers") ? "" : whyNo("not_now"))
                 : new Option("war", Tidepool.tr("voyage.envoy.war"), Tidepool.tr("voyage.hail.war_line"), whyNo(asks.getString("WAR"))));
         return out;
     }
@@ -540,6 +544,7 @@ public class HailScreen extends Screen implements Busy {
                     rebuildWidgets();
                 }
             }
+            case "gloam" -> PacketDistributor.sendToServer(new VoyagePayloads.EnvoyAct(dev.primordia.neoforge.voyage.GloamPeace.PLACE, "open", ""));
             default -> send(act, "");
         }
     }
@@ -567,13 +572,13 @@ public class HailScreen extends Screen implements Busy {
                 case "gift" -> data.getBoolean("Gifts") && balance >= sum;
                 case "star" -> data.getCompound("No").getString("star").isEmpty() && !data.getBoolean("StarAsked") && data.getInt("Spend") >= sum;
                 case "strike" -> !talk().getBoolean("StrikeAsked") && data.getInt("Spend") >= sum;
-                default -> (data.getBoolean("GloamPeace") ? data.getInt("Spend") : balance) >= sum;
+                default -> balance >= sum;
             };
             String tip = switch (choosing) {
                 case "gift" -> i < left.length && left[i] > 0 ? Tidepool.tr("voyage.deal.gift_left", left[i]) : Tidepool.tr("voyage.deal.gift_none");
                 case "star" -> Tidepool.tr("voyage.deal.star_tip");
                 case "strike" -> Tidepool.tr(strikes.getCompound(i).getBoolean("Busy") ? "voyage.deal.strike.tip_busy" : "voyage.deal.strike.tip", strikes.getCompound(i).getString("Empire"));
-                default -> Tidepool.tr(data.getBoolean("GloamPeace") ? "voyage.deal.peace_gloam_tip" : "voyage.deal.peace_tip");
+                default -> Tidepool.tr("voyage.deal.peace_tip");
             };
             String act = choosing.equals("gift") ? "giftmoney" : choosing;
             var b = button(label, x + (i % 2) * (half + 4), top + (i / 2) * OPTION_H, half, OPTION_H - 2, can, i == sums.length - 1, () -> send(act, String.valueOf(at)));

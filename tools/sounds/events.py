@@ -285,6 +285,10 @@ EVENTS["CITY_SEAL"] = ("city.seal", "A treaty is sealed", [("primordia:civ/seal"
 for _way in ("force", "influence", "trade"):
     EVENTS[f"CITY_RING_{_way.upper()}"] = (f"city.ring.{_way}", "Light runs through the streets", [(f"primordia:civ/ring_{_way}", 1, 1, 1)], {})
 
+# A grand act is called (tools/sounds/moments.py). Force has the war horn. core/moment/ActBeats.java has the times.
+EVENTS["CITY_CALL_INFLUENCE"] = ("city.call.influence", "Voices rise together", [("primordia:civ/call_influence", 1, 1, 1)], {})
+EVENTS["CITY_CALL_TRADE"] = ("city.call.trade", "Bells ring one after another", [("primordia:civ/call_trade", 1, 1, 1)], {})
+
 # A town's square in a riot (tools/sounds/moments.py): its lamps go out, and come back when the people are answered.
 EVENTS["CITY_LAMPS_OUT"] = ("city.lamps.out", "Lamps go out", [("primordia:civ/lamps_out", 1, 1, 1)], {})
 EVENTS["CITY_LAMPS_BACK"] = ("city.lamps.back", "Lamps come back on", [("primordia:civ/lamps_back", 1, 1, 1)], {})

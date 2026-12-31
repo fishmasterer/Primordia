@@ -138,12 +138,6 @@ public final class EarlyDeeds {
         }
     }
 
-    private static <K, V> Map<K, V> with(Map<K, V> m, K k, V v) {
-        Map<K, V> out = new LinkedHashMap<>(m);
-        out.put(k, v);
-        return out;
-    }
-
     static void register() {
         NeoForge.EVENT_BUS.addListener(EarlyDeeds::store);
         EarlyHunters.register();
@@ -167,7 +161,7 @@ public final class EarlyDeeds {
 
     private static CreatureDeeds.Camp change(ServerPlayer p, UUID tribe, UnaryOperator<CreatureDeeds.Camp> f) {
         CreatureDeeds.Camp was = camp(p.server, p.getUUID(), tribe), now = f.apply(was);
-        if (!now.equals(was)) Data.get(p.server).update(d -> d.withCamps(with(d.camps(), new Key(p.getUUID(), tribe), now)));
+        if (!now.equals(was)) Data.get(p.server).update(d -> d.withCamps(WorldCodecs.with(d.camps(), new Key(p.getUUID(), tribe), now)));
         return now;
     }
 
@@ -177,7 +171,7 @@ public final class EarlyDeeds {
 
     public static void changeCarts(ServerPlayer p, UUID civilization, UnaryOperator<CreatureDeeds.Carts> f) {
         CreatureDeeds.Carts now = f.apply(carts(p.server, p.getUUID(), civilization));
-        Data.get(p.server).update(d -> d.withCarts(with(d.carts(), new Key(p.getUUID(), civilization), now)));
+        Data.get(p.server).update(d -> d.withCarts(WorldCodecs.with(d.carts(), new Key(p.getUUID(), civilization), now)));
     }
 
     /** Whether wild hunters have come for these people today. */
@@ -186,14 +180,14 @@ public final class EarlyDeeds {
     }
 
     static void huntedNow(MinecraftServer server, UUID people) {
-        Data.get(server).update(d -> d.withHunted(with(d.hunted(), people, WorldClock.day(server))));
+        Data.get(server).update(d -> d.withHunted(WorldCodecs.with(d.hunted(), people, WorldClock.day(server))));
     }
 
     /** Whether a cart of this civilization still pays today; it won't again until tomorrow. */
     public static boolean cartPays(MinecraftServer server, UUID civilization) {
         long today = WorldClock.day(server);
         if (Data.get(server).get().robbed().getOrDefault(civilization, -1L) == today) return false;
-        Data.get(server).update(d -> d.withRobbed(with(d.robbed(), civilization, today)));
+        Data.get(server).update(d -> d.withRobbed(WorldCodecs.with(d.robbed(), civilization, today)));
         return true;
     }
 
@@ -220,7 +214,7 @@ public final class EarlyDeeds {
             Notify.bar(p, Notify.Tone.NOTE, "tribe.free.bare");
             return false;
         }
-        Data.get(p.server).update(d -> d.withBare(with(d.bare(), r.id(), today)));
+        Data.get(p.server).update(d -> d.withBare(WorldCodecs.with(d.bare(), r.id(), today)));
         food(p.serverLevel(), p.position(), CreatureDeeds.FOOD);
         Notify.bar(p, Notify.Tone.NEWS, "tribe.free.unseen", r.name());
         return true;
@@ -354,7 +348,7 @@ public final class EarlyDeeds {
         Data.get(server).update(all -> {
             Map<Key, CreatureDeeds.Camp> m = new LinkedHashMap<>(all.camps());
             m.keySet().removeIf(k -> k.with().equals(r.id())); // it is one tribe's rival now, and nobody else's to befriend
-            return d.friend() ? all.withCamps(m).withPeace(with(all.peace(), r.id(), WorldClock.day(server) + CreatureDeeds.LEFT_ALONE)) : all.withCamps(m);
+            return d.friend() ? all.withCamps(m).withPeace(WorldCodecs.with(all.peace(), r.id(), WorldClock.day(server) + CreatureDeeds.LEFT_ALONE)) : all.withCamps(m);
         });
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
         if (chief != null && d.start() != 0) Notify.news(chief, d.start() > 0 ? Notify.Tone.NEWS : Notify.Tone.DANGER, d.start() > 0 ? "tribe.free.remembers_well" : "tribe.free.remembers_thief", r.name());

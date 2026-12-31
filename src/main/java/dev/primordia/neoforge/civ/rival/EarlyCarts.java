@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.rival;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.Civilization;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.tribe.Contracts;
 import dev.primordia.core.tribe.CreatureDeeds;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -113,15 +114,20 @@ final class EarlyCarts {
     }
 
     /**
-     * A town meets the first city of a civilization: what each of the town's players did as a creature counts, once, as its cities think as one. All
-     * of them together are worth no more than one could be.
+     * A town meets the first city of a civilization: what each of the town's players did as a creature counts, and what its tribe did under contract,
+     * once, as its cities think as one. All of it together is worth no more than either could be.
      */
     static void remembered(MinecraftServer server, RivalCity city, Town town) {
         Civilization civ = Civilizations.of(server, city.id()).orElse(null);
         UUID people = civ == null ? city.id() : civ.id();
         long online = TownSavedData.get(server).onlineDays(town.id());
         if (civ != null && civ.cities().stream().anyMatch(o -> !o.equals(city.id()) && RivalCityData.get(server).standing(o, town.id(), online).met())) return;
-        int n = CreatureDeeds.together(RivalCities.members(server, town).stream().map(m -> EarlyDeeds.carts(server, m, people)).toList());
-        if (n != 0) RivalCities.addRelation(server, city.id(), town.id(), n, n > 0 ? "you kept hunters off its carts" : "you robbed its carts");
+        int carts = CreatureDeeds.together(RivalCities.members(server, town).stream().map(m -> EarlyDeeds.carts(server, m, people)).toList());
+        int hired = TribeContracts.standing(server, town.id(), people);
+        int n = Contracts.start(carts + hired);
+        if (n == 0) return;
+        String why = Math.abs(hired) > Math.abs(carts) ? n > 0 ? "your tribe worked for it" : "your tribe worked for its enemy"
+                : n > 0 ? "you kept hunters off its carts" : "you robbed its carts";
+        RivalCities.addRelation(server, city.id(), town.id(), n, why);
     }
 }

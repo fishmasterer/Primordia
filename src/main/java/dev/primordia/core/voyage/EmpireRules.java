@@ -23,8 +23,6 @@ public final class EmpireRules {
     public static final int ALLY_GIFT_LOTS = 4;
     /** Your meter with an empire when you ally with its enemy, or your ally goes to war with it. */
     public static final int ALLY_OF_ENEMY = -15;
-    /** Your meter with every other empire when you ally with the Gloam. Their alliances with you end. */
-    public static final int GLOAM_ALLY = -40;
     /** How close a player must be to a post's envoy to deal with it. */
     public static final int REACH = 8;
     /** A post wakes (is built, its envoy steps out) when a player comes this close. */

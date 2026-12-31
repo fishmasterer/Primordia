@@ -288,7 +288,13 @@ public final class OldBones {
         set(p, of(p).stream().filter(o -> o != b).toList());
         Inventory inv = p.getInventory();
         List<ItemStack> rest = new ArrayList<>();
+        // The scent pouch is one to a player, and their Nest has given them another if they went by it.
+        boolean scents = inv.contains(dev.primordia.neoforge.progress.GoalScent::is);
         for (Kept k : b.kept()) {
+            if (dev.primordia.neoforge.progress.GoalScent.is(k.stack())) {
+                if (scents) continue;
+                scents = true;
+            }
             if (k.slot() >= 0 && k.slot() < inv.getContainerSize() && inv.getItem(k.slot()).isEmpty()) inv.setItem(k.slot(), k.stack().copy());
             else rest.add(k.stack().copy());
         }
