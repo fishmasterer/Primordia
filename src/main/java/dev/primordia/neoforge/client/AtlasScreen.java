@@ -27,6 +27,7 @@ import dev.primordia.neoforge.network.AtlasNationPayload;
 import dev.primordia.neoforge.network.AtlasPlacePayload;
 import dev.primordia.neoforge.network.CityTalkActionPayload;
 import dev.primordia.neoforge.network.HeroActionPayload;
+import dev.primordia.neoforge.network.HeroPickPayload;
 import dev.primordia.neoforge.network.OpenAtlasPayload;
 import dev.primordia.neoforge.network.WarMapPayload;
 import net.minecraft.Util;
@@ -107,6 +108,8 @@ public class AtlasScreen extends Screen implements Slides {
     /** The captain a place is chosen for instead of a plan. {@code waiting} is one for whom the map is on its way. */
     @Nullable private UUID captain;
     @Nullable private static UUID waiting;
+    /** How many soldiers from home the captain sets out with; 0 for one who has a party. */
+    private static int troops;
     private EditBox plan;
     private String draft = "";
 
@@ -129,18 +132,20 @@ public class AtlasScreen extends Screen implements Slides {
             if (msg.onWar()) s.show = Show.WAR;
             s.rebuildWidgets();
         } else mc.setScreen(new AtlasScreen(msg));
-        if (waiting != null && mc.screen instanceof AtlasScreen s) s.placeFor(waiting);
+        if (waiting != null && mc.screen instanceof AtlasScreen s) s.placeFor(waiting, troops);
         waiting = null;
     }
 
     /** Opens the map to choose a spot for a captain to guard. */
-    static void openPlacing(UUID hero) {
+    static void openPlacing(UUID hero, int with) {
+        troops = with;
         waiting = hero;
         PacketDistributor.sendToServer(new WarMapPayload(WarMapPayload.AGAIN, 0, 0, ""));
     }
 
     /** The next click on the land is where a captain is to stand guard. */
-    void placeFor(UUID hero) {
+    void placeFor(UUID hero, int with) {
+        troops = with;
         captain = hero;
         placing = true;
         picked = null;
@@ -779,9 +784,17 @@ public class AtlasScreen extends Screen implements Slides {
             return;
         }
         end(waysY() - 2, FinePress.word(Tidepool.tr("atlas.back"), this::back));
-        if (c == null || !c.met() || !c.held().isEmpty()) return;
+        if (c == null || !c.met()) return;
+        // A hero can be sent once the town holds a second city.
+        FinePress send = atlas.cities().stream().allMatch(o -> o.held().isEmpty()) ? null : FinePress.plaque(Tidepool.tr("atlas.send"), () -> HeroPickScreen.askSend(c.x(), c.z()));
+        if (!c.held().isEmpty()) {
+            if (send != null) end(h - 19, send);
+            return;
+        }
         String who = place == null ? Tidepool.tr("atlas.write") : Tidepool.tr("atlas.write.to", place.leader());
-        end(h - 19, FinePress.plaque(Tidepool.tr("atlas.raid"), () -> talk(CityTalk.raid(c.x(), c.z()))), FinePress.gold(who, () -> talk(CityTalk.to(c.x(), c.z()))));
+        FinePress raid = FinePress.plaque(Tidepool.tr("atlas.raid"), () -> talk(CityTalk.raid(c.x(), c.z()))), write = FinePress.gold(who, () -> talk(CityTalk.to(c.x(), c.z())));
+        if (send == null) end(h - 19, raid, write);
+        else end(h - 19, send, raid, write);
     }
 
     private static void talk(String what) {
@@ -1357,7 +1370,7 @@ public class AtlasScreen extends Screen implements Slides {
         placing = false;
         if (captain == null) writing = true;
         else {
-            PacketDistributor.sendToServer(new HeroActionPayload(HeroActionPayload.Action.DUTY, captain, Duty.guard(pinX, pinZ).asked()));
+            PacketDistributor.sendToServer(new HeroActionPayload(HeroActionPayload.Action.DUTY, captain, (troops > 0 ? HeroPickPayload.LEAD + ":" + troops + ":" : "") + Duty.guard(pinX, pinZ).asked()));
             PacketDistributor.sendToServer(new WarMapPayload(WarMapPayload.AGAIN, 0, 0, ""));
             captain = null;
         }

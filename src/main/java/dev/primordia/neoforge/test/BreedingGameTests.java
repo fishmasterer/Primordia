@@ -247,4 +247,33 @@ public final class BreedingGameTests {
             helper.succeed();
         });
     }
+
+    /** A part taken as an egg by a parent and then by its young breeds true; a comparator reads an egg's third. */
+    @GameTest(template = "floor", batch = "breeding")
+    public static void aPartTakenTwiceBreedsTrue(GameTestHelper helper) {
+        var level = helper.getLevel();
+        Genome g = Presets.ALL.get("starter").apply(UUID.randomUUID());
+        ServerPlayer finder = finder(helper);
+        BlockPos rel = new BlockPos(2, 1, 2), pos = helper.absolutePos(rel);
+        for (int i = 0; i < 4; i++) helper.setBlock(new BlockPos(1 + i % 2 * 2, 1, 1 + i / 2 * 2), Blocks.SNOW_BLOCK);
+        var egg = setDown(helper, rel, g, finder);
+        helper.assertTrue(level.getBlockState(pos).getAnalogOutputSignal(level, pos) == 5, "A comparator reads 5 in its first third");
+        egg.advance(BreedingRules.INCUBATION_TICKS / 3);
+        EggBlockEntity.serverTick(level, pos, level.getBlockState(pos), egg);
+        helper.assertTrue(level.getBlockState(pos).getAnalogOutputSignal(level, pos) == 10, "And 10 in its second");
+        CreatureEntity parent = egg.hatch(level, pos);
+        CreatureEntity mate = companion(helper, finder, g, 4);
+        EggData laid = Breeding.layEggs(level, parent, mate).get(0).get(Primordia.EGG_DATA.get());
+        helper.assertTrue(laid.lines().equals(java.util.List.of("fur")) && !wears(laid.genome(), LandGift.FUR), "The egg knows its parent took fur, and has none itself: " + laid.lines());
+
+        helper.setBlock(rel, Primordia.CREATURE_EGG.get());
+        var second = (EggBlockEntity) level.getBlockEntity(pos);
+        second.start(laid, finder);
+        second.advance(BreedingRules.INCUBATION_TICKS / 3);
+        EggBlockEntity.serverTick(level, pos, level.getBlockState(pos), second);
+        CreatureEntity child = second.hatch(level, pos);
+        helper.assertTrue(wears(dev.primordia.neoforge.entity.BondGrowth.born(child).orElseThrow(), LandGift.FUR), "Taken twice in a row, its young can be born with fur");
+        helper.assertTrue(Breeding.layEggs(level, child, mate).get(0).get(Primordia.EGG_DATA.get()).lines().isEmpty(), "And the next egg can start on something new");
+        helper.succeed();
+    }
 }

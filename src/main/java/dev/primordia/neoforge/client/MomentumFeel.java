@@ -21,6 +21,7 @@ public final class MomentumFeel {
     private static final Momentum MOMENTUM = new Momentum();
     private static ClientForms.Form form;
     private static double size;
+    private static dev.primordia.core.companion.MoveTuning tuning;
     private static Momentum.Body body = Momentum.Body.PLAYER;
 
     /** Last, once the keys, a thumb or a controller have said where to go. */
@@ -34,8 +35,9 @@ public final class MomentumFeel {
             return;
         }
         double scale = self.drawScale(p);
-        if (self != form || Math.abs(scale - size) > 0.01) {
+        if (self != form || tuning != dev.primordia.core.companion.MoveTuning.now() || Math.abs(scale - size) > 0.01) {
             form = self;
+            tuning = dev.primordia.core.companion.MoveTuning.now();
             size = scale;
             body = Momentum.Body.of(self.rig().plan(), self.genome.spineLength() * scale, self.genome.maxRadius() * scale);
         }

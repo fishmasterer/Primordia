@@ -1,8 +1,8 @@
 # The hatchery
 
 What an egg takes from the place it hatches in. In the first third of its time the land gives it one part, in the
-second warmth shapes its build, and in the last the work it hears gives it a job. Still to come: a comparator that reads the
-thirds, lines that breed true, and raiders who carry eggs off.
+second warmth shapes its build, and in the last the work it hears gives it a job. Redstone can run the place, and a part can be
+bred into a family. Still to come: raiders who carry eggs off.
 
 ## Part one: the land gives a part
 
@@ -18,7 +18,7 @@ thirds, lines that breed true, and raiders who carry eggs off.
 - The egg looks every 2 seconds while its chunk is loaded. What it saw in more than half of the looks of its first third is what it takes.
 - One part an egg, only one its keeper has found (any tier; it gets tier I), and only if the body stays one a young creature can have.
   The hatchling's gift doesn't count as finding the part again, so eggs can't refine it.
-- The gift is that creature's own. Its young are born with the body it was laid with (`BondGrowth.born`).
+- The gift is that creature's own. Its young are born with the body it was laid with (`BondGrowth.born`), unless it breeds true (part four).
 - An empty hand on the egg says how long is left and what the land is doing. So does setting it down where the land gives something.
 - Breaking an egg starts everything over, as it always did.
 
@@ -55,6 +55,13 @@ An egg in its last third listens as a sculk sensor does (`EggEars`, a vanilla `G
 - The hatchling has 5 fed days in that job, half of the 10 that make it Seasoned (`NestService`). A body that can't do the job gets nothing.
 - Redstone works: a bell on a clock, a hopper into a composter, a dispenser of arrows. Nest creatures at work near by are heard too, if what they do makes one of these sounds.
 
+## Part four: redstone and family lines
+
+- A comparator beside an egg gives 5, 10 or 15 in its first, second and last third. Pistons can then swap snow for a fire, or clear wool from a bell, on time.
+- An egg knows what its parents took from the land as eggs (`EggData.lines`), and its tooltip says so. If it takes the same part again, that
+  breeds true: the part belongs to the body from then on, and its young inherit it by the usual rules (`Inheritance`). The generation
+  after can take something new. The body's limits stay the same, so a line can't gather parts without end. Builds and jobs don't breed true.
+
 Code: rules in `core/breeding/LandGift`, `EggBuild` and `EggCalling`, the world's side in `neoforge/breeding/LandGifts`, the egg in `EggBlockEntity`.
 
 ## Saves
@@ -64,6 +71,6 @@ with a gift or a changed build has `PrimordiaLand` in its persistent data. An ol
 
 ## Tests
 
-`BreedingTests.landGifts` and `eggBuilds`, `BreedingGameTests.fireSlimsAnEggAfterSnow`, `BreedingGameTests.snowGivesAnEggFur` and `lightningGivesAnEggASpark`. By hand: "Eggs and the land", "Eggs and warmth" and "Eggs and work" in the Test menu.
+`BreedingTests.landGifts` and `eggBuilds`, `BreedingGameTests.fireSlimsAnEggAfterSnow`, `BreedingGameTests.snowGivesAnEggFur` and `lightningGivesAnEggASpark`. By hand: "Eggs and the land", "Eggs and warmth", "Eggs and work" and "Eggs, redstone and family" in the Test menu.
 
 The egg is a solid block to fluids (`forceSolidOn`), so water flows round it instead of washing it away: `waterFlowsRoundAnEgg`.
