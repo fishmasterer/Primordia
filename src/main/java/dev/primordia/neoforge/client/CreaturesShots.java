@@ -119,14 +119,29 @@ final class CreaturesShots {
             case 440 -> DevShots.shot(mc, "creatures-16-pop-up");
             case 441 -> size(mc, 1600, 720, 4);
             case 450 -> DevShots.shot(mc, "creatures-17-pop-up-phone");
+            case 451 -> ship(mc, 2);
+            case 470 -> DevShots.shot(mc, "creatures-18-ship-phone");
+            case 471 -> size(mc, 1920, 1080, 4);
+            case 490 -> DevShots.shot(mc, "creatures-19-ship");
+            case 491 -> ship(mc, 0);
+            case 505 -> DevShots.shot(mc, "creatures-20-ship-no-bunks");
             default -> {}
         }
-        return tick > 460;
+        return tick > 510;
     }
 
     private static void open(Minecraft mc, int resting, int party) {
         ClientState.hud = HudStatePayload.EMPTY;
         mc.setScreen(new CreaturesScreen(new OpenCreaturesPayload(BlockPos.ZERO, new OpenCreaturesPayload.Shell(true, "You", false, 2, 0, List.of()), 3, 4, 300, rows(resting, party))));
+    }
+
+    /** The box as it opens in a ship with so many bunks: two aboard, or nobody without any. */
+    private static void ship(Minecraft mc, int bunks) {
+        List<Row> rows = new ArrayList<>();
+        for (Row r : rows(30, 3)) if (r.place() != OpenCreaturesPayload.NEST) rows.add(r);
+        else if (bunks > 0) rows.add(r.role("engineer"));
+        int flags = OpenCreaturesPayload.Shell.SHIP | OpenCreaturesPayload.Shell.INSIDE;
+        mc.setScreen(new CreaturesScreen(new OpenCreaturesPayload(new BlockPos(1, -2048, 0), new OpenCreaturesPayload.Shell(true, "Curlew", true, 0, flags, List.of()), 3, bunks, 300, rows)));
     }
 
     /** {@code party} with the player, two at the Nest, and the rest in the box: newcomers, stars, alphas, hurt ones and many of a kind. */

@@ -1,6 +1,7 @@
 package dev.primordia.core;
 
 import dev.primordia.core.galaxy.Asteroids;
+import dev.primordia.core.galaxy.AutoRoute;
 import dev.primordia.core.galaxy.DeepRules;
 import dev.primordia.core.galaxy.Galaxy;
 import dev.primordia.core.galaxy.GlobePin;
@@ -53,6 +54,7 @@ public final class DeepTests {
         groundAndBack();
         upAndArrivals();
         steering();
+        autopilot();
         speeds();
         worldBreaking();
         moons();
@@ -624,6 +626,71 @@ public final class DeepTests {
         check("and looks at the star", faces);
         double[] here = SystemLayout.of(g.home(), HOME).arrival(0, 0);
         check("an arrival from nowhere is still a place", Double.isFinite(here[0]) && Double.isFinite(here[3]));
+    }
+
+    /** The autopilot takes a light and a heavy ship from anywhere to every planet, and never into anything on its way. */
+    static void autopilot() {
+        ShipStats[] ships = {ShipStats.of(ShipLayout.starter(Hull.DART)), ShipStats.of(ShipLayout.starter(Hull.values()[Hull.values().length - 1]))};
+        int trips = 0, late = 0, hot = 0, air = 0, rock = 0, off = 0;
+        String worst = "";
+        Galaxy g = Galaxy.generate(7, 300);
+        java.util.Random r = new java.util.Random(5);
+        for (Star star : g.stars()) {
+            SystemLayout l = SystemLayout.of(star, star.role() == Star.Role.HOME ? HOME : List.of());
+            for (SystemLayout.Body b : l.bodies()) if (b.planet()) for (ShipStats stats : ships) {
+                double top = DeepRules.perTick(stats.speed()), gap = DeepRules.gap(9), cap = stats.turn() / 20.0, a = r.nextDouble() * Math.PI * 2;
+                double[] at = trips % 2 == 0 ? l.arrival(Math.cos(a), Math.sin(a))
+                        : l.above(l.bodies().get(r.nextInt(l.bodies().size())), SystemLayout.up(r.nextDouble() * 200 - 100, r.nextDouble() * 200 - 100, 100));
+                if (l.holding(at[0], at[1], at[2]).isPresent() || DeepRules.hot(l, at[0], at[1], at[2])) continue;
+                trips++;
+                AutoRoute.Goal goal = AutoRoute.to(l, b.id(), gap).orElseThrow();
+                AutoRoute.Nose n = new AutoRoute.Nose(at[3], 0, 0, 0);
+                double[] v = new double[3];
+                var c = dev.primordia.core.voyage.ship.FlightRules.craft(stats, top, false);
+                double x = at[0], y = at[1], z = at[2];
+                int t = 0, most = (int) (goal.left(x, y, z) / top * 2.2) + 600;
+                boolean burnt = false, dived = false, hit = false;
+                for (; t < most && goal.left(x, y, z) > 2; t++) {
+                    AutoRoute.Step s = AutoRoute.fly(n, v, AutoRoute.way(l, Optional.empty(), goal, x, y, z, gap, 5), c, cap, goal.left(x, y, z));
+                    n = s.nose();
+                    v = DeepRules.steer(l, x, y, z, s.velocity(), gap);
+                    x += v[0];
+                    y += v[1];
+                    z += v[2];
+                    burnt |= DeepRules.hot(l, x, y, z);
+                    dived |= l.holding(x, y, z).isPresent();
+                    double out = Math.hypot(x - l.sun().x(), z - l.sun().z());
+                    hit |= t > 200 && l.belt().filter(q -> Math.abs(out - q.radius()) < q.half() + 8).isPresent() && Math.abs(y) < l.belt().get().tall() + 8;
+                }
+                if (t >= most) {
+                    late++;
+                    worst = "star " + star.address() + " to " + b + " from " + java.util.Arrays.toString(at) + ", " + goal.left(x, y, z) + " left";
+                }
+                if (burnt) hot++;
+                if (dived) air++;
+                if (hit) rock++;
+                if (b.distance(x, y, z) > b.air() + 80) off++;
+            }
+        }
+        check("autopilot: enough trips to go by: " + trips, trips > 500);
+        check("autopilot: every trip ends in good time: " + late + " of " + trips + " don't, as " + worst, late == 0);
+        check("autopilot: never through the sun's heat: " + hot, hot == 0);
+        check("autopilot: never into a planet's air: " + air, air == 0);
+        check("autopilot: over the belts, not through them: " + rock, rock == 0);
+        check("autopilot: it stops beside the planet: " + off, off == 0);
+
+        SystemLayout l = SystemLayout.of(g.home(), HOME);
+        double mx = l.sun().x(), mz = l.sun().z();
+        check("autopilot: not to the sun, nor to nowhere", AutoRoute.to(l, "", 6).isEmpty() && AutoRoute.to(l, "primordia:nowhere", 6).isEmpty());
+        AutoRoute.Goal on = AutoRoute.ahead(l, Optional.empty(), mx + 3000, 20, mz + 3000, 0, 6).orElseThrow();
+        check("autopilot: straight on ends short of the edge: " + on, on.z() < mz + SystemLayout.EDGE - 100 && on.z() > mz + 3000 && Math.abs(on.x() - mx - 3000) < 1);
+        AutoRoute.Goal sun = AutoRoute.ahead(l, Optional.empty(), mx, 0, mz + 3800, 180, 6).orElseThrow();
+        check("autopilot: straight on stops before what is in the way: " + sun, sun.z() > mz && l.holding(sun.x(), 0, sun.z()).isEmpty() && !DeepRules.hot(l, sun.x(), 0, sun.z()));
+        AutoRoute.Station st = new AutoRoute.Station(mx + 3000, 0, mz + 3000, 140);
+        double[] round = AutoRoute.way(l, Optional.of(st), new AutoRoute.Goal(mx + 3600, 0, mz + 3000, 4, ""), mx + 2600, 0, mz + 3000, 6, 5);
+        check("autopilot: round a station: " + java.util.Arrays.toString(round), Math.abs(round[2]) > 0.3);
+        double[] in = AutoRoute.way(l, Optional.of(st), AutoRoute.to(st, 6), mx + 2600, 0, mz + 3000, 6, 5);
+        check("autopilot: straight to the station it was sent to: " + java.util.Arrays.toString(in), in[0] > 0.99);
     }
 
     static void steering() {

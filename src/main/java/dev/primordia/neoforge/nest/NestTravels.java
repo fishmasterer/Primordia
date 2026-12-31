@@ -141,6 +141,11 @@ public final class NestTravels {
     }
 
     /** A monster, a raider, or anything after the player or their pack. */
+    /** Whether somebody is in a fight, by what would keep them from travelling. */
+    public static boolean fights(ServerPlayer p) {
+        return BossRecovery.fights(p) || p.level().getGameTime() - hurtAt.get().getOrDefault(p.getUUID(), Long.MIN_VALUE / 2) < NestTravel.HIT_TICKS || enemyNear(p);
+    }
+
     private static boolean enemyNear(ServerPlayer p) {
         double r = NestTravel.ENEMY_RANGE;
         return !p.serverLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(r), m -> m.isAlive() && m.distanceToSqr(p) <= r * r && !Teams.allied(m, p)

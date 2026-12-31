@@ -466,7 +466,13 @@ public final class Climates {
     }
 
     static String name(String planetId) {
-        return Planets.get(planetId).map(Planet::name).orElse(planetId);
+        Optional<String> known = Planets.get(planetId).map(Planet::name);
+        MinecraftServer server = known.isPresent() ? null : net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return known.orElse(planetId);
+        // A star that is sold to, or a planet nobody has been on.
+        if (planetId.startsWith(Galaxies.STAR)) return Galaxies.starTarget(planetId).map(a -> Errands.star(server, a)).orElse(planetId);
+        return dev.primordia.core.galaxy.PlanetId.ofDimension(planetId).flatMap(id -> Landings.star(server, planetId)
+                .filter(s -> id.index() < dev.primordia.core.galaxy.StarSystem.of(s).worlds().size()).map(s -> dev.primordia.core.galaxy.StarPlanets.name(s, id.index()))).orElse(planetId);
     }
 
     // ---- counting life ----------------------------------------------------------------------------------------

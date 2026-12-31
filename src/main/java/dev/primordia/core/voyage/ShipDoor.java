@@ -11,6 +11,11 @@ public final class ShipDoor {
 
     /** How wide and high the doorway is, in blocks: the same outside on the hull and inside in the wall. */
     public static final double WIDE = 2, HIGH = 2.6;
+
+    /** Whether a creature of this size gets through a ship's doorways, and so may be in its rooms. */
+    public static boolean fits(double wide, double high) {
+        return wide <= WIDE - 0.1 && high <= HIGH;
+    }
     /** A ship that moves less than this in a tick, in blocks, stands still. */
     public static final double STILL = 0.003;
 
