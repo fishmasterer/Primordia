@@ -1882,7 +1882,27 @@ public final class CivTests {
         check("your dart lies on the ground and turns about its tip", tip == 0 && dart.low() == 0);
     }
 
+    /** Who holds the cities that count, who is winning one, and the dots ahead of whoever is on the move. */
+    private static void atlasRace() {
+        var you = new AtlasRace.Nation("Oakmere", 1, 2, 100, true);
+        var red = new AtlasRace.Nation("Redcrag", 2, 3, -20, false);
+        var dun = new AtlasRace.Nation("Dunhollow", 3, 1, 60, false);
+        var tally = new AtlasRace.Tally(8, List.of(dun, red, new AtlasRace.Nation("Gone", 4, 0, 0, false), you));
+        check("you come first, then whoever holds the most, and nobody who holds none", tally.nations().equals(List.of(you, red, dun)) && tally.yours() == 2 && tally.others().equals(List.of(red, dun)));
+        check("a square for each city that counts, blank for those of nobody you met", tally.squares(9).equals(List.of(1, 1, 2, 2, 2, 3, 9, 9)));
+        check("you are told of even with no city", new AtlasRace.Tally(3, List.of(new AtlasRace.Nation("Oakmere", 1, 0, 100, true))).nations().size() == 1);
+        var mine = new AtlasRace.Lead(Bar.TRADE, 40, "Oakmere", 1, true);
+        var theirs = new AtlasRace.Lead(Bar.SWAY, 60, "Redcrag", 2, false);
+        var less = new AtlasRace.Lead(Bar.FORCE, 10, "Dunhollow", 3, false);
+        check("a city's name shows the way that is furthest along", AtlasRace.furthest(List.of(mine, theirs, less)).equals(java.util.Optional.of(theirs)) && AtlasRace.furthest(List.of()).isEmpty());
+        check("only others threaten a city of yours, the furthest first", AtlasRace.threats(List.of(less, mine, theirs)).equals(List.of(theirs, less)));
+        var dots = AtlasRace.dots(List.of(new double[]{0, 0}, new double[]{10, 0}, new double[]{10, 25}), 8);
+        check("dots go round a bend evenly and keep off the end", dots.size() == 3 && dots.get(0)[0] == 8 && dots.get(1)[0] == 10 && Math.abs(dots.get(1)[1] - 6) < 1e-9 && Math.abs(dots.get(2)[1] - 14) < 1e-9);
+        check("no way, no dots", AtlasRace.dots(List.of(), 8).isEmpty() && AtlasRace.dots(List.of(new double[]{1, 1}, new double[]{1, 1}), 8).isEmpty());
+    }
+
     static void atlasView() {
+        atlasRace();
         boolean inside = true, same = true;
         for (int k = 0; k < 200; k++) {
             var id = new java.util.UUID(k * 7919L, k * 104729L);
