@@ -1006,6 +1006,14 @@ public final class TribeTests {
         check("lords look different: " + looks.size() + " of 200", looks.size() > 180);
         check("who a lord is comes over the network whole", whole);
         check("an heir has the hide and the back of who came before, and is no copy", kept && dev.primordia.core.look.Dress.heir(5, 4) != dev.primordia.core.look.Dress.leader(4));
+        boolean regents = dev.primordia.core.look.KinWear.REGENTS.equals(java.util.Arrays.stream(dev.primordia.core.voyage.headquarters.HqKind.values()).map(k -> k.trait).toList());
+        for (int k = 0; k < 8; k++) for (int hide : new int[]{0x202020, 0xF0F0F0, 0x9A3FB0}) {
+            int cloth = dev.primordia.core.look.Dress.regentCloth(k, hide);
+            var is = dev.primordia.core.look.Dress.unpack(dev.primordia.core.look.Dress.regent(k, cloth, 77L * k + 5), hide);
+            regents &= is.job() == dev.primordia.core.look.Dress.Job.REGENT && is.noble() && is.skill() == k && is.face() > 0 && apart(is.cloth(), hide) > 40
+                    && java.nio.file.Files.isDirectory(java.nio.file.Path.of("src/main/resources/assets/primordia/parts/kin_ruler_" + dev.primordia.core.look.KinWear.REGENTS.get(k)));
+        }
+        check("who leads an empire is dressed as its kind", regents);
         check("a cloak hides what is carried", dev.primordia.core.look.KinWear.wears(dev.primordia.core.look.Dress.Job.RULER, "tribe_chief_staff"));
     }
 

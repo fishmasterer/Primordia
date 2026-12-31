@@ -26,7 +26,7 @@ import java.util.List;
 
 /**
  * Lords and rulers at their true size beside their troops, drawn with no game running: {@code LordLineUp out.png width height
- * blocksWide yaw pitch gap who:colour:weapon:world:row:index...}, where who is lord, ruler or the id of a troop, and weapon a model or "-".
+ * blocksWide yaw pitch gap who:colour:weapon:world:row:index...}, where who is lord, ruler, one of {@link KinWear#REGENTS} (its colour is then the empire's, on its people's hide), folk for one of its people, or the id of a troop, and weapon a model or "-".
  */
 public final class LordLineUp {
     private static final PartLookup PARTS = TroopParts.with(RealParts.PARTS);
@@ -84,17 +84,29 @@ public final class LordLineUp {
     private static List<Group> stand(String[] s, double yaw) throws Exception {
         int colour = Integer.parseInt(s[1], 16);
         Genome g = RealParts.species(Long.parseLong(s[3]), Integer.parseInt(s[4]), Integer.parseInt(s[5]));
-        boolean ruler = s[0].equals("ruler"), noble = ruler || s[0].equals("lord");
+        int kind = KinWear.REGENTS.indexOf(s[0]);
+        boolean folk = s[0].equals("folk");
+        if (kind >= 0 || folk) {
+            int hide = colour;
+            java.util.function.DoubleFunction<Integer> shade = by -> { int o = 0; for (int k = 0; k <= 16; k += 8) o |= (int) Math.min(255, (hide >> k & 255) * by) << k; return o; };
+            g = new Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength(), g.parts(), new dev.primordia.core.genome.Paint(hide, shade.apply(0.45), shade.apply(1.35), g.paint().pattern()), g.generation(), g.dnaSpent(), g.build());
+            if (!folk) colour = Dress.regentCloth(kind, hide);
+        }
+        boolean ruler = s[0].equals("ruler") || kind >= 0, noble = ruler || s[0].equals("lord");
         Genome on;
         TroopBody body;
         double size;
         if (noble) {
-            Dress who = Dress.unpack(Dress.pack(ruler ? Dress.Job.RULER : Dress.Job.LORD, colour, Dress.leader(Long.parseLong(s[6]))), g.paint().base());
+            Dress who = Dress.unpack(kind >= 0 ? Dress.regent(kind, colour, Long.parseLong(s[6])) : Dress.pack(ruler ? Dress.Job.RULER : Dress.Job.LORD, colour, Dress.leader(Long.parseLong(s[6]))), g.paint().base());
             Genome own = TroopLook.lord(g, who, RealParts.PARTS);
             KinWear.Look of = KinWear.dressed(own, who);
             on = of.genome();
             body = of.body();
             size = (ruler ? RULER : LORD) * body.size();
+        } else if (folk) {
+            on = g;
+            body = TroopBody.NONE;
+            size = 1;
         } else {
             TroopLook.Look of = TroopLook.of(g, Troop.all().stream().filter(t -> t.id().equals(s[0])).findFirst().orElseThrow(), RealParts.PARTS);
             on = of.genome();

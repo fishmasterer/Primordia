@@ -14,10 +14,12 @@ import dev.primordia.core.voyage.headquarters.CommissionRules;
 import dev.primordia.core.voyage.headquarters.ExchangeRules;
 import dev.primordia.core.voyage.headquarters.HomeRules;
 import dev.primordia.core.voyage.headquarters.HqFight;
+import dev.primordia.core.voyage.headquarters.HqFolk;
 import dev.primordia.core.voyage.headquarters.HqKind;
 import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlan;
 import dev.primordia.core.voyage.headquarters.HqPlace;
+import dev.primordia.core.voyage.headquarters.HqShops;
 import dev.primordia.core.voyage.headquarters.HqSites;
 import dev.primordia.core.voyage.headquarters.OwnRules;
 import dev.primordia.core.voyage.headquarters.KeepPlan;
@@ -73,6 +75,12 @@ public final class HeadquartersTests {
             p.blocks().forEach((x, y, z, id) -> a.append(x).append(y).append(z).append(id));
             HqModels.plan(k, dress).blocks().forEach((x, y, z, id) -> b.append(x).append(y).append(z).append(id));
             check("and comes out the same each time", a.compareTo(b) == 0);
+            java.util.Map<HqFolk.Job, Integer> jobs = new java.util.EnumMap<>(HqFolk.Job.class);
+            for (int i = 0; i < p.spots().size(); i++) HqFolk.at(p, i).ifPresent(x -> jobs.merge(x.job(), 1, Integer::sum));
+            check("its people keep two shops, and one is a pilot: " + k + jobs, jobs.getOrDefault(HqFolk.Job.SELLER, 0) == HqShops.EACH && jobs.getOrDefault(HqFolk.Job.PILOT, 0) == 1 && jobs.containsKey(HqFolk.Job.COURTIER) && jobs.containsKey(HqFolk.Job.LOCAL));
+            boolean sells = HqShops.of(k).size() == HqShops.EACH;
+            for (HqShops.Shop s : HqShops.of(k)) sells &= (k == HqKind.TRADER) == s.wares().isEmpty() && s.wares().stream().allMatch(w -> w.price() > 0 && w.count() > 0 && w.price() <= 4_000);
+            check("each sells something of its own", sells && HqShops.deals(3, 5).size() == HqShops.DEALS && !HqShops.deals(3, 5).equals(HqShops.deals(3, 6)));
         }
     }
 

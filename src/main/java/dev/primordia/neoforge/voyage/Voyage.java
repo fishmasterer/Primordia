@@ -657,7 +657,9 @@ public final class Voyage {
         yard.putInt("Body", rec.flatMap(r -> findBody(p.server, r)).map(ShipEntity::getId).orElse(-1));
         yard.putInt("PlanRev", Walks.rev(owner));
         yard.put("Deck", Decks.write(p, pos));
-        yard.put("Chests", DryDock.near(p.serverLevel(), pos)); // so that the cost can say what there is
+        boolean visit = atYard(p, pos); // an empire's Yard works on the ship that came, and on no other
+        yard.putBoolean("Visit", visit);
+        yard.put("Chests", visit ? rec.flatMap(r -> findBody(p.server, r)).map(DryDock::aboard).orElseGet(net.minecraft.nbt.CompoundTag::new) : DryDock.near(p.serverLevel(), pos)); // so that the cost can say what there is
         if (mine) {
             ShipLessons.announce(p);
             yard.put("Learn", ShipLessons.write(p));
@@ -689,6 +691,11 @@ public final class Voyage {
     /** Whether a player stands near enough to a pad of theirs to use its Shipyard. */
     static boolean atPad(ServerPlayer p, BlockPos pos) {
         return refitSpot(p, pos) && p.distanceToSqr(pos.getCenter()) <= (PARK + REACH) * (PARK + REACH);
+    }
+
+    /** Whether a player stands by the keeper of an empire's Yard that is open to them, whose post this spot is. */
+    static boolean atYard(ServerPlayer p, BlockPos pos) {
+        return p.distanceToSqr(pos.getCenter()) <= REACH * REACH && dev.primordia.neoforge.voyage.headquarters.HqVisits.yard(p).filter(pos::equals).isPresent();
     }
 
     /** The Shipyard's Board: takes the pilot up to their ship on this pad, however high it was lifted ({@link ShipEntity#settle}). */
@@ -725,24 +732,29 @@ public final class Voyage {
         Data d = Data.get(p.server);
         Optional<ShipRecord> rec = d.ship(owner);
         Optional<ShipLayout> wanted = ShipLayout.decode(code);
-        boolean mine = owner.equals(p.getUUID());
+        boolean mine = owner.equals(p.getUUID()), yard = mine && atYard(p, pos);
         if (code.length() > ShipLayout.MAX_CODE) Notify.bar(p, Notify.Tone.DANGER, "voyage.editor.too_much");
-        if (wanted.isEmpty() || !atPad(p, pos) || !mine && (fresh || !Hangars.mayRebuild(p, owner))) return false;
+        if (wanted.isEmpty() || !yard && !atPad(p, pos) || !mine && (fresh || !Hangars.mayRebuild(p, owner))) return false;
         if (d.jobs.containsKey(owner)) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.ship.being_built");
             return false;
         }
         ShipLayout to = wanted.get();
+        if (yard && (fresh || rec.isEmpty())) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.yard.only_yours");
+            return false;
+        }
         if (fresh || rec.isEmpty()) return mine && buildNew(p, pos, to);
         Optional<ShipEntity> body = findBody(p.server, rec.get());
-        if (body.isEmpty() || !parkedAt(body.get(), p.level(), pos)) {
-            Notify.bar(p, Notify.Tone.NOTE, "voyage.editor.not_parked");
+        if (body.isEmpty() || !(yard ? dev.primordia.neoforge.voyage.headquarters.HqVisits.lies(p, body.get()) : parkedAt(body.get(), p.level(), pos))) {
+            Notify.bar(p, Notify.Tone.NOTE, yard ? "voyage.yard.no_ship" : "voyage.editor.not_parked");
             return false;
         }
         ShipLayout from = rec.get().design();
         if (to.equals(from) || Walks.behind(p, owner, to)) return false;
-        if (body.get().docked() != 0) {
-            Notify.bar(p, Notify.Tone.NOTE, "voyage.dock.undock_first");
+        Optional<String> joined = yard ? Docking.refit(body.get(), to) : body.get().docked() != 0 ? Optional.of("voyage.dock.undock_first") : Optional.empty();
+        if (joined.isPresent()) {
+            Notify.bar(p, Notify.Tone.NOTE, joined.get());
             return false;
         }
         FlightCheck.Aboard aboard = aboard(body.get());
@@ -758,9 +770,10 @@ public final class Voyage {
             return false;
         }
         boolean crated = Interiors.crated(p.server, rec.get().plot(), to);
-        if (Decks.refused(p, pos, to)) return false;
+        if (!yard && Decks.refused(p, pos, to)) return false;
         if (pos.equals(body.get().beside())) recall(body.get(), p.serverLevel(), pos); // there is room on the deck now
-        if (!DryDock.start(p, p.serverLevel(), pos, owner, dev.primordia.core.voyage.ship.ShipJob.refit(from, to, p.getUUID()))) return false;
+        var job = dev.primordia.core.voyage.ship.ShipJob.refit(from, to, p.getUUID());
+        if (!(yard ? DryDock.yard(p, pos, body.get(), job) : DryDock.start(p, p.serverLevel(), pos, owner, job))) return false;
         if (crated) Notify.chat(p, Notify.Tone.HINT, "voyage.inside.crated");
         Walks.built(p.server, owner); // a plan from Walk mode is done with
         return true;

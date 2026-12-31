@@ -128,15 +128,24 @@ public final class Docking {
 
     /** Whether no block is in the way of a ship that lies like this. Only the hull itself counts: a berth's wall may be right before a collar in the side of a long ship. */
     private static boolean fits(ShipEntity ship, DockRules.Pose at) {
-        for (double[] b : DockRules.hull(ship.design(), at))
+        return fits(ship, ship.design(), at);
+    }
+
+    /** The same for a ship as it would be with another layout. */
+    private static boolean fits(ShipEntity ship, dev.primordia.core.voyage.ship.ShipLayout as, DockRules.Pose at) {
+        for (double[] b : DockRules.hull(as, at))
             if (ship.level().getBlockCollisions(ship, new AABB(b[0], b[1], b[2], b[3], b[4], b[5])).iterator().hasNext()) return false;
         return true;
     }
 
     /** How long the sleeve from a berth's doorway to a ship's collar has to be for its hull to be clear of the station, or empty if none is long enough. */
     private static java.util.OptionalDouble sleeve(ShipEntity ship, Berth berth) {
-        DockRules.Port by = port(ship).orElse(null), to = DockRules.Port.of(berth.doorway());
-        if (by != null) for (double g = DockRules.LEAST; g <= DockRules.MOST; g += DockRules.STEP) if (fits(ship, DockRules.meet(by, to, g))) return java.util.OptionalDouble.of(g);
+        return port(ship).map(by -> sleeve(ship, ship.design(), by, berth)).orElse(java.util.OptionalDouble.empty());
+    }
+
+    private static java.util.OptionalDouble sleeve(ShipEntity ship, dev.primordia.core.voyage.ship.ShipLayout as, DockRules.Port by, Berth berth) {
+        DockRules.Port to = DockRules.Port.of(berth.doorway());
+        for (double g = DockRules.LEAST; g <= DockRules.MOST; g += DockRules.STEP) if (fits(ship, as, DockRules.meet(by, to, g))) return java.util.OptionalDouble.of(g);
         return java.util.OptionalDouble.empty();
     }
 
@@ -474,6 +483,29 @@ public final class Docking {
             sound(s, false);
             // Whoever is inside finds the hatch shut: they are told why.
             for (ServerPlayer p : server.getPlayerList().getPlayers()) if (p.getVehicle() == s || Interiors.plotOf(p) == m.plot()) Notify.bar(p, Notify.Tone.NEWS, "voyage.dock.left_berth");
+        });
+    }
+
+    /** Why a ship can't be rebuilt to this where it is docked, as a message; empty if it can. */
+    static Optional<String> refit(ShipEntity ship, dev.primordia.core.voyage.ship.ShipLayout to) {
+        if (ship.docked() == 0) return Optional.empty();
+        Moored m = moored(ship.getUUID());
+        if (m == null) return Optional.of("voyage.dock.undock_first");
+        if (Interiors.anyone(ship.getServer(), m.plot())) return Optional.of("voyage.yard.aboard");
+        DockRules.Port by = DockRules.port(to, ModuleKind.COLLAR).orElse(null);
+        if (by == null || !Interiors.hasHatch(to)) return Optional.of("voyage.yard.keep_collar");
+        return sleeve(ship, to, by, m.berth()).isPresent() ? Optional.empty() : Optional.of("voyage.yard.no_room");
+    }
+
+    /** A ship at a berth has been rebuilt: its rooms are drawn as they are now, and it is drawn in again by where its collar is now. */
+    static void refitted(ShipEntity ship) {
+        Moored m = moored(ship.getUUID());
+        ShipRecord r = ShipTools.record(ship).orElse(null);
+        if (m == null || r == null) return;
+        Interiors.prepare(ship.getServer(), ship, r);
+        sleeve(ship, m.berth()).ifPresent(gap -> {
+            moored.get().put(m.berth().id(), new Moored(m.ship(), m.plot(), m.berth(), gap));
+            port(ship).ifPresent(by -> pull(ship, DockRules.meet(by, DockRules.Port.of(m.berth().doorway()), gap), true));
         });
     }
 

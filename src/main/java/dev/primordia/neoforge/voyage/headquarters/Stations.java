@@ -221,10 +221,16 @@ public final class Stations {
 
     /** The empire at whose station a ship lies docked. */
     static Optional<String> port(ServerLevel level, ShipEntity ship) {
-        if (ship.docked() == 0 || ship.docked() != ship.getId()) return Optional.empty(); // docked to a berth, a ship is marked with itself
         int star = dev.primordia.core.galaxy.SystemLayout.starAt(ship.getBlockX(), ship.getBlockZ());
+        return lies(level, ship).filter(e -> EmpireRealms.empireAt(level.getServer(), star, null).filter(e::equals).isPresent());
+    }
+
+    /** Whose station a ship lies at a berth of, whoever holds it now. */
+    static Optional<String> lies(ServerLevel level, ShipEntity ship) {
+        if (ship.docked() == 0 || ship.docked() != ship.getId() || !Deep.is(level)) return Optional.empty(); // docked to a berth, a ship is marked with itself
         // A berth may be at the very edge of the room it keeps, and the ship then lies beyond that.
-        return of(level.getServer(), star).filter(s -> Deep.is(level) && s.kept().wider(LIES).holds(ship.getX(), ship.getY(), ship.getZ())).map(Station::empire).filter(e -> EmpireRealms.empireAt(level.getServer(), star, null).filter(e::equals).isPresent());
+        return of(level.getServer(), dev.primordia.core.galaxy.SystemLayout.starAt(ship.getBlockX(), ship.getBlockZ()))
+                .filter(s -> s.kept().wider(LIES).holds(ship.getX(), ship.getY(), ship.getZ())).map(Station::empire);
     }
 
     /** Whether an empire has its station at its star, or will: a place for it may still have to be found. */

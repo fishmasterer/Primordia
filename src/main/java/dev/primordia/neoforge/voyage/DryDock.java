@@ -161,6 +161,30 @@ public final class DryDock {
         return true;
     }
 
+    /**
+     * Rebuilds a ship at the Yard of an empire's headquarters: at once, by the Yard's own crew, from what the builder carries
+     * and what is in the ship's hold. What comes off goes to the builder.
+     */
+    static boolean yard(ServerPlayer builder, BlockPos post, ShipEntity ship, ShipJob job) {
+        ServerLevel level = builder.serverLevel();
+        boolean free = builder.getAbilities().instabuild;
+        List<IItemHandler> hold = List.of(new net.neoforged.neoforge.items.wrapper.InvWrapper(ship.bay()));
+        Map<String, Integer> lacks = new LinkedHashMap<>();
+        if (!free) { // looked at first, so that nothing is taken out of the hold and put back somewhere else
+            Map<String, Integer> all = new ShipJob(job.kind(), job.from(), job.to(), 0, Map.of(), job.builder()).toCome();
+            all.forEach((id, n) -> {
+                int has = count(hold, builder, id);
+                if (has < n) lacks.put(id, n - has);
+            });
+        }
+        if (!lacks.isEmpty()) {
+            Notify.chat(builder, Notify.Tone.NOTE, "voyage.yard.needs", job.to().name(), Voyage.describe(lacks));
+            return false;
+        }
+        while (!job.finished()) job = job.with(free ? job.missing() : take(hold, builder, job.missing())).next();
+        return finish(level, Voyage.Data.get(level.getServer()), ship.owner(), new Job(new Voyage.Site(Voyage.dim(level), post.immutable()), job), free, true);
+    }
+
     private static Optional<ShipEntity> body(Voyage.Data d, MinecraftServer server, UUID owner) {
         return d.ship(owner).flatMap(r -> Voyage.findBody(server, r));
     }
@@ -225,6 +249,11 @@ public final class DryDock {
      * a cargo that has no room any more holds it up.
      */
     private static boolean finish(ServerLevel level, Voyage.Data d, UUID owner, Job j, boolean free) {
+        return finish(level, d, owner, j, free, false);
+    }
+
+    /** @param yard at an empire's Yard: what comes off goes to the builder, and the tank is filled only for who pays */
+    private static boolean finish(ServerLevel level, Voyage.Data d, UUID owner, Job j, boolean free, boolean yard) {
         MinecraftServer server = level.getServer();
         ShipJob job = j.job;
         Optional<ShipRecord> rec = d.ship(owner);
@@ -247,10 +276,11 @@ public final class DryDock {
         body.ifPresent(b -> {
             b.showWork(null);
             if (job.kind() == ShipJob.Kind.REFIT) b.refit(job.to());
+            Docking.refitted(b);
             level.sendParticles(ParticleTypes.END_ROD, b.getX(), b.getY() + 0.8, b.getZ(), 30, 1, 0.5, 1, 0.05);
         });
-        if (!free) give(level, j.pad.pos(), builder, end.back());
-        Voyage.recharge(server, owner);
+        if (!free) give(yard ? List.of() : chests(level, j.pad.pos()), level, j.pad.pos(), builder, end.back());
+        if (!yard) Voyage.recharge(server, owner);
         level.playSound(null, j.pad.pos(), PrimordiaSounds.VEHICLE_BUILT.get(), SoundSource.BLOCKS, 0.9f, job.kind() == ShipJob.Kind.REFIT ? 1.0f : 0.8f);
         for (UUID id : java.util.Set.of(owner, job.builder().equals(owner) ? new UUID(0, 0) : job.builder())) {
             if (!(server.getPlayerList().getPlayer(id) instanceof ServerPlayer p)) continue;
@@ -371,10 +401,12 @@ public final class DryDock {
 
     /** Takes as much of this as there is, from the chests and then from the builder if they are there. What it got. */
     static Map<String, Integer> take(ServerLevel level, BlockPos pos, @Nullable ServerPlayer builder, Map<String, Integer> want) {
+        if (want.isEmpty()) return new LinkedHashMap<>();
+        return take(chests(level, pos), builder != null && builder.level() == level && near(builder, pos) ? builder : null, want);
+    }
+
+    private static Map<String, Integer> take(List<IItemHandler> chests, @Nullable ServerPlayer from, Map<String, Integer> want) {
         Map<String, Integer> got = new LinkedHashMap<>();
-        if (want.isEmpty()) return got;
-        List<IItemHandler> chests = chests(level, pos);
-        boolean reach = builder != null && builder.level() == level && near(builder, pos);
         want.forEach((id, n) -> {
             Item item = item(id);
             int left = n;
@@ -386,7 +418,7 @@ public final class DryDock {
                     left -= out.getCount();
                 }
             }
-            if (reach) for (ItemStack s : builder.getInventory().items) {
+            if (from != null) for (ItemStack s : from.getInventory().items) {
                 if (left <= 0 || !plain(s, item)) continue;
                 int some = Math.min(left, s.getCount());
                 s.shrink(some);
@@ -399,12 +431,21 @@ public final class DryDock {
 
     /** How many there are in the chests of each item that something on a ship is made of. */
     static net.minecraft.nbt.CompoundTag near(ServerLevel level, BlockPos pos) {
+        return holds(chests(level, pos));
+    }
+
+    /** The same in a ship's own hold. */
+    static net.minecraft.nbt.CompoundTag aboard(ShipEntity ship) {
+        return holds(List.of(new net.neoforged.neoforge.items.wrapper.InvWrapper(ship.bay())));
+    }
+
+    private static net.minecraft.nbt.CompoundTag holds(List<IItemHandler> chests) {
         Map<Item, String> wanted = new java.util.HashMap<>();
         for (String module : dev.primordia.core.voyage.ship.Modules.ids())
             for (String id : dev.primordia.core.voyage.ship.Modules.get(module).orElseThrow().cost().keySet()) wanted.put(item(id), id);
         for (dev.primordia.core.voyage.ShipPart tool : dev.primordia.core.voyage.ShipPart.values()) for (String id : tool.cost.keySet()) wanted.put(item(id), id);
         net.minecraft.nbt.CompoundTag out = new net.minecraft.nbt.CompoundTag();
-        for (IItemHandler h : chests(level, pos)) for (int i = 0; i < h.getSlots(); i++) {
+        for (IItemHandler h : chests) for (int i = 0; i < h.getSlots(); i++) {
             ItemStack s = h.getStackInSlot(i);
             String id = wanted.get(s.getItem());
             if (id != null && plain(s, s.getItem())) out.putInt(id, out.getInt(id) + s.getCount());
@@ -414,9 +455,13 @@ public final class DryDock {
 
     /** How many of an item {@link #take} would find. */
     static int count(ServerLevel level, BlockPos pos, ServerPlayer builder, String id) {
+        return count(chests(level, pos), builder, id);
+    }
+
+    private static int count(List<IItemHandler> chests, ServerPlayer builder, String id) {
         Item item = item(id);
         int n = 0;
-        for (IItemHandler h : chests(level, pos)) for (int i = 0; i < h.getSlots(); i++) if (plain(h.getStackInSlot(i), item)) n += h.getStackInSlot(i).getCount();
+        for (IItemHandler h : chests) for (int i = 0; i < h.getSlots(); i++) if (plain(h.getStackInSlot(i), item)) n += h.getStackInSlot(i).getCount();
         for (ItemStack s : builder.getInventory().items) if (plain(s, item)) n += s.getCount();
         return n;
     }
@@ -431,8 +476,10 @@ public final class DryDock {
 
     /** Gives items back: into the chests, then to the builder if they are there, and the rest falls on the pad. */
     static void give(ServerLevel level, BlockPos pos, @Nullable ServerPlayer builder, Map<String, Integer> items) {
-        if (items.isEmpty()) return;
-        List<IItemHandler> chests = chests(level, pos);
+        if (!items.isEmpty()) give(chests(level, pos), level, pos, builder, items);
+    }
+
+    private static void give(List<IItemHandler> chests, ServerLevel level, BlockPos pos, @Nullable ServerPlayer builder, Map<String, Integer> items) {
         boolean reach = builder != null && builder.level() == level && near(builder, pos);
         items.forEach((id, n) -> {
             Item item = item(id);
