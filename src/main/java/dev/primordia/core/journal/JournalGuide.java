@@ -1084,7 +1084,8 @@ public final class JournalGuide {
             new Page("deeds", "Philosophy, badges and ranks", List.of(
                     "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It's in your Journal, under Space.",
                     "Each philosophy has one ship power. Press [key:power] at the helm to use it, once a day, for no energy. Empires whose ways match yours start out liking you a little more, and opposite ones a little less.",
-                    "Badges count what you do in Voyage. Each has three tiers, and each tier pays DNA once. Tiers add up to your rank, from 1 to 10, which opens better ship tools. Badges at their top tier make your fleet bigger.",
+                    "Badges count what you do. Each has three tiers, and each tier pays DNA once. Those of Voyage are under Space, and their tiers add up to your rank, from 1 to 10, which opens better ship tools. Badges at their top tier make your fleet bigger.",
+                    "The stages before Space have badges too, in your Journal under Story. They count what you have done from your first day, pay a little DNA and give no rank. There are also a few hidden feats to find.",
                     "A strong empire allied with your town may offer to teach its ways through a job. Whoever hands that job in takes its philosophy and ship power; the rest of the town stays as it was. Nobody can teach you to be a Knight or a Wanderer.")),
             new Page("past_powers", "Powers from your past", List.of(
                     "Each stage before Space leaves you one small power that is always on, by the way you played it: peaceful, middle or aggressive. Your Journal shows your four, under Space.",
