@@ -94,6 +94,7 @@ public final class ShipTools {
 
     static void payloads(net.neoforged.neoforge.network.registration.PayloadRegistrar r) {
         ShipHails.payloads(r);
+        Autopilot.payloads(r);
         r.playToServer(VoyagePayloads.UseTool.TYPE, VoyagePayloads.UseTool.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer p)) return;
             if (msg.button() == VoyagePayloads.UseTool.RELEASE) release(p);

@@ -90,6 +90,8 @@ public class ShipEntity extends LivingEntity implements Decked {
 
     /** Whether it is crippled: no hull left, slow and out of the fight. */
     private static final EntityDataAccessor<Boolean> DATA_CRIPPLED = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Whether the autopilot flies it ({@link Autopilot}): then the server moves it, also for its pilot. Never saved. */
+    private static final EntityDataAccessor<Boolean> DATA_AUTO = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     /** The game time its boost ends, 0 for one that never had any. */
     private static final EntityDataAccessor<Integer> DATA_BOOST = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     /** Whether it stands on the ground. Its ramps follow this, which everyone who sees it is told, and never a tick's own {@link #onGround}. */
@@ -163,6 +165,8 @@ public class ShipEntity extends LivingEntity implements Decked {
     /** Where it was a tick ago, how fast it goes by that, and how far its pilot may still take it at once, in blocks (server). */
     @Nullable private Vec3 lastAt;
     private double pace, mayGo;
+    /** Its way in a tick, smoothed (server): the pilot's own game never says how fast it goes. */
+    private Vec3 flew = Vec3.ZERO;
     /** On every screen but its pilot's: what carries it from one message of the server's to the next. */
     private final dev.primordia.core.voyage.ship.Glide glide = new dev.primordia.core.voyage.ship.Glide();
 
@@ -626,6 +630,7 @@ public class ShipEntity extends LivingEntity implements Decked {
         b.define(DATA_DOCKED, 0);
         b.define(DATA_SLEEVE, 0f);
         b.define(DATA_CRIPPLED, false);
+        b.define(DATA_AUTO, false);
         b.define(DATA_SHIELD, -1f);
         b.define(DATA_KNOCKED, 0);
         b.define(DATA_BOOST, 0);
@@ -719,9 +724,32 @@ public class ShipEntity extends LivingEntity implements Decked {
         entityData.set(DATA_SLEEVE, blocks);
     }
 
-    /** A docked ship is moved by the server alone, also for its pilot: it may be on its way in. */
+    /** Whether the autopilot flies it. */
+    public boolean auto() {
+        return entityData.get(DATA_AUTO);
+    }
+
+    /** The autopilot takes it over from where it is and how fast it goes, or lets go of it (server). */
+    void setAuto(boolean on) {
+        if (on && !auto()) setDeltaMovement(flew);
+        entityData.set(DATA_AUTO, on);
+    }
+
+    /** Whether someone may have the helm, wherever aboard they are (server). */
+    boolean mayFly(ServerPlayer p) {
+        return able(p) && mayHelm(p);
+    }
+
+    /** The autopilot let go: the pilot's own game flies on from how fast it went (client). */
+    public void takeOver() {
+        setDeltaMovement(getX() - xo, getY() - yo, getZ() - zo);
+        throttle = helm.throttleStays() ? Math.max(0, Math.min(1, getDeltaMovement().length() / Math.max(0.01, fullSpeed(Deep.is(level()))))) : 0;
+    }
+
+    /** A docked ship is moved by the server alone, also for its pilot: it may be on its way in. So is one on autopilot. */
     @Override
     public boolean isControlledByLocalInstance() {
+        if (auto()) return !level().isClientSide;
         return !(level().isClientSide && docked() != 0) && super.isControlledByLocalInstance();
     }
 
@@ -1148,7 +1176,7 @@ public class ShipEntity extends LivingEntity implements Decked {
         if (!level().isClientSide) return;
         if (tickCount - flownAt > 5) throttle = turning = aim = aiming = 0;
         flownAt = tickCount;
-        if (docked() != 0) {
+        if (docked() != 0 || auto()) {
             throttle = turning = 0;
             return;
         }
@@ -1217,7 +1245,7 @@ public class ShipEntity extends LivingEntity implements Decked {
 
     /** The pilot asks for a boost (server). Returns whether there is one. */
     public boolean boost(ServerPlayer p) {
-        if (getControllingPassenger() != p || docked() != 0 || onGround() || boostReady() < 1) return false;
+        if (getControllingPassenger() != p || docked() != 0 || auto() || onGround() || boostReady() < 1) return false;
         if (crippled()) {
             dev.primordia.neoforge.util.Notify.bar(p, dev.primordia.neoforge.util.Notify.Tone.DANGER, "voyage.ship.crippled_boost");
             return false;
@@ -1240,7 +1268,7 @@ public class ShipEntity extends LivingEntity implements Decked {
     /** The pilot's game says where the ship points; the server holds that to what the ship can do. */
     private void holdTurn() {
         double cap = turnCap();
-        if (!(getControllingPassenger() instanceof ServerPlayer p)) {
+        if (auto() || !(getControllingPassenger() instanceof ServerPlayer p)) {
             heading = Double.NaN;
             return;
         }
@@ -1278,7 +1306,7 @@ public class ShipEntity extends LivingEntity implements Decked {
      * with what it saved: the move is refused and the ship stays where it was. What the game moves itself is never charged.
      */
     public boolean spend(double went) {
-        if (docked() != 0) return false; // only the game moves a docked ship
+        if (docked() != 0 || auto()) return false; // only the game moves a docked ship, or one on autopilot
         if (went > mayGo + 0.05) return false;
         mayGo -= went;
         return true;
@@ -1290,10 +1318,12 @@ public class ShipEntity extends LivingEntity implements Decked {
         if (lastAt == null) {
             // Just placed, carried or moved by the game: it starts with the whole of what it may save up.
             lastAt = position();
+            flew = Vec3.ZERO;
             mayGo = FlightRules.refill(top * 1000, top);
             return;
         }
         double went = position().distanceTo(lastAt);
+        flew = flew.lerp(position().subtract(lastAt), 0.3);
         lastAt = position();
         pace += (went - pace) * 0.3;
         // It is a moment before the last of a boost has worn off.
@@ -1471,9 +1501,11 @@ public class ShipEntity extends LivingEntity implements Decked {
         }
         Vec3 v = getDeltaMovement();
         double[] now = {v.x, v.y, v.z};
-        double[] next;
         boolean deep = Deep.is(level());
-        if (getControllingPassenger() instanceof Player p) {
+        double[] next = auto() && !level().isClientSide ? Autopilot.fly(this, now, craft(), turnCap()) : null;
+        if (next != null) {
+            // It flies itself.
+        } else if (getControllingPassenger() instanceof Player p) {
             boolean climb = level().isClientSide && climbKey.getAsBoolean();
             double lift = (climb ? 1 : 0) - (level().isClientSide && sinkKey.getAsBoolean() ? 1 : 0);
             if (onGround() && throttle > 0.05) lift = 1; // off the ground first
@@ -1569,7 +1601,7 @@ public class ShipEntity extends LivingEntity implements Decked {
         touchDown();
         measure();
         // In twentieths: the panels ease between them, and every step is a message.
-        entityData.set(DATA_THRUST, getControllingPassenger() == null ? 0f : (float) Math.round(20 * Math.min(1, 0.25 + pace / fullSpeed(Deep.is(level())))) / 20);
+        entityData.set(DATA_THRUST, getControllingPassenger() == null && !auto() ? 0f : (float) Math.round(20 * Math.min(1, 0.25 + pace / fullSpeed(Deep.is(level())))) / 20);
         ShipTools.tick((ServerLevel) level(), this);
         if ((tickCount + getId()) % 20 == 0) {
             if (owner == null) mendKnocks(stats.has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM), false, 0); // a player's ship mends with the rest of its second (ShipTools.second)

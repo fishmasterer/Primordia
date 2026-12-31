@@ -488,7 +488,8 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Apex Lair Map | The painted hide that shows the way to an apex's lair (`docs/lair-maps.md`). Its totem only hints at the apex | boss map, treasure map |
 | Seen, charted | A seen star is in range of one your team has been to: dim, with no name. A charted one your team has hopped to; the first pilot there is credited to everyone | discovered, explored, scanned |
 | The Deep | The space ships fly in, between the planets and round every star | space dimension, void, outer space |
-| Course | The planet the pilot picked on the galaxy map; gold on the strip | waypoint, target, marker |
+| Course | The planet, or the empire's station, the pilot picked on the galaxy map; gold on the strip | waypoint, target, marker |
+| Autopilot | The ship flying itself to its course, or straight on, while its pilot walks about inside. Key Z, or the action wheel (`docs/autopilot.md`) | auto-fly, cruise control, self-driving |
 | Travel (between Nests) | Curling up at one Nest and waking at another you have been to | fast travel, teleport, warp |
 | Warp | Ten seconds that take a ship to another star. With `spaceFlight` off it is a **hop**, at once | hyperspace, fast travel |
 | Belt, asteroid | A ring of rocks round some stars, and one rock of it: real blocks to mine | debris, meteor |
@@ -626,7 +627,7 @@ or A; B closes. In a ship's crew seat d-pad left swaps the tool belt and your ow
 bumpers pick a tool (`belt_back` is the left one there); either bumper goes round the whole belt. Evade takes the left bumper from
 Controlify's "previous slot", so on foot the right bumper goes round the hotbar. Chat moves to Controlify's own radial menu (d-pad right), where it already is.
 At a ship's helm or its engine station the d-pad shares out power instead: left goes to the next system, up and down give and take a
-pip. The pilot also has X boost and B mark, holds the left bumper to look around without steering, and the action wheel cuts the throttle, docks, goes inside, changes seat and swaps the belt.
+pip. The pilot also has X boost and B mark, holds the left bumper to look around without steering, and the action wheel cuts the throttle, turns the autopilot on and off, docks, goes inside, changes seat and swaps the belt.
 In the Shipyard's Walk mode X turns the module, B flips it, d-pad up is the next of its kind, d-pad down the mirror, d-pad left picks up
 what you look at, the bumpers change slot, Y opens the list, and the action wheel has the dark yard.
 While a controller is in use every hint names its button. Splitscreen: `docs/controllers.md`.

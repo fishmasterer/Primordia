@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.primordia.core.galaxy.AutoRoute;
 import dev.primordia.core.galaxy.DeepRules;
 import dev.primordia.core.galaxy.GlobePin;
 import dev.primordia.core.galaxy.Star;
@@ -132,6 +133,28 @@ public final class DeepClient {
         course = body;
     }
 
+    /** What the autopilot does, as the server said last, and when that was. */
+    private static dev.primordia.neoforge.voyage.space.DeepPayloads.Auto auto;
+    private static long autoAt;
+
+    public static void auto(dev.primordia.neoforge.voyage.space.DeepPayloads.Auto a) {
+        auto = a.on() ? a : null;
+        autoAt = Util.getMillis();
+    }
+
+    /** Whether the autopilot flies the ship the player is in. It is told of once a second. */
+    static boolean auto() {
+        return auto != null && Util.getMillis() - autoAt < 5000;
+    }
+
+    /** What the line about it says. */
+    private static String autoLine() {
+        String to = auto.body().equals(AutoRoute.STATION) ? station == null ? "" : Tidepool.tr("voyage.deep.station", station.getString("Empire"))
+                : layout == null ? "" : layout.body(auto.body()).map(DeepClient::title).orElse("");
+        int left = (int) Math.max(0, auto.seconds() - (Util.getMillis() - autoAt) / 1000);
+        return to.isEmpty() ? Tidepool.tr("voyage.auto.line") : left == 0 ? Tidepool.tr("voyage.auto.line_to", to) : Tidepool.tr("voyage.auto.line_left", to, left);
+    }
+
     public static void warp(int ticks, String star) {
         long now = Util.getMillis();
         if (ticks == 0 && warpEnds != 0 && warpEnds - now < 700) flash = now; // it got there
@@ -231,6 +254,7 @@ public final class DeepClient {
         system(new CompoundTag());
         course = "";
         pins = Map.of();
+        auto = null;
         warpEnds = 0;
     }
 
@@ -298,6 +322,11 @@ public final class DeepClient {
     private static void hud(GuiGraphics g, DeltaTracker dt) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || mc.player.isSpectator()) return;
+        if (auto() && !Deep.is(mc.level) && (mc.player.getVehicle() instanceof ShipEntity || dev.primordia.neoforge.voyage.Interiors.is(mc.level))) {
+            int top = Math.max(4, Hud.bossBottom() + 2);
+            Tidepool.centred(g, Tidepool.font(), autoLine(), g.guiWidth() / 2, top, TEAL, true);
+            Hud.takeTop(top + 11);
+        }
         if (layout != null && Deep.is(mc.level)) {
             Vec3 at = mc.gameRenderer.getMainCamera().getPosition();
             if (warping() == 0) places(g, Tidepool.font(), at.x, at.y, at.z, lens);
@@ -361,7 +390,7 @@ public final class DeepClient {
                     b.id().equals(course) && !course.isEmpty(), !b.planet(), false));
         if (station != null) {
             double sx = station.getInt("X") - x, sy = station.getInt("Y") - y, sz = station.getInt("Z") - z;
-            marks.add(new Mark(turn(sx, sz, yaw), Math.sqrt(sx * sx + sy * sy + sz * sz), Tidepool.tr("voyage.deep.station", station.getString("Empire")), station.getInt("Colour"), false, false, false));
+            marks.add(new Mark(turn(sx, sz, yaw), Math.sqrt(sx * sx + sy * sy + sz * sz), Tidepool.tr("voyage.deep.station", station.getString("Empire")), station.getInt("Colour"), course.equals(AutoRoute.STATION), false, false));
         }
         if (Util.getMillis() - shipsAt < 2000) for (int i = 0; i + 3 < ships.length; i += 4)
             marks.add(new Mark(turn(ships[i] - x, ships[i + 2] - z, yaw), Math.sqrt(Mth.square(ships[i] - x) + Mth.square(ships[i + 1] - y) + Mth.square(ships[i + 2] - z)),
@@ -405,7 +434,10 @@ public final class DeepClient {
         }
         g.fill(mid, top, mid + 1, top + 3, TEXT);
         int line = top + 17;
-        if (picked != null) {
+        if (auto()) {
+            Tidepool.centred(g, font, autoLine(), mid, line, TEAL, true);
+            line += 11;
+        } else if (picked != null) {
             Tidepool.centred(g, font, Tidepool.tr("voyage.deep.away", picked.name, distance(picked.far)), mid, line, GOLD, true);
             line += 11;
         }

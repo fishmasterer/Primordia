@@ -26,6 +26,7 @@ title screen (`-Pshots=deep`). The pictures here are from `./gradlew deepPreview
   becomes your course. Another star is a warp: the hop's range and energy, the drive's spool, the trip, and you come out
   at the edge of that system. If the pilot leaves the helm while it spools the warp stops and costs nothing. Going home
   is free from anywhere. Star travel's rules are in "Star travel" below.
+- **Z** has the ship fly itself to its course while you walk about inside ([autopilot.md](autopilot.md)).
 - Out of the ship there is no air. Jump and sneak push you up and down.
 - Near the sun the heat gets through the hull and hurts whoever is aboard. The ship itself takes no damage.
 - A black hole throws a ship with a Wormhole Key in its drive slot to the hole's pair. Without the key it holds you off.
