@@ -115,6 +115,18 @@ public final class MobParts {
         return BY_MOB.getOrDefault(entityId, List.of());
     }
 
+    /** What breeding two of a kind teaches the first time: gentle beasts nobody should have to kill for it. */
+    private static final Map<String, String> BRED = Map.of("minecraft:sniffer", p("mouth_snuffler"));
+
+    /** The part that breeding two of this mob teaches a player who lacks it, or null. */
+    public static String bred(String entityId) { return BRED.get(entityId); }
+
+    /** Where a part comes from, in words: its own rule's hint, and the breeding that teaches it, if any does. */
+    public static String hint(dev.primordia.core.part.PartDefinition part) {
+        for (var e : BRED.entrySet()) if (e.getValue().equals(part.id())) return part.unlock().hint() + ", or breed two " + e.getKey().substring(e.getKey().indexOf(':') + 1) + "s";
+        return part.unlock().hint();
+    }
+
     /** Every mob that has parts, for tests and the journal. */
     public static java.util.Set<String> mobs() {
         return BY_MOB.keySet();

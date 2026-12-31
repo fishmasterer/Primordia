@@ -147,6 +147,8 @@ planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, t
   ant. It stays one part with one set of stats; `core/look/HomeFace` picks the drawing, and any other mouth takes the face's place.
 - **Mouths grown from faces** (`fine_jaws.py`): Long bill, Duck bill, Horned beak, River jaws, Stag jaws, Wide gape and Tube snout, for any body. Wild species
   don't wear them (`WildDesigns.settled`), so those of a world that is being played stay as they are.
+- **Mouths of other stars, and the Snuffler snout** (`fine_soft_mouths.py`): a nibbler, an ape's muzzle, a trunk, feelers, a grin and a petal bud, and a sniffer's
+  snout from jungle fossils or from breeding two sniffers. A mouth keeps low beside the nose, so that the eyes look over it.
 - **Eating**: a mouth with a clip `eat` in its `anim.json` eats in its own way. The clip's bone `head` turns the whole head: x up, y to the right, z a tilt.
 - After `fine.py`, run `tools/art/make_tiers.py` with the parts' names for their levels 2 and 3.
 

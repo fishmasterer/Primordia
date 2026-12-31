@@ -112,4 +112,34 @@ public class VanillaLifeGameTests {
         helper.assertBlockPresent(Blocks.DIRT, ground);
         helper.succeed();
     }
+
+    /** Breeding two sniffers teaches their snout once; a human learns nothing by it. */
+    @GameTest(template = "floor", batch = "vanilla_life_sniffers")
+    public static void breedingSniffersTeachesTheirSnout(GameTestHelper helper) {
+        String snout = "primordia:mouth_snuffler";
+        var human = TestPlayers.mock(helper);
+        breedSniffers(helper, human);
+        helper.assertTrue(!dev.primordia.neoforge.data.Evolution.get(human).unlockedParts().contains(snout), "A human learns no part from sniffers");
+        var p = CreatureGameTests.playerNear(helper);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID())));
+        helper.assertTrue(!dev.primordia.neoforge.data.Evolution.get(p).unlockedParts().contains(snout), "Not known before");
+        breedSniffers(helper, p);
+        helper.assertTrue(dev.primordia.neoforge.data.Evolution.get(p).unlockedParts().contains(snout), "Breeding two sniffers teaches the snout");
+        int parts = dev.primordia.neoforge.data.Evolution.get(p).unlockedParts().size();
+        breedSniffers(helper, p);
+        helper.assertTrue(dev.primordia.neoforge.data.Evolution.get(p).unlockedParts().size() == parts, "A second time teaches nothing more");
+        helper.succeed();
+    }
+
+    private static void breedSniffers(GameTestHelper helper, net.minecraft.server.level.ServerPlayer by) {
+        var a = helper.spawn(EntityType.SNIFFER, new BlockPos(2, 2, 2));
+        var b = helper.spawn(EntityType.SNIFFER, new BlockPos(5, 2, 5));
+        a.setNoAi(true);
+        b.setNoAi(true);
+        a.setInLove(by);
+        b.setInLove(by);
+        a.spawnChildFromBreeding(helper.getLevel(), b);
+        a.discard();
+        b.discard();
+    }
 }

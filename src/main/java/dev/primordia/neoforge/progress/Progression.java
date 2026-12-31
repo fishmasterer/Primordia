@@ -198,6 +198,13 @@ public final class Progression {
         return missing;
     }
 
+    /** Two animals had young by this player's hand: some kinds teach a part for that, for sure, until it is known ({@link dev.primordia.core.progress.MobParts#bred}). */
+    public static void bred(ServerPlayer player, String mob) {
+        String part = dev.primordia.core.progress.MobParts.bred(mob);
+        if (part == null || !dev.primordia.neoforge.form.Forms.isEvolved(player) || findable(player, List.of(part)).isEmpty()) return;
+        Samples.give(player, part, null);
+    }
+
     /** Ordinary animals and monsters teach parts too (0.25.6): now and then one leaves a sample of a part it's known for. */
     static void mobSample(ServerPlayer player, LivingEntity victim) {
         String mob = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString();

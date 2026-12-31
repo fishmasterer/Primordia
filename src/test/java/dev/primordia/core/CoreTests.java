@@ -103,6 +103,10 @@ public final class CoreTests {
                 } catch (java.io.IOException e) { ok = false; }
             }
         check("every part a vanilla mob teaches exists and can be found", ok);
+        check("breeding sniffers teaches a part sniffers have", dev.primordia.core.progress.MobParts.of("minecraft:sniffer").contains(dev.primordia.core.progress.MobParts.bred("minecraft:sniffer"))
+                && dev.primordia.core.progress.MobParts.bred("minecraft:cow") == null);
+        check("a part's hint names the breeding that teaches it", dev.primordia.core.progress.MobParts.hint(RealParts.ALL.get("primordia:mouth_snuffler")).endsWith(", or breed two sniffers")
+                && !dev.primordia.core.progress.MobParts.hint(RealParts.ALL.get("primordia:mouth_tube")).contains("breed"));
         check("a vanilla mob has parts", !dev.primordia.core.progress.MobParts.of("minecraft:spider").isEmpty());
         check("no sample on a high roll", dev.primordia.core.progress.MobParts.pick(java.util.List.of("primordia:leg_insect"), 0.99, 0) == null);
         check("a sample on a low roll", "primordia:leg_insect".equals(dev.primordia.core.progress.MobParts.pick(java.util.List.of("primordia:leg_insect"), 0.01, 3)));
