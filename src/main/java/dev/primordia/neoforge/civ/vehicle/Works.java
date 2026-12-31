@@ -310,10 +310,10 @@ public final class Works {
     // ---- the saw ----------------------------------------------------------------------------------------------------
 
     /** A tree: its logs, and the leaves that hang on them and on no other. */
-    record Tree(List<BlockPos> logs, List<BlockPos> leaves) {}
+    public record Tree(List<BlockPos> logs, List<BlockPos> leaves) {}
 
     /** What stands between a stand of logs and being a tree. */
-    enum Stand { TREE, /** Part of something built. */ BUILT, BIG }
+    public enum Stand { TREE, /** Part of something built. */ BUILT, BIG }
 
     private static void saw(ServerLevel level, VehicleEntity v, @Nullable ServerPlayer p) {
         ServerPlayer hand = hand(level, v, p);
@@ -367,7 +367,7 @@ public final class Works {
     }
 
     /** Finds the tree a log is of. A house's logs are no tree: they have boards or the like by them, or no leaves of their own. */
-    static Stand tree(ServerLevel level, BlockPos from, Tree out) {
+    public static Stand tree(ServerLevel level, BlockPos from, Tree out) {
         Set<BlockPos> logs = new LinkedHashSet<>();
         Map<BlockPos, Integer> leaves = new HashMap<>();
         Deque<BlockPos> next = new ArrayDeque<>(List.of(from));

@@ -253,6 +253,8 @@ public final class NetherApex {
             return;
         }
         Evolution.set(player, d.withGoals(d.goals().withNether(lair.withDealt())));
+        var move = dev.primordia.core.tribe.ApexMove.of(dev.primordia.neoforge.network.ApexMovesPayload.NETHER, how.equals(dev.primordia.neoforge.progress.Goals.CALMED));
+        player.displayClientMessage(net.minecraft.network.chat.Component.translatable("primordia.ui.grant.learnt", dev.primordia.neoforge.apexmove.ApexPowers.name(move)), true);
         Progression.giveDna(player, NetherRules.APEX_DNA, how + " " + apex.getName().getString());
         dev.primordia.neoforge.progress.Samples.give(player, SOUL_HOWL, apex); // already owned, it refines to the next tier
         player.serverLevel().playSound(null, apex.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 0.8f);

@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "primordia:ship_ladder",
-    "primordia:siege_ladder"
+    "primordia:siege_ladder",
+    "primordia:climbing_vine"
   ]
 }

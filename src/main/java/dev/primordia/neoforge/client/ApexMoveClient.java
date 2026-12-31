@@ -60,6 +60,7 @@ public final class ApexMoveClient {
         ApexMove m = ApexMove.values()[msg.move()];
         Pose had = POSES.get(msg.player());
         POSES.put(msg.player(), msg.ticks() > 0 || had == null ? new Pose(m, now, now + msg.ticks()) : new Pose(had.move, had.from, now));
+        if (m == ApexMove.CLICK && msg.ticks() > 0 && mc.player != null && msg.player() == mc.player.getId()) ClickSight.start(mc);
         if (mc.player == null || msg.player() != mc.player.getId() || msg.ticks() <= 0 || m != ApexMove.ROLL && m != ApexMove.SHELL || !mc.options.getCameraType().isFirstPerson()) return;
         was = mc.options.getCameraType(); // from inside a ball one sees nothing
         mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -145,6 +146,21 @@ public final class ApexMoveClient {
             case ROLL -> Kind.ROLL_UP;
             case ANCHOR -> Kind.ANCHOR;
             case SHELL -> Kind.DOOR_SHUT;
+            case MOW -> Kind.MOW;
+            case SCYTHE -> Kind.SCYTHE;
+            case FELL, TOSS -> Kind.TOSS;
+            case PRIDE_CALL -> Kind.PRIDE;
+            case CLAMP -> Kind.CLAMP;
+            case STING -> Kind.STING;
+            case SNOW_RAMP -> Kind.AVALANCHE;
+            case BOULDER -> Kind.BOULDER;
+            case VINE -> Kind.SNARE;
+            case DROP -> Kind.DROP;
+            case CLICK, SNUFF -> Kind.SNUFF;
+            case BUBBLE -> Kind.BUBBLES;
+            case WAVE -> Kind.TAIL_WAVE;
+            case GRASP, BONE_HANDS -> Kind.GRASP;
+            case GRASS_FIRE -> Kind.SWAT;
         };
         long all = q.until - q.from, shuts = all - DOOR;
         if (q.move == ApexMove.SHELL && now - q.from < shuts) return new RigAnimator.Combat(k, Phase.TELL, (now - q.from) / (double) shuts, 6);

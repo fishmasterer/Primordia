@@ -138,7 +138,7 @@ public final class Fetch {
     }
 
     /** Plants the tree's sapling where its trunk stood, on soil. */
-    static void replant(ServerLevel level, BlockPos base, String log) {
+    public static void replant(ServerLevel level, BlockPos base, String log) {
         Fetching.sapling(log).map(ResourceLocation::tryParse).flatMap(BuiltInRegistries.BLOCK::getOptional).ifPresent(sap -> {
             if (level.getBlockState(base).isAir() && level.getBlockState(base.below()).is(BlockTags.DIRT))
                 level.setBlockAndUpdate(base, sap.defaultBlockState());
