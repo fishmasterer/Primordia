@@ -496,6 +496,7 @@ public final class RivalCities {
             if (!c.get().met()) data.put(c.get().metNow());
             if (first) {
                 Notify.event(p, "rival", "civ.rival_cities.have_met", c.get().name(), c.get().trait().displayName, c.get().size().displayName.toLowerCase(), c.get().trait().description);
+                EarlyCarts.remembered(p.server, c.get(), town.get());
                 Civilizations.line(p.server, c.get(), town.get()).ifPresent(l -> Notify.news(p, Notify.Tone.NEWS, "civ.civilizations.met", l));
                 NeoForge.EVENT_BUS.post(new CityEvent.Met(p.server, id, town.get().id()));
             }
@@ -806,6 +807,30 @@ public final class RivalCities {
         }
         if (a.forSale()) Notify.eventAll(server, members(server, t), "town", "civ.trade_deals.for_sale", c.name());
         return a.delta();
+    }
+
+    /** How far a storm's Force moves at once, in points: each step is a line on the city's card. */
+    private static final int STORM_STEP = 5;
+
+    /**
+     * A town storms a city: its Force rises to {@code points} and never falls while it does. It stops a point short of full, since the storm
+     * itself takes the city. What it had from the city's tribes counts, and above that nothing moves until the storm has come so far.
+     */
+    public static void storms(MinecraftServer server, RivalCity c, Town t, int points) {
+        CityRace race = RivalCityData.get(server).race(c.id());
+        int at = race.at(Bar.FORCE, t.id()), to = Math.min(points, RivalCityRules.JOIN - 1) * CityRace.POINT;
+        if (to >= at + STORM_STEP * CityRace.POINT || to > at && points >= RivalCityRules.JOIN)
+            add(server, c, t, to - at + race.lead(Bar.FORCE).filter(l -> !l.who().equals(t.id())).map(CityRace.Lead::at).orElse(0), LoyaltySource.SIEGE); // whoever else leads falls back first
+    }
+
+    /** The storm is beaten off or called off: the town's Force falls back to what the city's tribes gave it. */
+    public static void stormOver(MinecraftServer server, UUID city, UUID town) {
+        RivalCity c = RivalCityData.get(server).get(city).orElse(null);
+        Town t = TownSavedData.get(server).get(town).orElse(null);
+        if (c == null || t == null) return;
+        double share = dev.primordia.neoforge.tribe.Pledges.share(server, city, town, Bar.FORCE);
+        int at = RivalCityData.get(server).race(city).at(Bar.FORCE, town), keeps = (int) Math.round(share * dev.primordia.core.civ.CivTuning.now().bars().tribes() * CityRace.POINT);
+        if (at > keeps) add(server, c, t, keeps - at, LoyaltySource.SIEGE);
     }
 
     /** How many cities a town holds, its first town not counted. */

@@ -428,7 +428,7 @@ public final class RivalCityRules {
     /** {@link #addLoyalty} of an amount in hundredths of a point. At a city the town holds only whole points count. */
     public static Applied add(CityStanding s, CityRace race, int hundredths, LoyaltySource source, int relation, int most, boolean closed, boolean seatFree, long today) {
         int scaled = Math.round(hundredths / (float) CityRace.POINT);
-        int cap = Math.min(most, relation <= HOSTILE ? HOSTILE_LOYALTY_CAP : JOIN);
+        int cap = Math.min(most, relation <= HOSTILE && source != LoyaltySource.SIEGE ? HOSTILE_LOYALTY_CAP : JOIN); // a storm doesn't ask what they think of it
         if (s.holds()) {
             int was = s.loyalty(), now = scaled > 0 ? Math.min(was + scaled, Math.max(cap, was)) : Math.max(0, was + scaled);
             CityStanding next = s.withLoyalty(now).logged(today, now - was, source.words, false);

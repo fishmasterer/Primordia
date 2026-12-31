@@ -106,4 +106,9 @@ public abstract class VehicleEvent extends net.neoforged.bus.api.Event {
 
         public int getSuppressTicks() { return suppressTicks; }
     }
+
+    /** In a siege the defenders have climbed on a vehicle with too few of its own on foot beside it: the first of them is on it. */
+    public static final class Boarded extends VehicleEvent {
+        public Boarded(Entity vehicle, @Nullable UUID town) { super(vehicle, town); }
+    }
 }

@@ -79,6 +79,11 @@ public final class Primordia {
             () -> EntityType.Builder.<dev.primordia.neoforge.tidepool.DriftMorsel>of(dev.primordia.neoforge.tidepool.DriftMorsel::new, MobCategory.MISC)
                     .sized(0.06f, 0.06f).clientTrackingRange(4).updateInterval(4).build("drift_morsel"));
 
+    /** A lump of food, eggs or ice in the Tide Pool, to be opened (see tidepool.PoolFind). */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.tidepool.PoolFind>> POOL_FIND = ENTITIES.register("pool_find",
+            () -> EntityType.Builder.<dev.primordia.neoforge.tidepool.PoolFind>of(dev.primordia.neoforge.tidepool.PoolFind::new, MobCategory.MISC)
+                    .sized(0.42f, 0.42f).clientTrackingRange(4).updateInterval(3).build("pool_find"));
+
     /** A wild creature's body after a hunt: take a part, or feed from it (see remains.RemainsEntity). */
     public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.remains.RemainsEntity>> REMAINS = ENTITIES.register("remains",
             () -> EntityType.Builder.<dev.primordia.neoforge.remains.RemainsEntity>of(dev.primordia.neoforge.remains.RemainsEntity::new, MobCategory.MISC)
@@ -692,6 +697,10 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.CityMoment.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.ActPayload.TYPE, dev.primordia.neoforge.network.ActPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.ActMoment.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.GatePayload.TYPE, dev.primordia.neoforge.network.GatePayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.GateScenes.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.RivalShowPayload.TYPE, dev.primordia.neoforge.network.RivalShowPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.RivalScenes.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.VoyageMomentPayload.TYPE, dev.primordia.neoforge.network.VoyageMomentPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.VoyageMoment.told(msg)));
         r.playToServer(dev.primordia.neoforge.network.CityMomentPayload.Watch.TYPE, dev.primordia.neoforge.network.CityMomentPayload.Watch.STREAM_CODEC,
@@ -891,6 +900,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.befriend(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.NameFriendPayload.TYPE, dev.primordia.neoforge.network.NameFriendPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.NameFriendPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.PostcardPayload.TYPE, dev.primordia.neoforge.network.PostcardPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.PostcardPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.CurlUpPayload.TYPE, dev.primordia.neoforge.network.CurlUpPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.curlUp(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.OpenNestPayload.TYPE, dev.primordia.neoforge.network.OpenNestPayload.STREAM_CODEC,
@@ -1083,6 +1094,22 @@ public final class Primordia {
                     var r = dev.primordia.neoforge.tribe.EarlyPeoples.forTests(player.serverLevel(), net.minecraft.core.BlockPos.containing(ahead), 5);
                     c.getSource().sendSuccess(() -> Component.literal("The " + r.name() + " settle about 40 blocks ahead. Give them a few seconds to build"), false);
                     return 1;
+                })).then(Commands.literal("cart").executes(c -> {
+                    ServerPlayer player = c.getSource().getPlayerOrException();
+                    var from = dev.primordia.neoforge.civ.rival.EarlyCities.forTestsCart(player.serverLevel(), player.blockPosition());
+                    c.getSource().sendSuccess(() -> Component.literal("A cart from " + from.name() + " is rolling past you, eastward"), false);
+                    return 1;
+                })).then(Commands.literal("hunters").executes(c -> {
+                    ServerPlayer player = c.getSource().getPlayerOrException();
+                    var server = c.getSource().getServer();
+                    for (var v : dev.primordia.neoforge.civ.rival.EarlyCities.all(server))
+                        if (dev.primordia.neoforge.civ.rival.RivalRoads.huntersFor(server, v.id(), player)) return 1;
+                    for (var r : dev.primordia.neoforge.tribe.RivalSavedData.get(server).free()) {
+                        var at = new net.minecraft.world.phys.Vec3(r.camp().x(), r.camp().y(), r.camp().z());
+                        if (r.placed() && player.position().distanceTo(at) <= 48 && dev.primordia.neoforge.tribe.EarlyHunters.come(player.serverLevel(), r, at, player)) return 1;
+                    }
+                    c.getSource().sendFailure(Component.literal("No cart or free camp near you"));
+                    return 0;
                 })).then(Commands.literal("sea_tribe").executes(c -> lowTribe(c, dev.primordia.core.dwell.Dwelling.WATER)))
                 .then(Commands.literal("own_sea_tribe").executes(c -> {
                     String no = dev.primordia.neoforge.tribe.SeaCamp.foundFor(c.getSource().getPlayerOrException());

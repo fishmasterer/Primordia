@@ -250,6 +250,16 @@ public final class Landings {
         return out;
     }
 
+    /** How one planet looks from space, as {@link #balls} has it; a planet with no recipe yet has no {@code Look}. */
+    static CompoundTag ball(MinecraftServer server, String planet) {
+        CompoundTag t = new CompoundTag();
+        RuntimePlanets.recipe(server, planet).ifPresent(r -> {
+            t.putIntArray("Look", dev.primordia.core.galaxy.deep.BallLooks.of(r, Landings::colour).pack());
+            star(server, planet).ifPresent(s -> t.putLong("Seed", dev.primordia.core.galaxy.StarSystem.ball(s, r.id().index())));
+        });
+        return t;
+    }
+
     static CompoundTag read(PlanetRecipe r, double cover) {
         CompoundTag t = new CompoundTag();
         t.putString("Name", r.name());
