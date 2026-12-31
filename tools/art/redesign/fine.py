@@ -437,18 +437,6 @@ def back_ridge():
     finish(s.p, "DETAIL", 0.45, "back", 0.5, 34, True); grain("back_ridge")
 
 
-def head_cowl():
-    """A cowl: a cap of long hair that parts on the brow and streams back over the neck."""
-    s = Sculpt("head_cowl", limb("fur", 11, 0))
-    s.box("socket", (-4, -1, -4), (8, 2, 8)); s.box("socket", (-3, 0.6, -3.4), (6, 1, 7), rot=(6, 0, 0), pivot=(0, 0, -3))
-    lock = [(0.5, 5, 12, 10, 3, -46), (3, 4, 4, 12, 3, -40), (1, 3, -4, 10, 3, -34)]
-    for x in (1, -1):
-        sheet(s, "socket", x * 1.4, -4, -3, 18, 12, lock, lean=-x * 16, tip="e", core="b", rib="m", at=0.6)
-        sheet(s, "socket", x * 4.2, -6, -3, 16, 10, [(0, 8, 0, 10, 4, -60), (2, 6, -14, 10, 4, -50)], turn=x * 12, tip="e", at=0.6)
-    s.plane("socket", (-3.5, -2.6, -4.6), (7, 4, 0), [".bbmbb.", "bmb.bmb", "eb...be", "e.....e"], FR, rot=(-12, 0, 0), pivot=(0, 1, -4.6))
-    finish(s.p, "DETAIL", 0.3, "forms", 0.93, 0, False, view="head"); grain("head_cowl")
-
-
 # ------------------------------------------------------------------------------------------------ skulls
 
 
@@ -659,12 +647,11 @@ def kit_home_tallneck():
     k.finish(glow=True); grain("kit_home_tallneck")
 
 
-ALL = [mouth_basic, mouth_fangs, mouth_grazer, eyes_basic, leg_fast, leg_padded, detail_horns, brow_ridges, back_ridge, head_cowl,
-       kit_home_stalker, kit_home_newt, kit_home_glypto, kit_home_critter, kit_home_tallneck]
+ALL = [mouth_basic, mouth_fangs, mouth_grazer, eyes_basic, leg_fast, leg_padded, detail_horns, brow_ridges, back_ridge, kit_home_stalker, kit_home_newt, kit_home_glypto, kit_home_critter, kit_home_tallneck]
 
 if __name__ == "__main__":
-    import fine_mouths, fine_soft_mouths, fine_eyes, fine_legs, fine_crests, fine_bodies_big, fine_bodies_long, fine_bodies_small, fine_bodies_insect, fine_sea, fine_fins, fine_faces, fine_jaws  # noqa: E401
+    import fine_mouths, fine_soft_mouths, fine_eyes, fine_legs, fine_crests, fine_bodies_big, fine_bodies_long, fine_bodies_small, fine_bodies_insect, fine_sea, fine_fins, fine_hides, fine_faces, fine_jaws  # noqa: E401
     wanted = sys.argv[1:]
-    for part in ALL + [p for m in (fine_mouths, fine_soft_mouths, fine_eyes, fine_legs, fine_crests, fine_bodies_big, fine_bodies_long, fine_bodies_small, fine_bodies_insect, fine_sea, fine_fins, fine_faces, fine_jaws) for p in m.ALL]:
+    for part in ALL + [p for m in (fine_mouths, fine_soft_mouths, fine_eyes, fine_legs, fine_crests, fine_bodies_big, fine_bodies_long, fine_bodies_small, fine_bodies_insect, fine_sea, fine_fins, fine_hides, fine_faces, fine_jaws) for p in m.ALL]:
         if not wanted or part.__name__ in wanted:
             part()

@@ -749,37 +749,6 @@ def detail_quills():
     return p.build(64)
 
 
-def body_plates():
-    """Armour plates: four overlapping scutes lying on the back like shingles, stepping down from the shoulders,
-    accent shell with a darker rim and a raised detail keel on each. They brace (lift) when the creature attacks."""
-    p = Part("body_plates")
-    plates = [(12, 6, -8), (11, 6, -3), (10, 5, 2), (8, 4, 6)]  # (width, length, z of the front edge)
-
-    def plate(face, x, y, fw, fh):
-        if face == "up":
-            edge = x in (0, fw - 1) or y in (0, fh - 1)
-            if edge:
-                return grey(MID, ACCENT)
-            if y == fh - 2:
-                return grey(HI, ACCENT)
-            return grey(LIGHT, ACCENT)
-        if face in ("north", "south", "east", "west"):
-            return grey(MID if y == 0 else SHADOW, ACCENT)
-        return None
-
-    def keel(face, x, y, fw, fh):
-        if face == "up":
-            return grey(HI if y == fh - 1 else LIGHT, DETAIL)
-        return grey(MID, DETAIL)
-
-    for i, (w, d, z) in enumerate(plates):
-        b = p.bone(f"plate{i}", pivot=(0, 0, z + d), rotation=[-8, 0, 0])
-        p.box(b, [-w / 2, -1, z], [w, 3, d], shade(ACCENT, override=plate))
-        p.box(b, [-1, 2, z + 1], [2, 2, d - 2], shade(DETAIL, override=keel))
-    p.clip("brace", 1.0, {f"plate{i}": [(0, deg(0)), (0.2, deg(-14)), (0.6, deg(-14)), (1.0, deg(0))] for i in range(4)})
-    return p.build(32)
-
-
 # ------------------------------------------------------------------------------------------------ arms
 # Arms hang from the shoulder (-Y). ik_upper and ik_lower are stretched to the swung arm; the hand bone's pivot is
 # the wrist; its -Z (front) is the palm side, and grip_* fingers curl toward it (+X) as the grip closes.
@@ -938,7 +907,7 @@ def mouth_spitter():
 
 
 ALL = [mouth_fangs, mouth_crusher, mouth_beak, mouth_filter, mouth_tusks, mouth_spitter, eyes_compound, eyes_glow, eyes_stalk,
-       detail_horns, ears_pointed, ears_round, ears_long, detail_frill, detail_quills, body_plates, arm_claw, arm_pincer, arm_grasper]
+       detail_horns, ears_pointed, ears_round, ears_long, detail_frill, detail_quills, arm_claw, arm_pincer, arm_grasper]
 
 if __name__ == "__main__":
     only = set(sys.argv[1:])

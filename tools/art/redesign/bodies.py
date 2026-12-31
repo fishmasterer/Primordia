@@ -36,21 +36,6 @@ def detail_quills():
     finish(p, "DETAIL", 0.45, "back", 0.6, 0, False)
 
 
-def body_plates():
-    """Armour: three overlapping scutes along the back, each a top plate with skirts down both flanks, its rear edge
-    lifted over the next, and a keel spike on top."""
-    p = Part("body_plates")
-    for i, z in enumerate((-7, -2, 3)):
-        b = p.bone(f"plate{i}", pivot=(0, 0, z), rotation=[-9, 0, 0])
-        p.box(b, [-5.5, 0, z], [11, 1, 6], sh(ACCENT, lambda f, x, y, fw, fh: grey(SHADOW, DETAIL) if f == "up" and y == 0 else None))
-        for s in (-1, 1):
-            p.box(b, [s * 5.5 - 0.5, -3, z + 0.5], [1, 4, 5], dark(ACCENT), rotation=[0, 0, s * 14], pivot=[s * 5.5, 1, z])
-        p.box(b, [-1, 1, z + 2], [2, 1, 3], sh(DETAIL))
-        p.box(b, [-0.5, 1.5, z + 3.5], [1, 2, 1], horn(), rotation=[30, 0, 0], pivot=[0, 2, z + 4])
-    p.clip("brace", 1.0, {f"plate{i}": [(0, [0, 0, 0]), (0.2, [-10, 0, 0]), (0.8, [-10, 0, 0]), (1, [0, 0, 0])] for i in range(3)})
-    finish(p, "BODY", 0.3, "back", 0.5, 0, False, min_w=64)
-
-
 def shoulder_spurs():
     """New. Shoulder spurs: one long hooked spur and a short one behind it, standing out from the shoulder."""
     p = Part("shoulder_spurs")
@@ -63,4 +48,4 @@ def shoulder_spurs():
 # ------------------------------------------------------------------------------------------------ tail ends
 # Bone tail_end sits on the tail's tip: -Z runs on away from the body, +Y is up.
 
-ALL = [spikes_back, detail_quills, body_plates, shoulder_spurs]
+ALL = [spikes_back, detail_quills, shoulder_spurs]

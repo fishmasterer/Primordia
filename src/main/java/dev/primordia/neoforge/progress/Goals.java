@@ -60,7 +60,7 @@ public final class Goals {
         if (out.size() < count) {
             List<String> rest = new ArrayList<>();
             PartDataLoader.INSTANCE.all().forEach((id, def) -> {
-                if (def.unlock().type() != UnlockRule.Type.STARTER && def.unlock().type() != UnlockRule.Type.ALIEN && !fromShips(id) && !out.contains(id) && nextFind(id, have)) rest.add(id);
+                if (def.unlock().type() != UnlockRule.Type.STARTER && def.unlock().type() != UnlockRule.Type.ALIEN && def.unlock().type() != UnlockRule.Type.MOB && !fromShips(id) && !out.contains(id) && nextFind(id, have)) rest.add(id);
             });
             Collections.sort(rest);
             Collections.shuffle(rest, new java.util.Random(random.nextLong()));

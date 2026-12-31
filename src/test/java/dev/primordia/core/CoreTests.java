@@ -107,6 +107,15 @@ public final class CoreTests {
                 && dev.primordia.core.progress.MobParts.bred("minecraft:cow") == null);
         check("a part's hint names the breeding that teaches it", dev.primordia.core.progress.MobParts.hint(RealParts.ALL.get("primordia:mouth_snuffler")).endsWith(", or breed two sniffers")
                 && !dev.primordia.core.progress.MobParts.hint(RealParts.ALL.get("primordia:mouth_tube")).contains("breed"));
+        boolean own = true;
+        for (var d : RealParts.ALL.values())
+            if (d.unlock().type() == dev.primordia.core.progress.UnlockRule.Type.MOB)
+                own &= dev.primordia.core.progress.MobParts.of(d.unlock().where()).contains(d.id()) && !d.unlock().secret() && dev.primordia.core.progress.MobParts.mobs().stream()
+                        .filter(m -> dev.primordia.core.progress.MobParts.of(m).contains(d.id())).count() == 1;
+        check("a mob's own part is taught by that mob and no other", own && RealParts.PARTS.get("primordia:warden_chest").orElseThrow().unlock().where().equals("minecraft:warden"));
+        check("its hint names the mob", RealParts.PARTS.get("primordia:axolotl_gills").orElseThrow().unlock().hint().startsWith("Hunt an axolotl")
+                && RealParts.PARTS.get("primordia:horns_goat").orElseThrow().unlock().hint().startsWith("Hunt a goat"));
+        check("a first warden always leaves a sample", dev.primordia.core.progress.MobParts.chance("minecraft:warden", false) == 1);
         check("a vanilla mob has parts", !dev.primordia.core.progress.MobParts.of("minecraft:spider").isEmpty());
         check("no sample on a high roll", dev.primordia.core.progress.MobParts.pick(java.util.List.of("primordia:leg_insect"), 0.99, 0) == null);
         check("a sample on a low roll", "primordia:leg_insect".equals(dev.primordia.core.progress.MobParts.pick(java.util.List.of("primordia:leg_insect"), 0.01, 3)));
@@ -234,6 +243,7 @@ public final class CoreTests {
         GroundedBodyTests.run();
         KeepClearTests.run();
         EditorFeelTests.run();
+        HideTests.run();
         EditorStageTests.run(RealParts.ALL.values());
         ApexLookTests.run();
         LairHomeTests.run();
@@ -2317,7 +2327,7 @@ public final class CoreTests {
         int farm = DnaPerHourSim.farmPerHour(DnaPerHourSim.NOW);
         check("a mob farm earns less than an hour of normal play (" + farm + ")", farm < first / 2);
         // The five parts that let a body live in another element are dear on purpose (docs/elements.md) and have prices of their own.
-        var organs = java.util.Map.of("gill_slits.json", 120, "lung_sac.json", 120, "slime_skin.json", 60, "side_line.json", 60, "eyes_lidded.json", 60, "lure_light.json", 80);
+        var organs = java.util.Map.of("gill_slits.json", 120, "lung_sac.json", 120, "slime_skin.json", 60, "side_line.json", 60, "eyes_lidded.json", 60, "lure_light.json", 80, "axolotl_gills.json", 120);
         boolean dear = true;
         // Part prices track complexity: all parts about 2,000 DNA, a full 100-complexity body 500 to 700 (0.8.1).
         boolean fair = true;
@@ -2331,7 +2341,7 @@ public final class CoreTests {
                 int c = jsonInt(json, "complexity"), cost = jsonInt(json, "cost");
                 Integer organ = organs.get(f.getFileName().toString());
                 if (organ != null) { dear &= cost == organ && cost > 9 * c; continue; }
-                total += cost;
+                if (!json.contains("\"mob\"")) total += cost; // a mob's own part is one more to hunt for, outside the budget of the fossils
                 if (json.contains("\"starter\"")) continue;
                 double ratio = cost / (double) c;
                 ratioSum += ratio;
@@ -3018,6 +3028,11 @@ public final class CoreTests {
         check("claws dig soft blocks like a stone shovel", dev.primordia.core.companion.CompanionRules.mineSpeed(false, false, 1, true, true) == 4.0 && C != null);
         check("claws help a little on hard blocks", dev.primordia.core.companion.CompanionRules.mineSpeed(false, false, 1, true, false) == 1.5);
         check("claws don't change tool speed", dev.primordia.core.companion.CompanionRules.mineSpeed(true, true, 1, true, true) == 1.0);
+        var arm = new PartPlacement("primordia:arm_grasper", 0.7, 100, Vec3.ZERO, 1, true);
+        var none = RealParts.species(1, 3, 1).withParts(List.of());
+        check("a pair of arms is two hands, one arm one, a mouth none", dev.primordia.core.companion.CompanionRules.hands(none.withParts(List.of(arm)), RealParts.PARTS) == 2
+                && dev.primordia.core.companion.CompanionRules.hands(none.withParts(List.of(new PartPlacement("primordia:arm_grasper", 0.7, 100, Vec3.ZERO, 1, false))), RealParts.PARTS) == 1
+                && dev.primordia.core.companion.CompanionRules.hands(none, RealParts.PARTS) == 0);
         check("short legs step like a player", dev.primordia.core.companion.CompanionRules.stepHeight(0.5) == 0.6);
         check("long legs step a full block", dev.primordia.core.companion.CompanionRules.stepHeight(0.9) == 1.0);
         check("legless bodies step like a player", dev.primordia.core.companion.CompanionRules.stepHeight(0) == 0.6);
@@ -3498,7 +3513,7 @@ public final class CoreTests {
         // Every stat part has three tiers; ears, antennae, barbels, eyes and head and torso forms have none (tiers spec), nor do gills, lungs, slime and lures: a body has them or it hasn't.
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             var all = files.filter(f -> f.toString().endsWith(".json")).toList();
-            var looks = java.util.regex.Pattern.compile("(antennae|detail_antennae|chin_barbels|ear_plates|ears_.*|eyes_.*|head_.*|torso_.*|kit_home_.*|gill_slits|lung_sac|slime_skin|side_line|lure_light)\\.json");
+            var looks = java.util.regex.Pattern.compile("(antennae|detail_antennae|chin_barbels|ear_plates|ears_.*|eyes_.*|head_.*|torso_.*|kit_home_.*|gill_slits|lung_sac|slime_skin|side_line|lure_light|axolotl_gills|warden_horns|warden_chest)\\.json");
             boolean right = true;
             int tiered = 0;
             for (var f : all) {
