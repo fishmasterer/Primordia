@@ -104,6 +104,10 @@ final class EarlyTests {
             });
             case "low_finds" -> then(creature(p, 0), () -> find(p, "crystal_chamber"));
             case "low_tribes" -> then(creature(p, 3), () -> low(p, "sea"));
+            case "creature_peoples" -> then(creature(p, 1), () -> {
+                var ahead = p.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, p.getYRot()).scale(40));
+                return "The " + dev.primordia.neoforge.tribe.EarlyPeoples.forTests(p.serverLevel(), net.minecraft.core.BlockPos.containing(ahead), 5).name() + " settle 40 blocks ahead";
+            });
             case "sea_home" -> then(creature(p, 3), () -> {
                 String no = dev.primordia.neoforge.tribe.SeaCamp.foundFor(p);
                 return no.isEmpty() ? "Your tribe stands on the sea floor" : NO + no;

@@ -1040,7 +1040,7 @@ public final class JournalGuide {
                     "It never works on a planet where anybody has a colony, claimed land, dug or built, where anybody is or left a ship, or where another town has a job or an adventure is on. An empire's planet can only be broken by a town at war with it.",
                     "Break the world an empire lives on and it loses that star. Empires that know your town and hold a star nearby never forget it, and Wardens least of all. Only the Gloam are pleased.")),
             new Page("empires", "Spice and Trade Posts", List.of(
-                    "Every planet grows a spice. Your colony gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
+                    "Every planet grows a spice. Your colony gathers it each dawn: collect it at the Outpost block and sell it at a Trade Post, the pavilion near a landing zone, by the lot of 4. Only your best colony at each star pays in full, others half.",
                     "Each post buys three spices, never its own, and refuses the rest. Which three, and what each pays, changes every day, and prices drop as you sell. The first sale of each spice pays DNA.",
                     "Many empires share the galaxy, each with its own temper and stars. Gifts of spice raise your standing with one. Talk to its envoy, or hail it from the galaxy map, for trade, jobs and treaties.",
                     "Freighters carry spice between empires' stars. In space, fly up to one and press [key:hail] to buy from it, ask where it is bound or hear news. Where a load lands the price drops. Where one is lost, the post pays more.",
@@ -1077,6 +1077,13 @@ public final class JournalGuide {
                     "The Gloam hold the Kiln. At war with them, their raiders meet you by their border and on the outer planets, once a day, and their cordon bars the Kiln's hearth until you beat it or make peace. They never come onto Living land.",
                     "An empire at war with your town, or one that hates it, sends three interceptors when you reach its star. Fly out or make peace and they go. Its planets have guard ships, which leave you be unless you shoot first.",
                     "Some raiders you beat leave a hulk adrift: see Makers, licences and hulks.")),
+            new Page("boarding", "Boarding a ship", List.of(
+                    "Shoot out a raider's engines with its shield empty and it hangs adrift. Take its terms, or board it: hold use at its door, or bring a ship with a Docking collar close, hold still for 4 seconds and walk over through your hatch.",
+                    "Its crew fight you: deckhands come in ones and twos, a bulwark stands in a doorway, a marksman shoots from the far end of a room. Nobody dies. Beaten, they sit down and are out of it. A hard knock into a wall staggers them.",
+                    "The captain holds the helm. Get onto the bridge and bring them down to a quarter of their health: they yield, and the ship is yours to claim or strip.",
+                    "The engineer mends the engines: in a minute on a small ship, two on the biggest. Go near and they run, shutting doors. Stand by the engines or the Core for 5 seconds with no crew near to hold it. Hold use to force a door.",
+                    "Fall and you wake outside at half health with all you carry, and may go back once, or twice with a medic at work aboard your ship. Bring two companions each. No player's ship can ever be boarded.",
+                    "All aboard at the end share the strongbox and the price. Come alongside to sell the ship to that star's yard or an ally's, keep it, or strip it for a part. A pirate taken counts as two for jobs. An empire not at war with you minds.")),
             new Page("money", "Your purse", List.of(
                     "Cities and empires price things in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page, your Town Hall or any envoy.",
                     "You earn them by selling spice and by doing jobs. You spend them on market goods, spice, licences, ships, embassies and stars.",
@@ -1273,7 +1280,7 @@ public final class JournalGuide {
                     new Group("ground", "small_finds", "sickness", "planet_tools", "gear", "space_weapons", "terraforming", "adventures"),
                     new Group("peoples", "tribes", "planet_cities", "planet_peoples", "friendly_tools"),
                     new Group("trade", "colonies", "colony_soldiers", "empires", "empire_jobs", "money"),
-                    new Group("empires", "hailing", "diplomacy", "star_war", "raiders"),
+                    new Group("empires", "hailing", "diplomacy", "star_war", "raiders", "boarding"),
                     new Group("end", "deeds", "ranks", "past_powers", "world_breaker", "kiln")),
             new Chapter("journal", new Group("", "journal", "catalogue")));
 

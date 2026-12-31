@@ -34,6 +34,7 @@ public final class HqModels {
         MODELS.put(HqKind.DEVOUT, new Entry(SanctuaryPlan::plan, 2));
         MODELS.put(HqKind.WARDEN, new Entry(GrovePlan::plan, 2));
         MODELS.put(HqKind.MINSTREL, new Entry(FestivalPlan::plan, 2));
+        MODELS.put(HqKind.TRADER, new Entry(dev.primordia.core.voyage.headquarters.station.PortStation::plan, 2));
         for (HqKind k : HqKind.values()) MODELS.putIfAbsent(k, new Entry(k.form == HqKind.Form.STATION ? HqStandIn::station : HqStandIn::city, STAND_IN));
     }
 
