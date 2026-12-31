@@ -742,17 +742,20 @@ public class MakerGameTests {
                 if (!p.level().getBlockState(door).isAir()) PrizeCrew.forTestsForce(p, door);
             });
             boolean[] after = {false};
+            StringBuilder seen = new StringBuilder(); // said if none comes, which has happened once and not again
             for (int i = 10; i <= 100; i += 10) {
                 int now = i;
                 helper.runAfterDelay(i, () -> {
                 if (hand.getTarget() == p) after[0] = true;
+                seen.append("\n").append(now).append(": ").append(hand.position()).append(hand.isRemoved() ? " gone" : "").append(hand.hasYielded() ? " yielded" : "").append(hand.isDowned() ? " downed" : "").append(" health ").append(hand.getHealth())
+                        .append(", target ").append(hand.getTarget()).append(", sees ").append(hand.hasLineOfSight(p)).append(", may ").append(hand.canAttack(p)).append(", boarder ").append(p.position()).append(" ").append(p.gameMode.getGameModeForPlayer()).append(p.isAlive() ? "" : " dead");
                 if (now >= 90) hand.setNoAi(true); // so it isn't in the middle of a dodge when it is struck
                 p.setHealth(p.getMaxHealth()); // two deckhands would throw them out
                 });
             }
             helper.runAfterDelay(110, () -> boarded(helper, end, () -> {
                 helper.assertTrue(p.level().getBlockState(door).isAir(), "Held for five seconds it opens");
-                helper.assertTrue(after[0], "A deckhand comes at the boarder");
+                helper.assertTrue(after[0], "A deckhand comes at the boarder" + seen);
                 p.setHealth(p.getMaxHealth());
                 hand.hurt(p.damageSources().playerAttack(p), 1000);
                 float left = hand.getHealth();
