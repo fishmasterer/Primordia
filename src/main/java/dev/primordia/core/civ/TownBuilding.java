@@ -79,10 +79,12 @@ public enum TownBuilding {
         return Optional.empty();
     }
 
-    /** The next kind in the list, wrapping, for cycling on the blueprint. */
+    /** The next kind in the list a town may build, wrapping, for cycling on the blueprint. */
     public TownBuilding next(int step) {
         TownBuilding[] all = values();
-        return all[Math.floorMod(ordinal() + step, all.length)];
+        TownBuilding to = this;
+        do to = all[Math.floorMod(to.ordinal() + step, all.length)]; while (to.colonyOnly() && to != this);
+        return to;
     }
 
     /**
