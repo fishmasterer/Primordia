@@ -171,7 +171,8 @@ public final class CityTalk {
             return;
         }
         Listeners.listen(p, speaker);
-        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(Civilizations.chief(p.server, c)), Component.literal(said), notes, acts, relation(p, c), feeling(p, c), Optional.of(seat(p.server, c)), gifts(p, c, acts)));
+        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(Civilizations.chief(p.server, c)), Component.literal(said), notes, acts, relation(p, c), feeling(p, c), Optional.of(seat(p.server, c)), gifts(p, c, acts),
+                dev.primordia.core.civ.rival.CityFront.of(c.trait(), RivalMinds.leaning(p.server, c)).ordinal()));
     }
 
     /** Who speaks for the city by its bell, and what the city is. */
