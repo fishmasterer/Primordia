@@ -125,6 +125,12 @@ final class EarlyTests {
                 give(p, Items.WHITE_WOOL, 32);
                 return "You have three eggs, a bell, a chest and wool";
             }));
+            case "egg_lines" -> then(creature(p, 1), () -> then(eggLand(p, List.of("fur")), () -> {
+                give(p, Items.COMPARATOR, 1);
+                give(p, Items.REDSTONE, 32);
+                give(p, Items.REDSTONE_LAMP, 3);
+                return "You have three eggs with a furry parent, snow, a comparator, redstone and lamps";
+            }));
             case "nest_raid" -> then(nest(p), () -> TestTools.raid(p, "nest"));
             case "found_tribe" -> Stages.leadsTribe(p) ? NO + "you lead a tribe already. Use Start as a new player" : SkipToTribe.run(p) == 1 ? "You are ready to found a tribe, and carry what it takes" : NO + "the Creature stage could not be finished here";
             case "kin" -> then(tribe(p), () -> kin(p));
@@ -259,12 +265,14 @@ final class EarlyTests {
     }
 
     /** Three eggs of one kind, what to put round them, and the parts the land can give. */
-    private static String eggLand(ServerPlayer p) {
+    private static String eggLand(ServerPlayer p) { return eggLand(p, List.of()); }
+
+    private static String eggLand(ServerPlayer p, List<String> lines) {
         EvolutionData d = Evolution.get(p);
         for (var g : dev.primordia.core.breeding.LandGift.values()) d = d.unlock(g.part);
         Evolution.set(p, d);
         var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(java.util.UUID.randomUUID());
-        for (int i = 0; i < 3; i++) p.getInventory().placeItemBackInInventory(dev.primordia.neoforge.breeding.EggBlockEntity.stackFor(new dev.primordia.neoforge.breeding.EggData(body, "", List.of())));
+        for (int i = 0; i < 3; i++) p.getInventory().placeItemBackInInventory(dev.primordia.neoforge.breeding.EggBlockEntity.stackFor(new dev.primordia.neoforge.breeding.EggData(body, "", List.of(), "", lines)));
         give(p, Items.SNOW_BLOCK, 16);
         give(p, Items.WATER_BUCKET, 2);
         return "You have three eggs, snow and water, and have found fur, gill slits, glowing eyes and a spark gland";
