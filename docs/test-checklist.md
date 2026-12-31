@@ -54,7 +54,7 @@ What stands round an egg in its first third gives the hatchling one part.
 
 **Set it up:** Three eggs, snow and water to put round them, and the four parts found that the land can give.
 
-- [ ] Set an egg down and put snow round it. Use it with an empty hand.
+- [ ] Set an egg down and put four snow blocks round it. Use it with an empty hand.
   - **Should happen:** It says the cold is giving it fur, and snowflakes rise from it.
 - [ ] Pour a bucket of water by the egg, and use it again.
   - **Should happen:** It says that water and cold cancel out. Take the water away again.
