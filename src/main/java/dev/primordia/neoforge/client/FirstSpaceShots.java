@@ -29,7 +29,7 @@ import java.util.function.Predicate;
  * by a vent, an empire's market and the first spice sale. Every step is filmed at a computer's size and a phone's with the goal showing.
  * <p>
  * A step is played with the player's own keys and clicks. One that isn't done in time is named in the log ("step … hung") and done for
- * the player, so that the ones after it are still filmed; the set always ends. Development only.
+ * the player, so that the ones after it are still filmed; the set always ends. It is also a part of {@code -Pshots=release}. Development only.
  */
 final class FirstSpaceShots {
     private FirstSpaceShots() {}
@@ -46,6 +46,8 @@ final class FirstSpaceShots {
 
     private static final List<Step> STEPS = new ArrayList<>();
     private static int step = -1, t, hung;
+    /** The window as it was before, and how long the way home has taken. */
+    private static int wide, high, leaving;
     private static boolean forced;
     /** Ticks since the step was over, or -1 while it runs. */
     private static int over = -1;
@@ -59,10 +61,13 @@ final class FirstSpaceShots {
         if (STEPS.isEmpty()) script(mc);
         if (step < 0) {
             mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+            wide = mc.getWindow().getWidth();
+            high = mc.getWindow().getHeight();
             size(mc, false);
             next(mc);
             return false;
         }
+        if (leaving > 0) return leaving++ > 100;
         Step s = STEPS.get(step);
         mc.getToasts().clear();
         t++;
@@ -104,7 +109,13 @@ final class FirstSpaceShots {
             return false;
         }
         LOG.info("Space shots: over, {} of {} steps hung", hung, STEPS.size());
-        return true;
+        // Home again and as before, for whatever the release tour films next.
+        command(mc, "primordia test god");
+        command(mc, "gamemode creative");
+        server(mc, dev.primordia.neoforge.voyage.SpaceTests::goHome);
+        mc.getWindow().setWindowed(wide, high);
+        leaving = 1;
+        return false;
     }
 
     private static void script(Minecraft mc) {
