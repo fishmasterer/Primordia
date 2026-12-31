@@ -534,7 +534,7 @@ public final class GrandActs {
                 int fell = CityLooks.wreck(server, c.id(), n.whole("stonefall_buildings"));
                 // Half its guards, so a siege that opens tonight still has a fight in it, and no lasting gloom: that is the Dark Sky's.
                 RivalCityData.get(server).get(c.id()).ifPresent(x -> RivalCityData.get(server).put(x.withHurt(x.guards(today) / 2, today + 1, today)));
-                RivalRoads.recall(c.id());
+                RivalRoads.recall(server, c.id());
                 area(server, c).ifPresent(a -> GiantSongs.blow(a.level(), a.box(), t.id(), n.get("stonefall_giant")));
                 RivalCities.addRelation(server, c.id(), t.id(), RoadParties.ATTACKED, "you brought Stonefall on it");
                 tell(server, t, Notify.Tone.NEWS, "strikes.stonefall", who, c.name(), fell);
@@ -550,7 +550,7 @@ public final class GrandActs {
             }
             case DEAD_CALM, FAT_PURSE -> {
                 run(server, t, act, c.id(), n.whole(act.id + "_days"));
-                RivalRoads.recall(c.id());
+                RivalRoads.recall(server, c.id());
                 tell(server, t, Notify.Tone.NEWS, "strikes." + act.id, who, c.name(), n.whole(act.id + "_days"));
             }
             case GOLDEN_WEEK -> tell(server, t, Notify.Tone.NEWS, "golden_week", who, c.name(),
@@ -572,7 +572,7 @@ public final class GrandActs {
         RivalCities.putProgress(server, c.id(), t.id(), "force", "unrestUntil", (int) (online(server, t.id()) + SiegeRules.UNREST_DAYS));
         CityLooks.wreck(server, c.id());
         show(server, c, GrandAct.BROKEN_GATES, true);
-        RivalRoads.recall(c.id());
+        RivalRoads.recall(server, c.id());
         area(server, c).ifPresent(a -> GiantSongs.blow(a.level(), a.box(), t.id(), 1));
         int cost = GrandActTuning.now().whole("broken_gates_relation");
         RivalCityData data = RivalCityData.get(server);

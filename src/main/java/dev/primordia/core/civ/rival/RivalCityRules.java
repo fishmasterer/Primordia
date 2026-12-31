@@ -414,7 +414,7 @@ public final class RivalCityRules {
 
     /**
      * Applies a change from {@code source}. At a city the town holds it moves its loyalty, and whoever leads that source's bar falls
-     * back by as much. At any other it goes to that bar of the city's race: off whoever leads it first, then to the town
+     * back by as much, but for a delivery, which counts there by its own worth ({@code Races.push}). At any other it goes to that bar of the city's race: off whoever leads it first, then to the town
      * ({@link CityRace#push}). A hostile city caps gains, and the change goes in the log. A full Influence
      * or Force bar wins the city, unless it is {@code closed} to the town. A full Trade bar only puts it up for sale.
      *
@@ -433,7 +433,7 @@ public final class RivalCityRules {
             int was = s.loyalty(), now = scaled > 0 ? Math.min(was + scaled, Math.max(cap, was)) : Math.max(0, was + scaled);
             CityStanding next = s.withLoyalty(now).logged(today, now - was, source.words, false);
             if (scaled > 0 && source.gain) next = next.gainedOn(today);
-            return new Applied(next, race.defend(source.bar, scaled * CityRace.POINT), now - was, false, false, Optional.empty());
+            return new Applied(next, source.delivery() ? race : race.defend(source.bar, scaled * CityRace.POINT), now - was, false, false, Optional.empty());
         }
         int had = race.at(source.bar, s.town());
         CityRace.Push p = race.push(source.bar, s.town(), hundredths, cap * CityRace.POINT);

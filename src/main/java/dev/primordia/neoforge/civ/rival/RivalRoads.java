@@ -80,6 +80,9 @@ public final class RivalRoads {
         /** The towns whose people have struck it. */
         final Set<UUID> struckBy = new HashSet<>();
 
+        /** What it is to do there, for one sent by {@link RivalMoves}. */
+        @Nullable RivalMoves.Move move;
+
         Party(Kind kind, UUID from, UUID to, @Nullable UUID town, long leaves) {
             this.kind = kind;
             this.from = from;
@@ -146,6 +149,19 @@ public final class RivalRoads {
         return true;
     }
 
+    /** How sending a move went: it is on its way, the last one of its kind is still out, or none can go by road. */
+    enum Sent { SENT, BUSY, NO_ROAD }
+
+    /** Sends a move on a city a town holds. */
+    static Sent send(MinecraftServer server, RivalCity c, RivalCity o, RivalMoves.Move m) {
+        Kind kind = switch (m.bar()) { case FORCE -> Kind.RAID; case SWAY -> Kind.PREACH; case TRADE -> Kind.GOODS; };
+        String key = kind + "/" + c.id();
+        if (parties.get().containsKey(key)) return Sent.BUSY;
+        if (!send(server, kind, c, o)) return Sent.NO_ROAD;
+        parties.get().get(key).move = m;
+        return Sent.SENT;
+    }
+
     private static RoadParties.Way way(RivalCity c, RivalCity o) {
         return RoadParties.Way.of(c.x() + 0.5, c.z() + 0.5, c.ground().wayOut(o.x() - c.x(), o.z() - c.z(), c.size()) + OUT, o.x() + 0.5, o.z() + 0.5, o.ground().wayOut(c.x() - o.x(), c.z() - o.z(), o.size()) + OUT);
     }
@@ -163,6 +179,7 @@ public final class RivalRoads {
             RivalCity c = RivalCityData.get(server).get(p.from).orElse(null), o = RivalCityData.get(server).get(p.to).orElse(null);
             if (c == null || o == null || !RivalCityData.get(server).onMap(c) || !RivalCityData.get(server).onMap(o) || p.caravan == null && (!RivalActs.free(server, c.id()) || Sieges.shut(server, c.id()) || Sieges.shut(server, o.id()))) {
                 end(key);
+                stopped(server, p);
                 continue;
             }
             RoadParties.Way way = way(c, o);
@@ -180,6 +197,7 @@ public final class RivalRoads {
                     Safety.robbed(server, c.dim(), p.vehicle.getX(), p.vehicle.getZ()); // whoever did it, its people hear of a cart that was stopped
                 }
                 beaten(server, p, c, o);
+                stopped(server, p);
                 if (p.caravan != null) Roamers.stopped(level, p.vehicle.blockPosition(), p.caravan);
                 parties.get().remove(key); // no longer ours, so the wreck goes at its next second
                 leave(p);
@@ -234,8 +252,17 @@ public final class RivalRoads {
         return parties.get().values().stream().anyMatch(p -> caravan.equals(p.caravan) && p.vehicle != null && p.late);
     }
 
+    /** A move that never got there. */
+    private static void stopped(MinecraftServer server, Party p) {
+        if (p.move != null && p.town != null) RivalMoves.decided(server, p.to, p.town, p.from, p.move.bar(), false);
+    }
+
     /** What they were sent to do. Nothing, if the city has changed hands since, or its town has nobody on. */
     private static void arrive(MinecraftServer server, Party p, RivalCity c, RivalCity o) {
+        if (p.move != null) {
+            RivalMoves.arrived(server, c, o, p.town, p.move);
+            return;
+        }
         Town holder = RivalActs.holder(server, o.id()).orElse(null);
         if (!java.util.Objects.equals(holder == null ? null : holder.id(), p.town) || holder != null && !RivalMinds.on(server, holder)) return;
         if (p.kind == Kind.RAID && dev.primordia.neoforge.civ.war.Roamers.beatsOff(server, c, o)) return; // a lord of its ruler's was waiting for them
@@ -263,7 +290,7 @@ public final class RivalRoads {
             if (t == null || !RivalMinds.on(server, t)) continue; // nothing happens to a town with nobody on
             Set<UUID> met = Set.copyOf(RivalCityData.get(server).atlas(id));
             if (met.contains(c.id())) RivalCities.addRelation(server, c.id(), id, RoadParties.ATTACKED, "you stopped its " + switch (p.kind) {
-                case TRADE -> "traders";
+                case TRADE, GOODS -> "traders";
                 case PREACH -> "preachers";
                 case RAID -> "raiders";
             });
@@ -421,8 +448,13 @@ public final class RivalRoads {
     }
 
     /** A city calls back whoever it has on the road. A trader it had out goes again tomorrow. */
-    public static void recall(UUID city) {
-        for (String key : List.copyOf(parties.get().keySet())) if (parties.get().get(key).from.equals(city)) end(key);
+    public static void recall(MinecraftServer server, UUID city) {
+        for (String key : List.copyOf(parties.get().keySet())) {
+            Party p = parties.get().get(key);
+            if (p == null || !p.from.equals(city)) continue;
+            end(key);
+            stopped(server, p);
+        }
     }
 
     /** Takes it off the road, still on its way. */
@@ -461,6 +493,11 @@ public final class RivalRoads {
     public static void forTestsSend(MinecraftServer server, Kind kind, RivalCity c, RivalCity o, double gone) {
         parties.get().put(kind + "/" + c.id(), new Party(kind, c.id(), o.id(), RivalActs.holder(server, o.id()).map(Town::id).orElse(null),
                 WorldClock.now(server) - Math.round(gone / RoadParties.SPEED * 20)));
+    }
+
+    /** Whoever a city sent on this move is there at the next tick. */
+    public static void forTestsHurry(UUID from) {
+        for (Party p : parties.get().values()) if (p.from.equals(from) && p.move != null) p.leaves = Long.MIN_VALUE / 2;
     }
 
     public static double forTestsWay(RivalCity c, RivalCity o) {

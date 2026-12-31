@@ -418,6 +418,12 @@ public final class RivalActs {
                     .withStyle(ChatFormatting.GREEN));
             return;
         }
+        raided(server, raider, victim);
+    }
+
+    /** Raiders who got through carry off a fifth of a city's stock. */
+    static void raided(MinecraftServer server, RivalCity raider, RivalCity victim) {
+        Optional<Town> holder = holder(server, victim.id());
         List<String> taken = new ArrayList<>();
         for (Resource r : Resource.values()) {
             long n = RivalCities.takeStock(server, victim.id(), r, RivalActRules.taken(victim.amount(r)));
