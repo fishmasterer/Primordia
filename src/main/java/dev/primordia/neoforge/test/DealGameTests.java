@@ -530,4 +530,30 @@ public final class DealGameTests {
     private static long stars(ServerPlayer p, Town town) {
         return EmpireRealms.forTestsLand(p.server).values().stream().filter((EmpireLand.TOWN + town.id())::equals).count();
     }
+
+    /** A colony on a made planet counts at that planet's own star and at no other, and a second one there counts too. */
+    @GameTest(template = "floor", batch = "voyage_deals", timeoutTicks = 100)
+    public static void aColonyCountsAtItsOwnStar(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper), q = TestPlayers.mock(helper);
+        Town one = town(helper, p, "Firstford"), two = town(helper, q, "Nextford");
+        var server = p.server;
+        var d = dev.primordia.neoforge.voyage.Voyage.Data.get(server);
+        var g = dev.primordia.neoforge.voyage.Galaxies.galaxy(server);
+        var held = EmpireRealms.forTestsLand(server);
+        var star = g.stars().stream().filter(s -> s.role() == dev.primordia.core.galaxy.Star.Role.NONE && !g.gloam(s) && !held.containsKey(s.address()) && !s.planets().isEmpty()).findFirst().orElseThrow();
+        String planet = dev.primordia.core.galaxy.StarPlanets.id(star.address(), 0).dimension();
+        java.util.function.Function<Town, dev.primordia.core.voyage.Outpost> colony = t -> dev.primordia.core.voyage.Outpost.found(t.id(), planet, planet, 0, 64, 0, 7);
+        java.util.function.Function<Town, java.util.Set<Integer>> stars = t -> EmpireRealms.townStars(server).entrySet().stream().filter(e -> e.getValue().equals(t.id())).map(java.util.Map.Entry::getKey).collect(java.util.stream.Collectors.toSet());
+        try {
+            d.putOutpost(colony.apply(two));
+            helper.assertTrue(stars.apply(two).equals(java.util.Set.of(star.address())), "Its own star alone, from " + planet + ": " + stars.apply(two));
+            d.putOutpost(colony.apply(one));
+            helper.assertTrue(stars.apply(one).isEmpty() && stars.apply(two).isEmpty(), "Level, it is nobody's");
+            d.putOutpost(colony.apply(two).withNumber(2));
+            helper.assertTrue(stars.apply(two).equals(java.util.Set.of(star.address())), "A second colony there counts");
+        } finally {
+            for (Town t : java.util.List.of(one, two)) for (String key : java.util.List.copyOf(d.outposts(t.id()).keySet())) d.forTestsRemoveOutpost(t.id(), key);
+        }
+        helper.succeed();
+    }
 }
