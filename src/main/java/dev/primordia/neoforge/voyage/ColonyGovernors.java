@@ -1,7 +1,6 @@
 package dev.primordia.neoforge.voyage;
 
 import dev.primordia.core.civ.Town;
-import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.Outpost;
 import dev.primordia.neoforge.civ.hero.Heroes;
 import net.minecraft.server.MinecraftServer;
@@ -43,9 +42,9 @@ public final class ColonyGovernors {
         return town(server, o).map(t -> Heroes.loyalty(server, t, place(o))).orElse(0);
     }
 
-    /** The spice of a dawn, with what its governor adds. */
-    static int spice(MinecraftServer server, Outpost o, int made) {
-        return made <= 0 ? made : ColonyRules.governed(made, town(server, o).map(t -> Heroes.income(server, t, place(o))).orElse(0.0));
+    /** The share of its spice that its governor adds. */
+    static double income(MinecraftServer server, Outpost o) {
+        return town(server, o).map(t -> Heroes.income(server, t, place(o))).orElse(0.0);
     }
 
     private static Optional<Town> town(MinecraftServer server, Outpost o) { return Outposts.town(server, o); }
