@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.core.galaxy.EmpireLand;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.voyage.EmpireJob;
 import dev.primordia.core.voyage.errand.Captains;
@@ -105,6 +106,18 @@ public final class HarbourGameTests {
                 Harbour.forTestsSecond(server, r.p);
                 helper.assertTrue(Errands.forTestsBook(server).missing().isEmpty() && Harbour.forTestsShip(empire, 1) != null, "And the captain is home");
                 helper.assertTrue(ShipHails.forTestsTalk(r.p, Harbour.forTestsShip(empire, 1)).said().toString().contains("home_helped"), "Who knows whom to thank");
+                // The headquarters is taken.
+                Errands.forTestsSet(server, Errands.forTestsBook(server).start(new Errand(0, empire, home.address(), other.address(), spice, 4, Errands.forTestsBook(server).clock() + 9000, false)));
+                EmpireRealms.forTestsLand(server).put(home.address(), EmpireLand.TOWN + r.town.id());
+                try {
+                    Harbour.forTestsSecond(server, r.p);
+                    Errands.forTestsLook(server);
+                    helper.assertTrue(java.util.stream.IntStream.range(0, Captains.EACH).allMatch(i -> Harbour.forTestsShip(empire, i) == null) && Errands.forTestsBook(server).out().stream().noneMatch(e -> e.empire().equals(empire)), "Its ships are gone, and go nowhere: " + Errands.forTestsBook(server).out());
+                    helper.assertTrue(Errands.forTestsCarries(server, empire, new dev.primordia.core.voyage.mind.EmpireMind.Choice(dev.primordia.core.voyage.mind.EmpireMind.Act.ALLY, other.address(), empire, 1))
+                            && Errands.forTestsBook(server).out().stream().noneMatch(e -> e.empire().equals(empire)), "What it picks isn't done");
+                } finally {
+                    EmpireRealms.forTestsLand(server).put(home.address(), empire);
+                }
             } finally {
                 Errands.forTestsSet(server, ErrandBook.EMPTY);
                 r.flyTo(deep, BlockPos.containing(place).above(2000));

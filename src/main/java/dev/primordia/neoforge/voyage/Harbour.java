@@ -155,7 +155,7 @@ public final class Harbour {
                 it.remove();
                 if (c.isDeadOrDying() || c.boarded()) lost(server, m);
                 else if (c.getRemovalReason() == Entity.RemovalReason.DISCARDED) ran.get().put(x.getKey(), b.clock() + RAN);
-            } else if (!c.adrift() && !c.boarded() && !c.isDeadOrDying() && (!lies(b, m.empire, m.captain, m.star) || players.stream().noneMatch(p -> p.level() == c.level() && p.distanceTo(c) <= GONE))) {
+            } else if (!c.adrift() && !c.boarded() && !c.isDeadOrDying() && (!lies(b, m.empire, m.captain, m.star) || home(server, m.empire).filter(h -> h == m.star).isEmpty() || players.stream().noneMatch(p -> p.level() == c.level() && p.distanceTo(c) <= GONE))) {
                 it.remove();
                 c.discard();
             }
