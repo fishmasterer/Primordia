@@ -2076,6 +2076,9 @@ public class GalaxyMapScreen extends Screen implements Slides {
         if (world.read()) {
             c.gap(2);
             for (Tag line : scan.getCompound(world.id).getList("Traits", Tag.TAG_STRING)) c.words(traitLine(line.getAsString()), T.muted());
+        } else if (p != null) {
+            c.gap(2);
+            for (String line : dev.primordia.core.galaxy.WorldGifts.ofStory(p.dimension()).map(dev.primordia.core.galaxy.WorldGifts::lines).orElse(List.of())) c.words(traitLine(line), T.muted());
         }
     }
 

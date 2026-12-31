@@ -18,7 +18,7 @@ public final class PlanetTraits {
 
     public static List<String> lines(PlanetRecipe planet) {
         PlanetCharacter c = planet.character();
-        List<String> out = new ArrayList<>();
+        List<String> out = new ArrayList<>(WorldGifts.of(planet).map(WorldGifts::lines).orElse(List.of()));
         if (c.tech() != PlanetCharacter.Tech.NONE) out.add("tech." + c.tech().id());
         String life = life(planet);
         if (!life.isEmpty()) out.add(life);

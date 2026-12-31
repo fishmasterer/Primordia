@@ -7,6 +7,7 @@ import dev.primordia.core.faction.Stance;
 import dev.primordia.core.galaxy.Galaxy;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.WorldGifts;
 import dev.primordia.core.galaxy.StarPlanets;
 import dev.primordia.core.voyage.Badges;
 import dev.primordia.core.voyage.Badges.Badge;
@@ -80,8 +81,84 @@ public final class SpaceTests {
                 String said = toShip(p);
                 yield said.startsWith(NO) ? said : hail(p);
             }
-            default -> null;
+            default -> id.startsWith(WORLD) ? onWorld(p, WorldGifts.valueOf(id.substring(WORLD.length()).toUpperCase(java.util.Locale.ROOT))) : null;
         });
+    }
+
+    /** What the ids of the guides to each kind of world start with ({@link WorldGifts}). */
+    public static final String WORLD = "world_", SHUT = " isn't open";
+
+    /** To a planet of this kind, beside a colony there, with what it takes to try its gift and its hardship. */
+    private static String onWorld(ServerPlayer p, WorldGifts w) {
+        String said = toShip(p);
+        if (said.startsWith(NO)) return said;
+        if (!w.mineral.story.isEmpty()) {
+            if (Voids.tp(p, "primordia:" + w.mineral.story) != 1) return NO + "a planet of this kind" + SHUT;
+        } else {
+            String on = NO + "a planet of this kind" + SHUT;
+            search:
+            for (Star star : near(p, 60)) for (int i = 0; i < dev.primordia.core.galaxy.StarSystem.of(star).worlds().size(); i++) {
+                if (Landings.recipe(p.server, StarPlanets.id(star.address(), i).dimension()).filter(r -> r.kind().equals(w.mineral.world)).isEmpty()) continue;
+                on = land(p, star, i + 1);
+                break search;
+            }
+            if (on.startsWith(NO)) return NO + "a planet of this kind" + SHUT;
+        }
+        if (p.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.TURTLE_HELMET));
+        boolean stands = colony(p);
+        if (!stands) give(p, Outposts.KIT.get(), 1);
+        climate(p, 0);
+        for (ItemStack s : things(w)) give(p, s);
+        if (w == WorldGifts.HIGHLANDS) for (int i = 0; i < 2; i++)
+            net.minecraft.world.entity.EntityType.COW.spawn(p.serverLevel(), p.blockPosition().offset(2, 0, i), net.minecraft.world.entity.MobSpawnType.COMMAND);
+        return "You are on " + Planets.at(p.level()).map(Planet::name).orElse("a planet") + (stands ? ", beside your colony" : ". Use the Outpost Kit first");
+    }
+
+    /** Stands the player by their colony on this planet, founding one on the first ground round about that takes it. */
+    private static boolean colony(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        Optional<String> planet = Planets.entryAt(level).map(Map.Entry::getKey);
+        var town = Voyage.town(p);
+        if (planet.isEmpty() || town.isEmpty()) return false;
+        var had = Voyage.Data.get(p.server).outposts(town.get().id()).values().stream().filter(o -> o.planet().equals(planet.get())).findFirst();
+        if (had.isPresent()) {
+            stand(p, level, new BlockPos(had.get().x() + 3, 0, had.get().z() + 3));
+            return true;
+        }
+        BlockPos from = p.blockPosition();
+        for (int r = 0; r <= 48; r += 8) for (int x = -r; x <= r; x += 8) for (int z = -r; z <= r; z += 8) {
+            if (Math.max(Math.abs(x), Math.abs(z)) != r) continue;
+            BlockPos at = from.offset(x, 0, z);
+            level.getChunk(at);
+            BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at);
+            if (!level.getFluidState(top.below()).isEmpty() || Outposts.found(p, level, top).isPresent()) continue;
+            stand(p, level, top.offset(3, 0, 3));
+            return true;
+        }
+        return false;
+    }
+
+    private static List<ItemStack> things(WorldGifts w) {
+        ItemStack water = net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION, net.minecraft.world.item.alchemy.Potions.WATER);
+        return switch (w) {
+            case MOON -> List.of(of(Items.BUDDING_AMETHYST, 4), of(Items.FURNACE, 1), of(Items.COAL, 8), of(Items.RAW_IRON, 16));
+            case VOLCANO -> List.of(of(Items.MAGMA_BLOCK, 4), of(Items.FURNACE, 1), of(Items.RAW_IRON, 16), of(Items.WATER_BUCKET, 1));
+            case DUNES -> List.of(of(Items.SAND, 32), of(Items.CLAY, 16), of(Items.IRON_HOE, 1), of(Items.DIRT, 16), of(Items.WATER_BUCKET, 1));
+            case ISLANDS -> List.of(of(Items.BRAIN_CORAL_BLOCK, 4), of(Items.KELP, 8), of(Items.BONE_MEAL, 64), of(Items.WHEAT_SEEDS, 16), of(Items.IRON_HOE, 1), of(Items.DIRT, 16));
+            case MESA -> List.of(of(Items.TNT, 8), of(Items.FLINT_AND_STEEL, 1), of(Items.IRON_SHOVEL, 1), of(Items.IRON_PICKAXE, 1), of(Items.OAK_SAPLING, 8), of(Items.BONE_MEAL, 64), of(Items.DIRT, 16));
+            case KARST -> List.of(of(Items.WHEAT_SEEDS, 32), of(Items.BONE_MEAL, 64), of(Items.IRON_HOE, 1), of(Items.IRON_SHOVEL, 1), of(Items.DIRT, 32), of(Items.FURNACE, 1), of(Items.COAL, 8), of(Items.RAW_IRON, 16));
+            case ICE -> List.of(of(Items.ICE, 16), of(Items.WATER_BUCKET, 1), of(Items.PISTON, 2), of(Items.LEVER, 2), of(Items.WHEAT_SEEDS, 16), of(Items.IRON_HOE, 1), of(Items.DIRT, 16));
+            case HIGHLANDS -> List.of(of(Items.BREWING_STAND, 1), water, water.copy(), water.copy(), of(Items.NETHER_WART, 8), of(Items.WHEAT, 16));
+        };
+    }
+
+    private static ItemStack of(ItemLike item, int n) {
+        return new ItemStack(item, n);
+    }
+
+    /** Puts these in the pack: a stack that doesn't fit falls at the player's feet. */
+    private static void give(ServerPlayer p, ItemStack s) {
+        p.getInventory().placeItemBackInInventory(s);
     }
 
     private static void give(ServerPlayer p, ItemLike item, int n) {
