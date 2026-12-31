@@ -80,7 +80,7 @@ public final class EmpireShips {
         if (d.sent.removeIf(k -> k.startsWith(mine) && !allies.contains(k.substring(mine.length())))) d.setDirty();
         for (String id : allies) {
             Empire e = Empires.get(id).orElse(null);
-            if (e == null || !d.sent.add(mine + id)) continue;
+            if (e == null || StarInfluence.snubbed(p.server, town.id(), id) || !d.sent.add(mine + id)) continue;
             d.setDirty();
             if (!d.lent.contains(mine + id)) lend(p, id, e);
         }
@@ -359,8 +359,12 @@ public final class EmpireShips {
         second(p);
     }
 
-    /** The empires whose ships are in a pilot's fleet, in order. */
     public static List<String> forTestsFleet(ServerPlayer p) {
+        return lent(p);
+    }
+
+    /** The empires whose ships are in a pilot's fleet, in order. */
+    static List<String> lent(ServerPlayer p) {
         String mine = p.getUUID() + "|";
         return EmpireRealms.Data.get(p.server).lent.stream().filter(k -> k.startsWith(mine)).map(k -> k.substring(mine.length())).toList();
     }

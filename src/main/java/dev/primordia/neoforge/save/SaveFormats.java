@@ -269,6 +269,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_space_beats} (SpaceGoals.Data): the furthest beat of the Voyage stage each town has reached. */
+    public static final Migrations<CompoundTag> SPACE_BEATS = Versioned.nbt("space_beats")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_colony_moods} (ColonyMoods.Data): how each colony's people feel. */
     public static final Migrations<CompoundTag> COLONY_MOODS = Versioned.nbt("colony_moods")
             .step(0, Versioned.introduced())
