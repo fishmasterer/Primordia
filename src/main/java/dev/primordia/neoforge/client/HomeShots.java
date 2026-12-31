@@ -182,6 +182,7 @@ final class HomeShots {
         PlanetPeoples.forTestsTick(server);
         var city = PlanetPeoples.of(server, level.dimension().location().toString()).flatMap(x -> x.cities()).map(c -> c.cities().getFirst()).orElse(null);
         if (city == null) return null;
+        level.getChunk(city.x() >> 4, city.z() >> 4); // or it has no height yet
         int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, city.x(), city.z());
         p.teleportTo(level, city.x() + 0.5, y + 60, city.z() + 0.5, 0, 60);
         return new BlockPos(city.x(), y, city.z());

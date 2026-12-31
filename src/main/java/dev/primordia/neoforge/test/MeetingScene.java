@@ -225,12 +225,13 @@ public final class MeetingScene {
         leaveShip(p);
         Errands.forTestsSet(p.server, ErrandBook.EMPTY.start(new Errand(0, c.empire, c.home.address(), c.border.address(), c.spice.id, ErrandRules.LOTS, ErrandRules.TRIP, false)));
         BlockPos at = Stations.forTestsSites(p.server, c.home).getFirst();
-        fly(p, at.getCenter().add(0, 60, 0), at.getCenter());
+        fly(p, at.getCenter().add(0, 110, 0), at.getCenter()); // above its room: a place with somebody in it is never taken
     }
 
     /** Whether the station stands, floor and all, and its ships lie there. */
     public static boolean lying(ServerPlayer p) {
         HqVisits.Here h = Stations.standing(p.server, cast.home.address()).orElse(null);
+        if (h != null && p.position().distanceTo(h.at().getCenter()) > 100) fly(p, h.at().getCenter().add(0, 80, 0), h.at().getCenter()); // it may stand elsewhere
         HqPlan.Spot s = h == null ? null : h.plan().all(HqPlan.Use.LEADER).findFirst().orElse(null);
         return s != null && !p.level().getBlockState(BlockPos.containing(h.at().getX() + s.x(), h.at().getY() + s.y() - 0.5, h.at().getZ() + s.z())).isAir()
                 && IntStream.range(0, Captains.EACH).filter(i -> Harbour.forTestsShip(h.empire(), i) != null).count() >= 2;

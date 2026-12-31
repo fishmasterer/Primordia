@@ -400,7 +400,7 @@ public class HailScreen extends Screen implements Busy {
         return from;
     }
 
-    private void send(String act, String arg) {
+    void send(String act, String arg) {
         PacketDistributor.sendToServer(new VoyagePayloads.EnvoyAct(data.getString("Planet"), act, arg));
     }
 
