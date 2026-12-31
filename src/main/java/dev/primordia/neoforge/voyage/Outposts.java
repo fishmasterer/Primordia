@@ -230,6 +230,7 @@ public final class Outposts {
         if (first) Notify.chatAll(p.server, RivalCities.members(p.server, t), Notify.Tone.NEWS, "voyage.outpost.hauler");
         Notify.bar(p, Notify.Tone.NOTE, "voyage.outpost.founded_sub");
         VoyageMoments.founded(p, t, o, planet.getValue().name(), first);
+        if (!first) ColonyLessons.show(p, ColonyLessons.Lesson.GOODS, ColonyRules.HOME_CHESTS);
         return Optional.empty();
     }
 
@@ -256,6 +257,7 @@ public final class Outposts {
         dev.primordia.neoforge.civ.war.ColonyPosts.colonyGone(server, o);
         dev.primordia.neoforge.civ.vehicle.ColonyVehicles.colonyGone(server, o, level);
         ColonyMoods.forget(server, o);
+        Depots.forget(server, o);
         dev.primordia.neoforge.civ.hero.Heroes.colonyGone(server, ColonyGovernors.place(o), o.dim(), o.x(), o.z());
         Climates.World w = d.climates.get(o.planet());
         if (w != null) w.lands.remove(Climates.landKey(o));
@@ -408,6 +410,7 @@ public final class Outposts {
         add(p.server, o, new TownBuilding.Placed(kind, plot.get(), order.id(), false));
         level.playSound(null, site.origin(), PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         Notify.news(p, Notify.Tone.NEWS, "voyage.outpost.build.planned", kind.displayName, ColonyRules.effect(kind).orElse(""));
+        ColonyLessons.planned(p, current(p.server, o), kind);
         return Optional.of(order);
     }
 
@@ -453,6 +456,7 @@ public final class Outposts {
 
     /** Whether the planet's level leaves the colony room for one more building and the town can pay for it; the player is told if not. */
     public static boolean mayAdd(ServerPlayer p, Outpost o, TownBuilding kind, int materials) {
+        if (!Depots.mayPlan(p, current(p.server, o), kind)) return false;
         TerraRules.Stage stage = Climates.stage(p.server, o.planet());
         if (!ColonyRules.room(current(p.server, o), stage)) {
             Notify.bar(p, Notify.Tone.DANGER, "voyage.outpost.build.level", stage.title, stage.buildings);
@@ -501,6 +505,7 @@ public final class Outposts {
             if (changed) {
                 o = o.withBuildings(next);
                 d.putOutpost(o);
+                ColonyLessons.built(server, o);
             }
             ServerLevel level = level(server, o.dim());
             if (level != null && level.isLoaded(pos(o))) {
@@ -520,6 +525,7 @@ public final class Outposts {
                     && level.getNearestPlayer(o.x(), o.y(), o.z(), 96, false) != null) Climates.census(level, o);
             if (today > o.day()) dawn(server, o, today);
         }
+        CargoLinks.homeTick(server);
         for (UUID town : List.copyOf(d.depots.keySet())) d.pad(town).ifPresent(site -> {
             ServerLevel home = level(server, site.dim());
             if (home != null && home.isLoaded(site.pos())) unloadDepot(home, town, site.pos(), null);
@@ -612,11 +618,14 @@ public final class Outposts {
         if (in > 0) d.putCargo(o.town(), o.key(), CargoLinks.of(server, o).arrive(Map.of(Minerals.set(mineral.get()).piece().getId().toString(), in)));
         Empires.setStored(server, o, stored - dev.primordia.neoforge.civ.war.ColonyPosts.dawn(server, o, name, Climates.world(server, o.planet()).rows(), stored,
                 online));
+        CargoLinks.homeDawn(server, o);
+        Depots.dawn(server, o); // before the route sells what is left
         ColonyMoods.dawn(server, o);
         PostHints.dawn(server, o, members);
         if (day.sent() > 0) town(server, o).ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS,
                 "voyage.outpost.sent", name, day.sent() * ColonyRules.LOT));
         if (!o.buyers().isEmpty()) sell(server, o);
+        ColonyLessons.guarded(server, o);
         ColonyThreats.dawn(server, current(server, o), today);
     }
 
@@ -667,6 +676,7 @@ public final class Outposts {
         Map<String, Integer> depot = Map.copyOf(d.depot(town));
         if (depot.isEmpty()) return;
         List<Container> stores = Building.containers(level, pad, ColonyRules.HOME_CHESTS);
+        if (CargoLinks.homeSends(level.getServer(), town)) stores = stores.stream().filter(c -> !(c instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity)).toList(); // those send
         int handed = 0;
         for (var e : depot.entrySet()) {
             int n = e.getValue();
@@ -897,6 +907,18 @@ public final class Outposts {
     public static void forTestsDawn(MinecraftServer server, Outpost o, int days) {
         Outpost now = current(server, o);
         dawn(server, now.worked(now.waiting(), WorldClock.day(server) - days), WorldClock.day(server));
+    }
+
+    /** Gives a town a Launch Pad on the books, or takes it off them for null. */
+    public static void forTestsPad(MinecraftServer server, UUID town, ServerLevel level, BlockPos at) {
+        Voyage.Data d = Voyage.Data.get(server);
+        if (at == null) d.pads.remove(town);
+        else d.pads.put(town, new Voyage.Site(Voyage.dim(level), at));
+        d.setDirty();
+    }
+
+    public static boolean forTestsFromHome(MinecraftServer server, Outpost o, boolean on) {
+        return CargoLinks.fromHome(server, o, on);
     }
 
     public static boolean forTestsLink(MinecraftServer server, Outpost o, String to) {

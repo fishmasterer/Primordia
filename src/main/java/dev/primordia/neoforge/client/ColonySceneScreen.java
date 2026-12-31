@@ -158,6 +158,7 @@ public final class ColonySceneScreen extends ColonyViewScreen {
         Built b = building();
         if (b != null) {
             boolean works = b.done() && b.kind().equals(TownBuilding.WORKSHOP.id) && data.getInt("Swaps") > 0;
+            if (depot(b)) beside.add(FinePress.word(tr(data.getCompound("Depot").getString("State").equals("OFF") ? "depot_on" : "depot_off"), () -> send("depot", "")).colour(WHITE));
             does = FinePress.gold(works ? tr("swap") : tr("choose"), () -> { if (works) send("swap", b.plot()); else send("plan", ""); });
             does.active = works || free() > 0;
             if (works) tip(does, Component.literal(tr("swap_tip", data.getInt("Swaps"))));
@@ -309,10 +310,20 @@ public final class ColonySceneScreen extends ColonyViewScreen {
         if (i < n - 1) f.tip(x + wide + GAP / 2.0, y + BOX_H / 2.0, 0, 3, GOLD);
     }
 
+    /** Whether it is the colony's Depot, and stands. */
+    private boolean depot(Built b) {
+        return b.done() && b.kind().equals(TownBuilding.DEPOT.id) && data.contains("Depot");
+    }
+
     /** The two lines about what is chosen. */
     private void lines(Fine f) {
         Built b = building();
         if (b != null) {
+            if (depot(b)) {
+                String state = data.getCompound("Depot").getString("State");
+                facts(f, Tidepool.tr("voyage.colony.kind." + b.kind()), WHITE, tr("depot." + state.toLowerCase(java.util.Locale.ROOT), data.getCompound("Depot").getInt("Burns")), state.equals("OPEN") ? GOOD : BAD);
+                return;
+            }
             boolean works = b.kind().equals(TownBuilding.WORKSHOP.id) && data.getInt("Swaps") > 0;
             facts(f, Tidepool.tr("voyage.colony.kind." + b.kind()), WHITE, works ? tr("swap_line", data.getInt("Swaps")) : Tidepool.tr(b.done() ? "voyage.colony.does." + b.kind() : "voyage.colony.building"), SOFT);
             return;
