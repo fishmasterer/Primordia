@@ -247,7 +247,7 @@ public final class JournalGuide {
                     "Traders come along with crates on their backs when you trade. Builders with nothing to build carry what lies about. A Watch Post sees raids sooner. A Mender's Hut opens the Healer. A creature from your Nest keeps its job.",
                     "The Work page shows what each job does, what it brought in today and who holds it. Kin choose their own; press - or + to fix a count, Let kin choose to hand it back. Click a kin to give it the job, or sneak-use the Bone Whistle on it.",
                     "The tribe keeps a day: a meal at dawn, a break at midday, the fire at dusk, and sleep at night, in a Den's beds if there are some. Work late on the order wheel keeps them at work until midnight, once.",
-                    "In a town the Hall's Work page sets whole crews (see Crews), and each tool on a job board keeps one citizen at that job. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who entertains the town.")),
+                    "In a town, citizens find their own work from the buildings you place (see Crews). Each tool on a job board asks for one more: a pickaxe for a Miner, who fills the Town Chests with stone, a note block for a Crier, who entertains the town.")),
             new Page("huts", "Huts", List.of(
                     "Pick a hut on the Totem's Huts page and click the ground where it should stand. It takes some food, and less if there are logs and stone in the Totem's stores or a chest beside it. A crafted Hut Stake does the same on foot.",
                     "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA.",
@@ -289,7 +289,7 @@ public final class JournalGuide {
                     "Greeting a chief opens a talk at any time. Ask who they are and what they want, give food or play for them. Hold the Chief's Staff to demand tribute. They remember what you last did to them for three days.")),
             new Page("town", "Founding a town", List.of(
                     "When your tribe has won every rival and has 14 members, the chief crafts a Town Hall. Teammates may share a town or each found their own, and their towns are allied.",
-                    "Place it beside your Totem and use it (see the next page). Your kin become citizens and keep their jobs, and your land grows to 7x7 chunks. From then on the Totem, a Job Board and the bell all open the town sheet.",
+                    "Place it beside your Totem and use it (see the next page). Your kin become citizens, and your land grows to 7x7 chunks. From then on the Totem, a Job Board and the bell all open the town sheet.",
                     "The sheet lists what needs you next: click a line to go there. When citizens raise the Hall building north of the square, its Hall Desk opens the same sheet, and all of it works anywhere inside.")),
             new Page("town_hall", "Building your Town Hall", List.of(
                     "Craft it from 4 iron ingots, a bell, any banner and 3 stone bricks. Your first Hall goes beside your Totem, within 2 blocks and on the same ground, so where your Totem stands decides where your city will.",
@@ -306,7 +306,7 @@ public final class JournalGuide {
                     "The tiles below open the fund, what each day earns and costs, and your town's bell, look, name and other pages.",
                     "Try this: click Food and see what brings it in. Then set idle builders to Fields and look at the change again.")),
             new Page("town_carried", "Your tribe is a town now", List.of(
-                    "Your kin are your citizens now and keep their jobs. Your huts stay, and they still sleep there. New citizens need Houses, which you build from Blueprints.",
+                    "Your kin are your citizens now. Those you gave a job keep it, and the rest find work in what you build. They still sleep in your huts. New citizens need Houses, which you build from Blueprints.",
                     "Your fighters are the town's first soldiers. Follow, Charge and Hold work as before. A small guard eats nothing, and the others eat from the food store, as everyone does.",
                     "Your Totem stands, and so does all you built. The Totem, a Job Board and the Hall's bell all open your town's page.",
                     "The Hall gave you a Town Chest, a Claim Post and an Atlas. The chest turns goods into materials and [money]. The post claims a wellspring. The Atlas shows the cities around you.")),
@@ -331,12 +331,12 @@ public final class JournalGuide {
                     "Most of it comes from what you do yourself: bring goods home from wellsprings, carry crates to cities and do what a city asks. Those pay as soon as you arrive, without waiting for dawn.",
                     "Towns lists every city and town you have met. Use the Hall, press Your town, then Towns. There you invite a city to your next festival, open a trade route and set a held city's governor.")),
             new Page("crews", "Crews", List.of(
-                    "A town is run in crews, not one citizen at a time. On the Work page each job has 0 to 4 blocks. The more blocks a job has, the more of the town works at it, and the crews grow as the town grows.",
-                    "Healers, traders, scouts, criers and street diggers are small crews: one citizen for each block, and one more for every 40 citizens. With less than two days of food, at least half the town's hands go after food.",
-                    "With - and + you hold a crew at a number of your own. Its number is under More. Put to work gives everyone without a job one. Call them gathers the whole crew round you.",
+                    "Citizens find their own work from the buildings you place. A Granary asks for food crews, a Barracks and a Watchtower for guards, a Works and a Workshop for miners and haulers.",
+                    "A Market asks for traders, a Temple for healers and a Playhouse for criers. Food comes first, and guards in a raid. Citizens no building asks for bring in food and help the builders.",
+                    "You choose jobs only for those you hatched or befriended: sneak-use the Bone Whistle on them. The rest fill in round them. On the Work page, Call them gathers a whole crew round you.",
                     "A creature you befriended can lead a crew. It works there, and everyone in that crew does the job 5 to 15 percent better. The better the leader is at the job, the more it helps.",
                     "Hold [key:orders] with your Bone Whistle for the town's order wheel. Point at who on the inner ring: guards, builders, food crews, all, or friends. Then point at the order on the outer ring, and let go.",
-                    "Try this: give your builders one more block, then pick a befriended creature as their leader. Friends near you wear a name tag with the medal of their job.")),
+                    "Try this: place a Works, then look at the Work page once it stands. Miners and haulers have taken it up. Then pick a befriended creature as their leader.")),
             new Page("crew_goals", "Crew goals", List.of(
                     "One crew a day can have a goal. Open the Hall's Work page, pick a crew and press More, then Set the goal. It asks for about as much as the crew brought in yesterday, so set it early in the day.",
                     "Met by dusk, the crew works a tenth better the next day. Missed, nothing is lost. A goal for builders is to finish a building.",
@@ -533,10 +533,10 @@ public final class JournalGuide {
                     "A city you hold asks for what it lacks when it is unhappy, for loyalty. Your own citizens do too: put right what they ask for, and your town's mood goes up at once.",
                     "A captain, market keeper or priest may have a real trouble: robbers near by, few guards, an empty market, a raided tribe. It costs the city Security until it is over. Bring what they ask for, send a hero, or clear out the robbers' hideout.")),
             new Page("winning", "Winning a city", List.of(
-                    "Fill a city's bar to win it, by Trade (blue), Influence (green) or Force (red). They don't add up: your best one fills the bar and the others are marks on it. Each trait likes some ways and resists others, so look at it on your Atlas first.",
-                    "Trade: talk to the city's market keeper to open a route, then deliver what its market board wants. Merchant cities like trade most. Martial and Devout cities resist it.",
+                    "Fill a city's bar to win it, by Trade (blue), Influence (green) or Force (red). They don't add up: your best one fills the bar and the others are marks on it. A city's trait makes one way easier at first, so look at it on your Atlas.",
+                    "Trade: talk to the city's market keeper to open a route, then deliver what its market board wants. The ruler must not think ill of you. Merchant cities start friendly, and Hermit ones start cold.",
                     "With the bar full by Trade, your leader, a steward or the Treasurer names the keeper one of five prices, once a day. Too low and the city refuses. Far too low and it thinks less of you.",
-                    "Influence: build a Temple, sneak-use the city's Hall to invite it, then hold a Feast or a Song at your Temple's lectern at dusk. Devout cities like a Song. Builder and Hermit cities like a Feast.",
+                    "Influence: build a Temple, sneak-use the city's Hall to invite it, then hold a Feast or a Song at your Temple's lectern at dusk. An unhappy city listens to preachers. A happy one throws things at them.",
                     "Force: plant a War Banner by day within 64 blocks of the city's gate, build engines there and sound the assault. A city taken so is wrecked but for its Hall, and its people rebuild a building a day.",
                     "Mind its face too, from Hostile to Allied. Hover it to see why it feels that way. A Hostile city's bar stops at half until gifts and deliveries mend it.")),
             new Page("held_cities", "Cities you hold", List.of(

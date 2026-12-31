@@ -75,11 +75,9 @@ public final class TownSheetGameTests {
         TownSheets.dawn(server, t);
         helper.assertTrue(food(p, t) == store && Money.fund(server, t.id()) == fund + 60, "Coin brings 20 each, and no food: " + fund + " to " + Money.fund(server, t.id()));
 
-        int militia = (int) row(p, t, SheetRow.Kind.MILITIA).row().value();
         double before = Moods.tomorrow(server, t);
         TownSheets.pick(p, t, StandingWork.DRILL);
-        SheetRow drilled = row(p, t, SheetRow.Kind.MILITIA).row();
-        helper.assertTrue(drilled.causes().stream().anyMatch(c -> c.key().equals("militia.drill") && c.n() == 3) && drilled.value() >= militia, "The drill adds to the militia: " + drilled);
+        helper.assertTrue(TownSheets.gives(server, t, StandingWork.DRILL) == 3, "The drill adds to the militia");
         TownSheets.pick(p, t, StandingWork.FEAST);
         helper.assertTrue(Moods.tomorrow(server, t) > before, "A feast makes them happier");
         builders(p, t, at.citizens().subList(2, 5), Roles.IDLE);
@@ -97,6 +95,8 @@ public final class TownSheetGameTests {
         helper.assertTrue(loop.getInt("Springs") == 0 && loop.getInt("Vehicles") == 0 && loop.getInt("Held") == 0 && loop.getInt("Room") != 0, "It holds nothing yet: " + loop);
         helper.assertTrue(loop.getString("SayBUILD").equals("build.yard"), "Vehicles need a Workshop: " + loop);
         helper.assertTrue(loop.getCompound("Kinds").getIntArray("LAND").length == 2 && !loop.getCompound("Kinds").contains("AIR"), "Each kind of vehicle has its own room, and none that can't be built is named: " + loop);
+        String says = loop.getString("SayCITIES");
+        helper.assertTrue(!says.contains("look") && (loop.contains("Ways") ? loop.getCompound("Ways").size() == 3 : !says.contains("open")), "Only a city somebody has been to shows its three ways in: " + loop);
         helper.assertTrue(!loop.contains("Raid"), "Nobody comes for it: " + loop);
         helper.assertTrue(!loop.contains("CityAt") || !loop.getString("SayCITIES").equals("cities.meet"), "Where a city is stays unknown until somebody has met it: " + loop);
         helper.succeed();
@@ -110,23 +110,24 @@ public final class TownSheetGameTests {
         Town t = at.town();
         var server = p.server;
         Moods.dawn(server, t); // the dawn counts the lamps and flowers in sight, those of an arena next door too; the sheet goes by the last count
-        SheetRow security = row(p, t, SheetRow.Kind.SECURITY).row(), loyalty = row(p, t, SheetRow.Kind.LOYALTY).row();
-        helper.assertTrue(security.value() > 0 && security.change() == 0, "A town's first security is where it is heading: " + security);
+        SheetRow loyalty;
+        SheetRow defenders = row(p, t, SheetRow.Kind.DEFENDERS).row();
+        helper.assertTrue(defenders.value() == dev.primordia.neoforge.civ.war.Defences.of(server, t.id()) && defenders.value() >= 2, "Its two guards are two Defenders at least: " + defenders);
+        double safe = TownSheets.security(server, t);
         TownSheets.dawn(server, t);
         builders(p, t, at.citizens().subList(0, 2), Roles.IDLE);
-        security = row(p, t, SheetRow.Kind.SECURITY).row();
-        helper.assertTrue(security.change() < 0 && security.heading() < security.value(), "With its guards gone it falls: " + security);
+        helper.assertTrue(row(p, t, SheetRow.Kind.DEFENDERS).row().value() < defenders.value(), "Two who stop guarding are missed at once");
         TownSheets.dawn(server, t);
-        helper.assertTrue(Math.abs(TownSheets.security(server, t) - security.value() - security.change()) < 1e-6, "By as much as it said: " + TownSheets.security(server, t));
+        helper.assertTrue(TownSheets.security(server, t) < safe, "And how well it is watched falls at the dawn");
         loyalty = row(p, t, SheetRow.Kind.LOYALTY).row();
         TownSavedData.get(server).tickOnlineDay(t.id());
         Moods.dawn(server, t);
         double mood = Moods.of(server, t.id()).mood();
         helper.assertTrue(Math.abs(mood - loyalty.value() - loyalty.change()) < 1e-6, "So does loyalty: " + loyalty + ", and it is " + mood);
         CompoundTag sheet = TownSheets.view(p, t);
-        helper.assertTrue(SheetTags.rows(sheet).size() == 5 && sheet.getList("Places", Tag.TAG_COMPOUND).size() == 1 && sheet.getBoolean("May"), "Five numbers, and nowhere else to go: " + sheet);
+        helper.assertTrue(SheetTags.rows(sheet).size() == 4 && sheet.getList("Places", Tag.TAG_COMPOUND).size() == 1 && sheet.getBoolean("May"), "Four numbers, and nowhere else to go: " + sheet);
         helper.assertTrue(sheet.contains("Sites"), "And the places in town they hang over: " + sheet);
-        helper.assertTrue(SheetTags.rows(sheet).get(3).row().equals(row(p, t, SheetRow.Kind.SECURITY).row()), "A row reads as it was sent");
+        helper.assertTrue(SheetTags.rows(sheet).get(3).row().equals(row(p, t, SheetRow.Kind.DEFENDERS).row()), "A row reads as it was sent");
         helper.succeed();
     }
 
