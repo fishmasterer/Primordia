@@ -209,7 +209,7 @@ screen (`HailScreen`). The first of a town to speak to an empire makes first con
 | --- | --- | --- |
 | Trade, gift | not at war | as at a Trade Post; or a gift of credits, small, fair or generous (below) |
 | Trade pact | standing 20, and room: a town holds 1 to 6 pacts in all, by rank | pays a tenth more; a bar toward buying a star fills each day the route runs |
-| Embassy | the badge Common cause or Stargazer at tier 3 (Spore: Diplomat 5 or Traveler 5), and 1,600 credits, from the town fund or your purse | a building: set down within 64 blocks of one of their Trade Posts or cities, standing +1 a day while it stands. One for each empire. Embassies opened before it was a building go on without one |
+| Embassy | a first alliance with any empire (the badge Common cause at tier 1) or the badge Stargazer at tier 3 (Spore: Diplomat 5 or Traveler 5), and 1,600 credits, from the town fund or your purse | a building: set down within 64 blocks of one of their Trade Posts or cities, standing +1 a day while it stands. One for each empire. Embassies opened before it was a building go on without one |
 | Buy star | a pact whose bar is full, at a star that isn't their home | one of five offers (below); sold, the star is your town's, paid from the town fund or your purse |
 | Alliance | standing 40, and the day's roll (below) | as below; after 10 days they give a border star, once |
 | Ask for a ship | an alliance, and none of theirs lost today | their ship joins your fleet (below) |
