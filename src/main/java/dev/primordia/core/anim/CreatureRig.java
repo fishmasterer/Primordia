@@ -24,10 +24,13 @@ public final class CreatureRig {
     /** Hips sit this fraction of the body radius below the spine, near the belly. */
     static final double HIP_DROP = 0.7;
 
-    /** shoulder = where the leg leaves the spine; draw a link from it to the hip. trail = how far the foot streams out behind in a glide, 0 to 1. */
-    public record LegPose(GaitPlanner.Leg leg, Vec3 shoulder, Vec3 hip, Vec3 knee, Vec3 foot, boolean planted, double trail) {
+    /**
+     * shoulder = where the leg leaves the spine; draw a link from it to the hip. trail = how far the foot streams out behind in a glide, 0 to 1.
+     * tread = what the foot does of its own.
+     */
+    public record LegPose(GaitPlanner.Leg leg, Vec3 shoulder, Vec3 hip, Vec3 knee, Vec3 foot, boolean planted, double trail, Tread tread) {
         public LegPose(GaitPlanner.Leg leg, Vec3 shoulder, Vec3 hip, Vec3 knee, Vec3 foot, boolean planted) {
-            this(leg, shoulder, hip, knee, foot, planted, 0);
+            this(leg, shoulder, hip, knee, foot, planted, 0, Tread.FLAT);
         }
     }
 
@@ -550,6 +553,7 @@ public final class CreatureRig {
         int kicks = n == 2 ? plan.legs().get(0).leg().index() : -1;
         Vec3[] attach = new Vec3[n], hip = new Vec3[n], target = new Vec3[n];
         boolean[] planted = new boolean[n];
+        Tread[] tread = new Tread[n];
         double crouch = 0;
         for (int i = 0; i < n; i++) {
             GaitPlanner.LegPhase lp = plan.legs().get(i);
@@ -632,6 +636,10 @@ public final class CreatureRig {
                 planted[i] = false;
             }
 
+            // Standing, with nothing else to do; an apex's feet are part of its sculpture, and one that sits, slides or fights has them still.
+            double calm0 = still * onGround * (1 - life.rest()) * (1 - Math.min(1, Math.abs(fight.get(FightPose.Ch.ON)))), walks = Math.min(1, 4 * m.moving()) * (1 - flow.slide());
+            tread[i] = apex ? Tread.FLAT : Tread.of(phase, duty, walks, 1 - onGround, m.swim(), Math.max(climb, i == paws ? fight.get(FightPose.Ch.PAW) * still : scratch), step.y(), calm0, t, life.seed() * 31 + i * 377L);
+
             if (onGround > 0 && apex && planted[i]) crouch = Math.max(crouch, crouchNeeded(hip[i], target[i], leg) * onGround);
             else if (onGround > 0 && !apex) {
                 Vec3 held = shape(tipped(spineAt(line, leg.seg()), about, lean), terrain, bend, 0, 0, 0, calm).add(ahead).add(hip[i].sub(attach[i]));
@@ -693,7 +701,7 @@ public final class CreatureRig {
             Vec3 lifted = target[i].add(new Vec3(0, hop, 0));
             Vec3 knee = LegIK.solveKnee(h, lifted, bone, bone, poleFor(leg));
             Vec3 foot = LegIK.reachedFoot(h, lifted, bone, bone);
-            legs.add(new LegPose(leg, attach[i].add(down), h, knee, foot, planted[i] && hop < 0.01, fly * m.glide() * (1 - m.descend())));
+            legs.add(new LegPose(leg, attach[i].add(down), h, knee, foot, planted[i] && hop < 0.01, fly * m.glide() * (1 - m.descend()), tread[i]));
         }
         return new Pose(spine, legs, bodyHeight + terrain.lift() + rise);
     }

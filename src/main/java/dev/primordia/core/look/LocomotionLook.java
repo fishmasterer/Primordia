@@ -363,7 +363,14 @@ final class LocomotionLook {
         double footH = sole.size().y() * PX * s;
         // The shin ends high enough that its tilted corners never dip below the sole (thick shins on thin feet).
         GeoModel.Cube shin = lower.cubes().get(0);
-        Vec3 ankle = leg.foot().add(new Vec3(0, Math.max(footH, (shin.size().z() / 2 + 0.5) * PX * bones * stout), 0));
+        double ankleH = Math.max(footH, (shin.size().z() / 2 + 0.5) * PX * bones * stout), bottom = sole.origin().y();
+        // What the foot does of its own takes the ankle with it: the heel comes up over the ball of the foot.
+        Vec3 outward = Vec3.UP.cross(flat).normalize().scale(side);
+        List<GeoModel.Bone> pieces = art.geo().bones().stream().filter(FootMotion::onFoot).toList();
+        boolean still = leg.tread() == dev.primordia.core.anim.Tread.FLAT || leg.trail() >= 1;
+        java.util.Map<String, FootMotion.Turn> tread = still ? java.util.Map.of() : FootMotion.pose(pieces, leg.tread(), PX * s, bottom);
+        Vec3 stood = new Vec3(0, bottom + ankleH / (PX * s), 0), up = tread.getOrDefault("ik_foot", FootMotion.Turn.NONE).at(stood).sub(stood).scale(PX * s);
+        Vec3 raised = map(up, outward, Vec3.UP, flat).scale(1 - leg.trail()), ankle = leg.foot().add(new Vec3(0, ankleH, 0)).add(raised);
         boolean held = leg.knee().y() < leg.foot().y() + footH; // a foot held up over its knee stands on nothing: raised, it would only go up and up
         for (int i = 0; i < 3 && stout > 1 && !held; i++) { // nor the knuckles and spurs of one made thicker: raised, it tilts more, so again
             List<OrientedBox> tried = new ArrayList<>();
@@ -377,13 +384,12 @@ final class LocomotionLook {
         bone(out, at, lower, leg.knee(), ankle, flat, side, bones * thick * stout);
         art.geo().bone("ik_haunch").ifPresent(haunch -> haunch(out, at, haunch, leg, flat, side, bones * thick));
         // The foot: model space with the sole's bottom on the ground under the ankle.
-        Vec3 outward = Vec3.UP.cross(flat).normalize().scale(side);
-        double bottom = sole.origin().y();
         // In a glide the foot swings back about its ankle, toes last.
         double swing = Math.toRadians(140) * leg.trail(), cs = Math.cos(swing), sn = Math.sin(swing);
         Vec3 toes = flat.scale(cs).sub(Vec3.UP.scale(sn)), top = Vec3.UP.scale(cs).add(flat.scale(sn));
+        ankle = ankle.sub(raised);
         Vec3 heel = ankle.sub(top.scale(ankle.y() - leg.foot().y()));
-        for (GeoModel.Cube c : foot.cubes()) {
+        for (GeoModel.Bone piece : pieces) for (GeoModel.Cube c : piece.cubes()) {
             Vec3 ex = new Vec3(1, 0, 0), ey = new Vec3(0, 1, 0), en = new Vec3(0, 0, -1);
             Vec3 mc = c.centre();
             if (c.rotation().length() > 1e-9) {
@@ -392,6 +398,13 @@ final class LocomotionLook {
                 ex = r.dir(ex);
                 ey = r.dir(ey);
                 en = r.dir(en);
+            }
+            FootMotion.Turn own = tread.get(piece.name());
+            if (own != null) {
+                mc = own.at(mc);
+                ex = own.dir(ex);
+                ey = own.dir(ey);
+                en = own.dir(en);
             }
             Vec3 centre = heel.add(outward.scale(mc.x() * PX * s)).add(top.scale((mc.y() - bottom) * PX * s)).add(toes.scale(-mc.z() * PX * s));
             out.add(OrientedBox.skinned(centre, map(ex, outward, top, toes), map(ey, outward, top, toes), map(en, outward, top, toes),
@@ -428,7 +441,7 @@ final class LocomotionLook {
         }
     }
 
-    private static Vec3 centreOf(GeoModel.Cube c) {
+    static Vec3 centreOf(GeoModel.Cube c) {
         Vec3 mc = c.centre();
         return c.rotation().length() > 1e-9 ? Xf.turn(c.rotation(), c.pivot()).apply(mc) : mc;
     }

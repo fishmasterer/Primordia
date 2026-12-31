@@ -1564,7 +1564,7 @@ public final class CreatureLook {
             Vec3 on = leg.hip().add(by).add(line.scale(clamp(knee.sub(leg.hip().add(by)).dot(line) / l2, 0, 1)));
             knee = on.add(knee.sub(on).scale(KNEE_OUT));
         }
-        return new LegSeat(new CreatureRig.LegPose(leg.leg(), leg.shoulder(), hip, knee, foot, leg.planted(), leg.trail()), size, stout);
+        return new LegSeat(new CreatureRig.LegPose(leg.leg(), leg.shoulder(), hip, knee, foot, leg.planted(), leg.trail(), leg.tread()), size, stout);
     }
 
     /** How big a leg {@code k} times its size and {@code thick} times as thick is drawn, for its thigh to fit the body. */
