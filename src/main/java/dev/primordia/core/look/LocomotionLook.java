@@ -362,18 +362,19 @@ final class LocomotionLook {
      * Further cubes on a bone keep their size and ride at the same fraction of the bone's length.
      */
     static void leg(List<OrientedBox> out, PartArt art, int[] at, CreatureRig.LegPose leg, BodyMesher.Spine spine, double k) {
-        leg(out, art, at, leg, spine, k, 1, 1);
+        leg(out, art, at, leg, spine, k, 1);
     }
 
     static void leg(List<OrientedBox> out, PartArt art, int[] at, CreatureRig.LegPose leg, BodyMesher.Spine spine, double k, double thick) {
-        leg(out, art, at, leg, spine, k, thick, 1);
+        leg(out, art, at, leg, spine, k, thick, 1, 1, spine.tangentAt(leg.leg().seg()).flatDir());
     }
 
     /**
      * As above, with the bones {@code thick} times as thick (the leg's Width slider); the foot keeps its size. {@code stout} is how
-     * much thicker thigh and shin are made for the body they carry: the haunch is sized to it already, and the foot grows a third as much.
+     * much thicker thigh and shin are made for the body they carry: the haunch is sized to it already, and the foot grows a third as much,
+     * and is drawn {@code small} of its size. Knee and foot point {@code flat}.
      */
-    static void leg(List<OrientedBox> out, PartArt art, int[] at, CreatureRig.LegPose leg, BodyMesher.Spine spine, double k, double thick, double stout) {
+    static void leg(List<OrientedBox> out, PartArt art, int[] at, CreatureRig.LegPose leg, BodyMesher.Spine spine, double k, double thick, double stout, double small, Vec3 flat) {
         GeoModel.Bone upper = art.geo().bone("ik_upper").orElse(null);
         GeoModel.Bone lower = art.geo().bone("ik_lower").orElse(null);
         GeoModel.Bone foot = art.geo().bone("ik_foot").orElse(null);
@@ -382,9 +383,7 @@ final class LocomotionLook {
             return;
         }
         int side = leg.leg().side() >= 0 ? 1 : -1;
-        Vec3 fwd = spine.tangentAt(leg.leg().seg());
-        Vec3 flat = fwd.flatDir();
-        double bones = Math.max(0.3, k), s = bones * (2 + stout) / 3;
+        double bones = Math.max(0.3, k), s = bones * (2 + stout) / 3 * small;
         GeoModel.Cube sole = foot.cubes().get(0);
         double footH = sole.size().y() * PX * s;
         // The shin ends high enough that its tilted corners never dip below the sole (thick shins on thin feet).
@@ -408,7 +407,7 @@ final class LocomotionLook {
         // The thigh starts 2 px up inside the body so the joint never shows a gap.
         bone(out, at, upper, leg.hip().add(new Vec3(0, 2 * PX, 0)), leg.knee(), flat, side, bones * thick * thigh(upper, art.geo().bone("ik_haunch").orElse(null), stout));
         bone(out, at, lower, leg.knee(), ankle, flat, side, bones * thick * stout);
-        art.geo().bone("ik_haunch").ifPresent(haunch -> haunch(out, at, haunch, leg, flat, side, bones * thick));
+        art.geo().bone("ik_haunch").ifPresent(haunch -> haunch(out, at, haunch, leg, spine.tangentAt(leg.leg().seg()).flatDir(), side, bones * thick));
         // The foot: model space with the sole's bottom on the ground under the ankle.
         // In a glide the foot swings back about its ankle, toes last.
         double swing = Math.toRadians(140) * leg.trail(), cs = Math.cos(swing), sn = Math.sin(swing);

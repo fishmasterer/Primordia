@@ -73,7 +73,7 @@ public final class CreatureRig {
         this.apex = dev.primordia.core.look.ApexLook.of(genome) != null;
         // An apex's wings are for show: it leaps on its legs.
         this.winged = !apex && genome.parts().stream().anyMatch(p -> parts.get(p.partId()).map(d -> d.slot().is(dev.primordia.core.part.PartSlot.WING)).orElse(false));
-        this.plan = GaitPlanner.plan(GaitPlanner.extractLegs(genome, parts));
+        this.plan = GaitPlanner.plan(GaitPlanner.extractLegs(genome, parts), apex);
         // Many thin legs under a narrow stance would cross, so only two or four stand straight.
         this.splay = plan.legs().size() <= 4 && genome.parts().stream().anyMatch(p -> dev.primordia.core.look.BodyKit.is(p.partId())) ? SCULPTED_SPLAY : SPLAY;
         double meanReach = plan.legs().stream().mapToDouble(l -> l.leg().reach() * standFraction(l.leg()) / STAND_FRACTION).average().orElse(0);
@@ -105,6 +105,25 @@ public final class CreatureRig {
     public GaitPlanner.GaitPlan plan() { return plan; }
 
     public boolean winged() { return winged; }
+
+    /**
+     * How far out each leg's foot stands from where it would, and how far ahead, by the leg's index: what {@link FootLanes} found for the feet this
+     * body is drawn with. The look sets it when it is built, before the body is first posed; null for none. Nothing but the drawn legs heeds it.
+     */
+    public void stand(Vec3[] feet) { this.stand = feet; }
+
+    private volatile Vec3[] stand;
+
+    /** How big a leg's foot is drawn, of its size, to have room beside the others. */
+    public double footSize(int leg) {
+        Vec3[] s = stand;
+        return s == null || leg >= s.length ? 1 : 1 - s[leg].y();
+    }
+
+    /** Which way a foot points under a body that heads this way there: with lanes to keep to, nearly straight on, however the body curves. */
+    public Vec3 toward(Vec3 body) {
+        return stand == null ? body : body.scale(1 - KEEP_LANE).add(new Vec3(0, 0, KEEP_LANE)).normalize();
+    }
 
     public double bodyHeight() { return bodyHeight; }
 
@@ -554,11 +573,15 @@ public final class CreatureRig {
         Vec3[] attach = new Vec3[n], hip = new Vec3[n], target = new Vec3[n];
         boolean[] planted = new boolean[n];
         Tread[] tread = new Tread[n];
-        double crouch = 0;
+        Vec3[] lanes = stand;
+        double crouch = 0, sway = 0;
+        for (int i = 0; i < n; i++) {
+            attach[i] = shape(tipped(spineAt(line, plan.legs().get(i).leg().seg()), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead);
+            sway += (attach[i].x() - ahead.x()) / n;
+        }
         for (int i = 0; i < n; i++) {
             GaitPlanner.LegPhase lp = plan.legs().get(i);
             GaitPlanner.Leg leg = lp.leg();
-            attach[i] = shape(tipped(spineAt(line, leg.seg()), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead);
             double r = radiusAt(leg.seg());
             hip[i] = attach[i].add(new Vec3(leg.side() * r * 0.8, -r * HIP_DROP, 0));
 
@@ -581,14 +604,15 @@ public final class CreatureRig {
                 double out = (front ? 0.95 : 0.55) + (i % 2 == 0 ? 0.13 : -0.13) + 0.02 * Math.sin(2 * Math.PI * 9 * t + 2 * i);
                 step = step.add(new Vec3(0, 0, out * leg.reach()).sub(step).scale(flow.slide()));
             }
-            double fx = hip[i].x() + leg.side() * splay * leg.reach(), fz = hip[i].z() - braced + step.z();
+            Vec3 lane = lanes == null || leg.index() >= lanes.length ? Vec3.ZERO : lanes[leg.index()];
+            double fx = hip[i].x() + leg.side() * (splay * leg.reach() + lane.x()) - (lanes == null ? 0 : KEEP_LANE * onGround * (attach[i].x() - ahead.x() - sway)), fz = hip[i].z() - braced + step.z() + lane.z();
             Vec3 grounded = onGround <= 0 ? Vec3.ZERO : new Vec3(fx, ground.at(fx, fz) + step.y(), fz);
             // Off the ground the feet hang under the hips: tucked in the air, paddling in water. A paddle is a
             // round stroke (forward high, back low) as wide as a good share of the leg, so it reads from afar.
             double paddle = m.swim() * (1 - m.airborne() * 0.5);
             double a = 2 * Math.PI * phase;
             double strokeZ = PADDLE_REACH * leg.reach() * Math.cos(a), strokeY = PADDLE_LIFT * leg.reach() * Math.sin(a);
-            Vec3 hanging0 = new Vec3(fx + leg.side() * 0.1 * leg.reach() * paddle,
+            Vec3 hanging0 = new Vec3(fx + leg.side() * (0.1 * leg.reach() * paddle - lane.x()),
                     hip[i].y() - HANG_FRACTION * leg.reach() + (strokeY * paddle + 0.5 * step.y() * (1 - paddle)) * (1 - m.airborne()),
                     hip[i].z() + strokeZ * paddle - 0.15 * leg.reach() * m.airborne());
             Vec3 hanging = hanging0;
@@ -610,6 +634,8 @@ public final class CreatureRig {
                 Vec3 inAir = tucked.add(reaching.sub(tucked).scale(m.descend()));
                 hanging = hanging.add(inAir.sub(hanging).scale(fly));
             }
+            hanging = hanging.add(new Vec3(leg.side() * lane.x(), 0, lane.z())); // the same lanes off the ground
+            if (lanes != null) hanging = new Vec3(leg.side() * Math.max(leg.side() * hanging.x(), leg.side() * fx), hanging.y(), hanging.z()); // folded up, no nearer to the one across from it
             if (leans != 0) grounded = new Vec3(grounded.x() * cl - grounded.y() * sl, grounded.y() * cl + grounded.x() * sl, grounded.z()); // the body leans over its feet, and they stay
             target[i] = grounded.scale(onGround).add(hanging.scale(1 - onGround));
             if (i == paws) {
@@ -643,7 +669,7 @@ public final class CreatureRig {
             if (onGround > 0 && apex && planted[i]) crouch = Math.max(crouch, crouchNeeded(hip[i], target[i], leg) * onGround);
             else if (onGround > 0 && !apex) {
                 Vec3 held = shape(tipped(spineAt(line, leg.seg()), about, lean), terrain, bend, 0, 0, 0, calm).add(ahead).add(hip[i].sub(attach[i]));
-                double even = walkingCrouch(m, leg, stride, step.z(), held, braced, ground);
+                double even = walkingCrouch(m, leg, stride, step.z(), held, braced, ground, lane);
                 // Over an edge the foot goes further down than where it stands at rest, and the body goes down with it, little by little as the foot comes down.
                 double under = ground.at(fx, fz), edge = Math.min(1, Math.max(0, Math.max(ground.at(fx, hip[i].z() - braced), terrain.lift() + terrain.slope() * fz) - under) / 0.04);
                 if (edge > 0) {
@@ -792,6 +818,9 @@ public final class CreatureRig {
         return widest * Math.abs(Math.sin(over)) + (bodyHeight + widest) * Math.max(0, -Math.cos(over));
     }
 
+    /** How much of the curve its body makes, into a turn or as it walks, the feet don't follow where they have lanes: one would come into another's. */
+    static final double KEEP_LANE = 0.8;
+
     /** The most the body may crouch, as a fraction of its standing height. */
     static final double MAX_CROUCH = 0.4;
 
@@ -802,9 +831,9 @@ public final class CreatureRig {
      * How far the hip must drop for a leg to walk, the same all through the step: a body that sank for every foot as it came down would twitch with
      * each of them. Standing, for the foot as it stands.
      */
-    private double walkingCrouch(Motion m, GaitPlanner.Leg leg, double stride, double at, Vec3 hip, double braced, GroundHeight ground) {
-        double walking = Math.min(1, 4 * m.moving()), out = Math.abs(at) + (TOES * stride / 2 - Math.abs(at)) * walking;
-        double fx = hip.x() + leg.side() * splay * leg.reach(), fz = hip.z() - braced, reach = 2 * BONE_FRACTION * leg.reach() * 0.98;
+    private double walkingCrouch(Motion m, GaitPlanner.Leg leg, double stride, double at, Vec3 hip, double braced, GroundHeight ground, Vec3 lane) {
+        double walking = Math.min(1, 4 * m.moving()), out = Math.abs(at) + (TOES * stride / 2 - Math.abs(at)) * walking + Math.abs(lane.z());
+        double fx = hip.x() + leg.side() * (splay * leg.reach() + lane.x()), fz = hip.z() - braced, reach = 2 * BONE_FRACTION * leg.reach() * 0.98;
         double wide = Math.min(0.8 * reach, Math.hypot(fx - hip.x(), out + Math.abs(braced)));
         return Math.max(0, hip.y() - ground.at(fx, fz) - Math.sqrt(reach * reach - wide * wide));
     }

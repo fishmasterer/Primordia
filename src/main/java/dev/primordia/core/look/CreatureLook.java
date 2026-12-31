@@ -3,7 +3,9 @@ package dev.primordia.core.look;
 import dev.primordia.core.anim.BodyMesher;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.FightPose;
+import dev.primordia.core.anim.FootLanes;
 import dev.primordia.core.anim.OrientedBox;
+import dev.primordia.core.anim.RigAnimator;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.BodyBuild;
 import dev.primordia.core.genome.Genome;
@@ -642,6 +644,7 @@ public final class CreatureLook {
         look.carryHide(ramps);
         look.joined = joined;
         look.fitWorn((rig.spinePoint(SHOULDER).y() + rig.radiusAt(SHOULDER)));
+        look.stand(parts, rig);
         look.lift = look.lift(parts, rig); // before it is dressed: the cloth round its feet would count as the body's
         if (!sea || look.kit != null) { // small swimmers keep theirs until they have a new shape
             CreatureRig.Motion still = new CreatureRig.Motion(0, 0, 0, 0);
@@ -1476,44 +1479,21 @@ public final class CreatureLook {
         LocomotionLook.attach(this, out, parts, spine, tailTip, motion, attack, drawn, owners, mounts);
 
         // Legs with art.
-        List<PartPlacement> legParts = new ArrayList<>();
-        List<Integer> legOwners = new ArrayList<>();
-        for (int i = 0; i < placements.size(); i++) {
-            PartPlacement p = placements.get(i);
-            PartDefinition def = parts.get(p.partId()).orElse(null);
-            if (def == null || !def.slot().is(PartSlot.LEG)) continue;
-            for (int k = 0; k < p.instances(); k++) {
-                legParts.add(p);
-                legOwners.add(i);
-            }
-        }
         for (int i = 0; i < placements.size(); i++) {
             PartPlacement p = placements.get(i);
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (def != null && def.slot().is(PartSlot.LEG) && arts.containsKey(p.partId())) drawn.add(i);
         }
+        List<Integer> legOwners = legOwners(parts);
         int nth = 0;
         for (CreatureRig.LegPose leg : pose.legs()) {
-            int idx = leg.leg().index();
-            PartPlacement lp = idx < legParts.size() ? legParts.get(idx) : null;
-            String id = lp == null ? null : lp.partId();
-            PartArt art = id == null ? null : arts.get(id);
-            PartDefinition def = id == null ? null : parts.get(id).orElse(null);
-            int[] at = art == null || def == null ? null : sheetOrWarn(this, id);
-            int first = out.size();
-            if (at == null) BodyMesher.plainLeg(out, leg, spine);
-            else if (apex) LocomotionLook.leg(out, art, at, leg, spine, lp.scale(), lp.shape().width());
-            else {
-                LegSeat seat = seat(art, pose.legs(), leg, spine, rig, lp.scale(), lp.shape().width());
-                leg = seat.pose();
-                LocomotionLook.leg(out, art, at, leg, spine, seat.size(), lp.shape().width(), seat.stout());
-            }
+            int idx = leg.leg().index(), first = out.size(), owner = idx < legOwners.size() ? legOwners.get(idx) : -1;
+            leg = leg(out, parts, rig, pose, spine, leg, owner);
             // An apex's feet are so big that they stand in one another: each leg is a hair bigger than the last, they don't flicker through one another.
             if (apex) for (int b = first; b < out.size(); b++) out.set(b, bigger(out.get(b), nth * LEG_HAIR));
             nth++;
-            int owner = lp == null ? -1 : legOwners.get(idx);
             own(owners, out, owner);
-            if (lp == null) continue;
+            if (owner < 0) continue;
             Vec3 hip = leg.hip();
             mounts.computeIfAbsent(owner, k -> new ArrayList<>()).add(new Mount(Hold.SURFACE, new Frame(hip, hRight, hy, hz), 1, 1, hip));
         }
@@ -1526,11 +1506,86 @@ public final class CreatureLook {
         return new Mesh(out, headFrame, hw, hh, hl, drawn, owners, headFrom, headTo, mounts, posedAt.get()[0]);
     }
 
+    /** Which part each leg of the rig is, in the order the rig counts them. */
+    private List<Integer> legOwners(PartLookup parts) {
+        List<Integer> owners = new ArrayList<>();
+        for (int i = 0; i < genome.parts().size(); i++) {
+            PartPlacement p = genome.parts().get(i);
+            if (parts.get(p.partId()).filter(d -> d.slot().is(PartSlot.LEG)).isPresent()) for (int k = 0; k < p.instances(); k++) owners.add(i);
+        }
+        return owners;
+    }
+
+    /** Draws a leg, the genome's part {@code owner}, and says how it stands as drawn. */
+    private CreatureRig.LegPose leg(List<OrientedBox> out, PartLookup parts, CreatureRig rig, CreatureRig.Pose pose, BodyMesher.Spine spine, CreatureRig.LegPose leg, int owner) {
+        PartPlacement p = owner < 0 ? null : genome.parts().get(owner);
+        PartArt art = p == null ? null : arts.get(p.partId());
+        int[] at = art == null ? null : sheetOrWarn(this, p.partId());
+        if (at == null) BodyMesher.plainLeg(out, leg, spine);
+        else if (apex) LocomotionLook.leg(out, art, at, leg, spine, p.scale(), p.shape().width());
+        else {
+            LegSeat seat = seat(art, pose.legs(), leg, spine, rig, p.scale(), p.shape().width());
+            leg = seat.pose();
+            LocomotionLook.leg(out, art, at, leg, spine, seat.size(), p.shape().width(), seat.stout(), rig.footSize(leg.leg().index()), rig.toward(spine.tangentAt(leg.leg().seg()).flatDir()));
+        }
+        return leg;
+    }
+
+    /** The boxes of each leg's shin and of its foot in a pose, in the order of the pose's legs: for checking that they keep clear of one another. Empty for a leg with no art. */
+    public List<LegBoxes> legBoxes(PartLookup parts, CreatureRig rig, CreatureRig.Pose pose) {
+        BodyMesher.Spine spine = new BodyMesher.Spine(pose.spine());
+        List<Integer> owners = legOwners(parts);
+        List<LegBoxes> all = new ArrayList<>();
+        for (CreatureRig.LegPose leg : pose.legs()) {
+            int owner = leg.leg().index() < owners.size() ? owners.get(leg.leg().index()) : -1;
+            PartArt art = owner < 0 ? null : arts.get(genome.parts().get(owner).partId());
+            List<OrientedBox> out = new ArrayList<>();
+            CreatureRig.LegPose drawn = leg(out, parts, rig, pose, spine, leg, owner);
+            if (art == null) {
+                all.add(new LegBoxes(drawn, List.of(), List.of()));
+                continue;
+            }
+            int foot = art.geo().bones().stream().filter(FootMotion::onFoot).mapToInt(b -> b.cubes().size()).sum(), thigh = art.geo().bone("ik_upper").map(b -> b.cubes().size()).orElse(0);
+            int shin = art.geo().bone("ik_lower").map(b -> b.cubes().size()).orElse(0);
+            all.add(new LegBoxes(drawn, out.subList(thigh, thigh + shin), out.subList(out.size() - foot, out.size())));
+        }
+        return all;
+    }
+
+    /** Finds where this body's feet stand to keep clear of one another, and tells the rig. An apex's are part of its sculpture. */
+    private void stand(PartLookup parts, CreatureRig rig) {
+        rig.stand(null);
+        if (apex || rig.plan().legs().size() < 2) return;
+        List<FootLanes.Foot> feet = new ArrayList<>();
+        for (LegBoxes l : legBoxes(parts, rig, rig.pose(new CreatureRig.Motion(0, 0, 0, 0), CreatureRig.FLAT))) {
+            if (l.foot().isEmpty()) continue;
+            int side = l.leg().leg().side();
+            Vec3 at = l.leg().foot();
+            double in = 0, out = 0, front = 0, back = 0;
+            for (List<OrientedBox> boxes : List.of(l.foot(), l.shin())) for (OrientedBox b : boxes) {
+                double x = Math.abs(b.ax().x()) * b.hx() + Math.abs(b.ay().x()) * b.hy() + Math.abs(b.az().x()) * b.hz(), z = Math.abs(b.ax().z()) * b.hx() + Math.abs(b.ay().z()) * b.hy() + Math.abs(b.az().z()) * b.hz();
+                double dx = (b.center().x() - at.x()) * (side < 0 ? -1 : 1), dz = b.center().z() - at.z();
+                if (boxes == l.shin()) dx = dz = 0; // it leans in and out, forward and back
+                in = Math.max(in, x - dx);
+                out = Math.max(out, x + dx);
+                if (boxes == l.shin()) continue;
+                front = Math.max(front, z + dz);
+                back = Math.max(back, z - dz);
+            }
+            feet.add(new FootLanes.Foot(l.leg().leg().index(), side, Math.abs(at.x()), l.leg().hip().z(), in, out, front, back, l.leg().leg().reach(), Math.abs(l.leg().hip().x())));
+        }
+        rig.stand(FootLanes.find(feet, rig.plan().stepLength() * RigAnimator.MAX_STRIDE));
+    }
+
+    public record LegBoxes(CreatureRig.LegPose leg, List<OrientedBox> shin, List<OrientedBox> foot) {}
+
     /** A leg as it is drawn on this body, the size of its art, and how much thicker than that its bones are so that they look able to carry the body. */
     private record LegSeat(CreatureRig.LegPose pose, double size, double stout) {}
 
     /** How far a drawn knee stands out of the line from hip to foot, of how far the walk bends it: any more and front and hind thighs fold into one another. */
     private static final double KNEE_OUT = 0.5;
+    /** How far a drawn knee goes sideways to stand right over its foot, of the way there. */
+    private static final double KNEE_OVER = 1;
     /** The most of the room to the next leg on its side that a thigh takes up, and the most of the body's width. */
     private static final double THIGH_ROOM = 0.68, THIGH_ACROSS = 0.42;
     /** How much of a thigh's width stands out of the flank it grows from. */
@@ -1555,7 +1610,7 @@ public final class CreatureLook {
             room = Math.min(room, Math.abs(other.leg().seg() - seg) * genome.spineLength());
         double size = thigh(w, d, room, wide, k, thick);
         double stout = stout(art, thigh(w, d, room, wide, 1, 1), wide, room); // for a leg nobody has sized: what a player sets comes on top
-        Vec3 outward = Vec3.UP.cross(spine.tangentAt(seg).flatDir()).normalize().scale(leg.leg().side() >= 0 ? 1 : -1);
+        Vec3 outward = Vec3.UP.cross(rig.toward(spine.tangentAt(seg).flatDir())).normalize().scale(leg.leg().side() >= 0 ? 1 : -1);
         double in = clamp(wide / 2 - (0.5 - THIGH_OUT) * w * size * thick - r * 0.8, -0.6 * r, 0.3 * r);
         Vec3 by = outward.scale(in), hip = leg.hip().add(by).add(new Vec3(0, THIGH_UP * r, 0)), foot = leg.foot().add(by);
         Vec3 line = foot.sub(leg.hip().add(by)), knee = leg.knee().add(by);
@@ -1563,6 +1618,7 @@ public final class CreatureLook {
         if (l2 > 1e-9) {
             Vec3 on = leg.hip().add(by).add(line.scale(clamp(knee.sub(leg.hip().add(by)).dot(line) / l2, 0, 1)));
             knee = on.add(knee.sub(on).scale(KNEE_OUT));
+            knee = knee.add(outward.scale(KNEE_OVER * foot.sub(knee).dot(outward))); // over the foot, so that shins keep to their feet's lanes
         }
         return new LegSeat(new CreatureRig.LegPose(leg.leg(), leg.shoulder(), hip, knee, foot, leg.planted(), leg.trail(), leg.tread()), size, stout);
     }

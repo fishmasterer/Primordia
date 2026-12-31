@@ -88,19 +88,6 @@ def abyssal_ribbons():
     finish(p, "DETAIL", 0.5, "ring", 0.3, 0, False, view="display", min_w=64, glow=True)
 
 
-def abyssal_paddles():
-    """A short thick limb ending in a broad webbed paddle: three pale rays with dark web between, lit at the tips. It
-    walks a reef and rows through open water."""
-    p = Part("abyssal_paddles")
-    k = leg_bones(p, (4, 5, 4), (3, 5, 3), up_paint=mat(DEEP_HIDE), lo_paint=mat(DEEP_HIDE, spots(BIO, BIO_LO, 7)))
-    p.box("ik_upper", [-2.5, -2, -2.5], [5, 2, 5], sh(BASE))
-    p.box("ik_foot", [-4, 0, -6], [8, 1, 7], mat(DEEP_HIDE, lambda f, x, y, fw, fh: lit(BIO_LO, 140) if f == "down" else None))
-    for x in (-3.5, 0, 3.5):
-        p.box("ik_foot", [x - 0.5, 0.5, -7.5], [1, 1, 7], mat(PALE_BELLY, lambda f, xx, y, fw, fh: lit(BIO_HI, 230) if f == "north" else None),
-              rotation=[0, -x * 5, 0], pivot=[x, 0, -1])
-    finish(p, "LEG", 0.7, "ring", view="nleg", glow=True)
-
-
 def abyssal_jaws():
     """An angler's face: a short dark skull over an underjaw far too big for it, long uneven needle teeth that cross
     outside the lips, frilled gills at the hinge, and a light on a bent stalk to bring prey close."""
@@ -165,27 +152,6 @@ def scoria_vents():
     p.clip("flare", 1.0, {f"vent{i}": [(0, [0, 0, 0]), (0.15, [0, 0, (i - 1) * 22 + (12 if i == 2 else 0)]), (0.7, [0, 0, (i - 1) * 16]), (1, [0, 0, 0])] for i in range(3)})
     p.clip("idle", 3.0, {"vent0": [(0, [0, 0, 0]), (1.5, [0, 0, 3]), (3.0, [0, 0, 0])]}, loop=True)
     finish(p, "DETAIL", 0.4, "ring", 0.5, 0, False, view="display", min_w=64, glow=True)
-
-
-def scoria_striders():
-    """A stocky basalt leg on a wide flat foot whose sole stays red-hot: it stands on lava the way a strider does. A
-    rust knee guard and four short clinker toes."""
-    p = Part("scoria_striders")
-
-    def sole(face, x, y, fw, fh):
-        if face == "down":
-            return lit(EMBER_HI if h3(x, y) % 3 == 0 else EMBER, 240)
-        if face != "up" and y == fh - 1:
-            return lit(EMBER_LO, 210)
-        return None
-
-    k = leg_bones(p, (4, 6, 4), (3, 6, 3), up_paint=mat(BASALT), lo_paint=mat(BASALT, lambda f, x, y, fw, fh: lit(EMBER, 180) if f == "north" and h3(x, y) % 5 == 0 else None))
-    p.box("ik_upper", [-2.5, -3, -2.5], [5, 3, 5], sh(BASE))
-    p.box("ik_lower", [-2, k - 2, -2.5], [4, 3, 1], mat(RUST))
-    p.box("ik_foot", [-3.5, 0, -4.5], [7, 2, 8], mat(BASALT, sole))
-    for x in (-3, -1, 1, 3):
-        p.box("ik_foot", [x - 0.5, 0, -6], [1, 1, 2], mat(RUST, lambda f, xx, y, fw, fh: lit(EMBER, 220) if f == "north" else None))
-    finish(p, "LEG", 0.85, "ring", view="nleg", glow=True)
 
 
 def scoria_grinder():
@@ -256,19 +222,6 @@ def mammoth_horn():
     finish(p, "DETAIL", 0.5, "ring", 0.86, 0, False, view="display", min_w=64)
 
 
-def mammoth_pillars():
-    """A column of a leg, as thick at the ankle as at the hip, under a skirt of fur, on a round foot with four ivory
-    nails. It carries a great weight under Brumal's pull."""
-    p = Part("mammoth_pillars")
-    k = leg_bones(p, (5, 6, 5), (5, 6, 5), up_paint=mat(WOOL), lo_paint=mat(SLATE_FUR))
-    p.box("ik_upper", [-3.5, -4, -3.5], [7, 4, 7], mat(WOOL, lambda f, x, y, fw, fh: fix(ICE_HI) if f not in ("up", "down") and y == fh - 1 and x % 2 == 0 else None))
-    p.box("ik_lower", [-3, k - 3, -3], [6, 2, 6], mat(SLATE_FUR))
-    p.box("ik_foot", [-3, 0, -3.5], [6, 2, 7], mat(SLATE_FUR))
-    for x in (-2.5, -0.9, 0.7, 2.3):
-        p.box("ik_foot", [x - 0.4, 0, -4], [1, 1, 1], sh(BASE, ivory))
-    finish(p, "LEG", 0.9, "ring", view="nleg")
-
-
 def mammoth_tusks():
     """A shaggy muzzle with a short banded trunk, and two long ivory tusks that leave the cheeks, dip and sweep up in
     front of it, for clearing snow from what grows under it."""
@@ -294,8 +247,8 @@ def mammoth_tusks():
     finish(p, "MOUTH", 0.35, "ring", view="nmouth", diet="HERBIVORE", min_w=64)
 
 
-ALL = [abyssal_hide, abyssal_ribbons, abyssal_paddles, abyssal_jaws, scoria_crust, scoria_vents, scoria_striders, scoria_grinder,
-       mammoth_pelt, mammoth_horn, mammoth_pillars, mammoth_tusks]
+ALL = [abyssal_hide, abyssal_ribbons, abyssal_jaws, scoria_crust, scoria_vents, scoria_grinder,
+       mammoth_pelt, mammoth_horn, mammoth_tusks]
 
 if __name__ == "__main__":
     os.makedirs(kit.OUT, exist_ok=True)
