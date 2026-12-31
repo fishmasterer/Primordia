@@ -1,0 +1,15 @@
+{
+ "variants": {
+  "inlay=false": [
+   {
+    "model": "primordia:block/capital/grove/floor_0"
+   },
+   {
+    "model": "primordia:block/capital/grove/floor_1"
+   }
+  ],
+  "inlay=true": {
+   "model": "primordia:block/capital/grove/floor_inlay"
+  }
+ }
+}

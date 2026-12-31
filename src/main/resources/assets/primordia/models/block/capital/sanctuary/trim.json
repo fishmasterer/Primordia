@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "side": "primordia:block/capital/sanctuary/trim",
+  "end": "primordia:block/capital/sanctuary/trim_top"
+ }
+}

@@ -1,0 +1,72 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "cloth": "primordia:block/capital/banner",
+  "rod": "primordia:block/capital/sanctuary/finial",
+  "particle": "primordia:block/capital/banner"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    7
+   ],
+   "to": [
+    16,
+    3,
+    9
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cloth",
+     "tintindex": 0
+    },
+    "south": {
+     "texture": "#cloth",
+     "tintindex": 0
+    },
+    "east": {
+     "texture": "#cloth",
+     "tintindex": 0
+    },
+    "west": {
+     "texture": "#cloth",
+     "tintindex": 0
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    3,
+    6
+   ],
+   "to": [
+    16,
+    7,
+    10
+   ],
+   "faces": {
+    "north": {
+     "texture": "#rod"
+    },
+    "south": {
+     "texture": "#rod"
+    },
+    "east": {
+     "texture": "#rod"
+    },
+    "west": {
+     "texture": "#rod"
+    },
+    "up": {
+     "texture": "#rod"
+    },
+    "down": {
+     "texture": "#rod"
+    }
+   }
+  }
+ ]
+}

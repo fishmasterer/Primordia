@@ -1,0 +1,15 @@
+{
+ "variants": {
+  "inlay=false": [
+   {
+    "model": "primordia:block/capital/sanctuary/floor_0"
+   },
+   {
+    "model": "primordia:block/capital/sanctuary/floor_1"
+   }
+  ],
+  "inlay=true": {
+   "model": "primordia:block/capital/sanctuary/floor_inlay"
+  }
+ }
+}

@@ -275,7 +275,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
     }
 
     /** When it was last struck. */
-    long struckAt() {
+    public long struckAt() {
         return struckAt;
     }
 
@@ -1581,7 +1581,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (source.getEntity() != null && hasPassenger(source.getEntity())) return false;
         if (knockedOut() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         if (level() instanceof net.minecraft.server.level.ServerLevel l && town() != null && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-                && dev.primordia.neoforge.civ.act.GrandActs.hardHulls(l.getServer(), town())) return false;
+                && dev.primordia.neoforge.civ.act.GrandActs.turns(this, town(), source)) return false;
         if (level() instanceof ServerLevel l && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && Guard.keeps(l, this, source)) return false;
         boolean hit = super.hurt(source, (float) (amount * armour(source)));
         if (hit) struckAt = level().getGameTime();
