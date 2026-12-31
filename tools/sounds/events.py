@@ -285,6 +285,10 @@ EVENTS["CITY_SEAL"] = ("city.seal", "A treaty is sealed", [("primordia:civ/seal"
 for _way in ("force", "influence", "trade"):
     EVENTS[f"CITY_RING_{_way.upper()}"] = (f"city.ring.{_way}", "Light runs through the streets", [(f"primordia:civ/ring_{_way}", 1, 1, 1)], {})
 
+# A town's square in a riot (tools/sounds/moments.py): its lamps go out, and come back when the people are answered.
+EVENTS["CITY_LAMPS_OUT"] = ("city.lamps.out", "Lamps go out", [("primordia:civ/lamps_out", 1, 1, 1)], {})
+EVENTS["CITY_LAMPS_BACK"] = ("city.lamps.back", "Lamps come back on", [("primordia:civ/lamps_back", 1, 1, 1)], {})
+
 # The apexes (tools/sounds/apexes.py): each its own voice, warnings and blows. core/voice/ApexVoice.java says when each is heard.
 APEXES = {"ravager": "Redcrag Ravager", "stalker": "Vinefang Stalker", "colossus": "Frostmane Colossus", "mire": "Miremother", "hart": "Rootcrown Hart", "mantis": "Goldenreap",
           "sun": "Sunmane Sovereign", "dune": "Dunesting Tyrant", "scree": "Screeback", "wreck": "Wreckback", "bellow": "Nightbellow", "ribwalker": "Ashen Ribwalker",

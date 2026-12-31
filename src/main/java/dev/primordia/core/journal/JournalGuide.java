@@ -299,17 +299,22 @@ public final class JournalGuide {
                     "Your citizens raise the big Hall building by themselves, for nothing. It goes up just north of the square and is 21 blocks wide and 9 deep. Keep that strip clear: they never touch what you built, so they wait.",
                     "They fill dips of up to 8 blocks there and cut rises of up to 5. If the ground is steeper, level it by hand. The building has one floor in a village, two in a town, three in a city and four in a Great City.")),
             new Page("town_sheet", "The town sheet", List.of(
-                    "Use the Hall for the town sheet: People, Food, Loyalty, Security and Militia. Beside each is what the next dawn does to it. Click one to see why.",
+                    "Use the Hall for your town. Spice, Income, Build and Cities stand along the bottom, and it opens on the one that needs you most. Click one to read what to do next. Click a number over the town to see what the next dawn does to it.",
                     "The arrows by its name go to the cities you hold. At the top is the governor of each place: click them to pick one of your heroes. For any other city press Its numbers in Towns. Robberies nearby lower its Security. Below 50 it earns less.",
                     "Security is how well your guards watch the town. It grows with guards on posts, one for every 6 citizens and at least 2. At 100, a lost raid takes half as much and robbers stop your caravans half as often. A low number costs you nothing.",
                     "Builders with nothing to build do the work you pick: Feast lifts loyalty, Drill arms more militia, Fields brings 4 food each a day and Coin 20 [money]. Up to 5 builders count. The leader or a steward picks.",
                     "The tiles below open the fund, what each day earns and costs, and your town's bell, look, name and other pages.",
                     "Try this: click Food and see what brings it in. Then set idle builders to Fields and look at the change again.")),
+            new Page("town_carried", "Your tribe is a town now", List.of(
+                    "Your kin are your citizens now and keep their jobs. Your huts stay, and they still sleep there. New citizens need Houses, which you build from Blueprints.",
+                    "Your fighters are the town's first soldiers. Follow, Charge and Hold work as before. A small guard eats nothing, and the others eat from the food store, as everyone does.",
+                    "Your Totem stands, and so does all you built. The Totem, a Job Board and the Hall's bell all open your town's page.",
+                    "The Hall gave you a Town Chest, a Claim Post and an Atlas. The chest turns goods into materials and [money]. The post claims a wellspring. The Atlas shows the cities around you.")),
             new Page("civ_start", "Your first days as a town", List.of(
-                    "The goal of the Civilization stage is to win every rival city on your Atlas. The grey line at the top of your screen counts them, and the gold line under it is your next step.",
-                    "Start at home. Place a Town Chest and fill it with logs and stone: they become materials. Then carry 16 logs to the Town Hall and ring its bell for level 1.",
-                    "Next, take a House Blueprint at the Town Hall and use it on a plot between the streets. Your builders raise it from the town's stores, and your citizens thank you when it stands.",
-                    "When the town can feed itself, use your Atlas and walk to the nearest rival city to meet it. The Winning a city page has the steps from there.",
+                    "Your first goal in the Civilization stage is to win one city. The top line on your screen says so, and the line under it is always the one next thing to do. After that city, the goal is all of them.",
+                    "New things come one at a time. First a light leads you to a wellspring. Claim it and carry a load home. The next thing comes once you have done that one, however long you take, and you may always go ahead by yourself.",
+                    "Then the town. Fill a Town Chest with logs and stone, carry 16 logs to the Hall and ring its bell for level 1. Build a House and put a Works beside it. It pays your town at every dawn.",
+                    "With that money build a Workshop and your first vehicle, and drive it. Then go to the nearest rival city. The Winning a city page has the three ways to win it.",
                     "Firsts pay your creature DNA: each of the first ten cities won, the first lord beaten, and the first battle won on each kind of land.")),
             new Page("goods", "Materials and money", List.of(
                     "A town runs on food, materials and money. Put items in a Town Chest on your town's land and they turn into these.",
@@ -625,10 +630,10 @@ public final class JournalGuide {
             new Page("orders", "Whistle orders", List.of(
                     "With a Bone Whistle in hand, hold [key:orders] to order your town's guards within 48 blocks: move, follow, charge, hold, or back to their posts.",
                     "Move and Charge go where you look. An order lapses after 10 minutes, or once you have gone.",
-                    "Use the whistle on a vehicle to call guards aboard. Use it again to give their crew an order: follow, park, go where you point, go home, or work at a city or a wellspring.",
+                    "Use the whistle on an empty vehicle and choose who drives: a companion, hero, guard or citizen near you. Use it again to give the crew an order: follow, park, go where you point, go home, or work at a city or a wellspring.",
                     "A crew drives itself, and gets there even when nobody watches. It waits while nobody from your town is on.")),
             new Page("spice_cave", "Spice caves", List.of(
-                    "A Spice wellspring's spice lies in a cave about 40 blocks under it. Until your vehicles can get down there, your town gets none of it. One with no room for a cave gives its spice above ground.",
+                    "A Spice wellspring's spice lies in a cave about 40 blocks under it. Until somebody gets down there, your town gets none of it. One with no room for a cave gives its spice above ground.",
                     "Take the wellspring first, then dig a tunnel 3 wide. Wheels need slabs to climb: half a block at a time. A Boring wagon does it all: hold the jump key to dig ahead, and look up or down to slope the tunnel.",
                     "The bore needs coal in its hold, and lays rails and torches from there too. It stops near water, drops, anything built and other people's land.",
                     "Drive a vehicle into the cave and stop, and it loads there. Your harvester crews know the way from then on.",
@@ -637,7 +642,7 @@ public final class JournalGuide {
             new Page("wellsprings", "Wellsprings", List.of(
                     "Wellsprings are a few rich sites in the land between the rival cities. Your Atlas marks each with a drop: pale is free, gold has a city on its way, red is held, green is yours.",
                     "Place a Claim Post within 12 blocks of a free wellspring to take it. It needs no survey, counts toward your cap and fades if nobody visits. The wellspring fills up a little each dawn, but gives your town nothing until someone fetches it.",
-                    "Send a harvester, a vehicle with a tap rig, to work it: its crew goes back and forth by itself, and a third of each load is lost on the way. Any other vehicle carries a little if you drive it there and home.",
+                    "On foot, stand still by its goods to load an armful and carry it to your Hall. A vehicle driven there and home brings more. A harvester, one with a tap rig, goes back and forth by itself. A third of each load is lost on the way.",
                     "Rival cities want wellsprings too. A city without one sends its people to the nearest free one and holds it 3 days later. Your town is told when they set out, so you can get a post there first.",
                     "A city's wellspring is guarded. Talk to a guard, or send a vehicle: a trader buys it or bribes the guards, and a preacher wins its people over. Your Claim Post then goes up there. You can also beat the guards, or win the city.",
                     "Another team's wellspring is safe behind its Claim Post. Use the post with an empty hand to offer to buy it. Only a war between your towns lets you break it.")),
@@ -1228,7 +1233,7 @@ public final class JournalGuide {
                     new Group("camp", "huts", "tribe_tools", "camp_rooms"),
                     new Group("rivals", "rivals", "rival_music", "rival_trade", "gifts")),
             new Chapter("civilization",
-                    new Group("first", "town", "town_hall", "civ_start", "town_sheet", "offices"),
+                    new Group("first", "town", "town_hall", "town_carried", "civ_start", "town_sheet", "offices"),
                     new Group("work", "goods", "wealth", "workshops", "own_caravans", "crews", "crew_goals"),
                     new Group("people", "mood", "townsfolk", "heroes", "captains", "tracks", "festivals", "scenes", "anthem"),
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),

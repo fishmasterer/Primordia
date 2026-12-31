@@ -4,7 +4,7 @@ What a guard crew can be told to do with its vehicle. Rules: `core/civ/vehicle/E
 `./gradlew vehicleTests`. World side: `neoforge/civ/vehicle/Errands`. Game tests: `VehicleGameTests` (`aCrew...`,
 `aTrader...`) and `SiegeGameTests.aCrewToldToGoForFoes...`.
 
-The whistle on an empty vehicle calls guards aboard, and they follow. On a crewed one it opens the crew's screen (the
+The whistle on an empty vehicle asks who drives (below), and they follow. On a crewed one it opens the crew's screen (the
 same screen a chief talks on, `CityTalkPayload`), with what this vehicle can do. The orders are Spore's; the numbers are ours.
 
 | Order | For | What it does |
@@ -22,6 +22,18 @@ same screen a chief talks on, `CityTalkPayload`), with what this vehicle can do.
 | Work a wellspring | Harvester | goes back and forth between the town's nearest wellspring and home (`docs/wellsprings.md`); with none to work, parks by the nearest Claim Post with no rig |
 | Preach at a wellspring | Missionary | one a city holds, until the town has it, then home |
 | Buy a wellspring; Bribe its guards | Trader | one a city holds. The money is taken as it sets out, and what isn't spent goes to the town's fund |
+
+## Who drives
+
+`Drivers`. Any hero, companion, guard or citizen of the player's within 32 blocks, grown and on their feet. The screen names them, whoever is picked
+answers in person, and then walks over and climbs in (put aboard after 8 seconds if something is in the way). *My guards* fills the free seats with
+the nearest guards. On a crewed vehicle *The crew* changes the driver, and the order goes on.
+
+- A heavy vehicle with no engine still needs a big driver; one too small is greyed. Who drives makes no other difference.
+- A tribe's or town's member who drives leaves their job for as long as they do, so the counts stay true and another may take it. They eat as before,
+  and the next look at the jobs after they climb down gives them one again. A guard stays a guard.
+- `Drivers.send` is the one way to put somebody at the helm.
+- With `vehicleOrders` off, the whistle calls guards as it used to.
 
 **Two stances**, for a bolt thrower: *Hold your place* (defensive, the usual) shoots only what comes in range. *Go for foes*
 (aggressive) drives at foes within 40 blocks of its post, up to 48 from it, stops 14 short of them and comes back.
@@ -44,6 +56,10 @@ have to be 18 blocks apart, or both would serve it at one spot, and each needs r
 - **It drives while a player is within 64 blocks.** Unseen, it waits where it was last seen for as long as the way takes at its
   speed (a quarter more than the straight line; at road speed if the town's road there is paved), and is then there. One that
   is stuck for 20 seconds does the same, unless a player rides along.
+- **It plans its way** (`WayFinder`): straight where the ground is open, else round cliffs, walls and water with the way-planning that parties on
+  foot use (`WayPlan`, 64 blocks at a time), and by the town's roads on a long way. A gate or a bridge over its own height is no wall. A boat plans the same way
+  over the water it floats on. So does a crew that follows you. With no way known it drives straight, backs off and tries beside what it met (`Detour`),
+  and it stops before a drop. The finder knows only the vehicle and where that is to go, so rival nations' vehicles can use it too.
 - Crews never fly: one that can is driven on the ground, and takes no orders in the air. A land vehicle can't cross more than 128 blocks of open sea. A boat goes only to a city the sea comes near.
 - **Nothing moves while no member of the town is on.**
 - On the way, preaching, or at a wellspring, a vehicle keeps its own chunk loaded with a ticket. `VehicleSavedData` keeps
@@ -51,3 +67,12 @@ have to be 18 blocks apart, or both would serve it at one spot, and each needs r
 - The order itself is saved on the vehicle (`Trip`, `Aggressive`).
 
 The server setting `vehicleOrders` turns it off; the whistle then goes through follow, work and climb down.
+
+## How they look at it
+
+Whoever is the first aboard steers. A bar stands before them, where their own limbs reach: arms if they have them, else the front legs;
+one with neither leans its chest on it. The bar goes round as the vehicle turns, everybody aboard leans into the turn, ducks when the
+vehicle is hit or rams something, and throws up their hands for two seconds when it gets where it was sent (not on a patrol's rounds or at home).
+
+All of it is worked out on the client from what the vehicle does (`VehicleFeel.ride`), so only the cheer is sent. The pose is
+`core/anim/Seated.sit` with a `Seated.Ride`; `SeatedPreview` draws every body shape in it without the game (`-Dride=turn,brace,cheer`).

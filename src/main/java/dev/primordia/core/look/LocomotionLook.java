@@ -349,7 +349,8 @@ final class LocomotionLook {
         // The shin ends high enough that its tilted corners never dip below the sole (thick shins on thin feet).
         GeoModel.Cube shin = lower.cubes().get(0);
         Vec3 ankle = leg.foot().add(new Vec3(0, Math.max(footH, (shin.size().z() / 2 + 0.5) * PX * bones * stout), 0));
-        for (int i = 0; i < 3 && stout > 1; i++) { // nor the knuckles and spurs of one made thicker: raised, it tilts more, so again
+        boolean held = leg.knee().y() < leg.foot().y() + footH; // a foot held up over its knee stands on nothing: raised, it would only go up and up
+        for (int i = 0; i < 3 && stout > 1 && !held; i++) { // nor the knuckles and spurs of one made thicker: raised, it tilts more, so again
             List<OrientedBox> tried = new ArrayList<>();
             bone(tried, at, lower, leg.knee(), ankle, flat, side, bones * thick * stout);
             double low = leg.foot().y();

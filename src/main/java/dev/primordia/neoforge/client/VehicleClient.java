@@ -45,7 +45,7 @@ public final class VehicleClient {
         else if (mc.screen instanceof YardScreen s && s.pos().equals(msg.pos())) s.refresh(msg);
         else if (msg.says().isEmpty()) {
             VehicleEditorScreen back = VehicleEditorScreen.resume(msg);
-            mc.setScreen(back != null ? back : new YardScreen(msg));
+            mc.setScreen(back != null ? back : msg.first() && msg.pad().worker().isEmpty() ? VehicleEditorScreen.first(msg) : new YardScreen(msg));
         }
     }
 

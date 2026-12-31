@@ -163,7 +163,12 @@ public final class Prompts {
      * Stealth (J)"). Nothing happens if it was already met.
      */
     public static void meet(ServerPlayer p, String page) {
-        if (!dev.primordia.core.journal.JournalGuide.FIELD_NOTES.contains(page) || inBattle(p)) return;
+        if (dev.primordia.core.journal.JournalGuide.FIELD_NOTES.contains(page)) note(p, page);
+    }
+
+    /** The same for a page that is no field note, for a system that brings its own pages in ({@code civ.CivLessons}). */
+    public static void note(ServerPlayer p, String page) {
+        if (inBattle(p)) return;
         String mark = "page:" + page;
         if (Journals.get(p).hasLearned(mark)) return;
         Journals.update(p, j -> j.learn(mark));

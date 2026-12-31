@@ -183,6 +183,18 @@ final class RoamTests {
         check("near a corner it goes on past it: " + past.points() + ", " + corner + ", " + after, Math.hypot(after.x() + 0.5 - 39.3, after.z() + 0.5 - 20.8) > 3);
         check("shut in on every side there is no way", WayPlan.of(land((x, z) -> Math.max(Math.abs(x), Math.abs(z)) < 10 ? 20 : 64), none, 0, 0, 200, 0) == null);
         check("and none over what nobody has loaded", WayPlan.of(land((x, z) -> Footing.Ground.UNKNOWN), none, 0, 0, 200, 0) == null);
+        // A vehicle's wheels keep out of the water, however far round that is, and a boat keeps to it.
+        Footing.Ground wheels = dev.primordia.core.civ.road.CrewGround.land(river.at(24), false);
+        var dry = walk(wheels, none, 0, 0, 200, 0);
+        check("a crew drives round to the ford and never into the river", dry.stream().anyMatch(p -> p[0] > 190) && dry.stream().noneMatch(p -> river.at(24).wet((int) Math.floor(p[0]), (int) Math.floor(p[1]))));
+        check("one that is in the water gets out of it", WayPlan.of(dev.primordia.core.civ.road.CrewGround.land(river.at(24), true), none, 30, 0, 200, 0) != null);
+        // A headland across a bay, open water beyond its tip.
+        Footing.Ground bay = dev.primordia.core.civ.road.CrewGround.sea(new dev.primordia.core.civ.road.CrewGround.Level() {
+            @Override public boolean known(int x, int z) { return true; }
+            @Override public boolean floats(int x, int z) { return z > -40 && !(x >= 30 && x < 50 && z < 24); }
+        }, 1);
+        var sails = walk(bay, none, 0, 0, 120, 0);
+        check("a boat goes round a headland and never over it", sails.stream().anyMatch(p -> p[0] > 112) && sails.stream().noneMatch(p -> p[0] >= 30 && p[0] < 50 && p[1] < 24));
         Footing.Ground rough = land((x, z) -> 64 + Math.floorMod(x * 31 + z * 17, 3));
         for (int i = 0; i < 200; i++) WayPlan.of(rough, none, 0, 0, 200, 0);
         long from = System.nanoTime();
