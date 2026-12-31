@@ -111,7 +111,7 @@ public final class CityMoment implements Moment {
             streets(mc, m, m.rgb());
             if (LightRing.Light.values()[m.light()] == LightRing.Light.FORCE) sound(PrimordiaSounds.BATTLE_HORN_THEIRS.get(), 0.8f);
             if (!m.tune().isEmpty()) AnthemPlayer.broken(new AnthemPayloads.Play(m.townId(), mc.player.blockPosition(), m.tune(), false));
-            toll = m.tune().isEmpty() ? 20 : AnthemPlayer.BREAKS + 6;
+            breaks = m.tune().isEmpty() ? 20 : AnthemPlayer.BREAKS - AnthemPlayer.FADES;
             theirCart(mc.level, m);
             return;
         }
@@ -120,12 +120,12 @@ public final class CityMoment implements Moment {
         waited = 0;
     }
 
-    /** Ticks until the one low bell of a city lost. */
-    private static int toll = -1;
+    /** Ticks until the last chord of a lost city's tune sags and snaps, and one low bell is left. */
+    private static int breaks = -1;
 
     private static void streets(Minecraft mc, CityMomentPayload m, int trail) {
         LightRing.Light light = LightRing.Light.values()[m.light()];
-        loose = new LightRing(m.x() + 0.5, m.y() + 1, m.z() + 0.5, m.far(), 0, LightRing.seconds(m.far()));
+        loose = new LightRing(m.x() + 0.5, m.y() + 1, m.z() + 0.5, m.far(), LightRing.LEADS, LightRing.seconds(m.far()));
         looseFrom = mc.level.getGameTime();
         RingLight.run(mc.level, loose, light, trail);
     }
@@ -186,7 +186,7 @@ public final class CityMoment implements Moment {
             waiting = null;
             loose = null;
             cart = null;
-            toll = -1;
+            breaks = -1;
             return;
         }
         if (mc.isPaused()) return;
@@ -199,7 +199,7 @@ public final class CityMoment implements Moment {
                 BannerTurn.done();
             }
         }
-        if (toll >= 0 && toll-- == 0) RingLight.flat(PrimordiaSounds.TOWN_BELL.get(), 0.9f, 0.7f);
+        if (breaks >= 0 && breaks-- == 0) sound(PrimordiaSounds.CITY_ANTHEM_BREAKS.get(), 0.9f);
         if (cart != null) leaves(mc);
         if (now != null) now.walk();
         if (waiting == null) return;
@@ -357,14 +357,14 @@ public final class CityMoment implements Moment {
                 if (comes(0.1)) anthem(m, here);
                 if (comes(CityBeats.PULLED)) sound(PrimordiaSounds.CHEER.get(), 0.9f);
             }
-            case TRADE -> { if (comes(CityBeats.SEALED)) sound(PrimordiaSounds.CITY_SEAL.get(), 1); }
+            case TRADE -> { if (comes(CityBeats.SEALED - CityBeats.STAMPS)) sound(PrimordiaSounds.CITY_SEAL.get(), 1); }
             default -> {
                 if (comes(0.2)) sound(PrimordiaSounds.BATTLE_HORN_BROKEN.get(), 0.7f);
                 if (comes(CityBeats.PLANTED + 0.3)) sound(PrimordiaSounds.BATTLE_CHEER.get(), 0.9f);
             }
         }
+        if (comes(ring.starts() - LightRing.LEADS)) RingLight.sound(way, 1);
         if (comes(turns + 0.1)) {
-            RingLight.sound(way, 1);
             sound(way == LightRing.Light.FORCE ? PrimordiaSounds.WAR_HORN.get() : way == LightRing.Light.INFLUENCE ? PrimordiaSounds.FESTIVAL_BELL.get() : PrimordiaSounds.TRADE_DEAL.get(), 0.7f);
             anthem(m, here);
         }

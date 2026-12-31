@@ -607,6 +607,8 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_WRECK_FRIEND = register("grant.wreck.friend");
     /** A power is taken. */
     public static final DeferredHolder<SoundEvent, SoundEvent> GRANT_WRECK_BEATEN = register("grant.wreck.beaten");
+    /** A tune breaks off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CITY_ANTHEM_BREAKS = register("city.anthem_breaks");
     /** A treaty is sealed. */
     public static final DeferredHolder<SoundEvent, SoundEvent> CITY_SEAL = register("city.seal");
     /** Light runs through the streets. */

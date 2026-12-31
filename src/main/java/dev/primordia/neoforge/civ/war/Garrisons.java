@@ -430,7 +430,7 @@ public final class Garrisons {
         Garrison g = of(server, t.id());
         int drill = level(server, t.id()) == 0 ? 0 : SquadRules.drillADay(level(server, t.id()), goodLeader(server, t.id()));
         int[] unpaid = {0}, left = {0};
-        int eats = RosterRules.eatsHome(g.roster().size(), g.jail().size()), hungry = eats == 0 || Tribes.takeFood(server, t.id(), eats) == eats ? 0 : g.hungry() + 1;
+        int eats = RosterRules.eatsHome(g.roster().size(), g.jail().size(), Armies.out(server, t.id())), hungry = eats == 0 || Tribes.takeFood(server, t.id(), eats) == eats ? 0 : g.hungry() + 1;
         Random luck = new Random(server.overworld().getRandom().nextLong());
         Roster fed = hungry >= RosterRules.ILL_AFTER ? RosterRules.starved(g.roster(), RosterRules.STARVED_HOME, day + 1) : hungry > 0 ? g.roster() : g.roster().each(s -> SquadRules.healed(s, day));
         Roster paid = RosterRules.beds(fed, day, luck).each(was -> {

@@ -255,7 +255,7 @@ public final class AfterBattle {
             Garrisons.look(server, s).ifPresent(b -> bodies.putIfAbsent(s.species(), b));
         }
         var town = TownSavedData.get(server).get(now.town());
-        var n = new AfterBattlePayload.Numbers(fell, money, caught.isEmpty() ? room : caught.room(), had.captives().size(), CaptiveRules.party(now.roster().size()), carried, had.mouths(), now.food(),
+        var n = new AfterBattlePayload.Numbers(fell, money, caught.isEmpty() ? room : caught.room(), had.captives().size(), CaptiveRules.party(now.roster().size()), carried, had.mouths() - dev.primordia.core.civ.war.RosterRules.free(had.roster().size(), Armies.before(server, had)), now.food(),
                 town.map(t -> Garrisons.colour(server, t)).orElse(0x3F6FD8), caught.isEmpty() ? 0x8A8274 : caught.who().getFirst().force().colour(),
                 now.leader().kind() == Party.Leader.Kind.PLAYER && server.getPlayerList().getPlayer(now.leader().id()) instanceof ServerPlayer p ? Ransoms.more(p) : 0);
         return new AfterBattlePayload(town.map(t -> t.name()).orElse(""), lines, n, foes, held, spoils, List.copyOf(bodies.values()), freed.size());

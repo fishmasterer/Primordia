@@ -3731,7 +3731,9 @@ public final class CivTests {
         };
         check("a tribe's guards are its town's first soldiers, then its hunters, and one goes on hunting", first.apply(2, 3).equals(List.of("guard", "guard", "hunter", "hunter")) && first.apply(0, 1).isEmpty() && first.apply(9, 4).size() == 6);
         check("a garrison is 50 for each level of each Barracks", RosterRules.garrison(List.of(1, 3)) == 200 && RosterRules.garrison(List.of()) == 0);
-        check("on the road troops eat as citizens do, less each past twenty", RosterRules.eats(0) == 0 && RosterRules.eats(1) == 6 && RosterRules.eats(20) == 120 && RosterRules.eats(21) == 123 && RosterRules.days(290, 24) == 2);
+        check("on the road troops eat as citizens do, less each past twenty", RosterRules.eats(0) == 0 && RosterRules.eats(1) == 6 && RosterRules.eats(20) == 120 && RosterRules.eats(21) == 123 && RosterRules.days(290, 24, 0) == 2);
+        check("a town has one free guard, on the road first and then at home", RosterRules.eats(12, RosterRules.free(12, 0)) == 36 && RosterRules.free(12, 4) == 2 && RosterRules.free(6, 6) == 0 && RosterRules.free(4, 0) == 4 && RosterRules.eatsHome(10, 0, 12) == 30 && RosterRules.eatsHome(10, 0, 2) == 18);
+        check("a party that eats nothing never runs out", RosterRules.days(0, 6, 6) == RosterRules.LASTS && RosterRules.days(50, 0, 0) == 0);
         check("at home the first six eat nothing, the rest and the captives as citizens in a crowd", RosterRules.eatsHome(6, 0) == 0 && RosterRules.eatsHome(7, 0) == 3 && RosterRules.eatsHome(24, 0) == 54 && RosterRules.eatsHome(2, 3) == 9);
         check("four from each House and the free guard, more from a raised one", RosterRules.raises(List.of()) == 6 && RosterRules.raises(List.of(1, 1)) == 14 && RosterRules.raises(List.of(3)) > RosterRules.raises(List.of(1)));
         check("hunger slows from the first day and makes nobody leave", RosterRules.pace(0) == 1 && RosterRules.pace(1) == 0.75 && RosterRules.pace(9) == 0.75
