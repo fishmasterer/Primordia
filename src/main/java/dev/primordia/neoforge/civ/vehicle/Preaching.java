@@ -271,7 +271,7 @@ public final class Preaching {
             if (mark > 0) for (VehicleEntity v : preachers) aboard(v, Notify.Tone.DANGER, mark >= FleetTuning.now().sets().warns() ? "civ.preaching.temper_high" : "civ.preaching.temper_rises", c.name(), mark);
         }
         int swayed = swayed(server, t.id(), c, s);
-        double strength = preachers.isEmpty() ? 0 : strength(server, t, preachers) * FleetTuning.now().sets().unattended(), ease = preachers.isEmpty() ? 1 : ease(server, t, c);
+        double strength = preachers.isEmpty() ? 0 : strength(server, t, preachers) * PreachRules.unattended(mood), ease = preachers.isEmpty() ? 1 : ease(server, t, c);
         int next = PreachRules.after(swayed, strength, ease, mood, room(server, t, c, s));
         boolean won = RivalCities.preached(server, c.id(), t.id(), next);
         if (preachers.isEmpty()) return;

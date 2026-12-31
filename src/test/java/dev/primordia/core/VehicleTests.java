@@ -206,6 +206,7 @@ public final class VehicleTests {
         check("how many are won, turn on the preachers and go back is by the lit pips of its Mood alone", table);
         check("a vehicle at 3 pips loses 3% of its hull in a minute, and 14% at 5", near(PreachRules.damage(60, 60), 0.03) && near(PreachRules.damage(100, 60), 0.14) && PreachRules.damage(20, 60) == 0);
         check("a crowd that is shut to preachers is proud, whatever it hears", PreachRules.crowd(80) == PreachRules.Crowd.PROUD && PreachRules.crowd(60) == PreachRules.Crowd.DANCING);
+        check("a city at 3 pips listens to a player only", PreachRules.unattended(40) == 0.5 && PreachRules.unattended(60) == 0 && PreachRules.unattended(100) == 0);
         check("the best four vehicles count at a city", near(PreachRules.strength(List.of(1, 1, 1, 1, 2, 1), false), PreachRules.strength(List.of(2, 1, 1, 1), false)));
         for (int level = 1; level <= 5; level++) for (RivalTrait trait : RivalTrait.values()) {
             var s = RivalCityRules.start(level);

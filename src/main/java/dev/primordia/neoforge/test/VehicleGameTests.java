@@ -1765,7 +1765,7 @@ public final class VehicleGameTests {
         RivalCity c = townCity(helper, 8000);
         // Fed and housed, so that its crowd isn't angry, and of a kind that is seldom happy, so that it listens.
         List<TownBuilding> homes = new ArrayList<>(c.buildings());
-        for (int i = 0; i < 6; i++) homes.add(TownBuilding.HOUSE);
+        for (int i = 0; i < 4; i++) homes.add(TownBuilding.HOUSE);
         c = c.grown(2, 24, homes, Stockpile.of(java.util.Map.of(dev.primordia.core.sim.Resource.FOOD, 500L), Stockpile.DEFAULT_CAP)).withTrait(RivalTrait.MARTIAL).mustered();
         RivalCityData.get(level.getServer()).put(c);
         RivalCityData.get(level.getServer()).addToAtlas(t.id(), c.id());
@@ -1774,6 +1774,8 @@ public final class VehicleGameTests {
             FleetTuning.use(FleetTuning.read(java.util.Map.of("preach_strength", 0.9), new ArrayList<>())); // six times as fast, so that it needn't be watched for a day
             VehicleEntity v = preacher(level, c, t.id(), 0);
             helper.assertTrue(Vehicles.bannerMast(level, v, new java.util.HashSet<>()) == 0, "A horn brings nothing by the day any more");
+            int lit = dev.primordia.core.civ.mood.TownMood.lit(PreachRules.mood(c, 0));
+            helper.assertTrue(lit == 2 && PreachRules.crowd(PreachRules.mood(c, 0)) != PreachRules.Crowd.ANGRY, "Neither angry nor happy: " + PreachRules.mood(c, 0));
             preach(level, 20, v);
             helper.assertTrue(standing(level, c, t).bar(Bar.SWAY) == 0, "With nobody aboard, nobody listens");
             p.startRiding(v, true);

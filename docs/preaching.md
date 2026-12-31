@@ -13,7 +13,7 @@ wins them over. Left to itself, with a crew or with you just sitting there, a ve
 | What | Number | From |
 | --- | --- | --- |
 | Citizens one small horn, drum or harp wins in a minute | 0.15 | Spore's number, our minute |
-| Left to itself | x0.5 | ours |
+| Left to itself | x0.5, and nothing from 3 pips of Mood up | ours |
 | All of them together, for each vehicle after the first | +15% | Spore's number; how it is added is ours |
 | A big horn, gong, organ or stage | x1.5 | ours |
 | A held Devout city | one step better, +0.5 | ours |

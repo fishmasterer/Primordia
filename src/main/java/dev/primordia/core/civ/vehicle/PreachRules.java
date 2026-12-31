@@ -86,6 +86,9 @@ public final class PreachRules {
     /** How easily a city's people are won over, by its Mood. Nothing else about it counts. */
     public static double ease(double mood) { return people().wins().get(TownMood.lit(mood)); }
 
+    /** The share of its strength a vehicle preaches with while nobody plays: none at a city that Influence isn't fully open to, which listens to a player only. */
+    public static double unattended(double mood) { return WayIn.influence(TownMood.lit(mood)) == WayIn.OPEN ? FleetTuning.now().sets().unattended() : 0; }
+
     /** The share of the listeners who turn on the preachers. */
     public static double hostile(double mood) { return people().hostile().get(TownMood.lit(mood)); }
 
