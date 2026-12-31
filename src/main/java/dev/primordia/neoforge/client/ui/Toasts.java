@@ -104,7 +104,7 @@ public final class Toasts {
     /** What has the screen to itself: everything but danger waits. */
     private static boolean held(Minecraft mc) {
         return mc.level == null || Hud.covered(mc) || FieldLevel.is(mc.level.dimension()) || ClientState.hud.impressId() >= 0 || Befriending.shows()
-                || MomentPlayer.holding() || RhythmClient.active();
+                || MomentPlayer.holding() || RhythmClient.active() || dev.primordia.neoforge.client.Turns.reading();
     }
 
     private static PopUp popUp(PopUps.Item<NotifyToastPayload> i, int room, boolean small) {

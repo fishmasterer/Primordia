@@ -3342,6 +3342,8 @@
  "primordia.ui.grow.how": "Each new tier of bond gives it one part, for good. Tap one to choose.",
  "primordia.ui.grow.pick": "Grow this one",
  "primordia.ui.grow.move": "New move: %s",
+ "primordia.ui.waits.talk": "%s: waiting to talk. Close this to answer.",
+ "primordia.ui.waits.city": "%s: your word is awaited. Close this to decide.",
  "primordia.ui.who_rests.title": "%s wants to come with you",
  "primordia.ui.who_rests.swap": "Swap",
  "primordia.ui.who_rests.to_box": "Send to box",
