@@ -194,6 +194,12 @@
     "sight": 8,
     "earns": 50
   },
+  "drivers": {
+    "speed": 0.1,
+    "ram": 0.1,
+    "sight": 0.1,
+    "turn": 0.1
+  },
   "vehicles": {
     "per_city": 1,
     "per_hall": 5,

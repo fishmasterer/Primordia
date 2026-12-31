@@ -789,8 +789,9 @@ public final class Errands {
         if (t.foe != null && level.getEntity(t.foe) instanceof LivingEntity e && Sieges.boltFoe(level, v.town(), by, e) && e.distanceToSqr(post) < sq(ErrandRules.LEASH)) return;
         t.foe = null;
         if (!v.aggressive()) return;
-        level.getEntitiesOfClass(LivingEntity.class, new AABB(post, post).inflate(ErrandRules.CHASE, 24, ErrandRules.CHASE),
-                        e -> e != v && e.distanceToSqr(post) < sq(ErrandRules.CHASE) && Sieges.boltFoe(level, v.town(), by, e))
+        double sees = ErrandRules.CHASE * (1 + v.skill().sight());
+        level.getEntitiesOfClass(LivingEntity.class, new AABB(post, post).inflate(sees, 24, sees),
+                        e -> e != v && e.distanceToSqr(post) < sq(sees) && Sieges.boltFoe(level, v.town(), by, e))
                 .stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(v))).ifPresent(e -> t.foe = e.getUUID());
     }
 

@@ -78,7 +78,7 @@ public final class BoltThrowers {
 
     /** The nearest foe in range and in sight; for a player, among those where they look. */
     private static Optional<LivingEntity> target(ServerLevel level, VehicleEntity v, LivingEntity by, Vec3 from) {
-        double r = SiegeHooks.BOLT_RANGE;
+        double r = SiegeHooks.BOLT_RANGE * (1 + v.skill().sight());
         Vec3 look = by.getLookAngle(), eye = by.getEyePosition();
         return level.getEntitiesOfClass(LivingEntity.class, v.getBoundingBox().inflate(r, 48, r), e -> {
             if (e == v || !Sieges.boltFoe(level, v.town(), by, e)) return false;
