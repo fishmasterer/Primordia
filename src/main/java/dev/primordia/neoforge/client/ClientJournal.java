@@ -46,6 +46,18 @@ public final class ClientJournal {
         ctx.enqueueWork(() -> rulers = msg.page());
     }
 
+    private static dev.primordia.core.journal.LifeStats stats = dev.primordia.core.journal.LifeStats.NONE;
+
+    /** The Records page's numbers of every stage, sent just before the pages. */
+    public static dev.primordia.core.journal.LifeStats stats() { return stats; }
+
+    /** For {@link JournalShots}. */
+    static void devStats(dev.primordia.core.journal.LifeStats page) { stats = page; }
+
+    public static void receiveStats(dev.primordia.neoforge.network.SyncStatsPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> stats = msg.stats());
+    }
+
     private static dev.primordia.core.crown.Crown.Page crown = dev.primordia.core.crown.Crown.Page.NONE;
 
     /** The crown page, sent just before the pages and whenever something on it changed. */

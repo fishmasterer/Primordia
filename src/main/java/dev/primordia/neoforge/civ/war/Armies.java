@@ -859,6 +859,8 @@ public final class Armies {
         boolean captain = p.leader().kind() == Party.Leader.Kind.COMPANION;
         ServerPlayer leader = player(server, p);
         int left = number(server, p);
+        if (leader != null && !captain && how != Outcome.DRAWN)
+            dev.primordia.neoforge.progress.PlayerStats.one(leader, how == Outcome.WON ? dev.primordia.core.journal.LifeStats.Stat.BATTLES_WON : dev.primordia.core.journal.LifeStats.Stat.BATTLES_LOST);
         if (leader != null && !captain) Notify.event(leader, "town", switch (how) {
             case WON -> "civ.army.won";
             case DRAWN -> "civ.army.drawn";

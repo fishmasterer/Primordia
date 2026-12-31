@@ -95,6 +95,7 @@ public final class Terraform {
         level.playSound(null, pos, PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.BLOCKS, 0.6f, 1.4f);
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 20, 0.6, 0.6, 0.6, 0);
         report(p, w, pos);
+        ColonyLessons.raising(p.server, here.get());
         return true;
     }
 

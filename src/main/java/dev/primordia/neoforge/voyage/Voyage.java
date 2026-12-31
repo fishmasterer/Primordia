@@ -871,6 +871,7 @@ public final class Voyage {
         fittings(level, ship);
         Outposts.shipSecond(level, ship);
         if (ship.getHealth() < ship.getMaxHealth() && ShipTools.atDock(level, ship)) mend(ship);
+        Depots.second(level, ship);
         Crews.second(level, ship);
         Tows.second(level, ship);
     }
@@ -1419,6 +1420,11 @@ public final class Voyage {
         /** The planets a player has any first on, in the order they were reached. */
         public java.util.List<String> planetsOf(UUID player) {
             return java.util.List.copyOf(firsts.getOrDefault(player, Map.of()).keySet());
+        }
+
+        /** How many planets a player has stood on. */
+        public int landed(UUID player) {
+            return (int) firsts.getOrDefault(player, Map.of()).values().stream().filter(f -> f.contains(dev.primordia.core.voyage.SurveyRules.LANDED)).count();
         }
 
         /** Records a first. True if it is new. */

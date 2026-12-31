@@ -597,6 +597,7 @@ public final class TribeContracts {
         Bank b = bank(server, t.id()).kept(h.work(), people, List.copyOf(enemies));
         change(server, t.id(), b);
         List<ServerPlayer> on = workers(server, t);
+        dev.primordia.neoforge.progress.PlayerStats.all(on, dev.primordia.core.journal.LifeStats.Stat.CONTRACTS);
         ServerPlayer first = on.stream().filter(p -> p.getUUID().equals(t.chief())).findFirst().orElse(on.isEmpty() ? null : on.get(0));
         int food = pay(t), stored = Tribes.storeFood(server, t.id(), food);
         if (first != null) {
