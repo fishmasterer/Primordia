@@ -214,7 +214,6 @@ public final class TownScenes {
     private static final ServerScoped<Map<UUID, Playing>> held = ServerScoped.of(HashMap::new); // memory-only: who is in one
     private static final ServerScoped<Map<UUID, Long>> next = ServerScoped.of(HashMap::new); // memory-only: when each place shows another
     private static final ServerScoped<Map<UUID, String>> shownLast = ServerScoped.of(HashMap::new); // memory-only: so that the same one isn't shown twice running
-    private static final ServerScoped<Map<String, Integer>> cheered = ServerScoped.of(HashMap::new); // memory-only: today's cheer from joining in, by town and player; a restart starts the day's count again
 
     public static void register() {
         ContentPipeline.register(ContentType.of("scenes", CODEC, REGISTRY));
@@ -793,7 +792,7 @@ public final class TownScenes {
         }
     }
 
-    /** A player who stands in a circle for three seconds has joined it; a joyful one in their own town cheers it, once a day each. */
+    /** A player who stands in a circle for three seconds has joined it: its people look at them and show their feelings. */
     private static void join(Playing p) {
         if (!p.scene.circle()) return;
         double reach = 1.5;
@@ -810,15 +809,6 @@ public final class TownScenes {
         for (CreatureEntity c : p.cast) c.getLookControl().setLookAt(pl, 30, 30);
         p.site.level.sendParticles(p.scene.joy() ? ParticleTypes.HEART : ParticleTypes.NOTE, pl.getX(), pl.getY() + 1.6, pl.getZ(), 3, 0.4, 0.3, 0.4, 0);
         Voices.say(p.cast.get(0), p.scene.joy() ? Voice.Utterance.HAPPY : Voice.Utterance.CURIOUS);
-        Optional<Town> own = RivalCities.townOf(pl.server, pl.getUUID()).filter(t -> t.id().equals(p.site.id));
-        if (!p.scene.joy() || own.isEmpty()) return;
-        String day = WorldClock.day(pl.server) + " " + p.site.id, mine = day + " " + pl.getUUID();
-        Map<String, Integer> today = cheered.get();
-        today.keySet().removeIf(k -> !k.startsWith(WorldClock.day(pl.server) + " "));
-        if (today.containsKey(mine) || today.getOrDefault(day, 0) >= Scenes.CHEER_A_DAY) return;
-        today.put(mine, 1);
-        today.merge(day, 1, Integer::sum);
-        Cheer.drop(p.site.level, pl.blockPosition(), pl, 1);
     }
 
     private static void end(Playing p) {

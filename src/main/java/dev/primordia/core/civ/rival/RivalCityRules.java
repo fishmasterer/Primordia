@@ -242,7 +242,7 @@ public final class RivalCityRules {
         if (c.level() >= levelCap(c)) return Optional.empty();
         return TownLevel.next(c.level()).map(cost -> Map.of(
                 Resource.MATERIALS, (long) cost.materials() + (long) cost.itemCount() * ITEM_AS_MATERIALS,
-                Resource.WEALTH, goods(cost.money())));
+                Resource.WEALTH, goods(TownLevel.cityMoney(cost.level()))));
     }
 
     /**

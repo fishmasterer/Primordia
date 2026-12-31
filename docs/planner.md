@@ -80,7 +80,7 @@ What each ward of four plots is for (`core/civ/WardPlan`, `civ/TownWards`), and 
 | Homes | All its Houses are comfortable (`docs/townsfolk.md`) |
 | Trade | Every third day a city the town knows, and that would sell to it, brings a lot of its own good |
 | Craft | Its Works need one citizen fewer each |
-| Leisure | A show at dusk for a minute; whoever is within 16 blocks at the end gets 2 Cheer |
+| Leisure | A show at dusk for a minute, whose people thank whoever is within 16 blocks at the end |
 | Arms | 2 more Guard Posts. The town's squads will turn out from it once they are in |
 | Green | Visitors see it as a landmark, and it pulls on cities like one. It does not count for the town's size |
 

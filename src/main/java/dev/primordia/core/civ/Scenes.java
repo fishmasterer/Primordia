@@ -28,8 +28,8 @@ public final class Scenes {
     public static final double PROP = 0.6, ELBOW_ROOM = 0.5;
     /** Ticks an actor may take to walk to its place. */
     public static final int GIVE_UP = 200;
-    /** Ticks a player stands in a circle to have joined, and how much cheer a town can get that way in a day. */
-    public static final int JOIN = 60, CHEER_A_DAY = 3;
+    /** Ticks a player stands in a circle to have joined. */
+    public static final int JOIN = 60;
     /** Ticks a fire's embers, or a captured city's surrender, wait for citizens to come. */
     public static final int CALL = 2400;
     /** Embers left where a fire was put out, at most; each time somebody sprays for so many ticks one goes out. */

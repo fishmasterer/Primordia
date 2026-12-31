@@ -13,7 +13,7 @@ import java.util.function.Consumer;
  * @param steps     what each does, one after the other; {@code actor} -1 is all of them
  * @param prop      a block shown in the middle, or empty
  * @param circle    everyone faces the middle, and a player may stand in; otherwise they face south, in a row
- * @param joy       joining it cheers the town
+ * @param joy       joining it pleases the people in it
  */
 public record Scene(String where, List<Place> places, List<Step> steps, String prop, boolean circle, boolean joy, When when, int weight) {
     public static final int FEWEST = 2, MOST = 6;
