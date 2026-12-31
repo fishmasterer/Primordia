@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.voyage;
 
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.galaxy.Charting;
 import dev.primordia.core.galaxy.EmpireGen;
 import dev.primordia.core.voyage.StarBars;
 import dev.primordia.core.voyage.ship.CrewWork;
@@ -11,7 +12,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -22,13 +25,13 @@ import java.util.UUID;
 public final class StarCards {
     private StarCards() {}
 
-    /** The bars with an empire the town has met. Trade is -1 without a pact. */
-    static void empire(MinecraftServer server, UUID town, String id, CompoundTag e) {
+    /** The bars with an empire the town has met. Trade is -1 without a pact, and Home while its star isn't on the map. */
+    static void empire(MinecraftServer server, Map<Integer, Charting.State> known, UUID town, String id, CompoundTag e) {
         e.putInt("Trade", EmpireHails.pact(server, town, id) ? EmpireDeals.bar(server, town, id) : -1);
         e.putInt("Influence", (int) StarInfluence.value(server, town, id));
         e.putBoolean("Gave", StarInfluence.gave(server, town, id));
         EmpireGen.Realm r = EmpireRealms.realms(server).get(id);
-        e.putInt("Home", r == null ? -1 : r.home());
+        e.putInt("Home", r == null || !known.containsKey(r.home()) ? -1 : r.home());
     }
 
     /** The rest: ships, cities beaten by star, and peoples won by star. */
@@ -37,16 +40,19 @@ public final class StarCards {
         t.putInt("Ships", ships(p));
         String team = PlanetPeoples.team(server, p.getUUID());
         CompoundTag force = new CompoundTag(), people = new CompoundTag();
+        Map<Integer, int[]> cities = new HashMap<>(); // beaten and all, of every world at the star
+        var known = Galaxies.known(p);
         for (var of : List.copyOf(PlanetPeoplesData.get(server).get().values())) {
             int star = StarWars.star(server, of.planet());
-            if (star < 0) continue;
+            if (star < 0 || known.get(star) != Charting.State.CHARTED) continue;
             if (StarWars.builder(server, of.planet()).isPresent()) {
                 var all = of.cities().map(c -> c.cities()).orElse(List.of());
                 // A city in ruins counts for whoever is there; one that gave up, for the town it gave up to.
                 int beaten = (int) all.stream().filter(c -> c.book().ruin() || c.book().owner().filter(team::equals).isPresent()).count();
-                if (beaten > 0) force.putInt("" + star, StarBars.cities(beaten, all.size()));
-            } else PeopleStars.bar(server, of.planet(), team).filter(n -> n > 0).ifPresent(n -> people.putInt("" + star, n));
+                cities.merge(star, new int[]{beaten, all.size()}, (a, b) -> new int[]{a[0] + b[0], a[1] + b[1]});
+            } else PeopleStars.bar(server, of.planet(), team).filter(n -> n > 0).ifPresent(n -> people.putInt("" + star, Math.max(n, people.getInt("" + star))));
         }
+        cities.forEach((star, n) -> { if (n[0] > 0) force.putInt("" + star, StarBars.cities(n[0], n[1])); });
         t.put("Force", force);
         t.put("People", people);
     }

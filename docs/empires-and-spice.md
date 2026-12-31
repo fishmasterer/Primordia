@@ -250,11 +250,13 @@ the empire's **wealth tier**, 1 to 4 from the stars it holds (1, 2 to 3, 4 to 6,
   the empire calls to say a star is for sale. Old pacts carry their lots over as that share of the bar (realms v4).
 - **An ally's bar (Influence)**, `StarInfluence`. Each dawn as allies adds 10 (20 from a generous empire), a mission for them 10,
   standing with them when they call for help in a war 20. Full, they give their star nearest yours, once for each
-  ally, never their home or their last two. An alliance from before the bar has its days so far.
+  ally, never their home or their last two. An alliance from before the bar has its days so far. The bar and the
+  refusals end with the alliance; a new one starts afresh.
 - **Allies call for help** when a war breaks out, and every 6 days played while they are in one. Told no twice
   running, their ship goes home and none is lent until you do a mission for them. Saying yes doesn't declare war.
 - **A people's star.** On a planet with people of its own, when every camp or city is Allied, a star that no empire and no
-  other town holds is your town's, with no colony, for as long as they live there (`PeopleStars`).
+  other town holds is your town's, with no colony, for as long as they live there (`PeopleStars`). If they
+  rise to space as an empire, the star goes back to them.
 - **Buying a star** is an offer: five fixed sums whatever the star, as in Spore, 500,000, 1, 3, 5 and 10 million credits. The
   screen says about what it is worth (the tier's base, plus a sum per planet), and the
   empire weighs the offer against its own price, within a fifth of the worth and the same every time for that star: 20%

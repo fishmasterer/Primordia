@@ -192,6 +192,8 @@ public final class StarWarGameTests {
         String team = Side.town(w.r.town.id()).key();
         helper.assertTrue(w.city(0).book().owner().equals(java.util.Optional.of(team)), "Spared, it is the town's");
         helper.assertTrue(w.holder().equals(w.empire), "The star isn't, while another city stands");
+        helper.assertTrue(!Empires.chart(w.r.p).getCompound("Force").contains("" + w.star), "A star that isn't charted says nothing of its cities");
+        dev.primordia.neoforge.voyage.Galaxies.forTestsReveal(w.r.p, w.star);
         var map = Empires.chart(w.r.p);
         helper.assertTrue(map.getCompound("Force").getInt("" + w.star) == 50 && map.getInt("Ships") >= 1, "The map's Force bar is half full: " + map.getCompound("Force") + ", ships " + map.getInt("Ships"));
         w.bomb(0, 40);

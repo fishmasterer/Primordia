@@ -36,15 +36,43 @@ final class StarInfluence {
 
     private static String snubs(UUID town, String empire) { return Talks.mark("aid_no", town, empire); }
 
+    /**
+     * Each alliance starts afresh: what is kept is of the one that began when {@code aid_era} says. Once an alliance has
+     * ended and another was made, the bar, the calls and the refusals of the old one are forgotten.
+     */
+    private static void sameAlliance(MinecraftServer server, UUID town, String empire) {
+        Relation r = Empires.relation(server, town, empire);
+        if (r.stance() != Stance.ALLIED) return;
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        Long was = d.marks.put(Talks.mark("aid_era", town, empire), r.stanceSince());
+        if (was != null && was == r.stanceSince()) return;
+        if (was != null) for (String key : List.of(bar(town, empire), since(town, empire), snubs(town, empire))) d.marks.remove(key);
+        d.setDirty();
+    }
+
+    /** When this world first counted Influence: an alliance's days before it count as they did, those after it dawn by dawn. */
+    private static long began(MinecraftServer server) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        Long at = d.marks.get(BEGAN);
+        if (at != null) return at;
+        d.marks.put(BEGAN, WorldClock.now(server));
+        d.setDirty();
+        return WorldClock.now(server);
+    }
+
+    private static final String BEGAN = "influence_began";
+
     /** The bar with an empire, 0 to 100. An alliance from before there was a bar has its days so far. */
     static double value(MinecraftServer server, UUID town, String empire) {
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         if (gave(server, town, empire)) return StarBars.FULL;
+        long began = began(server);
+        sameAlliance(server, town, empire);
+        Relation r = Empires.relation(server, town, empire);
+        if (r.stance() != Stance.ALLIED) return 0;
         Long kept = d.marks.get(bar(town, empire));
         if (kept != null) return kept / 100.0;
-        Relation r = Empires.relation(server, town, empire);
-        return r.stance() == Stance.ALLIED && r.stanceSince() > 0
-                ? StarBars.soFar((WorldClock.now(server) - r.stanceSince()) / RelationRules.STANCE_COOLDOWN_TICKS, gifts(server, empire)) : 0;
+        return r.stanceSince() > 0 ? StarBars.soFar((began - r.stanceSince()) / RelationRules.STANCE_COOLDOWN_TICKS, gifts(server, empire)) : 0;
     }
 
     /** Whether it has given its star already: one from each ally. */
@@ -72,6 +100,7 @@ final class StarInfluence {
     /** A dawn for one ally of a town with someone on. */
     static void dawn(MinecraftServer server, UUID town, EmpireGen.Realm ally) {
         String id = ally.id();
+        sameAlliance(server, town, id);
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         if (!gave(server, town, id)) {
             // The first dawn writes down the days so far; each after it adds its own.
@@ -117,6 +146,7 @@ final class StarInfluence {
     static void answered(ServerPlayer p, UUID town, String ally, boolean yes) {
         MinecraftServer server = p.server;
         if (Empires.relation(server, town, ally).stance() != Stance.ALLIED) return;
+        sameAlliance(server, town, ally);
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         d.setDirty();
         if (yes) {
@@ -137,6 +167,7 @@ final class StarInfluence {
 
     /** Whether an ally keeps its ships at home, having been told no twice running. */
     static boolean snubbed(MinecraftServer server, UUID town, String ally) {
+        sameAlliance(server, town, ally);
         return EmpireRealms.Data.get(server).marks.getOrDefault(snubs(town, ally), 0L) >= StarBars.SNUBS;
     }
 

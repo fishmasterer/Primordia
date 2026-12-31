@@ -432,7 +432,7 @@ public final class DealGameTests {
             // The galaxy map shows both ways, and what one plain ship counts.
             var map = Empires.chart(p);
             var row = map.getCompound("Empires").getCompound(id);
-            helper.assertTrue(row.getInt("Trade") == -1 && row.getInt("Influence") == (int) (days + StarBars.MISSION) && !row.getBoolean("Gave") && row.getInt("Home") == realm(helper, 0).home(),
+            helper.assertTrue(row.getInt("Trade") == -1 && row.getInt("Influence") == (int) (days + StarBars.MISSION) && !row.getBoolean("Gave") && row.contains("Home"),
                     "The map has no pact and the Influence bar: " + row);
             helper.assertTrue(map.contains("Ships") && map.getCompound("Force").isEmpty() && map.getCompound("People").getAllKeys().isEmpty(), "Nothing of anyone else's doing: " + map.getCompound("Force") + map.getCompound("People"));
 
@@ -451,6 +451,10 @@ public final class DealGameTests {
             double had = Empires.forTestsInfluence(server, town.id(), id);
             Talks.forTestsPlea(p, id, realm(helper, 1).id());
             helper.assertTrue(Empires.act(p, call, "plea_yes", "", true) && Empires.forTestsInfluence(server, town.id(), id) == Math.min(100, had + StarBars.STOOD_WITH), "Standing with them fills it");
+
+            // An alliance that ends takes its bar with it.
+            Relations.restore(server, Side.town(town.id()), Empire.side(id), new Relation(60, Stance.ALLIED, dev.primordia.neoforge.clock.WorldClock.now(server), 0, 0));
+            helper.assertTrue(Empires.forTestsInfluence(server, town.id(), id) == 0, "A new alliance starts afresh: " + Empires.forTestsInfluence(server, town.id(), id));
 
             // Full, it wins one star, and never another. An ally keeps its last two, so this one has more.
             var g = dev.primordia.neoforge.voyage.Galaxies.galaxy(server);

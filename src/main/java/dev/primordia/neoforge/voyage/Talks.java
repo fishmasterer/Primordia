@@ -384,9 +384,11 @@ public final class Talks {
             case "plea_yes", "plea_no" -> {
                 Calls.Call call = Calls.from(waiting(server, p.getUUID()), empireId).filter(c -> c.kind() == Calls.Kind.PLEA).orElse(null);
                 if (call == null) return false;
-                // The town answers once: the plea goes from every pilot of it.
-                for (ServerPlayer q : EmpireHails.online(server, town))
-                    waiting(server, q.getUUID()).removeIf(c -> c.kind() == Calls.Kind.PLEA && c.empire().equals(empireId) && c.arg().equals(call.arg()));
+                // The town answers once: the plea goes from every pilot of it, on or not.
+                TownSavedData.get(server).get(town).ifPresent(t -> {
+                    for (UUID m : dev.primordia.neoforge.civ.rival.RivalCities.members(server, t))
+                        waiting(server, m).removeIf(c -> c.kind() == Calls.Kind.PLEA && c.empire().equals(empireId) && c.arg().equals(call.arg()));
+                });
                 waiting(server, p.getUUID()).remove(call);
                 d.setDirty();
                 int before = Empires.relation(server, town, empireId).meter();

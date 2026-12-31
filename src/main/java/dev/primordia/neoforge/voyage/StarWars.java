@@ -252,6 +252,18 @@ public final class StarWars {
         return true;
     }
 
+    /** A planet's people go to space as an empire of their own: the star they had brought a town is theirs again. */
+    static void peopleRise(MinecraftServer server, String planet) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        for (var x : List.copyOf(d.marks.entrySet())) {
+            String[] parts = x.getKey().split("\\|", 3);
+            if (!parts[0].equals(PEOPLE) || !parts[2].equals(planet)) continue;
+            d.marks.remove(x.getKey());
+            EmpireRealms.land(server).remove((int) (long) x.getValue(), EmpireLand.TOWN + parts[1]);
+            d.setDirty();
+        }
+    }
+
     /** A star a people brought is the town's only while they live there. */
     public static void peopleGone(MinecraftServer server) {
         EmpireRealms.Data d = EmpireRealms.Data.get(server);

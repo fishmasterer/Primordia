@@ -892,6 +892,7 @@ public final class Empires {
         CompoundTag list = new CompoundTag();
         Map<String, Integer> holds = new java.util.HashMap<>();
         EmpireRealms.land(server).values().forEach(h -> holds.merge(h, 1, Integer::sum));
+        var known = Galaxies.known(p);
         for (String id : EmpireRealms.knownTo(p)) {
             CompoundTag e = EmpireRealms.describe(get(id).orElseThrow(), holds.getOrDefault(id, 0));
             boolean met = town != null && Relations.ledger(server).known(Side.town(town), Empire.side(id));
@@ -900,7 +901,7 @@ public final class Empires {
             e.putInt("Meter", get(id).filter(Empire::core).isPresent() && !met ? RelationRules.MIN : r.meter());
             e.putString("Stance", (get(id).filter(Empire::core).isPresent() && !met ? Stance.WAR : r.stance()).name());
             if (met) e.putString("Quirk", EmpireMinds.means(server, id).quirk().id);
-            if (met) StarCards.empire(server, town, id, e);
+            if (met) StarCards.empire(server, known, town, id, e);
             list.put(id, e);
         }
         t.put("Empires", list);

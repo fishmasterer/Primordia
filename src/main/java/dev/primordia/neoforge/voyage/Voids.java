@@ -1013,7 +1013,7 @@ public final class Voids {
                 ServerPlayer by = source.getEntity() instanceof ServerPlayer sp ? sp : null;
                 if (duty == Duty.TRADE && !corsair()) EmpireFleets.merchantLost(this);
                 if (by != null) {
-                    if (!corsair()) StarWars.ship(by, empire, (adrift() ? -dev.primordia.core.voyage.StarMemory.SPARED : 0) + dev.primordia.core.voyage.StarMemory.SUNK);
+                    if (!corsair()) StarWars.ship(by, empire, (adrift() || gaveUp ? -dev.primordia.core.voyage.StarMemory.SPARED : 0) + dev.primordia.core.voyage.StarMemory.SUNK);
                     if (corsair()) downed(by);
                     else EmpireFleets.downed(this, by);
                     dropMoney(sl, this, kind, step(), by);
