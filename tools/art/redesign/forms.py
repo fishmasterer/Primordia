@@ -96,16 +96,6 @@ def head_dome():
     finish(p, "DETAIL", 0.4, "forms", 0.92, 0, False, view="head")
 
 
-def head_jowls():
-    """New. Jowls: a flange of bone and muscle on each side of the jaw that makes the head far wider at the bottom than
-    the top, with a knob at the corner."""
-    p = Part("head_jowls")
-    p.box("socket", [-3, 0, -4], [6, 2, 8], under(BASE, ACCENT))
-    p.box("socket", [-2, 2, -3], [4, 1, 6], sh(ACCENT))
-    chain(p, "knob", "socket", (0, 2.5, 2), [(2, 2, 2, [30, 0, 0]), (2, 1, 1, [10, 0, 0])], lambda j, n: hornmid() if j == 0 else horn())
-    finish(p, "DETAIL", 0.35, "forms", 0.9, 115, True, view="head")
-
-
 # ------------------------------------------------------------------------------------------------ torso forms
 # Socket: on the body's surface (angle 0 is the back, 180 the belly). +Y outward, -Z toward the head.
 
@@ -188,4 +178,4 @@ def torso_belly():
     finish(p, "BODY", 0.3, "forms", 0.45, 180, False, view="side")
 
 
-ALL = [head_dome, head_jowls, torso_keel, torso_hump, torso_shell, torso_segments, torso_ruff, torso_belly]
+ALL = [head_dome, torso_keel, torso_hump, torso_shell, torso_segments, torso_ruff, torso_belly]

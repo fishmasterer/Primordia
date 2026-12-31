@@ -1,5 +1,5 @@
-"""Head pieces that change a head at a glance, and what Minecraft's own animals and monsters teach: the cowl, casque and
-ram horns redrawn, and goat horns, warden horns, a warden's chest and axolotl gills.
+"""Head pieces that change a head at a glance, and what Minecraft's own animals and monsters teach: the cowl, casque, jowls,
+gill slits and ram horns redrawn, and goat horns, warden horns, a warden's chest and axolotl gills.
 
 Unlike the other details these are drawn standing as the creature stands, wherever on the head they are put (core/look/HeadPieces.java):
 +X is out to the side, +Y up, -Z toward the snout, and the origin is on the skin of the skull. The game mirrors the one on the left, so a
@@ -94,9 +94,49 @@ def head_casque():
 
 
 RED = ((0xF2, 0x8A, 0x78), (0xD2, 0x4C, 0x48), (0xA0, 0x2C, 0x36), (0x6C, 0x18, 0x28), (0x3C, 0x0C, 0x1A))
+MOUTH_IN = ((0xD8, 0x86, 0x84), (0xB0, 0x58, 0x5E), (0x80, 0x36, 0x42), (0x56, 0x20, 0x2E), (0x34, 0x12, 0x1C))
 
 
 def lit(c, a=235): return ("glow", max(0, c.tone - 1.6), D, a)
+
+
+def head_jowls():
+    """Jowls: a mastiff's. Loose skin hangs from the cheek in four overlapping folds, longest beside the mouth, so that the edge falls in
+    scallops well below the jaw. Pale and heavy at the bottom, with a dark crease where each fold lies over the next."""
+    coat = limb("smooth", 35); s = Sculpt("head_jowls", coat)
+
+    def fold(low):
+        def m(c):
+            if c.n[2] > 0.5: return (3.6, A if c.y < low + 4 else B)
+            if c.y < low + 3.4 + 1.2 * hash2(int(c.z), 5): return (c.tone * 0.8 + (0.9 if c.y < low + 1 else 0), A)
+            return coat(c)
+        return m
+    s.box("socket", (-5, -2, -8), (5, 5, 13))
+    for k, (z, top, long, out) in enumerate(((5, 0, 6, -1.2), (1.6, 1, 9, -0.5), (-2.4, 1, 11, 0.1), (-6.8, 0, 9, -0.7))):
+        low = top - long; b = s.bone(f"lobe{k}", "socket", pivot=(out - 1, top, z), rot=(0, 0, -7)); m = fold(low)
+        s.box(b, (out - 3.4, low + 4, z - 3), (4, long - 4, 5), mat=m)
+        s.box(b, (out - 3.6, low + 1, z - 3.5), (5, 4, 6), mat=m)
+        s.box(b, (out - 3.2, low, z - 2.5), (4, 2, 4), mat=m)
+    finish(s.p, "DETAIL", 0.35, "forms", 0.9, 115, True, view="head"); grain("head_jowls")
+
+
+def gill_slits():
+    """Gill slits: a shark's. Four long bowed bars of hide down the side of the head, each hinged at its front edge and lying over the
+    next like a louvre; in the slits between them it is red and raw, and more of it shows as they lift."""
+    coat = limb("scales", 36); s = Sculpt("gill_slits", coat)
+
+    def raw(c): return ramp(RED, 1.4 + 0.8 * (c.fy % 2) + 0.4 * c.n[0])
+
+    s.box("socket", (-2.6, -4, -2), (3, 8, 13))
+    for k, (h, z) in enumerate(((13, -3.2), (14, 0.9), (13, 5), (10, 9.1))):
+        b = s.bone(f"flap{k}", "socket", pivot=(0.4, 0, z), rot=(0, 20, 0)); m = h - 6
+        def mat(c, z=z): return (min(4, c.tone * 0.5 + 0.1), A) if c.n[2] > 0.5 or c.z > z + 2 else coat(c)   # a pale lip along the back edge
+        s.box("socket", (-1.9, -m / 2 - 1, z + 1.6), (3, m + 2, 3), mat=raw)
+        s.box(b, (0.2, -m / 2, z), (1, m, 3), mat=mat)
+        for q in (1, -1):
+            y = q * m / 2; turn = dict(rot=(-q * 26, 0, -q * 14), pivot=(0.7, y, z + 1.5))
+            s.box(b, (0.16, y - (1 if q > 0 else 3), z), (1, 4, 3), mat=mat, **turn)
+    finish(s.p, "DETAIL", 0.15, "elements", 0.88, 92, True, view="side"); grain("gill_slits")
 
 
 def warden_horns():
@@ -175,7 +215,7 @@ def axolotl_gills():
     finish(s.p, "DETAIL", 0.4, "head", 0.86, 84, True, view="head"); grain("axolotl_gills")
 
 
-ALL = [horns_ram, horns_goat, head_cowl, head_casque, warden_horns, warden_chest, axolotl_gills]
+ALL = [horns_ram, horns_goat, head_cowl, head_casque, head_jowls, gill_slits, warden_horns, warden_chest, axolotl_gills]
 
 if __name__ == "__main__":
     want = set(sys.argv[1:])

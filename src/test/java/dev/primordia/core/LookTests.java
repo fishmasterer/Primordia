@@ -619,7 +619,7 @@ final class LookTests {
     /** The head pieces sit on the head and are drawn on both sides, at every tier; and a swing leaves them as it found them. */
     static void headPieces() {
         String off = "", snaps = "";
-        for (String home : List.of("critter", "otter", "woolly", "longneck", "moa")) for (String part : List.of("head_cowl", "head_casque", "horns_ram", "horns_ram_2", "horns_ram_3",
+        for (String home : List.of("critter", "otter", "woolly", "longneck", "moa")) for (String part : List.of("head_cowl", "head_casque", "head_jowls", "gill_slits", "horns_ram", "horns_ram_2", "horns_ram_3",
                 "horns_goat", "warden_horns", "axolotl_gills", "warden_chest")) {
             Genome g = dev.primordia.core.genome.GenomeEdits.addPart(starterOn("primordia:kit_home_" + home), RealParts.PARTS.get("primordia:" + part).orElseThrow());
             int at = g.parts().size() - 1;
