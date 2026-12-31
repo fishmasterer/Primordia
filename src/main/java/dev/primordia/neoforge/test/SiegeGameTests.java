@@ -1788,7 +1788,7 @@ public final class SiegeGameTests {
             party(f, 120);
             for (int i = 0; i < 24; i++) f.night();
             var with = Sieges.forTestsStormers(f.city);
-            helper.assertTrue(with.size() == 74, "Three of four in the world are theirs, their leader counted: " + with.size());
+            helper.assertTrue(with.size() == 81, "All in the world but the few defenders are theirs, their leader counted: " + with.size());
             helper.assertTrue(with.stream().allMatch(e -> Sieges.fightable(f.server, Sieges.forTestsDefenders(f.level, f.city).getFirst(), e)), "They may strike the defenders");
             CreatureEntity one = with.getFirst(), guard = Sieges.forTestsDefenders(f.level, f.city).getFirst();
             helper.assertTrue(Sieges.storms(one) && !Sieges.storms(guard) && Sieges.together(one, with.get(1)) && !Sieges.together(one, guard), "They fight together, as the defenders do");
