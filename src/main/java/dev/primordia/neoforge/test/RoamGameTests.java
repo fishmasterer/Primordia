@@ -1257,6 +1257,8 @@ public final class RoamGameTests {
         var meat = Presets.ALL.get("hexapod").apply(p.getUUID());
         Land at = land(helper, p, AWAY, 0, meat);
         BlockPos here = helper.absolutePos(new BlockPos(2, 0, 2)).offset(16, 0, 0); // open ground beside the test's own box
+        // Another test may have left blocks out here: they would stand between the two.
+        for (BlockPos b : BlockPos.betweenClosed(here.offset(-4, 0, -4), here.offset(8, 4, 4))) level.setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
         var rabbit = helper.spawn(net.minecraft.world.entity.EntityType.RABBIT, new BlockPos(21, 0, 2));
         rabbit.setNoAi(true);
         try {
