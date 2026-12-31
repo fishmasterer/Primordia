@@ -296,6 +296,7 @@ public final class EmpireMinds {
         for (Outpost o : new TreeMap<>(Voyage.Data.get(server).outposts(town)).values()) {
             if (EmpireRealms.planetStar(server, o.planet()).filter(s -> s.address() == star).isEmpty() || o.threat() >= today) continue;
             ColonyThreats.strike(server, o, Threats.Kind.RAID, raider);
+            StarWars.cameBack(server, town, star, raider);
             Empires.tell(server, town, dev.primordia.neoforge.util.Notify.Tone.DANGER, "voyage.empire.raids_colony", Empires.get(raider).map(Empire::name).orElse(""), Climates.name(o.planet()));
             return true;
         }

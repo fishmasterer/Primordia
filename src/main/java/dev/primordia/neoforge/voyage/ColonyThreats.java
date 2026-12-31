@@ -142,6 +142,7 @@ public final class ColonyThreats {
             founded.put(Climates.landKey(x), x.founded());
             if (today - x.founded() >= Threats.PEACE) open.put(Climates.landKey(x), x);
         }
+        if (StarWars.comesBack(server, o, today)) return;
         if (Climates.anyOnline(server, members) && GloamRaids.dawn(server, o, today, open)) return;
         Threats.today(server.overworld().getSeed(), o.town().toString(), today, founded, lastTrouble(server, o.town()),
                         Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.PIRATES_B_GONE) ? dev.primordia.core.voyage.StagePower.RARER : 1)

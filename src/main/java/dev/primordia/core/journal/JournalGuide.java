@@ -1155,7 +1155,7 @@ public final class JournalGuide {
             new Page("star_war", "Taking a star by war", List.of(
                     "An empire's people live in cities on one world of each star it holds. At war with them, drop Ground bombs on a city until its white flag goes up. Hold your fire for 10 seconds nearby and it is your town's, or bomb on and leave a ruin.",
                     "Bombs do nothing unless your town is at war with that empire. The city's engines shoot at you; a bomb by a corner knocks one out for half a minute. Left alone for a minute, a city mends. Another town's colony, pact or job can save a star.",
-                    "With every city taken or gone, the star is your town's. It pays half for 3 days, unless 4 soldiers are posted there. Cities you spared pay each dawn. An empire losing enough may give up all its stars. A star you buy keeps half its cities.",
+                    "With every city taken or gone, the star is yours. It pays half for 3 days, or until 4 soldiers are posted. Its loser may raid it once. Spared cities pay each dawn. A beaten empire may give up its stars. A bought star keeps half its cities.",
                     "When one empire raids another you can see it: three ships over the world its people live on. They leave you alone. Shoot all three down and the raid fails, even one your own town paid for.")),
             new Page("raiders", "Corsairs, raids and the Gloam", List.of(
                     "Corsairs raid the sky, more often round far stars. Shoot them down, or fly off until they give up. The first leaves its Ward shield for your Shipyard. Ships are tougher and pay more the farther from home, and a big empire's more still.",
