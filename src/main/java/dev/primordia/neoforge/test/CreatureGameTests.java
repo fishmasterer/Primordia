@@ -347,6 +347,28 @@ public final class CreatureGameTests {
     }
 
     @GameTest(template = "floor")
+    public static void aPostcardTakesAPaper(GameTestHelper helper) {
+        var p = TestPlayers.survival(helper);
+        byte[] picture = new byte[dev.primordia.core.editor.Postcard.PIXELS];
+        for (int i = 0; i < picture.length; i++) picture[i] = (byte) (4 + i % 200);
+        var paper = net.minecraft.world.item.Items.PAPER;
+        helper.assertFalse(dev.primordia.neoforge.goods.Postcards.make(p, picture, "Pip"), "Not without a paper");
+        p.getInventory().add(new ItemStack(paper, 3));
+        helper.assertFalse(dev.primordia.neoforge.goods.Postcards.make(p, new byte[picture.length], "Pip"), "Nor of colours there are none of");
+        helper.assertTrue(dev.primordia.neoforge.goods.Postcards.make(p, picture, "Pip"), "With one it is made");
+        helper.assertTrue(p.getInventory().countItem(paper) == 2 && p.getInventory().countItem(net.minecraft.world.item.Items.FILLED_MAP) == 1, "For one paper");
+        ItemStack card = p.getInventory().items.stream().filter(s -> s.is(net.minecraft.world.item.Items.FILLED_MAP)).findFirst().orElseThrow();
+        var data = net.minecraft.world.item.MapItem.getSavedData(card, helper.getLevel());
+        helper.assertTrue(data != null && data.locked && java.util.Arrays.equals(data.colors, picture), "It holds the picture, and no walking about draws on it");
+        helper.assertTrue(card.getHoverName().getString().contains("Pip"), "And whose it is: " + card.getHoverName().getString());
+        helper.assertFalse(dev.primordia.neoforge.goods.Postcards.make(p, picture, "Pip"), "One a minute");
+        helper.assertTrue(p.getInventory().countItem(paper) == 2, "Which takes no paper");
+        helper.assertTrue(dev.primordia.neoforge.goods.Postcards.palette().length == dev.primordia.neoforge.goods.Postcards.COLOURS
+                && java.util.Arrays.stream(dev.primordia.neoforge.goods.Postcards.palette()).skip(4).allMatch(c -> c >= 0), "Every number from the fifth is a colour");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
     public static void editorOpensOnlyNearOwnCreature(GameTestHelper helper) {
         ServerPlayer owner = playerNear(helper);
         ServerPlayer stranger = playerNear(helper);

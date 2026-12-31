@@ -27,6 +27,8 @@ public record MomentCard(String kick, String name, String line, int colour) {
     private static MomentCard up;
     private static double seconds;
 
+    static boolean up() { return up != null; }
+
     /** Puts it up over play for five seconds. A later one takes its place. */
     public static void show(MomentCard c) {
         up = c;
