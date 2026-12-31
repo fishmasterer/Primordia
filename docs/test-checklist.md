@@ -127,6 +127,19 @@ A comparator reads an egg's thirds, and a part taken two generations in a row st
 - [ ] Press Hurry the egg again.
   - **Should happen:** It hatches with fur, and a message says that it can pass it on.
 
+### Badges before Space
+
+Your first stages have badges of their own.
+
+**Set it up:** A grown creature that is one short of three badges.
+
+- [ ] Open your Journal, then Badges under Story.
+  - **Should happen:** Each badge shows how far you are, how it is earned and what its three tiers pay.
+- [ ] Press Earn three.
+  - **Should happen:** One message says three badge tiers were earned, and your DNA goes up.
+- [ ] Open Badges again.
+  - **Should happen:** Small hunter, Bone digger and Nest guard have one more tier.
+
 ### Level camp
 
 Kin fill the holes and cut the bumps of their camp, and the ground under its huts.

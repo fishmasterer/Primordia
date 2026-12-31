@@ -247,6 +247,7 @@ public final class Outposts {
         ServerLevel level = level(server, o.dim());
         if (level != null) for (UUID c : o.colonists()) if (level.getEntity(c) != null) level.getEntity(c).discard();
         d.removeOutpost(o.town(), o.key());
+        dev.primordia.neoforge.civ.war.ColonyPosts.colonyGone(server, o);
         ColonyMoods.forget(server, o);
         dev.primordia.neoforge.civ.hero.Heroes.colonyGone(server, ColonyGovernors.place(o), o.dim(), o.x(), o.z());
         Climates.World w = d.climates.get(o.planet());
@@ -500,8 +501,13 @@ public final class Outposts {
         }
         d.putOutpost(o.worked(day.waiting(), today));
         // The spice of the days gone by is written down at the rate they had, before anything about the colony changes.
-        Empires.setStored(server, o, Empires.stored(server, o.town(), o.key()));
+        // Its soldiers eat before the route sells: spice buys what the land doesn't grow them.
+        List<UUID> members = town(server, o).map(t -> RivalCities.members(server, t)).orElse(List.of());
+        int stored = Empires.stored(server, o.town(), o.key());
+        Empires.setStored(server, o, stored - dev.primordia.neoforge.civ.war.ColonyPosts.dawn(server, o, name, Climates.world(server, o.planet()).rows(), stored,
+                Climates.anyOnline(server, members)));
         ColonyMoods.dawn(server, o);
+        PostHints.dawn(server, o, members);
         if (day.sent() > 0) town(server, o).ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS,
                 "voyage.outpost.sent", name, day.sent() * ColonyRules.LOT));
         if (!o.sells().isEmpty()) sell(server, o);
@@ -685,6 +691,15 @@ public final class Outposts {
         @Override
         protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
             return SHAPE;
+        }
+
+        /** Food in the hand is for the colony's soldiers, if it has any. */
+        @Override
+        protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+            if (player instanceof ServerPlayer p && !p.isSecondaryUseActive() && stack.has(net.minecraft.core.component.DataComponents.FOOD)
+                    && at(p.server, Voyage.dim(level), pos).filter(o -> friend(p, o) && dev.primordia.neoforge.civ.war.ColonyPosts.feed(p, o, stack)).isPresent())
+                return net.minecraft.world.ItemInteractionResult.SUCCESS;
+            return super.useItemOn(stack, state, level, pos, player, hand, hit);
         }
 
         @Override
