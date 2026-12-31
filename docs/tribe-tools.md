@@ -207,7 +207,7 @@ The brief's optional extras, built after T-b. Code: `core/tribe/SmokeRules`, `Na
   2 points of it. Raiders and thieves take from the store, never the smoked food. The Huts tab shows the stock.
 - **Named weapons.** A hunter's 10th kill names its weapon (made from its id, such as "Redfang"); the chief hears
   of it, and the member card shows the name and the kill count. For show only: no fight number changes.
-- **Auto sets a town's Fishers.** With Auto on and a Larder, Auto puts one member on fishing per spot with fish in reach
+- **A town's Fishers.** With a Larder, a town whose citizens find their own work puts one member on fishing per spot with fish in reach
   (pinned or found), at most one per 5 grown members, taken from the food hands and always leaving one on gathering
   or hunting. A spot gives 24 food a day, about four members' upkeep, so more fishers than spots would only wait.
   Spots are counted every 5 minutes. A Fisher count the chief set by hand stays locked as before.
