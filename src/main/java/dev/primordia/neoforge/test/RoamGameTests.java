@@ -1257,7 +1257,8 @@ public final class RoamGameTests {
         var meat = Presets.ALL.get("hexapod").apply(p.getUUID());
         Land at = land(helper, p, AWAY, 0, meat);
         BlockPos here = helper.absolutePos(new BlockPos(2, 0, 2)).offset(16, 0, 0); // open ground beside the test's own box
-        // The look itself happens on the test's own floor: the open ground beside it belongs to whichever test is laid out next door, whose walls or animals can come between them.
+        // The look itself happens on the test's own floor. The open ground beside it is not its own: a bigger arena that stood there before can
+        // have left its stone floor, and the rabbit was put inside it, out of sight (found on PR 1432).
         var rabbit = helper.spawn(net.minecraft.world.entity.EntityType.RABBIT, new BlockPos(5, 2, 3));
         rabbit.setNoAi(true);
         BlockPos spot = rabbit.blockPosition().below().west(4);
