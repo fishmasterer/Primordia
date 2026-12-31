@@ -321,7 +321,7 @@ public final class JournalGuide {
             new Page("wealth", "Money and Cheer", List.of(
                     "Your town has one money, [money], kept in its fund. It starts with 1,000. A Works earns 400 a day for each House beside it and for the Hall, as long as citizens staff it, and each city you hold pays up to 2,000.",
                     "Crates you deliver on a trade route pay too, and a city won by trade sends caravans every day. A Claim Post on a river crossing or a coast pays a little. A Town Chest takes an emerald for 50, gold for 25 and a diamond for 100.",
-                    "A chest takes 50 [money] per citizen in each 20 minutes played. A happy town earns more and an angry one less. Vehicles and Claim Posts cost 50 a day each.",
+                    "A chest takes 50 [money] per citizen in each 20 minutes played. A party doubles that in a happy town and a riot halves it in an unhappy one. Vehicles and Claim Posts cost 50 a day each.",
                     "Cheer is your citizens' thanks. It drops as glowing hearts when you are there: a building finishes, a raid is beaten off, a crate is handed over, a festival earns stars, or a Crier plays near you.",
                     "Walk over the hearts within 5 minutes to bank them. From level 2 the bell needs Cheer as well as goods. At the Town Hall, hover the Cheer line under the bell, or a good on the Goods page, to see where it comes from.",
                     "Towns lists every city and town you have met. Use the Hall, press Your town, then Towns. There you invite a city to your next festival, open a trade route and set a held city's governor.")),
@@ -339,8 +339,8 @@ public final class JournalGuide {
                     "Try this: give your gatherers a leader, and a goal each morning. Guards, healers, traders, scouts, criers and street diggers have no goals.")),
             new Page("mood", "Your citizens' mood", List.of(
                     "Your citizens' mood is Loyalty on the town sheet, from 0 to 100. Click it to see all that moves it. Each dawn after one of you was on, it goes a fifth of the way to where life in your town puts it.",
-                    "Food for three days, a bed for everyone and work to do lift it. So do a Playhouse or Temple for every 10 citizens, a Fountain, Statue or Garden for every 5, a town wall, a raid beaten off and a good festival.",
-                    "From 80 your town is Joyful: it earns a fifth more and works faster. Under 50 both slip. Below 20 it is Angry: it earns half as much and works a quarter slower.",
+                    "Six things make it: food in store, a bed for everyone, a Playhouse or Temple for every 10 citizens, a Fountain, Statue or Garden for every 5, parties, and what stands beside what. Works earn money but sour it.",
+                    "From 80 your town is Joyful and works faster. Under 50 it works slower, and below 20 it is Angry and works a quarter slower. What it earns stays the same until there is a party or a riot.",
                     "Left Angry for a day, or Weary for three, some citizens stop work and stand round the Hall with signs from noon to dusk. Use one to hear what they want. The leader can sneak-use one to promise it, but must keep it within 2 days.",
                     "After three days of protest the town riots, and its money is halved until the second dusk.",
                     "A street party costs 20 food and 1,500 [money], once every 3 days. Click Loyalty on the town sheet to hold one, or set a cake down by the Hall. It lifts the mood, sends protesters home and doubles that day's money while the mood is over 50.")),

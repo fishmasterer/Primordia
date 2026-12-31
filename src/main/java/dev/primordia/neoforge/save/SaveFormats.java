@@ -816,7 +816,29 @@ public final class SaveFormats {
                 }
                 return t;
             })
+            // Version 5: a mood comes from Spore's six sources. The number is kept, and drifts. Walls no longer make it, and nobody
+            // protests for work: whoever did goes home, and a promise of it counts as kept.
+            .step(4, SaveFormats::sixSources)
             .build();
+
+    static CompoundTag sixSources(CompoundTag t) {
+        for (net.minecraft.nbt.Tag m : t.getList("Moods", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag mood = (CompoundTag) m, unrest = mood.getCompound("Unrest");
+            mood.remove("Walls");
+            if (mood.getCompound("Promise").getString("Source").equals("WORK")) mood.remove("Promise");
+            if (!unrest.getString("Cause").equals("WORK")) continue;
+            unrest.putString("Cause", "FOOD");
+            unrest.putInt("Value", 0);
+            if (!unrest.getString("Kind").equals("PROTEST")) continue; // a riot runs its length
+            unrest.putString("Kind", "CALM");
+            unrest.putLong("Since", -1);
+            unrest.putInt("Days", 0);
+            unrest.putBoolean("Held", false);
+            mood.putInt("Angry", 0);
+            mood.putInt("Low", 0);
+        }
+        return t;
+    }
 
     /** World data {@code primordia_influence} (InfluenceData). */
     public static final Migrations<CompoundTag> INFLUENCE = Versioned.nbt("influence")

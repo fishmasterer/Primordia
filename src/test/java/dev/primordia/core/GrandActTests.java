@@ -118,7 +118,7 @@ public final class GrandActTests {
     }
 
     static void quietDay() {
-        MoodState riot = new MoodState(12, 3, 4, dev.primordia.core.civ.mood.TownMood.Civic.NONE, false, MoodState.Timed.NONE,
+        MoodState riot = new MoodState(12, 3, 4, dev.primordia.core.civ.mood.TownMood.Civic.NONE, MoodState.Timed.NONE,
                 new MoodState.Unrest(MoodState.Kind.RIOT, 5, 0, false, dev.primordia.core.civ.mood.TownMood.Source.FOOD, 0), Optional.empty());
         MoodState q = riot.quieted(60);
         check("a Quiet Day ends a riot and lifts the mood to its floor", q.mood() == 60 && q.unrest().equals(MoodState.Unrest.NONE) && q.angry() == 0 && q.low() == 0);

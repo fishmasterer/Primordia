@@ -16,9 +16,9 @@ import static dev.primordia.core.civ.mood.MoodValue.*;
  * town is on. Immutable; saved with the town.
  *
  * @param angry days in a row that dawned Angry, and {@code low} Weary or worse
- * @param civic what the town was last seen decorated with, and {@code walls} whether its wall stood
+ * @param civic what the town was last seen decorated with
  */
-public record MoodState(double mood, int angry, int low, Civic civic, boolean walls, Timed timed, Unrest unrest, Optional<Promise> promise) {
+public record MoodState(double mood, int angry, int low, Civic civic, Timed timed, Unrest unrest, Optional<Promise> promise) {
     /** What lifts or sours the mood for some days: the day of the last of each, -1 for never. */
     public record Timed(long festivalDay, int festivalStars, long partyDay, long raidDay, boolean raidBeaten) {
         public static final Timed NONE = new Timed(-1, 0, -1, -1, false);
@@ -43,7 +43,7 @@ public record MoodState(double mood, int angry, int low, Civic civic, boolean wa
     public static final MoodState NEW = of(50);
 
     public static MoodState of(double mood) {
-        return new MoodState(mood, 0, 0, Civic.NONE, false, Timed.NONE, Unrest.NONE, Optional.empty());
+        return new MoodState(mood, 0, 0, Civic.NONE, Timed.NONE, Unrest.NONE, Optional.empty());
     }
 
     public MoodState {
@@ -67,9 +67,9 @@ public record MoodState(double mood, int angry, int low, Civic civic, boolean wa
         return unrest.kind == Kind.RIOT && (day < RIOT_DAYS.whole() - 1 || day == RIOT_DAYS.whole() - 1 && !pastDusk);
     }
 
-    /** What the town's daily money is multiplied by: its band's, doubled by a party while happy, halved by a riot while not. */
+    /** What the town's daily money is multiplied by, as in Spore: doubled by a party while happy, halved by a riot while not, and nothing else. */
     public double pay(long online, boolean pastDusk) {
-        double p = band().pay();
+        double p = 1;
         if (partying(online) && mood > NEUTRAL.get()) p *= PARTY_PAY.get();
         if (rioting(online, pastDusk) && mood < NEUTRAL.get()) p *= RIOT_PAY.get();
         return p;
@@ -77,7 +77,7 @@ public record MoodState(double mood, int angry, int low, Civic civic, boolean wa
 
     /** The same with no party: what the cities a town holds make of its mood when they pay it money. */
     public double payWithoutParty(long online, boolean pastDusk) {
-        return band().pay() * (rioting(online, pastDusk) && mood < NEUTRAL.get() ? RIOT_PAY.get() : 1);
+        return rioting(online, pastDusk) && mood < NEUTRAL.get() ? RIOT_PAY.get() : 1;
     }
 
     /** The Renown the mood adds. */
@@ -109,7 +109,7 @@ public record MoodState(double mood, int angry, int low, Civic civic, boolean wa
             news = kept ? News.PROMISE_KEPT : News.PROMISE_BROKEN;
             p = Optional.empty();
         }
-        MoodState s = new MoodState(m, 0, 0, needs.civic(), needs.walls(), timed, unrest, p);
+        MoodState s = new MoodState(m, 0, 0, needs.civic(), timed, unrest, p);
         Band b = s.band();
         int a = b == Band.ANGRY ? angry + 1 : 0, l = b.atLeast(Band.RESTLESS) ? 0 : low + 1;
         Unrest u = unrest;
@@ -141,7 +141,7 @@ public record MoodState(double mood, int angry, int low, Civic civic, boolean wa
                 }
             }
         }
-        return new Dawn(new MoodState(m, a, l, needs.civic(), needs.walls(), timed, u, p), rows, news);
+        return new Dawn(new MoodState(m, a, l, needs.civic(), timed, u, p), rows, news);
     }
 
     /** What citizens would protest for: the lowest line below zero that a town can put right. */
@@ -163,7 +163,7 @@ public record MoodState(double mood, int angry, int low, Civic civic, boolean wa
 
     /** A protest ends and its count starts again. A riot runs its length. */
     public MoodState calmed() {
-        return unrest.kind == Kind.PROTEST ? new MoodState(mood, 0, 0, civic, walls, timed, Unrest.NONE, promise) : this;
+        return unrest.kind == Kind.PROTEST ? new MoodState(mood, 0, 0, civic, timed, Unrest.NONE, promise) : this;
     }
 
     /** What the citizens asked for was put right: the mood goes up to the next band at once, and a protest ends. */
@@ -175,12 +175,12 @@ public record MoodState(double mood, int angry, int low, Civic civic, boolean wa
             case CONTENT, JOYFUL -> JOYFUL_FROM.get();
         };
         MoodState s = calmed();
-        return new MoodState(Math.max(mood, to), s.angry, s.low, civic, walls, timed, s.unrest, promise);
+        return new MoodState(Math.max(mood, to), s.angry, s.low, civic, timed, s.unrest, promise);
     }
 
     /** A quiet day: the mood is {@code least} at worst, and a protest or a riot is over. */
     public MoodState quieted(double least) {
-        return new MoodState(Math.max(mood, least), 0, 0, civic, walls, timed, Unrest.NONE, promise);
+        return new MoodState(Math.max(mood, least), 0, 0, civic, timed, Unrest.NONE, promise);
     }
 
     public MoodState stood() {
@@ -190,7 +190,7 @@ public record MoodState(double mood, int angry, int low, Civic civic, boolean wa
     /** A member promises what the protest is for: they go home and wait. Empty if there is no protest. */
     public Optional<MoodState> promised(long online) {
         if (unrest.kind != Kind.PROTEST) return Optional.empty();
-        return Optional.of(new MoodState(mood, 0, 0, civic, walls, timed, Unrest.NONE, Optional.of(new Promise(unrest.cause, online, unrest.value))));
+        return Optional.of(new MoodState(mood, 0, 0, civic, timed, Unrest.NONE, Optional.of(new Promise(unrest.cause, online, unrest.value))));
     }
 
     public MoodState festival(long online, int stars) {
@@ -211,11 +211,11 @@ public record MoodState(double mood, int angry, int low, Civic civic, boolean wa
     }
 
     private MoodState with(Timed t) {
-        return new MoodState(mood, angry, low, civic, walls, t, unrest, promise);
+        return new MoodState(mood, angry, low, civic, t, unrest, promise);
     }
 
     private MoodState with(Unrest u) {
-        return new MoodState(mood, angry, low, civic, walls, timed, u, promise);
+        return new MoodState(mood, angry, low, civic, timed, u, promise);
     }
 
     // ---- who stands in the square ---------------------------------------------------------------------------------

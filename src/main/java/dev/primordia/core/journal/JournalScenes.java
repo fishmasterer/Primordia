@@ -314,7 +314,7 @@ public final class JournalScenes {
                     step("Ten goals make a speciality.", "Pick one of two. The crew keeps it.", wild(Spot.LEFT), item("minecraft:gold_ingot", Spot.ABOVE_LEFT), kin(Spot.RIGHT)))),
             new Scene("mood", List.of(
                     step("Click Loyalty on the town sheet.", "It lists what lifts it and what hurts it.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), bar(0.6, Spot.ABOVE_MID)),
-                    step("Food, beds, work and fun.", "These keep citizens happy.", item("minecraft:bread", Spot.LEFT), item("minecraft:red_bed", Spot.MID), item("minecraft:jukebox", Spot.RIGHT)),
+                    step("Food, beds and fun.", "These keep citizens happy.", item("minecraft:bread", Spot.LEFT), item("minecraft:red_bed", Spot.MID), item("minecraft:jukebox", Spot.RIGHT)),
                     step("Listen to protesters.", "Use one to hear what they want.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("Throw a street party.", "Set a cake down by the Hall.", you(Spot.LEFT), item("minecraft:cake", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("townsfolk", List.of(

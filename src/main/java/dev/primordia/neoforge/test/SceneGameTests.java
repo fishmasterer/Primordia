@@ -186,7 +186,7 @@ public final class SceneGameTests {
         helper.onEachTick(() -> helper.getLevel().setDayTime(w.was - Math.floorMod(w.was, 24_000L) + 7_000));
         helper.runAfterDelay(60, () -> {
             helper.assertTrue(play(w, BIRTH, w.at) && held(w) == 4, "Everyone is in it: " + held(w));
-            data.putMood(w.town.id(), new MoodState(30, 0, 4, TownMood.Civic.NONE, false, MoodState.Timed.NONE,
+            data.putMood(w.town.id(), new MoodState(30, 0, 4, TownMood.Civic.NONE, MoodState.Timed.NONE,
                     new MoodState.Unrest(MoodState.Kind.PROTEST, data.onlineDays(w.town.id()), 0, false, TownMood.Source.FOOD, -15), java.util.Optional.empty()));
             Moods.tick(server, w.town);
         });

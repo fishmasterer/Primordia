@@ -370,7 +370,8 @@ public final class CityAsks {
     /** Sees whether what the citizens asked for was put right: the town's mood goes up a band at once. The mood after it, if it did. */
     public static Optional<MoodState> cheered(MinecraftServer server, Town t, MoodState s, List<TownMood.Row> rows) {
         for (Mission m : active(server, t.id())) {
-            if (m.kind() != Kind.SPIRITS || rows.stream().noneMatch(r -> r.source().id().equals(m.target()) && r.value() > m.from())) continue;
+            // What nobody protests for any more (work, until moods had six sources) counts as put right.
+            if (m.kind() != Kind.SPIRITS || TownMood.Source.byId(m.target()).isPresent() && rows.stream().noneMatch(r -> r.source().id().equals(m.target()) && r.value() > m.from())) continue;
             if (!swap(server, t.id(), m, m.ended(State.DONE))) continue;
             tell(server, t, "spirits_done", t.name());
             return Optional.of(s.lifted());

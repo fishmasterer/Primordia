@@ -133,11 +133,11 @@ public final class Moods {
         return town.isEmpty() ? ticks : Math.max(1, (int) Math.round(ticks / of(c.getServer(), town.get()).band().work()));
     }
 
-    /** Everything the town has to make its citizens happy or not. The decorations round the Hall ({@code civic}) and the wall are as last seen. */
-    static TownMood.Needs needs(MinecraftServer server, Town t, TownMood.Civic civic, boolean walls) {
+    /** Everything the town has to make its citizens happy or not. The decorations round the Hall ({@code civic}) are as last seen. */
+    static TownMood.Needs needs(MinecraftServer server, Town t, TownMood.Civic civic) {
         Optional<Tribe> tribe = TribeSavedData.get(server).get(t.id());
         List<TownBuilding.Placed> placed = TownSavedData.get(server).buildings(t.id());
-        int citizens = tribe.map(Tribe::population).orElse(0), dens = 0, stands = 0, builders = 0, criers = 0;
+        int citizens = tribe.map(Tribe::population).orElse(0), dens = 0, stands = 0, criers = 0;
         double leisure = TownEffects.leisure(placed) + Townsfolk.leisure(server, t.id());
         if (tribe.isPresent()) {
             for (HutPlan h : TribeRoles.work(server, tribe.get()).huts()) {
@@ -147,17 +147,13 @@ public final class Moods {
                 else if (h.kind().instrument().isPresent()) stands++;
             }
             if (stands > 0 && TribeRoles.work(server, tribe.get()).built(HutKind.DRUM_CIRCLE) == 0) leisure++; // an old stand does the Drum Circle's work
-            for (TribeMember m : tribe.get().members()) {
-                if (m.role().equals(Roles.BUILDER)) builders++;
-                if (m.role().equals(JobCatalogue.CRIER)) criers++;
-            }
+            for (TribeMember m : tribe.get().members()) if (m.role().equals(JobCatalogue.CRIER)) criers++;
         }
-        boolean planned = placed.stream().anyMatch(b -> !b.done());
         return new TownMood.Needs(TownMood.faces(TownEffects.links(placed, Towns.size(server, t).rings, TownWards.of(server, t.id()))),
                 foodDays(server, t),
-                citizens, dens * TribeRules.POPULATION_PER_DEN + TownEffects.extraCitizens(placed) + dev.primordia.neoforge.vanilla.CallsTies.villageHomes(server, t), Math.max(0, TribeRoles.idle(server, t.id()) - TownEffects.jobs(placed, TownWards.of(server, t.id()))), planned && builders == 0,
-                leisure + Math.min(1, criers), civic.plus(TownMood.civicCount(TownEffects.civic(placed))), walls, Anthems.has(server, t.id()),
-                dev.primordia.neoforge.vanilla.TownTies.golems(server, t), TownSheets.gives(server, t, StandingWork.FEAST), dev.primordia.neoforge.civ.hero.Heroes.loyalty(server, t, t.id()));
+                citizens, dens * TribeRules.POPULATION_PER_DEN + TownEffects.extraCitizens(placed) + dev.primordia.neoforge.vanilla.CallsTies.villageHomes(server, t),
+                leisure + Math.min(1, criers), civic.plus(TownMood.civicCount(TownEffects.civic(placed))), Anthems.on() && Anthems.has(server, t.id()),
+                dev.primordia.neoforge.civ.hero.Heroes.loyalty(server, t, t.id()), TownSheets.gives(server, t, StandingWork.FEAST));
     }
 
     /** Days the town's food store lasts. */
@@ -167,13 +163,11 @@ public final class Moods {
     }
 
     private static TownMood.Needs needs(MinecraftServer server, Town t) {
-        MoodState s = of(server, t.id());
-        return needs(server, t, s.civic(), s.walls());
+        return needs(server, t, of(server, t.id()).civic());
     }
 
     public static List<TownMood.Row> rows(MinecraftServer server, Town t) {
-        List<TownMood.Row> rows = TownMood.rows(needs(server, t), of(server, t.id()), online(server, t.id()));
-        return Anthems.on() ? rows : rows.stream().filter(r -> r.source() != TownMood.Source.ANTHEM).toList();
+        return TownMood.rows(needs(server, t), of(server, t.id()), online(server, t.id()));
     }
 
     private static Optional<ServerLevel> level(MinecraftServer server, Town t) {
@@ -226,7 +220,7 @@ public final class Moods {
         if (!dev.primordia.neoforge.civ.war.HeldTowns.income(server, t.id(), worksPay)) Money.earnFund(server, t.id(), worksPay, MoneyRules.WORKS);
         if (!enabled()) return;
         SQUARES.get().remove(t.id());
-        MoodState.Dawn d = s.dawn(needs(server, t, scan(server, t, s.civic()), TownWallLayer.stands(server, t, s.walls())), online, Arrivals.comfortable(server, t.id()));
+        MoodState.Dawn d = s.dawn(needs(server, t, scan(server, t, s.civic())), online, Arrivals.comfortable(server, t.id()));
         data.putMood(t.id(), d.state());
         TownMood.Band was = s.band(), now = d.state().band();
         Component wants = want(d.state().unrest().cause());
@@ -439,7 +433,7 @@ public final class Moods {
         data.putMood(t.id(), data.mood(t.id()).quieted(least));
     }
 
-    /** A raid on the town was beaten or lost. */
+    /** A raid on the town was beaten or lost: newcomers and scenes go by it. */
     public static void raid(MinecraftServer server, Town t, boolean beaten) {
         if (!enabled()) return;
         TownSavedData data = TownSavedData.get(server);

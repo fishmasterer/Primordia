@@ -17,8 +17,8 @@ beside what Primordia already has, and none removes or weakens a Spore mechanic.
 
 | Tie | Where | Balance guard |
 | --- | --- | --- |
-| Iron golems players built and snow golems within 48 blocks of the Hall add safety to the town's mood | `vanilla/TownTies.golems`, `TownMood.golemSafety` | One each, three at most (walls give 3); counted while the town is loaded |
-| A pillager raid that reaches the Hall sounds the town's alarm; winning or losing it counts as a raid beaten or lost | `vanilla/TownTies.watch` | The same mood as a Primordia raid, never DNA or a rival won |
+| Iron golems players built and snow golems within 48 blocks of the Hall are counted as the town's | `vanilla/TownTies.golems` | Counted while the town is loaded. They gave the mood safety until December 2026; they are to count among the town's Defenders |
+| A pillager raid that reaches the Hall sounds the town's alarm; winning or losing it counts as a raid beaten or lost | `vanilla/TownTies.watch` | The same as a Primordia raid, never DNA or a rival won |
 | A comparator beside the Town Hall reads the town's mood (0 to 15); beside the Totem it reads how full the food store is | `TownHallBlock`, `TotemBlock.foodSignal` | Only values the player can already see |
 | A banner used on the Town Hall by the leader sets the town's colour to the banner's | `vanilla/TownTies.banner` | Pays the usual price of a new colour; only the eight town colours |
 
