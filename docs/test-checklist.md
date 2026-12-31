@@ -7,6 +7,32 @@ If something else happens, press U, then **Broken** beside the step, then **Writ
 
 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
 
+## 0.47.0
+
+### Every time
+
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
+
+### Apexes in their arenas
+
+Fight any of the twelve apexes in its own arena, alone, with companions or with others. Nothing in it counts.
+
+**Set it up:** You in the arena of the badlands apex, with companions of yours or lent ones.
+
+- [ ] Fight it, and leave or win.
+  - **Should happen:** You are back where you stood, with the same things, health and companions as before.
+- [ ] Switch Companions off with the button below, then press Snowy apex.
+  - **Should happen:** You face it alone.
+- [ ] Under Bosses and raids, light another player's name, then pick an apex.
+  - **Should happen:** They are asked in chat. When they join, you are brought to the arena together.
+- [ ] Go down in that fight, with the other player near.
+  - **Should happen:** They can help you up, even if you aren't on one team.
+
 ## 0.46.0
 
 ### Every time

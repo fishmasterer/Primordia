@@ -2,8 +2,11 @@ package dev.primordia.neoforge.arena;
 
 import dev.primordia.core.companion.Order;
 import dev.primordia.core.crown.ArenaRules;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.field.FieldGuard;
+import dev.primordia.neoforge.debug.TestTools;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
@@ -84,6 +87,28 @@ public final class ArenaPacks {
         return true;
     }
 
+    /** A companion for one test fight only ({@link TestFights}). It is never in the world, so nothing is left of it afterwards. */
+    static void lend(ServerPlayer p, ArenaLevel to, Vec3 at, float turn, int nth, boolean swims) {
+        CreatureEntity c = Primordia.CREATURE.get().create(to);
+        if (c == null) return;
+        Genome g = TestTools.worker(p.getUUID(), swims ? "crawler" : List.of("starter", "biped", "hexapod").get(nth % 3));
+        if (swims) {
+            List<PartPlacement> parts = new ArrayList<>(g.parts());
+            parts.add(new PartPlacement("primordia:gill_slits", 0.8, 60, dev.primordia.core.anim.Vec3.ZERO, 1.0, true));
+            g = new Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength(), parts, g.paint(), 1, 0);
+        }
+        c.setGenome(g);
+        c.setTame(true, true); // not by tame(), which tells the player that they made a friend
+        c.setOwnerUUID(p.getUUID());
+        c.standFor(UUID.randomUUID(), p.getUUID());
+        c.setOrder(Order.FOLLOW);
+        c.moveTo(at.x, at.y, at.z, turn, 0);
+        c.setYHeadRot(turn);
+        c.setYBodyRot(turn);
+        c.setHealth(c.getMaxHealth());
+        to.place(c);
+    }
+
     /** Those standing in for a player's companions in the arena now. */
     static List<CreatureEntity> here(ServerPlayer p, ServerLevel arena) {
         List<CreatureEntity> out = new ArrayList<>();
@@ -94,10 +119,11 @@ public final class ArenaPacks {
     /** One lay downed too long, or something made an end of it: it is out of the fight, and the real one comes to at home. */
     public static void fell(CreatureEntity copy) {
         if (copy.isRemoved()) return;
-        state.get().back.put(copy.knownAs(), new Back(ArenaRules.FELL, copy.bond.saveTimes()));
+        boolean test = TestFights.in(copy);
+        if (!test) state.get().back.put(copy.knownAs(), new Back(ArenaRules.FELL, copy.bond.saveTimes()));
         if (copy.getOwner() instanceof ServerPlayer p) {
-            takeThings(p, copy);
-            Notify.bar(p, Notify.Tone.NOTE, "progress.arena.companion_fell", copy.getName().getString());
+            if (!test) takeThings(p, copy);
+            Notify.bar(p, Notify.Tone.NOTE, test ? "progress.arena.test.companion_fell" : "progress.arena.companion_fell", copy.getName().getString());
         }
         if (copy.level() instanceof ServerLevel level) level.sendParticles(ParticleTypes.POOF, copy.getX(), copy.getY(0.5), copy.getZ(), 20, 0.4, 0.4, 0.4, 0.03);
         copy.ejectPassengers();
@@ -108,10 +134,16 @@ public final class ArenaPacks {
      * A player's fight is over, whether they stand in the arena still or not: those that fought go, and the real ones are themselves again.
      *
      * @param brought the companions they brought
+     * @param counts  whether what the fight did to them stays: not after a test, whose player gets all their things back too
      */
-    static void home(ServerPlayer p, ServerLevel arena, List<UUID> brought) {
+    static void home(ServerPlayer p, ServerLevel arena, List<UUID> brought, boolean counts) {
         State s = state.get();
         for (CreatureEntity copy : here(p, arena)) {
+            if (!counts) {
+                copy.ejectPassengers();
+                copy.discard();
+                continue;
+            }
             takeThings(p, copy);
             float health = copy.isDowned() ? ArenaRules.FELL : copy.getHealth() / Math.max(1, copy.getMaxHealth());
             s.back.put(copy.knownAs(), new Back(health, copy.bond.saveTimes()));
