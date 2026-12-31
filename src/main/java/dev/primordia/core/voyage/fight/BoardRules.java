@@ -54,6 +54,11 @@ public final class BoardRules {
     /** Each boarder may go back in this many times after a fall. */
     public static final int RETURNS = 1;
 
+    /** The same with a medic at work aboard the ship whose collar is joined, or without. */
+    public static int returns(boolean medic) {
+        return medic ? RETURNS + 1 : RETURNS;
+    }
+
     /** The first plot a boarding may use. Players' ships take plots from 1 up, one each, and never reach it. */
     public static final int FIRST_PLOT = 2_000 * 1000 + 1; // about 2 million blocks out: far past any ship's plot, near enough for a client to draw it true
 

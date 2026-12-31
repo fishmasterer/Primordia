@@ -228,7 +228,7 @@ final class CreatureMoves {
             double a = i * Math.PI * 2 / 24;
             level.sendParticles(ParticleTypes.POOF, c.getX() + Math.cos(a), c.getY() + 0.2, c.getZ() + Math.sin(a), 0, Math.cos(a), 0.02, Math.sin(a), 0.4);
         }
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(radius), e -> e != c && e.isAlive() && isEnemy(e))) {
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(radius), e -> e != c && e.isAlive() && isEnemy(e) && (!dev.primordia.neoforge.voyage.PrizeCrew.close(c) || c.hasLineOfSight(e)))) {
             double d = e.distanceTo(c);
             if (d > radius || e.getType().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES)) continue;
             double takes = e instanceof ServerPlayer braced ? dev.primordia.neoforge.form.Evade.roar(braced, c) : 1;

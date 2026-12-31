@@ -564,7 +564,7 @@ page depends on it, and nothing of it is saved.
 
 ![Two ships docked](ship-docked.png)
 
-### Boarding an adrift AI ship (boarding brief B2, step 1)
+### Boarding an adrift AI ship (boarding brief B2)
 
 `Boarding` (memory-only, beside the ship entity). An AI ship that is adrift (`docs/shipyard.md`, "Adrift and terms") can
 be boarded by the team that holds its claim. Hold use on it: 6 seconds at its bay door once it has settled on the ground,
@@ -585,7 +585,8 @@ ships never take (`BoardRules.FIRST_PLOT`). The rest of the claiming team goes i
   never teleports in after its owner.
 - Aboard a prize nobody places or breaks a block and nothing opens. Players never hurt players there.
 - A boarder who would fall is thrown out at half health, with all they carry: into their own ship's rooms if it is near,
-  else where they came in. Each may go back once. Logging out puts them out too.
+  else where they came in. Each may go back once, and once more while a medic is at work aboard the ship whose collar is
+  joined (`BoardRules.returns`). Logging out puts them out too.
 - Its door leads back out. With nobody of the party inside for 10 seconds, or after 10 minutes, the boarding is repelled:
   the ship mends and gets away, and that team can't board it again. Its plot is cleared a minute later, and at once when
   the server stops. At most 4 boardings are on at once (server option `boardings`); another prize's hatch is sealed.
@@ -597,7 +598,37 @@ ships never take (`BoardRules.FIRST_PLOT`). The rest of the claiming team goes i
   or torn away, the collar breaks and those aboard leave by the prize's door.
 - As the server starts, any boarding plot a stop it didn't live through left drawn is cleared, so no walkable prize outlasts
   its boarding.
-- Step 1 has no crew: the rooms are empty. Crew, the captain and taking the ship come in the next steps.
+
+#### Its crew
+
+`CrewPlan` (pure) says who they are, how strong and where they stand; `PrizeCrew` runs them. They are the owning empire's own
+people, and a few wild kinds of the home world for Corsairs, shrunk where a body wouldn't pass a doorway. They come to their
+places as the first boarder goes in. Before that, whoever starts to force the way is told how many are aboard and how the
+party near the ship stands against the captain ("Outmatched", "Even", "Strong", by Might).
+
+| Crew | Class A, B, C | What it does |
+| --- | --- | --- |
+| Deckhand | 2, 2, 3 | comes at whoever it sees or hears; falls back a room once, at half health |
+| Bulwark | 0, 1, 2 | stands in a doorway on the way to the helm and leaves it for nobody |
+| Marksman | 0, 1, 2 | aims for three quarters of a second and shoots from up to 16 blocks; gives way a room when closed with |
+| Engineer | 1, 1, 1 | has the engines back in 60, 90 or 120 seconds of work, and then the ship gets away; runs from a boarder within 5 blocks, shutting up to 2 doorways behind it |
+| Honour guard | 0, 0, 2 | by the captain |
+| Captain | 1, 1, 1 | a champion (`ChampionRules.Kind.CAPTAIN`) who fights only on the bridge, 7 blocks round the helm, and can't be hurt from off it; at half health it calls the crew to it. Class C's has two phases, as a city's chief |
+
+- **Nobody dies.** One of the crew with no health left sits down, can't be hurt and does nothing more. The captain yields at
+  a quarter of its health. That wins the ship: three seconds on the boarders are out, and it lies there as a hulk to claim or
+  strip.
+- **How strong.** Health and attack grow with the owners' strength step, up to 1.6 times (`CrewPlan.grown`; the hull grows
+  eightfold). Never with the number of boarders, but for the captain, who has the champions' co-op scaling.
+- **Holding a place.** A player within 3 blocks of the engines or the Core for 5 seconds, with none of the crew in sight within
+  7, holds it. The engines held, the engineer's clock is over. The Core held, every shut door opens and marksmen lose 4 blocks of reach.
+- **A shut door** is a copper grate over the doorway. Holding use on it for 5 seconds opens it. None is ever shut on someone in it.
+- **Steam.** Once, as a player comes to the engines, a line of up to 4 blocks along one side of that room glows red for 2 seconds,
+  and then a pipe bursts along it (5 damage).
+- **Close quarters** (`CloseRules`, `docs/pack-tactics.md`) hold only in these rooms.
+- `./gradlew boardTests` checks where the crew stand in every ship that is flown, and how long taking one lasts: about 1 to 1.5
+  minutes for class A, 2 for B and 4 for C with two companions, not counting the time a party stops to eat or look round.
+- If the server stops, the crew are gone with the boarding: none that loads from disk is let in (`PrimordiaPrizeCrew`).
 
 ## When things go wrong
 

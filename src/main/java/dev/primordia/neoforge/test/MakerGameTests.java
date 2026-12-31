@@ -22,6 +22,8 @@ import dev.primordia.neoforge.voyage.Empires;
 import dev.primordia.neoforge.voyage.Hangars;
 import dev.primordia.neoforge.voyage.Hulks;
 import dev.primordia.neoforge.voyage.ShipPlans;
+import dev.primordia.core.voyage.fight.CrewPlan;
+import dev.primordia.neoforge.voyage.PrizeCrew;
 import dev.primordia.neoforge.voyage.Voids;
 import dev.primordia.neoforge.voyage.Voyage;
 import net.minecraft.gametest.framework.GameTest;
@@ -614,6 +616,125 @@ public class MakerGameTests {
             helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.plotOf(p) != plot && c.isRemoved(), "Everyone is out and the ship got away");
             dev.primordia.neoforge.voyage.Boarding.forTestsEndAll(server);
             helper.assertTrue(!dev.primordia.neoforge.voyage.Boarding.hostile(plot) && !dev.primordia.neoforge.voyage.Interiors.forTestsAnyBlock(server, plot), "And its plot is gone");
+    }
+
+    /**
+     * The crew of a prize (boarding design 5.4 and 5.5): four aboard a Corsair, who come at whoever boards; one that is
+     * beaten yields and isn't hurt again; a shut door is forced by holding use; the captain can't be hurt from off its
+     * bridge, fights as a champion on it, and the ship is a hulk to claim or strip once it yields.
+     */
+    @GameTest(template = "floor", batch = "makers_boarding_crew", timeoutTicks = 400, skyAccess = true)
+    public static void aPrizesCrewFightAndItsCaptainGivesItUp(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        var server = y.level.getServer();
+        ServerPlayer p = TestPlayers.survival(helper);
+        Runnable end = () -> {
+            dev.primordia.neoforge.voyage.Boarding.forTestsEndAll(server);
+            y.cleanUp();
+        };
+        boarded(helper, end, () -> {
+            p.teleportTo(y.pad.getX() + 0.5, y.pad.getY() + 8, y.pad.getZ() + 0.5);
+            Voids.CorsairEntity c = adriftShip(y, p, y.pad.above(8));
+            helper.assertTrue(c.adrift() && dev.primordia.neoforge.voyage.Boarding.forTestsOpen(p, c) != null, "It is boarded");
+            int plot = dev.primordia.neoforge.voyage.Boarding.forTestsPlot(c);
+            TestPlayers.ready(p);
+            var crew = PrizeCrew.forTestsCrew(plot, null);
+            helper.assertTrue(crew.size() == 4, "A Corsair's crew are three and a captain: " + crew.size());
+            for (var m : crew) helper.assertTrue(m.getBbWidth() <= 2 && m.getBbHeight() <= 3 && m.level().noCollision(m) && !m.isTame(), "Each fits where it stands: " + m.getName().getString() + " " + m.getBbWidth() + "x" + m.getBbHeight());
+            var captain = PrizeCrew.forTestsCrew(plot, CrewPlan.Job.CAPTAIN).getFirst();
+            var hand = PrizeCrew.forTestsCrew(plot, CrewPlan.Job.DECKHAND).getFirst();
+            float whole = captain.getHealth();
+            captain.hurt(p.damageSources().playerAttack(p), 50);
+            helper.assertTrue(captain.getHealth() == whole && !captain.champion().on(), "The captain can't be hurt from off its bridge");
+            PrizeCrew.forTestsShut(plot, 0);
+            var door = PrizeCrew.forTestsPlace(plot, PrizeCrew.forTestsPlan(plot).doorways().getFirst().spots().getFirst());
+            helper.assertTrue(!p.level().getBlockState(door).isAir(), "A door is shut");
+            for (int i = 0; i <= 26; i++) helper.runAfterDelay(1 + i * 4, () -> {
+                if (!p.level().getBlockState(door).isAir()) PrizeCrew.forTestsForce(p, door);
+            });
+            boolean[] after = {false};
+            for (int i = 10; i <= 100; i += 10) helper.runAfterDelay(i, () -> {
+                if (hand.getTarget() == p) after[0] = true;
+            });
+            helper.runAfterDelay(110, () -> boarded(helper, end, () -> {
+                helper.assertTrue(p.level().getBlockState(door).isAir(), "Held for five seconds it opens");
+                helper.assertTrue(after[0], "A deckhand comes at the boarder");
+                p.setHealth(p.getMaxHealth());
+                hand.hurt(p.damageSources().playerAttack(p), 1000);
+                float left = hand.getHealth();
+                helper.assertTrue(hand.isAlive() && hand.hasYielded() && hand.getTarget() == null, "Beaten, it yields: " + left);
+                hand.invulnerableTime = 0;
+                hand.hurt(p.damageSources().playerAttack(p), 1000);
+                helper.assertTrue(hand.isAlive() && hand.getHealth() == left && !captain.canAttack(hand), "And nobody hurts it then");
+                var helm = PrizeCrew.forTestsPlace(plot, PrizeCrew.forTestsPlan(plot).helm());
+                p.teleportTo(helm.getX() + 1.5, helm.getY(), helm.getZ() - 0.5);
+                captain.invulnerableTime = 0;
+                captain.hurt(p.damageSources().playerAttack(p), 40);
+                helper.assertTrue(captain.getHealth() < captain.getMaxHealth() && captain.champion().kind() == dev.primordia.core.companion.ChampionRules.Kind.CAPTAIN, "On it, the captain fights as a champion: " + captain.champion().kind());
+                captain.invulnerableTime = 0;
+                captain.hurt(p.damageSources().playerAttack(p), 5000);
+                helper.assertTrue(captain.isAlive() && captain.hasYielded() && Math.abs(captain.getHealth() - captain.getMaxHealth() / 4) < 1 && PrizeCrew.forTestsCrew(plot, null).stream().allMatch(m -> m.hasYielded()), "It yields at a quarter, and all with it: " + captain.getHealth());
+                helper.runAfterDelay(80, () -> boarded(helper, end, () -> {
+                    helper.assertTrue(c.isRemoved() && dev.primordia.neoforge.voyage.Interiors.plotOf(p) != plot && p.isAlive(), "The ship is taken and its boarders are out");
+                    helper.assertTrue(!y.level.getEntitiesOfClass(dev.primordia.neoforge.voyage.Hulks.HulkEntity.class, new net.minecraft.world.phys.AABB(y.pad).inflate(24)).isEmpty(), "It lies there to claim or strip");
+                    end.run();
+                    helper.succeed();
+                }));
+            }));
+        });
+    }
+
+    /** Runs part of a test, and cleans up if it fails. */
+    private static void boarded(GameTestHelper helper, Runnable end, Runnable part) {
+        boolean fine = false;
+        try {
+            part.run();
+            fine = true;
+        } finally {
+            if (!fine) end.run();
+        }
+    }
+
+    /** The engineer has the engines back in a minute if nobody stops it; a boarder who stands by them alone holds them. */
+    @GameTest(template = "floor", batch = "makers_boarding_engines", timeoutTicks = 200, skyAccess = true)
+    public static void thePrizesEngineerGetsItAwayUnlessItsEnginesAreHeld(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        var server = y.level.getServer();
+        ServerPlayer p = TestPlayers.survival(helper);
+        Runnable end = () -> {
+            dev.primordia.neoforge.voyage.Boarding.forTestsEndAll(server);
+            y.cleanUp();
+        };
+        boarded(helper, end, () -> {
+            p.teleportTo(y.pad.getX() + 0.5, y.pad.getY() + 8, y.pad.getZ() + 0.5);
+            Voids.CorsairEntity held = adriftShip(y, p, y.pad.above(8));
+            helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsOpen(p, held) != null, "It is boarded");
+            int plot = dev.primordia.neoforge.voyage.Boarding.forTestsPlot(held);
+            TestPlayers.ready(p);
+            for (var m : PrizeCrew.forTestsCrew(plot, CrewPlan.Job.DECKHAND)) m.hurt(p.damageSources().playerAttack(p), 1000);
+            var engineer = PrizeCrew.forTestsCrew(plot, CrewPlan.Job.ENGINEER).getFirst();
+            var engines = PrizeCrew.forTestsPlace(plot, PrizeCrew.forTestsPlan(plot).engines());
+            PrizeCrew.forTestsTicks(plot, 100);
+            helper.assertTrue(PrizeCrew.forTestsState(plot).contains("engine 100"), "The engineer is at work: " + PrizeCrew.forTestsState(plot));
+            // It is somewhere else, and we stand by its engines.
+            engineer.teleportTo(p.getX(), p.getY(), p.getZ());
+            p.teleportTo(engines.getX() + 0.5, engines.getY(), engines.getZ() + 0.5);
+            PrizeCrew.forTestsTicks(plot, 110);
+            helper.assertTrue(PrizeCrew.forTestsState(plot).startsWith("engines core"), "Five seconds by them alone holds them: " + PrizeCrew.forTestsState(plot));
+            dev.primordia.neoforge.voyage.Boarding.forTestsEndAll(server);
+
+            Voids.CorsairEntity lost = adriftShip(y, p, y.pad.above(8));
+            p.teleportTo(y.level, y.pad.getX() + 0.5, y.pad.getY() + 8, y.pad.getZ() + 0.5, 0, 0);
+            TestPlayers.ready(p);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsOpen(p, lost) != null, "Another is boarded");
+            int second = dev.primordia.neoforge.voyage.Boarding.forTestsPlot(lost);
+            PrizeCrew.forTestsTicks(second, 60 * 20 - 20);
+            helper.assertTrue(lost.isAlive() && dev.primordia.neoforge.voyage.Interiors.plotOf(p) == second, "Not quite a minute");
+            PrizeCrew.forTestsTicks(second, 40);
+            helper.assertTrue(lost.isRemoved() && dev.primordia.neoforge.voyage.Interiors.plotOf(p) != second, "In a minute the engines are back: we are out and the ship is gone");
+            end.run();
+            helper.succeed();
+        });
     }
 
     /**
