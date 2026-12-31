@@ -63,7 +63,7 @@ public final class DeepPayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** The other ships flying in this system: x, y, z and 1 for a friend's, four numbers each. */
+    /** The other ships flying in this system: x, y, z and what it is, four numbers each: 1 a friend's, 2 an empire's freighter, 3 one that raiders are after, 0 anyone else's. */
     public record Ships(int[] at) implements CustomPacketPayload {
         public static final Type<Ships> TYPE = new Type<>(id("deep_ships"));
         public static final StreamCodec<ByteBuf, Ships> STREAM_CODEC = new StreamCodec<>() {

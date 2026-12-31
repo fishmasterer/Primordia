@@ -97,6 +97,8 @@ public final class TownSheetGameTests {
         helper.assertTrue(loop.getCompound("Kinds").getIntArray("LAND").length == 2 && !loop.getCompound("Kinds").contains("AIR"), "Each kind of vehicle has its own room, and none that can't be built is named: " + loop);
         String says = loop.getString("SayCITIES");
         helper.assertTrue(!says.contains("look") && (loop.contains("Ways") ? loop.getCompound("Ways").size() == 3 : !says.contains("open")), "Only a city somebody has been to shows its three ways in: " + loop);
+        int most = dev.primordia.core.civ.vehicle.FleetTuning.now().most();
+        helper.assertTrue(loop.getInt("Room") <= most, "Never room for more than all kinds may be together: " + loop);
         helper.assertTrue(!loop.contains("Raid"), "Nobody comes for it: " + loop);
         helper.assertTrue(!loop.contains("CityAt") || !loop.getString("SayCITIES").equals("cities.meet"), "Where a city is stays unknown until somebody has met it: " + loop);
         helper.succeed();
@@ -147,11 +149,12 @@ public final class TownSheetGameTests {
             data.put(met);
             CompoundTag seen = CitySheets.view(p, t, c.id()).orElseThrow();
             helper.assertTrue(seen.getString("Kind").equals("rival") && !seen.getBoolean("Known"), "It is a rival it has only seen: " + seen);
-            helper.assertTrue(SheetTags.rows(seen).size() == 5 && SheetTags.rows(seen).stream().allMatch(r -> !r.word().isEmpty() && r.row().value() == 0 && r.row().causes().isEmpty()), "And no number is sent: " + seen);
+            helper.assertTrue(SheetTags.rows(seen).size() == 4 && SheetTags.rows(seen).stream().allMatch(r -> !r.word().isEmpty() && r.row().value() == 0 && r.row().causes().isEmpty()), "And no number is sent: " + seen);
             data.put(met.withLoyalty(60).withHeld(Optional.of(new CityStanding.Held(HeldKind.KINDRED, 0, false, true))));
             CompoundTag held = CitySheets.view(p, t, c.id()).orElseThrow();
             helper.assertTrue(held.getString("Kind").equals("held") && held.getBoolean("Known") && held.getList("Places", Tag.TAG_COMPOUND).size() == 2, "Held, with arrows back to the town: " + held);
             helper.assertTrue(SheetTags.rows(held).stream().allMatch(r -> r.word().isEmpty()) && SheetTags.rows(held).get(2).row().value() == 60, "All of its numbers: " + held);
+            helper.assertTrue(SheetTags.rows(held).get(3).row().value() == dev.primordia.neoforge.civ.war.Defences.ofCity(p.server, c.id()), "Its Defenders are those Force goes by: " + held);
             RivalCity other = CivilizationGameTests.city(helper, t, "Goldmere", 6, 12);
             var lead = new dev.primordia.core.civ.rival.CityRace.Lead(other.id(), 1_500);
             data.setRace(c.id(), new dev.primordia.core.civ.rival.CityRace(java.util.Map.of(dev.primordia.core.civ.rival.Bar.TRADE, lead)));

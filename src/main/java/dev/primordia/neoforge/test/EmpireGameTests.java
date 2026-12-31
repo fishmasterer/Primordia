@@ -170,8 +170,8 @@ public final class EmpireGameTests {
             // An embassy is paid for and warms them each dawn.
             helper.assertTrue(!Empires.act(p, place, "embassy", "", false), "No embassy for nothing");
             Money.earn(p, EmpireRules.EMBASSY_PRICE, "test");
-            helper.assertTrue(!Empires.act(p, place, "embassy", "", false), "Nor without a badge for it");
-            dev.primordia.neoforge.voyage.Deeds.forTestsBadge(p, "alliance", 3);
+            helper.assertTrue(!Empires.act(p, place, "embassy", "", false), "Nor before a first alliance");
+            dev.primordia.neoforge.voyage.Deeds.forTestsBadge(p, "alliance", 1);
             helper.assertTrue(Empires.act(p, place, "embassy", "", false) && Money.balance(p) == 0, "An embassy is paid for");
             helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Embassies.ITEM.get()) == 1 && !dev.primordia.neoforge.voyage.Embassies.forTestsOpen(server, town.id(), id), "It is a building to stand by them");
             dev.primordia.neoforge.voyage.Embassies.forTestsOld(server, town.id(), id);
@@ -454,6 +454,43 @@ public final class EmpireGameTests {
                 forget(p, town, id);
             }
         });
+    }
+
+    /** The galaxy map brings the Crossing board, which follows the town's peace, allies and colonies, and looking makes nobody meet the Gloam. */
+    @GameTest(template = "floor", batch = "voyage_empires", timeoutTicks = 200)
+    public static void theCrossingBoardSaysWhatTheTripWouldBeLike(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town town = town(helper, p, "Crossford");
+        var server = p.server;
+        String gloam = Empires.core().orElseThrow().getKey(), ally = "primordia:vashti";
+        Entity ship = null;
+        try {
+            var body = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, helper.getLevel(), helper.absolutePos(new BlockPos(3, 5, 3)),
+                    dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART).with(dev.primordia.core.voyage.ShipPart.PULSE_CANNON));
+            ship = body;
+            var board = crossing(p, body);
+            helper.assertTrue(says(board).size() == 4 && board.getInt("Warps") > 3 && !board.getBoolean("Open"), "Four lines, a long way, and no drive for it: " + board);
+            helper.assertTrue(says(board).get(1).equals("fleet.none") && says(board).get(3).startsWith("gloam.war"), "Alone, at war: " + board);
+            helper.assertTrue(!Relations.ledger(server).known(Side.town(town.id()), Empire.side(gloam)), "Looking at the board meets nobody");
+
+            stand(p, town, gloam, 0, Stance.NEUTRAL);
+            stand(p, town, ally, 80, Stance.ALLIED);
+            EmpireShips.forTestsSecond(p);
+            board = crossing(p, body);
+            helper.assertTrue(says(board).get(1).equals("fleet.one") && says(board).get(3).equals("gloam.peace") && board.getString("Odds").equals("calm"), "A friend, and peace: " + board);
+            helper.succeed();
+        } finally {
+            if (ship != null) ship.discard();
+            forget(p, town, ally);
+        }
+    }
+
+    private static net.minecraft.nbt.CompoundTag crossing(ServerPlayer p, dev.primordia.neoforge.voyage.ShipEntity ship) {
+        return dev.primordia.neoforge.voyage.Jumps.chart(p, ship).getCompound("Crossing");
+    }
+
+    private static List<String> says(net.minecraft.nbt.CompoundTag board) {
+        return board.getList("Lines", net.minecraft.nbt.Tag.TAG_COMPOUND).stream().map(t -> ((net.minecraft.nbt.CompoundTag) t).getString("Says")).toList();
     }
 
     private static void forget(ServerPlayer p, Town town, String empire) {

@@ -1,12 +1,12 @@
 {
   "kind": "structure",
   "name": "Great wheel",
-  "description": "Carries 35 weight. Up to 8 speed on roads and 5.6 on rough ground.",
+  "description": "Carries 35 weight. Up to 8 speed on roads and 5.6 on rough ground. Climbs banks 2 blocks high.",
   "mass": 4,
   "cost": {"#minecraft:planks": 4, "minecraft:stick": 4},
   "join": ["left"],
   "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "4A3524", "glow": "FFB040"},
-  "vehicle": {"group": "wheels", "hull": 4, "carry": 35, "top": 6, "rough": 0.7, "ways": "ahead", "soft": true, "on": ["land", "air"], "is": "wheels"},
+  "vehicle": {"group": "wheels", "hull": 4, "carry": 35, "climb": 2, "top": 6, "rough": 0.7, "ways": "ahead", "soft": true, "on": ["land", "air"], "is": "wheels"},
   "boxes": [
     [4, 17.6, 3.03, 8, 20, 12.97, "wood", {"do": "spin", "on": "speed", "axis": "x", "at": [6, 8, 8], "from": 0, "to": 34}],
     [4, -4, 3.03, 8, -1.6, 12.97, "wood", {"do": "spin", "on": "speed", "axis": "x", "at": [6, 8, 8], "from": 0, "to": 34}],

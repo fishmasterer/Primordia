@@ -269,6 +269,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_space_beats} (SpaceGoals.Data): the furthest beat of the Voyage stage each town has reached. */
+    public static final Migrations<CompoundTag> SPACE_BEATS = Versioned.nbt("space_beats")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_colony_moods} (ColonyMoods.Data): how each colony's people feel. */
     public static final Migrations<CompoundTag> COLONY_MOODS = Versioned.nbt("colony_moods")
             .step(0, Versioned.introduced())
@@ -1326,6 +1331,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_errands} (Errands): the empires' freighters under way, and the posts that ran short. */
+    public static final Migrations<CompoundTag> ERRANDS = Versioned.nbt("errands")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_robbery} (Robbery). */
     public static final Migrations<CompoundTag> ROBBERY = Versioned.nbt("robbery")
             .step(0, Versioned.introduced())
@@ -1994,6 +2004,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_tribe_rivalry} (TribeRivalry): open challenges and friendship offers between tribes. */
     public static final Migrations<CompoundTag> TRIBE_RIVALRY = Versioned.nbt("tribe_rivalry")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_colony_posts} (ColonyPosts): the soldiers each town has at its colonies, those on the way, and their food. */
+    public static final Migrations<CompoundTag> COLONY_POSTS = Versioned.nbt("colony_posts")
             .step(0, Versioned.introduced())
             .build();
 

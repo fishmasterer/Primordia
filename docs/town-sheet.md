@@ -11,7 +11,8 @@ numbers, each with what the next dawn does to it and why, and arrows by the name
 | Defenders | what stands between the town and a raid or a rival (`CityDefence`) | soldiers and guards at home, citizens, Watchtowers, engines, golems and the wall, as they stand |
 
 Defenders says whether they would hold against the raid that has been announced (`Defences.holds`). A town's Security and militia still do what they did and are no
-longer shown; a held or known city's sheet still has both.
+longer shown. A city's sheet has its own Defenders (`Defences.city`), the number Force goes by, and one only seen from outside has a word for them.
+A rival's third number is its Mood; a held city has Loyalty there, which is another number.
 
 Rules: `core/civ/sheet`, tested by `./gradlew sheetTests`. World side: `neoforge/civ/TownSheets` and `civ/rival/CitySheets`; screen:
 `client/TownSheetScreen`. The rows are worked out with the rules that move the numbers (`Moods.tomorrow`, `RivalCities.keep`,
@@ -58,7 +59,8 @@ as the defaults, and its security starts where it is heading, so no format step 
 The player's own town is a place (`PlaceScreen`, `docs/tribe-screens.md`), seen from above. `Sites` in the sheet says what each number hangs over: the House, the
 Granary (or Market), and Guard Post (or Watchtower, or Barracks) nearest the Hall, and the Hall for Loyalty. A number without such a building hangs over a
 spot of its own on the square. A click on a number, or on its building, says at the bottom why it moves, with buttons to what changes it. What needs the player is at the
-top left; the fund and the day's money at the top right. A city is too far off to be seen, so its numbers are a list.
+top left; the fund and the day's money at the top right. A city is too far off to be seen, so its numbers are a list,
+over the town it was opened from or a plain ground, never over what the player happens to look at.
 
 Along the bottom stand the four steps of the stage (`core/civ/sheet/LoopStep`): Spice, Income, Build and Cities. Each card says how far the town is with
 it. The screen opens on the step that needs the player most (`LoopStep.next`): Works first, then a wellspring, then a day that pays, then a vehicle for each
@@ -66,7 +68,7 @@ city held and one more, and then cities. The two lines under the cards say what 
 the card, goes there. `Loop` in the sheet carries all of it (`TownSheets.loop`). Works and the Workshop have the step's numbers over them; the city to work on,
 as the stage's goal picks it, hangs at the back of the picture. A city nobody has met shows its name and never its place. Under one that somebody has met, all three ways in are said to be open, half open or shut (`WaysIn`), and the step names the
 most open one: Force before Influence before Trade among equals. Mood shows five pips, 3 of them
-at 50 (`TownMood.lit`). An announced raid, a riot and somebody else who leads a bar at a city the town holds (from 20 of 100) stand in red at the top left. Vehicles are counted on land, at sea and in the air apart (`Vehicles.limits`). What is being built is under Build, and the war map under Cities.
+at 50 (`TownMood.lit`). An announced raid, a riot and somebody else who leads a bar at a city the town holds (from 20 of 100) stand in red at the top left. Vehicles are counted on land, at sea and in the air apart (`Vehicles.limits`): the card shows the kind the town has most of, and a click all of them. What is being built is under Build, and the war map under Cities.
 
 ## The first time
 

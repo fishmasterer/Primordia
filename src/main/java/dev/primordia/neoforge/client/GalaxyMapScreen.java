@@ -141,6 +141,8 @@ public class GalaxyMapScreen extends Screen implements Slides {
     private boolean kilnLit, kilnBurns;
     /** Who first lit the Kiln and the day, as "name|day"; empty until someone has. */
     private String kilnLitBy = "";
+    /** What the trip to the Kiln would be like if the ship left now ({@link CrossingLines}). */
+    private CompoundTag crossing = new CompoundTag();
     /** What the server sent of the empires ({@link Empires#chart}): stances, posts and news. */
     private CompoundTag empires;
     private final Map<String, Holder> holders = new TreeMap<>();
@@ -246,6 +248,7 @@ public class GalaxyMapScreen extends Screen implements Slides {
         kilnLit = chart.getBoolean("KilnLit");
         kilnBurns = chart.getBoolean("KilnBurns");
         kilnLitBy = chart.getString("KilnLitBy");
+        crossing = chart.getCompound("Crossing");
         empires = chart.getCompound("Empires");
         design = ShipLayout.decode(chart.getString("Design")).orElseGet(() -> ShipLayout.starter(Hull.DART));
         CompoundTag galaxy = chart.getCompound("Galaxy");
@@ -1729,6 +1732,9 @@ public class GalaxyMapScreen extends Screen implements Slides {
         owner(d).ifPresent(o -> c.row(Tidepool.tr("voyage.chart.row.held"), o.name().startsWith("the ") && !o.core() ? o.name().substring(4) : o.name(), 0xFF000000 | Tidepool.lighten(o.colour())));
         if (d.role.equals(Star.Role.CENTRE.id)) kiln(c);
         if (star != at) distance(c, d);
+        Holder won = owner(d).orElse(null);
+        if (won != null && !won.id().startsWith(EmpireLand.TOWN)) StarCard.empire(c, empires, won.id(), star);
+        else if (won == null && d.people) StarCard.people(c, empires, star);
         if (!d.by.isEmpty()) {
             c.row(Tidepool.tr("voyage.chart.row.charted"), d.by, Glass.BRIGHT);
             c.row(Tidepool.tr("voyage.chart.row.charted_on"), Tidepool.tr("voyage.chart.row.day", d.day), Glass.BRIGHT);
@@ -1755,6 +1761,7 @@ public class GalaxyMapScreen extends Screen implements Slides {
         c.row(Tidepool.tr("voyage.chart.row.needs"), Tidepool.tr("voyage.chart.row.level", CoreSpace.HEART_DRIVE), drive >= CoreSpace.HEART_DRIVE ? GOOD : GOLD);
         int bar = kilnLitBy.lastIndexOf('|');
         if (bar > 0) c.words(Tidepool.tr("voyage.chart.kiln_lit_by", kilnLitBy.substring(0, bar), kilnLitBy.substring(bar + 1)), GOLD);
+        CrossingLines.draw(c, crossing);
     }
 
     private void world(Glass.Column c) {
