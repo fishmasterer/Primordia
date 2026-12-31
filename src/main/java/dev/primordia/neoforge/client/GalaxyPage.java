@@ -262,7 +262,7 @@ final class GalaxyPage {
             f.say(Tidepool.title(Tidepool.fitTitle(font, Tidepool.tr("voyage.map.title"), (int) (w * 0.5))), EDGE, 9, WHITE, 0);
             int need = nation.getInt("Need");
             if (!narrow() && !clues && need > 0) f.say(Component.literal(Tidepool.fit(font, Tidepool.tr(counts.size() < need ? "voyage.map.goal" : "voyage.map.goal.met", need), (int) (w * 0.5))), EDGE, 24, SOFT, 0);
-            List<String> nations = marks.drawTally(f, font, mx, my);
+            List<String> nations = marks.drawTally(f, font, mx, my, null);
             overNations = nations != null && my > (narrow() ? 34 : 48);
             if (nations != null) tip = split(font, nations);
             String cut = foot(f, font);
@@ -333,7 +333,7 @@ final class GalaxyPage {
 
     private int rank(Dot d) {
         if (map.alarmed(d.address(), null)) return 0;
-        if (d.address() == map.at || d.role().equals(Star.Role.CENTRE.id)) return 1;
+        if (d.address() == map.at || d.address() == map.light() || d.role().equals(Star.Role.CENTRE.id)) return 1;
         if (yours(d) || counts.contains(d.address()) || d.role().equals(Star.Role.HOME.id)) return 2;
         if (lead(d) != null) return 3;
         return d.charted() && map.camera.distance() <= NAMED ? 4 : 5;
@@ -345,7 +345,7 @@ final class GalaxyPage {
 
     private int colour(Dot d) {
         if (map.alarmed(d.address(), null)) return BAD;
-        if (yours(d) || d.address() == map.star || d.role().equals(Star.Role.HOME.id)) return GOLD;
+        if (yours(d) || d.address() == map.star || d.address() == map.light() || d.role().equals(Star.Role.HOME.id)) return GOLD;
         return map.owner(d).filter(o -> !o.core()).map(o -> 0xFF000000 | Tidepool.lighten(o.colour())).orElse(WHITE);
     }
 
@@ -355,6 +355,7 @@ final class GalaxyPage {
         if (!who.isEmpty()) return String.join(", ", who);
         if (d.role().equals(Star.Role.CENTRE.id)) return Tidepool.tr(map.kilnLit ? "voyage.map.kiln.lit" : "voyage.map.kiln.held");
         if (d.role().equals(Star.Role.HOME.id)) return Tidepool.tr("voyage.chart.home");
+        if (d.address() == map.light()) return Tidepool.tr("voyage.win.light"); // the first one a town could win
         if (d.address() == map.at) return Tidepool.tr("voyage.map.here");
         String level = nation.getCompound("Worlds").getString("" + d.address());
         if (yours(d)) return level.isEmpty() ? Tidepool.tr("voyage.map.yours") : Tidepool.tr("voyage.map.level." + level);

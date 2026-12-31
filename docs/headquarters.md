@@ -1,0 +1,39 @@
+# Empires' headquarters
+
+Every empire but the Gloam has one headquarters, at its home star: a city on its home world or a station in the Deep beside
+it, by its temperament (`core/voyage/headquarters/HqKind`). The design is `space-remaster/headquarters.md` in the project's
+files. Built so far: stations and cities, with a plain stand-in for every
+model that isn't there yet.
+
+## A model
+
+`HqPlan` is what a model gives: blocks, named spots (berths, the leader, keepers, guns) and the boxes of the six places.
+`problems()` says what is missing, and `headquartersTests` runs it on every model. `HqStandIn` is a small example. A real
+model takes its kind's place with one line in `HqModels`; raise its version when its blocks change, and stations that stand
+are laid again.
+
+## A station in the world
+
+`neoforge/voyage/headquarters/Stations`. The first time anyone is at an empire's home star, the first place in `HqSites`
+where nobody has a block, a claim or a ship is taken and saved (`primordia_headquarters`), so an old world gets its stations
+without touching a build. The blocks are laid a chunk at a time near players, and each chunk of the Deep remembers the
+version it has (chunk attachment `station_chunk`). The room a station keeps (`HqPlan.STATION`) is held: nobody builds or
+breaks there. In its boxes of air one breathes and has weight. The strip along the top of the screen shows where it is.
+
+## A city in the world
+
+`neoforge/voyage/people/Capitals`. The first city of the empire's home world, on its kind's plan. Its record is still that
+city's (`planet_peoples`), so guns, sieges, white flags and tribute work as at any empire's city. Its place, turn and room are
+in `primordia_headquarters`.
+
+- **A world nobody has been to**: `CapitalSites.best` picks the most level of 600 places for it, and the other cities are put
+  round that.
+- **An old world**: the common city grows where it stands, turned whichever way the land is most level. It stays as it is, for
+  good, if a town owns it, if it is a ruin, or if there is a claim or anything built on the ground it would take. A chunk
+  counts as built on by its mark (`PlanetChanges`). The city marks its own chunks, so
+  those that reach past its ground are held against the same chunk made again by the planet's generator (`FreshGround`): any
+  block built or dug there counts, plain dirt and stone too. An armor stand, picture, boat or minecart left there counts as
+  well. In doubt the common city stays.
+- It is laid a chunk at a time, nearest to a player first, never over a player, a ship, a vehicle or a pet. The land is graded
+  24 blocks round it. A destroyed one is laid again as a ruin, and its ground is free once all of that has come down.
+- Its people stand at the model's spots. The leader and the Exchange's keeper talk as a city's chief and keeper do.

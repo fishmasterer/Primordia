@@ -162,9 +162,18 @@ final class AtlasMarks<T> {
         return new double[]{EDGE - 4, top() + 11, wide, (all > rows ? rows + 1 : rows) * ROW + 4};
     }
 
-    /** Draws the squares and the nations. Returns what the mouse is over there, in words, or null. */
+    /** The nation whose row is at a spot. */
     @Nullable
-    List<String> drawTally(Fine f, Font font, double mx, double my) {
+    AtlasRace.Nation nation(Font font, double mx, double my) {
+        double[] p = tally.total() == 0 ? null : panel(font);
+        if (p == null || mx < p[0] || mx >= p[0] + p[2]) return null;
+        int i = (int) Math.floor((my - p[1] - 2) / ROW);
+        return i < 0 || i >= rows() ? null : tally.others().get(i);
+    }
+
+    /** Draws the squares and the nations, with the one that is {@code chosen} marked. Returns what the mouse is over there, in words, or null. */
+    @Nullable
+    List<String> drawTally(Fine f, Font font, double mx, double my, @Nullable AtlasRace.Nation chosen) {
         if (tally.total() == 0) return null;
         double x = EDGE, y = top(), step = Math.min(11, w * 0.42 / tally.total());
         for (int colour : told == null ? tally.squares(UNKNOWN) : told.squares()) {
@@ -185,7 +194,9 @@ final class AtlasMarks<T> {
             double ry = p[1] + 4 + i * ROW, at = EDGE + 11;
             f.box(EDGE - 0.5, ry - 0.5, 8, 8, INK);
             f.box(EDGE, ry, 7, 7, 0xFF000000 | n.colour());
-            f.say(Component.literal(name(font, n)), at, ry - 1, WHITE, 0);
+            boolean on = chosen != null && n.name().equals(chosen.name()) && n.colour() == chosen.colour(), over = told == null && n == nation(font, mx, my);
+            if (on) f.box(p[0] - 2, ry - 2, 2, ROW, GOLD);
+            f.say(Component.literal(name(font, n)), at, ry - 1, on || over ? GOLD : WHITE, 0);
             at += nameWide + 5;
             if (!narrow) {
                 f.say(Component.literal("" + n.cities()), at + 10, ry - 1, SOFT, 1);
@@ -193,7 +204,8 @@ final class AtlasMarks<T> {
             }
             f.icon(Feeling.of(n.standing()).icon, at, ry - 1);
             if (!narrow) f.say(Component.literal(band(n)), at + 13, ry - 1, colour(n.standing()), 0);
-            if (mx >= p[0] && mx < p[0] + p[2] && my >= ry - 2 && my < ry + ROW - 2) tip = List.of(told(n));
+            // Only the Atlas's own nations can be turned to.
+            if (mx >= p[0] && mx < p[0] + p[2] && my >= ry - 2 && my < ry + ROW - 2) tip = told == null ? List.of(told(n), Tidepool.tr(on ? "atlas.nation.close" : "atlas.nation.open", n.name())) : List.of(told(n));
         }
         if (all.size() > rows) {
             double ry = p[1] + 4 + rows * ROW;

@@ -1,5 +1,9 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.core.tribe.CampPlan;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.RivalCityWorld;
+import dev.primordia.neoforge.tribe.RivalSavedData;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -14,7 +18,7 @@ import java.util.function.Consumer;
  * lands next to it. Which test that is depends on the order of the batches, which shifts whenever a test is added, so a
  * test could pass for weeks and then fail on every pull request. Before each test runs, this takes away what earlier
  * tests left within {@link #REACH} blocks of its arena, if they are older than the test's batch: entities other than
- * players, open work orders and land claims.
+ * players, open work orders, land claims, and other peoples' cities and camps, which wild herds walk out of.
  */
 final class ArenaIsolation {
     private ArenaIsolation() {}
@@ -35,6 +39,8 @@ final class ArenaIsolation {
     private static final java.util.Set<java.util.UUID> OLD_ENTITIES = new java.util.HashSet<>();
     /** The land claims there were when the batch began, by dimension and packed chunk. */
     private static java.util.Map<String, java.util.Map<Long, dev.primordia.core.claim.Claimant>> oldClaims = java.util.Map.of();
+    /** The cities and camps there were when the batch began. */
+    private static final java.util.Set<java.util.UUID> OLD_PLACES = new java.util.HashSet<>();
 
     /** The test, cleaned up after earlier tests first. */
     static Consumer<GameTestHelper> wrap(Consumer<GameTestHelper> test, String batchName) {
@@ -56,6 +62,9 @@ final class ArenaIsolation {
             OLD_ENTITIES.clear();
             for (Entity e : level.getAllEntities()) OLD_ENTITIES.add(e.getUUID());
             oldClaims = dev.primordia.neoforge.claim.Claims.map(level.getServer()).snapshot();
+            OLD_PLACES.clear();
+            for (var city : RivalCityData.get(level.getServer()).places()) OLD_PLACES.add(city.id());
+            for (var camp : RivalSavedData.get(level.getServer()).all()) OLD_PLACES.add(camp.id());
         }
         AABB near = helper.getBounds().inflate(REACH);
         for (Entity e : level.getEntitiesOfClass(Entity.class, near, e -> !(e instanceof Player) && !e.isPassenger() && OLD_ENTITIES.contains(e.getUUID())))
@@ -69,6 +78,13 @@ final class ArenaIsolation {
                 var was = claimed.get(ref.packed());
                 if (was != null) dev.primordia.neoforge.claim.Claims.unclaim(level.getServer(), ref, was);
             }
+        double x = near.getCenter().x, z = near.getCenter().z, half = Math.max(near.getXsize(), near.getZsize()) / 2;
+        for (var city : java.util.List.copyOf(RivalCityData.get(level.getServer()).places()))
+            if (OLD_PLACES.contains(city.id()) && city.placed() && city.dim().equals(dim) && Math.max(Math.abs(x - city.x()), Math.abs(z - city.z())) <= city.reach() + half)
+                RivalCityWorld.forget(level.getServer(), city.id());
+        for (var camp : java.util.List.copyOf(RivalSavedData.get(level.getServer()).all()))
+            if (OLD_PLACES.contains(camp.id()) && camp.placed() && camp.camp().dim().equals(dim) && Math.max(Math.abs(x - camp.camp().x()), Math.abs(z - camp.camp().z())) <= CampPlan.REACH + half)
+                RivalSavedData.get(level.getServer()).remove(camp.id());
         boolean changed = false;
         for (var order : board.all()) {
             if (!OLD_ORDERS.contains(order.id()) || !order.status().open() || !order.dimension().equals(dim)) continue;

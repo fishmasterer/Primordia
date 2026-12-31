@@ -240,7 +240,7 @@ public final class Atlas {
     // ---- the race for the cities ------------------------------------------------------------------------------------
 
     /** The colour of whoever leads somewhere or holds a city, by the id they do it by ({@link Races#nation}). */
-    private static int colour(net.minecraft.server.MinecraftServer server, UUID who) {
+    static int colour(net.minecraft.server.MinecraftServer server, UUID who) {
         Optional<Town> town = TownSavedData.get(server).get(who);
         if (town.isPresent()) return colour(server, town.get());
         for (var c : Civilizations.all(server)) if (c.id().equals(who)) return c.colour() & 0xFFFFFF;

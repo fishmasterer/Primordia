@@ -321,8 +321,8 @@ storage. So a ship can't lose, hurt or double one, and an old save has no notes 
 
 | Job | Skill it takes | Where | What it does with one, two and three pips |
 | --- | --- | --- | --- |
-| Engineer | Builder | Engine Board, else the Engine Console or the reactor | what is knocked out mends 1.5, 2 and 2.5 times as fast; a player at the engine station does better and takes its place |
-| Gunner | the better of Guard and Hunter | Gunner's Desk, else the Dashboard | with a pilot, no player at the guns and nothing marked, the turrets fire back at whoever is after the ship or its pilot, waiting 2, 1.5 and 1.25 times as long between volleys as a player's. It never fires first |
+| Engineer | Builder | Engine Board, else the Engine Console or the reactor | what is knocked out mends 1.5, 2 and 2.5 times as fast; a player at the engine station does better and takes its place. From two pips a shield also refills after 3 quiet seconds instead of 6 |
+| Gunner | the better of Guard and Hunter | Gunner's Desk, else the Dashboard | with a pilot, no player at the guns and nothing marked, the turrets fire back at whoever is after the ship or its pilot, waiting 2 and 1.5 times as long between volleys as a player's, and no longer than one with three pips. It never fires first |
 | Loader | Hauler | Ship Hold | 1, 2 and 4 stacks a second of what a player with the Hold right throws down within 6 blocks of the landed ship go into the hold |
 | Cook | Gatherer | Stove; needs a Galley | keeps 16 plain meals in the Larder from the hold, if its owner has the Hold right, and food eaten aboard fills 5, 10 and 15% more |
 | Lookout | Scout | Chart Table, else the Dashboard | the scanner reads 1.15, 1.3 and 1.5 times as far, and a hostile ship within 96, 128 and 160 blocks is called out once |
