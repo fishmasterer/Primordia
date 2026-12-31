@@ -486,7 +486,7 @@ public final class Voyage {
     }
 
     /** How far a pilot is toward the drive the heart of the galaxy opens to. */
-    private static dev.primordia.core.voyage.VoyageGuide.Rift rift(ServerPlayer p) {
+    static dev.primordia.core.voyage.VoyageGuide.Rift rift(ServerPlayer p) {
         var rift = dev.primordia.core.voyage.DriveLicences.RIFT;
         return Jumps.drive(p) >= rift.drive().ring ? dev.primordia.core.voyage.VoyageGuide.Rift.FITTED
                 : ShipRules.available(rift.drive(), found(p)) ? dev.primordia.core.voyage.VoyageGuide.Rift.LICENSED
@@ -517,7 +517,7 @@ public final class Voyage {
                 out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Defeat the Keeper, or calm it with Glow, Dance, Flare and Call",
                         firsts.contains(dev.primordia.core.voyage.SurveyRules.APEX) ? 1 : 0, 1));
                 out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Use the hearth to rekindle the Kiln",
-                        firsts.contains(dev.primordia.core.voyage.SurveyRules.WAYMARK) ? 1 : 0, 1));
+                        firsts.contains(dev.primordia.core.voyage.SurveyRules.WAYMARK) && PlanetLife.kilnLit(p) ? 1 : 0, 1)); // lit for another town, it is still to do for this one
                 return;
             }
             var ids = PlanetLife.speciesIds(p.serverLevel(), e.getValue());
@@ -1186,7 +1186,7 @@ public final class Voyage {
         }
         /** The last plot given out. They are never used again. */
         int lastPlot;
-        /** The Kiln once it is lit, and each team's Kindling (Spore parity C1). */
+        /** The Kiln once it is lit, the towns that lit it, and each team's Kindling (Spore parity C1). */
         final Kiln.Record kiln = new Kiln.Record();
         /** Each team's relics (Spore parity C2). */
         final RelicHunt.Record relics = new RelicHunt.Record();

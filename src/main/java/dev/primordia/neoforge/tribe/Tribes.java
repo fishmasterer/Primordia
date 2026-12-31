@@ -331,6 +331,7 @@ public final class Tribes {
         tribe = joinCompanions(p, level, pos, tribe, nest);
         TribeSavedData.get(p.server).put(tribe);
         totem.setTribe(id);
+        CampLeveller.founded(level, totem);
         TotemBlock.carve(level, pos);
         Firepit.first(level, tribe, p.getZ() < pos.getZ() + 0.5 ? Direction.NORTH : Direction.SOUTH);
         TribeView.sync(p); // the Totem bears its name at once
@@ -898,7 +899,7 @@ public final class Tribes {
                     (style == StageGoals.Style.NONE ? StageGoals.Style.ADAPTIVE : style).ability, evo.dna(), TribeRules.FOUNDING_DNA,
                     joining, Math.min(TribeRules.BASE_FOOD_CAP, nest.map(NestBlockEntity::food).orElse(0)),
                     0, TribeRules.populationCap(0, maxMembers()), 0, TribeRules.BASE_FOOD_CAP, false, TribeRules.FREE_KIN, 0,
-                    true, 0, List.of(), cardView(p), 0, 0, dev.primordia.neoforge.network.TribeHudPayload.Powers.NONE);
+                    true, 0, List.of(), cardView(p), 0, 0, false, dev.primordia.neoforge.network.TribeHudPayload.Powers.NONE);
         } else {
             Tribe t = tribe.get();
             boolean chief = t.chief().equals(p.getUUID());
@@ -916,7 +917,7 @@ public final class Tribes {
             msg = new dev.primordia.neoforge.network.OpenTotemPayload(totem.getBlockPos(), true, t.name(), refusal, s.displayName, s.ability,
                     evo.dna(), TribeRules.FOUNDING_DNA, 0, 0, t.population(), t.cap(maxMembers(p.server, t.id())), t.food(), foodCap(p.server, t), t.starving(),
                     TribeRules.FREE_KIN - t.freeHatched(), t.foundedDay(), chief, TribeRules.hatchFood(hearthbound), members,
-                    chief ? cardView(p) : dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, TribeTools.showTenths(p.server, t), dev.primordia.core.civ.war.RosterRules.eatsHome(dev.primordia.neoforge.civ.war.Garrisons.of(p.server, t.id()).roster().size(), 0, dev.primordia.neoforge.civ.war.Armies.out(p.server, t.id())), chief ? ChiefPowers.view(p) : dev.primordia.neoforge.network.TribeHudPayload.Powers.NONE);
+                    chief ? cardView(p) : dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, TribeTools.showTenths(p.server, t), dev.primordia.core.civ.war.RosterRules.eatsHome(dev.primordia.neoforge.civ.war.Garrisons.of(p.server, t.id()).roster().size(), 0, dev.primordia.neoforge.civ.war.Armies.out(p.server, t.id())), chief && CampLeveller.asks(p.server, t, totem), chief ? ChiefPowers.view(p) : dev.primordia.neoforge.network.TribeHudPayload.Powers.NONE);
         }
         if (p.connection.hasChannel(msg)) { // test players have no client
             if (tribe.isEmpty()) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new dev.primordia.neoforge.network.CampScenePayload(totem.getBlockPos(), List.of(), List.of(), joining(p, level, totem.getBlockPos())));
@@ -1165,12 +1166,6 @@ public final class Tribes {
                 try { TribeRoles.moveJob(p, id, text.substring(0, bar), Integer.parseInt(text.substring(bar + 1))); }
                 catch (NumberFormatException ignored) {}
             });
-            case dev.primordia.neoforge.network.TotemActionPayload.SHARE -> totem.tribe().ifPresent(id -> {
-                int colon = text.lastIndexOf(':'); // "job:blocks"
-                if (colon <= 0) return;
-                try { TribeRoles.setShare(p, id, text.substring(0, colon), Integer.parseInt(text.substring(colon + 1))); }
-                catch (NumberFormatException ignored) {}
-            });
             case dev.primordia.neoforge.network.TotemActionPayload.LEAD -> totem.tribe().ifPresent(id -> {
                 int bar = text.indexOf('|'); // "group|member-uuid", or "group|" for nobody
                 if (bar <= 0) return;
@@ -1179,7 +1174,7 @@ public final class Tribes {
             });
             case dev.primordia.neoforge.network.TotemActionPayload.GOAL -> totem.tribe().ifPresent(id -> TribeRoles.setGoal(p, id, text));
             case dev.primordia.neoforge.network.TotemActionPayload.SPECIALTY -> totem.tribe().ifPresent(id -> TribeRoles.specialise(p, id, text));
-            case dev.primordia.neoforge.network.TotemActionPayload.PUT_TO_WORK -> totem.tribe().ifPresent(id -> TribeRoles.putToWork(p, id));
+            case dev.primordia.neoforge.network.TotemActionPayload.LET_CHOOSE -> totem.tribe().ifPresent(id -> TribeRoles.letChoose(p, id));
             case dev.primordia.neoforge.network.TotemActionPayload.CALL -> {
                 totem.tribe().ifPresent(id -> CrewOrders.call(p, id, text));
                 return; // the page closed so the player can see them come
@@ -1199,6 +1194,8 @@ public final class Tribes {
                 catch (IllegalArgumentException ignored) {}
             });
             case dev.primordia.neoforge.network.TotemActionPayload.BUILD_HUT -> totem.tribe().ifPresent(id -> buildHut(p, id, text));
+            case dev.primordia.neoforge.network.TotemActionPayload.LEVEL_CAMP -> totem.tribe().flatMap(id -> TribeSavedData.get(p.server).get(id))
+                    .filter(t -> t.chief().equals(p.getUUID())).ifPresent(t -> CampLeveller.answer(p, t, totem, text.equals("yes")));
             case dev.primordia.neoforge.network.TotemActionPayload.CANCEL_HUT -> totem.tribe().ifPresent(id ->
                     TribeHuts.progress(p.server, id).ifPresent(h -> TribeHuts.cancel(p, id, h.order())));
             case dev.primordia.neoforge.network.TotemActionPayload.DISBAND -> {

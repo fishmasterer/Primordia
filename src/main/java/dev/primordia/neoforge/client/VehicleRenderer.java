@@ -68,7 +68,10 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
         int overlay = OverlayTexture.NO_OVERLAY;
         if (v.design().frame() != null) {
             ShipClient.ShipRenderer.now = v.rig.at(partial);
+            ShipClient.ShipRenderer.lifts = v.knockedOut() ? java.util.Map.of() : v.lifts(partial);
+            ShipClient.ShipRenderer.lifted = 16 * (float) (dev.primordia.core.voyage.ship.ShipLayout.UP / v.size());
             drawFrame(v.design().frame().layout(), pose, buffers, light, overlay);
+            ShipClient.ShipRenderer.lifts = java.util.Map.of();
             ShipClient.ShipRenderer.now = dev.primordia.core.voyage.ship.ShipAnim.Moment.STILL;
             penned(v, partial, pose, buffers, light);
         } else drawAll(v.design(), VehicleMesh.pieces(v.design(), t, moving, arm, v.sails() ? 1 - v.furled(partial) : 1), pose, buffers, light, overlay, t);

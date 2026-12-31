@@ -9,6 +9,7 @@ import dev.primordia.core.voyage.Kindling;
 import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.stage.Stages;
@@ -31,6 +32,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 /** Spore parity: the things Spore's Space stage had that ours is gaining (project handoff {@code spore-parity}). */
 @GameTestHolder(Primordia.MODID)
@@ -74,17 +77,14 @@ public final class ParityGameTests {
             Empires.relation(server, town.id(), gloam);
             var cordon = Empires.forTestsMuster(p, level, gloam, kiln, true, anchor).orElseThrow();
             var guards = Empires.forTestsMembers(cordon);
-            boolean litBefore = PlanetLife.kilnLit(server);
-            if (!litBefore) {
-                PlanetLife.forTestsUseWaymark(p, level, at);
-                helper.assertTrue(Kiln.forTestsHeard(p) == 0 && !PlanetLife.kilnLit(server), "The cordon bars the hearth: the forge is silent");
-            }
+            PlanetLife.forTestsUseWaymark(p, level, at);
+            helper.assertTrue(Kiln.forTestsHeard(p) == 0 && !PlanetLife.kilnLit(p), "The cordon bars the hearth: the forge is silent");
             List.copyOf(guards).forEach(net.minecraft.world.entity.Entity::discard);
             Empires.forTestsStep(server);
 
             // Broken, the hearth is lit and the forge speaks.
             PlanetLife.forTestsUseWaymark(p, level, at);
-            helper.assertTrue(PlanetLife.kilnLit(server), "The Kiln is rekindled");
+            helper.assertTrue(PlanetLife.kilnLit(p) && PlanetLife.kilnBurns(server), "The Kiln is rekindled");
             helper.assertTrue(Kiln.forTestsHeard(p) == 1, "The forge speaks once: " + Kiln.forTestsHeard(p));
             var speech = Kiln.forTestsSpeech(p);
             helper.assertTrue(speech.get(0).args().contains("Cinderholt"), "It names the town: " + speech.get(0));
@@ -104,6 +104,87 @@ public final class ParityGameTests {
             level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
             PlanetLife.forTestsForget(server, p.getUUID(), kiln);
             Empires.forTestsForget(server, town.id(), p.getUUID());
+            Kiln.forTestsForget(server);
+        }
+    }
+
+    /**
+     * Lighting the Kiln is each town's own: the Gloam let the town that lit it pass and nobody else, someone who lit it and
+     * then has another town lights it for that one too, past its own cordon and with nothing given twice, and in a world
+     * from before, every town there was keeps its free passage and one founded later has none.
+     */
+    @GameTest(template = "floor", batch = "parity_kiln_towns", timeoutTicks = 100)
+    public static void lightingTheKilnIsEachTownsOwn(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper), q = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        Stages.completeCurrent(p);
+        Town mine = Towns.found(p, TownGameTests.hall(helper, p), "Cinderholt").orElseThrow();
+        Stages.completeCurrent(p);
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        TownSavedData towns = TownSavedData.get(server);
+        Town theirs = new Town(UUID.randomUUID(), q.getUUID(), "Ashford", mine.hall(), mine.style(), 5, 0);
+        Town second = new Town(UUID.randomUUID(), UUID.randomUUID(), "Newhearth", mine.hall(), mine.style(), 5, 0);
+        towns.put(theirs);
+        String kiln = "primordia:kiln", gloam = Empires.core().orElseThrow().getKey();
+        var galaxy = dev.primordia.neoforge.voyage.Galaxies.galaxy(server);
+        String star = "#" + galaxy.stars().stream().filter(galaxy::gloam).findFirst().orElseThrow().address();
+        BlockPos at = helper.absolutePos(new BlockPos(3, 2, 1)), anchor = helper.absolutePos(new BlockPos(3, 2, 3));
+        try {
+            Kiln.forTestsForget(server);
+            PlanetLife.forTestsWake(p, level, kiln, at);
+            var keeper = level.getEntitiesOfClass(CreatureEntity.class, new AABB(at).inflate(12),
+                    c -> PlanetLife.apexOf(c).map(e -> e.getKey().equals(kiln)).orElse(false)).get(0);
+            PlanetLife.apexDealt(p, keeper, "calmed");
+            keeper.discard();
+            helper.assertTrue(Empires.postEmpire(server, star, mine.id()).equals(Optional.of(gloam)), "The Gloam hold their stars");
+            PlanetLife.forTestsUseWaymark(p, level, at);
+            helper.assertTrue(PlanetLife.kilnLit(p) && PlanetLife.kilnBurns(server), "Lit");
+            helper.assertTrue(Empires.postEmpire(server, star, mine.id()).isEmpty(), "Their stars are free to the town that lit it");
+
+            // Another town still has the Gloam to deal with.
+            helper.assertTrue(!PlanetLife.kilnLit(q) && Empires.postEmpire(server, star, theirs.id()).equals(Optional.of(gloam)), "And theirs to every other");
+            Empires.relation(server, theirs.id(), gloam);
+            var cordon = Empires.forTestsMuster(q, level, gloam, kiln, true, anchor).orElseThrow();
+            helper.assertTrue(Empires.cordonBars(q, kiln) && !Empires.cordonBars(p, kiln), "The cordon bars the other town, not the one that lit it");
+            List.copyOf(Empires.forTestsMembers(cordon)).forEach(net.minecraft.world.entity.Entity::discard);
+            Empires.forTestsStep(server);
+
+            // The one who lit it has a new town: it is lit for that one too, past its own cordon.
+            towns.remove(mine.id());
+            towns.put(second = new Town(second.id(), p.getUUID(), second.name(), second.hall(), second.style(), 5, 0));
+            helper.assertTrue(!PlanetLife.kilnLit(p), "A new town has not lit it");
+            Empires.relation(server, second.id(), gloam);
+            var again = Empires.forTestsMuster(p, level, gloam, kiln, true, anchor).orElseThrow();
+            PlanetLife.forTestsUseWaymark(p, level, at);
+            helper.assertTrue(!PlanetLife.kilnLit(p), "Not past the cordon");
+            List.copyOf(Empires.forTestsMembers(again)).forEach(net.minecraft.world.entity.Entity::discard);
+            Empires.forTestsStep(server);
+            Kiln.forTestsUse(p, 2);
+            PlanetLife.forTestsUseWaymark(p, level, at);
+            helper.assertTrue(PlanetLife.kilnLit(p) && !PlanetLife.kilnLit(q), "Lit for the new town, and still not for the other");
+            helper.assertTrue(p.getInventory().countItem(Voyage.STARSEED.get()) == 1 && Kiln.forTestsLeft(p) == Kindling.CHARGES - 2, "Nothing is given twice: " + Kiln.forTestsLeft(p));
+            helper.assertTrue(Kiln.forTestsLitBy(server).map(s -> s.startsWith("Cinderholt|")).orElse(false), "The map keeps who was first");
+
+            // A world from before: the towns there are keep free passage, and one founded later has none.
+            Kiln.forTestsForget(server);
+            helper.assertTrue(!PlanetLife.kilnLit(q), "Not lit for it yet");
+            Kiln.forTestsOldWorld(server);
+            Town late = new Town(UUID.randomUUID(), UUID.randomUUID(), "Lateborn", mine.hall(), mine.style(), 5, 0);
+            towns.put(late);
+            helper.assertTrue(PlanetLife.kilnLit(q) && PlanetLife.kilnLit(p) && !PlanetLife.kilnLit(server, late.id()), "Every town there was, and no other");
+            var saved = Kiln.forTestsSaved(server);
+            helper.assertTrue(!saved.getBoolean("EveryTown") && saved.getList("Lit", 8).toString().contains(theirs.id().toString()), "Written down once: " + saved);
+            towns.remove(late.id());
+            helper.succeed();
+        } finally {
+            level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+            PlanetLife.forTestsForget(server, p.getUUID(), kiln);
+            for (Town t : List.of(mine, theirs, second)) {
+                Empires.forTestsForget(server, t.id(), t == theirs ? q.getUUID() : p.getUUID());
+                dev.primordia.neoforge.faction.Relations.forget(server, dev.primordia.core.faction.Side.town(t.id()));
+                towns.remove(t.id());
+            }
             Kiln.forTestsForget(server);
         }
     }
@@ -130,7 +211,7 @@ public final class ParityGameTests {
             helper.assertTrue(Climates.stage(server, id) == TerraRules.Stage.LIVING, "Living at once: " + Climates.stage(server, id) + " " + Climates.climate(server, id));
             Climates.forTestsDawn(server, id, true);
             helper.assertTrue(Climates.stage(server, id) == TerraRules.Stage.LIVING, "It holds at Living over a dawn: " + Climates.stage(server, id));
-            helper.assertTrue(Kiln.forTestsWaves(level) == 1, "A wave of green runs out from the ship");
+            helper.assertTrue(Kiln.forTestsWaves(level) == 1, "A white wave runs out from the ship");
             helper.assertTrue(Kiln.forTestsLeft(rig.p) == Kindling.CHARGES - 1, "One charge spent: " + Kiln.forTestsLeft(rig.p));
             rig.press(rig.p, ShipPart.KINDLING, false);
             helper.assertTrue(Kiln.forTestsLeft(rig.p) == Kindling.CHARGES - 1, "Living already: no charge spent");

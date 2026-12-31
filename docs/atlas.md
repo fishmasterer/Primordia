@@ -34,6 +34,10 @@ plan, and to choose where a captain stands guard.
 - **Beside a city** its leader stands before it. Whatever would stand between you and them sinks out of sight until you go back (`Ground.before`). The three ways to win it are told with what fills each next, and here you write to
   the leader or raid at dawn. The line under its name, pointed at, has its Food, Order, Garrison and Militia (`docs/city-sheet.md`). Your
   Hall shows your own. The server tells of a city's leader only when somebody comes closer, and only of a city that is met.
+- **Three ways in** are three places of the city: the gate is Force, the crowd Influence and the market Trade. Each says how open it is and why, the
+  most open one in gold (`Doors`, `WaysIn.doors`). A click on one of the three bars picks the way you mean to win it by, which only the tracker goes by.
+- **The first look** at a rival city goes round the three, two seconds each with one line, and then shows them all. A click goes on, Skip ends it, and it
+  never comes again (`CivLesson.CITY`).
 - **War** is the town's war map (`docs/civilizations.md`).
 
 ## Whom the town sees

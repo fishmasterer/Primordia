@@ -42,11 +42,12 @@ public record TownCrewsPayload(boolean town, List<Crew> crews, List<Friend> frie
                 Aim::new);
     }
 
-    /** One crew: its share in blocks, who leads it, what the leader adds to its work, in percent, whether it works better today for yesterday's goal, and today's. */
-    public record Crew(String job, int share, Optional<UUID> leader, int bonus, boolean better, Aim aim) {
+    /** One crew: how many the town's buildings ask for, or {@link #YOURS} where the player set its number, who leads it, what the leader adds to its work, in percent, whether it works better today for yesterday's goal, and today's. */
+    public record Crew(String job, int asked, Optional<UUID> leader, int bonus, boolean better, Aim aim) {
+        public static final int YOURS = -1;
         static final StreamCodec<ByteBuf, Crew> CODEC = StreamCodec.composite(
                 ByteBufCodecs.STRING_UTF8, Crew::job,
-                ByteBufCodecs.VAR_INT, Crew::share,
+                ByteBufCodecs.VAR_INT, Crew::asked,
                 ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC), Crew::leader,
                 ByteBufCodecs.VAR_INT, Crew::bonus,
                 ByteBufCodecs.BOOL, Crew::better,

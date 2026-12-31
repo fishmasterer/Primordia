@@ -102,6 +102,9 @@ public final class VehicleFrameTests {
             check(s.title + " is painted and named", l.hullPaint() == VehicleLooks.DEFAULT.paint() && l.name().equals(s.title));
             check(s.title + " comes back from its code", VehicleDesign.decode(VehicleDesign.framed(l).encode()).map(VehicleDesign::layout).filter(l::equals).isPresent());
             for_.add(FrameStats.of(l).purpose());
+            for (Placed low : l.modules()) if (VehicleParts.spec(low).filter(p -> p.group() == Group.BODY).isPresent())
+                for (var t : l.touching(low)) if (t.side() == dev.primordia.core.voyage.ship.Side.UP && t.joined(low) && VehicleParts.spec(t.other()).filter(p -> !p.soft()).isPresent())
+                    check(s.title + ": nothing shows between " + low.id() + " and " + t.other().id(), dev.primordia.core.voyage.ShipMesh.meet(l, low, t.other()));
         }
         ShipLayout balloon = VehicleStarter.BALLOON.layout(VehicleLooks.DEFAULT);
         for (Placed bench : balloon.modules()) if (VehicleParts.spec(bench).filter(p -> p.seats() > 0).isPresent()) for (Placed bag : balloon.modules())

@@ -375,7 +375,7 @@ final class CreatureMoves {
 
     /** A pack member with wings leaps off a ledge to reach its owner below instead of walking the long way. */
     private void followGlide(long now) {
-        if (!c.isTame() || !(c.getOwner() instanceof Player owner) || owner.level() != c.level() || !ready(Move.TAKE_OFF, now)) return;
+        if (!c.isTame() || !(c.getOwner() instanceof Player owner) || owner.level() != c.level() || !ready(Move.TAKE_OFF, now) || PackStalk.reads(c)) return;
         Vec3 dir = owner.position().subtract(c.position()).multiply(1, 0, 1);
         double drop = c.getY() - owner.getY();
         if (dir.length() > 24) return;

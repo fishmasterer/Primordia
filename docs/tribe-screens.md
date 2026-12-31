@@ -5,7 +5,7 @@ The player stays where they are, the game goes on, and being hit closes the scre
 
 | Page | What it looks at | What is there to do |
 | --- | --- | --- |
-| Camp | The Totem, with a line to each rival won and to who may be next | Take a meal, the ability card, a contest, rename, disband (two presses) |
+| Camp | The Totem, with a line to each rival won and to who may be next | Take a meal, the ability card, a contest, level the camp (until the chief says yes), rename, disband (two presses) |
 | Kin | Everyone in two rows by the fire; those too far off are named as away | Pick somebody, meet them (their own page), hatch, shape a body for the fighters or the workers ([job-bodies.md](job-bodies.md)) |
 | Work | The camp from above, each kin with what it does | Pick a job on the shelf, click a kin to give it, set how many, its weapon, order, shape the body for it, let kin choose |
 | Huts | The camp's ground from above, with the chosen hut see-through under the mouse | Click where it should stand; drag the ground to look further; the wheel or R turns it; style and flip |
@@ -28,7 +28,7 @@ A town's pages are places in the town itself, opened from its sheet, from the To
 | Page | What it looks at | What is there to do |
 | --- | --- | --- |
 | People | Your friends in the street before one of your Houses; a click on a House, or Houses at the top, goes to that one and those who live there | Meet somebody (their own page), find, call, move house, change the people of two Houses, hatch, bring in a friend |
-| Work | The town from above, with a name and a number over each crew | Pick a crew, its share, its leader (those who could lead stand in the street), call it. Under More: goal, speciality, a number of your own, weapon, DNA |
+| Work | The town from above, with a name and a number over each crew | Pick a crew, see what asks for it, its leader (those who could lead stand in the street), call it. Under More: goal, speciality, weapon, DNA |
 | Totem | The Camp page above, without rename and disband | Take a meal, the ability card, a contest |
 
 Only who is picked has a name over them. The others show one only when something is wrong: hurt, or no job. No House, No job and Hurt at the top

@@ -101,12 +101,34 @@ public final class FightModel {
 
     /** @param guns 1, or 2 for a pilot with a pair */
     public static Outcome fight(List<NpcShip> party, ShipClass playerClass, int step, int guns) {
+        double whole = playerHull(playerClass);
+        double[] down = new double[party.size()], fire = new double[party.size()];
+        for (int i = 0; i < down.length; i++) {
+            down[i] = secondsToDown(party.get(i), step, guns);
+            fire[i] = perSecond(party.get(i));
+        }
+        After a = fight(down, fire, whole, Combat.capacity(PLAYER_WARD, playerHull(playerClass)));
+        return new Outcome(a.seconds(), a.breaks(), a.hull() / whole);
+    }
+
+    /** How a fight leaves any ship: seconds under fire, times it broke away, and its hull. */
+    public record After(double seconds, int breaks, double hull) {}
+
+    /**
+     * One fight for any ship, whatever brings the foes down.
+     *
+     * @param down seconds until each foe is down, once those before it are
+     * @param fire what each deals a second while it flies
+     * @param hull the ship's hull when it begins
+     * @param full what its shield's pool holds, 0 with none
+     */
+    public static After fight(double[] down, double[] fire, double hull, double full) {
         Combat.Kind k = Combat.kind(ShipPart.PULSE_CANNON); // AI ships fire pulses (VoidRules' Corsair pulse)
-        double full = Combat.capacity(PLAYER_WARD, playerHull(playerClass)), hull = playerHull(playerClass), pool = full, clock = 0, dt = 0.05;
+        double pool = full, clock = 0, dt = 0.05;
         int breaks = 0;
-        for (int i = 0; i < party.size(); i++) {
-            double t = secondsToDown(party.get(i), step, guns), perSecond = 0;
-            for (int j = i; j < party.size(); j++) perSecond += perSecond(party.get(j));
+        for (int i = 0; i < down.length; i++) {
+            double t = down[i], perSecond = 0;
+            for (int j = i; j < down.length; j++) perSecond += fire[j];
             for (double x = 0; x < t - 1e-9; ) {
                 double step2 = Math.min(dt, t - x);
                 x += step2;
@@ -117,14 +139,14 @@ public final class FightModel {
                     hull -= (onPool - pool) / k.vsShield * k.vsHull;
                     pool = 0;
                 }
-                boolean over = i == party.size() - 1 && x >= t - 1e-9;
+                boolean over = i == down.length - 1 && x >= t - 1e-9;
                 if (!over && clock >= BREAK_EVERY * (breaks + 1)) {
                     breaks++;
                     pool = full;
                 }
             }
         }
-        return new Outcome(clock, breaks, Math.max(0, hull) / playerHull(playerClass));
+        return new After(clock, breaks, Math.max(0, hull));
     }
 
     /** A band's fight, with the kinds' data. */
