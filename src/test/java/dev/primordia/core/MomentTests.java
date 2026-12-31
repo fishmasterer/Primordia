@@ -947,6 +947,9 @@ public final class MomentTests {
         var after = java.util.EnumSet.of(Turn.MOMENT, Turn.FOUNDING, Turn.SHIP_KEYS);
         check("the card after a scene goes before the founding's, and that before a ship's keys", Turn.MOMENT.has(after) && !Turn.FOUNDING.has(after) && !Turn.SHIP_KEYS.has(after));
         check("a large title goes before the recap and the founding card", !Turn.FOUNDING.may(java.util.EnumSet.of(Turn.TITLE)) && !Turn.RECAP.may(java.util.EnumSet.of(Turn.TITLE)));
+        check("a call waits for a siege, a scene and a card, and then has its turn", !Turn.CALL.may(java.util.EnumSet.of(Turn.FIGHT, Turn.CALL)) && !Turn.CALL.may(java.util.EnumSet.of(Turn.SCENE))
+                && !Turn.CALL.may(java.util.EnumSet.of(Turn.RECAP)) && Turn.CALL.has(java.util.EnumSet.of(Turn.CALL)));
+        check("cards don't wait for a fight", Turn.RECAP.may(java.util.EnumSet.of(Turn.FIGHT)) && Turn.SHIP_KEYS.may(java.util.EnumSet.of(Turn.FIGHT)));
         check("nothing is read under an open screen", !Turn.reading(java.util.EnumSet.of(Turn.SCREEN, Turn.RECAP)));
     }
 
