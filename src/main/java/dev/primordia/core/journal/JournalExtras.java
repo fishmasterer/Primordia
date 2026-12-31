@@ -127,7 +127,7 @@ public record JournalExtras(Set<String> unread, Map<String, String> notes, List<
     public JournalExtras count(String name, int by) {
         if (name == null || name.isEmpty() || by == 0) return this;
         Map<String, Integer> t = new HashMap<>(tallies);
-        t.merge(name, by, Integer::sum);
+        t.merge(name, by, (a, b) -> (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, (long) a + b)));
         return new JournalExtras(unread, notes, pins, t);
     }
 }

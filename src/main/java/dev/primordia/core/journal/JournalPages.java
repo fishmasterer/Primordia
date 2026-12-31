@@ -415,6 +415,17 @@ public final class JournalPages {
         return out;
     }
 
+    /** Which part of the page a record stands in. */
+    public enum RecordPlace { LIFE, CREATURE, MOST }
+
+    public static RecordPlace recordPlace(String key) {
+        return switch (key) {
+            case "dna", "level", "generation", "bodies", "stages", "story_days", "deaths" -> RecordPlace.LIFE;
+            case "first_met", "closest_friend", "most_hunted", "best_standing", "worst_standing" -> RecordPlace.MOST;
+            default -> RecordPlace.CREATURE;
+        };
+    }
+
     /** Every key {@link #records} can give, for the lang check. */
     public static final List<String> RECORD_KEYS = List.of("dna", "level", "species_met", "befriended", "hunted", "parts", "allied", "dominated",
             "studied", "generation", "bodies", "stages", "first_met", "closest_friend", "most_hunted", "best_standing", "worst_standing",

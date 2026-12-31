@@ -417,6 +417,7 @@ public final class Primordia {
         dev.primordia.neoforge.tribe.TownPeople.register();
         dev.primordia.neoforge.tribe.TribeGoals.register();
         dev.primordia.neoforge.progress.StageDeeds.register();
+        dev.primordia.neoforge.progress.PlayerStats.register();
         dev.primordia.neoforge.progress.FoundingSteps.register();
         dev.primordia.neoforge.civ.CivHints.register();
         dev.primordia.neoforge.civ.CivLessons.register();
@@ -739,6 +740,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.CrownAskPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.SyncHomePayload.TYPE, dev.primordia.neoforge.network.SyncHomePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientJournal.receiveHome(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.SyncStatsPayload.TYPE, dev.primordia.neoforge.network.SyncStatsPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientJournal.receiveStats(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.SyncRulersPayload.TYPE, dev.primordia.neoforge.network.SyncRulersPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientJournal.receiveRulers(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.SyncJournalPayload.TYPE, dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC,
