@@ -102,7 +102,7 @@ same everywhere, and so is everything about the Gloam. An empire with no `names`
 - **Alliance:** 16 spice as a gift, a quarter more at its posts, and its enemies cool toward you by 15.
 - **Each dawn** (`EmpirePolitics`) the empires' own meters drift by trait and chance; they ally at 70, go to war at
   the temperament's threshold, make peace after 6 days (2 with an Envoy empire beside them), and the winner of a war
-  between two that run posts takes one (never the last). The galaxy map's Empires button lists stances, posts and the news.
+  between two that run posts takes one (never the last). The galaxy map's **Empires and news** (Empires beside a star) lists stances, posts and the news.
 
 ## The galaxy's empires
 
@@ -285,7 +285,7 @@ chart a star, bring down Corsairs, meet an empire, or a **hunt** (below). A job 
 fails. Your home town offers three too, from the galaxy map at your home star; they never fail.
 
 **Hunts** (`core/galaxy/Clues`, `neoforge/voyage/Hunts`; Spore's star and planet clues). A hunt names no star. The
-empire gives two or three clues to the star and one to the planet, and the galaxy map's **Hunts** button (top left)
+empire gives two or three clues to the star and one to the planet, and the galaxy map's **Hunts** (top right, or top left beside a star)
 shows them and dims every light they rule out:
 
 | Clue | Reads |
