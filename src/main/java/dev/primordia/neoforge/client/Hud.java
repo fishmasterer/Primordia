@@ -67,7 +67,7 @@ public final class Hud {
     private static int goalsBottom;
 
     /** Where a card at the top of the screen starts: under the boss bars. */
-    static int cardTop() { return Math.max(3, Math.max(bossBottom, Toasts.dangerBottom()) + 2); }
+    public static int cardTop() { return Math.max(3, Math.max(bossBottom, Toasts.dangerBottom()) + 2); }
 
     @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
     public static final class Events {
@@ -167,17 +167,18 @@ public final class Hud {
         }
         if (ClientState.hud.impressId() < 0) bossBottom = CompassHud.render(g, font, mc, bossBottom); // what hangs from the top hangs under the strip
         calling(g, font, mc, w);
-        int under = roster(g, font, mc);
-        try (Fine f = Fine.open(g)) {
+        boolean whole = Turns.wholeWidth(w); // a card has the middle and, on a small screen, the sides
+        int under = whole ? 0 : roster(g, font, mc);
+        if (!whole) try (Fine f = Fine.open(g)) {
             if (CivCorner.row(f, cornerFree(f, mc), under / f.unit + (packShown ? 0 : 3))) under += (int) Math.ceil((PACK_STEP + 2) * f.unit);
         }
-        if (!RhythmClient.active()) tribe(g, font, mc, under); // a song has the top of the screen to itself
+        if (!whole && !RhythmClient.active()) tribe(g, font, mc, under); // a song has the top of the screen to itself
         dnaBar(g, mc);
         strip(g, mc);
         diet(g, mc, w, h);
         Befriending.render(g, font, mc, w, h, bossBottom);
         watchInstincts();
-        goals(g, w, h);
+        if (!whole) goals(g, w, h);
         prompt(g, font, mc, w, h);
     }
 
@@ -203,7 +204,7 @@ public final class Hud {
 
     private static String promptId = "";
     private static net.minecraft.network.chat.Component promptText = net.minecraft.network.chat.Component.empty();
-    private static long promptShown = -1;
+    private static long promptShown = -1, promptSeen;
 
     /** A prompt from the server, or (empty text) the prompt {@code id} coming down because it was done. */
     static void prompt(String id, net.minecraft.network.chat.Component text) {
@@ -225,7 +226,11 @@ public final class Hud {
     /** The one fixed spot above the hotbar, over the action-bar line, fading in and out. */
     private static void prompt(GuiGraphics g, Font font, Minecraft mc, int w, int h) {
         if (promptShown < 0 || mc.level == null || Toasts.levelShows()) return;
-        long age = mc.level.getGameTime() - promptShown;
+        long time = mc.level.getGameTime();
+        if (Turns.has(dev.primordia.core.moment.Turn.FOUNDING)) promptShown += Math.max(0, time - Math.max(promptSeen, promptShown)); // the card reaches down here on a small screen
+        promptSeen = time;
+        if (Turns.has(dev.primordia.core.moment.Turn.FOUNDING)) return;
+        long age = time - promptShown;
         int life = dev.primordia.core.journal.InstinctPrompts.SHOW_TICKS;
         if (age < 0 || age >= life) { promptShown = -1; return; }
         float alpha = Math.min(1f, Math.min(age, life - age) / 8f);

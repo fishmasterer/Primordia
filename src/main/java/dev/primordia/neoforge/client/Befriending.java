@@ -74,6 +74,10 @@ public final class Befriending {
             default -> {
                 trust = msg;
                 trustAt = now;
+                if (!msg.name().isEmpty()) {
+                    unnamed = msg;
+                    unnamedAt = now;
+                }
                 id = msg.creature();
                 return;
             }
@@ -84,6 +88,24 @@ public final class Befriending {
     @Nullable private static WhoRestsPayload.Ask rests;
     private static long restsAt;
 
+    /** A new friend that has yet to be named: the window waits for a quiet moment, since it comes only once. */
+    @Nullable private static BefriendPayload unnamed;
+    private static long unnamedAt;
+    /** How long it waits in ticks. */
+    private static final int NAME_WAITS = 1200;
+
+    private static void askName(Minecraft mc, long now) {
+        if (unnamed == null || now - unnamedAt < BodyTalk.TOUCH_TICKS + 32) return;
+        if (now - unnamedAt > NAME_WAITS || !(mc.level.getEntity(unnamed.creature()) instanceof CreatureEntity c)) {
+            unnamed = null;
+            return;
+        }
+        if (mc.screen != null || mc.player.hurtTime > 0 || dev.primordia.neoforge.client.moment.MomentPlayer.holding() || RhythmClient.active()) return;
+        String name = unnamed.name();
+        unnamed = null;
+        mc.setScreen(new NameFriendScreen(c, name));
+    }
+
     static void asked(WhoRestsPayload.Ask msg) {
         rests = msg;
         restsAt = Minecraft.getInstance().level.getGameTime();
@@ -91,7 +113,7 @@ public final class Befriending {
 
     private static void askWho(Minecraft mc, long now) {
         // The touch and the name come first; both are told of just after the question. Then it is asked at the side ({@link FriendPopUp}).
-        if (rests == null || now - restsAt < 3 || trust != null && now - trustAt <= BodyTalk.TOUCH_TICKS + 34 || mc.screen != null) return;
+        if (rests == null || unnamed != null || now - restsAt < 3 || trust != null && now - trustAt <= BodyTalk.TOUCH_TICKS + 34 || mc.screen != null) return;
         if (now - restsAt > dev.primordia.neoforge.nest.WhoRests.WAITS || !(mc.level.getEntity(rests.creature()) instanceof CreatureEntity c)) {
             rests = null;
             return;
@@ -108,14 +130,11 @@ public final class Befriending {
             return;
         }
         long now = mc.level.getGameTime();
+        askName(mc, now);
         askWho(mc, now);
         FriendPopUp.tick(mc);
         int with = ClientState.hud.impressId();
         if (trust != null) {
-            if (now - trustAt == BodyTalk.TOUCH_TICKS + 32 && !trust.name().isEmpty() && mc.screen == null && mc.player.hurtTime == 0
-                    && mc.level.getEntity(trust.creature()) instanceof CreatureEntity c) {
-                mc.setScreen(new NameFriendScreen(c, trust.name()));
-            }
             if (now - trustAt > NAMED || now < trustAt) trust = null;
         }
         boolean touching = trust != null && now - trustAt < BodyTalk.TOUCH_TICKS + 36 || mc.screen instanceof NameFriendScreen;
@@ -153,6 +172,7 @@ public final class Befriending {
         id = -1;
         trust = null;
         rests = null;
+        unnamed = null;
         FriendPopUp.clear();
         took = -1;
     }

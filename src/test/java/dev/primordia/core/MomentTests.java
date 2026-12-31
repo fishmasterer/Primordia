@@ -31,6 +31,7 @@ import dev.primordia.core.moment.SleepStage;
 import dev.primordia.core.moment.Spots;
 import dev.primordia.core.moment.SquareShow;
 import dev.primordia.core.moment.Staged;
+import dev.primordia.core.moment.Turn;
 import dev.primordia.core.moment.View;
 
 import java.util.ArrayList;
@@ -60,6 +61,7 @@ public final class MomentTests {
         sleep();
         sleepShell();
         square();
+        turns();
         giantOnLand();
         grants();
         ring();
@@ -822,6 +824,18 @@ public final class MomentTests {
         for (int i = 0; i < SquareShow.COINS; i++) for (double t = 0; t < 6; t += 0.05) above &= SquareShow.coin(i, t)[1] >= -1e-9;
         check("coins hop and never sink, and are gone before the scene is", above && SquareShow.coin(SquareShow.COINS - 1, SquareShow.Kind.COINS.seconds())[2] == 0);
         check("a kind nobody knows is none", SquareShow.Kind.of(99) == SquareShow.Kind.NONE && SquareShow.Kind.of(-1) == SquareShow.Kind.NONE);
+    }
+
+    private static void turns() {
+        var all = java.util.EnumSet.allOf(Turn.class);
+        check("of all that want the top middle one has it", all.stream().filter(t -> t.has(all)).count() == 1 && Turn.SCENE.has(all));
+        var founding = java.util.EnumSet.of(Turn.FOUNDING);
+        check("the founding card shows when it is alone", Turn.FOUNDING.has(founding) && Turn.reading(founding));
+        founding.add(Turn.BEFRIENDING);
+        check("it waits for a befriending, and there is nothing to read then", !Turn.FOUNDING.may(founding) && Turn.BEFRIENDING.has(founding) && !Turn.reading(founding));
+        var after = java.util.EnumSet.of(Turn.MOMENT, Turn.FOUNDING, Turn.SHIP_KEYS);
+        check("the card after a scene goes before the founding's, and that before a ship's keys", Turn.MOMENT.has(after) && !Turn.FOUNDING.has(after) && !Turn.SHIP_KEYS.has(after));
+        check("nothing is read under an open screen", !Turn.reading(java.util.EnumSet.of(Turn.SCREEN, Turn.RECAP)));
     }
 
     private static void check(String name, boolean ok) {

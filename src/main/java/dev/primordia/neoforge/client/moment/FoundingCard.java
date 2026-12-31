@@ -1,7 +1,10 @@
 package dev.primordia.neoforge.client.moment;
 
 import dev.primordia.core.moment.Ease;
+import dev.primordia.core.moment.Turn;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.client.Hud;
+import dev.primordia.neoforge.client.Turns;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -37,6 +40,9 @@ public final class FoundingCard {
         seconds = -AFTER;
     }
 
+    /** Whether it is up, or would be if nothing went before it. */
+    public static boolean wants() { return up && seconds >= 0; }
+
     private static ItemStack picture(int line) {
         return switch (line) {
             case 0 -> new ItemStack(Primordia.TOWN_HALL_ITEM.get());
@@ -50,7 +56,7 @@ public final class FoundingCard {
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post e) {
-        if (!up || Minecraft.getInstance().isPaused() || MomentPlayer.holding()) return; // it waits until it can be read
+        if (!up || Minecraft.getInstance().isPaused() || MomentPlayer.holding() || seconds >= 0 && !Turns.may(Turn.FOUNDING)) return; // it waits until it can be read
         seconds += 0.05;
         if (seconds >= SHOWN || Minecraft.getInstance().level == null) up = false;
     }
@@ -58,7 +64,7 @@ public final class FoundingCard {
     @SubscribeEvent
     public static void over(RenderGuiEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
-        if (!up || seconds < 0 || MomentPlayer.holding() || mc.options.hideGui || mc.screen != null) return;
+        if (!wants() || !Turns.may(Turn.FOUNDING) || mc.options.hideGui || mc.screen != null) return;
         draw(e.getGuiGraphics(), seconds + e.getPartialTick().getGameTimeDeltaPartialTick(false) / 20);
     }
 
@@ -70,7 +76,7 @@ public final class FoundingCard {
         Component title = Tidepool.title(Tidepool.fitTitle(font, Tidepool.tr("founding.title"), room));
         List<String> says = LINES.stream().map(l -> Tidepool.fit(font, Tidepool.tr("founding." + l), room - 22)).toList();
         int wide = Math.min(room, Math.max(font.width(title), 22 + says.stream().mapToInt(font::width).max().orElse(0)) + 24);
-        int x = (w - wide) / 2, y = Math.max(4, g.guiHeight() / 6);
+        int x = (w - wide) / 2, y = Math.max(Hud.cardTop(), g.guiHeight() / 6);
         MomentCard.back(g, x, y, wide, high, k, GOLD);
         g.drawString(font, title, (w - font.width(title)) / 2, y + 7, alpha(k) | 0xFFE9C4);
         for (int i = 0; i < says.size(); i++) {
