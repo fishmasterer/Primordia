@@ -369,7 +369,7 @@ public final class Galaxies {
             nation.put("Best", best);
         });
         t.put("Nation", nation);
-        t.put("Crossing", CrossingBoard.dev(g, g.star(t.getCompound("Galaxy").getInt("At")).orElse(g.home())));
+        t.put("Crossing", CrossingBoard.dev(g, orbit ? last : g.home()));
         CompoundTag scan = new CompoundTag();
         for (var r : dev.primordia.core.galaxy.StarPlanets.roll(g, last)) {
             CompoundTag read = Landings.read(r, 0.4);
