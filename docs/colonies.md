@@ -156,6 +156,8 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   and *Copy this plot* works on a colony's plot. A plan for a whole ward is not used here: a colony's buildings fill one plot each.
 - A route can sell whole lots to one Trade Post each dawn at 70% of the day's price, paid into the town
   fund (`docs/empires-and-spice.md`, "Credits"). It posts `SpiceRouteEvent`.
+  With a pact with the empire that buys, the load flies on that empire's freighter and is paid when it lands (`docs/empires-and-spice.md`,
+  "What empires do, done by ships").
   With a **Market** it may name two posts (`Outpost.buyers`) and sells the dawn's lots at the one that pays more that day, or the
   only one that buys the spice or still trades with the town. One Market is enough. The event names the post that bought, so a
   pact's bar fills for that empire alone. The second post is saved as `SellsToo`, only where there is one.

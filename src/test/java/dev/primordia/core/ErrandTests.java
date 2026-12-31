@@ -28,6 +28,7 @@ public final class ErrandTests {
         acts();
         captains();
         harbour();
+        loads();
         System.out.println("ErrandTests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -218,6 +219,20 @@ public final class ErrandTests {
                 && some.out().get(1).kind() == Errand.Kind.ENVOY && some.scatter("a", 9).equals(some) && some.gone("a").out().size() == 1);
         check("one that is nearly there flies on", ErrandBook.EMPTY.start(act(Errand.Kind.FLEET, "a", 1, 2)).pass(ErrandRules.TRIP - 20, Set.of()).scatter("a", 7).out().get(0).to() == 2);
         check("ships going home take no freighter's place", !ErrandRules.full(many));
+    }
+
+    /** What towns are paid for when it lands, and what they took. */
+    private static void loads() {
+        Errand e = new Errand(0, "a", 1, 2, "x", 3, 0, false);
+        ErrandBook b = ErrandBook.EMPTY.load(e, "t", "p", "q", 90);
+        long id = b.out().get(0).id();
+        check("a route's load is known by its trip", b.loaded(id).equals(Optional.of(new ErrandBook.Load(id, "t", "p", "q", "x", 3, 90))) && b.settled(id).loads().isEmpty());
+        check("landed or lost it moves no price, and is owed until settled", b.land(id).landed().isEmpty() && b.lose(id).shorts().isEmpty() && b.lose(id).loaded(id).isPresent());
+        ErrandBook took = b.took("t", "a", "x", 6).took("t", "a", "x", 4).took("t", "b", "x", 1);
+        check("what a town took adds up, by empire", took.taken("t", "a").size() == 1 && took.taken("t", "a").get(0).count() == 10 && took.taken("u", "a").isEmpty());
+        check("part of it back leaves the rest", took.gave("t", "a", "x", 7).taken("t", "a").get(0).count() == 3 && took.gave("t", "a", "x", 10).taken("t", "a").isEmpty() && took.gave("t", "a", "x", 10).taken("t", "b").size() == 1);
+        check("they look for it no longer than they say", took.pass(ErrandRules.WANTED - 20, Set.of()).taken().size() == 2 && took.pass(ErrandRules.WANTED, Set.of()).taken().isEmpty());
+        check("and beaten, or paid, not at all", took.forgave("t", "a").taken().size() == 1 && took.back("t", "a", "x").taken().size() == 1);
     }
 
     private static void check(String what, boolean ok) {

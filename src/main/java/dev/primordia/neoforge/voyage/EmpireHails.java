@@ -462,4 +462,11 @@ public final class EmpireHails {
         t.put("Yard", yard);
         return t;
     }
+
+    /** A town has, or hasn't, a pact with an empire. */
+    public static void forTestsPact(MinecraftServer server, UUID town, String empireId, boolean on) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        if (on) d.pacts.put(Empires.key(town, empireId), 0);
+        else d.pacts.remove(Empires.key(town, empireId));
+    }
 }

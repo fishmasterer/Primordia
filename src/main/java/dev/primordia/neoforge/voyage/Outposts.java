@@ -638,11 +638,16 @@ public final class Outposts {
         int paid = Empires.sellByRoute(server, o.town(), post, spice.get(), lots);
         if (paid <= 0) return; // at war with the post's empire, or it has gone: the spice waits
         Empires.setStored(server, o, had - lots * dev.primordia.core.voyage.SpiceRules.LOT);
-        Money.earnFund(server, o.town(), paid, MoneyRules.ROUTE);
-        NeoForge.EVENT_BUS.post(new dev.primordia.api.event.SpiceRouteEvent(server, o.town(), o.planet(), post, spice.get().id, lots, paid));
-        town(server, o).ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, "voyage.outpost.route_sold",
-                Climates.name(o.planet()), lots * dev.primordia.core.voyage.SpiceRules.LOT,
-                net.minecraft.network.chat.Component.translatable(Empires.item(spice.get()).getDescriptionId()), Climates.name(post), Money.text(paid)));
+        if (!Errands.ships(server, o, post, spice.get(), lots, paid)) sold(server, o.town(), o.planet(), post, spice.get(), lots, paid);
+    }
+
+    /** A town is paid for what a colony's route sold: at dawn, or once the freighter of an empire it has a pact with has landed with it. */
+    static void sold(MinecraftServer server, UUID town, String planet, String post, dev.primordia.core.voyage.Spice spice, int lots, int paid) {
+        Money.earnFund(server, town, paid, MoneyRules.ROUTE);
+        NeoForge.EVENT_BUS.post(new dev.primordia.api.event.SpiceRouteEvent(server, town, planet, post, spice.id, lots, paid));
+        dev.primordia.neoforge.civ.TownSavedData.get(server).get(town).ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, "voyage.outpost.route_sold",
+                Climates.name(planet), lots * dev.primordia.core.voyage.SpiceRules.LOT,
+                net.minecraft.network.chat.Component.translatable(Empires.item(spice).getDescriptionId()), Climates.name(post), Money.text(paid)));
     }
 
     /**
