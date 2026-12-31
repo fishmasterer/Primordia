@@ -754,6 +754,7 @@ public final class Tribes {
         int spent = JobBodyData.forget(server, t.id());
         Pledges.forget(server, t.id());
         Rivals.forget(server, t.id()); // their camps stay standing as ruins
+        dev.primordia.neoforge.civ.rival.TribeContracts.forget(server, t.id());
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
         if (chief != null && spent > 0) Evolution.get(chief).spend(-spent).ifPresent(d -> Evolution.set(chief, d));
         if (chief != null) Notify.event(chief, "tribe", "tribe.tribes.has_disbanded_totem_stands", t.name(), TribeRules.FOUNDING_DNA);

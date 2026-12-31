@@ -153,6 +153,7 @@ final class EarlyTests {
                 return dev.primordia.neoforge.tribe.CampLeveller.roughen(p.server, t) > 0 ? had + ". The ground round it is uneven"
                         : NO + "the ground here can't be changed. The Totem must stand on dry land under the sky";
             });
+            case "contracts" -> then(tribe(p), () -> kin(p));
             case "rivals" -> then(tribe(p), () -> rivals(p));
             default -> null;
         });
