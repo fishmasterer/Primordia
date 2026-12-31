@@ -1,0 +1,136 @@
+package dev.primordia.core;
+
+import dev.primordia.core.galaxy.EmpireGen;
+import dev.primordia.core.galaxy.EmpireLand;
+import dev.primordia.core.galaxy.Galaxy;
+import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.StarPlanets;
+import dev.primordia.core.galaxy.SystemLayout;
+import dev.primordia.core.voyage.headquarters.CapitalSites;
+import dev.primordia.core.voyage.headquarters.HqKind;
+import dev.primordia.core.voyage.headquarters.HqModels;
+import dev.primordia.core.voyage.headquarters.HqPlan;
+import dev.primordia.core.voyage.headquarters.HqPlace;
+import dev.primordia.core.voyage.headquarters.HqSites;
+
+import java.util.List;
+import java.util.Optional;
+
+/** Dependency-free checks for empires' headquarters. Run with {@code ./gradlew headquartersTests}. */
+public final class HeadquartersTests {
+    private static int passed, failed;
+
+    public static void main(String[] args) {
+        kinds();
+        models();
+        broken();
+        sites();
+        turned();
+        capitals();
+        System.out.println("Headquarters tests: " + passed + " passed, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+
+    static void kinds() {
+        check("a trader has a station and the warlike a city", HqKind.of("trader").orElseThrow().form == HqKind.Form.STATION && HqKind.of("warlike").orElseThrow().form == HqKind.Form.CITY);
+        check("the power round the Kiln has none", HqKind.of("hoarder").isEmpty());
+        check("a data pack's own temperament has one too, always the same", HqKind.of("bakers").isPresent() && HqKind.of("bakers").equals(HqKind.of("bakers")));
+    }
+
+    static void models() {
+        for (HqKind k : HqKind.values()) {
+            HqModels.Dress dress = new HqModels.Dress("red", 7);
+            HqPlan p = HqModels.plan(k, dress);
+            List<String> wrong = p.problems();
+            check("the model for " + k + " has what the rules need: " + wrong, wrong.isEmpty() && p.form() == k.form);
+            StringBuilder a = new StringBuilder(), b = new StringBuilder();
+            p.blocks().forEach((x, y, z, id) -> a.append(x).append(y).append(z).append(id));
+            HqModels.plan(k, dress).blocks().forEach((x, y, z, id) -> b.append(x).append(y).append(z).append(id));
+            check("and comes out the same each time", a.compareTo(b) == 0);
+        }
+    }
+
+    /** What a model gets wrong is said. */
+    static void broken() {
+        HqPlan p = HqModels.plan(HqKind.TRADER, new HqModels.Dress("red", 7));
+        HqPlan.Spot leader = p.all(HqPlan.Use.LEADER).findFirst().orElseThrow();
+        p.blocks().set((int) Math.floor(leader.x()), (int) leader.y(), (int) Math.floor(leader.z()), "minecraft:stone");
+        check("a leader in a wall is found", p.problems().stream().anyMatch(s -> s.contains("LEADER")));
+        HqPlan q = HqModels.plan(HqKind.TRADER, new HqModels.Dress("red", 7));
+        HqPlan airless = new HqPlan(q.form(), q.blocks(), q.spots(), q.places(), q.air().subList(0, 1));
+        check("a way with no air is no way", !airless.problems().isEmpty());
+        check("a place that is missing is named", new HqPlan(q.form(), q.blocks(), q.spots(), q.places().stream().filter(r -> r.place() != HqPlace.YARD).toList(), q.air()).problems().contains("needs one box for YARD"));
+    }
+
+    /** Every empire of a few galaxies has somewhere to put a station, whatever kind it is. */
+    static void sites() {
+        int none = 0, met = 0, count = 0;
+        for (long seed : new long[]{1, 42, 2026}) {
+            Galaxy g = Galaxy.generate(seed, Galaxy.DEFAULT_SIZE);
+            for (EmpireGen.Realm r : EmpireGen.generate(g, seed, java.util.Map.of()).values()) {
+                Star star = g.stars().get(r.home());
+                SystemLayout s = SystemLayout.of(star, List.of());
+                int index = EmpireLand.raisedPlanet(star);
+                String home = index < 0 ? "" : StarPlanets.id(star.address(), index).dimension();
+                List<HqSites.Site> at = HqSites.of(s, home);
+                count++;
+                if (at.isEmpty()) {
+                    none++;
+                    continue;
+                }
+                Optional<SystemLayout.Body> world = s.body(home);
+                for (HqSites.Site x : at) if (s.bodies().stream().anyMatch(b -> b.distance(x.x(), x.y(), x.z()) < b.air() + 130)) met++;
+                if (world.isPresent() && world.get().distance(at.get(0).x(), at.get(0).y(), at.get(0).z()) > world.get().radius() + 600) met++;
+            }
+        }
+        check("every empire has room for a station: " + none + " of " + count + " have none", none == 0 && count > 40);
+        check("beside its world and clear of the rest", met == 0);
+    }
+
+    /** A city turned to fit the land is the same city: everyone can still walk everywhere, and four turns bring it back. */
+    static void turned() {
+        HqPlan p = HqModels.plan(HqKind.WARLIKE, new HqModels.Dress("red", 7));
+        for (int t = 1; t < 4; t++) {
+            HqPlan q = p.turned(t, b -> b);
+            boolean same = q.blocks().size() == p.blocks().size() && q.ground().equals(p.ground().turned(t)) && HqPlan.CITY.turned(t).turned(4 - t).equals(HqPlan.CITY);
+            // The room it has is drawn with the field to the south, so only that can be wrong with a turned plan.
+            check("turned " + t + " times it still works: " + q.problems(), same && q.problems().stream().allMatch(s -> s.startsWith("reaches")));
+            HqPlan back = q.turned(4 - t, b -> b);
+            check("and turned back it is as it was", back.spots().equals(p.spots()) && back.places().equals(p.places()));
+        }
+    }
+
+    /** Every empire's home world has ground for a capital, clear of its landing pads. */
+    static void capitals() {
+        int none = 0, near = 0, stays = 0, count = 0;
+        Galaxy g = Galaxy.generate(42, Galaxy.DEFAULT_SIZE);
+        for (EmpireGen.Realm r : EmpireGen.generate(g, 42, java.util.Map.of()).values()) {
+            Star star = g.stars().get(r.home());
+            int index = EmpireLand.raisedPlanet(star);
+            if (index < 0) continue;
+            String home = StarPlanets.id(star.address(), index).dimension();
+            PlanetRecipe planet = StarPlanets.roll(star).stream().filter(x -> x.id().dimension().equals(home)).findFirst().orElseThrow();
+            count++;
+            Optional<CapitalSites.Spot> at = CapitalSites.best(planet, 7);
+            if (at.isEmpty()) {
+                none++;
+                continue;
+            }
+            CapitalSites.Spot s = at.get();
+            HqPlan.Box b = HqPlan.CITY.turned(s.turn()).moved(s.x(), 0, s.z()).wider(20);
+            if (planet.script().pads().stream().anyMatch(pad -> b.holds(pad.x(), 0, pad.z()))) near++;
+            if (CapitalSites.at(planet, s.x(), s.z()).isEmpty()) stays++;
+        }
+        check("every home world has room for a capital: " + none + " of " + count + " have none", none == 0 && count > 15);
+        check("away from where ships first land, and found again there", near == 0 && stays == 0);
+    }
+
+    private static void check(String what, boolean ok) {
+        if (ok) passed++;
+        else {
+            failed++;
+            System.out.println("FAILED: " + what);
+        }
+    }
+}

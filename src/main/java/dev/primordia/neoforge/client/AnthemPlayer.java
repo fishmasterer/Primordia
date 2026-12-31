@@ -76,6 +76,9 @@ public final class AnthemPlayer {
         PLAYING.add(new Tune(a.hits(), null, false));
     }
 
+    /** One sound of a tune to this player alone, for who keeps the time themselves. */
+    public static void note(Anthem.Hit h) { sound(Minecraft.getInstance(), new Tune(List.of(), null, false), h); }
+
     /** Stops the tune being tried out. */
     static void stop() {
         PLAYING.removeIf(t -> t.at == null);

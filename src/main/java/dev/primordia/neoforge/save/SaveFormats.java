@@ -426,6 +426,16 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_headquarters} (HeadquartersData): where each empire's station stands. */
+    public static final Migrations<CompoundTag> HEADQUARTERS = Versioned.nbt("headquarters")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** Chunk attachment {@code primordia:station_chunk}: which version of a station's model is laid in a chunk of the Deep. */
+    public static final Migrations<Dynamic<?>> STATION_CHUNK = Versioned.dynamic("station_chunk")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_wild_events} (WildEventData): cooldowns by area and kind, events in progress, Starfall Shards. */
     public static final Migrations<CompoundTag> WILD_EVENTS = Versioned.nbt("wild_events")
             .step(0, Versioned.introduced())
@@ -909,11 +919,21 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> RIVAL_ACTS = Versioned.nbt("rival_acts")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::rivalMinds)
+            .step(2, SaveFormats::rivalPlans)
             .build();
 
     /** v2 (rival cities choose whom to go for): {@code Minds}, the side each went for last and its nemesis. Nobody has one until the next dawn. */
     static CompoundTag rivalMinds(CompoundTag in) {
         in.put("Minds", new CompoundTag());
+        return in;
+    }
+
+    /** v3 (moves are chosen days ahead, and cities shore up): {@code Shores} and {@code Plans}, none yet. {@code Old} says that towns which hold a city by now need no introduction to them. */
+    static CompoundTag rivalPlans(CompoundTag in) {
+        CompoundTag plans = new CompoundTag();
+        plans.putBoolean("Old", true);
+        in.put("Plans", plans);
+        in.put("Shores", new CompoundTag());
         return in;
     }
 

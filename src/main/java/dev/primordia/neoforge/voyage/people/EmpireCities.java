@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.voyage.people;
 
 import dev.primordia.core.faction.Side;
+import dev.primordia.core.galaxy.PlanetCharacter;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.deep.CityLight;
 import dev.primordia.core.galaxy.people.Cities;
@@ -9,6 +10,7 @@ import dev.primordia.core.galaxy.people.CityDeals;
 import dev.primordia.core.galaxy.people.CityRules;
 import dev.primordia.core.galaxy.people.PlanetPeople;
 import dev.primordia.core.voyage.fight.StarWar;
+import dev.primordia.core.voyage.headquarters.CapitalSites;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.util.Notify;
@@ -65,7 +67,9 @@ public final class EmpireCities {
         StarWars.Plan plan = StarWars.plan(server, planet).orElse(null);
         if (plan == null) return Optional.empty();
         long seed = seed(level.recipe()), today = WorldClock.day(server);
-        Cities made = settled(level.recipe(), plan).orElse(null);
+        // What was foreseen from space is the same, and may have taken a while.
+        Foreseen f = foreseen.get().get(planet);
+        Cities made = (f != null && f.plan.equals(plan) && f.cities.isDone() ? f.cities.getNow(Optional.empty()) : settled(level.recipe(), plan, capital(server, planet, plan))).orElse(null);
         if (made == null) {
             full.get().add(planet);
             return Optional.empty();
@@ -79,8 +83,15 @@ public final class EmpireCities {
         return r.seed() ^ 0xC17135L;
     }
 
-    private static Optional<Cities> settled(PlanetRecipe r, StarWars.Plan plan) {
-        return CityRules.settled(r, seed(r), plan.empire().hashCode() * 0x9E3779B97F4A7C15L, plan.cities(), plan.grown());
+    /** Whether the first of the cities an empire has on a world is its headquarters, which takes more ground. */
+    private static boolean capital(MinecraftServer server, String planet, StarWars.Plan plan) {
+        return plan.grown() && plan.team().isEmpty() && Capitals.due(server, planet).filter(d -> d.getKey().equals(plan.empire())).isPresent();
+    }
+
+    private static Optional<Cities> settled(PlanetRecipe r, StarWars.Plan plan, boolean capital) {
+        List<PlanetCharacter.Place> first = !capital ? List.of() : CapitalSites.best(r, seed(r))
+                .map(s -> List.of(new PlanetCharacter.Place(s.x(), s.z(), s.turn(), dev.primordia.core.galaxy.PeoplePlaces.city(), 0))).orElse(List.of());
+        return CityRules.settled(r, seed(r), plan.empire().hashCode() * 0x9E3779B97F4A7C15L, plan.cities(), plan.grown(), first);
     }
 
     // ---- as seen from space -----------------------------------------------------------------------------------
@@ -98,8 +109,9 @@ public final class EmpireCities {
             foreseen.get().remove(planet);
             return CompletableFuture.completedFuture(null);
         }
+        boolean capital = capital(server, planet, plan);
         return foreseen.get().compute(planet, (k, was) -> was != null && was.plan.equals(plan) ? was
-                : new Foreseen(plan, CompletableFuture.supplyAsync(() -> settled(r, plan), Util.backgroundExecutor()).exceptionally(e -> Optional.empty()))).cities;
+                : new Foreseen(plan, CompletableFuture.supplyAsync(() -> settled(r, plan, capital), Util.backgroundExecutor()).exceptionally(e -> Optional.empty()))).cities;
     }
 
     /** The standing cities of a made planet as lights on its globe, whoever built them, as seen by {@code team}. */
@@ -174,9 +186,8 @@ public final class EmpireCities {
         long now = now(server);
         int rank = StarWars.rank(by);
         StarWar.Siege s = sieges.get().computeIfAbsent(key, k -> new StarWar.Siege());
-        Cities all = p.cities().orElseThrow();
         for (int i = 0; i < c.engines(); i++) {
-            Vec3 corner = PlanetCities.corner(all, c, i);
+            Vec3 corner = PlanetCities.corner(p, c, i);
             if (Math.hypot(corner.x - at.x, corner.z - at.z) > StarWar.ENGINE_REACH || !s.stands(i, now)) continue;
             s.knock(i, now);
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, corner.x, corner.y + 1, corner.z, 1, 0, 0, 0, 0);
@@ -187,9 +198,9 @@ public final class EmpireCities {
                 Notify.bar(by, Notify.Tone.NOTE, "voyage.star_war.hurt", c.name(), (int) Math.round(100 * (1 - s.worn(team, c.size(), rank))));
             }
             case FLAG -> {
-                flag(level, c, true);
+                flag(level, p, c, true);
                 StarWars.flagged(server, town.id(), p.planet(), empire);
-                for (ServerPlayer o : near(level, c, town.id())) {
+                for (ServerPlayer o : near(level, p, c, town.id())) {
                     Notify.title(o, Notify.text("voyage.star_war.flag_title"), Notify.text("voyage.star_war.flag", c.name()));
                     Notify.chat(o, Notify.Tone.NEWS, "voyage.star_war.flag_how", c.name(), StarWar.HOLD_SECONDS);
                 }
@@ -201,20 +212,20 @@ public final class EmpireCities {
                 PlanetCities.edit(server, p.planet(), c.index(), CityDeals::ruined);
                 PlanetCities.relaid(level, p, c);
                 StarWars.razed(by, town.id(), empire);
-                tell(server, level, c, town.id(), "voyage.star_war.destroyed", c.name());
+                tell(level, p, c, town.id(), "voyage.star_war.destroyed", c.name());
                 over(server, p.planet(), town.id());
             }
         }
         return true;
     }
 
-    private static List<ServerPlayer> near(PlanetLevel level, City c, UUID town) {
-        return level.players().stream().filter(o -> !o.isSpectator() && o.isAlive() && PlanetCities.out(c, o.getX(), o.getZ()) <= StarWar.NEAR
+    private static List<ServerPlayer> near(PlanetLevel level, PlanetPeople p, City c, UUID town) {
+        return level.players().stream().filter(o -> !o.isSpectator() && o.isAlive() && PlanetCities.out(p, c, o.getX(), o.getZ()) <= StarWar.NEAR
                 && RivalCities.townOf(level.getServer(), o.getUUID()).filter(t -> t.id().equals(town)).isPresent()).toList();
     }
 
-    private static void tell(MinecraftServer server, PlanetLevel level, City c, UUID town, String key, Object... args) {
-        near(level, c, town).forEach(o -> Notify.chat(o, Notify.Tone.NEWS, key, args));
+    private static void tell(PlanetLevel level, PlanetPeople p, City c, UUID town, String key, Object... args) {
+        near(level, p, c, town).forEach(o -> Notify.chat(o, Notify.Tone.NEWS, key, args));
     }
 
     /** Once a second for a city near somebody: it smokes as it wears, mends, and is handed over. */
@@ -225,30 +236,31 @@ public final class EmpireCities {
         MinecraftServer server = level.getServer();
         long now = now(server);
         UUID town = s.flag().isEmpty() ? null : town(s.flag());
-        if (town != null && s.won(now) && !near(level, c, town).isEmpty()) {
+        if (town != null && s.won(now) && !near(level, p, c, town).isEmpty()) {
             sieges.get().remove(key);
-            flag(level, c, false);
+            flag(level, p, c, false);
             String empire = holder(server, p, c).orElse(null);
             // Peace, or the star gone to somebody else, while the flag was up: nothing is handed over.
             if (empire == null || !StarWars.atWar(server, town, empire) || StarWars.barred(server, p.planet(), town, empire).isPresent()) return;
             String team = Side.town(town).key();
             PlanetCities.edit(server, p.planet(), c.index(), x -> CityDeals.keeps(x, team, WorldClock.day(server)));
-            tell(server, level, c, town, "voyage.star_war.taken", c.name(), dev.primordia.neoforge.money.Money.text(CityDeals.tribute(c)));
+            tell(level, p, c, town, "voyage.star_war.taken", c.name(), dev.primordia.neoforge.money.Money.text(CityDeals.tribute(c)));
             over(server, p.planet(), town);
             return;
         }
         if (s.quiet(now)) {
             sieges.get().remove(key);
-            if (town != null) flag(level, c, false);
+            if (town != null) flag(level, p, c, false);
             return;
         }
         if (town != null) level.sendParticles(ParticleTypes.CLOUD, c.x() + 0.5, c.y() + 8, c.z() + 0.5, 12, 0.3, 3, 0.3, 0.01);
         else level.sendParticles(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, c.x() + 0.5, c.y() + 6, c.z() + 0.5, 6, 12, 2, 12, 0.02);
     }
 
-    /** The white flag over the square's bell. It never takes the place of another block. */
-    private static void flag(PlanetLevel level, City c, boolean up) {
-        BlockPos at = new BlockPos(c.x(), c.y() + 3, c.z());
+    /** The white flag over the square's bell, or where a headquarters has its own place for it. It never takes the place of another block. */
+    private static void flag(PlanetLevel level, PlanetPeople p, City c, boolean up) {
+        var capital = Capitals.of(p.planet(), c);
+        BlockPos at = capital == null ? new BlockPos(c.x(), c.y() + 3, c.z()) : Capitals.flag(level.getServer(), p.planet(), capital);
         if (level.isLoaded(at) && (up ? level.isEmptyBlock(at) : level.getBlockState(at).is(Blocks.WHITE_BANNER))) level.setBlock(at, up ? Blocks.WHITE_BANNER.defaultBlockState() : Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
 

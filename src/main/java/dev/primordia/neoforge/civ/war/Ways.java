@@ -34,6 +34,8 @@ final class Ways {
     final List<Way> all = new ArrayList<>();
     /** Whether a ram or a tower has come up to the wall, whether one is still on its way, and whether a ladder stands or a gate is open. */
     boolean arrived, coming, opened;
+    /** Every tower that has docked, one beside an open gate too: that is no way of its own any more, but whoever is at its foot still goes over it. */
+    final List<Way> docked = new ArrayList<>();
 
     static Ways of(ServerLevel level, Sieges.Siege s, Sieges.Geo g, Sieges.Night n, long now) {
         Ways w = new Ways();
@@ -66,10 +68,13 @@ final class Ways {
         for (VehicleEntity v : towers) {
             SiegeRules.Gate docks = g.line().towerDocks(v.getX() - g.x() - 0.5, v.getZ() - g.z() - 0.5).orElse(null), side = docks != null ? docks : nearest(g, v.position());
             boolean comes = docks == null && v.getFirstPassenger() != null;
-            if (docks == null && !comes || s.open[side.ordinal()]) continue;
+            if (docks == null && !comes) continue;
+            Way way = new Way(new Lane("tower/" + v.getUUID(), AssaultLanes.TOWER, docks != null, comes, false), Kind.TOWER, side, v.position(), v.position(), g.face(side, -2), List.of());
+            if (docks != null) w.docked.add(way);
+            if (s.open[side.ordinal()]) continue;
             w.arrived |= docks != null;
             w.coming |= comes;
-            w.all.add(new Way(new Lane("tower/" + v.getUUID(), AssaultLanes.TOWER, docks != null, comes, false), Kind.TOWER, side, v.position(), v.position(), g.face(side, -2), List.of()));
+            w.all.add(way);
         }
         return w;
     }

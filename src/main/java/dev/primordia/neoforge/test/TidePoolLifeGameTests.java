@@ -1,11 +1,13 @@
 package dev.primordia.neoforge.test;
 
 import dev.primordia.core.tidepool.MicroSwimmers.Kind;
+import dev.primordia.core.tidepool.PoolFinds;
 import dev.primordia.core.tidepool.TidePoolLife;
 import dev.primordia.core.tidepool.TidePoolRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.tidepool.Leeches;
 import dev.primordia.neoforge.tidepool.MicroSwimmer;
+import dev.primordia.neoforge.tidepool.PoolFind;
 import dev.primordia.neoforge.tidepool.SwimSpine;
 import dev.primordia.neoforge.tidepool.TidePool;
 import dev.primordia.neoforge.tidepool.WaterPowers;
@@ -62,6 +64,86 @@ public final class TidePoolLifeGameTests {
         var parts = new java.util.ArrayList<>(body.parts());
         for (String id : ids) parts.add(new dev.primordia.core.genome.PartPlacement(id, 0.5, 0, dev.primordia.core.anim.Vec3.ZERO, 1.0, false));
         p.setData(Primordia.FORM, dev.primordia.neoforge.form.Forms.get(p).withBody(java.util.Optional.of(body.withParts(parts))));
+    }
+
+    private static PoolFind find(GameTestHelper helper, PoolFinds.Find what, boolean meat, Kind kind, Vec3 at) {
+        PoolFind f = PoolFind.create(helper.getLevel(), helper.absoluteVec(at), what, meat, kind);
+        helper.getLevel().addFreshEntity(f);
+        return f;
+    }
+
+    private static int bits(GameTestHelper helper, PoolFind f) {
+        return helper.getLevel().getEntitiesOfClass(dev.primordia.neoforge.tidepool.DriftMorsel.class, f.getBoundingBox().inflate(1.5)).size();
+    }
+
+    /** A hatchling's click bounces off a lump of food; its charge cracks it. Nobody from the land can touch it. */
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void aLumpIsTooBigForAHatchling(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper, 0, new Vec3(2.5, 1.2, 3.5));
+        PoolFind lump = find(helper, PoolFinds.Find.LUMP, false, Kind.GRAZER, new Vec3(3.4, 1.1, 3.5));
+        p.setSprinting(false);
+        p.attack(lump);
+        helper.assertTrue(lump.opened() == 0 && bits(helper, lump) == 0, "A bite bounces off: " + lump.opened());
+        ServerPlayer land = TestPlayers.mock(helper);
+        land.moveTo(p.position());
+        land.setSprinting(true);
+        land.attack(lump);
+        helper.assertFalse(lump.bite(land, true), "Nobody from the land can bite it");
+        helper.assertTrue(lump.opened() == 0, "It holds against them");
+        for (int i = 1; i <= PoolFinds.Find.LUMP.tough; i++) lump.bite(p, true);
+        helper.assertTrue(lump.isRemoved(), "Three charges break it");
+        int bits = bits(helper, lump);
+        helper.assertTrue(bits == 3 * PoolFinds.CRACK_BITS + PoolFinds.BROKEN_BITS, "And all of it is there to eat: " + bits);
+        done(helper, p);
+    }
+
+    /** A swimmer that eats such food gnaws a lump, so a hatchling has its crumbs. */
+    @GameTest(template = "floor", batch = "tide_pool_life", timeoutTicks = 500)
+    public static void aSwimmerGnawsALump(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper, 0, new Vec3(1.5, 1.2, 1.5));
+        PoolFind lump = find(helper, PoolFinds.Find.LUMP, false, Kind.GRAZER, new Vec3(4.5, 1.0, 4.5));
+        micro(helper, Kind.SHELLMITE, new Vec3(4.5, 1.0, 4.5)).setNoAi(true); // it is beside it already: how it swims there is its own affair
+        helper.succeedWhen(() -> {
+            helper.assertTrue(lump.opened() > 0 || lump.isRemoved(), "It is gnawed");
+            helper.getLevel().getServer().getPlayerList().remove(p);
+        });
+    }
+
+    /** Eggs that somebody keeps by hatch, and nobody ate them. */
+    @GameTest(template = "floor", batch = "tide_pool_life", timeoutTicks = 600)
+    public static void eggsHatchForWhoKeepsBy(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper, 1, new Vec3(2.5, 1.2, 3.5));
+        PoolFind eggs = find(helper, PoolFinds.Find.EGGS, false, Kind.SHELLMITE, new Vec3(3.5, 1.0, 3.5));
+        helper.runAfterDelay(PoolFinds.HATCH_TICKS - 40, () -> helper.assertFalse(eggs.isRemoved(), "Not yet"));
+        helper.runAfterDelay(PoolFinds.HATCH_TICKS + 30, () -> {
+            helper.assertTrue(eggs.isRemoved(), "They hatched");
+            int young = helper.getLevel().getEntitiesOfClass(MicroSwimmer.class, eggs.getBoundingBox().inflate(6), m -> m.kind() == Kind.SHELLMITE).size();
+            helper.assertTrue(young == PoolFinds.HATCHLINGS, "Into two of their kind: " + young);
+            done(helper, p);
+        });
+    }
+
+    /** Ice melts against a warm body, and a zap does more. */
+    @GameTest(template = "floor", batch = "tide_pool_life", timeoutTicks = 200)
+    public static void iceMeltsAgainstASpawnling(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper, 1, new Vec3(3.1, 1.2, 3.5));
+        PoolFind ice = find(helper, PoolFinds.Find.ICE, false, Kind.HUNTER, new Vec3(3.5, 1.3, 3.5));
+        ice.bite(p, false);
+        ice.setDeltaMovement(Vec3.ZERO);
+        helper.assertTrue(ice.opened() == 0, "Too hard to bite");
+        helper.runAfterDelay(50, () -> {
+            int by = ice.opened();
+            helper.assertTrue(by >= 1 && by <= 3, "A little each second: " + by);
+            PoolFind.zapped(p, 1.5);
+            helper.assertTrue(ice.opened() == by + PoolFinds.ZAP_MELT, "Much for a zap: " + ice.opened());
+            PoolFind.zapped(p, 1.5);
+            helper.assertTrue(ice.isRemoved() && bits(helper, ice) == PoolFinds.ICE_BITS, "Then it is open, with food in it: " + bits(helper, ice));
+            done(helper, p);
+        });
     }
 
     @GameTest(template = "floor", batch = "tide_pool_life")

@@ -28,7 +28,7 @@ public final class Combat {
         MISSILE(1.0, 1.1),
         /** The late weapon: as hard on a shield as on a hull, from far off. */
         PARTICLE(1.0, 1.0),
-        /** Hurts no hull and no shield: it knocks pips out of a system, to stop a ship. */
+        /** Hurts no hull and no shield: it knocks pips out of a system, to stop a ship. A raised shield stops it. */
         EM(0, 0),
         /** Anything that isn't a ship's weapon: a creature's bite, a fall of rocks. */
         PLAIN(1, 1);
@@ -57,6 +57,14 @@ public final class Combat {
 
     /** Seconds without a hit before a raised shield starts to refill. */
     public static final int SHIELD_CALM_SECONDS = 6;
+    /** As above with a good engineer at work ({@link CrewWork#STEADIES}), or a player at the engine station. */
+    public static final int SHIELD_CALM_CREWED = 3;
+
+    /** How many seconds without a hit a raised shield waits. */
+    public static int calmSeconds(boolean engineer) {
+        return engineer ? SHIELD_CALM_CREWED : SHIELD_CALM_SECONDS;
+    }
+
     /** A raised shield at full power refills this share of its pool a second. */
     public static final double SHIELD_REFILL = 0.08;
 
@@ -148,7 +156,7 @@ public final class Combat {
     public static int volleyEnergy(int cost, boolean hoist) {
         return hoist ? (cost + 1) / 2 : cost;
     }
-    /** Ticks after a hit before a struck thing can be hurt again: no gun fires faster. */
+    /** Ticks after a hit before a struck thing can be hurt again: no gun fires faster. On a ship it is each shooter's own, so nobody's hit is lost to another's. */
     public static final int HURT_TICKS = 10;
     /** The farthest any gun reaches. Ships are seen well past it, so nobody is shot by what their game doesn't show. */
     public static final double FARTHEST = 64;
@@ -226,15 +234,5 @@ public final class Combat {
     /** The pips a system runs on while some are knocked out: never under nothing. */
     public static int running(int pips, int knocked) {
         return Math.max(0, pips - Math.max(0, knocked));
-    }
-
-    /** Whether a ship whose ENGINES lost this many pips is stopped dead: all it wants (at most {@link #MOST_KNOCKED}), and at least one. */
-    public static boolean stopped(int enginesWanted, int knocked) {
-        return knocked >= Math.min(MOST_KNOCKED, Math.max(1, enginesWanted)); // a ship that wants more than can be knocked out stops at the most
-    }
-
-    /** As above for a ship whose ENGINES have this many pips: with fewer than they want, it stops once those are out. */
-    public static boolean stopped(int enginesWanted, int enginesHave, int knocked) {
-        return stopped(enginesWanted, knocked) || knocked > 0 && knocked >= enginesHave;
     }
 }

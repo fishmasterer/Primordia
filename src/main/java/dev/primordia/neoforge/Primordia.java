@@ -79,6 +79,11 @@ public final class Primordia {
             () -> EntityType.Builder.<dev.primordia.neoforge.tidepool.DriftMorsel>of(dev.primordia.neoforge.tidepool.DriftMorsel::new, MobCategory.MISC)
                     .sized(0.06f, 0.06f).clientTrackingRange(4).updateInterval(4).build("drift_morsel"));
 
+    /** A lump of food, eggs or ice in the Tide Pool, to be opened (see tidepool.PoolFind). */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.tidepool.PoolFind>> POOL_FIND = ENTITIES.register("pool_find",
+            () -> EntityType.Builder.<dev.primordia.neoforge.tidepool.PoolFind>of(dev.primordia.neoforge.tidepool.PoolFind::new, MobCategory.MISC)
+                    .sized(0.42f, 0.42f).clientTrackingRange(4).updateInterval(3).build("pool_find"));
+
     /** A wild creature's body after a hunt: take a part, or feed from it (see remains.RemainsEntity). */
     public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.remains.RemainsEntity>> REMAINS = ENTITIES.register("remains",
             () -> EntityType.Builder.<dev.primordia.neoforge.remains.RemainsEntity>of(dev.primordia.neoforge.remains.RemainsEntity::new, MobCategory.MISC)
@@ -690,6 +695,10 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.WayMark.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.CityMomentPayload.TYPE, dev.primordia.neoforge.network.CityMomentPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.CityMoment.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.GatePayload.TYPE, dev.primordia.neoforge.network.GatePayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.GateScenes.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.RivalShowPayload.TYPE, dev.primordia.neoforge.network.RivalShowPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.RivalScenes.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.VoyageMomentPayload.TYPE, dev.primordia.neoforge.network.VoyageMomentPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.VoyageMoment.told(msg)));
         r.playToServer(dev.primordia.neoforge.network.CityMomentPayload.Watch.TYPE, dev.primordia.neoforge.network.CityMomentPayload.Watch.STREAM_CODEC,
@@ -847,6 +856,10 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openAtlas(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.AtlasPlacePayload.TYPE, dev.primordia.neoforge.network.AtlasPlacePayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.AtlasScreen.place(msg)));
+        r.playToClient(dev.primordia.neoforge.network.AtlasNationPayload.TYPE, dev.primordia.neoforge.network.AtlasNationPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.AtlasScreen.nation(msg)));
+        r.playToServer(dev.primordia.neoforge.network.AtlasNationPayload.Ask.TYPE, dev.primordia.neoforge.network.AtlasNationPayload.Ask.STREAM_CODEC,
+                dev.primordia.neoforge.network.AtlasNationPayload.Ask::handle);
         r.playToClient(dev.primordia.neoforge.network.TownViewPayload.TYPE, dev.primordia.neoforge.network.TownViewPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.TownTabs.view(msg.hall(), msg.page())));
         r.playToClient(dev.primordia.neoforge.network.OpenTotemPayload.TYPE, dev.primordia.neoforge.network.OpenTotemPayload.STREAM_CODEC,
@@ -883,6 +896,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.befriend(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.NameFriendPayload.TYPE, dev.primordia.neoforge.network.NameFriendPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.NameFriendPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.PostcardPayload.TYPE, dev.primordia.neoforge.network.PostcardPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.PostcardPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.CurlUpPayload.TYPE, dev.primordia.neoforge.network.CurlUpPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.curlUp(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.OpenNestPayload.TYPE, dev.primordia.neoforge.network.OpenNestPayload.STREAM_CODEC,

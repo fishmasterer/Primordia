@@ -17,6 +17,8 @@ with no scene yet, or a player with staged moments off, gets its ring, its card 
 | `STAR` | `EmpireHails.gain`, `StarWars.peopleJoin` | Every member who is on. It takes the view only of who is in space, or where it was decided: on a world of that star, or of a star of whoever sold it. Others get the card | Where it was decided, on level ground, the first time for each way |
 | `CEDED` | `EmpireHails.cede`, `StarWars.won` | Every member who is on. Only a card, one for all the stars given up at once | Never |
 | `GREET` | `EmpireHails.meet`, at a town's first contact with an empire | Whoever spoke to it, and members near them. Over play, with no card | Never |
+| `KILN` | `PlanetLife.rekindle` and `useWaymark`, once a town lights it, before the forge speaks | Whoever lit it, and members within 96 blocks. The town's others, and the first time ever everyone who is on, get a gold star in their sky (`KilnFlare`) | Always |
+| `WOKEN` | `Kiln.use`, when the Kindling wakes one more of the Gloam's worlds, and `Kiln.finish` for whoever of the town wasn't there for the fifth | Members within 96 blocks of the ship. At the fifth the others get its card, whenever they are next on | The fifth. One to four play its last 3 seconds |
 
 ## A star is won
 
@@ -32,6 +34,19 @@ What the first memory is worth (`StarMemory.firstMeeting`) says how its ships st
 town won, with crossed beams, ribbons of its own anthem or a lane of lamps. At 3 one comes forward and dips its nose, at 0 they wait, and from -3
 their shields are up. `client/moment/Greeting` only draws them, so they take no part in a fight. It waits up to 90 seconds for the hail to end. Over a
 planet one ship crosses the sky. A town that won no way, or had met the empire before, gets none.
+
+## A town lights the Kiln
+
+`core/moment/KilnBeats` has its times and places: a hand on the hearth, the eight fires from 4 seconds, the column at 5.7, and from 8 the galaxy from
+above (`client/GalaxyLitView`), where the light lights the pilot's way star by star. The server sets the eight fires at once and for good. The
+player's own game shows each as coal until its second and puts it back however the scene ends. For a town that comes after another the fires sink, and leap up in
+the town's colour. One of each ally whose ship is still in the fleet stands there, and at peace the Gloam's ships look on. The forge's voice waits for the scene,
+or for its card where scenes are off (`VoyageMoment.then`).
+
+## The Gloam's worlds wake
+
+`core/moment/WakeBeats` and `client/WorldWokenView`, all of it over the whole screen: the beam, the white light that runs round the planet with green land behind
+it (`MapBodies.changing`, `BallLook.woken`), and those woken before it, lit behind. The green is only the scene's: the galaxy map shows a planet as its recipe has it.
 
 ## The shared frame
 

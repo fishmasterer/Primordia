@@ -18,6 +18,36 @@ Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it the
 - [ ] Save, quit and load again after trying the new systems.
   - **Should happen:** Nothing is lost.
 
+### Food too big, eggs and ice
+
+Things in the Tide Pool that have to be opened.
+
+**Set it up:** A Spawnling in a pool, with a lump of food, eggs and ice in the water ahead. Only before you have a tribe.
+
+- [ ] Bite the red or green lump with a click.
+  - **Should happen:** A line says it is too big for you, and it is pushed away.
+- [ ] Sprint and swim into the lump, mouth first.
+  - **Should happen:** Bits come off. After three times it falls apart, and you can eat the bits.
+- [ ] Stay within 3 blocks of the eggs for 20 seconds.
+  - **Should happen:** They hatch into two small swimmers that hurt nobody.
+- [ ] Swim against the ice and stay there for 9 seconds.
+  - **Should happen:** It gets smaller, then breaks. There is food in it, and sometimes a part.
+
+### Dances, clips and postcards
+
+See your creature dance, and send a picture of it.
+
+**Set it up:** A Nest beside you, every part unlocked and 8 paper.
+
+- [ ] Open the editor, then Test, and press Dance.
+  - **Should happen:** Your creature dances to a tune. Try the other tunes, and three of them.
+- [ ] Press Young.
+  - **Should happen:** It is as small as when it hatches, and still dances.
+- [ ] Go back to Build and open Picture. Choose the dancing pose and press Clip.
+  - **Should happen:** It turns about once. A GIF of that is in your screenshots folder.
+- [ ] Press Postcard, then leave the editor.
+  - **Should happen:** One paper is gone and you have a map with the picture on it. It hangs in an item frame.
+
 ### Companions keep up
 
 Companions that follow you find you again after a sea, a glide or a death.
