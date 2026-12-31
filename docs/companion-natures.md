@@ -38,6 +38,21 @@ Standing for 2 seconds, sprinting, backing off or letting the prey get 32 blocks
 of them, or a whistle order, and then the owner has to stand up before they read the next one. On the Hunt order they
 leave monsters be that aren't after the owner or the pack. Nothing here adds damage.
 
+## Danger you haven't noticed
+
+`SenseRules`, `PackSenses` (one per player) and `AlertGoal`. A companion that follows you stops, makes one short sound and
+stares at a danger you don't have in view, with a glance back at you. Which danger depends on its parts:
+
+| Part | Notices | Misses |
+| --- | --- | --- |
+| Eyes | what is in clear view on the side it faces, as far as its Senses reach | what is behind it or a wall; half as far in the dark |
+| Night eyes | the same in the dark, and 1.5 times as far by night | what is behind it or a wall |
+| Ears, antennae, barbels | all round and through walls | anything past 16 blocks, or more than 4 up or down |
+
+One that sees stands stock still, one that hears tips its head. One companion at a time, never one in the owner's way,
+at most every 20 seconds, once for each danger and whatever stands with it, and never in a fight or a stalk. Unlike a
+nature, this is told to the player: on the part's card and in the Journal.
+
 ## Giving room
 
 A companion in front of its owner goes to their side or behind them while they swing an arm or win a creature over, and
