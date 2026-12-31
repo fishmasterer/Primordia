@@ -42,6 +42,7 @@ public final class HeadquartersTests {
         standing();
         sites();
         turned();
+        doors();
         capitals();
         System.out.println("Headquarters tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -245,6 +246,15 @@ public final class HeadquartersTests {
         }
         check("every home world has room for a capital: " + none + " of " + count + " have none", none == 0 && count > 15);
         check("away from where ships first land, and found again there", near == 0 && stays == 0);
+    }
+
+    /** Each place opens at its own Standing, war shuts all of them and an alliance opens all. */
+    static void doors() {
+        var n = dev.primordia.core.faction.Stance.NEUTRAL;
+        java.util.function.IntFunction<Long> open = s -> java.util.Arrays.stream(dev.primordia.core.voyage.headquarters.HqPlace.values()).filter(p -> dev.primordia.core.voyage.headquarters.HqRules.open(p, s, n)).count();
+        check("two places are open below 0, five from there and all from 40", open.apply(-100) == 2 && open.apply(-1) == 2 && open.apply(0) == 5 && open.apply(39) == 5 && open.apply(40) == 6);
+        for (var p : dev.primordia.core.voyage.headquarters.HqPlace.values())
+            check("war and alliance at " + p, !dev.primordia.core.voyage.headquarters.HqRules.open(p, 100, dev.primordia.core.faction.Stance.WAR) && dev.primordia.core.voyage.headquarters.HqRules.open(p, 0, dev.primordia.core.faction.Stance.ALLIED));
     }
 
     private static void check(String what, boolean ok) {
