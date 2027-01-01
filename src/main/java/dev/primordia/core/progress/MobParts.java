@@ -36,8 +36,8 @@ public final class MobParts {
             Map.entry("minecraft:polar_bear", List.of(p("body_fur"), p("arm_claw"), p("leg_padded"))),
             Map.entry("minecraft:panda", List.of(p("mouth_crusher"), p("body_fur"), p("ears_round"), p("eyes_masked"))),
             Map.entry("minecraft:turtle", List.of(p("body_shell"), p("leg_paddle"), p("mouth_beak"))),
-            Map.entry("minecraft:armadillo", List.of(p("body_plates"), p("torso_shell"), p("arm_claw"))),
-            Map.entry("minecraft:frog", List.of(p("leg_jumper"), p("eyes_stalk"), p("eyes_frog"))),
+            Map.entry("minecraft:armadillo", List.of(p("body_plates"), p("torso_shell"), p("arm_claw"), p("mouth_tube"))),
+            Map.entry("minecraft:frog", List.of(p("leg_jumper"), p("eyes_stalk"), p("eyes_frog"), p("mouth_gape"))),
             Map.entry("minecraft:axolotl", List.of(p("detail_frill"), p("fin_tail"), p("axolotl_gills"))),
             Map.entry("minecraft:cod", List.of(p("fin_side"), p("fin_tail"))),
             Map.entry("minecraft:salmon", List.of(p("fin_tail"), p("fin_dorsal"))),
@@ -50,7 +50,7 @@ public final class MobParts {
             Map.entry("minecraft:elder_guardian", List.of(p("eyes_turret"), p("spikes_back"), p("body_plates"))),
             Map.entry("minecraft:bat", List.of(p("wing_membrane"), p("ears_pointed"))),
             Map.entry("minecraft:phantom", List.of(p("phantom_wings"), p("eyes_glow"), p("tail_fins"))),
-            Map.entry("minecraft:bee", List.of(p("bee_stinger"), p("mouth_proboscis"), p("wing_stub"), p("eyes_compound"))),
+            Map.entry("minecraft:bee", List.of(p("bee_stinger"), p("mouth_proboscis"), p("wing_insect"), p("eyes_compound"))),
             Map.entry("minecraft:spider", List.of(p("leg_insect"), p("eyes_cluster"), p("mouth_mandibles"))),
             Map.entry("minecraft:cave_spider", List.of(p("leg_insect"), p("eyes_cluster"), p("mouth_fangs"))),
             Map.entry("minecraft:silverfish", List.of(p("torso_segments"), p("antennae"))),
@@ -66,7 +66,7 @@ public final class MobParts {
             Map.entry("minecraft:strider", List.of(p("leg_strider"), p("magma_treads"))),
             Map.entry("minecraft:ghast", List.of(p("mouth_spitter"), p("eyes_basic"))),
             Map.entry("minecraft:ravager", List.of(p("horn_single"), p("head_jowls"), p("leg_armored"))),
-            Map.entry("minecraft:sniffer", List.of(p("snout_barb"), p("torso_ruff"), p("arm_claw"))),
+            Map.entry("minecraft:sniffer", List.of(p("mouth_snuffler"), p("snout_barb"), p("torso_ruff"), p("arm_claw"))),
             Map.entry("minecraft:warden", List.of(p("warden_horns"), p("warden_chest"), p("ear_plates"))),
             // Newer and other-dimension mobs (second vanilla audit, finding 2).
             Map.entry("minecraft:breeze", List.of(p("fin_jet"), p("hollow_bones"))),
@@ -91,12 +91,13 @@ public final class MobParts {
             Map.entry("minecraft:skeleton_horse", List.of(p("hollow_bones"), p("leg_fast"))),
             Map.entry("minecraft:zombie_horse", List.of(p("leg_fast"))),
             Map.entry("minecraft:trader_llama", List.of(p("mouth_spitter"), p("body_fur"))),
-            Map.entry("minecraft:ender_dragon", List.of(p("wing_membrane"), p("horn_single"), p("tail_blade"), p("spikes_back"))),
+            Map.entry("minecraft:ender_dragon", List.of(p("wing_dragon"), p("horn_single"), p("tail_blade"), p("spikes_back"))),
             Map.entry("minecraft:wither", List.of(p("wither_heads"), p("hollow_bones"), p("spikes_back"))));
 
     /**
      * The two vanilla bosses, and the warden, as hard to bring down as either: the first one a player brings down always leaves a sample of a part they lack, once per
-     * boss per player (balance guard: one sure sample, never more).
+     * boss per player (balance guard: one sure sample, never more). That one is the first of its
+     * parts they lack: the dragon's wings, the warden's horns.
      */
     public static final java.util.Set<String> BOSSES = java.util.Set.of("minecraft:ender_dragon", "minecraft:wither", "minecraft:warden");
 
@@ -118,7 +119,8 @@ public final class MobParts {
     /** What breeding two of a kind teaches the first time: gentle beasts nobody should have to kill for it. */
     private static final Map<String, String> BRED = Map.ofEntries(
             Map.entry("minecraft:goat", p("horns_goat")), Map.entry("minecraft:axolotl", p("axolotl_gills")), Map.entry("minecraft:mooshroom", p("mooshroom_caps")),
-            Map.entry("minecraft:bee", p("bee_stinger")), Map.entry("minecraft:fox", p("fox_brush")));
+            Map.entry("minecraft:bee", p("bee_stinger")), Map.entry("minecraft:fox", p("fox_brush")),
+            Map.entry("minecraft:sniffer", p("mouth_snuffler")));
 
     /** The part that breeding two of this mob teaches a player who lacks it, or null. */
     public static String bred(String entityId) { return BRED.get(entityId); }

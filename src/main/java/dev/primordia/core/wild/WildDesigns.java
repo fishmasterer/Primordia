@@ -80,6 +80,7 @@ public final class WildDesigns {
      */
     public static Genome generate(RandomGenerator rng, int plan, Climate climate, Land land, List<PartDefinition> common,
                                   List<PartDefinition> nativeParts, PartLookup lookup) {
+        nativeParts = settled(nativeParts);
         List<PartDefinition> pool = new ArrayList<>(common);
         for (PartDefinition d : nativeParts) if (!pool.contains(d)) pool.add(d);
         pool.sort(Comparator.comparing(PartDefinition::id)); // same seed, same creature
@@ -231,6 +232,13 @@ public final class WildDesigns {
             java.util.Map.entry("glypto", "mammal"), java.util.Map.entry("newt", "amphibian"), java.util.Map.entry("walker", "mammal"),
             java.util.Map.entry("bounder", "mammal"), java.util.Map.entry("tallneck", "mammal"), java.util.Map.entry("otter", "mammal"),
             java.util.Map.entry("beetle", "insect"), java.util.Map.entry("ant", "insect"), java.util.Map.entry("moa", "bird"));
+
+    /** Mouths that came to the biomes' fossils on 31 Dec 2026, for players to find. No wild species wears one, or those of worlds that are already being played would change. */
+    private static final java.util.Set<String> LATE_MOUTHS = java.util.Set.of("mouth_long_bill", "mouth_duck_bill", "mouth_horn_beak", "mouth_river_jaws", "mouth_stag_jaws",
+            "mouth_gape", "mouth_tube", "mouth_snuffler");
+
+    /** A biome's own parts as its wild species wear them: without the {@link #LATE_MOUTHS}. */
+    public static List<PartDefinition> settled(List<PartDefinition> parts) { return parts.stream().filter(d -> !LATE_MOUTHS.contains(bare(d.id()))).toList(); }
 
     /** The mouths and legs that belong on each kind of animal: a beak on a bird, mandibles on an insect, a muzzle on a mammal. */
     private static final java.util.Map<String, java.util.Set<String>> SUITS = java.util.Map.of(

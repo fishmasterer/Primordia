@@ -159,5 +159,19 @@ final class LocomotionTests {
             double swims = bends(one, plain, LocomotionSheet::swim), stands = bends(one, plain, LocomotionSheet::still);
             check(id + ": bends as it swims, more than standing about (" + swims + ", " + stands + ")", swims > 0.3 && swims > stands);
         }
+
+        // Long tail ends and great wings stay out of the ground on the lowest wild bodies, in every tier; they used to go two blocks in.
+        for (String id : List.of("tail_fins", "tail_fins_4", "tail_blade_4", "detail_tail_club_4", "wing_great_4", "wing_dragon_4")) {
+            double low = 0;
+            for (int row = 0; row < WildSheet.BIOMES.length; row++) for (int i = 0; i < 4; i++) {
+                Genome wild = RealParts.species(82, row, i);
+                wild = wild.withParts(wild.parts().stream().filter(p -> !p.partId().contains("tail") && !p.partId().contains("wing_") && !p.partId().contains("fin_")).toList());
+                Genome g = GenomeEdits.addPart(wild, RealParts.PARTS.get("primordia:" + id).orElseThrow());
+                for (double crouch : new double[]{0, 1})
+                    for (OrientedBox b : added(g, wild, new CreatureRig.Motion(0, 1, 0, 0, 1, 0, 0, crouch, 0, 0)))
+                        for (int c = 0; c < 8; c++) low = Math.min(low, b.corner(c).y());
+            }
+            check(id + ": keeps out of the ground on every wild body (" + low + ")", low > -0.2);
+        }
     }
 }

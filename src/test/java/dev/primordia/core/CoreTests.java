@@ -103,6 +103,10 @@ public final class CoreTests {
                 } catch (java.io.IOException e) { ok = false; }
             }
         check("every part a vanilla mob teaches exists and can be found", ok);
+        check("breeding sniffers teaches a part sniffers have", dev.primordia.core.progress.MobParts.of("minecraft:sniffer").contains(dev.primordia.core.progress.MobParts.bred("minecraft:sniffer"))
+                && dev.primordia.core.progress.MobParts.bred("minecraft:cow") == null);
+        check("a part's hint names the breeding that teaches it", dev.primordia.core.progress.MobParts.hint(RealParts.ALL.get("primordia:mouth_snuffler")).startsWith("Breed two sniffers. ")
+                && !dev.primordia.core.progress.MobParts.hint(RealParts.ALL.get("primordia:mouth_tube")).contains("Breed"));
         boolean own = true;
         for (var d : RealParts.ALL.values())
             if (d.unlock().type() == dev.primordia.core.progress.UnlockRule.Type.MOB)
@@ -119,6 +123,8 @@ public final class CoreTests {
         check("nothing left to learn, nothing dropped", dev.primordia.core.progress.MobParts.pick(java.util.List.of(), 0.0, 0) == null);
         check("a boss's first kill always leaves a sample", dev.primordia.core.progress.MobParts.pick(java.util.List.of("primordia:tail_blade"), 0.99,
                 0, dev.primordia.core.progress.MobParts.chance("minecraft:ender_dragon", false)) != null);
+        check("a boss's sure sample is what it is known for first: the dragon teaches its wings", "primordia:wing_dragon".equals(dev.primordia.core.progress.MobParts.of("minecraft:ender_dragon").get(0))
+                && dev.primordia.core.progress.MobParts.of("minecraft:bee").contains("primordia:wing_insect"));
         check("a boss already taken from is an ordinary kill", dev.primordia.core.progress.MobParts.chance("minecraft:wither", true) == dev.primordia.core.progress.MobParts.SAMPLE_CHANCE
                 && dev.primordia.core.progress.MobParts.chance("minecraft:cow", false) == dev.primordia.core.progress.MobParts.SAMPLE_CHANCE);
         check("newer mobs teach parts", !dev.primordia.core.progress.MobParts.of("minecraft:breeze").isEmpty() && !dev.primordia.core.progress.MobParts.of("minecraft:piglin").isEmpty());
@@ -241,6 +247,7 @@ public final class CoreTests {
         KeepClearTests.run();
         EditorFeelTests.run();
         HideTests.run();
+        OrganSeatTests.run();
         EditorStageTests.run(RealParts.ALL.values());
         ApexLookTests.run();
         LairHomeTests.run();
@@ -2350,7 +2357,7 @@ public final class CoreTests {
         }
         check("a part for another element costs more than 9 DNA per complexity point", dear);
         check("every found part costs 5-9 DNA per complexity point", fair);
-        check("all tier I parts together cost about 4,300 DNA (" + total + ")", total >= 3650 && total <= 4600); // seven more eyes (31 Dec 2026); brief O: spark gland, ink sac, sucker mouth, cilia, the Old One's crest; 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts; part redesign: 22 new parts; tide pool snout barb and jet fin; Nether: five fossil parts, two chest samples and Soul Howl. Tiers II and III are optional upgrades on top (PartTiers)
+        check("all tier I parts together cost about 5,400 DNA (" + total + ")", total >= 3650 && total <= 5600); // seven mouths to find, and dragon, great and insect wings (31 Dec 2026); seven more eyes (31 Dec 2026); brief O: spark gland, ink sac, sucker mouth, cilia, the Old One's crest; 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts; part redesign: 22 new parts; tide pool snout barb and jet fin; Nether: five fossil parts, two chest samples and Soul Howl. Tiers II and III are optional upgrades on top (PartTiers)
         double body = 100 * ratioSum / Math.max(1, found);
         check("a full 100-complexity body of found parts costs 500-700 DNA (" + (int) body + ")", body >= 500 && body <= 700);
         // Levels by lifetime DNA: level 2 near 45 minutes, 3 near 2 hours, 4 near 4.5 hours, 5 near 8 hours.

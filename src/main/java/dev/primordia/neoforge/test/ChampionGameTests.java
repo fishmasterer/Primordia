@@ -171,13 +171,16 @@ public final class ChampionGameTests {
             }
             helper.assertTrue(guards >= 1, "The camp keeps a guard");
             List<Vec3> before = members.stream().map(CreatureEntity::position).toList();
-            later(200, () -> {
-                int busy = 0;
+            // Looked at every half second, not once at the end: one that has been out and is back, or is between two jobs just then, didn't stand still.
+            java.util.Set<Integer> busy = new java.util.HashSet<>();
+            for (int at = 10; at <= 200; at += 10) later(at, () -> {
                 for (int i = 0; i < members.size(); i++) {
                     CreatureEntity m = members.get(i);
-                    if (m.position().distanceTo(before.get(i)) > 1.0 || m.activity() != dev.primordia.core.anim.Activity.NONE) busy++;
+                    if (m.position().distanceTo(before.get(i)) > 1.0 || m.activity() != dev.primordia.core.anim.Activity.NONE) busy.add(i);
                 }
-                helper.assertTrue(busy >= members.size() / 2, "Members are about their day, not standing still: " + busy + " of " + members.size());
+            });
+            later(201, () -> {
+                helper.assertTrue(busy.size() >= members.size() / 2, "Members are about their day, not standing still: " + busy.size() + " of " + members.size());
                 c.done();
             });
         });

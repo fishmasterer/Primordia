@@ -49,6 +49,7 @@ final class LookTests {
             0x7A707C, 0x5E5662, 0x463F4A, 0x302B35, 0x221E26, 0x8A7E70, 0x685D52, 0x4A423C, 0x342E2B, 0x221E1D, 0x1C171B, 0xF1EADB, 0xB8B0A2, 0xD9F07A, 0xA9CF4A, 0x749E34, 0x2A2438, 0x3C3450);
 
     static void run() {
+        FaceTests.run();
         twoMouths();
         seatedOnTheBack();
         paintPicker();
@@ -680,11 +681,13 @@ final class LookTests {
             var mesh = look.mesh(RealParts.PARTS, legs, legs.pose(still, CreatureRig.FLAT), still, 0, FaceInput.NONE);
             double flank = 0;
             for (OrientedBox b : mesh.boxes().subList(0, look.bodyBoxes())) for (int c = 0; c < 8; c++) flank = Math.max(flank, b.corner(c).x());
-            int thighs = 0, out = 0;
+            int thighs = 0, out = 0, far = 0;
             for (int i = 0; i < mesh.boxes().size(); i++) {
                 int owner = mesh.owners().get(i);
                 if (owner < 0 || !on.parts().get(owner).partId().contains(":leg_")) continue;
                 OrientedBox b = mesh.boxes().get(i);
+                if (Math.abs(b.center().x()) > flank + 0.35 * legs.bodyHeight()) far++;
+                if (b.center().y() < 0.5 * legs.bodyHeight()) continue; // from the knee down it goes to where its foot keeps clear of the others (FootLanes)
                 thighs++;
                 if (Math.abs(b.center().x()) > flank + 0.06) out++;
             }
@@ -697,6 +700,7 @@ final class LookTests {
             }
             check("standing still, " + home + " has its feet under its hips, not in mid-step", standZ < 0.5 * strideZ);
             check("legs grow out of the flank of " + home + ", not beside it (" + out + " of " + thighs + " pieces out)", thighs > 0 && out == 0);
+            check("and the feet of " + home + " are nearly under it (" + far + " pieces too far out)", far == 0);
         }
         List<OrientedBox> far = dev.primordia.core.anim.MeshLod.withoutSmall(boxes);
         check("far away the smallest pieces drop (" + boxes.size() + " -> " + far.size() + ")", far.size() < boxes.size() * 0.9 && far.size() > boxes.size() / 2);

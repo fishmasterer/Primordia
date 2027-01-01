@@ -12,10 +12,7 @@ import sys
 
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")]
 from fine import B, A, D, Sculpt, limb, ramp, hash2, grain, finish, fl, BONE  # noqa: E402
-from fine_wings import feather  # noqa: E402
-
-
-def tier(name, t): return name if t == 1 else f"{name}_{t}"
+from fine_wings import feather, tier, tiers  # noqa: E402
 
 
 def bony(shade=0.0): return lambda c: ramp(BONE, c.tone + shade - (0.8 if c.down < 0.4 else 0))
@@ -179,13 +176,6 @@ def detail_tail_spikes(t=1):
                 l = round(l * k); b = s.bone(f"spike{j}{i}{'lr'[x > 0]}", b, pivot=at, rot=(rx, 0, -x * rz))
                 s.box(b, (at[0] - w / 2, at[1] - 0.4, at[2] - w / 2), (w, l + 1, w), mat=lambda c, i=i: ramp(BONE, c.tone + (1.6 - 0.8 * (fl(c.y) % 2) if i == 0 else 0.4 if i == 1 else -0.6))); at = (at[0], at[1] + l, at[2])
     finish(s.p, "DETAIL", 0.6, "tail", 0, 0, False, view="rear"); grain(tier("detail_tail_spikes", t))
-
-
-def tiers(part):
-    """The same part, drawn at all three of its tiers."""
-    def draw(): [part(t) for t in (1, 2, 3)]
-    draw.__name__ = part.__name__
-    return draw
 
 
 ALL = [fin_flipper] + [tiers(p) for p in (fin_dorsal, fin_side, fin_tail, tail_fins, tail_blade, detail_tail_club, detail_tail_spikes)]
