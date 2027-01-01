@@ -15,6 +15,9 @@ Order is the mood under one name, not a third number beside mood and loyalty. A 
 **What you can tell.** A town knows a city's true numbers if it holds it, if the city is Friendly (30), or for 3 online days after
 a member was there. Otherwise the card says how it looks from outside: "Looks well fed and Content, with a strong garrison".
 
+**Its people.** The card and the city's sheet also say how its species lives, what it respects and when it is awake, from the day the town met it. What it
+likes is told only while the town knows the numbers: `docs/peoples.md`.
+
 **The crowd** (`core/civ/rival/CrowdTalk`, `civ/rival/CityCrowd`). Everybody in a city talks (`docs/city-folk.md`), and each says one true thing
 about it: the food, the mood, the guards, its ways, what it wants or sells, or what it thinks of your town. The next person
 says something else. Three different people in a day and the town knows the numbers for 10 online days. In a hungry,
