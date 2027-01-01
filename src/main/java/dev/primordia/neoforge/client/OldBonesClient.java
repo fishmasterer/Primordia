@@ -88,12 +88,19 @@ public final class OldBonesClient {
         public void render(BonesEntity e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
             super.render(e, yaw, partial, pose, buffers, light);
             Genome g = e.genome().orElse(null);
-            if (g == null) return;
-            Laid l = laid(e.genomeKey(), g);
-            float s = e.bodyScale();
+            if (g == null || dev.primordia.neoforge.client.death.DeathView.hides(e)) return;
+            skeleton(laid(e.genomeKey(), g), e.bodyScale(), e.getYRot(), DEEP * (1 - Mth.lerp(partial, e.outBefore, e.out)), pose, buffers, light);
+        }
+
+        /** A design's bones with their middle at the pose's place, {@code deep} in the ground. */
+        public static void skeleton(Genome g, float s, float yaw, float deep, PoseStack pose, MultiBufferSource buffers, int light) {
+            skeleton(laid(g.id().getLeastSignificantBits() ^ g.hashCode(), g), s, yaw, deep, pose, buffers, light);
+        }
+
+        private static void skeleton(Laid l, float s, float yaw, float deep, PoseStack pose, MultiBufferSource buffers, int light) {
             pose.pushPose();
-            pose.translate(0, -DEEP * s * (1 - Mth.lerp(partial, e.outBefore, e.out)), 0);
-            pose.mulPose(Axis.YP.rotationDegrees(-e.getYRot()));
+            pose.translate(0, -deep * s, 0);
+            pose.mulPose(Axis.YP.rotationDegrees(-yaw));
             pose.scale(s, s, s);
             var last = pose.last();
             var plain = buffers.getBuffer(RenderType.entityCutoutNoCull(CreatureRenderer.SKIN));

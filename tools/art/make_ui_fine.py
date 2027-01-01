@@ -5,6 +5,7 @@ The design is "One thin line" (project files, art-design/screen-designs): every 
 soft shadow two dots below it.
 """
 import math
+import random
 from pathlib import Path
 from PIL import Image
 
@@ -385,7 +386,68 @@ def drop(full):
     return im
 
 
+HIDE = ["2a1a10", "4a301e", "6e4b31", "8f6a45", "b08a5e", "cfae80"]
+
+
+def entry(rank):
+    """The scrap of stretched hide an entry's picture is pinned on, 30 fine pixels across: tied, held by bone pins, or by gilt claws."""
+    z, f = 60, Fine(60, 60)
+    m, r = (z - 1) / 2, random.Random(rank)
+    wob = [r.uniform(-1.2, 1.2) for _ in range(80)]
+    for y in range(z):
+        for x in range(z):
+            u, v = (x - m) / 23, (y - m) / 23
+            if abs(u) > 1.2 or abs(v) > 1.2:
+                continue
+            # It is pulled out at its corners and hangs in between them.
+            side = 1.0 - 0.17 * (1 - min(1, abs(v)) ** 2) + wob[rnd(y / 3) % 80] / 46
+            head = 1.0 - 0.17 * (1 - min(1, abs(u)) ** 2) + wob[40 + rnd(x / 3) % 40] / 46
+            if abs(u) > side or abs(v) > head or abs(u) + abs(v) > 1.9:
+                continue
+            rim = min(side - abs(u), head - abs(v)) * 23
+            lit = 3.2 - 1.1 * v - 0.5 * u + r.uniform(-.45, .45) + .5 * math.sin(x * .5 + 2 * math.sin(y * .23))
+            if rim < 2.2:
+                lit = 3.1 - 1.7 * v - .5 * u
+            elif rim < 4:
+                lit -= .9
+            if math.hypot(u, v) < .62:
+                lit = lit * .55 + .35  # darker in the middle, so that what lies there stands out
+            f.dot(x, y, HIDE[max(0, min(5, rnd(lit)))])
+    f.edge()
+    gold, bone = RAMP["gold"], RAMP["bone"]
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            cx, cy = m + sx * 21, m + sy * 21
+            if rank == "task":  # a thong through a hole
+                for i in range(-3, 4):
+                    f.dot(cx + i * sx - sx, cy + i * sy, LINE)
+                    f.dot(cx + i * sx + sx, cy + i * sy, bone[2])
+                    f.dot(cx + i * sx, cy + i * sy, bone[3] if i % 2 else bone[2])
+                    f.dot(cx + i * sx, cy + i * sy + 1, bone[0])
+            elif rank == "goal":  # a knob of bone
+                for y in range(-4, 5):
+                    for x in range(-4, 5):
+                        d = math.hypot(x, y)
+                        if d < 4.4:
+                            f.dot(cx + x, cy + y, LINE if d > 3.3 else bone[max(1, min(4, rnd(3 - .45 * (x + y) / 1.4)))])
+            else:  # a gilt claw that hooks in from the corner
+                for i in range(15):
+                    t = i / 14
+                    px, py = cx + sx * (4 - 15 * t ** 1.7), cy + sy * (4.5 - 11 * t)
+                    wide = 2.5 * (1 - t ** 1.6) + .3
+                    for y in range(-4, 5):
+                        for x in range(-4, 5):
+                            d = math.hypot(x, y)
+                            if d <= wide + 1 and d > wide and f.im.getpixel((max(0, min(59, rnd(px + x))), max(0, min(59, rnd(py + y)))))[:3] not in map(rgb, gold):
+                                f.dot(px + x, py + y, LINE)
+                            elif d <= wide:
+                                f.dot(px + x, py + y, gold[max(1, min(4, rnd(2.6 - (x + y) * .5 + t)))])
+    return f
+
+
 def run():
+    for rank in ("task", "goal", "challenge"):
+        entry(rank).save("entry_" + rank)
     for kind in ("us", "them", "you", "gold", "off"):
         for h in (3, 4, 6, 9):
             bar(BAR, h, kind).save(f"bar{h}_{kind}")

@@ -116,7 +116,7 @@ public final class PlayerFormClient {
         @SubscribeEvent
         public static void renderPlayer(RenderPlayerEvent.Pre e) {
             var player = e.getEntity();
-            if (HelmClient.hides(player) || ApexMoveClient.rolled(player) || dev.primordia.neoforge.client.moment.GrantMoment.hides(player) || dev.primordia.neoforge.client.moment.CityMoment.hides(player) || dev.primordia.neoforge.client.moment.VoyageMoment.hides(player) || dev.primordia.neoforge.client.moment.EndingMoment.hides(player)) {
+            if (HelmClient.hides(player) || dev.primordia.neoforge.client.death.DeathView.hides(player) || ApexMoveClient.rolled(player) || dev.primordia.neoforge.client.moment.GrantMoment.hides(player) || dev.primordia.neoforge.client.moment.CityMoment.hides(player) || dev.primordia.neoforge.client.moment.VoyageMoment.hides(player) || dev.primordia.neoforge.client.moment.EndingMoment.hides(player)) {
                 e.setCanceled(true);
                 return;
             }
@@ -135,7 +135,7 @@ public final class PlayerFormClient {
                     Mth.rotLerp(pt, player.yBodyRotO, player.yBodyRot), form.downed && dev.primordia.neoforge.client.moment.GrantMoment.pose(player) == null, scale,
                     Mth.lerp(pt, player.xo, player.getX()), Mth.lerp(pt, player.yo, player.getY()) + stepOffset, Mth.lerp(pt, player.zo, player.getZ()),
                     cam, Minecraft.getInstance().getEntityRenderDispatcher().shouldRenderHitBoxes(),
-                    e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), LivingEntityRenderer.getOverlayCoords(player, MobPowerClient.flash(player, pt)));
+                    e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), player.deathTime > 6 ? net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY : LivingEntityRenderer.getOverlayCoords(player, MobPowerClient.flash(player, pt)));
             e.getPoseStack().popPose();
             BodyQueue.after(e.getPoseStack(), e.getMultiBufferSource(), stack -> nameTag(e, stack, pt));
         }
@@ -280,6 +280,7 @@ public final class PlayerFormClient {
             dev.primordia.neoforge.client.CreatureMeshes.clear();
             dev.primordia.neoforge.client.ui.HudAnim.clear();
             dev.primordia.neoforge.client.ui.FaceStills.clear();
+            BodyHud.clear();
             dev.primordia.neoforge.client.ui.BodyStills.clear();
             dev.primordia.neoforge.client.ui.Toasts.clear();
             dev.primordia.neoforge.client.ui.SideBody.clear();
@@ -295,7 +296,7 @@ public final class PlayerFormClient {
         @SubscribeEvent
         public static void hud(RenderGuiEvent.Post e) {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.options.hideGui || mc.player == null || WalkClient.on()) return; // the builder's HUD has the screen
+            if (mc.options.hideGui || mc.player == null || WalkClient.on() || dev.primordia.neoforge.client.death.DeathView.on()) return; // the builder's HUD has the screen
             if (ClientForms.self().isEmpty()) Hud.renderUnhatched(e.getGuiGraphics(), mc);
             else Hud.render(e.getGuiGraphics(), mc);
             RecapCard.render(e.getGuiGraphics(), mc); // before the look card, which goes under it

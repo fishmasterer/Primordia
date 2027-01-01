@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Up a step the view rises smoothly ({@code StepView}). From behind a small body the view stands a little over it ({@code SmallView}). Aboard a ship the view stands in its cockpit, or behind the whole ship. Crawling out of the sea, it rises to land height. Fallen in a battle, it follows one of the player's groups. The planner puts it above the town, and a Vehicle Workshop beside its pad. After a won battle it looks over the field. A staged moment puts it where it likes. The camera event comes before the place is set. */
+/** Up a step the view rises smoothly ({@code StepView}). From behind a small body the view stands a little over it ({@code SmallView}). Aboard a ship the view stands in its cockpit, or behind the whole ship. Crawling out of the sea, it rises to land height. Fallen in a battle, it follows one of the player's groups. The planner puts it above the town, and a Vehicle Workshop beside its pad. After a won battle it looks over the field. Over a creature that died it rises and looks down ({@code DeathView}). A staged moment puts it where it likes. The camera event comes before the place is set. */
 @Mixin(Camera.class)
 public abstract class CameraMixin {
     @Shadow
@@ -56,6 +56,11 @@ public abstract class CameraMixin {
         if (beside != null) {
             setPosition(beside);
             this.detached = true; // the player shows, by the Workshop
+        }
+        Vec3 last = dev.primordia.neoforge.client.death.DeathView.place((Camera) (Object) this, level, partial);
+        if (last != null) {
+            setPosition(last);
+            this.detached = dev.primordia.neoforge.client.death.DeathView.outside(); // the body lies there to be seen
         }
         Vec3 staged = MomentPlayer.place((Camera) (Object) this, partial);
         if (staged == null) return;

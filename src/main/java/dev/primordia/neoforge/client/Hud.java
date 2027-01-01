@@ -778,7 +778,7 @@ public final class Hud {
     // ---- diet beside the hunger bar ------------------------------------------------------------------------
 
     static void diet(GuiGraphics g, Minecraft mc, int w, int h) {
-        if (mc.gameMode == null || !mc.gameMode.canHurtPlayer()) return;
+        if (mc.gameMode == null || !mc.gameMode.canHurtPlayer() || BodyHud.on()) return; // the belly shows what it is filled with
         var form = ClientForms.self().orElse(null);
         if (form == null) return;
         String icon = switch (Diet.of(form.genome, PartDataLoader.INSTANCE)) {
