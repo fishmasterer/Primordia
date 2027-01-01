@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -56,6 +57,7 @@ public final class Scene {
     final Set<UUID> here = new HashSet<>();
     /** Whether blows count now. */
     private boolean on;
+    private boolean lifted;
     /** Ticks until everybody goes home, or -1 while it isn't over. */
     int closing = -1;
 
@@ -88,6 +90,18 @@ public final class Scene {
 
     /** Runs what puts creatures here. None gets in any other way. */
     public <T> T letIn(Supplier<T> by) { return spot.level().letIn(by); }
+
+    /** Takes the lid off the sand for a race through the air, or puts it back ({@link ColosseumPlan#lifts}). */
+    public void lift(boolean off) {
+        if (off == lifted || plan == null) return;
+        lifted = off;
+        int wide = (int) ColosseumPlan.LONG + 1, deep = (int) ColosseumPlan.SHORT + 1;
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int x = -wide; x <= wide; x++) for (int z = -deep; z <= deep; z++) for (int y = plan.floor(x, z); y <= ColosseumPlan.LIFTED; y++)
+            if (plan.lifts(x, y, z)) spot.level().change(at.set(ArenaRules.middle(spot.slot()) + x, ArenaRules.FLOOR + y, z), (off ? Blocks.AIR : Blocks.BARRIER).defaultBlockState());
+    }
+
+    public boolean lifted() { return lifted; }
 
     /** Blows count from now on, or no longer. */
     public void fighting(boolean on) { this.on = on; }

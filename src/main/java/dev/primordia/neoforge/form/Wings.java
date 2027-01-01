@@ -74,11 +74,31 @@ public final class Wings {
         });
     }
 
+    /** On a client: whether its player is in a race through the air. */
+    public static volatile boolean raceHere;
+    private static final ServerScoped<Set<UUID>> RACING = ServerScoped.of(java.util.HashSet::new); // memory-only: a race goes on no longer than its colosseum is there
+
+    /** In a colosseum nobody may get out of the others' reach, but for a race through the air. */
+    private static boolean shut(Player p) {
+        return ArenaLevel.colosseum(p.level()) && !(p.level().isClientSide ? raceHere : RACING.get().contains(p.getUUID()));
+    }
+
+    /** Server: a player's wings work in the colosseum for a race, or no longer. */
+    public static void race(ServerPlayer p, boolean on) {
+        if (on) RACING.get().add(p.getUUID());
+        else if (RACING.get().remove(p.getUUID()) && STATES.get().get(p.getUUID()) instanceof State s) fold(p, s);
+    }
+
+    /** Server: every wingbeat is there again. */
+    public static void rested(ServerPlayer p) {
+        if (STATES.get().get(p.getUUID()) instanceof State s) s.left = WingRules.FLAPS;
+    }
+
     /** Whether nothing keeps this player's wings shut: they have some, and are in the open air on their own. */
     public static boolean free(Player p) {
         return !p.onGround() && !p.isShiftKeyDown() && !p.getAbilities().flying && !p.isInWater() && !p.isInLava() && !p.onClimbable()
                 && !p.isPassenger() && !p.isFallFlying() && !p.isSpectator() && !p.isSleeping() && p.isAlive() && !Forms.downedHere(p)
-                && Forms.has(p, Abilities.GLIDE) && !ArenaLevel.colosseum(p.level()); // where nobody may get out of the others' reach
+                && Forms.has(p, Abilities.GLIDE) && !shut(p);
     }
 
     /** Whether a player's wings are out, on either side. */
@@ -118,7 +138,7 @@ public final class Wings {
             fold(p, s);
             return;
         }
-        if (what != OPEN && what != FLAP || !Forms.has(p, Abilities.GLIDE) || ArenaLevel.colosseum(p.level()) || p.isPassenger() || p.isSpectator() || Forms.isDowned(p)) return;
+        if (what != OPEN && what != FLAP || !Forms.has(p, Abilities.GLIDE) || shut(p) || p.isPassenger() || p.isSpectator() || Forms.isDowned(p)) return;
         if (what == FLAP) {
             if (s.left <= 0) return;
             s.left--;

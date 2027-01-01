@@ -139,6 +139,20 @@ public final class ColosseumPlan {
         return ArenaPlan.HIGH + 1;
     }
 
+    /** Whether it lies under water. */
+    public boolean drowned() { return blocks.drowned; }
+
+    /** How high over the sand the lid is off in a race through the air. */
+    public static final int LIFTED = 32;
+
+    /** Whether the lid closes this spot over the sand, which a race through the air takes off ({@link ColosseumLid}). What keeps people out of the seats is no part of it. */
+    public boolean lifts(int x, int y, int z) {
+        return y <= LIFTED && ColosseumBowl.out(x, z) <= 0 && blocks.get(x, y, z).equals("barrier");
+    }
+
+    /** Whether nothing stands here but air, or water where there is water, when the lid is off. */
+    public boolean through(int x, int y, int z) { return clear(x, y, z) || lifts(x, y, z); }
+
     /** Whether a spot is on the sand, {@code in} blocks or more from its edge. */
     public static boolean onSand(double x, double z, double in) {
         return Math.pow(x / (ColosseumBowl.LONG - in), 2) + Math.pow(z / (ColosseumBowl.SHORT - in), 2) <= 1;

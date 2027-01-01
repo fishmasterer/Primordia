@@ -120,6 +120,20 @@ loot are what any field battle gives. When it is over:
 
 A lord whose troops are inside the player's own town can't be fought on the road: they are fought there.
 
+### Challenging a lord
+
+A player who belongs to a town can challenge a lord met on the road at their people's contest ([championships.md](championships.md#the-contest)). Rules: `TrialRules.answers`; in the world: `civ/field/LordDuels`, tested by `ContestKindGameTests`.
+
+- A pack, a herd, a tank, a wing and a school have their own contest. Hidden hunters and burrowers fight. Scroungers can't be challenged.
+- **The page says before you ask** whether they will. They always do for a champion of their people. Otherwise they do if their city doesn't think ill of the town, or if they are Martial. A lord who was challenged by anybody in the last 5 days says no to all.
+- Not one who is with an army, at a siege, beaten and on the way home, in hiding or held. Not within 64 blocks of a place under siege, nor by a player in an assault. A challenge settles a meeting on the road and nothing else.
+- It is one against one, in a colosseum of its own, by the contest's rules. The lord is of grade 5, as in a championship. It counts toward the fights a server holds at once. If there is no room, the challenge isn't used up.
+- **If you win**, the meeting is over. Their party leaves you and your town's parties alone for 3 days, unless your town attacks it. Their city thinks 5 better of the town. The town's first win over each lord gives 8 Influence with their city. They are easier to win over too ([winning-a-lord-over.md](winning-a-lord-over.md)).
+- **If you lose**, or leave, their city thinks 3 worse of the town. You are back before them with no more health than you came with, and the meeting goes on as it was.
+- Nobody dies, nobody is taken captive and there is no loot.
+
+Lords who storm your own town are no meeting on the road, and the 3 days don't hold them off. Numbers: the `contests` part of `civ_tuning.json`. Kept in `primordia_won_over`, who beat whom in the town's progress with the city.
+
 ### Whom a lord goes for, and whom they run from
 
 At war, a lord weighs everybody they meet within 72 blocks (less or more by the hour if theirs is a people of the night or of dusk, and by how large a player's body is: [scouting](scouting.md#who-notices-you)) at every step (`Roamers.weigh`), by the rules Bannerlord's lords go by and a player's

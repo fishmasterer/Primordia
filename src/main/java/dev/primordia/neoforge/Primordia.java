@@ -822,6 +822,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.weaponBook(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.ColosseumPayload.TYPE, dev.primordia.neoforge.network.ColosseumPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.colosseum(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.RacePayload.TYPE, dev.primordia.neoforge.network.RacePayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.TrialClient.told(msg)));
         r.playToServer(dev.primordia.neoforge.network.ColosseumActionPayload.TYPE, dev.primordia.neoforge.network.ColosseumActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.ColosseumActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.ContestPayload.TYPE, dev.primordia.neoforge.network.ContestPayload.STREAM_CODEC,

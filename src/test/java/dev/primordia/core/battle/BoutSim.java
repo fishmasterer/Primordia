@@ -1,5 +1,7 @@
 package dev.primordia.core.battle;
 
+import dev.primordia.core.contest.TrialRules;
+
 import java.util.Map;
 import java.util.SplittableRandom;
 import java.util.TreeMap;
@@ -17,6 +19,13 @@ public final class BoutSim {
     /** When each was last hit, and turned a blow aside. */
     final int[] hitAt = new int[64], turnedAt = new int[64];
     int blows, fooled;
+    /** The share of their health at which one is out: other contests have another. */
+    public double yield = YIELD;
+    /** In a stand: what each body is, and the points of each in the ring. Null for a fight, where nobody counts them. */
+    public Map<Fighter, dev.primordia.core.contest.Build> stand;
+    public final Map<Fighter, Integer> points = new java.util.HashMap<>();
+    /** Blocks the game's own push behind a blow sends a body of one size. */
+    private static final double KNOCK = 1.8;
     private final java.util.List<Hit> hits = new java.util.ArrayList<>();
 
     /** A blow that came to something in this tick, for the film. */
@@ -97,10 +106,16 @@ public final class BoutSim {
         if (d <= near + 0.8 && f.own.side() == null && at.nextDouble() < CLICKS && f.own.draw(Side.values()[at.nextInt(4)], how.rate, bout.now())) f.own.loose();
     }
 
+    private double push(Fighter f) { return TrialRules.inRing(f.x, f.z) ? TrialRules.pushed(stand.get(f).size(), stand.get(f).grazes()) : 1; }
+
     private void takes(Fighter by, Fighter to, double damage) {
-        to.health -= damage;
+        to.health -= damage * (stand != null && TrialRules.inRing(to.x, to.z) ? TrialRules.harmed(stand.get(to).grazes()) : 1);
         bout.struck(by, to, damage);
-        if (to.health <= to.whole * YIELD) bout.out(to);
+        if (to.health <= to.whole * yield) bout.out(to);
+        if (stand == null) return;
+        double dx = to.x - by.x, dz = to.z - by.z, d = Math.max(1e-6, Math.hypot(dx, dz)), far = KNOCK * push(to);
+        to.x += dx / d * far;
+        to.z += dz / d * far;
     }
 
     /** Whether only one side is left. */
@@ -117,6 +132,15 @@ public final class BoutSim {
             if (f.played) {
                 play(f, hands.get(f));
                 continue;
+            }
+            if (stand != null) {
+                if (now % 20 == 0 && TrialRules.inRing(f.x, f.z)) points.merge(f, 1, Integer::sum);
+                double[] to = TrialRules.holds(f.x, f.z, new double[] {f.goX, f.goZ});
+                if (to[0] != f.goX || to[1] != f.goZ) f.pace = Math.max(f.pace, 1);
+                f.goX = to[0];
+                f.goZ = to[1];
+                f.thrownX *= push(f);
+                f.thrownZ *= push(f);
             }
             double go = now < f.downUntil ? 0 : f.pace * f.speed;
             vx[f.id] = vx[f.id] * DRIFT + f.goX * go * (1 - DRIFT);
