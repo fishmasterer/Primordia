@@ -19,6 +19,10 @@ EVENTS = {
     "EDITOR_MUSIC": ("music.editor", "Music plays", [("primordia:music/editor", 1, 1, 1)], {"stream": True}),
     "SPACE_MUSIC_1": ("music.space_1", "Music plays", [("primordia:music/space1", 1, 1, 1)], {"stream": True}),
     "SPACE_MUSIC_2": ("music.space_2", "Music plays", [("primordia:music/space2", 1, 1, 1)], {"stream": True}),
+    # The tune after an apex is won, in three lengths (tools/sounds/victory.py).
+    "VICTORY_MUSIC_1": ("music.victory_1", "Victory music plays", [("primordia:music/victory1", 1, 1, 1)], {"stream": True, "subtitle_key": "music.victory"}),
+    "VICTORY_MUSIC_2": ("music.victory_2", "Victory music plays", [("primordia:music/victory2", 1, 1, 1)], {"stream": True, "subtitle_key": "music.victory"}),
+    "VICTORY_MUSIC_3": ("music.victory_3", "Victory music plays", [("primordia:music/victory3", 1, 1, 1)], {"stream": True, "subtitle_key": "music.victory"}),
     # The pool's six layers are rendered (tools/sounds/pool.py), and loaded whole so they start and loop together.
     "POOL_MUSIC_1": ("music.pool_1", "Music plays", [("primordia:pool/music1", 1, 1, 1)], {}),
     "POOL_MUSIC_2": ("music.pool_2", "Music plays", [("primordia:pool/music2", 1, 1, 1)], {}),
@@ -298,6 +302,7 @@ EVENTS["CITY_FLAME_LEAP"] = ("city.flame_leap", "A flame leaps to the Hall", [("
 # The space stage's big moments (tools/sounds/voyage_moments.py, core/moment/VoyageBeats.java).
 for _name, _text in {"touchdown": "A ship touches down", "new_ground": "First steps on new ground", "ring_gold": "Light runs out over the land", "life_front": "A world comes to life",
                      "star_force": "Light runs through a star system", "star_influence": "Light runs through a star system", "star_trade": "Light runs through a star system",
+                     "hq_partnership": "Bells ring together", "hq_conquest": "A great door is struck", "hq_union": "Two choirs sing as one",
                      "meet_salute": "An empire salutes", "meet_shields": "An empire raises its shields", "meet_song": "An empire sings", "ring_dark": "Darkness closes in",
                      "raider_pull": "A raider pulls at the light", "raider_falls": "A raider falls", "crossing_fleet": "A fleet gathers", "crossing_alone": "Silence between the stars",
                      "kiln_pillars": "The Kiln's pillars wake", "kiln_column": "The Kiln is lit", "galaxy_light": "Light runs through the galaxy", "fifth_world": "A dark world wakes"}.items():
