@@ -1307,6 +1307,8 @@ public final class SaveFormats {
             .step(5, tag -> tag)
             // v7 (techniques): the talents of Tail and horns are techniques now. What a hero chose of the old ones is let go of, so that they choose again.
             .step(6, tag -> heroesWithout(tag, dev.primordia.core.skill.Talent.BEFORE_TAIL_TECHNIQUES))
+            // v8 (techniques): the same for Claws and jaws. A hero had one way of fighting, so with v7 this lets go of all a hero chose in a fight.
+            .step(7, tag -> heroesWithout(tag, dev.primordia.core.skill.Talent.BEFORE_CLAWS_TECHNIQUES))
             .build();
 
     /** World data {@code primordia_skills} (SkillsData): what each player has learnt. */
@@ -1318,6 +1320,8 @@ public final class SaveFormats {
             // points stay, so each is offered again at once, from the techniques. They are taken out here and not just left unread, so that the file
             // says what the player has.
             .step(2, tag -> sheetsWithout(tag, dev.primordia.core.skill.Talent.BEFORE_TAIL_TECHNIQUES))
+            // v4 (techniques): the same for Claws and jaws.
+            .step(3, tag -> sheetsWithout(tag, dev.primordia.core.skill.Talent.BEFORE_CLAWS_TECHNIQUES))
             .build();
 
     /** World data {@code primordia_roamers} (Roamers): the lords and robbers on the roads, what each is about, and what lords know of trouble on them. */

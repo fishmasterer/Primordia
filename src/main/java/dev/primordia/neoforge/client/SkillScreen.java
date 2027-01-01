@@ -161,10 +161,10 @@ public final class SkillScreen extends Screen {
     // ---- talents -----------------------------------------------------------------------------------------------------
 
     /** Whether a skill has talents for this person at all. */
-    private boolean has(Skill s) { return Talent.LEVELS.stream().anyMatch(at -> !Talent.offers(s, at).isEmpty()); }
+    private boolean has(Skill s) { return Talent.LEVELS.stream().anyMatch(at -> !Talent.offers(s, at, !you()).isEmpty()); }
 
     /** Whether a level of a skill has a talent waiting to be chosen. */
-    private boolean waits(Skill s, int at) { return has(s) && sheet().level(s) >= at && !Talent.offers(s, at).isEmpty() && !took(s, at); }
+    private boolean waits(Skill s, int at) { return has(s) && sheet().level(s) >= at && !Talent.offers(s, at, !you()).isEmpty() && !took(s, at); }
 
     private boolean waits(Skill s) { return Talent.LEVELS.stream().anyMatch(at -> waits(s, at)); }
 
@@ -172,7 +172,7 @@ public final class SkillScreen extends Screen {
 
     /** What the talents view tells about at first: what waits, else what was chosen last, else what comes first. */
     private Talent first() {
-        List<Talent> all = Talent.LEVELS.stream().flatMap(at -> Talent.offers(chosen, at).stream()).toList();
+        List<Talent> all = Talent.LEVELS.stream().flatMap(at -> Talent.offers(chosen, at, !you()).stream()).toList();
         return all.stream().filter(t -> waits(chosen, t.at)).findFirst().or(() -> all.stream().filter(sheet().talents()::contains).reduce((a, b) -> b)).orElse(all.getFirst());
     }
 
@@ -189,7 +189,7 @@ public final class SkillScreen extends Screen {
 
     /** Where a talent's name stands: the first of two at the left, the other at the right, and the last one on the cord. */
     private Place tag(Talent t) {
-        List<Talent> row = Talent.offers(chosen, t.at);
+        List<Talent> row = Talent.offers(chosen, t.at, !you());
         double wide = font.width(HeroScreen.name(t)) + 16, y = down(t.at) - 7;
         return new Place(chosen, row.size() == 1 ? middle() - Math.round(wide / 2) : t == row.getFirst() ? middle() - 26 - wide : middle() + 26, y, wide, 17);
     }
@@ -222,7 +222,7 @@ public final class SkillScreen extends Screen {
             if (!small()) f.say(Component.literal(Tidepool.tr("skills.talents.knot", limit)), x + 10, down(limit) + (Talent.LEVELS.stream().anyMatch(l -> Math.abs(l - limit) < 18) ? 12 : 1), SOFT, 0);
         }
         for (int at : Talent.LEVELS) {
-            List<Talent> row = Talent.offers(s, at);
+            List<Talent> row = Talent.offers(s, at, !you());
             boolean waits = waits(s, at), took = took(s, at);
             for (Talent t : row) {
                 Place p = tag(t);
@@ -245,11 +245,11 @@ public final class SkillScreen extends Screen {
 
     private void about(Fine f, Talent t) {
         List<String> lines = new ArrayList<>(List.of(HeroScreen.does(t) + "."));
-        boolean one = Talent.offers(chosen, t.at).size() == 1;
+        String one = Talent.offers(chosen, t.at, !you()).size() > 1 ? "skills.talents.one" : t.at < Talent.LEVELS.getLast() ? "skills.techniques.only" : word(chosen, ".last");
         if (t.technique() && !small()) lines.add(Tidepool.tr("technique." + t.kind.id() + ".does"));
-        if (!t.technique() || !small()) Talent.offers(chosen, t.at).stream().filter(o -> o != t).forEach(o -> lines.add(Tidepool.tr("skills.talents.other", HeroScreen.name(o), HeroScreen.does(o))));
+        if (!t.technique() || !small()) Talent.offers(chosen, t.at, !you()).stream().filter(o -> o != t).forEach(o -> lines.add(Tidepool.tr("skills.talents.other", HeroScreen.name(o), HeroScreen.does(o))));
         lines.add(sheet().talents().contains(t) ? Tidepool.tr("skills.talents.yours") : took(chosen, t.at) ? Tidepool.tr("skills.talents.passed")
-                : waits(chosen, t.at) ? Tidepool.tr(one ? word(chosen, ".last") : "skills.talents.one") : Tidepool.tr("skills.talents.at", name(chosen), t.at));
+                : waits(chosen, t.at) ? Tidepool.tr(one) : Tidepool.tr("skills.talents.at", name(chosen), t.at));
         Component title = Tidepool.title(HeroScreen.name(t));
         double y = tell(f, title, lines);
         if (t.technique()) f.say(Component.literal(HeroScreen.kind(t)), 9 + font.width(title) + 10, y - 15, SOFT, 0);
@@ -289,7 +289,7 @@ public final class SkillScreen extends Screen {
         if (tree && (chosen == null || !has(chosen))) tree = false;
         if (tree) {
             clearWidgets();
-            for (int at : Talent.LEVELS) for (Talent t : Talent.offers(chosen, at)) {
+            for (int at : Talent.LEVELS) for (Talent t : Talent.offers(chosen, at, !you())) {
                 Place p = tag(t);
                 addRenderableWidget(new Press(HeroScreen.name(t), p.x, p.y, p.w, p.h, () -> {
                     looked = t;
@@ -759,7 +759,7 @@ public final class SkillScreen extends Screen {
     /** The numbers in what a skill says of itself, in the order of its line in the lang file. */
     private static String[] gives(Skill s, int level) {
         return switch (s) {
-            case CLAWS -> of(SkillRules.damage(s, level), SkillRules.blows(level));
+            case CLAWS -> of(SkillRules.blows(level), 1 - SkillRules.rest(level));
             case TAIL -> of(1 - SkillRules.heavy(level), 1 - SkillRules.rest(level));
             case SHOOTING -> of(SkillRules.damage(s, level), 1 - SkillRules.spread(level));
             case RUNNING -> of(SkillRules.pace(level), SkillRules.footing(level));

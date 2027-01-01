@@ -955,9 +955,9 @@ public final class WeaponGameTests {
         apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
         LivingEntity cow = target(helper, 6, 6);
         Skills.set(p.server, p.getUUID(), Skill.CLAWS, 300);
-        double gain = raised(p, cow, 1), more = raised(p, cow, 1.4), boss = raised(p, apex, 1), held = raised(p, apex, 1.4);
-        helper.assertTrue(Math.abs(gain - 1.45) < .01 && Math.abs(more - 2.03) < .02, "All of it on a cow: " + gain + ", " + more);
-        helper.assertTrue(Math.abs(boss - 1.45) < .01 && Math.abs(held - 1.6) < .01, "At a boss no more than 60%: " + boss + ", " + held);
+        double gain = raised(p, cow, 1), more = raised(p, cow, 1.5), boss = raised(p, apex, 1), held = raised(p, apex, 1.5), made = 1 + dev.primordia.core.skill.SkillRules.PRACTISED;
+        helper.assertTrue(Math.abs(gain - made) < .01 && Math.abs(more - 1.5 * made) < .02, "All of it on a cow: " + gain + ", " + more);
+        helper.assertTrue(Math.abs(boss - made) < .01 && Math.abs(held - 1.6) < .01, "At a boss no more than 60%: " + boss + ", " + held);
         double bar = apex.staggerFill();
         var arrow = new net.minecraft.world.entity.projectile.Arrow(helper.getLevel(), p, new ItemStack(Items.ARROW), null);
         apex.invulnerableTime = 0;

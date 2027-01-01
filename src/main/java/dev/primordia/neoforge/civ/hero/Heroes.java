@@ -421,7 +421,7 @@ public final class Heroes {
         Data.get(server).update(b -> b.with(taught));
         Hero now = grow(server, taught);
         ServerPlayer p = server.getPlayerList().getPlayer(h.owner());
-        if (p != null && TalentRules.opens(skill, h.level(skill), now.level(skill)))
+        if (p != null && TalentRules.opens(skill, h.level(skill), now.level(skill), true))
             Notify.event(p, "town", Talent.techniques(skill) ? "civ.heroes.choice.technique" : "civ.heroes.choice", h.name(), Notify.text("civ.heroes.skill." + skill.id()), now.level(skill));
         if (p != null && now.sheet().growth().byHand() && now.sheet().growth().level() > h.sheet().growth().level())
             Notify.event(p, "town", "civ.heroes.level", h.name(), now.sheet().growth().level());

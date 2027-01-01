@@ -2389,7 +2389,7 @@ public class CreatureEntity extends TamableAnimal {
         boolean ram = champion.meetsRam(fx, fz);
         if (!ram && t != null && t.isAlive() && distanceTo(t) < getBbWidth() / 2 + 1.5) {
             float dmg = (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * dev.primordia.core.progress.StageGoals.CHARGE_DAMAGE);
-            t.hurt(damageSources().mobAttack(this), dmg);
+            t.hurt(Stuns.creatureBlow(this, dev.primordia.core.companion.MoveRules.Kind.CHARGE), dmg);
             if (isTame()) allyMoves.chargeHit(t);
             else if (t instanceof ServerPlayer sp) BondFights.cover(sp, this); // a Trusted ally steps in
             t.knockback(dev.primordia.core.progress.StageGoals.CHARGE_KNOCKBACK, -fx, -fz);
@@ -2658,7 +2658,7 @@ public class CreatureEntity extends TamableAnimal {
         if (t != null && t.isAlive() && pounceBite && distanceTo(t) < getBbWidth() / 2 + t.getBbWidth() / 2 + 0.6) {
             pounceBite = false;
             float dmg = (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * dev.primordia.core.companion.MoveRules.POUNCE_DAMAGE);
-            if (t.hurt(damageSources().mobAttack(this), dmg)) {
+            if (t.hurt(Stuns.creatureBlow(this, dev.primordia.core.companion.MoveRules.Kind.POUNCE), dmg)) {
                 setLastHurtMob(t);
                 playSound(PrimordiaSounds.HIT_HEAVY.get(), 1.0f, 0.9f);
                 dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.BITE);
@@ -2754,6 +2754,11 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Held by an ally's pincers: it can't turn or walk (server). */
     public boolean isPinned() { return combat.pinned(); }
+
+    /** Holds it so, or lets it go again (server). */
+    public void pin(int ticks) { combat.pin(ticks); }
+
+    public void unpin() { combat.unpin(); }
 
     /** A pack creature's signature move, from its body. */
     public dev.primordia.core.companion.SignatureMoves.Signature signature() { return allyMoves.signature(); }

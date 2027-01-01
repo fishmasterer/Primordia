@@ -81,10 +81,21 @@ public final class Stuns {
         if (maySlow(target)) target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 1));
     }
 
-    /** Holds someone where they stand, under the same limits as {@link #slow}: they can still turn and strike. */
-    public static void hold(LivingEntity target, int ticks) {
-        if (boss(target) || target.isDeadOrDying()) return;
-        if (maySlow(target)) target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, HOLD));
+    /** Holds someone where they stand, under the same limits as {@link #slow}: they can still turn and strike. Returns whether it did. */
+    public static boolean hold(LivingEntity target, int ticks) { return !boss(target) && !target.isDeadOrDying() && maySlow(target) && grip(target, ticks); }
+
+    /** The same by a move that has a wait of its own, so that how often is the move's to say and not this class's. Not for a boss. */
+    public static boolean grip(LivingEntity target, int ticks) { return target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, HOLD)); }
+
+    /** Whether somebody is held so now. */
+    public static boolean held(LivingEntity target) {
+        var slow = target.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        return slow != null && slow.getAmplifier() == HOLD;
+    }
+
+    /** Lets go of somebody who is held for no more than so many ticks yet: a longer hold is somebody else's. */
+    public static void release(LivingEntity target, int atMost) {
+        if (held(target) && target.getEffect(MobEffects.MOVEMENT_SLOWDOWN).getDuration() <= atMost) target.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
     }
 
     /** A slowness that leaves no speed at all. */
@@ -113,6 +124,9 @@ public final class Stuns {
         DamageSource base = c.damageSources().mobAttack(c);
         return WeaponRules.MELEE.contains(k) ? blow(base, k) : new Blow(base, k);
     }
+
+    /** What a companion's tail does by itself to whoever strikes it from behind: no move, and no bite either. */
+    static DamageSource flick(CreatureEntity c) { return new Blow(c.damageSources().mobAttack(c), null); }
 
     /** When each creature or player was last slowed by a stun or a crafted weapon. */
     private static final ServerScoped<Map<UUID, Long>> slowed = ServerScoped.of(HashMap::new); // memory-only: seconds long

@@ -23,17 +23,18 @@ public enum Talent {
     GREAT_CAMP(Skill.LEADING, 250, Boon.TROOPS, 16),
     BORN_LEADER(Skill.LEADING, 300, Boon.TROOPS, 30),
 
-    CLEAN_KILL(Skill.CLAWS, 50, Boon.FINISH, 0.08),
-    PACK_HUNTER(Skill.CLAWS, 50, Boon.PACK, 0.05),
-    CORNERED(Skill.CLAWS, 100, Boon.CORNERED, 0.10),
-    SHOW_THEM_HOW(Skill.CLAWS, 100, Boon.LEARN, 0.05),
-    HARD_HITTER(Skill.CLAWS, 150, Boon.DAMAGE, 0.10),
-    THICK_HIDE(Skill.CLAWS, 150, Boon.HEALTH, 0.10),
-    NO_ESCAPE(Skill.CLAWS, 200, Boon.FINISH, 0.12),
-    LEAD_THE_HUNT(Skill.CLAWS, 200, Boon.PACK, 0.10),
-    CHAMPION(Skill.CLAWS, 250, Boon.DAMAGE, 0.15),
-    UNBROKEN(Skill.CLAWS, 250, Boon.HEALTH, 0.15),
-    LAST_ONE_UP(Skill.CLAWS, 300, Boon.CORNERED, 0.15),
+    // Claws and jaws: techniques, as for Tail and horns below.
+    HOLD_ON(Skill.CLAWS, 50, Kind.TWIST),
+    JOIN_IN(Skill.CLAWS, 50, Kind.TAUGHT),
+    RAKE(Skill.CLAWS, 100, Kind.LINK),
+    KIN_HOLD(Skill.CLAWS, 100, Kind.TAUGHT),
+    WALL_CATCH(Skill.CLAWS, 150, Kind.HABIT),
+    TWO_PIN(Skill.CLAWS, 150, Kind.TAUGHT),
+    DROP_BITE(Skill.CLAWS, 200, Kind.LINK),
+    FOLLOW_ME_IN(Skill.CLAWS, 200, Kind.TAUGHT),
+    SHAKE(Skill.CLAWS, 250, Kind.TWIST),
+    FINISH_IT(Skill.CLAWS, 250, Kind.TAUGHT),
+    OLD_HUNTER(Skill.CLAWS, 300, Kind.LAST),
 
     // Tail and horns: techniques, not numbers (docs/skills.md, "Techniques"). What each does is in TechniqueRules and neoforge/skill/Techniques.
     TRIP(Skill.TAIL, 50, Kind.TWIST),
@@ -207,6 +208,15 @@ public enum Talent {
     public static final List<String> BEFORE_TAIL_TECHNIQUES = List.of("broad_back", "close_ranks", "follow_through", "ground_shaker", "heavy_tail", "big_name",
             "hard_to_move", "ram_the_gate", "bone_crusher", "all_want_to_join", "earthquake");
 
+    public static final List<String> BEFORE_CLAWS_TECHNIQUES = List.of("clean_kill", "pack_hunter", "cornered", "show_them_how", "hard_hitter", "thick_hide", "no_escape",
+            "lead_the_hunt", "champion", "unbroken", "last_one_up");
+
+    /**
+     * Techniques that only somebody at the keys can do: a link is made with a key, and a wall is caught with a jump. A hero is not offered
+     * them ({@code HeroRules.open}), so at their levels a hero has only what they teach.
+     */
+    public static final java.util.Set<Talent> NOT_FOR_HEROES = java.util.EnumSet.of(RAKE, WALL_CATCH, DROP_BITE, OLD_HUNTER, SWEEP_AND_GORE, SKID_SLAM);
+
     /** The levels of a skill at which there is something to choose. */
     public static final List<Integer> LEVELS = List.of(50, 100, 150, 200, 250, 300);
 
@@ -254,5 +264,10 @@ public enum Talent {
     /** What a skill offers at a level: two, or one at the top, or none where it has none yet. */
     public static List<Talent> offers(Skill skill, int at) {
         return Arrays.stream(values()).filter(p -> p.skill == skill && p.at == at).toList();
+    }
+
+    /** The same for a hero, whom some of them would be of no use to ({@link #NOT_FOR_HEROES}). */
+    public static List<Talent> offers(Skill skill, int at, boolean hero) {
+        return offers(skill, at).stream().filter(t -> !hero || !NOT_FOR_HEROES.contains(t)).toList();
     }
 }

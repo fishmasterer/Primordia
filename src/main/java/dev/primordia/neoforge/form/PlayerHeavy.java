@@ -12,6 +12,7 @@ import dev.primordia.core.part.MovePower.Grade;
 import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.skill.BodySkills;
+import dev.primordia.neoforge.skill.ClawTechniques;
 import dev.primordia.neoforge.skill.Techniques;
 import dev.primordia.neoforge.util.Notify;
 
@@ -50,7 +51,7 @@ import java.util.UUID;
  * creature's or an ally's has. Pressing it locks your aim; after {@link HeavyMoves#WINDUP_TICKS} the move lands
  * along that aim, so it is a commitment best spent on an opening. {@link HeavyMoves#COOLDOWN_TICKS} to recharge, and less
  * with a better part: {@link MovePower} says what its tier and a pair of arms add, except with a crafted tail.
- * What the techniques of Tail and horns change about it (docs/skills.md, "Techniques") is in {@link TechniqueRules}.
+ * What techniques change about it (docs/skills.md, "Techniques") is in {@link TechniqueRules}.
  */
 public final class PlayerHeavy {
     private PlayerHeavy() {}
@@ -83,6 +84,13 @@ public final class PlayerHeavy {
         long until;
     }
 
+    /** What a Heavy move that landed leaves open for the Lunge key ({@link Talent#RAKE}): until when, and whether that was made use of. */
+    private static final class Rake {
+        long until = Long.MIN_VALUE;
+        boolean used;
+    }
+
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Rake>> rakes = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: a second or two long
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Chain>> chains = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: a second or two long
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Windup>> windups = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: a move being wound up
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> readyAt = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: cooldowns
@@ -125,6 +133,21 @@ public final class PlayerHeavy {
         c.landed = k;
         c.yaw = yaw;
         c.until = until;
+    }
+
+    /** How long after a move of this player's lands another may follow it as a link. */
+    private static int window(ServerPlayer p) { return TechniqueRules.linkTicks(Techniques.own(p)); }
+
+    /** A Heavy move hurt somebody: a Lunge may follow it at once, once for the move and not for each of its blows. */
+    private static void rakes(ServerPlayer p, Kind k, long now) {
+        if (TechniqueRules.RAKES.contains(k)) rakes.get().computeIfAbsent(p.getUUID(), id -> new Rake()).until = now + window(p);
+    }
+
+    /** Whether the Lunge key works now as a link, whatever its own wait. From now on it doesn't, until another Heavy move lands. */
+    static boolean raked(ServerPlayer p, long now) {
+        Rake r = rakes.get().get(p.getUUID());
+        if (r == null || r.used || now > r.until || !Techniques.has(p, Talent.RAKE)) return false;
+        return r.used = true;
     }
 
     /** Returns true if the wind-up started. */
@@ -174,11 +197,12 @@ public final class PlayerHeavy {
             c.until = Long.MIN_VALUE; // nothing follows until this one lands
         } else {
             chains.get().remove(id);
-            double sooner = SkillParts.TAIL.contains(k) ? SkillRules.rest(BodySkills.value(p, Skill.TAIL)) : 1;
+            double sooner = SkillRules.rest(BodySkills.value(p, SkillParts.TAIL.contains(k) ? Skill.TAIL : Skill.CLAWS));
             int recharge = (int) Math.round(sooner * (tail == null ? MovePower.rest(k, grade) : tail.tail().recharge()));
             readyAt.get().put(id, now + recharge);
             Net.send(p, new CombatFeedbackPayload(0, SLOT, recharge));
         }
+        rakes.get().remove(id);
         windups.get().put(id, new Windup(k, yaw, now + windup, tail, GiantBones.awake(p) && GiantBone.carries(k), grade, at));
         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, windup, 3, false, false));
         dev.primordia.neoforge.voice.Voices.say(p, dev.primordia.core.voice.Voice.Utterance.GROWL);
@@ -202,7 +226,7 @@ public final class PlayerHeavy {
             boolean gone = Forms.isDowned(p) || !p.isAlive();
             if (!gone && now < s.strikeAt()) return;
             seconds.get().remove(id);
-            if (!gone) area(p, Kind.DOUBLE_SWIPE, s.yaw(), null, s.giant(), s.grade(), 1, s.met());
+            if (!gone && area(p, Kind.DOUBLE_SWIPE, s.yaw(), null, s.giant(), s.grade(), 1, s.met()) > 0) rakes(p, Kind.DOUBLE_SWIPE, now);
             return;
         }
         Windup w = windups.get().get(id);
@@ -224,8 +248,9 @@ public final class PlayerHeavy {
         }
         java.util.Set<UUID> met = new java.util.HashSet<>();
         int hits = area(p, w.kind(), w.yaw(), w.tail(), w.giant(), w.grade(), 0, met);
+        if (hits > 0) rakes(p, w.kind(), now);
         if (w.kind() == Kind.TAIL_SLAM && hits > 0) {
-            opens(p, Kind.TAIL_SLAM, w.yaw(), now + TechniqueRules.LINK_TICKS);
+            opens(p, Kind.TAIL_SLAM, w.yaw(), now + window(p));
             Techniques.stomp(p);
         } else chains.get().remove(id);
         if (w.kind() == Kind.DOUBLE_SWIPE && MovePower.swipes(w.grade()) == 2)
@@ -299,7 +324,7 @@ public final class PlayerHeavy {
     private static void ends(ServerPlayer p, Run run, long now) {
         charging.get().remove(p.getUUID());
         slows(p);
-        opens(p, Kind.CHARGE, run.yaw, now + TechniqueRules.LINK_TICKS);
+        opens(p, Kind.CHARGE, run.yaw, now + window(p));
     }
 
     private static void chargeTick(ServerPlayer p, Run run, long now) {
@@ -317,7 +342,10 @@ public final class PlayerHeavy {
             // Like an ally's charge: knocks an ordinary body down, fills a quarter of a big one's stagger bar.
             if (e instanceof CreatureEntity c && c.staggers())
                 c.addStagger(c.staggerCapacity() * dev.primordia.core.companion.SignatureMoves.CHARGE_STAGGER_SHARE);
-            else e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, dev.primordia.core.companion.SignatureMoves.CHARGE_KNOCKDOWN_TICKS, 9), p);
+            else {
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, dev.primordia.core.companion.SignatureMoves.CHARGE_KNOCKDOWN_TICKS, 9), p);
+                ClawTechniques.down(p, e);
+            }
             if (giant) GiantBones.landed(e);
             p.playSound(PrimordiaSounds.CHARGE_HIT.get(), 1.0f, 1.0f);
             if (giant && !Stuns.boss(e)) { // straight through
@@ -364,6 +392,7 @@ public final class PlayerHeavy {
         charging.get().remove(id);
         seconds.get().remove(id);
         chains.get().remove(id);
+        rakes.get().remove(id);
     }
 
     /** Test hook. */

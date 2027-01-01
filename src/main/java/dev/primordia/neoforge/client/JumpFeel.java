@@ -22,7 +22,7 @@ public final class JumpFeel {
     public static void jump(MovementInputUpdateEvent e) {
         if (!(e.getEntity() instanceof LocalPlayer p) || p != Minecraft.getInstance().player) return;
         // In creative a second press is for flying.
-        boolean able = !p.mayFly() && !p.isInWater() && !p.isInLava() && !p.onClimbable() && !p.isPassenger() && !p.isFallFlying() && !p.isNoGravity();
+        boolean able = !WallFeel.on() && !p.mayFly() && !p.isInWater() && !p.isInLava() && !p.onClimbable() && !p.isPassenger() && !p.isFallFlying() && !p.isNoGravity();
         switch (GRACE.tick(e.getInput().jumping, p.onGround(), able, WingsClient.takesJump(p) || GearClient.takesJump(p), p.getDeltaMovement().y)) {
             case JUMP_NOW -> p.jumpFromGround();
             case PRESS -> e.getInput().jumping = true;

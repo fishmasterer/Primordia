@@ -128,6 +128,8 @@ final class CombatState {
         pinLeft = Math.max(pinLeft, ticks);
     }
 
+    void unpin() { pinLeft = 0; }
+
     boolean pinned() { return pinLeft > 0; }
 
     /** Thrown and landed badly (an ally's gore sweep): spent for {@code ticks}, dropping whatever it was doing. */

@@ -1,6 +1,8 @@
 package dev.primordia.neoforge.test;
 
 import dev.primordia.core.civ.hero.Hero;
+import dev.primordia.core.companion.ActiveAbility;
+import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.companion.HeavyMoves;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
@@ -18,9 +20,13 @@ import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.entity.Stuns;
+import dev.primordia.neoforge.form.ActiveAbilities;
 import dev.primordia.neoforge.form.Evade;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.form.PlayerHeavy;
+import dev.primordia.neoforge.form.WallCatches;
+import dev.primordia.neoforge.skill.ClawTechniques;
 import dev.primordia.neoforge.skill.Skills;
 import dev.primordia.neoforge.skill.Talents;
 import dev.primordia.neoforge.skill.Techniques;
@@ -40,7 +46,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.Optional;
 import java.util.UUID;
 
-/** What each technique of Tail and horns does, and that nothing of it happens without it ({@link Techniques}, {@link PlayerHeavy}). */
+/** What each technique does, and that nothing of it happens without it ({@link Techniques}, {@link ClawTechniques}, {@link PlayerHeavy}). */
 @GameTestHolder(Primordia.MODID)
 @PrefixGameTestTemplate(false)
 public final class TechniqueGameTests {
@@ -67,7 +73,7 @@ public final class TechniqueGameTests {
     }
 
     private static void put(GameTestHelper helper, LivingEntity e, double x, double z) {
-        Vec3 at = helper.absoluteVec(new Vec3(x, 1, z));
+        Vec3 at = helper.absoluteVec(new Vec3(x, 2, z));
         e.moveTo(at.x, at.y, at.z, 0, 0);
         e.setOnGround(true);
     }
@@ -175,9 +181,9 @@ public final class TechniqueGameTests {
         ServerPlayer p = TestPlayers.mock(helper);
         Forms.set(p, Optional.of(body(p.getUUID())));
         TestPlayers.ready(p);
-        Skills.set(p.server, p.getUUID(), Skill.CLAWS, 100);
+        Skills.set(p.server, p.getUUID(), Skill.RUNNING, 100);
         Skills.set(p.server, p.getUUID(), Skill.TAIL, 49);
-        helper.assertFalse(Skills.techniqueWaits(p), "Nothing yet, for claws have talents");
+        helper.assertFalse(Skills.techniqueWaits(p), "Nothing yet, for feet have talents");
         Skills.set(p.server, p.getUUID(), Skill.TAIL, 100);
         helper.assertTrue(Skills.techniqueWaits(p), "Two levels of them");
         learns(helper, p, Talent.TRIP);
@@ -523,5 +529,437 @@ public final class TechniqueGameTests {
         helper.assertTrue(near(plain.getDeltaMovement().x, 0) && plain.getDeltaMovement().z > 0, "Straight on: " + plain.getDeltaMovement());
         helper.assertTrue(near(c.getDeltaMovement().x / c.getDeltaMovement().z, -Math.tan(turned)), "It turns after them: " + c.getDeltaMovement());
         done(helper, p, plain, c);
+    }
+
+    // ---- Claws and jaws: theirs -------------------------------------------------------------------------------------
+
+    private static final String FANGS = "mouth_fangs", CLAW = "arm_claw";
+
+    /** Somebody with a biting mouth who has come all the way in Claws and jaws too, in the middle of the floor and facing south. */
+    private static ServerPlayer hunter(GameTestHelper helper, String... parts) {
+        ServerPlayer p = somebody(helper, java.util.stream.Stream.concat(java.util.stream.Stream.of(FANGS), java.util.Arrays.stream(parts)).toArray(String[]::new));
+        Skills.set(p.server, p.getUUID(), Skill.CLAWS, Skill.TOP);
+        Skills.set(p.server, p.getUUID(), Skill.RUNNING, Skill.TOP);
+        return p;
+    }
+
+    /** A Lunge at whatever stands before them. */
+    private static void lunge(GameTestHelper helper, ServerPlayer p) {
+        ActiveAbilities.resetForTest(p);
+        helper.assertTrue(ActiveAbilities.use(p, 0) && !ActiveAbilities.isLunging((net.minecraft.world.entity.player.Player) p), "They leap, and bite at once");
+    }
+
+    /** A plain bite; what was done to it before stays. */
+    private static double bite(LivingEntity by, LivingEntity e) {
+        e.setHealth(e.getMaxHealth());
+        e.invulnerableTime = 0;
+        e.hurt(by instanceof ServerPlayer p ? p.damageSources().playerAttack(p) : by.damageSources().mobAttack(by), 4);
+        return e.getMaxHealth() - e.getHealth();
+    }
+
+    private static boolean held(LivingEntity e, int ticks) {
+        var slow = e.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        return Stuns.held(e) && slow.getDuration() == ticks;
+    }
+
+    /** Just in front of them, in reach of a Lunge. */
+    private static Mob ahead(GameTestHelper helper, ServerPlayer p, double scale) {
+        Mob e = cow(helper, 1, 1, scale);
+        before(helper, p, e);
+        return e;
+    }
+
+    private static void before(GameTestHelper helper, ServerPlayer p, LivingEntity e) { put(helper, e, 4, 5 + (p.getBbWidth() + e.getBbWidth()) / 2 + 0.4); }
+
+    @GameTest(template = "floor", batch = "techniques")
+    public static void pointsOfClawsMakeTheirHeavyMovesComeSooner(GameTestHelper helper) {
+        ServerPlayer p = hunter(helper, CLAW, CLAW);
+        long now = helper.getLevel().getGameTime();
+        Skills.set(p.server, p.getUUID(), Skill.CLAWS, 0);
+        helper.assertTrue(PlayerHeavy.moveFor(p) == Kind.DOUBLE_SWIPE, "Claws swipe: " + PlayerHeavy.moveFor(p));
+        again(helper, p, now);
+        int none = PlayerHeavy.cooldownLeft(p);
+        Skills.set(p.server, p.getUUID(), Skill.CLAWS, 300);
+        again(helper, p, now);
+        int top = PlayerHeavy.cooldownLeft(p);
+        helper.assertTrue(none > 0 && Math.abs(top - none * SkillRules.rest(300)) <= 1, "Two thirds of the wait at 300: " + top + " of " + none);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "techniques")
+    public static void aLungeHoldsOnToASmallOne(GameTestHelper helper) {
+        ServerPlayer p = hunter(helper);
+        Mob prey = ahead(helper, p, 0.5);
+        lunge(helper, p);
+        helper.assertTrue(prey.getHealth() < 100 && !Stuns.held(prey) && ClawTechniques.holds(p) == null && prey.getDeltaMovement().z > 0.1, "A Lunge knocks it away: " + prey.getDeltaMovement());
+        learns(helper, p, Talent.HOLD_ON);
+        fresh(prey);
+        lunge(helper, p);
+        helper.assertTrue(held(prey, TechniqueRules.HOLD_TICKS) && ClawTechniques.holds(p) == prey && prey.getDeltaMovement().horizontalDistance() < 1e-6, "With Hold on it stays where it is: " + prey.getDeltaMovement());
+        for (int i = 1; i < TechniqueRules.HOLD_TICKS; i++) Techniques.tick(p);
+        helper.assertTrue(ClawTechniques.holds(p) == prey, "As long as that");
+        Techniques.tick(p);
+        helper.assertTrue(ClawTechniques.holds(p) == null, "And no longer");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "techniques")
+    public static void aBiggerOneCarriesThemAlong(GameTestHelper helper) {
+        ServerPlayer p = hunter(helper);
+        learns(helper, p, Talent.HOLD_ON);
+        Mob big = ahead(helper, p, 2);
+        lunge(helper, p);
+        helper.assertTrue(ClawTechniques.holds(p) == big && !Stuns.held(big), "It goes where it likes");
+        p.setDeltaMovement(Vec3.ZERO);
+        Techniques.tick(p);
+        helper.assertTrue(p.getDeltaMovement().equals(Vec3.ZERO), "Beside it they move as they like: " + p.getDeltaMovement());
+        put(helper, big, 4, 5 + big.getBbWidth() / 2 + p.getBbWidth() / 2 + CombatRules.lungeHitRadius(p.getScale()) + 1);
+        p.fallDistance = 3;
+        Techniques.tick(p);
+        helper.assertTrue(p.getDeltaMovement().z > 0.3 && ClawTechniques.holds(p) == big && p.fallDistance == 0, "When it goes they go with it: " + p.getDeltaMovement());
+        p.setDeltaMovement(Vec3.ZERO);
+        int z = (int) Math.floor(5 + p.getBbWidth() / 2 + 0.1);
+        for (int x = 2; x < 7; x++) for (int y = 2; y < 6; y++) helper.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.STONE);
+        Techniques.tick(p);
+        helper.assertTrue(ClawTechniques.holds(p) == null && p.getDeltaMovement().equals(Vec3.ZERO), "But through no wall: " + p.getDeltaMovement());
+        helper.succeed();
+    }
+
+    /** Each thing that ends a grip before its time. */
+    @GameTest(template = "floor", batch = "techniques")
+    public static void aGripLetsGo(GameTestHelper helper) {
+        ServerPlayer p = hunter(helper);
+        learns(helper, p, Talent.HOLD_ON);
+        for (String what : new String[]{"sidestep", "far", "dead", "gone", "riding", "stays"}) {
+            Evade.resetForTest(p);
+            p.stopRiding();
+            put(helper, p, 4, 5);
+            Mob prey = ahead(helper, p, 0.5), seat = null;
+            lunge(helper, p);
+            helper.assertTrue(ClawTechniques.holds(p) == prey, "Held: " + what);
+            switch (what) {
+                case "sidestep" -> helper.assertTrue(Evade.step(p, 1, 0), "They step aside");
+                case "far" -> put(helper, prey, 4, 5 + TechniqueRules.HOLD_LETS_GO + 2);
+                case "dead" -> prey.kill();
+                case "gone" -> prey.discard();
+                case "riding" -> {
+                    seat = cow(helper, 1, 1, 1);
+                    p.startRiding(seat, true);
+                }
+                default -> {}
+            }
+            if (what.equals("sidestep")) helper.assertTrue(ClawTechniques.holds(p) == null && !Stuns.held(prey), "At once, and it is free too");
+            Techniques.tick(p);
+            helper.assertTrue(ClawTechniques.holds(p) == null != what.equals("stays"), "Whether it lets go: " + what);
+            if (what.equals("far")) helper.assertTrue(!Stuns.held(prey), "and it runs");
+            prey.discard();
+            if (seat != null) {
+                p.stopRiding();
+                seat.discard();
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "techniques", timeoutTicks = 200)
+    public static void aLungeFollowsASwipeOnce(GameTestHelper helper) { // once the world is old enough for a swipe of a while ago
+        helper.runAfterDelay(TechniqueRules.LINK_TICKS_OLD_HUNTER + 2 * HeavyMoves.WINDUP_TICKS, () -> followsASwipe(helper));
+    }
+
+    private static void followsASwipe(GameTestHelper helper) {
+        ServerPlayer p = hunter(helper, CLAW, CLAW);
+        Mob front = ahead(helper, p, 1);
+        long now = helper.getLevel().getGameTime(), before = now - HeavyMoves.WINDUP_TICKS;
+        ActiveAbility key = ActiveAbility.LUNGE;
+        lunge(helper, p);
+        int left = ActiveAbilities.cooldownLeft(p, key);
+        fresh(front);
+        again(helper, p, before);
+        helper.assertTrue(left > 0 && front.getHealth() < 100 && !ActiveAbilities.use(p, 0), "It waits as ever: " + left);
+        learns(helper, p, Talent.RAKE);
+        helper.assertTrue(ActiveAbilities.use(p, 0) && ActiveAbilities.cooldownLeft(p, key) == left, "Now it comes at once, and its own wait runs on: " + ActiveAbilities.cooldownLeft(p, key) + ", not " + left);
+        helper.assertTrue(!ActiveAbilities.use(p, 0), "Once");
+        PlayerHeavy.tick(p, now + MoveRules.SWIPE_GAP_TICKS);
+        helper.assertTrue(!ActiveAbilities.use(p, 0), "And not again after the second of the two swipes");
+        fresh(front);
+        again(helper, p, before - TechniqueRules.LINK_TICKS - 1);
+        helper.assertTrue(!ActiveAbilities.use(p, 0), "It has so long to follow");
+        learns(helper, p, Talent.OLD_HUNTER);
+        fresh(front);
+        again(helper, p, before - TechniqueRules.LINK_TICKS_OLD_HUNTER);
+        helper.assertTrue(ActiveAbilities.use(p, 0), "and for an old hunter longer");
+        fresh(front);
+        again(helper, p, before - TechniqueRules.LINK_TICKS_OLD_HUNTER - 1);
+        helper.assertTrue(!ActiveAbilities.use(p, 0), "but not for ever");
+
+        fresh(front);
+        again(helper, p, before);
+        front.discard();
+        helper.assertTrue(ActiveAbilities.use(p, 0), "It follows though they got away");
+        ActiveAbilities.tickLungeForTest(p, now + CombatRules.LUNGE_WINDOW_TICKS);
+        helper.assertTrue(!ActiveAbilities.isLunging((net.minecraft.world.entity.player.Player) p) && ActiveAbilities.cooldownLeft(p, key) == left, "And a miss doesn't touch the wait either: " + ActiveAbilities.cooldownLeft(p, key));
+        fresh(front);
+        again(helper, p, before);
+        helper.assertTrue(!ActiveAbilities.use(p, 0), "Nothing follows a swipe that hit nobody");
+        ActiveAbilities.resetForTest(p);
+        helper.assertTrue(ActiveAbilities.use(p, 0) && ActiveAbilities.cooldownLeft(p, key) > 0, "A Lunge by itself is what it was");
+        helper.succeed();
+    }
+
+    /** Old hunter is of Claws and jaws, but the links of Tail and horns wait as long for them. */
+    @GameTest(template = "floor", batch = "techniques")
+    public static void anOldHunterHasLongerForEveryLink(GameTestHelper helper) {
+        ServerPlayer p = hunter(helper, CLUB, TUSKS);
+        Mob back = cow(helper, 4, 3.2, 1);
+        learns(helper, p, Talent.SWEEP_AND_GORE);
+        long now = helper.getLevel().getGameTime(), landed = now + HeavyMoves.WINDUP_TICKS;
+        again(helper, p, now);
+        helper.assertTrue(!PlayerHeavy.use(p, landed + TechniqueRules.LINK_TICKS + 1), "Too late for anybody else");
+        learns(helper, p, Talent.OLD_HUNTER);
+        fresh(back);
+        again(helper, p, now);
+        helper.assertTrue(!PlayerHeavy.use(p, landed + TechniqueRules.LINK_TICKS_OLD_HUNTER + 1) && PlayerHeavy.use(p, landed + TechniqueRules.LINK_TICKS_OLD_HUNTER), "But not for them");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "techniques")
+    public static void aBiteOutOfAFallKnocksDown(GameTestHelper helper) {
+        ServerPlayer p = hunter(helper);
+        Mob prey = ahead(helper, p, 0.5), big = cow(helper, 6.5, 6.5, 2);
+        p.setOnGround(false);
+        p.fallDistance = 3;
+        double plain = bite(p, prey);
+        helper.assertTrue(plain > 0 && !down(prey), "It stays on its feet");
+        learns(helper, p, Talent.DROP_BITE);
+        helper.assertTrue(near(bite(p, prey), plain) && down(prey), "Knocked down, and bitten no harder");
+        bite(p, big);
+        helper.assertTrue(!down(big), "Not one that is bigger");
+        fresh(prey);
+        p.fallDistance = (float) TechniqueRules.DROP_FALL - 0.1f;
+        bite(p, prey);
+        helper.assertTrue(!down(prey), "Nor after a little hop");
+        p.setKnownMovement(new Vec3(0, 0, TechniqueRules.DROP_SPEED + 0.01));
+        bite(p, prey);
+        helper.assertTrue(down(prey), "But out of a pounce");
+        fresh(prey);
+        p.setOnGround(true);
+        p.fallDistance = 3;
+        bite(p, prey);
+        helper.assertTrue(!down(prey), "And never from the ground");
+
+        p.fallDistance = 0;
+        p.setOnGround(false);
+        lunge(helper, p);
+        helper.assertTrue(prey.getHealth() < 100 && !down(prey), "A Lunge is always fast, so that counts for nothing");
+        fresh(prey);
+        before(helper, p, prey);
+        p.fallDistance = 3;
+        lunge(helper, p);
+        helper.assertTrue(down(prey), "One out of a fall knocks down");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "techniques")
+    public static void aBiteAfterALungeWrenches(GameTestHelper helper) {
+        ServerPlayer p = hunter(helper);
+        Mob prey = ahead(helper, p, 0.5);
+        lunge(helper, p);
+        bite(p, prey);
+        helper.assertTrue(prey.getDeltaMovement().horizontalDistance() < 1, "A bite is a bite: " + prey.getDeltaMovement());
+        learns(helper, p, Talent.HOLD_ON, Talent.SHAKE);
+        fresh(prey);
+        before(helper, p, prey);
+        bite(p, prey);
+        helper.assertTrue(prey.getDeltaMovement().horizontalDistance() < 1, "And so is one without a Lunge: " + prey.getDeltaMovement());
+        fresh(prey);
+        lunge(helper, p);
+        helper.assertTrue(Stuns.held(prey), "Held");
+        bite(p, prey);
+        helper.assertTrue(near(prey.getDeltaMovement().z, TechniqueRules.THROWN) && near(prey.getDeltaMovement().y, TechniqueRules.THROWN_UP) && !Stuns.held(prey) && ClawTechniques.holds(p) == null, "Thrown out of the grip: " + prey.getDeltaMovement());
+        prey.setDeltaMovement(Vec3.ZERO);
+        prey.discard();
+        prey = ahead(helper, p, 0.5);
+        lunge(helper, p);
+        for (int i = 0; i < TechniqueRules.SHAKE_TICKS; i++) Techniques.tick(p);
+        prey.setDeltaMovement(Vec3.ZERO);
+        bite(p, prey);
+        helper.assertTrue(prey.getDeltaMovement().horizontalDistance() < 1, "Too late: " + prey.getDeltaMovement());
+        prey.discard();
+
+        CreatureEntity giant = wild(helper, 4, 6.3, 0.5);
+        giant.setRank(StageGoals.Rank.GIANT);
+        giant.getAttribute(Attributes.SCALE).setBaseValue(0.5);
+        giant.refreshDimensions();
+        before(helper, p, giant);
+        lunge(helper, p);
+        giant.clearStaggerForTest();
+        bite(p, giant);
+        double wrenched = giant.staggerFill();
+        giant.clearStaggerForTest();
+        bite(p, giant);
+        helper.assertTrue(near(wrenched - giant.staggerFill(), TechniqueRules.SHAKE_STAGGER_SHARE), "A giant staggers, once: " + wrenched + ", then " + giant.staggerFill());
+        giant.discard();
+        helper.succeed();
+    }
+
+    /** What the server has to do with a wall that is caught; that the body hangs there is their own game's, which no test here sees. */
+    @GameTest(template = "floor", batch = "techniques")
+    public static void aWallCaughtEndsAFall(GameTestHelper helper) {
+        ServerPlayer p = hunter(helper);
+        for (int y = 2; y < 6; y++) helper.setBlock(new BlockPos(6, y, 5), net.minecraft.world.level.block.Blocks.STONE);
+        put(helper, p, 6 - p.getBbWidth() / 2 - 0.02, 5.5);
+        p.setOnGround(false);
+        p.fallDistance = 9;
+        helper.assertTrue(WallCatches.wall(p, 0.1) == net.minecraft.core.Direction.EAST, "There is the wall: " + WallCatches.wall(p, 0.1));
+        helper.assertTrue(!WallCatches.caught(p) && p.fallDistance == 9, "Nobody catches it by themselves");
+        learns(helper, p, Talent.WALL_CATCH);
+        p.setOnGround(true);
+        helper.assertTrue(!WallCatches.caught(p), "Nor from the ground");
+        p.setOnGround(false);
+        put(helper, p, 3, 5.5);
+        p.setOnGround(false);
+        helper.assertTrue(!WallCatches.caught(p) && p.fallDistance == 9, "Nor the air");
+        put(helper, p, 6 - p.getBbWidth() / 2 - 0.02, 5.5);
+        p.setOnGround(false);
+        helper.setBlock(new BlockPos(6, 2, 5), net.minecraft.world.level.block.Blocks.OAK_FENCE);
+        helper.assertTrue(!WallCatches.caught(p), "Nor what is no wall");
+        helper.setBlock(new BlockPos(6, 2, 5), net.minecraft.world.level.block.Blocks.STONE);
+        helper.assertTrue(WallCatches.caught(p) && p.fallDistance == 0, "Their claws do");
+        p.fallDistance = 9;
+        helper.assertTrue(!WallCatches.caught(p) && p.fallDistance == 9, "But not every moment");
+        helper.succeed();
+    }
+
+    // ---- Claws and jaws: what they teach ----------------------------------------------------------------------------
+
+    @GameTest(template = "floor", batch = "techniques")
+    public static void theyJoinIn(GameTestHelper helper) {
+        ServerPlayer p = hunter(helper);
+        CreatureEntity c = kin(helper, p, 6, 5), busy = kin(helper, p, 2, 5), sits = kin(helper, p, 6, 2);
+        Mob first = ahead(helper, p, 1), other = cow(helper, 1, 7, 1), third = cow(helper, 1, 1, 1);
+        sits.setOrderedToSit(true);
+        bite(p, first);
+        helper.assertTrue(c.getTarget() == null, "They look on");
+        learns(helper, p, Talent.JOIN_IN);
+        busy.setTarget(other);
+        other.setHealth(50);
+        bite(p, first);
+        helper.assertTrue(c.getTarget() == first && busy.getTarget() == other && sits.getTarget() == null, "Whoever isn't at somebody hurt goes for it: " + c.getTarget() + ", " + busy.getTarget() + ", " + sits.getTarget());
+        c.setTarget(null);
+        bite(p, first);
+        helper.assertTrue(c.getTarget() == null, "The first blow sends them, and no other");
+        busy.setTarget(other);
+        other.setHealth(100);
+        bite(p, third);
+        helper.assertTrue(c.getTarget() == third && busy.getTarget() == third, "And those whose foe isn't hurt yet turn from it");
+        done(helper, p, c, busy, sits);
+    }
+
+    @GameTest(template = "floor", batch = "techniques")
+    public static void kinAreTaughtTheGrip(GameTestHelper helper) {
+        ServerPlayer p = hunter(helper);
+        CreatureEntity c = kin(helper, p, 6, 6);
+        Mob prey = cow(helper, 6, 7.2, 0.4), big = cow(helper, 2, 7, 2.5);
+        Stuns.resetForTest();
+        helper.assertTrue(c.doHurtTarget(prey) && !Stuns.held(prey), "A bite by itself holds nobody");
+        learns(helper, p, Talent.KIN_HOLD);
+        prey.invulnerableTime = 0;
+        helper.assertTrue(c.doHurtTarget(prey) && held(prey, TechniqueRules.KIN_HOLD_TICKS), "Now it does");
+        helper.assertTrue(c.doHurtTarget(big) && !Stuns.held(big), "But nobody bigger than it is");
+        fresh(prey);
+        helper.assertTrue(c.doHurtTarget(prey) && !Stuns.held(prey), "Nor the same one again so soon");
+
+        Heroes.dismiss(p.server, c.getUUID());
+        hero(p, c, Talent.HOLD_ON);
+        Stuns.resetForTest();
+        fresh(prey);
+        helper.assertTrue(c.doHurtTarget(prey) && held(prey, TechniqueRules.HOLD_TICKS), "A hero who knows how holds longer");
+        hero(p, c, Talent.SHAKE);
+        prey.setDeltaMovement(Vec3.ZERO);
+        prey.invulnerableTime = 0;
+        helper.assertTrue(c.doHurtTarget(prey) && !Stuns.held(prey) && near(prey.getDeltaMovement().horizontalDistance(), TechniqueRules.THROWN) && near(prey.getDeltaMovement().y, TechniqueRules.THROWN_UP), "And one who can shake throws what is held: " + prey.getDeltaMovement());
+
+        ServerPlayer other = TestPlayers.mock(helper);
+        var pet = helper.spawnWithNoFreeWill(EntityType.WOLF, new BlockPos(6, 2, 7));
+        pet.getAttribute(Attributes.SCALE).setBaseValue(0.5);
+        pet.tame(other);
+        Heroes.dismiss(p.server, c.getUUID());
+        c.doHurtTarget(pet);
+        helper.assertTrue(!Stuns.held(pet), "Nothing of it at another player's");
+        pet.discard();
+        done(helper, p, c);
+    }
+
+    @GameTest(template = "floor", batch = "techniques")
+    public static void twoOfThemPin(GameTestHelper helper) {
+        ServerPlayer p = hunter(helper);
+        CreatureEntity a = kin(helper, p, 6, 6), b = kin(helper, p, 2, 6), prey = wild(helper, 4, 7, 0.4);
+        prey.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+        Mob cow = cow(helper, 7, 7, 0.4), big = cow(helper, 1, 7, 2.5);
+        Stuns.resetForTest();
+        bite(a, prey);
+        bite(b, prey);
+        helper.assertTrue(!prey.isPinned(), "Two bites are two bites");
+        learns(helper, p, Talent.TWO_PIN);
+        bite(a, prey);
+        bite(a, prey);
+        helper.assertTrue(!prey.isPinned(), "It takes two of them");
+        bite(b, prey);
+        helper.assertTrue(prey.isPinned(), "Who pin it");
+        prey.unpin();
+        bite(a, prey);
+        helper.assertTrue(!prey.isPinned(), "Not again until it was over");
+        bite(a, cow);
+        bite(b, cow);
+        helper.assertTrue(held(cow, TechniqueRules.PIN_TICKS), "Anything else is held: " + cow.getEffect(MobEffects.MOVEMENT_SLOWDOWN));
+        bite(a, big);
+        bite(b, big);
+        helper.assertTrue(!Stuns.held(big), "Nobody bigger than both of them");
+        prey.discard();
+        done(helper, p, a, b);
+    }
+
+    @GameTest(template = "floor", batch = "techniques")
+    public static void theyFollowALungeIn(GameTestHelper helper) {
+        ServerPlayer p = hunter(helper);
+        CreatureEntity c = kin(helper, p, 7, 4), sits = kin(helper, p, 1, 4);
+        sits.setOrderedToSit(true);
+        Mob prey = ahead(helper, p, 1);
+        lunge(helper, p);
+        helper.assertTrue(prey.getHealth() < 100 && c.getTarget() == null, "They stay behind");
+        learns(helper, p, Talent.FOLLOW_ME_IN);
+        fresh(prey);
+        before(helper, p, prey);
+        lunge(helper, p);
+        helper.assertTrue(c.getTarget() == prey && near(c.getDeltaMovement().y, TechniqueRules.FOLLOW_UP) && c.getDeltaMovement().x < 0 && c.getDeltaMovement().z > 0 && c.getDeltaMovement().horizontalDistance() <= TechniqueRules.FOLLOW_LEAP + 1e-6,
+                "Now they leap at the same one: " + c.getTarget() + ", " + c.getDeltaMovement());
+        helper.assertTrue(sits.getTarget() == null && sits.getDeltaMovement().horizontalDistance() == 0, "But not who was told to stay");
+        c.setTarget(null);
+        bite(p, prey);
+        helper.assertTrue(c.getTarget() == null, "Nor after a plain bite");
+        p.setOnGround(false);
+        p.fallDistance = 3;
+        bite(p, prey);
+        helper.assertTrue(c.getTarget() == prey, "Out of a fall they do");
+        done(helper, p, c, sits);
+    }
+
+    @GameTest(template = "floor", batch = "techniques")
+    public static void theyFinishWhatGoesDown(GameTestHelper helper) {
+        ServerPlayer p = hunter(helper, HORNS);
+        CreatureEntity c = kin(helper, p, 7, 4);
+        Mob prey = cow(helper, 1, 7, 0.5), other = cow(helper, 7, 1, 1), run = ahead(helper, p, 0.5);
+        other.setHealth(50);
+        c.setTarget(other);
+        helper.assertTrue(Techniques.trip(p, prey) && c.getTarget() == other, "They stay at theirs");
+        learns(helper, p, Talent.FINISH_IT);
+        helper.assertTrue(Techniques.trip(p, prey) && c.getTarget() == prey, "Now they turn on whoever is down");
+        long now = helper.getLevel().getGameTime(), runs = now + HeavyMoves.WINDUP_TICKS;
+        again(helper, p, now);
+        PlayerHeavy.tick(p, runs + 1);
+        helper.assertTrue(run.getHealth() < 100 && c.getTarget() == run, "And on whom a charge ran down: " + run.getHealth());
+        c.setTarget(other);
+        helper.assertTrue(!Techniques.trip(p, cow(helper, 1, 1, 3)) && c.getTarget() == other, "Not on one that stands");
+        done(helper, p, c);
     }
 }

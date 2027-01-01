@@ -7,28 +7,30 @@ public final class SkillRules {
     // ---- what a point gives -----------------------------------------------------------------------------------------
 
     /**
-     * What a way of fighting adds to the damage of its blows. Where techniques have taken the place of talents (Tail and horns so far) points add
-     * nothing: every body has {@link #PRACTISED}, whatever it knows. The other ways still add a share a point until they follow.
+     * What a way of fighting adds to the damage of its blows. Where techniques have taken the place of talents (Claws and jaws, Tail and horns)
+     * points add nothing: every body has {@link #PRACTISED}, whatever it knows. Shooting still adds a share a point until it follows.
      */
     public static double damage(Skill fighting, double value) {
         return switch (fighting) {
-            case CLAWS -> 0.0015 * value;
-            case TAIL -> PRACTISED;
+            case CLAWS, TAIL -> PRACTISED;
             case SHOOTING -> 0.0011 * value;
             default -> 0;
         };
     }
 
     /**
-     * What points used to add at 100, which the arenas were set for ({@code FightModel.bare}): it is part of every blow now, so that no fight got
-     * harder when points stopped adding damage. Ours.
+     * What points used to add at 60, which the fights with the apexes were set for ({@code FightModel.grown}): it is part of every blow now. With
+     * more the apexes fall too fast alone, and their fights are the most closely set there are. Ours.
      */
-    public static final double PRACTISED = 0.15;
+    public static final double PRACTISED = 0.09;
 
     /** The most that all of it adds against another player or anything of theirs, in peace and in a declared war. Ours. */
     public static final double MOST_AT_PLAYERS = 0.20, MOST_AT_WAR = 0.40;
 
-    /** How much faster plain blows come. */
+    /**
+     * How much faster plain blows come. It stays small: Minecraft lets a hit through only twice a second, so blows much faster than that are
+     * lost more often than they land. What points of Claws and jaws shorten is the wait of a Lunge and of its Heavy moves ({@link #rest}).
+     */
     public static double blows(double claws) { return 0.0007 * claws; }
 
     /** How long a Heavy move of tail and horns winds up, as a share of what it did. */
@@ -37,9 +39,9 @@ public final class SkillRules {
     /**
      * How long such a move rests before the next, as a share of what it did. Ours: points make the move come oftener where they made it hit
      * harder, by so much that at no level it does less in a fight than it did with 0.16% more damage and 0.06% less rest a point
-     * ({@code TechniqueTests}). At 300 the rest is two thirds of what it was.
+     * ({@code TechniqueTests}). At 300 the rest is three fifths of what it was.
      */
-    public static double rest(double tail) { return 1 / (1 + 0.00175 * tail); }
+    public static double rest(double points) { return 1 / (1 + 0.0021 * points); }
 
     /** How far shots stray, as a share of what they did. */
     public static double spread(double shooting) { return 1 - 0.0009 * shooting; }

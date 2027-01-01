@@ -28,6 +28,7 @@ import dev.primordia.neoforge.network.EvadeStatePayload;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.progress.Prompts;
 import dev.primordia.neoforge.skill.BodySkills;
+import dev.primordia.neoforge.skill.ClawTechniques;
 import dev.primordia.neoforge.skill.Techniques;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.stage.Stages;
@@ -267,6 +268,7 @@ public final class Evade {
         }
         s.stamina.spend(cost, now);
         s.untouchableUntil = now + step.untouchable;
+        ClawTechniques.letsGo(p);
         if (step == Step.HOP) s.hopUntil = now + EvadeRules.HOP_CLEAR_TICKS;
         Stealth.reveal(p, StealthRules.Reveal.ABILITY);
         return true;

@@ -79,7 +79,7 @@ public final class BodySkills {
     }
 
     /** The way of fighting a hit was struck with, or empty for one that is no skill of the body's: an arrow, a power. */
-    private static Optional<Skill> way(DamageSource s) {
+    static Optional<Skill> way(DamageSource s) {
         if (!(s.getEntity() instanceof ServerPlayer p) || s instanceof WeaponBlows.ByOtherMeans || s.is(DamageTypes.THORNS)) return Optional.empty();
         if (s.getDirectEntity() instanceof SpitGlob) return Optional.of(Skill.SHOOTING);
         if (s.getDirectEntity() != p) return Optional.empty();

@@ -37,7 +37,7 @@ final class SkillShots {
             new View("hero", 1708, 960, 4, Stage.CIVILIZATION, 1, Skill.HEALING), new View("full-hd", 1920, 1080, 4, Stage.CIVILIZATION, 0, Skill.CLAWS), new View("small", 854, 480, 2, Stage.CIVILIZATION, 0, Skill.SCOUTING),
             new View("other-body", 1708, 960, 3, Stage.TRIBE, 2, null),
             new View("talents", 1708, 960, 4, Stage.CIVILIZATION, 0, Skill.LEADING), new View("talents-hero", 1920, 1080, 4, Stage.CIVILIZATION, 1, Skill.HEALING), new View("talents-small", 854, 480, 2, Stage.CIVILIZATION, 0, Skill.LEADING),
-            new View("talents-techniques", 1708, 960, 4, Stage.CIVILIZATION, 1, Skill.TAIL), new View("talents-techniques-small", 854, 480, 2, Stage.CIVILIZATION, 1, Skill.TAIL));
+            new View("talents-techniques", 1708, 960, 4, Stage.CIVILIZATION, 1, Skill.TAIL), new View("talents-claws", 1708, 960, 4, Stage.CIVILIZATION, 0, Skill.CLAWS), new View("talents-techniques-small", 854, 480, 2, Stage.CIVILIZATION, 1, Skill.TAIL));
 
     static boolean run(Minecraft mc, int t) {
         if (t < 60) return false;

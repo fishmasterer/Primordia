@@ -108,14 +108,14 @@ public final class SkillGameTests {
     }
 
     @GameTest(template = "floor", batch = "skills")
-    public static void aSkillHitsHarderButLessSoAtPlayers(GameTestHelper helper) {
+    public static void clawsComeFasterAndHitNoHarder(GameTestHelper helper) {
         ServerPlayer p = somebody(helper);
         Mob cow = foe(helper, EntityType.COW, 6);
         double plain = bitten(p, cow), rate = p.getAttributeValue(Attributes.ATTACK_SPEED), pace = p.getAttributeValue(Attributes.MOVEMENT_SPEED);
         Skills.set(p.server, p.getUUID(), Skill.CLAWS, 300);
         Skills.set(p.server, p.getUUID(), Skill.RUNNING, 300);
-        helper.assertTrue(Math.abs(bitten(p, cow) / plain - 1.45) < .01, "45% more at the top: " + bitten(p, cow) / plain);
-        helper.assertTrue(Math.abs(p.getAttributeValue(Attributes.ATTACK_SPEED) / rate - 1.21) < .01, "Faster blows");
+        helper.assertTrue(Math.abs(plain - 10 * (1 + SkillRules.PRACTISED)) < .01 && Math.abs(bitten(p, cow) - plain) < .01, "As hard at the top as at the start: " + plain + " and " + bitten(p, cow));
+        helper.assertTrue(Math.abs(p.getAttributeValue(Attributes.ATTACK_SPEED) / rate - 1.21) < .01, "Faster blows: " + p.getAttributeValue(Attributes.ATTACK_SPEED) + " where it was " + rate);
         helper.assertTrue(Math.abs(p.getAttributeValue(Attributes.MOVEMENT_SPEED) / pace - 1.15) < .01, "Faster feet");
         var pet = helper.spawnWithNoFreeWill(EntityType.WOLF, new BlockPos(4, 1, 6));
         pet.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
@@ -124,9 +124,7 @@ public final class SkillGameTests {
         pet.setOwnerUUID(java.util.UUID.randomUUID());
         pet.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
         double tame = bitten(p, pet);
-        helper.assertTrue(Math.abs(wild / tame - 1.45 / 1.2) < .01, "At most 20% more at what is another player's: " + wild + " and " + tame);
-        for (Talent t : List.of(Talent.CLEAN_KILL, Talent.CORNERED, Talent.HARD_HITTER, Talent.NO_ESCAPE, Talent.CHAMPION, Talent.LAST_ONE_UP).stream().filter(t -> t.skill == Skill.CLAWS).toList()) Talents.choose(p, t);
-        helper.assertTrue(Math.abs(bitten(p, pet) / tame - 1) < .01, "Nor with any talent: " + bitten(p, pet) / tame);
+        helper.assertTrue(Math.abs(wild - plain) < .01 && Math.abs(tame - plain) < .01, "And no less at what is another player's, for it is under the 20% that holds there: " + wild + " and " + tame);
         Skills.set(p.server, p.getUUID(), Skill.TAIL, 300);
         helper.assertTrue(BodySkills.value(p, Skill.TAIL) == 0, "Without a tail its skill waits");
         helper.succeed();
@@ -143,7 +141,7 @@ public final class SkillGameTests {
         helper.assertTrue(back.getHealth() < 100 && value(p, Skill.TAIL) > 0 && value(p, Skill.CLAWS) == 0, "It landed and taught the tail");
         Skills.set(p.server, p.getUUID(), Skill.TAIL, 300);
         PlayerHeavy.resetForTest(p);
-        helper.assertTrue(PlayerHeavy.use(p) && PlayerHeavy.cooldownLeft(p) == Math.round(HeavyMoves.COOLDOWN_TICKS / 1.525), "And recharges sooner: " + PlayerHeavy.cooldownLeft(p));
+        helper.assertTrue(PlayerHeavy.use(p) && PlayerHeavy.cooldownLeft(p) == Math.round(HeavyMoves.COOLDOWN_TICKS / 1.63), "And recharges sooner: " + PlayerHeavy.cooldownLeft(p));
         helper.succeed();
     }
 
@@ -398,7 +396,7 @@ public final class SkillGameTests {
         helper.succeedWhen(() -> helper.assertTrue(p.blockInteractionRange() == far + 0.5, "A longer reach: " + p.blockInteractionRange()));
     }
 
-    /** The talents of the body: each for its own way of fighting, for a foe nearly beaten, on the feet, and for the pack. */
+    /** The talents of the body: each for its own way of fighting, on the feet, out of the way, and for the pack. */
     @GameTest(template = "floor", batch = "skill_talents_body", timeoutTicks = 100)
     public static void talentsOfTheBodyDoTheirWork(GameTestHelper helper) {
         ServerPlayer p = somebody(helper);
@@ -407,12 +405,8 @@ public final class SkillGameTests {
         double plain = bitten(p, cow), low = bittenLow(p, cow), pace = p.getAttributeValue(Attributes.MOVEMENT_SPEED);
         helper.assertTrue(Math.abs(low - plain) < 0.01, "No matter how hurt it is: " + plain + " and " + low);
         helper.assertTrue(Talents.choose(p, Talent.TRIP) && Math.abs(bitten(p, cow) - plain) < 0.01, "A technique of the tail does nothing for claws");
-        helper.assertTrue(Talents.choose(p, Talent.HARD_HITTER) && !Talents.choose(p, Talent.THICK_HIDE) && Math.abs(bitten(p, cow) / plain - 1.55 / 1.45) < 0.01, "10% more: " + bitten(p, cow) / plain);
-        helper.assertTrue(Talents.choose(p, Talent.CLEAN_KILL) && Math.abs(bitten(p, cow) / plain - 1.55 / 1.45) < 0.01 && Math.abs(bittenLow(p, cow) / plain - 1.63 / 1.45) < 0.01,
-                "8% more at one nearly beaten: " + bittenLow(p, cow) / plain);
-        p.setHealth(1);
-        helper.assertTrue(Talents.choose(p, Talent.CORNERED) && Math.abs(bitten(p, cow) / plain - 1.65 / 1.45) < 0.01, "10% more with their back to the wall: " + bitten(p, cow) / plain);
-        p.setHealth(p.getMaxHealth());
+        for (Talent t : List.of(Talent.HOLD_ON, Talent.RAKE, Talent.WALL_CATCH, Talent.DROP_BITE, Talent.SHAKE, Talent.OLD_HUNTER)) helper.assertTrue(Talents.choose(p, t), "Open at 300: " + t);
+        helper.assertTrue(Math.abs(bitten(p, cow) - plain) < 0.01 && Math.abs(bittenLow(p, cow) - plain) < 0.01, "Nor does one of their own make a bite any harder: " + bitten(p, cow) + " and " + bittenLow(p, cow));
         helper.assertTrue(Talents.choose(p, Talent.LIGHT_FEET) && Math.abs(p.getAttributeValue(Attributes.MOVEMENT_SPEED) / pace - 1.17 / 1.15) < 0.002, "Faster feet");
 
         p.setSprinting(true);
@@ -431,16 +425,8 @@ public final class SkillGameTests {
         var c = HeroGameTests.companion(helper, p);
         c.setNoAi(true);
         c.moveTo(p.position());
-        double pack = struck(cow, c.damageSources().mobAttack(c)), taken = struck(c, p.damageSources().mobAttack(cow));
-        helper.assertTrue(Talents.choose(p, Talent.LEAD_THE_HUNT) && Math.abs(struck(cow, c.damageSources().mobAttack(c)) / pack - 1.1) < 0.01, "The pack hits a tenth harder: " + struck(cow, c.damageSources().mobAttack(c)) / pack);
+        double taken = struck(c, p.damageSources().mobAttack(cow));
         helper.assertTrue(Talents.choose(p, Talent.WATCH_OUT) && Math.abs(struck(c, p.damageSources().mobAttack(cow)) / taken - 0.95) < 0.01, "and takes a little less: " + struck(c, p.damageSources().mobAttack(cow)) / taken);
-        var pet = helper.spawnWithNoFreeWill(EntityType.WOLF, new BlockPos(4, 1, 6));
-        pet.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
-        double wild = struck(pet, c.damageSources().mobAttack(c));
-        pet.setTame(true, false);
-        pet.setOwnerUUID(java.util.UUID.randomUUID());
-        pet.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
-        helper.assertTrue(Math.abs(struck(pet, c.damageSources().mobAttack(c)) / wild - 1 / 1.1) < 0.01, "But no harder at what is another player's");
         c.discard();
         helper.succeed();
     }

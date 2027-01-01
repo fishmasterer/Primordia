@@ -185,7 +185,8 @@ public final class HeroRules {
 
     /** What one hero's skills and talents add to something. */
     public static double gives(Hero h, Boon g) {
-        double n = points(h::level, g);
+        // Their level counts for any way of fighting, but what it adds is that of the one they learnt it in.
+        double n = points(s -> s.fights() && h.fights(s) != s ? 0 : h.level(s), g);
         return Math.min(g.most, n + TalentRules.gives(h.sheet().talents(), g));
     }
 

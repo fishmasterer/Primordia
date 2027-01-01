@@ -95,10 +95,10 @@ public final class Talents {
         return e instanceof CreatureEntity c ? Heroes.own(c, b) : 0;
     }
 
-    /** What their own blow at this one gains from how things stand: their troops beside them, and either of the two nearly beaten. */
+    /** What their own blow at this one gains from how things stand: their troops beside them, and the other nearly beaten. */
     public static double edge(LivingEntity by, LivingEntity struck) {
         double n = own(by, Boon.EDGE);
-        return (n > 0 && led(by) ? n : 0) + (half(struck) ? own(by, Boon.FINISH) : 0) + (half(by) ? own(by, Boon.CORNERED) : 0);
+        return (n > 0 && led(by) ? n : 0) + (half(struck) ? own(by, Boon.FINISH) : 0);
     }
 
     private static boolean half(LivingEntity e) { return e.getHealth() < e.getMaxHealth() / 2; }

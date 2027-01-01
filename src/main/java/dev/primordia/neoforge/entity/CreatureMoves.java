@@ -285,7 +285,7 @@ final class CreatureMoves {
         endLunge();
         float damage = (float) (c.getAttributeValue(Attributes.ATTACK_DAMAGE) * CombatRules.LUNGE_DAMAGE);
         c.setDeltaMovement(c.getDeltaMovement().multiply(0.2, 0.5, 0.2));
-        if (!t.hurt(c.damageSources().mobAttack(c), damage)) return;
+        if (!t.hurt(Stuns.creatureBlow(c, MoveRules.Kind.LUNGE), damage)) return;
         c.setLastHurtMob(t);
         Vec3 dir = t.position().subtract(c.position()).multiply(1, 0, 1).normalize();
         t.knockback(CombatRules.LUNGE_KNOCKBACK, -dir.x, -dir.z);

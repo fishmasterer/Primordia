@@ -14,8 +14,12 @@ public final class TechniqueRules {
 
     // ---- links ------------------------------------------------------------------------------------------------------
 
-    /** How long after the first move of a link lands the second may still follow, in ticks. */
-    public static final int LINK_TICKS = 25;
+    /** How long after the first move of a link lands the second may still follow, in ticks, and with {@link Talent#OLD_HUNTER}. */
+    public static final int LINK_TICKS = 25, LINK_TICKS_OLD_HUNTER = 45;
+
+    /** The same for somebody with these techniques. */
+    public static int linkTicks(Set<Talent> has) { return has.contains(Talent.OLD_HUNTER) ? LINK_TICKS_OLD_HUNTER : LINK_TICKS; }
+
     /** The wind-up of a Heavy move that follows as a link, in ticks: it comes at once, with just enough of a tell to be seen. */
     public static final int LINK_WINDUP_TICKS = 3;
 
@@ -91,6 +95,62 @@ public final class TechniqueRules {
     public static final double SHAKE_REACH = 1.5;
     public static final int SHAKE_SLOW_TICKS = 30;
     public static final Set<Kind> SHAKES = Set.of(Kind.TAIL_SLAM, Kind.STOMP);
+
+    // ---- Claws and jaws ---------------------------------------------------------------------------------------------
+
+    /**
+     * {@link Talent#HOLD_ON}: how long a Lunge that lands keeps its grip, in ticks. What is no bigger than the body is held where it stands; anything else
+     * carries the body along, which stays within a bite of it. A sidestep, a blow that knocks the body down, or this many blocks between them lets go.
+     */
+    public static final int HOLD_TICKS = 30;
+    public static final double HOLD_LETS_GO = 6;
+
+    /** {@link Talent#RAKE}: the Heavy moves after which a Lunge comes at once, whatever its own wait. It is the link's second move, so it starts no other. */
+    public static final Set<Kind> RAKES = Set.of(Kind.DOUBLE_SWIPE);
+
+    /**
+     * {@link Talent#DROP_BITE}: whether a bite that lands now comes out of a fall or a pounce. A Lunge is a leap of its own, so for one only a fall counts.
+     *
+     * @param fallen  blocks fallen so far
+     * @param speed   blocks a tick along the ground
+     * @param lunge   whether the bite is a Lunge's
+     */
+    public static boolean drops(boolean onGround, double fallen, double speed, boolean lunge) {
+        return !onGround && (fallen >= DROP_FALL || !lunge && speed >= DROP_SPEED);
+    }
+
+    public static final double DROP_FALL = 1.5, DROP_SPEED = 0.45;
+
+    /**
+     * {@link Talent#SHAKE}: how long after a Lunge of theirs landed on somebody a plain bite on the same one wrenches, in ticks. What goes by
+     * {@link Yields#FALLS} is thrown so far and so high, and a stagger bar fills by this share.
+     */
+    public static final int SHAKE_TICKS = 30;
+    public static final double THROWN = 1.2, THROWN_UP = 0.5, SHAKE_STAGGER_SHARE = 0.15;
+
+    /**
+     * {@link Talent#WALL_CATCH}: a body in the air that comes against a wall holds on to it, for so many ticks at most. Jump leaps off it, up and away, and
+     * Sneak lets go. Falling faster than this, in blocks a tick, it can't catch. What was fallen before the catch is forgotten.
+     */
+    public static final int CATCH_TICKS = 60;
+    public static final double CATCH_FASTEST = 0.9, LEAP_OFF = 0.5, LEAP_UP = 0.55;
+
+    /** Whether a body catches a wall now. {@code falling}: how fast it goes down. */
+    public static boolean catches(boolean onGround, boolean againstWall, boolean inWater, double falling, boolean sneaks) {
+        return !onGround && againstWall && !inWater && !sneaks && falling <= CATCH_FASTEST;
+    }
+
+    /** A creature's moves that are bites, as its plain blow is: what it was taught to do with its jaws goes with them too. */
+    public static final Set<Kind> BITES = Set.of(Kind.SNAP, Kind.LUNGE, Kind.POUNCE, Kind.PIN, Kind.MAUL, Kind.NIP);
+
+    /** {@link Talent#KIN_HOLD}: how long a bite of one of theirs holds what is no bigger than it, in ticks. {@code Stuns.hold} says how often one foe can be held. */
+    public static final int KIN_HOLD_TICKS = 20;
+
+    /** {@link Talent#TWO_PIN}: two of theirs that hurt one foe within so many ticks pin it for so long, if it is no bigger than the bigger of them. */
+    public static final int PIN_WITHIN_TICKS = 20, PIN_TICKS = 40;
+
+    /** {@link Talent#FOLLOW_ME_IN}: how fast those of theirs leap at what a Lunge or a drop bite of their player landed on, in blocks a tick along and up. */
+    public static final double FOLLOW_LEAP = 0.9, FOLLOW_UP = 0.35;
 
     // ---- taught -----------------------------------------------------------------------------------------------------
 

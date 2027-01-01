@@ -7,6 +7,7 @@ import dev.primordia.core.skill.Talent;
 import dev.primordia.core.skill.TechniqueRules;
 import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -46,8 +47,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * What the techniques of Tail and horns do in the world (docs/skills.md, "Techniques"): who has them, and those that are taught to a player's own
- * creatures. A technique changes what a move does and never how hard it hits. The numbers are in {@link TechniqueRules}, and what changes a
+ * What techniques do in the world (docs/skills.md, "Techniques"): who has them, and what those of Tail and horns do that are taught to a player's own
+ * creatures. Those of Claws and jaws are in {@link ClawTechniques}. A technique changes what a move does and never how hard it hits. The numbers are in {@link TechniqueRules}, and what changes a
  * player's own Heavy move is in {@link PlayerHeavy}.
  */
 public final class Techniques {
@@ -60,6 +61,7 @@ public final class Techniques {
         bus.addListener(Techniques::braced);
         bus.addListener((LivingKnockBackEvent e) -> { if (held(e.getEntity())) e.setCanceled(true); });
         bus.addListener(Techniques::landed);
+        ClawTechniques.register();
         WorldClock.everyPlayer(20, Techniques::stand);
         bus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             if (!(e.getEntity() instanceof ServerPlayer p)) return;
@@ -107,29 +109,37 @@ public final class Techniques {
 
     /** The player near this creature whose own it is, if they or a hero with them taught it this. */
     @Nullable
-    private static ServerPlayer teacher(CreatureEntity c, Talent t) {
+    static ServerPlayer teacher(CreatureEntity c, Talent t) {
         ServerPlayer p = BodySkills.player(c).map(c.getServer().getPlayerList()::getPlayer).orElse(null);
         return p != null && p.isAlive() && p.level() == c.level() && near(p, c) && taught(p, t) ? p : null;
     }
 
     // ---- down -------------------------------------------------------------------------------------------------------
 
-    private static double size(LivingEntity e) { return TechniqueRules.size(e.getBbWidth(), e.getBbHeight()); }
+    static double size(LivingEntity e) { return TechniqueRules.size(e.getBbWidth(), e.getBbHeight()); }
 
-    /** Takes somebody off their feet, if they are no bigger than whoever does it; a big one's stagger bar fills a little instead. */
-    public static void trip(LivingEntity by, LivingEntity to) {
-        if (!to.isAlive()) return;
+    /** Whether somebody goes down or is held by whoever does it to them, only staggers, or stands: by how big they are against each other. */
+    static TechniqueRules.Yields yields(double by, LivingEntity to) {
+        return TechniqueRules.yields(by, size(to), to instanceof CreatureEntity c && c.staggers(), Stuns.boss(to));
+    }
+
+    /** Takes somebody off their feet, if they are no bigger than whoever does it; a big one's stagger bar fills a little instead. Returns whether they went down. */
+    public static boolean trip(LivingEntity by, LivingEntity to) {
+        if (!to.isAlive()) return false;
         CreatureEntity c = to instanceof CreatureEntity x ? x : null;
-        switch (TechniqueRules.yields(size(by), size(to), c != null && c.staggers(), Stuns.boss(to))) {
+        switch (yields(size(by), to)) {
             case FALLS -> {
                 if (c == null) to.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, TechniqueRules.TRIP_TICKS, 9), by);
-                else if (c.isDowned()) return;
+                else if (c.isDowned()) return false;
                 else if (c.isTame()) c.daze(TechniqueRules.TRIP_TICKS); // a tame one is never stunned (CombatState)
                 else c.knockDown(TechniqueRules.TRIP_TICKS);
+                if (by instanceof ServerPlayer p) ClawTechniques.down(p, to);
+                return true;
             }
             case STAGGERS -> c.addStagger(c.staggerCapacity() * TechniqueRules.TRIP_STAGGER_SHARE);
             case STANDS -> {}
         }
+        return false;
     }
 
     /** A creature's sweep or slam landed: it trips, if it was taught to or is a hero who knows how. */
@@ -196,9 +206,12 @@ public final class Techniques {
     // ---- with the player's own moves --------------------------------------------------------------------------------
 
     /** Whom a creature of a player's may strike in what they do together: a foe of the player, none of their own, and nobody a pack creature may never fight. */
-    private static boolean foe(ServerPlayer p, CreatureEntity c, LivingEntity e) {
-        return e != c && PlayerHeavy.foe(p, e) && !mine(p, e) && c.canAttack(e);
+    static boolean foe(ServerPlayer p, CreatureEntity c, LivingEntity e) {
+        return e != c && PlayerHeavy.foe(p, e) && !spares(e) && !mine(p, e) && c.canAttack(e);
     }
+
+    /** Whether what is taught leaves this one alone: a player or anything of theirs, where creatures don't fight those. */
+    static boolean spares(LivingEntity e) { return !PrimordiaConfig.creaturePvp() && BodySkills.player(e).isPresent(); }
 
     /** A creature's own blow with this move, {@code times} its attack. */
     private static boolean strikes(CreatureEntity c, LivingEntity e, Kind k, double times) {
@@ -229,6 +242,7 @@ public final class Techniques {
 
     /** Once a tick, before the player's own move ({@link PlayerHeavy#tick}). */
     public static void tick(ServerPlayer p) {
+        ClawTechniques.tick(p);
         Wedge w = WEDGES.get().get(p.getUUID());
         if (w == null) return;
         double yaw = Math.toRadians(w.yaw), vx = -Math.sin(yaw) * MoveRules.CHARGE_RUN_SPEED, vz = Math.cos(yaw) * MoveRules.CHARGE_RUN_SPEED;

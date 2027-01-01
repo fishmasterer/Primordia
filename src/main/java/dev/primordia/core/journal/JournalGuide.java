@@ -657,7 +657,7 @@ public final class JournalGuide {
                     "An attribute point goes into Strength, Toughness, Cunning, Charm or Wits. It does the same for all three skills that hang from it, but less for each.",
                     "There are never enough for everything, so choose what you want to be good at. The stages behind you gave you your first points, by the way you played them.",
                     "Heroes have levels too. They place their own points, unless you say on their page that you will.",
-                    "Every 50 points a skill offers two talents, and a last one at 300: one for you or one for your people, for good. Tail and horns offers techniques instead, which change what its moves do. Pick the skill, then press the gold button.")),
+                    "Every 50 points a skill offers two talents, and a last one at 300: one for you or one for your people, for good. Claws and jaws and Tail and horns offer techniques, which change their moves. Pick the skill, then press the gold button.")),
             new Page("tracks", "Tracks", List.of(
                     "Lords, robbers and traders leave tracks on their way. A party with a good scout finds them, and only you see what yours has found.",
                     "They show as footprints on the ground, or as a ribbon of scent if your nose found them, and on the Atlas. Stand by them to read what they tell: more with every 25 points, and sooner with the sense for it.",
@@ -780,7 +780,7 @@ public final class JournalGuide {
                     "To raise one of your kin, open People at your Hall, pick someone you hatched and press Hero. It costs nothing. In a city, the tavern keeper at the Playhouse knows who is for hire.",
                     "Leading, Scouting and the way they fight grow on the road: with days beside your party, blows struck and the way walked. Leading makes room for more troops.",
                     "Trading grows when you trade with them beside you, Providing when they lead a crew or the garrison, and Healing when they work as a Healer or troops are hurt.",
-                    "At 50, 100, 150, 200 and 250 a skill offers two talents, or two techniques for Tail and horns. Choose one, for good. Press [key:party] and click a hero to see their page: a gold skill has a choice waiting.",
+                    "At 50, 100, 150, 200 and 250 a skill offers two talents, or a technique or two for Claws and jaws and for Tail and horns. Choose one, for good. Press [key:party] and click a hero to see their page: a gold skill has a choice waiting.",
                     "A hero who is knocked out and gets no help is hurt for a day, then comes back to your Nest, your town or Storage. A hired one wants pay each dawn and leaves after 3 without.")),
             new Page("captains", "Captains and governors", List.of(
                     "One of your heroes can lead a party of their own. Press [key:party], click them, press Give a duty and choose Lead a party. Then move some of your troops over to them. How many they can lead grows with their Leading.",

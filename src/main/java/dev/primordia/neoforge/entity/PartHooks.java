@@ -41,7 +41,7 @@ public final class PartHooks {
             long last = victim.getPersistentData().getLong(SWIPE_AT);
             if (now - last >= CompanionRules.TAIL_SWIPE_COOLDOWN_TICKS || last == 0) {
                 victim.getPersistentData().putLong(SWIPE_AT, now);
-                attacker.hurt(victim.damageSources().mobAttack(victim), CompanionRules.TAIL_SWIPE_DAMAGE);
+                attacker.hurt(victim instanceof CreatureEntity c ? Stuns.flick(c) : victim.damageSources().mobAttack(victim), CompanionRules.TAIL_SWIPE_DAMAGE);
                 attacker.knockback(CompanionRules.TAIL_SWIPE_KNOCKBACK, victim.getX() - attacker.getX(), victim.getZ() - attacker.getZ());
                 attacker.hurtMarked = true;
                 level.playSound(null, victim.getX(), victim.getY(), victim.getZ(), PrimordiaSounds.SWING.get(), SoundSource.HOSTILE, 0.9f, 0.9f);

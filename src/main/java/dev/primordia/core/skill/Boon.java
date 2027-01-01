@@ -7,8 +7,6 @@ public enum Boon {
     DAMAGE(0.75, Reach.BODY),
     /** Their own blows at something with less than half of its health left. */
     FINISH(0.20, Reach.BODY),
-    /** Their own blows while they have less than half of their own health left. */
-    CORNERED(0.25, Reach.BODY),
     /** Their own health. */
     HEALTH(0.40, Reach.BODY),
     /** Off the damage of all that is shot or thrown at them. */

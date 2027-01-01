@@ -162,7 +162,7 @@ final class AllyMoves {
         var shape = MoveRules.shape(k);
         c.swing(InteractionHand.MAIN_HAND);
         float dmg = (float) (c.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage() * mult);
-        if (dmg > 0 && t.hurt(c.damageSources().mobAttack(c), dmg) && shape.knockback() > 0) {
+        if (dmg > 0 && t.hurt(Stuns.creatureBlow(c, k), dmg) && shape.knockback() > 0) {
             t.knockback(shape.knockback(), c.getX() - t.getX(), c.getZ() - t.getZ());
             t.hurtMarked = true;
         }

@@ -82,6 +82,11 @@ public final class WingsClient {
         held = jump;
         since = Math.min(99, since + 1);
         gap = Math.max(0, gap - 1);
+        if (WallFeel.on()) { // Jump is for leaping off it
+            leftFrom = p.getY();
+            fold(p);
+            return;
+        }
         if (Wings.rests(p)) {
             leftFrom = p.getY();
             aloft = 0;

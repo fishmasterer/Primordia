@@ -42,7 +42,7 @@ and focus by the same sums as a player, and place their points themselves unless
 | Skill | Grows by | At 300 it gives |
 | --- | --- | --- |
 | Leading | Dawns on the road with a party (all of it with 16 troops), and fights won | One more troop for each 4 points and 0.1 morale a point |
-| Claws and jaws, Tail and horns or Shooting, whichever their body fights with | Blows at something that fights | 45% more damage of their own with claws and jaws and 33% with shots. Tail and horns adds 15% from the first point on, and teaches techniques instead |
+| Claws and jaws, Tail and horns or Shooting, whichever their body fights with | Blows at something that fights | 33% more damage of their own with shots. Claws and jaws and Tail and horns add 9% from the first point on, and teach techniques instead |
 | Trading | Trades while they are with the player | The keeper's cut in cities' markets from 6% down to 3.75% |
 | Providing | Governing a place, or leading a crew or the garrison of the town | 2 loyalty a day and 15% more income in the place they govern |
 | Healing | Being a town's Healer, and hurt troops in the party at dawn | 1% more of the hurt mend each dawn a point, and heroes recover 0.5% faster |
@@ -54,12 +54,12 @@ and focus by the same sums as a player, and place their points themselves unless
 
 A hero who only rides along learns half of what the deed teaches in these four, and one who leads the party all of it.
 
-At 50, 100, 150, 200 and 250 a skill offers two talents, and at 300 a last one ([skills](skills.md), "Talents"), of which one can be had, for good. Tail and horns offers techniques instead ([skills](skills.md), "Techniques").
+At 50, 100, 150, 200 and 250 a skill offers two talents, and at 300 a last one ([skills](skills.md), "Talents"), of which one can be had, for good. Claws and jaws and Tail and horns offer techniques instead ([skills](skills.md), "Techniques"), at some levels only one, for some are of no use to a hero.
 
 ## Limits
 
 - **Only the best with the party counts** for each thing, the player among them, never the sum. With the party means within 64 blocks and on their feet.
-- Their own damage: at most 70% more from points and talents, and 20% against another player's side unless the server's war between players is on.
+- Their own damage: at most 58% more from points and talents, with shots, and 20% against another player's side unless the server's war between players is on.
 - Recruits: at most 25% off. Pace: at most 15% more. A party never has more than 170 troops, whatever adds to it.
 - What Providing gives counts only for the place that hero governs.
 - A talent that spares troops counts only in the fights that hero is in.
