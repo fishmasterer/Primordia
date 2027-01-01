@@ -323,6 +323,8 @@ public final class WorldTouch {
             picking = true;
             mc.gameRenderer.pick(1);
             picking = false;
+            EntityHitResult foe = PlantBlows.behind(mc.hitResult);
+            if (foe != null) mc.hitResult = foe;
             if (mc.hitResult instanceof BlockHitResult h) mc.hitResult = through(p, p.getEyePosition(1), p.getViewVector(1), p.blockInteractionRange(), h);
             if (mc.hitResult instanceof EntityHitResult h && mine(h.getEntity(), p) && !points(p)) {
                 HitResult past = past(p);
@@ -354,7 +356,7 @@ public final class WorldTouch {
     }
 
     /** Whether a finger never hurts them: your own, your team's, anybody's pet, and the kin of a tribe or town. */
-    private static boolean friend(Entity who, LocalPlayer me) {
+    static boolean friend(Entity who, LocalPlayer me) {
         return who.isAlliedTo(me) || who instanceof Player && ClientState.teammates.mates().stream().anyMatch(m -> m.entityId() == who.getId()) || who instanceof net.minecraft.world.entity.OwnableEntity o && o.getOwnerUUID() != null
                 || who instanceof dev.primordia.neoforge.entity.CreatureEntity c && (c.belonging() == dev.primordia.core.tribe.Belonging.KIN || BattleHud.ours(c));
     }

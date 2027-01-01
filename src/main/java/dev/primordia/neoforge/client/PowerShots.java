@@ -10,6 +10,7 @@ import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.mobpower.MobPowers;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,7 +19,9 @@ import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +29,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-/** {@code -Pshots=powers}, and a part of the release ones: each of the mobs' powers ({@link MobPower}) used once on a meadow in the sky, then their ring. */
+/** {@code -Pshots=powers}, and a part of the release ones: each of the mobs' powers ({@link MobPower}) used once on a meadow in the sky, then their ring, then a blow through wheat. */
 final class PowerShots {
     private PowerShots() {}
 
@@ -69,13 +72,28 @@ final class PowerShots {
             if (t == 5) mc.setScreen(new MobPowerScreen(false));
             if (t == 20) DevShots.shot(mc, "power-7-ring");
             if (t == 25) mc.setScreen(null);
-            if (t == 30) onServer.accept(p -> {
+            return false;
+        }
+        if (i == all.length + 1) {
+            if (t == 0) onServer.accept(PowerShots::wheat);
+            if (t == 5) mc.options.setCameraType(CameraType.FIRST_PERSON);
+            if (t >= 20 && t < 40) {
+                mc.player.setYRot(0);
+                mc.player.setXRot(0);
+            }
+            // Pressed and held: the press strikes, and holding on doesn't cut the wheat.
+            if (t == 30) KeyMapping.click(mc.options.keyAttack.getKey());
+            mc.options.keyAttack.setDown(t >= 30 && t < 38);
+            if (t == 32) DevShots.shot(mc, "power-8-through-wheat");
+            if (t == 45) onServer.accept(p -> LogUtils.getLogger().info("Shots: a blow through wheat: foe at {} of {}, wheat stands {}",
+                    foe.getHealth(), foe.getMaxHealth(), p.serverLevel().getBlockState(new BlockPos(X, Y, Z + 1)).is(Blocks.WHEAT)));
+            if (t == 50) onServer.accept(p -> {
                 MobPowers.rested(p);
                 p.setGameMode(GameType.CREATIVE);
                 Forms.set(p, Optional.empty());
                 p.teleportTo(p.server.overworld(), 0.5, 150, 0.5, 0, 0);
             });
-            return t > 40;
+            return t > 60;
         }
         return true;
     }
@@ -90,6 +108,15 @@ final class PowerShots {
         for (MobPower m : MobPower.values()) g = GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get(m.part).orElseThrow());
         Forms.set(p, Optional.of(g));
         p.teleportTo(level, X + 0.5, Y, Z + 0.5, 0, 15);
+    }
+
+    /** A foe behind wheat as high as the player's eyes. */
+    private static void wheat(ServerPlayer p) {
+        ready(p, MobPower.FUSE);
+        foe.moveTo(X + 0.5, Y, Z + 2.6, 180, 0);
+        foe.setAggressive(true);
+        for (BlockPos b : BlockPos.betweenClosed(X - 2, Y, Z + 1, X + 2, Y, Z + 1))
+            p.serverLevel().setBlock(b, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
 
     private static void ready(ServerPlayer p, MobPower m) {
