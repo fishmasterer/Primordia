@@ -236,8 +236,8 @@ public final class Adventures {
                 WorldCodecs.field(Codec.INT, "Days", 1).forGetter(Run::days),
                 WorldCodecs.field(Codec.LONG, "Day", 0L).forGetter(Run::day),
                 WorldCodecs.flag("Played").forGetter(Run::played),
-                WorldCodecs.field(Codec.STRING, "Ways", "").forGetter(Run::ways),
-                WorldCodecs.field(Codec.INT, "Open", 0).forGetter(Run::open)
+                WorldCodecs.unless(Codec.STRING, "Ways", "").forGetter(Run::ways),
+                WorldCodecs.unless(Codec.INT, "Open", 0).forGetter(Run::open)
         ).apply(i, (team, adventure, giver, planet, serial, at, raised, goal, count, left, days, day, played, ways, open) ->
                 new Run(team, adventure, giver, planet, serial, at.x(), at.y(), at.z(), at.ex(), at.ez(), raised, goal, count, left, days, day, played, ways, open)));
         private static final Codec<Finished> FINISHED = RecordCodecBuilder.create(i -> i.group(
