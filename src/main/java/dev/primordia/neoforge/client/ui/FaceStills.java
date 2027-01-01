@@ -104,7 +104,10 @@ public final class FaceStills {
     }
 
     /** A picture of its own, {@code wide} by {@code high} of its dots. */
-    static TextureTarget paint(int wide, int high, java.util.function.Consumer<GuiGraphics> what) {
+    static TextureTarget paint(int wide, int high, java.util.function.Consumer<GuiGraphics> what) { return paint(wide, high, false, what); }
+
+    /** @param bare whether what is not drawn on stays clear; it has the dark of an outline there, which smoothing mixes with */
+    static TextureTarget paint(int wide, int high, boolean bare, java.util.function.Consumer<GuiGraphics> what) {
         Minecraft mc = Minecraft.getInstance();
         boolean cut = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST); // the screen's, which means nothing here
         if (cut) GlStateManager._disableScissorTest();
@@ -112,6 +115,10 @@ public final class FaceStills {
         RenderSystem.setShaderColor(1, 1, 1, 1);
         TextureTarget to = new TextureTarget(wide, high, true, Minecraft.ON_OSX);
         to.setFilterMode(GL11.GL_LINEAR);
+        if (bare) {
+            to.setClearColor(0.078f, 0.05f, 0.043f, 0);
+            to.clear(Minecraft.ON_OSX);
+        }
         to.bindWrite(true);
         RenderSystem.backupProjectionMatrix();
         RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, wide, high, 0, 1000, ClientHooks.getGuiFarPlane()), VertexSorting.ORTHOGRAPHIC_Z);

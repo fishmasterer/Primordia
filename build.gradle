@@ -1104,6 +1104,23 @@ tasks.register('bonesSheet', JavaExec) {
     args = [project.findProperty('out') ?: "${buildDir}/bones.png", project.findProperty('only') ?: '']
 }
 
+tasks.register('bodyBarTests', JavaExec) {
+    group = 'verification'
+    description = 'Checks that the body over the hotbar and its last scene show what is true (docs/body-bar.md, docs/death-scene.md).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.BodyBarTests'
+}
+tasks.named('check') { dependsOn 'bodyBarTests' }
+
+// ./gradlew bodyBarSheet -Pout=/tmp/bars   (the body over the hotbar in many states, each a picture of its own)
+tasks.register('bodyBarSheet', JavaExec) {
+    group = 'verification'
+    description = 'Renders the body over the hotbar in many states to PNGs (software rasteriser, no game needed).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.BodyBarSheet'
+    args = [project.findProperty('out') ?: "${buildDir}/bars"]
+}
+
 // ./gradlew closeSheet -Pout=/tmp/close.png   (four wild species close up, to review skin textures)
 tasks.register('closeSheet', JavaExec) {
     group = 'verification'

@@ -1,5 +1,7 @@
 package dev.primordia.core.companion;
 
+import dev.primordia.core.part.PartTiers;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -32,10 +34,11 @@ public enum MobPower {
     /** Whether the button is held for it, and letting go is what does it. */
     public boolean held() { return this == FUSE; }
 
-    /** Those of a body with these parts, in their order. */
+    /** Those of a body with these parts of any tier, in their order. */
     public static List<MobPower> of(Collection<String> parts) {
         List<MobPower> out = new ArrayList<>();
-        for (MobPower m : values()) if (parts.contains(m.part)) out.add(m);
+        var lines = parts.stream().map(PartTiers::baseOf).toList();
+        for (MobPower m : values()) if (lines.contains(m.part)) out.add(m);
         return out;
     }
 
@@ -52,7 +55,10 @@ public enum MobPower {
     public static final double CONE = 30;
 
     /** What is left of {@code damage} for one that this use has already done {@code done} to. */
-    public static float under(float done, float damage) { return Math.max(0, Math.min(damage, MOST - done)); }
+    public static float under(float done, float damage) { return under(done, damage, 1); }
+
+    /** The same when one use may do {@code more} times {@link #MOST}, as a part of a better tier lets it. */
+    public static float under(float done, float damage, double more) { return Math.max(0, Math.min(damage, (float) (MOST * more) - done)); }
 
     // ---- Fuse -----------------------------------------------------------------------------------------------------------
 

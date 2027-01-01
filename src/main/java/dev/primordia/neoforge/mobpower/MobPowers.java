@@ -6,11 +6,13 @@ import dev.primordia.core.companion.MobPower;
 import dev.primordia.core.companion.StealthRules;
 import dev.primordia.core.companion.WeaponRules;
 import dev.primordia.core.genome.PartPlacement;
+import dev.primordia.core.part.MovePower;
 import dev.primordia.core.stage.StageRules;
 import dev.primordia.core.tribe.ApexMove;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.apexmove.ApexPowers;
 import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.form.Stealth;
 import dev.primordia.neoforge.network.MobPowerLookPayload;
@@ -76,12 +78,15 @@ public final class MobPowers {
         final ServerPlayer p;
         final MobPower power;
         final ServerLevel level;
+        /** Of the part that gives it, as it began. */
+        final int tier;
         int age;
 
         Run(ServerPlayer p, MobPower power) {
             this.p = p;
             this.power = power;
             this.level = p.serverLevel();
+            this.tier = Forms.genome(p).map(g -> MovePower.grade(g, PartDataLoader.INSTANCE, power).tier()).filter(t -> t > 0).orElse(1);
         }
 
         /** Once a tick; false when it is over. */
@@ -97,7 +102,10 @@ public final class MobPowers {
         void release() {}
 
         /** Ticks they all rest when it ends. */
-        int rests() { return power.rests; }
+        int rests() { return rest(); }
+
+        /** The wait after a proper use, shorter with a better part. */
+        final int rest() { return MovePower.mobRest(power, tier); }
 
         /** Whether it takes up the whole body: no blow, no shot, no heavy move. */
         boolean takesAll() { return false; }
@@ -412,8 +420,12 @@ public final class MobPowers {
 
     // ---- blows -----------------------------------------------------------------------------------------------------------
 
-    /** What a power does: whoever it hits, by entity id, and how much so far. */
+    /** What a power does: whoever it hits, by entity id, and how much so far, with a part of this tier. */
     static final class Done {
+        private final double more;
+
+        Done(int tier) { more = MovePower.mobDamage(tier); }
+
         private final Map<Integer, Float> by = new HashMap<>();
     }
 
@@ -428,7 +440,7 @@ public final class MobPowers {
 
     /** Hits a foe for as much as one use may still do to it, half to a greater one. Nobody is set alight, thrown or hushed by it. */
     static boolean hit(ServerPlayer p, LivingEntity e, float damage, Done done) {
-        float had = done.by.getOrDefault(e.getId(), 0f), now = MobPower.under(had, damage);
+        float had = done.by.getOrDefault(e.getId(), 0f), now = MobPower.under(had, (float) (damage * done.more), done.more);
         if (now <= 0) return false;
         done.by.put(e.getId(), had + now);
         int spared = e.invulnerableTime;
