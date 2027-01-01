@@ -244,6 +244,7 @@ final class CombatState {
                     lockedYaw = (float) MoveRules.turnToward(lockedYaw, want, 30);
                 }
                 hold(lockedYaw);
+                if (t != null && pinLeft <= 0) comeOn(t);
                 // The aim is locked: the head glints, white or red, for whoever it is about to hit.
                 if (left == MoveRules.aimLock(kind.weight, tempo)) glint();
                 if (--left <= 0) {
@@ -274,6 +275,24 @@ final class CombatState {
             }
             default -> {}
         }
+    }
+
+    /**
+     * An apex of a harder land comes on while it winds up a close blow ({@link BossPhases#comesOn}): after {@code t} until its
+     * aim locks, then straight ahead. Backing away no longer gets anyone out of it; stepping out of its line does.
+     */
+    private void comeOn(LivingEntity t) {
+        if (ally || !c.isApex() || !c.brain().runs()) return;
+        double on = c.phase().temper().comesOn();
+        if (on <= 0 || !BossPhases.comesOn(kind) || !c.onGround() && !c.isInWater()) return;
+        double dx = t.getX() - c.getX(), dz = t.getZ() - c.getZ(), yaw = Math.toRadians(lockedYaw), fx = -Math.sin(yaw), fz = Math.cos(yaw);
+        boolean locked = MoveRules.aimLocked(kind.weight, tempo, left);
+        double far = locked ? dx * fx + dz * fz : Math.hypot(dx, dz);
+        double go = BossPhases.comesOn(c.phase().temper(), kind, far - (c.getBbWidth() + t.getBbWidth()) / 2);
+        if (go <= 0 || far < 1e-3) return;
+        if (!locked) { fx = dx / far; fz = dz / far; }
+        c.setDeltaMovement(fx * go, c.getDeltaMovement().y, fz * go);
+        c.hurtMarked = true;
     }
 
     /** Keeps the body, head and look on one heading: no turning while aim is locked or the creature is spent. */

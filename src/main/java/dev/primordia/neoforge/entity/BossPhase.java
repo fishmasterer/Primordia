@@ -78,8 +78,14 @@ public final class BossPhase {
 
     Signature signature() { return boss.genome().map(g -> SIGNATURES.get(g.id())).orElse(Signature.HEAVIEST); }
 
+    @javax.annotation.Nullable private BossPhases.Temper temperForTest;
+
+    /** Tests: it fights as a land this hard does, outside an arena. */
+    void temperForTest(BossPhases.Temper t) { temperForTest = t; }
+
     /** How it fights in its arena, by its land; as every apex does anywhere else. */
     BossPhases.Temper temper() {
+        if (temperForTest != null) return temperForTest;
         var step = boss.arena() == null ? null : boss.arena().step();
         return step == null ? BossPhases.Temper.USUAL : step.temper;
     }
