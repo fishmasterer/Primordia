@@ -17,7 +17,7 @@
     "rammer": {"group": "heavy_riders", "traits": ["fast", "heavy"], "speed": 125, "range": 0, "good": {"speed": 0.3}, "wears": {"parts": ["horn_single", "horns_ram", "detail_horns", "detail_antlers", "mouth_tusks", "mammoth_tusks", "shock_horn", "snout_barb"], "speed": 0.02}},
     "runner": {"group": "riders", "traits": ["fast"], "speed": 140, "range": 0, "good": {"speed": 0.3}, "wears": {"speed": 0.01}},
     "skirmisher": {"group": "skirmishers", "traits": ["thrower"], "speed": 110, "range": 10, "good": {"sight": 16}, "wears": {"parts": ["quill_back", "detail_quills"], "sight": 2}},
-    "brawler": {"group": "shock", "traits": ["shock"], "speed": 110, "range": 0, "good": {"deals": 6}, "wears": {"parts": ["arm_claw", "arm_pincer", "arm_scythe", "arm_edge", "arm_breaker", "arm_shock", "mouth_crusher", "mouth_mandibles", "mouth_grin", "mouth_petals", "mouth_ring"], "attack": 2}},
+    "brawler": {"group": "shock", "traits": ["shock"], "speed": 110, "range": 0, "good": {"deals": 6}, "wears": {"parts": ["arm_claw", "arm_pincer", "arm_scythe", "arm_edge", "arm_breaker", "arm_shock", "mouth_crusher", "mouth_mandibles", "mouth_stag_jaws", "mouth_river_jaws", "mouth_grin", "mouth_petals", "mouth_ring"], "attack": 2}},
     "pike": {"group": "line", "traits": ["braced"], "speed": 90, "range": 0, "good": {"takes": 18}, "wears": {"parts": ["horn_single", "horns_ram", "detail_horns", "detail_antlers", "mouth_tusks", "mammoth_tusks", "shock_horn", "snout_barb"], "defence": 2}},
     "warden": {"group": "line", "traits": ["shielded"], "speed": 85, "range": 0, "good": {"takes": 22}, "wears": {"defence": 1, "health": 3}}
   },
@@ -258,7 +258,7 @@
     {"id": "harrowers", "role": "skirmisher", "tier": 4, "health": 162, "damage": 126, "gains": ["detail_quills", "spikes_back", "detail_crest", "cheek_spines"]},
     {"id": "volleyers", "role": "skirmisher", "tier": 3, "health": 113, "damage": 120, "gains": ["detail_frill", "detail_quills", "detail_crest", "ear_plates"], "into": ["hailstorms"]},
     {"id": "hailstorms", "role": "skirmisher", "tier": 4, "health": 138, "damage": 147, "gains": ["detail_frill", "detail_quills", "detail_crest", "ear_plates"]},
-    {"id": "scrappers", "role": "brawler", "tier": 1, "health": 77, "damage": 85, "body": [{"parts": ["arm_claw", "arm_pincer", "arm_scythe", "arm_edge", "arm_breaker", "arm_shock", "mouth_crusher", "mouth_mandibles", "mouth_grin", "mouth_petals", "mouth_ring"]}, {"tough_below": 3.5}], "into": ["maulers"]},
+    {"id": "scrappers", "role": "brawler", "tier": 1, "health": 77, "damage": 85, "body": [{"parts": ["arm_claw", "arm_pincer", "arm_scythe", "arm_edge", "arm_breaker", "arm_shock", "mouth_crusher", "mouth_mandibles", "mouth_stag_jaws", "mouth_river_jaws", "mouth_grin", "mouth_petals", "mouth_ring"]}, {"tough_below": 3.5}], "into": ["maulers"]},
     {"id": "maulers", "role": "brawler", "tier": 2, "health": 100, "damage": 110, "gains": ["shoulder_spurs", "cheek_spines"], "into": ["cleavers", "climbers"]},
     {"id": "cleavers", "role": "brawler", "tier": 3, "health": 113, "damage": 147, "gains": ["detail_horns", "detail_tail_club", "horn_single", "spikes_back"], "into": ["ravagers"]},
     {"id": "ravagers", "role": "brawler", "tier": 4, "health": 138, "damage": 180, "gains": ["detail_horns", "detail_tail_club", "horn_single", "spikes_back"]},

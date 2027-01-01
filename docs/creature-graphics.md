@@ -124,7 +124,7 @@ graphics card. Set `LP_NUM_THREADS=2` on such a computer, or the drawing takes e
 ## Finer parts
 
 Sky, 27 Dec 2026: "why cant our creatures and parts look as good as the apexes?" The answer is drawn by
-`tools/art/redesign/fine.py` and the `fine_` files beside it: ten mouths, five pairs of eyes, nine legs, all 24 bodies of the home
+`tools/art/redesign/fine.py` and the `fine_` files beside it: ten mouths, five pairs of eyes, 29 legs, all 24 bodies of the home
 planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, tail blade, tail fan and holding paw.
 
 - **Finer**: `"primordia:grain": 1.5` in a part's `geo.json` says its numbers count the sheet's pixels, at one and a half to a pixel of
@@ -144,9 +144,26 @@ planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, t
   have them. `big_eye` in `fine_eyes.py` makes those with an iris of their own drawing: one as wide as the eye fills it and stays while the pupil moves,
   a pupil may be a bar, a slit or several cubes, and `lash` rides on the upper lid. Sky picked 14 of 16 on 31 Dec 2026 and turned down the
   cuttlefish's wavy pupil and a fly's eye of chequered facets with a spot.
+- **Feet** (`fine_feet.py`; Sky, 31 Dec 2026): a few big smooth shapes in proportion to the leg. A first paw was "too polygonal compared to the rest of the body", the next "so chonky".
+  Toes are bones (`toe`, `prop` and the like) that `core/look/FootMotion` moves by where the foot is in its step (`core/anim/Tread`): they lift, spread and push off, webs open in water, talons
+  close in the air. No box of a foot goes under the ground while it is down. `toe_joints.py` gave toes to the older feet without changing how they look.
 - **Eyes of wild species** are of their kind of animal (`WildDesigns.eyed`): owl and hawk eyes on birds, frog eyes on amphibians. A new eye goes into
   `EYES` and `LATE_EYES` there, so that no biome's animals change with it.
 - **Iris colours** are an animal's ambers, browns, greens and greys. The eyes that are mostly iris (a bone `hues`) have fuller ones too: blue, jade, violet, red.
+- **Starter faces**: the Basic mouth is drawn anew for each of the 24 home bodies (`fine_faces.py`, art `mouth_basic_home_<body>`), a beak on a bird, jaws on an
+  ant. It stays one part with one set of stats; `core/look/HomeFace` picks the drawing, and any other mouth takes the face's place.
+- **Mouths grown from faces** (`fine_jaws.py`): Long bill, Duck bill, Horned beak, River jaws, Stag jaws, Wide gape and Tube snout, for any body. Wild species
+  don't wear them (`WildDesigns.settled`), so those of a world that is being played stay as they are.
+- **Mouths of other stars, and the Snuffler snout** (`fine_soft_mouths.py`): a nibbler, an ape's muzzle, a trunk, feelers, a grin and a petal bud, and a sniffer's
+  snout from jungle fossils or from breeding two sniffers. A mouth keeps low beside the nose, so that the eyes look over it.
+- **Eating**: a mouth with a clip `eat` in its `anim.json` eats in its own way. The clip's bone `head` turns the whole head: x up, y to the right, z a tilt.
+- **Hides and shells** (`fine_hides.py`) are drawn in rows, bones `row0`, `row1` ... from the head back. `CreatureLook.drape` lays each row on the back at its
+  own place, as wide as the body is there, so a hide bends with the body and breathes with it (`HideMotion`). It stays between the root of the tail and the shoulders
+  (`HIDE_FROM`, `HIDE_TO`) wherever it is put, and is drawn in on a short trunk, so the neck is bare. Sky picked them on 31 Dec 2026. A shell that sits on
+  the back like a saddle, or is one pale colour whatever the creature's, was turned down.
+- **Power organs** (`fine_organs.py`) can sit anywhere: `OrganSeat` puts one on the box of the body, the head, the tail or a limb that is nearest, draws it no wider
+  than that, and it goes with that box. `OrganMotion` fills it before the blow, by its bones' names. Levels 2 and 3 have more pieces and are no bigger. Sky turned down
+  big machines that only fit on the back, and round swellings ("Looking like warts"), on 31 Dec 2026.
 - After `fine.py`, run `tools/art/make_tiers.py` with the parts' names for their levels 2 and 3.
 
 ## The coat every creature wears
@@ -201,3 +218,13 @@ glides there. Its feet, shadow and light go with it. Only the picture moves: way
 Left out: anyone ridden or riding, gliding, hanging, burrowed or on a battlefield, and players' own bodies. One that goes down stays where it was drawn. A foot that
 is inside a wall all the same stays level with the others (`LevelGround`). `KeepClearTests` stands wild species in every direction by a wall, a ledge, in a corner and on a
 hillside; `KeepClearPreview` draws them before and after.
+
+## Parts from Minecraft's mobs
+
+A mob you would know anywhere teaches a part of its own (`"unlock": {"type": "mob", "mob": "minecraft:fox"}`), drawn in `tools/art/redesign/fine_mobs.py`
+and moved by `core/look/MobPieces.java`. Its own part comes before the ones it shares with others (`MobParts.ownFirst`), and breeding two of a gentle kind
+teaches it for sure (`MobParts.bred`). `MobBalanceTests` compares each with every other part at tier I. A new one fails the tests if:
+
+- another part, or two others together, give the same or more for the same price and complexity;
+- it gives the same or more than a part that was worth having, for the same price or less;
+- it buys more of any stat per point of complexity than today's best detail or body part, since those can be stacked.

@@ -64,7 +64,10 @@ public final class GaitPlanner {
         return a < 180 ? 1 : -1;
     }
 
-    public static GaitPlan plan(List<Leg> legs) {
+    public static GaitPlan plan(List<Leg> legs) { return plan(legs, false); }
+
+    /** @param ripple whether many legs step one rank after another from back to front, as those of the apexes do, whose legs were sculpted for it */
+    public static GaitPlan plan(List<Leg> legs, boolean ripple) {
         if (legs.isEmpty()) return new GaitPlan(Gait.CRAWL, 1.0, List.of(), 0);
 
         double meanReach = legs.stream().mapToDouble(Leg::reach).average().orElse(0);
@@ -91,23 +94,25 @@ public final class GaitPlanner {
             return new GaitPlan(Gait.TROT, 0.5, out, stepLength);
         }
 
-        // Wave (ripple) gait: a wave of steps runs back to front; left and right are half a cycle apart.
-        List<LegPhase> out = new ArrayList<>();
-        int n = ranks.size();
-        for (int i = 0; i < n; i++) {
-            double base = (double) i / n;
-            for (Leg leg : ranks.get(i)) {
-                double offset = leg.side() > 0 ? (base + 0.5) % 1.0 : base;
-                out.add(new LegPhase(leg, offset));
-            }
+        if (ripple) {
+            List<LegPhase> out = new ArrayList<>();
+            int n = ranks.size();
+            for (int i = 0; i < n; i++) for (Leg leg : ranks.get(i)) out.add(new LegPhase(leg, leg.side() > 0 ? ((double) i / n + 0.5) % 1.0 : (double) i / n));
+            return new GaitPlan(Gait.WAVE, 0.75, out, stepLength);
         }
+
+        // Many legs: every other one on a side swings together, as an insect's do, and those between them half a cycle later, as do those across.
+        // So a foot keeps its distance from the next but one, and has only its neighbours to pass (FootLanes).
+        List<LegPhase> out = new ArrayList<>();
+        int[] nth = new int[3];
+        for (List<Leg> rank : ranks) for (Leg leg : rank) out.add(new LegPhase(leg, ((leg.side() > 0 ? 1 : 0) + nth[leg.side() + 1]++) % 2 * 0.5));
         return new GaitPlan(Gait.WAVE, 0.75, out, stepLength);
     }
 
     /** Groups legs at (nearly) the same spine position into ranks, ordered tail to head. */
     static List<List<Leg>> ranksBackToFront(List<Leg> legs) {
         TreeMap<Long, List<Leg>> bySeg = new TreeMap<>();
-        for (Leg leg : legs) bySeg.computeIfAbsent(Math.round(leg.seg() * 20), k -> new ArrayList<>()).add(leg);
+        for (Leg leg : legs.stream().sorted(Comparator.comparingDouble(Leg::seg)).toList()) bySeg.computeIfAbsent(Math.round(leg.seg() * 20), k -> new ArrayList<>()).add(leg);
         return new ArrayList<>(bySeg.values());
     }
 

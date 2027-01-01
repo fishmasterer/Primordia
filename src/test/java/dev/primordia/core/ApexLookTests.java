@@ -84,7 +84,7 @@ final class ApexLookTests {
             for (int owner : mesh.owners()) over |= owner >= 0 && RealParts.PARTS.get(g.parts().get(owner).partId()).filter(ApexLook::covers).isPresent();
             check(name + "'s listed parts aren't drawn over it", !over);
             Genome plain = bare.withParts(bare.parts().stream().filter(p -> !RealParts.PARTS.get(p.partId()).filter(ApexLook::covers).isPresent()).toList());
-            check(name + "'s body is drawn, in more boxes than the plain one", mesh.boxes().size() > mesh(plain, art).boxes().size());
+            check(name + "'s body is drawn, in more boxes than the plain one", bodyBoxes(plain, art) < bodyBoxes(g, art));
             leaps(name, new CreatureRig(g, RealParts.PARTS), g.spineLength());
             check(name + " dies in its own way", DeathMotion.own(body));
             // Where two faces lie in one place the game draws now one and now the other: the Dunesting Tyrant's tail did.
@@ -93,6 +93,12 @@ final class ApexLookTests {
         }
         check("every apex is sculpted", sculpted == designs);
         moves();
+    }
+
+    /** How many boxes a creature is drawn in, legs aside: any foot with toes to move has a dozen of its own. */
+    private static long bodyBoxes(Genome g, ArtLookup art) {
+        var m = mesh(g, art);
+        return m.boxes().size() - m.owners().stream().filter(o -> o >= 0 && RealParts.PARTS.get(g.parts().get(o).partId()).filter(d -> d.slot().is(PartSlot.LEG)).isPresent()).count();
     }
 
     /** Which legs are front ones, as the rig has it. */

@@ -103,12 +103,28 @@ public final class CoreTests {
                 } catch (java.io.IOException e) { ok = false; }
             }
         check("every part a vanilla mob teaches exists and can be found", ok);
+        check("breeding sniffers teaches a part sniffers have", dev.primordia.core.progress.MobParts.of("minecraft:sniffer").contains(dev.primordia.core.progress.MobParts.bred("minecraft:sniffer"))
+                && dev.primordia.core.progress.MobParts.bred("minecraft:cow") == null);
+        check("a part's hint names the breeding that teaches it", dev.primordia.core.progress.MobParts.hint(RealParts.ALL.get("primordia:mouth_snuffler")).startsWith("Breed two sniffers. ")
+                && !dev.primordia.core.progress.MobParts.hint(RealParts.ALL.get("primordia:mouth_tube")).contains("Breed"));
+        boolean own = true;
+        for (var d : RealParts.ALL.values())
+            if (d.unlock().type() == dev.primordia.core.progress.UnlockRule.Type.MOB)
+                own &= dev.primordia.core.progress.MobParts.of(d.unlock().where()).contains(d.id()) && !d.unlock().secret() && dev.primordia.core.progress.MobParts.mobs().stream()
+                        .filter(m -> dev.primordia.core.progress.MobParts.of(m).contains(d.id())).count() == 1;
+        check("a mob's own part is taught by that mob and no other", own && RealParts.PARTS.get("primordia:warden_chest").orElseThrow().unlock().where().equals("minecraft:warden"));
+        check("its hint names the mob", RealParts.PARTS.get("primordia:axolotl_gills").orElseThrow().unlock().hint().startsWith("Hunt an axolotl")
+                && RealParts.PARTS.get("primordia:horns_goat").orElseThrow().unlock().hint().startsWith("Hunt a goat"));
+        MobBalanceTests.run();
+        check("a first warden always leaves a sample", dev.primordia.core.progress.MobParts.chance("minecraft:warden", false) == 1);
         check("a vanilla mob has parts", !dev.primordia.core.progress.MobParts.of("minecraft:spider").isEmpty());
         check("no sample on a high roll", dev.primordia.core.progress.MobParts.pick(java.util.List.of("primordia:leg_insect"), 0.99, 0) == null);
         check("a sample on a low roll", "primordia:leg_insect".equals(dev.primordia.core.progress.MobParts.pick(java.util.List.of("primordia:leg_insect"), 0.01, 3)));
         check("nothing left to learn, nothing dropped", dev.primordia.core.progress.MobParts.pick(java.util.List.of(), 0.0, 0) == null);
         check("a boss's first kill always leaves a sample", dev.primordia.core.progress.MobParts.pick(java.util.List.of("primordia:tail_blade"), 0.99,
                 0, dev.primordia.core.progress.MobParts.chance("minecraft:ender_dragon", false)) != null);
+        check("a boss's sure sample is what it is known for first: the dragon teaches its wings", "primordia:wing_dragon".equals(dev.primordia.core.progress.MobParts.of("minecraft:ender_dragon").get(0))
+                && dev.primordia.core.progress.MobParts.of("minecraft:bee").contains("primordia:wing_insect"));
         check("a boss already taken from is an ordinary kill", dev.primordia.core.progress.MobParts.chance("minecraft:wither", true) == dev.primordia.core.progress.MobParts.SAMPLE_CHANCE
                 && dev.primordia.core.progress.MobParts.chance("minecraft:cow", false) == dev.primordia.core.progress.MobParts.SAMPLE_CHANCE);
         check("newer mobs teach parts", !dev.primordia.core.progress.MobParts.of("minecraft:breeze").isEmpty() && !dev.primordia.core.progress.MobParts.of("minecraft:piglin").isEmpty());
@@ -230,6 +246,8 @@ public final class CoreTests {
         GroundedBodyTests.run();
         KeepClearTests.run();
         EditorFeelTests.run();
+        HideTests.run();
+        OrganSeatTests.run();
         EditorStageTests.run(RealParts.ALL.values());
         ApexLookTests.run();
         LairHomeTests.run();
@@ -2313,7 +2331,7 @@ public final class CoreTests {
         int farm = DnaPerHourSim.farmPerHour(DnaPerHourSim.NOW);
         check("a mob farm earns less than an hour of normal play (" + farm + ")", farm < first / 2);
         // The five parts that let a body live in another element are dear on purpose (docs/elements.md) and have prices of their own.
-        var organs = java.util.Map.of("gill_slits.json", 120, "lung_sac.json", 120, "slime_skin.json", 60, "side_line.json", 60, "eyes_lidded.json", 60, "lure_light.json", 80);
+        var organs = java.util.Map.of("gill_slits.json", 120, "lung_sac.json", 120, "slime_skin.json", 60, "side_line.json", 60, "eyes_lidded.json", 60, "lure_light.json", 80, "axolotl_gills.json", 120);
         boolean dear = true;
         // Part prices track complexity: all parts about 2,000 DNA, a full 100-complexity body 500 to 700 (0.8.1).
         boolean fair = true;
@@ -2327,7 +2345,7 @@ public final class CoreTests {
                 int c = jsonInt(json, "complexity"), cost = jsonInt(json, "cost");
                 Integer organ = organs.get(f.getFileName().toString());
                 if (organ != null) { dear &= cost == organ && cost > 9 * c; continue; }
-                total += cost;
+                if (!json.contains("\"mob\"")) total += cost; // a mob's own part is one more to hunt for, outside the budget of the fossils
                 if (json.contains("\"starter\"")) continue;
                 double ratio = cost / (double) c;
                 ratioSum += ratio;
@@ -2339,7 +2357,7 @@ public final class CoreTests {
         }
         check("a part for another element costs more than 9 DNA per complexity point", dear);
         check("every found part costs 5-9 DNA per complexity point", fair);
-        check("all tier I parts together cost about 4,300 DNA (" + total + ")", total >= 3650 && total <= 4600); // seven more eyes (31 Dec 2026); brief O: spark gland, ink sac, sucker mouth, cilia, the Old One's crest; 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts; part redesign: 22 new parts; tide pool snout barb and jet fin; Nether: five fossil parts, two chest samples and Soul Howl. Tiers II and III are optional upgrades on top (PartTiers)
+        check("all tier I parts together cost about 5,400 DNA (" + total + ")", total >= 3650 && total <= 5600); // seven mouths to find, and dragon, great and insect wings (31 Dec 2026); seven more eyes (31 Dec 2026); brief O: spark gland, ink sac, sucker mouth, cilia, the Old One's crest; 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts; part redesign: 22 new parts; tide pool snout barb and jet fin; Nether: five fossil parts, two chest samples and Soul Howl. Tiers II and III are optional upgrades on top (PartTiers)
         double body = 100 * ratioSum / Math.max(1, found);
         check("a full 100-complexity body of found parts costs 500-700 DNA (" + (int) body + ")", body >= 500 && body <= 700);
         // Levels by lifetime DNA: level 2 near 45 minutes, 3 near 2 hours, 4 near 4.5 hours, 5 near 8 hours.
@@ -3499,7 +3517,7 @@ public final class CoreTests {
         // Every stat part has three tiers; ears, antennae, barbels, eyes and head and torso forms have none (tiers spec), nor do gills, lungs, slime and lures: a body has them or it hasn't.
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             var all = files.filter(f -> f.toString().endsWith(".json")).toList();
-            var looks = java.util.regex.Pattern.compile("(antennae|detail_antennae|chin_barbels|ear_plates|ears_.*|eyes_.*|head_.*|torso_.*|kit_home_.*|gill_slits|lung_sac|slime_skin|side_line|lure_light)\\.json");
+            var looks = java.util.regex.Pattern.compile("(antennae|detail_antennae|chin_barbels|ear_plates|ears_.*|eyes_.*|head_.*|torso_.*|kit_home_.*|gill_slits|lung_sac|slime_skin|side_line|lure_light|axolotl_gills|warden_horns|warden_chest|wither_heads|bee_stinger|mooshroom_caps|fox_brush)\\.json");
             boolean right = true;
             int tiered = 0;
             for (var f : all) {

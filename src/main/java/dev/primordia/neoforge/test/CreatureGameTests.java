@@ -2845,9 +2845,11 @@ public final class CreatureGameTests {
         all.removeIf(d -> dev.primordia.core.part.PartTiers.tierOf(d.id()) > 1); // wild spawns wear tier I parts (WildSpawns)
         all.sort(java.util.Comparator.comparing(dev.primordia.core.part.PartDefinition::id));
         var common = all.stream().filter(d -> d.unlock().type() == dev.primordia.core.progress.UnlockRule.Type.STARTER).toList();
-        var found = all.stream().filter(d -> d.unlock().type() != dev.primordia.core.progress.UnlockRule.Type.STARTER).toList();
+        // A Minecraft mob's own part is worn by no wild creature (WildSpawns.nativeParts), nor is a mouth of 31 Dec 2026 (settled).
+        var found = dev.primordia.core.wild.WildDesigns.settled(all.stream().filter(d -> d.unlock().type() != dev.primordia.core.progress.UnlockRule.Type.STARTER
+                && d.unlock().type() != dev.primordia.core.progress.UnlockRule.Type.MOB).toList());
         double sword = 1 + dev.primordia.core.companion.CombatRules.playerBodyAttack(4) + dev.primordia.core.companion.CombatRules.held(5, false);
-        int[] hits = new int[1000];
+        int[] hits = new int[10000]; // of 1000, the 90% mark was 9 or 10 by the luck of the draw
         java.util.Random rng = new java.util.Random(7);
         for (int i = 0; i < hits.length; i++) {
             var natives = new java.util.ArrayList<dev.primordia.core.part.PartDefinition>();

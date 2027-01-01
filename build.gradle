@@ -182,6 +182,14 @@ tasks.register('groundTests', JavaExec) {
 }
 tasks.named('check') { dependsOn 'groundTests' }
 
+tasks.register('footClearTests', JavaExec) {
+    group = 'verification'
+    description = 'Walks every kind of leg on many bodies and counts how often a foot goes through another leg.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.FootClearTests'
+}
+tasks.named('check') { dependsOn 'footClearTests' }
+
 tasks.register('homeAirTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the air of the home world, and its birds and fish.'
