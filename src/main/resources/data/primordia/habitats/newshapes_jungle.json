@@ -1,0 +1,42 @@
+{
+  "biomes": [
+    "#minecraft:is_jungle"
+  ],
+  "ground": [
+    "#minecraft:animals_spawnable_on",
+    "#minecraft:sand",
+    "#minecraft:terracotta",
+    "#minecraft:base_stone_overworld"
+  ],
+  "merge": true,
+  "niches": [
+    {
+      "id": "tall_standers",
+      "since": 3,
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 2,
+      "herd": [
+        2,
+        4
+      ],
+      "time": [
+        "dawn",
+        "day",
+        "dusk"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "rearer"
+        ],
+        "diet": [
+          "omnivore"
+        ]
+      }
+    }
+  ]
+}
