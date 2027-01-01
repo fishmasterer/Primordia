@@ -56,13 +56,13 @@ public final class PlanetPeoplesData extends WorldStore<Map<String, PlanetPeople
 
     /** What a camp knows of teams, kept apart from its own state so a camp has no more than sixteen fields to a codec. */
     private record Teams(List<UUID> lifted, Map<String, Camp.Meeting> met, List<String> seen, Map<String, Map<String, Memory>> memories,
-                         List<String> feared, List<String> crew, Map<String, Integer> rewarded) {
+                         List<String> feared, List<String> crew, Map<String, Integer> rewarded, List<String> taught) {
         static Teams of(Camp c) {
-            return new Teams(c.lifted(), c.met(), c.seen(), c.memories(), c.feared(), c.crew(), c.rewarded());
+            return new Teams(c.lifted(), c.met(), c.seen(), c.memories(), c.feared(), c.crew(), c.rewarded(), c.taught());
         }
     }
 
-    private static final Teams NO_TEAMS = new Teams(List.of(), Map.of(), List.of(), Map.of(), List.of(), List.of(), Map.of());
+    private static final Teams NO_TEAMS = new Teams(List.of(), Map.of(), List.of(), Map.of(), List.of(), List.of(), Map.of(), List.of());
 
     private static final Codec<Teams> TEAMS = RecordCodecBuilder.create(i -> i.group(
             WorldCodecs.field(WorldCodecs.list(WorldCodecs.UUID_TEXT), "lifted", List.of()).forGetter(Teams::lifted),
@@ -71,7 +71,8 @@ public final class PlanetPeoplesData extends WorldStore<Map<String, PlanetPeople
             WorldCodecs.field(WorldCodecs.map(Codec.STRING, MEMORIES), "memories", Map.of()).forGetter(Teams::memories),
             WorldCodecs.field(WorldCodecs.list(Codec.STRING), "feared", List.of()).forGetter(Teams::feared),
             WorldCodecs.field(WorldCodecs.list(Codec.STRING), "crew", List.of()).forGetter(Teams::crew),
-            WorldCodecs.field(WorldCodecs.map(Codec.STRING, Codec.INT), "rewarded", Map.of()).forGetter(Teams::rewarded)).apply(i, Teams::new));
+            WorldCodecs.field(WorldCodecs.map(Codec.STRING, Codec.INT), "rewarded", Map.of()).forGetter(Teams::rewarded),
+            WorldCodecs.unless(WorldCodecs.list(Codec.STRING), "taught", List.of()).forGetter(Teams::taught)).apply(i, Teams::new));
 
     /** A camp's young, harm and need, kept apart for the same reason. */
     private record Life(int young, int harm, Need need) {
@@ -104,7 +105,7 @@ public final class PlanetPeoplesData extends WorldStore<Map<String, PlanetPeople
             WorldCodecs.field(TEAMS, "teams", NO_TEAMS).forGetter(Teams::of)
     ).apply(i, (index, x, z, turn, name, trait, room, pop, food, huts, tools, down, built, hungry, l, t) ->
             new Camp(index, x, z, turn, name, trait, room, pop, food, huts, tools, down, built, hungry, l.young(), l.harm(), l.need(),
-                    t.lifted(), t.met(), t.seen(), t.memories(), t.feared(), t.crew(), t.rewarded())));
+                    t.lifted(), t.met(), t.seen(), t.memories(), t.feared(), t.crew(), t.rewarded(), t.taught())));
 
     private static final Codec<PlanetPeople.Bond> BOND = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.fieldOf("a").forGetter(PlanetPeople.Bond::a),

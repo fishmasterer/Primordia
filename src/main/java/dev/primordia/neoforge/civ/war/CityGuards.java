@@ -637,6 +637,14 @@ final class CityGuards {
         }).min(java.util.Comparator.comparingDouble(e -> e.position().distanceToSqr(top)));
     }
 
+    /** All the guards on the wall who could do something from there. */
+    static List<CreatureEntity> onWalls(ServerLevel level, Sieges.Night n) {
+        return standing(level, n).stream().filter(e -> {
+            Duty d = duties.get().get(e.getUUID());
+            return d != null && d.line == GuardRules.Line.WALL && !d.engine && !d.sally && !d.runs && !Machines.pinned(e);
+        }).toList();
+    }
+
     /** Sends a wall guard to stand at {@code at}, by the top of a climb. */
     static void toTop(CreatureEntity e, BlockPos at) {
         Duty d = duties.get().get(e.getUUID());

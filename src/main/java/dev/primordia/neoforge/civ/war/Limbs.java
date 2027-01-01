@@ -61,7 +61,7 @@ public record Limbs(int climb, int ram, boolean heavy, boolean both) {
         Map<UUID, Limbs> known = new java.util.HashMap<>(); // a body is worked out once
         for (Map.Entry<Squad, Integer> e : fit.entrySet()) {
             Limbs l = known.computeIfAbsent(e.getKey().species(), k -> of(server, e.getKey()));
-            out = out.with(l.climb > 0, l.ram > 0, e.getValue());
+            out = out.with(l.climb > 0 || Crossers.how(e.getKey()) != null, l.ram > 0, e.getValue());
         }
         return out;
     }

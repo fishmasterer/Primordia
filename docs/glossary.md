@@ -66,7 +66,7 @@ The colours and icons live in one place in code (`core/lineage/Path.java`, step 
 | Meter | Between | Scale | Words |
 | --- | --- | --- | --- |
 | Rapport | You and one wild creature you are impressing | 0 to 100 | "rapport" |
-| Standing | You, your tribe or your town, and whoever has a view of it: a wild species, a rival tribe or city, a planet's people, an empire | -100 to +100 | Bands: Hostile, Wary, Neutral, Friendly, Allied. With a rival there is a stance on top: Neutral, Alliance, At war. For a city or town it shows as a face and its band; the number is only on hover |
+| Standing | You, your tribe or your town, and whoever has a view of it: a wild species, a rival tribe or city, a planet's people, an empire, Minecraft's villagers | -100 to +100 | Bands: Hostile, Wary, Neutral, Friendly, Allied. With villagers the number is Minecraft's own and only the band is shown. With a rival there is a stance on top: Neutral, Alliance, At war. For a city or town it shows as a face and its band; the number is only on hover |
 | Bond | You and one companion | Its own tiers | Bond tiers, ending in Loyal |
 | Loyalty | Your town, or a city you hold | 0 to 100 | "loyalty". Your town's is its citizens' mood; a held city's is its one bar |
 | Bar (of a city) | Your town and a city it doesn't hold | One bar, 0 to 100, filled in the colour of the way you are furthest along, with the other two as marks on it | "Trade", "Influence", "Force"; never "loyalty" |
@@ -124,6 +124,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Fighter body; Worker body | The body a chief shapes for the tribe's hunters and guards, and the one for everybody else's work; kin grow into it over a day (`docs/job-bodies.md`) | class, caste, form, upgrade |
 | Member | A creature counted in a tribe (yours or a rival's) | |
 | Citizen | A creature living in your town | villager, townsfolk |
+| Villager | One of Minecraft's own, who trade for emeralds (`docs/villagers.md`). Only ever said of them, in lang keys that have `villager` in them. Where they live has no name of its own: say "these villagers" or "where villagers live" | citizen (your town's), kin; village (that is a small city) |
 | Newcomer | Someone who comes to live in a town by themselves, in an empty House | family, settler, immigrant |
 | Comfortable (of a House) | With something pleasant near: a Garden, Fountain, Market, Playhouse or Temple | happy, luxury |
 | Skilled | Gifted at a job after five days of it | trained, veteran |
@@ -138,6 +139,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Stamina | What Evade runs on; shown as a bar during a fight | energy, endurance |
 | Winded | Out of stamina: no Evade for a second and a half | exhausted, tired |
 | Place | Where a companion stands around a boss, set by its fighting word: Bruiser in front, Striker at the side, Runner circling, Flier behind, Shooter at range; a Healer far out | position, formation, role |
+| Fliers, diggers and swimmers (troops) | The three lines of troops that cross over a line or a wall, go under it, or fight from water. Not the companion role Flier | air unit, sapper, navy |
 | Fight command | What you tell the pack in a fight, on the order wheel: Focus, All in or Fall back. It ends with the fight | stance, tactic |
 | Outfit | The four Hide pieces (Headdress, Mantle, Kilt, Wraps), the cheap early armour, worn in the armour slots by you, your kin or a companion | clothes, costume, gear |
 | Bead | Threaded on any armour, Hide or not, at a Smithing Table: Fang (Prowess), Feather (Charisma), Seed (Gathering) or Stone (Hardiness), grade I to III | charm, trim, gem |
@@ -168,6 +170,10 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Heard | Of somebody on the roads: near enough to hear and not seen, so that only about where and how many is known | spotted, detected, unknown contact |
 | Skill | One of fifteen things you or a hero learn by doing, 0 to 300: Claws and jaws, Tail and horns, Shooting, Running, Evading, Carving, Scouting, Tactics, Looting, Befriending, Leading, Trading, Building, Providing, Healing. A hero learns six so far | level, stat, XP |
 | Talent | One of two things you or a hero can choose at every 50 points of a skill, for good, and one more at 300 | perk, trait |
+| Technique | What a skill offers in place of talents (Tail and horns so far): something a creature has learnt to do with a part, which changes what a move does and never how hard it hits. Yours, or one you teach your creatures | talent (that is a number), perk, trick |
+| Twist | A technique that changes a move the part already has, always | upgrade, modifier |
+| Link | A technique that lets one move follow another at once, on the second move's own key | combo, chain |
+| Habit | A technique that happens by itself in the right place | passive, aura |
 | Captain (hero) | A hero who leads a party of their own | lieutenant, commander |
 | Duty (of a hero) | What a hero does away from you: lead a party (follow, guard, patrol, go along) or govern | order, mission, task |
 | Governor (hero) | A hero who governs your town or a city it holds | mayor, steward (that is a role) |
@@ -488,7 +494,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Monolith | A dark slab three blocks tall, bought from Scholar and Builder empires, that brings a planet's people to space and makes them your town's allies | uplift device, obelisk |
 | Young empire | An empire founded in this world by a planet's people who reached space | new faction |
 | Mood (of a camp) | How a planet's camp feels toward a team, from Hated to Friendly: the sum of what it remembers the team did | opinion, reputation |
-| Need (of a camp) | The one thing a planet's camp asks of visitors now: food, a beast driven off, peace carried to a camp it feuds with, a lost young one brought home, or a plant of another land | quest, mission |
+| Need (of a camp) | The one thing a planet's camp asks of visitors now: food, a beast driven off, peace carried to a camp it feuds with, a lost young one brought home, a thing from where its people can't go, or a plant of another land | quest, mission |
 | Request (of a city) | One errand a planet city's governor gives a team: carry goods, bring something, clear a hunter pack, or side with it in a war | quest, mission |
 | Tribute | What a planet city taken by a town's assault pays that town's fund each day a member is on, for ten days | loot, taxes |
 | Roaming giant (of a planet) | The one giant that walks a loop round a generated planet, a day to a lap. It hunts nobody, and carries a team that has fed it | mount, world boss |
@@ -673,7 +679,8 @@ them before tuning.
 
 ## Banned words
 
-A lang value may not contain these words (whole words, any case). Use the word on the right.
+A lang value may not contain these words (whole words, any case). Use the word on the right. Only
+a value whose key has `villager` in it may say villager, for Minecraft's own.
 
 | Banned | Use instead |
 | --- | --- |

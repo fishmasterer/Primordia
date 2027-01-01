@@ -34,6 +34,8 @@ import java.util.Map;
  * @param ramLeast         so many who ram, and troops leave a shut gate to them first
  * @param ramFlinch        seconds after a blow in which a body doesn't get its charge home
  * @param bodiesSeconds    seconds the camp has to stand before those who climb or ram may attack with no engine
+ * @param digSeconds       seconds diggers take to get down into the earth before a wall
+ * @param netSeconds       seconds a guard takes to have another net ready, or to fly up again, and {@code netReach} how far one throws it, in blocks
  */
 public record SiegeTuning(double gatePalisade, double gateStone, double ramBlow, int ramEvery, double catapultBlow, double blowShare,
                           int towerSeconds, int catapultSeconds,
@@ -41,11 +43,12 @@ public record SiegeTuning(double gatePalisade, double gateStone, double ramBlow,
                           double captainHealth, double largeBody,
                           double wallPalisade, double wallStone, int bombardSeconds, double sally,
                           double climbSpeed, double climbLevel, double climbHeavy, int climbsMost, int climbsPer,
-                          double ramBodyBlow, double ramBoth, int ramCharge, int ramAbreast, int footAbreast, int ramLeast, int ramFlinch, int bodiesSeconds) {
+                          double ramBodyBlow, double ramBoth, int ramCharge, int ramAbreast, int footAbreast, int ramLeast, int ramFlinch, int bodiesSeconds,
+                          int digSeconds, int netSeconds, int netReach) {
     /** Numbers of what a camp no longer makes: a file that still has them is no mistake. */
     private static final List<String> OLD = List.of("ladders_cost", "ladders_made", "ladders_seconds", "ram_seconds");
     public static final SiegeTuning USUAL = new SiegeTuning(200, 400, 20, 2, 40, 0.25, 240, 240, 32, 0.25, 120, 6, 3, 1.5, 1.5, 400, 800, 60, 2,
-            2, 0.5, 0.6, 4, 8, 16, 1.5, 4, 4, 4, 2, 2, 60);
+            2, 0.5, 0.6, 4, 8, 16, 1.5, 4, 4, 4, 2, 2, 60, 12, 6, 10);
     private static volatile SiegeTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */
@@ -65,7 +68,8 @@ public record SiegeTuning(double gatePalisade, double gateStone, double ramBlow,
                 (int) of(left, "climb_lines_most", u.climbsMost, 1, 8), (int) of(left, "climb_per_line", u.climbsPer, 1, 64),
                 of(left, "ram_body_blow", u.ramBodyBlow, 0, 1e6), of(left, "ram_both", u.ramBoth, 1, 10), (int) of(left, "ram_charge_seconds", u.ramCharge, 1, 60),
                 (int) of(left, "ram_abreast", u.ramAbreast, 1, 16), (int) of(left, "foot_abreast", u.footAbreast, 0, 32), (int) of(left, "ram_least", u.ramLeast, 1, 16),
-                (int) of(left, "ram_flinch_seconds", u.ramFlinch, 0, 60), (int) of(left, "bodies_seconds", u.bodiesSeconds, 0, 3600));
+                (int) of(left, "ram_flinch_seconds", u.ramFlinch, 0, 60), (int) of(left, "bodies_seconds", u.bodiesSeconds, 0, 3600),
+                (int) of(left, "dig_seconds", u.digSeconds, 0, 600), (int) of(left, "net_seconds", u.netSeconds, 1, 600), (int) of(left, "net_reach", u.netReach, 1, 32));
         OLD.forEach(left::remove);
         for (String id : left.keySet()) problems.add("unknown sieges number " + id);
         return t;

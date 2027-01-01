@@ -177,11 +177,12 @@ public final class JournalGuide {
                     "A Quill back looses a fan of quills, best up close, and an Acid sac lobs acid that leaves a pool. Every shot heats the part. Too many in a row and it overheats, so give it a breath now and then.",
                     "Each active ability has a short cooldown. The Status link on the journal's You page shows your stats and abilities.")),
             new Page("body_work", "Working without tools", List.of(
-                    "Some parts do a tool's work while you hold no tool. Claws and talons dig earth, jaws that bite gnaw wood, blades cut plants, and horns, tusks, clubs and stone fists break stone.",
+                    "Some parts do a tool's work while you hold no tool. Claws and talons dig earth, jaws that bite gnaw wood, blades cut plants, and horns, tusks, clubs and stone fists break stone. A body 2 blocks tall also takes the block above.",
                     "A tier I part works as fast as a wooden tool, tier II as a stone one, and tier III or IV as an iron one. Claws that dig start at stone. Your best part for the work counts. The panel in the editor says what your body can do.",
                     "Break stone with your body and you get what a stone pickaxe would: cobblestone, coal, copper and iron ore. Gold, redstone, diamonds and obsidian still need a pickaxe you craft.",
-                    "It is hungry work: each block costs five times the hunger it would with a tool.",
-                    "Hold a tool and the tool does the work. Without arms you use it in your jaws, about a third slower.")),
+                    "Use a part's move on a block its part works on. A Lunge with biting jaws fells 4 to 16 logs of a tree. A Heavy move with horns or a club cracks 3 to 7 blocks of one stone. One with blades reaps 3 to 7 ripe crops in a row and replants them.",
+                    "With a grazing mouth, a muzzle, a horned beak or mammoth tusks you can eat the land when hungry. Hold right-click on grass, ferns or leaves with an empty hand. It is thin food: it won't last long and pays no DNA.",
+                    "Hold a tool and the tool does the work. Without arms you use it in your jaws, about a third slower. Bare work is hungry work: each block costs five times the hunger it would with a tool.")),
             new Page("social", "Social stance", List.of(
                     "Press [key:stance] until the social stance is out. Your keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
                     "Stand still near a wild creature until its body shows a mood. A bow asks for a Dance, rearing up for a Flare, a song for a Call, a swelling light for a Glow, sniffing for food. If shy, crouch and keep still. Right answers bring it closer.",
@@ -656,7 +657,7 @@ public final class JournalGuide {
                     "An attribute point goes into Strength, Toughness, Cunning, Charm or Wits. It does the same for all three skills that hang from it, but less for each.",
                     "There are never enough for everything, so choose what you want to be good at. The stages behind you gave you your first points, by the way you played them.",
                     "Heroes have levels too. They place their own points, unless you say on their page that you will.",
-                    "Every 50 points a skill offers two talents, and one last talent at 300. The first helps you, the second your people. Pick the skill, press Choose a talent and take one, for good.")),
+                    "Every 50 points a skill offers two talents, and a last one at 300: one for you or one for your people, for good. Tail and horns offers techniques instead, which change what its moves do. Pick the skill, then press the gold button.")),
             new Page("tracks", "Tracks", List.of(
                     "Lords, robbers and traders leave tracks on their way. A party with a good scout finds them, and only you see what yours has found.",
                     "They show as footprints on the ground, or as a ribbon of scent if your nose found them, and on the Atlas. Stand by them to read what they tell: more with every 25 points, and sooner with the sense for it.",
@@ -779,7 +780,7 @@ public final class JournalGuide {
                     "To raise one of your kin, open People at your Hall, pick someone you hatched and press Hero. It costs nothing. In a city, the tavern keeper at the Playhouse knows who is for hire.",
                     "Leading, Scouting and the way they fight grow on the road: with days beside your party, blows struck and the way walked. Leading makes room for more troops.",
                     "Trading grows when you trade with them beside you, Providing when they lead a crew or the garrison, and Healing when they work as a Healer or troops are hurt.",
-                    "At 50, 100, 150, 200 and 250 a skill offers two talents. Choose one, for good. Press [key:party] and click a hero to see their page: a gold skill has a choice waiting.",
+                    "At 50, 100, 150, 200 and 250 a skill offers two talents, or two techniques for Tail and horns. Choose one, for good. Press [key:party] and click a hero to see their page: a gold skill has a choice waiting.",
                     "A hero who is knocked out and gets no help is hurt for a day, then comes back to your Nest, your town or Storage. A hired one wants pay each dawn and leaves after 3 without.")),
             new Page("captains", "Captains and governors", List.of(
                     "One of your heroes can lead a party of their own. Press [key:party], click them, press Give a duty and choose Lead a party. Then move some of your troops over to them. How many they can lead grows with their Leading.",
@@ -856,7 +857,7 @@ public final class JournalGuide {
             new Page("battle_peoples", "Peoples in a battle", List.of(
                     "Before a battle the talk tells you the ground, the hour and how the other people holds. If they don't suit you, turn away and meet them at a better hour or place.",
                     "Most peoples are awake by day. Those with night eyes wake at night, and hidden hunters at dusk and dawn. Out of their hours troops see half as far and lose heart sooner.",
-                    "Water slows whoever can't swim and weakens their blows. Mud slows big heavy bodies most. Small ones are hard to see in a wood.",
+                    "Water slows whoever can't swim, and mud heavy bodies. Fliers told to go round cross over the foe, but not in rain or under trees. Diggers go under, but not through stone. Swimmers strike harder from water and hide in it, so send them there.",
                     "Each people breaks in its own way. A Herd runs when its leader falls, but never at home. A Hunting pack tires of a long even fight. Tanks never run, but strike weaker once worn down.",
                     "Your troops go for whoever you strike, and round to its back. If your body can frighten, your roar also scares foes near you, the smaller the more.",
                     "Try this: bring a Herd's leader down first, and fight a people of the day at night.")),
@@ -880,7 +881,7 @@ public final class JournalGuide {
                     "Bodies open a city. Grasping arms, clawed feet or six legs climb its wall. Horns, tusks, clubs or a big heavy body ram its gate. Bring both kinds of creature, and they go to their work by themselves. Anyone who loses heart runs.",
                     "A walled city has siege engines: ballistae on its gatehouses and corners, and in a full city catapults behind the wall and fire pots over the gates. Each falls silent if its crew goes down. Siege vehicles says how to break them.",
                     "A city with open water by a gate has a harbour there: a chain, two ballistae and patrol skiffs. A boat with a ram on the chain opens the gate. Get off a barge at the quay and your party steps onto the docks.",
-                    "While a War Banner stands, nobody breaks, places, burns or blows up blocks in the city or within 24 blocks of it. Nobody glides or flies over it either. The way in is over the wall, through a gate or up a siege tower.")),
+                    "While a banner stands, nobody changes the land within 24 blocks. Fliers cross the wall and Diggers go under. Most cities throw nets, winged ones fly up at you, and Burrowers have roofs. Your own wings open once the assault is on.")),
             new Page("siege_orders", "Leading an assault", List.of(
                     "With troops you both form up first, for up to a minute, and nobody shoots. Hold [key:orders] and press B to blow the horn and begin at once.",
                     "Your troops go in by themselves. To lead them, hold [key:orders]: 1 to 7 pick a kind of troop and 0 everyone, then left click sends them where you look. Q is follow me, E charge, R hold and F fall back.",
@@ -890,7 +891,7 @@ public final class JournalGuide {
                     "Try this: if your own body climbs, walk into the wall during the assault and go up. If it rams, sprint at the gate and strike.")),
             new Page("siege_ends", "Assault, hunger or a sally", List.of(
                     "The defenders are its real garrison. Up to 100 fight at a time, and others step in as they fall. Use your War Banner twice to call an assault off. If one fails, those you beat are missing next time.",
-                    "Hunger wears them down. Each day that somebody keeps your camp, the city eats a day of its food, 4 to 8 in all. With none left, a tenth of its troops grow too weak to fight each dawn. The gates stay shut, so you still have to assault it.",
+                    "Each day somebody keeps your camp, the city eats a day of its food. Grazers hold out long and meat-eaters don't. Burrowers bring food in by a tunnel until somebody in your camp digs. With none left, a tenth of them weaken each dawn.",
                     "All of the garrison comes out for your banner when it is more than twice as strong as your camp, or half as strong again while a lord of its side fights you. Send some troops away to draw it out, then meet it in the field.",
                     "Catapults at your camp throw a stone a minute at the walls and the nearest gate while somebody is there. Walls that are down to nothing break open beside that gate, and later on its other side. Everyone can walk in there.",
                     "Lift the siege on the siege screen calls it all off. The breach is closed at once, but the walls take 25 days to mend all the way. The troops you beat are gone until the city has hired others.",
@@ -941,7 +942,8 @@ public final class JournalGuide {
                     "Defenders who lose heart run to the Hall. If a tenth of the garrison got there, their governor leads them in a last fight there. You go in with up to 11 of yours, against 16 at the most. Beat them all and the city is yours.",
                     "Their governor fights among them, and yields when beaten. The fight goes on until the others are beaten too. If a minute passes without a blow, the city has held out.",
                     "In a war between towns, a held city's governor fights by the bell instead, as a champion. Vehicles only shake it there. Throw two stones at it and it comes for your catapult.",
-                    "If enough of them ran, the last fight decides the assault. Lose it and the siege goes back to your camp. Those you beat at the walls are still gone. If too few ran, the city falls at the walls.")),
+                    "If enough of them ran, the last fight decides the assault. Lose it and the siege goes back to your camp. Those you beat at the walls are still gone. If too few ran, the city falls at the walls.",
+                    "Each people holds in its own way. A herd never runs from its own city and a tank never runs at all, though a worn one hits less hard. A pack tires of an even fight. Wings lose heart under roofs, and everyone does in the hours they sleep.")),
             new Page("endings", "How it ends", List.of(
                     "The Civilization stage can end in three ways. From 6 cities on, your town among them, see them side by side: press How will it end? on the Towns page, or use the Spire Stone. The first one you finish is the one.",
                     "Every city: win each city left by Force, Influence or Trade, then raise the last banner at the Unity Spire. In space, each city sends goods to your Launch Pad at every dawn.",
@@ -1115,7 +1117,8 @@ public final class JournalGuide {
                     "A city remembers what your team did. It greets a stranger's ship with a crowd. Hover low over it or use a ship's tool there and it panics. Hurt it and its wall engines shoot at your ship for three days.",
                     "Cities of different colours trade by cart or go to war. War parties march by day and storm a gate at night. When one people holds every city, they start work on reaching space.",
                     "Buy a Monolith from a Scholar or Builder empire. Set it down within 48 blocks of a camp or city, or use it in your ship to let it down. A camp reaches space in 13 dawns, a city in 7, each with one of your town there. They become allies.",
-                    "When every camp or city of a planet's people is Allied with your town, they bring you their star too, if nobody holds it. You need no colony there, and it stays yours while they live there.")),
+                    "When every camp or city of a planet's people is Allied with your town, they bring you their star too, if nobody holds it. You need no colony there, and it stays yours while they live there.",
+                    "A camp asks for what its own people can't do: a thing from deep water or a dark cave, a lost young one, a beast driven off. Its chief says where, and which bodies it suits. The first of each kind teaches a step to a part they wear.")),
             new Page("sickness", "Sick planets", List.of(
                     "Once your town has an outpost, or you have landed on 3 planets, one in your reach may fall sick: one of its species turns ill. The galaxy map marks its star. You have 4 days to cure it, counting only days someone of your town plays.",
                     "Fly there and destroy 6 sick creatures with the ship's weapons. They roam in herds, named Sick and coughing green. One taken up in the Lift beam counts too, but it dies in the beam. Kill more than 4 healthy ones and it fails.",
@@ -1321,7 +1324,14 @@ public final class JournalGuide {
                     "A monster alone holds back from a body with more than one and a half times its health. It waits six to eight blocks off until two more come, you hit it or you come within 3 blocks. After 20 seconds, or 5 on Hard, it comes anyway.",
                     "Each kind has its own way. Skeletons keep off a body with Bite and creepers off one with Pounce, as they do wolves and cats. Spiders go for a body under one block tall from further off.",
                     "To a drowned, a body in the water with fins or gills is one more shape, and it is noticed late. With Lidded eyes you can look at an enderman and it stays calm.",
-                    "Living monsters can be scared, the undead can't. One that holds back also backs away from a body with Intimidate. In the social stance, a Flare within 8 blocks turns one that is after you for 5 seconds, if you have at least its health.")));
+                    "Living monsters can be scared, the undead can't. One that holds back also backs away from a body with Intimidate. In the social stance, a Flare within 8 blocks turns one that is after you for 5 seconds, if you have at least its health.")),
+            new Page("villagers", "How villagers see you", List.of(
+                    "Villagers look at your body too. One that sees a meat-eater strong enough to hunt it thinks less of you, once. Small bodies and those that eat plants frighten nobody. Whatever your body, you can trade with them for emeralds.",
+                    "Your standing with them goes from Hostile to Allied, and you are told when you come near. By day, villagers who are Wary of you run indoors when you come within 16 blocks, and their iron golem stands in your way, but strikes no blow.",
+                    "To settle it, right-click a calm golem with an empty hand. It shoves you 3 times. Lose no more than 4 blocks in all, and they think better of you. Walking back doesn't count. Hold [key:evade] to brace and halve a shove. Once a day.",
+                    "Or bring their own food: bread in plains and savanna, beetroot in the desert, potatoes in cold land, carrots in swamp and jungle. Sneak and right-click one with it, up to 4 times a day for each villager.",
+                    "Stay within 48 blocks of 3 villagers from dusk to dawn. If no monster kills one of them, they remember that night. Trading and time help too: a fright is forgotten in about 2 days.",
+                    "Villagers who are Allied with you show you what hands are for. Where at least 3 of them live, you learn the Grasping arms.")));
 
     /**
      * The Guide's chapters (journal redesign), one per stage, one for the book itself, and two ahead of them for whoever
@@ -1377,7 +1387,7 @@ public final class JournalGuide {
                     new Group("body", "skills", "levels", "elements", "sea", "caves", "abilities", "style", "stealth"),
                     new Group("fight", "fighting", "made_weapons", "evade", "bosses", "downed", "apex", "monsters"),
                     new Group("home", "migration", "eggs", "hatchery", "egg_thieves", "remains", "body_work", "handy"),
-                    new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether")),
+                    new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether", "villagers")),
             new Chapter("tribe",
                     new Group("kin", "tribe", "kin", "jobs", "outfits"),
                     new Group("camp", "huts", "tribe_tools", "drum_posts", "drum_crews", "drum_ambush", "camp_rooms"),

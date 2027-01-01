@@ -470,7 +470,10 @@
     "foot_abreast": 4,
     "ram_least": 2,
     "ram_flinch_seconds": 2,
-    "bodies_seconds": 60
+    "bodies_seconds": 60,
+    "dig_seconds": 12,
+    "net_seconds": 6,
+    "net_reach": 10
   },
   "siege_machines": {
     "first": 0.20,
@@ -572,7 +575,19 @@
     "scavenger_ahead": 1.4,
     "school_water": 0.7,
     "school_dry": 1.2,
-    "roar": 8
+    "roar": 8,
+    "fly_far": 56,
+    "fly_pace": 3,
+    "fly_ready": 0.6,
+    "fly_rest": 30,
+    "fly_shot": 1.25,
+    "dig_far": 34,
+    "dig_pace": 1.6,
+    "dig_ready": 1.5,
+    "dig_rest": 45,
+    "startles": 6,
+    "swim_strikes": 1.25,
+    "swim_seen": 8
   },
   "chain": {
     "to_hunter": -20,

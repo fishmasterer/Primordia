@@ -28,7 +28,8 @@ public final class BodyWork {
         /** What a shovel is for. */ EARTH,
         /** What an axe is for. */ WOOD,
         /** What a hoe, shears or a sword cut fast. */ PLANTS,
-        /** What a pickaxe is for. */ STONE;
+        /** What a pickaxe is for. */ STONE,
+        /** Eating grass and leaves off the ground ({@link Grazing}). No block is for it, so it breaks none faster. */ GRAZE;
 
         public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
 
@@ -69,7 +70,7 @@ public final class BodyWork {
         return out;
     }
 
-    private static int material(PartDefinition d, Kind k) {
+    static int material(PartDefinition d, Kind k) {
         int tier = Math.min(BEST, PartTiers.tierOf(d.id()));
         return k == Kind.EARTH && d.abilities().contains(Abilities.DIG) ? Math.max(2, tier) : tier;
     }
@@ -100,6 +101,22 @@ public final class BodyWork {
      */
     public static boolean harvests(boolean holdingTool, Map<Kind, Integer> body, Set<Kind> block, boolean aboveStone) {
         return !holdingTool && !aboveStone && best(body, block).isPresent();
+    }
+
+    /** A body this tall breaks the block above with the one it works on, and can follow its own tunnel. */
+    public static final double TALL = 2.0;
+
+    /**
+     * Whether the block above goes too when a body breaks one bare by its own work.
+     *
+     * @param height   how tall the body stands, as drawn
+     * @param first    how hard the block it broke was: what breaks at a touch has 0
+     * @param above    how hard the one above is
+     * @param sameWork the one above is for the same work
+     * @param harvests the body gets what it drops
+     */
+    public static boolean takesAbove(double height, float first, float above, boolean sameWork, boolean harvests) {
+        return height >= TALL && first > 0 && above > 0 && above <= first && sameWork && harvests;
     }
 
     /** What the body does this work with: the arms if they are as good at it as the rest. */

@@ -6,15 +6,24 @@ public final class SkillRules {
 
     // ---- what a point gives -----------------------------------------------------------------------------------------
 
-    /** The share of damage that a point of each way of fighting adds. */
+    /**
+     * What a way of fighting adds to the damage of its blows. Where techniques have taken the place of talents (Tail and horns so far) points add
+     * nothing: every body has {@link #PRACTISED}, whatever it knows. The other ways still add a share a point until they follow.
+     */
     public static double damage(Skill fighting, double value) {
-        return value * switch (fighting) {
-            case CLAWS -> 0.0015;
-            case TAIL -> 0.0016;
-            case SHOOTING -> 0.0011;
+        return switch (fighting) {
+            case CLAWS -> 0.0015 * value;
+            case TAIL -> PRACTISED;
+            case SHOOTING -> 0.0011 * value;
             default -> 0;
         };
     }
+
+    /**
+     * What points used to add at 100, which the arenas were set for ({@code FightModel.bare}): it is part of every blow now, so that no fight got
+     * harder when points stopped adding damage. Ours.
+     */
+    public static final double PRACTISED = 0.15;
 
     /** The most that all of it adds against another player or anything of theirs, in peace and in a declared war. Ours. */
     public static final double MOST_AT_PLAYERS = 0.20, MOST_AT_WAR = 0.40;
@@ -22,8 +31,15 @@ public final class SkillRules {
     /** How much faster plain blows come. */
     public static double blows(double claws) { return 0.0007 * claws; }
 
-    /** How long a Heavy move takes and recharges, as a share of what it did. */
+    /** How long a Heavy move of tail and horns winds up, as a share of what it did. */
     public static double heavy(double tail) { return 1 / (1 + 0.0006 * tail); }
+
+    /**
+     * How long such a move rests before the next, as a share of what it did. Ours: points make the move come oftener where they made it hit
+     * harder, by so much that at no level it does less in a fight than it did with 0.16% more damage and 0.06% less rest a point
+     * ({@code TechniqueTests}). At 300 the rest is two thirds of what it was.
+     */
+    public static double rest(double tail) { return 1 / (1 + 0.00175 * tail); }
 
     /** How far shots stray, as a share of what they did. */
     public static double spread(double shooting) { return 1 - 0.0009 * shooting; }

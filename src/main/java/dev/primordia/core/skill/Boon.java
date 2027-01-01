@@ -42,7 +42,12 @@ public enum Boon {
     /** The chance of one material more from a weapon taken apart. */
     SALVAGE(0.25, Reach.BODY),
 
+    /** A technique of their own body: it adds to nothing, and what it does is asked for by its name ({@code Talent.Kind}). */
+    TECHNIQUE(0, Reach.BODY),
+
     // ---- a player, by their own talents or those of a hero beside them ----
+    /** A technique taught to a player's own creatures near them. */
+    TAUGHT(0, Reach.PARTY),
     /** Food fills a player more. */
     FEAST(0.50, Reach.PARTY),
     /** The chance that a ripe plant a player harvests gives as much again. */

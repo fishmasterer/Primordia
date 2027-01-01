@@ -10,7 +10,7 @@ import java.util.List;
  * @param kind     what is asked, or {@link Kind#NONE}
  * @param since    the world day it was asked
  * @param other    for {@link Kind#FEUD}: the camp a peace gift is to be carried to; else -1
- * @param item     for {@link Kind#SICK}: the plant to bring (a block id); else ""
+ * @param item     for {@link Kind#SICK}: the plant to bring (a block id); for {@link Kind#FETCH}: the ground and the item, as a city's ask has them; else ""
  * @param progress for {@link Kind#HUNGRY}: food brought so far toward {@link PeopleNeeds#hungerMet}
  * @param metDay   the day it was met, or -1 while it is open; a met need goes at the next dawn
  * @param paid     the teams paid for meeting it, so each is paid once
@@ -34,7 +34,14 @@ public record Need(Kind kind, long since, int other, String item, int progress, 
         /** A young one is out on the land: bring it home. */
         LOST,
         /** Bring a plant that grows in another region of the planet. */
-        SICK;
+        SICK,
+        /** Bring a thing from ground their body can't take ({@code CityNeeds.Reach}), as a city asks. */
+        FETCH;
+
+        /** Asked because of what their own body lacks. */
+        public boolean gap() {
+            return this == BEAST || this == LOST || this == FETCH;
+        }
 
         public String id() {
             return name().toLowerCase(java.util.Locale.ROOT);

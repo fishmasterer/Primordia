@@ -184,6 +184,7 @@ final class FieldBattle {
         this.middle = middle;
         sounds = new FieldSounds(level);
         battle = new Battle(ground, size, seed);
+        crossings = new Crossings(level, battle, this::top);
         boolean first = true;
         List<FieldForce> two = java.util.Arrays.stream(FieldSide.values()).map(sides::get).filter(java.util.Objects::nonNull).toList();
         int[] stand = two.size() == 2 ? FieldPlaces.sides(two.get(0).count(), two.get(1).count(), places) : two.stream().mapToInt(FieldForce::count).toArray();
@@ -218,6 +219,7 @@ final class FieldBattle {
                 withHero.add(u);
                 CreatureEntity one = create(army, new Soldier(u, h)); // only to measure
                 Fighter f = battle.hero(groups.get(u), u.troop(), h.tier(), FightBodies.body(one, null).as(built.get(u).breed()));
+                f.grounded = Crossings.grounded(one, u.troop().role());
                 Armies.forget(one);
                 troops.add(f);
                 soldiers.put(f, new Soldier(u, h));
@@ -239,7 +241,7 @@ final class FieldBattle {
             }
         }
         for (FieldForce force : forces.values()) for (FieldForce.Unit u : force.units()) readyBefore.put(u, force.ready(level.getServer(), u));
-        battle.hour(Hour.at(level.getDayTime()));
+        sky();
         battle.deploy();
     }
 
@@ -339,7 +341,7 @@ final class FieldBattle {
         c.yBodyRot = c.yHeadRot = turn;
         c.joinCrowd(); // a crowd's light shoving, and none of a creature's own goals
         c.goals().removeAllGoals(goal -> true);
-        c.goals().addGoal(1, new FloatGoal(c));
+        if (!f.has(Troop.Trait.SWIMS)) c.goals().addGoal(1, new FloatGoal(c)); // those lie on the bed of a river
         c.setMoveControl(new Legs(c, f));
         fighters.put(c.getUUID(), f);
         bodies.put(f, c);
@@ -358,6 +360,12 @@ final class FieldBattle {
         return (float) Math.toDegrees(Math.atan2(-x, z));
     }
 
+    /** The hour and the weather as they are now: dusk may fall on them, or rain. */
+    private void sky() {
+        battle.hour(Hour.at(level.getDayTime()));
+        battle.rains(level.isRaining() && level.getBiome(net.minecraft.core.BlockPos.containing(middle, top(0, 0), 0)).value().hasPrecipitation());
+    }
+
     // ---- each tick --------------------------------------------------------------------------------------------
 
     /** The horn has sounded, with these laid. */
@@ -369,7 +377,7 @@ final class FieldBattle {
 
     void tick() {
         for (var e : bodies.entrySet()) see(e.getKey(), e.getValue());
-        if (battle.now() % 20 == 0) battle.hour(Hour.at(level.getDayTime())); // dusk may fall on them
+        if (battle.now() % 20 == 0) sky();
         battle.tick();
         for (Fighter f : troops) if (f.staked > 0) staked(f);
         sounds.tick();
@@ -427,6 +435,7 @@ final class FieldBattle {
     /** Captains who answer one order, and ticks between two answers: the wheel that turns their shape can be quick. */
     private static final int ANSWERS = 3, ANSWERED = 10;
     private final FieldSounds sounds;
+    private final Crossings crossings;
     /** What each group was last seen doing, and when it last roared. */
     private final Map<Group, Order.Kind> doing = new HashMap<>();
     private final Map<Group, Integer> roared = new HashMap<>();
@@ -558,6 +567,7 @@ final class FieldBattle {
 
     private void act(Fighter f) {
         if (!f.up() || !(bodies.get(f) instanceof CreatureEntity by) || !by.isAlive()) return;
+        if (f.has(Troop.Trait.SWIMS)) by.setAirSupply(by.getMaxAirSupply());
         int now = battle.now();
         LivingEntity to = f.foe == null || !f.foe.up() || now < f.downUntil ? null : bodies.get(f.foe);
         boolean fights = to != null && to.isAlive();
@@ -699,6 +709,7 @@ final class FieldBattle {
 
         @Override
         public void tick() {
+            boolean carried = crossings.moves(f, (CreatureEntity) mob);
             boolean goes = fighting && f.up() && (!battle.over() || f.army.broken() && f.army != battle.won()) && battle.now() >= f.downUntil;
             if (goes && (f.lookX != 0 || f.lookZ != 0)) {
                 float turn = Mth.approachDegrees(mob.getYRot(), turn(f.lookX, f.lookZ), 9 + 2 * f.tier);
@@ -706,6 +717,7 @@ final class FieldBattle {
                 mob.yBodyRot = turn;
                 mob.yHeadRot = turn;
             }
+            if (carried) return;
             double go = Math.hypot(f.goX, f.goZ), walk = goes && go > 1e-6 ? f.pace * f.speed / go * (battle.wades(f) ? FieldWork.WADES : 1) * battle.sinks(f) : 0, push = Math.hypot(f.pushX, f.pushZ), pressed = goes && push > 0.005 ? Math.min(1, FightBodies.PRESSED / push) : 0;
             double wayX = f.goX * walk + f.pushX * pressed, wayZ = f.goZ * walk + f.pushZ * pressed, pace = Math.hypot(wayX, wayZ);
             mob.setSpeed((float) (pace / FightBodies.DRAG));
@@ -982,7 +994,7 @@ final class FieldBattle {
     /** Before a blow lands: nothing before the horn or after the end, nothing from one's own side, nothing to or from a leader who has fallen, and a shot counts for what it hits. */
     void struck(LivingIncomingDamageEvent e) {
         Fighter to = fighters.get(e.getEntity().getUUID()), by = by(e.getSource().getEntity());
-        if (!fighting || battle.over() || by != null && by.army == to.army && by != to || out(to) || by != null && out(by)) {
+        if (!fighting || battle.over() || by != null && by.army == to.army && by != to || out(to) || by != null && out(by) || to.under() || to.aloft() && by != null && !(e.getSource().getDirectEntity() instanceof Projectile)) {
             e.setCanceled(true);
             return;
         }
@@ -1167,6 +1179,7 @@ final class FieldBattle {
 
     private void fallen(Fighter f, @Nullable Fighter by, boolean lives) {
         battle.fell(f, lives);
+        if (bodies.get(f) instanceof CreatureEntity c) crossings.lands(f, c);
         if (lives) hurt.add(f);
         fell.add(f);
         if (by != null && by.leader() && by.army != f.army && f.group() != null && bodies.get(by) instanceof ServerPlayer p) {

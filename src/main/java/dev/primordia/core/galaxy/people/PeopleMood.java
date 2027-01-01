@@ -181,6 +181,7 @@ public final class PeopleMood {
                 if (e.crew.remove(from) && !e.crew.contains(to)) e.crew.add(to);
                 Integer r = e.rewarded.remove(from);
                 if (r != null) e.rewarded.merge(to, r, Math::max);
+                e.taught.replaceAll(x -> x.startsWith(from + "|") ? to + x.substring(from.length()) : x);
                 if (e.seen.remove(from) && !e.seen.contains(to)) e.seen.add(to);
                 if (e.need.paid().contains(from)) {
                     List<String> paid = new ArrayList<>(e.need.paid());

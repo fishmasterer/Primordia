@@ -84,6 +84,7 @@ final class EarlyTests {
                 return "Every part is unlocked, and a Nest is beside you";
             });
             case "body_work" -> then(nest(p), () -> bodyWork(p));
+            case "body_moves" -> then(nest(p), () -> worker(p, "jaws"));
             case "friends" -> then(creature(p, 1), () -> herd(p));
             case "fighting" -> then(nest(p), () -> TestTools.boss(p, "alpha"));
             case "apex" -> then(creature(p, DnaRewards.MAX_LEVEL), () -> {
@@ -166,6 +167,7 @@ final class EarlyTests {
                 return "You have a Nest, armour to put on, and meat and bread";
             });
             case "monsters" -> then(creature(p, 1), () -> strong(p));
+            case "villagers" -> then(creature(p, 1), () -> hunterBody(p) + ". " + villagers(p));
             case "apex_moves" -> then(tribe(p), () -> {
                 ApexTests.moves(p, ApexTests.FRIEND);
                 give(p, Items.WHEAT_SEEDS, 16);
@@ -276,12 +278,69 @@ final class EarlyTests {
         Forms.set(p, Optional.of(g));
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         give(p, Items.WOODEN_PICKAXE, 1);
-        int free = p.getInventory().getFreeSlot();
-        if (free >= 0 && free < 9) {
-            p.getInventory().selected = free;
-            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(free));
-        }
+        emptyHand(p);
         return "You have claws, fangs and ram horns. " + blocks(p);
+    }
+
+    /** Takes an empty place of the hotbar in hand, if there is one. */
+    private static void emptyHand(ServerPlayer p) {
+        int free = p.getInventory().getFreeSlot();
+        if (free < 0 || free >= 9) return;
+        p.getInventory().selected = free;
+        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(free));
+    }
+
+    static final List<String> WORKERS = List.of("jaws", "mower", "tall");
+
+    /** A body whose moves work on blocks, with an empty hand, and a tree, stone and wheat for it. */
+    static String worker(ServerPlayer p, String which) {
+        if (Forms.genome(p).isEmpty() || Stages.isSpawnling(p)) return NO + "you have no creature's body yet";
+        List<PartPlacement> parts = new ArrayList<>();
+        boolean mower = which.equals("mower"), tall = which.equals("tall");
+        var g = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID());
+        for (PartPlacement x : g.parts()) {
+            var d = PartDataLoader.INSTANCE.get(x.partId()).orElse(null);
+            if (d == null || d.slot().is(PartSlot.ARM) || tall && d.slot().is(PartSlot.LEG)) continue;
+            parts.add(!d.slot().is(PartSlot.MOUTH) ? x : new PartPlacement(mower ? "primordia:mouth_grazer" : "primordia:mouth_fangs", x.seg(), x.angleDeg(), x.offset(), x.scale(), x.mirror()));
+        }
+        if (tall) {
+            g = GenomeEdits.reshape(g, 2.6, 0.6);
+            parts.add(new PartPlacement("primordia:leg_fast", 0.5, 90, dev.primordia.core.anim.Vec3.ZERO, 3, true));
+        }
+        g = GenomeEdits.addPart(g.withParts(parts), PartDataLoader.INSTANCE.get(mower ? "primordia:arm_scythe" : "primordia:horns_ram").orElseThrow());
+        Forms.set(p, Optional.of(g));
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        if (mower) p.getFoodData().setFoodLevel(10);
+        emptyHand(p);
+        toWorkOn(p);
+        return switch (which) {
+            case "mower" -> "You have scythe arms and a grazing mouth, and you are hungry. There is new wheat in front of you";
+            case "tall" -> "You are 2.5 blocks tall and have ram horns. There is new stone in front of you";
+            default -> "You have fangs and ram horns. A tree, stone and wheat are in front of you";
+        };
+    }
+
+    /** A small tree, a wall of stone with one iron ore in it and a row of wheat, side by side across the player's way. */
+    private static void toWorkOn(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        BlockPos middle = DebugTools.inFront(p, 4);
+        var across = p.getDirection().getClockWise();
+        for (int i = -6; i <= 6; i++) for (int up = 0; up < 7; up++) for (int in = -1; in <= 1; in++) {
+            BlockPos at = middle.relative(across, i).relative(p.getDirection(), in).above(up);
+            if (!level.getBlockState(at).hasBlockEntity()) level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState()); // never the Nest
+        }
+        BlockPos tree = middle.relative(across, -5);
+        level.setBlockAndUpdate(tree.below(), Blocks.DIRT.defaultBlockState());
+        for (int up = 0; up < 5; up++) level.setBlockAndUpdate(tree.above(up), Blocks.OAK_LOG.defaultBlockState());
+        for (BlockPos at : BlockPos.betweenClosed(tree.offset(-1, 3, -1), tree.offset(1, 5, 1)))
+            if (level.getBlockState(at).canBeReplaced()) level.setBlockAndUpdate(at, Blocks.OAK_LEAVES.defaultBlockState());
+        for (int i = -1; i <= 1; i++) for (int up = 0; up < 3; up++)
+            level.setBlockAndUpdate(middle.relative(across, i).above(up), (i == 1 && up == 1 ? Blocks.IRON_ORE : Blocks.STONE).defaultBlockState());
+        for (int i = 3; i <= 6; i++) {
+            BlockPos at = middle.relative(across, i);
+            level.setBlockAndUpdate(at.below(), Blocks.FARMLAND.defaultBlockState());
+            level.setBlockAndUpdate(at, Blocks.WHEAT.defaultBlockState().setValue(net.minecraft.world.level.block.CropBlock.AGE, i == 6 ? 3 : 7));
+        }
     }
 
     /** What a body can work on, in a row across the player's way. */
@@ -515,5 +574,63 @@ final class EarlyTests {
         p.setHealth(p.getMaxHealth());
         WorldClock.skipToNight(p.server);
         return "It is night, and your body has " + Math.round(p.getMaxHealth()) + " health. A zombie takes on " + Math.round(20 * dev.primordia.core.wild.FoodChain.MAX_PREY_HEALTH) + " by itself";
+    }
+
+    /** A body that eats only meat and has more than enough health to hunt a villager. */
+    private static String hunterBody(ServerPlayer p) {
+        var g = Forms.genome(p).orElseThrow();
+        for (int i = g.parts().size() - 1; i >= 0; i--)
+            if (PartDataLoader.INSTANCE.get(g.parts().get(i).partId()).filter(d -> d.slot().is(dev.primordia.core.part.PartSlot.MOUTH)).isPresent()) g = dev.primordia.core.genome.GenomeEdits.removePart(g, i);
+        for (String part : List.of("primordia:mouth_fangs", "primordia:body_fur", "primordia:woolly_fleece", "primordia:body_shell"))
+            if (g.parts().stream().noneMatch(x -> x.partId().equals(part))) g = dev.primordia.core.genome.GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get(part).orElseThrow());
+        Forms.set(p, Optional.of(g));
+        p.setHealth(p.getMaxHealth());
+        return "You eat only meat and have " + Math.round(p.getMaxHealth()) + " health";
+    }
+
+    /** Five villagers round a bell with beds and their iron golem, 24 blocks ahead by day, and the food they like. */
+    static String villagers(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        // The last ones go, and so does what a place remembers of this player, so that every step can be done again.
+        level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(96), m -> m.getTags().contains(TestTools.TAG)
+                && (m instanceof net.minecraft.world.entity.npc.Villager || m instanceof net.minecraft.world.entity.animal.IronGolem)).forEach(net.minecraft.world.entity.Entity::discard);
+        dev.primordia.neoforge.vanilla.VillagerPeople.forget(p);
+        if (Math.floorMod(level.getDayTime(), 24_000L) > 9_000) WorldClock.skipDays(p.server, 1);
+        BlockPos middle = DebugTools.inFront(p, 24);
+        place(level, middle, Blocks.BELL.defaultBlockState());
+        int n = 0;
+        for (int i = 0; i < 5; i++) {
+            BlockPos foot = ground(level, middle.offset(i * 2 - 4, 0, 4)), head = foot.north();
+            var bed = Blocks.RED_BED.defaultBlockState(); // it faces north, so the head lies there
+            if (level.getBlockState(foot).canBeReplaced() && level.getBlockState(head).canBeReplaced()) {
+                level.setBlock(foot, bed, 2);
+                level.setBlock(head, bed.setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD), 2);
+            }
+            var v = net.minecraft.world.entity.EntityType.VILLAGER.spawn(level, ground(level, middle.offset(i * 2 - 4, 0, -2)), net.minecraft.world.entity.MobSpawnType.COMMAND);
+            if (v == null) continue;
+            v.addTag(TestTools.TAG);
+            if (i < 2) { // two to trade with, who keep their work without a place for it
+                v.setVillagerData(v.getVillagerData().setProfession(net.minecraft.world.entity.npc.VillagerProfession.FARMER));
+                v.setVillagerXp(1);
+            }
+            if (n++ == 0) give(p, dev.primordia.neoforge.vanilla.VillagerPeople.food(v), 16);
+        }
+        var golem = net.minecraft.world.entity.EntityType.IRON_GOLEM.spawn(level, ground(level, middle.offset(3, 0, 0)), net.minecraft.world.entity.MobSpawnType.COMMAND);
+        if (golem != null) golem.addTag(TestTools.TAG);
+        return n == 0 || golem == null ? NO + "there is no room for villagers here" : n + " villagers and an iron golem are ahead of you, and you have the food they like";
+    }
+
+    /** Brings your standing with the villagers near you to Allied. */
+    static String villagersAllied(ServerPlayer p) {
+        var there = dev.primordia.neoforge.vanilla.VillagerPeople.around(p);
+        for (var v : there) v.getGossips().add(p.getUUID(), net.minecraft.world.entity.ai.gossip.GossipType.MAJOR_POSITIVE, 20);
+        return there.isEmpty() ? NO + "there are no villagers within 48 blocks" : there.size() + " villagers think the world of you";
+    }
+
+    private static BlockPos ground(ServerLevel level, BlockPos at) { return level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at); }
+
+    private static void place(ServerLevel level, BlockPos at, net.minecraft.world.level.block.state.BlockState state) {
+        BlockPos on = ground(level, at);
+        if (level.getBlockState(on).canBeReplaced()) level.setBlockAndUpdate(on, state);
     }
 }

@@ -148,9 +148,9 @@ public final class JournalScenes {
                     step("A roar.", "Intimidate scares enemies away.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability2", Spot.ABOVE_LEFT), glyph("ability_roar", Spot.ABOVE_MID)),
                     step("See all your moves.", "Hold [key:stance] for the Moves page.", you(Spot.MID), key("stance", Spot.ABOVE_MID)))),
             new Scene("body_work", List.of(
-                    step("Hold no tool.", "Your parts do the work.", you(Spot.MID)),
-                    step("Dig with claws, gnaw with jaws.", "Earth and wood, each by its own part.", you(Spot.LEFT), item("minecraft:dirt", Spot.MID), item("minecraft:oak_log", Spot.RIGHT)),
-                    step("Break stone with horns or a club.", "You get what a stone pickaxe would.", you(Spot.LEFT), item("minecraft:cobblestone", Spot.MID), item("minecraft:raw_iron", Spot.ABOVE_MID)),
+                    step("Hold no tool.", "Claws dig, jaws gnaw, horns break stone.", you(Spot.LEFT), item("minecraft:dirt", Spot.MID), item("minecraft:oak_log", Spot.RIGHT), item("minecraft:cobblestone", Spot.ABOVE_MID)),
+                    step("Use a move on a block.", "Jaws fell a tree, horns crack stone, blades reap.", you(Spot.LEFT), glyph("ability_lunge", Spot.ABOVE_LEFT), item("minecraft:oak_log", Spot.MID), item("minecraft:stone", Spot.RIGHT), item("minecraft:wheat", Spot.ABOVE_RIGHT)),
+                    step("Graze with an empty hand.", "Hold right-click on grass. It is thin food.", you(Spot.LEFT), item("minecraft:short_grass", Spot.MID), item("minecraft:oak_leaves", Spot.RIGHT)),
                     step("Craft a pickaxe for the rest.", "Gold and diamonds are too hard for a body.", you(Spot.LEFT), item("minecraft:iron_pickaxe", Spot.ABOVE_LEFT), item("minecraft:diamond", Spot.RIGHT)))),
             new Scene("social", List.of(
                     step("Walk up to a wild creature.", "Not too fast: running scares it.", you(Spot.LEFT), wild(Spot.RIGHT)),
@@ -956,7 +956,12 @@ public final class JournalScenes {
                     step("A small body slips by.", "Monsters notice it later.", you(Spot.LEFT), item("minecraft:zombie_head", Spot.RIGHT)),
                     step("One holds back from a big body.", "It waits until two more come.", you(Spot.LEFT), bar(1, Spot.ABOVE_LEFT), item("minecraft:zombie_head", Spot.RIGHT)),
                     step("Each kind has a fear.", "Creepers keep off a body with Pounce.", you(Spot.LEFT), item("minecraft:creeper_head", Spot.RIGHT)),
-                    step("Flare at a living one.", "It backs off for 5 seconds.", you(Spot.LEFT), glyph("display_flare", Spot.ABOVE_LEFT), item("minecraft:spider_eye", Spot.RIGHT)))));
+                    step("Flare at a living one.", "It backs off for 5 seconds.", you(Spot.LEFT), glyph("display_flare", Spot.ABOVE_LEFT), item("minecraft:spider_eye", Spot.RIGHT)))),
+            new Scene("villagers", List.of(
+                    step("Villagers fear a big hunter.", "They run, and a golem steps in.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), item("minecraft:emerald", Spot.RIGHT)),
+                    step("Stand your ground.", "Right-click the golem, empty hand.", you(Spot.LEFT), key("evade", Spot.ABOVE_LEFT), item("minecraft:iron_block", Spot.MID)),
+                    step("Or bring their food.", "Sneak and right-click one.", you(Spot.LEFT), key("sneak", Spot.ABOVE_LEFT), item("minecraft:bread", Spot.MID), item("minecraft:emerald", Spot.RIGHT)),
+                    step("Allied, they teach you.", "You learn the Grasping arms.", you(Spot.LEFT), item("minecraft:emerald", Spot.RIGHT), bar(1, Spot.ABOVE_RIGHT)))));
 
     public static Optional<Scene> forPage(String pageId) {
         for (Scene s : SCENES) if (s.page().equals(pageId)) return Optional.of(s);

@@ -31,6 +31,7 @@ import dev.primordia.neoforge.civ.vehicle.Vehicles;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.CityEngines;
 import dev.primordia.neoforge.civ.war.Climbs;
+import dev.primordia.neoforge.civ.war.Crossers;
 import dev.primordia.neoforge.civ.war.Garrisons;
 import dev.primordia.neoforge.civ.war.RivalArmies;
 import dev.primordia.neoforge.civ.war.GuardPostBlock;
@@ -94,6 +95,7 @@ public final class SiegeGameTests {
             TownSavedData.get(server).put(t);
             var data = RivalCityData.get(server);
             UUID city = RivalCities.ensureRing(server, t).get(0);
+            dev.primordia.neoforge.civ.rival.CityPeople.forTestsPlain(city);
             // A test that is run again to see how often it fails (gameTestRepeat) gets ground of its own, not the roofs of the city before.
             int again = USED.merge(away, 1, Integer::sum) - 1;
             BlockPos centre = helper.absolutePos(new BlockPos(3, 1, 3)).offset(away, 0, again * 400);
@@ -1263,6 +1265,60 @@ public final class SiegeGameTests {
         });
     }
 
+    /** Burrowers bring in every second day's food by a tunnel, until somebody who digs has been at work in the camp for a quarter of a day. */
+    @GameTest(template = "floor", batch = "siege_tunnel", timeoutTicks = 200)
+    public static void aTunnelFeedsACityUntilItIsFound(GameTestHelper helper) {
+        Field f = Field.of(helper, 72600);
+        helper.runAfterDelay(5, () -> {
+            var data = RivalCityData.get(f.server);
+            at(f, f.banner.offset(2, 0, 2));
+            Sieges.forTestsLarder(f.server, f.city, dev.primordia.core.civ.war.Larder.TUNNEL);
+            int food = Sieges.forTestsFood(f.server, f.city);
+            Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), true);
+            Sieges.forTestsReload(f.server, f.city);
+            helper.assertTrue(Sieges.forTestsFood(f.server, f.city) == food && Sieges.forTestsTunnel(f.server, f.city), "A day costs it nothing");
+            Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), true);
+            helper.assertTrue(Sieges.forTestsFood(f.server, f.city) == food - 1, "and the next does");
+            Forms.set(f.p, java.util.Optional.of(body("")));
+            Sieges.forTestsCamp(f.level, f.city, 310);
+            helper.assertTrue(Sieges.forTestsTunnel(f.server, f.city), "Nobody there digs");
+            wears(f, "arm_claw");
+            helper.assertTrue(Forms.has(f.p, dev.primordia.core.companion.Abilities.DIG), "A body that digs");
+            Sieges.forTestsCamp(f.level, f.city, 200);
+            Sieges.forTestsReload(f.server, f.city);
+            helper.assertTrue(Sieges.forTestsTunnel(f.server, f.city), "It takes a while");
+            Sieges.forTestsCamp(f.level, f.city, 110);
+            helper.assertTrue(!Sieges.forTestsTunnel(f.server, f.city), "They come on it");
+            for (int i = 1; i <= 2; i++) Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), true);
+            helper.assertTrue(Sieges.forTestsFood(f.server, f.city) == food - 3, "From then on every day costs food");
+            f.done();
+            helper.succeed();
+        });
+    }
+
+    /** With no heart left in any of them, a herd stays on its own walls and a city of hidden hunters runs. */
+    @GameTest(template = "floor", batch = "siege_hearts", timeoutTicks = 200)
+    public static void aHerdNeverRunsFromItsOwnWalls(GameTestHelper helper) {
+        Field f = Field.of(helper, 74600);
+        helper.runAfterDelay(5, () -> {
+            for (var way : List.of(dev.primordia.core.people.WayOfLife.HERD, dev.primordia.core.people.WayOfLife.STALKER)) {
+                dev.primordia.neoforge.civ.war.Crossers.forTestsPeople(f.city, way);
+                Storm.forTestsAssault(f.server, f.city);
+                at(f, f.before(20));
+                f.night();
+                f.night();
+                helper.assertTrue(!Sieges.forTestsDefenders(f.level, f.city).isEmpty(), "They man the walls");
+                Storm.forTestsShake(f.city);
+                f.night();
+                int run = Storm.forTestsRunning(f.city);
+                helper.assertTrue(way == dev.primordia.core.people.WayOfLife.HERD ? run == 0 : run > 0, way + ": " + run + " run");
+                Storm.forTestsOver(f.server, f.city);
+            }
+            f.done();
+            helper.succeed();
+        });
+    }
+
     /** Walls that are worn away break open beside the gate, by night and day alike, and stand again block by block once the siege is over. */
     @GameTest(template = "floor", batch = "siege_breach", timeoutTicks = 200)
     public static void wornWallsBreakOpenAndStandAgain(GameTestHelper helper) {
@@ -1431,6 +1487,84 @@ public final class SiegeGameTests {
         }).thenWaitUntil(() -> helper.assertTrue(up.size() >= 4 && over.stream().filter(up::contains).count() >= 3, "They climb it and are in: " + up.size() + ", " + over.size() + " " + where(f, at[0]))).thenExecute(() -> {
             int places = Climbs.forTestsSeen(f.server, f.city)[0];
             helper.assertTrue(places == AssaultRules.climbs(12), "At as many places as there are climbers for: " + places);
+            on[0] = false;
+            f.timeUp();
+            f.done();
+            wall(f, at[0], false, LONG);
+        }).thenSucceed();
+    }
+
+    /** Fliers cross the wall through the air and come down inside, diggers come up there, and both open the city for the others. */
+    @GameTest(template = "floor", batch = "siege_fliers", timeoutTicks = 1200)
+    public static void fliersCrossTheWall(GameTestHelper helper) {
+        crossing(helper, 70600, "swoopers", null, false);
+    }
+
+    @GameTest(template = "floor", batch = "siege_diggers", timeoutTicks = 1200)
+    public static void diggersGoUnderTheWall(GameTestHelper helper) {
+        crossing(helper, 58600, "delvers", null, false);
+    }
+
+    /** With roofs over its streets a city lets fliers on to its wall first, from where they get in. */
+    @GameTest(template = "floor", batch = "siege_roofs", timeoutTicks = 1200)
+    public static void roofsSendFliersToTheWall(GameTestHelper helper) {
+        crossing(helper, 60600, "swoopers", dev.primordia.core.people.WayOfLife.BURROWER, false);
+    }
+
+    /** A guard on the wall brings one down with a net. */
+    @GameTest(template = "floor", batch = "siege_nets", timeoutTicks = 1200)
+    public static void aNetBringsAFlierDown(GameTestHelper helper) {
+        crossing(helper, 62600, "swoopers", dev.primordia.core.people.WayOfLife.HERD, true);
+    }
+
+    private static void crossing(GameTestHelper helper, int away, String troop, @javax.annotation.Nullable dev.primordia.core.people.WayOfLife people, boolean nets) {
+        Field f = Field.of(helper, away);
+        boolean digs = troop.equals("delvers");
+        BlockPos[] at = {null};
+        boolean[] on = {false};
+        java.util.Set<CreatureEntity> went = new java.util.HashSet<>(), over = new java.util.HashSet<>(), netted = new java.util.HashSet<>(), top = new java.util.HashSet<>();
+        helper.onEachTick(() -> {
+            if (!on[0]) return;
+            if (helper.getTick() % 20 == 0) {
+                Sieges.forTestsShut(f.server, f.city);
+                f.night();
+            }
+            for (CreatureEntity c : Sieges.forTestsStormers(f.city)) {
+                boolean crosses = digs ? c.isInvisible() : c.noPhysics && c.getY() > at[0].getY() + 2;
+                if (crosses) went.add(c);
+                else if (went.contains(c) && !c.noPhysics && !c.isNoGravity()) {
+                    if (c.getZ() > at[0].getZ() + 2) over.add(c);
+                    if (c.getZ() >= at[0].getZ() - 0.5 && c.getZ() < at[0].getZ() + 2 && c.getY() > at[0].getY() + 3) top.add(c);
+                    if (c.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN)) netted.add(c);
+                }
+            }
+        });
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            Crossers.forTestsPeople(f.city, people == null ? dev.primordia.core.people.WayOfLife.HERD : people);
+            f.level.setWeatherParameters(100_000, 0, false, false);
+            at[0] = wall(f, true, LONG);
+            if (digs) for (BlockPos b : BlockPos.betweenClosed(f.centre.offset(-20, -4, -RING - 36), f.centre.offset(20, -1, -RING + 14))) f.level.setBlock(b, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), 2);
+            f.p.moveTo(Vec3.atBottomCenterOf(at[0].north(20)));
+            f.night();
+            f.night();
+            var guards = Sieges.forTestsDefenders(f.level, f.city);
+            guards.forEach(e -> { // out of reach, as where troops climb
+                e.setNoAi(true);
+                e.setNoGravity(true);
+                e.moveTo(Vec3.atBottomCenterOf(f.centre.offset(e.getId() % 8 * 2 - 8, 40, e.getId() / 8 % 8 * 2 - 8)));
+            });
+            if (nets) for (int i = 0; i < Math.min(5, guards.size()); i++) {
+                guards.get(i).moveTo(Vec3.atBottomCenterOf(new BlockPos(f.centre.getX() + i * 3 - 6, at[0].getY() + 5, at[0].getZ())));
+                guards.get(i).setOnGround(true);
+                Climbs.forTestsGuard(guards.get(i));
+            }
+            party(f, 8, "", troop);
+            on[0] = true;
+        }).thenWaitUntil(() -> {
+            String seen = went.size() + " went, " + over.size() + " are in, " + top.size() + " on the wall, " + netted.size() + " in nets " + where(f, at[0]);
+            if (nets) helper.assertTrue(!netted.isEmpty(), "A net holds one: " + seen);
+            else helper.assertTrue(over.size() >= 3 && (people == null || !top.isEmpty()), "They cross: " + seen);
+        }).thenExecute(() -> {
             on[0] = false;
             f.timeUp();
             f.done();
@@ -1630,8 +1764,12 @@ public final class SiegeGameTests {
 
     /** Gives the besiegers' leader a party of this many beside them. */
     private static dev.primordia.core.civ.war.Squad soldiers(Field f, int n, dev.primordia.core.genome.Genome body) {
+        return soldiers(f, n, body, null);
+    }
+
+    private static dev.primordia.core.civ.war.Squad soldiers(Field f, int n, dev.primordia.core.genome.Genome body, @javax.annotation.Nullable String line) {
         Garrisons.look(f.server, body);
-        var troop = dev.primordia.core.civ.war.Troop.all().stream().filter(t -> t.tier() == 2 && !t.elite()).findFirst().orElseThrow();
+        var troop = dev.primordia.core.civ.war.Troop.all().stream().filter(t -> line == null ? t.tier() == 2 && !t.elite() : t.id().equals(line)).findFirst().orElseThrow();
         return dev.primordia.core.civ.war.Squad.trained(UUID.randomUUID(), dev.primordia.core.civ.war.Squad.Rank.GUARD, java.util.Optional.of(troop), n, body.id(),
                 new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, f.town.id()));
     }
@@ -1642,7 +1780,12 @@ public final class SiegeGameTests {
 
     /** The same of a species with one part more: see {@link #body}. */
     static void party(Field f, int n, String part) {
-        var squad = soldiers(f, n, body(part));
+        party(f, n, part, null);
+    }
+
+    /** The same of one line of troops. */
+    private static void party(Field f, int n, String part, @javax.annotation.Nullable String line) {
+        var squad = soldiers(f, n, body(part), line);
         Armies.forTestsPut(f.server, new dev.primordia.core.civ.war.Party(UUID.randomUUID(), f.town.id(), dev.primordia.core.civ.war.Party.Leader.player(f.p.getUUID()), new dev.primordia.core.civ.war.Roster(List.of(squad)),
                 dev.primordia.core.civ.war.Party.State.MARCH, f.level.dimension().location().toString(), f.p.getX(), f.p.getZ(), 100, 0, 0, dev.primordia.core.civ.war.Captives.NONE));
     }

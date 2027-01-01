@@ -28,6 +28,7 @@ import dev.primordia.neoforge.network.EvadeStatePayload;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.progress.Prompts;
 import dev.primordia.neoforge.skill.BodySkills;
+import dev.primordia.neoforge.skill.Techniques;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.util.Notify;
@@ -145,9 +146,9 @@ public final class Evade {
         return s != null && s.bracing;
     }
 
-    /** Braced on stout or armoured legs against the hit landing now: it doesn't move them. */
+    /** Braced on stout or armoured legs against the hit landing now, or a creature taught to brace with its player: it doesn't move them. */
     public static boolean steady(Entity e) {
-        return e instanceof Player p && known(p) instanceof State s && s.heldAt == now(p) && build(p).sturdy();
+        return e instanceof Player p ? known(p) instanceof State s && s.heldAt == now(p) && build(p).sturdy() : Techniques.held(e);
     }
 
     /** In the part of a sidestep that hits pass through. */
@@ -187,6 +188,7 @@ public final class Evade {
         s.bracedAt = now;
         var speed = p.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed != null) speed.addOrUpdateTransientModifier(new AttributeModifier(BRACE, EvadeRules.BRACE_WALK - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        Techniques.props(p, true);
         p.setSprinting(false);
         return true;
     }
@@ -197,6 +199,7 @@ public final class Evade {
         s.bracing = false;
         var speed = p.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed != null) speed.removeModifier(BRACE);
+        Techniques.props(p, false);
     }
 
     /** A tap: sidestep along {@code (dx, dz)}, or backwards when still. Returns whether it happened. */

@@ -108,18 +108,23 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
         return new FieldForce(body, 0x3F6FD8, Plan.Nature.city(5), units, null);
     }
 
+    /** One troop only. */
+    public static FieldForce forTests(Genome body, Troop troop, int count) {
+        return new FieldForce(body, 0x3F6FD8, Plan.Nature.city(5), List.of(new Unit(troop, count, false, null)), null);
+    }
+
     private static void add(List<Unit> units, Troop.Group group, int tier, int count) {
         if (count > 0) best(group, tier).ifPresent(t -> units.add(new Unit(t, count, count >= CAPTAINED, null)));
     }
 
     static Optional<Troop> best(Troop.Group group, int tier) {
-        return Troop.all().stream().filter(t -> t.role().group() == group && t.lands().isEmpty() && !t.elite() && t.tier() <= tier).max(Comparator.comparingInt(Troop::tier));
+        return Troop.all().stream().filter(t -> t.role().group() == group && t.lands().isEmpty() && !t.elite() && t.tier() <= tier && t.root().body().stream().allMatch(b -> b.can().isEmpty())).max(Comparator.comparingInt(Troop::tier));
     }
 
-    /** The unit a hero is among: the biggest of those they may be with that no other hero has, or the biggest. Null where none of them came. */
+    /** The unit a hero is among: the biggest of those they may be with that no other hero has, first of those who stay on the ground, or the biggest. Null where none of them came. */
     @Nullable
     static Unit among(Lead h, List<Unit> units, java.util.Set<Unit> led) {
-        return units.stream().filter(u -> u.squad() != null && h.with().contains(u.squad())).max(Comparator.comparing((Unit u) -> !led.contains(u)).thenComparingInt(Unit::count)).orElse(null);
+        return units.stream().filter(u -> u.squad() != null && h.with().contains(u.squad())).max(Comparator.comparing((Unit u) -> !led.contains(u)).thenComparing(u -> !u.troop().role().has(Troop.Trait.FLIES) && !u.troop().role().has(Troop.Trait.DIGS)).thenComparingInt(Unit::count)).orElse(null);
     }
 
     /** This side with a friend's army beside it: one side, of which each army keeps its own record. */

@@ -105,6 +105,23 @@ Numbers: `BlockadeRules` and `SiegeTuning`.
 | Food is gone | a tenth of the whole garrison, the hurt counted, falls out each dawn, the least trained first and at least one, so nobody is left after about ten. Nobody who is hurt gets up before there is food again: two days after the siege ends or carts get in. The gates stay shut, so an assault still has to end it, even with nobody left |
 | A sally | the city looks at the camp every 200 seconds (4 hours of its day), once the camp has stood for 2 minutes, and every 10 seconds while friends of it fight there. All of the garrison comes out when it and its friends within 64 blocks are more than 2 times as strong as everyone in the camp at that moment, allies of the town included, or 1.5 times while those friends are fighting. Otherwise nobody does. A player counts as one Guard, and it only comes if somebody with troops is there to meet it |
 
+### What it eats
+
+What a city's people live on is known from their bodies (`Larder`), and the camp's screen says it under "Starve them":
+
+| People | Their food |
+| --- | --- |
+| Plant-eaters on land that isn't cold | pasture inside the walls: half as many days again, so 6 to 12 |
+| Meat-eaters | six tenths of the days, at least 2: 2 to 5 |
+| Burrowers, whatever they eat | a tunnel: only every second day shut in costs them food, and the first costs nothing, which is how you notice. Once somebody who digs has been in the camp for a quarter of a day it is found and brought down for good. That can be you, a companion, or any fit troop whose body digs or who is a digger |
+| All others | the days in the table above |
+
+Without anybody who digs such a city still starves, in twice the time.
+
+**In the dark.** A people of the night comes out at night once it is 1.4 times as strong as the camp, and by day, when it should be asleep, only from 2.5 times. At dusk and dawn it is 2, as for all. A camp of such a city is best strongest at night.
+
+Cities that rival lords besiege still eat from their real stores. None of these numbers has been playtested.
+
 A sally is fought at the banner. If it breaks the banner the siege is over. Beaten off, those who fell are gone from the garrison.
 
 ## The assault
@@ -193,6 +210,29 @@ Worked out, not playtested:
 | 60 against 40 | 6 | |
 | 60 against 90 | 18 | with 43% gone |
 | 200 against 170 | 15 | |
+
+Each soldier of either side also holds as their people do, by the figures of a battlefield (`docs/battle-ai.md`, "Bodies, ground and hour"). `Hearts` tells `Nerves` whose people each is of,
+what is under and over them, and the hour. What differs at a siege:
+
+- A herd of the city's own never runs, for it is at home. A tank never runs on either side; under 45% of its courage its blows do 0.65.
+- A hidden hunter has surprise for the first 20 seconds after the first fall. It doesn't slip away and come back.
+- A pack tires when 45 seconds after the first fall both sides have lost about the same share, but only those with a foe within 6 blocks.
+- Wings are pinned under any roof or tree, or with two foes within 3 blocks. Burrowers hold better on earth than on stone, and a school in water.
+- Everyone out of their own hours feels each loss up to 20% more. Night eyes don't help with that.
+- There is no lord or captain whose fall sends a herd running.
+
+Fought out by numbers alone, 60 on the walls against 75 (`CivTests.assaultHearts`), not playtested. Without any of this the walls hold 20% of the time:
+
+| People | They hold the walls | They take the walls |
+| --- | --- | --- |
+| Herd | 62% | 62% |
+| Pack | 33% | 80% |
+| Hidden hunter | 20% | 67% |
+| Tank | 30% | 93% |
+| Wing, under open sky | 38% | 83% |
+| Burrower, on earth | 38% | 80% |
+| Scrounger | 17% | 68% |
+| School, on land | 13% | 63% |
 
 ### Sending your troops in
 
@@ -301,6 +341,28 @@ Nobody in their way, 4 of them take a palisade gate in 16 seconds and a stone on
 
 All of these numbers are in `civ_tuning.json`, section `sieges`. They are ours, and none has been playtested.
 
+### Over the wall and under it
+
+Troops of the flier and digger lines ([battle-ai.md](battle-ai.md), "Fliers, diggers and swimmers") need no place at the wall. Once the troops are sent in, and at once if they are a quarter of them, each goes
+by itself from within 34 blocks (`Crossers`, rules in `WallCross`), and inside opens the gate for the others as climbers do. They count as climbers on the siege screen and in a lord's sums.
+
+- **Fliers** cross 5 blocks over whatever is below and come down behind the gate. They don't take off in rain.
+- **Diggers** take 12 seconds to get down, and come up behind the gate. Nobody sees or strikes them on the way. They need earth all the way, 2 blocks down: a seam of rock, a cellar or a moat stops them. They try again after 20 seconds.
+
+What a city does about wings goes by its people's way of life:
+
+| People | Against wings | Against diggers |
+| --- | --- | --- |
+| Wing | Its guards within 12 blocks fly up and strike, each once in 6 seconds | |
+| Burrower | Roofs over its streets: fliers come down on the wall, beat the guards there and only then get in | Feel them: every guard within 12 blocks goes for the one who comes up |
+| All others | Each guard on the wall throws a net up to 10 blocks, once in 6 seconds. Whoever it holds falls where they are and is slow for 4 seconds | |
+
+Nets and winged guards do nothing while the city's watch is dark.
+
+**You** may fly in on your body's own wings while the assault is on, and meet the same answer: a net shuts your wings for 4 seconds, and roofs push you back out. An elytra never opens there, and outside an assault your own wings don't either.
+
+The numbers `dig_seconds`, `net_seconds` and `net_reach` are in the same section. None has been playtested.
+
 ### How a defender fights
 
 - Up close a defender fights as a wild creature does. It winds up every blow, uses the moves its parts give it, and only two at a time
@@ -345,7 +407,8 @@ for the besiegers, for whoever holds the city and for anyone else (`core/civ/war
 | Buckets, by hand | poured and filled anywhere: a claim never stopped them | refused. A claim refuses them too now, siege or not |
 | Water and lava spreading, pistons | worked | nothing new flows, nothing is pushed |
 | TNT, crystals, beds, anchors | went off, claimed blocks stood | don't go off. Other blasts leave every block standing |
-| Elytra and a creature's own wings | flew over the wall | close at the edge; an elytra's fall outside the wall doesn't hurt |
+| Elytra | flew over the wall | closes at the edge; a fall outside the wall doesn't hurt |
+| A creature's own wings | flew over the wall | stay shut until the assault, and then meet the city's answer ("Over the wall and under it") |
 | Balloons and planes | kept off the wall, but not the holder's own | can't enter the sky over the locked ground, whoever's they are; one inside may leave |
 | A boring wagon | stopped at the city's land | stopped at the locked ground |
 | Ender pearls, chorus fruit across the wall | crossed it | a pearl lands at the wall's foot on the side it came from, the fruit does nothing |
@@ -430,6 +493,6 @@ A siege from before begins with whole walls and full food. A siege saved in the 
 
 ## Not built yet
 
-Wings that carry a body over the wall, bodies that burrow under it, and towers and catapults that are creatures too. Wars between towns keep their rams on wheels.
+Towers and catapults that are creatures too. A player who digs under the wall: the locked ground holds for them. Wars between towns keep their rams on wheels.
 A levy of citizens and agreeing on terms. A siege of a player's town that starves it, and a player's town that is taken, come later.
 Troops of a city that is not yours can't be upgraded by you, and its governor is not one of your heroes.

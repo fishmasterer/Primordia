@@ -61,6 +61,19 @@ public final class Chain {
                 && FoodChain.takesOn(hunter.health() * (hunter.way() == WayOfLife.PACK ? PACK : 1), 1, prey.health());
     }
 
+    /**
+     * Whether side A sees side B as prey, by diet and health alone: what villagers and strangers go by ({@link Villagers}).
+     *
+     * @param pack how many of A hunt together, itself counted; the food chain counts {@link FoodChain#MAX_PACK} at most
+     */
+    public static boolean prey(Diet a, double aHealth, int pack, Diet b, double bHealth) {
+        return a == Diet.CARNIVORE && b != Diet.CARNIVORE && FoodChain.takesOn(aHealth, pack, bHealth);
+    }
+
+    public static boolean prey(People.Body a, int pack, People.Body b) {
+        return prey(a.diet(), a.stats().health(), pack, b.diet(), b.stats().health());
+    }
+
     /** Land, sea or caves. Who lives in the air lives over the land. */
     private static Dwelling home(Kin k) {
         return k.home() == Dwelling.AIR ? Dwelling.LAND : k.home();

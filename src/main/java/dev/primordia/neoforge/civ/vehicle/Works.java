@@ -366,6 +366,13 @@ public final class Works {
         return null;
     }
 
+    /** What stands by the logs of a house and by no tree. */
+    public static boolean built(BlockState b) {
+        return b.is(BlockTags.PLANKS) || b.is(BlockTags.STAIRS) || b.is(BlockTags.SLABS) || b.is(BlockTags.WALLS) || b.is(BlockTags.FENCES) || b.is(BlockTags.DOORS) || b.is(BlockTags.TRAPDOORS)
+                || b.is(BlockTags.WOOL) || b.is(net.neoforged.neoforge.common.Tags.Blocks.GLASS_BLOCKS) || b.is(net.neoforged.neoforge.common.Tags.Blocks.GLASS_PANES) || b.hasBlockEntity()
+                && !b.is(BlockTags.BEEHIVES);
+    }
+
     /** Finds the tree a log is of. A house's logs are no tree: they have boards or the like by them, or no leaves of their own. */
     public static Stand tree(ServerLevel level, BlockPos from, Tree out) {
         Set<BlockPos> logs = new LinkedHashSet<>();
@@ -378,9 +385,7 @@ public final class Works {
             rooted |= level.getBlockState(at.below()).is(BlockTags.DIRT);
             for (Direction d : Direction.values()) {
                 BlockState b = level.getBlockState(at.relative(d));
-                if (b.is(BlockTags.PLANKS) || b.is(BlockTags.STAIRS) || b.is(BlockTags.SLABS) || b.is(BlockTags.WALLS) || b.is(BlockTags.FENCES) || b.is(BlockTags.DOORS) || b.is(BlockTags.TRAPDOORS)
-                        || b.is(BlockTags.WOOL) || b.is(net.neoforged.neoforge.common.Tags.Blocks.GLASS_BLOCKS) || b.is(net.neoforged.neoforge.common.Tags.Blocks.GLASS_PANES) || b.hasBlockEntity()
-                        && !b.is(BlockTags.BEEHIVES)) return Stand.BUILT;
+                if (built(b)) return Stand.BUILT;
             }
             for (BlockPos n : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 1, 1))) {
                 if (logs.contains(n) || Math.abs(n.getX() - from.getX()) > Work.TREE_REACH || Math.abs(n.getZ() - from.getZ()) > Work.TREE_REACH || !level.getBlockState(n).is(BlockTags.LOGS)) continue;

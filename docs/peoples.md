@@ -4,7 +4,7 @@ A people is its wild species, grown up. Every rival city has a species (`RivalCi
 who live there: how they live, what they respect, when they are awake and what they like. Trade goes by
 it: what a city buys, sells and makes ("Whose body" in [city-prices.md](city-prices.md)), and where wing people and burrowers trade ("Home markets on the land" in [doors.md](doors.md)). How far a party of theirs on the roads sees at each hour goes by
 when they are awake ([scouting](scouting.md#who-notices-you)), and what a city asks goes by what its people can't do ([below](#what-goes-by-it)).
-Wars and standing don't yet.
+Wars, peace and standing go by it too: see "The food chain" below.
 
 Rules: `core/people/People`, `WayOfLife` and `Contest`, tested by `./gradlew civTests` (`PeopleTests`). World side: `neoforge/civ/rival/CityPeople`.
 Nothing is saved: it is worked out from the body each time, and the same body always gives the same answer.
@@ -75,7 +75,10 @@ doesn't send it, and a line says that it isn't known yet.
 ## What goes by it
 
 - **Battles**: how each people holds and breaks, and its hours ([battle-ai.md](battle-ai.md), "Bodies, ground and hour").
+- **Sieges**: what a city has against wings, whether it feels somebody dig ([sieges.md](sieges.md), "Over the wall and under it"), how long its food lasts, when it comes out ("What it eats"), and how each side holds in an assault ("Courage").
 - **What a city asks for**: a people asks for what its home, senses and way of life keep it from doing itself (`docs/city-missions.md`, "What its own people can't do").
+- **What a planet's camp asks for**: the same rule, read off the body of the people who live there (`docs/planet-peoples.md`, "What its own people can't do").
+- **Villagers**: Minecraft's villagers are a people of their own, a herd that judges a body by the food chain ([villagers.md](villagers.md)).
 - **The food chain**: what two peoples are to each other moves what they think of each other ([below](#the-food-chain)).
 - **War and peace**: who begins a war, with whom, and how long it is fought ([wars.md](wars.md#by-way-of-life)).
 - **A talk** opens with what your body says, by what they like and dislike ([city-dealings.md](city-dealings.md#before-a-talk)).

@@ -50,6 +50,7 @@ final class Ways {
         }
         for (Breaches.Breach b : s.gaps())
             w.all.add(new Way(new Lane(b == s.breach ? "breach" : "breach/2", AssaultLanes.OPEN, true, false, true), Kind.BREACH, b.gate(), b.face(2), b.face(WAITS), b.face(-2), List.of()));
+        w.opened |= n.stormers.crossersEnough();
         for (SiegeRules.Gate side : SiegeRules.Gate.values()) {
             List<Climbs.Climb> up = s.climbs.stream().filter(l -> l.whose == Climbs.Whose.TROOPS && side(l.facing) == side).toList();
             if (up.isEmpty()) continue;

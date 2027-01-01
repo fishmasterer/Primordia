@@ -66,6 +66,7 @@ public final class Progression {
         NeoForge.EVENT_BUS.addListener(Progression::onMended);
         dev.primordia.neoforge.vanilla.VanillaGameplay.register();
         dev.primordia.neoforge.vanilla.MonsterReads.register();
+        dev.primordia.neoforge.vanilla.VillagerPeople.register();
         dev.primordia.neoforge.wild.VanillaHunters.register();
         dev.primordia.neoforge.vanilla.CardDisplays.register();
         dev.primordia.neoforge.vanilla.WaySigns.register();
@@ -240,6 +241,9 @@ public final class Progression {
                 || !e.getItemStack().is(net.minecraft.world.item.Items.IRON_INGOT) || golem.getHealth() >= golem.getMaxHealth()) return;
         teach(player, dev.primordia.core.progress.MobParts.mended("minecraft:iron_golem"));
     }
+
+    /** Those of a kind who are Allied with a player show them a part ({@link dev.primordia.core.progress.MobParts#allied}), while they lack it. */
+    public static void allied(ServerPlayer player, String mob) { teach(player, dev.primordia.core.progress.MobParts.allied(mob)); }
 
     private static void teach(ServerPlayer player, String part) {
         if (part == null || !dev.primordia.neoforge.form.Forms.isEvolved(player) || Evolution.get(player).unlockedParts().contains(part)) return;
