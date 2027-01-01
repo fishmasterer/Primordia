@@ -179,16 +179,6 @@ public final class ApexPowers {
         if (old > 0) Notify.event(p, "creature", "apex_move.old", old, Component.keybind("key.primordia.apex_move"));
     }
 
-    /** The Test menu's: every move of one kind, rested, whatever they had won before. */
-    public static void teachAll(ServerPlayer p, boolean befriended) {
-        Hunts had = Evolution.get(p).goals().hunts(), h = Hunts.NONE.withCrown(had.crown());
-        for (ApexMove m : ApexMove.values()) if (m.helpful == befriended && !m.land.equals(ApexMovesPayload.NETHER)) h = h.withDealt(m.land, befriended);
-        var d = Evolution.get(p);
-        var n = d.goals().nether();
-        Evolution.set(p, d.withGoals(d.goals().withNether(new dev.primordia.neoforge.stage.CreatureProgress.Goals.NetherLair(n.has(), n.x(), n.z(), true, befriended)).withHunts(h.withMove(new Move("", 0, true)))));
-        send(p);
-    }
-
     public static Component name(ApexMove m) { return Component.translatable("primordia.ui.apex_move." + m.id()); }
 
     /** Tells their game what they have won, what is ready and for how long it still rests. */
@@ -299,7 +289,7 @@ public final class ApexPowers {
     }
 
     /** Ends whatever they were at, and it rests. */
-    static void stop(ServerPlayer p) {
+    public static void stop(ServerPlayer p) {
         Run r = RUNS.get().get(p.getUUID());
         if (r != null) finish(r);
         if (HelpfulMoves.anchored(p)) HelpfulMoves.dropped(p);

@@ -5,7 +5,9 @@ import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.debug.TestGuides;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.StarPlanets;
+import dev.primordia.core.tribe.ApexMove;
 import dev.primordia.core.voyage.Badges;
+import dev.primordia.neoforge.apexmove.ApexPowers;
 import dev.primordia.neoforge.arena.TestFights;
 import dev.primordia.neoforge.civ.CivTests;
 import dev.primordia.neoforge.network.Net;
@@ -51,7 +53,7 @@ final class TestMenu {
     }
 
     static List<Tab> tabs(ServerPlayer p) {
-        return List.of(setUp(), fight(p), travel(p), town(p), give(), time(), show(p));
+        return List.of(setUp(), fight(p), crown(p), travel(p), town(p), give(), time(), show(p));
     }
 
     /** What is wanted in any test, along the bottom of the menu. */
@@ -178,6 +180,22 @@ final class TestMenu {
                         go("Colony raid", "space climate threat raid", "Stand by your colony"), go("Colony blight", "space climate threat blight", "Stand by your colony"))),
                 new Section("In space", List.of(go("Two Corsairs", "space corsairs 2", "Be in your ship"), go("Five Corsairs", "space corsairs 5", "Be in your ship"), go("Gloam cordon", "space empire cordon", "Needs a town"))),
                 new Section("War with an empire, and its war party here", war), new Section("An empire's ship at your side", ships)));
+    }
+
+    private static Tab crown(ServerPlayer p) {
+        List<Button> friend = new ArrayList<>(), beaten = new ArrayList<>();
+        List<ApexMove> has = ApexPowers.earned(p);
+        for (ApexMove m : ApexMove.values())
+            (m.helpful ? friend : beaten).add(toggle(title(m.id()), "test moves " + m.id(), ApexTests.land(m) + " apex. " + net.minecraft.network.chat.Component.translatable("primordia.ui.apex_move." + m.id() + ".does").getString(), has.contains(m)));
+        return new Tab("King and apex moves", List.of(
+                new Section("King of creatures", List.of(
+                        toggle("By friendship", "test king friend", "King, and any apex you haven't met is befriended", ApexTests.wears(p, "friend")),
+                        toggle("By force", "test king beaten", "King, and any apex you haven't met is defeated", ApexTests.wears(p, "beaten")),
+                        toggle("By both", "test king both", "King, and apexes you haven't met are half and half", ApexTests.wears(p, "both")),
+                        stay("Not king", "test king off", "Takes the crown away. Your moves stay"))),
+                new Section("All moves at once", List.of(stay("All befriended", "test moves friend", "Every apex befriended, instead of what you have"),
+                        stay("All defeated", "test moves beaten", "Every apex defeated, instead of what you have"), stay("No moves", "test moves none", "Takes every move away"))),
+                new Section("From an apex befriended", friend), new Section("From an apex defeated", beaten)));
     }
 
     private static Tab travel(ServerPlayer p) {
