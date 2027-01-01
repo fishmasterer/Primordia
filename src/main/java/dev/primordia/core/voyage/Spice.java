@@ -43,6 +43,27 @@ public enum Spice {
         return planetId.contains(":") ? planetId.substring(planetId.indexOf(':') + 1) : planetId;
     }
 
+    /** What its world is like: how hot (-1 to 1), and how wet, how much air and how much life (0 to 1). */
+    private double[] world() {
+        return switch (this) {
+            case MOONSALT -> new double[]{-1, 0, 0, 0};
+            case BRINEPEARL -> new double[]{0, 1, 1, 1};
+            case EMBERPEPPER -> new double[]{1, 0, 1, 0.3};
+            case FROSTCLOVE -> new double[]{-1, 0.5, 1, 0.3};
+            case GLOWMACE -> new double[]{0.3, 0.7, 1, 1};
+            case SKYANISE -> new double[]{0, 0.5, 0.5, 0.5};
+            case DUSTROOT -> new double[]{0, 0, 0.5, 0};
+        };
+    }
+
+    /** How unlike its world is to another spice's: 0 for the same, up to about 4. */
+    public double unlike(Spice o) {
+        double[] a = world(), b = o.world();
+        double d = 0;
+        for (int i = 0; i < a.length; i++) d += Math.abs(a[i] - b[i]);
+        return d;
+    }
+
     /** The spice a planet grows, if it grows one. */
     public static Optional<Spice> ofPlanet(String planetId) {
         String key = bare(planetId);

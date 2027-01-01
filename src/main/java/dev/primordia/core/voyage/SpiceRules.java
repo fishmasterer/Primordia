@@ -2,6 +2,7 @@ package dev.primordia.core.voyage;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +31,8 @@ public final class SpiceRules {
     static {
         for (int i = 0; i < STEPS.length; i++) STEPS[i] = 0.6 + i * (3.0 - 0.6) / (STEPS.length - 1);
     }
+    /** How much a spice of a world just like its own weighs in a post's draw, where each step unlike it weighs 1 more. */
+    private static final double ANY_WORLD = 0.5;
     /** What a post asks for its own planet's spice, as a share of its worth */
     public static final double NATIVE = 0.5;
     /** What an allied empire's posts pay on top. */
@@ -53,7 +56,8 @@ public final class SpiceRules {
 
     /**
      * The spices a post buys today and the share of its worth each fetches there: three, never the post's own, drawn
-     * from the seed, the post and the day.
+     * from the seed, the post and the day. What grows nowhere near is the treat: the more unlike its own a spice's world
+     * is ({@link Spice#unlike}), the more often a post wants it.
      *
      * @param own the spice the post's planet (or star) grows, which it sells and never buys
      */
@@ -61,7 +65,13 @@ public final class SpiceRules {
         long h = mix(seed ^ mix(Spice.bare(post).hashCode()) ^ mix(day * 0xC2B2AE3D27D4EB4FL));
         List<Spice> pool = new ArrayList<>();
         for (Spice s : Spice.values()) if (own.filter(o -> o == s).isEmpty()) pool.add(s);
-        Collections.shuffle(pool, new Random(h));
+        Random r = new Random(h);
+        Collections.shuffle(pool, r);
+        own.ifPresent(o -> {
+            Map<Spice, Double> luck = new EnumMap<>(Spice.class);
+            for (Spice s : pool) luck.put(s, Math.pow(r.nextDouble(), 1 / (ANY_WORLD + o.unlike(s)))); // a draw by weight, without putting back
+            pool.sort(Comparator.comparingDouble((Spice s) -> -luck.get(s)));
+        });
         Map<Spice, Double> out = new EnumMap<>(Spice.class);
         for (Spice s : pool.subList(0, WANTED)) out.put(s, STEPS[(int) Math.floorMod(mix(h ^ (s.ordinal() + 1) * 0x9E3779B97F4A7C15L), (long) STEPS.length)]);
         return out;

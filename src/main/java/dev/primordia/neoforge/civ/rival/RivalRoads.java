@@ -385,6 +385,7 @@ public final class RivalRoads {
         v.sendOut(c.id()); // the order is dropped by a vehicle with nobody aboard
         // A caravan is a party: its leader rides under a flag with their count, and guards walk beside the cart.
         Roamer caravan = p.caravan == null ? null : Roamers.get(level.getServer(), p.caravan).orElse(null);
+        if (caravan != null) Caravans.workers(level.getServer(), caravan.id()).ifPresent(g -> p.crew.forEach(e -> e.setGenome(dev.primordia.core.tribe.JobBodies.unspent(g))));
         if (caravan != null) p.guards = dev.primordia.neoforge.civ.war.CartGuards.make(level, caravan, v, p.crew.get(0), p.crew.size(), Civilizations.colour(level.getServer(), c));
         return true;
     }

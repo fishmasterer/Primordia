@@ -2134,6 +2134,8 @@ A city makes and uses goods every day. What it is short of is dear, and every sa
 
 - [ ] Use the market keeper, by the stall, with an empty hand. Press Open the market, click a crate on your cart, then + a few times.
   - **Should happen:** The price drops with each crate, and the lines at the bottom say what it is now and after.
+- [ ] Click wheat, then beef, then wool, and read the lines at the bottom.
+  - **Should happen:** For what its people's bodies ask for, or have no use for, a line says why: "They eat no meat."
 - [ ] Click Weapons, then a weapon, and press Put it in the trade. Then press Trade.
   - **Should happen:** It is compared with what you fight with now. The city paid what it said, and the weapon is gone from Yours in the Shape view.
 - [ ] Press Next dawn, then open the market again.

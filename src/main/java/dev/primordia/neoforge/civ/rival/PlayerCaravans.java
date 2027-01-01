@@ -6,17 +6,20 @@ import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.rival.CityGoods;
 import dev.primordia.core.civ.rival.MarketRules;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.roam.CaravanBody;
 import dev.primordia.core.civ.roam.CaravanRules;
 import dev.primordia.core.civ.roam.Roamer;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.skill.Boon;
+import dev.primordia.neoforge.civ.BodyGoods;
 import dev.primordia.neoforge.civ.hero.CaravanLeaders;
 import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.war.Roamers;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.CityTalkPayload;
 import dev.primordia.neoforge.skill.PartySkills;
@@ -184,14 +187,16 @@ public final class PlayerCaravans {
             return false;
         }
         List<CityTalkPayload.Action> acts = new ArrayList<>();
+        CaravanBody by = BodyGoods.worker(p.server, t.id()).map(g -> CaravanBody.of(g, PartDataLoader.INSTANCE)).orElse(CaravanBody.USUAL);
         for (Hero h : CaravanLeaders.free(p).stream().limit(3).toList()) for (boolean large : new boolean[]{false, true}) {
             int price = money(CaravanRules.price(large));
             boolean can = Money.balance(p) >= price;
             acts.add(new CityTalkPayload.Action(BUY + (large ? LARGE : SMALL) + h.id(), h.name() + ", " + (large ? "large" : "small") + ": " + Money.number(price),
-                    CaravanRules.guards(c.level(), large) + " guards, and room for " + CaravanRules.room(large) + " crates." + (can ? "" : " You can't pay for it."), can));
+                    CaravanRules.guards(c.level(), large) + " guards, and room for " + by.room(CaravanRules.room(large)) + " crates." + (can ? "" : " You can't pay for it."), can));
         }
         acts.add(new CityTalkPayload.Action(CityTalk.BACK, "Not now", "Back to the market.", true));
         List<Component> notes = List.of(
+                Notify.text("civ.caravan.body." + by.word()),
                 Component.literal("What you pay is what it trades with. Each dawn it pays its guards, and you a tenth of what it has over " + Money.number(money(CaravanRules.START)) + " [money]."),
                 Component.literal("If it has less than " + Money.number(money(CaravanRules.FLOOR)) + " left while you are on, your purse fills it up to that. Robbers can take all of it."),
                 Component.literal("Whoever leads it is away until you call it in, on their page under Heroes. Then you get back all that it has."));

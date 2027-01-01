@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.rival;
 import dev.primordia.core.civ.rival.CityGoods;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.roam.CaravanBody;
 import dev.primordia.core.civ.roam.CaravanRules;
 import dev.primordia.core.civ.roam.CaravanRules.Cargo;
 import dev.primordia.core.civ.roam.CaravanRules.Norm;
@@ -10,10 +11,14 @@ import dev.primordia.core.civ.roam.CaravanRules.Shelf;
 import dev.primordia.core.civ.roam.CaravanRules.Stop;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.roam.Roamer;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.neoforge.civ.BodyGoods;
 import dev.primordia.neoforge.civ.act.GrandActs;
 import dev.primordia.neoforge.civ.war.Roamers;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.ChatFormatting;
@@ -58,6 +63,7 @@ public final class Caravans {
             this(crates, money, home, Optional.empty());
         }
 
+        /** The crates a caravan of its size usually carries, before whose bodies carry them. */
         int room() {
             return CaravanRules.room(owner.filter(Owner::large).isPresent());
         }
@@ -70,8 +76,8 @@ public final class Caravans {
             return new Trade(Map.of(), CaravanRules.START, now);
         }
 
-        Cargo cargo() {
-            return new Cargo(crates, money, CaravanRules.START, room());
+        Cargo cargo(CaravanBody by) {
+            return new Cargo(crates, money, CaravanRules.START, by.room(room()));
         }
 
         Trade with(String item, int by, double money) {
@@ -101,6 +107,34 @@ public final class Caravans {
         return Markets.Data.get(server).caravans().getOrDefault(caravan, Trade.fresh(WorldClock.now(server)));
     }
 
+    // ---- whose body carries it -------------------------------------------------------------------------------------
+
+    private record Known(long day, CaravanBody body) {}
+
+    private static final ServerScoped<Map<UUID, Known>> BODIES = ServerScoped.of(HashMap::new); // memory-only: worked out again from the bodies that walk with each caravan, once a day
+
+    /** The body of those who walk with a player's caravan: that of their town's workers. Empty for a city's, whose own people do. */
+    public static Optional<Genome> workers(MinecraftServer server, UUID caravan) {
+        return trade(server, caravan).owner().flatMap(o -> RivalCities.townOf(server, o.player())).flatMap(t -> BodyGoods.worker(server, t.id()));
+    }
+
+    /** What the bodies that walk with a caravan make of it ({@link CaravanBody}). A tribe's cart is as any other. */
+    public static CaravanBody body(MinecraftServer server, Roamer r) {
+        if (!r.caravan() || CityPeople.plain(r.city()) && trade(server, r.id()).owner().isEmpty()) return CaravanBody.USUAL;
+        long today = WorldClock.day(server);
+        Known k = BODIES.get().get(r.id());
+        if (k == null || k.day() != today) BODIES.get().put(r.id(), k = new Known(today, workers(server, r.id())
+                .or(() -> trade(server, r.id()).owner().isPresent() ? Optional.empty() : RivalCityData.get(server).get(r.city()).flatMap(c -> SpeciesRegistry.get(server).find(c.species())).map(s -> s.body()))
+                .map(g -> CaravanBody.of(g, PartDataLoader.INSTANCE)).orElse(CaravanBody.USUAL)));
+        return k.body();
+    }
+
+    /** The same as it was last worked out, for who has no server at hand. */
+    public static CaravanBody bodyNow(UUID caravan) {
+        Known k = BODIES.get().get(caravan);
+        return k == null ? CaravanBody.USUAL : k.body();
+    }
+
     static void keep(MinecraftServer server, UUID caravan, Trade t) {
         Markets.Data.get(server).caravans().put(caravan, t);
         Markets.Data.get(server).setDirty();
@@ -108,6 +142,7 @@ public final class Caravans {
 
     /** Forgets the goods of every caravan that isn't on the roads any more. */
     public static void only(MinecraftServer server, java.util.Collection<UUID> out) {
+        BODIES.get().keySet().retainAll(out);
         if (Markets.Data.get(server).caravans().keySet().retainAll(out)) Markets.Data.get(server).setDirty();
     }
 
@@ -132,7 +167,7 @@ public final class Caravans {
         for (String item : RivalCityRules.GOODS) {
             CityGoods.Good g = m.good(item);
             double usual = CityGoods.worth(item);
-            out.put(item, new Shelf(g.ratioAt(0), usual, g.stock(), CityGoods.uses(c.citizens()) * usual));
+            out.put(item, new Shelf(g.ratioAt(0), usual, g.stock(), CityGoods.uses(c.citizens()) * CityPeople.needs(server, c).uses(item) * usual));
         }
         return out;
     }
@@ -161,7 +196,7 @@ public final class Caravans {
             Shelf s = here.get(item);
             Norm n = norms.get(item);
             if (s == null || n == null) continue;
-            double takes = CaravanRules.sells(t.cargo(), item, s, n), got = 0;
+            double takes = CaravanRules.sells(t.cargo(body(server, r)), item, s, n), got = 0;
             CityGoods.Good g = m.good(item);
             int sold = 0;
             for (int has = t.crates().get(item); sold < has; sold++) {
@@ -186,12 +221,13 @@ public final class Caravans {
         CityMarket m = CityMarket.of(server, c, null);
         Map<String, Shelf> here = shelves(server, c);
         double scale = (double) Markets.full(c) / CityGoods.purse(c.level()), paid = 0;
-        for (String item : CaravanRules.picks(t.cargo(), here, norms)) {
+        CaravanBody by = body(server, r);
+        for (String item : CaravanRules.picks(t.cargo(by), here, norms)) {
             Shelf s = here.get(item);
-            double most = CaravanRules.spends(t.cargo(), item, s, norms.get(item)), cost = 0;
+            double most = CaravanRules.spends(t.cargo(by), item, s, norms.get(item)), cost = 0;
             CityGoods.Good g = m.good(item);
             int n = 0;
-            for (int room = t.room() - t.cargo().count(); n < room && g.whole() - n > 1; n++) { // never a city's last crate
+            for (int room = by.room(t.room()) - t.cargo(by).count(); n < room && g.whole() - n > 1; n++) { // never a city's last crate
                 double price = s.usual() * g.ratioAt(-n - 0.5) * (1 + g.markUp());
                 if (cost + price > most) break;
                 cost += price;
@@ -230,7 +266,7 @@ public final class Caravans {
             boolean pact = t.owner().isPresent() ? PlayerCaravans.pact(server, t.owner().get(), c) : TradeAgreements.partners(server, owner.id(), c.id());
             stops.add(new Stop(c.id(), days(r.from(c.x(), c.z()), gap), c.id().equals(owner.id()), 0, pact, shelves(server, c)));
         }
-        return CaravanRules.next(t.cargo(), stops, norms(server, owner.dim()), (WorldClock.now(server) - t.home()) / 24000.0 * CaravanRules.AWAY).flatMap(s -> RivalCityData.get(server).get(s.id()));
+        return CaravanRules.next(t.cargo(body(server, r)), stops, norms(server, owner.dim()), (WorldClock.now(server) - t.home()) / 24000.0 * CaravanRules.AWAY).flatMap(s -> RivalCityData.get(server).get(s.id()));
     }
 
     /** A way as the scores count it: the usual gap between two cities takes {@link CaravanRules#GAP} days, however wide the world. */
