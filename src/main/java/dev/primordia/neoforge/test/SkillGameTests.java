@@ -342,7 +342,7 @@ public final class SkillGameTests {
         for (Skill s : List.of(Skill.CLAWS, Skill.TAIL, Skill.RUNNING, Skill.EVADING)) Skills.set(p.server, p.getUUID(), s, 300);
         double plain = bitten(p, cow), low = bittenLow(p, cow), pace = p.getAttributeValue(Attributes.MOVEMENT_SPEED);
         helper.assertTrue(Math.abs(low - plain) < 0.01, "No matter how hurt it is: " + plain + " and " + low);
-        helper.assertTrue(Talents.choose(p, Talent.HEAVY_TAIL) && Math.abs(bitten(p, cow) - plain) < 0.01, "A tail's talent does nothing for claws");
+        helper.assertTrue(Talents.choose(p, Talent.TRIP) && Math.abs(bitten(p, cow) - plain) < 0.01, "A technique of the tail does nothing for claws");
         helper.assertTrue(Talents.choose(p, Talent.HARD_HITTER) && !Talents.choose(p, Talent.THICK_HIDE) && Math.abs(bitten(p, cow) / plain - 1.55 / 1.45) < 0.01, "10% more: " + bitten(p, cow) / plain);
         helper.assertTrue(Talents.choose(p, Talent.CLEAN_KILL) && Math.abs(bitten(p, cow) / plain - 1.55 / 1.45) < 0.01 && Math.abs(bittenLow(p, cow) / plain - 1.63 / 1.45) < 0.01,
                 "8% more at one nearly beaten: " + bittenLow(p, cow) / plain);

@@ -1305,6 +1305,8 @@ public final class SaveFormats {
             // v6 (sent to a city): a {@code Duty} may be {@code trade}, {@code perform} or {@code keep}. An older world has none, so the step changes nothing: it
             // warns an older release, which would take such a hero for one it can't read.
             .step(5, tag -> tag)
+            // v7 (techniques): the talents of Tail and horns are techniques now. What a hero chose of the old ones is let go of, so that they choose again.
+            .step(6, tag -> heroesWithout(tag, dev.primordia.core.skill.Talent.BEFORE_TAIL_TECHNIQUES))
             .build();
 
     /** World data {@code primordia_skills} (SkillsData): what each player has learnt. */
@@ -1312,6 +1314,10 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             // v2 (talents): what somebody chose. An older world has none, so the step changes nothing: it warns an older release before it drops them.
             .step(1, tag -> tag)
+            // v3 (techniques): the talents of Tail and horns are techniques now (docs/skills.md). What a player chose of the old ones is let go of: their
+            // points stay, so each is offered again at once, from the techniques. One old id is the name of a new technique at another level,
+            // which is why they are taken out here and not just left unread.
+            .step(2, tag -> sheetsWithout(tag, dev.primordia.core.skill.Talent.BEFORE_TAIL_TECHNIQUES))
             .build();
 
     /** World data {@code primordia_roamers} (Roamers): the lords and robbers on the roads, what each is about, and what lords know of trouble on them. */
@@ -2251,6 +2257,24 @@ public final class SaveFormats {
         }
         if (!trading.isEmpty()) in.put("Trading", trading);
         return in;
+    }
+
+    /** Every player's sheet without the talents of these ids. */
+    private static CompoundTag sheetsWithout(CompoundTag in, java.util.Collection<String> ids) {
+        CompoundTag sheets = in.getCompound("Sheets");
+        for (String player : sheets.getAllKeys()) without(sheets.getCompound(player), ids);
+        return in;
+    }
+
+    /** The same for every hero's. */
+    private static CompoundTag heroesWithout(CompoundTag in, java.util.Collection<String> ids) {
+        for (net.minecraft.nbt.Tag t : in.getList("Heroes", net.minecraft.nbt.Tag.TAG_COMPOUND)) without(((CompoundTag) t).getCompound("Sheet"), ids);
+        return in;
+    }
+
+    /** Takes talents out of a sheet that is in its file: a tag that {@code getCompound} made up because there was none is changed for nothing. */
+    private static void without(CompoundTag sheet, java.util.Collection<String> ids) {
+        if (sheet.get("Talents") instanceof net.minecraft.nbt.ListTag chosen) chosen.removeIf(t -> ids.contains(t.getAsString()));
     }
 
     private static CompoundTag heroTalents(CompoundTag in) {

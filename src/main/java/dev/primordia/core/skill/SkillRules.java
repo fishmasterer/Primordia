@@ -6,15 +6,24 @@ public final class SkillRules {
 
     // ---- what a point gives -----------------------------------------------------------------------------------------
 
-    /** The share of damage that a point of each way of fighting adds. */
+    /**
+     * What a way of fighting adds to the damage of its blows. Where techniques have taken the place of talents (Tail and horns so far) points add
+     * nothing: every body has {@link #PRACTISED}, whatever it knows. The other ways still add a share a point until they follow.
+     */
     public static double damage(Skill fighting, double value) {
-        return value * switch (fighting) {
-            case CLAWS -> 0.0015;
-            case TAIL -> 0.0016;
-            case SHOOTING -> 0.0011;
+        return switch (fighting) {
+            case CLAWS -> 0.0015 * value;
+            case TAIL -> PRACTISED;
+            case SHOOTING -> 0.0011 * value;
             default -> 0;
         };
     }
+
+    /**
+     * What points used to add at 100, which the arenas were set for ({@code FightModel.bare}): it is part of every blow now, so that no fight got
+     * harder when points stopped adding damage. Ours.
+     */
+    public static final double PRACTISED = 0.15;
 
     /** The most that all of it adds against another player or anything of theirs, in peace and in a declared war. Ours. */
     public static final double MOST_AT_PLAYERS = 0.20, MOST_AT_WAR = 0.40;

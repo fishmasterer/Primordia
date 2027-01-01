@@ -220,8 +220,8 @@ final class HeroTests {
         Hero learner = at(200, Skill.LEADING).with(at(200, Skill.LEADING).sheet().with(dev.primordia.core.skill.Growth.NONE.withRaw(1).withByHand(true)));
         check("a lesson shared is a tenth more", Math.abs(raw(HeroRules.choose(learner, Skill.CLAWS, Talent.SHARED_LESSONS).orElseThrow()) - 1 - 1.1 * (raw(learner) - 1)) < 1e-9);
         Hero clawed = HeroRules.choose(at(150, Skill.CLAWS), Skill.CLAWS, Talent.HARD_HITTER).orElseThrow().withSkill(Skill.TAIL, 160);
-        check("a hero whose body changed keeps what they chose, and it stands for the new way's", HeroRules.choose(clawed, Skill.TAIL, Talent.BIG_NAME).isEmpty()
-                && HeroRules.choose(clawed, Skill.TAIL, Talent.GROUND_SHAKER).isPresent() && HeroRules.choose(clawed, Skill.TAIL, Talent.CLEAN_KILL).isEmpty());
+        check("a hero whose body changed keeps what they chose, and it stands for the new way's", HeroRules.choose(clawed, Skill.TAIL, Talent.WEDGE).isEmpty()
+                && HeroRules.choose(clawed, Skill.TAIL, Talent.SWEEP_AND_GORE).isPresent() && HeroRules.choose(clawed, Skill.TAIL, Talent.CLEAN_KILL).isEmpty());
         check("a player has all three ways", !TalentRules.chosen(Skill.TAIL, 150, false, Set.of(Talent.HARD_HITTER)) && TalentRules.chosen(Skill.CLAWS, 150, false, Set.of(Talent.HARD_HITTER)));
         double strongest = Skill.FIGHTING.stream().mapToDouble(s -> SkillRules.damage(s, 300) + java.util.Arrays.stream(Talent.values()).filter(t -> t.skill == s && t.gives == Boon.DAMAGE).mapToDouble(t -> t.amount).sum()).max().orElseThrow();
         check("no damage talent is lost to the cap of its way of fighting: " + strongest, strongest <= Boon.DAMAGE.most);
