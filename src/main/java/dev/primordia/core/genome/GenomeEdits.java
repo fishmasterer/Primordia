@@ -98,6 +98,7 @@ public final class GenomeEdits {
             Map.entry("eyes_doe", new double[]{0.95, 22, 1, 0}),
             Map.entry("eyes_owl", new double[]{0.95, 22, 1, 0}),
             Map.entry("eyes_gecko", new double[]{0.95, 22, 1, 0}),
+            Map.entry("eyes_cuttle", new double[]{0.95, 22, 1, 0}),
             Map.entry("eyes_frog", new double[]{0.95, 22, 1, 0}),
             Map.entry("eyes_hawk", new double[]{0.95, 22, 1, 0}),
             Map.entry("eyes_masked", new double[]{0.95, 22, 1, 0}));

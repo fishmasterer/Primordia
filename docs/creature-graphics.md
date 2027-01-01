@@ -143,7 +143,7 @@ planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, t
   model holds the bones `iris`, `pupil`, `lid`, `lid_line` and `lid_low` (`living_eye` in `fine.py`). All eyes but the fly's
   have them. `big_eye` in `fine_eyes.py` makes those with an iris of their own drawing: one as wide as the eye fills it and stays while the pupil moves,
   a pupil may be a bar, a slit or several cubes, and `lash` rides on the upper lid. Sky picked 14 of 16 on 31 Dec 2026 and turned down the
-  cuttlefish's wavy pupil and a fly's eye of chequered facets with a spot.
+  cuttlefish's wavy pupil and a fly's eye of chequered facets with a spot. Those two went in redrawn: one solid drooping pupil, and a smooth glossy dome.
 - **Feet** (`fine_feet.py`; Sky, 31 Dec 2026): a few big smooth shapes in proportion to the leg. A first paw was "too polygonal compared to the rest of the body", the next "so chonky".
   Toes are bones (`toe`, `prop` and the like) that `core/look/FootMotion` moves by where the foot is in its step (`core/anim/Tread`): they lift, spread and push off, webs open in water, talons
   close in the air. No box of a foot goes under the ground while it is down. `toe_joints.py` gave toes to the older feet without changing how they look.
@@ -151,7 +151,7 @@ planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, t
   the animals of a world already being played. A new part for wild life goes on the newest list while that release is not out (then write
   `wild-species-<release>.txt` anew with `WildPoolTests print new`); once it is out, it needs a list and a number of its own.
 - **Eyes of wild species** are of their kind of animal (`WildDesigns.eyed`): owl and hawk eyes on birds, frog eyes on amphibians. A new eye goes into
-  `EYES` and `LATE_EYES` there, so that no biome's animals change with it.
+  `EYES` there. One animal in 150 is born with another kind's eyes (`WildDesigns.oddEyed`, Sky, 1 Jan 2027: "a very rare occurrence"); its species keeps its own.
 - **Iris colours** are an animal's ambers, browns, greens and greys. The eyes that are mostly iris (a bone `hues`) have fuller ones too: blue, jade, violet, red.
 - **Starter faces**: the Basic mouth is drawn anew for each of the 24 home bodies (`fine_faces.py`, art `mouth_basic_home_<body>`), a beak on a bird, jaws on an
   ant. It stays one part with one set of stats; `core/look/HomeFace` picks the drawing, and any other mouth takes the face's place.
