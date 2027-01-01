@@ -84,7 +84,12 @@ public final class WarRules {
     }
 
     public static boolean declares(Side them, double score) {
-        return score >= ENOUGH * them.land();
+        return declares(them, score, 1);
+    }
+
+    /** The same for a side that is content with {@code of} what others want. */
+    public static boolean declares(Side them, double score, double of) {
+        return score >= ENOUGH * of * them.land();
     }
 
     // ---- the tally of a war -------------------------------------------------------------------------------------

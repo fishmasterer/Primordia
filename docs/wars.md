@@ -29,6 +29,7 @@ much of its border that side is. Not one it is at war with or has a truce with.
   strength of everyone else we are at war with, over ours.
 - **War is worth** their land times our pull (a little more for a side whose capital was founded Martial, less for Builder), minus our
   land times their pull, plus a grudge for how much we dislike them.
+  The food chain is part of that dislike ([peoples.md](peoples.md#the-food-chain)).
 - It is **enough** at a sixth of their land, and then it goes ahead 85 times in 100.
 - Worked: 3 cities against 2 of equal strength each, nobody else at war, comes to 0.88 against 0.33 needed: war. Equals come to 0.30
   and do not. The smaller of two never begins it.
@@ -36,8 +37,48 @@ much of its border that side is. Not one it is at war with or has a truce with.
 Ours, not Bannerlord's: a side with more than half of all cities begins no war, and a side that made peace with anyone begins nothing
 until that truce is over, so that there are quiet days. Without the second, some war was always on.
 
-Over 400 made-up worlds of 3, 2 and 2 cities: 1 war has begun by day 10 and 3 by day 30, of which 2.45 are over by then, never more
-than one at a time (`WarTests.dawns`).
+Measured over 400 made-up worlds of 3, 2 and 2 cities, 30 days each (`WarTests`, printed by `./gradlew civTests`):
+
+| | Wars begun by day 10 | By day 30 | Over by then | Most at once |
+| --- | --- | --- | --- | --- |
+| Nobody dislikes anybody, no bodies | 1.00 | 3.00 | 2.45 | 1 |
+| With the dislike the game gives a rival side, no bodies: as it was before | 1.99 | 5.72 | 4.26 | 2 |
+| The same, each side with a people of its own: as it is now | 1.15 | 3.10 | 2.30 | 2 |
+| The same, and nobody ever raids | 1.15 | 3.06 | 2.27 | 2 |
+
+So there are about half as many wars as before, and 13 worlds in 100 see none in 30 days. The test fails under 0.7 by day 10 or 2 by day 30.
+
+## By way of life
+
+What a side's people are ([peoples.md](peoples.md)) decides who picks a fight. A civilization goes by the people of its capital. Rules: `core/people/WarWays`.
+
+| Its people | Begin a war | Peace |
+| --- | --- | --- |
+| Hunting pack | when it pays. Neighbours who are at war already are twice as likely to be looked at, and against its prey 0.8 of the usual worth is enough | as anybody |
+| Herd | only on who raided or besieged a place of theirs in the last 10 dawns, or on their hunter when they dislike it by more than 40 | in a war that cost them a city of their own they tire 0.7 as fast |
+| School | as a Herd | as anybody |
+| Tank | never | hears of none before the 20th dawn of a war, and neither does its enemy from it |
+| Scrounger | never | as anybody |
+| Hidden hunter | half as often as others | as anybody |
+| Wing, Burrower | when it pays | as anybody |
+
+- All else is weighed as above, and the same holds against towns of players. One who never begins a war still fights one, and still comes to help an ally.
+- **A Tank and its enemy**: two sides that no longer border each other make peace at once all the same, and a town that is behind can still buy its peace. A leader who asks too early is told how many days are left.
+- **Who raided whom** between rival sides is remembered until the server stops. What a town did is saved with its Standing.
+- The war map says what a civilization's people are like in war, behind whom it is at war with.
+
+Who began the wars, in the worlds measured above:
+
+| Way of life | Of all sides | Of the wars begun |
+| --- | --- | --- |
+| Hunting pack | 26.8% | 51.0% |
+| Wing | 9.8% | 18.6% |
+| Herd | 18.8% | 13.9% |
+| Burrower | 4.8% | 9.2% |
+| Hidden hunter | 4.9% | 7.3% |
+| Tank | 17.7% | 0% |
+| Scrounger | 17.3% | 0% |
+| School | 0%: on land there are none | 0% |
 
 A land with a **trade agreement** (`docs/trade-agreements.md`) is a poorer prize: what there is to win from it counts 0.7. The war ends the
 agreement, and the side attacked dislikes the other by 50 more for 84 days.

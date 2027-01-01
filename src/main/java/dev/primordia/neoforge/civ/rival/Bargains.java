@@ -14,9 +14,11 @@ import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.TownName;
 import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.money.MoneyRules;
+import dev.primordia.core.people.GiftFood;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.civ.Roles;
 import dev.primordia.neoforge.civ.SellBack;
+import dev.primordia.core.civ.TownIncome;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.war.LordSieges;
 import dev.primordia.neoforge.civ.war.Sieges;
@@ -124,16 +126,33 @@ public final class Bargains {
         return new Realm(seat, own, middle, border, gap);
     }
 
+    /** What a good counts for as a gift, as far as the town knows: a favourite it has not heard of is a surprise. */
+    private static double shown(MinecraftServer server, RivalCity c, String item, String favourite) {
+        double counts = CityPeople.gift(server, c, item);
+        return counts > 1 && !item.equals(favourite) ? 1 : counts;
+    }
+
+    /** What a crate of a food that no market deals in is worth as a gift. */
+    private static int crate(MinecraftServer server, String item) {
+        return SellBack.difficulty(server).pays(TownIncome.crate(item));
+    }
+
     static BargainPayload look(ServerPlayer p, RivalCity c, Town t, int chief) {
         MinecraftServer server = p.server;
         CityMarket m = CityMarket.of(server, c, t.id());
         List<MarketDesk.Slot> slots = MarketDesk.slots(p, t);
         List<BargainPayload.Row> rows = new ArrayList<>();
         double markUp = 0;
+        String favourite = CityPeople.favourite(server, c, t).orElse("");
         for (String id : RivalCityRules.GOODS) {
             CityGoods.Good g = m.good(id);
             markUp = g.markUp();
-            rows.add(new BargainPayload.Row(id, g.stock(), g.supply(), g.need(), g.usual(), MarketDesk.count(slots, MarketDesk.item(id)) / TradeRoute.CRATE));
+            rows.add(new BargainPayload.Row(id, g.stock(), g.supply(), g.need(), g.usual(), MarketDesk.count(slots, MarketDesk.item(id)) / TradeRoute.CRATE, shown(server, c, id, favourite), false));
+        }
+        // Foods no market deals in can be given, and the favourite is named even to who has none of it.
+        if (gift(server, c, t)) for (String id : GiftFood.beside(RivalCityRules.GOODS)) {
+            int mine = MarketDesk.count(slots, MarketDesk.item(id)) / TradeRoute.CRATE;
+            if (mine > 0 || id.equals(favourite)) rows.add(new BargainPayload.Row(id, 0, 0, 0, crate(server, id), mine, shown(server, c, id, favourite), true));
         }
         boolean asks = asks(server, c, t);
         return new BargainPayload(chief, Civilizations.chief(server, c), c.name(), t.name(), RivalCities.relation(server, c, t), Money.reach(p, t.id()),
@@ -194,13 +213,26 @@ public final class Bargains {
         CityMarket m = CityMarket.of(server, c, t.id());
         List<MarketDesk.Slot> slots = MarketDesk.slots(p, t);
         long goods = 0, wants = 0;
+        double liked = 0; // what the goods are worth as a gift to these people
+        boolean only = false; // whether something lies there that can only be given
         for (Map.Entry<String, Integer> x : msg.crates().entrySet()) {
             int n = x.getValue();
+            if (n < 0 && GiftFood.beside(RivalCityRules.GOODS).contains(x.getKey())) {
+                if (-(long) n * TradeRoute.CRATE > MarketDesk.count(slots, MarketDesk.item(x.getKey()))) return refuse(p, "moved");
+                long worth = -(long) n * crate(server, x.getKey());
+                goods += worth;
+                liked += worth * CityPeople.gift(server, c, x.getKey());
+                only = true;
+                continue;
+            }
             if (n == 0 || !RivalCityRules.GOODS.contains(x.getKey())) return refuse(p, "moved");
             CityGoods.Good g = m.good(x.getKey());
             if (n > 0 ? n > g.whole() : -(long) n * TradeRoute.CRATE > MarketDesk.count(slots, MarketDesk.item(x.getKey()))) return refuse(p, "moved");
             if (n > 0) wants += g.asksFor(n);
-            else goods += g.paysFor(-n);
+            else {
+                goods += g.paysFor(-n);
+                liked += g.paysFor(-n) * CityPeople.gift(server, c, x.getKey());
+            }
         }
         if (goods != msg.goods() || wants != msg.wants()) return refuse(p, "price");
         if (msg.pays() < 0 || msg.asks() < 0 || msg.pays() > 0 && msg.asks() > 0) return refuse(p, "moved");
@@ -218,6 +250,7 @@ public final class Bargains {
         boolean asked = msg.asks() > 0 || wants > 0 || made.stream().anyMatch(x -> x.kind() != Kind.OURS), gift = !asked && demands <= 0;
         if (msg.pays() == 0 && goods == 0 && !asked) return Optional.empty();
         if (given > 0 && !asked) return refuse(p, "moved"); // a city is never given away by a slip
+        if (only && !gift) return refuse(p, "only_gift", c.name());
         if (asked && !asks(server, c, t)) return demands > 0 ? refuse(p, "tribute", c.name()) : refuse(p, "rested", c.name());
         if (gift && !gift(server, c, t)) return refuse(p, "gifted", c.name());
         if (!CityBargain.accepts(d)) return refuse(p, "price");
@@ -233,7 +266,7 @@ public final class Bargains {
 
         for (int i = 0; i < slots.size(); i++) if (!ItemStack.matches(slots.get(i).get(), after.get(i))) slots.get(i).set(after.get(i));
         for (var x : msg.crates().entrySet()) {
-            m.moved(x.getKey(), -x.getValue());
+            if (RivalCityRules.GOODS.contains(x.getKey())) m.moved(x.getKey(), -x.getValue());
             if (x.getValue() > 0) Markets.bought(server, c, t.id(), x.getKey(), x.getValue());
         }
         Money.earnFund(server, t.id(), msg.asks(), given > 0 ? MoneyRules.CITY : MoneyRules.PACT);
@@ -246,7 +279,7 @@ public final class Bargains {
         }
         int day = (int) Dealings.online(server, t.id()) + 1;
         if (gift) {
-            int by = CityDealings.giftRelation(CityBargain.sum(d), Dealings.treaty(server, c.id(), t.id()));
+            int by = CityDealings.giftRelation(CityBargain.sum(new CityBargain.Deal(msg.pays(), liked, 0, 0, 0, 0)), Dealings.treaty(server, c.id(), t.id()));
             Dealings.put(server, c.id(), t.id(), CityDealings.GIFT_DAY, day);
             by = RivalCities.warm(server, c.id(), t.id(), by, "a gift");
             TownNames.did(server, t.id(), TownName.Deed.GAVE);
@@ -370,7 +403,7 @@ public final class Bargains {
         int goods = 0, wants = 0;
         for (var x : crates.entrySet()) {
             if (x.getValue() > 0) wants += m.good(x.getKey()).asksFor(x.getValue());
-            else goods += m.good(x.getKey()).paysFor(-x.getValue());
+            else goods += RivalCityRules.GOODS.contains(x.getKey()) ? m.good(x.getKey()).paysFor(-x.getValue()) : -x.getValue() * crate(p.server, x.getKey());
         }
         return deal(p, c, t, new BargainOfferPayload(0, pays, asks, crates, promises, goods, wants)).isPresent();
     }

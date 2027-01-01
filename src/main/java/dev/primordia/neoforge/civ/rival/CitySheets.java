@@ -51,7 +51,7 @@ public final class CitySheets {
         tag.putString("Size", c.size().displayName);
         tag.putInt("Level", c.level());
         tag.putString("Ways", c.trait().displayName);
-        CompoundTag people = CityPeople.tag(server, c, known);
+        CompoundTag people = CityPeople.tag(server, c, t, known);
         if (known) GapAsks.teaches(p, c, t).ifPresent(part -> people.putString("Teaches", part));
         if (!people.isEmpty()) tag.put("Folk", people);
         if (s.holds()) {

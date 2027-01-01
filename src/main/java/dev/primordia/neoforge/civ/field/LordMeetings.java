@@ -11,6 +11,7 @@ import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.field.MeetingRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.neoforge.civ.rival.Civilizations;
+import dev.primordia.neoforge.civ.rival.Greetings;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.WarTalk;
@@ -267,10 +268,16 @@ public final class LordMeetings {
         RivalCity c = Clans.home(p.server, r.city()).orElse(null);
         if (c == null) return false;
         met.get().put(p.getUUID(), new Met(r.id(), bearer.getId()));
-        Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
-        page(p, r, c, bearer.getId(), dev.primordia.neoforge.civ.rival.TownNames.said(Notify.text("civ.lord_talk.said." + stance(p, c), town.map(Town::name).orElse("")),
-                town.flatMap(t -> dev.primordia.neoforge.civ.rival.TownNames.lord(p.server, c, t))));
+        if (Greetings.first(p, c, Greetings.lord(r.city()), bearer, Roamers.who(p.server, r))) listen(p.server, r.id());
+        else begin(p, r, c, bearer.getId(), Optional.empty());
         return true;
+    }
+
+    /** The talk begins, with what came of a greeting before it. */
+    private static void begin(ServerPlayer p, Roamer r, RivalCity c, int speaker, Optional<Component> greeted) {
+        Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
+        page(p, r, c, speaker, dev.primordia.neoforge.civ.rival.TownNames.said(Notify.text("civ.lord_talk.said." + stance(p, c), town.map(Town::name).orElse("")),
+                town.flatMap(t -> dev.primordia.neoforge.civ.rival.TownNames.lord(p.server, c, t))), greeted);
     }
 
     /** The city whose lord a player is speaking to now through this bearer, for a screen the talk opened. */
@@ -304,6 +311,10 @@ public final class LordMeetings {
     }
 
     private static void page(ServerPlayer p, Roamer r, RivalCity c, int speaker, Component said) {
+        page(p, r, c, speaker, said, Optional.empty());
+    }
+
+    private static void page(ServerPlayer p, Roamer r, RivalCity c, int speaker, Component said, Optional<Component> greeted) {
         MinecraftServer server = p.server;
         Met m = met.get().get(p.getUUID());
         boolean caught = m != null && m.caught;
@@ -311,6 +322,7 @@ public final class LordMeetings {
         Town t = RivalCities.townOf(server, p.getUUID()).orElse(null);
         List<Component> notes = new ArrayList<>();
         List<CityTalkPayload.Action> acts = new ArrayList<>();
+        greeted.ifPresent(notes::add);
         notes.add(Notify.text("civ.lord_talk.with", Roamers.number(server, r)));
         if (!caught) acts.add(new CityTalkPayload.Action(ABOUT, Notify.text("civ.lord_talk.act.about").getString(), Notify.text("civ.lord_talk.act.about.hint").getString(), true));
         boolean war = t != null && atWar(server, c, t);
@@ -401,6 +413,10 @@ public final class LordMeetings {
         }
         if (c == null || bearer == null || bearer.distanceTo(p) > (m.caught ? MeetingRules.AWAY : HEARS)) { // they have gone on
             end(server, p.getUUID(), m);
+            return true;
+        }
+        if (!m.caught && Greetings.is(action)) {
+            begin(p, r, c, entity, Greetings.answer(p, c, Greetings.lord(r.city()), bearer, action));
             return true;
         }
         Town t = RivalCities.townOf(server, p.getUUID()).orElse(null);

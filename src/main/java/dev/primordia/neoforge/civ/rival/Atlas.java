@@ -127,7 +127,7 @@ public final class Atlas {
                     s.footing(), cap.value(), s.bars(), s.held().map(h -> h.kind().name().toLowerCase()).orElse(""), colour,
                     free(server, id, dealings(server, c, t, force(server, c, t, s, AtlasView.card(c, s, hx, hz, relation, blocked, names,
                             known ? sheet.lines() : sheet.rough())))),
-                    RivalCities.feeling(server, c, t), AtlasView.progress(s, relation, blocked, Races.others(server, id, t.id())), leads(server, id, t), mood(sheet), CityPeople.tag(server, c, known)));
+                    RivalCities.feeling(server, c, t), AtlasView.progress(s, relation, blocked, Races.others(server, id, t.id())), leads(server, id, t), mood(sheet), CityPeople.tag(server, c, t, known)));
         }
 
         List<OpenAtlasPayload.Post> posts = new ArrayList<>();

@@ -136,9 +136,13 @@ public final class HallLords {
         if (c == null) return;
         RivalCities.meet(p);
         if (e instanceof CreatureEntity body) body.getLookControl().setLookAt(p);
+        if (!Greetings.first(p, c, Greetings.CITY, e, name(p.server, c.id()))) begin(p, e, c, Optional.empty());
+    }
+
+    private static void begin(ServerPlayer p, Entity e, RivalCity c, Optional<Component> greeted) {
         Optional<Town> t = town(p);
         String stance = t.isEmpty() ? "stranger" : !war(p.server, c, t.get()) ? "peace" : c.trait() == RivalTrait.MARTIAL ? "war_martial" : "war";
-        page(p, e, c, Notify.text("civ.hall_lord.said." + stance, t.map(Town::name).orElse("")));
+        page(p, e, c, Notify.text("civ.hall_lord.said." + stance, t.map(Town::name).orElse("")), greeted);
     }
 
     /** The page again, opening with what they say to something done on another screen. */
@@ -155,8 +159,12 @@ public final class HallLords {
     }
 
     private static void page(ServerPlayer p, Entity e, RivalCity c, Component said) {
+        page(p, e, c, said, Optional.empty());
+    }
+
+    private static void page(ServerPlayer p, Entity e, RivalCity c, Component said, Optional<Component> greeted) {
         Town t = town(p).orElse(null);
-        List<Component> notes = new ArrayList<>();
+        List<Component> notes = new ArrayList<>(greeted.stream().toList());
         List<CityTalkPayload.Action> acts = new ArrayList<>();
         acts.add(CityFolk.action(ABOUT, Notify.text("civ.lord_talk.act.about"), Notify.text("civ.hall_lord.about.does"), Optional.empty()));
         if (others(p, c).size() > 0) acts.add(CityFolk.action(WHERE, Notify.text("civ.hall_lord.where"), Notify.text("civ.hall_lord.where.does"), closed(p, c)));
@@ -206,6 +214,10 @@ public final class HallLords {
         if (of(e).isEmpty()) return false;
         RivalCity c = speaks(p, e).orElse(null);
         if (c == null) return true;
+        if (Greetings.is(action)) {
+            begin(p, e, c, Greetings.answer(p, c, Greetings.CITY, e, action));
+            return true;
+        }
         Town t = town(p).orElse(null);
         if (t != null && WarTalk.is(action)) {
             if (!Civilizations.isSeat(p.server, c.id())) return true;

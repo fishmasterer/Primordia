@@ -90,6 +90,9 @@ Not here yet: what a lord carries goes to nobody when a player beats them.
 Right-click a lord's bearer and the talk opens: the screen a city's chief has, with the lord standing where they stood on the road.
 The rules are `LordMeetings`; the words about war and peace are `WarTalk`, which the chief at the bell uses too.
 
+**First the two bodies speak.** A lord on the road is greeted as a governor is, with Call, Dance, Flare, Glow or nothing
+([city-dealings.md](city-dealings.md#before-a-talk)): once for each lord in each 3-day window, for Standing +3, +1, 0 or -3. Not when the lord came after you and waits for an answer.
+
 - **Anyone** can ask what they are about. The answer is their purpose in a sentence.
 - **A ruler** (the lord of a side's seat) speaks for their side. With them a town's leader can do on the road what they can do at
   the bell: ask for peace, accept or refuse a peace that is offered, buy peace for a daily sum, pay the rest of such a peace off,

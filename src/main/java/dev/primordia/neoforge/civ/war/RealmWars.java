@@ -12,7 +12,11 @@ import dev.primordia.core.civ.rival.Wars;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
+import dev.primordia.core.people.Chain;
+import dev.primordia.core.people.WarWays;
+import dev.primordia.core.people.WayOfLife;
 import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.civ.rival.CityChain;
 import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.Conquest;
 import dev.primordia.neoforge.civ.rival.EarlyCities;
@@ -239,14 +243,44 @@ public final class RealmWars {
             if (ours == null) return 0;
             if (towns.containsKey(them)) return TownSides.dislike(server, ours, towns.get(them));
             RivalCity theirs = seat(server, them).orElse(null);
-            return theirs == null ? 0 : Math.min(100, Math.max(0, -RivalMinds.opinion(server, ours, theirs) - TradeAgreements.grudge(server, them, us)));
+            return theirs == null ? 0 : Math.min(100, Math.max(0, -opinion(server, ours, theirs, us, them)));
+        }
+
+        /** What a rival ruler thinks of another rival side: its size, a broken agreement, and what their peoples are to each other. */
+        private static double opinion(MinecraftServer server, RivalCity ours, RivalCity theirs, UUID us, UUID them) {
+            return RivalMinds.opinion(server, ours, theirs) + TradeAgreements.grudge(server, them, us) + Chain.feels(CityChain.link(server, ours, theirs));
+        }
+
+        /** What the people of the second side is to the first's. Of a side of several towns, the one that frightens it the most. */
+        Chain.Link link(MinecraftServer server, UUID us, UUID them) {
+            RivalCity ours = seat(server, us).orElse(null);
+            if (ours == null) return Chain.Link.NONE;
+            if (!towns.containsKey(them)) return seat(server, them).map(t -> CityChain.link(server, ours, t)).orElse(Chain.Link.NONE);
+            List<Chain.Link> all = towns.get(them).towns().stream().map(t -> CityChain.link(server, ours, t)).toList();
+            return all.contains(Chain.Link.HUNTED) ? Chain.Link.HUNTED : all.isEmpty() ? Chain.Link.NONE : all.getFirst();
+        }
+
+        /** How each side's people goes about war and peace. */
+        Wars.Peoples peoples(MinecraftServer server) {
+            return new Wars.Peoples() {
+                @Override public WayOfLife way(UUID side) { return seat(server, side).map(c -> CityChain.way(server, c)).orElse(WayOfLife.WING); }
+                @Override public Chain.Link link(UUID us, UUID them) { return View.this.link(server, us, them); }
+                @Override public boolean struck(UUID us, UUID by) {
+                    if (!towns.containsKey(by)) return RealmWars.struck(server, us, by);
+                    return sides.getOrDefault(us, List.of()).stream().anyMatch(c -> towns.get(by).towns().stream().anyMatch(t -> RivalCities.struck(server, c.id(), t.id(), WarWays.remembers())));
+                }
+            };
         }
 
         /** What sides that look for an ally go by, with the wars there are. */
         Pacts.World pacts(MinecraftServer server, Wars.State wars) {
             return new Pacts.World() {
                 @Override public double border(UUID us, UUID them) { return View.this.border(server, us, them); }
-                @Override public double opinion(UUID us, UUID them) { return -dislike(server, us, them); }
+                @Override public double opinion(UUID us, UUID them) {
+                    RivalCity ours = seat(server, us).orElse(null), theirs = seat(server, them).orElse(null);
+                    return ours == null || theirs == null ? -dislike(server, us, them) : Math.max(-100, Math.min(100, View.opinion(server, ours, theirs, us, them)));
+                }
+                @Override public double fear(UUID us, UUID them) { return Chain.fear(link(server, us, them)); }
                 @Override public boolean war(UUID a, UUID b) { return wars.war(a, b).isPresent(); }
                 @Override public boolean trade(UUID a, UUID b) { return TradeAgreements.between(server, a, b).isPresent(); }
             };
@@ -292,7 +326,7 @@ public final class RealmWars {
         for (boolean conquest : new boolean[]{false, true}) {
             List<Wars.Realm> of = realms.stream().filter(r -> Conquest.in(server, r.id()) == conquest).toList();
             if (of.isEmpty()) continue;
-            Wars.Dawn next = Wars.dawn(d.state(), of, (x, y) -> v.border(server, x, y), (a, b) -> v.dislike(server, a, b), (a, b) -> TradeAgreements.warGain(server, a, b) * Pacts.gain(RealmPacts.state(server), a, b, (x, y) -> before.war(x, y).isPresent()), v.players(server), day, luck);
+            Wars.Dawn next = Wars.dawn(d.state(), of, (x, y) -> v.border(server, x, y), (a, b) -> v.dislike(server, a, b), (a, b) -> TradeAgreements.warGain(server, a, b) * Pacts.gain(RealmPacts.state(server), a, b, (x, y) -> before.war(x, y).isPresent()), v.players(server), v.peoples(server), day, luck);
             List<Wars.Event> events = new ArrayList<>(d.events());
             events.addAll(next.events());
             d = new Wars.Dawn(next.state(), events);
@@ -401,7 +435,7 @@ public final class RealmWars {
         Wars.Realm us = realms.stream().filter(r -> r.id().equals(town)).findFirst().orElse(null), them = realms.stream().filter(r -> r.id().equals(other)).findFirst().orElse(null);
         if (w == null || us == null) return false;
         if (them == null) return true;
-        return Wars.grants(Wars.moving(state(server), v.players(server)), realms, w, us, them, (x, y) -> v.border(server, x, y), (a, b) -> v.dislike(server, a, b), WorldClock.day(server));
+        return Wars.grants(Wars.moving(state(server), v.players(server)), realms, w, us, them, (x, y) -> v.border(server, x, y), (a, b) -> v.dislike(server, a, b), v.peoples(server), WorldClock.day(server));
     }
 
     /** How a war stands: the first side's score in it and the second's ({@link WarRules#tally}). Empty if they aren't at war. */
@@ -436,8 +470,33 @@ public final class RealmWars {
     /** So many of a city's side fell to the side of another, a city of it was taken by that side, or raided by it. Nothing, if they aren't at war. */
     public static void count(MinecraftServer server, UUID loser, UUID winner, int fell, int taken, int raids) {
         UUID a = side(server, loser), b = side(server, winner);
+        if (taken + raids > 0) strikes(server, a, b);
         Data.get(server).update(s -> s.war(a, b).map(w -> s.with(w.with(a, fell, 0, 0).with(b, 0, taken, raids))).orElse(s));
         Oaths.fell(server, a, b, fell);
+    }
+
+    private record Blow(UUID on, UUID by) {}
+
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<Blow, Long>> STRUCK = dev.primordia.neoforge.util.ServerScoped.of(java.util.HashMap::new); // memory-only: the day one rival side last raided or besieged another; after a restart a herd has forgotten, and begins one war fewer
+
+    /** One side raids or besieges a place of another's today. */
+    static void strikes(MinecraftServer server, UUID on, UUID by) {
+        if (!on.equals(by)) STRUCK.get().put(new Blow(on, by), WorldClock.day(server));
+    }
+
+    /** Whether the second did that to the first lately. */
+    static boolean struck(MinecraftServer server, UUID on, UUID by) {
+        Long day = STRUCK.get().get(new Blow(on, by));
+        return day != null && WorldClock.day(server) <= day + WarWays.remembers();
+    }
+
+    /** The dawns left before a city's side hears anything of peace from this one, by its people's way ({@link WarWays#hearsOfPeace}). */
+    static long sits(MinecraftServer server, RivalCity c, UUID other) {
+        Wars.War w = state(server).war(side(server, c.id()), other).orElse(null);
+        if (w == null) return 0;
+        long days = WorldClock.day(server) - w.began(), left = 0;
+        while (left < 1000 && !WarWays.hearsOfPeace(CityChain.way(server, c), days + left)) left++;
+        return left;
     }
 
     /** A side goes by another id from now on: a city that stood alone has founded a civilization. Its wars and truces are the same. */
@@ -445,6 +504,7 @@ public final class RealmWars {
         if (was.equals(now)) return;
         Oaths.renamed(server, was, now);
         java.util.function.UnaryOperator<UUID> id = x -> x.equals(was) ? now : x;
+        for (var b : List.copyOf(STRUCK.get().entrySet())) if (STRUCK.get().remove(b.getKey(), b.getValue())) STRUCK.get().put(new Blow(id.apply(b.getKey().on()), id.apply(b.getKey().by())), b.getValue());
         Data.get(server).update(s -> new Wars.State(s.wars().stream().map(w -> new Wars.War(id.apply(w.a()), id.apply(w.b()), w.began(), w.troops(), w.lostA(), w.lostB(), w.tookA(), w.tookB(), w.raidsA(), w.raidsB())).toList(),
                 s.truces().stream().map(t -> new Wars.Truce(id.apply(t.a()), id.apply(t.b()), t.until())).toList()));
         RealmPacts.update(server, s -> s.renamed(id));
