@@ -61,11 +61,13 @@ public final class LordSiegeRules {
 
     // ---- getting ready ---------------------------------------------------------------------------------------------
 
-    /** What a lord's camp builds, one after another. */
-    public static final List<CampWork> OVER = List.of(CampWork.RAM, CampWork.TOWER, CampWork.CATAPULT), THROUGH = List.of(CampWork.RAM, CampWork.CATAPULT, CampWork.CATAPULT);
+    /** What a lord's camp builds, one after another, and with nobody who rams a catapult more. */
+    public static final List<CampWork> OVER = List.of(CampWork.TOWER, CampWork.CATAPULT), THROUGH = List.of(CampWork.CATAPULT, CampWork.CATAPULT);
 
-    public static List<CampWork> plan(double roll) {
-        return roll < 0.5 ? OVER : THROUGH;
+    public static List<CampWork> plan(double roll, boolean rams) {
+        List<CampWork> plan = new java.util.ArrayList<>(roll < 0.5 ? OVER : THROUGH);
+        if (!rams) plan.add(CampWork.CATAPULT);
+        return List.copyOf(plan);
     }
 
     /** Ticks of work a lord's camp takes to stand, and an engine: longer than yours, for nobody waits for it. */
@@ -79,15 +81,22 @@ public final class LordSiegeRules {
 
     // ---- when to storm ---------------------------------------------------------------------------------------------
 
-    /** By how much a city's walls help whoever defends them, against what the besiegers have built. Broken walls count for little. */
-    public static double advantage(int wall, boolean broken, int rams, int towers, int shooters) {
+    /** What a party of climbers takes off a wall's help. */
+    static final double CLIMBS = 0.12;
+
+    /**
+     * By how much a city's walls help whoever defends them, against what the besiegers bring. Broken walls count for little.
+     *
+     * @param bodies who of them climb and ram: a squad that rams counts as a ram did
+     */
+    public static double advantage(int wall, boolean broken, SiegeBodies bodies, int towers, int shooters) {
         double walls = Math.max(0, wall - 1) * (broken ? 0.25 : 1);
-        return (5 + walls) / (1 + (rams + towers > 0 ? 0.25 : 0) + 0.16 * rams + (towers == 0 ? 0 : towers == 1 ? 0.16 : 0.24) + 0.08 * shooters);
+        return (5 + walls) / (1 + (bodies.squads() + bodies.parties() + towers > 0 ? 0.25 : 0) + 0.16 * bodies.squads() + CLIMBS * bodies.parties() + (towers == 0 ? 0 : towers == 1 ? 0.16 : 0.24) + 0.08 * shooters);
     }
 
-    /** The besiegers' strength over the defenders', walls and all. They grow bolder the longer the siege, and less bold without a ram or a tower. */
-    public static double odds(double own, double inside, double advantage, double days, boolean ram, boolean tower) {
-        double fear = Math.max(0, 0.8 - 0.02 * 24 * Math.max(0, days * SHORT - 4)) * (ram ? 1 : 1.25) * (tower ? 1 : 1.25);
+    /** The besiegers' strength over the defenders', walls and all. They grow bolder the longer the siege, and less bold with nobody who rams, or with no way over. */
+    public static double odds(double own, double inside, double advantage, double days, boolean through, boolean over) {
+        double fear = Math.max(0, 0.8 - 0.02 * 24 * Math.max(0, days * SHORT - 4)) * (through ? 1 : 1.25) * (over ? 1 : 1.25);
         return own / Math.max(0.01, inside * Math.pow(advantage, fear));
     }
 
@@ -95,7 +104,7 @@ public final class LordSiegeRules {
      * The chance that they storm at this look, one every ten seconds. Never without the better odds or without an engine; hardly while the next engine
      * is nearly done; at once if nobody defends the city.
      *
-     * @param engines how many are built, and {@code next} how far the one being built is, 0 to 1
+     * @param engines how many are built, squads that ram and parties that climb among them, and {@code next} how far the one being built is, 0 to 1
      */
     public static double storms(double odds, int engines, double next, boolean defended) {
         if (!defended) return 1;

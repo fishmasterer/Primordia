@@ -105,9 +105,9 @@ As a city is besieged (`docs/sieges.md`), but:
 | --- | --- |
 | War Banner | Before its one gate. Behind it there is nowhere to plant one |
 | Its lord | The city they rule takes it as done to itself: it thinks as badly of the town as the castle does |
-| Ways in | The gate and the one behind it, ladders on any plain stretch of wall, towers before the front, and a gap in the front's wall |
+| Ways in | The gate and the one behind it, any plain stretch of wall for those who climb, towers before the front, and a gap in the front's wall |
 | The gap | 26 blocks from the gate, on the camp's side |
-| Second gate | It bars the way only. Whoever comes by the gap or a ladder goes round it |
+| Second gate | It bars the way only. Whoever comes by the gap or over the wall goes round it |
 | Garrison | The attacked wall is manned first |
 | Sorties, harbour | None |
 | Last fight | Before the keep, with the castellan, if enough of the garrison ran (`docs/sieges.md`, "How it ends") |

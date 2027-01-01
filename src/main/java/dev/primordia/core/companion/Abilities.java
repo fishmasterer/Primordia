@@ -24,6 +24,10 @@ public final class Abilities {
     public static final String INTIMIDATE = "primordia:intimidate";
     /** Claws: bare-handed digging of soft blocks at shovel speed. */
     public static final String DIG = "primordia:dig";
+    /** Grasping arms, clawed feet or six legs: over a city's wall in a siege ({@link dev.primordia.core.part.SiegeBody}). */
+    public static final String CLIMB = "primordia:climb";
+    /** Horns, tusks, a heavy head or a heavy body: charges a city's gate in a siege. */
+    public static final String RAM = "primordia:ram";
     /** Quills: whoever hits it up close gets pricked. */
     public static final String THORNS = "primordia:thorns";
     /** Tail club: hit it from behind and it swipes you away. */
@@ -97,6 +101,8 @@ public final class Abilities {
             .builtin(SWIM, AbilityDef.passive(SWIM, "Swim", "Fast in water, and holds its breath for two minutes."))
             .builtin(INTIMIDATE, AbilityDef.passive(INTIMIDATE, "Intimidate", "Hostile mobs nearby are weakened."))
             .builtin(DIG, AbilityDef.passive(DIG, "Dig", "Dig soft blocks bare-handed, and hold the Burrow key to tunnel through them."))
+            .builtin(CLIMB, AbilityDef.passive(CLIMB, "Climb", "Climbs over a city's wall in a siege: walk into it."))
+            .builtin(RAM, AbilityDef.passive(RAM, "Ram", "Charges a city's gate in a siege: sprint and strike it."))
             .builtin(THORNS, AbilityDef.passive(THORNS, "Quills", "Whoever hits you up close gets pricked."))
             .builtin(TAIL_SWIPE, AbilityDef.passive(TAIL_SWIPE, "Tail swipe", "Attackers behind you get swiped away."))
             .builtin(POUNCE, AbilityDef.passive(POUNCE, "Pounce", "Crouch, then leap at a target a few blocks off."))

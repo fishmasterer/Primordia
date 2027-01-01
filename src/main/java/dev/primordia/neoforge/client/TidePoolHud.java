@@ -40,7 +40,7 @@ public final class TidePoolHud {
             MateMark.render(f, mc, mc.getTimer().getGameTimeDeltaPartialTick(false));
         }
         g.pose().popPose();
-        if (mc.gameMode != null && mc.gameMode.canHurtPlayer()) Tidepool.icon(g, switch (new FoodLog(s.plant(), s.meat()).diet()) {
+        if (mc.gameMode != null && mc.gameMode.canHurtPlayer() && !BodyHud.on()) Tidepool.icon(g, switch (new FoodLog(s.plant(), s.meat()).diet()) {
             case HERBIVORE -> "diet_plant";
             case CARNIVORE -> "diet_meat";
             default -> "diet_omni";

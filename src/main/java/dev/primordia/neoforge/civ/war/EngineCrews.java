@@ -64,8 +64,8 @@ final class EngineCrews {
     /** How far inside its gate one that rolls in is on its way to the square, how near the Hall's doors a bolt thrower stops, and how near a plot one that pulls back is home. */
     private static final int THROUGH = 6, COVERS = 14;
     private static final double HOME = 5;
-    /** How far before the Hall's doors the front of a ram stops, which is in reach of them ({@link HallDoors#RAM}) with a little to spare, and what no wheel minds. */
-    private static final double STRIKES = HallDoors.RAM - 0.5, SLACK = 0.4, LOW = 0.5;
+    /** What no wheel minds. */
+    private static final double LOW = 0.5;
     /** Engines given up on, and how near each has come and for how long it has not come nearer. */
     private final Set<UUID> stuck = new HashSet<>();
     private boolean brings;
@@ -91,7 +91,7 @@ final class EngineCrews {
         if (c.getVehicle() instanceof VehicleEntity) c.stopRiding();
     }
 
-    /** Whether troops bring a ram or a tower up, or are about to. */
+    /** Whether troops bring a tower up, or are about to. */
     boolean brings() {
         return brings;
     }
@@ -114,7 +114,7 @@ final class EngineCrews {
         hold(level, s, g, n, foot);
         for (UUID id : List.copyOf(s.party)) {
             if (!(level.getEntity(id) instanceof VehicleEntity v) || v.knockedOut() || stuck.contains(id) || !g.walled()) continue;
-            boolean pushed = v.stats().ram() || v.stats().siegeTower(), shoots = !pushed && (v.stats().catapult() || v.stats().boltThrower());
+            boolean pushed = v.stats().siegeTower(), shoots = !pushed && (v.stats().catapult() || v.stats().boltThrower());
             if (!pushed && !shoots) continue;
             boolean docked = v.stats().siegeTower() && g.line().towerDocks(v.getX() - g.x() - 0.5, v.getZ() - g.z() - 0.5).isPresent();
             SiegeRules.Gate gate = v.stats().siegeTower() ? side(g, v, towers) : gate(s, g, v), in = docked || v.stats().siegeTower() || v.stats().catapult() ? null : way(s, g, v);
@@ -206,13 +206,13 @@ final class EngineCrews {
         return been == null ? 0 : been[1];
     }
 
-    /** One second of the way through a held gate and on to the Hall: a ram to its doors, and one that shoots to where it covers them. */
+    /** One second of the way through a held gate and on to the Hall: one that shoots to where it covers its doors. */
     private void roll(ServerLevel level, Sieges.Geo g, Sieges.Night n, VehicleEntity v, SiegeRules.Gate gate, int crew) {
         Vec3 door = n.fight != null && n.fight.doors != null ? n.fight.doors.step : Vec3.atBottomCenterOf(g.stand()), line = g.face(gate, LINES_UP), in = g.face(gate, -THROUGH);
         boolean inside = g.out(v.getX() - g.x() - 0.5, v.getZ() - g.z() - 0.5) < -THROUGH + 1;
         double left = Sieges.flat(v.position(), door), off = gate.dx == 0 ? Math.abs(v.getX() - line.x) : Math.abs(v.getZ() - line.z);
-        double near = v.stats().ram() ? v.getBbWidth() / 2 + STRIKES : COVERS;
-        if (left <= (v.stats().ram() ? near + SLACK : near)) {
+        double near = COVERS;
+        if (left <= near) {
             come.remove(v.getUUID());
             through.remove(v.getUUID());
             go(v, null, left, crew, false);
@@ -299,7 +299,7 @@ final class EngineCrews {
             v.driveAt(null);
             return;
         }
-        // A tower comes up beside the gate, where the wall is plain, and a ram before it.
+        // A tower comes up beside the gate, where the wall is plain.
         Vec3 end = g.face(gate, 0), line = g.face(gate, LINES_UP);
         double along = v.stats().siegeTower() ? aside(s, g, gate) : 0;
         Vec3 aside = new Vec3(gate.dx == 0 ? along : 0, 0, gate.dz == 0 ? along : 0);
@@ -311,10 +311,9 @@ final class EngineCrews {
             double[] way = SortieRules.way(v.getX() - g.x() - 0.5, v.getZ() - g.z() - 0.5, line.x - g.x() - 0.5, line.z - g.z() - 0.5, g.ring());
             to = new Vec3(g.x() + 0.5 + way[0], v.getY(), g.z() + 0.5 + way[1]);
         }
-        boolean works = v.stats().ram() && left <= v.getBbWidth() / 2 + 3; // at its gate it has nowhere nearer to come
         if (left > LINES_UP + 1) to = round(level, v, to, to == end ? line : to, been[1]); // no way leads to the foot of the wall, only to the line
         v.driveAt(to);
-        if (works || left < been[0] - CLOSER) {
+        if (left < been[0] - CLOSER) {
             been[0] = left;
             been[1] = 0;
         } else if ((been[1] += SiegeRules.SECOND) >= STUCK_MOST || been[1] - (round.containsKey(v.getUUID()) ? round.get(v.getUUID()).came : 0) >= STUCK) {

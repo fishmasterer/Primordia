@@ -36,7 +36,8 @@ import net.neoforged.neoforge.client.event.ToastAddEvent;
  * Primordia's pop-ups ({@code util.Notify.Toast}), each a {@link PopUp}. News and finds stand down the right edge under the goals, at
  * most three at once, and the rest are counted and wait in the Journal; danger comes in at the top, over any battle or befriending; a
  * new level stands over the DNA strand. One of a group that still shows is replaced in place, with a count. What is covered (an
- * open screen, a battle, a staged scene) doesn't run out meanwhile. Minecraft's own recipe and advancement pop-ups stand here too.
+ * open screen, a battle, a staged scene) doesn't run out meanwhile. Minecraft's own recipe pop-ups stand here too, and its advancements
+ * as entries in the Journal's hand ({@link PopUp#ENTRY}).
  */
 public final class Toasts {
     private Toasts() {}
@@ -209,7 +210,7 @@ public final class Toasts {
                 var shown = t.advancement.value().display().orElse(null);
                 if (shown == null) return;
                 e.setCanceled(true);
-                say("advancement:" + t.advancement.id(), shown.getType().getDisplayName(), shown.getTitle(), shown.getIcon());
+                say(PopUp.ENTRY + shown.getType().getSerializedName() + ":" + t.advancement.id(), shown.getTitle(), shown.getDescription(), shown.getIcon());
                 if (shown.getType() == AdvancementType.CHALLENGE)
                     Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1, 1));
             }

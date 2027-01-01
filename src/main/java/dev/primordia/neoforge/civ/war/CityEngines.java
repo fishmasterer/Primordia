@@ -42,9 +42,6 @@ public final class CityEngines {
     public static final DeferredHolder<EntityType<?>, EntityType<SiegeEngineEntity>> ENGINE = ENTITIES.register("siege_engine",
             () -> EntityType.Builder.<SiegeEngineEntity>of(SiegeEngineEntity::new, MobCategory.MISC)
                     .sized(1.2f, 1.2f).clientTrackingRange(8).updateInterval(10).fireImmune().noSave().build("siege_engine"));
-    public static final DeferredHolder<EntityType<?>, EntityType<SiegeLadderEntity>> LADDER = ENTITIES.register("siege_ladder",
-            () -> EntityType.Builder.<SiegeLadderEntity>of(SiegeLadderEntity::new, MobCategory.MISC)
-                    .sized(1, 1).clientTrackingRange(10).updateInterval(1).fireImmune().noSave().noSummon().build("siege_ladder"));
 
     static void register(IEventBus modBus) {
         Harbours.register();

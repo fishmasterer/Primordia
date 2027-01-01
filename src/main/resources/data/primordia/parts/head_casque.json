@@ -1,5 +1,8 @@
 {
  "model": "primordia:parts/head_casque",
+ "abilities": [
+  "primordia:ram"
+ ],
  "slot": "detail",
  "family": "horn",
  "socket": "surface",

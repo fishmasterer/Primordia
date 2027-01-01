@@ -197,8 +197,10 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Experience (of a stack) | What a stack has learnt from fights and drill towards the next tier | xp, points, wins |
 | Militia | Citizens who arm when the bell rings and go home after | reserves |
 | Siege engine (engine) | A Ballista, Wall Catapult or Fire Pots, on a rival city's wall or on your own Guard Post; it works only with its crew beside it | turret, tower, cannon |
-| Siege camp; plot | The ground round a War Banner, where your town builds ladders and engines before it attacks; one of its four places to build | base, outpost, slot |
-| Siege Ladder | What a siege camp makes to be carried to a city's wall and climbed | scaling ladder, ramp |
+| Siege camp; plot | The ground round a War Banner, where your town builds engines before it attacks; one of its four places to build | base, outpost, slot |
+| Climb (in an assault) | To go up a city's wall with one's own body: by grasping arms, clawed feet or six legs | scale, ladder |
+| Ram (a gate) | To charge a city's gate with one's own body: with horns, tusks, a club or great weight. A vehicle's part of that name does nothing to a gate | batter, bash, battering ram |
+| Siege Ladder | An item of before, which comes apart into plain ladders | scaling ladder, ramp |
 | Assault | Your town's attack on a rival city, from the signal at the War Banner until the city falls or 15 minutes are up. A siege is the whole of it, camp and all | storm, raid (that comes to you), battle |
 | Starve | To keep a city shut in until its food is gone and its garrison weakens each dawn. Its gates stay shut | blockade (a sea word), hunger victory |
 | Breach | The gap beside a gate where a city's worn walls have broken open. It closes when the siege ends | hole, gap in the wall |

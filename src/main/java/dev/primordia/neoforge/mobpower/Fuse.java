@@ -23,7 +23,7 @@ import java.util.UUID;
 
 /** Creeper pods: hold to swell, let go to burst. It throws foes back and you up, and breaks nothing. */
 final class Fuse extends MobPowers.Run {
-    private final MobPowers.Done done = new MobPowers.Done();
+    private final MobPowers.Done done = new MobPowers.Done(tier);
     private boolean burst;
 
     private Fuse(ServerPlayer p) { super(p, MobPower.FUSE); }
@@ -45,7 +45,7 @@ final class Fuse extends MobPowers.Run {
     boolean afoot() { return true; }
 
     @Override
-    int rests() { return burst ? power.rests : 0; }
+    int rests() { return burst ? rest() : 0; }
 
     @Override
     int lasts() { return MobPower.FUSE_BURSTS; }
@@ -87,7 +87,7 @@ final class Fuse extends MobPowers.Run {
             p.hurtMarked = true;
             RISES.get().put(p.getUUID(), new double[]{p.getY(), p.getY(), MobPowers.now(p), 0});
         }
-        MobPowers.spend(p, power, power.rests);
+        MobPowers.spend(p, power, rest());
         ApexPowers.show(level, ApexFx.BURST, at, 0.8 + 0.6 * k);
         ApexPowers.show(level, ApexFx.CLOUD, Dye.GREEN, at, r * 0.7, 18);
         level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.6, at.z, k > 0.5 ? 4 : 2, r * 0.3, 0.3, r * 0.3, 0);

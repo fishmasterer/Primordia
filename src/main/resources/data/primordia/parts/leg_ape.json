@@ -1,5 +1,8 @@
 {
   "model": "primordia:parts/leg_ape",
+  "abilities": [
+    "primordia:climb"
+  ],
   "slot": "leg",
   "socket": "side",
   "complexity": 9,

@@ -7,7 +7,7 @@ import dev.primordia.core.civ.vehicle.SiegeHooks;
 import java.util.Optional;
 
 /**
- * A siege on a rival city no other town holds: the assault the town sounds itself, gates with health, ladders, and the
+ * A siege on a rival city no other town holds: the assault the town sounds itself, gates with health, climbs, and the
  * three waves in the square. Times are in ticks. Pure; the numbers are {@link SiegeTuning}'s. A raid on a town and a war
  * between towns keep {@link SiegeRules}' night, gate meter and hold.
  */
@@ -24,9 +24,14 @@ public final class AssaultRules {
     /** Places in the camp, each for one engine: ordered here, assembled from a blueprint, or brought. */
     public static final int PLOTS = 4;
 
-    /** Ticks the camp still has to stand before the town may attack: none with an engine or ladders ready, else what is left of the minimum. */
+    /** Ticks the camp still has to stand before the town may attack: none with an engine ready, else what is left of the minimum. */
     public static int wait(int ready, int campTicks) {
-        return ready > 0 ? 0 : Math.max(0, SiegeTuning.now().onFootSeconds() * SiegeRules.SECOND - campTicks);
+        return wait(ready, false, campTicks);
+    }
+
+    /** The same for a party: one with enough who climb or ram has its way in with it, and waits for less. */
+    public static int wait(int ready, boolean bodies, int campTicks) {
+        return ready > 0 ? 0 : Math.max(0, (bodies ? SiegeTuning.now().bodiesSeconds() : SiegeTuning.now().onFootSeconds()) * SiegeRules.SECOND - campTicks);
     }
 
     // ---- the camp's work ------------------------------------------------------------------------------------------
@@ -104,40 +109,55 @@ public final class AssaultRules {
         return after / every - before / every;
     }
 
-    // ---- ladders --------------------------------------------------------------------------------------------------
+    /** What one charge takes from a gate, by the level of what a body rams with (docs/sieges.md, "Climbers and rammers"). */
+    public static double charge(int level, boolean both) {
+        return level <= 0 ? 0 : SiegeTuning.now().ramBodyBlow() * dev.primordia.core.part.PartTiers.power(level) * (both ? SiegeTuning.now().ramBoth() : 1);
+    }
 
-    /** Why a ladder can't stand somewhere. */
-    public enum NoLadder { NOT_THE_WALL, GATE, TOWER, OTHER_SIDE }
+    // ---- climbing --------------------------------------------------------------------------------------------------
 
-    /** How far out from the wall ring a ladder's foot may be, and what its wall may measure from foot to top. */
-    public static final int LADDER_OUT = 4, LADDER_LEAST = 3, LADDER_MOST = 16;
+    /** Blocks a second a body climbs. */
+    public static double climbs(int level, boolean heavy) {
+        return level <= 0 ? 0 : (SiegeTuning.now().climbSpeed() + SiegeTuning.now().climbLevel() * (level - 1)) * (heavy ? SiegeTuning.now().climbHeavy() : 1);
+    }
+
+    /** At how many places troops climb, with so many of them who can. */
+    public static int climbs(int climbers) {
+        return climbers <= 0 ? 0 : Math.min(SiegeTuning.now().climbsMost(), 1 + climbers / SiegeTuning.now().climbsPer());
+    }
+
+    /** Why nobody can climb somewhere. */
+    public enum NoClimb { NOT_THE_WALL, GATE, TOWER, OTHER_SIDE }
+
+    /** How far out from the wall ring a climb may begin, and what its wall may measure from foot to top. */
+    public static final int CLIMB_OUT = 4, CLIMB_LEAST = 3, CLIMB_MOST = 16;
     /** Blocks either side of an avenue's middle that the gatehouse takes, and either side of a tower's middle that the tower does. */
     static final int GATEHOUSE = 6, TOWER = 3;
 
-    /** Whether a ladder may stand at an offset from the centre of a walled city, by the plan of its wall. */
-    public static Optional<NoLadder> ladderAt(int dx, int dz, int ring, boolean stone) {
+    /** Whether the wall can be climbed at an offset from the centre of a walled city, by the plan of its wall. */
+    public static Optional<NoClimb> climbAt(int dx, int dz, int ring, boolean stone) {
         int out = Math.max(Math.abs(dx), Math.abs(dz)) - ring, along = Math.min(Math.abs(dx), Math.abs(dz));
-        if (out < 1 || out > LADDER_OUT) return Optional.of(NoLadder.NOT_THE_WALL);
-        if (along <= GATEHOUSE) return Optional.of(NoLadder.GATE);
-        if (along >= ring - TOWER || stone && java.util.Arrays.stream(dev.primordia.core.civ.CityBuilder.midTowers(ring)).anyMatch(m -> Math.abs(along - m) <= TOWER)) return Optional.of(NoLadder.TOWER);
+        if (out < 1 || out > CLIMB_OUT) return Optional.of(NoClimb.NOT_THE_WALL);
+        if (along <= GATEHOUSE) return Optional.of(NoClimb.GATE);
+        if (along >= ring - TOWER || stone && java.util.Arrays.stream(dev.primordia.core.civ.CityBuilder.midTowers(ring)).anyMatch(m -> Math.abs(along - m) <= TOWER)) return Optional.of(NoClimb.TOWER);
         return Optional.empty();
     }
 
     /** The same for a place of any size: a castle's wall is no square, and its towers stand where its plan has them. */
-    public static Optional<NoLadder> ladderAt(CitySize size, int dx, int dz, int ring, boolean stone) {
-        if (size != CitySize.CASTLE) return ladderAt(dx, dz, ring, stone);
+    public static Optional<NoClimb> climbAt(CitySize size, int dx, int dz, int ring, boolean stone) {
+        if (size != CitySize.CASTLE) return climbAt(dx, dz, ring, stone);
         int out = CastlePlan.out(dx, dz);
-        if (out < 1 || out > LADDER_OUT) return Optional.of(NoLadder.NOT_THE_WALL);
-        if (dz > CastlePlan.RING && Math.abs(dx) <= GATEHOUSE) return Optional.of(NoLadder.GATE);
+        if (out < 1 || out > CLIMB_OUT) return Optional.of(NoClimb.NOT_THE_WALL);
+        if (dz > CastlePlan.RING && Math.abs(dx) <= GATEHOUSE) return Optional.of(NoClimb.GATE);
         SiegeRules.Gate side = CastlePlan.facing(dx, dz);
         for (int[] t : CastlePlan.towers()) {
             int x = Math.abs(dx - t[0]), z = Math.abs(dz - t[1]);
-            if ((side.dx == 0 ? x : z) <= TOWER && (side.dx == 0 ? z : x) <= TOWER + LADDER_OUT) return Optional.of(NoLadder.TOWER);
+            if ((side.dx == 0 ? x : z) <= TOWER && (side.dx == 0 ? z : x) <= TOWER + CLIMB_OUT) return Optional.of(NoClimb.TOWER);
         }
         return Optional.empty();
     }
 
-    /** A guard's push on a ladder after {@code step} more ticks: it goes on while one is by its top and no besieger is there to stop it. */
+    /** How far a guard at the top of a climb is with throwing its climbers down after {@code step} more ticks: it goes on while one is by its top and no besieger is there to stop it. */
     public static int push(int ticks, boolean guard, boolean stopped, int step) {
         return guard && !stopped ? ticks + step : 0;
     }

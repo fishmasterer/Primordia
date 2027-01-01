@@ -25,6 +25,8 @@ Some parts bred from a Minecraft mob carry that mob's own trick. Six have theirs
 - **Creeper pods and blaze rods** are off the body until the wait ends.
 - **A boss's shot** and one with an explosion in it are only flung aside by Whirl, and a fireball sent back breaks no block.
 
+- **A better part** does more: its tier adds damage and a shorter wait, and a longer Whirl (`docs/move-power.md`). The numbers above are tier I's.
+
 To add one: an entry in `MobPower`, a class that extends `MobPowers.Run`, a case in `MobPowers.press`, words under `primordia.ui.mob_power.*`, and a picture in `tools/art/make_apex_moves.py`.
 
 Tests: `MobPowerGameTests`, and `MobBalanceTests` for the numbers. Pictures: `-Pshots=powers`. By hand: `/primordia test powers`.
