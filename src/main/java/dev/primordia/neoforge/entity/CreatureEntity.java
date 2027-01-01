@@ -979,7 +979,25 @@ public class CreatureEntity extends TamableAnimal {
     boolean wades() { return wildMark != null && wildMark.amphibious; }
 
     /** Wild waders and everything at home in the water move on land and in water in one, the way an axolotl or frog does. */
-    public boolean isAmphibious() { return livesInWater() || wildMark != null && wildMark.amphibious; }
+    public boolean isAmphibious() { return livesInWater() || wildMark != null && wildMark.amphibious || dives; }
+
+    /**
+     * It goes under for its fight and swims at any depth: the Tidecrown Elder while it is an apex, and a companion with a swim part
+     * for as long as the boss it fights is one that has been under water. Not saved: it is looked up again.
+     */
+    private boolean dives;
+
+    /** Whether it has gone under for its fight. */
+    public boolean dives() { return dives; }
+
+    private void divesOrNot() {
+        CreatureEntity boss = packFight.boss();
+        boolean now = rush.elder() || boss != null && has(Abilities.SWIM) && (dives || boss.isUnderWater());
+        if (now && isTame()) setAirSupply(getMaxAirSupply()); // it holds its breath for the fight
+        if (now == dives) return;
+        dives = now;
+        applyMoveMode();
+    }
 
     /** A wild school: lives in the water full time and swims back if beached. */
     public boolean isAquatic() { return wildMark != null && wildMark.aquatic() && !isTame() && groupOwner == null; }
@@ -1237,7 +1255,7 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(0, new dev.primordia.neoforge.civ.vehicle.Drivers.BoardGoal(this)); // to the vehicle it was asked to drive
         goalSelector.addGoal(1, new FloatGoal(this) {
             @Override
-            public boolean canUse() { return !livesInWater() && super.canUse(); } // they swim at any depth
+            public boolean canUse() { return !livesInWater() && !dives && super.canUse(); } // they swim at any depth
         });
         goalSelector.addGoal(1, new LairLife.HomeGoal(this)); // an apex at home rests and prowls inside its ring
         goalSelector.addGoal(7, new dev.primordia.neoforge.wild.spawn.WaterLifeGoal(this));
@@ -2871,6 +2889,7 @@ public class CreatureEntity extends TamableAnimal {
             }
             return;
         }
+        if (dev.primordia.neoforge.util.Ticks.every(this, 10)) divesOrNot();
         var speed = getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed != null) {
             toggle(speed, SPRINT_ID, has(Abilities.SPRINT) && getTarget() != null, CompanionRules.SPRINT_MULTIPLIER - 1);

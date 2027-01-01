@@ -55,7 +55,10 @@ final class ApexRush {
     boolean swims() { return is(SWIMMER) || is(ELDER) || deepSwimmer(); }
 
     /** One at home at any depth: it goes for its target where that is, and not along the surface. */
-    private boolean deepSwimmer() { return boss.isGiant() && boss.isAquatic(); }
+    private boolean deepSwimmer() { return boss.isGiant() && boss.isAquatic() || elder(); }
+
+    /** The Tidecrown Elder, while it is an apex. */
+    boolean elder() { return is(ELDER); }
 
     boolean flies() { return is(FLIER); }
 

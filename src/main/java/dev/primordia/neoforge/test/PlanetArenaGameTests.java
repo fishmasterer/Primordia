@@ -127,6 +127,35 @@ public final class PlanetArenaGameTests {
         });
     }
 
+    /** It goes down after whoever is deep, as no land animal does, and a companion that can swim goes down after it. */
+    @GameTest(template = "floor", batch = "reefDive", timeoutTicks = 900)
+    public static void theElderAndASwimmerGoUnder(GameTestHelper helper) {
+        Arena a = Arena.make(helper);
+        a.fill(-23, -10, -23, 23, -1, 23, Blocks.WATER);
+        CreatureEntity boss = apex(a, ApexDesigns.REEF, 0, -1, 0);
+        boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.3);
+        var p = a.player(0, 0, 20);
+        CreatureEntity foe = BossBrainGameTests.ally(a, p, 0, 10), swimmer = BossBrainGameTests.ally(a, p, 6, 0);
+        foe.setNoGravity(true);
+        swimmer.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("crawler").apply(java.util.UUID.randomUUID()));
+        helper.assertTrue(swimmer.has(dev.primordia.core.companion.Abilities.SWIM), "The swimmer has no swim part");
+        swimmer.setNoAi(false);
+        swimmer.moveTo(swimmer.getX(), swimmer.getY() - 1, swimmer.getZ());
+        double top = a.mid().getY();
+        helper.onEachTick(() -> {
+            foe.moveTo(a.mid().getX() + 0.5, top - 9, a.mid().getZ() + 10.5);
+            foe.setHealth(foe.getMaxHealth());
+            swimmer.setHealth(swimmer.getMaxHealth());
+            swimmer.setTarget(boss);
+            if (helper.getTick() % 20 == 5) BossBrainGameTests.hit(boss, foe, 5);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(boss.dives() && boss.getY() < top - 5, "The Elder is still up: " + (boss.getY() - top) + ", " + a.where(boss));
+            helper.assertTrue(swimmer.dives() && swimmer.getY() < top - 3.5, "The swimmer is still up: " + swimmer.dives() + ", " + (swimmer.getY() - top));
+            a.done(boss, foe, swimmer);
+        });
+    }
+
     /** A sandbar in the way of its surge leaves it aground and spent. */
     @GameTest(template = "floor", batch = "reefBar", timeoutTicks = 300)
     public static void aSandbarBeachesTheElder(GameTestHelper helper) {
@@ -256,8 +285,8 @@ public final class PlanetArenaGameTests {
         CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), foeX, z);
         int[] rest = {0};
         boolean[] off = {false};
-        helper.runAfterDelay(20, () -> { // afloat by now
-            helper.assertTrue(y(a, boss) > -2 && y(a, boss) < 0.5, "Setup: afloat, " + a.where(boss));
+        helper.runAfterDelay(20, () -> { // afloat by now, or where it was put: the Elder swims at any depth and doesn't bob up
+            helper.assertTrue(y(a, boss) >= -2 && y(a, boss) < 0.5, "Setup: afloat, " + a.where(boss));
             boss.moveTo(a.mid().getX() + 0.5 + fromX, a.mid().getY() - 0.6, a.mid().getZ() + 0.5 + z);
             boss.chargeForTest(foe);
         });
