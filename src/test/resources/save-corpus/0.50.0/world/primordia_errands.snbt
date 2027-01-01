@@ -1,0 +1,19 @@
+{
+    DataVersion: 2,
+    Clock: 3000L,
+    Landed: [],
+    Next: 2L,
+    Out: [
+        {
+            Empire: "primordia:realm_1",
+            From: 264,
+            Id: 1L,
+            Leaves: 0L,
+            Lots: 4,
+            Spice: "emberpepper",
+            To: 239,
+            Trouble: 1b
+        }
+    ],
+    Shorts: []
+}

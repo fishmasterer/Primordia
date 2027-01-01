@@ -1,0 +1,51 @@
+{
+    DataVersion: 2,
+    Day: 0L,
+    Home: [],
+    Out: [
+        {
+            City: [I; -353077636, -1681633557, -2142140739, -1549226794],
+            Dim: "minecraft:overworld",
+            Food: 0,
+            HideX: -7697268.5d,
+            HideZ: 7788982.5d,
+            Id: [I; 1042736924, 844906797, -1564284070, 1852706395],
+            Inside: 0L,
+            Kind: "CART",
+            Loot: {
+                Crates: 2,
+                From: [I; -492625209, 1838903237, -541384399, 1380954894],
+                Item: "minecraft:leather",
+                To: [I; -353077636, -1681633557, -2142140739, -1549226794]
+            },
+            Name: "Correach Tribe",
+            Purpose: {
+                Goal: "deliver",
+                Since: 14930L,
+                Target: [I; -353077636, -1681633557, -2142140739, -1549226794],
+                X: -7697150.5d,
+                Z: 7788982.5d
+            },
+            SetOut: 0L,
+            Stacks: [
+                {
+                    Home: "city/eaf4767c-9bc4-4eeb-8051-86bda3a8acd6",
+                    Hurt: [L;],
+                    Id: [I; 1815957115, 657541599, -2020949366, -300169475],
+                    Rank: "LEVY",
+                    Size: 2,
+                    Species: [I; -1986820984, 1664501461, -1866122385, -855861773],
+                    Troop: "shellbacks",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Until: 0L,
+            X: -7697518.5d,
+            Z: 7758982.5d
+        }
+    ],
+    Rested: {},
+    Trouble: [],
+    Walked: {}
+}

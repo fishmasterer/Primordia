@@ -1,0 +1,54 @@
+{
+    DataVersion: 3,
+    AbsorbedBy: {},
+    Festivals: {},
+    LastAct: {},
+    Minds: {},
+    Partner: {},
+    Pending: {},
+    Plans: {
+        Old: 0b,
+        Towns: {
+            538da7bf-52f9-40ba-9d30-85ce166f3da8: {
+                Alone: {},
+                Asked: {},
+                Came: {
+                    City: [I; 715098041, 1749371975, -1130670416, 1384785100],
+                    Day: 4L,
+                    Over: 1b,
+                    Ruler: [I; -2108551525, 436291947, -1254109379, 1336868232],
+                    Way: "TRADE"
+                },
+                First: {
+                    City: [I; 715098041, 1749371975, -1130670416, 1384785100],
+                    From: [I; -2108551525, 436291947, -1254109379, 1336868232],
+                    Move: [I; 1253824841, 1787183370, -2066324544, -794878332],
+                    Over: 0b,
+                    Way: "TRADE"
+                },
+                Four: -1L,
+                Knows: 0b,
+                Last: 0b,
+                Moves: [
+                    {
+                        Chosen: 4L,
+                        Done: 0b,
+                        From: [I; -2108551525, 436291947, -1254109379, 1336868232],
+                        Id: [I; 1253824841, 1787183370, -2066324544, -794878332],
+                        Lands: 6L,
+                        Settled: 0,
+                        Stage: "EYES",
+                        Storm: 0b,
+                        Target: [I; 715098041, 1749371975, -1130670416, 1384785100],
+                        Way: "TRADE"
+                    }
+                ],
+                Next: 9L,
+                Pair: 0b,
+                Raided: [],
+                Skips: []
+            }
+        }
+    },
+    Shores: {}
+}

@@ -1,0 +1,186 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: 0,
+    Air: 300s,
+    ArmorDropChances: [
+        0.0f,
+        0.0f,
+        0.0f,
+        0.0f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {}
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    CustomName: '"Starter"',
+    DeathTime: 0s,
+    FallDistance: 0.0f,
+    FallFlying: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    HandDropChances: [
+        0.0f,
+        0.0f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 16.74f,
+    HurtByTimestamp: 0,
+    HurtTime: 0s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 0b,
+    Motion: [
+        0.0d,
+        -0.0784000015258789d,
+        0.0d
+    ],
+    NeoForgeData: {
+        PrimordiaTroop: 1b
+    },
+    OnGround: 1b,
+    PersistenceRequired: 1b,
+    PortalCooldown: 0,
+    Pos: [
+        -7697511.5d,
+        -60.0d,
+        7758934.5d
+    ],
+    PrimordiaCreature: {
+        colour_variant: -1,
+        data_version: 2,
+        genome: {
+            author: "99f33a25-7e77-4296-999d-fc3d3a580380",
+            format: 1,
+            id: "cb4d69b2-6f47-4af9-8f2f-99efacecb80b",
+            name: "Starter",
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.25d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.75d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    seg: 1.0d
+                },
+                {
+                    angle: 30.0d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    seg: 0.95d
+                }
+            ],
+            spine: {
+                length: 1.2d,
+                segments: [
+                    {
+                        radius: 0.25d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: -5.0d,
+                        radius: 0.4d,
+                        t: 0.5d
+                    },
+                    {
+                        pitch: 10.0d,
+                        radius: 0.25d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        group_owner: "settlement:5b6e9d7e-842d-4477-aff8-bad82438a353",
+        order: "follow",
+        work: {
+            job: "guard",
+            post: [I; -7697510, -59, 7758934]
+        }
+    },
+    Rotation: [
+        206.73845f,
+        0.0f
+    ],
+    Sitting: 0b,
+    UUID: [I; -1180532722, 1619545635, -1248714667, 525416669],
+    attributes: [
+        {
+            base: 4.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed",
+            modifiers: [
+                {
+                    amount: -0.09999999999999998d,
+                    id: "primordia:guard_kit_speed",
+                    operation: "add_multiplied_base"
+                }
+            ]
+        },
+        {
+            base: 18.0d,
+            id: "minecraft:generic.max_health",
+            modifiers: [
+                {
+                    amount: -0.06999999999999995d,
+                    id: "primordia:guard_kit_health",
+                    operation: "add_multiplied_base"
+                }
+            ]
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 2.0d,
+            id: "minecraft:generic.attack_damage",
+            modifiers: [
+                {
+                    amount: -0.26d,
+                    id: "primordia:guard_kit_damage",
+                    operation: "add_multiplied_base"
+                }
+            ]
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
+        }
+    ],
+    id: "primordia:creature"
+}

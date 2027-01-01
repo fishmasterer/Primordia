@@ -1,0 +1,135 @@
+{
+    DataVersion: 16,
+    Beacons: [],
+    Beaten: {},
+    Climates: [],
+    Depots: {},
+    Drives: {},
+    FindsLit: [],
+    Firsts: [
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-giant/0",
+            Player: [I; 1318255187, 568414075, -1610867997, -1241392373]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-city-lives/0",
+            Player: [I; 486114533, -2008265617, -2028469170, 897431243]
+        }
+    ],
+    GiantsFell: {},
+    Kiln: {
+        EveryTown: 0b,
+        Lit: [],
+        LitBy: "",
+        LitDay: -1L,
+        Players: {},
+        Towns: {},
+        Used: {},
+        Woken: {}
+    },
+    LastPlot: 1,
+    Learnt: {},
+    Ledger: [],
+    Outposts: [],
+    Pads: {
+        e6041423-14d2-47de-8de2-3ab0d24fc93d: {
+            Dim: "minecraft:overworld",
+            Pos: -2115860287415799867L
+        }
+    },
+    Plates: {
+        190a62cd-4c08-4a6c-94d6-208d0ca9d3cd: 48
+    },
+    Plots: [
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; -2011088381, 52054381, -1961667845, -557741909],
+            Plot: 1,
+            Pos: -2115857813514784826L,
+            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        }
+    ],
+    Relics: {
+        Found: {},
+        Paid: {},
+        Spots: {}
+    },
+    Returns: [],
+    Rooms: [
+        {
+            Journey: [],
+            Larder: {
+                Items: []
+            },
+            Lockers: [],
+            Log: [
+                {
+                    Block: "minecraft:stone",
+                    Name: "test-mock-player",
+                    Placed: 0b,
+                    When: 643L,
+                    Who: [I; -2011088381, 52054381, -1961667845, -557741909]
+                }
+            ],
+            Plot: 1,
+            Since: -1
+        }
+    ],
+    Ships: [
+        {
+            Hangar: [
+                {
+                    Body: [I; -1610563080, -501660924, -1756318040, -722414359],
+                    Charge: 98,
+                    Crippled: 0b,
+                    Design: "m1|Dart|-,-|pulse_cannon|landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222",
+                    Energy: 2,
+                    Generation: 1,
+                    Towed: -1L
+                }
+            ],
+            Out: 0,
+            Owner: [I; 177267408, -669627782, -1959403013, -1515125517]
+        },
+        {
+            Hangar: [
+                {
+                    Body: [I; 739317842, 1944407318, -1267371560, -1110408082],
+                    Crippled: 0b,
+                    Design: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222",
+                    Energy: 3,
+                    Generation: 1,
+                    Towed: -1L
+                }
+            ],
+            Out: 0,
+            Owner: [I; 486114533, -2008265617, -2028469170, 897431243]
+        }
+    ],
+    SmallTaken: [],
+    TeamFinds: [
+        {
+            Done: [
+                "giant_fed:-1"
+            ],
+            Planet: "primordia:galaxy/gametest-giant/0",
+            Team: [I; 1318255187, 568414075, -1610867997, -1241392373]
+        },
+        {
+            Done: [
+                "giant_fed:-1"
+            ],
+            Planet: "primordia:galaxy/gametest-giant/0",
+            Team: [I; 1605071448, 1489715981, -1493575893, 717890995]
+        }
+    ],
+    UberTurrets: {},
+    WalkPlans: {},
+    Waymarks: {}
+}

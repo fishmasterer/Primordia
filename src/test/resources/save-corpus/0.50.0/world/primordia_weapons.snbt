@@ -1,0 +1,192 @@
+{
+    DataVersion: 2,
+    Books: {
+        0b772963-f709-4a66-958e-1eea23a360c3: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "sting.100/plain_collar.100/whip_tail.100/plain_root.100",
+                    From: "test",
+                    Id: [I; 557783185, 1616333595, -1567532906, 1564953542],
+                    Quality: "plain",
+                    Wearer: [I; 192358755, -150386074, -1785848086, 597909699],
+                    Won: 1b
+                }
+            ]
+        },
+        0ecd32f1-4935-4497-a375-e405a83cd0eb: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "fin_blade.100/plain_collar.100/whip_tail.100/plain_root.100",
+                    From: "test",
+                    Id: [I; 994661324, -462796853, -2097491874, -778250901],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        2d2f0c4d-f4a6-4a8e-ac3d-27fc94b67332: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "long_hook.100/plain_cuff.100/forearm.100/no_spur.100",
+                    From: "test",
+                    Id: [I; -2000512462, 1438665873, -1219940233, -212594941],
+                    Quality: "plain",
+                    Wearer: [I; 758058061, -190428530, -1405278212, -1799982286],
+                    Won: 1b
+                }
+            ]
+        },
+        3007975b-9a93-49e9-9a49-375571eb1a7e: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "tail_knot.100/plain_collar.100/whip_tail.100/plain_root.100",
+                    From: "test",
+                    Id: [I; 2085911023, 578636939, -1408315993, -1720136108],
+                    Quality: "plain",
+                    Wearer: [I; 805803867, -1701623319, -1706477739, 1911233150],
+                    Won: 1b
+                }
+            ]
+        },
+        54291e5c-a824-4e3d-9e65-08d5addfa8fd: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "fang_spike.100/plain_cuff.100/forearm.100/no_spur.100",
+                    From: "test",
+                    Id: [I; 1593257815, 1679640119, -1382355335, -270634289],
+                    Quality: "plain",
+                    Wearer: [I; 1411980892, -1474015683, -1637545771, -1377851139],
+                    Won: 1b
+                }
+            ]
+        },
+        54e46291-7056-40f9-afa7-205a982128eb: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "anvil_jaw.97/spiked_brow.99/long_jaw.108/weight_hinge.102",
+                    From: "championship",
+                    Id: [I; -813554183, 195841446, -1845785180, -1281258030],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        6579d1f4-580f-4c0c-88b4-b613fb7efffe: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "fin_blade.100/plain_collar.100/whip_tail.100/plain_root.100",
+                    From: "test",
+                    Id: [I; 239638348, 1339575883, -1809734275, -1701756671],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "long_hook.100/plain_cuff.100/forearm.100/no_spur.100",
+                    From: "test",
+                    Id: [I; 858747890, 444090050, -1970030126, -2118360603],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        661f0c9e-c81f-4040-836c-7275959c0222: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "crackers.100/ridge_brow.99/stout_jaw.107/thorn_hinge.103",
+                    From: "Yarix Tribe",
+                    Id: [I; -175790373, -2136063603, -1121839892, -1827145226],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        69521233-6a03-448f-ba7c-086d9de43c85: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "fin_blade.100/plain_collar.100/whip_tail.100/plain_root.100",
+                    From: "test",
+                    Id: [I; -2077101769, -956478798, -2035874871, 1471685004],
+                    Quality: "plain",
+                    Wearer: [I; 1508983887, -1986116899, -1648649016, -286004312],
+                    Won: 1b
+                },
+                {
+                    Design: "long_hook.100/plain_cuff.100/forearm.100/no_spur.100",
+                    From: "test",
+                    Id: [I; 1952023046, 969559103, -2106922857, 2145411938],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        7d03945e-51ca-4e31-80b7-0b29b52475c2: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "nippers.91/plain_brow.107/broad_jaw.93/plain_hinge.98",
+                    From: "Foeholm",
+                    Id: [I; -1244870865, -514506614, -1176317213, -1613518922],
+                    Quality: "fine",
+                    Won: 1b
+                }
+            ]
+        },
+        902d8dac-547e-4213-a7f8-e49110a9acb7: {
+            Designs: [
+                "giant_claws.100/plain_cuff.100/forearm.100/no_spur.100"
+            ],
+            Points: {
+                barbed_spike: 6.2d
+            },
+            Stamina: 110.0d,
+            Weapons: []
+        },
+        f4e25a74-b925-4ff3-a348-d15d2dd06f04: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "giant_knuckle.100/plain_collar.100/whip_tail.100/plain_root.100",
+                    From: "test",
+                    Id: [I; -224191958, -881374154, -1546209354, 1972900152],
+                    Quality: "plain",
+                    Wearer: [I; -186492300, -1188737037, -1555508899, 768634628],
+                    Won: 1b
+                }
+            ]
+        }
+    },
+    Chiefs: [
+        "6a9d9665-40a8-4e56-9285-b2d407936333"
+    ]
+}

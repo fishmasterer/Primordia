@@ -1,0 +1,142 @@
+{
+    DataVersion: 13,
+    Atlas: {},
+    Castles: [],
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house",
+                "house",
+                "house",
+                "house",
+                "market",
+                "granary",
+                "barracks"
+            ],
+            Citizens: 24,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/1a94f40c-7267-4780-a443-f4abbb7f627e",
+                    Hurt: [L;],
+                    Id: [I; 264673375, -1648478122, -1279588689, 661475866],
+                    Rank: "GUARD",
+                    Size: 8,
+                    Species: [I; -1577784268, 1871597405, -1994521840, 868788064],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/1a94f40c-7267-4780-a443-f4abbb7f627e",
+                    Hurt: [L;],
+                    Id: [I; 2002464312, -806210859, -1133785049, -741642144],
+                    Rank: "GUARD",
+                    Size: 6,
+                    Species: [I; -1577784268, 1871597405, -1994521840, 868788064],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            Id: [I; 445969420, 1919371136, -1539050325, -1149279618],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Lootburg",
+            Pos: [I; -7607119, -59, 7759135],
+            RingLevel: 2,
+            Speciality: "minecraft:clay_ball",
+            Species: [I; -1577784268, 1871597405, -1994521840, 868788064],
+            StockFOOD: 0L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "BUILDER",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "loyal",
+                        "gentle"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "grasping",
+                        "gentle"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "gentle",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "grasping",
+                        "sly"
+                    ]
+                }
+            ],
+            Wants: [],
+            WantsDay: 0L
+        }
+    ],
+    Conquest: [],
+    Far: {},
+    FarCastles: [],
+    FarOn: 0b,
+    GarrisonSize: 2,
+    Halves: {},
+    Lords: {},
+    MetTowns: {},
+    MopUp: {},
+    Nodes: {},
+    Races: [],
+    RacesMoved: {},
+    Settled: [],
+    Shelves: {},
+    Shown: {},
+    Standings: [
+        {
+            Attacked: 1b,
+            City: [I; 445969420, 1919371136, -1539050325, -1149279618],
+            CutSince: -1L,
+            Events: [
+                {
+                    Amount: -15,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "you raided its tribe"
+                }
+            ],
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: -1L,
+            Loyalty: 0,
+            Met: 0b,
+            NoVisitorsUntil: -1L,
+            Progress: {
+                dealings: {
+                    fought: 5
+                }
+            },
+            Town: [I; -2007251294, -309771367, -1579568818, -24902674],
+            Treaty: 0b
+        }
+    ],
+    Version: 1,
+    Works: {}
+}

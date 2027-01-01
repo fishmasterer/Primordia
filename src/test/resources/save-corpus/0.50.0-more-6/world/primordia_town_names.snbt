@@ -1,0 +1,12 @@
+{
+    DataVersion: 1,
+    Towns: {
+        e64017c0-f1cf-4db5-b91c-bab9791168ab: {
+            Last: {},
+            Points: {
+                courage: 10,
+                mercy: -15
+            }
+        }
+    }
+}

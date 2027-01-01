@@ -1,0 +1,90 @@
+{
+    DataVersion: 1,
+    Intake: {},
+    MilestonesPaid: {},
+    Tribes: [
+        {
+            Chief: [I; -2034607273, 1452687418, -1280099368, 607445528],
+            Copy: {
+                Abilities: [],
+                Body: {
+                    author: "86ba5b57-5696-403a-b3b3-3bd82434e218",
+                    evolution: {
+                        dnaSpent: 500
+                    },
+                    format: 1,
+                    id: "3402a70b-0dd5-4905-9a71-9c27a2e792cb",
+                    name: "Starter",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                },
+                Diet: "OMNIVORE",
+                Style: "KINDRED"
+            },
+            Dens: 0,
+            Dim: "minecraft:overworld",
+            FinishedHuts: 0,
+            Food: 0,
+            FoundedDay: 0L,
+            FreeHatched: 4,
+            Id: [I; 1148154255, 35867363, -1413936214, -926544508],
+            JoinCounter: 1L,
+            Larders: 0,
+            Members: [
+                {
+                    Id: [I; -669480264, 407455200, -1498629904, 307281726],
+                    Joined: 1L,
+                    Kind: "KIN",
+                    Role: "idle"
+                }
+            ],
+            Name: "Work Tribe",
+            NextFreeHatch: 9223372036854775807L,
+            Peak: 1,
+            StarvingDays: 0,
+            Totem: [I; -7697520, -59, 7758812]
+        }
+    ],
+    Version: 1
+}

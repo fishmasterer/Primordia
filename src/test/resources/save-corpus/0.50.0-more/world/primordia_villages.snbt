@@ -1,0 +1,16 @@
+{
+    DataVersion: 1,
+    Places: {
+        eaf4767c-9bc4-4eeb-8051-86bda3a8acd6: 1
+    },
+    Villages: [
+        {
+            Carted: 0L,
+            City: [I; -353077636, -1681633557, -2142140739, -1549226794],
+            Good: "minecraft:white_wool",
+            Lost: 1b,
+            Raided: -1L,
+            Tribe: [I; -492625209, 1838903237, -541384399, 1380954894]
+        }
+    ]
+}

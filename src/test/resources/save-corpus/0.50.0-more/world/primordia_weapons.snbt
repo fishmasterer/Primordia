@@ -1,0 +1,53 @@
+{
+    DataVersion: 2,
+    Books: {
+        58325ede-8438-4cf5-8a51-6631cee5d1fb: {
+            Designs: [
+                "hooked_rake.100/plain_cuff.100/forearm.100/no_spur.100"
+            ],
+            Points: {
+                barbed_spike: 6.2d
+            },
+            Stamina: 110.0d,
+            Weapons: []
+        },
+        7131287f-ee8e-47b2-90b6-1117f4b332d3: {
+            Designs: [],
+            Points: {
+                twin_spur: 160.0d
+            },
+            Stamina: 130.0d,
+            Weapons: []
+        },
+        f6245161-6902-45df-9f3f-ed3ff524990e: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "needle_teeth.110/wrapped_brow.108/broad_jaw.109/plain_hinge.94",
+                    From: "Redcrag",
+                    Id: [I; -336645962, 650399478, -1996869918, -606144881],
+                    Quality: "inferior",
+                    Wearer: [I; -165392031, 1761756639, -1623200449, -182150898],
+                    Won: 1b
+                }
+            ]
+        },
+        fcc3b90e-37ce-4fe3-8bd6-1bcf90b9091e: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "grinders.101/wrapped_brow.105/broad_jaw.100/plain_hinge.106",
+                    From: "Foeholm",
+                    Id: [I; 363196387, 1891648635, -1981660822, -1874498277],
+                    Quality: "fine",
+                    Won: 1b
+                }
+            ]
+        }
+    },
+    Chiefs: []
+}

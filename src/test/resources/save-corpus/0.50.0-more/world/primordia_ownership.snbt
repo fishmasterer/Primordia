@@ -1,0 +1,285 @@
+{
+    DataVersion: 1,
+    Members: [
+        {
+            Data: {
+                AbsorptionAmount: 0.0f,
+                Age: 0,
+                Air: 300s,
+                ArmorDropChances: [
+                    0.085f,
+                    0.085f,
+                    0.085f,
+                    0.085f
+                ],
+                ArmorItems: [
+                    {},
+                    {},
+                    {},
+                    {}
+                ],
+                Brain: {
+                    memories: {}
+                },
+                CanPickUpLoot: 0b,
+                CustomName: '"test-mock-player"',
+                DeathTime: 0s,
+                FallDistance: 0.0f,
+                FallFlying: 0b,
+                Fire: -1s,
+                ForcedAge: 0,
+                HandDropChances: [
+                    0.085f,
+                    0.085f
+                ],
+                HandItems: [
+                    {},
+                    {}
+                ],
+                Health: 18.0f,
+                HurtByTimestamp: 0,
+                HurtTime: 0s,
+                InLove: 0,
+                Invulnerable: 0b,
+                LeftHanded: 0b,
+                Motion: [
+                    0.0d,
+                    0.0d,
+                    0.0d
+                ],
+                NeoForgeData: {
+                    PrimordiaOutpost: "98498df1-c1a8-4c87-a22b-06d5fba39b68|primordia:galaxy/gametest-sanctuary551/0"
+                },
+                OnGround: 0b,
+                PersistenceRequired: 1b,
+                PortalCooldown: 0,
+                Pos: [
+                    488.5d,
+                    141.0d,
+                    496.5d
+                ],
+                PrimordiaCreature: {
+                    bond: {
+                        times: [L; 0L, -4611686018427387904L, 0L, 0L, -1L, 0L, 0L, -9223372036854775808L, 0L]
+                    },
+                    colour_variant: -1,
+                    data_version: 2,
+                    genome: {
+                        author: "e07245b7-c6ca-4440-96f7-3af39a832c38",
+                        format: 1,
+                        id: "8487e64f-9c50-4850-a9fa-f9e0b37cf429",
+                        name: "test-mock-player",
+                        parts: [
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.25d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.75d
+                            },
+                            {
+                                part: "primordia:mouth_basic",
+                                seg: 1.0d
+                            },
+                            {
+                                angle: 30.0d,
+                                mirror: 1b,
+                                part: "primordia:eyes_basic",
+                                seg: 0.95d
+                            }
+                        ],
+                        spine: {
+                            length: 1.2d,
+                            segments: [
+                                {
+                                    radius: 0.25d,
+                                    t: 0.0d
+                                },
+                                {
+                                    pitch: -5.0d,
+                                    radius: 0.4d,
+                                    t: 0.5d
+                                },
+                                {
+                                    pitch: 10.0d,
+                                    radius: 0.25d,
+                                    t: 1.0d
+                                }
+                            ]
+                        }
+                    },
+                    group_owner: "settlement:98498df1-c1a8-4c87-a22b-06d5fba39b68",
+                    order: "follow",
+                    work: {
+                        job: "builder",
+                        post: [I; 488, 141, 494]
+                    }
+                },
+                Rotation: [
+                    300.74606f,
+                    0.0f
+                ],
+                Sitting: 0b,
+                UUID: [I; -2138820641, 1332628697, -2084428141, 41226686],
+                attributes: [
+                    {
+                        base: 12.0d,
+                        id: "minecraft:generic.follow_range"
+                    },
+                    {
+                        base: 4.0d,
+                        id: "minecraft:generic.armor"
+                    },
+                    {
+                        base: 2.0d,
+                        id: "minecraft:generic.attack_damage"
+                    },
+                    {
+                        base: 0.08d,
+                        id: "minecraft:generic.gravity"
+                    },
+                    {
+                        base: 1.0d,
+                        id: "minecraft:generic.fall_damage_multiplier"
+                    },
+                    {
+                        base: 0.24d,
+                        id: "minecraft:generic.movement_speed"
+                    },
+                    {
+                        base: 1.0d,
+                        id: "minecraft:generic.scale"
+                    },
+                    {
+                        base: 0.49999999999999994d,
+                        id: "minecraft:generic.jump_strength"
+                    },
+                    {
+                        base: 18.0d,
+                        id: "minecraft:generic.max_health"
+                    }
+                ],
+                id: "primordia:creature"
+            },
+            Dimension: "primordia:galaxy/gametest-sanctuary551/0",
+            Entity: [I; -2138820641, 1332628697, -2084428141, 41226686],
+            LastSeen: 664L,
+            Name: "test-mock-player",
+            Owner: "settlement:98498df1-c1a8-4c87-a22b-06d5fba39b68",
+            State: "UNLOADED",
+            X: 488.5d,
+            Y: 141.0d,
+            Z: 496.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; -930959505, -158053768, -1122132288, -517062918],
+            LastSeen: 1134L,
+            Name: "Starter",
+            Owner: "settlement:61b67dd2-4adb-4f73-8ea1-498680ce8181",
+            State: "LOADED",
+            X: -7697481.5d,
+            Y: -60.0d,
+            Z: 7758769.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; -1139143608, -1841805772, -1932882661, 2005409299],
+            LastSeen: 1134L,
+            Name: "Starter",
+            Owner: "settlement:61b67dd2-4adb-4f73-8ea1-498680ce8181",
+            State: "LOADED",
+            X: -7697482.5d,
+            Y: -60.0d,
+            Z: 7758770.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; -2036413415, -39563882, -1966027008, 472446590],
+            LastSeen: 1134L,
+            Name: "Starter",
+            Owner: "settlement:61b67dd2-4adb-4f73-8ea1-498680ce8181",
+            State: "LOADED",
+            X: -7697481.5d,
+            Y: -60.0d,
+            Z: 7758771.5d
+        }
+    ],
+    Settlements: [
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; -1882463028, 1955349020, -1957058515, 520681336],
+            Leader: [I; -1833293864, 1257915540, -1629015511, -1067600836],
+            Name: "Oakmere",
+            Species: [I; -1882463028, 1955349020, -1957058515, 520681336],
+            X: -7697517,
+            Y: -59,
+            Z: 7758711
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; -1047874166, -549829590, -1529660015, -188757041],
+            Leader: [I; 1018264911, 390811553, -1774078478, 297168827],
+            Name: "Oakmere",
+            Species: [I; -1047874166, -549829590, -1529660015, -188757041],
+            X: -7697505,
+            Y: -59,
+            Z: 7758711
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; 809293374, -967357203, -2027663412, -1119372938],
+            Leader: [I; 227451063, 3165833, -1310356101, -520579900],
+            Name: "Slipway",
+            Species: [I; 809293374, -967357203, -2027663412, -1119372938],
+            X: -7697469,
+            Y: -59,
+            Z: 7758711
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; -1592060706, -1369486159, -1668051362, 1213874108],
+            Leader: [I; -1688922587, 418926420, -1771461989, 754068500],
+            Name: "Lookmere",
+            Species: [I; -1592060706, -1369486159, -1668051362, 1213874108],
+            X: -7697445,
+            Y: -59,
+            Z: 7758724
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; -245212466, 54086587, -1527649721, 284681463],
+            Leader: [I; -372780460, 1930379329, -1309262598, 1181033422],
+            Name: "Oakmere",
+            Species: [I; -245212466, 54086587, -1527649721, 284681463],
+            X: -7697445,
+            Y: -59,
+            Z: 7758737
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; -1740009999, -1045934969, -1574238507, -73163928],
+            Leader: [I; -529381961, -959822784, -1762182413, -1702679496],
+            Name: "Oakmere",
+            Species: [I; -1740009999, -1045934969, -1574238507, -73163928],
+            X: -7697481,
+            Y: -59,
+            Z: 7758750
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; -2010108630, -798014018, -1160159083, 535864318],
+            Leader: [I; -269122016, -733065707, -1126899143, 855269749],
+            Name: "Oakmere",
+            Species: [I; -2010108630, -798014018, -1160159083, 535864318],
+            X: -7697517,
+            Y: -59,
+            Z: 7758763
+        }
+    ]
+}

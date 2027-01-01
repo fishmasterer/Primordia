@@ -1,0 +1,57 @@
+{
+    DataVersion: 1,
+    Chiefs: {
+        ec58a497-9502-4b34-b4ad-c1e5d5faa6f9: {
+            Next: 0L,
+            Open: {
+                Prize: "scythe_tail.106/plain_collar.91/whip_tail.101/stub_root.92",
+                Quality: "plain",
+                Rivals: [
+                    {
+                        From: "Nybo Tribe",
+                        Grade: 1,
+                        Name: "Kraidras",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Wyrstead Tribe",
+                        Grade: 2,
+                        Name: "Raichia",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Yarix Tribe",
+                        Grade: 2,
+                        Name: "Dosiz",
+                        Species: [I; 1335291525, 1867000418, -544141566, -784889887]
+                    },
+                    {
+                        From: "Velelvin Tribe",
+                        Grade: 3,
+                        Name: "Lar",
+                        Species: [I; -510266997, 695268120, -1479241680, 1542383804]
+                    },
+                    {
+                        From: "Vorix Tribe",
+                        Grade: 3,
+                        Name: "Zuth",
+                        Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                    },
+                    {
+                        From: "Nybo Tribe",
+                        Grade: 1,
+                        Name: "Ria",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Wyrstead Tribe",
+                        Grade: 4,
+                        Name: "Kriabriak",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    }
+                ],
+                Seed: -9214217377816232601L
+            }
+        }
+    }
+}

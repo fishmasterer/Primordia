@@ -1,0 +1,148 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 600,
+        stages: {
+            creature: {
+                goals: {
+                    seen_parts: [
+                        "primordia:eyes_basic",
+                        "primordia:mouth_basic",
+                        "primordia:tail_blade",
+                        "primordia:body_plates",
+                        "primordia:ears_pointed",
+                        "primordia:leg_stout",
+                        "primordia:ears_round",
+                        "primordia:ears_long"
+                    ]
+                }
+            }
+        },
+        unlocked: [
+            "primordia:mouth_basic",
+            "primordia:ears_pointed",
+            "primordia:ears_round",
+            "primordia:snout_barb",
+            "primordia:leg_stout",
+            "primordia:tail_blade",
+            "primordia:ears_long",
+            "primordia:eyes_basic",
+            "primordia:body_plates"
+        ]
+    },
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "0ccd3159-4385-4059-b234-f7f18e3ca07b",
+                    format: 1,
+                    id: "c74b6c8b-02f9-4e2d-af27-dd3c2ad8d19c",
+                    name: "Starter",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        book_given: 1b,
+        chronicle: [
+            {
+                detail: "9a3edc28-6ab4-4697-868c-b3f0f64511e7",
+                kind: "met",
+                subject: "Skitter"
+            },
+            {
+                detail: "9a3edc28-6ab4-4697-868c-b3f0f64511e7",
+                kind: "befriended",
+                subject: "Skitter"
+            },
+            {
+                detail: "discover/befriend",
+                kind: "milestone",
+                subject: "Friend of the Wild"
+            },
+            {
+                detail: "9a3edc28-6ab4-4697-868c-b3f0f64511e7",
+                kind: "allied",
+                subject: "Skitter"
+            },
+            {
+                detail: "sample",
+                kind: "part",
+                subject: "primordia:mouth_crusher"
+            }
+        ],
+        data_version: 3,
+        dna_by_source: {
+            impressing: 57,
+            new_species: 5,
+            other: 50
+        },
+        extras: {
+            tallies: {
+                born_friends: 3,
+                stat.since: -1
+            },
+            unread: [
+                "part:primordia:mouth_crusher",
+                "chronicle",
+                "species:9a3edc28-6ab4-4697-868c-b3f0f64511e7"
+            ]
+        },
+        parts: {
+            "primordia:mouth_crusher": "sample"
+        },
+        species: {
+            9a3edc28-6ab4-4697-868c-b3f0f64511e7: {
+                befriended: 3,
+                bond: "ALLIED",
+                name: "Skitter",
+                pieces: {
+                    "primordia:leg_stout": "given",
+                    "primordia:mouth_crusher": "given"
+                },
+                study: 43
+            }
+        }
+    }
+}

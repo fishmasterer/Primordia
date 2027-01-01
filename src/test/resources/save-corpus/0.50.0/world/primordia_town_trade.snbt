@@ -1,0 +1,16 @@
+{
+    DataVersion: 1,
+    MeterGained: {
+        "466c6184-f085-450a-986f-5ffe5fdf2506>e2626ffa-32da-46f4-8579-1048d77151c9": [L; 0L, 1L]
+    },
+    Received: {
+        e2626ffa-32da-46f4-8579-1048d77151c9: [L; 0L, 1L]
+    },
+    RouteDone: {
+        "466c6184-f085-450a-986f-5ffe5fdf2506>e2626ffa-32da-46f4-8579-1048d77151c9": [L; 0L, 1L]
+    },
+    Routes: [
+        "466c6184-f085-450a-986f-5ffe5fdf2506>e2626ffa-32da-46f4-8579-1048d77151c9"
+    ],
+    Wants: {}
+}

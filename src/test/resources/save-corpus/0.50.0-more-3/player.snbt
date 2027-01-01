@@ -1,0 +1,239 @@
+{
+    "primordia:captain_gear": {
+        data_version: 1,
+        given: {
+            glider: 1
+        }
+    },
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 5055,
+        growth: [
+            "planet:mycel"
+        ],
+        lifetime_dna: 4955,
+        stages: {
+            completed: [
+                "creature",
+                "tribe",
+                "civilization"
+            ],
+            creature: {
+                goals: {
+                    apex_dealt: 1b
+                },
+                predator_acts: 5
+            },
+            lineage: [
+                {
+                    day: 1L,
+                    detail: "Hatched on land",
+                    mark: "LANDBORN",
+                    stage: "tide_pool"
+                },
+                {
+                    body: {
+                        author: "7e14c4fd-e490-4c5d-8f26-10590843818c",
+                        format: 1,
+                        id: "eef9b533-1fc0-47cf-b412-5ba3ec1c1eb7",
+                        name: "test-mock-player",
+                        parts: [
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.25d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.75d
+                            },
+                            {
+                                part: "primordia:mouth_basic",
+                                seg: 1.0d
+                            },
+                            {
+                                angle: 30.0d,
+                                mirror: 1b,
+                                part: "primordia:eyes_basic",
+                                seg: 0.95d
+                            }
+                        ],
+                        spine: {
+                            length: 1.2d,
+                            segments: [
+                                {
+                                    radius: 0.25d,
+                                    t: 0.0d
+                                },
+                                {
+                                    pitch: -5.0d,
+                                    radius: 0.4d,
+                                    t: 0.5d
+                                },
+                                {
+                                    pitch: 10.0d,
+                                    radius: 0.25d,
+                                    t: 1.0d
+                                }
+                            ]
+                        }
+                    },
+                    day: 1L,
+                    detail: "0 friendly acts, 0 hunts",
+                    mark: "ADAPTIVE",
+                    stage: "creature"
+                },
+                {
+                    body: {
+                        author: "7e14c4fd-e490-4c5d-8f26-10590843818c",
+                        format: 1,
+                        id: "eef9b533-1fc0-47cf-b412-5ba3ec1c1eb7",
+                        name: "test-mock-player",
+                        parts: [
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.25d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.75d
+                            },
+                            {
+                                part: "primordia:mouth_basic",
+                                seg: 1.0d
+                            },
+                            {
+                                angle: 30.0d,
+                                mirror: 1b,
+                                part: "primordia:eyes_basic",
+                                seg: 0.95d
+                            }
+                        ],
+                        spine: {
+                            length: 1.2d,
+                            segments: [
+                                {
+                                    radius: 0.25d,
+                                    t: 0.0d
+                                },
+                                {
+                                    pitch: -5.0d,
+                                    radius: 0.4d,
+                                    t: 0.5d
+                                },
+                                {
+                                    pitch: 10.0d,
+                                    radius: 0.25d,
+                                    t: 1.0d
+                                }
+                            ]
+                        }
+                    },
+                    day: 1L,
+                    detail: "No other city won",
+                    mark: "SETTLER",
+                    stage: "civilization"
+                }
+            ]
+        },
+        unlocked: [
+            "primordia:ears_round",
+            "primordia:ears_long",
+            "primordia:eyes_basic",
+            "primordia:ears_pointed",
+            "primordia:mouth_basic",
+            "primordia:leg_stout"
+        ]
+    },
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "e7935d68-9bcb-4721-8496-a8d85f36f361",
+                    format: 1,
+                    id: "21fb16e0-fcc1-4684-97b7-d978a13de105",
+                    name: "test-mock-player",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        book_given: 1b,
+        chronicle: [
+            {
+                detail: "fossil",
+                kind: "part",
+                subject: "primordia:eyes_lidded"
+            }
+        ],
+        data_version: 3,
+        dna_by_source: {
+            defending: 50,
+            fossils: 16,
+            other: 10
+        },
+        extras: {
+            tallies: {
+                fossils: 3,
+                migrations: 1,
+                raids_held: 1,
+                stat.since: -1
+            },
+            unread: [
+                "part:primordia:eyes_lidded",
+                "chronicle"
+            ]
+        },
+        parts: {
+            "primordia:eyes_lidded": "fossil"
+        }
+    }
+}

@@ -1,0 +1,48 @@
+{
+    DataVersion: 1,
+    Finished: {},
+    Ground: {},
+    Runs: {
+        "6ae4e467-dae1-4d0a-92cd-27e49151ffcf|primordia:galaxy/gametest-adventure-ship/0": {
+            Adventure: "primordia:quiet_ship",
+            Count: 0,
+            Day: 1L,
+            Days: 3,
+            Giver: "",
+            Goal: 0,
+            Left: 0,
+            Planet: "primordia:galaxy/gametest-adventure-ship/0",
+            Played: 1b,
+            Serial: 1,
+            Team: "6ae4e467-dae1-4d0a-92cd-27e49151ffcf",
+            Where: {
+                EndX: 30,
+                EndZ: -178,
+                X: 9,
+                Y: 79,
+                Z: -166
+            }
+        },
+        "a1a720cd-fae0-466a-a87d-0834a65559fd|primordia:galaxy/gametest-adventure-ship/0": {
+            Adventure: "primordia:quiet_ship",
+            Count: 0,
+            Day: 1L,
+            Days: 3,
+            Giver: "",
+            Goal: 0,
+            Left: 0,
+            Planet: "primordia:galaxy/gametest-adventure-ship/0",
+            Played: 1b,
+            Serial: 2,
+            Team: "a1a720cd-fae0-466a-a87d-0834a65559fd",
+            Where: {
+                EndX: 44,
+                EndZ: 127,
+                X: 56,
+                Y: 72,
+                Z: 106
+            }
+        }
+    },
+    Serial: 2
+}

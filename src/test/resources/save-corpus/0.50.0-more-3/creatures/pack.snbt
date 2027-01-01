@@ -1,0 +1,195 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: 0,
+    Air: 300s,
+    ArmorDropChances: [
+        0.085f,
+        0.085f,
+        0.085f,
+        0.085f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {}
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    CustomName: '"Beem"',
+    DeathTime: 0s,
+    FallDistance: 0.0f,
+    FallFlying: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    HandDropChances: [
+        0.085f,
+        0.085f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 63.36f,
+    HurtByTimestamp: 0,
+    HurtTime: 0s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 0b,
+    Motion: [
+        0.0d,
+        -0.0784000015258789d,
+        0.0d
+    ],
+    NeoForgeData: {
+        PrimordiaPractice: {
+            builder: 1200L
+        },
+        PrimordiaPracticeAt: 141322L,
+        PrimordiaServedDay: 1L
+    },
+    OnGround: 1b,
+    Owner: [I; -1850203029, -2022814584, -1781309389, 1338686753],
+    PersistenceRequired: 1b,
+    PortalCooldown: 0,
+    Pos: [
+        -7697554.161039842d,
+        -59.5d,
+        7765299.400656277d
+    ],
+    PrimordiaCreature: {
+        bond: {
+            favourite: "minecraft:beetroot",
+            times: [L; 0L, -4611686018427387904L, 480L, 0L, 152981L, 0L, 0L, -9223372036854775808L, 0L]
+        },
+        colour_variant: -1,
+        data_version: 2,
+        genome: {
+            author: "91b8246b-876e-4c88-95d3-60334fcabd21",
+            format: 1,
+            id: "c86d785b-af0a-4b1c-9123-2adc34ae0de0",
+            name: "Starter",
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.25d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.75d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    seg: 1.0d
+                },
+                {
+                    angle: 30.0d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    seg: 0.95d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:arm_grasper",
+                    seg: 0.8d
+                }
+            ],
+            spine: {
+                length: 1.2d,
+                segments: [
+                    {
+                        radius: 0.25d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: -5.0d,
+                        radius: 0.4d,
+                        t: 0.5d
+                    },
+                    {
+                        pitch: 10.0d,
+                        radius: 0.25d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        moult_day: 1L,
+        order: "follow",
+        work: {
+            job: "builder",
+            post: [I; -7697531, -60, 7765294]
+        }
+    },
+    PrimordiaGivenName: "Beem",
+    Rotation: [
+        278.9397f,
+        0.0f
+    ],
+    Sitting: 0b,
+    UUID: [I; -1691606023, -1320858172, -1094869873, -251632239],
+    attributes: [
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.attack_damage",
+            modifiers: [
+                {
+                    amount: 0.6d,
+                    id: "primordia:owner_level",
+                    operation: "add_multiplied_base"
+                }
+            ]
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 39.6d,
+            id: "minecraft:generic.max_health",
+            modifiers: [
+                {
+                    amount: 0.6d,
+                    id: "primordia:owner_level",
+                    operation: "add_multiplied_base"
+                }
+            ]
+        },
+        {
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed"
+        }
+    ],
+    id: "primordia:creature"
+}

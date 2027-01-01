@@ -1,0 +1,136 @@
+{
+    DataVersion: 13,
+    Atlas: {},
+    Castles: [],
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Army: {
+                Home: 0b,
+                Id: [I; -1680817488, 252855846, -1872740473, -840124129],
+                Squads: [
+                    [I; 152988190, -1146473788, -1524039295, 1811983185]
+                ],
+                Town: [I; -1129857170, -1743568023, -1797050499, 497588722],
+                X: -7697420.5d,
+                Z: 7759269.5d
+            },
+            Buildings: [
+                "house"
+            ],
+            Citizens: 40,
+            Colour: 13122098,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/1588a74b-623c-4ace-8dad-f265e3db7723",
+                    Hurt: [L;],
+                    Id: [I; 152988190, -1146473788, -1524039295, 1811983185],
+                    Rank: "LEVY",
+                    Size: 8,
+                    Species: [I; 363377577, 67716762, -1663164503, 1610281229],
+                    Troop: "meadow_levy",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/1588a74b-623c-4ace-8dad-f265e3db7723",
+                    Hurt: [L;],
+                    Id: [I; -996972520, -124043838, -1554505232, -1086990341],
+                    Rank: "LEVY",
+                    Size: 1,
+                    Species: [I; 363377577, 67716762, -1663164503, 1610281229],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            Id: [I; 361277259, 1648118478, -1917980059, -472156381],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 1,
+            Met: 1b,
+            Name: "Foeholm",
+            Pos: [I; -7693435, -59, 7759229],
+            RingLevel: 1,
+            Speciality: "minecraft:wheat",
+            Species: [I; 363377577, 67716762, -1663164503, 1610281229],
+            StockFOOD: 0L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "BUILDER",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "gentle",
+                        "loyal"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "fierce",
+                        "loyal"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "generous",
+                        "gentle"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "generous",
+                        "sly"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    Conquest: [],
+    Far: {},
+    FarCastles: [],
+    FarOn: 1b,
+    GarrisonSize: 2,
+    Halves: {},
+    Lords: {},
+    MetTowns: {
+        586fbe9a-da36-400b-bfe4-9c69e46a48d2: [
+            "14557ce4-61c7-42ce-b487-1bf6e60688fe"
+        ],
+        712fdf09-f40f-4523-821c-273c7b1c4735: [
+            "167fdc60-1ba9-4991-a711-be50480d4226",
+            "db066ddf-f14a-4783-a40b-d495308f6bfc"
+        ],
+        9e1a3748-45bb-4901-8fbd-2f11f28a106f: [],
+        db066ddf-f14a-4783-a40b-d495308f6bfc: [
+            "167fdc60-1ba9-4991-a711-be50480d4226"
+        ],
+        f2a9e2b5-e06a-4565-b6fc-367cd55e228a: []
+    },
+    MopUp: {},
+    Nodes: {},
+    Races: [],
+    RacesMoved: {},
+    Rings: "WIDE",
+    Settled: [],
+    Shelves: {},
+    Shown: {},
+    Standings: [],
+    Version: 1,
+    Works: {}
+}

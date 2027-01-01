@@ -1,0 +1,113 @@
+{
+    DataVersion: 1,
+    Bets: {},
+    Day: 1L,
+    Open: {
+        02627809-b29e-ae97-9371-5586bdf0567c: {
+            City: [I; 40007689, -1298223465, -1821289082, -1108322692],
+            Day: 1L,
+            Lords: 1,
+            Prize: {
+                Design: "razor_fan.100/flared_muzzle.103/long_barrel.95/ribbed_sac.91",
+                Quality: "plain"
+            },
+            Rivals: [
+                {
+                    From: "Rosthorpe",
+                    Grade: 5,
+                    Name: "Choor",
+                    Species: [I; 21095426, 1920587647, 547695680, -1637612107]
+                },
+                {
+                    From: "Rosthorpe",
+                    Grade: 4,
+                    Name: "Tim",
+                    Species: [I; 21095426, 1920587647, 547695680, -1637612107]
+                },
+                {
+                    From: "Rosthorpe",
+                    Grade: 3,
+                    Name: "Sek",
+                    Species: [I; 21095426, 1920587647, 547695680, -1637612107]
+                },
+                {
+                    From: "Rosthorpe",
+                    Grade: 3,
+                    Name: "Poush",
+                    Species: [I; 21095426, 1920587647, 547695680, -1637612107]
+                },
+                {
+                    From: "Rosthorpe",
+                    Grade: 3,
+                    Name: "Tichoosh",
+                    Species: [I; 21095426, 1920587647, 547695680, -1637612107]
+                },
+                {
+                    From: "Rosthorpe",
+                    Grade: 3,
+                    Name: "Thibrek",
+                    Species: [I; 21095426, 1920587647, 547695680, -1637612107]
+                },
+                {
+                    From: "Rosthorpe",
+                    Grade: 3,
+                    Name: "Sook",
+                    Species: [I; 21095426, 1920587647, 547695680, -1637612107]
+                },
+                {
+                    From: "Rosthorpe",
+                    Grade: 2,
+                    Name: "Pibrem",
+                    Species: [I; 21095426, 1920587647, 547695680, -1637612107]
+                },
+                {
+                    From: "Rosthorpe",
+                    Grade: 2,
+                    Name: "Brem",
+                    Species: [I; 21095426, 1920587647, 547695680, -1637612107]
+                },
+                {
+                    From: "Rosthorpe",
+                    Grade: 2,
+                    Name: "Chouthoul",
+                    Species: [I; 21095426, 1920587647, 547695680, -1637612107]
+                },
+                {
+                    From: "Rosthorpe",
+                    Grade: 2,
+                    Name: "Thechour",
+                    Species: [I; 21095426, 1920587647, 547695680, -1637612107]
+                },
+                {
+                    From: "Rosthorpe",
+                    Grade: 2,
+                    Name: "Sechish",
+                    Species: [I; 21095426, 1920587647, 547695680, -1637612107]
+                },
+                {
+                    From: "Rosthorpe",
+                    Grade: 2,
+                    Name: "Soom",
+                    Species: [I; 21095426, 1920587647, 547695680, -1637612107]
+                },
+                {
+                    From: "Rosthorpe",
+                    Grade: 2,
+                    Name: "Thouthik",
+                    Species: [I; 21095426, 1920587647, 547695680, -1637612107]
+                },
+                {
+                    From: "Rosthorpe",
+                    Grade: 1,
+                    Name: "Soush",
+                    Species: [I; 21095426, 1920587647, 547695680, -1637612107]
+                }
+            ],
+            Seed: 5655667389559759990L
+        }
+    },
+    Practised: {},
+    Won: {
+        acd74eeb-157c-48ab-a9a6-efa43d0a0c38: 1
+    }
+}

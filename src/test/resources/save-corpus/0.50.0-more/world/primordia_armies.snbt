@@ -1,0 +1,94 @@
+{
+    DataVersion: 3,
+    Parties: [
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Hungry: 0,
+            Id: [I; 1619639226, 70077951, -1534778098, -1418078891],
+            Leader: [I; 1346826189, -2136716527, -1921589614, 572899465],
+            LedBy: "PLAYER",
+            Spirit: 0,
+            Stacks: [
+                {
+                    Home: "settlement/e038319a-9b45-437b-a826-2c9e5a33d304",
+                    Hurt: [L;],
+                    Id: [I; -1236718291, -1150008420, -1996669430, -357326992],
+                    Rank: "LEVY",
+                    Size: 6,
+                    Species: [I; 1720662638, 496715740, -2126175045, 1965714910],
+                    Troop: "prongs",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "settlement/e038319a-9b45-437b-a826-2c9e5a33d304",
+                    Hurt: [L;],
+                    Id: [I; -1459350837, -947369242, -2083956516, 160652416],
+                    Rank: "LEVY",
+                    Size: 3,
+                    Species: [I; 1523874723, 949374277, -1302979169, 506179226],
+                    Troop: "prongs",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            State: "MARCH",
+            Town: [I; -533188198, -1689959557, -1473893218, 1513345796],
+            X: -7697490.5d,
+            Z: 7758729.5d
+        },
+        {
+            Captives: [
+                {
+                    Home: "city/c6b0e15f-bde5-4616-a530-9cff8b070804",
+                    Hurt: [L;],
+                    Id: [I; -686245709, 937968473, -1899811562, -1381847903],
+                    Rank: "LEVY",
+                    Size: 2,
+                    Species: [I; 562760477, -1177989993, -1975067143, 1736515730],
+                    Troop: "meadow_levy",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Dim: "minecraft:overworld",
+            Food: 3000,
+            Hungry: 0,
+            Id: [I; 2087660747, 1425162566, -1231202656, -72009299],
+            Leader: [I; 1985792438, 184895506, -1879770625, -938069870],
+            LedBy: "PLAYER",
+            Spirit: 0.7017470082261632d,
+            Stacks: [
+                {
+                    Home: "settlement/ad22a7fd-f033-4851-baa0-1b3b23cf5610",
+                    Hurt: [L;],
+                    Id: [I; 1919732948, 793002221, -1474929354, -197217358],
+                    Rank: "LEVY",
+                    Size: 8,
+                    Species: [I; 930963475, 71716021, -1574342311, 1717237791],
+                    Troop: "prongs",
+                    Unpaid: 0,
+                    Xp: 194
+                }
+            ],
+            State: "MARCH",
+            Town: [I; -1390237699, -265074607, -1163912389, 600790544],
+            Willing: [
+                {
+                    Home: "city/c6b0e15f-bde5-4616-a530-9cff8b070804",
+                    Hurt: [L;],
+                    Id: [I; 811195461, 1527860537, -1537150550, -1238818380],
+                    Rank: "LEVY",
+                    Size: 2,
+                    Species: [I; 297428078, 1396393018, -1874165399, 1911310464],
+                    Troop: "meadow_levy",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            X: -7697432.0d,
+            Z: 7758764.0d
+        }
+    ]
+}

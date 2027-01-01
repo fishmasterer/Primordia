@@ -1,0 +1,35 @@
+{
+    DataVersion: 1,
+    Bonds: {
+        "20e4b0ec-3f14-49cf-b7e7-e809dc8b49bd|primordia:realm_1": "partnership"
+    },
+    Capitals: [],
+    Commissions: {
+        "20e4b0ec-3f14-49cf-b7e7-e809dc8b49bd|primordia:realm_1": [I; 2, 100, 0, 29]
+    },
+    Hired: {},
+    Lots: {
+        "20e4b0ec-3f14-49cf-b7e7-e809dc8b49bd|primordia:realm_1": [I; 0, 2]
+    },
+    NoPlace: [],
+    Owed: {},
+    Received: {
+        "20e4b0ec-3f14-49cf-b7e7-e809dc8b49bd|primordia:realm_1": 0L
+    },
+    Since: 0L,
+    Stations: [
+        {
+            Empire: "primordia:realm_1",
+            Kind: "builder",
+            Room: [I; -108, -76, -96, 108, 92, 96],
+            Star: 239,
+            X: 324083,
+            Y: -33,
+            Z: 45999
+        }
+    ],
+    Trained: [
+        "72ba63ac-519a-4962-9aab-e0a365c045ba|engineer"
+    ],
+    Used: {}
+}

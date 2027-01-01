@@ -1,0 +1,230 @@
+{
+    DataVersion: 16,
+    Beacons: [
+        {
+            Dim: "primordia:galaxy/test/0",
+            Player: [I; 532372604, -888127102, -2006597204, 1064174764],
+            Pos: 78L
+        }
+    ],
+    Beaten: {},
+    Breaker: {
+        Built: [
+            "primordia:galaxy/gametest-find-kept-chest/0",
+            "primordia:galaxy/gametest-find-old-chest/0",
+            "primordia:galaxy/gametest-shaper17936/0"
+        ]
+    },
+    Cheers: {
+        "town:5fef88f6-e635-485a-a184-901f50d20511|primordia:realm_5|grand_cheer_ray": 1
+    },
+    CheersDay: 0L,
+    Climates: [],
+    Depots: {},
+    Drives: {},
+    FindsLit: [
+        {
+            Planet: "primordia:galaxy/gametest-city-foot/0",
+            Team: [I; 2096967901, 1768770184, -1607491007, 1693174872],
+            Until: 48654L
+        }
+    ],
+    Firsts: [
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-creature-tools14452/0",
+            Player: [I; 2111806973, -636269608, -2023239896, -1281789619]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-city-foot/0",
+            Player: [I; 2096967901, 1768770184, -1607491007, 1693174872]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/225/0",
+            Player: [I; -583921231, -1295364583, -1284002579, -2100409521]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-cull19728/0",
+            Player: [I; 114021422, 324685704, -2016755156, -963279461]
+        }
+    ],
+    GiantsFell: {},
+    Kiln: {
+        EveryTown: 0b,
+        Lit: [],
+        LitBy: "",
+        LitDay: -1L,
+        Players: {},
+        Towns: {},
+        Used: {},
+        Woken: {}
+    },
+    LastPlot: 10,
+    Learnt: {
+        b964027d-d376-489e-93c8-4adac650d144: [
+            "fight:terms"
+        ]
+    },
+    Ledger: [],
+    Outposts: [],
+    Pads: {
+        87326045-a895-4580-a763-4b8f1915dcab: {
+            Dim: "minecraft:overworld",
+            Pos: -2115861112048017467L
+        }
+    },
+    Plates: {
+        50e0d86d-2bf5-4086-b8a4-1369c031e522: 48,
+        7003fb5f-8e4a-4be7-90fe-02ae0b342a29: 47,
+        b2b00f98-9238-4a4a-af32-b29ce75bc415: 48
+    },
+    Plots: [
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 2112897670, -609204776, -1824235482, -1921125831],
+            Plot: 1,
+            Pos: -2115877604724031506L,
+            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 20770315, 1719815868, -1615472023, 654243262],
+            Plot: 2,
+            Pos: -2115877604723871802L,
+            Shape: "m1|Hearth|-,-||galley=100;quarters=101;landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 557194632, -192655530, -1814912280, 525813487],
+            Plot: 3,
+            Pos: -2115877604723712058L,
+            Shape: "m1|Kettle|-,-||galley=100;quarters=101;landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; -1985314827, 1924218972, -1451039517, -1024540491],
+            Plot: 4,
+            Pos: -2115867709119062074L,
+            Shape: "m1|Hearth|-,-||workshop=000;galley=100;quarters=101;landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 612371379, 1675972247, -1153960311, -909591363],
+            Plot: 5,
+            Pos: -2115871007653892154L,
+            Shape: "m1|Haven|-,-|ward_shield|heavy_gear=101,301,206;tool_mount=204;nova_engine=110,310,120,320;far_drive=210;truss=111,311,012,412,121,321,222;great_reactor=211;wing=9124,512;great_hold=112,312;cabin=212,213,214,215,216;docking_collar=0144;pen=114;bay_door=314;hardpoint=116,316;bridge=217;long_tank=221;plating=223;engine_station=224;fin=232;ward_shield=234"
+        },
+        {
+            Dim: "primordia:deep",
+            Owner: [I; 1448890355, -1713156316, -1150372183, -507431216],
+            Plot: 6,
+            Pos: 2768845171822596L,
+            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 824094712, 1409041312, -1787429035, -466746925],
+            Plot: 7,
+            Pos: -2115854514979209274L,
+            Shape: "m1|Curlew|-,-||hold=101,213;landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 983671336, 2091077414, -1222686928, -1708295958],
+            Plot: 8,
+            Pos: -2115861112048816186L,
+            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 766763849, -2073804681, -1958489191, 412820331],
+            Plot: 10,
+            Pos: -2115874306187817018L,
+            Shape: "m1|Curlew|-,-||dome_galley=300;hold=101,213;landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        }
+    ],
+    Relics: {
+        Found: {},
+        Paid: {},
+        Spots: {}
+    },
+    Returns: [],
+    Rooms: [
+        {
+            Journey: [
+                {
+                    Sky: 7907327,
+                    World: ""
+                }
+            ],
+            Larder: {
+                Items: []
+            },
+            Lockers: [],
+            Log: [],
+            Plot: 8,
+            Since: 0
+        },
+        {
+            Journey: [
+                {
+                    Sky: 7907327,
+                    World: ""
+                }
+            ],
+            Larder: {
+                Items: []
+            },
+            Lockers: [],
+            Log: [],
+            Plot: 9,
+            Since: 0
+        }
+    ],
+    Ships: [
+        {
+            Hangar: [
+                {
+                    Body: [I; -2059467726, 620970033, -1273825905, 224948741],
+                    Crippled: 0b,
+                    Design: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222",
+                    Energy: 3,
+                    Generation: 1,
+                    Towed: -1L
+                }
+            ],
+            Out: 0,
+            Owner: [I; -1184628099, -747222882, -1815590182, -967782076]
+        },
+        {
+            Hangar: [
+                {
+                    Body: [I; -2133425166, 1183729340, -1235781242, -1564906663],
+                    Crippled: 1b,
+                    Design: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222",
+                    Energy: 3,
+                    Generation: 1,
+                    Towed: -1L
+                }
+            ],
+            Out: 0,
+            Owner: [I; 1225652678, -1052818681, -1653372963, 1492135699]
+        }
+    ],
+    SmallTaken: [],
+    TeamFinds: [],
+    UberTurrets: {},
+    WalkPlans: {},
+    Waymarks: {}
+}

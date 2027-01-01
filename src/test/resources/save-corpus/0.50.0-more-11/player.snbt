@@ -1,0 +1,87 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 19615,
+        lifetime_dna: 20015,
+        stages: {
+            creature: {
+                goals: {
+                    style: "ADAPTIVE"
+                }
+            }
+        },
+        unlocked: [
+            "primordia:ears_round",
+            "primordia:ears_long",
+            "primordia:eyes_basic",
+            "primordia:ears_pointed",
+            "primordia:mouth_basic",
+            "primordia:leg_stout"
+        ]
+    },
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "f2f04243-87e3-4644-abf0-45f556957ded",
+                    format: 1,
+                    id: "861359c7-9119-46b9-be09-417b2267bebc",
+                    name: "Starter",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        },
+                        {
+                            part: "primordia:mouth_grazer",
+                            seg: 1.0d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        book_given: 1b,
+        data_version: 3,
+        dna_by_source: {
+            eating: 1
+        },
+        extras: {
+            tallies: {
+                stat.since: -1
+            }
+        }
+    }
+}

@@ -1,0 +1,65 @@
+{
+    DataVersion: 5,
+    Buildings: [],
+    Ledgers: [],
+    Looks: {},
+    Moods: [
+        {
+            Angry: 0,
+            Civic: 0,
+            CivicCount: 0,
+            Low: 0,
+            Mood: 32.3616d,
+            Promise: {
+                Day: 7L,
+                Source: "FOOD",
+                Value: -20
+            },
+            Timed: {
+                FestivalDay: -1L,
+                FestivalStars: 0,
+                PartyDay: -1L,
+                RaidBeaten: 0b,
+                RaidDay: -1L
+            },
+            Town: [I; 1331209439, 1390497139, -1997762641, -251712241],
+            Unrest: {
+                Cause: "FOOD",
+                Days: 0,
+                Held: 0b,
+                Kind: "CALM",
+                Since: -1L,
+                Value: 0
+            }
+        }
+    ],
+    OnlineDays: {
+        4f58a4df-52e1-4d73-88ec-8faff0ff2d0f: 7L
+    },
+    Posts: [],
+    Towns: [
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697495, -59, 7758904],
+            Id: [I; -1471814170, -627948386, -1334326447, 493679258],
+            Leader: [I; 1797930401, -157859071, -1536644203, 1710182704],
+            Level: 0,
+            Name: "Hearth",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697447, -59, 7758982],
+            Id: [I; 1331209439, 1390497139, -1997762641, -251712241],
+            Leader: [I; -645252169, -146584944, -1695009576, -539395847],
+            Level: 0,
+            Name: "Moodhold",
+            Style: "MERCANTILE"
+        }
+    ],
+    Version: 2
+}

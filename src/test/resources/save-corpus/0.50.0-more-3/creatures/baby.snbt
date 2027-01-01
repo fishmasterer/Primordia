@@ -1,0 +1,244 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: -23999,
+    Air: 300s,
+    ArmorDropChances: [
+        0.085f,
+        0.085f,
+        0.085f,
+        0.085f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {}
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    CustomName: '"Lumpid"',
+    DeathTime: 0s,
+    FallDistance: 0.0f,
+    FallFlying: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    HandDropChances: [
+        0.085f,
+        0.085f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 15.4f,
+    HurtByTimestamp: 0,
+    HurtTime: 0s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 1b,
+    Motion: [
+        0.006846763764819798d,
+        0.0d,
+        0.0011313043546841738d
+    ],
+    NeoForgeData: {
+        PrimordiaCity: [I; 1615284943, -770286776, -95255758, 76627201],
+        PrimordiaCityIndex: 4,
+        PrimordiaCityRole: "citizen"
+    },
+    OnGround: 0b,
+    PersistenceRequired: 1b,
+    PortalCooldown: 0,
+    Pos: [
+        -7697492.492392485d,
+        32.0d,
+        7830889.501257005d
+    ],
+    PrimordiaCreature: {
+        colour_variant: 779,
+        data_version: 2,
+        dwelling: "water",
+        genome: {
+            author: "00000000-0000-0000-0000-000000000000",
+            build: {
+                depth: 0.8152928812034861d,
+                head_tall: 0.8853985412736384d,
+                head_wide: 1.113110306771801d
+            },
+            format: 1,
+            id: "f20834fa-7008-b220-9849-a89a51c0e744",
+            name: "Lumpid",
+            paint: {
+                accent: "#F1E5C6",
+                base: "#BE9759",
+                detail: "#5E3A1E",
+                pattern: "calm_cheetah"
+            },
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8121384172141481d,
+                    seg: 0.75d,
+                    shape: {
+                        length: 1.5256048692829154d
+                    }
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    scale: 0.990427019238879d,
+                    seg: 1.0d,
+                    shape: {
+                        length: 0.8657393292341298d,
+                        width: 0.9287940521008134d
+                    }
+                },
+                {
+                    angle: 1.362558627963267d,
+                    mirror: 1b,
+                    part: "primordia:eyes_goat",
+                    scale: 1.2767181019823248d,
+                    seg: 0.92d
+                },
+                {
+                    angle: 180.0d,
+                    part: "primordia:chin_barbels",
+                    scale: 0.9115223863506894d,
+                    seg: 0.9d
+                },
+                {
+                    part: "primordia:tail_fins",
+                    scale: 0.9525540235941352d,
+                    seg: 0.0d,
+                    shape: {
+                        length: 0.700362888008322d
+                    }
+                },
+                {
+                    part: "primordia:kit_home_otter",
+                    scale: 1.0932493861593322d,
+                    seg: 0.5d,
+                    shape: {
+                        width: 0.9143277100616328d
+                    }
+                },
+                {
+                    part: "primordia:head_dome",
+                    seg: 0.9d
+                },
+                {
+                    part: "primordia:detail_crest",
+                    seg: 0.45d
+                },
+                {
+                    part: "primordia:fin_tail",
+                    seg: 0.0d
+                }
+            ],
+            spine: {
+                length: 2.2411612416266307d,
+                segments: [
+                    {
+                        pitch: -1.4037065704087466d,
+                        radius: 0.0750549865504147d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: -3.951126592582975d,
+                        radius: 0.17675142804014324d,
+                        t: 0.25d
+                    },
+                    {
+                        pitch: 0.1748771139541727d,
+                        radius: 0.2399011698656035d,
+                        t: 0.5d
+                    },
+                    {
+                        pitch: -3.969576879579991d,
+                        radius: 0.2239544226406113d,
+                        t: 0.75d
+                    },
+                    {
+                        pitch: -3.961897480019598d,
+                        radius: 0.15174417162942871d,
+                        t: 0.9d
+                    },
+                    {
+                        pitch: -3.961897480019598d,
+                        radius: 0.17772357397783164d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        group_owner: "settlement:60474acf-d216-5b48-fa52-833204913d01",
+        order: "follow"
+    },
+    Rotation: [
+        279.38748f,
+        0.0f
+    ],
+    Sitting: 0b,
+    Tags: [
+        "primordia_raider"
+    ],
+    UUID: [I; -1866972903, 560680544, -1916115470, -1384184430],
+    attributes: [
+        {
+            base: 4.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 0.255d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 15.400000000000002d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 0.45999999999999996d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.step_height"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 2.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 20.0d,
+            id: "minecraft:generic.follow_range",
+            modifiers: [
+                {
+                    amount: 0.05440725709272803d,
+                    id: "minecraft:random_spawn_bonus",
+                    operation: "add_multiplied_base"
+                }
+            ]
+        }
+    ],
+    id: "primordia:creature",
+    "neoforge:spawn_type": "EVENT"
+}

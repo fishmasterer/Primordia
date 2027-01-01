@@ -1,0 +1,27 @@
+{
+    DataVersion: 1,
+    Cities: {
+        0940f9c4-54df-420b-bfe6-fddf15412174: {
+            Home: "c776a1d0-50b1-48bf-a086-3380ed488667",
+            Loyalty: 40.0d,
+            Ruler: "cf3a2e3a-80f9-e6c8-0000-000000000000",
+            Since: 0L,
+            Town: 1b
+        },
+        adcd91ec-73b0-4ccc-bfe2-c6fd4883057f: {
+            Home: "c776a1d0-50b1-48bf-a086-3380ed488667",
+            Loyalty: 60.0d,
+            Ruler: "cf3a2e3a-80f9-e6c8-0000-000000000000",
+            Since: 0L,
+            Town: 1b
+        },
+        dfdf609c-1d67-4ed0-81b6-09611ab15c94: {
+            Home: "c776a1d0-50b1-48bf-a086-3380ed488667",
+            Loyalty: 60.0d,
+            Ruler: "cf3a2e3a-80f9-e6c8-0000-000000000000",
+            Since: 0L,
+            Town: 1b
+        }
+    },
+    Rose: {}
+}

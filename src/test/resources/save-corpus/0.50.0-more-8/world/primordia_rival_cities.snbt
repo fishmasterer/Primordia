@@ -1,0 +1,125 @@
+{
+    DataVersion: 13,
+    Atlas: {},
+    Castles: [],
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house",
+                "house",
+                "house",
+                "house",
+                "market",
+                "granary",
+                "barracks"
+            ],
+            Citizens: 24,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/a8b9991f-5650-4fc0-0000-00000000002b",
+                    Hurt: [L;],
+                    Id: [I; 1946360786, 1143552445, -1168367488, 570864731],
+                    Rank: "LEVY",
+                    Size: 3,
+                    Species: [I; 605658158, 146884270, -1591113721, 713431851],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Ground: {
+                Open: "WALLED",
+                Shape: "HILL",
+                Turn: 1
+            },
+            GuardBonus: 0,
+            Id: [I; -1464231649, 1448103872, 0, 43],
+            LastDay: 0L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 0b,
+            Name: "Mendham",
+            Pos: [I; -7697458, -61, 7798788],
+            RingLevel: 1,
+            Speciality: "minecraft:wheat",
+            Species: [I; 605658158, 146884270, -1591113721, 713431851],
+            StockFOOD: 216L,
+            StockFUEL: 0L,
+            StockMATERIALS: 20L,
+            StockWEALTH: 5L,
+            Trait: "DEVOUT",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "gentle",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "loyal",
+                        "fierce"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "fierce",
+                        "grasping"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "grasping",
+                        "loyal"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    Conquest: [],
+    Far: {},
+    FarCastles: [],
+    FarOn: 1b,
+    GarrisonSize: 2,
+    Halves: {
+        a8b9991f-5650-4fc0-0000-00000000002b: [I; 143, 109]
+    },
+    Lords: {},
+    MetTowns: {},
+    MopUp: {},
+    Nodes: {},
+    Races: [],
+    RacesMoved: {},
+    Rings: "WIDE",
+    Settled: [],
+    Shelves: {},
+    Shown: {
+        a8b9991f-5650-4fc0-0000-00000000002b: [I; 0, 2, 2]
+    },
+    Standings: [],
+    Version: 1,
+    Works: {
+        a8b9991f-5650-4fc0-0000-00000000002b: {
+            Due: -1L,
+            From: "devout:birch:red",
+            Kept: [L;],
+            Part: 0,
+            Read: 0b
+        }
+    }
+}
