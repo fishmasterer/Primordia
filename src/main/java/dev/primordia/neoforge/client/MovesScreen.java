@@ -49,6 +49,8 @@ public final class MovesScreen extends Screen {
     private final List<Pin> pins = new ArrayList<>();
     private final List<Cell> cells = new ArrayList<>();
     private double panelX, panelWide;
+    /** The first row shown of what was learnt, and how many there are that don't fit. */
+    private int row, below;
     private boolean asked, refused;
 
     private record Pin(String move, double x, double y, boolean left, Press press) {}
@@ -118,16 +120,18 @@ public final class MovesScreen extends Screen {
         learnt = social() ? List.of() : Moves.learnt();
 
         double low = h - BAND;
-        int rows = Math.max(1, (int) ((low - 26 - 20 - 17) / CELL)), cols = Math.clamp((learnt.size() + rows - 1) / rows, 4, 7);
+        int rows = Math.max(1, (int) ((low - 26 - 20 - 17) / CELL)), cols = Math.clamp((learnt.size() + rows - 1) / rows, 4, 6);
+        below = Math.max(0, (learnt.size() + cols - 1) / cols - rows);
+        row = Math.min(row, below);
         panelWide = cols * CELL + 15;
         panelX = w - panelWide - 6;
-        for (int i = 0; i < learnt.size() && i < rows * cols; i++) {
-            String m = learnt.get(i);
+        for (int i = 0; i < rows * cols && row * cols + i < learnt.size(); i++) {
+            String m = learnt.get(row * cols + i);
             double x = panelX + 8.5 + i % cols * CELL, y = 45 + i / cols * CELL;
             cells.add(new Cell(m, x, y, new Press(Moves.name(m), x, y, Fine.FRAME, Fine.FRAME, () -> pick(m))));
         }
         pins();
-        double all = 3 * 59 - 2, from = Math.max(70, (panelX - all) / 2);
+        double all = 3 * 59 - 2, from = Math.max(20 + font.width(Tidepool.title(tr("title"))), (panelX - all) / 2);
         for (int i = 0; i <= Moves.SOCIAL; i++) {
             int to = i;
             tabs.add(new Press(Moves.setName(i), from + i * 59, 5, 57, 16, () -> {
@@ -223,6 +227,15 @@ public final class MovesScreen extends Screen {
     }
 
     @Override
+    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+        int to = Math.clamp(row - (int) Math.signum(dy), 0, below);
+        if (social() || to == row) return super.mouseScrolled(mx, my, dx, dy);
+        row = to;
+        rebuildWidgets();
+        return true;
+    }
+
+    @Override
     public void tick() {
         if (ClientForms.self().isEmpty()) onClose();
         else if (!social() && (!body.equals(Moves.body()) || !learnt.equals(Moves.learnt()))) rebuildWidgets();
@@ -267,7 +280,7 @@ public final class MovesScreen extends Screen {
             for (Pin p : pins) string(f, p.x + (p.left ? Fine.FRAME : 0), p.y + Fine.FRAME / 2.0, at(p.move), p.move.equals(move) || p.move.equals(over));
             for (Pin p : pins) {
                 slot(f, p.move, p.x, p.y);
-                f.say(Component.literal(Moves.name(p.move)), p.left ? p.x - 4 : p.x + Fine.FRAME + 4, p.y + 6, p.move.equals(move) ? GOLD : CREAM, p.left ? 1 : 0);
+                f.say(Component.literal(Tidepool.fit(font, Moves.name(p.move), (int) (p.left ? p.x - 7 : panelX - p.x - Fine.FRAME - 7))), p.left ? p.x - 4 : p.x + Fine.FRAME + 4, p.y + 6, p.move.equals(move) ? GOLD : CREAM, p.left ? 1 : 0);
             }
             if (!social()) learnt(f);
             hide(f, "band", 0, h - BAND, w, BAND);
@@ -287,6 +300,11 @@ public final class MovesScreen extends Screen {
         words(f, tr("learnt"), panelX + 9, 33, GOLD, 0);
         words(f, String.valueOf(learnt.size()), panelX + panelWide - 9, 33, DIM, 1);
         for (Cell c : cells) slot(f, c.move, c.x, c.y);
+        if (below > 0) { // the wheel turns the rest up
+            double high = low - 26 - 45, part = high * 4 / (4 + below);
+            f.box(panelX + panelWide - 7, 45, 2, high, DARK);
+            f.box(panelX + panelWide - 7, 45 + (high - part) * row / below, 2, part, GOLD);
+        }
         if (learnt.isEmpty()) lines(f, tr(ApexMoveClient.mine.won().isEmpty() ? "learnt.none" : "learnt.waits"), panelX + 9, 47, (int) panelWide - 18, 9, DIM);
         if (trophies.visible) {
             words(f, trophies.getMessage().getString(), trophies.x + 2, trophies.y + 3, trophies.isHoveredOrFocused() ? GOLD : DIM, 0);

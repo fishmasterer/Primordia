@@ -670,7 +670,7 @@ public final class Hud {
             for (boolean names : new boolean[]{false, true}) for (Power p : all) {
                 int k = java.util.Arrays.asList(Moves.KEYS).indexOf(p.of);
                 double x = left + (1 + k % 3) * step, y = top - (k < 3 ? POWER_ROW : 0);
-                if (names) name(f, p, x, y); // over all the rest
+                if (names) name(f, p, x, top - POWER_ROW); // over both rows, so that it hides no key
                 else power(f, p, x, y, now);
             }
         }

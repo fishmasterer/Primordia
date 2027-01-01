@@ -2982,7 +2982,7 @@
   "primordia.ui.moves.asleep": "Your body can't do this now. It comes back with the part that makes it.",
   "primordia.ui.moves.heats": "Heats up as you fire",
   "primordia.ui.moves.rests": "Rests %s s",
-  "primordia.ui.moves.rests.shared": "Rests %s s, with others of its kind",
+  "primordia.ui.moves.rests.shared": "Rests %s s, shared",
   "primordia.ui.moves.fighting": "You were just in a fight. Wait %s seconds, then change your keys.",
   "primordia.ui.moves.how": "Click a move, then a key. Or point at a move and press the key you want it on.",
   "primordia.ui.moves.how.key": "Now click the move you want on this key.",

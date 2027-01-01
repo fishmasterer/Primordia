@@ -91,13 +91,14 @@ final class NewShots {
         var server = mc.getSingleplayerServer();
         if (server == null) return false;
         var me = mc.player.getUUID();
+        mc.getToasts().clear();
         if (t == 5) server.execute(() -> {
             ServerPlayer p = server.getPlayerList().getPlayer(me);
-            p.setData(Primordia.FORM, dev.primordia.neoforge.form.Forms.get(p).withStage(dev.primordia.core.stage.Stage.TRIBE));
             var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(me);
             for (String part : List.of("primordia:mouth_crusher", "primordia:detail_frill", "primordia:horns_ram", "primordia:acid_sac", "primordia:creeper_pods", "primordia:breeze_coil"))
                 body = dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(part).isEmpty() ? body : dev.primordia.core.genome.GenomeEdits.addPart(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(part).get());
             dev.primordia.neoforge.form.Forms.set(p, Optional.of(body));
+            p.setData(Primordia.FORM, dev.primordia.neoforge.form.Forms.get(p).withStage(dev.primordia.core.stage.Stage.TRIBE));
             var hunts = dev.primordia.neoforge.stage.CreatureProgress.Goals.Hunts.NONE;
             for (var l : dev.primordia.core.crown.Crown.Land.values()) hunts = hunts.withDealt(l.name(), l.ordinal() % 2 == 0);
             var d = dev.primordia.neoforge.data.Evolution.get(p);
