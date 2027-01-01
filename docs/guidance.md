@@ -51,7 +51,7 @@ are short, so they are one plain list: `new Group("", ...)`.
 | Creature | Wild creatures (`wild`) | How wild kinds act, befriending them, herds, giants |
 | Creature | Pack and team (`pack`) | Companions, their care and orders, teammates |
 | Creature | Body and moves (`body`) | Where a body can live, its moves, sneaking |
-| Creature | Fighting (`fight`) | Blows, bosses, going down, the apex |
+| Creature | Fighting (`fight`) | Blows, bosses, going down, the apex, Minecraft's monsters |
 | Creature | Nest and tools (`home`) | Moving and using the Nest, eggs, bones, tools and blocks |
 | Creature | Out in the world (`world`) | Places, peoples and events to find, the Nether |
 | Tribe | Your kin (`kin`) | Founding, feeding, jobs, what kin wear |

@@ -52,6 +52,23 @@ Your own creature shows your health, hunger and armour, and dying is a scene of 
 - [ ] Earn one of Minecraft's advancements.
   - **Should happen:** It comes at the right on a scrap of hide, and its name writes itself.
 
+### How monsters see you
+
+Minecraft's monsters read your body: one alone holds back from a strong one, and each kind has something it keeps off.
+
+**Set it up:** It is night, and you have a strong body with the legs to pounce and a fleece to Flare with.
+
+- [ ] Press One zombie, stand still, then walk up to it.
+  - **Should happen:** It stops six to eight blocks off and faces you, and within three blocks it fights. Left alone it waits 20 seconds, or 5 on Hard.
+- [ ] Press Three zombies.
+  - **Should happen:** They come straight at you.
+- [ ] Press Creeper.
+  - **Should happen:** It keeps away from you, as from a cat, and never hisses unless you corner it.
+- [ ] Press Spider. In the social stance, use Flare once it is near.
+  - **Should happen:** It backs away from you for five seconds. A second Flare does nothing for half a minute.
+- [ ] Open the editor and hold the mouse over zombie hits survived.
+  - **Should happen:** The last line says how far off the night sees you, and whether a lone zombie leaves you alone.
+
 ## 0.50.0
 
 ### Every time
@@ -2187,6 +2204,23 @@ A city makes and uses goods every day. What it is short of is dear, and every sa
   - **Should happen:** It names the other city and what it paid. Before you went there it said that you had seen no other price.
 - [ ] Use the governor, by the bell, then pick News.
   - **Should happen:** After the news comes one line about prices in the cities you have met.
+
+### Roost and Burrow markets
+
+Wing people and burrowers trade at home outside their city, where there is no toll.
+
+**Set it up:** You in a friendly city with a trade route to it, 4 crates of something it wants, and money to spend.
+
+- [ ] Press Roost, then look up.
+  - **Should happen:** A tower with three perches and a striped roof. Its floor is 16 blocks up.
+- [ ] Fly up from perch to perch, on wings or in creative mode. Use the keeper.
+  - **Should happen:** It says that there is no toll up here. Note what a crate pays.
+- [ ] Press City, then use the market keeper there.
+  - **Should happen:** A crate pays about a tenth less, and a line says where the Roost market is.
+- [ ] Press Burrow. Dig in between the two lanterns, and use the keeper.
+  - **Should happen:** A lit room under a mound, and no toll. Claws that dig go through twice as fast.
+- [ ] Walk 30 blocks away, wait 2 seconds and come back.
+  - **Should happen:** The way in is stopped up with earth again.
 
 ### Rival civilizations
 

@@ -63,7 +63,7 @@ final class SkillShots {
             p.setYRot(0);
             p.setXRot(28);
             mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
-            TracksClient.set(new TracksPayload(List.of(new TracksPayload.Print(p.getX() + 1, p.getZ() + 3, -70, 14, 0x7A2A1E, "10\u201316 went by. 3\u20137 hours ago. They were slow. The best of them is of tier 2. Robbers."))));
+            TracksClient.set(new TracksPayload(List.of(new TracksPayload.Print(p.getX() + 1, p.getZ() + 3, -70, 14, 0x7A2A1E, TracksPayload.PRINTS, "By its prints: 10\u201316 went by. 3\u20137 hours ago. They were slow. The best of them is of tier 2. Robbers."))));
             ClientSkills.set(Sheet.NONE);
             ClientSkills.set(Sheet.NONE.with(Skill.SCOUTING, 41.2).with(Skill.RUNNING, 12));
         }

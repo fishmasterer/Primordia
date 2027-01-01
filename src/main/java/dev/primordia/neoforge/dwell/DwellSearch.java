@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.dwell;
 
+import dev.primordia.core.civ.HomeShape;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.primordia.core.civ.rival.DryLand;
@@ -61,6 +62,7 @@ public final class DwellSearch {
     private static void commands(RegisterCommandsEvent e) {
         var sites = Commands.literal("sites");
         for (Dwelling d : List.of(Dwelling.WATER, Dwelling.UNDERGROUND)) sites.then(Commands.literal(d.id()).executes(c -> show(c, d)).then(Commands.literal("build_city").executes(c -> city(c, d))).then(Commands.literal("grow_gate").executes(c -> gate(c, d))));
+        for (HomeShape s : HomeShape.values()) sites.then(Commands.literal(s.name().toLowerCase(java.util.Locale.ROOT)).executes(c -> home(c, s)));
         e.getDispatcher().register(Commands.literal("primordia").requires(s -> s.hasPermission(2)).then(sites));
     }
 
@@ -87,6 +89,18 @@ public final class DwellSearch {
         city.ifPresent(x -> dev.primordia.neoforge.civ.rival.Doors.passNow(server, x, dev.primordia.neoforge.civ.rival.Doors.stage(server, x.id()).next().crates - dev.primordia.neoforge.civ.rival.Doors.crates(server, x.id()), 0));
         c.getSource().sendSuccess(() -> Component.literal(city.map(x -> x.name() + ": " + dev.primordia.neoforge.civ.rival.Doors.crates(server, x.id()) + " crates through its gate").orElse("no such city yet")), false);
         return city.isPresent() ? 1 : 0;
+    }
+
+    /** Gives the nearest city of the land this kind of home market, and puts whoever asks before it. */
+    private static int home(CommandContext<CommandSourceStack> c, HomeShape shape) {
+        ServerLevel level = c.getSource().getLevel();
+        var city = dev.primordia.neoforge.civ.rival.HomeMarkets.buildNow(level, shape, BlockPos.containing(c.getSource().getPosition()));
+        var home = city.flatMap(x -> dev.primordia.neoforge.civ.rival.HomeMarkets.of(level.getServer(), x));
+        home.ifPresent(h -> {
+            if (c.getSource().getPlayer() != null) c.getSource().getPlayer().teleportTo(level, h.at().getX() + 0.5, h.at().getY() + 1, h.at().getZ() + shape.yard + 1.5, 180, 0);
+        });
+        c.getSource().sendSuccess(() -> Component.literal(home.map(h -> city.get().name() + "'s " + shape.title + ": " + Coords.of(h.at().getX(), h.at().getY(), h.at().getZ())).orElse("no city here, or no even ground round it")), false);
+        return home.isPresent() ? 1 : 0;
     }
 
     private static int say(CommandContext<CommandSourceStack> c, Dwelling d, String what, DwellSites.Need need, BlockPos from) {

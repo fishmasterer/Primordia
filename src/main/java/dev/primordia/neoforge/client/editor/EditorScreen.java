@@ -2391,7 +2391,7 @@ public class EditorScreen extends Screen implements Slides {
             }
             if (over(mouseX, mouseY, x, ry - 2, w, rh))
                 pendingTip = lookedAt != null ? r.text() : r.text() + (i < stats.length ? "\n" + Tidepool.tr("stat." + STAT_NAMES[stats[i]]) + statSources(stats[i], STAT_FORMAT[stats[i]])
-                        + (i == 0 ? "\n" + Tidepool.tr("stat.armour") + statSources(3, STAT_FORMAT[3]) : "")
+                        + (i == 0 ? "\n" + Tidepool.tr("stat.armour") + statSources(3, STAT_FORMAT[3]) + night(is) : "")
                         : i > stats.length ? "\n" + Tidepool.tr("editor.plays.work.tip")
                         : "\n" + work(is.of()) + (feelsElements() && !wide ? "\n" + home(is) : ""));
         }
@@ -2629,6 +2629,13 @@ public class EditorScreen extends Screen implements Slides {
         return new dev.primordia.core.dwell.Elements.Body(dev.primordia.neoforge.form.Forms.get(minecraft.player).born(), p.profile().abilities());
     }
 
+    /** How the night sees the body being made ({@code docs/monsters.md}), on a line of its own, or nothing where it doesn't look. */
+    private String night(Playing p) {
+        if (!ownBody() || dev.primordia.neoforge.stage.Stages.isSpawnling(minecraft.player) || !dev.primordia.neoforge.vanilla.MonsterReads.on()) return "";
+        return "\n" + Tidepool.tr("editor.night.seen." + dev.primordia.core.wild.MonsterSight.seen(dev.primordia.core.anim.BodyFit.of(p.of(), PartDataLoader.INSTANCE).height(), p.profile().abilities()))
+                + " " + Tidepool.tr("editor.night.prey." + dev.primordia.core.wild.MonsterSight.prey(dev.primordia.core.editor.BodyReading.playerHealth(p.profile().stats(), growth())));
+    }
+
     /** "At home in: Land, Sea". */
     private String home(Playing p) {
         return Tidepool.tr("editor.home", elements(p).reach().stream().map(d -> Tidepool.tr("dwelling." + d.id())).collect(java.util.stream.Collectors.joining(", ")));
@@ -2712,6 +2719,7 @@ public class EditorScreen extends Screen implements Slides {
             else if (lines.isEmpty() && changes.isEmpty()) lines.add(Tidepool.tr(part.stats().speed() != 0 || part.stats().jump() != 0 ? "editor.plays.small"
                     : part.moves().isEmpty() && part.diet() == dev.primordia.core.progress.Diet.NONE && part.abilities().isEmpty() && part.work().isEmpty() ? "editor.plays.looks" : "editor.plays.same"));
             dev.primordia.core.companion.SenseRules.of(part).ifPresent(s -> lines.add(Tidepool.tr(s.key())));
+            for (var s : dev.primordia.core.sense.Sense.of(part).stream().sorted().toList()) lines.add(Tidepool.tr("editor.scouts." + s.id()));
             lines.add(Tidepool.tr("editor.plays.adds_complexity", part.complexity()));
         }
         // Beside the panel, or under it where there is room for that.

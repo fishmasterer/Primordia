@@ -46,7 +46,7 @@ and focus by the same sums as a player, and place their points themselves unless
 | Trading | Trades while they are with the player | The keeper's cut in cities' markets from 6% down to 3.75% |
 | Providing | Governing a place, or leading a crew or the garrison of the town | 2 loyalty a day and 15% more income in the place they govern |
 | Healing | Being a town's Healer, and hurt troops in the party at dawn | 1% more of the hurt mend each dawn a point, and heroes recover 0.5% faster |
-| Scouting | The way they walk with the player | The party sees 144 blocks further ([scouting](scouting.md)) |
+| Scouting | The way they walk with the player | The party sees 144 blocks further, and has the senses of their body too ([scouting](scouting.md)) |
 | Tactics | Every fight of the party they are in | 9% harder blows of its troops, and 30% better in a fight nobody sees |
 | Looting | Loot and captives of the party they are in | 75% more after a won fight |
 | Befriending | What pleases others with them beside the player | 150% more standing |

@@ -112,6 +112,7 @@ don't: ships, vehicles, outfits and buildings a player came near.
 What a body is to the seat it sits in (fit, hands, senses, wrecks), for vehicles and ships alike: `core/craft`, described in `docs/vehicles.md` and `docs/shipyard.md`, "Built around your body".
 
 Ties to vanilla Minecraft (menu setting, c: tags, smelting, redstone, chest finds, the wandering trader, ship keys): `docs/vanilla-ties.md`.
+Minecraft's monsters read a player's body (size, parts, health against their own): `docs/monsters.md`, `core/wild/MonsterSight`, `neoforge/vanilla/MonsterReads`, setting `monstersReadBodies`.
 Bridges borrowed from other mods (vanilla prey, wolves and foxes, grazing, c: biome tags, and more as they are built): `docs/vanilla-bridges.md`.
 
 With no tool in hand a player's body does a tool's work by its parts (the `"work"` list of a part file): `docs/body-work.md`, `core/work/BodyWork`,

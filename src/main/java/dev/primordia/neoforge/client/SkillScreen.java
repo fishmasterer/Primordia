@@ -1,5 +1,8 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.sense.Sense;
+import dev.primordia.core.sense.Senses;
 import dev.primordia.core.skill.Boon;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.rival.TradeRank;
@@ -18,6 +21,7 @@ import dev.primordia.core.stage.Stage;
 import dev.primordia.neoforge.client.editor.EditorStage;
 import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.network.HeroActionPayload;
 import dev.primordia.neoforge.network.SkillPagePayload;
 import dev.primordia.neoforge.network.SkillPagePayload.Person;
@@ -702,6 +706,7 @@ public final class SkillScreen extends Screen {
         List<String> lines = new ArrayList<>(List.of(lacks ? Tidepool.tr("skill." + s.id() + ".lacks") + "." : you() ? Tidepool.tr("skill." + s.id() + ".gives", (Object[]) gives(s, level)) : Tidepool.tr("hero.skill." + s.id() + ".gives", HeroScreen.amount(s, level)) + "."));
         lines.add(Tidepool.tr(you() ? "skill." + s.id() + ".trains" : "hero.skill." + s.id() + ".grows"));
         if (!lacks && level < Skill.TOP) lines.add(learns(growth(), s, level));
+        if (s == Skill.SCOUTING) lines.addAll(senses(person().body(), level));
         double next = level >= Skill.TOP ? 1 : sheet().value(s) - level;
         Component title = Tidepool.title(name(s) + " " + level);
         double y = tell(f, title, lines);
@@ -709,6 +714,18 @@ public final class SkillScreen extends Screen {
             f.bar(4, 9 + font.width(title) + 10, y - 13, 60, Fine.GOLD, next);
             f.say(Component.literal(String.valueOf(level + 1)), 9 + font.width(title) + 76, y - 15, SOFT, 0);
         }
+    }
+
+    /** What a body scouts with (docs/scouting.md): how far it sees, what each of its senses reads, and what would give it those it hasn't. */
+    static List<String> senses(Genome body, int level) {
+        Senses has = Senses.of(body, PartDataLoader.INSTANCE);
+        List<String> out = new ArrayList<>();
+        out.add(Tidepool.tr("skill.scouting.sees", Math.round(ScoutRules.sight(has, level, false, 0)), Math.round(ScoutRules.sight(has, level, true, 0))));
+        for (boolean there : new boolean[]{true, false}) {
+            List<String> of = Arrays.stream(Sense.values()).filter(x -> has.has(x) == there).map(x -> Tidepool.tr((there ? "sense." : "sense.lacks.") + x.id())).toList();
+            if (!of.isEmpty()) out.add(String.join(" ", of));
+        }
+        return out;
     }
 
     /** What an attribute is good for. */

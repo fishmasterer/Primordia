@@ -176,6 +176,23 @@ public final class CraftTests {
             check("the " + way + " boat at " + h + " builds, " + VehicleCheck.error(VehicleCheck.of(boat.layout(), false)).map(VehicleCheck.Issue::text).orElse(""), VehicleCheck.builds(boat.layout(), false));
             check("and its helm fits", !CraftRules.cramped(r.share(FrameStats.seats(boat.layout()).get(0))));
         }
+        for (WayOfLife way : WayOfLife.values()) for (double h : new double[]{0.6, 1.4, 2.5}) {
+            double last = -1;
+            for (PeopleCraft.Load load : PeopleCraft.Load.values()) {
+                VehicleDesign d = PeopleCraft.cart(RoadParties.Kind.GOODS, way, tall(one, h), 0x336699, load);
+                FrameStats s = d.frame().stats();
+                String on = "the " + way + " caravan's cart at " + h + ", " + load + ": ";
+                check(on + "builds, " + VehicleCheck.error(VehicleCheck.of(d.layout(), false)).map(VehicleCheck.Issue::text).orElse(""), VehicleCheck.builds(d.layout(), false));
+                check(on + "keeps up over rough ground, " + s.on(VehicleRules.Ground.ROUGH) + " at weight " + s.weight() + " pull " + s.pull(), s.on(VehicleRules.Ground.ROUGH) > RoadParties.SPEED);
+                check(on + "anybody drives it", !s.needsPull());
+                check(on + "takes both of its crew", FrameStats.seats(d.layout()).size() >= 2);
+                check(on + "is heavier than with less on it", s.weight() > last);
+                last = s.weight();
+            }
+        }
+        check("the load shows in five steps", PeopleCraft.Load.of(0, 12) == PeopleCraft.Load.NONE && PeopleCraft.Load.of(1, 12) == PeopleCraft.Load.LIGHT && PeopleCraft.Load.of(4, 12) == PeopleCraft.Load.LIGHT
+                && PeopleCraft.Load.of(5, 12) == PeopleCraft.Load.USUAL && PeopleCraft.Load.of(8, 12) == PeopleCraft.Load.USUAL && PeopleCraft.Load.of(9, 12) == PeopleCraft.Load.HEAVY
+                && PeopleCraft.Load.of(11, 12) == PeopleCraft.Load.HEAVY && PeopleCraft.Load.of(12, 12) == PeopleCraft.Load.FULL && PeopleCraft.Load.of(14, 12) == PeopleCraft.Load.FULL);
         double tank = PeopleCraft.cart(RoadParties.Kind.RAID, WayOfLife.TANK, one, 0).frame().stats().hull(), wing = PeopleCraft.cart(RoadParties.Kind.RAID, WayOfLife.WING, one, 0).frame().stats().hull();
         check("tank people's are the toughest, wing people's the lightest: " + tank + " " + wing, tank > 2 * wing);
         check("a herd pulls its own", FrameStats.seats(PeopleCraft.cart(RoadParties.Kind.TRADE, WayOfLife.HERD, one, 0).layout()).stream().anyMatch(p -> p.pull() > 0));

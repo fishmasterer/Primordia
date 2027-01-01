@@ -16,5 +16,6 @@
   "diet": "herbivore",
   "unlock": {
     "type": "alien"
-  }
+  },
+  "senses": ["nose"]
 }

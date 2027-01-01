@@ -247,6 +247,13 @@ tasks.register('bodyWorkTests', JavaExec) {
     mainClass = 'dev.primordia.core.BodyWorkTests'
 }
 tasks.named('check') { dependsOn 'bodyWorkTests' }
+tasks.register('monsterSightTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of what monsters make of a body.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.wild.MonsterSightTests'
+}
+tasks.named('check') { dependsOn 'monsterSightTests' }
 tasks.register('journalTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free creature journal tests.'
@@ -468,6 +475,7 @@ tasks.register('battleTables', JavaExec) {
     description = 'Prints how long battles last, what better troops are worth and what the minds cost (docs/battle-ai.md).'
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.primordia.core.battle.BattleTables'
+    args = (project.findProperty('tables') ?: '').toString().split(' ').findAll { it }
 }
 // ./gradlew battleReplay -Pout=battle.mp4 [-Pfight=push]   (needs ffmpeg)
 tasks.register('battleReplay', JavaExec) {

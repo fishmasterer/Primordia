@@ -38,7 +38,7 @@ Creative players, spectators, players with no creature body and Spawnlings in th
 | Side line | Under water, a strip at the top shows schools and big bodies within 32 blocks | 60 | Ocean biomes |
 | Slime skin | Wet lasts 2 minutes | 60 | Swamps |
 | Lidded eyes | No Glare | 60 | Under open sky at dawn |
-| Lure light | Glow: lights the dark around it, no Dark within 8 blocks, but noticed from twice as far | 80 | Caves under y 0 |
+| Lure light | Glow: lights the dark around it, no Dark within 8 blocks, but noticed from twice as far (a monster that reads bodies counts at most 1.6 times in all: [monsters.md](monsters.md)) | 80 | Caves under y 0 |
 | Antennae | Echo: creatures within 24 blocks are outlined through rock for 3 seconds, every 20 seconds | as before | as before |
 
 They have no tiers: a body has gills or it hasn't. They cost more than other parts of their size on purpose, as being at home in two elements is worth saving up for.

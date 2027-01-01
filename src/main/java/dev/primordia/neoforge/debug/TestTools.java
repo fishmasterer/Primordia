@@ -106,6 +106,7 @@ public final class TestTools {
             new String[]{"test mark <system> <step> <works|broken>", "note a step for the bug report, as the menu's marks do"},
             new String[]{"test herd", "three wild creatures of one kind in front of you"},
             new String[]{"test blocks", "dirt, logs, stone, iron ore and gold ore in front of you, to break with your body"},
+            new String[]{"test monster <" + String.join("|", EarlyTests.MONSTERS) + ">", "one of Minecraft's monsters ahead of you, or three zombies"},
             new String[]{"test egg [lightning]", "the nearest egg is a third further along, or lightning strikes beside it"},
             new String[]{"test find <" + String.join("|", EarlyTests.FINDS) + ">", "a find on the sea floor or in the rock under you, or the cave apex's hall"},
             new String[]{"test event <" + String.join("|", EarlyTests.EVENTS) + ">", "one of the wild's events, if the land suits it"},
@@ -279,6 +280,7 @@ public final class TestTools {
                 .then(Commands.literal("finds").executes(act((p, c) -> EarlyTests.finds(p))))
                 .then(Commands.literal("egg").executes(act((p, c) -> EarlyTests.egg(p, false)))
                         .then(Commands.literal("lightning").executes(act((p, c) -> EarlyTests.egg(p, true)))))
+                .then(word("monster", s -> EarlyTests.MONSTERS, EarlyTests::monster))
                 .then(word("find", s -> EarlyTests.FINDS, EarlyTests::find))
                 .then(word("event", s -> EarlyTests.EVENTS, EarlyTests::event))
                 .then(word("go", s -> CivTests.PLACES, CivTests::go))

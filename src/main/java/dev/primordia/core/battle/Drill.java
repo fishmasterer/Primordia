@@ -307,7 +307,7 @@ final class Drill {
                 else if (hide && d < Sight.OPEN && !battle.ground.wooded(x, z) && battle.ground.over(s.x(), s.z(), x, z)) n += 0.35;
             }
             return n;
-        });
+        }, g.breed().swims());
     }
 
     /** The shape's middle along its way, waiting for whoever lags. */
@@ -335,7 +335,7 @@ final class Drill {
                 wz = last ? toZ : g.way[g.wayAt][1];
             }
             double dx = wx - g.markX, dz = wz - g.markZ, d = Math.max(1e-6, Math.hypot(dx, dz));
-            double step = g.speed() * pace * g.shape.pace * battle.ground.pace(g.markX, g.markZ) * (g.ragged > 4.5 ? 0.15 : g.ragged > 2.5 ? 0.55 : 1);
+            double step = g.speed() * pace * g.shape.pace * battle.ground.pace(g.markX, g.markZ, g.breed(), g.body * g.deep) * (g.ragged > 4.5 ? 0.15 : g.ragged > 2.5 ? 0.55 : 1);
             step = Math.min(step, d);
             g.markX += g.stepX = dx / d * step;
             g.markZ += g.stepZ = dz / d * step;
@@ -383,7 +383,7 @@ final class Drill {
         int n = g.count();
         double most = g.order.width() > 0 ? g.order.width() : 0;
         if (!first && g.moving && g.shape != Shape.RING) {
-            double room = battle.ground.room(g.markX, g.markZ, g.faceZ, -g.faceX, 44);
+            double room = battle.ground.room(g.markX, g.markZ, g.faceZ, -g.faceX, 44, g.breed().swims());
             if (room < g.shape.width(n, g.body)) most = Math.max(2.5, most > 0 ? Math.min(most, room) : room);
         }
         boolean again = g.places == null || g.places.length != n || g.placed < 0 || Math.abs(most - g.wide0) > 2 || g.placedShape != g.shape;

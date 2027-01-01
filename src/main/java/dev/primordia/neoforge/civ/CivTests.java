@@ -150,7 +150,7 @@ public final class CivTests {
                     p.getInventory().placeItemBackInInventory(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CANDLE, 4));
                     yield crowds(p) + ", and you have 4 candles";
                 }
-                case "city_prices", "weapon_orders" -> cityPrices(p);
+                case "city_prices", "weapon_orders", "home_markets" -> cityPrices(p);
                 case "bargain" -> bargain(p);
                 case "buy_city" -> buyCity(p);
                 case "trade_agreement" -> tradeAgreement(p);

@@ -7,10 +7,18 @@ import dev.primordia.core.civ.roam.Hideout;
 import dev.primordia.core.civ.roam.Roamer;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.PartyRules;
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.sense.Sense;
+import dev.primordia.core.sense.Senses;
 import dev.primordia.core.skill.Boon;
-import dev.primordia.core.skill.ScoutRules.Fact;
 import dev.primordia.core.skill.ScoutRules;
+import dev.primordia.core.skill.ScoutRules.Fact;
+import dev.primordia.core.skill.ScoutRules.Ground;
+import dev.primordia.core.skill.ScoutRules.Look;
+import dev.primordia.core.skill.ScoutRules.Notice;
 import dev.primordia.core.skill.Skill;
+import dev.primordia.neoforge.civ.hero.Heroes;
+import dev.primordia.neoforge.civ.rival.CityPeople;
 import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -21,8 +29,10 @@ import dev.primordia.neoforge.civ.war.LordSieges;
 import dev.primordia.neoforge.civ.war.Roamers;
 import dev.primordia.neoforge.civ.war.WorldSight;
 import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.network.TracksPayload;
+import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
@@ -33,6 +43,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -55,8 +66,8 @@ public final class Tracks {
     /** One hour's stretch of a party's way. {@code yaw} is where it went, as an entity turns. */
     private record Track(UUID id, Roamer who, int size, String dim, double x, double z, float yaw, double pace, long made, long until) {}
 
-    /** What a player read from one: the track's own marks, and what they made of it. */
-    private record Read(Track track, int colour, String name, String line) {}
+    /** What a player read from one: what it is drawn as, prints or a scent, and what they made of it. */
+    private record Read(Track track, int scent, int colour, String name, String line) {}
 
     private static final class Road {
         final Map<UUID, Track> tracks = new LinkedHashMap<>();
@@ -81,19 +92,44 @@ public final class Tracks {
 
     // ---- sight ------------------------------------------------------------------------------------------------------
 
-    /** How far a player's party looks now. */
-    public static double sight(ServerPlayer p) {
-        return ScoutRules.sight(PartySkills.best(p, Skill.SCOUTING), WorldClock.isNight(p.server), PartySkills.gift(p, Boon.SIGHT));
+    /** What a player's party notices others by now. */
+    public static Look view(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        // Whoever flies, or stands on something that isn't the ground, sees further.
+        double above = level.isLoaded(p.blockPosition()) ? p.getY() - level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getBlockX(), p.getBlockZ()) : 0;
+        return Look.of(PartySkills.senses(p.server, p, Heroes.with(p)), PartySkills.best(p, Skill.SCOUTING), WorldClock.isNight(p.server), loud(level, p.getX(), p.getZ()),
+                PartySkills.gift(p, Boon.SIGHT) + ScoutRules.height(above));
     }
 
-    /** How far a party looks now, whoever leads it. */
-    public static double sight(MinecraftServer server, Party party) {
-        return ScoutRules.sight(PartySkills.best(server, party, Skill.SCOUTING), WorldClock.isNight(server), PartySkills.gift(server, party, Boon.SIGHT));
+    /** What a party notices others by now, whoever leads it. */
+    public static Look view(MinecraftServer server, Party party) {
+        return Look.of(PartySkills.senses(server, PartySkills.leader(server, party), Heroes.with(server, party)), PartySkills.best(server, party, Skill.SCOUTING), WorldClock.isNight(server),
+                RivalCities.level(server, party.dim()).filter(l -> loud(l, party.x(), party.z())).isPresent(), PartySkills.gift(server, party, Boon.SIGHT));
     }
 
-    /** Whether so many at a place are seen from {@code far} off with this sight. */
-    public static boolean shows(ServerLevel level, double x, double z, int size, double sight, double far) {
-        return far <= ScoutRules.shows(sight, size, false) && (far <= ScoutRules.shows(sight, size, true) || !woods(level, x, z));
+    /** What is known of so many at a place, {@code far} off. */
+    public static Notice notices(ServerLevel level, double x, double z, int size, Look look, double far) {
+        Notice open = ScoutRules.notices(look, size, false, far), hidden = ScoutRules.notices(look, size, true, far);
+        return open != hidden && woods(level, x, z) ? hidden : open;
+    }
+
+    /** How far off a player at the head of a party is noticed, as a share of how far an ordinary body is. */
+    public static double shown(ServerPlayer p) {
+        return ScoutRules.shown(PartySkills.senses(p));
+    }
+
+    /** Whether rain falls there. Where the land isn't loaded, it does if it rains at all. */
+    private static boolean rains(ServerLevel level, double x, double z) {
+        if (!level.isRaining()) return false;
+        BlockPos at = BlockPos.containing(x, level.getSeaLevel(), z);
+        if (!level.isLoaded(at)) return true;
+        BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, at);
+        return level.getBiome(top).value().getPrecipitationAt(top) == Biome.Precipitation.RAIN;
+    }
+
+    /** Whether the weather drowns out what there is to hear. */
+    private static boolean loud(ServerLevel level, double x, double z) {
+        return level.isThundering() || rains(level, x, z);
     }
 
     /** What grows there: only asked where the land is loaded, for making it would take longer than anybody looks. */
@@ -104,6 +140,14 @@ public final class Tracks {
 
     private static boolean woods(ServerLevel level, double x, double z) {
         return land(level, x, z).filter(b -> b.is(Tags.Biomes.IS_FOREST) || b.is(Tags.Biomes.IS_JUNGLE) || b.is(Tags.Biomes.IS_TAIGA)).isPresent();
+    }
+
+    /** What ground a hideout lies on. Where the land isn't loaded it is taken for open. */
+    private static Ground ground(ServerLevel level, double x, double z) {
+        if (woods(level, x, z)) return Ground.WOODS;
+        BlockPos at = BlockPos.containing(x, level.getSeaLevel(), z);
+        boolean cave = level.isLoaded(at) && level.getBiome(level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at)).is(Tags.Biomes.IS_CAVE);
+        return cave || level.dimensionType().hasCeiling() ? Ground.UNDER : Ground.OPEN;
     }
 
     // ---- each hour --------------------------------------------------------------------------------------------------
@@ -158,10 +202,13 @@ public final class Tracks {
 
     private static void hideouts(ServerPlayer p, RandomSource luck) {
         if (!scouts(p)) return;
-        double sight = sight(p);
+        Look look = view(p);
+        Senses senses = PartySkills.senses(p.server, p, Heroes.with(p));
+        boolean night = WorldClock.isNight(p.server);
         String dim = dim(p);
         for (Hideout h : Hideouts.all(p.server)) {
-            if (!h.dim().equals(dim) || h.known().contains(p.getUUID()) || luck.nextDouble() >= ScoutRules.hideout(sight, h.from(p.getX(), p.getZ()))) continue;
+            if (!h.dim().equals(dim) || h.known().contains(p.getUUID())
+                    || luck.nextDouble() >= ScoutRules.hideout(ScoutRules.seeks(look, senses, ground(p.serverLevel(), h.x(), h.z()), night), h.from(p.getX(), p.getZ()))) continue;
             if (Hideouts.spot(p, h)) Learning.teach(p, Skill.SCOUTING, ScoutRules.HIDEOUT, false);
         }
     }
@@ -180,14 +227,16 @@ public final class Tracks {
         if (scouting <= 0) return;
         long now = WorldClock.now(p.server);
         boolean night = WorldClock.isNight(p.server);
+        Senses senses = PartySkills.senses(p.server, p, Heroes.with(p));
         String dim = dim(p);
         Map<UUID, Read> read = road.read.computeIfAbsent(p.getUUID(), k -> new LinkedHashMap<>());
         Read last = null;
         for (Track t : road.tracks.values()) {
             if (!t.dim.equals(dim) || t.until <= now || read.containsKey(t.id)) continue;
             double far = Math.hypot(t.x - p.getX(), t.z - p.getZ());
-            if (!ScoutRules.finds(scouting, further, now - t.made, far, t.size, night)) continue;
-            last = read(p, t, scouting, now);
+            Optional<Sense> by = ScoutRules.finds(senses, scouting, further, now - t.made, far, t.size, night, rains(p.serverLevel(), t.x, t.z));
+            if (by.isEmpty()) continue;
+            last = read(p, t, by.get(), senses, scouting, now);
             read.put(t.id, last);
             Learning.teach(p, Skill.SCOUTING, ScoutRules.found(now - t.made, t.size, whose(p, t.who)), false);
         }
@@ -207,14 +256,14 @@ public final class Tracks {
         return r.lord() || r.guards() ? ScoutRules.LORD : r.caravan() ? ScoutRules.CARAVAN : ScoutRules.ROBBERS;
     }
 
-    /** What somebody makes of a track: as much as their skill tells. */
-    private static Read read(ServerPlayer p, Track t, double scouting, long now) {
+    /** What somebody makes of a track they found by one of their senses: as much as their skill and all their senses tell. */
+    private static Read read(ServerPlayer p, Track t, Sense by, Senses senses, double scouting, long now) {
         MinecraftServer server = p.server;
         Roamer r = t.who;
         Optional<RivalCity> home = RivalCityData.get(server).get(r.city());
         List<String> says = new ArrayList<>();
         for (Fact f : Fact.values()) {
-            if (!ScoutRules.tells(scouting, f)) break;
+            if (!ScoutRules.tells(senses, scouting, f)) continue;
             says.add(switch (f) {
                 case SIZE -> number("size", scouting, t.size, t.id);
                 case AGE -> number("age", scouting, (int) ((now - t.made) / ScoutRules.HOUR), t.id);
@@ -229,8 +278,15 @@ public final class Tracks {
             });
         }
         says.removeIf(String::isEmpty);
-        boolean told = ScoutRules.tells(scouting, Fact.ENEMY);
-        return new Read(t, !told ? 0x5A4632 : enemy(p, r) ? 0x7A2A1E : 0x3E5A32, word("name"), String.join(" ", says));
+        boolean told = ScoutRules.tells(senses, scouting, Fact.ENEMY), nose = by == Sense.NOSE;
+        String line = says.isEmpty() ? "" : word(nose ? "by_scent" : "by_prints", String.join(" ", says));
+        return new Read(t, nose ? scent(server, r) : TracksPayload.PRINTS, !told ? 0x5A4632 : enemy(p, r) ? 0x7A2A1E : 0x3E5A32, word(nose ? "scent" : "name"), line);
+    }
+
+    /** What a party smells of: what its people eat. */
+    private static int scent(MinecraftServer server, Roamer r) {
+        Diet d = SpeciesRegistry.get(server).find(CityPeople.species(server, r)).map(s -> Diet.of(s.body(), PartDataLoader.INSTANCE)).orElse(Diet.OMNIVORE);
+        return d == Diet.CARNIVORE ? TracksPayload.MEAT : d == Diet.OMNIVORE ? TracksPayload.BOTH : TracksPayload.PLANTS;
     }
 
     private static String word(String key, Object... with) {
@@ -238,8 +294,13 @@ public final class Tracks {
     }
 
     private static String number(String key, double scouting, int n, UUID seed) {
+        return word(key, about(scouting, n, seed));
+    }
+
+    /** A number as somebody with so much skill makes it out, from and to. */
+    public static String about(double scouting, int n, UUID seed) {
         int[] a = ScoutRules.about(scouting, n, seed.getLeastSignificantBits());
-        return word(key, a[0] == a[1] ? String.valueOf(n) : a[0] + "\u2013" + a[1]);
+        return a[0] == a[1] ? String.valueOf(n) : a[0] + "\u2013" + a[1];
     }
 
     // ---- showing them -----------------------------------------------------------------------------------------------
@@ -251,7 +312,7 @@ public final class Tracks {
     private static void send(ServerPlayer p) {
         String dim = dim(p);
         Net.send(p, new TracksPayload(ROAD.get().read.getOrDefault(p.getUUID(), Map.of()).values().stream().filter(x -> x.track.dim.equals(dim))
-                .map(x -> new TracksPayload.Print(x.track.x, x.track.z, x.track.yaw, x.track.size, x.colour, x.line)).toList()));
+                .map(x -> new TracksPayload.Print(x.track.x, x.track.z, x.track.yaw, x.track.size, x.colour, x.scent, x.line)).toList()));
     }
 
     /** What a player found, for their Atlas: tracks, and robbers' hideouts that still stand. */

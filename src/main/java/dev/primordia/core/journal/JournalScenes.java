@@ -594,6 +594,10 @@ public final class JournalScenes {
                     step("Form up behind the line.", "You have a minute.", you(Spot.LEFT), kin(Spot.MID), item("minecraft:yellow_carpet", Spot.RIGHT)),
                     step("The horn sounds.", "Now cross it.", kin(Spot.LEFT), item("minecraft:goat_horn", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Strike from the side.", "Blows from there hurt far more.", wild(Spot.MID), kin(Spot.RIGHT), you(Spot.LEFT)))),
+            new Scene("battle_peoples", List.of(
+                    step("Pick your hour.", "Meet them when they should be asleep.", you(Spot.LEFT), item("minecraft:clock", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Pick your ground.", "Water slows whoever can't swim.", kin(Spot.LEFT), item("minecraft:water_bucket", Spot.MID), wild(Spot.RIGHT)),
+                    step("Bring their leader down.", "A Herd runs when its leader falls.", you(Spot.LEFT), wild(Spot.MID), item("primordia:war_banner", Spot.RIGHT)))),
             new Scene("battle_defences", List.of(
                     step("Lay them before the horn.", "Right-click in your own zone.", you(Spot.LEFT), item("primordia:field_stakes", Spot.MID), item("primordia:field_barricade", Spot.RIGHT)),
                     step("Stakes stop a charge.", "A row stops 3 chargers.", kin(Spot.LEFT), item("primordia:field_stakes", Spot.MID), wild(Spot.RIGHT)),
@@ -947,7 +951,12 @@ public final class JournalScenes {
             new Scene("journal", List.of(
                     step("Press [key:journal] to open this Journal.", "Or use it from your hand.", you(Spot.MID), item("primordia:journal", Spot.ABOVE_MID)),
                     step("You: what to do next.", "The compass points to your goal.", you(Spot.MID), glyph("nest_home", Spot.ABOVE_MID)),
-                    step("Species: everyone you met.", "Find a herd leads you to one.", wild(Spot.MID), glyph("rapport", Spot.ABOVE_MID)))));
+                    step("Species: everyone you met.", "Find a herd leads you to one.", wild(Spot.MID), glyph("rapport", Spot.ABOVE_MID)))),
+            new Scene("monsters", List.of(
+                    step("A small body slips by.", "Monsters notice it later.", you(Spot.LEFT), item("minecraft:zombie_head", Spot.RIGHT)),
+                    step("One holds back from a big body.", "It waits until two more come.", you(Spot.LEFT), bar(1, Spot.ABOVE_LEFT), item("minecraft:zombie_head", Spot.RIGHT)),
+                    step("Each kind has a fear.", "Creepers keep off a body with Pounce.", you(Spot.LEFT), item("minecraft:creeper_head", Spot.RIGHT)),
+                    step("Flare at a living one.", "It backs off for 5 seconds.", you(Spot.LEFT), glyph("display_flare", Spot.ABOVE_LEFT), item("minecraft:spider_eye", Spot.RIGHT)))));
 
     public static Optional<Scene> forPage(String pageId) {
         for (Scene s : SCENES) if (s.page().equals(pageId)) return Optional.of(s);

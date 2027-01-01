@@ -164,6 +164,7 @@ public final class Social {
         if (!WorldClock.tryCooldown(p.server, "display_" + d.name().toLowerCase(java.util.Locale.ROOT), p.getUUID(),
                 SocialRules.DISPLAY_COOLDOWN_TICKS)) return false;
         Effects.display(p, d);
+        if (d == Display.FLARE) dev.primordia.neoforge.vanilla.MonsterReads.flared(p);
         power = SocialRules.withPack(power, packJoins(p, d));
         if (d == Display.CALL) {
             packAnswers(p);

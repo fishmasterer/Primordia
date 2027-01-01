@@ -4,6 +4,7 @@ import dev.primordia.core.civ.BigCityBuilder;
 import dev.primordia.core.civ.CityBuilder;
 import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.DoorShape;
+import dev.primordia.core.civ.HomeShape;
 import dev.primordia.core.civ.CityShape;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Land;
@@ -19,6 +20,7 @@ import dev.primordia.core.civ.rival.CoastRules;
 import dev.primordia.core.civ.rival.LowCityRules;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.dwell.Dwelling;
+import dev.primordia.core.people.WayOfLife;
 
 import java.util.ArrayDeque;
 import java.util.Arrays;
@@ -42,6 +44,7 @@ public final class LowCityTests {
         looks();
         goods();
         doors();
+        homes();
         System.out.println("Low city tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -136,6 +139,63 @@ public final class LowCityTests {
             check(at + ": the pool holds its water", held);
             check(at + ": the opening and the bubbles stay free", is.apply(new int[] {4, 0, 0}).equals("air") && is.apply(new int[] {-4, 1, 0}).equals("air") && is.apply(new int[] {4, 1, 0}).equals("air"));
         }
+    }
+
+    static void homes() {
+        check("wings and digging have a market of their own, and no other way of life", HomeShape.of(WayOfLife.WING).orElseThrow() == HomeShape.ROOST && HomeShape.of(WayOfLife.BURROWER).orElseThrow() == HomeShape.BURROW
+                && Arrays.stream(WayOfLife.values()).filter(w -> HomeShape.of(w).isPresent()).count() == 2);
+        for (HomeShape h : HomeShape.values()) {
+            java.util.Map<String, String> is = new java.util.HashMap<>();
+            boolean once = true, on = true;
+            for (DoorShape.Block b : h.blocks()) {
+                once &= is.put(b.x() + "," + b.y() + "," + b.z(), b.state()) == null;
+                on &= h.onYard(b.x(), b.z()) && b.y() >= 1 && b.y() <= h.high;
+            }
+            check(h + ": no spot is drawn twice", once);
+            check(h + ": all of it stands on its own ground", on);
+            check(h + ": its mark is part of it", h.mark().state().equals(is.get(h.mark().x() + "," + h.mark().y() + "," + h.mark().z())));
+            java.util.function.Function<int[], Boolean> open = o -> !is.containsKey(o[0] + "," + o[1] + "," + o[2]);
+            List<int[]> stood = new java.util.ArrayList<>(List.of(h.keeper(), h.customer()));
+            if (h == HomeShape.ROOST) for (int[] p : HomeShape.perches()) stood.add(new int[] {p[0], p[1] + 1, p[2]});
+            for (int[] o : stood) check(h + ": room to stand at " + Arrays.toString(o), (o[1] == 1 || !open.apply(new int[] {o[0], o[1] - 1, o[2]})) && open.apply(o)
+                    && open.apply(new int[] {o[0], o[1] + 1, o[2]}) && open.apply(new int[] {o[0], o[1] + 2, o[2]}));
+            int[] k = h.keeper(), c = h.customer();
+            check(h + ": one trades at home before its keeper, not on the ground outside", h.in(c[0] - k[0], c[1] - k[1], c[2] - k[2]) && !h.in(h.yard - k[0], 1 - k[1], -k[2]) && !h.in(-k[0], 1 - k[1], h.yard - k[2]));
+        }
+        check("nobody stands under a roost to trade at it", !HomeShape.ROOST.in(0, -HomeShape.FLOOR, 0));
+        // The smallest wings give three beats of 1.6 blocks (docs/gliding.md); legs jump 1.25, and a hill may help by four.
+        int last = 0;
+        for (int[] p : HomeShape.perches()) {
+            check("a perch is as high over the last as wings lift: " + p[1], p[1] - last == HomeShape.STEP);
+            last = p[1];
+        }
+        check("and the floor over the third", HomeShape.FLOOR - last == HomeShape.STEP && HomeShape.STEP < 3 * 1.6 && HomeShape.STEP > 2 * 1.25);
+        Set<String> roost = new HashSet<>();
+        for (DoorShape.Block b : HomeShape.ROOST.blocks()) roost.add(b.x() + "," + b.y() + "," + b.z());
+        boolean up = true;
+        for (int y = 3 * HomeShape.STEP + 1; y <= HomeShape.FLOOR + 3; y++) up &= !roost.contains("-6," + y + ",0");
+        for (int x = -6; x <= -3; x++) up &= !roost.contains(x + "," + (HomeShape.FLOOR + 1) + ",0") && !roost.contains(x + "," + (HomeShape.FLOOR + 2) + ",0");
+        check("one rises from the last perch past the rim and in by its gap", up);
+        // Burrowing stops 3 blocks short of anything built, but for what is behind whoever digs.
+        boolean digs = true, shut = true;
+        Set<String> burrow = new HashSet<>();
+        for (DoorShape.Block b : HomeShape.BURROW.blocks()) {
+            burrow.add(b.x() + "," + b.y() + "," + b.z());
+            if (!b.state().equals(HomeShape.TOP) && !b.state().equals(HomeShape.EARTH)) digs &= b.z() > HomeShape.PLUG_TO + 1 || b.z() < HomeShape.PLUG_FROM - dev.primordia.core.dwell.BurrowRules.CLEAR_OF_BUILT;
+        }
+        for (DoorShape.Block b : HomeShape.plug()) shut &= burrow.contains(b.x() + "," + b.y() + "," + b.z());
+        check("nothing built keeps one from burrowing in", digs);
+        check("its way in is stopped up", shut);
+        boolean[] out = {false};
+        Set<String> seen = new HashSet<>();
+        java.util.ArrayDeque<int[]> next = new ArrayDeque<>(List.of(HomeShape.BURROW.customer()));
+        while (!next.isEmpty() && !out[0]) {
+            int[] o = next.poll();
+            if (burrow.contains(o[0] + "," + o[1] + "," + o[2]) || o[1] < 1 || !seen.add(o[0] + "," + o[1] + "," + o[2])) continue;
+            out[0] = !HomeShape.BURROW.onYard(o[0], o[2]) || o[1] > HomeShape.BURROW.high;
+            for (int[] d : new int[][] {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}) next.add(new int[] {o[0] + d[0], o[1] + d[1], o[2] + d[2]});
+        }
+        check("and there is no other", !out[0]);
     }
 
     static void places() {

@@ -21,13 +21,15 @@ public final class Ground {
     /** How far a body's eyes are over its feet. */
     private static final double EYES = 1.6;
 
-    private static final byte WET = 1, DEEP = 2, WOOD = 4, SOLID = 8, STAKES = 16, COVER = 32;
+    private static final byte WET = 1, DEEP = 2, WOOD = 4, SOLID = 8, STAKES = 16, COVER = 32, MUD = 64, HARD = (byte) 128;
 
     private final int half, wide, cells;
     private final short[] high;
     private final byte[] what;
     /** For each square of the way-finding grid, what crossing it costs beside open ground; 0 where nobody can. */
     private final float[] cost;
+    /** The same for those whom water doesn't slow. */
+    private final float[] swum;
     private final List<FieldPlan.Feature> features;
 
     private Ground(int half, List<FieldPlan.Feature> features, Reader at) {
@@ -39,6 +41,7 @@ public final class Ground {
         for (int z = 0; z < wide; z++) for (int x = 0; x < wide; x++) at.read(x - this.half, z - this.half, x + z * wide);
         cells = wide / CELL;
         cost = new float[cells * cells];
+        swum = new float[cells * cells];
     }
 
     private interface Reader {
@@ -53,6 +56,9 @@ public final class Ground {
             byte w = 0;
             if (y < FieldPlan.WATER && !plan.frozen(x, z)) w |= y < FieldPlan.WATER - 1 ? WET | DEEP : WET;
             if (plan.wooded(x + 0.5, z + 0.5)) w |= WOOD;
+            String top = plan.block(x, z, y, 0, 0);
+            if (top.equals("mud")) w |= MUD;
+            else if (!earth(top)) w |= HARD;
             for (FieldPlan.Piece p : plan.pieces(x, z)) if (p.up() == 2) w |= SOLID; // what is one block high is stepped over
             g.high[i] = (short) Math.max(y, w == 0 ? y : Math.min(y, FieldPlan.WATER));
             g.what[i] = w;
@@ -62,6 +68,11 @@ public final class Ground {
         g.fill();
         g.weigh();
         return g;
+    }
+
+    /** Whether a block can be dug through with claws. */
+    private static boolean earth(String block) {
+        return block.endsWith("sand") || block.endsWith("dirt") || block.endsWith("grass_block") || block.equals("podzol") || block.equals("gravel") || block.equals("clay") || block.startsWith("snow") || block.equals("mycelium") || block.equals("moss_block");
     }
 
     /** Whatever is walled in all round, such as the inside of a ruin, counts as solid: nobody can get in, and whoever is thrown in is let out. */
@@ -112,7 +123,9 @@ public final class Ground {
             top = Math.max(top, high[i]);
         }
         int all = CELL * CELL;
-        cost[cx + cz * cells] = solid * 3 > all ? 0 : 1 + 1.6f * wet / all + 4f * deep / all + 0.5f * wood / all + 0.25f * solid + 0.5f * stakes + 0.15f * Math.max(0, top - low - 1);
+        float dry = 0.5f * wood / all + 0.25f * solid + 0.5f * stakes + 0.15f * Math.max(0, top - low - 1);
+        cost[cx + cz * cells] = solid * 3 > all ? 0 : 1 + 1.6f * wet / all + 4f * deep / all + dry;
+        swum[cx + cz * cells] = solid * 3 > all ? 0 : 1 + dry;
     }
 
     // ---- works -------------------------------------------------------------------------------------------------
@@ -135,6 +148,15 @@ public final class Ground {
     /** Whether a barricade stands here, which is shot over. */
     public boolean covers(double x, double z) {
         return is(x, z, COVER);
+    }
+
+    public boolean muddy(double x, double z) {
+        return is(x, z, MUD);
+    }
+
+    /** Whether there is earth or sand under one that can be dug into: no stone, no road and no water. */
+    public boolean diggable(double x, double z) {
+        return !is(x, z, HARD | MUD | WET | SOLID);
     }
 
     /** Whether one is right behind a barricade from there. */
@@ -192,6 +214,17 @@ public final class Ground {
         return (w & DEEP) != 0 ? 0.35 : (w & WET) != 0 ? 0.5 : (w & WOOD) != 0 ? 0.85 : 1;
     }
 
+    /** The same for a body: water doesn't slow one that swims, and mud slows a heavy one most. Nobody in particular goes by the other. */
+    public double pace(double x, double z, Breed breed, double bulk) {
+        double n = breed.swims() && wet(x, z) ? 1 : pace(x, z);
+        return breed.known() && !wet(x, z) ? n * sinks(x, z, breed, bulk) : n;
+    }
+
+    /** What mud leaves of the pace of a body. */
+    public double sinks(double x, double z, Breed breed, double bulk) {
+        return !breed.known() || !muddy(x, z) ? 1 : BreedTuning.now(bulk >= BreedTuning.now(BreedTuning.Key.HEAVY) ? BreedTuning.Key.MUD_HEAVY : BreedTuning.Key.MUD);
+    }
+
     /** Whether someone standing at one spot sees someone at another over the land between. Woods are for {@link Sight}. */
     public boolean over(double x, double z, double tx, double tz) {
         double from = height(x, z) + EYES, to = height(tx, tz) + EYES, d = Math.hypot(tx - x, tz - z);
@@ -212,6 +245,11 @@ public final class Ground {
 
     /** How good a spot is to stand on and be attacked at from a side: high over what lies before it, dry, level and open. */
     public double worth(double x, double z, double fx, double fz, double wide) {
+        return worth(x, z, fx, fz, wide, 1, false);
+    }
+
+    /** The same, where only this share of those who come are slowed by water, and for those who stand in water gladly. */
+    double worth(double x, double z, double fx, double fz, double wide, double slowed, boolean swims) {
         double here = 0, low = 1e9, top = -1e9, before = 0, bad = 0, wetBefore = 0;
         int n = 0;
         for (int i = -2; i <= 2; i++) {
@@ -219,7 +257,7 @@ public final class Ground {
             here += h / 5;
             low = Math.min(low, h);
             top = Math.max(top, h);
-            if (wet(sx, sz)) bad += 1.2;
+            if (wet(sx, sz)) bad += swims ? -0.3 * slowed : 1.2;
             if (solid(sx, sz)) bad += 0.3;
             if (wooded(sx, sz)) bad += 0.5;
             for (int d = 10; d <= 26; d += 8) {
@@ -228,7 +266,7 @@ public final class Ground {
                 n++;
             }
         }
-        return Math.min(6, here - before / n) * 0.35 + wetBefore / n * 1.5 - bad - (top - low) * 0.12;
+        return Math.min(6, here - before / n) * 0.35 + wetBefore / n * 1.5 * slowed - bad - (top - low) * 0.12;
     }
 
     // ---- ways --------------------------------------------------------------------------------------------------
@@ -240,6 +278,12 @@ public final class Ground {
 
     /** One way over the ground: spots to walk to in turn, the last where it ends. */
     public double[][] way(double x, double z, double tx, double tz, Fear fears) {
+        return way(x, z, tx, tz, fears, false);
+    }
+
+    /** The same for those who swim, or don't. */
+    double[][] way(double x, double z, double tx, double tz, Fear fears, boolean swims) {
+        float[] cost = swims ? swum : this.cost;
         // What there is to fear is asked once for each square: it can mean looking over every ridge between.
         float[] known = fears == null ? null : new float[cells * cells];
         if (known != null) Arrays.fill(known, -1);
@@ -287,7 +331,7 @@ public final class Ground {
         List<double[]> out = new ArrayList<>();
         // Corners only: a spot that can be walked to straight, at no more cost, needs none between.
         double px = x, pz = z;
-        for (int i = back.size() - 1; i > 0; i--) if (!plain(px, pz, back.get(i - 1)[0], back.get(i - 1)[1], fear)) {
+        for (int i = back.size() - 1; i > 0; i--) if (!plain(px, pz, back.get(i - 1)[0], back.get(i - 1)[1], fear, cost)) {
             out.add(back.get(i));
             px = back.get(i)[0];
             pz = back.get(i)[1];
@@ -296,7 +340,7 @@ public final class Ground {
         return out.toArray(new double[0][]);
     }
 
-    private boolean plain(double x, double z, double tx, double tz, Fear fear) {
+    private boolean plain(double x, double z, double tx, double tz, Fear fear, float[] cost) {
         double d = Math.hypot(tx - x, tz - z), first = -1;
         for (double s = 0; s <= d; s += 2) {
             double wx = x + (tx - x) * s / Math.max(1, d), wz = z + (tz - z) * s / Math.max(1, d), c = cost[cell(wx, wz)];
@@ -318,13 +362,18 @@ public final class Ground {
 
     /** How much room there is to either side of a spot, up to {@code most}: a ford or a gap is narrow. */
     public double room(double x, double z, double sideX, double sideZ, double most) {
-        boolean wet = wet(x, z);
+        return room(x, z, sideX, sideZ, most, false);
+    }
+
+    /** The same for those who swim: water is no bank to them. */
+    double room(double x, double z, double sideX, double sideZ, double most, boolean swims) {
+        boolean wet = swims || wet(x, z);
         double all = 0;
         for (int s = -1; s <= 1; s += 2) {
             double d = 0;
             while (d < most / 2) {
                 double wx = x + sideX * s * (d + 1), wz = z + sideZ * s * (d + 1);
-                if (deep(wx, wz) || !wet && wet(wx, wz) || cost[cell(wx, wz)] == 0) break;
+                if (!swims && deep(wx, wz) || !wet && wet(wx, wz) || cost[cell(wx, wz)] == 0) break;
                 d++;
             }
             all += d;

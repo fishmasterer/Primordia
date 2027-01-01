@@ -54,6 +54,25 @@ public interface FieldLedger {
     /** Who a squad of it is, as it was when the battle began. */
     Optional<Squad> squad(UUID squad);
 
+    /** Where the people of a squad live: a player's town, or a rival's city. Empty for robbers and for an army made up for a battle. */
+    default Optional<Home> home(MinecraftServer server, @javax.annotation.Nullable UUID squad) {
+        return Optional.empty();
+    }
+
+    /** What a people's home is like, and where it is. */
+    record Home(dev.primordia.core.dwell.Dwelling dwelling, int x, int z) {
+        /** How near its own hall a people fights as at home. */
+        private static final double NEAR = 256;
+
+        static Home of(dev.primordia.core.civ.rival.RivalCity c) {
+            return new Home(c.dwelling(), c.x(), c.z());
+        }
+
+        public boolean near(double ax, double az) {
+            return Math.hypot(ax - x, az - z) <= NEAR;
+        }
+    }
+
     /** The good its city is known for, which its troops have along; "" for none. */
     default String goods(MinecraftServer server) {
         return "";
@@ -119,6 +138,11 @@ public interface FieldLedger {
 
         private Optional<FieldLedger> of(FieldForce.Unit unit) {
             return of(unit.squad());
+        }
+
+        @Override
+        public Optional<Home> home(MinecraftServer server, @javax.annotation.Nullable UUID squad) {
+            return of(squad).flatMap(l -> l.home(server, squad));
         }
 
         @Override
@@ -227,6 +251,11 @@ public interface FieldLedger {
         }
 
         @Override
+        public Optional<Home> home(MinecraftServer server, @javax.annotation.Nullable UUID squad) {
+            return owns.getFirst().home(server, squad);
+        }
+
+        @Override
         public boolean has(@javax.annotation.Nullable UUID squad) {
             return own(squad).isPresent();
         }
@@ -274,6 +303,11 @@ public interface FieldLedger {
 
     /** An army that marches with a player, and those of the heroes who go along with it. */
     record Own(Party party, List<Party> more) implements FieldLedger {
+        @Override
+        public Optional<Home> home(MinecraftServer server, @javax.annotation.Nullable UUID squad) {
+            return dev.primordia.neoforge.civ.TownSavedData.get(server).get(party.town()).map(t -> new Home(dev.primordia.core.dwell.Dwelling.LAND, t.hall().x(), t.hall().z()));
+        }
+
         @Override
         public List<Own> owns() {
             return List.of(this);

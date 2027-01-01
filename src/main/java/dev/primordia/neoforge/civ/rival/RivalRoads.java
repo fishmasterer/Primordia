@@ -73,6 +73,8 @@ public final class RivalRoads {
         /** Later by every second it is held up, seen: it gets there when it gets there. */
         long leaves;
         @Nullable VehicleEntity vehicle;
+        /** What its cart was last drawn with, for a caravan. */
+        @Nullable dev.primordia.core.civ.vehicle.PeopleCraft.Load load;
         /** A caravan's guards who walk beside its cart. */
         @Nullable dev.primordia.neoforge.civ.war.CartGuards guards;
         RoadDriver driver = new RoadDriver();
@@ -353,8 +355,13 @@ public final class RivalRoads {
         int range = p.vehicle == null ? SHOW : HIDE;
         if (level.players().stream().noneMatch(pl -> !pl.isSpectator() && Math.hypot(pl.getX() - at.x(), pl.getZ() - at.z()) <= range)) return false;
         if (!level.isPositionEntityTicking(BlockPos.containing(at.x(), 64, at.z()))) return false;
+        Roamer trader = p.caravan == null ? null : Roamers.get(level.getServer(), p.caravan).filter(Roamer::caravan).orElse(null);
         if (p.vehicle != null) { // at water it looks for a way round, until it can be over there unseen
             if (p.guards != null && p.caravan != null) Roamers.get(level.getServer(), p.caravan).ifPresent(r -> p.guards.count(level.getServer(), r));
+            if (trader != null && p.load != null && p.load != CityCraft.load(level.getServer(), trader)) { // it traded where it can be seen
+                p.load = CityCraft.load(level.getServer(), trader);
+                p.vehicle.setDesign(CityCraft.caravan(level.getServer(), c, trader), null, false);
+            }
             return true;
         }
         // Over a ravine, a cliff or water it goes on unseen: it is put down on firm ground only, there or a little further on.
@@ -363,7 +370,8 @@ public final class RivalRoads {
         VehicleEntity v = Vehicles.VEHICLE.get().create(level);
         if (v == null) return false;
         float yaw = CrewOrders.yawTowards(at.dx(), at.dz());
-        v.setDesign(CityCraft.cart(level.getServer(), c, p.kind), null, true);
+        p.load = trader == null ? null : CityCraft.load(level.getServer(), trader);
+        v.setDesign(trader == null ? CityCraft.cart(level.getServer(), c, p.kind) : CityCraft.caravan(level.getServer(), c, trader), null, true);
         v.moveTo(stand.x, stand.y, stand.z, yaw, 0);
         v.setYBodyRot(yaw);
         v.setYHeadRot(yaw);

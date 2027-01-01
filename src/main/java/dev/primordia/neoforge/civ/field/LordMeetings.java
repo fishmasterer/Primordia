@@ -331,6 +331,7 @@ public final class LordMeetings {
             acts.add(act(FIGHT, "fight", can, can ? "" : inTown ? "_town" : foes == null ? "_none" : "_no"));
             if (can) friends(p, here, there, notes, acts);
             FieldForce ours = can ? ours(p, foes) : null;
+            if (ours != null && MeetingRules.battlefield(here, there)) notes.addAll(Outlook.notes(p, ours, foes));
             acts.add(new CityTalkPayload.Action(SEND, Notify.text("civ.meeting.act.send").getString(), ours != null ? SentTroops.hint(p, ours, foes).getString() : Notify.text("civ.lord_talk.act.fight.hint" + (inTown ? "_town" : foes == null ? "_none" : "_no")).getString(), ours != null));
             if (!caught) acts.add(act(YIELD, "yield", yields, yields ? "" : own == null ? "_none" : "_no"));
             else {
@@ -529,6 +530,7 @@ public final class LordMeetings {
                 Notify.text(lone ? "civ.band_talk.act.fight.hint_alone" : can ? "civ.band_talk.act.fight.hint" : "civ.band_talk.act.hint" + why).getString(), can || lone));
         if (can) friends(p, here, there, notes, acts);
         FieldForce ours = can ? ours(p, foes) : null;
+        if (ours != null && MeetingRules.battlefield(here, there)) notes.addAll(Outlook.notes(p, ours, foes));
         acts.add(new CityTalkPayload.Action(SEND, Notify.text("civ.meeting.act.send").getString(), ours != null ? SentTroops.hint(p, ours, foes).getString() : Notify.text("civ.band_talk.act.hint" + why).getString(), ours != null));
         if (caught) { // they came for money: there is nothing to ask of them
             int price = MeetingRules.toll(own == null ? alone(p) : Meetings.ours(p, own), strength(server, r), dev.primordia.neoforge.money.Money.balance(p));
@@ -758,6 +760,11 @@ public final class LordMeetings {
     /** Where a garrison that came out to fight beside a player is written down: whoever falls is the city's loss, at once. */
     private record Sally(UUID city, String name, Genome body, int colour, Map<UUID, Squad> squads) implements FieldLedger {
         @Override
+        public Optional<FieldLedger.Home> home(MinecraftServer server, @Nullable UUID squad) {
+            return Clans.home(server, city).map(FieldLedger.Home::of);
+        }
+
+        @Override
         public Optional<CreatureEntity> made(ServerLevel level, FieldForce.Unit unit) {
             Squad s = squads.get(unit.squad());
             return s == null ? Optional.empty() : Armies.fighter(level, city, s, body, colour);
@@ -891,7 +898,7 @@ public final class LordMeetings {
             Party own = Meetings.ready(p).orElse(null);
             boolean open = !Meetings.busy(p.getUUID()) && !met.get().containsKey(p.getUUID()) && p.serverLevel().canSeeSky(p.blockPosition().above());
             out.add(new Army(p.getUUID(), own == null ? p.getUUID() : own.id(), RivalCities.townOf(server, p.getUUID()).orElse(null), p.level().dimension().location().toString(), p.getX(), p.getZ(),
-                    own == null ? alone(p) : Meetings.ours(p, own), dev.primordia.core.civ.war.PartyRules.WALK * (own == null ? p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) / 0.1 : Armies.pace(server, own)), open));
+                    own == null ? alone(p) : Meetings.ours(p, own), dev.primordia.core.civ.war.PartyRules.WALK * (own == null ? p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) / 0.1 : Armies.pace(server, own)), open, dev.primordia.neoforge.skill.Tracks.shown(p)));
         }
         return out;
     }
@@ -931,8 +938,9 @@ public final class LordMeetings {
      * @param strength with the captains who go along, and with what its troops' bodies bring; {@link #scale} makes it a lord's own measure
      * @param pace     blocks a second
      * @param open     whether anybody could come after it now: it is under the open sky, and neither speaks nor fights
+     * @param shown    how far off it is noticed, as a share of how far one is with an ordinary body at its head ({@link dev.primordia.core.skill.ScoutRules#shown})
      */
-    public record Army(UUID player, UUID party, Town town, String dim, double x, double z, double strength, double pace, boolean open) {}
+    public record Army(UUID player, UUID party, Town town, String dim, double x, double z, double strength, double pace, boolean open, double shown) {}
 
     /** The armies players have with them now. */
     public static List<Army> armies(MinecraftServer server) {
@@ -944,7 +952,7 @@ public final class LordMeetings {
             if (t == null) continue;
             boolean open = !Meetings.busy(p.getUUID()) && !met.get().containsKey(p.getUUID()) && p.serverLevel().canSeeSky(p.blockPosition().above()) && !dev.primordia.neoforge.civ.war.Sieges.assaults(p); // nobody breaks into an assault
             out.add(new Army(p.getUUID(), own.id(), t, p.level().dimension().location().toString(), p.getX(), p.getZ(), Meetings.ours(p, own),
-                    dev.primordia.core.civ.war.PartyRules.WALK * Armies.pace(server, own), open));
+                    dev.primordia.core.civ.war.PartyRules.WALK * Armies.pace(server, own), open, dev.primordia.neoforge.skill.Tracks.shown(p)));
         }
         return out;
     }
@@ -1074,6 +1082,11 @@ public final class LordMeetings {
      * @param there the cities whose lord or ruler stood on the field in person, and {@code down} those of them who went down there
      */
     private record Lord(UUID party, UUID city, Genome body, int colour, Map<UUID, Squad> squads, Map<UUID, UUID> of, Map<UUID, Integer> had, Map<UUID, Integer> dead, java.util.Set<UUID> there, java.util.Set<UUID> down) implements FieldLedger {
+        @Override
+        public Optional<FieldLedger.Home> home(MinecraftServer server, @Nullable UUID squad) {
+            return Roamers.get(server, party).filter(Roamer::lord).flatMap(r -> Clans.home(server, city)).map(FieldLedger.Home::of);
+        }
+
         @Override
         public void dress(MinecraftServer server, FieldForce.Lead lead, CreatureEntity c) {
             if (lead.leads() == null) return;
