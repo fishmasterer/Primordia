@@ -164,6 +164,31 @@ def add(m):
                  [[*x[:6], made(x[6], iron), *x[7:]] for x in tub + boxes] + ([b(0, y, 0, 16, y + 1.3, 16, 'engine') for y in (2.4, 6)] if iron else []), {pay: 4, 'minecraft:glass': 3},
                  kin='seat', limit=6, hull=hull, seats=2, skin=skin, **({'comfort': 'cabin'} if iron and id != 'half_dome' else {}))
 
+    # ---- seats in sizes: a pod for a small body, and broad ones for a big one (docs/vehicles.md, "Built around your body") ------
+    part('pod', "Pilot's pod", 'seats', 1, 'Seats 1 small body, snug, under glass. Hardly weighs a thing.', [
+        b(3, 0, 1, 13, 1.5, 13, 'engine'), b(1.5, 1.5, 0.6, 14.5, 5, 14, 'hull'), b(3, 2, 14, 13, 4.6, 15.6, 'trim'), b(4, 5, 3, 12, 6, 11, 'cloth'), b(3, 5, 0.6, 13, 13, 2.6, 'hull'), b(4, 6, 2.6, 12, 11.6, 3.4, 'cloth'),
+        b(2, 5, 2.6, 14, 13, 9, 'glass'), b(3, 13, 2, 13, 16, 8, 'glass'), b(2.6, 5, 9, 13.4, 10.5, 13.4, 'glass'), b(1.4, 4.4, 0.4, 14.6, 5.6, 14.2, 'trim'), b(7.4, 15.4, 1, 8.6, 17, 8.4, 'engine')],
+        {'copper_ingot': 2, 'minecraft:glass': 2}, kin='seat', limit=6, hull=2, seats=1, skin=COPPER)
+    wide_arms = [b(0.6, 7, 3, 3, 12, 13, 'wood'), b(29, 7, 3, 31.4, 12, 13, 'wood'), b(0.2, 12, 2.6, 3.4, 13, 13.4, 'trim'), b(28.6, 12, 2.6, 31.8, 13, 13.4, 'trim')]
+    part('broad_seat', 'Broad seat', 'seats', 5, 'Seats 1 body of any breadth. Hold it to your size: a smaller seat weighs less.', [
+        b(1, 0, 2.4, 4, 5, 5.4, 'wood'), b(28, 0, 2.4, 31, 5, 5.4, 'wood'), b(1, 0, 10, 4, 5, 13, 'wood'), b(28, 0, 10, 31, 5, 13, 'wood'), b(14, 0, 3, 18, 5, 12, 'wood'), b(0.6, 5, 2, 31.4, 7, 13, 'wood'),
+        b(3, 7, 3.6, 29, 8.4, 12.8, 'cloth'), b(1, 7, 1, 31, 19, 3, 'hull'), b(3, 9, 3, 29, 17.5, 3.9, 'cloth'), b(0.6, 18.6, 0.6, 31.4, 20.4, 3.4, 'trim')] + wide_arms,
+        {P: 7, W: 2}, kin='seat', limit=6, size=[2, 1, 1], hull=6, seats=1, ways='along')
+    part('howdah', 'Great seat', 'seats', 9, 'Seats 1 of the biggest bodies, with a floor for its legs and a rail round it.', [
+        b(0, 0, 0, 32, 2, 32, 'wood'), b(2, 2, 6, 30, 6, 21, 'hull'), b(3, 6, 7, 29, 7.6, 20.6, 'cloth'), b(1.6, 2, 3, 30.4, 22, 6, 'hull'), b(4, 8, 6, 28, 20, 7, 'cloth'), b(1, 21.4, 2.4, 31, 23.6, 6.6, 'trim')] + [
+        b(x, 2, z, x + 2, 12, z + 2, 'wood') for x in (0, 30) for z in (0, 15, 30)] + [b(x, 11, 0, x + 2, 13, 32, 'trim') for x in (0, 30)] + [b(2, 9, 30.4, 10, 11, 31.6, 'trim'), b(22, 9, 30.4, 30, 11, 31.6, 'trim'),
+        b(-0.4, 3, 8, 0.2, 9, 24, 'cloth'), b(31.8, 3, 8, 32.4, 9, 24, 'cloth')], {P: 12, W: 4}, kin='seat', limit=6, size=[2, 1, 2], hull=12, seats=1, ways='along')
+    part('great_cabin', 'Great cabin', 'seats', 18, 'Seats 1 body of any size in a closed cabin that mobs can\'t hit through: it takes the blow.', [
+        b(0, 0, 0, 48, 2, 32, 'engine'), b(0, 2, 0, 48, 10, 2.4, 'hull'), b(0, 2, 29.6, 48, 10, 32, 'hull'), b(0, 2, 2.4, 2.4, 10, 29.6, 'hull'), b(45.6, 2, 2.4, 48, 10, 29.6, 'hull'), b(-0.6, 8.6, -0.6, 48.6, 10.6, 32.6, 'engine'),
+        b(10, 2, 6, 38, 6, 20, 'hull'), b(11, 6, 7, 37, 7.6, 20, 'cloth'), b(10, 7, 4, 38, 24, 6.4, 'hull'), b(1.2, 10, 1.2, 46.8, 30, 30.8, 'glass')] + [b(x, 10, z, x + 2.6, 30, z + 2.6, 'engine') for x in (0.4, 45) for z in (0.4, 29)] + [
+        b(-0.8, 30, -0.8, 48.8, 32.4, 32.8, 'hull'), b(6, 32.4, 4, 42, 34.4, 28, 'hull'), b(22.8, 10, 30.2, 25.2, 30, 31.6, 'engine'), b(9, 3.6, 32, 15, 7, 32.8, 'glow'), b(33, 3.6, 32, 39, 7, 32.8, 'glow')],
+        {'iron_ingot': 14, 'minecraft:glass': 8, W: 2}, kin='seat', limit=6, size=[3, 2, 2], hull=26, seats=1, comfort='cabin', ways='along', skin=IRON)
+
+    part('harness', 'Harness', 'engines', 2, 'Seats 1, who walks ahead and pulls: 14 more weight at full speed, and up to half more again for a tall body.', [
+        b(0.4, 7, 0, 2, 8.6, 30, 'wood'), b(14, 7, 0, 15.6, 8.6, 30, 'wood'), b(0, 6.4, 0, 2.4, 9.2, 2, 'engine'), b(13.6, 6.4, 0, 16, 9.2, 2, 'engine'), b(0.2, 6.6, 20, 2.2, 9, 22, 'cloth'), b(13.8, 6.6, 20, 15.8, 9, 22, 'cloth'),
+        b(0.4, 7, 29, 15.6, 8.8, 31, 'wood'), b(5, 6.4, 28.6, 11, 9.4, 31.4, 'cloth'), b(0.6, 8.6, 27, 1.8, 11.4, 28.2, 'trim'), b(14.2, 8.6, 27, 15.4, 11.4, 28.2, 'trim')],
+        {P: 3, 'leather': 2}, join=['back'], kin='harness', limit=2, size=[1, 1, 2], hull=1, seats=1, pull=14, ways='ahead', on=['land'], soft=True)
+
     # ---- wheels, legs and tracks ---------------------------------------------------------------------------------
     c = [6, 8, 8]
     roll = spin('speed', 'x', c, 34)

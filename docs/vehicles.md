@@ -224,6 +224,26 @@ edge, and a body too big for its seat is drawn smaller (never under 0.35 of its 
 heights are read from the part's own boxes, so a new seat in a datapack needs nothing more. `v_stirrup` is for standing.
 `FrameStats.seats(VehicleDesign)` gives the seats of designs from before parts too. `SeatedPreview` draws a sheet of bodies on seats.
 
+## Built around your body
+
+Any body may use any seat. What changes is how well it does (`core/craft/CraftRules`, `Rider`, `SeatFit`; the game's side is `Riders` and
+`VehicleEntity.measure`).
+
+- **Seats come in sizes.** Pod (small bodies, weight 1), the plain seats, Broad seat, Great seat and Great cabin. `Rider.share` is how much of its size a
+  body keeps on a seat, by the same `Seated.share` it is drawn with. Under 0.78 it is **cramped**: a driver turns up to 30% slower, a crew member loads weapons
+  that much slower, and both see soft dark edges in first person. Nothing else changes, so a vehicle from before keeps working. A perch to stand on holds anybody.
+- **The editor** shows you in the driver's seat and your Workers' body in the others, at true size (`VehicleEditorScreen.pilot`). `VehicleCheck` adds a warning with
+  what it costs, and F swaps in the lightest seat that fits. A seat's card says "fits you" or "too small for you".
+- **Arms.** One pair works one station. Each arm past that works another, a long one or a tentacle two (`CraftRules.jobs`). The best hands aboard load the
+  bolt thrower or catapult; a driver with both hands on the bar, or none, is slower at it than somebody in another seat.
+- **The harness** (`v_harness`) goes on the front of a land vehicle. Whoever is in it walks and pulls: 14, by their height from half to half as much again. Empty it gives
+  nothing. It never steers while there is a seat. Any weight can be driven by anybody with one.
+- **A closed cabin** keeps a planet's air and heat off whoever sits in it (`Planets.second`), and what their own body stands needs no cabin at all.
+- **When it breaks up** (`Riders.escape`) everybody floats down from the air as before. A body that glides is thrown clear, one that swims gets its breath and speed under water, and
+  one that digs is out of sight for 8 seconds and whatever hunted it forgets it.
+- **Each people's own.** `PeopleCraft` lays out a cart or a boat for a way of life (`docs/peoples.md`) and a body: `CityCraft` gives them to a city's road parties, its harbour's
+  patrol and a planet's traders and war parties. A captured one keeps the seats it was made with. The war wagon that comes out of a walled city, and the rams of a planet's war party, are still the old designs.
+
 ## Over rough ground
 
 - **A step is a block.** Whatever goes on wheels, tracks or legs drives up one block (`VehicleEntity.CLIMBS`), as a horse does, whoever drives. A fence still stops it, and so does a wall of two but for the climbers below. Before, wheels went up 0.6 of a block and stood still at the first step in natural land.

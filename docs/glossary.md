@@ -105,6 +105,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Resident | A creature living around one of your Nests, roaming its radius | |
 | Job | What a creature works at: a Nest resident's (Guard, Hauler, Gatherer, Hunter, Builder, Scout or Healer, opened by the Nest's level) or a tribe member's and citizen's (the Jobs tab). Players have ranks, never jobs | role, profession, task |
 | Rank | What a player may do in a town: Leader, Steward or Citizen | role, title |
+| Grows (on the Worker body) | The one good a town's Workers grow on their own bodies each day, such as wool from fur. Players read "Your Workers grew 12 wool" | body good, produce, yield |
 | Trading | A skill. In cities' markets each 75 points of it show you more prices, get you a little more and let you own one more workshop; 300 lets you buy a city | trade rank, trading level, reputation |
 | Office, officer | A steward's power over one area, which the leader gives to one member: Marshal (sieges), Envoy (words and pacts with cities) or Treasurer (the fund). An empire's envoy is another thing, and is written small | minister, general, ambassador |
 | Nest store | The Nest's own item slots on its Stores tab; the food store beside it is a gauge | inventory, warehouse |
@@ -236,6 +237,9 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Rail car; Rail truck | A vehicle that runs on rails; the wheels that make it one | train, locomotive, bogie |
 | Railway (of a wellspring) | A track home from it that a member has ridden with a load, so less is lost | rail line, supply line |
 | Boring wagon; Bore head | A vehicle that digs tunnels; the part that does it | drill, mole, tunneler |
+| Cramped; hunched | Sitting in a seat or cockpit too small for your body: slower to turn, and you see less. Never forbidden | stuck, blocked |
+| Harness | The part on the front of a land vehicle in which somebody walks and pulls it | yoke, reins |
+| Pod; Broad seat; Great seat | Seats for a small, a broad and a very big body; **Pod cockpit** and **Great cockpit** are a ship's | small seat, XL seat |
 | Vehicle check | The list of what stops a vehicle from being built, with Fix, Add or Go beside each line | flight check (that is a ship's) |
 | Weight; Pull; Holds up | What a vehicle weighs, what its crew and engine move at full speed, and what its wheels, hull or wings keep up | mass, thrust, capacity |
 | Starter | A whole vehicle or ship to begin from | preset, template |

@@ -323,16 +323,20 @@ public final class Berths {
     /** The lookout, or the Watch Bell, calls out a hostile ship to everyone aboard, once for each ship. */
     private static void watch(MinecraftServer server, int plot, ShipEntity ship) {
         double far = CrewWork.calls(pips(ship, Job.LOOKOUT), AddOns.has(ship, dev.primordia.core.voyage.ship.AddOn.WATCH_BELL));
-        if (far == 0 || !(ship.getControllingPassenger() instanceof ServerPlayer pilot)) return;
+        boolean eyes = far == 0; // with nobody set to it, sharp eyes on the map still see one coming
+        if (eyes) far = CrewWork.BELL * 2 * (ship.sight() - 1);
+        double reach = far;
+        if (far < 16 || !(ship.getControllingPassenger() instanceof ServerPlayer pilot)) return;
         Set<UUID> told = called.get().computeIfAbsent(plot, k -> new HashSet<>());
-        List<Voids.CorsairEntity> near = ship.level().getEntitiesOfClass(Voids.CorsairEntity.class, ship.getBoundingBox().inflate(far), c -> c.isAlive() && c.hostileTo(pilot) && c.distanceTo(ship) <= far);
+        List<Voids.CorsairEntity> near = ship.level().getEntitiesOfClass(Voids.CorsairEntity.class, ship.getBoundingBox().inflate(far), c -> c.isAlive() && c.hostileTo(pilot) && c.distanceTo(ship) <= reach);
         told.retainAll(near.stream().map(Voids.CorsairEntity::getUUID).toList()); // one that went away and came back is news again
         String name = mate(server, plot, Job.LOOKOUT).map(Mate::name).orElse("");
         for (Voids.CorsairEntity c : near) {
             if (!told.add(c.getUUID())) continue;
             for (ServerPlayer p : server.getPlayerList().getPlayers()) if (plot(p) == plot) {
                 long off = Math.round(c.distanceTo(ship) / 10) * 10;
-                if (name.isEmpty()) {
+                if (eyes) Notify.bar(p, Notify.Tone.DANGER, "voyage.ship.sharp_eyes", c.getName(), off);
+                else if (name.isEmpty()) {
                     Notify.bar(p, Notify.Tone.DANGER, "voyage.mate.bell", c.getName(), off);
                     p.playNotifySound(net.minecraft.sounds.SoundEvents.BELL_BLOCK, net.minecraft.sounds.SoundSource.PLAYERS, 0.7f, 1.2f);
                 } else Notify.bar(p, Notify.Tone.DANGER, "voyage.mate.sees", name, c.getName(), off);

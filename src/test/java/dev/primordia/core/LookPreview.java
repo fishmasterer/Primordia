@@ -139,7 +139,12 @@ public final class LookPreview {
             "back_ridge", "shoulder_spurs", "tail_fins", "tail_blade", "eyes_slit", "eyes_cluster", "eyes_turret", "head_cowl",
             "head_dome", "head_jowls", "head_casque", "torso_keel", "torso_hump", "torso_shell", "torso_segments", "torso_ruff", "torso_belly");
 
-    public static ArtLookup classpathArt() { return classpathArt(ART_IDS); }
+    public static ArtLookup classpathArt() { return Read.ART; }
+
+    /** Read once, and only by who asks. */
+    private static final class Read {
+        static final ArtLookup ART = classpathArt(ART_IDS);
+    }
 
     public static ArtLookup classpathArt(Iterable<String> ids) {
         Map<String, PartArt> map = new HashMap<>();

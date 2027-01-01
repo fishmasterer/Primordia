@@ -164,16 +164,17 @@ public final class GenomeCodecs {
     public record PartJson(String model, PartSlot slot, String socket, int complexity, int cost, Stats stats,
                            List<String> abilities, double reach, Diet diet, UnlockRule unlock, dev.primordia.core.part.PartDisplay display,
                            List<String> moves, String guard, int tiers, String family, List<String> chores,
-                           boolean blunt, List<String> senses) {
+                           boolean blunt, List<String> work, List<String> senses) {
         public PartJson {
-            senses = senses == null ? List.of() : List.copyOf(senses);
             chores = chores == null ? List.of() : List.copyOf(chores);
+            work = work == null ? List.of() : List.copyOf(work);
+            senses = senses == null ? List.of() : List.copyOf(senses);
         }
 
         public PartJson(String model, PartSlot slot, String socket, int complexity, int cost, Stats stats,
                         List<String> abilities, double reach, Diet diet, UnlockRule unlock, dev.primordia.core.part.PartDisplay display,
                         List<String> moves, String guard, int tiers, String family) {
-            this(model, slot, socket, complexity, cost, stats, abilities, reach, diet, unlock, display, moves, guard, tiers, family, List.of(), false, List.of());
+            this(model, slot, socket, complexity, cost, stats, abilities, reach, diet, unlock, display, moves, guard, tiers, family, List.of(), false, List.of(), List.of());
         }
 
         public PartJson(String model, PartSlot slot, String socket, int complexity, int cost, Stats stats,
@@ -191,13 +192,13 @@ public final class GenomeCodecs {
         public PartDefinition toDefinition(String id) {
             return new PartDefinition(id, slot, complexity, cost, stats, Set.copyOf(abilities), reach, diet, unlock, display,
                     moves, dev.primordia.core.companion.MoveRules.Guard.parse(guard), family, blunt,
-                    dev.primordia.core.sense.Sense.parse(senses));
+                    dev.primordia.core.work.BodyWork.Kind.parse(work), dev.primordia.core.sense.Sense.parse(senses));
         }
 
         /** The same file as a tier of its part: tier 1 is this file, higher tiers keep the model and socket. */
         public PartJson asTier(PartDefinition def) {
             return new PartJson(model, slot, socket, def.complexity(), def.cost(), def.stats(), List.copyOf(def.abilities()),
-                    reach, diet, def.unlock(), def.display(), moves, guard, 1, family, chores, blunt, senses);
+                    reach, diet, def.unlock(), def.display(), moves, guard, 1, family, chores, blunt, work, senses);
         }
     }
 
@@ -214,11 +215,13 @@ public final class GenomeCodecs {
         ).apply(i, Blows::new));
     }
 
-    /** What a part is good for beside a fight. One entry too, for the same reason. */
-    private record Uses(List<String> chores, List<String> senses) {
+    /** What a part is good for beside a fight. One entry of the part file's codec for three of its fields, as {@link Blows} is. */
+    private record Uses(List<String> chores, List<String> work, List<String> senses) {
         static final com.mojang.serialization.MapCodec<Uses> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 // Chores at vanilla blocks this part lets a Nest's resident do (core/nest/Tending): "kindle" or "water".
                 Codec.STRING.listOf().optionalFieldOf("chores", List.of()).forGetter(Uses::chores),
+                // What a player breaks with it and no tool (core/work/BodyWork): "earth", "wood", "plants" or "stone".
+                Codec.STRING.listOf().optionalFieldOf("work", List.of()).forGetter(Uses::work),
                 // What a scout goes by with it (core/sense/Sense): "eyes", "nose", "ears" or "heat".
                 Codec.STRING.listOf().optionalFieldOf("senses", List.of()).forGetter(Uses::senses)
         ).apply(i, Uses::new));
@@ -240,8 +243,8 @@ public final class GenomeCodecs {
             Blows.CODEC.forGetter(p -> new Blows(p.guard(), p.blunt())),
             Codec.intRange(1, dev.primordia.core.part.PartTiers.FOUND_MAX).optionalFieldOf("tiers", 1).forGetter(PartJson::tiers),
             Codec.STRING.optionalFieldOf("family", "").forGetter(PartJson::family),
-            Uses.CODEC.forGetter(p -> new Uses(p.chores(), p.senses()))
+            Uses.CODEC.forGetter(p -> new Uses(p.chores(), p.work(), p.senses()))
     ).apply(i, (model, slot, socket, complexity, cost, stats, abilities, reach, diet, unlock, display, moves, blows, tiers, family, uses) ->
             new PartJson(model, slot, socket, complexity, cost, stats, abilities, reach, diet, unlock, display, moves, blows.guard(), tiers, family,
-                    uses.chores(), blows.blunt(), uses.senses())));
+                    uses.chores(), blows.blunt(), uses.work(), uses.senses())));
 }

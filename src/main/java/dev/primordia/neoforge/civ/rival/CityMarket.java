@@ -11,6 +11,10 @@ import dev.primordia.core.civ.rival.MarketRules;
 import dev.primordia.core.civ.rival.PriceBand;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.people.BodyNeeds;
+import dev.primordia.core.people.KeeperFear;
+import dev.primordia.core.people.People;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.skill.Boon;
 import dev.primordia.core.skill.Skill;
@@ -20,6 +24,8 @@ import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.war.LordSieges;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.skill.PartySkills;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -71,7 +77,27 @@ public final class CityMarket {
     public static CityMarket of(net.minecraft.server.level.ServerPlayer p, RivalCity c, UUID town) {
         CityMarket m = of(p.server, c, town);
         CityMarket theirs = new CityMarket(p.server, c, m.events, dev.primordia.core.civ.rival.TradeRank.cut(m.markUp, PartySkills.best(p, Skill.TRADING)) * (1 - PartySkills.gift(p, Boon.BUY)));
+        theirs = new CityMarket(p.server, c, m.events, theirs.markUp + fear(p, c, town));
         return Doors.at(p, c) ? theirs.tolled(town) : theirs;
+    }
+
+    /** What its keeper adds to the cut for a player of a kind its people fear ({@link KeeperFear}): nothing in a city their town holds, or one that trusts it. */
+    static double fear(net.minecraft.server.level.ServerPlayer p, RivalCity c, UUID town) {
+        Optional<Genome> own = Forms.genome(p);
+        Optional<Town> t = TownSavedData.get(p.server).get(town);
+        if (own.isEmpty() || t.isEmpty() || FreeCities.holder(p.server, c.id()).filter(town::equals).isPresent()
+                || RivalCityData.get(p.server).existing(c.id(), town).filter(CityStanding::holds).isPresent()) return 0;
+        return KeeperFear.adds(CityPeople.needs(p.server, c).diet(), People.Body.of(own.get(), PartDataLoader.INSTANCE), RivalCities.relation(p.server, c, t.get()));
+    }
+
+    /** Why a good is dear or cheap there, where that lies in its people's bodies: the end of a {@code market.why.*} key, or "". */
+    String why(String item) {
+        return CityPeople.needs(server, city).why(item).orElse("");
+    }
+
+    /** What its keeper says to a good: none of them drown in what they have no use for. */
+    public String says(String item) {
+        return CityPeople.needs(server, city).wants(item) ? band(item).says : "We have little use for it.";
     }
 
     /** The same prices at the city's door, with the toll this town pays there ({@link Doors}). */
@@ -96,8 +122,13 @@ public final class CityMarket {
 
     /** A good at this market now, with all its price takes. */
     public CityGoods.Good good(String item) {
-        return new CityGoods.Good(item, Markets.stock(server, city, item), Markets.supply(server, city, item), CityGoods.need(city.citizens()) * CityGoods.urge(kind(item), events),
+        return new CityGoods.Good(item, Markets.stock(server, city, item), Markets.supply(server, city, item), need(item),
                 SellBack.difficulty(server).pays(TownIncome.crate(item)), markUp);
+    }
+
+    private double need(String item) {
+        BodyNeeds who = CityPeople.needs(server, city);
+        return CityGoods.need(city.citizens(), item, who) * CityGoods.urge(kind(item), events, item, who);
     }
 
     /** How dear a good is there now. */
@@ -116,10 +147,10 @@ public final class CityMarket {
         return g.whole() < 1 || !MarketRules.trades(RivalCities.relation(server, city, t)) ? OptionalInt.empty() : OptionalInt.of(g.asks(0));
     }
 
-    /** Moves the city's stock of a good by some crates: up when it is sold some, down when some are bought. Something to eat also feeds it. */
+    /** Moves the city's stock of a good by some crates: up when it is sold some, down when some are bought. What its people eat also feeds it. */
     public void moved(String item, int crates) {
         Markets.move(server, city, item, crates);
-        if (crates > 0 && kind(item) == CityPrices.Kind.FOOD) RivalCities.payStock(server, city.id(), Resource.FOOD, (long) crates * CityPrices.CRATE_FOOD);
+        if (crates > 0 && kind(item) == CityPrices.Kind.FOOD && CityPeople.needs(server, city).wants(item)) RivalCities.payStock(server, city.id(), Resource.FOOD, (long) crates * CityPrices.CRATE_FOOD);
     }
 
     /** What it wants and what it pays for each now, for the keeper's screen and the Atlas: "Pays for a crate: Wheat 150, Sand 100". */

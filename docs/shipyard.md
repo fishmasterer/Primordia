@@ -846,6 +846,19 @@ no bay door says to land first (`ShipEntity.letsOff`). In creative flight it let
 The owner has the helm, or a friend who may fly the ship if they sit down first. Everyone else gets the first free seat and can move on with B: the second seat is the gunner, the
 third the operator, and the last is the engineer's on a ship with an engine station. The engineer has no tools.
 
+## Built around your body
+
+Any body may fly any ship. How well it does comes from `core/craft/CraftRules` (as for vehicles, `docs/vehicles.md`).
+
+- **Cockpits come in sizes** (`CockpitFit`). A module's `gives.fits` is how tall a body it holds, in tenths of a block: Pod cockpit 11, Great cockpit 25. One without it holds 1.85 blocks, or
+  2.5 if it is longer than a cell or above class A. A pilot who is too tall turns up to 30% slower and sees dark edges. The flight check says so as a warning, and its Fix
+  swaps the cockpit.
+- **Arms.** With a hand to spare, or with somebody else aboard or a gunner, tools cool down as their numbers say. A pilot with one pair waits 15% longer, one with no arms 35%. A third job is the
+  engine station, as if it were manned.
+- **Senses.** Whoever sits at the engine station watches the map, and so does a pilot with a hand to spare, or one who is alone. Sharp eyes see places up to half as far again, pick out some nobody has
+  scanned, widen the Survey scanner, and call out hostile ships with no lookout. A body with echo sense or a side line hears unmet places within 512 blocks.
+- **Empires** build for their own people (`EmpireYards`): a ship you buy may have a cockpit that is small for you.
+
 ## Later
 
 Step 5 is done: rooms inside each ship that follow its design, and docking (`docs/ship-interiors.md`). Step 5b makes the inside feel like it is in the ship: doors, sound and shaking, the sky in its windows and the crew at the helm are done; the land below comes next, and then step 6, a better editor.

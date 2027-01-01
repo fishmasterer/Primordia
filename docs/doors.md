@@ -7,12 +7,13 @@ tested by `LowCityGameTests`. World data `primordia_doors`. It is the first part
 ## What each home makes
 
 `LayerGoods` says what a city makes by its home and what nobody of that home can. A city gets as little of what it can't make as of what it wants
-(`CityGoods.share`), so its price there stays at about twice the usual one. That is the only price rule: the rest is as in [city-prices.md](city-prices.md).
+(`CityGoods.share`), so its price there stays at about twice the usual one. Meat is in neither list of what is made and both of what can't be. What its people eat and wear counts too: "Whose body" in [city-prices.md](city-prices.md), where the rest is as well.
+A city below makes only what its home gives, however its people live.
 
 | | Makes | Can't make |
 | --- | --- | --- |
-| Sea | cod, prismarine, ink | wood, wheat, leather, wool, pumpkins, glass, metal, coal, amethyst |
-| Caves | iron, copper, coal, cobblestone, redstone, amethyst | wood, wheat, leather, wool, pumpkins, sugar cane, cod, ink, prismarine |
+| Sea | cod, prismarine, ink | wood, wheat, leather, wool, pumpkins, glass, metal, coal, amethyst, beef, porkchops |
+| Caves | iron, copper, coal, cobblestone, redstone, amethyst | wood, wheat, leather, wool, pumpkins, sugar cane, cod, ink, prismarine, beef, porkchops |
 | Land | by its biome | prismarine, amethyst |
 
 A city below sells one of what it makes and wants three of what it can't. Prismarine, ink and amethyst came into `RivalCityRules.GOODS` with this. A contract

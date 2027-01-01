@@ -195,7 +195,7 @@ public final class SeatedTests {
             check(id + " has a place for each", all.size() == n);
             for (FrameStats.Place p : all) {
                 seats++;
-                check(id + " is sat on where its cushion is: " + p, p.stands() ? id.equals("v_stirrup") : p.floor() > 0.3 && p.floor() <= 14 / 16.0 * 1.5);
+                check(id + " is sat on where its cushion is: " + p, p.stands() ? id.equals("v_stirrup") || p.pull() > 0 : p.floor() > 0.3 && p.floor() <= 14 / 16.0 * 1.5);
                 check(id + " has room over it: " + p.room(), p.room() > 0.6);
             }
         }

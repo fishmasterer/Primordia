@@ -26,14 +26,16 @@ import java.util.Set;
  *                   use the slot's (see {@link dev.primordia.core.remains.RemainsRules#familyOf})
  * @param blunt      a player's blows with it knock out in a battle instead of killing, from the JSON {@code "blunt"} field (see
  *                   {@link dev.primordia.core.companion.KnockoutRules})
+ * @param work       what a player can do to blocks with it and no tool, from the JSON {@code "work"} list (see
+ *                   {@link dev.primordia.core.work.BodyWork})
  * @param senses     what this part lets a scout go by, from the JSON {@code "senses"} list; what its slot and abilities give beside
  *                   that is in {@link Sense#of}
  */
 public record PartDefinition(String id, PartSlot slot, int complexity, int cost, Stats stats,
                              Set<String> abilities, double reach, Diet diet, UnlockRule unlock, PartDisplay display,
-                             java.util.List<String> moves, dev.primordia.core.companion.MoveRules.Guard guard, String family, boolean blunt, Set<Sense> senses) {
+                             java.util.List<String> moves, dev.primordia.core.companion.MoveRules.Guard guard, String family, boolean blunt,
+                             Set<dev.primordia.core.work.BodyWork.Kind> work, Set<Sense> senses) {
     public PartDefinition {
-        senses = senses == null ? Set.of() : Set.copyOf(senses);
         if (family == null) family = "";
         abilities = Set.copyOf(abilities);
         if (diet == null) diet = Diet.NONE;
@@ -41,12 +43,14 @@ public record PartDefinition(String id, PartSlot slot, int complexity, int cost,
         if (display == null) display = PartDisplay.NONE;
         moves = moves == null ? java.util.List.of() : java.util.List.copyOf(moves);
         if (guard == null) guard = dev.primordia.core.companion.MoveRules.Guard.NONE;
+        work = work == null ? Set.of() : Set.copyOf(work);
+        senses = senses == null ? Set.of() : Set.copyOf(senses);
     }
 
     public PartDefinition(String id, PartSlot slot, int complexity, int cost, Stats stats,
                           Set<String> abilities, double reach, Diet diet, UnlockRule unlock, PartDisplay display,
                           java.util.List<String> moves, dev.primordia.core.companion.MoveRules.Guard guard, String family, boolean blunt) {
-        this(id, slot, complexity, cost, stats, abilities, reach, diet, unlock, display, moves, guard, family, blunt, Set.of());
+        this(id, slot, complexity, cost, stats, abilities, reach, diet, unlock, display, moves, guard, family, blunt, Set.of(), Set.of());
     }
 
     public PartDefinition(String id, PartSlot slot, int complexity, int cost, Stats stats,

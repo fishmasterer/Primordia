@@ -11,6 +11,7 @@ import dev.primordia.core.civ.rival.TradeRank;
 import dev.primordia.core.civ.rival.WeaponOrders;
 import dev.primordia.core.civ.rival.WorkshopRules;
 import dev.primordia.core.civ.road.RoadRules;
+import dev.primordia.core.people.BodyNeeds;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -106,6 +107,19 @@ public final class Markets {
         private final Map<UUID, Caravans.Trade> caravans = new HashMap<>();
 
         private final List<Workshops.Shop> workshops = new ArrayList<>();
+        /** What each player town's workers have grown and found no room for, by town. */
+        private final Map<UUID, Map<String, Integer>> grown = new HashMap<>();
+
+        /** What a town's workers have grown that still waits for room in a chest. */
+        public Map<String, Integer> grown(UUID town) {
+            return grown.getOrDefault(town, Map.of());
+        }
+
+        public void putGrown(UUID town, Map<String, Integer> waits) {
+            if (waits.isEmpty()) grown.remove(town);
+            else grown.put(town, Map.copyOf(waits));
+            setDirty();
+        }
 
         /** Every workshop that players own. */
         List<Workshops.Shop> workshops() {
@@ -212,6 +226,13 @@ public final class Markets {
                 ws.add(c);
             }
             if (!ws.isEmpty()) tag.put("Workshops", ws); // optional: a world without it has none
+            CompoundTag gr = new CompoundTag();
+            grown.forEach((town, by) -> {
+                CompoundTag c = new CompoundTag();
+                by.forEach(c::putInt);
+                gr.put(town.toString(), c);
+            });
+            if (!gr.isEmpty()) tag.put("Grown", gr); // optional: without it nothing waits
             return Versioned.stamp(tag, SaveFormats.CITY_MARKETS);
         }
 
@@ -254,6 +275,13 @@ public final class Markets {
                 WorkshopRules.Kind kind = WorkshopRules.Kind.byId(c.getString("Kind")).orElseThrow();
                 d.workshops.add(new Workshops.Shop(c.getUUID("Owner"), c.getUUID("City"), kind, clean(c.getDouble("Capital")), c.getInt("Left"), c.getInt("Made"),
                         WorkshopRules.Stop.byId(c.getString("Stop"))));
+            });
+            CompoundTag gr = tag.getCompound("Grown");
+            for (String town : gr.getAllKeys()) each("goods grown in town " + town, () -> {
+                CompoundTag c = gr.getCompound(town);
+                Map<String, Integer> by = new HashMap<>();
+                for (String item : c.getAllKeys()) if (dev.primordia.core.people.BodyGood.GOODS.contains(item) && c.getInt(item) > 0) by.put(item, Math.min(dev.primordia.core.people.BodyGood.WAITS, c.getInt(item)));
+                if (!by.isEmpty()) d.grown.put(UUID.fromString(town), Map.copyOf(by));
             });
             return d;
         }
@@ -327,13 +355,13 @@ public final class Markets {
             s.land = RivalCities.landGoods(server, c);
             s.day = today;
             s.purse = full(c);
-            double need = CityGoods.need(c.citizens());
+            BodyNeeds who = CityPeople.needs(server, c);
             Map<String, Double> stock = s.stock;
-            for (String item : RivalCityRules.GOODS) stock.put(item, CityGoods.rest(c, item, s.land));
+            for (String item : RivalCityRules.GOODS) stock.put(item, CityGoods.rest(c, item, s.land, who));
             // What was sold and bought there before cities had stock: the price it stood at, kept.
             RivalCityData.get(server).legacyShelves(c, today).forEach((item, over) -> {
                 PriceBand was = CityPrices.band(c, item, kind(item), Set.of(), over);
-                if (was != CityPrices.rest(c, item, kind(item), Set.of())) stock.put(item, CityGoods.stockAt(was, need));
+                if (was != CityPrices.rest(c, item, kind(item), Set.of())) stock.put(item, CityGoods.stockAt(was, CityGoods.need(c.citizens(), item, who)));
             });
             d.cities.put(c.id(), s);
             d.setDirty();
@@ -343,14 +371,15 @@ public final class Markets {
                 boolean shut = Sieges.shut(server, c.id());
                 s.land = RivalCities.landGoods(server, c);
                 List<String> land = s.land;
-                double need = CityGoods.need(c.citizens());
+                BodyNeeds who = CityPeople.needs(server, c);
+                for (String item : RivalCityRules.GOODS) s.stock.putIfAbsent(item, CityGoods.rest(c, item, land, who)); // a good that came into the markets since
                 s.stock.replaceAll((item, n) -> {
-                    CityGoods.Held then = CityGoods.after(n, s.supply.getOrDefault(item, n), need, shut ? 0 : CityGoods.makes(c, item, land), days);
+                    CityGoods.Held then = CityGoods.after(n, s.supply.getOrDefault(item, n), CityGoods.need(c.citizens(), item, who), shut ? 0 : CityGoods.makes(c, item, land, who), days);
                     s.supply.put(item, then.supply());
                     return then.stock();
                 });
                 s.supply.entrySet().removeIf(e -> !s.stock.containsKey(e.getKey()));
-                s.stock.entrySet().removeIf(e -> !RivalCityRules.GOODS.contains(e.getKey()) && Math.abs(e.getValue() - CityGoods.rest(c, e.getKey(), land)) < 0.05);
+                s.stock.entrySet().removeIf(e -> !RivalCityRules.GOODS.contains(e.getKey()) && Math.abs(e.getValue() - CityGoods.rest(c, e.getKey(), land, who)) < 0.05);
                 s.bought.values().removeIf(b -> today - b.day() >= BOUGHT_DAYS);
                 s.purse = CityGoods.refill(s.purse, full(c), days);
                 s.filled.removeIf(round -> WeaponOrders.over(round, today));
@@ -365,7 +394,7 @@ public final class Markets {
     public static double stock(MinecraftServer server, RivalCity c, String item) {
         Shelves s = shelves(server, c);
         Double n = s.stock.get(item);
-        return n != null ? n : CityGoods.rest(c, item, s.land);
+        return n != null ? n : CityGoods.rest(c, item, s.land, CityPeople.needs(server, c));
     }
 
     /** Crates of a good a city is used to having, which its prices mostly go by. */
@@ -392,8 +421,9 @@ public final class Markets {
 
     /** What a city will have of a good tomorrow if nobody trades there. */
     static CityGoods.Held tomorrow(MinecraftServer server, RivalCity c, String item) {
-        double makes = Sieges.shut(server, c.id()) ? 0 : CityGoods.makes(c, item, shelves(server, c).land);
-        return CityGoods.after(stock(server, c, item), supply(server, c, item), CityGoods.need(c.citizens()), makes, 1);
+        BodyNeeds who = CityPeople.needs(server, c);
+        double makes = Sieges.shut(server, c.id()) ? 0 : CityGoods.makes(c, item, shelves(server, c).land, who);
+        return CityGoods.after(stock(server, c, item), supply(server, c, item), CityGoods.need(c.citizens(), item, who), makes, 1);
     }
 
     // ---- food ----------------------------------------------------------------------------------------------------------
@@ -402,14 +432,16 @@ public final class Markets {
         static final List<String> ALL = RivalCityRules.GOODS.stream().filter(i -> kind(i) == CityPrices.Kind.FOOD).toList();
     }
 
+    /** All it has of what its people eat. */
     private static double food(MinecraftServer server, RivalCity c) {
+        BodyNeeds who = CityPeople.needs(server, c);
         double sum = 0;
-        for (String item : Foods.ALL) sum += stock(server, c, item);
+        for (String item : Foods.ALL) if (who.wants(item)) sum += stock(server, c, item);
         return sum;
     }
 
     private static double enough(MinecraftServer server, RivalCity c) {
-        return CityGoods.enoughFood(c, Foods.ALL, shelves(server, c).land);
+        return CityGoods.enoughFood(c, Foods.ALL, shelves(server, c).land, CityPeople.needs(server, c));
     }
 
     /** How much of the food its people buy a city's market has, 0 to 1. With less than 1 it takes in less than it eats ({@link dev.primordia.core.civ.rival.VillageRules#fed}). */
@@ -421,15 +453,17 @@ public final class Markets {
     record Short(String item, double crates) {}
 
     static Short shortOf(MinecraftServer server, RivalCity c) {
-        double need = CityGoods.need(c.citizens());
-        String item = Foods.ALL.stream().max(java.util.Comparator.comparingDouble(f -> Math.min(need, CityGoods.rest(c, f, shelves(server, c).land)) - stock(server, c, f))).orElse("");
+        BodyNeeds who = CityPeople.needs(server, c);
+        String item = Foods.ALL.stream().filter(who::wants).max(java.util.Comparator.comparingDouble(f -> Math.min(CityGoods.need(c.citizens(), f, who), CityGoods.rest(c, f, shelves(server, c).land, who)) - stock(server, c, f))).orElse("");
         return new Short(item, Math.max(0, enough(server, c) - food(server, c)));
     }
 
     /** Whole crates of a food that a lord's party may buy there now: never so many that the city's own people go short, and none under siege. */
     public static int forArmies(MinecraftServer server, RivalCity c, String item) {
         if (kind(item) != CityPrices.Kind.FOOD || Sieges.shut(server, c.id())) return 0;
-        return (int) Math.max(0, Math.floor(Math.min(stock(server, c, item), food(server, c) - enough(server, c)) + 1e-6));
+        double has = stock(server, c, item);
+        if (!CityPeople.needs(server, c).wants(item)) return (int) Math.max(0, Math.floor(has + 1e-6)); // nobody there eats it
+        return (int) Math.max(0, Math.floor(Math.min(has, food(server, c) - enough(server, c)) + 1e-6));
     }
 
     // ---- trade rank -----------------------------------------------------------------------------------------------------

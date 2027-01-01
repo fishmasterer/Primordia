@@ -176,6 +176,12 @@ public final class JournalGuide {
                     "A shooting part's key, [key:ability4] at first, turns ranged mode on: attack fires and use aims. Press it again to bite as before. A spitter mouth spits venom that poisons, slows and knocks flyers out of the air.",
                     "A Quill back looses a fan of quills, best up close, and an Acid sac lobs acid that leaves a pool. Every shot heats the part. Too many in a row and it overheats, so give it a breath now and then.",
                     "Each active ability has a short cooldown. The Status link on the journal's You page shows your stats and abilities.")),
+            new Page("body_work", "Working without tools", List.of(
+                    "Some parts do a tool's work while you hold no tool. Claws and talons dig earth, jaws that bite gnaw wood, blades cut plants, and horns, tusks, clubs and stone fists break stone.",
+                    "A tier I part works as fast as a wooden tool, tier II as a stone one, and tier III or IV as an iron one. Claws that dig start at stone. Your best part for the work counts. The panel in the editor says what your body can do.",
+                    "Break stone with your body and you get what a stone pickaxe would: cobblestone, coal, copper and iron ore. Gold, redstone, diamonds and obsidian still need a pickaxe you craft.",
+                    "It is hungry work: each block costs five times the hunger it would with a tool.",
+                    "Hold a tool and the tool does the work. Without arms you use it in your jaws, about a third slower.")),
             new Page("social", "Social stance", List.of(
                     "Press [key:stance] until the social stance is out. Your keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
                     "Stand still near a wild creature until its body shows a mood. A bow asks for a Dance, rearing up for a Flare, a song for a Call, a swelling light for a Glow, sniffing for food. If shy, crouch and keep still. Right answers bring it closer.",
@@ -1357,7 +1363,7 @@ public final class JournalGuide {
                     new Group("pack", "pack", "pack_senses", "pack_fight", "creature_care", "team"),
                     new Group("body", "skills", "levels", "elements", "sea", "caves", "abilities", "style", "stealth"),
                     new Group("fight", "fighting", "made_weapons", "evade", "bosses", "downed", "apex"),
-                    new Group("home", "migration", "eggs", "hatchery", "egg_thieves", "remains", "handy"),
+                    new Group("home", "migration", "eggs", "hatchery", "egg_thieves", "remains", "body_work", "handy"),
                     new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether")),
             new Chapter("tribe",
                     new Group("kin", "tribe", "kin", "jobs", "outfits"),

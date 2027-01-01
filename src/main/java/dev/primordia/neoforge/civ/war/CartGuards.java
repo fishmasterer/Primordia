@@ -61,10 +61,11 @@ public final class CartGuards {
         CartGuards made = new CartGuards(r.id(), cart, leader);
         made.count(server, r);
         List<Squad> stacks = r.roster().stacks().stream().sorted(Comparator.comparing(Squad::rank).reversed()).toList();
+        Optional<Genome> own = dev.primordia.neoforge.civ.rival.Caravans.workers(server, r.id()); // a player's caravan looks like their people
         int walk = Math.min(WALK, Roamers.number(server, r) - aboard);
         for (int i = 0; i < walk && !stacks.isEmpty(); i++) {
             Squad stack = stacks.get(i % stacks.size());
-            Genome body = SpeciesRegistry.get(server).find(stack.species()).map(x -> x.body()).orElse(null);
+            Genome body = own.or(() -> SpeciesRegistry.get(server).find(stack.species()).map(x -> x.body())).orElse(null);
             CreatureEntity e = body == null ? null : Armies.fighter(level, r.id(), stack, body, colour).orElse(null);
             if (e == null) break;
             e.setInvulnerable(true);

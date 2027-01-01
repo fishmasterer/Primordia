@@ -799,7 +799,7 @@ public final class CityTalk {
     private static String worth(ServerPlayer p, RivalCity c, Town t, String item) {
         CityMarket m = CityMarket.of(p.server, c, t.id());
         if (Doors.at(p, c)) m = m.tolled(t.id());
-        return "\"" + m.band(item).says + "\" Pays your town " + Money.number(m.pays(item)) + " [money]." + (item.equals(c.speciality()) ? " It wins you nothing here: the city makes its own." : "");
+        return "\"" + m.says(item) + "\" Pays your town " + Money.number(m.pays(item)) + " [money]." + (item.equals(c.speciality()) ? " It wins you nothing here: the city makes its own." : "");
     }
 
     /** The stack a crate comes from: the one in hand if it is big enough, else the first stack of a wanted good. */
