@@ -124,6 +124,7 @@ public final class Tribes {
         c.setGroupOwner(null);
         c.setTame(false, true);
         c.setSquadMarks(0); // no troop of anybody's
+        c.dropMobParts();
     }
 
     public static int maxMembers() {

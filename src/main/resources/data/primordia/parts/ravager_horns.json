@@ -1,0 +1,27 @@
+{
+ "model": "primordia:parts/ravager_horns",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 9,
+ "cost": 60,
+ "tiers": 3,
+ "reach": 0.5,
+ "stats": {
+  "attack": 2,
+  "defence": 2
+ },
+ "unlock": {
+  "type": "mob",
+  "mob": "minecraft:ravager"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 2
+ },
+ "abilities": [
+  "primordia:intimidate"
+ ],
+ "moves": [
+  "primordia:charge"
+ ]
+}
