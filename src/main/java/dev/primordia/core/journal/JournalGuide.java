@@ -1308,7 +1308,13 @@ public final class JournalGuide {
             new Page("journal", "This journal", List.of(
                     "Press [key:journal] or use the Journal in your hand to open it. Pick a word at the bottom, then a picture under it. A gold heading with > opens to show more, and typing anywhere searches every page.",
                     "You: what to do next, your companions, Nests and team. Species: all you have met or seen. Parts: what each does and where to look.",
-                    "Guide: these lessons. Story: your past, the news and what you built. Your Town and Space get words of their own when you reach them.")));
+                    "Guide: these lessons. Story: your past, the news and what you built. Your Town and Space get words of their own when you reach them.")),
+            new Page("monsters", "How monsters see you", List.of(
+                    "Monsters read your body. A small one is noticed from nearer, a big one from further. Stealth parts bring that down, and a glowing part gives you away. In the editor, the tip on zombie hits survived says how the night sees you.",
+                    "A monster alone holds back from a body with more than one and a half times its health. It waits six to eight blocks off until two more come, you hit it or you come within 3 blocks. After 20 seconds, or 5 on Hard, it comes anyway.",
+                    "Each kind has its own way. Skeletons keep off a body with Bite and creepers off one with Pounce, as they do wolves and cats. Spiders go for a body under one block tall from further off.",
+                    "To a drowned, a body in the water with fins or gills is one more shape, and it is noticed late. With Lidded eyes you can look at an enderman and it stays calm.",
+                    "Living monsters can be scared, the undead can't. One that holds back also backs away from a body with Intimidate. In the social stance, a Flare within 8 blocks turns one that is after you for 5 seconds, if you have at least its health.")));
 
     /**
      * The Guide's chapters (journal redesign), one per stage, one for the book itself, and two ahead of them for whoever
@@ -1362,7 +1368,7 @@ public final class JournalGuide {
                     new Group("wild", "social", "wild_minds", "herd_nests", "giants", "territory"),
                     new Group("pack", "pack", "pack_senses", "pack_fight", "creature_care", "team"),
                     new Group("body", "skills", "levels", "elements", "sea", "caves", "abilities", "style", "stealth"),
-                    new Group("fight", "fighting", "made_weapons", "evade", "bosses", "downed", "apex"),
+                    new Group("fight", "fighting", "made_weapons", "evade", "bosses", "downed", "apex", "monsters"),
                     new Group("home", "migration", "eggs", "hatchery", "egg_thieves", "remains", "body_work", "handy"),
                     new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether")),
             new Chapter("tribe",

@@ -56,6 +56,7 @@ All start with `/primordia test`.
 | `powers` | Your body gets all six parts with a mob's power, rested ([mob-powers.md](mob-powers.md)) |
 | `blocks` | Dirt, logs, stone, iron ore and gold ore in front of you, to break with your body ([body-work.md](body-work.md)) |
 | `herd` | Three wild creatures of one kind in front of you |
+| `monster <zombie, zombies, skeleton, creeper or spider>` | That monster twelve blocks ahead of you, or three zombies ([monsters.md](monsters.md)) |
 | `event <night_lurker, starfall, visitors or creature_attack>` | One of the wild's events, if the land suits it |
 | `go <hall, city, sister, market, banner, valley, ship or empire>` | Go to your Town Hall, the nearest rival city (built whole if it isn't yet), another city under its ruler, another city that trades with you, your War Banner, the ledge this world began on (before dawn) or your ship on its pad, or hail an empire |
 | `town size <village, town, city, great_city or capital>` | Bring your town, or a new one, to a size: level, buildings and citizens |

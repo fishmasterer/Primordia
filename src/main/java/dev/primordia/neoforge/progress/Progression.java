@@ -65,6 +65,7 @@ public final class Progression {
         NeoForge.EVENT_BUS.addListener(Progression::onFished);
         NeoForge.EVENT_BUS.addListener(Progression::onMended);
         dev.primordia.neoforge.vanilla.VanillaGameplay.register();
+        dev.primordia.neoforge.vanilla.MonsterReads.register();
         dev.primordia.neoforge.wild.VanillaHunters.register();
         dev.primordia.neoforge.vanilla.CardDisplays.register();
         dev.primordia.neoforge.vanilla.WaySigns.register();
