@@ -126,18 +126,6 @@ def cilia():
     finish(s.p, "DETAIL", 0.25, "tail", 0.5, 0, False, min_w=64); grain("cilia")
 
 
-def spark_gland():
-    """An electric organ: a bright bulb banded with muscle in a cup of hide, between two prongs that the spark jumps across."""
-    s = Sculpt("spark_gland", limb("smooth", 47))
-    lit = lambda c: (1.6 + 0.6 * c.down, B) if c.fy % 3 == 2 and abs(c.n[1]) < 0.5 else ("lit", SPARK[min(4, int(0.6 + c.down * 2 + (c.fx in (0, c.fw - 1))))], 200)
-    s.box("socket", (-3.5, -1.4, -3.5), (7, 3, 7)); s.box("socket", (-3, 1, -3), (6, 6, 6), mat=lit); s.box("socket", (-2, 6.4, -2), (4, 2, 4), mat=lambda c: ("lit", SPARK[0 if c.n[1] > 0.5 else 1], 230))
-    for x in (1, -1):
-        s.box("socket", (x * 3.6 - 1, -0.6, -1.5), (2, 5, 3), rot=(0, 0, -x * 8), pivot=(x * 3.6, 0, 0)); b, y = "socket", 4
-        for i, (l, w, r) in enumerate(((4, 2, -16), (3, 1, 26), (2, 1, 24))):
-            b = s.bone(f"prong{i}{'lr'[x > 0]}", b, pivot=(x * 4, y, 0), rot=(0, 0, x * r)); s.box(b, (x * 4 - w / 2, y - 0.3, -w / 2), (w, l + (i != 1), w), mat=(lambda c: ("lit", SPARK[1], 230)) if i == 2 else (lambda c: (c.tone, D))); y += l
-    finish(s.p, "DETAIL", 0.3, "tail", 0.6, 0, False, min_w=64, glow=True); grain("spark_gland")
-
-
 def ink_sac():
     """A sac of ink: a fat dark drop with veins over it, held in a cuff of hide, with a short spout behind."""
     s = Sculpt("ink_sac", limb("smooth", 48))
@@ -207,4 +195,4 @@ def body_shell():
     finish(s.p, "BODY", 0.2, "back", 0.5, 0, False, min_w=64); grain("body_shell")
 
 
-ALL = [mouth_basic_sea, mouth_fangs_sea, mouth_filter_sea, mouth_sucker, fin_jet, cilia, spark_gland, ink_sac, snout_barb, old_ones_crest, body_fur, body_shell]
+ALL = [mouth_basic_sea, mouth_fangs_sea, mouth_filter_sea, mouth_sucker, fin_jet, cilia, ink_sac, snout_barb, old_ones_crest, body_fur, body_shell]

@@ -247,6 +247,7 @@ public final class CoreTests {
         KeepClearTests.run();
         EditorFeelTests.run();
         HideTests.run();
+        OrganSeatTests.run();
         EditorStageTests.run(RealParts.ALL.values());
         ApexLookTests.run();
         LairHomeTests.run();

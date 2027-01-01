@@ -161,6 +161,9 @@ planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, t
   own place, as wide as the body is there, so a hide bends with the body and breathes with it (`HideMotion`). It stays between the root of the tail and the shoulders
   (`HIDE_FROM`, `HIDE_TO`) wherever it is put, and is drawn in on a short trunk, so the neck is bare. Sky picked them on 31 Dec 2026. A shell that sits on
   the back like a saddle, or is one pale colour whatever the creature's, was turned down.
+- **Power organs** (`fine_organs.py`) can sit anywhere: `OrganSeat` puts one on the box of the body, the head, the tail or a limb that is nearest, draws it no wider
+  than that, and it goes with that box. `OrganMotion` fills it before the blow, by its bones' names. Levels 2 and 3 have more pieces and are no bigger. Sky turned down
+  big machines that only fit on the back, and round swellings ("Looking like warts"), on 31 Dec 2026.
 - After `fine.py`, run `tools/art/make_tiers.py` with the parts' names for their levels 2 and 3.
 
 ## The coat every creature wears
