@@ -12,20 +12,35 @@ SLATE = ((0xC4, 0xBE, 0xB2), (0x98, 0x92, 0x8A), (0x70, 0x6B, 0x68), (0x4E, 0x4A
 WIND = ((0xF4, 0xFC, 0xFF), (0xD2, 0xEC, 0xFF), (0xA8, 0xD0, 0xF4), (0x84, 0xAE, 0xE2), (0x68, 0x8C, 0xC8))
 
 
-def shulker_lid():
-    """A shulker's shell: two ridged valves shut tight on something shy, which lifts the lid a crack and looks out with two lit eyes."""
-    s = Sculpt("shulker_lid", limb("scales", 71)); s.bone("base"); f = s.bone("face"); l = s.bone("lid", pivot=(0, 3, 6.5))
+HOT = (255, 255, 228)
 
-    def valve(c):
-        ring = fl(math.hypot(c.x, c.z + 2) * 0.9 - c.y * 0.6) % 3
-        return (min(4, c.tone + (0.9 if ring == 0 else 0)), B)
 
-    def lip(c): return (c.tone + (0.8 if c.fy == 0 or c.fy == c.fh - 1 else 0), A if abs(c.n[1]) < 0.5 and c.fy == (c.fh - 1 if c.y < 4 else 0) else B)
-    s.box("base", (-6.5, -2, -6.5), (13, 5, 13), mat=lip); s.box("base", (-7.5, -2.5, -5), (15, 4, 10), mat=valve); s.box("base", (-5, -2.4, -7.6), (10, 4, 15), mat=valve)
-    s.box(f, (-5, 0.6, -6), (10, 5, 10), mat=lambda c: ("lit", (255, 236, 160), 255) if c.n[2] < -0.5 and 1 <= abs(c.x) < 4 and c.fy in (0, 1) else ramp(DARK, 2.6 + 0.4 * c.tone))
-    s.box(l, (-7, 3, -7), (14, 4, 14), mat=lip); s.box(l, (-8, 3.6, -5), (16, 3, 10), mat=valve); s.box(l, (-5, 3.7, -8), (10, 3, 16), mat=valve)
-    s.box(l, (-5.5, 6.6, -5.5), (11, 3, 11), mat=valve); s.box(l, (-3.5, 9.2, -3.5), (7, 2, 7), mat=valve); s.box(l, (-1, 9, -5.4), (2, 1, 10), mat=lambda c: (c.tone + 0.8, D))
-    fine_part(s, "DETAIL", 0.4, 0.62, 48, True, glow=True, min_w=64)
+def mottle(c, s=1, k=0):
+    """A creeper's skin: flecks of light and dark leaf."""
+    h = hash2(fl(c.x + 40) // s, fl(c.y + 40) // s, fl(c.z + 40) // s, 61 + k)
+    return 1.1 if h < 0.16 else -0.9 if h > 0.84 else 0
+
+
+def creeper_pods():
+    """Powder pods: a row of ripe seed pods down the spine, each with a curled wick. Roused, they swell, split along their seams, and the wicks
+    burn. The game stands each pod on the hide by itself."""
+    s = Sculpt("creeper_pods", limb("smooth", 82))
+    for i, (z, r, h) in enumerate(((-11, 3, 7), (-3.5, 4, 10), (5, 4, 9), (12.2, 3, 6))):
+        b = s.bone(f"pod{i}", pivot=(0, 0, z), rot=(-4 - 3 * i, 0, 0))
+
+        def pod(c, h=h, z=z):
+            t = c.y / h; seam = abs(c.x) < 0.6 if abs(c.n[2]) > 0.5 else abs(c.z - z) < 0.6 if abs(c.n[0]) > 0.5 else False
+            if seam: return (4, D)
+            return (min(4, max(0, c.tone + 0.8 * mottle(c, 2) + 1.3 * (0.6 - t))), A if t > 0.8 and hash2(fl(c.x), fl(c.z), 5) < 0.45 else B)
+        for k, (w, d, y, t) in enumerate(((2 * r, 2 * r - 2, 1, h - 4), (2 * r - 2, 2 * r, 1, h - 4), (2 * r - 1, 2 * r - 1, 0, h - 2), (2 * r - 3, 2 * r - 3, -2, h + 2))): s.box(b, (-w / 2, y + 0.02 * k, z - d / 2), (w, t, d), mat=pod)
+        g = s.bone(f"hot{i}", b, pivot=(0, 0, z))
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            s.box(g, (dx * (r - 0.3) - 0.5, 0.9, z + dz * (r - 0.3) - 0.5), (1, h - 3, 1), mat=lambda c: ("lit", HOT, 255))
+            s.box(g, (dx * (r - 1.3) - 0.5, h - 2.6, z + dz * (r - 1.3) - 0.5), (1, 1, 1), mat=lambda c: ("lit", (200, 255, 130), 255))
+        w = s.bone(f"wick{i}", b, pivot=(0, h - 0.5, z), rot=(-14, 0, 0)); s.box(w, (-0.5, h - 0.6, z - 0.5), (1, 3, 1), mat=lambda c: (c.tone * 0.5 + 2.4, D))
+        t = s.bone(f"tip{i}", w, pivot=(0, h + 2, z), rot=(-46, 0, 0)); s.box(t, (-0.5, h + 1.8, z - 0.5), (1, 3, 1), mat=lambda c: (c.tone * 0.5 + 2.0, D))
+        e = s.bone(f"ember{i}", t, pivot=(0, h + 5, z)); s.box(e, (-1, h + 4, z - 1), (2, 2, 2), mat=lambda c: ("lit", GOLD[int(c.fx + c.fy) % 2], 255))
+    fine_part(s, "DETAIL", 0.45, 0.55, 0, False, glow=True, min_w=64)
 
 
 def ravager_horns():
@@ -122,7 +137,7 @@ def hoglin_mane():
     fine_part(s, "DETAIL", 0.4, 0.6, 0, False)
 
 
-ALL = [shulker_lid, ravager_horns, squid_arms, breeze_coil, puffer_spines, woolly_fleece, strider_bristles, hoglin_mane]
+ALL = [creeper_pods, ravager_horns, squid_arms, breeze_coil, puffer_spines, woolly_fleece, strider_bristles, hoglin_mane]
 
 if __name__ == "__main__":
     want = set(sys.argv[1:])

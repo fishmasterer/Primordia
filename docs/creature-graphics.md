@@ -222,7 +222,7 @@ hillside; `KeepClearPreview` draws them before and after.
 ## Parts from Minecraft's mobs
 
 A mob you would know anywhere teaches a part of its own (`"unlock": {"type": "mob", "mob": "minecraft:fox"}`), drawn in `tools/art/redesign/fine_mobs.py`
-and `fine_beasts.py` and moved by `core/look/MobPieces.java` and `BeastPieces.java`. The Creeper fuse and the Shulker lid are out of the game until they are redrawn. Its own part comes before the ones it shares with others (`MobParts.ownFirst`), and breeding two of a gentle kind
+and `fine_beasts.py` and moved by `core/look/MobPieces.java` and `BeastPieces.java`. Its own part comes before the ones it shares with others (`MobParts.ownFirst`), and breeding two of a gentle kind
 teaches it for sure (`MobParts.bred`). `MobBalanceTests` compares each with every other part at tier I. A new one fails the tests if:
 
 - another part, or two others together, give the same or more for the same price and complexity;

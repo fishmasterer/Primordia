@@ -1426,15 +1426,9 @@ public final class CreatureLook {
                     middle = new Frame(spine.pointAt(p.seg()), up.cross(ahead).normalize(), up, ahead);
                 }
                 mounts.put(i, MobPieces.draw(this, out, art, p, (seg, angle, nth) -> {
-                    if (MobPieces.FUSE.equals(dev.primordia.core.part.PartTiers.baseOf(p.partId())) && !onHead && seg > 0.7 && Math.cos(Math.toRadians(angle)) < -0.8) { // under the front of the body it is on the breast, and looks ahead
-                        Frame under = surface(spine, 0.8, 180);
-                        Vec3 up = under.y().scale(-1);
-                        Frame breast = new Frame(under.o().add(up.scale(3 * PX)), up.cross(under.z()).normalize(), under.z(), under.y());
-                        return kit == null ? breast : seat(key + nth, breast, () -> onHide(out, posedAt.get()[1], skullFrom, breast));
-                    }
                     Frame at = onHead ? headSurface(headFrame, head, seg, angle) : surface(spine, seg, angle);
                     return kit == null ? at : seat(key + nth, at, () -> onHead ? onSkull(out, skullFrom, skullTo, at, headFrame) : onHide(out, posedAt.get()[1], posedAt.get()[2], at));
-                }, middle, new MobPieces.Mood(t, alarm, moving, life.rest(), life.celebrate()), kit == null ? 1 : clamp(across("chest") / (15 * PX), 0.7, 1.45),
+                }, middle, new MobPieces.Mood(t, alarm, moving, life.rest(), life.celebrate()), kit == null ? 1 : onHead ? mobFit(out, art, skullFrom, skullTo) : clamp(across("chest") / (15 * PX), 0.7, 1.45),
                         stretch(p.shape(), PartSlot.DETAIL, false), seed ^ i));
                 own(owners, out, i);
                 drawn.add(i);
@@ -2366,6 +2360,13 @@ public final class CreatureLook {
         double best = met.get(0)[1];
         for (double[] b : met) if (b[0] <= Math.max(best, 0) + gap) best = Math.max(best, b[1]);
         return new Frame(f.o().add(f.y().scale(best)), f.x(), f.y(), f.z());
+    }
+
+    /** How big a mob's part is on a head: as big as the skull asks for, and no bigger on a wild one than leaves its face to be seen. */
+    private double mobFit(List<OrientedBox> out, PartArt art, int from, int to) {
+        OrientedBox skull = HeadPieces.skull(out, from, to);
+        double fit = HeadPieces.fit(skull == null ? 0 : skull.hx()), wild = inProportion(art, true);
+        return wild == 1 ? fit : Math.min(fit, wild);
     }
 
     /** Where the seats of {@link MobPieces} begin in {@link #seats}: they may have many each. */

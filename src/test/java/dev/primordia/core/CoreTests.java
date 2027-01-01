@@ -108,11 +108,12 @@ public final class CoreTests {
         check("a part's hint names the breeding that teaches it", dev.primordia.core.progress.MobParts.hint(RealParts.ALL.get("primordia:mouth_snuffler")).startsWith("Breed two sniffers. ")
                 && !dev.primordia.core.progress.MobParts.hint(RealParts.ALL.get("primordia:mouth_tube")).contains("Breed"));
         boolean own = true;
+        var kin = Map.of("minecraft:glow_squid", "minecraft:squid", "minecraft:zoglin", "minecraft:hoglin"); // one beast in two forms shares one part
         for (var d : RealParts.ALL.values())
             if (d.unlock().type() == dev.primordia.core.progress.UnlockRule.Type.MOB)
                 own &= dev.primordia.core.progress.MobParts.of(d.unlock().where()).contains(d.id()) && !d.unlock().secret() && dev.primordia.core.progress.MobParts.mobs().stream()
-                        .filter(m -> dev.primordia.core.progress.MobParts.of(m).contains(d.id())).count() == 1;
-        check("a mob's own part is taught by that mob and no other", own && RealParts.PARTS.get("primordia:warden_chest").orElseThrow().unlock().where().equals("minecraft:warden"));
+                        .filter(m -> dev.primordia.core.progress.MobParts.of(m).contains(d.id()) && !m.equals(d.unlock().where())).allMatch(m -> d.unlock().where().equals(kin.get(m)));
+        check("a mob's own part is taught by that mob and no other but its close kin", own && RealParts.PARTS.get("primordia:warden_chest").orElseThrow().unlock().where().equals("minecraft:warden"));
         check("its hint names the mob", RealParts.PARTS.get("primordia:axolotl_gills").orElseThrow().unlock().hint().startsWith("Hunt an axolotl")
                 && RealParts.PARTS.get("primordia:horns_goat").orElseThrow().unlock().hint().startsWith("Hunt a goat"));
         MobBalanceTests.run();

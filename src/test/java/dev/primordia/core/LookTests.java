@@ -594,7 +594,7 @@ final class LookTests {
     static void mobPieces() {
         String off = "", still = "";
         for (String home : List.of("critter", "otter", "longneck", "moa")) for (String part : List.of("wither_heads", "blaze_rods", "blaze_rods_3", "mooshroom_caps", "guardian_spikes", "guardian_spikes_2",
-                "ravager_horns", "ravager_horns_3", "squid_arms", "breeze_coil", "puffer_spines", "puffer_spines_2", "woolly_fleece", "strider_bristles", "hoglin_mane", "bee_stinger", "fox_brush", "phantom_wings", "phantom_wings_2")) {
+                "creeper_pods", "creeper_pods_3", "ravager_horns", "ravager_horns_3", "squid_arms", "breeze_coil", "puffer_spines", "puffer_spines_2", "woolly_fleece", "strider_bristles", "hoglin_mane", "bee_stinger", "fox_brush", "phantom_wings", "phantom_wings_2")) {
             Genome base = starterOn("primordia:kit_home_" + home), g = dev.primordia.core.genome.GenomeEdits.addPart(base, RealParts.PARTS.get("primordia:" + part).orElseThrow());
             int at = g.parts().size() - 1;
             CreatureRig rig = new CreatureRig(g, RealParts.PARTS);

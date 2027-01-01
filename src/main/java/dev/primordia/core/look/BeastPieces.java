@@ -21,7 +21,7 @@ final class BeastPieces {
     private BeastPieces() {}
 
     private static final double PX = 1 / 16.0;
-    private static final Set<String> ALL = Set.of("shulker_lid", "ravager_horns", "squid_arms", "breeze_coil", "puffer_spines", "woolly_fleece", "strider_bristles", "hoglin_mane");
+    private static final Set<String> ALL = Set.of("ravager_horns", "squid_arms", "breeze_coil", "puffer_spines", "woolly_fleece", "strider_bristles", "hoglin_mane");
 
     private static String name(String id) { return PartTiers.baseOf(id).substring(id.indexOf(':') + 1); }
 
@@ -56,7 +56,6 @@ final class BeastPieces {
                     Map<String, Vec3> pose = new HashMap<>();
                     Vec3 grown = size;
                     switch (name) {
-                        case "shulker_lid" -> { lid(pose, m, off + 0.4 * k); grown = size.scale(0.72); }
                         case "ravager_horns" -> grown = size.scale(1.15);
                         case "squid_arms" -> arms(pose, m, off);
                         case "puffer_spines" -> {
@@ -87,14 +86,6 @@ final class BeastPieces {
         double lean = on.y().dot(x);
         if (Math.abs(lean) > 0.2 ? lean < 0 : side < 0) x = x.scale(-1);
         return new Frame(on.o(), x, up, on.z());
-    }
-
-    /** Shut, but for a look out now and then; wide open and snapping in a fight. */
-    private static void lid(Map<String, Vec3> pose, Mood m, double off) {
-        double peek = Math.max(0, Math.min(1, 3 * Math.sin(2 * Math.PI * (0.16 * m.t() + off)) - 1.2)) * (1 - m.rest()) * (1 - 0.7 * m.moving());
-        double snap = m.threat() * (0.75 + 0.25 * Math.sin(2 * Math.PI * 2.2 * m.t()));
-        pose.put("lid", new Vec3(-((12 + 24 * peek) * (1 - m.threat()) * (1 - 0.8 * m.rest()) + 66 * snap + 30 * m.cheer()), 0, 0));
-        pose.put("face", new Vec3(0, 14 * Math.sin(2 * Math.PI * 0.4 * m.t()) * Math.max(peek, m.threat()), 0));
     }
 
     /** Each arm curls in its own time, a wave that runs down to the tip; they trail on the move and spread wide in a fight. */
