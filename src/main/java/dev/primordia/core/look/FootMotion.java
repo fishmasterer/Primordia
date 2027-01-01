@@ -54,8 +54,8 @@ final class FootMotion {
     static boolean onFoot(GeoModel.Bone b) { return "ik_foot".equals(b.name()) || b.name().startsWith("toe_") || b.name().startsWith("tip_") || b.name().startsWith("web_")
             || b.name().startsWith("arm_") || b.name().startsWith("hoof_") || b.name().startsWith("prop_") || b.name().startsWith("spur_"); }
 
-    /** Where each bone of the foot goes, by name. {@code px} is how big a pixel of the model is drawn, in blocks. */
-    static Map<String, Turn> pose(List<GeoModel.Bone> foot, Tread t, double px, double ground) {
+    /** Where each bone of the foot goes, by name. {@code px} is how big a pixel of the model is drawn, in blocks, and {@code fold} how far its toes are held together, 0 to 1. */
+    static Map<String, Turn> pose(List<GeoModel.Bone> foot, Tread t, double px, double ground, double fold) {
         double ball = 0, heel = 0, front = 0;
         int toes = 0;
         for (GeoModel.Bone b : foot) {
@@ -93,7 +93,7 @@ final class FootMotion {
                 double down = -Math.toDegrees(Math.asin(Math.min(0.95, Math.max(0, t.lift()) / Math.max(1e-6, reach(foot, b) * px))));
                 double tap = t.tap() <= 0 ? 0 : TAP * Math.max(0, Math.sin(Math.PI * Math.max(0, Math.min(1, (t.tap() - 0.12 * nth) / 0.5))));
                 Vec3 at = b.pivot(), by = body.at(at).sub(at);
-                turn = new Turn(Turn.NONE.x(), Turn.NONE.y(), Turn.NONE.z(), by).after(UP, -SPREAD * t.spread() * out, at)
+                turn = new Turn(Turn.NONE.x(), Turn.NONE.y(), Turn.NONE.z(), by).after(UP, to * fold - SPREAD * t.spread() * (1 - fold) * out, at)
                         .after(axis, Math.max(t.toes(), 0.8 * down) + (n.startsWith("web_") ? 0.5 : 1) * tap, at);
                 nth++;
             }
