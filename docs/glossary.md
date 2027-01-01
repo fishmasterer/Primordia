@@ -491,7 +491,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Monolith | A dark slab three blocks tall, bought from Scholar and Builder empires, that brings a planet's people to space and makes them your town's allies | uplift device, obelisk |
 | Young empire | An empire founded in this world by a planet's people who reached space | new faction |
 | Mood (of a camp) | How a planet's camp feels toward a team, from Hated to Friendly: the sum of what it remembers the team did | opinion, reputation |
-| Need (of a camp) | The one thing a planet's camp asks of visitors now: food, a beast driven off, peace carried to a camp it feuds with, a lost young one brought home, or a plant of another land | quest, mission |
+| Need (of a camp) | The one thing a planet's camp asks of visitors now: food, a beast driven off, peace carried to a camp it feuds with, a lost young one brought home, a thing from where its people can't go, or a plant of another land | quest, mission |
 | Request (of a city) | One errand a planet city's governor gives a team: carry goods, bring something, clear a hunter pack, or side with it in a war | quest, mission |
 | Tribute | What a planet city taken by a town's assault pays that town's fund each day a member is on, for ten days | loot, taxes |
 | Roaming giant (of a planet) | The one giant that walks a loop round a generated planet, a day to a lap. It hunts nobody, and carries a team that has fed it | mount, world boss |

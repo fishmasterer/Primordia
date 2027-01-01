@@ -236,6 +236,7 @@ public final class PlanetPeoples {
                 Notify.bar(pl, Notify.Tone.NEWS, "voyage.people.camp_seen", c.name());
             }
         ships(level, p, c);
+        CampAsks.tick(level, p, c);
         PeopleMembers.tick(level, p, c, near, events);
     }
 
@@ -600,7 +601,7 @@ public final class PlanetPeoples {
         String team = team(pl.server, pl.getUUID());
         Optional<Camp> next = ensure(level).flatMap(p -> p.camps().stream().filter(c -> !c.seen().contains(team))
                 .min(java.util.Comparator.comparingDouble(c -> horizontal(pl.getX(), pl.getZ(), c))));
-        if (next.isEmpty()) return PlanetCities.point(pl, level, team);
+        if (next.isEmpty()) return of(pl.server, level.dimension().location().toString()).map(p -> CampAsks.point(pl, level, p, team)).orElse(false) || PlanetCities.point(pl, level, team);
         double dx = next.get().x() + 0.5 - pl.getX(), dz = next.get().z() + 0.5 - pl.getZ();
         Notify.bar(pl, Notify.Tone.HINT, "voyage.people.lens_camp", (int) Math.round(Math.hypot(dx, dz)),
                 Notify.text("voyage.life.compass." + SurveyRules.compass(dx, dz)));

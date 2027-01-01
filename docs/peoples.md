@@ -77,4 +77,5 @@ doesn't send it, and a line says that it isn't known yet.
 - **Battles**: how each people holds and breaks, and its hours ([battle-ai.md](battle-ai.md), "Bodies, ground and hour").
 - **Sieges**: what a city has against wings, whether it feels somebody dig ([sieges.md](sieges.md), "Over the wall and under it"), how long its food lasts, when it comes out ("What it eats"), and how each side holds in an assault ("Courage").
 - **What a city asks for**: a people asks for what its home, senses and way of life keep it from doing itself (`docs/city-missions.md`, "What its own people can't do").
+- **What a planet's camp asks for**: the same rule, read off the body of the people who live there (`docs/planet-peoples.md`, "What its own people can't do").
 - **Villagers**: Minecraft's villagers are a people of their own, a herd that judges a body by the food chain ([villagers.md](villagers.md)).

@@ -30,12 +30,12 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /** Every part as the game has it, with all its tiers and art, and the wild species made of them. For previews and samples. */
-final class RealParts {
+public final class RealParts {
     private RealParts() {}
 
     private static final Map<String, List<PartDefinition>> BY_TAG = new HashMap<>();
     static final Map<String, PartDefinition> ALL = load();
-    static final PartLookup PARTS = PartLookup.of(ALL);
+    public static final PartLookup PARTS = PartLookup.of(ALL);
 
     private static Map<String, PartDefinition> load() {
         Map<String, PartDefinition> out = new TreeMap<>();
