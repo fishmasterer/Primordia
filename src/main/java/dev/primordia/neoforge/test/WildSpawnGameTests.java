@@ -918,6 +918,45 @@ public final class WildSpawnGameTests {
         helper.succeed();
     }
 
+    /** A blow from among the plants lands on who is behind them: through grass on anybody, through a crop on who fights, and never through a wall. */
+    @GameTest(template = "floor", batch = "pack_tactics")
+    public static void aBlowGoesThroughPlants(GameTestHelper helper) {
+        var p = TestPlayers.mock(helper);
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(3, 2, 3));
+        CreatureEntity c = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(3, 2, 3));
+        c.setNoAi(true);
+        var to = c.getBoundingBox().getCenter();
+        BlockPos plant = at.offset(-1, 0, 0);
+        double y = plant.getY() + 0.4; // as low as a small body's eyes
+        var eye = new net.minecraft.world.phys.Vec3(plant.getX() - 0.8, y, to.z);
+        p.moveTo(eye.x, y - p.getEyeHeight(), eye.z);
+        java.util.function.Predicate<net.minecraft.world.entity.Entity> nobody = e -> false;
+        java.util.function.Function<java.util.function.Predicate<net.minecraft.world.entity.Entity>, net.minecraft.world.entity.Entity> struck = spared -> {
+            var way = new net.minecraft.world.phys.Vec3(1, 0, 0);
+            var first = level.clip(new net.minecraft.world.level.ClipContext(eye, eye.add(way.scale(4)), net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, p));
+            var hit = dev.primordia.neoforge.util.ThroughPlants.struck(p, eye, way, 4, first, spared);
+            return hit == null ? null : hit.getEntity();
+        };
+        int still = net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
+        var wheat = net.minecraft.world.level.block.Blocks.WHEAT.defaultBlockState().setValue(net.minecraft.world.level.block.CropBlock.AGE, 7);
+        level.setBlock(plant, net.minecraft.world.level.block.Blocks.SHORT_GRASS.defaultBlockState(), still);
+        helper.assertTrue(struck.apply(nobody) == c, "Through grass it is struck");
+        helper.assertTrue(struck.apply(e -> e == c) == null, "A friend isn't");
+        level.setBlock(plant, wheat, still);
+        helper.assertTrue(struck.apply(nobody) == null, "Who harvests doesn't strike a peaceful creature behind the wheat");
+        c.setAggressive(true);
+        helper.assertTrue(struck.apply(nobody) == c, "One that fights is struck through wheat");
+        level.setBlock(plant, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), still);
+        helper.assertTrue(struck.apply(nobody) == null, "Not through stone");
+        level.setBlock(plant, wheat, still);
+        level.setBlock(plant.west(), wheat, still); // the eyes are in wheat too
+        helper.assertTrue(struck.apply(nobody) == c, "And from inside it");
+        for (BlockPos b : new BlockPos[]{plant, plant.west()}) level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), still);
+        helper.succeed();
+    }
+
     // ---- your own creatures fit through doors ---------------------------------------------------------------
 
     /** The same body is too wide for a door while wild and slim enough once it is yours; turned wild again, wide again. */
