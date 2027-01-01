@@ -164,7 +164,10 @@ public final class Social {
         if (!WorldClock.tryCooldown(p.server, "display_" + d.name().toLowerCase(java.util.Locale.ROOT), p.getUUID(),
                 SocialRules.DISPLAY_COOLDOWN_TICKS)) return false;
         Effects.display(p, d);
-        if (d == Display.FLARE) dev.primordia.neoforge.vanilla.MonsterReads.flared(p);
+        if (d == Display.FLARE) {
+            dev.primordia.neoforge.vanilla.MonsterReads.flared(p);
+            dev.primordia.neoforge.vanilla.PillagerPeople.frighten(p, dev.primordia.core.wild.MonsterSight.FLARE_RANGE);
+        }
         power = SocialRules.withPack(power, packJoins(p, d));
         if (d == Display.CALL) {
             packAnswers(p);

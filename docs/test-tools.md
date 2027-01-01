@@ -59,6 +59,7 @@ All start with `/primordia test`.
 | `herd` | Three wild creatures of one kind in front of you |
 | `monster <zombie, zombies, skeleton, creeper or spider>` | That monster twelve blocks ahead of you, or three zombies ([monsters.md](monsters.md)) |
 | `villagers`, `villagers allied` | Five villagers, their bell and beds and an iron golem ahead of you by day, with the food they like; or the villagers near you Allied with you ([villagers.md](villagers.md)) |
+| `pillagers`, `pillagers allied` | A captain and three pillagers ahead of you by day, who know nothing of you yet, with raw beef; or pillagers Allied with you ([pillagers.md](pillagers.md)) |
 | `event <night_lurker, starfall, visitors or creature_attack>` | One of the wild's events, if the land suits it |
 | `go <hall, city, sister, market, banner, valley, ship or empire>` | Go to your Town Hall, the nearest rival city (built whole if it isn't yet), another city under its ruler, another city that trades with you, your War Banner, the ledge this world began on (before dawn) or your ship on its pad, or hail an empire |
 | `town size <village, town, city, great_city or capital>` | Bring your town, or a new one, to a size: level, buildings and citizens |

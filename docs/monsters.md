@@ -32,7 +32,8 @@ spectator, or on Peaceful. The server setting `monstersReadBodies` (on) turned o
 ## Who doesn't
 
 The Ender Dragon, the Wither, the Warden, the Elder Guardian and all in the `c:bosses` tag, raiders while their raid goes on, piglins and
-hoglins of every kind, and Primordia's own mobs. Another mod's monsters notice and weigh a body (the first two rules) and nothing else.
+hoglins of every kind, and Primordia's own mobs. Pillagers on patrol and at their outposts, with their witches and ravagers, are a people with rules of their own
+([pillagers.md](pillagers.md)): of the rules here only how far you are noticed is theirs too. Another mod's monsters notice and weigh a body (the first two rules) and nothing else.
 
 ## Balance guards
 

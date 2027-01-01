@@ -103,6 +103,23 @@ Minecraft's villagers fear a big meat-eater, and come round if you stand your gr
 - [ ] Press Allied.
   - **Should happen:** Within a second you learn the Grasping arms, if you lacked them.
 
+### How pillagers see you
+
+Pillagers hold back from a big body, and respect whoever beats their captain alone.
+
+**Set it up:** You eat only meat, and a captain and three pillagers are 24 blocks ahead. It is day, and you have raw beef.
+
+- [ ] Walk up to the pillagers.
+  - **Should happen:** You read that they see a rival. They stop, face you with crossbows down, step back, and warn you near the captain.
+- [ ] Right-click the captain, the one with the banner, with an empty hand, and fight him.
+  - **Should happen:** The others look on. At a quarter of his health he yields, and you are Neutral to them. Nobody dies.
+- [ ] Sneak and right-click one with raw beef, five times.
+  - **Should happen:** It takes four. The fifth stays in your hand.
+- [ ] Press Pillagers anew. Near them, in the social stance, use Flare.
+  - **Should happen:** They turn and run from you, and your standing stays as it was.
+- [ ] Press Pillagers anew, and hit one. Then press Allied.
+  - **Should happen:** They all attack. Once Allied they stop, and you learn the Ravager horns within a second.
+
 ## 0.50.0
 
 ### Every time

@@ -100,9 +100,9 @@ public final class MonsterReads {
 
     private static String id(Entity e) { return BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString(); }
 
-    /** Whether this monster reads this player's body now. */
+    /** Whether this monster reads this player's body now. Pillagers don't: they are a people, and go by {@link PillagerPeople}. */
     public static boolean reads(@Nullable Entity looker, ServerPlayer p) {
-        return looker instanceof Mob m && m instanceof Enemy && on() && readable(p)
+        return looker instanceof Mob m && m instanceof Enemy && on() && readable(p) && !PillagerPeople.isOne(m)
                 && MonsterSight.reads(id(m), m.getType().is(Tags.EntityTypes.BOSSES), m instanceof Raider r && r.hasActiveRaid());
     }
 
@@ -112,7 +112,9 @@ public final class MonsterReads {
     }
 
     /** Whether how far it notices this player goes by {@link MonsterSight#noticed}. A hidden player's goes by how well they hide. */
-    public static boolean notices(@Nullable Entity looker, ServerPlayer p) { return reads(looker, p) && !Stealth.isHidden(p); }
+    public static boolean notices(@Nullable Entity looker, ServerPlayer p) {
+        return !Stealth.isHidden(p) && (reads(looker, p) || on() && PillagerPeople.isOne(looker) && PillagerPeople.reads(p));
+    }
 
     private static boolean undead(Entity e) { return e.getType().is(EntityTypeTags.UNDEAD); }
 
@@ -249,27 +251,31 @@ public final class MonsterReads {
             if (mob instanceof Creeper c) c.setSwellDir(-1); // its fuse goes out, as when whoever it is after gets away
             double distance = mob.distanceTo(p);
             if (away && distance < MonsterSight.BACKED_OFF) {
-                if (!mob.getNavigation().isDone()) return;
-                Vec3 to = DefaultRandomPos.getPosAway(mob, 16, 7, p.position());
-                if (to != null && p.distanceToSqr(to) > p.distanceToSqr(mob) && mob.getNavigation().moveTo(to.x, to.y, to.z, 1)) {
+                if (walkAway(mob, p)) {
                     halted = false;
                     return;
                 }
             }
             halt();
             mob.getLookControl().setLookAt(p, 30, 30);
-            if (distance < MonsterSight.HOLD_NEAR && !away && roomBehind(p)) {
-                mob.lookAt(p, 30, 30);
-                mob.getMoveControl().strafe(-0.5f, 0);
-            }
+            if (distance < MonsterSight.HOLD_NEAR && !away) stepBack(mob, p);
         }
+    }
 
-        /** Whether a step back is on open ground: Minecraft's own side step walks forward when it isn't. */
-        private boolean roomBehind(LivingEntity p) {
-            Vec3 back = mob.position().subtract(p.position()).multiply(1, 0, 1).normalize();
-            var there = mob.getBoundingBox().move(back);
-            return mob.onGround() && mob.level().noCollision(mob, there) && !mob.level().noCollision(mob, there.move(0, -1.1, 0)) && !mob.level().containsAnyLiquid(there.move(0, -1.1, 0));
-        }
+    /** One step back, still facing them, if it is on open ground: Minecraft's own side step walks forward when it isn't. */
+    static void stepBack(Mob mob, LivingEntity p) {
+        Vec3 back = mob.position().subtract(p.position()).multiply(1, 0, 1).normalize();
+        var there = mob.getBoundingBox().move(back);
+        if (!mob.onGround() || !mob.level().noCollision(mob, there) || mob.level().noCollision(mob, there.move(0, -1.1, 0)) || mob.level().containsAnyLiquid(there.move(0, -1.1, 0))) return;
+        mob.lookAt(p, 30, 30);
+        mob.getMoveControl().strafe(-0.5f, 0);
+    }
+
+    /** On its way from them, or set out on it. */
+    static boolean walkAway(PathfinderMob mob, LivingEntity p) {
+        if (!mob.getNavigation().isDone()) return true;
+        Vec3 to = DefaultRandomPos.getPosAway(mob, 16, 7, p.position());
+        return to != null && p.distanceToSqr(to) > p.distanceToSqr(mob) && mob.getNavigation().moveTo(to.x, to.y, to.z, 1);
     }
 
     /** As it keeps away from a wolf or a cat, it keeps away from a body with what makes those dreaded. */

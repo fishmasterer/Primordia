@@ -343,5 +343,14 @@ final class EarlyGuides {
                             step("Sneak and right-click a farmer with their food, five times. Then right-click without sneaking.", "It takes four, with hearts. The fifth stays in your hand. Without sneaking, you trade as ever."),
                             step("Press Allied.", "Within a second you learn the Grasping arms, if you lacked them.")),
                     List.of(new Shortcut("Villagers anew", "test villagers", "Villagers, a bell, beds and an iron golem ahead of you"),
-                            new Shortcut("Allied", "test villagers allied", "The villagers near you are Allied with you"), HEAL, CLEAR)));
+                            new Shortcut("Allied", "test villagers allied", "The villagers near you are Allied with you"), HEAL, CLEAR)),
+            new Guide("pillagers", "How pillagers see you", TestGuides.BODY, "0.51.0", "Pillagers hold back from a big body, and respect whoever beats their captain alone.",
+                    "You eat only meat, and a captain and three pillagers are 24 blocks ahead. It is day, and you have raw beef.",
+                    List.of(step("Walk up to the pillagers.", "You read that they see a rival. They stop, face you with crossbows down, step back, and warn you near the captain."),
+                            step("Right-click the captain, the one with the banner, with an empty hand, and fight him.", "The others look on. At a quarter of his health he yields, and you are Neutral to them. Nobody dies."),
+                            step("Sneak and right-click one with raw beef, five times.", "It takes four. The fifth stays in your hand."),
+                            step("Press Pillagers anew. Near them, in the social stance, use Flare.", "They turn and run from you, and your standing stays as it was."),
+                            step("Press Pillagers anew, and hit one. Then press Allied.", "They all attack. Once Allied they stop, and you learn the Ravager horns within a second.")),
+                    List.of(new Shortcut("Pillagers anew", "test pillagers", "A captain and three pillagers ahead of you"),
+                            new Shortcut("Allied", "test pillagers allied", "Pillagers are Allied with you"), HEAL, CLEAR)));
 }

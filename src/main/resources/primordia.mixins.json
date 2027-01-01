@@ -9,6 +9,7 @@
     "FieldSavingMixin",
     "FieldTrackingMixin",
     "OutputSignalMixin",
+    "PillagerMixin",
     "PlanetRainMixin",
     "PlanetSeaMixin",
     "PlayerMixin",
