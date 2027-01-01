@@ -269,7 +269,12 @@ public final class SwimParts {
                 List.of(new PartPlacement("primordia:fin_tail", 0.0, 0, Vec3.ZERO, 0.85 + rng.nextDouble() * 0.45, false),
                         new PartPlacement("primordia:mouth_basic", 1.0, 0, Vec3.ZERO, 0.9 + rng.nextDouble() * 0.25, false),
                         new PartPlacement("primordia:eyes_basic", eyeSeg, eyeAngle, Vec3.ZERO, 0.85 + rng.nextDouble() * 0.4, true)),
-                seaPaint(rng, false), 1, 0);
+                newborn(seaPaint(rng, false)), 1, 0);
+    }
+
+    /** A newborn player has only a pattern that everybody has. */
+    private static Paint newborn(Paint p) {
+        return dev.primordia.core.genome.CoatPatterns.free(p.pattern()) ? p : new Paint(p.base(), p.accent(), p.detail(), "solid");
     }
 
     private static final String[] SEA_PATTERNS = {"belly", "spots", "stripes", "gradient", "solid"};

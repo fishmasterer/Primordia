@@ -185,11 +185,14 @@ colours. A sculpted hide in the body colour takes the pattern by itself. Eyes, t
 
 | Tier | Patterns | Who may wear them |
 | --- | --- | --- |
-| Common | Plain, dark back, pale belly, stripes, spots, saddle, ridge, mottled, banded tail | Everybody |
+| Common | Plain, stripes, spots | Everybody, from the start |
+| Common | Dark back, pale belly, saddle, ridge, mottled, banded tail | Whoever learnt them |
 | Uncommon | Bands, long lines, dapples, patches, belt | Whoever learnt them |
 | Rare | Rosettes, giraffe patches, scales, mask and socks | Whoever learnt them |
 | Very rare | Warning rings, eyespots, glow spots | Whoever learnt them |
 
+- Sky, 1 Jan 2027: "don't make them open from the start, at most 3 open from the start". A body keeps the pattern it has on, and a player who changes it in the
+  editor keeps the old one as learnt. Colour schemes give their colours without a pattern that isn't learnt.
 - `core/genome/CoatPatterns` holds the tiers. Learnt ones are saved with a player's unlocked parts as `pattern:<kind>`. `GenomeValidator` refuses one that isn't
   learnt, unless the body wore it already. The editor lets you try any on, and says how to get it.
 - **Learning one:** `Progression.learnPattern`, for befriending a creature that wears it, being taken in by its herd, or bonding with its species (Allied or Dominated).
