@@ -467,10 +467,10 @@ public final class JournalGuide {
                     "Try this: when a raid is on its way, open the war map, see where it comes from and pin where you want everyone to stand.")),
             new Page("city_prices", "City prices", List.of(
                     "Every city makes goods from its land each day and uses some up. What it has plenty of is cheap there, about half the usual price. What it is short of costs twice as much, or more.",
-                    "Use its market keeper, then Open the market. Click a crate, then + to put it in the trade. A crate is 16 of one item. The screen shows the price now and after. Nothing changes hands until you press Trade.",
+                    "Use its market keeper, then Open the market. Wing people and burrowers have one outside the city too, with no toll. Click a crate, 16 of one item, then + to add it. You see how the price moves. Nothing changes hands until you press Trade.",
                     "Each crate you sell there makes the next one cheaper, and each you buy makes it dearer. A price you drove down takes weeks to recover, so go round many cities. The keeper has only so much to spend, and its purse fills slowly.",
                     "Bring goods in your bag or a town vehicle parked near by. You can sell weapons too. Orders shows which ones the city pays far more for. With a trade route open, crates you sell also fill your Trade bar, wanted goods fastest.",
-                    "Caravans carry real goods from city to city. Rob one and its crates are yours, but the city that waited runs short and both cities think less of you. War, hunger and sieges make goods dear too.",
+                    "Caravans carry real goods from city to city, and you see on the cart how many. Rob one and its crates are yours, but the city that waited runs short and both cities think less of you. War, hunger and sieges make goods dear too.",
                     "Try this: buy what one city makes, then click it on your cart to see who pays most. The market only knows prices you have seen, so visit more markets. A governor's News ends with price news.")),
             new Page("workshops", "Workshops", List.of(
                     "A market keeper sells you a workshop in their city, one in each. Use the keeper and press Buy a workshop. Point at a kind to see what it makes, from what, and about how much a day at today's prices.",
@@ -853,6 +853,13 @@ public final class JournalGuide {
                     "Troops watch each other. Each one loses heart when a friend falls or runs, most of all a captain, and takes heart when a foe does. Whoever has none left runs. Blows from behind also hurt far more. So hold them in front and go round.",
                     "Troops with shields shrug off shots from ahead. Rams and maulers break shields. Horned troops stop a charge. Runners catch those who shoot.",
                     "Many who fall are only knocked out and come home hurt. Others die. A Healer in town saves more, and your own blunt blows, from a tail club or ram horns, knock foes out.")),
+            new Page("battle_peoples", "Peoples in a battle", List.of(
+                    "Before a battle the talk tells you the ground, the hour and how the other people holds. If they don't suit you, turn away and meet them at a better hour or place.",
+                    "Most peoples are awake by day. Those with night eyes wake at night, and hidden hunters at dusk and dawn. Out of their hours troops see half as far and lose heart sooner.",
+                    "Water slows whoever can't swim and weakens their blows. Mud slows big heavy bodies most. Small ones are hard to see in a wood.",
+                    "Each people breaks in its own way. A Herd runs when its leader falls, but never at home. A Hunting pack tires of a long even fight. Tanks never run, but strike weaker once worn down.",
+                    "Your troops go for whoever you strike, and round to its back. If your body can frighten, your roar also scares foes near you, the smaller the more.",
+                    "Try this: bring a Herd's leader down first, and fight a people of the day at night.")),
             new Page("battle_defences", "Defences in a battle", List.of(
                     "Before the horn you can lay defences: Field Stakes and Barricades. Craft them at home and bring them along in your pack.",
                     "Hold one and right-click in your own zone. A ghost shows where it would stand. Left-click takes one up again. Your side may lay 4 on a small field and up to 8 on a large one.",
@@ -1308,7 +1315,13 @@ public final class JournalGuide {
             new Page("journal", "This journal", List.of(
                     "Press [key:journal] or use the Journal in your hand to open it. Pick a word at the bottom, then a picture under it. A gold heading with > opens to show more, and typing anywhere searches every page.",
                     "You: what to do next, your companions, Nests and team. Species: all you have met or seen. Parts: what each does and where to look.",
-                    "Guide: these lessons. Story: your past, the news and what you built. Your Town and Space get words of their own when you reach them.")));
+                    "Guide: these lessons. Story: your past, the news and what you built. Your Town and Space get words of their own when you reach them.")),
+            new Page("monsters", "How monsters see you", List.of(
+                    "Monsters read your body. A small one is noticed from nearer, a big one from further. Stealth parts bring that down, and a glowing part gives you away. In the editor, the tip on zombie hits survived says how the night sees you.",
+                    "A monster alone holds back from a body with more than one and a half times its health. It waits six to eight blocks off until two more come, you hit it or you come within 3 blocks. After 20 seconds, or 5 on Hard, it comes anyway.",
+                    "Each kind has its own way. Skeletons keep off a body with Bite and creepers off one with Pounce, as they do wolves and cats. Spiders go for a body under one block tall from further off.",
+                    "To a drowned, a body in the water with fins or gills is one more shape, and it is noticed late. With Lidded eyes you can look at an enderman and it stays calm.",
+                    "Living monsters can be scared, the undead can't. One that holds back also backs away from a body with Intimidate. In the social stance, a Flare within 8 blocks turns one that is after you for 5 seconds, if you have at least its health.")));
 
     /**
      * The Guide's chapters (journal redesign), one per stage, one for the book itself, and two ahead of them for whoever
@@ -1362,7 +1375,7 @@ public final class JournalGuide {
                     new Group("wild", "social", "wild_minds", "herd_nests", "giants", "territory"),
                     new Group("pack", "pack", "pack_senses", "pack_fight", "creature_care", "team"),
                     new Group("body", "skills", "levels", "elements", "sea", "caves", "abilities", "style", "stealth"),
-                    new Group("fight", "fighting", "made_weapons", "evade", "bosses", "downed", "apex"),
+                    new Group("fight", "fighting", "made_weapons", "evade", "bosses", "downed", "apex", "monsters"),
                     new Group("home", "migration", "eggs", "hatchery", "egg_thieves", "remains", "body_work", "handy"),
                     new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether")),
             new Chapter("tribe",
@@ -1379,9 +1392,9 @@ public final class JournalGuide {
                     new Group("held", "held_cities", "ruler_visit", "holding_city", "routes", "boats", "what_flies"),
                     new Group("chiefs", "dealings", "trade_agreements", "buy_city", "asks", "road_help", "deserters", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "party_goods", "orders", "war_map"),
-                    new Group("battles", "meeting", "battles", "battle_defences", "battle_orders", "captives", "won_field", "colosseum", "hideouts"),
+                    new Group("battles", "meeting", "battles", "battle_peoples", "battle_defences", "battle_orders", "captives", "won_field", "colosseum"),
                     new Group("sieges", "siege", "siege_orders", "siege_ends", "city_taken", "unrest", "siege_vehicles", "last_stand"),
-                    new Group("towns", "town_name", "hero_hearts", "march_events", "allies", "town_wars", "conquest"),
+                    new Group("towns", "town_name", "hero_hearts", "march_events", "hideouts", "allies", "town_wars", "conquest"),
                     new Group("end", "endings", "spire", "grand_acts")),
             new Chapter("voyage",
                     new Group("first", "voyage", "flight", "first_flights", "deep", "galaxy", "planets"),

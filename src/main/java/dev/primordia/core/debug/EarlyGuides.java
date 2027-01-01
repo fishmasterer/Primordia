@@ -316,5 +316,14 @@ final class EarlyGuides {
                             step("Press Raid that learnt.", "The warning says you beat them twice, and where they come from now. It gives you a minute."),
                             step("When they are close, flip the lever beside the drum.", "Your kin take weapons and line up there."),
                             step("Flip the lever under it.", "A horn sounds, the line charges, and forms up again a few seconds later.")),
-                    List.of(HEAL, GOD, new Shortcut("Raid that learnt", "test raid learnt", "A rival beaten twice at a drum raids you by another way"), CLEAR)));
+                    List.of(HEAL, GOD, new Shortcut("Raid that learnt", "test raid learnt", "A rival beaten twice at a drum raids you by another way"), CLEAR)),
+            new Guide("monsters", "How monsters see you", TestGuides.BODY, "0.51.0", "Minecraft's monsters read your body: one alone holds back from a strong one, and each kind has something it keeps off.",
+                    "It is night, and you have a strong body with the legs to pounce and a fleece to Flare with.",
+                    List.of(step("Press One zombie, stand still, then walk up to it.", "It stops six to eight blocks off and faces you, and within three blocks it fights. Left alone it waits 20 seconds, or 5 on Hard."),
+                            step("Press Three zombies.", "They come straight at you."),
+                            step("Press Creeper.", "It keeps away from you, as from a cat, and never hisses unless you corner it."),
+                            step("Press Spider. In the social stance, use Flare once it is near.", "It backs away from you for five seconds. A second Flare does nothing for half a minute."),
+                            step("Open the editor and hold the mouse over zombie hits survived.", "The last line says how far off the night sees you, and whether a lone zombie leaves you alone.")),
+                    List.of(new Shortcut("One zombie", "test monster zombie", "A zombie ahead of you"), new Shortcut("Three zombies", "test monster zombies", "Three zombies ahead of you"),
+                            new Shortcut("Creeper", "test monster creeper", "A creeper ahead of you"), new Shortcut("Spider", "test monster spider", "A spider ahead of you"), HEAL, CLEAR)));
 }

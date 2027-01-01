@@ -133,6 +133,7 @@ public final class RivalCityWorld {
         RivalPlans.register();
         CityHands.register();
         Doors.register();
+        HomeMarkets.register();
         Colosseums.register();
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (!e.getLevel().isClientSide() && cityOf(e.getEntity()).isPresent() && !ours.get().contains(e.getEntity().getUUID())) e.setCanceled(true);

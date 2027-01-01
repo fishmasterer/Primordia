@@ -33,7 +33,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue CITY_DEALINGS, CITY_OFFERS;
     /** Earthworks crews and rival cities pave roads (docs/roads.md). */
     public static final ModConfigSpec.BooleanValue ROADS;
-    public static final ModConfigSpec.BooleanValue WILD_VANILLA_LIFE, CAVE_GARDENS_IN_OLD_LAND, REEFS;
+    public static final ModConfigSpec.BooleanValue WILD_VANILLA_LIFE, CAVE_GARDENS_IN_OLD_LAND, REEFS, MONSTERS_READ_BODIES;
     public static final ModConfigSpec.BooleanValue TOWN_SHAPING;
     public static final ModConfigSpec.BooleanValue GRAND_ACTS;
     public static final ModConfigSpec.BooleanValue LAND_CLAIMS;
@@ -333,6 +333,8 @@ public final class PrimordiaConfig {
                 "Never on claimed land or near anything built. Off: gardens grow only in land nobody has been to yet.").define("caveGardensInOldLand", false);
         REEFS = b.comment("The seas of the home world have reefs: rock with arches and caves, coral, kelp, sponges and anemones that glow at night.",
                 "Off: sea nobody has been to yet is made without them. Reefs that are there stay.").define("reefs", true);
+        MONSTERS_READ_BODIES = b.comment("Minecraft's monsters read a player's creature body: small ones are noticed later, and a lone monster holds back from one too big for it.",
+                "Off: they treat every body as they treat a human.").define("monstersReadBodies", true);
         b.push("civ");
         CIV_AIR = b.comment("A town that holds " + dev.primordia.core.civ.vehicle.VehicleTuning.AIR_CITIES + " cities, its own counted, may build balloons and planes.",
                 "Off: none can be built and their parts are not shown. Those that were built stay, and fly.").define("air", true);

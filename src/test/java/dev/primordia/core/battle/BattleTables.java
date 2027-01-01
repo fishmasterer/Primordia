@@ -23,6 +23,14 @@ public final class BattleTables {
     private static final int STILL = 2400, MARCH = 3600;
 
     public static void main(String[] args) {
+        String with = System.getProperty("peoples", ""); // figures to try, as herd_close=0.8,mud=0.7
+        if (!with.isEmpty()) {
+            Map<String, Double> tries = new TreeMap<>();
+            for (String t : with.split(",")) tries.put(t.split("=")[0], Double.parseDouble(t.split("=")[1]));
+            List<String> problems = new ArrayList<>();
+            BreedTuning.use(BreedTuning.read(tries, problems));
+            if (!problems.isEmpty()) throw new IllegalArgumentException(problems.toString());
+        }
         List<Ground> grounds = List.of(Fights.place(FieldLand.MEADOW, 0.3, true, 0.3, 21), Fights.place(FieldLand.FOREST, 0.5, false, 0.8, 5),
                 Fights.place(FieldLand.SWAMP, 0.2, true, 0.4, 8), Fights.place(FieldLand.SNOW, 0.6, false, 0.2, 3)).parallelStream().map(p -> Ground.of(FieldPlan.of(p), FieldSize.LARGE)).toList();
         List<String> want = args.length == 0 ? List.of("pace", "big", "mob", "wages") : List.of(args);
@@ -34,6 +42,8 @@ public final class BattleTables {
         if (want.contains("mob")) mob(grounds);
         if (want.contains("wages")) wages(grounds);
         if (want.contains("works")) works();
+        if (want.contains("ways")) ways(grounds);
+        if (want.contains("ground")) ground(grounds);
     }
 
     /** What works are worth: how often each side wins by how many each lays, and how many chargers stakes catch. */
@@ -60,6 +70,72 @@ public final class BattleTables {
             });
             System.out.printf("a city of level %d, works %d against %d: attacker wins %.1f%%, attacked %.1f%% of %d, %.1f chargers caught a battle, %d s, %.1f works%n", lays[0], lays[1], lays[2], 100.0 * n[0] / fights, 100.0 * n[1] / fights, fights, (double) n[2] / fights, n[3] / fights, (double) n[4] / fights);
         }
+    }
+
+    // ---- peoples, ground and hour ------------------------------------------------------------------------------
+
+    private static final int PEOPLES = 128;
+
+    private static Battle.Body body(dev.primordia.core.people.WayOfLife way, dev.primordia.core.wild.spawn.Niche.Rhythm waking, boolean swims, double wide, double deep) {
+        Battle.Body b = BattleSim.BODY;
+        return new Battle.Body(b.health(), b.damage(), b.speed(), b.reach(), wide, deep, new Breed(way, waking, false, swims, false));
+    }
+
+    private static Battle.Body body(dev.primordia.core.people.WayOfLife way) {
+        return body(way, dev.primordia.core.wild.spawn.Niche.Rhythm.DIURNAL, false, BattleSim.BODY.wide(), BattleSim.BODY.deep());
+    }
+
+    /** Two like armies, one of each body, from either side of the field and attacking or not: how often the first wins, how long it takes from the lines' meeting, and how many of each fell. */
+    private static String duel(List<Ground> grounds, Battle.Body a, Battle.Body b, Hour hour, boolean home, int leaderFalls) {
+        double[] n = new double[6];
+        IntStream.range(0, PEOPLES).parallel().forEach(i -> {
+            int k = i / 2, g = k % grounds.size(), us = i % 2; // each battle twice, with the sides changed
+            String mix = MIXES[k / grounds.size() % 4];
+            boolean first = k / grounds.size() / 4 % 2 == 0;
+            BattleSim s = Fights.of(grounds.get(g), side(mix, first), us == 0 ? a : b, side(mix, !first), us == 0 ? b : a, hour, 11000 + k);
+            Battle x = s.battle;
+            Army ours = x.armies().get(us), theirs = x.armies().get(1 - us);
+            if (home) x.atHome(ours);
+            while (!x.over()) {
+                s.tick();
+                if (leaderFalls > 0 && x.now() == x.metAt() + leaderFalls * 20) x.fell(ours.leader(), true);
+            }
+            synchronized (n) {
+                n[0] += x.won() == ours ? 1 : 0;
+                n[1] += x.won() == null ? 1 : 0;
+                n[2] += Math.max(0, x.now() - x.metAt()) / 20.0;
+                n[3] += ours.fighters().stream().filter(Fighter::fallen).count() / (double) ours.fighters().size();
+                n[4] += theirs.fighters().stream().filter(Fighter::fallen).count() / (double) theirs.fighters().size();
+                n[5] = Math.max(n[5], x.now() / 20.0);
+            }
+        });
+        int f = PEOPLES;
+        return String.format("wins %3.0f%%, drawn %2.0f%%, %3.0f s, %2.0f%% and %2.0f%% fell (longest %.0f s)", 100 * n[0] / f, 100 * n[1] / f, n[2] / f, 100 * n[3] / f, 100 * n[4] / f, n[5]);
+    }
+
+    /** What a people, an hour and a kind of ground are worth: the same troops on both sides, so that 50% is no difference. */
+    private static void ways(List<Ground> grounds) {
+        var ways = dev.primordia.core.people.WayOfLife.values();
+        var herd = dev.primordia.core.people.WayOfLife.HERD;
+        Battle.Body plain = BattleSim.BODY;
+        System.out.println("nobody against nobody: " + duel(grounds, plain, plain, Hour.DAY, false, 0));
+        for (var w : ways) System.out.printf("%-10s against nobody: %s%n", w, duel(grounds, body(w), plain, Hour.DAY, false, 0));
+        System.out.println("herd at home: " + duel(grounds, body(herd), plain, Hour.DAY, true, 0));
+        System.out.println("herd, leader falls after 20 s: " + duel(grounds, body(herd), plain, Hour.DAY, false, 20));
+        System.out.println("pack, leader falls after 20 s: " + duel(grounds, body(dev.primordia.core.people.WayOfLife.PACK), plain, Hour.DAY, false, 20));
+    }
+
+    /** The same for the hour and for kinds of ground. */
+    private static void ground(List<Ground> grounds) {
+        var day = dev.primordia.core.wild.spawn.Niche.Rhythm.DIURNAL;
+        var herd = dev.primordia.core.people.WayOfLife.HERD;
+        for (Hour h : Hour.values()) System.out.printf("herd by day against a herd by night, %s: %s%n", h, duel(grounds, body(herd), body(herd, dev.primordia.core.wild.spawn.Niche.Rhythm.NOCTURNAL, false, 0.9, 0.9), h, false, 0));
+        List<Ground> river = List.of(Ground.of(FieldPlan.of(Fights.place(FieldLand.MEADOW, 0.3, true, 0.3, 21)), FieldSize.LARGE), Ground.of(FieldPlan.of(Fights.place(FieldLand.SNOW, 0.2, true, 0.3, 77)), FieldSize.LARGE));
+        List<Ground> marsh = List.of(Ground.of(FieldPlan.of(Fights.place(FieldLand.SWAMP, 0.2, true, 0.4, 8)), FieldSize.LARGE), Ground.of(FieldPlan.of(Fights.place(FieldLand.SWAMP, 0.3, true, 0.5, 31)), FieldSize.LARGE));
+        System.out.println("herd that swims against one that doesn't, river: " + duel(river, body(herd, day, true, 0.9, 0.9), body(herd), Hour.DAY, false, 0));
+        System.out.println("herd that swims against one that doesn't, marsh: " + duel(marsh, body(herd, day, true, 0.9, 0.9), body(herd), Hour.DAY, false, 0));
+        System.out.println("light herd against a heavy one, marsh: " + duel(marsh, body(herd), body(herd, day, false, 1.6, 2.2), Hour.DAY, false, 0));
+        System.out.println("light herd against a heavy one, elsewhere: " + duel(river, body(herd), body(herd, day, false, 1.6, 2.2), Hour.DAY, false, 0));
     }
 
     private static Fights.Side side(String troops, boolean attacks) {

@@ -94,7 +94,7 @@ public final class FieldPlan {
     }
 
     /** Dealt by the place and not by the try, so a field that is tried again is still a field of its form. */
-    private static Form form(FieldPlace p) {
+    public static Form form(FieldPlace p) {
         if (p.land() == FieldLand.COAST) return Form.SHORE;
         if (p.water()) return p.land() == FieldLand.SWAMP ? Form.MARSH : Form.FORDS;
         Form[] deck = switch (p.land()) {
