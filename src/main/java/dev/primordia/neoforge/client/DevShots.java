@@ -154,6 +154,8 @@ public final class DevShots {
     static final boolean LOOKS = "looks".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=powers}: each of the mobs' powers, used once ({@link PowerShots}); also a part of the release ones. */
     static final boolean POWERS = "powers".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=apexes}: fights in the apexes' own arenas ({@link ApexShots}); also a part of the release ones. */
+    static final boolean APEXES = "apexes".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=dress}: the rooms of a plain ship, as each is dressed by what it is for ({@link DressShots}). */
     static final boolean DRESS = "dress".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=mates}: creatures that crew a ship, and their screen ({@link MatesShots}). */
@@ -391,6 +393,10 @@ public final class DevShots {
             JoyShots.tick(mc, tick);
             return;
         }
+        if (APEXES) {
+            if (ApexShots.run(mc, tick)) mc.stop();
+            return;
+        }
         if (POWERS) {
             if (PowerShots.run(mc, tick)) mc.stop();
             return;
@@ -503,6 +509,7 @@ public final class DevShots {
                 case 21 -> { if (MeetingShots.run(mc)) releaseNext(mc); }
                 case 22 -> { if (LookShots.run(mc, tick)) releaseNext(mc); }
                 case 23 -> { if (PowerShots.run(mc, tick)) releaseNext(mc); }
+                case 24 -> { if (ApexShots.run(mc, tick)) releaseNext(mc); }
                 case 11 -> {
                     if (!ReleaseShots.shooting(mc, c, tick)) break;
                     if (System.getenv("SHOT_NEW") != null) mc.stop(); // SHOT_NEW=1: what is new, and nothing else
@@ -985,9 +992,9 @@ public final class DevShots {
 
     private static int releasePart;
     /** The release scene's parts in the order they run: how creatures look, the Tide Pool, the Journal, the vehicles, ranged parts, the working rooms, the boss fights and the chief raid first, as the most wanted. */
-    private static final int[] RELEASE_ORDER = System.getenv("SHOT_PARTS") != null // SHOT_PARTS=22,7,8: only those; the last must be 8, which stops the game
+    private static final int[] RELEASE_ORDER = System.getenv("SHOT_PARTS") != null // SHOT_PARTS=22,7,8: only those, then the game stops
             ? java.util.Arrays.stream(System.getenv("SHOT_PARTS").split(",")).mapToInt(Integer::parseInt).toArray()
-            : new int[]{22, 23, 14, 16, 12, 17, 11, 10, 7, 0, 1, 18, 19, 20, 21, 2, 3, 4, 5, 6, 13, 9, 15, 8};
+            : new int[]{22, 23, 24, 14, 16, 12, 17, 11, 10, 7, 0, 1, 18, 19, 20, 21, 2, 3, 4, 5, 6, 13, 9, 15, 8};
 
     /** The end of a scene that is also a part of the release one. */
     private static void done(Minecraft mc) {
@@ -1006,6 +1013,7 @@ public final class DevShots {
         mc.resizeDisplay();
         releasePart++;
         tick = 0;
+        if (releasePart == RELEASE_ORDER.length) mc.stop();
     }
 
     /** A real hail through the server, then a speaker in each mood with made-up numbers, and the topics. */
@@ -2628,7 +2636,8 @@ public final class DevShots {
     private static final java.util.Set<Integer> GALAXY_SHOTS = java.util.Set.of(100, 125, 150, 270, 300, 325, 430, 465, 490);
     private static int galaxyWaited;
     /** The release's look begins with the map, at the title screen, and then opens its world. */
-    private static boolean galaxyDone;
+    /** {@code SHOT_PARTS} leaves the galaxy map out. */
+    private static boolean galaxyDone = System.getenv("SHOT_PARTS") != null;
     private static int guiScaleBefore;
 
     static void galaxy(Minecraft mc) {
