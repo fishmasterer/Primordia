@@ -73,7 +73,8 @@ public final class Techniques {
         WorldClock.everyPlayer(10, Techniques::watch);
         bus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             if (!(e.getEntity() instanceof ServerPlayer p)) return;
-            for (Lent l : LENT) l.to(p, List.of());
+            PROP.to(p, List.of());
+            FIRM_LINE.to(p, List.of());
             RunTechniques.left(p);
         });
     }
@@ -198,7 +199,6 @@ public final class Techniques {
             this.what = what;
             this.how = how;
             this.n = n;
-            LENT.add(this);
         }
 
         /** These of a player's creatures have it from now on, and those who did and aren't among them no longer. */
@@ -217,7 +217,6 @@ public final class Techniques {
         }
     }
 
-    private static final List<Lent> LENT = new ArrayList<>();
     private static final Lent PROP = new Lent("prop", Attributes.KNOCKBACK_RESISTANCE, AttributeModifier.Operation.ADD_VALUE, TechniqueRules.PROPPED),
             FIRM_LINE = new Lent("firm_line", Attributes.KNOCKBACK_RESISTANCE, AttributeModifier.Operation.ADD_VALUE, TechniqueRules.FIRM);
 

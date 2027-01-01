@@ -106,6 +106,9 @@ public final class RunTechniques {
         return e instanceof CreatureEntity o && of.equals(ways.get(o.getUUID())) && !(c.getNavigation().isDone() && o.getNavigation().isDone());
     }
 
-    /** They left: nothing of theirs makes way any more. */
-    static void left(ServerPlayer p) { WAYS.get().values().removeIf(p.getUUID()::equals); }
+    /** They left: theirs give back what they were lent, and none makes way any more. */
+    static void left(ServerPlayer p) {
+        for (var lent : List.of(KEEP_UP, OVER_THE_LEDGE, SWIM_WITH_ME)) lent.to(p, List.of());
+        WAYS.get().values().removeIf(p.getUUID()::equals);
+    }
 }
