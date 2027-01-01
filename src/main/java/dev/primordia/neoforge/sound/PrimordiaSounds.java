@@ -29,6 +29,12 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SPACE_MUSIC_1 = register("music.space_1");
     /** Music plays. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SPACE_MUSIC_2 = register("music.space_2");
+    /** Victory music plays. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VICTORY_MUSIC_1 = register("music.victory_1");
+    /** Victory music plays. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VICTORY_MUSIC_2 = register("music.victory_2");
+    /** Victory music plays. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VICTORY_MUSIC_3 = register("music.victory_3");
     /** Music plays. */
     public static final DeferredHolder<SoundEvent, SoundEvent> POOL_MUSIC_1 = register("music.pool_1");
     /** Music plays. */
@@ -677,9 +683,12 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_STAR_INFLUENCE = register("voyage.moment.star_influence");
     /** Light runs through a star system. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_STAR_TRADE = register("voyage.moment.star_trade");
-    /** An empire's headquarters after a Partnership, a Conquest and a Union. */
-    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_HQ_PARTNERSHIP = register("voyage.moment.hq_partnership"),
-            VOYAGE_HQ_CONQUEST = register("voyage.moment.hq_conquest"), VOYAGE_HQ_UNION = register("voyage.moment.hq_union");
+    /** Bells ring together. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_HQ_PARTNERSHIP = register("voyage.moment.hq_partnership");
+    /** A great door is struck. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_HQ_CONQUEST = register("voyage.moment.hq_conquest");
+    /** Two choirs sing as one. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_HQ_UNION = register("voyage.moment.hq_union");
     /** An empire salutes. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VOYAGE_MEET_SALUTE = register("voyage.moment.meet_salute");
     /** An empire raises its shields. */

@@ -534,6 +534,8 @@ def render():
     S.update(apexes.render())
     import grants  # an apex's move becomes yours
     S.update(grants.render())
+    import victory  # the tune after an apex is won
+    S.update(victory.render())
     import moments  # Civilization's big moments
     S.update(moments.render())
     import voyage_moments  # the space stage's

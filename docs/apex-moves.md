@@ -32,6 +32,7 @@ The scene that plays right after the win, 10 seconds long, or shorter if skipped
 - **Pure parts**: `core/moment/GrantBeats` (times, camera, marks, colours, and `find`, which looks for level ground with nothing in the camera's way),
   `core/anim/GrantPoses` (bodies), `core/fx/GrantFx` (tongue, tunnel, ore, ball, anchor, shell). The nine later apexes are in `MoreGrantPoses` and `MoreGrantFx`. **On screen**: `client/moment/GrantMoment` and `GrantLight`.
 - **Sounds**: `tools/sounds/grants.py`, one for each scene.
+- **After it** the victory tune plays until they are home (`docs/arenas.md`).
 - **Film it**: `FILM_OUT=<folder> ./gradlew runClient -Pshots=grants`, with lines such as `SWAMP friend`, `NETHER beaten` and `quit` in `<folder>/cmd`.
 
 To add an apex's pair: two entries in `ApexMove`, a case in `HelpfulMoves.use` and `FightingMoves.use`, a clip in `ApexMoveClient.borrow`, words under
