@@ -228,3 +228,11 @@ teaches it for sure (`MobParts.bred`). `MobBalanceTests` compares each with ever
 - another part, or two others together, give the same or more for the same price and complexity;
 - it gives the same or more than a part that was worth having, for the same price or less;
 - it buys more of any stat per point of complexity than today's best detail or body part, since those can be stacked.
+
+## Necks
+
+Each kind of home body has a neck of its own (`Neck`): how long, how steep, how bent and how thick. Heavy bodies, shells, toads and insects have short ones or none, hunters' just clear the shoulders, and grazers, deer and tall birds hold their heads high. Each species' is up to 15% longer or shorter than its kind's, by its id. It is read from the body when a creature is drawn and never saved.
+
+- The body's size, hitbox, eye height and seat go by `CreatureRig.bodyPoint`, as if the head sat at the spine's end. Only what is drawn goes by `spinePoint`.
+- Parts between 0.74 and 0.84 of the spine stand on the neck and turn with it; from 0.84 they ride the head. Arms are held at 0.75 at most (`CreatureRig.armSeg`), and hides stop at the shoulders.
+- The head is out of the hitbox, so `CreatureEntity.headBox` is what a blow or a shot at it hits (`HeadHitMixin`). It is where the head is at rest: it doesn't follow a head that is down to eat.
