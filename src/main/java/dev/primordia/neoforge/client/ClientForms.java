@@ -66,7 +66,7 @@ public final class ClientForms {
             lacks = bare;
             java.util.Set<String> gone = new java.util.HashSet<>();
             for (var m : dev.primordia.core.companion.MobPower.values()) if ((bare & 1 << m.ordinal()) != 0) gone.add(m.part);
-            return without = Shown.of(genome.withParts(genome.parts().stream().filter(x -> !gone.contains(x.partId())).toList()), weapon);
+            return without = Shown.of(genome.withParts(genome.parts().stream().filter(x -> !gone.contains(dev.primordia.core.part.PartTiers.baseOf(x.partId()))).toList()), weapon);
         }
 
         public CreatureRig rig() {

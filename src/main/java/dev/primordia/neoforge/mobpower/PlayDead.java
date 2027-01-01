@@ -38,7 +38,7 @@ final class PlayDead extends MobPowers.Run {
     boolean afoot() { return true; }
 
     @Override
-    int rests() { return spoilt ? MobPower.DEAD_SPOILT : power.rests; }
+    int rests() { return spoilt ? MobPower.DEAD_SPOILT : rest(); }
 
     @Override
     int lasts() { return MobPower.DEAD_TELL + MobPower.DEAD_LASTS; }
