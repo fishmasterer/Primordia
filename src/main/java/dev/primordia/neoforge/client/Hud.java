@@ -282,12 +282,14 @@ public final class Hud {
         return level != null && dev.primordia.neoforge.civ.field.FieldLevel.is(level.dimension());
     }
 
-    /** Before hatching (0.17.2): only the goal line, so a new player knows to craft and place a Nest. */
+    /** Before hatching: only the goals, a Nest before dark and the next step to it, with what is left of the day between them. */
     static void renderUnhatched(GuiGraphics g, Minecraft mc) {
         if (mc.player.isSpectator()) return;
         if (Touch.on() && !battling()) bossBottom = CompassHud.render(g, Tidepool.font(), mc, bossBottom);
         var list = ClientState.hud.goals();
-        if (!list.isEmpty() && !battling() && !covered(mc)) goalsAside(g, null, list.get(0));
+        if (list.isEmpty() || battling() || covered(mc)) return;
+        boolean home = mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD;
+        goalsAside(g, ClientState.hud.stage(), list.get(0), home ? dev.primordia.core.moment.Watch.dayLeft(mc.level.getDayTime()) : 0);
     }
 
     /** The creature HUD replaces the vanilla XP bar with its DNA strand, and a Spawnling's with its growth. */
@@ -500,6 +502,11 @@ public final class Hud {
     }
 
     private static void goalsAside(GuiGraphics g, @org.jetbrains.annotations.Nullable HudStatePayload.Goal stage, @org.jetbrains.annotations.Nullable HudStatePayload.Goal next) {
+        goalsAside(g, stage, next, 0);
+    }
+
+    /** @param day what is left of the day, 1 to 0, as a thin line under the stage's goal; 0 for none */
+    private static void goalsAside(GuiGraphics g, @org.jetbrains.annotations.Nullable HudStatePayload.Goal stage, @org.jetbrains.annotations.Nullable HudStatePayload.Goal next, double day) {
         int w = g.guiWidth(), y = asideTop(), room = Math.min(GOALS_W, w - 2 * ROSTER_X - TRIBE_W - 14);
         if (bossBottom > 0) { // beside what hangs from the top, or under it where the screen is too narrow for both
             if (w / 2 - 110 >= 110) room = Math.min(room, w / 2 - 110);
@@ -512,6 +519,9 @@ public final class Hud {
                 at = goal(f, stage, at, wide, 0xFFFFFAEA);
                 if (stage.need() > 0) {
                     f.bar(3, f.w - 6 - 80, at, 80, Fine.GOLD, counted(stage).shown());
+                    at += 7;
+                } else if (day > 0) {
+                    f.bar(3, f.w - 6 - 80, at, 80, Fine.GOLD, day);
                     at += 7;
                 }
             }

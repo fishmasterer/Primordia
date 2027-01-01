@@ -11,7 +11,7 @@ took them with the Kiln, and this one is the Kiln's, older than that. The scene 
 | Part | Where |
 | --- | --- |
 | The whole scene on one 70 second clock: ship, light, stone, views | `core/moment/Opening` |
-| Which stretches are shown | `core/moment/Cut`: full 70 s, short 12 s, and 21 s in the player's own eyes for a Nest under a roof |
+| Which stretches are shown | `core/moment/Cut`: full 70 s, 59 s when the ship hangs over the Nest already (`docs/start-valley.md`, "The day it watches"), short 12 s, and 21 s in the player's own eyes for a Nest under a roof |
 | Where the outside views stand, so no hill or tree is in the way | `core/moment/Spots` |
 | The result, the clock, and keeping the player and Nest safe | `neoforge/moment/Openings` |
 | What they carried | `neoforge/moment/LeftThings` (player attachment `primordia:left_things`) |
