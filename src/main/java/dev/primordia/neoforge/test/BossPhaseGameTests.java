@@ -828,16 +828,18 @@ public final class BossPhaseGameTests {
     @GameTest(template = "floor", batch = "tyrantSting", timeoutTicks = 600)
     public static void theTyrantsStingSticksWhenItMisses(GameTestHelper helper) {
         var a = BossStuckGameTests.Arena.make(helper);
-        CreatureEntity boss = only(a, helper, ApexDesigns.DESERT, Kind.CLAMP, Kind.SAND_SWIM, Kind.GORE_SWEEP);
+        CreatureEntity boss = only(a, helper, ApexDesigns.DESERT, Kind.CLAMP, Kind.SAND_SWIM, Kind.SAND_SCYTHE, Kind.GORE_SWEEP);
         CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 2);
         BossBrainGameTests.hit(boss, foe, 5);
         float full = foe.getHealth();
         boolean[] seen = {false, false};
+        int[] hung = {0};
         helper.onEachTick(() -> {
             if (boss.combatKind() != Kind.STING) return;
-            if (boss.combatPhase() == Phase.STRIKE && !seen[0]) {
+            // Out from under it once it has stopped following.
+            if (boss.combatPhase() == Phase.STRIKE && !seen[0] && ++hung[0] > ApexMoves.STING_HANGS - ApexMoves.STING_LOCKS) {
                 seen[0] = true;
-                foe.moveTo(foe.getX() + 2, foe.getY(), foe.getZ()); // out from under it
+                foe.moveTo(foe.getX() + 2.5, foe.getY(), foe.getZ());
             }
             seen[1] |= boss.combatPhase() == Phase.STUNNED;
         });
@@ -848,10 +850,61 @@ public final class BossPhaseGameTests {
         });
     }
 
+    @GameTest(template = "floor", batch = "tyrantStingFollows", timeoutTicks = 600)
+    public static void theTyrantsStingFollowsWhoeverStepsAsideTooSoon(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.DESERT, Kind.CLAMP, Kind.SAND_SWIM, Kind.SAND_SCYTHE, Kind.GORE_SWEEP);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 2);
+        BossBrainGameTests.hit(boss, foe, 5);
+        var w = new HurtBy(helper, boss, Kind.STING, foe);
+        boolean[] stepped = {false};
+        helper.onEachTick(() -> {
+            if (boss.combatKind() != Kind.STING || boss.combatPhase() != Phase.STRIKE || stepped[0]) return;
+            stepped[0] = true;
+            foe.moveTo(foe.getX() + 1.5, foe.getY(), foe.getZ()); // as it starts to hang, which used to be enough
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over, "No sting yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (w.at[0] < 0) helper.fail("It lost them: " + w + ", " + a.where(boss));
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "tyrantBody", timeoutTicks = 300)
+    public static void nobodyStandsInsideTheTyrant(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = design(a, ApexDesigns.DESERT);
+        boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity middle = stands(a, p, boss, 0.3, 0.2), end = stands(a, p, boss, 0.2, 1.5);
+        for (var c : List.of(middle, end)) loose(c);
+        double[] began = {boss.bodyGap(middle), boss.bodyGap(end)};
+        helper.assertTrue(began[0] < -0.2 && began[1] < -0.2, "They began outside it: " + began[0] + " and " + began[1]);
+        helper.runAfterDelay(60, () -> {
+            if (boss.bodyGap(middle) < -0.15 || boss.bodyGap(end) < -0.15) helper.fail("Still inside it: " + boss.bodyGap(middle) + " and " + boss.bodyGap(end) + ", " + a.where(boss));
+            a.done(boss, middle, end);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "tyrantScythe", timeoutTicks = 600)
+    public static void theTyrantsWaveOfSandReachesWhoeverKeepsAway(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.DESERT, Kind.STING, Kind.CLAMP, Kind.SAND_SWIM, Kind.GORE_SWEEP);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity near = stands(a, p, boss, 0, 9), behind = stands(a, p, boss, 0, -6);
+        BossBrainGameTests.hit(boss, near, 5);
+        var w = new HurtBy(helper, boss, Kind.SAND_SCYTHE, near, behind);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over, "No wave yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (w.at[0] < 0 || w.at[1] >= 0) helper.fail("Nine blocks in front and not behind it: " + w + ", " + a.where(boss));
+            a.done(boss, near, behind);
+        });
+    }
+
     @GameTest(template = "floor", batch = "tyrantClamp", timeoutTicks = 600)
     public static void theTyrantsSecondSnapIsTheRealOne(GameTestHelper helper) {
         var a = BossStuckGameTests.Arena.make(helper);
-        CreatureEntity boss = only(a, helper, ApexDesigns.DESERT, Kind.STING, Kind.SAND_SWIM, Kind.GORE_SWEEP);
+        CreatureEntity boss = only(a, helper, ApexDesigns.DESERT, Kind.STING, Kind.SAND_SWIM, Kind.SAND_SCYTHE, Kind.GORE_SWEEP);
         CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 1.8);
         BossBrainGameTests.hit(boss, foe, 5);
         List<Long> at = new ArrayList<>();

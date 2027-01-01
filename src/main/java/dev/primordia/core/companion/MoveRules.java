@@ -227,9 +227,9 @@ public final class MoveRules {
         QUENCH(Weight.HEAVY, Pose.HEAD_LOW),
         /** The Keeper: beats its hammers white hot, to fight as three other apexes do. Harms nobody. */
         REFORGE(Weight.LIGHT, Pose.REAR_UP),
-        /** Dunesting Tyrant ({@link ApexMoves}): its sting hangs over you and stabs. Step aside, and it sticks in the ground. */
+        /** Dunesting Tyrant ({@link ApexMoves}): its sting hangs over you, follows you, and stabs. Get out from under it as it glints, and it sticks in the ground: in rock for longest. */
         STING(Weight.HEAVY, Pose.TAIL_HIGH),
-        /** Dunesting Tyrant: a quick snap, and then the real one. Parry that and its jaws stay open. */
+        /** Dunesting Tyrant: a quick snap, and then it comes after you with the real one. Parry that and its jaws stay open. */
         CLAMP(Weight.HEAVY, Pose.HEAD_LOW),
         /** Dunesting Tyrant: sinks into the sand, and bursts up under whoever it was after. Stand on rock, or keep moving. */
         SAND_SWIM(Weight.HEAVY, Pose.CROUCH),
@@ -290,7 +290,9 @@ public final class MoveRules {
         /** Screeback: both long claws straight down. Slow, and easy to parry. */
         DIG(Weight.HEAVY, Pose.REAR_BACK),
         /** Screeback: a wave of rocks all round it. Hide behind a boulder. */
-        LANDSLIDE(Weight.HEAVY, Pose.REAR_UP);
+        LANDSLIDE(Weight.HEAVY, Pose.REAR_UP),
+        /** Dunesting Tyrant: its tail blade cuts low and a wave of sand runs out from it. Jump it, brace, or get behind a pillar. */
+        SAND_SCYTHE(Weight.HEAVY, Pose.TAIL_HIGH);
 
         public final Weight weight;
         public final Pose pose;
@@ -395,8 +397,9 @@ public final class MoveRules {
             case FORGE_LINE -> new Shape(Area.LINE, 0, ApexMoves.CRACK_REACH, 1.2, 0.4, 0.35, true, false);
             case QUENCH -> new Shape(Area.RING, 360, 3.0, 1.0, 1.2, 0.2, false);
             case STING -> new Shape(Area.CONE, 360, ApexMoves.STING_REACH, 1.5, 0.3, 0.1, true, false);
-            case CLAMP -> new Shape(Area.CONE, 90, 1.9, 0.6, 0.3, 0, false); // the second does ApexMoves.CLAMP_HARDER times as much
-            case SAND_SWIM -> new Shape(Area.RING, 360, 1.1, 1.4, 0.8, 0.45, true, false);
+            case CLAMP -> new Shape(Area.CONE, 90, ApexMoves.CLAMP_REACH, 0.6, 0.3, 0, false); // the second does ApexMoves.CLAMP_HARDER times as much
+            case SAND_SWIM -> new Shape(Area.RING, 360, ApexMoves.SWIM_BURST, 1.4, 0.8, 0.45, true, false);
+            case SAND_SCYTHE -> new Shape(Area.CONE, ApexMoves.SCYTHE_ANGLE, ApexMoves.SCYTHE_REACH, 1.0, 0.9, 0.25, false);
             case UPHEAVAL -> new Shape(Area.RING, 360, 1.2, 1.3, 0.8, 0.6, true, false);
             case TOSS -> new Shape(Area.CONE, 110, 2.0, 1.4, 0.4, 0.75, false);
             case ROOT_ROWS -> new Shape(Area.CONE, 180, ApexMoves.ROOT_REACH, 1.0, 0.2, 0.45, true, false); // each row
@@ -435,7 +438,7 @@ public final class MoveRules {
             case GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, STOMP, QUAKE, CHARGE, FURY, PULL, CLEAVE, STUN_SWEEP, FURROW, WHIRL, DROP, SNARE, RAKE, AVALANCHE, REAP,
                     STILTS, LANTERN, DUST_STEP, TAIL_WAVE, EMBERS, LAVA_TRAIL, SHELL_DROP, ERUPT, PLOUGH, BLAST, HEAVY_STOMP, HERD,
                     LURE, SPORES, GALE, FEATHERS, HAMMERS, FORGE_LINE, QUENCH, STING, CLAMP, SAND_SWIM, TOSS, ROOT_ROWS, LEAF_FALL, TONGUE, FLOP, BUBBLES, CROAK, MOW, HUSK, UPHEAVAL, SWAT, PRIDE, GRASS_FIRE,
-                    DOOR_SHUT, ANCHOR, BROADSIDE, SCUTTLE, ROLL_UP, SLATES, DIG, LANDSLIDE -> true;
+                    DOOR_SHUT, ANCHOR, BROADSIDE, SCUTTLE, ROLL_UP, SLATES, DIG, LANDSLIDE, SAND_SCYTHE -> true;
             default -> false;
         };
     }

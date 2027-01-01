@@ -38,7 +38,7 @@ import java.util.Set;
  * <p>The Keeper: {@link Kind#HAMMERS}, {@link Kind#FORGE_LINE} and {@link Kind#QUENCH}, and after {@link Kind#REFORGE} one
  * move each of three other apexes.
  *
- * <p>Dunesting Tyrant: {@link Kind#STING}, {@link Kind#CLAMP} and {@link Kind#SAND_SWIM}, and {@link Kind#SINKHOLE} at the end.
+ * <p>Dunesting Tyrant: {@link Kind#STING}, {@link Kind#CLAMP}, {@link Kind#SAND_SWIM} and {@link Kind#SAND_SCYTHE}, and {@link Kind#SINKHOLE} at the end.
  *
  * <p>Rootcrown Hart: {@link Kind#TOSS}, {@link Kind#ROOT_ROWS} and {@link Kind#LEAF_FALL}, and {@link Kind#OLD_GROWTH} at the end.
  *
@@ -220,22 +220,29 @@ public final class ApexMoves {
     // ---- the Dunesting Tyrant -------------------------------------------------------------------------------
 
     /** How far past its body the sting comes down, how wide it hits, blocks, and how long it hangs over its spot, ticks. */
-    public static final double STING_REACH = 2.2, STING_RADIUS = 0.8;
-    public static final int STING_HANGS = 9;
+    public static final double STING_REACH = 5, STING_RADIUS = 0.9;
+    public static final int STING_HANGS = 12;
+    /** Its shadow follows whoever it is after this far a tick, until this many ticks before it stabs. */
+    public static final double STING_FOLLOW = 0.3;
+    public static final int STING_LOCKS = MoveRules.AIM_LOCK_HEAVY;
     /** It lunges after the spot for the last few of those ticks, this far a tick, until its body is this near, blocks. */
     public static final int STING_LUNGES = 4;
     public static final double STING_LUNGE = 0.3, STING_NEAR = 1;
-    /** How long it is stuck when it hit nobody, and how long a parry jams its jaws, ticks. */
-    public static final int STUCK_TICKS = 40, JAMMED_TICKS = 50;
+    /** How long it is stuck when it hit nobody: in rock, and in sand, which lets go sooner; and how long a parry jams its jaws, ticks. */
+    public static final int STUCK_TICKS = 50, STUCK_LOOSE_TICKS = 26, JAMMED_TICKS = 50;
     /** The ticks between its two snaps, how far it may turn meanwhile, degrees, and how much harder the second is. */
     public static final int CLAMP_GAP_TICKS = 13;
     public static final double CLAMP_TURN = 50, CLAMP_HARDER = 2;
+    /** How far past its body its jaws reach, how far a tick it comes on between its two snaps, until its body is this near, blocks. */
+    public static final double CLAMP_REACH = 3, CLAMP_LUNGE = 0.35, CLAMP_NEAR = 1.2;
     /** Under the sand: the ticks it takes to sink, the most it swims, and how long the ground shakes before it comes up. */
-    public static final int SWIM_SINKS = 5, SWIM_TICKS = 20, SWIM_WAITS = 10;
-    /** How far a tick, and from how far off it dives, blocks. */
-    public static final double SWIM_SPEED = 0.55, SWIM_MIN = 3.5, SWIM_MAX = 11;
+    public static final int SWIM_SINKS = 5, SWIM_TICKS = 22, SWIM_WAITS = 8;
+    /** How far a tick, from how far off it dives, and how far past its body the sand it throws up reaches, blocks. */
+    public static final double SWIM_SPEED = 0.8, SWIM_MIN = 3.5, SWIM_MAX = 17, SWIM_BURST = 2.2;
+    /** Its tail blade's wave of sand: from how far off, how far past its body it runs, blocks a tick, and how wide, degrees. */
+    public static final double SCYTHE_MIN = 3, SCYTHE_REACH = 13, SCYTHE_SPEED = 0.65, SCYTHE_ANGLE = 100;
     /** Its sinkhole: how far past its body the ground slides, how hard, blocks a tick, for how long and how often, ticks. */
-    public static final double SINK_REACH = 11, SINK_PULL = 0.32;
+    public static final double SINK_REACH = 11, SINK_PULL = 0.36;
     public static final int SINK_TICKS = 32, SINK_EVERY_TICKS = 4;
 
     // ---- the Rootcrown Hart ---------------------------------------------------------------------------------
@@ -413,7 +420,7 @@ public final class ApexMoves {
             case FALSE_LIGHTS -> with(body, NOT_GLOAMJAW, Kind.HOOD, Kind.SPORES, Kind.LURE);
             case STORMCIRCLE -> with(body, NOT_HIGHWING, Kind.FEATHERS, Kind.GALE);
             case REFORGED -> with(body, NOT_KEEPER, Kind.HAMMERS, Kind.FORGE_LINE, Kind.QUENCH);
-            case SINKHOLE -> with(body, NOT_TYRANT, Kind.STING, Kind.CLAMP, Kind.SAND_SWIM);
+            case SINKHOLE -> with(body, NOT_TYRANT, Kind.STING, Kind.CLAMP, Kind.SAND_SWIM, Kind.SAND_SCYTHE);
             case OLD_GROWTH -> with(body, NOT_HART, Kind.TOSS, Kind.ROOT_ROWS, Kind.LEAF_FALL);
             case DEEP_CROAK -> with(body, NOT_MIREMOTHER, Kind.TONGUE, Kind.FLOP, Kind.BUBBLES);
             case HARVEST -> with(body, NOT_GOLDENREAP, Kind.MOW, Kind.HUSK, Kind.SCYTHE);
@@ -482,6 +489,7 @@ public final class ApexMoves {
             case CLAMP -> CLAMP_GAP_TICKS;
             case SAND_SWIM -> SWIM_SINKS + SWIM_TICKS + SWIM_WAITS;
             case SINKHOLE -> SINK_TICKS;
+            case SAND_SCYTHE -> (int) Math.ceil(SCYTHE_REACH / SCYTHE_SPEED);
             case UPHEAVAL -> SWIM_SINKS + HEAVE_TICKS + HEAVE_WAITS;
             case ROOT_ROWS -> ROW_WARNS + (ROWS - 1) * ROW_EVERY_TICKS;
             case LEAF_FALL -> LEAF_CUTS * LEAF_EVERY_TICKS;
@@ -512,8 +520,9 @@ public final class ApexMoves {
             case WHIRL -> 200;
             case FURROW -> 160;
             case DUST_KICK -> 400;
-            case DROP, BOULDER, LANTERN, EMBERS, LAVA_TRAIL, PLOUGH, SPORES, GALE, SAND_SWIM, UPHEAVAL, LEAF_FALL, BUBBLES, HUSK, PRIDE, DOOR_SHUT, BROADSIDE, ROLL_UP -> 200;
-            case SNARE, AVALANCHE, GRASP, DUST_STEP, TAIL_WAVE, SHELL_DROP, BLAST, FEATHERS, FORGE_LINE, STING, ROOT_ROWS, TONGUE, FLOP, SLATES -> 160;
+            case DROP, BOULDER, LANTERN, EMBERS, LAVA_TRAIL, PLOUGH, SPORES, GALE, UPHEAVAL, LEAF_FALL, BUBBLES, HUSK, PRIDE, DOOR_SHUT, BROADSIDE, ROLL_UP -> 200;
+            case SNARE, AVALANCHE, GRASP, DUST_STEP, TAIL_WAVE, SHELL_DROP, BLAST, FEATHERS, FORGE_LINE, STING, ROOT_ROWS, TONGUE, FLOP, SLATES, SAND_SWIM -> 160;
+            case SAND_SCYTHE -> 140;
             case REAP, STILTS, HEAVY_STOMP, HOOD, HAMMERS, CLAMP, TOSS, MOW, SWAT, ANCHOR, DIG -> 120;
             case SCYTHE -> 60;
             case GRASS_FIRE -> 320;
