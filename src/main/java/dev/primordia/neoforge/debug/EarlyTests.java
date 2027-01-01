@@ -84,6 +84,7 @@ final class EarlyTests {
                 return "Every part is unlocked, and a Nest is beside you";
             });
             case "body_work" -> then(nest(p), () -> bodyWork(p));
+            case "body_moves" -> then(nest(p), () -> worker(p, "jaws"));
             case "friends" -> then(creature(p, 1), () -> herd(p));
             case "fighting" -> then(nest(p), () -> TestTools.boss(p, "alpha"));
             case "apex" -> then(creature(p, DnaRewards.MAX_LEVEL), () -> {
@@ -276,12 +277,69 @@ final class EarlyTests {
         Forms.set(p, Optional.of(g));
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         give(p, Items.WOODEN_PICKAXE, 1);
-        int free = p.getInventory().getFreeSlot();
-        if (free >= 0 && free < 9) {
-            p.getInventory().selected = free;
-            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(free));
-        }
+        emptyHand(p);
         return "You have claws, fangs and ram horns. " + blocks(p);
+    }
+
+    /** Takes an empty place of the hotbar in hand, if there is one. */
+    private static void emptyHand(ServerPlayer p) {
+        int free = p.getInventory().getFreeSlot();
+        if (free < 0 || free >= 9) return;
+        p.getInventory().selected = free;
+        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(free));
+    }
+
+    static final List<String> WORKERS = List.of("jaws", "mower", "tall");
+
+    /** A body whose moves work on blocks, with an empty hand, and a tree, stone and wheat for it. */
+    static String worker(ServerPlayer p, String which) {
+        if (Forms.genome(p).isEmpty() || Stages.isSpawnling(p)) return NO + "you have no creature's body yet";
+        List<PartPlacement> parts = new ArrayList<>();
+        boolean mower = which.equals("mower"), tall = which.equals("tall");
+        var g = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID());
+        for (PartPlacement x : g.parts()) {
+            var d = PartDataLoader.INSTANCE.get(x.partId()).orElse(null);
+            if (d == null || d.slot().is(PartSlot.ARM) || tall && d.slot().is(PartSlot.LEG)) continue;
+            parts.add(!d.slot().is(PartSlot.MOUTH) ? x : new PartPlacement(mower ? "primordia:mouth_grazer" : "primordia:mouth_fangs", x.seg(), x.angleDeg(), x.offset(), x.scale(), x.mirror()));
+        }
+        if (tall) {
+            g = GenomeEdits.reshape(g, 2.6, 0.6);
+            parts.add(new PartPlacement("primordia:leg_fast", 0.5, 90, dev.primordia.core.anim.Vec3.ZERO, 3, true));
+        }
+        g = GenomeEdits.addPart(g.withParts(parts), PartDataLoader.INSTANCE.get(mower ? "primordia:arm_scythe" : "primordia:horns_ram").orElseThrow());
+        Forms.set(p, Optional.of(g));
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        if (mower) p.getFoodData().setFoodLevel(10);
+        emptyHand(p);
+        toWorkOn(p);
+        return switch (which) {
+            case "mower" -> "You have scythe arms and a grazing mouth, and you are hungry. There is new wheat in front of you";
+            case "tall" -> "You are 2.5 blocks tall and have ram horns. There is new stone in front of you";
+            default -> "You have fangs and ram horns. A tree, stone and wheat are in front of you";
+        };
+    }
+
+    /** A small tree, a wall of stone with one iron ore in it and a row of wheat, side by side across the player's way. */
+    private static void toWorkOn(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        BlockPos middle = DebugTools.inFront(p, 4);
+        var across = p.getDirection().getClockWise();
+        for (int i = -6; i <= 6; i++) for (int up = 0; up < 7; up++) for (int in = -1; in <= 1; in++) {
+            BlockPos at = middle.relative(across, i).relative(p.getDirection(), in).above(up);
+            if (!level.getBlockState(at).hasBlockEntity()) level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState()); // never the Nest
+        }
+        BlockPos tree = middle.relative(across, -5);
+        level.setBlockAndUpdate(tree.below(), Blocks.DIRT.defaultBlockState());
+        for (int up = 0; up < 5; up++) level.setBlockAndUpdate(tree.above(up), Blocks.OAK_LOG.defaultBlockState());
+        for (BlockPos at : BlockPos.betweenClosed(tree.offset(-1, 3, -1), tree.offset(1, 5, 1)))
+            if (level.getBlockState(at).canBeReplaced()) level.setBlockAndUpdate(at, Blocks.OAK_LEAVES.defaultBlockState());
+        for (int i = -1; i <= 1; i++) for (int up = 0; up < 3; up++)
+            level.setBlockAndUpdate(middle.relative(across, i).above(up), (i == 1 && up == 1 ? Blocks.IRON_ORE : Blocks.STONE).defaultBlockState());
+        for (int i = 3; i <= 6; i++) {
+            BlockPos at = middle.relative(across, i);
+            level.setBlockAndUpdate(at.below(), Blocks.FARMLAND.defaultBlockState());
+            level.setBlockAndUpdate(at, Blocks.WHEAT.defaultBlockState().setValue(net.minecraft.world.level.block.CropBlock.AGE, i == 6 ? 3 : 7));
+        }
     }
 
     /** What a body can work on, in a row across the player's way. */

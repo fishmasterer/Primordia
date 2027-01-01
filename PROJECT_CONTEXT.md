@@ -116,7 +116,7 @@ Minecraft's monsters read a player's body (size, parts, health against their own
 Bridges borrowed from other mods (vanilla prey, wolves and foxes, grazing, c: biome tags, and more as they are built): `docs/vanilla-bridges.md`.
 
 With no tool in hand a player's body does a tool's work by its parts (the `"work"` list of a part file): `docs/body-work.md`, `core/work/BodyWork`,
-`neoforge/form/BareWork`.
+`neoforge/form/BareWork`. Its Lunge and Heavy move fell trees, crack stone and reap (`WorkMoves`, `WorkStrikes`), and grazing mouths eat grass (`Grazing`, `Grazes`).
 
 Adventures (`docs/adventures.md`) are data-driven missions on foot, taken as an empire's job or found at a relic site. Each site is a closed ruin with three ways in (`core/voyage/adventure/Way`, `SitePlan`, `SitePieces`, `neoforge/voyage/AdventureWays`).
 

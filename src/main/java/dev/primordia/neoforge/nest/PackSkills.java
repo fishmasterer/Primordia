@@ -340,15 +340,21 @@ public final class PackSkills {
         if (at == null) return false;
         if (dev.primordia.neoforge.claim.Claims.ownerAt(p.server, level.dimension(), at).isEmpty()
                 || !dev.primordia.neoforge.claim.Claims.may(p, level.dimension(), at, dev.primordia.core.claim.ClaimAction.BREAK)) return false;
+        List<ItemStack> drops = reap(level, at, c);
+        level.playSound(null, at, SoundEvents.CROP_BREAK, SoundSource.NEUTRAL, 0.6f, 1.0f);
+        for (ItemStack d : drops) give(p, c, d);
+        return true;
+    }
+
+    /** Takes a ripe crop as bare hands would and plants it again: what it gave, less the seed that went back into the ground. */
+    public static List<ItemStack> reap(ServerLevel level, BlockPos at, Entity by) {
         BlockState ripe = level.getBlockState(at);
         var crop = (net.minecraft.world.level.block.CropBlock) ripe.getBlock();
-        List<ItemStack> drops = net.minecraft.world.level.block.Block.getDrops(ripe, level, at, null, c, ItemStack.EMPTY);
+        List<ItemStack> drops = net.minecraft.world.level.block.Block.getDrops(ripe, level, at, null, by, ItemStack.EMPTY);
         ItemStack seed = ripe.getBlock().getCloneItemStack(level, at, ripe);
         for (ItemStack d : drops) if (!seed.isEmpty() && ItemStack.isSameItem(d, seed)) { d.shrink(1); seed = ItemStack.EMPTY; }
         level.setBlock(at, crop.getStateForAge(0), net.minecraft.world.level.block.Block.UPDATE_ALL);
-        level.playSound(null, at, SoundEvents.CROP_BREAK, SoundSource.NEUTRAL, 0.6f, 1.0f);
-        for (ItemStack d : drops) if (!d.isEmpty()) give(p, c, d);
-        return true;
+        return drops.stream().filter(d -> !d.isEmpty()).toList();
     }
 
     /** Marks a creeper coming after its owner with a glow and a growl, at most once in ten seconds (finding 21). Public for tests. */

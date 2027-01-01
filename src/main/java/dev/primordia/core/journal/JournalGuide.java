@@ -177,11 +177,12 @@ public final class JournalGuide {
                     "A Quill back looses a fan of quills, best up close, and an Acid sac lobs acid that leaves a pool. Every shot heats the part. Too many in a row and it overheats, so give it a breath now and then.",
                     "Each active ability has a short cooldown. The Status link on the journal's You page shows your stats and abilities.")),
             new Page("body_work", "Working without tools", List.of(
-                    "Some parts do a tool's work while you hold no tool. Claws and talons dig earth, jaws that bite gnaw wood, blades cut plants, and horns, tusks, clubs and stone fists break stone.",
+                    "Some parts do a tool's work while you hold no tool. Claws and talons dig earth, jaws that bite gnaw wood, blades cut plants, and horns, tusks, clubs and stone fists break stone. A body 2 blocks tall also takes the block above.",
                     "A tier I part works as fast as a wooden tool, tier II as a stone one, and tier III or IV as an iron one. Claws that dig start at stone. Your best part for the work counts. The panel in the editor says what your body can do.",
                     "Break stone with your body and you get what a stone pickaxe would: cobblestone, coal, copper and iron ore. Gold, redstone, diamonds and obsidian still need a pickaxe you craft.",
-                    "It is hungry work: each block costs five times the hunger it would with a tool.",
-                    "Hold a tool and the tool does the work. Without arms you use it in your jaws, about a third slower.")),
+                    "Use a part's move on a block its part works on. A Lunge with biting jaws fells 4 to 16 logs of a tree. A Heavy move with horns or a club cracks 3 to 7 blocks of one stone. One with blades reaps 3 to 7 ripe crops in a row and replants them.",
+                    "With a grazing mouth, a muzzle, a horned beak or mammoth tusks you can eat the land when hungry. Hold right-click on grass, ferns or leaves with an empty hand. It is thin food: it won't last long and pays no DNA.",
+                    "Hold a tool and the tool does the work. Without arms you use it in your jaws, about a third slower. Bare work is hungry work: each block costs five times the hunger it would with a tool.")),
             new Page("social", "Social stance", List.of(
                     "Press [key:stance] until the social stance is out. Your keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
                     "Stand still near a wild creature until its body shows a mood. A bow asks for a Dance, rearing up for a Flare, a song for a Call, a swelling light for a Glow, sniffing for food. If shy, crouch and keep still. Right answers bring it closer.",
