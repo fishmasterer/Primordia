@@ -3199,6 +3199,7 @@ public final class CoreTests {
                 < dev.primordia.core.companion.CombatRules.dashSpeed(true));
         check("shake stays small", dev.primordia.core.companion.CombatRules.shakeDegrees(1, 0, 10) <= 2.0
                 && dev.primordia.core.companion.CombatRules.shakeDegrees(1, 10, 10) == 0);
+        check("a clock set back stops a shake", dev.primordia.core.companion.CombatRules.shakeDegrees(1, -200, 10) == 0);
         check("shake fades", dev.primordia.core.companion.CombatRules.shakeDegrees(0.5, 2, 8)
                 < dev.primordia.core.companion.CombatRules.shakeDegrees(0.5, 0, 8));
         check("roar shakes nearby players more than far ones", dev.primordia.core.companion.CombatRules.roarShake(1, 1, 8)

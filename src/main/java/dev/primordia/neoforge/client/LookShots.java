@@ -180,6 +180,7 @@ final class LookShots {
         }
         mc.options.keyAttack.setDown(t >= 42 && t < 74);
         mc.options.keyUse.setDown(t >= 90 && t < 112 || t >= 126 && t < 152 || t >= 168 && t < 188);
+        if (t == 42) net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey()); // the game begins to dig with the press, not with the button held
         switch (t) {
             case 40 -> DevShots.shot(mc, "looks-arm-" + arm + "-1-holds");
             case 56, 60, 64 -> DevShots.shot(mc, "looks-arm-" + arm + "-2-digs-" + t);
