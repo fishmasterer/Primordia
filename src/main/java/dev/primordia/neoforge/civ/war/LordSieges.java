@@ -67,14 +67,6 @@ public final class LordSieges {
      */
     public record Camp(UUID city, UUID by, List<CampWork> plan, int built, int work, int stood, double walls) {
         public Camp {
-            // Lords' camps made rams once: what a camp from then still has of them is gone, and whatever it was making comes next.
-            int of = plan.size(), made = Math.max(0, built - 1);
-            if (plan.stream().anyMatch(CampWork::old)) {
-                if (made < of && plan.get(made).old()) work = 0;
-                built -= (int) plan.subList(0, Math.min(made, of)).stream().filter(CampWork::old).count();
-                plan = plan.stream().filter(w -> !w.old()).toList();
-                if (plan.isEmpty()) plan = List.of(CampWork.CATAPULT);
-            }
             plan = List.copyOf(plan);
         }
 

@@ -417,7 +417,7 @@ public final class Sieges {
                 s.more = Math.max(0, Math.min(1, t.getDouble("More")));
                 if (t.hasUUID("Sally")) s.sally = t.getUUID("Sally");
                 if (t.hasUUID("Led")) s.led = t.getUUID("Led");
-                s.owed = t.getInt("Owed") + SiegeCamp.LADDER_PAYS * t.getList("Ladders", Tag.TAG_COMPOUND).size();
+                s.owed = t.getInt("Owed");
                 s.surveyed = t.contains("Harbour", Tag.TAG_INT_ARRAY);
                 int[] h = t.getIntArray("Harbour");
                 if (h.length == 3) s.harbour = new dev.primordia.core.civ.war.HarbourRules.Harbour(SiegeRules.Gate.values()[Math.floorMod(h[0], 4)], h[1], h[2]);
@@ -2029,10 +2029,11 @@ public final class Sieges {
         d.on(city).ifPresent(s -> d.put(Data.load(d.save(new CompoundTag(), server.registryAccess()), server.registryAccess()).sieges.get(city)));
     }
 
-    /** The siege as it comes back from a save in which {@code change} was made to it. */
-    public static void forTestsReload(MinecraftServer server, UUID city, java.util.function.Consumer<CompoundTag> change) {
+    /** The siege as it comes back from a save of an older version, in which {@code change} was made to it. */
+    public static void forTestsReload(MinecraftServer server, UUID city, int version, java.util.function.Consumer<CompoundTag> change) {
         Data d = Data.get(server);
         CompoundTag saved = d.save(new CompoundTag(), server.registryAccess());
+        saved.putInt(dev.primordia.neoforge.save.Versioned.TAG, version);
         for (Tag x : saved.getList("Sieges", Tag.TAG_COMPOUND)) if (((CompoundTag) x).getUUID("City").equals(city)) change.accept((CompoundTag) x);
         d.put(Data.load(saved, server.registryAccess()).sieges.get(city));
     }

@@ -168,9 +168,6 @@ public final class SiegeCamp {
         return !level.getEntitiesOfClass(VehicleEntity.class, new net.minecraft.world.phys.AABB(at).inflate(2)).isEmpty();
     }
 
-    /** What a town gets back for each ladder it had at a wall, from before creatures climbed by themselves. */
-    static final int LADDER_PAYS = 5;
-
     /** Pays back what the camp was making or had at the wall that nobody uses any more, and frees its plots. */
     private static void settle(ServerLevel level, Sieges.Siege s) {
         List<Build> old = s.builds.stream().filter(Build::old).toList();

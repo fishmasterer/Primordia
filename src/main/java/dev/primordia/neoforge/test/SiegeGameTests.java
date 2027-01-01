@@ -412,7 +412,7 @@ public final class SiegeGameTests {
         helper.runAfterDelay(5, () -> {
             stock(f, 20);
             long had = stock(f), ram = CampWork.RAM.materials();
-            Sieges.forTestsReload(f.server, f.city, t -> {
+            Sieges.forTestsReload(f.server, f.city, 5, t -> {
                 var at = new net.minecraft.nbt.ListTag();
                 for (int i = 0; i < 2; i++) at.add(new net.minecraft.nbt.CompoundTag());
                 t.put("Ladders", at);
@@ -436,12 +436,6 @@ public final class SiegeGameTests {
             Sieges.forTestsReload(f.server, f.city);
             Sieges.forTestsStep(f.server, f.city, false);
             helper.assertTrue(stock(f) - had == back, "Once");
-
-            // A lord's camp from then goes on without its rams, and with a catapult if it had nothing else.
-            var camp = new dev.primordia.neoforge.civ.war.LordSieges.Camp(f.city, UUID.randomUUID(), List.of(CampWork.RAM, CampWork.TOWER, CampWork.RAM), 3, 50, 0, 0);
-            helper.assertTrue(camp.plan().equals(List.of(CampWork.TOWER)) && camp.built() == 2, "The camp and its tower stand: " + camp);
-            var only = new dev.primordia.neoforge.civ.war.LordSieges.Camp(f.city, UUID.randomUUID(), List.of(CampWork.RAM), 1, 50, 0, 0);
-            helper.assertTrue(only.plan().equals(List.of(CampWork.CATAPULT)) && only.built() == 1 && only.work() == 0, "It starts on a catapult: " + only);
             f.done();
             helper.succeed();
         });
