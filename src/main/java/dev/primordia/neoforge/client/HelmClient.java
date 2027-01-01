@@ -132,7 +132,7 @@ public final class HelmClient {
             e.register(k);
         }
         for (KeyMapping k : new KeyMapping[]{EvadeClient.EVADE, PlayerFormClient.ABILITY[0], PlayerFormClient.ABILITY[1], PlayerFormClient.STYLE_ABILITY}) k.setKeyConflictContext(AFOOT);
-        for (KeyMapping k : new KeyMapping[]{PlayerFormClient.PARTY, PlayerFormClient.SKILLS, PlayerFormClient.STANCE, PlayerFormClient.HEAVY, PlayerFormClient.BURROW}) k.setKeyConflictContext(gives(k));
+        for (KeyMapping k : new KeyMapping[]{PlayerFormClient.PARTY, PlayerFormClient.SKILLS, PlayerFormClient.STANCE, PlayerFormClient.BURROW}) k.setKeyConflictContext(gives(k));
         e.register(LOOK);
         GiveUpClient.GIVE_UP.setKeyConflictContext(DOWNED);
         e.register(GiveUpClient.GIVE_UP);

@@ -23,7 +23,7 @@ public final class InstinctPrompts {
         PARRY("parry", "Hold [key:evade] as it glints white"),
         STAGGER("stagger", "Staggered. Strike now"),
         STEALTH("stealth", "Stay crouched to fade from sight"),
-        STYLE("style", "[key:style]: %s"),
+        STYLE("style", "New move: %s. Hold [key:stance]"),
         ORDERS("orders", "Hold [key:orders] for orders"),
         TAKE_OFF("take_off", "Hold [key:jump] to climb"),
         CLIMB("climb", "Climb to height 320 to reach space"),

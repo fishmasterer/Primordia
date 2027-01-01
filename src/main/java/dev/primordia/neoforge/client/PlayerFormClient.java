@@ -31,7 +31,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.Set;
 
 /**
- * Client side of playing as your creature: draws players as their creature, runs the ability keys (Z, X, C, G)
+ * Client side of playing as your creature: draws players as their creature, runs the six move keys ({@link Moves})
  * and the order wheel key (H), and shows a small DNA and ability HUD.
  */
 public final class PlayerFormClient {
@@ -39,8 +39,8 @@ public final class PlayerFormClient {
 
     static final String CATEGORY = "key.categories.primordia";
     /**
-     * Fourth ability key (Spit) in combat stance and the fourth display (glow) in social stance, the way Z, X and C
-     * double as call, dance and flare. Kept under its old id so players' rebinds survive.
+     * One of the six move keys, and the fourth display (glow) in social stance, the way Z, X and C
+     * double as call, dance and flare. All six keep the ids they had when each had one kind of move, so players' rebinds survive.
      */
     public static final KeyMapping GLOW = new KeyMapping("key.primordia.display4", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
     public static final KeyMapping[] ABILITY = {
@@ -49,8 +49,6 @@ public final class PlayerFormClient {
             new KeyMapping("key.primordia.ability3", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, CATEGORY),
             GLOW};
 
-    /** Your body's heavy part move (plan C3); its hint is hidden when the body has none. */
-    public static final KeyMapping HEAVY = new KeyMapping("key.primordia.heavy", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Y, CATEGORY);
     /** Held down, a body that digs tunnels through soft ground. */
     public static final KeyMapping BURROW = new KeyMapping("key.primordia.burrow", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY);
     private static boolean burrows;
@@ -59,13 +57,11 @@ public final class PlayerFormClient {
     /** Ticks it takes to come again: a crafted tail's are its own, as the server says when one is used. */
     static int heavyTicks = dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS;
     public static final KeyMapping STYLE_ABILITY = new KeyMapping("key.primordia.style_ability", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
-    /** The apex's move that is ready: a tap does it, holding it opens the ring of those you have ({@link ApexMoveClient}). */
     public static final KeyMapping APEX_MOVE = new KeyMapping("key.primordia.apex_move", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT, CATEGORY);
-    /** The mob's power that is ready ({@link MobPowerClient}): a tap does it, holding it opens the ring of those you have. */
-    public static final KeyMapping MOB_POWER = new KeyMapping("key.primordia.mob_power", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, CATEGORY);
     public static final KeyMapping JOURNAL = new KeyMapping("key.primordia.journal", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
     /** Hold with the Bone Whistle in hand: the one order wheel, for the pack, the tribe or the town's guards. */
     public static final KeyMapping ORDERS = new KeyMapping("key.primordia.orders", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
+    /** A tap takes out the next set of moves, holding it opens the page they are put on keys on. */
     public static final KeyMapping STANCE = new KeyMapping("key.primordia.stance", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CATEGORY);
     /** Your philosophy's ship power, from the pilot's seat (Voyage). */
     public static final KeyMapping SHIP_POWER = new KeyMapping("key.primordia.ship_power", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, CATEGORY);
@@ -78,7 +74,7 @@ public final class PlayerFormClient {
     /** The Test menu, for operators only: it does nothing for anyone else. */
     public static final KeyMapping TEST_MENU = new KeyMapping("key.primordia.test_menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, CATEGORY);
     /**
-     * Hold for the action wheel ({@link ActionWheelScreen}): the journal, stance, play-style ability, heavy move, team
+     * Hold for the action wheel ({@link ActionWheelScreen}): the journal, stance, moves, team
      * menu and camera on one held button. Unbound on the keyboard, which has a key for each; it is for controllers
      * (Controlify binds it to View/Back), which run out of buttons.
      */
@@ -101,8 +97,6 @@ public final class PlayerFormClient {
             e.register(SKILLS);
             e.register(STYLE_ABILITY);
             e.register(APEX_MOVE);
-            e.register(MOB_POWER);
-            e.register(HEAVY);
             e.register(BURROW);
             e.register(SHIP_POWER);
             e.register(ACTIONS);
@@ -205,9 +199,6 @@ public final class PlayerFormClient {
             if (mc.player != null && burrow != burrows) PacketDistributor.sendToServer(new dev.primordia.neoforge.dwell.Burrowing.Held(burrow));
             burrows = burrow;
             if (mc.player == null || mc.screen != null) return;
-            while (STYLE_ABILITY.consumeClick()) useStyleAbility();
-            ApexMoveClient.keys(mc);
-            MobPowerClient.keys(mc);
             while (SHIP_POWER.consumeClick()) useShipPower();
             while (JOURNAL.consumeClick()) openJournal();
             while (TEAM.consumeClick()) openTeam();
@@ -220,12 +211,13 @@ public final class PlayerFormClient {
                 if (orders()) openOrders();
                 else mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("primordia.ui.wheel.need_whistle"), true);
             }
-            while (STANCE.consumeClick()) toggleStance();
+            Moves.stance(mc);
+            if (mc.screen != null) return;
             if (RhythmClient.active()) {
                 // During a song Z, X and C play the drum, flute and horn (RhythmClient), not abilities or displays.
                 // A key or mouse press is heard as it comes; a controller's only shows here.
                 for (int i = 0; i < 3; i++) while (ABILITY[i].consumeClick()) if (PadKeys.pressedOnPad(ABILITY[i])) RhythmClient.press(i, mc.level.getGameTime());
-                while (HEAVY.consumeClick()) { }
+                for (KeyMapping k : Moves.KEYS) while (k.consumeClick()) { }
                 return;
             }
             if (ClientForms.self().isEmpty()) ClientState.socialStance = false;
@@ -238,36 +230,30 @@ public final class PlayerFormClient {
                         PacketDistributor.sendToServer(new dev.primordia.neoforge.network.UseDisplayPayload(i));
                     }
                 }
+                while (STYLE_ABILITY.consumeClick()) { }
+                while (APEX_MOVE.consumeClick()) { }
                 return;
             }
-            while (HEAVY.consumeClick()) useHeavy();
+            if (!dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) {
+                Moves.keys(mc);
+                return;
+            }
             for (int i = 0; i < ABILITY.length; i++) {
                 while (ABILITY[i].consumeClick()) {
                     if (ClientForms.self().isEmpty()) continue;
-                    if (dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) {
-                        // In the Tide Pool the keys work the water parts (spark gland, ink sac); the server checks them.
-                        TidePoolHud.pressed(i);
-                        PacketDistributor.sendToServer(new UseAbilityPayload(i));
-                        continue;
-                    }
-                    var ability = ActiveAbility.slot(i, selfAbilities()).orElse(null);
-                    if (ability == null) continue; // a datapack moved this key's ability off it
-                    long now = mc.level.getGameTime();
-                    if (i == ShotClient.KEY && ShotClient.toggle(mc)) { // ranged mode: attack fires and use aims
-                        KeyLearning.pressed(i, now);
-                        continue;
-                    }
-                    if (ability.availableWith(selfAbilities()) && !ability.effect.equals(ActiveAbility.DASH.effect) // a Dash costs stamina instead
-                            && ability.cooldownLeft(lastUsed[i], now) == 0) lastUsed[i] = now;
-                    if (ability.availableWith(selfAbilities())) KeyLearning.pressed(i, now);
+                    // In the Tide Pool the keys work the water parts (spark gland, ink sac); the server checks them.
+                    TidePoolHud.pressed(i);
                     PacketDistributor.sendToServer(new UseAbilityPayload(i));
                 }
             }
+            while (STYLE_ABILITY.consumeClick()) { }
+            while (APEX_MOVE.consumeClick()) { }
         }
 
         @SubscribeEvent
         public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut e) {
             ClientForms.clear();
+            Moves.clear();
             ClientSkills.clear();
             TracksClient.clear();
             ClientWeapons.clear();
@@ -318,13 +304,9 @@ public final class PlayerFormClient {
         PacketDistributor.sendToServer(dev.primordia.neoforge.network.UseStyleAbilityPayload.INSTANCE);
     }
 
-    /** The one power key: aboard a ship its power, aboard a vehicle that preaches a set for the crowd, and on foot the helper you wear. */
+    /** The one power key: aboard a ship its power, and aboard a vehicle that preaches a set for the crowd. */
     static void useShipPower() {
         var me = Minecraft.getInstance().player;
-        if (me != null && !me.isPassenger() && GearClient.helper()) {
-            GearClient.useHelper();
-            return;
-        }
         if (me != null && me.getVehicle() instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v && ActionWheelScreen.aboard(v)) return;
         useVoice();
     }
@@ -356,12 +338,10 @@ public final class PlayerFormClient {
             PacketDistributor.sendToServer(dev.primordia.neoforge.network.CallMatePayload.INSTANCE);
             return;
         }
-        if (ClientForms.self().isEmpty()) return;
-        ClientState.socialStance = !ClientState.socialStance;
-        PacketDistributor.sendToServer(new dev.primordia.neoforge.network.SetStancePayload(ClientState.socialStance));
+        Moves.next();
     }
 
-    /** The heavy part move, only in combat stance and only for a body that has one (as the key). */
+    /** The heavy part move, only outside the social stance and only for a body that has one. */
     static void useHeavy() {
         Minecraft mc = Minecraft.getInstance();
         var self = ClientForms.self().orElse(null);
@@ -379,6 +359,10 @@ public final class PlayerFormClient {
             heavyTicks = ticksLeft;
             return;
         }
+        if (slot == dev.primordia.neoforge.progress.Goals.STYLE_SLOT && mc.level != null) {
+            Moves.styleRests(mc.level.getGameTime() + ticksLeft);
+            return;
+        }
         var ability = ActiveAbility.slot(slot, selfAbilities()).orElse(null);
         if (mc.level == null || ability == null || slot < 0 || slot >= lastUsed.length) return;
         lastUsed[slot] = mc.level.getGameTime() + ticksLeft - ability.cooldownTicks;
@@ -388,7 +372,7 @@ public final class PlayerFormClient {
         return ClientForms.self().map(f -> StatCalculator.profile(f.genome, PartDataLoader.INSTANCE).abilities()).orElse(Set.of());
     }
 
-    /** Whether a body has a heavy part move (the Heavy key does nothing, and its hint hides, without one). */
+    /** Whether a body has a heavy part move . */
     static boolean hasHeavy(dev.primordia.core.genome.Genome g) {
         return dev.primordia.core.companion.HeavyMoves.has(dev.primordia.core.companion.MoveRules.Body.of(g, dev.primordia.neoforge.data.PartDataLoader.INSTANCE));
     }

@@ -95,7 +95,7 @@ public final class GiantBones {
         WAKES.get().put(p.getUUID(), is);
         if (!is.awake(now(p))) Notify.bar(p, Notify.Tone.NOTE, "weapon.giant.stirs", is.deeds(), GiantBone.WAKES);
         else if (!was.awake(now(p))) {
-            Notify.bar(p, Notify.Tone.NEWS, "weapon.giant.awake", Component.keybind("key.primordia.heavy"));
+            Notify.bar(p, Notify.Tone.NEWS, "weapon.giant.awake");
             p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.STOMP.get(), net.minecraft.sounds.SoundSource.PLAYERS, .7f, .6f);
         }
     }

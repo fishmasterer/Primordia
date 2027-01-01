@@ -46,7 +46,7 @@ public final class TidePoolHud {
             default -> "diet_omni";
         }, g.guiWidth() / 2 + 91 + 2, g.guiHeight() - 39);
         var powers = powers(mc);
-        if (!powers.isEmpty()) Hud.strip(g, mc, powers, null);
+        if (!powers.isEmpty()) Hud.strip(g, mc, powers);
     }
 
     /** What to do next, in the middle over the hotbar: with DNA enough the key that calls a mate, and at full size the way out. */

@@ -69,8 +69,8 @@ final class PowerShots {
             return false;
         }
         if (i == all.length) {
-            if (t == 5) mc.setScreen(new MobPowerScreen(false));
-            if (t == 20) DevShots.shot(mc, "power-7-ring");
+            if (t == 5) mc.setScreen(new MovesScreen());
+            if (t == 20) DevShots.shot(mc, "power-7-page");
             if (t == 25) mc.setScreen(null);
             return false;
         }

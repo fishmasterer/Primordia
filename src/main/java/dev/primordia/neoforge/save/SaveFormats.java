@@ -82,6 +82,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** Player attachment {@code primordia:move_keys}: which move is on which key. An older save has none, and its moves go on the keys they had. */
+    public static final Migrations<Dynamic<?>> MOVE_KEYS = Versioned.dynamic("move_keys")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** Player attachment {@code primordia:party_goods}: what the player's party carries. */
     public static final Migrations<Dynamic<?>> PARTY_GOODS = Versioned.dynamic("party_goods")
             .step(0, Versioned.introduced())
