@@ -552,7 +552,7 @@ public final class RivalCityRules {
             "minecraft:cobblestone", "minecraft:wheat", "minecraft:iron_ingot", "minecraft:copper_ingot", "minecraft:leather",
             "minecraft:white_wool", "minecraft:glass", "minecraft:clay_ball", "minecraft:cod", "minecraft:sugar_cane",
             "minecraft:pumpkin", "minecraft:honeycomb", "minecraft:redstone", "minecraft:coal", "minecraft:string",
-            "minecraft:prismarine_shard", "minecraft:ink_sac", "minecraft:amethyst_shard"); // a contract keeps its good by its place here: only add at the end
+            "minecraft:prismarine_shard", "minecraft:ink_sac", "minecraft:amethyst_shard", "minecraft:beef", "minecraft:porkchop"); // a contract keeps its good by its place here: only add at the end
 
     /** Three wants and one speciality for a board rotation, from goods not local to it; deterministic per city and rotation. */
     public static Board board(long seed, long rotation, List<String> local) {
@@ -571,6 +571,24 @@ public final class RivalCityRules {
         List<String> pool = new ArrayList<>(LayerGoods.lacks(home));
         java.util.Collections.shuffle(pool, r);
         return new Board(List.copyOf(pool.subList(0, 3)), LayerGoods.made(home).get(r.nextInt(LayerGoods.made(home).size())));
+    }
+
+    /**
+     * The same for the bodies that live there: it never wants what they have no use for, and the first thing it wants is one they can't do without, if its home
+     * doesn't make that.
+     *
+     * @param made what it makes ({@link dev.primordia.core.people.BodyNeeds#makes})
+     */
+    public static Board board(long seed, long rotation, List<String> made, dev.primordia.core.dwell.Dwelling home, dev.primordia.core.people.BodyNeeds who) {
+        Board usual = board(seed, rotation, made, home);
+        List<String> pool = new ArrayList<>(LayerGoods.made(home).isEmpty() ? GOODS : LayerGoods.lacks(home));
+        pool.removeIf(g -> made.contains(g) || !who.wants(g));
+        java.util.Collections.shuffle(pool, new Random(seed ^ (rotation * 0x2545F4914F6CDD1DL)));
+        List<String> wants = new ArrayList<>(usual.wants());
+        wants.removeIf(g -> !who.wants(g));
+        for (String g : pool) if (wants.size() < 3 && !wants.contains(g)) wants.add(g);
+        if (!wants.isEmpty() && wants.stream().noneMatch(g -> who.uses(g) > 1)) pool.stream().filter(g -> who.uses(g) > 1).findFirst().ifPresent(g -> wants.set(0, g));
+        return new Board(List.copyOf(wants), usual.speciality());
     }
 
     public record Board(List<String> wants, String speciality) {}

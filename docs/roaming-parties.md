@@ -267,6 +267,20 @@ Ours, not Bannerlord's: it leaves half of a keeper's purse for players; its mone
 and each day away from home as 3, as trips are about that much shorter; its guards aren't paid; only the city its own trades with counts twice, not every city of a friendly civilization;
 it goes round no road for fear of robbers; and how safe a city is doesn't count yet (at most a twentieth there).
 
+## Whose body carries it
+
+A caravan is as good as the bodies that walk with it (`core/civ/roam/CaravanBody`, `Caravans.body`): a player's has their town's Worker body, a city's the body of its people. Each is a share of the usual, and the usual is the middle one of the peoples cities have.
+
+| | Goes by | From, to |
+| --- | --- | --- |
+| Crates | health and defence | 0.75 to 1.35 |
+| Pace | speed | 0.85 to 1.2 |
+| How strong robbers take it for | attack and defence; 1.3 if it can frighten | 0.8 to 1.2, or 1.3 |
+| How far off robbers notice it | half for a quiet body, 0.75 for a small one | 0.5 to 1 |
+
+Robbers only choose by looks: once they attack, its guards fight as they always did. The crew and guards of a player's caravan look like their Workers. The market keeper says what the body does before the player buys one.
+A tribe's own trade carts are as before. The cart itself looks the same however much it carries.
+
 ## A player's caravan
 
 `neoforge/civ/rival/PlayerCaravans`, on `CaravanRules`. Bought from a market keeper with a free hero beside the player, who leads it (`Duty.Kind.CARAVAN`, [heroes](heroes.md)). It picks its road and trades by the same sums as
@@ -276,7 +290,7 @@ a city's, and is a trade cart like theirs. The limit is the player's heroes; the
 | --- | --- | --- |
 | Price, which is what it sets out with | 3,000 | 4,500 |
 | Guards from a city of level 2 | 9 | 15 |
-| Room, in crates | 12 | 20 |
+| Room, in crates, for the usual body | 12 | 20 |
 
 - **Each dawn** its owner gets a tenth of what it has over 2,000, for both sizes, and it pays its guards. Under 1,000 the owner's purse fills it up to that, but only while the owner is on: a townmate who plays draws nothing from it. What it pays teaches its hero Trading and counts for the owner's
   trade rank, once it has more than the owner's own money that is still in it (`Own`). So buying one and calling it in again teaches nothing.

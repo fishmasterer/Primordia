@@ -2432,6 +2432,7 @@ public final class TownGameTests {
         data.put(city);
         // The ring takes in cities that earlier tests left standing, and a day passed since has stocked their shelves for other wants.
         dev.primordia.neoforge.civ.rival.Markets.forTestsForget(server, id);
+        dev.primordia.neoforge.civ.rival.CityPeople.forTestsPlain(id);
         long today = dev.primordia.neoforge.clock.WorldClock.day(server), online = TownSavedData.get(server).onlineDays(town.id());
         dev.primordia.neoforge.money.Money.earnFund(server, town.id(), 5_000, "debug");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, id), "The route opens");
@@ -2550,6 +2551,7 @@ public final class TownGameTests {
         dev.primordia.neoforge.money.Money.earn(p, 1_000, "test");
         // It sells what it has and no more, each crate dearer than the last, and the money goes into its keeper's purse.
         final var asked = city;
+        dev.primordia.neoforge.civ.rival.CityPeople.forTestsPlain(cityId);
         java.util.function.IntSupplier price = () -> dev.primordia.neoforge.civ.rival.CityMarket.of(server, data.get(cityId).orElseThrow(), town.id()).asks(town).orElse(0);
         dev.primordia.neoforge.civ.rival.Markets.forTestsStock(server, asked, "minecraft:clay_ball", 3.5);
         int cost = 0, bought = 0, last = 0, till = dev.primordia.neoforge.civ.rival.Markets.purse(server, asked);

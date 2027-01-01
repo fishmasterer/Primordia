@@ -178,7 +178,8 @@ public final class LowCities {
         Optional<Genome> people = LowTribes.people(level, home, seed, x, z, home == Dwelling.WATER ? 40 : -20);
         if (people.isEmpty()) return Optional.empty();
         RivalCity c = RivalCities.create(level, seed, new int[] {x, z}, LowCityRules.LEVEL, WorldClock.day(server)).withSpecies(people.get().id()).living(home).on(ground);
-        var board = dev.primordia.core.civ.rival.RivalCityRules.board(seed, WorldClock.day(server) / dev.primordia.core.civ.rival.RivalCityRules.WANTS_ROTATE, List.of(), home);
+        var board = dev.primordia.core.civ.rival.RivalCityRules.board(seed, WorldClock.day(server) / dev.primordia.core.civ.rival.RivalCityRules.WANTS_ROTATE, dev.primordia.core.civ.rival.LayerGoods.made(home), home,
+                dev.primordia.core.people.BodyNeeds.of(people.get(), dev.primordia.neoforge.data.PartDataLoader.INSTANCE, home, false));
         c = c.withWants(board.wants(), board.speciality(), c.wantsDay());
         RivalCityData.get(server).put(c);
         RivalCityData.get(server).settle(c.id());

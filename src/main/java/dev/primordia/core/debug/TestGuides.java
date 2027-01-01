@@ -302,7 +302,7 @@ public final class TestGuides {
                             new Shortcut("Open the Atlas", "test town atlas", "Opens your map of cities"), HALL)),
             new Guide("city_prices", "City prices", CITIES, NEXT, "A city makes and uses goods every day. What it is short of is dear, and every sale moves the price.",
                     "You in a friendly city with a trade route to it, 4 crates of something it wants, three won weapons and money to spend.",
-                    List.of(step("Use the market keeper, by the stall, with an empty hand. Press Open the market, click a crate on your cart, then + a few times.", "The price drops with each crate, and the lines at the bottom say what it is now and after."),
+                    List.of(step("Use the market keeper, by the stall. Press Open the market, pick a crate and press + a few times. Then click wheat and beef.", "The price drops with each crate. If its people eat only one of wheat and beef, a line under the price says so."),
                             step("Click Weapons, then a weapon, and press Put it in the trade. Then press Trade.", "It is compared with what you fight with now. The city paid what it said, and the weapon is gone from Yours in the Shape view."),
                             step("Press Next dawn, then open the market again.", "The keeper's purse has filled by a quarter of what was missing. What you sold stays cheap, and may get cheaper still."),
                             step("Press Another market and use its keeper. Go back to the first and click a crate of the same good.", "It names the other city and what it paid. Before you went there it said that you had seen no other price."),

@@ -1,8 +1,8 @@
 # Peoples
 
 A people is its wild species, grown up. Every rival city has a species (`RivalCity.species`), and its body says four things about the people
-who live there: how they live, what they respect, when they are awake and what they like. This is step 1: **it is only shown. Nothing in the
-game goes by it yet**, neither prices, wars, standing nor what a city does.
+who live there: how they live, what they respect, when they are awake and what they like. Trade goes by
+it: what a city buys, sells and makes ("Whose body" in [city-prices.md](city-prices.md)). Wars, standing and what a city does don't yet.
 
 Rules: `core/people/People`, `WayOfLife` and `Contest`, tested by `./gradlew civTests` (`PeopleTests`). World side: `neoforge/civ/rival/CityPeople`.
 Nothing is saved: it is worked out from the body each time, and the same body always gives the same answer.

@@ -1,11 +1,14 @@
 package dev.primordia.core.tribe;
 
 import dev.primordia.core.job.JobCatalogue;
+import dev.primordia.core.people.BodyGood;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.JobBodies.Plan;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.ToIntFunction;
 
 /**
@@ -44,6 +47,14 @@ public final class JobPile {
         List<String> out = new ArrayList<>();
         for (int n = 1; n < FULL; n++) for (Row r : rows(p))
             if (n < count.applyAsInt(r.job()) && out.size() < PILE) out.add(r.brings().get((n - 1) % r.brings().size()));
+        return out;
+    }
+
+    /** The same with what the body itself grows ({@link BodyGood}) first, so that it always shows. */
+    public static List<String> pile(Plan p, Optional<BodyGood> grows, ToIntFunction<String> count) {
+        List<String> out = new ArrayList<>();
+        if (p == Plan.WORKER) grows.ifPresent(b -> out.addAll(Collections.nCopies(Math.min(FULL, b.each()), b.item())));
+        for (String s : pile(p, count)) if (out.size() < PILE) out.add(s);
         return out;
     }
 }
