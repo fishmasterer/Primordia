@@ -238,6 +238,9 @@ public enum Talent {
     /** Whether it changes what a move does, and is no number. */
     public boolean technique() { return kind != Kind.NUMBER; }
 
+    /** Whether what a skill offers are techniques, so that texts call them so. */
+    public static boolean techniques(Skill skill) { return Arrays.stream(values()).anyMatch(t -> t.skill == skill && t.technique()); }
+
     /** What it is saved as, and its key in the lang file. */
     public String id() {
         return name().toLowerCase(Locale.ROOT);

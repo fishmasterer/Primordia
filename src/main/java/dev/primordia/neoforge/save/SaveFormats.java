@@ -1315,8 +1315,8 @@ public final class SaveFormats {
             // v2 (talents): what somebody chose. An older world has none, so the step changes nothing: it warns an older release before it drops them.
             .step(1, tag -> tag)
             // v3 (techniques): the talents of Tail and horns are techniques now (docs/skills.md). What a player chose of the old ones is let go of: their
-            // points stay, so each is offered again at once, from the techniques. One old id is the name of a new technique at another level,
-            // which is why they are taken out here and not just left unread.
+            // points stay, so each is offered again at once, from the techniques. They are taken out here and not just left unread, so that the file
+            // says what the player has.
             .step(2, tag -> sheetsWithout(tag, dev.primordia.core.skill.Talent.BEFORE_TAIL_TECHNIQUES))
             .build();
 

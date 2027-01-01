@@ -169,6 +169,24 @@ public final class TechniqueGameTests {
         helper.succeed();
     }
 
+    /** What a player is told at login: that there is a technique to choose, until there is none. A talent that waits is not one. */
+    @GameTest(template = "floor", batch = "techniques")
+    public static void aTechniqueWaitsUntilItIsChosen(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Forms.set(p, Optional.of(body(p.getUUID())));
+        TestPlayers.ready(p);
+        Skills.set(p.server, p.getUUID(), Skill.CLAWS, 100);
+        Skills.set(p.server, p.getUUID(), Skill.TAIL, 49);
+        helper.assertFalse(Skills.techniqueWaits(p), "Nothing yet, for claws have talents");
+        Skills.set(p.server, p.getUUID(), Skill.TAIL, 100);
+        helper.assertTrue(Skills.techniqueWaits(p), "Two levels of them");
+        learns(helper, p, Talent.TRIP);
+        helper.assertTrue(Skills.techniqueWaits(p), "One is left");
+        learns(helper, p, Talent.KIN_TRIP);
+        helper.assertFalse(Skills.techniqueWaits(p), "None is left");
+        helper.succeed();
+    }
+
     // ---- trips ------------------------------------------------------------------------------------------------------
 
     @GameTest(template = "floor", batch = "techniques")

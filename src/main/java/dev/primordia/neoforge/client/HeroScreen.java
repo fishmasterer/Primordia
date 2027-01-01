@@ -136,12 +136,19 @@ public final class HeroScreen extends Screen implements CampView.Shown {
 
     private Tidepool.Rect popup() {
         Tidepool.Rect f = frame();
-        return new Tidepool.Rect(f.cx() - 134, f.y() + f.h() / 2 - 52, 268, 104);
+        int more = more();
+        return new Tidepool.Rect(f.cx() - 134, f.y() + f.h() / 2 - 52 - more / 2, 268, 104 + more);
+    }
+
+    /** How much more room the cards of techniques need than those of talents: what they do takes more words, and each says its kind. */
+    private int more() {
+        if (choosing == null) return 0;
+        return Talent.offers(choosing, choosingAt).stream().filter(Talent::technique).mapToInt(t -> font.split(Component.literal(does(t)), 112).size() * 10 - 20).filter(n -> n > 0).max().orElse(0);
     }
 
     private Tidepool.Rect talent(int i) {
         Tidepool.Rect p = popup();
-        return new Tidepool.Rect(Talent.offers(choosing, choosingAt).size() == 1 ? p.cx() - 62 : p.x() + 8 + i * 128, p.y() + 22, 124, 52);
+        return new Tidepool.Rect(Talent.offers(choosing, choosingAt).size() == 1 ? p.cx() - 62 : p.x() + 8 + i * 128, p.y() + 22, 124, 52 + more());
     }
 
     // ---- widgets -----------------------------------------------------------------------------------------------------
@@ -264,6 +271,11 @@ public final class HeroScreen extends Screen implements CampView.Shown {
         return Tidepool.tr("hero.talent." + p.id() + ".does");
     }
 
+    /** What sort of technique it is, in a word. */
+    static String kind(Talent p) {
+        return Tidepool.tr("technique." + p.kind.id());
+    }
+
     // ---- drawing -----------------------------------------------------------------------------------------------------
 
     @Override
@@ -371,7 +383,7 @@ public final class HeroScreen extends Screen implements CampView.Shown {
         if (level < Skill.TOP) out.add("\u00a77" + SkillScreen.learns(view.knows().growth(), s, level));
         for (int at : levels(s)) {
             Talent k = had(s, at);
-            out.add(k != null ? "\u00a7a" + name(k) + ": " + does(k) : "\u00a77" + Tidepool.tr("hero.talent.at", at));
+            out.add(k != null ? "\u00a7a" + name(k) + (k.technique() ? " (" + kind(k) + ")" : ": " + does(k)) : "\u00a77" + Tidepool.tr(Talent.techniques(s) ? "hero.technique.at" : "hero.talent.at", at));
         }
         return out;
     }
@@ -397,7 +409,7 @@ public final class HeroScreen extends Screen implements CampView.Shown {
     private void choose(GuiGraphics g, int mx, int my) {
         Tidepool.Rect p = popup();
         T.panel(g, p);
-        Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr(Talent.offers(choosing, choosingAt).size() == 1 ? "hero.pick.last" : "hero.pick", name(choosing), choosingAt), p.w() - 16), p.cx(), p.y() + 8, T.head(), false);
+        Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr(Talent.offers(choosing, choosingAt).size() > 1 ? "hero.pick" : Talent.techniques(choosing) ? "hero.pick.last.technique" : "hero.pick.last", name(choosing), choosingAt), p.w() - 16), p.cx(), p.y() + 8, T.head(), false);
         List<Talent> two = Talent.offers(choosing, choosingAt);
         for (int i = 0; i < two.size(); i++) {
             Tidepool.Rect r = talent(i);
@@ -406,7 +418,9 @@ public final class HeroScreen extends Screen implements CampView.Shown {
             if (lit) T.cardSelected(g, r.x(), r.y(), r.w(), r.h());
             else T.card(g, r.x(), r.y(), r.w(), r.h());
             g.drawString(font, Tidepool.fit(font, name(two.get(i)), r.w() - 12), r.x() + 6, r.y() + 6, T.cardHead(), false);
-            NestFrame.wrapped(g, font, does(two.get(i)), r.x() + 6, r.y() + 18, r.w() - 12, T.text());
+            boolean technique = two.get(i).technique();
+            if (technique) g.drawString(font, kind(two.get(i)), r.x() + 6, r.y() + 17, T.cardHead(), false);
+            NestFrame.wrapped(g, font, does(two.get(i)), r.x() + 6, r.y() + (technique ? 28 : 18), r.w() - 12, T.text());
         }
     }
 

@@ -203,7 +203,7 @@ final class HeroTests {
     private static void choices() {
         Set<String> ids = new HashSet<>();
         for (Talent t : Talent.values()) ids.add(t.id());
-        check("each talent has a name of its own and gives something", ids.size() == Talent.values().length && java.util.Arrays.stream(Talent.values()).allMatch(t -> t.amount > 0 && t.amount <= t.gives.most && Talent.LEVELS.contains(t.at)));
+        check("each talent has a name of its own and gives something, or is a technique", ids.size() == Talent.values().length && java.util.Arrays.stream(Talent.values()).allMatch(t -> (t.technique() ? t.amount == 0 : t.amount > 0) && t.amount <= t.gives.most && Talent.LEVELS.contains(t.at)));
         boolean whole = true;
         for (Skill s : Skill.values()) for (int at : Talent.LEVELS) whole &= Talent.offers(s, at).size() == (at == 300 ? 1 : 2);
         check("eleven a skill: two at each fifty points, and one at the top", whole);
@@ -252,7 +252,7 @@ final class HeroTests {
 
     /** What the best hero there can be gives stays under what keeps the game even. */
     private static void caps() {
-        check("their own blows: 73 in a hundred at most", Math.abs(HeroRules.damage(best(Boon.DAMAGE), false) - 0.73) < 1e-9);
+        check("their own blows: 70 in a hundred at most", Math.abs(HeroRules.damage(best(Boon.DAMAGE), false) - 0.70) < 1e-9);
         check("and 20 against another player's side in peace", HeroRules.damage(best(Boon.DAMAGE), true) == 0.20);
         check("recruits: a quarter off at most", HeroRules.gives(best(Boon.HIRE), Boon.HIRE) == 0.25);
         check("pace: 15 in a hundred at most", HeroRules.gives(best(Boon.PACE), Boon.PACE) == 0.15);

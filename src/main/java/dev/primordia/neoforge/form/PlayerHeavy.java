@@ -93,15 +93,10 @@ public final class PlayerHeavy {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> forget(e.getEntity().getUUID()));
     }
 
-    /**
-     * The heavy move for this player now (a tail slam when something is behind them), or null. A body with a tail slam would never charge, for that
-     * comes last; whoever knows how to slam out of a charge ({@link Talent#SKID_SLAM}) does so before a slam or a stomp, while nothing is behind them.
-     */
+    /** The heavy move for this player now (a tail slam when something is behind them), or null. */
     public static Kind moveFor(ServerPlayer p) {
         var body = Forms.fight(p);
-        boolean behind = somethingBehind(p, body);
-        Kind k = HeavyMoves.of(body, behind, dev.primordia.neoforge.entity.Stuns.holdsBack(p));
-        return (k == Kind.TAIL_SLAM || k == Kind.STOMP) && !behind && body.has(Kind.TAIL_SLAM) && body.has(Kind.CHARGE) && Techniques.has(p, Talent.SKID_SLAM) ? Kind.CHARGE : k;
+        return HeavyMoves.of(body, somethingBehind(p, body), Stuns.holdsBack(p), Techniques.has(p, Talent.SKID_SLAM));
     }
 
     /** The parts that give this player the move; as with a pair of tier I when none of theirs does. */

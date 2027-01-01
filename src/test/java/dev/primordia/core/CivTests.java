@@ -191,6 +191,7 @@ public final class CivTests {
         AnthemTests.run();
         CityMissionTests.run();
         HeroTests.run();
+        TechniqueTests.run();
         CaravanTests.run();
         RoamTests.run();
         RoadNetTests.run();

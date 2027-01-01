@@ -241,12 +241,18 @@ public final class SkillScreen extends Screen {
 
     private void about(Fine f, Talent t) {
         List<String> lines = new ArrayList<>(List.of(HeroScreen.does(t) + "."));
-        Talent.offers(chosen, t.at).stream().filter(o -> o != t).forEach(o -> lines.add(Tidepool.tr("skills.talents.other", HeroScreen.name(o), HeroScreen.does(o))));
-        boolean one = lines.size() == 1;
+        boolean one = Talent.offers(chosen, t.at).size() == 1;
+        if (t.technique() && !small()) lines.add(Tidepool.tr("technique." + t.kind.id() + ".does"));
+        if (!t.technique() || !small()) Talent.offers(chosen, t.at).stream().filter(o -> o != t).forEach(o -> lines.add(Tidepool.tr("skills.talents.other", HeroScreen.name(o), HeroScreen.does(o))));
         lines.add(sheet().talents().contains(t) ? Tidepool.tr("skills.talents.yours") : took(chosen, t.at) ? Tidepool.tr("skills.talents.passed")
-                : waits(chosen, t.at) ? Tidepool.tr(one ? "skills.talents.last" : "skills.talents.one") : Tidepool.tr("skills.talents.at", name(chosen), t.at));
-        tell(f, Tidepool.title(HeroScreen.name(t)), lines);
+                : waits(chosen, t.at) ? Tidepool.tr(one ? word(chosen, ".last") : "skills.talents.one") : Tidepool.tr("skills.talents.at", name(chosen), t.at));
+        Component title = Tidepool.title(HeroScreen.name(t));
+        double y = tell(f, title, lines);
+        if (t.technique()) f.say(Component.literal(HeroScreen.kind(t)), 9 + font.width(title) + 10, y - 15, SOFT, 0);
     }
+
+    /** The key of a word about what a skill offers, which are talents or techniques. */
+    private static String word(Skill s, String of) { return (Talent.techniques(s) ? "skills.techniques" : "skills.talents") + of; }
 
     // ---- laying it out -----------------------------------------------------------------------------------------------
 
@@ -474,7 +480,7 @@ public final class SkillScreen extends Screen {
     private void buttons(Fine f) {
         if (focus.visible) button(f, focus, Tidepool.tr("skills.add.focus"), false);
         if (point.visible) button(f, point, Tidepool.tr("skills.add.point"), false);
-        if (talents.visible) button(f, talents, Tidepool.tr(waits(chosen) ? "skills.talents.choose" : "skills.talents"), waits(chosen));
+        if (talents.visible) button(f, talents, Tidepool.tr(word(chosen, waits(chosen) ? ".choose" : "")), waits(chosen));
         if (byHand.visible) f.say(Component.literal(whose()), w - 9, Math.round(byHand.getY() / unit) + 3, byHand.isHovered() ? GOLD : SOFT, 1);
     }
 
@@ -737,7 +743,7 @@ public final class SkillScreen extends Screen {
     private static String[] gives(Skill s, int level) {
         return switch (s) {
             case CLAWS -> of(SkillRules.damage(s, level), SkillRules.blows(level));
-            case TAIL -> of(SkillRules.damage(s, level), 1 - SkillRules.heavy(level));
+            case TAIL -> of(1 - SkillRules.heavy(level));
             case SHOOTING -> of(SkillRules.damage(s, level), 1 - SkillRules.spread(level));
             case RUNNING -> of(SkillRules.pace(level), SkillRules.footing(level));
             case EVADING -> of(1 - SkillRules.evade(level));
