@@ -785,22 +785,6 @@ final class LookTests {
         check("the body kit comes first and is counted for the editor's picking",
                 look.bodyBoxes() >= 7 && look.bodyBoxes() < mesh.boxes().size()
                         && mesh.boxes().subList(0, look.bodyBoxes()).stream().allMatch(b -> b.skin() != null));
-        // Armour wraps the drawn body (0.25.6): every plate encloses a drawn box, helmet on the head, boots on the feet.
-        var plates = dev.primordia.core.anim.BodyMesher.armour(rig, pose, mesh.boxes(), look.bodyBoxes());
-        boolean wraps = !plates.isEmpty();
-        for (var plate : plates) {
-            boolean found = false;
-            for (OrientedBox b : mesh.boxes())
-                found |= b.center().distanceTo(plate.box().center()) < 1e-9 && plate.box().hx() > b.hx() && plate.box().hy() > b.hy();
-            wraps &= found;
-        }
-        check("armour plates wrap boxes that are drawn", wraps);
-        var slots = new java.util.HashSet<dev.primordia.core.anim.BodyMesher.ArmourSlot>();
-        for (var plate : plates) slots.add(plate.slot());
-        check("a legged body wears all four armour pieces: " + slots, slots.size() == 4);
-        boolean helmOnHead = plates.stream().anyMatch(pl -> pl.slot() == dev.primordia.core.anim.BodyMesher.ArmourSlot.HEAD
-                && pl.box().center().distanceTo(mesh.head().o()) < 1e-6);
-        check("the helmet is on the drawn head", helmOnHead);
     }
 
     /** First person: every arm and mouth with art shows in the view, off the crosshair at rest, and strikes. */

@@ -70,7 +70,7 @@ public final class CreatureLook {
 
     public record Mesh(List<OrientedBox> boxes, Frame head, double headHalfW, double headHalfH, double headHalfL,
                        Set<Integer> drawnPlacements, List<Integer> owners, int headFrom, int headTo, Map<Integer, List<Mount>> mounts, int bodyBoxes,
-                       OrganSeat.Rest rest, Throat throat) {
+                       OrganSeat.Rest rest, Throat throat, WearPoints wear) {
         /** The plain head box, on whose surface {@link #headSurface} places what rides the head. */
         public OrientedBox headBox() {
             return new OrientedBox(head.o(), head.x(), head.y(), head.z(), headHalfW, headHalfH, headHalfL, OrientedBox.Paint.BASE);
@@ -1024,13 +1024,18 @@ public final class CreatureLook {
         List<Sculpted> sculpted = new ArrayList<>();
         Map<String, Frame> groupAt = new HashMap<>();
 
+        int[] chestAt = {0, 0}, hipsAt = {0, 0}; // what a chestplate and leggings are fitted to
         // Spine pieces follow the posed spine.
         for (Piece p : pieces) {
             if (p.s0 < 0 || p.kind == Kind.HEAD || p.kind == Kind.NECK || p.kind == Kind.TAIL1 && tailless()) continue;
             Vec3 a = body.pointAt(p.s0), b = body.pointAt(p.s1);
             int dropPx = p.kind == Kind.HIPS ? 0 : 0;
             if (kit != null) sculpted.add(new Sculpted(group(p.kind), pieceFrame(a, b), b.sub(a).length()));
-            else spineBox(out, p, a, b, dropPx);
+            else {
+                int cut = out.size();
+                spineBox(out, p, a, b, dropPx);
+                if (p.kind == Kind.CHEST || p.kind == Kind.HIPS) System.arraycopy(new int[]{cut, out.size()}, 0, p.kind == Kind.CHEST ? chestAt : hipsAt, 0, 2);
+            }
         }
 
         // Tail past the spine's end: rises, sways, and the tip lags (follow-through).
@@ -1216,6 +1221,8 @@ public final class CreatureLook {
                 out.addAll(known.boxes().subList(0, known.bodyBoxes()));
                 headFrom = known.headFrom();
                 headTo = known.headTo();
+                chestAt = known.wear().chest();
+                hipsAt = known.wear().hips();
                 if (known.throat() != null) {
                     napeFrom = known.throat().from();
                     napeTo = known.throat().to();
@@ -1238,6 +1245,8 @@ public final class CreatureLook {
                     napeTo = out.size();
                 }
                 if (s.group().equals("head")) headTo = out.size();
+                if (s.group().equals("chest")) chestAt = new int[]{cut, out.size()};
+                if (s.group().equals("hips")) hipsAt = new int[]{cut, out.size()};
                 DressPainter.Region r = DressPainter.region(s.group());
                 if (groups != null) while (groups.size() < out.size()) groups.add(r);
             }
@@ -1672,11 +1681,13 @@ public final class CreatureLook {
             if (def != null && def.slot().is(PartSlot.LEG) && arts.containsKey(p.partId())) drawn.add(i);
         }
         List<Integer> legOwners = legOwners(parts);
+        List<WearPoints.Limb> limbs = new ArrayList<>();
         int nth = 0;
         for (CreatureRig.LegPose leg : pose.legs()) {
             int idx = leg.leg().index(), first = out.size(), owner = idx < legOwners.size() ? legOwners.get(idx) : -1;
             if (only >= 0 && (owner < 0 || leftOut(owner))) { nth++; continue; }
             leg = leg(out, parts, rig, pose, spine, leg, owner);
+            limbs.add(WearPoints.limb(owner < 0 ? null : arts.get(placements.get(owner).partId()), first, out.size(), leg));
             // An apex's feet are so big that they stand in one another: each leg is a hair bigger than the last, they don't flicker through one another.
             if (apex) for (int b = first; b < out.size(); b++) out.set(b, bigger(out.get(b), nth * LEG_HAIR));
             nth++;
@@ -1724,7 +1735,8 @@ public final class CreatureLook {
             clothe(out);
             own(owners, out, -1);
         }
-        return new Mesh(out, headFrame, hw, hh, hl, drawn, owners, headFrom, headTo, mounts, posedAt.get()[0], rest, nape == null ? null : throat(out, nape, napeFrom, napeTo));
+        return new Mesh(out, headFrame, hw, hh, hl, drawn, owners, headFrom, headTo, mounts, posedAt.get()[0], rest, nape == null ? null : throat(out, nape, napeFrom, napeTo),
+                WearPoints.of(out, headFrame, headFrom, headTo, chestAt, hipsAt, limbs));
     }
 
     /** Which part each leg of the rig is, in the order the rig counts them. */
