@@ -198,6 +198,18 @@ final class EarlyTests {
         return Evolution.get(p).level() < level ? TestTools.level(p, level) : "";
     }
 
+    /** Puts every part with a mob's power on them, rested. */
+    static String powers(ServerPlayer p) {
+        return then(creature(p, 1), () -> {
+            var g = Forms.genome(p).orElseThrow();
+            for (var m : dev.primordia.core.companion.MobPower.values())
+                if (g.parts().stream().noneMatch(x -> x.partId().equals(m.part))) g = dev.primordia.core.genome.GenomeEdits.addPart(g, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(m.part).orElseThrow());
+            Forms.set(p, Optional.of(g));
+            dev.primordia.neoforge.mobpower.MobPowers.rested(p);
+            return "Your body wears all six parts with a mob's power, rested. Hold the mob power key to change which one is ready";
+        });
+    }
+
     private static String nest(ServerPlayer p) {
         if (TestOverlay.nearest(p).filter(n -> n.getBlockPos().closerThan(p.blockPosition(), 48)).isPresent()) return TestTools.nest(p, 3); // the one there is
         return then(creature(p, 3), () -> TestTools.nest(p, 3));

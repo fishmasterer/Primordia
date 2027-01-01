@@ -1834,6 +1834,12 @@ public class CreatureEntity extends TamableAnimal {
     /** A blow knocked it off its feet: it does nothing for so many ticks. */
     public void knockDown(int ticks) { combat.stun(ticks); }
 
+    /** It loses what it was doing and begins nothing for so many ticks, but it isn't open: blows do no more than they always do. */
+    public void daze(int ticks) {
+        combat.cancel();
+        combat.pin(ticks);
+    }
+
     /**
      * Winds up a blow at {@code t}, who should be its target: a move its parts give it if one is ready, else a plain bite
      * (server). False, and nothing begins, while it is in a move or two others are winding up at the same one.

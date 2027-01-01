@@ -61,6 +61,8 @@ public final class PlayerFormClient {
     public static final KeyMapping STYLE_ABILITY = new KeyMapping("key.primordia.style_ability", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
     /** The apex's move that is ready: a tap does it, holding it opens the ring of those you have ({@link ApexMoveClient}). */
     public static final KeyMapping APEX_MOVE = new KeyMapping("key.primordia.apex_move", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT, CATEGORY);
+    /** The mob's power that is ready ({@link MobPowerClient}): a tap does it, holding it opens the ring of those you have. */
+    public static final KeyMapping MOB_POWER = new KeyMapping("key.primordia.mob_power", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, CATEGORY);
     public static final KeyMapping JOURNAL = new KeyMapping("key.primordia.journal", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
     /** Hold with the Bone Whistle in hand: the one order wheel, for the pack, the tribe or the town's guards. */
     public static final KeyMapping ORDERS = new KeyMapping("key.primordia.orders", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
@@ -99,6 +101,7 @@ public final class PlayerFormClient {
             e.register(SKILLS);
             e.register(STYLE_ABILITY);
             e.register(APEX_MOVE);
+            e.register(MOB_POWER);
             e.register(HEAVY);
             e.register(BURROW);
             e.register(SHIP_POWER);
@@ -121,8 +124,8 @@ public final class PlayerFormClient {
             if (form == null || player.isSpectator()) return;
             e.setCanceled(true);
             float pt = e.getPartialTick();
-            var shown = form.shown();
-            float scale = form.drawScale(player) * PoolJoys.swell(player, pt);
+            var shown = form.shown(MobPowerClient.bare(player));
+            float scale = form.drawScale(player) * PoolJoys.swell(player, pt) * MobPowerClient.swell(player, pt);
             var cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             double stepOffset = form.animator.stepOffset(pt);
             e.getPoseStack().pushPose();
@@ -132,7 +135,7 @@ public final class PlayerFormClient {
                     Mth.rotLerp(pt, player.yBodyRotO, player.yBodyRot), form.downed && dev.primordia.neoforge.client.moment.GrantMoment.pose(player) == null, scale,
                     Mth.lerp(pt, player.xo, player.getX()), Mth.lerp(pt, player.yo, player.getY()) + stepOffset, Mth.lerp(pt, player.zo, player.getZ()),
                     cam, Minecraft.getInstance().getEntityRenderDispatcher().shouldRenderHitBoxes(),
-                    e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), LivingEntityRenderer.getOverlayCoords(player, 0));
+                    e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), LivingEntityRenderer.getOverlayCoords(player, MobPowerClient.flash(player, pt)));
             e.getPoseStack().popPose();
             BodyQueue.after(e.getPoseStack(), e.getMultiBufferSource(), stack -> nameTag(e, stack, pt));
         }
@@ -182,7 +185,8 @@ public final class PlayerFormClient {
             if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaClientConfig.FIRST_PERSON_LIMB)) return;
             Minecraft mc = Minecraft.getInstance();
             boolean right = mc.player.getMainArm() == HumanoidArm.RIGHT;
-            FirstPersonBody.render(self.shown().genome(), self.shown().rig(), e.getSwingProgress(), e.getEquipProgress(), right,
+            var shown = self.shown(MobPowerClient.bare(mc.player));
+            FirstPersonBody.render(shown.genome(), shown.rig(), e.getSwingProgress(), e.getEquipProgress(), right,
                     e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight());
         }
 
@@ -203,6 +207,7 @@ public final class PlayerFormClient {
             if (mc.player == null || mc.screen != null) return;
             while (STYLE_ABILITY.consumeClick()) useStyleAbility();
             ApexMoveClient.keys(mc);
+            MobPowerClient.keys(mc);
             while (SHIP_POWER.consumeClick()) useShipPower();
             while (JOURNAL.consumeClick()) openJournal();
             while (TEAM.consumeClick()) openTeam();

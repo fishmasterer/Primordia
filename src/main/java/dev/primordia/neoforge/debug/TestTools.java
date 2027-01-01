@@ -298,6 +298,7 @@ public final class TestTools {
                     dev.primordia.neoforge.apexmove.ApexPowers.teachAll(p, what.equals("friend"));
                     return "Yours now: every move an apex teaches when " + (what.equals("friend") ? "befriended" : "defeated") + ", rested";
                 }))
+                .then(Commands.literal("powers").executes(act((p, c) -> EarlyTests.powers(p))))
                 .then(word("raid", s -> RAIDS, TestTools::raid))
                 .then(word("roam", s -> CivTests.ROAMS, CivTests::roam))
                 .then(word("dealing", s -> dev.primordia.neoforge.civ.rival.Demands.SITUATIONS, TestTools::dealing))

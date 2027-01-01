@@ -141,8 +141,9 @@ public final class PlayerShots {
         });
     }
 
-    /** Winding up a shot, or in the moment after one: no bite, lunge or heavy move, and no other shot. */
+    /** Winding up a shot, or in the moment after one, or taken up by a mob's power: no bite, lunge or heavy move, and no other shot. */
     public static boolean busy(ServerPlayer p) {
+        if (dev.primordia.neoforge.mobpower.MobPowers.takesAll(p)) return true;
         Trigger t = triggers.get().get(p.getUUID());
         return t != null && (t.full >= 0 || t.ready > p.level().getGameTime());
     }
