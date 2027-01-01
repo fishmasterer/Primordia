@@ -423,7 +423,7 @@ public final class SiegeGameTests {
                     w.design(dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT).ifPresent(d -> b.putString("Design", d.encode()));
                     b.putInt("Plot", builds.size());
                     b.putUUID("By", f.p.getUUID());
-                    b.putLong("Done", 4000);
+                    b.putLong("Done", WorldClock.now(f.server) + 4000);
                     b.putBoolean("Paid", true);
                     builds.add(b);
                 }
