@@ -127,15 +127,15 @@ def gill_slits():
 
     def raw(c): return ramp(RED, 1.4 + 0.8 * (c.fy % 2) + 0.4 * c.n[0])
 
-    s.box("socket", (-2.6, -4, -2), (3, 8, 13))
-    for k, (h, z) in enumerate(((13, -3.2), (14, 0.9), (13, 5), (10, 9.1))):
-        b = s.bone(f"flap{k}", "socket", pivot=(0.4, 0, z), rot=(0, 20, 0)); m = h - 6
+    s.box("socket", (-2.6, -4, -2), (3, 8, 8))
+    for k, (h, z, x) in enumerate(((13, -3.2, 0), (13, 0, -0.2), (11, 3.1, -0.7), (8, 6, -1.4))):      # they close in with the neck behind the head
+        b = s.bone(f"flap{k}", "socket", pivot=(x + 0.4, 0, z), rot=(0, 20, 0)); m = h - 6
         def mat(c, z=z): return (min(4, c.tone * 0.5 + 0.1), A) if c.n[2] > 0.5 or c.z > z + 2 else coat(c)   # a pale lip along the back edge
-        s.box("socket", (-1.9, -m / 2 - 1, z + 1.6), (3, m + 2, 3), mat=raw)
-        s.box(b, (0.2, -m / 2, z), (1, m, 3), mat=mat)
+        if k < 3: s.box("socket", (x - 2.1, -m / 2 - 0.5, z + 1.4), (3, m + 1, 3), mat=raw)           # no red behind the last one: nothing would cover it
+        s.box(b, (x + 0.2, -m / 2, z), (1, m, 3), mat=mat)
         for q in (1, -1):
-            y = q * m / 2; turn = dict(rot=(-q * 26, 0, -q * 14), pivot=(0.7, y, z + 1.5))
-            s.box(b, (0.16, y - (1 if q > 0 else 3), z), (1, 4, 3), mat=mat, **turn)
+            y = q * m / 2; turn = dict(rot=(-q * 26, 0, -q * 14), pivot=(x + 0.7, y, z + 1.5))
+            s.box(b, (x + 0.16, y - (1 if q > 0 else 3), z), (1, 4, 3), mat=mat, **turn)
     finish(s.p, "DETAIL", 0.15, "elements", 0.88, 92, True, view="side"); grain("gill_slits")
 
 
