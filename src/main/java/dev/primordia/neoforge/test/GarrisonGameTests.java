@@ -754,6 +754,8 @@ public final class GarrisonGameTests {
         var all = java.util.Set.of(foe.id(), friend.id(), at.town.id());
         Runnable over = () -> {
             dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, all);
+            dev.primordia.neoforge.civ.war.RealmWars.forTestsForget(server, all);
+            dev.primordia.neoforge.civ.rival.RivalCityData.get(server).forgetCity(friend.id()); // or it is there for the lords of the next test to raid
             unmeet(helper, at);
         };
         try {
