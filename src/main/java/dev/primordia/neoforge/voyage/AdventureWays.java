@@ -387,7 +387,11 @@ final class AdventureWays {
     /** One step towards {@link #next}; {@code says} is the line that tells of it. */
     static void step(ServerPlayer p, Genome beast, String says) {
         String part = next(p, beast);
-        if (part == null) return;
+        if (part != null) stepTo(p, part, says);
+    }
+
+    /** One step towards a part the player lacks. */
+    static void stepTo(ServerPlayer p, String part, String says) {
         var d = Adventures.Data.get(p.server);
         int now = AdventureRules.step(d.get().learned(p.getUUID()).parts().getOrDefault(part, 0));
         d.update(b -> b.learned(p.getUUID(), b.learned(p.getUUID()).part(part, now >= AdventureRules.PART_STEPS ? 0 : now)));

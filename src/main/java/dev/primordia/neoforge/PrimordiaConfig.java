@@ -33,7 +33,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue CITY_DEALINGS, CITY_OFFERS;
     /** Earthworks crews and rival cities pave roads (docs/roads.md). */
     public static final ModConfigSpec.BooleanValue ROADS;
-    public static final ModConfigSpec.BooleanValue WILD_VANILLA_LIFE, CAVE_GARDENS_IN_OLD_LAND, REEFS, MONSTERS_READ_BODIES, VILLAGERS_READ_BODIES;
+    public static final ModConfigSpec.BooleanValue WILD_VANILLA_LIFE, CAVE_GARDENS_IN_OLD_LAND, REEFS, MONSTERS_READ_BODIES, VILLAGERS_READ_BODIES, PILLAGERS_READ_BODIES;
     public static final ModConfigSpec.BooleanValue TOWN_SHAPING;
     public static final ModConfigSpec.BooleanValue GRAND_ACTS;
     public static final ModConfigSpec.BooleanValue LAND_CLAIMS;
@@ -335,8 +335,10 @@ public final class PrimordiaConfig {
                 "Off: sea nobody has been to yet is made without them. Reefs that are there stay.").define("reefs", true);
         MONSTERS_READ_BODIES = b.comment("Minecraft's monsters read a player's creature body: small ones are noticed later, and a lone monster holds back from one too big for it.",
                 "Off: they treat every body as they treat a human.").define("monstersReadBodies", true);
-        VILLAGERS_READ_BODIES = b.comment("Minecraft's villagers read a player's creature body: they are wary of a big meat-eater, and come round by gifts of their food, nights watched over and standing your ground.",
+        VILLAGERS_READ_BODIES = b.comment("Minecraft's villagers read a player's creature body: they are wary of a big meat-eater, and come round by gifts of their food, nights watched over and standing your ground. They also ask for things at their bell.",
                 "Trading stays as it is for every body. Off: they treat every body as they treat a human.").define("villagersReadBodies", true);
+        PILLAGERS_READ_BODIES = b.comment("Minecraft's pillagers read a player's creature body: patrols and outposts hold back from one too big for them, and respect whoever beats their captain alone.",
+                "Raids and Bad Omen stay as they are. Off: they attack every body on sight, as they do a human.").define("pillagersReadBodies", true);
         b.push("civ");
         CIV_AIR = b.comment("A town that holds " + dev.primordia.core.civ.vehicle.VehicleTuning.AIR_CITIES + " cities, its own counted, may build balloons and planes.",
                 "Off: none can be built and their parts are not shown. Those that were built stay, and fly.").define("air", true);

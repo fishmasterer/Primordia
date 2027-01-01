@@ -97,18 +97,22 @@ import java.util.function.Function;
  * What a city asks because its own people can't do it ({@link CityNeeds}), in the world: the thing to fetch, one of theirs who is lost and the hunter
  * after them (docs/city-missions.md). Where each is and how far it has come is saved with its mission ({@link CityAsks}); what stands in the world is
  * put there when a member comes near and taken away when they leave. Two towns with the same ask have each their own.
+ * What is public here is the work of an ask whoever asked, for the camps of other planets ({@code CampAsks}) and Minecraft's villagers ({@code VillagerAsks}).
  */
 public final class GapAsks {
     private GapAsks() {}
 
     private static final String TAG = "PrimordiaAsked";
-    private static final int STEP = 10, A_SECOND = 20 / STEP;
+    public static final int STEP = 10, A_SECOND = 20 / STEP;
     /** Shown while a member is this near, and put away past the second. A hunter is there from further off. */
-    private static final int SHOW = 48, HIDE = 72, HUNTS = 72, GONE = 104;
+    public static final int SHOW = 48, HIDE = 72;
+    private static final int HUNTS = 72, GONE = 104;
     /** How far a hunter prowls round its den, how many places are looked at for each ask, and how far a spot may shift when its land has loaded. */
     private static final int PROWL = 20, LOOKS = 48, SHIFT = 16;
-    /** Steps a frightened hunter runs before it is gone, and a crouch that takes somebody up. */
-    private static final int RUNS = 16, CROUCH = 4;
+    /** Steps of a crouch that takes somebody up. */
+    public static final int CROUCH = 4;
+    /** Steps a frightened hunter runs before it is gone. */
+    private static final int RUNS = 16;
     private static final int COLOUR = 0xE8C547;
 
     /** What stands in the world now for a mission. */
@@ -150,7 +154,7 @@ public final class GapAsks {
     static void register() {
         WorldClock.every(STEP, GapAsks::tick);
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
-            if (!e.getLevel().isClientSide() && e.getEntity().getPersistentData().getBoolean(TAG) && !ours.get().contains(e.getEntity().getUUID())) e.setCanceled(true);
+            if (!e.getLevel().isClientSide() && isAsked(e.getEntity()) && !ours.get().contains(e.getEntity().getUUID())) e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
             if (e.getEntity() instanceof CreatureEntity c && c.getServer() != null) died(c.getServer(), c, e.getSource().getEntity());
@@ -210,11 +214,15 @@ public final class GapAsks {
 
     /** Whom an ask suits, with a tick for what this player or a creature of theirs beside them has. */
     public static Component suits(ServerPlayer p, Ask a) {
+        return suits(p, CityNeeds.suits(a));
+    }
+
+    public static Component suits(ServerPlayer p, List<Suit> suits) {
         List<Build> here = new ArrayList<>();
         here.add(build(p));
         for (CreatureEntity f : friends(p.serverLevel(), List.of(p), p.position(), 16)) here.add(build(f));
         MutableComponent marks = Component.empty();
-        for (Suit s : CityNeeds.suits(a)) {
+        for (Suit s : suits) {
             Component name = Notify.text("civ.missions.suit." + s.id());
             if (!marks.getSiblings().isEmpty()) marks.append(", ");
             marks.append(here.stream().anyMatch(s::of) ? Notify.text("civ.missions.suits.have", name) : name);
@@ -278,9 +286,13 @@ public final class GapAsks {
     }
 
     private static Optional<BlockPos> find(ServerLevel level, RivalCity c, Town t, Kind k, String target, long seed, int from, int to) {
+        return look(level, k, target, c.dwelling() == Dwelling.WATER, c.x(), c.z(), seed, from, to, (x, z) -> free(level, t, new BlockPos(x, 0, z)));
+    }
+
+    /** A place for an ask of one kind between two distances of whoever asks, away from any settlement. */
+    public static Optional<BlockPos> look(ServerLevel level, Kind k, String target, boolean sea, int cx, int cz, long seed, int from, int to, Free free) {
         Land land = new Land(level.getChunkSource().getGenerator(), level.getChunkSource().randomState(), level, level.dimensionType().hasSkyLight(), false);
-        return look(land, k, target, c.dwelling() == Dwelling.WATER, c.x(), c.z(), seed, from, to,
-                (x, z) -> level.getWorldBorder().isWithinBounds(x, z) && free(level, t, new BlockPos(x, 0, z)) && !Settled.near(level, x, z, 16));
+        return look(land, k, target, sea, cx, cz, seed, from, to, (x, z) -> level.getWorldBorder().isWithinBounds(x, z) && free.at(x, z) && !Settled.near(level, x, z, 16));
     }
 
     /** Ground of one kind near a place on another planet, whose sea is no biome of its own but whatever lies low. */
@@ -386,7 +398,7 @@ public final class GapAsks {
         return best == null ? at : best;
     }
 
-    private static BlockPos surface(ServerLevel level, BlockPos at) {
+    public static BlockPos surface(ServerLevel level, BlockPos at) {
         return level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at);
     }
 
@@ -421,12 +433,7 @@ public final class GapAsks {
         Entity e = l.thing;
         l.thing = null;
         l.walk = null;
-        if (e == null) return;
-        ours.get().remove(e.getUUID());
-        Entity bearer = e.getVehicle();
-        if (e instanceof CreatureEntity c && TraderEscort.isTrader(c)) TraderEscort.gone(c);
-        else if (!e.isRemoved()) e.discard();
-        if (bearer instanceof ServerPlayer p) p.connection.send(new ClientboundSetPassengersPacket(p)); // nobody tells a player of their own riders
+        if (e != null) unshow(e);
     }
 
     private static Mission put(MinecraftServer server, Town t, Mission from, Mission to) {
@@ -496,7 +503,7 @@ public final class GapAsks {
         BlockPos spot = BlockPos.of(now.at());
         Vec3 middle = Vec3.atBottomCenterOf(spot);
         if (near <= SHOW && l.thing == null) l.thing = show(level, middle, item(m));
-        if (l.thing != null) level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, middle.x, middle.y + 1.5, middle.z, 3, 0.15, 1, 0.15, 0.01);
+        if (l.thing != null) shines(level, middle);
         List<ServerPlayer> by = here.stream().filter(p -> p.position().distanceTo(middle) <= CityNeeds.NEAR).toList();
         List<CreatureEntity> friends = friends(level, all, middle, CityNeeds.NEAR);
         boolean friend = friends.stream().anyMatch(f -> CityNeeds.suits(r, build(f)));
@@ -505,15 +512,25 @@ public final class GapAsks {
             if (l.steps % (3 * A_SECOND) == 0) for (ServerPlayer p : by) Notify.bar(p, Notify.Tone.NOTE, "civ.missions.fetch.by_day");
             return;
         }
-        int pace = pace(r, by, friend);
-        // What is done stays done: one who has to come up for air goes on where they left it.
-        l.work = Math.max(0, l.work) + (double) pace / A_SECOND;
-        for (ServerPlayer p : by) Notify.bar(p, Notify.Tone.HINT, "civ.missions.fetch.work", item(m).getHoverName(), (int) Math.min(100, 100 * l.work / CityNeeds.TAKES));
+        l.work = gathered(level, spot, l.work, pace(r, by, friend), item(m), by);
         if (l.work < CityNeeds.TAKES) return;
         ServerPlayer gets = !by.isEmpty() ? by.getFirst() : all.stream().filter(p -> friends.stream().anyMatch(f -> f.isOwnedBy(p))).findFirst().orElse(all.getFirst());
-        level.playSound(null, spot, SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.PLAYERS, 1, 1.2f);
         fetched(server, t, c, now, gets, "fetched", by.isEmpty() ? friends.getFirst().getName().getString() : gets.getGameProfile().getName());
         putAway(l);
+    }
+
+    /** How far the gathering of a thing has come after one more step of it, and it is done at {@link CityNeeds#TAKES}. {@code pace} is that of a second. */
+    public static double gathered(ServerLevel level, BlockPos spot, double work, int pace, ItemStack what, List<ServerPlayer> by) {
+        // What is done stays done: one who has to come up for air goes on where they left it.
+        double now = Math.max(0, work) + (double) pace / A_SECOND;
+        for (ServerPlayer p : by) Notify.bar(p, Notify.Tone.HINT, "civ.missions.fetch.work", what.getHoverName(), (int) Math.min(100, 100 * now / CityNeeds.TAKES));
+        if (now >= CityNeeds.TAKES) level.playSound(null, spot, SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.PLAYERS, 1, 1.2f);
+        return now;
+    }
+
+    /** The glitter over a thing that lies there. */
+    public static void shines(ServerLevel level, Vec3 middle) {
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, middle.x, middle.y + 1.5, middle.z, 3, 0.15, 1, 0.15, 0.01);
     }
 
     /** How fast those who are there gather. {@code friend} is whether a creature of theirs is there whom it suits. */
@@ -552,13 +569,26 @@ public final class GapAsks {
         return join(level, d) ? d : null;
     }
 
-    /** Takes what {@link #show} put there away again. */
+    /** Takes what {@link #show} or {@link #join} put there away again. */
     public static void unshow(Entity e) {
         ours.get().remove(e.getUUID());
-        if (!e.isRemoved()) e.discard();
+        Entity bearer = e.getVehicle();
+        if (e instanceof CreatureEntity c && TraderEscort.isTrader(c)) TraderEscort.gone(c);
+        else if (!e.isRemoved()) e.discard();
+        if (bearer instanceof ServerPlayer p) p.connection.send(new ClientboundSetPassengersPacket(p)); // nobody tells a player of their own riders
     }
 
-    private static boolean join(ServerLevel level, Entity e) {
+    /** Whether it stands in the world only for an ask. */
+    public static boolean isAsked(Entity e) { return e.getPersistentData().getBoolean(TAG); }
+
+    /** It is no longer anything of the ask's, and stays in the world as any other of its kind. */
+    public static void release(Entity e) {
+        e.getPersistentData().remove(TAG);
+        ours.get().remove(e.getUUID());
+    }
+
+    /** Puts something in the world that no save keeps: it comes back with its ask. */
+    public static boolean join(ServerLevel level, Entity e) {
         e.getPersistentData().putBoolean(TAG, true);
         ours.get().add(e.getUUID());
         if (level.addFreshEntity(e)) return true;
@@ -615,8 +645,7 @@ public final class GapAsks {
         if (!m.sprung()) {
             e.getNavigation().stop();
             e.restrictTo(e.blockPosition(), 2);
-            CreatureEntity who = e;
-            ServerPlayer finds = members(server, t).stream().filter(p -> p.level() == level && (p.distanceTo(who) <= 6 || p.distanceTo(who) <= CityNeeds.SEEN && p.hasLineOfSight(who))).findFirst().orElse(null);
+            ServerPlayer finds = finds(members(server, t), e).orElse(null);
             if (finds == null) {
                 l.sensed |= sense(level, members(server, t), e, l.steps % (CityNeeds.CALLS * A_SECOND) == 0, l.steps % (5 * A_SECOND) == 0);
                 if (far > HIDE) putAway(l);
@@ -646,6 +675,11 @@ public final class GapAsks {
         else TraderEscort.follow(l.walk, lead, far, true);
     }
 
+    /** Who sees a lost one now, and so has found them. */
+    public static Optional<ServerPlayer> finds(List<ServerPlayer> party, LivingEntity e) {
+        return party.stream().filter(p -> p.level() == e.level() && (p.distanceTo(e) <= 6 || p.distanceTo(e) <= CityNeeds.SEEN && p.hasLineOfSight(e))).findFirst();
+    }
+
     /** Whether they stand before the governor, or by the city's bell. */
     private static boolean home(ServerLevel level, RivalCity c, CreatureEntity e) {
         if (e.position().distanceTo(new Vec3(c.x() + 0.5, c.y() + 1, c.z() + 0.5)) <= CityNeeds.HOME) return true;
@@ -655,6 +689,10 @@ public final class GapAsks {
 
     /** What the noses of a party find of them: each stretch of their scent they come near, by day or night, but never in the rain. */
     public static void smell(ServerLevel level, List<ServerPlayer> party, BlockPos at, List<UUID> ids, UUID species, String whose) {
+        smell(level, party, at, ids, species, Notify.text("civ.missions.scent", whose));
+    }
+
+    public static void smell(ServerLevel level, List<ServerPlayer> party, BlockPos at, List<UUID> ids, UUID species, MutableComponent scent) {
         for (ServerPlayer p : party) {
             if (p.level() != level || Math.hypot(p.getX() - at.getX(), p.getZ() - at.getZ()) > 3 * CityNeeds.CIRCLE || !senses(p).has(Sense.NOSE)) continue;
             List<CityNeeds.Stretch> way = CityNeeds.scent(at.getX(), at.getZ());
@@ -662,9 +700,9 @@ public final class GapAsks {
             for (int i = 0; i < way.size() && i < ids.size(); i++) {
                 CityNeeds.Stretch s = way.get(i);
                 if (Math.hypot(p.getX() - s.x(), p.getZ() - s.z()) > CityNeeds.SMELT || Tracks.rains(level, s.x(), s.z())) continue;
-                news |= Tracks.smell(p, ids.get(i), s.x(), s.z(), s.yaw(), species, Notify.text("civ.missions.scent", whose).getString());
+                news |= Tracks.smell(p, ids.get(i), s.x(), s.z(), s.yaw(), species, scent.getString());
             }
-            if (news) Notify.bar(p, Notify.Tone.NOTE, "civ.missions.scent", whose);
+            if (news) Notify.bar(p, scent.copy().withStyle(Notify.Tone.NOTE.colour));
         }
     }
 
@@ -673,7 +711,7 @@ public final class GapAsks {
     }
 
     /** What ears and a feel for heat tell of somebody nobody has seen yet: whether anybody knows now. {@code calls} is whether they call just now. */
-    public static boolean sense(ServerLevel level, List<ServerPlayer> party, CreatureEntity e, boolean calls, boolean tells) {
+    public static boolean sense(ServerLevel level, List<ServerPlayer> party, LivingEntity e, boolean calls, boolean tells) {
         boolean night = level instanceof dev.primordia.neoforge.worldgen.PlanetLevel ? level.isNight() : WorldClock.isNight(level.getServer()), sensed = false;
         for (ServerPlayer p : party) {
             if (p.level() != level || p.distanceTo(e) > CityNeeds.HEARD) continue;
@@ -689,32 +727,45 @@ public final class GapAsks {
                 Notify.bar(p, Notify.Tone.HINT, "civ.missions.calls", way, round(p.distanceTo(e)));
             }
         }
-        if (calls) Voices.say(e, Voice.Utterance.CALL);
+        if (calls && e instanceof CreatureEntity c) Voices.say(c, Voice.Utterance.CALL);
         return sensed;
     }
 
     /** Keeping by them where they were found, until their own people come. True once those are there. */
     private static boolean guard(MinecraftServer server, ServerLevel level, Town t, RivalCity c, Mission m, Live l, CreatureEntity e, @Nullable ServerPlayer lead) {
-        BlockPos was = lostAt(m);
-        if (lead == null || lead.distanceTo(e) > CityNeeds.GUARDS || Math.hypot(e.getX() - was.getX(), e.getZ() - was.getZ()) > CityNeeds.GUARDS) return false;
+        if (!guards(lead, e, lostAt(m))) return false;
         int before = (int) l.work;
         l.work += 1.0 / A_SECOND;
-        int now = (int) l.work, left = CityNeeds.GUARD - now;
+        int now = (int) l.work;
         if (now == before) return false;
-        if (left <= 0) {
-            level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, e.getX(), e.getY() + 1, e.getZ(), 16, 0.6, 0.6, 0.6, 0);
-            level.playSound(null, e.blockPosition(), PrimordiaSounds.CITY_AGREES.get(), SoundSource.NEUTRAL, 0.7f, 1);
+        if (guarded(level, members(server, t), e, now)) {
             CityAsks.tell(server, t, "came_for", c.name());
             finish(server, t, m, lead.getGameProfile().getName(), true, level, e.position());
             return true;
         }
         if (now % 10 == 0) put(server, t, m, m.from(now));
-        if (left % 60 == 0) for (ServerPlayer p : members(server, t)) if (p.level() == level && p.distanceTo(e) <= CityNeeds.GUARDS) Notify.bar(p, Notify.Tone.HINT, "civ.missions.guarding", left / 60);
+        return false;
+    }
+
+    /** Whether somebody keeps by a found one, where they were found. */
+    public static boolean guards(@Nullable ServerPlayer lead, LivingEntity e, BlockPos was) {
+        return lead != null && lead.distanceTo(e) <= CityNeeds.GUARDS && Math.hypot(e.getX() - was.getX(), e.getZ() - was.getZ()) <= CityNeeds.GUARDS;
+    }
+
+    /** Another whole second of guarding has gone by, {@code now} in all: whether their own people are there. Each minute the party hears how long it still is. */
+    public static boolean guarded(ServerLevel level, List<ServerPlayer> party, LivingEntity e, int now) {
+        int left = CityNeeds.GUARD - now;
+        if (left <= 0) {
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, e.getX(), e.getY() + 1, e.getZ(), 16, 0.6, 0.6, 0.6, 0);
+            level.playSound(null, e.blockPosition(), PrimordiaSounds.CITY_AGREES.get(), SoundSource.NEUTRAL, 0.7f, 1);
+            return true;
+        }
+        if (left % 60 == 0) for (ServerPlayer p : party) if (p.level() == level && p.distanceTo(e) <= CityNeeds.GUARDS) Notify.bar(p, Notify.Tone.HINT, "civ.missions.guarding", left / 60);
         return false;
     }
 
     /** Who crouches by them takes them on their back, if they are large enough, and crouches again to put them down. */
-    public static void carry(ServerLevel level, List<ServerPlayer> party, CreatureEntity e, Map<UUID, Integer> crouch, int steps) {
+    public static void carry(ServerLevel level, List<ServerPlayer> party, LivingEntity e, Map<UUID, Integer> crouch, int steps) {
         for (ServerPlayer p : party) {
             boolean bears = e.getVehicle() == p;
             if (p.level() != level || !p.isShiftKeyDown() || p.distanceTo(e) > 4 || !bears && (e.isPassenger() || p.isVehicle() || p.isPassenger())) {
@@ -813,9 +864,8 @@ public final class GapAsks {
 
     /** It goes its own way, or a friend's, and is no longer anything of the ask's. */
     private static void release(Live l, CreatureEntity e) {
-        e.getPersistentData().remove(TAG);
+        release(e);
         e.clearRestriction();
-        ours.get().remove(e.getUUID());
         l.thing = null;
     }
 
@@ -937,11 +987,11 @@ public final class GapAsks {
         return out;
     }
 
-    private static Component compass(double dx, double dz) {
+    public static Component compass(double dx, double dz) {
         return Notify.text("voyage.life.compass." + SurveyRules.compass(dx, dz));
     }
 
-    private static int round(double d) {
+    public static int round(double d) {
         return (int) Math.round(d / 5) * 5;
     }
 

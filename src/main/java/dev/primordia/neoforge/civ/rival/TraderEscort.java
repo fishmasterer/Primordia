@@ -23,7 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -57,17 +57,30 @@ public final class TraderEscort {
     /** Steps it may stand still far from the one it follows before it is brought up to them. */
     private static final int STUCK = 12;
 
-    /** A trader in the world now. {@code still} counts the steps it has stood where it stands. */
-    static final class Walk {
+    /** A trader in the world now. */
+    static final class Walk extends Steps {
         final CreatureEntity trader;
         final List<CreatureEntity> robbers = new ArrayList<>();
-        Vec3 last;
-        int still;
-        boolean waiting;
 
         Walk(CreatureEntity trader) {
+            super(trader, 1);
             this.trader = trader;
-            this.last = trader.position();
+        }
+    }
+
+    /** Somebody who walks after a player. */
+    public static class Steps {
+        final Mob who;
+        /** How fast it goes, as a share of what a creature does. */
+        private final double pace;
+        private Vec3 last;
+        private int still;
+        private boolean waiting;
+
+        public Steps(Mob who, double pace) {
+            this.who = who;
+            this.pace = pace;
+            this.last = who.position();
         }
     }
 
@@ -208,8 +221,8 @@ public final class TraderEscort {
     }
 
     /** One step after who leads, or a wait for them. {@code afloat} is whether it is also brought up to somebody who swims. */
-    static void follow(Walk w, ServerPlayer lead, double far, boolean afloat) {
-        CreatureEntity e = w.trader;
+    public static void follow(Steps w, ServerPlayer lead, double far, boolean afloat) {
+        Mob e = w.who;
         if (lead == null || far > FOLLOW) {
             e.getNavigation().stop();
             e.restrictTo(e.blockPosition(), 2);
@@ -224,7 +237,7 @@ public final class TraderEscort {
             e.getNavigation().stop();
             w.still = 0;
         } else {
-            e.getNavigation().moveTo(lead, far > 10 ? 1.4 : 1.1);
+            e.getNavigation().moveTo(lead, (far > 10 ? 1.4 : 1.1) * w.pace);
             w.still = e.position().distanceToSqr(w.last) < 0.25 ? w.still + 1 : 0;
             // Water, a wall or a ravine: it finds its own way round, as a companion does.
             if (w.still >= STUCK && (lead.onGround() || afloat && lead.isInWater())) {

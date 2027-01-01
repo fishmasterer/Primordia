@@ -78,7 +78,7 @@ doesn't send it, and a line says that it isn't known yet.
 - **Sieges**: what a city has against wings, whether it feels somebody dig ([sieges.md](sieges.md), "Over the wall and under it"), how long its food lasts, when it comes out ("What it eats"), and how each side holds in an assault ("Courage").
 - **What a city asks for**: a people asks for what its home, senses and way of life keep it from doing itself (`docs/city-missions.md`, "What its own people can't do").
 - **What a planet's camp asks for**: the same rule, read off the body of the people who live there (`docs/planet-peoples.md`, "What its own people can't do").
-- **Villagers**: Minecraft's villagers are a people of their own, a herd that judges a body by the food chain ([villagers.md](villagers.md)).
+- **Villagers**: Minecraft's villagers are a people of their own, a herd that judges a body by the food chain, and asks for what hands alone can't do ([villagers.md](villagers.md)).
 - **The food chain**: what two peoples are to each other moves what they think of each other ([below](#the-food-chain)).
 - **War and peace**: who begins a war, with whom, and how long it is fought ([wars.md](wars.md#by-way-of-life)).
 - **A talk** opens with what your body says, by what they like and dislike ([city-dealings.md](city-dealings.md#before-a-talk)).
@@ -106,3 +106,4 @@ What one people is to another, by the two bodies. The first line that fits is th
 - It shuts nobody out: the most it takes is 20 of 100, and a greeting, gifts and words make up for that.
 - Between two towns of players it does nothing. Whether they may fight is the setting `hostility`'s alone.
 - Of 20,000 pairs of land peoples drawn as the game draws them, 9% are prey, 9% hunters, 43% rivals and 39% nothing much.
+- **Pillagers**: the hunting side of the same kind, a pack that holds back from a body it can't bring down and respects whoever beats its captain ([pillagers.md](pillagers.md)).

@@ -5,6 +5,7 @@ import dev.primordia.core.people.Villagers.NightWatch;
 import dev.primordia.core.progress.MobParts;
 import dev.primordia.core.social.Reputation.Band;
 import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.civ.rival.GapAsks;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.form.Evade;
 import dev.primordia.neoforge.form.Forms;
@@ -122,6 +123,7 @@ public final class VillagerPeople {
         WorldClock.everyPlayer(LOOK, VillagerPeople::look);
         WorldClock.every(1, VillagerPeople::contests);
         NeoForge.EVENT_BUS.addListener(VillagerPeople::use);
+        VillagerAsks.register();
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (!e.getLevel().isClientSide() && e.getEntity() instanceof IronGolem g && g.goalSelector.getAvailableGoals().stream().noneMatch(x -> x.getGoal() instanceof StandBetween))
                 g.goalSelector.addGoal(1, new StandBetween(g));
@@ -144,7 +146,7 @@ public final class VillagerPeople {
 
     /** The villagers of the place a player is at. */
     public static List<Villager> around(ServerPlayer p) {
-        return p.serverLevel().getEntitiesOfClass(Villager.class, p.getBoundingBox().inflate(Villagers.PLACE), v -> v.isAlive() && v.distanceTo(p) <= Villagers.PLACE);
+        return p.serverLevel().getEntitiesOfClass(Villager.class, p.getBoundingBox().inflate(Villagers.PLACE), v -> v.isAlive() && !GapAsks.isAsked(v) && v.distanceTo(p) <= Villagers.PLACE);
     }
 
     /** How a place stands with a player: the average of its villagers, 0 where there are none. */
@@ -181,12 +183,15 @@ public final class VillagerPeople {
         Place place = place(p, there, now);
         boolean judged = false;
         for (Villager v : there) judged |= judge(v, p);
+        VillagerAsks.heard(p);
         double standing = standing(there, p);
         if (there.stream().anyMatch(v -> v.distanceTo(p) <= Villagers.NEAR)) {
+            boolean back = now - place.near >= Villagers.GONE_TICKS, asks = VillagerAsks.tells(p, back);
             if (judged && Villagers.band(standing) == Band.WARY && now - place.feared >= Villagers.GONE_TICKS) {
                 Notify.news(p, Notify.Tone.DANGER, "vanilla.villagers.fear");
                 place.feared = now;
-            } else if (now - place.near >= Villagers.GONE_TICKS) tell(p, Villagers.band(standing));
+            } else if (back) tell(p, Villagers.band(standing), asks);
+            else if (asks) Notify.bar(p, Notify.Tone.HINT, "vanilla.villager_asks.near");
             place.near = now;
         }
         if (there.stream().noneMatch(v -> v.distanceTo(p) <= Villagers.SEES)) place.close = false;
@@ -212,8 +217,11 @@ public final class VillagerPeople {
         return here;
     }
 
-    private static void tell(ServerPlayer p, Band band) {
-        Notify.bar(p, band == Band.HOSTILE ? Notify.Tone.DANGER : Notify.Tone.NOTE, "vanilla.villagers.near." + band.name().toLowerCase(java.util.Locale.ROOT));
+    /** How a place stands, and whether it has something to ask ({@link VillagerAsks}). */
+    private static void tell(ServerPlayer p, Band band, boolean asks) {
+        Component line = Notify.text("vanilla.villagers.near." + band.name().toLowerCase(java.util.Locale.ROOT));
+        if (asks) Notify.bar(p, Notify.Tone.HINT, "vanilla.villager_asks.near.too", line);
+        else Notify.bar(p, line.copy().withStyle((band == Band.HOSTILE ? Notify.Tone.DANGER : Notify.Tone.NOTE).colour));
     }
 
     // ---- fear ------------------------------------------------------------------------------------------------------
@@ -427,15 +435,22 @@ public final class VillagerPeople {
     /** One look at a player's night beside {@code there}. Returns whether it has just ended well. Public for tests, which bring their own time. */
     public static boolean watch(ServerPlayer p, List<Villager> there, long dayTime) {
         if (!NIGHTS.get().computeIfAbsent(p.getUUID(), k -> new NightWatch()).look(dayTime, there.size())) return false;
+        if (VillagerAsks.watches(p)) return false; // they asked for it, and pay for it themselves: no night counts twice
         for (Villager v : there) v.getGossips().add(p.getUUID(), GossipType.MINOR_POSITIVE, Villagers.WATCHED);
         Notify.news(p, Notify.Tone.NEWS, "vanilla.villagers.watched", name(Villagers.band(standing(there, p))));
         return true;
+    }
+
+    /** This night has been paid for already, as what they asked ({@link VillagerAsks}). */
+    static void paid(ServerPlayer p, long dayTime) {
+        if (NIGHTS.get().get(p.getUUID()) instanceof NightWatch w) w.lost(dayTime);
     }
 
     // ---- for tests -----------------------------------------------------------------------------------------------
 
     /** Forgets where a player has been and the day's contests, for the test tools. */
     public static void forget(ServerPlayer p) {
+        VillagerAsks.forget(p);
         PLACES.get().remove(p.getUUID());
         TRIALS.get().remove(p.getUUID());
         NIGHTS.get().remove(p.getUUID());
