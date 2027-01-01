@@ -39,6 +39,10 @@ final class ArmyWalk {
     /** Looks one that has been left behind has to catch up on its own feet. */
     private static final int LATE = 40;
 
+    /** Looks until it looks for a way over ledges again, after that led no nearer either. */
+    private static final int UP_AGAIN = 6;
+    private int upWait;
+
     private final CreatureEntity creature;
     /** A player's own, which has to keep up with them and doesn't wait to be out of sight. */
     private final boolean led;
@@ -138,6 +142,7 @@ final class ArmyWalk {
         creature.restrictTo(to == null || far <= close ? creature.blockPosition() : BlockPos.containing(to.x, creature.getY(), to.z), 2);
         if (far <= close || !(creature.level() instanceof ServerLevel l)) {
             creature.getNavigation().stop();
+            creature.setScrambles(false);
             headway.reset();
             plan = null;
             halts = 0;
@@ -212,6 +217,8 @@ final class ArmyWalk {
      * up the nearest way out. A player's own follow them wherever they go, a place that is itself under ground is gone down to, and so is a bearer who is.
      */
     private void go(ServerLevel l, double x, double y, double z, double speed, Vec3 to, boolean level) {
+        // Halfway up a ledge no way can be looked for, and it would let go.
+        if (creature.scrambles() && !creature.onGround() && !creature.isInLiquid() && creature.getNavigation().isInProgress()) return;
         var nav = creature.getNavigation();
         // One who follows goes down only after a bearer who is down there: its own place behind them may lie in the rock beside the way.
         if (led || level && (bearer != null ? under(l, bearer.blockPosition()) : under(l, BlockPos.containing(to)))) {
@@ -229,7 +236,7 @@ final class ArmyWalk {
         }
         climbing = false;
         outWait = 0;
-        net.minecraft.world.level.pathfinder.Path straight = nav.createPath(x, y, z, 1);
+        net.minecraft.world.level.pathfinder.Path straight = way(l, x, y, z);
         if (!under(l, straight)) {
             nav.moveTo(straight, speed);
             return;
@@ -246,6 +253,28 @@ final class ArmyWalk {
             }
         }
         nav.stop();
+    }
+
+    /**
+     * The way to a spot. The stretch is planned over ledges of two and three blocks, and a body takes one: where it can't get there on its
+     * feet it climbs them, whoever looks on. A ruler stood below the banks of a river in the badlands (0.49.0 playtest).
+     */
+    @Nullable
+    private net.minecraft.world.level.pathfinder.Path way(ServerLevel l, double x, double y, double z) {
+        var nav = creature.getNavigation();
+        net.minecraft.world.level.pathfinder.Path on = nav.getPath(), walks = nav.createPath(x, y, z, 1);
+        if (walks == null) return null; // it is in the air
+        if (walks == on && creature.scrambles()) return walks; // still on its way up
+        creature.setScrambles(false);
+        if (walks.canReach() || upWait > 0 && upWait-- > 0) return walks;
+        nav.stop(); // it would give the way it is on again
+        net.minecraft.world.level.pathfinder.Path climbs = creature.wayUp(() -> nav.createPath(x, y, z, 1));
+        if (climbs == null || !climbs.canReach() && climbs.getDistToTarget() > walks.getDistToTarget() - 1 || under(l, climbs)) {
+            upWait = UP_AGAIN;
+            return walks;
+        }
+        creature.setScrambles(true);
+        return climbs;
     }
 
     /** The nearest way up into the open for one who is under ground, or null. */
