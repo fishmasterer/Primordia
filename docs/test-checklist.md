@@ -52,6 +52,23 @@ Your own creature shows your health, hunger and armour, and dying is a scene of 
 - [ ] Earn one of Minecraft's advancements.
   - **Should happen:** It comes at the right on a scrap of hide, and its name writes itself.
 
+### How monsters see you
+
+Minecraft's monsters read your body: one alone holds back from a strong one, and each kind has something it keeps off.
+
+**Set it up:** It is night, and you have a strong body with the legs to pounce and a fleece to Flare with.
+
+- [ ] Press One zombie, stand still, then walk up to it.
+  - **Should happen:** It stops six to eight blocks off and faces you, and within three blocks it fights. Left alone it waits 20 seconds, or 5 on Hard.
+- [ ] Press Three zombies.
+  - **Should happen:** They come straight at you.
+- [ ] Press Creeper.
+  - **Should happen:** It keeps away from you, as from a cat, and never hisses unless you corner it.
+- [ ] Press Spider. In the social stance, use Flare once it is near.
+  - **Should happen:** It backs away from you for five seconds. A second Flare does nothing for half a minute.
+- [ ] Open the editor and hold the mouse over zombie hits survived.
+  - **Should happen:** The last line says how far off the night sees you, and whether a lone zombie leaves you alone.
+
 ## 0.50.0
 
 ### Every time

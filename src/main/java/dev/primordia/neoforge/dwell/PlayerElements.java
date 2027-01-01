@@ -14,6 +14,7 @@ import dev.primordia.neoforge.progress.Progression;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.vanilla.MonsterReads;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
@@ -162,15 +163,17 @@ public final class PlayerElements {
 
     // ---- being seen ----------------------------------------------------------------------------------------------
 
-    /** Whoever looks for a glowing body finds it from further off. */
+    /** Whoever looks for a glowing body finds it from further off. A monster that reads bodies counts the glow with the rest of it. */
     private static void visibility(LivingEvent.LivingVisibilityEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p && e.getLookingEntity() != null && feels(p) && Forms.has(p, Abilities.GLOW)) e.modifyVisibility(Elements.GLOW_NOTICED);
+        if (e.getEntity() instanceof ServerPlayer p && e.getLookingEntity() != null && feels(p) && Forms.has(p, Abilities.GLOW)
+                && !MonsterReads.notices(e.getLookingEntity(), p)) e.modifyVisibility(Elements.GLOW_NOTICED);
     }
 
     /** Hunters look only as far as they ever do, so those past that are told of a glowing body here. */
     private static void noticed(ServerPlayer p) {
         if (p.isInvisible() || dev.primordia.neoforge.form.Stealth.isHidden(p)) return;
         for (Mob m : p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(MOST_NOTICED), m -> m instanceof Enemy && m.getTarget() == null && !m.isNoAi())) {
+            if (MonsterReads.notices(m, p)) continue; // it looks as far as it should by itself
             var range = m.getAttribute(Attributes.FOLLOW_RANGE);
             if (range == null || m.distanceTo(p) > Math.min(MOST_NOTICED, range.getValue() * Elements.GLOW_NOTICED)) continue;
             if (m.canAttack(p) && m.hasLineOfSight(p)) m.setTarget(p);

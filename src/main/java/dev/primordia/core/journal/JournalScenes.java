@@ -951,7 +951,12 @@ public final class JournalScenes {
             new Scene("journal", List.of(
                     step("Press [key:journal] to open this Journal.", "Or use it from your hand.", you(Spot.MID), item("primordia:journal", Spot.ABOVE_MID)),
                     step("You: what to do next.", "The compass points to your goal.", you(Spot.MID), glyph("nest_home", Spot.ABOVE_MID)),
-                    step("Species: everyone you met.", "Find a herd leads you to one.", wild(Spot.MID), glyph("rapport", Spot.ABOVE_MID)))));
+                    step("Species: everyone you met.", "Find a herd leads you to one.", wild(Spot.MID), glyph("rapport", Spot.ABOVE_MID)))),
+            new Scene("monsters", List.of(
+                    step("A small body slips by.", "Monsters notice it later.", you(Spot.LEFT), item("minecraft:zombie_head", Spot.RIGHT)),
+                    step("One holds back from a big body.", "It waits until two more come.", you(Spot.LEFT), bar(1, Spot.ABOVE_LEFT), item("minecraft:zombie_head", Spot.RIGHT)),
+                    step("Each kind has a fear.", "Creepers keep off a body with Pounce.", you(Spot.LEFT), item("minecraft:creeper_head", Spot.RIGHT)),
+                    step("Flare at a living one.", "It backs off for 5 seconds.", you(Spot.LEFT), glyph("display_flare", Spot.ABOVE_LEFT), item("minecraft:spider_eye", Spot.RIGHT)))));
 
     public static Optional<Scene> forPage(String pageId) {
         for (Scene s : SCENES) if (s.page().equals(pageId)) return Optional.of(s);
