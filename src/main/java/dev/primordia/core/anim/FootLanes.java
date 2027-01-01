@@ -16,12 +16,21 @@ public final class FootLanes {
      * @param index the leg, as the rig counts them
      * @param side  -1 left, 0 the middle, 1 right
      * @param x     how far out from the body's middle its ankle is, and {@code z} how far forward its hip: the foot swings about there
-     * @param in    how far foot and shin reach from there toward the middle, {@code out} away from it, {@code front} and {@code back} along the body
+     * @param in    how far the foot reaches from there toward the middle, {@code out} away from it, {@code front} and {@code back} along the body
+     * @param shin  half as wide as its shin is, which stays so when the foot is drawn smaller
      * @param reach the leg's length, and {@code hip} how far out it starts
      */
-    public record Foot(int index, int side, double x, double z, double in, double out, double front, double back, double reach, double hip) {
-        Foot sized(double k) { return new Foot(index, side, x, z, in * k, out * k, front * k, back * k, reach, hip); }
+    public record Foot(int index, int side, double x, double z, double in, double out, double front, double back, double shin, double reach, double hip) {
+        public Foot {
+            in = Math.max(in, shin);
+            out = Math.max(out, shin);
+        }
+
+        Foot sized(double k) { return new Foot(index, side, x, z, in * k, out * k, front * k, back * k, shin, reach, hip); }
     }
+
+    /** How a body stands: each foot's way from where it would be, as {@link #find} has it or null, and how far toes are held together, 0 to 1. */
+    public record Stance(Vec3[] feet, double fold) {}
 
     private FootLanes() {}
 
@@ -29,8 +38,8 @@ public final class FootLanes {
     static final double AIR = 0.09;
     /** How far a shin leans over the ground behind or before its foot at the ends of a step, of the step. */
     static final double LEAN = 0.35;
-    /** The furthest out from its hip a foot stands, and the furthest it is moved along the body, of its leg's length. */
-    static final double WIDE = 0.42, ALONG = 0.45;
+    /** How far out from its hip a foot stands before feet are drawn smaller instead, the furthest it ever does, and the furthest it is moved along the body, of its leg's length. */
+    static final double WIDE = 0.22, MOST = 0.59, ALONG = 0.45;
     /** The smallest a foot is drawn, of its size, so that two abreast fit under a body. */
     static final double SMALL = 0.6;
 
@@ -87,12 +96,18 @@ public final class FootLanes {
             }
             for (int i = 0; i < n; i++) {
                 Foot f = row.get(i);
-                Vec3 v = new Vec3(Math.min(x[i], Math.max(f.x(), f.hip() + 1.4 * WIDE * f.reach())) - f.x(), 1 - small, clamp(z[i] - f.z(), ALONG * f.reach()));
+                Vec3 v = new Vec3(Math.min(x[i], Math.max(f.x(), f.hip() + MOST * f.reach())) - f.x(), 1 - small, clamp(z[i] - f.z(), ALONG * f.reach()));
                 if (v.length() > 1e-4) moved = true;
                 by[f.index()] = v;
             }
         }
         return moved ? by : null;
+    }
+
+    /** Whether any foot was set aside for another to pass: then all are, or none. */
+    public static boolean passes(Vec3[] found) {
+        if (found != null) for (Vec3 v : found) if (Math.abs(v.x()) > 0.02 || v.y() > 0) return true;
+        return false;
     }
 
     /** What size feet have to be for two abreast to stand no further out than legs like these reach. */
