@@ -50,6 +50,7 @@ public final class BattleTests {
         hours();
         footing();
         peoples();
+        crossings();
         List<Ground> grounds = List.of(Fights.place(FieldLand.MEADOW, 0.3, true, 0.3, 21), Fights.place(FieldLand.FOREST, 0.5, false, 0.8, 5),
                 Fights.place(FieldLand.SWAMP, 0.2, true, 0.4, 8), Fights.place(FieldLand.SNOW, 0.6, false, 0.2, 3)).parallelStream().map(p -> Ground.of(FieldPlan.of(p), FieldSize.LARGE)).toList();
         plans(grounds);
@@ -286,6 +287,42 @@ public final class BattleTests {
         lead.roaredAt = -10_000;
         roar.b.roar(lead);
         check("a big one's roar frightens a foe, once", after < before && roar.two.nerve == after);
+    }
+
+    private record Crossed(int aloft, int under, boolean behind, double hurt) {}
+
+    /** Eight of one line told to go round a line that holds: how many were in the air and underground at once, whether they then were past it, and what blows did to them on the way. */
+    private static Crossed crossed(String troop, Ground g, boolean rain) {
+        BattleSim s = Fights.of(g, side(troop + ":8", true), side("platebearers:16", false), 4);
+        s.battle.rains(rain);
+        Group us = s.battle.armies().get(0).groups().getFirst(), them = s.battle.armies().get(1).groups().getFirst();
+        s.battle.give(them, Order.of(Order.Kind.HOLD, null, null));
+        s.battle.give(us, Order.of(Order.Kind.GO_ROUND_LEFT, null, them));
+        int aloft = 0, under = 0;
+        boolean behind = false;
+        double hurt = 0;
+        var at = new java.util.HashMap<Fighter, Double>();
+        for (int i = 0; i < 1600 && !s.battle.over(); i++) {
+            for (Fighter f : us.members()) at.put(f, f.health);
+            s.tick();
+            int a = (int) us.members().stream().filter(Fighter::aloft).count(), u = (int) us.members().stream().filter(Fighter::under).count();
+            for (Fighter f : us.members()) if (f.aloft() || f.under()) hurt += at.get(f) - f.health;
+            if (aloft + under > 0 && a + u == 0 && us.members().stream().anyMatch(f -> f.up() && (f.x - them.x) * them.faceX + (f.z - them.z) * them.faceZ < 0)) behind = true;
+            aloft = Math.max(aloft, a);
+            under = Math.max(under, u);
+        }
+        return new Crossed(aloft, under, behind, hurt);
+    }
+
+    /** Fliers go over and diggers under a line, where sky and earth let them. */
+    private static void crossings() {
+        Ground open = Ground.level(FieldSize.LARGE);
+        Crossed fly = crossed("swoopers", open, false), rain = crossed("swoopers", open, true), dig = crossed("delvers", open, false), walk = crossed("harriers", open, false);
+        check("fliers cross over a line and come down behind it: " + fly, fly.aloft >= 6 && fly.under == 0 && fly.behind);
+        check("no blow reaches them from a line that doesn't shoot: " + fly, fly.hurt <= 0);
+        check("in the rain they stay down: " + rain, rain.aloft == 0);
+        check("diggers go under it and come up behind: " + dig, dig.under >= 6 && dig.aloft == 0 && dig.behind && dig.hurt <= 0);
+        check("nobody else does either: " + walk, walk.aloft == 0 && walk.under == 0);
     }
 
     private static double nightFall() {

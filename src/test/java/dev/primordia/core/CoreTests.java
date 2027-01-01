@@ -2548,6 +2548,8 @@ public final class CoreTests {
         var entry = java.util.regex.Pattern.compile("\"([a-z0-9_.]+)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(lang);
         while (entry.find()) {
             for (String w : banned) {
+                // Minecraft's own villagers are called that, in lines whose key says they are about them. Everywhere else the word is banned.
+                if (w.startsWith("villager") && entry.group(1).contains("villager")) continue;
                 var m = java.util.regex.Pattern.compile("(?i)\\b" + java.util.regex.Pattern.quote(w) + "\\b").matcher(entry.group(2));
                 if (m.find()) hits.add(entry.group(1) + " uses \"" + w + "\"");
             }

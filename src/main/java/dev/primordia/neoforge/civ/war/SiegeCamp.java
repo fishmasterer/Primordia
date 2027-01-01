@@ -303,7 +303,8 @@ public final class SiegeCamp {
         return many.entrySet().stream().sorted(java.util.Comparator.comparingInt((Map.Entry<UUID, Integer> e) -> -e.getValue())).limit(Kind.MOST).map(e -> {
             Limbs l = Limbs.of(server, one.get(e.getKey()));
             String name = dev.primordia.neoforge.species.SpeciesRegistry.get(server).find(e.getKey()).map(x -> x.name()).or(() -> Garrisons.look(server, one.get(e.getKey())).map(g -> g.name())).orElse("?");
-            return new Kind(name, e.getValue(), l.climb(), l.ram(), l.heavy());
+            boolean over = l.climb() == 0 && Armies.units(server, party).stream().anyMatch(u -> u.fit() > 0 && u.squad().species().equals(e.getKey()) && Crossers.how(u.squad()) != null);
+            return new Kind(name, e.getValue(), over ? 1 : l.climb(), l.ram(), l.heavy() && !over);
         }).toList();
     }
 

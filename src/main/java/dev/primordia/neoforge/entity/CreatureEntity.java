@@ -2901,7 +2901,7 @@ public class CreatureEntity extends TamableAnimal {
 
     void setShed(boolean on) { entityData.set(SHED, on); }
 
-    void setGliding(boolean g) { if (isGliding() != g) entityData.set(GLIDING, g); }
+    public void setGliding(boolean g) { if (isGliding() != g) entityData.set(GLIDING, g); }
 
     public boolean isHanging() { return entityData.get(HANGING); }
 

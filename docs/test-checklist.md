@@ -86,6 +86,23 @@ Minecraft's monsters read your body: one alone holds back from a strong one, and
 - [ ] Open the editor and hold the mouse over zombie hits survived.
   - **Should happen:** The last line says how far off the night sees you, and whether a lone zombie leaves you alone.
 
+### How villagers see you
+
+Minecraft's villagers fear a big meat-eater, and come round if you stand your ground or bring them their food.
+
+**Set it up:** You eat only meat, and five villagers with a bell, beds and an iron golem are 24 blocks ahead. It is day, and you have the food they like.
+
+- [ ] Walk up to the villagers.
+  - **Should happen:** You read that they are Wary of you. The bell rings, they run to their beds, and the golem stands between you without striking.
+- [ ] Right-click the golem with an empty hand, and hold Evade while it shoves you.
+  - **Should happen:** It shoves you 3 times, without damage. Give up no more than 4 blocks in all, and it steps aside and your standing goes up.
+- [ ] Press Villagers anew, and face the golem without bracing, and walk back between the shoves.
+  - **Should happen:** It pushes you out, though you end where you began. Asked again, it waits until tomorrow.
+- [ ] Sneak and right-click a farmer with their food, five times. Then right-click without sneaking.
+  - **Should happen:** It takes four, with hearts. The fifth stays in your hand. Without sneaking, you trade as ever.
+- [ ] Press Allied.
+  - **Should happen:** Within a second you learn the Grasping arms, if you lacked them.
+
 ## 0.50.0
 
 ### Every time

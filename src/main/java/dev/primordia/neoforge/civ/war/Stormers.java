@@ -82,6 +82,9 @@ final class Stormers {
         final Troop.Group sort;
         /** What its body can do at a wall and a gate. */
         final Limbs limbs;
+        /** Whether it flies over a wall or digs under it, or null. */
+        @Nullable
+        final dev.primordia.core.civ.war.WallCross.How how;
         /** The way in it takes, whether it is one of those sent to ram a gate, where it climbs, and how high up it is there. */
         String way;
         boolean rams;
@@ -97,6 +100,7 @@ final class Stormers {
             this.stack = stack;
             this.creature = creature;
             limbs = Limbs.of(creature);
+            how = Crossers.how(stack);
             sort = stack.troop().map(t -> t.role().group()).orElse(Troop.Group.LINE);
         }
 
@@ -132,12 +136,15 @@ final class Stormers {
     private final Map<UUID, StormOrders> told = new LinkedHashMap<>();
     private final EngineCrews crews = new EngineCrews();
     private final Carriers riders = new Carriers();
+    private final Crossers over = new Crossers();
     private final Map<String, Integer> peaks = new LinkedHashMap<>();
     private final Map<String, GroupMood> moods = new LinkedHashMap<>();
     private final Map<Body, Vec3> places = new LinkedHashMap<>();
 
     /** Those who fell, until everybody is put away. */
     private final List<CreatureEntity> down = new ArrayList<>();
+    /** Who is told of it. */
+    private List<LivingEntity> heard = List.of();
     @Nullable
     private ServerLevel level;
     @Nullable
@@ -148,7 +155,7 @@ final class Stormers {
             for (Sieges.Night n : Sieges.nights().values()) n.stormers.fell(e.troop(), e.killed(), e.blow());
         });
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent e) -> {
-            if (e.getSource().getEntity() != null) for (Sieges.Night n : Sieges.nights().values()) if (n.stormers.friendly(n, e.getEntity(), e.getSource().getEntity())) e.setCanceled(true);
+            if (e.getSource().getEntity() != null) for (Sieges.Night n : Sieges.nights().values()) if ((n.stormers.over.under(e.getEntity().getUUID()) || n.stormers.friendly(n, e.getEntity(), e.getSource().getEntity()))) e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
             for (Sieges.Night n : Sieges.nights().values()) n.stormers.climb(n);
@@ -184,7 +191,7 @@ final class Stormers {
 
     /** Those of them on foot whom nothing keeps from climbing on a vehicle: they work no engine and climb no wall. */
     List<CreatureEntity> free() {
-        return bodies.values().stream().filter(b -> b.runs < 0 && b.climb == null && !crews.has(b.creature.getUUID()) && !riders.has(b.creature.getUUID()) && !b.creature.isPassenger()).map(Body::creature).toList();
+        return bodies.values().stream().filter(b -> b.runs < 0 && b.climb == null && !over.has(b.creature) && !crews.has(b.creature.getUUID()) && !riders.has(b.creature.getUUID()) && !b.creature.isPassenger()).map(Body::creature).toList();
     }
 
     /** How many have run and are back with their party's record. */
@@ -257,6 +264,7 @@ final class Stormers {
     /** One second: some come up while there are places for them, everyone is sent somewhere, and all of them count among the {@code attackers}. */
     void tick(ServerLevel level, Sieges.Siege s, Sieges.Geo g, Sieges.Night n, List<LivingEntity> attackers, Ways ways, int places, Assault fight) {
         this.level = level;
+        heard = attackers;
         area = g.area();
         for (Body b : List.copyOf(bodies.values())) if (b.creature.isRemoved() || !b.creature.isAlive()) fell(b.creature, false, null); // gone some other way
         since += SiegeRules.SECOND;
@@ -271,7 +279,7 @@ final class Stormers {
         docked = ways.docked;
         for (Ways.Way w : docked) clearTop(level, w, g, foes);
         StormOrders lead = machinesTold(level, attackers);
-        List<CreatureEntity> free = bodies.values().stream().filter(b -> b.runs < 0 && b.climb == null && !b.rams && !Machines.busy(b.creature) && orders(b).of(b.sort) == null)
+        List<CreatureEntity> free = bodies.values().stream().filter(b -> b.runs < 0 && b.climb == null && !over.has(b.creature) && !b.rams && !Machines.busy(b.creature) && orders(b).of(b.sort) == null)
                 .sorted(Comparator.comparingInt(b -> b.stack.rank().tier())).map(Body::creature).toList();
         List<CreatureEntity> outside = free.stream().filter(c -> !g.walled() || !Ways.inside(g, c.position())).toList();
         List<LivingEntity> foot = new ArrayList<>(attackers);
@@ -299,16 +307,17 @@ final class Stormers {
                     if (b.creature.getTarget() == null) go(b.creature, to, 1.5);
                 }
             } else if (openers.contains(b)) opens(b, s, g, foes);
-            else if (b.climb == null) {
+            else if (b.climb == null && !over.has(b.creature)) {
                 // With the walls won all of them make for the Hall's doors.
                 if (foes.isEmpty() && fight.doors != null && fight.doors.struck()) go(b.creature, spread(b.creature, fight.doors.step), 2);
                 else order(b, player, s, g, foes, use, ways);
             }
         }
         for (Body b : bodies.values()) {
-            attackers.add(b.creature);
+            if (!over.under(b.creature.getUUID())) attackers.add(b.creature); // nobody sees one in the earth
             n.attackers.add(b.creature.getUUID());
         }
+        over.answer(level, s, g, n, attackers);
     }
 
     /** A defender who got on top of a docked tower, off the wall or after somebody, is set down behind the wall: nobody could get at them there. */
@@ -339,9 +348,15 @@ final class Stormers {
         return (int) bodies.values().stream().filter(b -> b.runs < 0 && b.limbs.climb() > 0).count();
     }
 
-    /** Whether so many of them climb that they go in by themselves. */
+    /** Whether so many of them get past the wall by climbing it, flying over it or digging under it that they go in by themselves. */
     boolean climbersEnough() {
         return climbers() >= 1 && climbers() * 4 >= standing();
+    }
+
+    /** The same of those who need no place at the wall. */
+    boolean crossersEnough() {
+        long many = bodies.values().stream().filter(b -> b.runs < 0 && b.how != null).count();
+        return many >= 1 && many * 4 >= standing();
     }
 
     /** The gate that those who ram go for: the nearest to whoever leads, and that one until it falls. Null once there is a way in, or with too few of them. */
@@ -504,7 +519,7 @@ final class Stormers {
         List<Ways.Way> use = ways.all.stream().filter(w -> ids.contains(w.lane().id())).toList();
         // Those who ram go to their gate, whatever else there is: a few strike, and the next step up as they fall. One who climbs too is the last to be sent.
         String gate = ramGate == null ? null : "gate/" + ramGate.name();
-        List<Body> ram = gate == null ? List.of() : bodies.values().stream().filter(b -> b.runs < 0 && b.limbs.ram() > 0 && b.climb == null && !crews.has(b.creature.getUUID()) && !riders.has(b.creature.getUUID()))
+        List<Body> ram = gate == null ? List.of() : bodies.values().stream().filter(b -> b.runs < 0 && b.limbs.ram() > 0 && b.climb == null && !over.has(b.creature) && !crews.has(b.creature.getUUID()) && !riders.has(b.creature.getUUID()))
                 .sorted(Comparator.comparing((Body b) -> !b.rams).thenComparing(b -> b.limbs.climb() > 0)).limit(Math.max(SiegeTuning.now().ramAbreast(), Math.min(2 * SiegeTuning.now().ramAbreast(), standing() / 2))).toList();
         for (Body b : bodies.values()) if (b.rams = ram.contains(b)) b.way = gate;
         int[] at = new int[ids.size()];
@@ -570,6 +585,7 @@ final class Stormers {
         b.creature.setTarget(null);
         Vec3 to = Vec3.atBottomCenterOf(s.banner);
         b.runs += SiegeRules.SECOND;
+        if (over.has(b.creature)) return; // it comes down first
         if (b.climb == null && b.runs < dev.primordia.core.civ.war.AssaultEnd.RUNS && b.creature.position().distanceTo(to) > SAFE) {
             b.creature.getNavigation().moveTo(to.x, to.y, to.z, 1.3);
             return;
@@ -737,7 +753,7 @@ final class Stormers {
     /** Those inside who open a gate for the rest while there is no way in, whoever still stands and even once nobody does: the nearest to a winch of those no leader sent elsewhere. */
     private List<Body> openers(Sieges.Siege s, Sieges.Geo g) {
         if (!g.walled() || s.wayIn()) return List.of();
-        return bodies.values().stream().filter(b -> b.runs < 0 && b.climb == null && Ways.inside(g, b.creature.position()) && orders(b).of(b.sort) == null && places.get(b) == null
+        return bodies.values().stream().filter(b -> b.runs < 0 && b.climb == null && !over.has(b.creature) && Ways.inside(g, b.creature.position()) && orders(b).of(b.sort) == null && places.get(b) == null
                         && !Machines.busy(b.creature) && !crews.has(b.creature.getUUID()) && !riders.has(b.creature.getUUID()))
                 .sorted(Comparator.comparingDouble(b -> b.creature.position().distanceTo(winch(b.creature, s, g)))).limit(OPENERS).toList();
     }
@@ -779,6 +795,7 @@ final class Stormers {
             shoot(b, foes);
             return;
         }
+        if (b.how != null && g.walled() && this.over.start(level, s, g, c, b.how, heard)) return;
         if (way == null) { // nothing to go in by: at the nearest gate, with their own blows
             go(c, g.face(lead == null ? Blockade.gate(s, g) : Ways.nearest(g, lead.position()), 2), 1.5);
             return;
@@ -843,6 +860,7 @@ final class Stormers {
     /** One tick of those who climb: up, each as fast as its body does, and with nobody at the top to fight down on the inside without harm. */
     private void climb(Sieges.Night n) {
         if (level == null) return;
+        for (Body b : List.copyOf(bodies.values())) if (over.has(b.creature) && b.creature.isAlive()) over.move(level, n, b.creature);
         for (Body b : List.copyOf(bodies.values())) {
             Climbs.Climb l = b.climb;
             if (l == null) continue;
@@ -875,6 +893,7 @@ final class Stormers {
         if (b == null || level == null) return;
         crews.leaves(c);
         riders.leaves(c);
+        over.leaves(c);
         Armies.fell(level.getServer(), b.party, b.stack.id(), killed);
         Entity by = blow == null ? null : blow.getEntity();
         falls.add(new Fall(c.getUUID(), by == null ? null : by.getUUID(), blow != null && blow.getDirectEntity() != by));

@@ -44,6 +44,7 @@ public final class BattleTables {
         if (want.contains("works")) works();
         if (want.contains("ways")) ways(grounds);
         if (want.contains("ground")) ground(grounds);
+        if (want.contains("kinds")) kinds(grounds);
     }
 
     /** What works are worth: how often each side wins by how many each lays, and how many chargers stakes catch. */
@@ -136,6 +137,64 @@ public final class BattleTables {
         System.out.println("herd that swims against one that doesn't, marsh: " + duel(marsh, body(herd, day, true, 0.9, 0.9), body(herd), Hour.DAY, false, 0));
         System.out.println("light herd against a heavy one, marsh: " + duel(marsh, body(herd), body(herd, day, false, 1.6, 2.2), Hour.DAY, false, 0));
         System.out.println("light herd against a heavy one, elsewhere: " + duel(river, body(herd), body(herd, day, false, 1.6, 2.2), Hour.DAY, false, 0));
+    }
+
+    /** What fliers, diggers and swimmers are worth: an army with eight or sixteen of them against one with as many runners or grapplers of their tier in their place. 50% is no difference. */
+    private static void kinds(List<Ground> grounds) {
+        List<Ground> open = List.of(grounds.get(0), grounds.get(3)), wood = List.of(grounds.get(1));
+        List<Ground> marsh = List.of(grounds.get(2), Ground.of(FieldPlan.of(Fights.place(FieldLand.SWAMP, 0.3, true, 0.5, 31)), FieldSize.LARGE));
+        List<Ground> river = List.of(grounds.get(0), Ground.of(FieldPlan.of(Fights.place(FieldLand.SNOW, 0.2, true, 0.3, 77)), FieldSize.LARGE));
+        String only = System.getProperty("kinds", ""); // part of a line's name, as "delvers 16, open": only those lines
+        for (String[] k : new String[][]{{"swoopers", "strider"}, {"delvers", "grasper"}, {"lurkers", "grasper"}, {"stormwings", "drift_runner"}, {"underminers", "grappler"}}) for (int many : new int[]{8, 16}) {
+            boolean flies = k[0].equals("swoopers") || k[0].equals("stormwings"), swims = k[0].equals("lurkers");
+            String[] names = {"open", swims ? "river" : "wood", flies ? "open in rain" : "marsh"};
+            List<List<Ground>> where = List.of(open, swims ? river : wood, flies ? open : marsh);
+            for (int i = 0; i < 3; i++) {
+                String name = k[0] + " " + many + ", " + names[i];
+                if (name.contains(only)) System.out.println(name + ": " + kind(where.get(i), k[0], k[1], many, flies && i == 2));
+            }
+        }
+    }
+
+    private static String kind(List<Ground> grounds, String one, String other, int many, boolean rain) {
+        String[] rest = {"platebearers:12 longhorns:8 sharpeyes:8 maulers:8 ", "platebearers:8 sharpeyes:8 sharpeyes:8 darters:8 ", "platebearers:12 platebearers:12 longhorns:8 "};
+        double[] n = new double[10];
+        int fights = Integer.getInteger("sample", PEOPLES); // fewer for a first look
+        IntStream.range(0, fights).parallel().forEach(i -> {
+            int k = i / 2, us = i % 2;
+            String mix = rest[k / grounds.size() % 3];
+            boolean first = k / grounds.size() / 3 % 2 == 0;
+            Battle.Body body = one.equals("lurkers") ? body(dev.primordia.core.people.WayOfLife.SCAVENGER) : BattleSim.BODY; // whom water troubles
+            BattleSim s = Fights.of(grounds.get(k % grounds.size()), side(mix + (us == 0 ? one : other) + ":" + many, first), body, side(mix + (us == 0 ? other : one) + ":" + many, !first), body, Hour.DAY, 13000 + k);
+            Battle x = s.battle;
+            x.rains(rain);
+            Army ours = x.armies().get(us);
+            Group g = ours.groups().getLast();
+            int crossed = 0, wet = 0, ford = 0;
+            boolean was = false;
+            while (!x.over()) {
+                s.tick();
+                boolean is = g.members().stream().anyMatch(f -> f.aloft() || f.under());
+                if (is && !was) crossed++;
+                if (x.now() % 20 == 0) for (Fighter f : g.members()) if (f.up() && x.ground.wet(f.x, f.z)) wet++;
+                if (x.now() % 100 == 0 && ours.plan().waits()) ford++;
+                was = is;
+            }
+            synchronized (n) {
+                n[0] += x.won() == ours ? 1 : 0;
+                n[1] += x.won() == null ? 1 : 0;
+                n[2] += Math.max(0, x.now() - x.metAt()) / 20.0;
+                n[3] += g.members().stream().filter(Fighter::fallen).count() / (double) g.members().size();
+                Group o = x.armies().get(1 - us).groups().getLast();
+                n[4] += o.members().stream().filter(Fighter::fallen).count() / (double) o.members().size();
+                n[5] += crossed;
+                n[7] += wet / (double) g.members().size();
+                n[8] += ford > 0 ? 1 : 0;
+                n[9] += x.won() == ours && !ours.attacks ? 1 : 0;
+                n[6] = Math.max(n[6], x.now() / 20.0);
+            }
+        });
+        return String.format("wins %3.0f%%, drawn %2.0f%%, %3.0f s, %2.0f%% of them fell and %2.0f%% of the others, crossed %.1f times, %.0f s each in water, stood and waited in %.0f%%, wins %.0f%% of those it defends (longest %.0f s)", 100 * n[0] / fights, 100 * n[1] / fights, n[2] / fights, 100 * n[3] / fights, 100 * n[4] / fights, n[5] / fights, n[7] / fights, 100 * n[8] / fights, 200 * n[9] / fights, n[6]);
     }
 
     private static Fights.Side side(String troops, boolean attacks) {

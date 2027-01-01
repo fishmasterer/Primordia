@@ -17,6 +17,12 @@ public enum Job {
     HARRY("Harry"),
     GUARD_SIDE("Guard the side"),
     GO_ROUND("Go round"),
+    /** Over the enemy's line and down behind it. */
+    FLY_OVER("Fly over"),
+    /** Under it, and up behind it. */
+    DIG_UNDER("Dig under"),
+    /** In water on the enemy's way, until they are near. */
+    LIE_IN_WATER("Lie in the water"),
     /** Ride ahead of the line, when riders go first. */
     VANGUARD("Ride ahead"),
     RESERVE("Wait in reserve"),

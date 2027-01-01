@@ -857,7 +857,7 @@ public final class JournalGuide {
             new Page("battle_peoples", "Peoples in a battle", List.of(
                     "Before a battle the talk tells you the ground, the hour and how the other people holds. If they don't suit you, turn away and meet them at a better hour or place.",
                     "Most peoples are awake by day. Those with night eyes wake at night, and hidden hunters at dusk and dawn. Out of their hours troops see half as far and lose heart sooner.",
-                    "Water slows whoever can't swim and weakens their blows. Mud slows big heavy bodies most. Small ones are hard to see in a wood.",
+                    "Water slows whoever can't swim, and mud heavy bodies. Fliers told to go round cross over the foe, but not in rain or under trees. Diggers go under, but not through stone. Swimmers strike harder from water and hide in it, so send them there.",
                     "Each people breaks in its own way. A Herd runs when its leader falls, but never at home. A Hunting pack tires of a long even fight. Tanks never run, but strike weaker once worn down.",
                     "Your troops go for whoever you strike, and round to its back. If your body can frighten, your roar also scares foes near you, the smaller the more.",
                     "Try this: bring a Herd's leader down first, and fight a people of the day at night.")),
@@ -881,7 +881,7 @@ public final class JournalGuide {
                     "Bodies open a city. Grasping arms, clawed feet or six legs climb its wall. Horns, tusks, clubs or a big heavy body ram its gate. Bring both kinds of creature, and they go to their work by themselves. Anyone who loses heart runs.",
                     "A walled city has siege engines: ballistae on its gatehouses and corners, and in a full city catapults behind the wall and fire pots over the gates. Each falls silent if its crew goes down. Siege vehicles says how to break them.",
                     "A city with open water by a gate has a harbour there: a chain, two ballistae and patrol skiffs. A boat with a ram on the chain opens the gate. Get off a barge at the quay and your party steps onto the docks.",
-                    "While a War Banner stands, nobody breaks, places, burns or blows up blocks in the city or within 24 blocks of it. Nobody glides or flies over it either. The way in is over the wall, through a gate or up a siege tower.")),
+                    "While a banner stands, nobody changes the land within 24 blocks. Fliers cross the wall and Diggers go under. Most cities throw nets, winged ones fly up at you, and Burrowers have roofs. Your own wings open once the assault is on.")),
             new Page("siege_orders", "Leading an assault", List.of(
                     "With troops you both form up first, for up to a minute, and nobody shoots. Hold [key:orders] and press B to blow the horn and begin at once.",
                     "Your troops go in by themselves. To lead them, hold [key:orders]: 1 to 7 pick a kind of troop and 0 everyone, then left click sends them where you look. Q is follow me, E charge, R hold and F fall back.",
@@ -1323,7 +1323,14 @@ public final class JournalGuide {
                     "A monster alone holds back from a body with more than one and a half times its health. It waits six to eight blocks off until two more come, you hit it or you come within 3 blocks. After 20 seconds, or 5 on Hard, it comes anyway.",
                     "Each kind has its own way. Skeletons keep off a body with Bite and creepers off one with Pounce, as they do wolves and cats. Spiders go for a body under one block tall from further off.",
                     "To a drowned, a body in the water with fins or gills is one more shape, and it is noticed late. With Lidded eyes you can look at an enderman and it stays calm.",
-                    "Living monsters can be scared, the undead can't. One that holds back also backs away from a body with Intimidate. In the social stance, a Flare within 8 blocks turns one that is after you for 5 seconds, if you have at least its health.")));
+                    "Living monsters can be scared, the undead can't. One that holds back also backs away from a body with Intimidate. In the social stance, a Flare within 8 blocks turns one that is after you for 5 seconds, if you have at least its health.")),
+            new Page("villagers", "How villagers see you", List.of(
+                    "Villagers look at your body too. One that sees a meat-eater strong enough to hunt it thinks less of you, once. Small bodies and those that eat plants frighten nobody. Whatever your body, you can trade with them for emeralds.",
+                    "Your standing with them goes from Hostile to Allied, and you are told when you come near. By day, villagers who are Wary of you run indoors when you come within 16 blocks, and their iron golem stands in your way, but strikes no blow.",
+                    "To settle it, right-click a calm golem with an empty hand. It shoves you 3 times. Lose no more than 4 blocks in all, and they think better of you. Walking back doesn't count. Hold [key:evade] to brace and halve a shove. Once a day.",
+                    "Or bring their own food: bread in plains and savanna, beetroot in the desert, potatoes in cold land, carrots in swamp and jungle. Sneak and right-click one with it, up to 4 times a day for each villager.",
+                    "Stay within 48 blocks of 3 villagers from dusk to dawn. If no monster kills one of them, they remember that night. Trading and time help too: a fright is forgotten in about 2 days.",
+                    "Villagers who are Allied with you show you what hands are for. Where at least 3 of them live, you learn the Grasping arms.")));
 
     /**
      * The Guide's chapters (journal redesign), one per stage, one for the book itself, and two ahead of them for whoever
@@ -1379,7 +1386,7 @@ public final class JournalGuide {
                     new Group("body", "skills", "levels", "elements", "sea", "caves", "abilities", "style", "stealth"),
                     new Group("fight", "fighting", "made_weapons", "evade", "bosses", "downed", "apex", "monsters"),
                     new Group("home", "migration", "eggs", "hatchery", "egg_thieves", "remains", "body_work", "handy"),
-                    new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether")),
+                    new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether", "villagers")),
             new Chapter("tribe",
                     new Group("kin", "tribe", "kin", "jobs", "outfits"),
                     new Group("camp", "huts", "tribe_tools", "drum_posts", "drum_crews", "drum_ambush", "camp_rooms"),

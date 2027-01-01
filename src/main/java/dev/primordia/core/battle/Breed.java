@@ -36,6 +36,11 @@ public record Breed(WayOfLife way, Rhythm waking, boolean nightEyes, boolean swi
                 can.contains(Abilities.INTIMIDATE));
     }
 
+    /** The same for one of a line of swimmers. */
+    Breed swimming() {
+        return swims ? this : new Breed(way, waking, nightEyes, true, frightens);
+    }
+
     public boolean known() {
         return way != null;
     }

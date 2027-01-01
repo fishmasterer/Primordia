@@ -8,6 +8,8 @@ import java.util.Map;
 final class Sight {
     /** How far a group is seen over open land, through a wood, and standing in one. */
     static final double OPEN = 96, THROUGH = 48, INSIDE = 16;
+    /** How far off a digger feels another under the ground. */
+    private static final double FEELS = 24;
     /** Ticks a group is remembered where it was last seen. */
     static final int REMEMBER = 400;
 
@@ -110,6 +112,8 @@ final class Sight {
 
     private boolean sees(Fighter by, Fighter to) {
         double d = by.off(to);
+        if (to.under) return d < FEELS && (by.has(dev.primordia.core.civ.war.Troop.Trait.DIGS) || by.breed.is(dev.primordia.core.people.WayOfLife.BURROWER)); // who digs feels others dig
+        if (to.has(dev.primordia.core.civ.war.Troop.Trait.SWIMS) && ground.deep(to.x, to.z)) return d <= BreedTuning.now(BreedTuning.Key.SWIM_SEEN);
         double eyes = battle.sight(by);
         if (d > OPEN * eyes) return false;
         boolean wooded = ground.wooded(to.x, to.z);
