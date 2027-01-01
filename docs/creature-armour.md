@@ -23,6 +23,9 @@ It is only a look. The client option `showArmour` still hides it. Lords and rule
 2. `Barding.cut` measures the body once as it stands at rest and makes a piece: a list of boxes, each on one of those frames. Tufts, spines and fins are
    left out of the measuring, so they come through the plates.
 3. `BardingPainter` paints every face pixel by pixel, in six tones taken from the armour's own texture (`tones`), so resource packs and mods count.
+   It lights a plate first (from above, rounded), then draws the material on it: rings, seams, hair, lozenges, facets, chevrons, scutes. Armour has
+   two pixels to one of the body's (`Barding.FINE`), since most plates are four or five body pixels wide. A small plate gets its light and its edge only.
+   Sky saw the first paint on 1 Jan 2027: "the texturing is bad". It was flat and pale, with a bright frame round every plate.
 4. `client/ArmourRenderer` keeps the cut and painted pieces (by body, slot, material, dye and trim) and only moves them each frame.
 
 `BodyMesher.armour` is the old rough guess at where armour goes. It is not drawn; captain's gear and crowns use it to find a place to sit.

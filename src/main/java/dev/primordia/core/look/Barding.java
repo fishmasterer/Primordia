@@ -52,8 +52,8 @@ public final class Barding {
      * @param frame which of {@link WearPoints#frames} it rides
      */
     public record Plate(int frame, Vec3 at, Vec3 ax, Vec3 ay, Vec3 az, double hx, double hy, double hz, Role role) {
-        /** Its size in whole pixels of a picture as fine as the body's own. */
-        int px(double half) { return Math.max(1, (int) Math.round(2 * half / CreatureLook.PX)); }
+        /** Its size in whole pixels of its picture, {@link #FINE} to one of the body's. */
+        int px(double half) { return Math.max(1, (int) Math.round(2 * half * FINE / CreatureLook.PX)); }
     }
 
     /** One piece of armour for one body: its boxes, and where each has its picture. */
@@ -71,6 +71,9 @@ public final class Barding {
     }
 
     private static final double PX = CreatureLook.PX;
+
+    /** How many pixels armour has to one of the body's: most plates are only four or five of those wide, too few to draw rivets, rings or a seam with. */
+    private static final int FINE = 2;
 
     /** How much higher a crown sits when there is a helmet under it, in blocks. */
     public static final double CROWN_LIFT = 1.8 * PX;
@@ -423,9 +426,9 @@ public final class Barding {
             for (int side = -1; side <= 1; side += 2) {
                 double x = side * (w + t / 2);
                 if (cheek - back > 1.2 * PX) add(Role.SIDE, x, (up + t + low) / 2, (cheek + back) / 2, t / 2, (up + t - low) / 2, (cheek - back) / 2);
-                if (!crowned && ahead > cheek) add(Role.BAND, x, (up + t + rim) / 2, (Math.max(cheek, back) + ahead) / 2, t / 2, (up + t - rim) / 2, (ahead - Math.max(cheek, back)) / 2 + t * 0.5);
+                if (!crowned && ahead > cheek) add(Role.BAND, x + side * 0.12 * t, (up + t + rim) / 2 + 0.08 * t, (Math.max(cheek, back) + ahead) / 2, t / 2, (up + t - rim) / 2, (ahead - Math.max(cheek, back)) / 2 + t * 0.5);
             }
-            if (!crowned) add(Role.BAND, 0, (up + t + rim) / 2, front + t / 2, w + t, (up + t - rim) / 2, t * 0.7);
+            if (!crowned) add(Role.BAND, 0, (up + t + rim) / 2 + 0.16 * t, front + t / 2, w + t, (up + t - rim) / 2, t * 0.7);
             // A plate down the nose, between the eyes, as a horse's has.
             if (style.hard && style != Style.SHELL && !crowned && inEye > 1.1 * PX) {
                 double half = Math.min(0.42 * w, inEye - gap), tip = s.cz() + reach(head, 0, s.y(0.42), s.cz(), new Vec3(0, 0, 1), s.hz());
