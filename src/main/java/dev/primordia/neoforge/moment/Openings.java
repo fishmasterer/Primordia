@@ -61,20 +61,21 @@ public final class Openings {
         final BlockPos nest, bed;
         final double water;
         final Cut cut;
-        final boolean shortened, open;
+        final boolean shortened, open, there;
         /** Where the player stood when they chose. */
         final Vec3 stood;
         int start;
         boolean swapped;
 
-        Take(ServerLevel level, BlockPos nest, BlockPos bed, double water, boolean shortened, boolean open, Vec3 stood, int start) {
+        Take(ServerLevel level, BlockPos nest, BlockPos bed, double water, boolean shortened, boolean open, boolean there, Vec3 stood, int start) {
             this.level = level;
             this.nest = nest;
             this.bed = bed;
             this.water = water;
             this.shortened = shortened;
             this.open = open;
-            this.cut = Opening.cut(shortened ? Opening.Length.SHORT : Opening.Length.FULL, open);
+            this.there = there;
+            this.cut = Opening.cut(shortened ? Opening.Length.SHORT : Opening.Length.FULL, open, there);
             this.stood = stood;
             this.start = start;
         }
@@ -159,12 +160,12 @@ public final class Openings {
         int now = p.server.getTickCount();
         Take first = coming(level, nest, shortened, now);
         if (first != null) {
-            put(p, new Take(level, first.nest, first.bed, first.water, shortened, first.open, p.position(), first.start));
+            put(p, new Take(level, first.nest, first.bed, first.water, shortened, first.open, first.there, p.position(), first.start));
             return true;
         }
         BlockPos bed = deepest(level, pool.get()), top = bed;
         while (level.getFluidState(top.above()).is(net.minecraft.tags.FluidTags.WATER) && top.getY() - bed.getY() < 64) top = top.above();
-        put(p, new Take(level, nest.immutable(), bed, top.getY() + level.getFluidState(top).getOwnHeight(), shortened, openSky(level, nest), p.position(), now));
+        put(p, new Take(level, nest.immutable(), bed, top.getY() + level.getFluidState(top).getOwnHeight(), shortened, openSky(level, nest), Watching.over(p, nest), p.position(), now));
         return true;
     }
 
@@ -219,7 +220,7 @@ public final class Openings {
 
     /** Sends the scene to the player and to everyone near enough to see the ship. */
     private static void tell(ServerPlayer p, Take t) {
-        OpeningPayload msg = new OpeningPayload(p.getId(), t.nest, new Vec3(t.bed.getX() + 0.5, t.water, t.bed.getZ() + 0.5), t.bed.getY(), t.shortened, t.open,
+        OpeningPayload msg = new OpeningPayload(p.getId(), t.nest, new Vec3(t.bed.getX() + 0.5, t.water, t.bed.getZ() + 0.5), t.bed.getY(), t.shortened, t.open, t.there,
                 p.server.getTickCount() - t.start);
         for (ServerPlayer o : t.level.players()) if (o == p || o.distanceToSqr(Vec3.atCenterOf(t.nest)) < SEEN_FROM * SEEN_FROM) Net.send(o, msg);
     }

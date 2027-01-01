@@ -42,6 +42,8 @@ import dev.primordia.core.moment.SquareShow;
 import dev.primordia.core.moment.Staged;
 import dev.primordia.core.moment.Turn;
 import dev.primordia.core.moment.View;
+import dev.primordia.core.moment.Watch;
+import dev.primordia.core.start.Habit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -72,6 +74,7 @@ public final class MomentTests {
         square();
         turns();
         giantOnLand();
+        watch();
         grants();
         ring();
         founding();
@@ -664,13 +667,37 @@ public final class MomentTests {
         check("it starts and ends in the dark", GrantBeats.view(flat, true, new double[]{0, 4.9}, 1, 0, 0).black() > 0.99 && GrantBeats.view(flat, true, new double[]{0, 4.9}, 1, GrantBeats.LENGTH, 0).black() > 0.99);
     }
 
+    private static void watch() {
+        Watch.Stand dawn = Watch.stand(21_600), noon = Watch.stand(24_000 + 6000), night = Watch.stand(24_000 + 15_000);
+        check("a new world's first star stands low beyond the valley, in the first view", dawn.ahead() > 500 && Math.toDegrees(Math.atan2(dawn.up(), dawn.ahead())) < 20 && dawn.beam() == 0);
+        check("by noon it is over its spot, high", noon.ahead() == 0 && noon.up() > 200);
+        check("by night it hangs where the opening finds it, lit", Math.abs(night.up() - Watch.HANG) < 0.01 && night.reveal() > 1 && night.beam() > 0.99 && Watch.lights(24_000 + 15_000));
+        check("it takes no light to the first dark hours", !Watch.lights(21_600) && !Watch.lights(15_000));
+        Watch.Stand was = dawn;
+        for (int t = 21_600; t < 24_000 * 4; t += 20) {
+            Watch.Stand s = Watch.stand(t);
+            check("it never jumps, at " + t, Math.hypot(s.ahead() - was.ahead(), s.up() - was.up()) < 8);
+            check("its light is only on the ground while it hangs, at " + t, s.beam() < 0.01 || s.up() < Watch.HANG + 0.5);
+            check("the day runs down, at " + t, Watch.dayLeft(t) >= 0 && Watch.dayLeft(t) <= 1 && (Watch.stand(t).beam() < 0.5 || Watch.dayLeft(t) == 0));
+            was = s;
+        }
+        double[] before = Watch.shadow(24_000 + 5600, Watch.stand(24_000 + 5600)), at = Watch.shadow(30_000, noon), after = Watch.shadow(24_000 + 6400, Watch.stand(24_000 + 6400));
+        check("its shadow crosses from west to east and lies on the spot at noon", before[0] < -10 && Math.abs(at[0]) < 0.01 && after[0] > 10 && at[1] > 0.3);
+        check("there is none at night", Watch.shadow(40_000, night)[1] == 0);
+        check("taken away, it is dark and gone", Watch.leaving(night, Watch.LEAVES).up() > 400 && Watch.leaving(night, 1).beam() == 0 && Watch.leaving(night, 0).equals(night));
+        check("it blinks twice and stops", Watch.answer(0) < 0.01 && Watch.answer(Watch.ANSWERS / 4) > 0.99 && Watch.answer(Watch.ANSWERS) < 0.01 && Watch.answer(9) == 0);
+        check("whoever only made a Nest is known by nothing", Habit.most(Habit.points(0, 14, 0, 0, 180)).isEmpty());
+        check("three kills make a hunter, and a long swim a swimmer", Habit.most(Habit.points(3, 16, 20, 10, 300)).orElseThrow() == Habit.HUNTER && Habit.most(Habit.points(1, 10, 0, 200, 300)).orElseThrow() == Habit.SWIMMER);
+        for (Habit h : Habit.values()) check(h + " is found by its id", Habit.byId(h.id()).orElseThrow() == h);
+    }
+
     private static void cuts() {
         Cut c = Cut.of(10, 12, 20, 23);
         check("a cut is as long as its pieces", c.length() == 5);
         check("it jumps from piece to piece", c.film(1) == 11 && c.film(2) == 20 && c.film(9) == 23);
         check("and knows when the film gets somewhere", c.clock(11) == 1 && c.clock(21) == 3 && c.clock(15) == 2 && c.clock(5) == 0);
         check("full is about a minute, short is twelve seconds", Opening.FULL.length() == 70 && Math.abs(Opening.SHORT.length() - 12) < 0.05);
-        for (Cut k : new Cut[]{Opening.FULL, Opening.SHORT, Opening.ENCLOSED}) {
+        for (Cut k : new Cut[]{Opening.FULL, Opening.HANGING, Opening.SHORT, Opening.ENCLOSED}) {
             double swap = k.clock(Opening.SWAP), splash = k.clock(Opening.SPLASH), free = k.clock(Opening.FREE);
             check("every cut swaps, then splashes, then frees the player", swap < splash && splash < free && free <= k.length());
             // From the swap to the splash the player must not see the pool they already lie in.
@@ -678,7 +705,7 @@ public final class MomentTests {
             View v = Opening.view(k.film(swap), HERE, s, STAND, k != Opening.ENCLOSED);
             check("the swap is hidden", v.black() > 0.9 || v.white() > 0.9 || Opening.inside(k.film(swap)) || k == Opening.SHORT);
         }
-        check("under a roof there is one cut", Opening.cut(Opening.Length.FULL, false) == Opening.ENCLOSED && Opening.cut(Opening.Length.SHORT, false) == Opening.ENCLOSED);
+        check("under a roof there is one cut", Opening.cut(Opening.Length.FULL, false, true) == Opening.ENCLOSED && Opening.cut(Opening.Length.SHORT, false, false) == Opening.ENCLOSED);
     }
 
     private static void spots() {
