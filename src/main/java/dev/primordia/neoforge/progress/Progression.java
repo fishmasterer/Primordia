@@ -67,6 +67,7 @@ public final class Progression {
         dev.primordia.neoforge.vanilla.VanillaGameplay.register();
         dev.primordia.neoforge.vanilla.MonsterReads.register();
         dev.primordia.neoforge.vanilla.VillagerPeople.register();
+        dev.primordia.neoforge.vanilla.PillagerPeople.register();
         dev.primordia.neoforge.wild.VanillaHunters.register();
         dev.primordia.neoforge.vanilla.CardDisplays.register();
         dev.primordia.neoforge.vanilla.WaySigns.register();

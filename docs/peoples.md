@@ -106,3 +106,4 @@ What one people is to another, by the two bodies. The first line that fits is th
 - It shuts nobody out: the most it takes is 20 of 100, and a greeting, gifts and words make up for that.
 - Between two towns of players it does nothing. Whether they may fight is the setting `hostility`'s alone.
 - Of 20,000 pairs of land peoples drawn as the game draws them, 9% are prey, 9% hunters, 43% rivals and 39% nothing much.
+- **Pillagers**: the hunting side of the same kind, a pack that holds back from a body it can't bring down and respects whoever beats its captain ([pillagers.md](pillagers.md)).

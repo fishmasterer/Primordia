@@ -4,7 +4,7 @@ Players are creatures they designed, and Minecraft's villagers see that. They ar
 day, who respect whoever stands their ground. Rules and numbers: `core/people/Villagers.java`, and who is prey to whom in `core/people/Chain.java`.
 In the world: `neoforge/vanilla/VillagerPeople.java`. Villagers, their trades and how they remember a player stay Minecraft's. Nothing applies to a
 player without a creature body, a Spawnling, a downed player, in Creative or as a spectator. The server setting `villagersReadBodies` (on) turned off
-leaves Minecraft's own behaviour.
+leaves Minecraft's own behaviour. The hunting side of their kind are the pillagers ([pillagers.md](pillagers.md)), who don't trust a friend of theirs.
 
 ## Standing
 
@@ -117,4 +117,4 @@ you bring. Sneaking, or where nobody has anything to say, the bell rings as ever
 
 ## Not built
 
-A mark on the Atlas, troops, a village that joins a town, trades of their own, pillagers as a people, and a scene at the first meeting.
+A mark on the Atlas, troops, a village that joins a town, trades of their own, and a scene at the first meeting.

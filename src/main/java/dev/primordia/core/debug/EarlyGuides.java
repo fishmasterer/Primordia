@@ -353,5 +353,14 @@ final class EarlyGuides {
                             step("Press Watch, take it on, press Nearly dusk and stay until dawn.", "You read that the watch begins. At dawn you get 4 emeralds. If a monster hurts a villager, it ends and they like you less.")),
                     List.of(new Shortcut("Fetch", "test villagers ask fetch", "They ask for a thing from a dark cave"), new Shortcut("Find", "test villagers ask find", "They ask for one of them who is lost"),
                             new Shortcut("Parcel", "test villagers ask parcel", "They ask you to take a parcel to other villagers"), new Shortcut("Watch", "test villagers ask watch", "They ask for a night's watch"),
-                            new Shortcut("Nearly dusk", "test villagers dusk", "Twenty seconds before dusk"), CLEAR)));
+                            new Shortcut("Nearly dusk", "test villagers dusk", "Twenty seconds before dusk"), CLEAR)),
+            new Guide("pillagers", "How pillagers see you", TestGuides.BODY, "0.51.0", "Pillagers hold back from a big body, and respect whoever beats their captain alone.",
+                    "You eat only meat, and a captain and three pillagers are 24 blocks ahead. It is day, and you have raw beef.",
+                    List.of(step("Walk up to the pillagers.", "You read that they see a rival. They stop, face you with crossbows down, step back, and warn you near the captain."),
+                            step("Right-click the captain, the one with the banner, with an empty hand, and fight him.", "The others look on. At a quarter of his health he yields, and you are Neutral to them. Nobody dies."),
+                            step("Sneak and right-click one with raw beef, five times.", "It takes four. The fifth stays in your hand."),
+                            step("Press Pillagers anew. Near them, in the social stance, use Flare.", "They turn and run from you, and your standing stays as it was."),
+                            step("Press Pillagers anew, and hit one. Then press Allied.", "They all attack. Once Allied they stop, and you learn the Ravager horns within a second.")),
+                    List.of(new Shortcut("Pillagers anew", "test pillagers", "A captain and three pillagers ahead of you"),
+                            new Shortcut("Allied", "test pillagers allied", "Pillagers are Allied with you"), HEAL, CLEAR)));
 }
