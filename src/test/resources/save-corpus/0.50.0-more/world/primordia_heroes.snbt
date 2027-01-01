@@ -1,0 +1,58 @@
+{
+    DataVersion: 6,
+    Begun: [
+        [I; -945543334, -1007729568, -2060965727, -1601433362]
+    ],
+    Heroes: [
+        {
+            Id: [I; -737419779, -1070120499, -1413860338, -615098037],
+            Kind: "COMPANION",
+            Name: "Jian",
+            Owner: [I; -945543334, -1007729568, -2060965727, -1601433362],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 0.0d
+                },
+                Skills: {}
+            },
+            Unpaid: 0
+        },
+        {
+            Duty: {
+                Kind: "GOVERN",
+                Of: [I; -1848915260, -1334755311, -1468717255, 1588277587],
+                X: 0,
+                Z: 0
+            },
+            Id: [I; 613582417, 1204635495, -2005644693, -12137661],
+            Kind: "COMPANION",
+            Name: "Busy",
+            Owner: [I; 1906603276, 427773484, -1459185931, -1190906056],
+            Pay: 0,
+            Sheet: {
+                Skills: {}
+            },
+            Unpaid: 0
+        }
+    ],
+    Hired: {}
+}

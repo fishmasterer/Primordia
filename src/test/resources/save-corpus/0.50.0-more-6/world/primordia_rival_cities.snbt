@@ -1,0 +1,176 @@
+{
+    DataVersion: 13,
+    Atlas: {},
+    Castles: [],
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house",
+                "house",
+                "house",
+                "house",
+                "house",
+                "house",
+                "house",
+                "house",
+                "market",
+                "granary",
+                "barracks",
+                "watchtower",
+                "temple",
+                "workshop"
+            ],
+            Citizens: 40,
+            Colour: 10320714,
+            Dim: "minecraft:overworld",
+            Dwelling: "underground",
+            Garrison: [
+                {
+                    Home: "city/8685ecf6-5c25-7a16-1e60-84bfc4468be7",
+                    Hurt: [L;],
+                    Id: [I; 929039893, 1623604057, -1999291465, 1501048599],
+                    Rank: "VETERAN",
+                    Size: 8,
+                    Species: [I; 2040615393, -291053899, 317981254, 1624314396],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/8685ecf6-5c25-7a16-1e60-84bfc4468be7",
+                    Hurt: [L;],
+                    Id: [I; 435724991, -1020772898, -1600674304, -1752035567],
+                    Rank: "VETERAN",
+                    Size: 8,
+                    Species: [I; 2040615393, -291053899, 317981254, 1624314396],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/8685ecf6-5c25-7a16-1e60-84bfc4468be7",
+                    Hurt: [L;],
+                    Id: [I; 1569716111, 1967209783, -1303514345, 146598673],
+                    Rank: "VETERAN",
+                    Size: 6,
+                    Species: [I; 2040615393, -291053899, 317981254, 1624314396],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Ground: {
+                Open: "WALLED",
+                Shape: "HILL",
+                Turn: 0
+            },
+            GuardBonus: 0,
+            Id: [I; -2038043402, 1545959958, 509641919, -1002009625],
+            LastDay: 0L,
+            LastDefeat: -1L,
+            Level: 4,
+            Met: 0b,
+            Name: "Pelbarrow",
+            Pos: [I; -7697470, -20, 7852230],
+            RingLevel: 4,
+            Speciality: "minecraft:coal",
+            Species: [I; 2040615393, -291053899, 317981254, 1624314396],
+            StockFOOD: 720L,
+            StockFUEL: 0L,
+            StockMATERIALS: 80L,
+            StockWEALTH: 20L,
+            Trait: "MARTIAL",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "sly",
+                        "gentle"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "loyal",
+                        "gentle"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "generous",
+                        "loyal"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "sly",
+                        "gentle"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:leather",
+                "minecraft:oak_log",
+                "minecraft:white_wool"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    Conquest: [],
+    Far: {},
+    FarCastles: [],
+    FarOn: 1b,
+    GarrisonSize: 2,
+    Halves: {},
+    Lords: {},
+    MetTowns: {
+        2fd7cfce-e4e5-4bd3-9806-657ded11e5f2: [
+            "3943612e-5b37-45b0-bc1f-355e92c147f7",
+            "700866a1-4de7-4eb4-aff8-30c78c7cd63c",
+            "28fc43b8-208b-43fb-9c2c-988a83336c1f"
+        ],
+        334cf5f6-d4ab-47a7-b7b3-0b53894f4b9c: [],
+        683ac9e2-9aac-4009-bbaa-b810aa60169f: [
+            "700866a1-4de7-4eb4-aff8-30c78c7cd63c",
+            "2fd7cfce-e4e5-4bd3-9806-657ded11e5f2",
+            "28fc43b8-208b-43fb-9c2c-988a83336c1f"
+        ],
+        700866a1-4de7-4eb4-aff8-30c78c7cd63c: [
+            "3943612e-5b37-45b0-bc1f-355e92c147f7"
+        ],
+        c519f078-ccf8-4d6a-a67a-49cf6232e8f8: [
+            "ee9f8955-b511-427e-85e1-e08295df97fe"
+        ],
+        eb678024-d7d0-45e9-b9ba-4f22b8ae0a00: [
+            "2fd7cfce-e4e5-4bd3-9806-657ded11e5f2",
+            "28fc43b8-208b-43fb-9c2c-988a83336c1f",
+            "683ac9e2-9aac-4009-bbaa-b810aa60169f"
+        ]
+    },
+    MopUp: {},
+    Nodes: {},
+    Races: [],
+    RacesMoved: {},
+    Rings: "WIDE",
+    Settled: [
+        "8685ecf6-5c25-7a16-1e60-84bfc4468be7"
+    ],
+    Shelves: {},
+    Shown: {},
+    Standings: [],
+    Version: 1,
+    Works: {
+        8685ecf6-5c25-7a16-1e60-84bfc4468be7: {
+            Due: -1L,
+            Kept: [L;],
+            Part: 0,
+            Read: 0b,
+            To: "CITY"
+        }
+    }
+}

@@ -1,0 +1,304 @@
+{
+    DataVersion: 6,
+    Begun: [
+        [I; 680119944, 1410548103, -1853303535, -679626661],
+        [I; 240616856, 1376404874, -1440589446, 1695087570],
+        [I; -945543334, -1007729568, -2060965727, -1601433362],
+        [I; -2060454513, -402570754, -1372880182, 1043153132],
+        [I; -525378176, -1686812425, -1792468904, 283575374],
+        [I; 240254175, 225200665, -1613993010, 425014696]
+    ],
+    Heroes: [
+        {
+            Id: [I; -737419779, -1070120499, -1413860338, -615098037],
+            Kind: "COMPANION",
+            Name: "Jian",
+            Owner: [I; -945543334, -1007729568, -2060965727, -1601433362],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 0.0d
+                },
+                Skills: {}
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; 613582417, 1204635495, -2005644693, -12137661],
+            Kind: "COMPANION",
+            Name: "Busy",
+            Owner: [I; 1906603276, 427773484, -1459185931, -1190906056],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 0.0d
+                },
+                Skills: {}
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; -1246104786, -359510805, -2051251534, 170653744],
+            Kind: "COMPANION",
+            Name: "Brabrian",
+            Owner: [I; -525378176, -1686812425, -1792468904, 283575374],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 0.0d
+                },
+                Skills: {}
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; -1782039132, -1395832054, -2128359669, -1777554509],
+            Kind: "COMPANION",
+            Name: "Jouth",
+            Owner: [I; 680119944, 1410548103, -1853303535, -679626661],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 0.0d
+                },
+                Skills: {}
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; -616079555, 603081239, -1796528650, 251566608],
+            Kind: "COMPANION",
+            Name: "Brabiam",
+            Owner: [I; 240616856, 1376404874, -1440589446, 1695087570],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 18.0d
+                },
+                Skills: {
+                    scouting: 2.8d
+                },
+                Today: {
+                    Day: 1L,
+                    Learnt: {
+                        scouting: 18
+                    }
+                }
+            },
+            Unpaid: 0
+        },
+        {
+            Heart: {
+                Doubts: -1L,
+                Feels: 20,
+                Heard: 1b,
+                Leaves: 0b,
+                Spoke: -1L,
+                Temper: "brave",
+                Until: -1L,
+                Warned: -1L
+            },
+            Id: [I; 1725837846, -354729155, -1473408044, -1484814911],
+            Kind: "COMPANION",
+            Name: "Leeth",
+            Owner: [I; 240254175, 225200665, -1613993010, 425014696],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        building: 1,
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        scouting: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 382.0d
+                },
+                Skills: {
+                    building: 17.570821529745043d,
+                    leading: 150.0d,
+                    scouting: 1.6853658536585368d
+                },
+                Today: {
+                    Day: 2L,
+                    Learnt: {
+                        building: 375,
+                        scouting: 7
+                    }
+                }
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; 1894460651, -752139258, -2028177815, 657676023],
+            Kind: "COMPANION",
+            Name: "Drouth",
+            Owner: [I; 240254175, 225200665, -1613993010, 425014696],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 0.0d
+                },
+                Skills: {}
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; -934144570, 407585442, -1442070552, 655552397],
+            Kind: "COMPANION",
+            Name: "Bajiath",
+            Owner: [I; 240254175, 225200665, -1613993010, 425014696],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 0.0d
+                },
+                Skills: {}
+            },
+            Unpaid: 0
+        }
+    ],
+    Hired: {
+        8ff6daae-f1fa-4977-aa89-049fa262ef1d: 0L,
+        df53ca9b-7029-4010-b52c-c332d3229b3d: 0L
+    }
+}

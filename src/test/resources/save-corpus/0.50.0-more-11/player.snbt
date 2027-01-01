@@ -1,0 +1,37 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 100,
+        stages: {
+            creature: {
+                goals: {
+                    hunts: {
+                        move: {
+                            ready: "NETHER"
+                        }
+                    }
+                }
+            }
+        },
+        unlocked: [
+            "primordia:mouth_basic",
+            "primordia:ears_pointed",
+            "primordia:eyes_basic",
+            "primordia:ears_long",
+            "primordia:ears_round",
+            "primordia:leg_stout"
+        ]
+    },
+    "primordia:journal": {
+        book_given: 1b,
+        data_version: 3,
+        extras: {
+            tallies: {
+                stat.money_spent: 1000,
+                stat.since: -1,
+                stat.vehicles_lost: 1,
+                vehicles_built: 1
+            }
+        }
+    }
+}

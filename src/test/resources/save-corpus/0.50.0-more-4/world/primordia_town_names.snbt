@@ -1,0 +1,13 @@
+{
+    DataVersion: 1,
+    Towns: {
+        65e71983-de59-4ccc-b8ad-8fc8f6c935f8: {
+            Last: {
+                unpaid: 0L
+            },
+            Points: {
+                giving: -3
+            }
+        }
+    }
+}

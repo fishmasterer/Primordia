@@ -1,0 +1,57 @@
+{
+    DataVersion: 1,
+    Chiefs: {
+        cdff4bb8-fd9a-48cf-94fa-5755df91d1c4: {
+            Next: 0L,
+            Open: {
+                Prize: "long_hook.104/ridge_cuff.109/slim_bone.96/disc_spur.102",
+                Quality: "plain",
+                Rivals: [
+                    {
+                        From: "Nybo Tribe",
+                        Grade: 1,
+                        Name: "Roubrail",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Vorix Tribe",
+                        Grade: 2,
+                        Name: "Briath",
+                        Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                    },
+                    {
+                        From: "Orstead Tribe",
+                        Grade: 2,
+                        Name: "Roubras",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Velelvin Tribe",
+                        Grade: 1,
+                        Name: "Vala",
+                        Species: [I; -510266997, 695268120, -1479241680, 1542383804]
+                    },
+                    {
+                        From: "Yarix Tribe",
+                        Grade: 3,
+                        Name: "Zeeth",
+                        Species: [I; 1335291525, 1867000418, -544141566, -784889887]
+                    },
+                    {
+                        From: "Nybo Tribe",
+                        Grade: 3,
+                        Name: "Chouchas",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Vorix Tribe",
+                        Grade: 4,
+                        Name: "Brugug",
+                        Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                    }
+                ],
+                Seed: -4077575208999457551L
+            }
+        }
+    }
+}

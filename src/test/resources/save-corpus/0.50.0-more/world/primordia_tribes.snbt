@@ -1,0 +1,129 @@
+{
+    DataVersion: 1,
+    Intake: {},
+    MilestonesPaid: {},
+    Tribes: [
+        {
+            Chief: [I; 284135468, -1218427681, -1227028994, 22988647],
+            Copy: {
+                Abilities: [],
+                Diet: "OMNIVORE",
+                Style: "KINDRED"
+            },
+            Dens: 2,
+            Dim: "minecraft:overworld",
+            FinishedHuts: 0,
+            Food: 0,
+            FoundedDay: 0L,
+            FreeHatched: 0,
+            Id: [I; -1460463086, 705185770, -1408830738, 2143413068],
+            JoinCounter: 1L,
+            Larders: 0,
+            Members: [
+                {
+                    Id: [I; 1757904051, -2003349921, -1303094230, 1901019885],
+                    Joined: 0L,
+                    Kind: "KIN",
+                    Role: "idle"
+                }
+            ],
+            Name: "Test Tribe",
+            NextFreeHatch: 2000L,
+            Peak: 1,
+            StarvingDays: 0,
+            Totem: [I; -7697472, -59, 7758734]
+        },
+        {
+            Chief: [I; 1065078195, -1885452832, -1212751092, 244901741],
+            Copy: {
+                Abilities: [
+                    "primordia:bite"
+                ],
+                Body: {
+                    author: "3f7bcdb3-8f9e-45e0-b7b6-e30c0e98e76d",
+                    format: 1,
+                    id: "f986c969-9b8d-4a00-8143-7010661e51dc",
+                    name: "Skitter",
+                    paint: {
+                        accent: "#A040C0",
+                        base: "#2E2A44",
+                        detail: "#101018",
+                        pattern: "spots"
+                    },
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            scale: 0.8d,
+                            seg: 0.15d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            scale: 0.8d,
+                            seg: 0.5d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            scale: 0.8d,
+                            seg: 0.85d
+                        },
+                        {
+                            part: "primordia:mouth_crusher",
+                            scale: 0.9d,
+                            seg: 1.0d
+                        }
+                    ],
+                    spine: {
+                        length: 1.8d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                },
+                Diet: "CARNIVORE",
+                Style: "NONE"
+            },
+            Dens: 0,
+            Dim: "minecraft:overworld",
+            FinishedHuts: 0,
+            Food: 0,
+            FoundedDay: 0L,
+            FreeHatched: 4,
+            Id: [I; -1629702979, 1512325943, -2126589106, 714604537],
+            JoinCounter: 1L,
+            Larders: 0,
+            Members: [
+                {
+                    Id: [I; -1855303962, -68269849, -1712102976, -174661690],
+                    Joined: 1L,
+                    Kind: "KIN",
+                    Role: "idle"
+                }
+            ],
+            Name: "test-mock-player Tribe",
+            NextFreeHatch: 9223372036854775807L,
+            Peak: 1,
+            StarvingDays: 0,
+            Totem: [I; -7697457, -59, 7758867]
+        }
+    ],
+    Version: 1
+}

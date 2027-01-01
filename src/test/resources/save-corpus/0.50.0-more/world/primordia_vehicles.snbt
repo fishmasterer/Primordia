@@ -1,0 +1,92 @@
+{
+    DataVersion: 7,
+    Garages: [],
+    Posts: [],
+    Towns: [
+        {
+            Builds: [],
+            Fleet: [
+                {
+                    Domain: "land",
+                    Harvests: 0b,
+                    Id: [I; -833365475, -1920118806, -1731172610, 87006118],
+                    Name: "Gone off"
+                }
+            ],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 2077790104, 702237712, -1687812792, -900214779],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; -928391671, 212681324, -1761174588, 435694361],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [
+                {
+                    Domain: "land",
+                    Harvests: 0b,
+                    Id: [I; -1790869739, -1307227054, -1545408061, 1214047551],
+                    Name: "Test"
+                }
+            ],
+            Lost: [
+                {
+                    Cargo: [],
+                    Code: "v2|Test|cart|wheels@under,cargo_crate@deck|9c6b3c|e8dcc0|1|",
+                    Day: 0L,
+                    Dim: "minecraft:overworld",
+                    How: "Test was slain by test-mock-player",
+                    Id: [I; -1790869739, -1307227054, -1545408061, 1214047551],
+                    Plate: {
+                        Built: 0L,
+                        Far: 0.0d,
+                        Fights: 1,
+                        Loads: 0,
+                        Rebuilt: 0
+                    },
+                    Pos: [I; -7697470, -20, 7758938]
+                }
+            ],
+            Shelf: [],
+            Town: [I; -922823080, 2031109381, -1711597947, -965652660],
+            Wrecks: [
+                {
+                    Code: "v2|Test|cart|wheels@under,cargo_crate@deck|9c6b3c|e8dcc0|1|",
+                    Dim: "minecraft:overworld",
+                    Home: {
+                        Dim: "minecraft:overworld",
+                        Pos: [I; -7697470, -20, 7758944]
+                    },
+                    Id: [I; 1514324851, 1367426130, -1075872266, -1973347561],
+                    Items: [
+                        {
+                            count: 10,
+                            id: "minecraft:oak_planks"
+                        },
+                        {
+                            count: 6,
+                            id: "minecraft:stick"
+                        },
+                        {
+                            count: 1,
+                            id: "minecraft:chest"
+                        }
+                    ],
+                    Pos: [I; -7697470, -20, 7758938],
+                    Since: 17257L,
+                    Until: 185257L,
+                    Vehicle: [I; -1790869739, -1307227054, -1545408061, 1214047551],
+                    Y: -20.0d,
+                    Yaw: 180.0f
+                }
+            ]
+        }
+    ]
+}

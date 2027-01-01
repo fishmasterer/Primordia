@@ -36,7 +36,7 @@ import java.util.function.Consumer;
 
 /**
  * {@code -Pshots=looks}, and a part of the release ones: how creatures look. The player's own body with each pair of arms, holding, digging, eating,
- * drawing a bow and behind a shield; the wild species of sixteen lands; four herds; animals with another kind's eyes; every new part on a plain body; arms raised at a foe; worn armour of every make.
+ * drawing a bow and behind a shield; the wild species of sixteen lands; four herds; animals with another kind's eyes; every new part on a plain body; arms raised at a foe; worn armour of every make, with and without trims; the newcomers of 0.50.0.
  */
 final class LookShots {
     private LookShots() {}
@@ -73,7 +73,10 @@ final class LookShots {
 
     private static final List<CreatureEntity> there = new ArrayList<>();
     private static volatile boolean laid;
-    private static int from = -1;
+    private static final int NOT_YET = Integer.MIN_VALUE;
+    private static int from = NOT_YET;
+    /** {@code SHOT_ROWS=29}: no arms, and only the rows from that one on. */
+    private static final int FIRST_ROW = System.getenv("SHOT_ROWS") == null ? -1 : Integer.parseInt(System.getenv("SHOT_ROWS"));
 
     /** One client tick in the world. True once all of it is taken. */
     static boolean run(Minecraft mc, int now) {
@@ -95,8 +98,8 @@ final class LookShots {
                 laid = true;
             });
         }
-        if (!laid || from < 0 && !mc.level.getBlockState(new BlockPos(X, Y - 1, Z)).is(Blocks.GRASS_BLOCK)) return false;
-        if (from < 0) from = now + 40;
+        if (!laid || from == NOT_YET && !mc.level.getBlockState(new BlockPos(X, Y - 1, Z)).is(Blocks.GRASS_BLOCK)) return false;
+        if (from == NOT_YET) from = now + 40 - (FIRST_ROW < 0 ? 0 : ARMS.size() * ARM);
         int t = now - from;
         if (t < 0) return false;
         if (t < ARMS.size() * ARM) {
@@ -114,8 +117,8 @@ final class LookShots {
                 p.serverLevel().setBlockAndUpdate(new BlockPos(X, Y, Z + 2), Blocks.AIR.defaultBlockState());
             });
         }
-        int n = t / ROW, at = t % ROW;
-        int rows = LANDS.size() + 4 + 1 + PARTS.size() + 2 + 2;
+        int n = t / ROW + Math.max(0, FIRST_ROW), at = t % ROW;
+        int rows = LANDS.size() + 4 + 1 + PARTS.size() + 2 + 3 + 1;
         if (n >= rows) {
             if (n == rows && at == 0) {
                 mc.options.hideGui = false;
@@ -135,7 +138,7 @@ final class LookShots {
         if (n < LANDS.size()) return "wild-" + LANDS.get(n);
         n -= LANDS.size();
         if (n < 4) return "herd-" + LANDS.get(n);
-        return n == 4 ? "odd-eyes" : n < 5 + PARTS.size() ? "parts-" + (n - 4) : n < 7 + PARTS.size() ? "roused-" + (n - 4 - PARTS.size()) : "armour-" + (n - 6 - PARTS.size());
+        return n == 4 ? "odd-eyes" : n < 5 + PARTS.size() ? "parts-" + (n - 4) : n < 7 + PARTS.size() ? "roused-" + (n - 4 - PARTS.size()) : n < 10 + PARTS.size() ? "armour-" + (n - 6 - PARTS.size()) : "newcomers";
     }
 
     private static void lay(ServerPlayer p) {
@@ -222,13 +225,28 @@ final class LookShots {
         return WildSpawns.designFor(level, "minecraft:" + land, biome, slot);
     }
 
+    /** The species of a body shape of 0.50.0 that comes to this land in every world. */
+    private static Genome newcomer(ServerLevel level, String land) {
+        var biome = level.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace(land)));
+        var niche = dev.primordia.neoforge.wild.spawn.NicheSpecies.resolve(level, biome).niches().stream().filter(x -> x.since() >= 3).findFirst().orElseThrow();
+        return WildSpawns.designForNiche(level, "minecraft:" + land, biome, niche);
+    }
+
+    private static void trim(ServerLevel level, ItemStack worn, int i) {
+        var materials = level.registryAccess().registryOrThrow(Registries.TRIM_MATERIAL).holders().toList();
+        var patterns = level.registryAccess().registryOrThrow(Registries.TRIM_PATTERN).holders().toList();
+        worn.set(net.minecraft.core.component.DataComponents.TRIM, new net.minecraft.world.item.armortrim.ArmorTrim(materials.get(i % materials.size()), patterns.get(i % patterns.size())));
+    }
+
     private static void row(ServerPlayer p, int n) {
         ServerLevel level = p.serverLevel();
         there.forEach(c -> c.discard());
         there.clear();
         List<Genome> who = new ArrayList<>();
         int k = n - LANDS.size();
-        if (k < 0) for (int i = 0; i < WildSpawns.SPECIES_PER_BIOME; i++) who.add(wild(level, LANDS.get(n), i));
+        int worn3 = k - 7 - PARTS.size(); // 0 and 1: armour of every make, 2: with trims, 3: the newcomers, who wear nothing
+        if (worn3 == 3) for (String land : List.of("desert", "jungle", "plains", "forest")) who.add(newcomer(level, land));
+        else if (k < 0) for (int i = 0; i < WildSpawns.SPECIES_PER_BIOME; i++) who.add(wild(level, LANDS.get(n), i));
         else if (k < 4) for (int i = 0; i < 6; i++) who.add(CoatPatterns.individual(wild(level, LANDS.get(k), 0), i));
         else if (k == 4) for (int land = 0; who.size() < 5; land++) {
             Genome g = wild(level, LANDS.get(land), 1);
@@ -240,7 +258,7 @@ final class LookShots {
                 }
             }
         }
-        else if (k >= 7 + PARTS.size()) for (int i = 0; i < ARMOUR.size(); i++) who.add(wild(level, LANDS.get(i + ARMOUR.size() * (k - 7 - PARTS.size())), 0));
+        else if (k >= 7 + PARTS.size()) for (int i = 0; i < ARMOUR.size(); i++) who.add(wild(level, LANDS.get(i + ARMOUR.size() * (worn3 % 2)), 0));
         else if (k >= 5 + PARTS.size()) for (String arm : ARMS.subList((k - 5 - PARTS.size()) * 7, (k - 4 - PARTS.size()) * 7))
             who.add(GenomeEdits.addPart(Presets.ALL.get("biped").apply(new UUID(51, k)), PartDataLoader.INSTANCE.get("primordia:" + arm).orElseThrow()));
         else for (String id : PARTS.get(k - 5)) {
@@ -262,9 +280,10 @@ final class LookShots {
             c.moveTo(left + i * gap, Y, Z, -35, 0);
             c.setYHeadRot(-35);
             c.setYBodyRot(-35);
-            if (k >= 7 + PARTS.size()) for (int s = 0; s < 4; s++) {
+            if (worn3 >= 0 && worn3 < 3) for (int s = 0; s < 4; s++) {
                 ItemStack worn = new ItemStack(ARMOUR.get(i).get(s));
                 if (s == 1) worn.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, i == 4);
+                if (worn3 == 2) trim(level, worn, i);
                 c.setItemSlot(WORN.get(s), worn);
             }
             level.addFreshEntity(c);

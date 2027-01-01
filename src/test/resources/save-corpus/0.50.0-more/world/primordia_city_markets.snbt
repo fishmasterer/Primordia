@@ -1,0 +1,97 @@
+{
+    DataVersion: 3,
+    Caravans: {
+        dbd18b05-d965-4fa0-8afa-be949a0d9b9a: {
+            Crates: {},
+            Home: 24067L,
+            Money: 2000.0d
+        }
+    },
+    Cities: {
+        5cdfa269-4059-1cc0-c9c4-892eda713bd9: {
+            Bought: {},
+            Day: 0L,
+            Land: [
+                "minecraft:wheat",
+                "minecraft:leather",
+                "minecraft:white_wool"
+            ],
+            Purse: 600,
+            Stock: {
+                "minecraft:amethyst_shard": 1.7780335102448381d,
+                "minecraft:clay_ball": 1.7780335102448381d,
+                "minecraft:coal": 6.0d,
+                "minecraft:cobblestone": 6.0d,
+                "minecraft:cod": 6.0d,
+                "minecraft:copper_ingot": 6.0d,
+                "minecraft:glass": 6.0d,
+                "minecraft:honeycomb": 6.0d,
+                "minecraft:ink_sac": 6.0d,
+                "minecraft:iron_ingot": 6.0d,
+                "minecraft:leather": 11.205853653348441d,
+                "minecraft:oak_log": 36.0d,
+                "minecraft:prismarine_shard": 1.7780335102448381d,
+                "minecraft:pumpkin": 6.0d,
+                "minecraft:redstone": 6.0d,
+                "minecraft:sand": 31.77803351024484d,
+                "minecraft:spruce_log": 6.0d,
+                "minecraft:string": 6.0d,
+                "minecraft:sugar_cane": 6.0d,
+                "minecraft:wheat": 18.371778855241125d,
+                "minecraft:white_wool": 11.205853653348441d
+            },
+            Supply: {
+                "minecraft:oak_log": 6.0d,
+                "minecraft:sand": 1.7780335102448381d
+            }
+        },
+        f7c483e3-9248-45c5-b30d-8c7627287747: {
+            Bought: {},
+            Day: 0L,
+            Land: [
+                "minecraft:wheat",
+                "minecraft:leather",
+                "minecraft:white_wool"
+            ],
+            Purse: 1200,
+            Stock: {
+                "minecraft:amethyst_shard": 2.3707113469931174d,
+                "minecraft:clay_ball": 8.0d,
+                "minecraft:coal": 8.0d,
+                "minecraft:cobblestone": 8.0d,
+                "minecraft:cod": 8.0d,
+                "minecraft:copper_ingot": 8.0d,
+                "minecraft:glass": 8.0d,
+                "minecraft:honeycomb": 8.0d,
+                "minecraft:ink_sac": 8.0d,
+                "minecraft:iron_ingot": 8.0d,
+                "minecraft:leather": 14.941138204464588d,
+                "minecraft:oak_log": 8.0d,
+                "minecraft:prismarine_shard": 2.3707113469931174d,
+                "minecraft:pumpkin": 8.0d,
+                "minecraft:redstone": 8.0d,
+                "minecraft:sand": 2.3707113469931174d,
+                "minecraft:spruce_log": 8.0d,
+                "minecraft:string": 8.0d,
+                "minecraft:sugar_cane": 8.0d,
+                "minecraft:wheat": 24.495705140321498d,
+                "minecraft:white_wool": 14.941138204464588d
+            }
+        }
+    },
+    Loads: [],
+    Seen: {},
+    Traders: {
+        0888b0f9-55f7-4315-9f3e-96b83f539f61: {
+            Lots: {}
+        },
+        5b722663-3c32-4a7f-815a-e272728c52d1: {
+            Lots: {
+                "primordia:moonsalt": {
+                    Crates: 4,
+                    Paid: 600.0d
+                }
+            }
+        }
+    }
+}

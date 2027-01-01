@@ -1,0 +1,107 @@
+{
+    DataVersion: 5,
+    Buildings: [
+        {
+            Done: 1b,
+            Ex: 2,
+            Ez: 2,
+            Kind: "house",
+            Level: 1,
+            Order: [I; 1209666546, -910605101, -1476679980, -2059802573],
+            Quarter: "NORTH_EAST",
+            Town: [I; 734015803, 1731088197, -2077084872, -316257655]
+        },
+        {
+            Done: 1b,
+            Ex: 2,
+            Ez: 2,
+            Kind: "market",
+            Level: 1,
+            Order: [I; 429936514, -1773777954, -1545489643, -549159935],
+            Quarter: "SOUTH_EAST",
+            Town: [I; 734015803, 1731088197, -2077084872, -316257655]
+        },
+        {
+            Done: 1b,
+            Ex: 2,
+            Ez: 2,
+            Kind: "temple",
+            Level: 1,
+            Order: [I; -1558686556, 531910052, -1434593591, -1094927341],
+            Quarter: "SOUTH_WEST",
+            Town: [I; 734015803, 1731088197, -2077084872, -316257655]
+        },
+        {
+            Done: 1b,
+            Ex: 2,
+            Ez: 2,
+            Kind: "temple",
+            Level: 1,
+            Order: [I; 108908898, -2057682788, -1765798039, -1417616851],
+            Quarter: "NORTH_WEST",
+            Town: [I; 734015803, 1731088197, -2077084872, -316257655]
+        },
+        {
+            Done: 1b,
+            Ex: 2,
+            Ez: 3,
+            Kind: "workshop",
+            Level: 1,
+            Order: [I; -2008121452, -620476487, -1560685889, -154605472],
+            Quarter: "NORTH_EAST",
+            Town: [I; 734015803, 1731088197, -2077084872, -316257655]
+        },
+        {
+            Done: 1b,
+            Ex: 2,
+            Ez: 3,
+            Kind: "temple",
+            Level: 1,
+            Order: [I; -615635544, 759906577, -1921560430, 1089148743],
+            Quarter: "SOUTH_EAST",
+            Town: [I; 734015803, 1731088197, -2077084872, -316257655]
+        },
+        {
+            Done: 1b,
+            Ex: 2,
+            Ez: 3,
+            Kind: "temple",
+            Level: 1,
+            Order: [I; 1246704121, 1636322600, -1906953319, 1015987671],
+            Quarter: "SOUTH_WEST",
+            Town: [I; 734015803, 1731088197, -2077084872, -316257655]
+        }
+    ],
+    Ledgers: [],
+    Looks: {},
+    Moods: [],
+    OnlineDays: {},
+    Posts: [],
+    Towns: [
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697519, -59, 7758800],
+            Id: [I; 960717102, 1530348976, -1138805410, -1832826889],
+            Leader: [I; -1116704421, -1852093186, -2114893417, 1062391736],
+            Level: 0,
+            Name: "Bedwick",
+            Style: "MERCANTILE"
+        },
+        {
+            Capital: 1b,
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Great: 1b,
+            Hall: [I; -7676118, -58, 7758827],
+            Id: [I; 734015803, 1731088197, -2077084872, -316257655],
+            Leader: [I; 1893780007, 1295601113, -1866228340, 1936686051],
+            Level: 5,
+            Name: "Lookmere",
+            Style: "MERCANTILE"
+        }
+    ],
+    Version: 2
+}

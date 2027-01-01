@@ -1,0 +1,14 @@
+{
+    DataVersion: 1,
+    Players: {
+        13136780-4139-4177-b940-cbd3bb6214ef: {
+            Asks: "debt",
+            City: "8b86ba06-d8a2-2ace-cc75-d814bd4a2aff",
+            Last: {
+                debt: 0L
+            },
+            Next: 3L,
+            Since: 0L
+        }
+    }
+}
