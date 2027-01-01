@@ -171,17 +171,6 @@ def mouth_siphon():
     finish(p, "MOUTH", 0.4, "alien", view="mouth", diet="HERBIVORE")
 
 
-def arm_tentacle():
-    """An arm with no bones in it: it thins all the way to a curled tip, with suckers down the inside."""
-    p = Part("arm_tentacle")
-    w = arm_bones(p, (3, 7, 3), (3, 7, 3), BASE, BASE)
-    p.box("ik_upper", [-1, -6, -2], [2, 5, 1], sh(ACCENT))
-    chain(p, "grip_0_", "hand", (0, w, 0), [(3, 2, 2, [0, 0, 0]), (3, 2, 2, [-24, 0, 0]), (3, 1, 1, [-34, 0, 0]), (2, 1, 1, [-40, 0, 0])],
-          lambda j, n: suckers() if j < 3 else sh(DETAIL), sign=-1)
-    p.clip("grip", 1.0, {f"grip_0_{j}": [(0, [0, 0, 0]), (1.0, [-34, 0, 0])] for j in range(1, 4)})
-    finish(p, "ARM", 0.9, "alien", 0.8, 105, True)
-
-
 def eyes_almond():
     """Tall and dark, all pupil, with one small glint: it gives nothing away."""
     p = eye_part("eyes_almond", 8)
@@ -210,7 +199,7 @@ def eyes_beads():
     finish(p, "EYES", 0.12, "alien", 0.95, 30, True, view="mouth", min_w=64, glow=True)
 
 
-ALL = [mouth_muzzle, mouth_grin, mouth_ring, mouth_petals, mouth_tendrils, mouth_small, mouth_siphon, arm_tentacle,
+ALL = [mouth_muzzle, mouth_grin, mouth_ring, mouth_petals, mouth_tendrils, mouth_small, mouth_siphon,
        eyes_almond, eyes_dot, eyes_beads] + alien_bodies.KITS + alien_bodies.LIMBS + home_bodies.KITS
 
 if __name__ == "__main__":

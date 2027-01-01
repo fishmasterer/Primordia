@@ -406,7 +406,7 @@ public final class CreatureLook {
     /** Whether it wears the face of a small swimmer ({@link SeaFace}). */
     private final boolean sea;
     /** Whether it wears an apex's sculpted body. */
-    private final boolean apex;
+    private final boolean apex, lowFaced;
 
     private CreatureLook(Genome genome, List<Piece> pieces, Img atlas, Img glow, int pupilRow, long seed, int headRaisePx, boolean anyGlow, boolean sea) {
         this.genome = genome;
@@ -419,6 +419,7 @@ public final class CreatureLook {
         this.anyGlow = anyGlow;
         String body = dev.primordia.core.part.HomeBodies.body(genome);
         this.apex = ApexLook.of(genome) != null;
+        this.lowFaced = "primordia:kit_home_ant".equals(body);
         this.sea = sea;
         this.lidless = sea || body != null && LIDLESS.contains(body);
         this.alien = body != null && !dev.primordia.core.part.HomeBodies.isHome(body) && !body.contains(":kit_apex_");
@@ -1630,7 +1631,7 @@ public final class CreatureLook {
 
         int armPairs = 0;
         // Arms with art: upper and lower arm stretch between the swung joints; the hand keeps its pixels and its
-        // fingers follow the grip (open as the arm reaches, snapping shut at the end of a strike).
+        // fingers move by the clips of its own art (ArmGrip).
         for (int i = 0; i < placements.size(); i++) {
             PartPlacement p = placements.get(i);
             PartArt art = arts.get(p.partId());
@@ -2356,9 +2357,15 @@ public final class CreatureLook {
     }
 
     /**
+     * The part whose {@link ArmStance} an arm takes: an apex's sculpted arms are drawn in the pose they hang in, whatever part they stand for. An ant's eyes are as low as
+     * its hands, so it carries its claws lower.
+     */
+    String stanceOf(String partId) { return apex ? "" : lowFaced && partId.startsWith("primordia:arm_claw") ? "primordia:arm_claw_low" : partId; }
+
+    /**
      * One arm from its art: ik_upper and ik_lower stretch between the shoulder, elbow and wrist that
      * {@link BodyMesher#armJoints} swings; the hand bone (with any grip_* fingers) is placed at the wrist, its -Y
-     * along the forearm and its front (-Z) toward the palm. The grip clip runs from open (0) to closed (1). A sculpted body
+     * along the forearm and its front (-Z) toward the palm. How the arm is carried is {@link ArmStance}'s, and how the hand moves is {@link ArmGrip}'s. A sculpted body
      * gives its own shoulder ({@code sculptedShoulder}); otherwise the arm joins the side of the chest box.
      */
     private void arm(List<OrientedBox> out, PartArt art, BodyMesher.Spine spine, CreatureRig rig, PartPlacement p, PartDefinition def,
@@ -2371,32 +2378,35 @@ public final class CreatureLook {
         // Start 1.5 px inside the body so the shoulder never shows a gap.
         Vec3 shoulder = sculptedShoulder != null ? sculptedShoulder : shoulderAt.o().sub(radial.scale(1.5 * PX)).add(p.offset());
         BodyMesher.ArmJoints j = BodyMesher.armJoints(shoulder, fwd, radial, reach, motion, attack, side, p.shape().bend());
+        double full = ArmStance.busy(motion, side);
+        ArmStance.Held held = ArmStance.carried(stanceOf(art.partId()), j, radial, p.shape().bend(), motion, attack, side);
+        Vec3 hangs = j.lateral();
+        j = held.joints();
         int[] at = sheetOrWarn(this, art.partId());
         if (at == null) return;
         GeoModel.Cube upper = art.geo().bone("ik_upper").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0)).orElse(null);
         GeoModel.Cube lower = art.geo().bone("ik_lower").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0)).orElse(null);
         Vec3 lateral = j.lateral();
         double thick = p.shape().width();
-        if (upper != null) armLimb(out, at, upper, art.geo().bone("ik_upper_plus").orElse(null), j.shoulder(), j.elbow(), lateral, radial, thick);
+        if (upper != null) armLimb(out, at, upper, art.geo().bone("ik_upper_plus").orElse(null), j.shoulder(), j.elbow(), hangs, radial, thick);
         if (lower != null) armLimb(out, at, lower, art.geo().bone("ik_lower_plus").orElse(null), j.elbow(), j.wrist(), lateral, radial, thick);
         GeoModel.Bone hand = art.geo().bone("hand").orElse(null);
         if (hand == null) return;
-        Vec3 y = j.foreDir().scale(-1);
-        Vec3 z = BodyMesher.rotate(j.foreDir(), lateral, -Math.PI / 2);
+        Vec3 y = held.handDir().scale(-1);
+        Vec3 z = BodyMesher.rotate(held.handDir(), held.handLateral(), -Math.PI / 2);
         z = z.sub(y.scale(z.dot(y))).normalize();
         Vec3 x = z.cross(y).normalize();
         if (x.dot(radial) < 0) x = x.scale(-1);
         double haft = motion == null ? 0 : motion.life().fight(side == 0 ? FightPose.Ch.HAFT : FightPose.Ch.HAFT_LEFT);
         if (haft != 0) {
-            x = Grasp.thumbUp(x, j.foreDir(), radial, haft);
-            z = Grasp.thumbUp(z, j.foreDir(), radial, haft);
+            x = Grasp.thumbUp(x, held.handDir(), radial, haft);
+            z = Grasp.thumbUp(z, held.handDir(), radial, haft);
         }
         // The hand bone's pivot lands on the wrist.
         Vec3 hp = hand.pivot();
         Vec3 o = j.wrist().sub(x.scale(hp.x() * PX)).sub(y.scale(hp.y() * PX)).add(z.scale(hp.z() * PX));
-        Map<String, Vec3> pose = new HashMap<>();
-        PartAnim.Clip grip = art.anim().clip("grip");
-        if (grip != null) add(pose, grip.sampleFraction(j.angles().grip()), 1 - Math.abs(haft));
+        Map<String, Vec3> pose = ArmGrip.pose(art.anim(), j.angles().grip(), 0.25, attack, (motion == null ? 0 : motion.timeSeconds()) + ArmGrip.start(seed, side),
+                motion == null ? 1 : 1 - motion.moving(), full, Math.abs(haft));
         if (haft != 0) add(pose, Grasp.fist(this, art).bends(), Math.abs(haft));
         posePart(out, art, new Frame(o, x, y, z), pose, b -> art.geo().under(b, "hand"));
     }

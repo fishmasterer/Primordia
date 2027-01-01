@@ -67,7 +67,9 @@ public record FightPose(double[] of, int key) {
         /** The same of the other arm. */
         ARM_LEFT, OUT_LEFT, BEND_LEFT, IN_LEFT,
         /** How far that is a handle: the hand is turned thumb up and its fingers go round it. 0 to 1; below 0 the palm stays down, as for a bucket's. */
-        HAFT, HAFT_LEFT
+        HAFT, HAFT_LEFT,
+        /** How roused it is against a foe, with its free arms up: 0 to 1. */
+        ROUSED
     }
 
     private static final int N = Ch.values().length;

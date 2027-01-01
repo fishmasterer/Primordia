@@ -91,20 +91,30 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
         Vec3 shoulder = sculpted ? mount.drawn() : spine.pointAt(seg).add(radial.scale(rig.radiusAt(seg) - 1.5 * PX)).add(p.offset());
         if (mount != null && !sculpted) shoulder = mount.drawn().sub(radial.scale(1.5 * PX)).add(p.offset());
         BodyMesher.ArmJoints j = BodyMesher.armJoints(shoulder, fwd, radial, def.reach() * p.reachScale(), motion, attack, side, p.shape().bend());
-        Vec3 along = j.foreDir(), palm = BodyMesher.rotate(along, j.lateral(), -Math.PI / 2);
+        ArmStance.Held held = ArmStance.carried(look.stanceOf(p.partId()), j, radial, p.shape().bend(), motion, attack, side);
+        j = held.joints();
+        Vec3 along = held.handDir(), palm = BodyMesher.rotate(along, held.handLateral(), -Math.PI / 2);
         Vec3 out = palm.cross(along).normalize();
         if (out.dot(radial) < 0) out = out.scale(-1);
-        double haft = motion == null ? 0 : motion.life().fight(side == 0 ? FightPose.Ch.HAFT : FightPose.Ch.HAFT_LEFT), at = fist[0], off = fist[1];
+        double haft = motion == null ? 0 : motion.life().fight(side == 0 ? FightPose.Ch.HAFT : FightPose.Ch.HAFT_LEFT), at = fist[0], off = fist[1], slide = 0;
         Vec3 thumb = Vec3.ZERO;
         if (haft != 0) {
             PartArt art = look.art(p.partId());
             Fist round = art == null ? new Fist(at, 0, java.util.Map.of()) : fist(look, art);
             palm = thumbUp(palm, along, radial, haft);
             thumb = thumbUp(out.scale(-1), along, radial, haft).scale(Math.abs(haft));
+            if (art != null && haft > 0) slide = Math.max(0, broad(art.geo()) - PALM);
             at += (round.along() - at) * Math.abs(haft);
             off += (round.palm() - off) * Math.abs(haft);
         }
-        return new Spot(j.wrist().add(along.scale(at * PX)).add(palm.scale(off * PX)), along, palm, out, fist[2] * PX, thumb);
+        return new Spot(j.wrist().add(along.scale(at * PX)).add(palm.scale(off * PX)).add(thumb.scale(slide * PX)), along, palm, out, fist[2] * PX, thumb);
+    }
+
+    /** How broad an ordinary palm is, in the model's pixels. Across a broader one a handle is held nearer the thumb, or the hand would hide the tool. */
+    private static final double PALM = 4;
+
+    private static double broad(GeoModel geo) {
+        return geo.bone("hand").stream().flatMap(b -> b.cubes().stream()).mapToDouble(c -> c.size().x()).max().orElse(0);
     }
 
     /**
