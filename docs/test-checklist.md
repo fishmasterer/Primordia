@@ -2132,8 +2132,8 @@ A city makes and uses goods every day. What it is short of is dear, and every sa
 
 **Set it up:** You in a friendly city with a trade route to it, 4 crates of something it wants, three won weapons and money to spend.
 
-- [ ] Use the market keeper, by the stall, with an empty hand. Press Open the market, click a crate on your cart, then + a few times. Then click wheat, beef and wool.
-  - **Should happen:** The price drops with each crate, and the lines at the bottom say what it is now and after. For what its people live on or have no use for, a line says why.
+- [ ] Use the market keeper, by the stall. Press Open the market, pick a crate and press + a few times. Then click wheat and beef.
+  - **Should happen:** The price drops with each crate. If its people eat only one of wheat and beef, a line under the price says so.
 - [ ] Click Weapons, then a weapon, and press Put it in the trade. Then press Trade.
   - **Should happen:** It is compared with what you fight with now. The city paid what it said, and the weapon is gone from Yours in the Shape view.
 - [ ] Press Next dawn, then open the market again.
