@@ -222,6 +222,7 @@ final class CreatureMoves {
 
     void roar() {
         ServerLevel level = (ServerLevel) c.level();
+        dev.primordia.neoforge.civ.rival.GapAsks.roared(c);
         double scale = c.getScale() * c.getAgeScale(), radius = CombatRules.roarRadius(scale);
         dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.ROAR);
         for (int i = 0; i < 24; i++) {

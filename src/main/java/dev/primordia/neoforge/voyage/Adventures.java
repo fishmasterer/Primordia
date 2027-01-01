@@ -1302,6 +1302,21 @@ public final class Adventures {
         return l.ways().getOrDefault(id, l.paths().getOrDefault(id, 0));
     }
 
+    /** A step towards a part that a body wears, as a finished adventure gives one ({@code docs/adventures.md}, "What it pays"). {@code says} is the line that tells of it. */
+    public static void step(ServerPlayer p, Genome body, String says) {
+        AdventureWays.step(p, body, says);
+    }
+
+    /** What the ways into a ruin go by, of any body ({@link Way.Body}). */
+    public static Way.Body body(LivingEntity e) {
+        return AdventureWays.body(e);
+    }
+
+    /** The part {@link #step} would go towards, if there is one. */
+    public static Optional<String> next(ServerPlayer p, Genome body) {
+        return Optional.ofNullable(AdventureWays.next(p, body));
+    }
+
     /** Steps towards parts that are begun. */
     public static int forTestsSteps(ServerPlayer p) {
         return Data.get(p.server).get().learned(p.getUUID()).parts().values().stream().mapToInt(Integer::intValue).sum();

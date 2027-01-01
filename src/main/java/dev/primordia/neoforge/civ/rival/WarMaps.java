@@ -213,6 +213,7 @@ public final class WarMaps {
         WorldSight.Sight all = WorldSight.of(p.server, t);
         List<WorldSight.Seen> parties = new ArrayList<>(all.parties());
         parties.addAll(dev.primordia.neoforge.skill.Tracks.found(p, t.hall().dim()));
+        parties.addAll(GapAsks.marks(p.server, t));
         return new WorldSight.Sight(parties, all.sieges());
     }
 

@@ -186,6 +186,28 @@ public final class CaptainGameTests {
         at.done();
     }
 
+    /** A captain whose body is made for a place fetches from there what a city asked for, and the town only hands it in. */
+    @GameTest(template = "floor", batch = "captain_fetch", timeoutTicks = 200)
+    public static void aCaptainFetchesWhatACityAskedFor(GameTestHelper helper) {
+        Place at = place(helper, "Sendton", 12);
+        var server = at.server();
+        helper.assertTrue(at.hand(5), "Five go with them");
+        RivalCity c = RivalCityData.get(server).get(RivalCities.ensureRing(server, at.town).getFirst()).orElseThrow();
+        int x = at.town.hall().x() + 900, z = at.town.hall().z();
+        var spot = new net.minecraft.core.BlockPos(x, 64, z);
+        var fetch = dev.primordia.core.civ.rival.CityMissions.Kind.FETCH;
+        var m = dev.primordia.neoforge.civ.rival.CityAsks.forTestsTake(server, at.town, c, fetch, "high|minecraft:apple", spot);
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.GapAsks.fetches(server, at.town, at.now()).containsValue(spot), "It is among their duties");
+        helper.assertTrue(Duties.give(at.p, at.id(), Duty.guard(x, z).asked()), "They are sent there");
+        dev.primordia.neoforge.civ.rival.GapAsks.step(server, at.town, m);
+        helper.assertTrue(at.p.getInventory().countItem(Items.APPLE) == 0, "On the way");
+        Armies.forTestsPut(server, at.party().orElseThrow().at(x - 10, z));
+        dev.primordia.neoforge.civ.rival.GapAsks.step(server, at.town, m);
+        helper.assertTrue(at.p.getInventory().countItem(Items.APPLE) == 8, "There: " + at.p.getInventory().countItem(Items.APPLE));
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.GapAsks.fetches(server, at.town, at.now()).isEmpty(), "Once");
+        at.done();
+    }
+
     /** They go where they are told, whether or not anyone is near, come home when told, and taking them out of Storage calls them back. */
     @GameTest(template = "floor", batch = "captain_go", timeoutTicks = 200)
     public static void captainsGoWhereTheyAreTold(GameTestHelper helper) {

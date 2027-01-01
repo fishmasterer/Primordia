@@ -11,6 +11,7 @@ import dev.primordia.core.civ.rival.CityMissions.Ask;
 import dev.primordia.core.civ.rival.CityMissions.Kind;
 import dev.primordia.core.civ.rival.CityMissions.Mission;
 import dev.primordia.core.civ.rival.CityMissions.State;
+import dev.primordia.core.civ.rival.CityNeeds;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.LoyaltySource;
 import dev.primordia.core.civ.rival.RequestRules;
@@ -91,6 +92,7 @@ public final class CityAsks {
     public static void register() {
         NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.CityEvent.Joined e) -> joined(e.getServer(), e.getCity(), e.getTown(), e.kind));
         TraderEscort.register();
+        GapAsks.register();
     }
 
     public static boolean enabled() {
@@ -103,7 +105,7 @@ public final class CityAsks {
         return Data.get(server).get().towns().getOrDefault(town, List.of());
     }
 
-    private static List<Mission> active(MinecraftServer server, UUID town) {
+    static List<Mission> active(MinecraftServer server, UUID town) {
         return enabled() ? all(server, town).stream().filter(Mission::active).toList() : List.of();
     }
 
@@ -135,7 +137,9 @@ public final class CityAsks {
         boolean near = !LowCities.is(c) && c.dim().equals(t.hall().dim()) && RivalCityData.get(server).rings().usual(Math.hypot(c.x() - hall.getX(), c.z() - hall.getZ())) <= CityMissions.now().get("escort_blocks");
         boolean festive = TownSavedData.get(server).buildings(t.id()).stream().anyMatch(b -> b.kind() == TownBuilding.TEMPLE && b.done());
         List<String> targets = Dealings.open(server, c, t) ? Dealings.targets(server, c, t, false).stream().map(o -> o.id().toString()).toList() : List.of();
-        return CityMissions.offer(new CityMissions.Standing(c.id(), held, need, RivalCities.relation(server, c, t), c.wants(), targets, festive, near), t.id(), window);
+        Optional<String> lacks = need;
+        int relation = RivalCities.relation(server, c, t);
+        return GapAsks.offer(server, c, t, window, needs -> CityMissions.offer(new CityMissions.Standing(c.id(), held, lacks, relation, c.wants(), targets, festive, near, needs), t.id(), window));
     }
 
     /** Whether the city deals with the town at all: standing, its own or the town's, not hostile and not besieged. */
@@ -155,13 +159,13 @@ public final class CityAsks {
     // ---- words --------------------------------------------------------------------------------------------------
 
     private static Object subject(MinecraftServer server, Kind k, String target) {
-        return k == Kind.SIEGE ? cityName(server, target) : k == Kind.DELIVER ? Component.literal(RivalCityWorld.itemName(target)) : "";
+        return k == Kind.SIEGE ? cityName(server, target) : k == Kind.DELIVER || k == Kind.FETCH ? Component.literal(RivalCityWorld.itemName(CityNeeds.item(target))) : "";
     }
 
     /** What the chief says it wants. */
     static Component asks(MinecraftServer server, RivalCity c, Town t, Ask a) {
         boolean held = Dealings.standing(server, c.id(), t.id()).holds();
-        return Notify.text("civ.missions.ask." + (held ? "need" : CityMissions.id(a.kind())), c.name(), t.name(), subject(server, a.kind(), a.target()), TradeRoute.CRATE);
+        return Notify.text("civ.missions.ask." + (held ? "need" : CityMissions.id(a.kind()) + GapAsks.why(c, a)), c.name(), t.name(), subject(server, a.kind(), a.target()), a.kind() == Kind.FETCH ? CityNeeds.AMOUNT : TradeRoute.CRATE);
     }
 
     /** What it gives, by when, and what turning it down or failing costs. */
@@ -179,8 +183,8 @@ public final class CityAsks {
     /** One line for a mission being done, as the goal tracker and the chief show it. */
     static Component line(MinecraftServer server, Town t, Mission m) {
         if (m.kind() == Kind.SPIRITS) return Notify.text("civ.missions.goal.spirits", t.name(), Component.translatable("primordia.ui.town.mood.want." + m.target()));
-        return Notify.text("civ.missions.goal." + CityMissions.id(m.kind()), cityName(server, m.giver().toString()), t.name(),
-                subject(server, m.kind(), m.target()), TradeRoute.CRATE, m.left(online(server, t.id())));
+        return Notify.text("civ.missions.goal." + CityMissions.id(m.kind()) + (m.kind().gap() && m.sprung() ? ".then" : ""), cityName(server, m.giver().toString()), t.name(),
+                subject(server, m.kind(), m.target()), m.kind() == Kind.FETCH ? CityNeeds.AMOUNT : TradeRoute.CRATE, m.left(online(server, t.id())));
     }
 
     /** The town's missions, for the goal tracker, the one that runs out first at the top. */
@@ -198,7 +202,9 @@ public final class CityAsks {
         MinecraftServer server = p.server;
         Optional<Ask> a = offer(server, c, t);
         if (a.isEmpty()) return false;
-        Mission m = Mission.taken(a.get(), c.id(), window(server, t.id()), online(server, t.id()), chief.asLong());
+        Optional<Mission> gap = a.get().kind().gap() ? GapAsks.taken(server, c, t, a.get(), window(server, t.id()), online(server, t.id())) : Optional.empty();
+        if (a.get().kind().gap() && gap.isEmpty()) return false;
+        Mission m = gap.orElseGet(() -> Mission.taken(a.get(), c.id(), window(server, t.id()), online(server, t.id()), chief.asLong()));
         add(server, t.id(), m);
         news(p, t, Notify.Tone.NEWS, "civ.missions.taken", c.name());
         if (m.kind() == Kind.ESCORT) TraderEscort.setOut(p.serverLevel(), t, m);
@@ -225,15 +231,21 @@ public final class CityAsks {
     }
 
     private static boolean is(ItemStack s, Mission m) {
-        return !s.isEmpty() && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).toString().equals(m.target());
+        return !s.isEmpty() && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).toString().equals(CityNeeds.item(m.target()));
     }
 
-    /** Hands a delivery over to the chief, from as many stacks as it takes. */
+    /** How many of its item a mission waits for at the governor's: none until what was to be fetched is fetched. */
+    static int wants(Mission m) {
+        return m.kind() == Kind.DELIVER ? TradeRoute.CRATE : m.kind() == Kind.FETCH && m.sprung() ? CityNeeds.AMOUNT : 0;
+    }
+
+    /** Hands a delivery, or what was fetched, over to the chief, from as many stacks as it takes. */
     public static boolean handOver(ServerPlayer p, RivalCity c, Town t) {
-        Optional<Mission> m = doing(p.server, c, t).filter(x -> x.kind() == Kind.DELIVER);
-        if (m.isEmpty() || carried(p, m.get()) < TradeRoute.CRATE) return false;
-        PartyGoods.spend(p, s -> is(s, m.get()), TradeRoute.CRATE);
-        done(p.server, t, m.get(), p.getGameProfile().getName());
+        Optional<Mission> m = doing(p.server, c, t).filter(x -> wants(x) > 0);
+        if (m.isEmpty() || carried(p, m.get()) < wants(m.get())) return false;
+        PartyGoods.spend(p, s -> is(s, m.get()), wants(m.get()));
+        if (m.get().kind().gap()) GapAsks.finish(p.server, t, m.get(), p.getGameProfile().getName(), false, p.serverLevel(), p.position());
+        else done(p.server, t, m.get(), p.getGameProfile().getName());
         p.level().playSound(null, p.blockPosition(), PrimordiaSounds.CITY_AGREES.get(), SoundSource.NEUTRAL, 0.7f, 1);
         return true;
     }
@@ -263,7 +275,12 @@ public final class CityAsks {
 
     /** Done: the city pays the town's fund and thinks better of it, or a held city is more loyal. {@code who} did it, or nobody in particular. */
     static void done(MinecraftServer server, Town t, Mission m, String who) {
-        if (!m.active() || !swap(server, t.id(), m, m.ended(State.DONE))) return;
+        done(server, t, m, who, false);
+    }
+
+    /** The same, for less if who was lost was only {@code guarded}. False if it had ended already. */
+    static boolean done(MinecraftServer server, Town t, Mission m, String who, boolean guarded) {
+        if (!m.active() || !swap(server, t.id(), m, m.ended(State.DONE))) return false;
         String city = cityName(server, m.giver().toString());
         String by = who.isEmpty() ? t.name() : who;
         TownNames.did(server, t.id(), TownName.Deed.KEPT_WORD);
@@ -271,12 +288,13 @@ public final class CityAsks {
         if (Dealings.standing(server, m.giver(), t.id()).holds()) {
             int got = RivalCities.addLoyalty(server, m.giver(), t.id(), RequestRules.LOYALTY, LoyaltySource.REQUEST);
             tell(server, t, "done_held", by, city, got);
-            return;
+            return true;
         }
-        int pay = pay(server, m.kind());
+        int pay = SellBack.difficulty(server).pays(CityMissions.pay(m.kind(), guarded));
         Money.earnFund(server, t.id(), pay, MoneyRules.MISSION);
         relation(server, m.giver(), t, "relation_done", "did as it asked");
         tell(server, t, "done", by, city, Money.text(pay), CityMissions.now().whole("relation_done"));
+        return true;
     }
 
     static void failed(MinecraftServer server, Town t, Mission m, String why) {
@@ -287,7 +305,7 @@ public final class CityAsks {
     }
 
     /** Ended through nobody's fault: nothing is paid and nothing is lost. */
-    private static void closed(MinecraftServer server, Town t, Mission m) {
+    static void closed(MinecraftServer server, Town t, Mission m) {
         if (!swap(server, t.id(), m, m.ended(State.CLOSED))) return;
         String city = cityName(server, m.giver().toString());
         if (!city.isEmpty()) tell(server, t, "closed", city, t.name());
@@ -386,5 +404,12 @@ public final class CityAsks {
         Mission m = Mission.taken(new Ask(k, target), c.id(), window(server, t.id()), online(server, t.id()), at.asLong());
         add(server, t.id(), m);
         return m;
+    }
+
+    /** Every mission as a restart would read it back from what is saved. */
+    public static void forTestsAgain(MinecraftServer server) {
+        var tag = Data.get(server).save(new net.minecraft.nbt.CompoundTag(), server.registryAccess());
+        Book read = Data.FACTORY.deserializer().apply(tag, server.registryAccess()).get();
+        Data.get(server).update(b -> read);
     }
 }

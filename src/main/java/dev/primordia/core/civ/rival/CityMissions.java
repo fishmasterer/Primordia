@@ -16,25 +16,33 @@ import java.util.UUID;
 public final class CityMissions {
     private CityMissions() {}
 
-    /** {@code SPIRITS} is a town's own citizens asking. The others come from a city's chief. */
-    public enum Kind { DELIVER, ESCORT, FESTIVAL, SIEGE, SPIRITS }
+    /** {@code SPIRITS} is a town's own citizens asking. The others come from a city's chief, the last three for what its own people can't do ({@link CityNeeds}). */
+    public enum Kind {
+        DELIVER, ESCORT, FESTIVAL, SIEGE, SPIRITS, FETCH, FIND, DRIVE;
+
+        /** Whether it comes from what the city's people lack. */
+        public boolean gap() {
+            return this == FETCH || this == FIND || this == DRIVE;
+        }
+    }
 
     /** {@code CLOSED} is a mission that ended through nobody's fault. */
     public enum State { ACTIVE, DONE, FAILED, REFUSED, CLOSED }
 
-    /** What is asked: the item of a delivery, or the id of the city to take. */
+    /** What is asked: the item of a delivery, the id of the city to take, or for {@code FETCH} where it is and the item ({@link CityNeeds#reach}). */
     public record Ask(Kind kind, String target) {}
 
     /**
      * One answered ask.
      *
      * @param giver  the city that asked; the town itself for {@code SPIRITS}
-     * @param target the item, the city to take, or the mood line to put right
+     * @param target the item, the city to take, or the mood line to put right; for {@code FETCH} the ground and the item, for {@code FIND} where they
+     *               were lost, as a packed block position, and for {@code DRIVE} which of the land's hunters it is
      * @param window which draw of the giver's it was, so that it isn't asked again
      * @param due    the last online day it can be done on
-     * @param from   for {@code SPIRITS}, what the mood line gave when it opened
-     * @param at     for {@code ESCORT}, where the trader stands, as a packed block position
-     * @param sprung for {@code ESCORT}, whether robbers have already come
+     * @param from   for {@code SPIRITS}, what the mood line gave when it opened; for {@code FIND}, the seconds they have been guarded
+     * @param at     for {@code ESCORT}, where the trader stands, as a packed block position; for the last three, where the thing, the lost one or the hunter is
+     * @param sprung for {@code ESCORT}, whether robbers have already come; for {@code FETCH}, whether it was taken, and for {@code FIND}, whether they were found
      */
     public record Mission(Kind kind, UUID giver, String target, long window, long due, int from, State state, long at, boolean sprung) {
         public static Mission taken(Ask ask, UUID giver, long window, long online, long at) {
@@ -73,6 +81,10 @@ public final class CityMissions {
             return new Mission(kind, giver, target, window, due, from, state, pos, sprung);
         }
 
+        public Mission from(int n) {
+            return new Mission(kind, giver, target, window, due, n, state, at, sprung);
+        }
+
         public Mission spring() {
             return new Mission(kind, giver, target, window, due, from, state, at, true);
         }
@@ -87,8 +99,14 @@ public final class CityMissions {
      * @param targets cities it could be set against, nearest first
      * @param festive the town can hold a festival
      * @param near    a trader could walk from it to the town's Hall
+     * @param needs   what its people can't do themselves ({@link CityNeeds#asks})
      */
-    public record Standing(UUID city, boolean held, Optional<String> need, int relation, List<String> wants, List<String> targets, boolean festive, boolean near) {}
+    public record Standing(UUID city, boolean held, Optional<String> need, int relation, List<String> wants, List<String> targets, boolean festive, boolean near, List<Ask> needs) {
+        /** A people that lacks nothing. */
+        public Standing(UUID city, boolean held, Optional<String> need, int relation, List<String> wants, List<String> targets, boolean festive, boolean near) {
+            this(city, held, need, relation, wants, targets, festive, near, List.of());
+        }
+    }
 
     public static String id(Kind k) {
         return k.name().toLowerCase(java.util.Locale.ROOT);
@@ -110,10 +128,17 @@ public final class CityMissions {
         if (s.near) may.add(new Ask(Kind.ESCORT, ""));
         if (s.festive) may.add(new Ask(Kind.FESTIVAL, ""));
         if (!s.targets.isEmpty() && s.relation >= t.get("siege_from")) may.add(new Ask(Kind.SIEGE, s.targets.get(0)));
+        // Half of what it asks is what its own people can't do, if there is anything.
+        if (!s.needs.isEmpty() && (may.isEmpty() || (roll >>> 36 & 1) == 1)) {
+            List<Kind> kinds = s.needs.stream().map(Ask::kind).distinct().toList();
+            Kind k = kinds.get((int) Math.floorMod(roll >>> 40, (long) kinds.size()));
+            List<Ask> of = s.needs.stream().filter(a -> a.kind == k).toList();
+            return Optional.of(of.get((int) Math.floorMod(roll >>> 48, (long) of.size())));
+        }
         return may.isEmpty() ? Optional.empty() : Optional.of(may.get((int) Math.floorMod(roll >>> 24, (long) may.size())));
     }
 
-    private static long roll(UUID city, UUID town, long window) {
+    static long roll(UUID city, UUID town, long window) {
         long h = city.getLeastSignificantBits() * 0x9E3779B97F4A7C15L ^ town.getMostSignificantBits() * 0xC2B2AE3D27D4EB4FL ^ (window + 1) * 0x165667B19E3779F9L;
         h = (h ^ h >>> 33) * 0xFF51AFD7ED558CCDL;
         h = (h ^ h >>> 33) * 0xC4CEB9FE1A85EC53L;
@@ -162,6 +187,11 @@ public final class CityMissions {
         return k == Kind.SPIRITS ? 0 : now().whole("pay_" + id(k));
     }
 
+    /** What a mission pays: less for one of theirs who was only guarded until their own people came. */
+    public static int pay(Kind k, boolean guarded) {
+        return (int) Math.round(pay(k) * (guarded ? now().get("guarded_share") : 1));
+    }
+
     /** The {@code missions} section of {@code data/primordia/civ_tuning.json}. */
     public record Tuning(Map<String, Double> numbers) {
         public static final Tuning USUAL = new Tuning(usual());
@@ -177,10 +207,17 @@ public final class CityMissions {
             m.put("days_escort", 2.0);
             m.put("days_festival", 5.0);
             m.put("days_siege", 8.0);
+            m.put("days_fetch", 3.0);
+            m.put("days_find", 3.0);
+            m.put("days_drive", 4.0);
             m.put("pay_deliver", 500.0);
             m.put("pay_escort", 1000.0);
             m.put("pay_festival", 500.0);
             m.put("pay_siege", 2000.0);
+            m.put("pay_fetch", 750.0);
+            m.put("pay_find", 1000.0);
+            m.put("pay_drive", 1500.0);
+            m.put("guarded_share", 0.667);
             m.put("relation_done", 5.0);
             m.put("relation_failed", -10.0);
             m.put("relation_refused", -1.0);

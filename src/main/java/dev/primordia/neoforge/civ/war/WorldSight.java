@@ -38,7 +38,8 @@ public final class WorldSight {
     /** How far off, in blocks, a party on the road is seen from a town or a city it holds. Players and parties see as far as their scouts do ({@link Tracks#view}). */
     public static final int SEES = 200;
 
-    public enum Kind { LORD, ARMY, ROBBERS, CARAVAN, TRACKS, HIDEOUT, PATROL, HEARD }
+    /** The last two are what a city asked for: a spot, and a circle that holds one, whose edge is at {@code toX} ({@code GapAsks.marks}). */
+    public enum Kind { LORD, ARMY, ROBBERS, CARAVAN, TRACKS, HIDEOUT, PATROL, HEARD, ASKED, CIRCLE }
 
     /**
      * A party on the road.

@@ -7,6 +7,7 @@ import dev.primordia.core.civ.rival.CityMissions;
 import dev.primordia.core.civ.rival.CityMissions.Kind;
 import dev.primordia.core.civ.rival.CityMissions.Mission;
 import dev.primordia.core.civ.rival.CityMissions.State;
+import dev.primordia.core.civ.rival.CityNeeds;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.tribe.Tribe;
@@ -16,11 +17,20 @@ import dev.primordia.neoforge.civ.SellBack;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.civ.rival.CityAsks;
+import dev.primordia.neoforge.civ.rival.GapAsks;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.TraderEscort;
+import dev.primordia.neoforge.civ.war.WorldSight;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.money.Money;
+import dev.primordia.neoforge.skill.Tracks;
 import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.voyage.Adventures;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -33,6 +43,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -209,6 +220,349 @@ public final class CityMissionGameTests {
         CityAsks.dawn(w.server, w.town);
         helper.assertTrue(CityAsks.all(w.server, w.town.id()).stream().noneMatch(Mission::active), "and not again in the same days");
         TownGameTests.cleanUp(helper, w.tribe);
+        helper.succeed();
+    }
+
+    // ---- what a city's own people can't do --------------------------------------------------------------------------
+
+    private static Mission mission(Place w, int i) {
+        List<Mission> l = CityAsks.all(w.server, w.town.id()).stream().filter(m -> m.giver().equals(w.ring.get(i))).toList();
+        return l.get(l.size() - 1);
+    }
+
+    private static void step(Place w, int i, int times) {
+        for (int n = 0; n < times && w.state(i) == State.ACTIVE; n++) GapAsks.step(w.server, w.town, mission(w, i));
+    }
+
+    private static CreatureEntity thing(Place w, int i) {
+        return (CreatureEntity) GapAsks.forTestsThing(w.town.id(), w.ring.get(i)).orElseThrow();
+    }
+
+    /** On the ground so far east of the Hall. */
+    private static BlockPos off(Place w, int x) {
+        return w.p.serverLevel().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, w.hall().offset(x, 0, 0));
+    }
+
+    private static void go(ServerPlayer p, BlockPos at) {
+        p.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+    }
+
+    private static void body(ServerPlayer p, String... parts) {
+        var g = Presets.ALL.get("starter").apply(p.getUUID());
+        for (String part : parts) g = dev.primordia.core.genome.GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:" + part).orElseThrow());
+        Forms.set(p, Optional.of(g));
+    }
+
+    private static boolean teaches(Place w, int i, Kind k) {
+        return RivalCityData.get(w.server).existing(w.ring.get(i), w.town.id()).map(s -> CityNeeds.teaches(s, k)).orElse(true);
+    }
+
+    /** Cities without people near ask for what is somewhere: the place is in its ring, on nobody's land, and the same after a restart. */
+    @GameTest(template = "floor", batch = "asks_offer")
+    public static void whatAPeopleLackIsAskedForWhereItIs(GameTestHelper helper) {
+        Place w = place(helper, "Gaphold");
+        for (int i = 0; i < w.ring.size(); i++) RivalCities.addRelation(w.server, w.ring.get(i), w.town.id(), 40 - w.relation(i), "a test");
+        int gaps = 0, old = 0;
+        for (int day = 0; day < 45 && gaps < 3; day++, TownSavedData.get(w.server).tickOnlineDay(w.town.id())) for (int i = 0; i < w.ring.size() && gaps < 3; i++) {
+            RivalCity c = w.city(i);
+            var a = CityAsks.offer(w.server, c, w.town);
+            if (a.isEmpty()) continue;
+            if (!a.get().kind().gap()) {
+                old++;
+                continue;
+            }
+            helper.assertTrue(a.equals(CityAsks.offer(w.server, c, w.town)), "The same ask");
+            helper.assertTrue(CityAsks.accept(w.p, c, w.town, w.hall()), "Taken on: " + a);
+            gaps++;
+            Mission m = mission(w, i);
+            BlockPos at = BlockPos.of(m.at());
+            double d = Math.hypot(at.getX() - c.x(), at.getZ() - c.z());
+            int[] ring = m.kind() == Kind.FETCH ? CityNeeds.FETCH : m.kind() == Kind.FIND ? CityNeeds.LOST : CityNeeds.HUNTER;
+            helper.assertTrue(m.kind() == a.get().kind() && d >= ring[0] - 2 && d <= ring[1] + c.reach() + 30, m + " lies " + d + " off");
+            helper.assertTrue(dev.primordia.neoforge.claim.Claims.ownerAt(w.server, helper.getLevel().dimension(), at).isEmpty(), "On nobody's land");
+            helper.assertTrue(GapAsks.forTestsMarks(w.server, w.town).stream().anyMatch(s -> s.kind() == (m.kind() == Kind.FIND ? WorldSight.Kind.CIRCLE : WorldSight.Kind.ASKED)), "On the Atlas");
+            GapAsks.forTestsRestart(w.server);
+            helper.assertTrue(mission(w, i).equals(m), "Kept by a save");
+        }
+        helper.assertTrue(gaps == 3, "Three of them in forty-five days: " + gaps + ", and " + old + " others");
+        TownGameTests.cleanUp(helper, w.tribe);
+        helper.succeed();
+    }
+
+    /** What was asked for is gathered by staying at it, not by night if the sun has to shine on it, and handed in like a delivery. */
+    @GameTest(template = "floor", batch = "asks_fetch")
+    public static void aThingIsFetchedAndHandedIn(GameTestHelper helper) {
+        Place w = place(helper, "Fetchhold");
+        body(w.p);
+        BlockPos at = off(w, 20);
+        CityAsks.forTestsTake(w.server, w.town, w.city(0), Kind.FETCH, "sky|minecraft:poppy", at);
+        int fund = Money.fund(w.server, w.town.id());
+        w.p.getInventory().add(new ItemStack(Items.POPPY, 8));
+        helper.assertTrue(!CityAsks.handOver(w.p, w.city(0), w.town) && w.p.getInventory().countItem(Items.POPPY) == 8, "Eight from anywhere else won't do before it is fetched");
+        w.p.getInventory().clearContent();
+        go(w.p, off(w, 30));
+        SkillGameTests.byDay(helper.getLevel(), () -> {
+            step(w, 0, 1);
+            helper.assertTrue(GapAsks.forTestsThing(w.town.id(), w.ring.get(0)).isPresent(), "It is there when somebody comes near");
+            step(w, 0, 60);
+            helper.assertTrue(!mission(w, 0).sprung(), "From ten blocks off nobody gathers it");
+        });
+        go(w.p, BlockPos.of(mission(w, 0).at()));
+        SkillGameTests.atNight(helper.getLevel(), () -> step(w, 0, 60));
+        helper.assertTrue(!mission(w, 0).sprung(), "Nor by night");
+        GapAsks.forTestsRestart(w.server);
+        SkillGameTests.byDay(helper.getLevel(), () -> {
+            step(w, 0, 8);
+            helper.assertTrue(!mission(w, 0).sprung(), "Not at once");
+            step(w, 0, 6);
+        });
+        helper.assertTrue(mission(w, 0).sprung() && w.p.getInventory().countItem(Items.POPPY) == 8, "With legs, in six seconds: " + mission(w, 0));
+        helper.assertTrue(GapAsks.forTestsThing(w.town.id(), w.ring.get(0)).isEmpty() && GapAsks.forTestsMarks(w.server, w.town).isEmpty(), "Nothing of it is left there");
+        GapAsks.forTestsRestart(w.server);
+        step(w, 0, 20);
+        helper.assertTrue(w.p.getInventory().countItem(Items.POPPY) == 8 && teaches(w, 0, Kind.FETCH), "Once");
+        int steps = Adventures.forTestsSteps(w.p);
+        helper.assertTrue(GapAsks.forTestsTeaches(w.p, w.city(0), w.town).isPresent(), "Its people still have a part to teach");
+        helper.assertTrue(CityAsks.handOver(w.p, w.city(0), w.town) && w.state(0) == State.DONE && w.p.getInventory().countItem(Items.POPPY) == 0, "Handed in");
+        int pay = SellBack.difficulty(w.server).pays(CityMissions.pay(Kind.FETCH));
+        helper.assertTrue(Money.fund(w.server, w.town.id()) == fund + pay, "For " + pay);
+        helper.assertTrue(!teaches(w, 0, Kind.FETCH) && teaches(w, 0, Kind.FIND) && teaches(w, 1, Kind.FETCH), "The first of its kind for this city taught them something");
+        helper.assertTrue(Adventures.forTestsSteps(w.p) == steps + 1, "A step to a part: " + steps + " to " + Adventures.forTestsSteps(w.p));
+        // Without a body made for it, by any means at all, it only takes longer.
+        CityAsks.forTestsTake(w.server, w.town, w.city(1), Kind.FETCH, "high|minecraft:apple", off(w, 24));
+        Forms.set(w.p, Optional.empty());
+        body(w.p);
+        CityAsks.forTestsTake(w.server, w.town, w.city(2), Kind.FETCH, "deep|minecraft:kelp", off(w, 28));
+        go(w.p, off(w, 28));
+        step(w, 2, 1);
+        go(w.p, BlockPos.of(mission(w, 2).at()));
+        step(w, 2, 40);
+        helper.assertTrue(!mission(w, 2).sprung(), "No gills: not in twenty seconds");
+        step(w, 2, 12);
+        helper.assertTrue(mission(w, 2).sprung(), "but in twenty-four");
+        TownGameTests.cleanUp(helper, w.tribe);
+        helper.succeed();
+    }
+
+    /** By night a nose follows the scent from the edge of the circle to who is lost, who then walks after them to the governor. */
+    @GameTest(template = "floor", batch = "asks_find", timeoutTicks = 900)
+    public static void aLostOneIsSmeltAndLedHome(GameTestHelper helper) {
+        Place w = place(helper, "Noseholm");
+        var level = helper.getLevel();
+        String dim = level.dimension().location().toString();
+        body(w.p, "chin_barbels");
+        BlockPos lost = off(w, 40);
+        CityAsks.forTestsTake(w.server, w.town, w.city(0), Kind.FIND, Long.toString(lost.asLong()), lost);
+        int fund = Money.fund(w.server, w.town.id());
+        var way = CityNeeds.scent(lost.getX(), lost.getZ());
+        Tracks.forTestsForget();
+        SkillGameTests.atNight(level, () -> {
+            go(w.p, level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(way.get(0).x(), 0, way.get(0).z())));
+            int turns = 0, known = 0;
+            for (; turns < 15 && !mission(w, 0).sprung(); turns++) {
+                step(w, 0, 1);
+                var smelt = Tracks.found(w.p, dim);
+                helper.assertTrue(!smelt.isEmpty() || mission(w, 0).sprung(), "A nose smells them");
+                if (mission(w, 0).sprung()) break;
+                // On to the last of what was smelt, and past it the way it went.
+                var last = smelt.get(smelt.size() - 1);
+                double dx = last.toX() - last.x(), dz = last.toZ() - last.z(), on = smelt.size() > known ? 0 : 8 / Math.hypot(dx, dz);
+                known = smelt.size();
+                go(w.p, level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(last.x() + dx * on, 0, last.z() + dz * on)));
+            }
+            helper.assertTrue(mission(w, 0).sprung() && turns > 1, "Found by following it: " + turns);
+            helper.assertTrue(Tracks.found(w.p, dim).isEmpty(), "and the scent is of no more use");
+        });
+        GapAsks.forTestsRestart(w.server);
+        step(w, 0, 1);
+        CreatureEntity e = thing(w, 0);
+        helper.assertTrue(mission(w, 0).sprung() && e.distanceTo(w.p) < 40, "Still found after a restart");
+        float health = e.getHealth();
+        e.hurt(level.damageSources().playerAttack(w.p), 5);
+        helper.assertTrue(e.getHealth() == health, "No player hurts them");
+        // The governor of a city that isn't built here.
+        BlockPos home = off(w, 20);
+        CreatureEntity chief = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1, 2, 1));
+        chief.setGenome(Presets.ALL.get("starter").apply(UUID.randomUUID()));
+        chief.setNoAi(true);
+        chief.moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5);
+        chief.getPersistentData().putString(RivalCityWorld.TAG_ROLE, "chief");
+        chief.getPersistentData().putUUID(RivalCityWorld.TAG_CITY, w.ring.get(0));
+        go(w.p, home);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.state(0) == State.DONE, "Not home yet: " + GapAsks.forTestsThing(w.town.id(), w.ring.get(0)).map(x -> x.position().toString()).orElse("gone"));
+            helper.assertTrue(Money.fund(w.server, w.town.id()) == fund + SellBack.difficulty(w.server).pays(1000), "In full");
+            helper.assertTrue(e.isRemoved() && !teaches(w, 0, Kind.FIND), "They are home, and taught their friends something");
+            chief.discard();
+            TownGameTests.cleanUp(helper, w.tribe);
+        });
+    }
+
+    /** Ears and heat tell where they are; guarded for five minutes where they were, they are fetched by their own, for two thirds. */
+    @GameTest(template = "floor", batch = "asks_guard")
+    public static void aLostOneIsGuardedOrCarried(GameTestHelper helper) {
+        Place w = place(helper, "Guardholm");
+        body(w.p, "eyes_slit");
+        BlockPos lost = off(w, 30);
+        CityAsks.forTestsTake(w.server, w.town, w.city(0), Kind.FIND, Long.toString(lost.asLong()), lost);
+        int fund = Money.fund(w.server, w.town.id());
+        go(w.p, off(w, 2));
+        SkillGameTests.atNight(helper.getLevel(), () -> {
+            step(w, 0, 3);
+            helper.assertTrue(!mission(w, 0).sprung() && GapAsks.forTestsMarks(w.server, w.town).size() == 2, "Their heat puts them on the Atlas");
+        });
+        CreatureEntity hidden = thing(w, 0);
+        hidden.hurt(helper.getLevel().damageSources().mobAttack(hidden), 1000);
+        helper.assertTrue(hidden.isAlive() && w.state(0) == State.ACTIVE, "Nothing takes them while nobody has found them");
+        go(w.p, off(w, 28));
+        step(w, 0, 300);
+        helper.assertTrue(mission(w, 0).sprung() && w.state(0) == State.ACTIVE && mission(w, 0).from() >= 130, "Halfway: " + mission(w, 0));
+        GapAsks.forTestsRestart(w.server);
+        step(w, 0, 200);
+        helper.assertTrue(w.state(0) == State.ACTIVE, "Not yet");
+        go(w.p, off(w, 60));
+        step(w, 0, 30);
+        int then = mission(w, 0).from();
+        step(w, 0, 200);
+        helper.assertTrue(w.state(0) == State.ACTIVE && mission(w, 0).from() == then, "Nobody guards from afar");
+        go(w.p, off(w, 28));
+        step(w, 0, 130);
+        helper.assertTrue(w.state(0) == State.DONE, "Guarded: " + mission(w, 0));
+        helper.assertTrue(Money.fund(w.server, w.town.id()) == fund + SellBack.difficulty(w.server).pays(667), "For two thirds");
+
+        // A body large enough takes them on its back.
+        CityAsks.forTestsTake(w.server, w.town, w.city(1), Kind.FIND, Long.toString(lost.asLong()), lost);
+        step(w, 1, 2);
+        CreatureEntity e = thing(w, 1);
+        e.setGenome(Presets.ALL.get("starter").apply(UUID.randomUUID())); // the city's own species may be of any size
+        go(w.p, e.blockPosition());
+        w.p.setShiftKeyDown(true);
+        step(w, 1, 5);
+        helper.assertTrue(!e.isPassenger(), "Not somebody of its own size");
+        w.p.setShiftKeyDown(false);
+        step(w, 1, 1);
+        e.setGenome(small(e.genome().orElseThrow()));
+        w.p.setShiftKeyDown(true);
+        step(w, 1, 5);
+        helper.assertTrue(e.getVehicle() == w.p, "On their back");
+        step(w, 1, 5);
+        helper.assertTrue(e.getVehicle() == w.p, "Until they crouch again");
+        w.p.setShiftKeyDown(false);
+        step(w, 1, 1);
+        w.p.setShiftKeyDown(true);
+        step(w, 1, 5);
+        helper.assertTrue(!e.isPassenger(), "and down again");
+        int relation = w.relation(1);
+        e.hurt(helper.getLevel().damageSources().genericKill(), 100_000);
+        helper.assertTrue(w.state(1) == State.FAILED && w.relation(1) == relation - 10, "Once found they can be lost for good");
+        TownGameTests.cleanUp(helper, w.tribe);
+        helper.succeed();
+    }
+
+    private static dev.primordia.core.genome.Genome small(dev.primordia.core.genome.Genome g) {
+        return g.withParts(List.of()).withSegments(g.segments().stream().map(x -> x.withRadius(0.08)).toList());
+    }
+
+    /** A hunter is killed, won over or frightened off; each is as good. */
+    @GameTest(template = "floor", batch = "asks_drive", timeoutTicks = 400)
+    public static void aHunterIsDrivenOffInThreeWays(GameTestHelper helper) {
+        Place w = place(helper, "Hunthold");
+        var level = helper.getLevel();
+        body(w.p, "detail_horns");
+        int fund = Money.fund(w.server, w.town.id()), pay = SellBack.difficulty(w.server).pays(CityMissions.pay(Kind.DRIVE));
+        for (int i = 0; i < 3; i++) CityAsks.forTestsTake(w.server, w.town, w.city(i), Kind.DRIVE, i == 0 ? "event" : "0", off(w, 24 + 12 * i));
+        go(w.p, off(w, 10));
+        for (int i = 0; i < 3; i++) step(w, i, 1);
+        CreatureEntity red = thing(w, 0), green = thing(w, 1);
+        helper.assertTrue(red.isAlpha() && green.isAlpha() && !red.isTame(), "Hunters that lead");
+        red.hurt(level.damageSources().playerAttack(w.p), 100_000);
+        helper.assertTrue(w.state(0) == State.DONE && Money.fund(w.server, w.town.id()) == fund + pay, "Killed");
+        green.markImpressedBy(w.p.getUUID());
+        step(w, 1, 1);
+        helper.assertTrue(w.state(1) == State.DONE && green.isAlive(), "Befriended, and it lives");
+        green.discard();
+        GapAsks.forTestsRestart(w.server);
+        helper.assertTrue(w.state(2) == State.ACTIVE && GapAsks.forTestsThing(w.town.id(), w.ring.get(2)).isEmpty(), "A restart leaves nothing in the world");
+        step(w, 2, 1);
+        CreatureEntity blue = thing(w, 2);
+        blue.setNoAi(true);
+        blue.setHealth(blue.getMaxHealth());
+        go(w.p, blue.blockPosition().offset(3, 0, 0));
+        GapAsks.roared(w.p);
+        helper.assertTrue(w.state(2) == State.ACTIVE, "Whole, it fears nobody of their size");
+        blue.setHealth(blue.getMaxHealth() * 0.4f);
+        go(w.p, off(w, 10));
+        GapAsks.roared(w.p);
+        helper.assertTrue(w.state(2) == State.ACTIVE, "From afar it doesn't run");
+        go(w.p, blue.blockPosition().offset(3, 0, 0));
+        body(w.p);
+        GapAsks.roared(w.p);
+        helper.assertTrue(w.state(2) == State.ACTIVE, "Nor from a body that frightens nobody");
+        body(w.p, "detail_horns");
+        GapAsks.roared(w.p);
+        helper.assertTrue(w.state(2) == State.DONE && Money.fund(w.server, w.town.id()) == fund + 3 * pay && blue.isAlive(), "Hurt, it runs");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(blue.isRemoved(), "Still in sight");
+            TownGameTests.cleanUp(helper, w.tribe);
+        });
+    }
+
+    /** What nobody does in its days is lost, and nothing of it stays in the world. */
+    @GameTest(template = "floor", batch = "asks_late")
+    public static void anAskOfTheirsRunsOut(GameTestHelper helper) {
+        Place w = place(helper, "Lateholm");
+        body(w.p);
+        Kind[] kinds = {Kind.FETCH, Kind.FIND, Kind.DRIVE};
+        int[] before = new int[3];
+        for (int i = 0; i < 3; i++) {
+            BlockPos at = off(w, 30 + 3 * i);
+            CityAsks.forTestsTake(w.server, w.town, w.city(i), kinds[i], i == 0 ? "high|minecraft:apple" : i == 1 ? Long.toString(at.asLong()) : "event", at);
+            before[i] = w.relation(i);
+        }
+        go(w.p, off(w, 10));
+        for (int i = 0; i < 3; i++) step(w, i, 1);
+        var things = java.util.stream.IntStream.range(0, 3).mapToObj(i -> GapAsks.forTestsThing(w.town.id(), w.ring.get(i)).orElseThrow()).toList();
+        for (int day = 1; day <= 5; day++) {
+            TownSavedData.get(w.server).tickOnlineDay(w.town.id());
+            CityAsks.dawn(w.server, w.town);
+            for (int i = 0; i < 3; i++) helper.assertTrue(w.state(i) == (day > (i == 2 ? 4 : 3) ? State.FAILED : State.ACTIVE), kinds[i] + " on day " + day + ": " + w.state(i));
+        }
+        for (int i = 0; i < 3; i++) helper.assertTrue(w.relation(i) == before[i] - 10 && teaches(w, i, kinds[i]), "Each costs standing and teaches nothing");
+        helper.runAfterDelay(25, () -> {
+            helper.assertTrue(things.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "Gone from the world");
+            TownGameTests.cleanUp(helper, w.tribe);
+            helper.succeed();
+        });
+    }
+
+    /** In the land the overworld really has, most cities find each kind of ground in their ring, and looking is quick. */
+    @GameTest(template = "floor", batch = "asks_land", timeoutTicks = 1200)
+    public static void theOverworldHasGroundForEachAsk(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        var settings = access.registryOrThrow(net.minecraft.core.registries.Registries.NOISE_SETTINGS).getHolderOrThrow(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.OVERWORLD);
+        var gen = new net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator(net.minecraft.world.level.biome.MultiNoiseBiomeSource.createFromPreset(
+                access.registryOrThrow(net.minecraft.core.registries.Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST).getHolderOrThrow(net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
+        var shape = settings.value().noiseSettings();
+        var noise = net.minecraft.world.level.levelgen.RandomState.create(settings.value(), access.lookupOrThrow(net.minecraft.core.registries.Registries.NOISE), 20260701L);
+        var tall = net.minecraft.world.level.LevelHeightAccessor.create(shape.minY(), shape.height());
+        int cities = 0;
+        int[] found = new int[CityNeeds.Reach.values().length];
+        long[] took = new long[found.length];
+        for (int i = 0; i < 200 && cities < 60; i++) {
+            int x = i % 20 * 700, z = i / 20 * 700;
+            if (gen.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, tall, noise) < gen.getSeaLevel()) continue;
+            cities++;
+            for (var r : CityNeeds.Reach.values()) {
+                long from = System.nanoTime();
+                var at = GapAsks.forTestsLook(gen, noise, tall, r, x, z, i * 31L);
+                took[r.ordinal()] += System.nanoTime() - from;
+                if (at.isPresent()) found[r.ordinal()]++;
+            }
+        }
+        StringBuilder said = new StringBuilder("Ground for asks, of " + cities + " cities on land:");
+        for (var r : CityNeeds.Reach.values()) said.append(' ').append(r.id()).append(' ').append(found[r.ordinal()]).append(" (").append(took[r.ordinal()] / cities / 1000).append(" us)");
+        com.mojang.logging.LogUtils.getLogger().info(said.toString());
+        helper.assertTrue(found[CityNeeds.Reach.SKY.ordinal()] >= cities * 9 / 10 && found[CityNeeds.Reach.DARK.ordinal()] >= cities / 2 && found[CityNeeds.Reach.DEEP.ordinal()] >= cities / 5, said.toString());
         helper.succeed();
     }
 }

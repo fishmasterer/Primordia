@@ -58,7 +58,7 @@ public final class TraderEscort {
     private static final int STUCK = 12;
 
     /** A trader in the world now. {@code still} counts the steps it has stood where it stands. */
-    private static final class Walk {
+    static final class Walk {
         final CreatureEntity trader;
         final List<CreatureEntity> robbers = new ArrayList<>();
         Vec3 last;
@@ -111,19 +111,32 @@ public final class TraderEscort {
         Optional<RivalCity> c = RivalCityData.get(level.getServer()).get(m.giver());
         BlockPos at = BlockPos.of(m.at());
         if (c.isEmpty() || !level.isLoaded(at)) return null;
-        CreatureEntity e = Robbery.creature(level, c.get().species(), c.get().id(), at.getX(), at.getY(), at.getZ());
+        CreatureEntity e = person(level, c.get(), at, Notify.text("civ.missions.trader", c.get().name()));
+        if (e == null) return null;
+        Walk w = new Walk(e);
+        walks.get().put(new Key(t.id(), m.giver()), w);
+        return w;
+    }
+
+    /** One of a city's people out on the road, whom no player can hurt: a trader, or one who was lost ({@link GapAsks}). */
+    @Nullable
+    static CreatureEntity person(ServerLevel level, RivalCity c, BlockPos at, net.minecraft.network.chat.MutableComponent name) {
+        CreatureEntity e = Robbery.creature(level, c.species(), c.id(), at.getX(), at.getY(), at.getZ());
         if (e == null) return null;
         e.getPersistentData().putBoolean(TAG, true);
-        e.setCustomName(Notify.text("civ.missions.trader", c.get().name()).withStyle(ChatFormatting.YELLOW));
+        e.setCustomName(name.withStyle(ChatFormatting.YELLOW));
         ours.get().add(e.getUUID());
         if (!level.addFreshEntity(e)) {
             ours.get().remove(e.getUUID());
             return null;
         }
         e.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG); // keeps plant-eaters from fleeing people
-        Walk w = new Walk(e);
-        walks.get().put(new Key(t.id(), m.giver()), w);
-        return w;
+        return e;
+    }
+
+    static void gone(CreatureEntity e) {
+        ours.get().remove(e.getUUID());
+        if (e.isAlive()) e.discard();
     }
 
     private static void tick(MinecraftServer server) {
@@ -141,12 +154,11 @@ public final class TraderEscort {
     private static void away(Key k) {
         Walk w = walks.get().remove(k);
         if (w == null) return;
-        ours.get().remove(w.trader.getUUID());
-        if (w.trader.isAlive()) w.trader.discard();
+        gone(w.trader);
         for (CreatureEntity r : w.robbers) if (r.isAlive()) r.discard();
     }
 
-    private static ServerPlayer nearest(MinecraftServer server, ServerLevel level, Town t, double x, double z) {
+    static ServerPlayer nearest(MinecraftServer server, ServerLevel level, Town t, double x, double z) {
         ServerPlayer best = null;
         for (UUID id : RivalCities.members(server, t)) {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
@@ -192,10 +204,11 @@ public final class TraderEscort {
             return;
         }
         rob(server, level, t, m, w, home);
-        follow(t, w, lead, far);
+        follow(w, lead, far, false);
     }
 
-    private static void follow(Town t, Walk w, ServerPlayer lead, double far) {
+    /** One step after who leads, or a wait for them. {@code afloat} is whether it is also brought up to somebody who swims. */
+    static void follow(Walk w, ServerPlayer lead, double far, boolean afloat) {
         CreatureEntity e = w.trader;
         if (lead == null || far > FOLLOW) {
             e.getNavigation().stop();
@@ -214,7 +227,7 @@ public final class TraderEscort {
             e.getNavigation().moveTo(lead, far > 10 ? 1.4 : 1.1);
             w.still = e.position().distanceToSqr(w.last) < 0.25 ? w.still + 1 : 0;
             // Water, a wall or a ravine: it finds its own way round, as a companion does.
-            if (w.still >= STUCK && lead.onGround()) {
+            if (w.still >= STUCK && (lead.onGround() || afloat && lead.isInWater())) {
                 e.teleportTo(lead.getX(), lead.getY(), lead.getZ());
                 w.still = 0;
             }
