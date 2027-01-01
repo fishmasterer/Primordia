@@ -71,6 +71,12 @@ public final class NestTests {
         check("an old Nest starts at its owner's level", dev.primordia.core.nest.NestLevels.startingLevel(3, 0, 0) == 3);
         check("never below its residents", dev.primordia.core.nest.NestLevels.startingLevel(1, 5, 0) == 4
                 && dev.primordia.core.nest.NestLevels.startingLevel(1, 5, 2) == 2 && dev.primordia.core.nest.NestLevels.startingLevel(9, 0, 0) == 5);
+        check("a moved home stands as it was", dev.primordia.core.nest.NestLevels.standing(5, 5, true, 1) == 5);
+        check("never past its owner", dev.primordia.core.nest.NestLevels.standing(5, 2, true, 5) == 2 && dev.primordia.core.nest.NestLevels.standing(5, 0, true, 5) == 1);
+        check("an outpost stays below the home", dev.primordia.core.nest.NestLevels.standing(5, 5, false, 5) == 4
+                && dev.primordia.core.nest.NestLevels.standing(3, 5, false, 5) == 3 && dev.primordia.core.nest.NestLevels.standing(4, 5, false, 0) == 1);
+        check("home again only from a lower one", dev.primordia.core.nest.NestLevels.homeAgain(true, 5, 4)
+                && !dev.primordia.core.nest.NestLevels.homeAgain(true, 4, 4) && !dev.primordia.core.nest.NestLevels.homeAgain(false, 5, 1));
         check("one Nest plus one per evolution level", dev.primordia.core.nest.NestLevels.maxNests(1) == 2 && dev.primordia.core.nest.NestLevels.maxNests(5) == 6);
         check("too many Nests", dev.primordia.core.nest.NestLevels.placeRefusal(2, 1, 500).equals("entity.nest_block.too_many"));
         check("too close to your own Nest", dev.primordia.core.nest.NestLevels.placeRefusal(1, 1, 31.9).equals("entity.nest_block.too_close"));
