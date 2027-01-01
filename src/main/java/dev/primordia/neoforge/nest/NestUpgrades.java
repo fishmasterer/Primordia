@@ -75,6 +75,7 @@ public final class NestUpgrades {
 
     /** Buys the next level if it can. Returns the refusal key, or "" when it went up. */
     public static String upgrade(ServerPlayer p, NestBlockEntity nest) {
+        if (dev.primordia.neoforge.entity.MovedNest.rise(p, nest)) return ""; // a level it already paid for
         String why = refusal(p, nest);
         if (!why.isEmpty()) return why;
         int next = nest.nestLevel() + 1;
