@@ -33,6 +33,9 @@ public final class KingsData extends SavedData {
         return true;
     }
 
+    /** Strikes a king off: only the Test menu takes a crown away. */
+    void remove(UUID who) { if (kings.remove(who) != null) setDirty(); }
+
     static KingsData load(CompoundTag saved, HolderLookup.Provider registries) {
         KingsData d = new KingsData();
         for (Tag t : Versioned.upgrade(saved, SaveFormats.KINGS).getList("Kings", Tag.TAG_COMPOUND)) {

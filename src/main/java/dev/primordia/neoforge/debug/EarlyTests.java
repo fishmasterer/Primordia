@@ -154,7 +154,7 @@ final class EarlyTests {
             case "kin" -> then(tribe(p), () -> kin(p));
             case "mob_powers" -> powers(p);
             case "apex_moves" -> then(tribe(p), () -> {
-                dev.primordia.neoforge.apexmove.ApexPowers.teachAll(p, true);
+                ApexTests.moves(p, ApexTests.FRIEND);
                 give(p, Items.WHEAT_SEEDS, 16);
                 give(p, Items.BONE_MEAL, 64);
                 give(p, Items.OAK_SAPLING, 4);

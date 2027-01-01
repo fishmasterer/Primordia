@@ -127,6 +127,8 @@ public final class TestTools {
             new String[]{"test boss <boss>", "alpha, giant, or any apex by where it lives"},
             new String[]{"test apex <" + String.join("|", APEXES) + ">", "fight that land's apex in its own arena. Nothing in it counts, and you come back as you went"},
             new String[]{"test apex <companions|invite name|now|off>", "whether companions come to those fights, who else is asked along, start without waiting for answers, or call it off"},
+            new String[]{"test moves <friend|beaten|none|move>", "every move an apex teaches when befriended, or when defeated, or none; or one by its name, such as grass_fire (again to take it away)"},
+            new String[]{"test king <" + String.join("|", ApexTests.kingWords()) + ">", "be King of creatures with every apex befriended, defeated or half of each, or not be king"},
             new String[]{"test raid <nest|eggs|tribe|learnt|prowlers|town>", "that raid comes now; eggs is a Nest raid with a thief; learnt is a rival tribe beaten twice at a drum"},
             new String[]{"test roam <ally|lord|robbers|caravan|cart|scores|war|peace|enemy|siege|storm|fall|army|join|townwar|offer|hideout|robbed|cleared>", "the nearest city's lord or caravan sets out before you, robbers hide by its road, what the nearest lord weighs, its side goes to war, makes peace, an enemy lord comes, the nearest lord falls, or the nearest city is robbed near or its roads are cleared"},
             new String[]{"test war <empire>", "go to war with an empire and meet its war party now"},
@@ -294,10 +296,8 @@ public final class TestTools {
                 .then(word("clocks", s -> List.of("full", "empty"), TestTools::clocks))
                 .then(word("boss", s -> bosses().keySet(), TestTools::boss))
                 .then(word("apex", TestTools::apexWords, TestTools::apex))
-                .then(word("moves", s -> List.of("friend", "beaten"), (p, what) -> {
-                    dev.primordia.neoforge.apexmove.ApexPowers.teachAll(p, what.equals("friend"));
-                    return "Yours now: every move an apex teaches when " + (what.equals("friend") ? "befriended" : "defeated") + ", rested";
-                }))
+                .then(word("moves", s -> ApexTests.moveWords(), ApexTests::moves))
+                .then(word("king", s -> ApexTests.kingWords(), ApexTests::king))
                 .then(Commands.literal("powers").executes(act((p, c) -> EarlyTests.powers(p))))
                 .then(word("raid", s -> RAIDS, TestTools::raid))
                 .then(word("roam", s -> CivTests.ROAMS, CivTests::roam))

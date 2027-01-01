@@ -201,7 +201,7 @@ public final class Goals {
     }
 
     /**
-     * Finds the nearest apex biome ({@link ApexDesigns.Lair}) whose apex they haven't dealt with, remembers it as this player's lair and hands
+     * Finds the nearest apex biome ({@link ApexDesigns.Lair}) a walk away whose apex they haven't dealt with, remembers it as this player's lair and hands
      * over a map marked with it.
      */
     public static boolean giveLairMap(ServerPlayer player) {
@@ -238,33 +238,70 @@ public final class Goals {
         return true;
     }
 
+    /** How far a lair is looked for, and how far apart the looks are, along and up. */
+    private static final int MAP_REACH = 6400, MAP_STEP = 32, MAP_UP = 64;
+
+    /**
+     * The nearest of these lands that is a walk away ({@link StageGoals#LAIR_MAP_LEAST}), on a side of them left to chance; one nearer
+     * only if there is none farther off. Reads the world's generator alone, so no chunks are loaded.
+     */
     @javax.annotation.Nullable
     private static com.mojang.datafixers.util.Pair<BlockPos, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> nearest(ServerLevel level, ServerPlayer player, List<ApexDesigns.Lair> lairs) {
-        return level.findClosestBiome3d(b -> ApexDesigns.Lair.of(b) != null && lairs.contains(ApexDesigns.Lair.of(b)), player.blockPosition(), 6400, 32, 64);
+        java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> ours = b -> {
+            ApexDesigns.Lair land = ApexDesigns.Lair.of(b);
+            return land != null && lairs.contains(land);
+        };
+        var biomes = level.getChunkSource().getGenerator().getBiomeSource();
+        if (biomes.possibleBiomes().stream().noneMatch(ours)) return null;
+        var climate = level.getChunkSource().randomState().sampler();
+        BlockPos from = player.blockPosition();
+        int[] heights = net.minecraft.util.Mth.outFromOrigin(from.getY(), level.getMinBuildHeight() + 1, level.getMaxBuildHeight(), MAP_UP).toArray();
+        for (int ring = StageGoals.LAIR_MAP_LEAST; ring <= MAP_REACH; ring += MAP_STEP) {
+            List<com.mojang.datafixers.util.Pair<BlockPos, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>>> found = new ArrayList<>();
+            for (int dx = -ring; dx <= ring; dx += MAP_STEP) for (int dz = -ring; dz <= ring; dz += Math.abs(dx) == ring ? MAP_STEP : 2 * ring) {
+                int x = from.getX() + dx, z = from.getZ() + dz;
+                for (int y : heights) {
+                    var b = biomes.getNoiseBiome(net.minecraft.core.QuartPos.fromBlock(x), net.minecraft.core.QuartPos.fromBlock(y), net.minecraft.core.QuartPos.fromBlock(z), climate);
+                    if (!ours.test(b)) continue;
+                    found.add(com.mojang.datafixers.util.Pair.of(new BlockPos(x, y, z), b));
+                    break;
+                }
+            }
+            if (!found.isEmpty()) return found.get(player.getRandom().nextInt(found.size()));
+        }
+        return level.findClosestBiome3d(ours, from, StageGoals.LAIR_MAP_LEAST, MAP_STEP, MAP_UP);
     }
 
-    /** Near your lair with the apex still to deal with: build the lair if needed and make sure its apex is there. */
+    /**
+     * Near a lair of theirs: build it if needed and make sure its apex is there. Theirs are the one they were last sent to, until its
+     * apex is dealt with, and that of every lair map they carry: a newer map doesn't put an older one out of use.
+     */
     static void lairTick(ServerPlayer player) {
         dev.primordia.neoforge.nether.NetherApex.lairTick(player);
-        var g = Evolution.get(player).goals();
-        if (!g.lairWaits()) return;
-        double dx = g.lairX() + 0.5 - player.getX(), dz = g.lairZ() + 0.5 - player.getZ();
-        double far = dx * dx + dz * dz;
-        if (far > StageGoals.LAIR_SEEN_RANGE * StageGoals.LAIR_SEEN_RANGE) return;
         ServerLevel level = player.serverLevel();
         if (level.dimension() != net.minecraft.world.level.Level.OVERWORLD) return;
+        java.util.Set<LairMaps.Mark> marks = new java.util.LinkedHashSet<>();
+        var g = Evolution.get(player).goals();
+        if (g.lairWaits()) marks.add(new LairMaps.Mark(g.lairX(), g.lairZ(), ApexDesigns.Lair.byName(g.hunts().land())));
+        marks.addAll(LairMaps.carried(player));
+        for (LairMaps.Mark m : marks) wake(player, level, m.x(), m.z(), m.land());
+    }
+
+    private static void wake(ServerPlayer player, ServerLevel level, int x, int z, @javax.annotation.Nullable ApexDesigns.Lair land) {
+        double dx = x + 0.5 - player.getX(), dz = z + 0.5 - player.getZ();
+        double far = dx * dx + dz * dz;
+        if (far > StageGoals.LAIR_SEEN_RANGE * StageGoals.LAIR_SEEN_RANGE) return;
         // Far enough off to be seen from a way away, as long as the land about it, and who is on it, has been loaded.
-        if (far > StageGoals.LAIR_WAKE_RANGE * StageGoals.LAIR_WAKE_RANGE && !awake(level, g.lairX(), g.lairZ())) return;
-        ApexDesigns.Lair land = ApexDesigns.Lair.byName(g.hunts().land());
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, g.lairX(), g.lairZ());
-        var here = level.getEntitiesOfClass(CreatureEntity.class, new AABB(new BlockPos(g.lairX(), y, g.lairZ()))
+        if (far > StageGoals.LAIR_WAKE_RANGE * StageGoals.LAIR_WAKE_RANGE && !awake(level, x, z)) return;
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        var here = level.getEntitiesOfClass(CreatureEntity.class, new AABB(new BlockPos(x, y, z))
                 .inflate(StageGoals.LAIR_WAKE_RANGE, level.getHeight(), StageGoals.LAIR_WAKE_RANGE),
-                a -> a.isApex() && (land == null || a.genome().map(ApexDesigns.Lair::home).orElse(null) == land)); // not a calmed one that came along
+                a -> a.isApex() && !a.isTame() && (land == null || a.genome().map(ApexDesigns.Lair::home).orElse(null) == land)); // not a calmed one that came along
         if (!here.isEmpty()) {
             for (CreatureEntity a : here) Dens.house(level, a); // one from an older save has no ring, or a small one
             return;
         }
-        Lair lair = lair(level, g.lairX(), g.lairZ(), land);
+        Lair lair = lair(level, x, z, land);
         BlockPos centre = lair.centre();
         CreatureEntity apex = Primordia.CREATURE.get().create(level);
         if (apex == null) return;
@@ -290,8 +327,8 @@ public final class Goals {
         return true;
     }
 
-    /** How far from the map's mark the lair may lie, to find level ground away from ravines. */
-    static final int LAIR_SEARCH = 24;
+    /** How far from the map's mark the lair may lie, to find level ground away from ravines and clear of the start valley's great bones. */
+    static final int LAIR_SEARCH = 40;
 
     /** A lair's middle, and how far out its ring stands. */
     public record Lair(BlockPos centre, int ring) {}
@@ -309,7 +346,7 @@ public final class Goals {
             return new Lair(hall != null ? hall : HallArena.build(level, new BlockPos(x, HallArena.floor(level, x, z), z)), ArenaRules.RADIUS);
         }
         BlockPos arena = LairSites.ringNear(level, x, z, LAIR_SEARCH, ArenaRules.RADIUS);
-        if (arena != null) return new Lair(arena, ArenaRules.RADIUS);
+        if (arena != null && !others(level, arena, land)) return new Lair(arena, ArenaRules.RADIUS);
         BlockPos old = LairSites.ringNear(level, x, z, LAIR_SEARCH, StageGoals.OLD_LAIR_RADIUS);
         if (old != null) {
             LairSites.openRing(level, old, StageGoals.OLD_LAIR_RADIUS, Arenas.ringStone(level, old));
@@ -318,6 +355,12 @@ public final class Goals {
         if (land == ApexDesigns.Lair.REEF) return new Lair(ReefArena.build(level, ReefArena.near(level, x, z, LAIR_SEARCH)), ArenaRules.RADIUS);
         BlockPos site = LairSites.near(level, x, z, LAIR_SEARCH, ArenaRules.RADIUS, true);
         return new Lair(land == null ? Arenas.build(level, site) : Arenas.build(level, site, land), ArenaRules.RADIUS);
+    }
+
+    /** Whether the apex of another land than this lives in this ring. */
+    private static boolean others(ServerLevel level, BlockPos ring, @javax.annotation.Nullable ApexDesigns.Lair land) {
+        return land != null && !level.getEntitiesOfClass(CreatureEntity.class, new AABB(ring).inflate(ArenaRules.RADIUS, level.getHeight(), ArenaRules.RADIUS),
+                a -> a.presence() && a.land() != land).isEmpty();
     }
 
     // ---- play style ----------------------------------------------------------------------------------------

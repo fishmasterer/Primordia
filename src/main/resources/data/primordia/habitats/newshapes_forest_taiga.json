@@ -1,0 +1,43 @@
+{
+  "biomes": [
+    "#minecraft:is_forest",
+    "#minecraft:is_taiga"
+  ],
+  "ground": [
+    "#minecraft:animals_spawnable_on",
+    "#minecraft:sand",
+    "#minecraft:terracotta",
+    "#minecraft:base_stone_overworld"
+  ],
+  "merge": true,
+  "niches": [
+    {
+      "id": "two_leg_tyrants",
+      "since": 3,
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        1,
+        2
+      ],
+      "time": [
+        "dusk",
+        "night",
+        "dawn"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "crepuscular",
+      "body": {
+        "plans": [
+          "tyrant"
+        ],
+        "diet": [
+          "carnivore"
+        ]
+      }
+    }
+  ]
+}
