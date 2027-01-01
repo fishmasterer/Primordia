@@ -296,7 +296,9 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Defences; Field Stakes, Barricade | What is laid by hand before a battle. In code works, but the Works is a town building | field works, fortifications |
 | Civic object; Fountain, Statue, Garden, Bone Arch, World Garden | A small decoration on a plot that keeps 5 citizens content, a World Garden 25 | ornament, monument |
 | Protest, riot | Unhappy citizens standing in the square with signs; a riot is what follows three days of it | strike, revolt |
-| Ask (of a city) | What a rival city's governor, or a town's own unhappy citizens, want of the town: a delivery, an escort, a festival, a war. In code a mission; on the goal tracker "Asked of you" | quest, mission |
+| Ask (of a city) | What a rival city's governor, or a town's own unhappy citizens, want of the town: a delivery, an escort, a festival, a war, or what its own people's body can't do: to fetch, to find, to drive off. In code a mission; on the goal tracker "Asked of you" | quest, mission |
+| The lost one; the hunter | Whom a city asks you to find, one of its own people; what it asks you to drive off, an alpha | missing person, target, bounty |
+| Suits (of an ask) | What of a body makes an ask quicker, with a tick for what you or a creature beside you has. Never needed | requires, recommended |
 | Trader (of a city) | The one a city sends to your Hall, for you to see there safely | merchant, envoy |
 | Scene; Scene Stand | A few citizens acting something out for a moment; the block that has one played where you like | vignette, skit |
 | Anthem; Anthem Stand | A town's or city's own tune of 8 to 16 notes; the block where it is played in on note blocks | jingle, song (a Song is a festival) |

@@ -28,6 +28,7 @@ final class PeopleWords {
         var likes = people.getList("Likes", Tag.TAG_STRING);
         out.add(Tidepool.tr("its_people.likes", display(likes.getString(0)), display(likes.getString(1)), display(people.getString("Dislikes"))));
         out.add(Tidepool.tr("its_people.food", JournalScreen.itemName(people.getString("Food"))));
+        if (people.contains("Teaches")) out.add(Tidepool.tr("its_people.teaches", people.getString("Teaches")));
         return out;
     }
 
