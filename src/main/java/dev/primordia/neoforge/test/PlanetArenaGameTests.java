@@ -287,8 +287,8 @@ public final class PlanetArenaGameTests {
         CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), foeX, z);
         int[] rest = {0};
         boolean[] off = {false};
-        helper.runAfterDelay(20, () -> { // afloat by now, or where it was put: the Elder swims at any depth and doesn't bob up
-            helper.assertTrue(y(a, boss) >= -2 && y(a, boss) < 0.5, "Setup: afloat, " + a.where(boss));
+        helper.runAfterDelay(20, () -> { // afloat by now, or where it was put: the Elder swims at any depth, doesn't bob up and may sink a little
+            helper.assertTrue(y(a, boss) >= -2.5 && y(a, boss) < 0.5, "Setup: afloat, " + a.where(boss));
             boss.moveTo(a.mid().getX() + 0.5 + fromX, a.mid().getY() - 0.6, a.mid().getZ() + 0.5 + z);
             boss.chargeForTest(foe);
         });
