@@ -72,6 +72,8 @@ Each 25 points tell one thing more, if the party has the sense for it. Without i
 The line begins with what the track was found by: "By its prints" or "By scent". Bannerlord tells of horses and captives where ours tells of the
 troops' tier and the name. Numbers are given from and to, ten wide at first and exact at 300. The colour of the prints tells friend from enemy once the track does.
 
+Who a city has lost leaves a scent too (`docs/city-missions.md`): any nose finds it within 24 blocks, whatever its skill, and it teaches no Scouting.
+
 ## Hideouts
 
 Each hour a player may spot a robbers' hideout inside 1.2 times their sight, with odds of 1 - (how far / that)^2. Their sight counts 1.5 times with the sense that fits the ground: a nose

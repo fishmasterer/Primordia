@@ -272,10 +272,18 @@ public final class SkillGameTests {
 
     /** Night, and no rain, for as long as a test looks. */
     static void atNight(net.minecraft.server.level.ServerLevel level, Runnable test) {
+        atHour(level, 18_000, test);
+    }
+
+    static void byDay(net.minecraft.server.level.ServerLevel level, Runnable test) {
+        atHour(level, 6_000, test);
+    }
+
+    private static void atHour(net.minecraft.server.level.ServerLevel level, long hour, Runnable test) {
         long was = level.getDayTime();
         float rain = level.getRainLevel(1);
         try {
-            level.setDayTime(Math.floorDiv(was, 24_000L) * 24_000L + 18_000);
+            level.setDayTime(Math.floorDiv(was, 24_000L) * 24_000L + hour);
             level.setRainLevel(0);
             test.run();
         } finally {

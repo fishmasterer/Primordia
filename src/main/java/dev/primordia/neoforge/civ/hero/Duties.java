@@ -277,6 +277,7 @@ public final class Duties {
         }
         for (CityMissions.Mission m : CityAsks.all(server, t.id())) if (m.active() && m.kind() == CityMissions.Kind.ESCORT)
             data.get(m.giver()).ifPresent(c -> out.add(row(h, Duty.of(Duty.Kind.ESCORT, c.id()).asked(), "escort_trader", "", c.name())));
+        dev.primordia.neoforge.civ.rival.GapAsks.fetches(server, t, h).forEach((name, at) -> out.add(row(h, Duty.guard(at.getX(), at.getZ()).asked(), "fetch", "", name)));
         for (Row r : out) all.add(before.isEmpty() ? r : new Row(r.hero(), before + r.duty(), LEAD, r.label(), r.brief(), r.more(), r.can(), false));
     }
 
