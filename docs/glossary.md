@@ -93,6 +93,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Old bones | The skeleton a player leaves where they died, with what they carried, for them alone to dig up | grave, gravestone, death chest |
 | Apex move | An apex's own move, learnt by dealing with it: a helpful one if you befriended it, a fighting one if you defeated it. One is **ready** at a time, and all share one rest. Yours to use once you found a tribe or become King of creatures. They are: Long Tongue, Tongue Lash, Ram, Furrow, Slates, Roll, Anchor, Shell, Mow, Scythe, Fell, Toss, Pride Call, Grass Fire, Clamp, Sting, Snow Ramp, Boulder, Vine, Drop, Click, Snuff, Bubble, Wave, Grasp, Bone Hands | apex power, spell, skill |
 | Granting | The scene right after an apex is defeated or befriended, where its move passes to you | cutscene, unlock |
+| Mob power | The own trick of a Minecraft mob, in the part bred from it: Fuse, Swap, Rod Ring, Shed, Play Dead and Whirl. One is **ready** at a time, and all share one wait | mob ability, signature power |
 | Trophies | The page of every apex you have dealt with: a skull for one defeated, a garland for one befriended, and the move it taught. Opened from the Totem and from the ring of apex moves. The page and its marks only, never an item | bestiary |
 | Body piece | A part of a species you know, shown in its journal outline. Never an item | keepsake, trophy, creature-part loot |
 | Pack | Wild creatures you befriended that follow you (Creature stage) | followers, pets, minions |
@@ -610,10 +611,11 @@ Name keys with `[key:<id>]` so the player's own binding shows.
 | Y | `heavy` | Heavy move |
 | R | `style_ability` | Play-style ability |
 | ` | `apex_move` | Apex move: tap to do the one that is ready, hold for the ring of those you have |
+| M | `mob_power` | Mob power: tap to use the one that is ready, hold for Fuse, crouch and press for the ring of those your body has. At a ship's helm M is the galaxy map |
 | Left Alt | `evade` | Evade: tap to sidestep, hold to brace, hold just in time to parry |
 | J | `journal` | The journal |
 | H | `orders` | The order wheel, held with the Bone Whistle in hand: pack orders in every stage, tribe orders in Tribe, and in Civilization any crew of the town: who on the inner ring, the order on the outer one. In a fight it opens without the whistle for the fight commands, and a tap is Focus |
-| (none) | `actions` | The action wheel, held: journal, stance, play-style ability, heavy move, apex move, team, camera. For controllers, which have too few buttons; the keyboard has a key for each |
+| (none) | `actions` | The action wheel, held: journal, stance, play-style ability, heavy move, apex move, mob power, team, camera. For controllers, which have too few buttons; the keyboard has a key for each |
 
 Status and the Swim Editor open from the Journal's You page, and the team sits at the end of the companions there; they had
 keys B and K before 0.24.0.

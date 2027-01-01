@@ -152,6 +152,7 @@ final class EarlyTests {
             case "stage_badges" -> then(creature(p, 1), () -> badges(p, 1));
             case "found_tribe" -> Stages.leadsTribe(p) ? NO + "you lead a tribe already. Use Start as a new player" : SkipToTribe.run(p) == 1 ? "You are ready to found a tribe, and carry what it takes" : NO + "the Creature stage could not be finished here";
             case "kin" -> then(tribe(p), () -> kin(p));
+            case "mob_powers" -> powers(p);
             case "apex_moves" -> then(tribe(p), () -> {
                 dev.primordia.neoforge.apexmove.ApexPowers.teachAll(p, true);
                 give(p, Items.WHEAT_SEEDS, 16);

@@ -3515,6 +3515,7 @@ public class CreatureEntity extends TamableAnimal {
         boolean arrowAtChief = !level().isClientSide && champion.on() && BossWeakness.isArrow(source);
         double takes = arrowAtChief ? dev.primordia.core.companion.BossHide.arrow(null, hit == null ? dev.primordia.core.companion.MoveRules.HitKind.PLAIN : hit, false)
                 : hit == null ? 1 : toughHide ? weakness.takes(hit, source) : hit.multiplier;
+        if (dev.primordia.neoforge.mobpower.MobPowers.strikes(source)) takes = Math.min(takes, 1); // a power does only so much, from behind too
         if (takes <= 0) {
             weakness.bounce(source);
             return false;

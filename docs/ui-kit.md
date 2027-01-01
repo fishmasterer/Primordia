@@ -15,7 +15,7 @@ section of the art style guide (https://claude.ai/artifact/CGWmU4X4CBh652VyS1fwk
 | Sprite generators (run from the repo root) | `tools/art/make_ui.py` (calls `make_ui_ornate.py`, `make_ui_kits.py`, `make_ui_nest.py`, `make_ui_contexts.py`) |
 | Fonts | `assets/primordia/font/{title,body}.json`, made by `tools/art/make_title_font.py` and `make_body_font.py` |
 
-The apex moves' pictures (`move_*`) and the skull and garland (`trophy_*`) are made by `python3 tools/art/make_apex_moves.py`.
+The apex moves' pictures (`move_*`), the mob powers' (`power_*`) and the skull and garland (`trophy_*`) are made by `python3 tools/art/make_apex_moves.py`.
 
 Regenerate sprites with `python3 tools/art/make_ui.py`. Never edit the PNGs by hand: change the script and run it.
 

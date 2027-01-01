@@ -28,6 +28,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -440,8 +441,11 @@ public final class MobPowers {
         }
     }
 
+    /** Whether this is a power's own blow, or a shot that Whirl sent back. */
+    public static boolean strikes(DamageSource by) { return striking && by instanceof WeaponBlows.ByOtherMeans || Whirl.turned(by.getDirectEntity()); }
+
     private static void blowBegins(LivingIncomingDamageEvent e) {
-        if (striking && e.getSource() instanceof WeaponBlows.ByOtherMeans || Whirl.turned(e.getSource().getDirectEntity())) {
+        if (strikes(e.getSource())) {
             blow = e.getContainer();
             most = e.getAmount();
         }
@@ -476,9 +480,12 @@ public final class MobPowers {
     }
 
     /** The Test menu's: no wait, and every part whole. */
-    public static void rested(ServerPlayer p) {
+    public static void rested(ServerPlayer p) { rested(p, kept(p).ready()); }
+
+    /** And with that one ready, in a fight too. */
+    public static void rested(ServerPlayer p, String ready) {
         stop(p);
-        keep(p, new Kept(kept(p).ready(), 0, Map.of(), 0));
+        keep(p, new Kept(ready, 0, Map.of(), 0));
         send(p);
     }
 

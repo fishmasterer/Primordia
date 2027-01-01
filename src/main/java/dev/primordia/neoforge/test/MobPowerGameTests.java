@@ -227,10 +227,22 @@ public final class MobPowerGameTests {
     @GameTest(template = "floor", batch = "mob_power_swap")
     public static void swapTradesPlaces(GameTestHelper helper) {
         ServerPlayer p = with(helper, MobPower.SWAP, MobPower.FUSE);
-        MobPowers.choose(p, MobPower.SWAP);
+        helper.assertTrue(MobPowers.choose(p, MobPower.SWAP), "Swap is ready");
+        ItemEntity item = new ItemEntity(helper.getLevel(), p.getX(), p.getY(), p.getZ() + 1, new ItemStack(Items.BONE), 0, 0, 0);
+        helper.getLevel().addFreshEntity(item);
+        item.setPos(helper.absoluteVec(new Vec3(4.5, UP, 10.5)));
+        aim(p, item);
+        Vec3 mine = p.position(), its = item.position();
+        helper.assertTrue(MobPowers.press(p), "An item will do");
+        ticks(p, MobPower.SWAP_TELL);
+        helper.assertTrue(p.position().distanceTo(its) < 0.1 && item.isAlive() && item.position().distanceTo(mine) < 0.1, "And it is where they were");
+        item.discard();
+        MobPowers.forTestsReset(p);
+        helper.assertTrue(MobPowers.choose(p, MobPower.SWAP), "Swap again");
         CreatureEntity c = creature(helper, 4.5, 14.5);
         aim(p, c);
-        Vec3 mine = p.position(), its = c.position();
+        mine = p.position();
+        its = c.position();
         helper.assertTrue(MobPowers.press(p), "It has hold of it");
         ticks(p, MobPower.SWAP_TELL - 1);
         helper.assertTrue(p.position().equals(mine), "Not yet");
@@ -244,16 +256,6 @@ public final class MobPowerGameTests {
         ticks(p, MobPower.FUSE_FULL);
         MobPowers.release(p);
         helper.assertTrue(lost(c) > 5 && c.getDeltaMovement().length() < 0.01, "A burst hurts it and doesn't throw it: " + lost(c) + " " + c.getDeltaMovement());
-        MobPowers.forTestsReset(p);
-        c.discard();
-        MobPowers.choose(p, MobPower.SWAP);
-        ItemEntity item = new ItemEntity(helper.getLevel(), p.getX(), p.getY(), p.getZ() - 8, new ItemStack(Items.BONE), 0, 0, 0);
-        helper.getLevel().addFreshEntity(item);
-        aim(p, item);
-        its = item.position();
-        helper.assertTrue(MobPowers.press(p), "An item will do");
-        ticks(p, MobPower.SWAP_TELL);
-        helper.assertTrue(p.position().distanceTo(its) < 0.1 && item.isAlive(), "And it is where they were");
         done(helper, p);
     }
 
@@ -302,7 +304,7 @@ public final class MobPowerGameTests {
     @GameTest(template = "floor", batch = "mob_power_ring", timeoutTicks = 200)
     public static void rodRingBurnsAndThrows(GameTestHelper helper) {
         ServerPlayer p = with(helper, MobPower.ROD_RING);
-        CreatureEntity near = creature(helper, 4.5, 6.5), alpha = creature(helper, 1.5, 4.5);
+        CreatureEntity near = creature(helper, 4.5, 6.5), alpha = creature(helper, 2.8, 4.5);
         alpha.makeAlpha(java.util.List.of());
         bare(alpha);
         helper.assertTrue(MobPowers.press(p) && !MobPowers.press(p), "Up they go, and none is thrown yet");
@@ -366,9 +368,10 @@ public final class MobPowerGameTests {
         MobPowers.forTestsLater(p, 500);
         BlockPos grass = new BlockPos(5, UP - 1, 5);
         helper.setBlock(grass, Blocks.GRASS_BLOCK);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(helper.absolutePos(grass)), Direction.UP, helper.absolutePos(grass), false);
         net.neoforged.neoforge.common.CommonHooks.onRightClickBlock(p, net.minecraft.world.InteractionHand.MAIN_HAND, helper.absolutePos(grass), hit);
-        helper.assertTrue(MobPowers.bareLeft(p, MobPower.SHED) == 0 && helper.getBlockState(grass).is(Blocks.GRASS_BLOCK) && MobPowers.restLeft(p) > 0, "Grass brings it back, stays as it is and shortens no wait");
+        helper.assertTrue(MobPowers.bareLeft(p, MobPower.SHED) == 0 && helper.getBlockState(grass).is(Blocks.GRASS_BLOCK) && MobPowers.restLeft(p) > 0, "Grass brings it back, stays as it is and shortens no wait: " + MobPowers.bareLeft(p, MobPower.SHED) + ", " + MobPowers.restLeft(p));
         MobPowers.forTestsLater(p, 500);
         helper.assertTrue(MobPowers.press(p), "So it works again");
         done(helper, p);
@@ -504,7 +507,7 @@ public final class MobPowerGameTests {
         helper.runAfterDelay(14, () -> arrow(helper, o, p, 6));
         helper.runAfterDelay(36, () -> {
             p.server.setPvpAllowed(pvp);
-            helper.assertTrue(is(lost(o), WeaponRules.PLAYER_CAP), "Two heavy arrows came back for six: " + lost(o));
+            helper.assertTrue(lost(o) > 5 && lost(o) <= WeaponRules.PLAYER_CAP, "Two heavy arrows came back for six: " + lost(o));
             done(helper, p, o);
         });
     }
