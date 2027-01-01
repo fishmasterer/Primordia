@@ -161,6 +161,18 @@ public final class ChiefPowersGameTests {
         done(helper, t);
     }
 
+    /** What keeps the sky off a place: the lowest blocks over it, and the light that has come down so far. */
+    private static String sky(net.minecraft.server.level.ServerLevel level, BlockPos at) {
+        StringBuilder over = new StringBuilder();
+        for (int y = at.getY(), many = 0; y < level.getMaxBuildHeight() && many < 3; y++) {
+            var b = level.getBlockState(at.atY(y));
+            if (b.isAir()) continue;
+            over.append(b.getBlock()).append(" at ").append(y - at.getY()).append(" up, ");
+            many++;
+        }
+        return at.toShortString() + ", sky light " + level.getBrightness(net.minecraft.world.level.LightLayer.SKY, at) + ", over it " + (over.isEmpty() ? "nothing" : over);
+    }
+
     /** The sea needs open water, and brings fish and food. */
     @GameTest(template = "floor", batch = "chief_sea")
     public static void seasBountyNeedsWater(GameTestHelper helper) {
@@ -171,7 +183,7 @@ public final class ChiefPowersGameTests {
         // The light is worked out beside the game's own thread, so the sky over new water may take a moment to show.
         helper.startSequence().thenWaitUntil(() -> {
             for (int x = 2; x < 6; x++) for (int z = 2; z < 5; z++)
-                helper.assertTrue(helper.getLevel().canSeeSky(helper.absolutePos(new BlockPos(x, ALOFT, z))), "The water is not under the open sky yet");
+                helper.assertTrue(helper.getLevel().canSeeSky(helper.absolutePos(new BlockPos(x, ALOFT, z))), "The water is not under the open sky yet: " + sky(helper.getLevel(), helper.absolutePos(new BlockPos(x, ALOFT, z))));
         }).thenExecute(() -> {
             helper.assertTrue(ChiefPowers.use(p, DIET), "Twelve open sources will do");
             int fish = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(8), e -> e.getItem().is(Items.COD) || e.getItem().is(Items.SALMON))
