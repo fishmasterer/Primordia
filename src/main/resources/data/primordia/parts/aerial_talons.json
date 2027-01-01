@@ -17,5 +17,8 @@
  "unlock": {
   "type": "none",
   "biome_tag": "primordia:is_loft"
- }
+ },
+ "work": [
+  "earth"
+ ]
 }

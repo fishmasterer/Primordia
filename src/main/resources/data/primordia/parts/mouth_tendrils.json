@@ -15,5 +15,8 @@
   "diet": "carnivore",
   "unlock": {
     "type": "alien"
-  }
+  },
+  "work": [
+    "wood"
+  ]
 }

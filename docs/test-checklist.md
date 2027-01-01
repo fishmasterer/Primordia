@@ -18,6 +18,23 @@ Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it the
 - [ ] Save, quit and load again after trying the new systems.
   - **Should happen:** Nothing is lost.
 
+### Working without tools
+
+Dig, gnaw, cut and break stone with your own body, with no tool in hand.
+
+**Set it up:** A Survival body with claws, biting jaws and ram horns, and dirt, logs, stone, iron ore and gold ore in front of you.
+
+- [ ] With an empty hand, break the dirt and the logs.
+  - **Should happen:** The dirt goes as fast as with a stone shovel, the logs as with a wooden axe.
+- [ ] Break the stone and the iron ore.
+  - **Should happen:** You get cobblestone and raw iron. Your head swings at the block.
+- [ ] Break the gold ore.
+  - **Should happen:** It breaks slowly and drops nothing.
+- [ ] Hold the wooden pickaxe and break stone.
+  - **Should happen:** The tool does the work, as it always did.
+- [ ] Use the Nest and open the editor.
+  - **Should happen:** The panel at the left says what your body does to earth, wood and stone.
+
 ### Your body over the hotbar
 
 Your own creature shows your health, hunger and armour, and dying is a scene of its own.
