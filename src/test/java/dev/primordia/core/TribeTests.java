@@ -722,7 +722,7 @@ public final class TribeTests {
         check("those won, by how each ended", all.equals(List.of(ApexMove.LONG_TONGUE, ApexMove.SHELL)));
         check("the one chosen is ready, else the first", ApexMove.ready(all, "COAST") == ApexMove.SHELL && ApexMove.ready(all, "") == ApexMove.LONG_TONGUE
                 && ApexMove.ready(all, "HILLS") == ApexMove.LONG_TONGUE && ApexMove.ready(List.of(), "COAST") == null);
-        check("a fighting move rests half as long again", ApexMove.ROLL.rests() == ApexMove.SLATES.rests() * 3 / 2);
+        check("a fighting move rests less than a helpful one, and half as long again as one in an arena", ApexMove.ROLL.rests() < ApexMove.SLATES.rests() && ApexMove.ROLL.rests(true) == ApexMove.SLATES.rests() * 3 / 2);
         check("steers the short way round, and no faster than it may", Math.abs(ApexMove.steer(170, -170, 5) - 175) < 1e-9 && Math.abs(ApexMove.steer(10, 12, 5) - 12) < 1e-9 && Math.abs(ApexMove.steer(0, -90, 7) + 7) < 1e-9);
         check("a furrow meets what is in its way as it gets there", ApexMove.ripped(0, 0, 5.5, 0.4, 5, 6) && !ApexMove.ripped(0, 0, 5.5, 0.4, 2, 3) && !ApexMove.ripped(0, 3, 5.5, 0.4, 5, 6) && ApexMove.ripped(90, -5.5, 0, 0.4, 5, 6));
         check("and throws it to the side it stands on", ApexMove.aside(0, 1, 5) == 1 && ApexMove.aside(0, -1, 5) == -1);
