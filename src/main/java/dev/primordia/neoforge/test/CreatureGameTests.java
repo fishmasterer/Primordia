@@ -3631,7 +3631,7 @@ public final class CreatureGameTests {
         aim(p, golem.position().add(0, 1.2, 0));
         helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Quills fire at once");
         dev.primordia.neoforge.form.PlayerShots.hurtForTest(p, 1); // too late to spoil anything
-        double each = dev.primordia.core.companion.FireRule.of(dev.primordia.core.companion.Shot.QUILLS).hit(dev.primordia.core.companion.Shot.QUILLS, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE));
+        double each = (1 + dev.primordia.core.skill.SkillRules.PRACTISED) * dev.primordia.core.companion.FireRule.of(dev.primordia.core.companion.Shot.QUILLS).hit(dev.primordia.core.companion.Shot.QUILLS, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE));
         helper.succeedWhen(() -> helper.assertTrue(Math.abs(golem.getMaxHealth() - golem.getHealth() - 3 * each) < 0.05,
                 "All three land: " + (golem.getMaxHealth() - golem.getHealth()) + " of " + 3 * each));
     }

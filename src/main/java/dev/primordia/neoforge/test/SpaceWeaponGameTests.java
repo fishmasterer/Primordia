@@ -164,7 +164,7 @@ public final class SpaceWeaponGameTests {
         p.lookAt(EntityAnchorArgument.Anchor.EYES, golem.getBoundingBox().getCenter());
         long now = helper.getLevel().getGameTime();
         FireRule rule = FireRule.of(Shot.STUN);
-        double each = rule.hit(Shot.STUN, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE));
+        double each = (1 + dev.primordia.core.skill.SkillRules.PRACTISED) * rule.hit(Shot.STUN, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE));
         PlayerShots.trigger(p, true, true, true);
         PlayerShots.trigger(p, true, true, true); // too soon
         helper.onEachTick(() -> PlayerShots.tick(p, helper.getLevel().getGameTime()));

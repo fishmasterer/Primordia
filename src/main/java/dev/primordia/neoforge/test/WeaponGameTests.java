@@ -236,7 +236,7 @@ public final class WeaponGameTests {
         z.getAttribute(Attributes.ARMOR).setBaseValue(20);
         z.setHealth(20);
         z.hurt(p.damageSources().playerAttack(p), 5);
-        double spiked = 20 - z.getHealth(), hit = 5 * spike.stats().over(bare(p));
+        double spiked = 20 - z.getHealth(), hit = 5 * (1 + SkillRules.PRACTISED) * spike.stats().over(bare(p));
         double plain = net.minecraft.world.damagesource.CombatRules.getDamageAfterAbsorb(z, (float) hit, z.damageSources().playerAttack(p), 20, 0);
         helper.assertTrue(Math.abs((hit - spiked) - (hit - plain) * .8) < .02, "A fifth of the armour is ignored: " + spiked + " against " + plain);
         z.discard();
@@ -728,7 +728,7 @@ public final class WeaponGameTests {
         helper.assertTrue(PlayerShots.busy(p), "It fired");
     }
 
-    private static double shotFor(ServerPlayer p) { return PlayerShots.made(p).orElseThrow().shooter().worth() * p.getAttributeValue(Attributes.ATTACK_DAMAGE); }
+    private static double shotFor(ServerPlayer p) { return (1 + SkillRules.PRACTISED) * PlayerShots.made(p).orElseThrow().shooter().worth() * p.getAttributeValue(Attributes.ATTACK_DAMAGE); }
 
     @GameTest(template = "floor", batch = "weapon_shooter")
     public static void splintersAllLandUpCloseAndHeatThePart(GameTestHelper helper) {
@@ -846,13 +846,13 @@ public final class WeaponGameTests {
     @GameTest(template = "floor", batch = "weapon_held")
     public static void aHeldSwordAddsALittle(GameTestHelper helper) {
         ServerPlayer p = carver(helper);
-        double body = blow(helper, p), pace = p.getAttributeValue(Attributes.ATTACK_SPEED);
+        double body = blow(helper, p), pace = p.getAttributeValue(Attributes.ATTACK_SPEED), half = .5 * (1 + SkillRules.PRACTISED);
         take(p, new ItemStack(Items.IRON_SWORD));
         double sword = blow(helper, p);
-        helper.assertTrue(Math.abs(sword - body - .5) < .02, "An iron sword adds half a point: " + body + ", " + sword);
+        helper.assertTrue(Math.abs(sword - body - half) < .02, "An iron sword adds half a point: " + body + ", " + sword);
         helper.assertTrue(Math.abs(p.getAttributeValue(Attributes.ATTACK_SPEED) - pace) < 1e-6, "At the body's own pace");
         take(p, enchanted(p, new ItemStack(Items.NETHERITE_SWORD), net.minecraft.world.item.enchantment.Enchantments.SHARPNESS, 5));
-        helper.assertTrue(Math.abs(blow(helper, p) - body - .5) < .02, "And the best there is no more: " + blow(helper, p));
+        helper.assertTrue(Math.abs(blow(helper, p) - body - half) < .02, "And the best there is no more: " + blow(helper, p));
         take(p, enchanted(p, new ItemStack(Items.WOODEN_HOE), net.minecraft.world.item.enchantment.Enchantments.SHARPNESS, 1));
         helper.assertTrue(Math.abs(blow(helper, p) - body - .1) < .02, "A tenth of what an enchantment adds: " + blow(helper, p));
         take(p, new ItemStack(Items.MACE));
@@ -864,7 +864,7 @@ public final class WeaponGameTests {
         p.setOnGround(true);
         p.fallDistance = 0;
         under.discard();
-        helper.assertTrue(fell < (body + .5) * 1.5 + .1, "A fall with a mace is a critical hit, no more: " + fell);
+        helper.assertTrue(fell < (body + half) * 1.5 + .1, "A fall with a mace is a critical hit, no more: " + fell);
 
         take(p, ItemStack.EMPTY);
         helper.assertTrue(Math.abs(blow(helper, p) - body) < .02, "All as it was with the hand empty");
