@@ -222,6 +222,8 @@ Fight any of the twelve apexes in its own arena, alone, with companions or with 
 
 - [ ] Fight it, and leave or win.
   - **Should happen:** You are back where you stood, with the same things, health and companions as before.
+- [ ] In the plains apex's arena, as a body one block tall, stand in the wheat and attack the apex behind it.
+  - **Should happen:** Every blow lands on the apex, not on the wheat.
 - [ ] Switch Companions off with the button below, then press Snowy apex.
   - **Should happen:** You face it alone.
 - [ ] Under Bosses and raids, light another player's name, then pick an apex.

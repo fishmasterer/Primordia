@@ -1,9 +1,12 @@
 package dev.primordia.neoforge.mixin;
 
+import dev.primordia.neoforge.client.PlantBlows;
 import dev.primordia.neoforge.client.WorldTouch;
 import dev.primordia.neoforge.client.ground.ShaderPack;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.HitResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -16,6 +19,12 @@ public abstract class GameRendererMixin {
     @Inject(method = "pick(F)V", at = @At("TAIL"))
     private void primordia$finger(float partial, CallbackInfo ci) {
         WorldTouch.picked(partial);
+    }
+
+    /** Whoever stands behind the grass or wheat that is looked at is noted, for a blow ({@link PlantBlows}). */
+    @Inject(method = "pick(Lnet/minecraft/world/entity/Entity;DDF)Lnet/minecraft/world/phys/HitResult;", at = @At("RETURN"))
+    private void primordia$behindPlants(Entity eyes, double blocks, double reach, float partial, CallbackInfoReturnable<HitResult> cir) {
+        PlantBlows.looked(eyes, reach, partial, cir.getReturnValue());
     }
 
     /** Iris asks this of whoever looks on and tells the shader pack: so it learns how evenly the Deep is lit. The game asks only when they have the effect. */
