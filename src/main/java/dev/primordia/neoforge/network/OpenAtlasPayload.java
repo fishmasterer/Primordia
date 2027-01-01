@@ -6,6 +6,7 @@ import dev.primordia.core.civ.rival.AtlasLand;
 import dev.primordia.core.civ.rival.AtlasRace;
 import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.atlas.Realm;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -42,10 +43,11 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int reach, int
      * @param held    how it answers to the town ("partner", "kindred", ...), or ""
      * @param leads   who leads which way of winning it, also while the town holds it
      * @param mood    its people's mood in a word, as anyone can tell from outside, or "" while they are content
+     * @param people  what its people are like, as {@code CityPeople.tag} writes it; empty while rumoured
      */
     public record City(String name, boolean met, int x, int z, int ring, String size, int relation, int loyalty, int loyaltyCap,
                        dev.primordia.core.civ.rival.Bars bars, String held, int colour,
-                       List<String> card, List<String> feeling, List<String> progress, List<AtlasRace.Lead> leads, String mood) {}
+                       List<String> card, List<String> feeling, List<String> progress, List<AtlasRace.Lead> leads, String mood, CompoundTag people) {}
 
     /** A Claim Post: its node kind's name, daily yield, and online days until it fades (0: faded). */
     public record Post(int x, int z, String kind, int yield, int daysLeft) {}
@@ -146,6 +148,7 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int reach, int
                 bb.writeBoolean(l.yours());
             });
             buf.writeUtf(c.mood);
+            buf.writeNbt(c.people);
         });
         list(b, m.posts, (buf, p) -> {
             buf.writeInt(p.x);
@@ -286,7 +289,7 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int reach, int
         List<City> cities = list(b, buf -> new City(buf.readUtf(), buf.readBoolean(), buf.readInt(), buf.readInt(), buf.readVarInt(),
                 buf.readUtf(), buf.readInt(), buf.readVarInt(), buf.readVarInt(),
                 new dev.primordia.core.civ.rival.Bars(buf.readVarInt(), buf.readVarInt(), buf.readVarInt()), buf.readUtf(), buf.readInt(), list(buf, bb -> bb.readUtf(512)), list(buf, bb -> bb.readUtf(512)), list(buf, bb -> bb.readUtf(512)),
-                list(buf, bb -> new AtlasRace.Lead(bb.readEnum(Bar.class), bb.readVarInt(), bb.readUtf(), bb.readInt(), bb.readBoolean())), buf.readUtf()));
+                list(buf, bb -> new AtlasRace.Lead(bb.readEnum(Bar.class), bb.readVarInt(), bb.readUtf(), bb.readInt(), bb.readBoolean())), buf.readUtf(), buf.readNbt()));
         List<Post> posts = list(b, buf -> new Post(buf.readInt(), buf.readInt(), buf.readUtf(), buf.readVarInt(), buf.readVarInt()));
         List<Node> nodes = list(b, buf -> new Node(buf.readInt(), buf.readInt(), buf.readUtf()));
         List<OtherTown> towns = list(b, buf -> new OtherTown(buf.readUtf(), buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readUtf()));

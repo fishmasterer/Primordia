@@ -51,6 +51,8 @@ public final class CitySheets {
         tag.putString("Size", c.size().displayName);
         tag.putInt("Level", c.level());
         tag.putString("Ways", c.trait().displayName);
+        CompoundTag people = CityPeople.tag(server, c, known);
+        if (!people.isEmpty()) tag.put("Folk", people);
         if (s.holds()) {
             tag.put("Places", TownSheets.places(server, t));
             tag.putString("Held", s.held().orElseThrow().kind().displayName);

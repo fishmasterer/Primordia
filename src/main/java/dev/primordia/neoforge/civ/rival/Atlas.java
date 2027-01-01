@@ -113,20 +113,21 @@ public final class Atlas {
             if (!s.met()) {
                 int[] at = AtlasView.rumourCentre(id, c.x(), c.z());
                 cities.add(new OpenAtlasPayload.City(c.name(), false, at[0], at[1], AtlasView.RUMOUR_WIDTH, "", 0, 0, 0, dev.primordia.core.civ.rival.Bars.NONE, "", c.colour(),
-                        List.of("Rumoured: somewhere in this ring. Come within " + RivalCityRules.MEET_RANGE + " blocks to meet it."), List.of(), List.of(), List.of(), ""));
+                        List.of("Rumoured: somewhere in this ring. Come within " + RivalCityRules.MEET_RANGE + " blocks to meet it."), List.of(), List.of(), List.of(), "", new net.minecraft.nbt.CompoundTag()));
                 continue;
             }
             routes.add(new OpenAtlasPayload.Route(c.name(), TradeRoutes.isOpen(server, id, t.id()), TradeRoutes.book(server, c, t)));
             int relation = RivalCities.relation(server, c, t);
             boolean blocked = RivalCities.heldByAnother(server, id, t.id());
             CitySheet sheet = CitySheet.of(c, today, Safety.of(server, c));
+            boolean known = CitySheet.known(s, relation, online);
             int colour = Civilizations.colour(server, c);
             AtlasView.Cap cap = AtlasView.loyaltyCap(relation, blocked);
             cities.add(new OpenAtlasPayload.City(c.name(), true, c.x(), c.z(), 2 * c.reach(), c.size().displayName.toLowerCase(), relation,
                     s.footing(), cap.value(), s.bars(), s.held().map(h -> h.kind().name().toLowerCase()).orElse(""), colour,
                     free(server, id, dealings(server, c, t, force(server, c, t, s, AtlasView.card(c, s, hx, hz, relation, blocked, names,
-                            CitySheet.known(s, relation, online) ? sheet.lines() : sheet.rough())))),
-                    RivalCities.feeling(server, c, t), AtlasView.progress(s, relation, blocked, Races.others(server, id, t.id())), leads(server, id, t), mood(sheet)));
+                            known ? sheet.lines() : sheet.rough())))),
+                    RivalCities.feeling(server, c, t), AtlasView.progress(s, relation, blocked, Races.others(server, id, t.id())), leads(server, id, t), mood(sheet), CityPeople.tag(server, c, known)));
         }
 
         List<OpenAtlasPayload.Post> posts = new ArrayList<>();
