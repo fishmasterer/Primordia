@@ -140,12 +140,12 @@ public final class PlanetArenaGameTests {
         swimmer.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("crawler").apply(java.util.UUID.randomUUID()));
         helper.assertTrue(swimmer.has(dev.primordia.core.companion.Abilities.SWIM), "The swimmer has no swim part");
         swimmer.setNoAi(false);
+        swimmer.setInvulnerable(true); // its new body has little health, and one ring of the Elder's knocks it out for good
         swimmer.moveTo(swimmer.getX(), swimmer.getY() - 1, swimmer.getZ());
         double top = a.mid().getY();
         helper.onEachTick(() -> {
             foe.moveTo(a.mid().getX() + 0.5, top - 9, a.mid().getZ() + 10.5);
             foe.setHealth(foe.getMaxHealth());
-            swimmer.setHealth(swimmer.getMaxHealth());
             swimmer.setTarget(boss);
             if (helper.getTick() % 20 == 5) BossBrainGameTests.hit(boss, foe, 5);
         });
