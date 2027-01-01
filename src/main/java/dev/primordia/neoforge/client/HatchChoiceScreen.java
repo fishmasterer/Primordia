@@ -23,7 +23,7 @@ public class HatchChoiceScreen extends Screen {
     private final OpenHatchChoicePayload msg;
     private static final Theme T = Theme.CREATURE;
     /** A card's width, and how far down it its text starts (under the picture and heading). */
-    private static final int CARD_W = 128, TEXT_TOP = 56;
+    private static final int CARD_W = 128, TEXT_TOP = 56, GOLD = 0xFFFFE0A0;
 
     public HatchChoiceScreen(OpenHatchChoicePayload msg) {
         super(Component.literal("Hatch"));
@@ -68,8 +68,11 @@ public class HatchChoiceScreen extends Screen {
     }
 
     private Tidepool.Rect frame() {
-        return Tidepool.frame(width, height, 300, 30 + cardHeight() + 42);
+        return Tidepool.frame(width, height, 300, 30 + cardHeight() + 42 + seen());
     }
+
+    /** Room for the line on what the ship saw them do, if it saw anything. */
+    private int seen() { return msg.habit().isEmpty() ? 0 : 13; }
 
     /** Under the cards: how much to see of the opening either choice has. */
     private static Tidepool.Rect openingRow(Tidepool.Rect f) {
@@ -120,7 +123,7 @@ public class HatchChoiceScreen extends Screen {
             g.setColor(1, 1, 1, 1);
             String title = Tidepool.tr(sea ? "hatch.sea" : "hatch.land");
             var heading = Tidepool.title(title);
-            g.drawString(font, heading, r.cx() - font.width(heading) / 2, r.y() + 42, enabled ? 0xFF6A2410 : T.cardMuted(), false);
+            g.drawString(font, heading, r.cx() - font.width(heading) / 2, r.y() + 42, enabled ? GOLD : T.cardMuted(), false);
             int y = r.y() + TEXT_TOP;
             for (var part : wrapped(sea)) {
                 g.drawString(font, part, r.cx() - font.width(part) / 2, y, T.cardMuted(), false);
@@ -133,6 +136,7 @@ public class HatchChoiceScreen extends Screen {
         boolean over = row.contains(mouseX, mouseY) || getFocused() != null && getFocused() != choices[0] && getFocused() != choices[1];
         Tidepool.centred(g, font, openingLine(), f.cx(), row.y() + 3, over ? T.text() : T.cardMuted(), false);
         if (over) tip = List.of(openingLine(), Tidepool.tr("hatch.ship.tip"));
+        if (seen() > 0) Tidepool.centred(g, font, Tidepool.tr("hatch.habit." + msg.habit()), f.cx(), f.bottom() - 47, GOLD, false);
         Tidepool.centred(g, font, Tidepool.tr("hatch.foot"), f.cx(), f.bottom() - 18, T.text(), false);
         if (tip != null) T.tooltip(g, font, tip, tipX, tipY, width, height);
     }

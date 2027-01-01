@@ -74,7 +74,9 @@ final class OpeningMoment implements Moment {
     public View view(double seconds, float partial) {
         var p = Minecraft.getInstance().player;
         Vec3 eye = p == null ? Vec3.ZERO : p.getEyePosition(partial);
-        return Opening.view(show.cut.film(seconds), show.place, spots, new double[]{eye.x, eye.y, eye.z}, show.open);
+        View v = Opening.view(show.cut.film(seconds), show.place, spots, new double[]{eye.x, eye.y, eye.z}, show.open);
+        // Where the ship is there already, the view goes up to it from wherever the player looks.
+        return show.cut == Opening.HANGING && seconds < 0.3 ? v.looking() : v;
     }
 
     @Override

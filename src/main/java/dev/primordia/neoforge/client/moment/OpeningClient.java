@@ -55,7 +55,7 @@ public final class OpeningClient {
             player = m.player();
             nest = m.nest();
             place = new Place(nest.getX() + 0.5, nest.getY(), nest.getZ() + 0.5, m.pool().x, m.pool().y, m.pool().z, m.bed());
-            cut = Opening.cut(m.shortened() ? Opening.Length.SHORT : Opening.Length.FULL, m.open());
+            cut = Opening.cut(m.shortened() ? Opening.Length.SHORT : Opening.Length.FULL, m.open(), m.there());
             open = m.open();
             ticks = m.elapsed();
         }

@@ -152,7 +152,7 @@ public final class LoopGameTests {
         helper.assertTrue(books == 1, "Only one journal across joins: " + books);
         helper.assertTrue(p.getRecipeBook().contains(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "nest")), "Nest recipe known");
         var goals = LoopGoals.goals(p);
-        helper.assertTrue(goals.size() == 1 && goals.get(0).text().startsWith("Craft a Nest"), "Craft goal: " + goals);
+        helper.assertTrue(goals.getLast().text().startsWith("Craft a Nest"), "Craft goal: " + goals);
         p.getInventory().add(new net.minecraft.world.item.ItemStack(Primordia.NEST_ITEM.get()));
         helper.assertTrue(LoopGoals.goals(p).get(0).text().startsWith("Place your Nest"), "Place goal: " + LoopGoals.goals(p));
         var recipe = helper.getLevel().getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "nest"));
@@ -348,12 +348,12 @@ public final class LoopGameTests {
         helper.succeed();
     }
 
-    /** Before hatching the tracker only says to craft a Nest (0.17.2); once you are a creature it shows a level goal. */
+    /** Before hatching the tracker leads, step by step, to the Nest; once you are a creature it shows a level goal. */
     @GameTest(template = "floor", batch = "loop")
     public static void trackerFollowsTheStage(GameTestHelper helper) {
         ServerPlayer p = player(helper);
         var before = LoopGoals.goals(p);
-        helper.assertTrue(before.size() == 1 && before.get(0).text().startsWith("Craft a Nest"), "Only the Nest goal before hatching: " + before);
+        helper.assertTrue(!before.isEmpty() && before.get(before.size() - 1).text().startsWith("Craft a Nest"), "The goals before hatching end in the Nest: " + before);
         dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
         var goals = LoopGoals.goals(p);
         helper.assertTrue(!goals.isEmpty() && goals.size() <= CreatureGoals.SHOWN, "A hatched creature has goals: " + goals);
