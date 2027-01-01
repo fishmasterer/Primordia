@@ -2413,7 +2413,7 @@ public final class CreatureLook {
         z = z.sub(y.scale(z.dot(y))).normalize();
         Vec3 x = z.cross(y).normalize();
         if (x.dot(radial) < 0) x = x.scale(-1);
-        double haft = motion == null || floats ? 0 : motion.life().fight(side == 0 ? FightPose.Ch.HAFT : FightPose.Ch.HAFT_LEFT);
+        double haft = motion == null || floats ? 0 : motion.life().fight(side == 0 ? FightPose.Ch.HAFT : FightPose.Ch.HAFT_LEFT) * (1 - Grasp.pinch(art, motion, side));
         if (haft != 0) {
             x = Grasp.thumbUp(x, held.handDir(), radial, haft);
             z = Grasp.thumbUp(z, held.handDir(), radial, haft);

@@ -155,6 +155,15 @@ public final class HoldingTests {
             CreatureRig rig = new CreatureRig(of, PARTS);
             double[] to = Grasp.toMouth(of, PARTS, rig, CreatureLook.build(of, PARTS, rig, RealParts.art()), HandMoves.EATS);
             check(to != null && to.length == 5, part.id() + " reaches the mouth");
+            if (!part.id().contains("arm_pincer")) continue;
+            CreatureLook look = CreatureLook.build(of, PARTS, rig, RealParts.art());
+            CreatureRig.Motion m = new CreatureRig.Motion(0, 0, 0, 0);
+            m = m.withLife(m.life().fighting(FightPose.NONE.with(FightPose.Ch.GRIP, 1).with(FightPose.Ch.HAFT, 1).with(FightPose.Ch.PINCH, 1), null));
+            CreatureRig.Pose pose = rig.pose(m, CreatureRig.FLAT, look.lift());
+            BodyMesher.Built built = BodyMesher.built(of, PARTS, rig, pose, m, 0, look, FaceInput.NONE);
+            Grasp.Spot s = Grasp.of(of, PARTS, rig, pose, m, 0, look, built.mesh()).right();
+            check(s.tips() && s.haft().length() == 0 && off(s.at(), built) < 0.05, part.id() + " has something small between its tips: " + off(s.at(), built));
+            check(off(ItemHold.of(ItemHold.Kind.SMALL, s, ItemHold.Where.HAND, of.maxRadius(), 0, 0).point(13, 8, 8), built) > 0.05, "and it sticks out ahead of them");
         }
         int fingers = 0;
         for (String id : new String[]{"claw", "claw_2", "claw_3", "grasper", "grasper_2", "grasper_3"}) fingers += wrapped("primordia:arm_" + id);
