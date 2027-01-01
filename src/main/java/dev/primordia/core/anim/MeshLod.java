@@ -69,13 +69,14 @@ public final class MeshLod {
         return out;
     }
 
-    /** A pose and the boxes built from it. */
-    public record Posed(CreatureRig.Pose pose, List<OrientedBox> boxes, int bodyBoxes, dev.primordia.core.look.Grasp grasp) {
+    /** A pose and the boxes built from it. {@code wear} = what worn armour hangs on, at every tier; null when unknown. */
+    public record Posed(CreatureRig.Pose pose, List<OrientedBox> boxes, int bodyBoxes, dev.primordia.core.look.Grasp grasp, dev.primordia.core.look.WearPoints wear) {
         /** {@code grasp} = where its hands and jaws are; null when unknown. */
-        public Posed with(dev.primordia.core.look.Grasp g) { return new Posed(pose, boxes, bodyBoxes, g); }
-        public Posed(CreatureRig.Pose pose, List<OrientedBox> boxes, int bodyBoxes) { this(pose, boxes, bodyBoxes, null); }
+        public Posed with(dev.primordia.core.look.Grasp g) { return new Posed(pose, boxes, bodyBoxes, g, wear); }
+        public Posed wearing(dev.primordia.core.look.WearPoints w) { return new Posed(pose, boxes, bodyBoxes, grasp, w); }
+        public Posed(CreatureRig.Pose pose, List<OrientedBox> boxes, int bodyBoxes) { this(pose, boxes, bodyBoxes, null, null); }
 
-        /** {@code bodyBoxes} = how many boxes at the start are the body kit (for armour); -1 when unknown. */
+        /** {@code bodyBoxes} = how many boxes at the start are the body kit; -1 when unknown. */
         public Posed(CreatureRig.Pose pose, List<OrientedBox> boxes) { this(pose, boxes, -1); }
     }
 
@@ -112,7 +113,7 @@ public final class MeshLod {
 
         private Posed small(CreatureRig.Motion m) {
             Posed b = build.apply(m);
-            return new Posed(b.pose(), List.copyOf(withoutSmall(b.boxes()))).with(b.grasp());
+            return new Posed(b.pose(), List.copyOf(withoutSmall(b.boxes()))).with(b.grasp()).wearing(b.wear());
         }
 
         /** How many poses have been built so far (for tests and the debug overlay). */

@@ -335,6 +335,7 @@ recap card at each stage change.
   for all dimensions with the single `Claims.may(player, dim, pos, action)` check) and the world clock
   (`neoforge/clock/WorldClock`, world data `primordia_clock`: game tick, day, repeating work, saved jobs, cooldowns).
   Add-on events are in `dev.primordia.api.event`; see `docs/events.md`.
+- Worn armour on creature bodies (`docs/creature-armour.md`, `core/look/Barding`, `BardingPainter`, `WearPoints`, `client/ArmourRenderer`): cut to each body at rest, painted in the armour's own colours, then only moved.
 - Creatures in the world (`docs/creature-graphics.md`, `core/ground`, `neoforge/client/ground/Grounding`): shaped shadows, footprints, dust, wet and
   muddy hides, glow on the ground, bending plants, and for small bodies plants out of the view's way, a higher view from behind and
   rearing up to look (`core/anim/Lookout`, `form/Lookouts`: the one part of this the server knows). Client only otherwise; the setting `creatureGraphics` turns it off.

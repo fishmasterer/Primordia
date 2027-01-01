@@ -8,7 +8,7 @@ Spore's tribal outfits, built on Minecraft's own systems. Code: `core/tribe/Outf
 Hide Headdress, Hide Mantle, Hide Kilt and Hide Wraps are `ArmorItem`s of the `primordia:hide` armour material:
 leather's armour points, repaired with leather, in the vanilla armour slots. They are in `#minecraft:dyeable` (any
 dye, vanilla's dye recipe), and in `#minecraft:head_armor` etc. so armour enchantments apply. The creature renderer
-draws them like any armour (`client/ArmourRenderer`): a dyed hide layer and an undyed beads layer.
+draws them like any armour ([creature-armour.md](creature-armour.md)): fringed hide in its dye, with beads and feathers in the overlay's colours.
 
 ## Beads (the Smithing Table)
 Any armour worn on a head, chest, legs or feet takes a bead (`Outfits.takesBead`), Minecraft's, ours or another mod's, the way
