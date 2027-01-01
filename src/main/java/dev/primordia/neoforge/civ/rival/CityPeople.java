@@ -37,6 +37,16 @@ public final class CityPeople {
         return SpeciesRegistry.get(server).find(c.species()).map(s -> People.of(s.body(), PartDataLoader.INSTANCE, c.dwelling()));
     }
 
+    /** When its people are awake. Empty for nobody in particular. */
+    public static Optional<dev.primordia.core.wild.spawn.Niche.Rhythm> waking(MinecraftServer server, RivalCity c) {
+        return PLAIN.get().contains(c.id()) ? Optional.empty() : of(server, c).map(People::waking);
+    }
+
+    /** Its people as its garrison's courage goes by them. Empty for nobody in particular. */
+    public static Optional<People> holds(MinecraftServer server, RivalCity c) {
+        return PLAIN.get().contains(c.id()) ? Optional.empty() : of(server, c);
+    }
+
     private record Needs(UUID species, Dwelling home, int x, int z, long day, BodyNeeds needs) {}
 
     private static final ServerScoped<Map<UUID, Needs>> NEEDS = ServerScoped.of(HashMap::new); // memory-only: worked out again from each city's species and land, once a day

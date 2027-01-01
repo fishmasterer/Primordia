@@ -891,7 +891,7 @@ public final class JournalGuide {
                     "Try this: if your own body climbs, walk into the wall during the assault and go up. If it rams, sprint at the gate and strike.")),
             new Page("siege_ends", "Assault, hunger or a sally", List.of(
                     "The defenders are its real garrison. Up to 100 fight at a time, and others step in as they fall. Use your War Banner twice to call an assault off. If one fails, those you beat are missing next time.",
-                    "Hunger wears them down. Each day that somebody keeps your camp, the city eats a day of its food, 4 to 8 in all. With none left, a tenth of its troops grow too weak to fight each dawn. The gates stay shut, so you still have to assault it.",
+                    "Each day somebody keeps your camp, the city eats a day of its food. Grazers hold out long and meat-eaters don't. Burrowers bring food in by a tunnel until somebody in your camp digs. With none left, a tenth of them weaken each dawn.",
                     "All of the garrison comes out for your banner when it is more than twice as strong as your camp, or half as strong again while a lord of its side fights you. Send some troops away to draw it out, then meet it in the field.",
                     "Catapults at your camp throw a stone a minute at the walls and the nearest gate while somebody is there. Walls that are down to nothing break open beside that gate, and later on its other side. Everyone can walk in there.",
                     "Lift the siege on the siege screen calls it all off. The breach is closed at once, but the walls take 25 days to mend all the way. The troops you beat are gone until the city has hired others.",
@@ -942,7 +942,8 @@ public final class JournalGuide {
                     "Defenders who lose heart run to the Hall. If a tenth of the garrison got there, their governor leads them in a last fight there. You go in with up to 11 of yours, against 16 at the most. Beat them all and the city is yours.",
                     "Their governor fights among them, and yields when beaten. The fight goes on until the others are beaten too. If a minute passes without a blow, the city has held out.",
                     "In a war between towns, a held city's governor fights by the bell instead, as a champion. Vehicles only shake it there. Throw two stones at it and it comes for your catapult.",
-                    "If enough of them ran, the last fight decides the assault. Lose it and the siege goes back to your camp. Those you beat at the walls are still gone. If too few ran, the city falls at the walls.")),
+                    "If enough of them ran, the last fight decides the assault. Lose it and the siege goes back to your camp. Those you beat at the walls are still gone. If too few ran, the city falls at the walls.",
+                    "Each people holds in its own way. A herd never runs from its own city and a tank never runs at all, though a worn one hits less hard. A pack tires of an even fight. Wings lose heart under roofs, and everyone does in the hours they sleep.")),
             new Page("endings", "How it ends", List.of(
                     "The Civilization stage can end in three ways. From 6 cities on, your town among them, see them side by side: press How will it end? on the Towns page, or use the Spire Stone. The first one you finish is the one.",
                     "Every city: win each city left by Force, Influence or Trade, then raise the last banner at the Unity Spire. In space, each city sends goods to your Launch Pad at every dawn.",

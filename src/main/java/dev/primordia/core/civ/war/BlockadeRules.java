@@ -81,8 +81,13 @@ public final class BlockadeRules {
      * @param relief    whether some of those friends are fighting the besiegers
      */
     public static boolean sally(int home, double theirs, double besiegers, boolean relief) {
+        return sally(home, theirs, besiegers, relief, 1);
+    }
+
+    /** The same for a people that wants to be {@code dares} times as strong as others would at this hour ({@link Larder#dares}). */
+    public static boolean sally(int home, double theirs, double besiegers, boolean relief, double dares) {
         double needs = SiegeTuning.now().sally();
-        return home > 0 && theirs > (relief ? Math.min(RELIEF, needs) : needs) * Math.max(1, besiegers);
+        return home > 0 && theirs > dares * (relief ? Math.min(RELIEF, needs) : needs) * Math.max(1, besiegers);
     }
 
     /** How a storm looks for the besiegers, by what each side is worth: 0 for hopeless to 4 for easy. */
