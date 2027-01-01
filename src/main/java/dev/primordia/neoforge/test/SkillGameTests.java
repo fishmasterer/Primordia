@@ -143,7 +143,7 @@ public final class SkillGameTests {
         helper.assertTrue(back.getHealth() < 100 && value(p, Skill.TAIL) > 0 && value(p, Skill.CLAWS) == 0, "It landed and taught the tail");
         Skills.set(p.server, p.getUUID(), Skill.TAIL, 300);
         PlayerHeavy.resetForTest(p);
-        helper.assertTrue(PlayerHeavy.use(p) && PlayerHeavy.cooldownLeft(p) == Math.round(HeavyMoves.COOLDOWN_TICKS / 1.18), "And recharges sooner: " + PlayerHeavy.cooldownLeft(p));
+        helper.assertTrue(PlayerHeavy.use(p) && PlayerHeavy.cooldownLeft(p) == Math.round(HeavyMoves.COOLDOWN_TICKS / 1.525), "And recharges sooner: " + PlayerHeavy.cooldownLeft(p));
         helper.succeed();
     }
 

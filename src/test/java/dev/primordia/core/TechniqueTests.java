@@ -28,6 +28,7 @@ final class TechniqueTests {
         sizes();
         turning();
         heavy();
+        noWeaker();
         damage();
     }
 
@@ -89,6 +90,17 @@ final class TechniqueTests {
     private static MoveRules.Body body(Kind... moves) { return new MoveRules.Body(List.of(moves), MoveRules.Sides.PLAIN); }
 
     /** Which Heavy move a body makes once it knows how to slam out of a charge. */
+    /** Points of Tail and horns make its moves come oftener where they made them hit harder: over a fight that is never less than it was. */
+    private static void noWeaker() {
+        boolean never = true;
+        for (int v = 0; v <= Skill.TOP; v++) {
+            double was = (1 + 0.0016 * v) * (1 + 0.0006 * v), is = (1 + SkillRules.PRACTISED) / SkillRules.rest(v);
+            if (is < was) never = false;
+        }
+        check("no points of Tail and horns are worth less over a fight than they were", never);
+        check("at 300 the wait is two thirds", Math.abs(SkillRules.rest(300) - 1 / 1.525) < 1e-9 && SkillRules.rest(0) == 1);
+    }
+
     private static void heavy() {
         var horned = body(Kind.TAIL_SLAM, Kind.CHARGE);
         check("a tail weapon goes before horns", HeavyMoves.of(horned, false, false, false) == Kind.TAIL_SLAM);

@@ -17,7 +17,7 @@ changing what anybody knows. Beside it is what the day played has taught, for th
 | Skill | What counts on it now |
 | --- | --- |
 | Claws and jaws (player) | 0.15% more damage and 0.07% faster plain blows a point |
-| Tail and horns (player) | Heavy moves of tail, horns and tusks that wind up and recharge 0.06% faster, and techniques. No damage: every blow of theirs does 15% more, whatever is known (`SkillRules.PRACTISED`) |
+| Tail and horns (player) | Heavy moves of tail, horns and tusks that wind up 0.06% faster and are ready again 0.175% faster (`SkillRules.rest`: two thirds of the wait at 300), and techniques. No damage: every blow of theirs does 15% more, whatever is known (`SkillRules.PRACTISED`) |
 | Shooting (player) | 0.11% more damage and 0.09% less stray |
 | Running (player) | 0.05% faster on foot, and 0.05% of a push stood up to |
 | Evading (player) | A step, hop or brace costs 0.1% less stamina |
@@ -198,8 +198,10 @@ Pictures: `./gradlew runClient -Pshots=skills`.
 `skills` v3 and `heroes` v7 let go of the eleven old talents of Tail and horns, for players and heroes. Points, and talents of all other skills, are as they were.
 
 - Each old pick is open again, from the techniques, and a player is told so at the next login.
-- Every blow of tail, horns and tusks does 15% more than a bare one, for everybody. It was 0.16% a point, so above about 94 points they hit less hard than they did: at 300 that was 48%,
-  and up to 25% on top from Heavy tail and Bone crusher.
+- Every blow of tail, horns and tusks does 15% more than a bare one, for everybody. It was 0.16% a point, so above about 94 points one blow hits less hard than it did: at 300 that was 48%.
+- Nobody's points are worth less in a fight for it. The moves come oftener instead: the wait is 0.175% shorter a point where it was 0.06%, which at every level is at least as much
+  damage over a fight as before (`TechniqueTests`). At 300 a tier I move is ready every 5.2 seconds, not 6.8.
+- The damage of Heavy tail and Bone crusher, up to 25%, is not made up by points. A link is: it is one more Heavy move in each wait.
 - Gone with the old talents are the health of Broad back, the damage of Follow through and Earthquake at foes below half health, and the 5% less damage of Hard to move. For their people: Big name (5 more troops), Close ranks, Ram the gate,
   All want to join, and the 5 morale of the old Ground shaker.
 

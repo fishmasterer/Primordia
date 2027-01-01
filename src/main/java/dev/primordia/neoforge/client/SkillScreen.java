@@ -743,7 +743,7 @@ public final class SkillScreen extends Screen {
     private static String[] gives(Skill s, int level) {
         return switch (s) {
             case CLAWS -> of(SkillRules.damage(s, level), SkillRules.blows(level));
-            case TAIL -> of(1 - SkillRules.heavy(level));
+            case TAIL -> of(1 - SkillRules.heavy(level), 1 - SkillRules.rest(level));
             case SHOOTING -> of(SkillRules.damage(s, level), 1 - SkillRules.spread(level));
             case RUNNING -> of(SkillRules.pace(level), SkillRules.footing(level));
             case EVADING -> of(1 - SkillRules.evade(level));

@@ -165,7 +165,8 @@ public final class PlayerHeavy {
             c.until = Long.MIN_VALUE; // nothing follows until this one lands
         } else {
             chains.get().remove(id);
-            int recharge = (int) Math.round(quicker * (tail == null ? MovePower.rest(k, grade) : tail.tail().recharge()));
+            double sooner = SkillParts.TAIL.contains(k) ? SkillRules.rest(BodySkills.value(p, Skill.TAIL)) : 1;
+            int recharge = (int) Math.round(sooner * (tail == null ? MovePower.rest(k, grade) : tail.tail().recharge()));
             readyAt.get().put(id, now + recharge);
             Net.send(p, new CombatFeedbackPayload(0, SLOT, recharge));
         }

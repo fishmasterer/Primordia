@@ -1340,7 +1340,7 @@
   "primordia.ui.skill.claws.gives": "Your claws and jaws do %s more damage, and plain blows come %s faster.",
   "primordia.ui.skill.claws.trains": "Trains when you hurt something that fights back.",
   "primordia.ui.skill.claws.lacks": "Needs claws or jaws",
-  "primordia.ui.skill.tail.gives": "Heavy moves of your tail and horns wind up and are ready again %s sooner.",
+  "primordia.ui.skill.tail.gives": "Heavy moves of your tail and horns wind up %s sooner and are ready again %s sooner.",
   "primordia.ui.skill.tail.trains": "Trains when you hurt something that fights back with your tail or horns.",
   "primordia.ui.skill.tail.lacks": "Needs a tail or horns to hit with",
   "primordia.ui.skill.shooting.gives": "Your shots do %s more damage and stray %s less.",

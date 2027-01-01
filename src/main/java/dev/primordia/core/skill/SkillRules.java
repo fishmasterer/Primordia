@@ -31,8 +31,15 @@ public final class SkillRules {
     /** How much faster plain blows come. */
     public static double blows(double claws) { return 0.0007 * claws; }
 
-    /** How long a Heavy move takes and recharges, as a share of what it did. */
+    /** How long a Heavy move of tail and horns winds up, as a share of what it did. */
     public static double heavy(double tail) { return 1 / (1 + 0.0006 * tail); }
+
+    /**
+     * How long such a move rests before the next, as a share of what it did. Ours: points make the move come oftener where they made it hit
+     * harder, by so much that at no level it does less in a fight than it did with 0.16% more damage and 0.06% less rest a point
+     * ({@code TechniqueTests}). At 300 the rest is two thirds of what it was.
+     */
+    public static double rest(double tail) { return 1 / (1 + 0.00175 * tail); }
 
     /** How far shots stray, as a share of what they did. */
     public static double spread(double shooting) { return 1 - 0.0009 * shooting; }
