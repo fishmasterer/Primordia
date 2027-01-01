@@ -726,6 +726,12 @@ public final class TribeTests {
         check("steers the short way round, and no faster than it may", Math.abs(ApexMove.steer(170, -170, 5) - 175) < 1e-9 && Math.abs(ApexMove.steer(10, 12, 5) - 12) < 1e-9 && Math.abs(ApexMove.steer(0, -90, 7) + 7) < 1e-9);
         check("a furrow meets what is in its way as it gets there", ApexMove.ripped(0, 0, 5.5, 0.4, 5, 6) && !ApexMove.ripped(0, 0, 5.5, 0.4, 2, 3) && !ApexMove.ripped(0, 3, 5.5, 0.4, 5, 6) && ApexMove.ripped(90, -5.5, 0, 0.4, 5, 6));
         check("and throws it to the side it stands on", ApexMove.aside(0, 1, 5) == 1 && ApexMove.aside(0, -1, 5) == -1);
+        check("a fighting move is worth several plain blows, never less than its least, and an apex takes only that",
+                ApexMove.blow(ApexMove.FURROW_DAMAGE, ApexMove.FURROW_TIMES, 12, false) == 48 && ApexMove.blow(ApexMove.FURROW_DAMAGE, ApexMove.FURROW_TIMES, 1, false) == ApexMove.FURROW_DAMAGE
+                        && ApexMove.blow(ApexMove.FURROW_DAMAGE, ApexMove.FURROW_TIMES, 12, true) == ApexMove.FURROW_DAMAGE);
+        check("Sting is the heaviest of them, and heavier still on the great", ApexMove.STING_TIMES >= 1.5 * ApexMove.DROP_TIMES && ApexMove.STING_GREAT_TIMES > ApexMove.STING_TIMES);
+        check("fighting moves come back sooner than they did, and in an arena as slowly as before",
+                ApexMove.FURROW.rests(false) == ApexMove.FIGHTING_WAIT && ApexMove.FIGHTING_WAIT <= 45 * 20 && ApexMove.FURROW.rests(true) == 90 * 20 && ApexMove.RAM.rests(true) == ApexMove.HELPFUL_WAIT);
         check("a swing takes what is in front, by its nearest side", ApexMove.swept(0, 0, 5, 0.4, 0.3, 5, 170) && !ApexMove.swept(0, 0, 6, 0.4, 0.3, 5, 170) && !ApexMove.swept(0, 0, -3, 0.4, 0.3, 5, 170)
                 && ApexMove.swept(90, -4, 0, 0.4, 0.3, 5, 20) && ApexMove.swept(0, 0.2, -0.2, 0.4, 0.3, 5, 10));
         boolean gentle = true;

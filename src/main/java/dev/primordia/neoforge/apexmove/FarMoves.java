@@ -87,7 +87,7 @@ public final class FarMoves {
             if (e.distanceTo(p) > ApexMove.STING_REACH + 2 + (e.getBbWidth() + p.getBbWidth()) / 2) return false; // it got away
             boolean great = ApexPowers.great(e), apex = e instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.isApex();
             ApexPowers.show(level, ApexFx.BURST, e.position(), 1.2);
-            if (!ApexPowers.hit(p, e, great && !apex ? ApexMove.STING_GREAT : ApexMove.STING_DAMAGE) || !e.isAlive()) return false;
+            if (!ApexPowers.land(p, e, great && !apex ? ApexPowers.blow(p, e, ApexMove.STING_GREAT, ApexMove.STING_GREAT_TIMES) : ApexPowers.blow(p, e, ApexMove.STING_DAMAGE, ApexMove.STING_TIMES)) || !e.isAlive()) return false;
             if (great) ApexPowers.shake(e);
             else if (ApexPowers.control(e)) ApexPowers.down(e, ApexMove.STING_DOWN);
             return false;
@@ -178,7 +178,7 @@ public final class FarMoves {
         level.playSound(null, at.x, at.y, at.z, PrimordiaSounds.APEX_COLOSSUS_BOULDER.get(), SoundSource.PLAYERS, 1.2f, 1);
         double r = ApexMove.BOULDER_ROUND;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r + 1), e -> ApexPowers.foe(p, e, true))) {
-            if (e.position().subtract(at).horizontalDistance() - e.getBbWidth() / 2 > r || !FightingMoves.strikes(p, e, ApexMove.BOULDER_DAMAGE)) continue;
+            if (e.position().subtract(at).horizontalDistance() - e.getBbWidth() / 2 > r || !FightingMoves.strikes(p, e, ApexMove.BOULDER_DAMAGE, ApexMove.BOULDER_TIMES)) continue;
             ApexPowers.down(e, ApexMove.BOULDER_FREEZES);
             e.setTicksFrozen(Math.max(e.getTicksFrozen(), e.getTicksRequiredToFreeze() + ApexMove.BOULDER_FREEZES));
         }
@@ -277,7 +277,7 @@ public final class FarMoves {
             ApexPowers.show(level, ApexFx.LEAF_BURST, Dye.LEAF, at, 1.4);
             double r = ApexMove.DROP_ROUND + p.getBbWidth() / 2;
             for (LivingEntity x : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r, 1.5, r), x -> x == e ? ApexPowers.foe(p, x, false) : ApexPowers.foe(p, x, true)))
-                if (x.position().subtract(at).horizontalDistance() - x.getBbWidth() / 2 <= r && FightingMoves.strikes(p, x, ApexMove.DROP_DAMAGE)) ApexPowers.down(x, ApexMove.DROP_DOWN);
+                if (x.position().subtract(at).horizontalDistance() - x.getBbWidth() / 2 <= r && FightingMoves.strikes(p, x, ApexMove.DROP_DAMAGE, ApexMove.DROP_TIMES)) ApexPowers.down(x, ApexMove.DROP_DOWN);
         }
 
         @Override
