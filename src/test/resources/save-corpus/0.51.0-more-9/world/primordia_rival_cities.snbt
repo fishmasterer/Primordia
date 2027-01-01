@@ -1,0 +1,259 @@
+{
+    DataVersion: 13,
+    Atlas: {
+        945b1929-8dc6-4a20-871c-c5c4eea283c4: [
+            "b67786a0-5ed3-4a7f-9d9f-8446a38a2bb5",
+            "eda3dfca-17ea-4b53-a23c-02827f35651d"
+        ]
+    },
+    Castles: [],
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house"
+            ],
+            Citizens: 12,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/b67786a0-5ed3-4a7f-9d9f-8446a38a2bb5",
+                    Hurt: [L;],
+                    Id: [I; 1556984423, -1675283768, -1946566699, 731185051],
+                    Rank: "GUARD",
+                    Size: 8,
+                    Species: [I; 803442431, 213206989, -1677888431, -1258833006],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/b67786a0-5ed3-4a7f-9d9f-8446a38a2bb5",
+                    Hurt: [L;],
+                    Id: [I; 362427596, 159330699, -1914807766, 952426199],
+                    Rank: "GUARD",
+                    Size: 6,
+                    Species: [I; 803442431, 213206989, -1677888431, -1258833006],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            Id: [I; -1233680736, 1590905471, -1650490298, -1551225931],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Farholm",
+            Pos: [I; -7637435, -59, 7759190],
+            RingLevel: 2,
+            Speciality: "minecraft:wheat",
+            Species: [I; 803442431, 213206989, -1677888431, -1258833006],
+            StockFOOD: 500L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "BUILDER",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "generous",
+                        "fierce"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "loyal",
+                        "gentle"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "sly",
+                        "grasping"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "sly",
+                        "fierce"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        },
+        {
+            Buildings: [
+                "house"
+            ],
+            Citizens: 12,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/eda3dfca-17ea-4b53-a23c-02827f35651d",
+                    Hurt: [L;],
+                    Id: [I; 808096702, 717242357, -1321364920, 201048132],
+                    Rank: "GUARD",
+                    Size: 8,
+                    Species: [I; 676515216, 942031222, -1820038253, -244022576],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/eda3dfca-17ea-4b53-a23c-02827f35651d",
+                    Hurt: [L;],
+                    Id: [I; 2043070320, -1809042701, -1269750794, -986052666],
+                    Rank: "GUARD",
+                    Size: 6,
+                    Species: [I; 676515216, 942031222, -1820038253, -244022576],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            Id: [I; -308027446, 401230675, -1573125502, 2134205725],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Goldmere",
+            Pos: [I; -7637429, -59, 7759190],
+            RingLevel: 2,
+            Speciality: "minecraft:wheat",
+            Species: [I; 676515216, 942031222, -1820038253, -244022576],
+            StockFOOD: 500L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "BUILDER",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "grasping",
+                        "loyal"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "sly",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "sly",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "grasping",
+                        "gentle"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    Conquest: [],
+    Far: {},
+    FarCastles: [],
+    FarOn: 1b,
+    GarrisonSize: 2,
+    Halves: {},
+    Lords: {},
+    MetTowns: {
+        4d40c230-f3cb-436c-b7ea-418c904c8a2a: [
+            "d9f709ea-c1ff-48da-acea-748768de5e6a"
+        ],
+        5b12dc11-0916-474b-abed-47b30a2a169a: [
+            "d9f709ea-c1ff-48da-acea-748768de5e6a",
+            "4d40c230-f3cb-436c-b7ea-418c904c8a2a"
+        ],
+        c7d34f83-4379-4ec2-86f4-a3a26479fd61: [
+            "d9f709ea-c1ff-48da-acea-748768de5e6a",
+            "4d40c230-f3cb-436c-b7ea-418c904c8a2a",
+            "5b12dc11-0916-474b-abed-47b30a2a169a"
+        ]
+    },
+    MopUp: {},
+    Nodes: {},
+    Races: [
+        {
+            City: [I; -1233680736, 1590905471, -1650490298, -1551225931],
+            TRADE: {
+                At: 4000,
+                Who: [I; -308027446, 401230675, -1573125502, 2134205725]
+            }
+        }
+    ],
+    RacesMoved: {},
+    Rings: "WIDE",
+    Settled: [],
+    Shelves: {},
+    Shown: {},
+    Standings: [
+        {
+            Attacked: 0b,
+            City: [I; -1233680736, 1590905471, -1650490298, -1551225931],
+            CutSince: -1L,
+            Events: [],
+            Held: {
+                Kind: "KINDRED",
+                OwnWin: 1b,
+                Seat: 0b,
+                Since: 0L
+            },
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: -1L,
+            Loyalty: 60,
+            Met: 1b,
+            NoVisitorsUntil: -1L,
+            Progress: {},
+            Town: [I; -1805969111, -1916384736, -2028157500, -291339324],
+            Treaty: 0b
+        },
+        {
+            Attacked: 0b,
+            City: [I; -308027446, 401230675, -1573125502, 2134205725],
+            CutSince: -1L,
+            Events: [],
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: -1L,
+            Loyalty: 0,
+            Met: 1b,
+            NoVisitorsUntil: -1L,
+            Progress: {},
+            Town: [I; -1805969111, -1916384736, -2028157500, -291339324],
+            Treaty: 0b
+        }
+    ],
+    Version: 1,
+    Works: {}
+}

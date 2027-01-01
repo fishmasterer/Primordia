@@ -1,0 +1,51 @@
+{
+    DataVersion: 2,
+    Day: 0L,
+    Home: [],
+    Out: [
+        {
+            City: [I; 1029537535, 422332163, -1102302732, 1708481834],
+            Dim: "minecraft:overworld",
+            Food: 0,
+            HideX: -7697220.5d,
+            HideZ: 7788852.5d,
+            Id: [I; -1202514038, -959625693, -1885776120, -1287919910],
+            Inside: 0L,
+            Kind: "CART",
+            Loot: {
+                Crates: 2,
+                From: [I; -492622137, 1838370757, -1601637644, 572855054],
+                Item: "minecraft:leather",
+                To: [I; 1029537535, 422332163, -1102302732, 1708481834]
+            },
+            Name: "Zanmoor Tribe",
+            Purpose: {
+                Goal: "deliver",
+                Since: 10051L,
+                Target: [I; 1029537535, 422332163, -1102302732, 1708481834],
+                X: -7697102.5d,
+                Z: 7788852.5d
+            },
+            SetOut: 0L,
+            Stacks: [
+                {
+                    Home: "city/3d5d7eff-192c-4703-be4c-31f465d55d2a",
+                    Hurt: [L;],
+                    Id: [I; 1509702562, -1646048144, -1398193075, -439366100],
+                    Rank: "LEVY",
+                    Size: 2,
+                    Species: [I; -431973797, 52576449, -1450817568, 148243528],
+                    Troop: "shellbacks",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Until: 0L,
+            X: -7697470.5d,
+            Z: 7758852.5d
+        }
+    ],
+    Rested: {},
+    Trouble: [],
+    Walked: {}
+}

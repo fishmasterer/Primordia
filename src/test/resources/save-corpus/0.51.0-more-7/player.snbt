@@ -1,0 +1,106 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 600,
+        stages: {
+            creature: {
+                goals: {
+                    seen_parts: [
+                        "primordia:eyes_basic",
+                        "primordia:mouth_basic",
+                        "primordia:tail_blade",
+                        "primordia:body_plates",
+                        "primordia:ears_pointed",
+                        "primordia:leg_stout",
+                        "primordia:ears_round",
+                        "primordia:ears_long"
+                    ]
+                }
+            }
+        },
+        unlocked: [
+            "primordia:mouth_basic",
+            "primordia:ears_pointed",
+            "primordia:ears_round",
+            "primordia:snout_barb",
+            "primordia:leg_stout",
+            "primordia:tail_blade",
+            "primordia:ears_long",
+            "primordia:eyes_basic",
+            "primordia:body_plates"
+        ]
+    },
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "8ab976ef-3639-452a-bc6d-7eb21d30bc04",
+                    format: 1,
+                    id: "4afcea7e-5d1b-41e8-b9b0-7260c4f0e3ea",
+                    name: "Starter",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        },
+                        {
+                            part: "primordia:lure_light",
+                            seg: 0.95d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        book_given: 1b,
+        data_version: 3,
+        dna_by_source: {
+            exploring: 15,
+            instincts: 25
+        },
+        extras: {
+            tallies: {
+                stat.since: -1
+            }
+        },
+        seen: [
+            "50feff95-4a55-30f4-95b4-9cd395e288dc"
+        ]
+    }
+}

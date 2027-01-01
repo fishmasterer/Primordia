@@ -1,0 +1,145 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 457,
+        lifetime_dna: 357,
+        stages: {
+            creature: {
+                goals: {
+                    apex_calmed: 1b,
+                    apex_dealt: 1b,
+                    hunts: {
+                        befriended: [
+                            "JUNGLE"
+                        ],
+                        dealt: [
+                            "JUNGLE"
+                        ]
+                    }
+                },
+                social_acts: 13
+            }
+        },
+        unlocked: [
+            "primordia:ears_pointed",
+            "primordia:ears_long",
+            "primordia:eyes_basic",
+            "primordia:mouth_basic",
+            "primordia:mouth_fangs",
+            "primordia:ears_round",
+            "primordia:leg_fast",
+            "primordia:leg_stout"
+        ]
+    },
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "0f5c825d-4733-4bae-868a-f24e8c852519",
+                    format: 1,
+                    id: "ffd950cf-2090-4f6c-860d-fd3e867cdfab",
+                    name: "test-mock-player",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        book_given: 1b,
+        chronicle: [
+            {
+                detail: "stages/ready",
+                kind: "milestone",
+                subject: "Your Kind Is Ready"
+            },
+            {
+                detail: "Landborn",
+                kind: "stage",
+                subject: "tide_pool"
+            },
+            {
+                detail: "Adaptive",
+                kind: "stage",
+                subject: "creature"
+            },
+            {
+                detail: "feat/never_fell",
+                kind: "milestone",
+                subject: "Never fell"
+            },
+            {
+                detail: "feat/no_kills",
+                kind: "milestone",
+                subject: "Clean claws"
+            },
+            {
+                detail: "stages/united",
+                kind: "milestone",
+                subject: "The Tribe Stands"
+            },
+            {
+                detail: "town",
+                kind: "founded",
+                subject: "Slipway"
+            },
+            {
+                detail: "Settler",
+                kind: "stage",
+                subject: "civilization"
+            }
+        ],
+        data_version: 3,
+        dna_by_source: {
+            eating: 1
+        },
+        extras: {
+            tallies: {
+                stat.since: -1
+            },
+            unread: [
+                "page:town_carried",
+                "chronicle"
+            ]
+        }
+    }
+}

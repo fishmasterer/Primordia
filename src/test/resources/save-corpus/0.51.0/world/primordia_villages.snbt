@@ -1,0 +1,22 @@
+{
+    DataVersion: 1,
+    Places: {
+        bd497012-5762-82f5-09db-8aef220a4a32: 2
+    },
+    Villages: [
+        {
+            Carted: 2L,
+            City: [I; -1119260654, 1466073845, 165382895, 571099698],
+            Good: "minecraft:white_wool",
+            Raided: -1L,
+            Tribe: [I; -492646521, 1744089028, 530167047, 391608057]
+        },
+        {
+            Carted: 2L,
+            City: [I; -1119260654, 1466073845, 165382895, 571099698],
+            Good: "minecraft:white_wool",
+            Raided: -1L,
+            Tribe: [I; -492646521, 1744089028, 530167047, 391608057]
+        }
+    ]
+}

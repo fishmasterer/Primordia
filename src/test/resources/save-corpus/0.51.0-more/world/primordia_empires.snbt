@@ -1,0 +1,48 @@
+{
+    DataVersion: 1,
+    AllyGifts: [],
+    Beaten: {},
+    CordonDay: {},
+    CordonFirsts: [],
+    FirstSales: {},
+    Glut: {
+        "primordia:hush|frostclove": [L; 2L, 0L]
+    },
+    LastDawn: 1L,
+    News: [
+        {
+            A: "primordia:korrund",
+            B: "",
+            Day: 1L,
+            Kind: "STAR_SETTLED",
+            Planet: "#72"
+        },
+        {
+            A: "primordia:korrund",
+            B: "town:d9f709ea-c1ff-48da-acea-748768de5e6a",
+            Day: 0L,
+            Kind: "STAR_GIVEN",
+            Planet: "#225"
+        }
+    ],
+    Owners: {
+        "primordia:brumal": "primordia:korrund",
+        "primordia:hush": "primordia:vashti",
+        "primordia:loft": "primordia:vashti",
+        "primordia:scald": "primordia:korrund",
+        "primordia:selke": "primordia:lumen",
+        "primordia:verdance": "primordia:tessellate"
+    },
+    PartyDay: {},
+    Sites: {
+        "primordia:hush": {
+            Dim: "minecraft:the_nether",
+            Pos: -264475423460769663L
+        }
+    },
+    Stock: {},
+    Stores: {
+        "35a4cbc6-6d5a-4b8a-a431-44720856af01|primordia:galaxy/gametest-uber/0": [L; 0L, -99L],
+        "ab3fff3e-f8fe-4a53-bb52-8b21c8928b24|primordia:the_end": [L; 6L, 0L]
+    }
+}

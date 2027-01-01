@@ -1,0 +1,61 @@
+{
+    DataVersion: 2,
+    Books: {
+        61a08272-bc04-4ed6-aacf-eafc2b820901: {
+            Designs: [],
+            Points: {
+                twin_spur: 160.0d
+            },
+            Stamina: 130.0d,
+            Weapons: []
+        },
+        a4d331aa-7de5-4721-9cf7-6e32c1e58bff: {
+            Designs: [
+                "hooked_rake.100/plain_cuff.100/forearm.100/no_spur.100"
+            ],
+            Points: {
+                thorn_spur: 6.2d
+            },
+            Stamina: 110.0d,
+            Weapons: []
+        },
+        b6ae5c1e-b299-4f49-920a-7cb17d917f3a: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "splinters.105/wrapped_muzzle.91/short_barrel.103/small_sac.109",
+                    From: "Vorix Tribe",
+                    Id: [I; -1762480783, 1922845762, -1699070967, 1328702278],
+                    Quality: "inferior",
+                    Won: 1b
+                },
+                {
+                    Design: "pellet.99/plain_muzzle.100/short_barrel.108/small_sac.98",
+                    From: "Vorix Tribe",
+                    Id: [I; -1623776109, 2074234690, -1130051498, 1517157860],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        c6a5a404-d36f-4ffe-8fba-a69735313a97: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "fangs.90/wrapped_brow.107/broad_jaw.107/thorn_hinge.97",
+                    From: "Vorix Tribe",
+                    Id: [I; 705383900, 1065764034, -1113220843, 1628551575],
+                    Quality: "inferior",
+                    Won: 1b
+                }
+            ]
+        }
+    },
+    Chiefs: [
+        "0fac1689-8292-489a-9228-94ff4f9feba7"
+    ]
+}

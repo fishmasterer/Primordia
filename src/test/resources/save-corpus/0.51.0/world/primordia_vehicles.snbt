@@ -1,0 +1,180 @@
+{
+    DataVersion: 7,
+    Garages: [
+        {
+            Designs: [
+                {
+                    Author: "test-mock-player",
+                    By: [I; -436824159, -1786886871, -1660619107, 1097505998],
+                    Code: "v2|Ram|cart|wheels@under,ram@front|9c6b3c|e8dcc0|1|",
+                    Created: 0L,
+                    Id: [I; -1016869672, 1469205568, -1462387617, -548523186],
+                    Locked: 0b,
+                    Name: "Ram",
+                    Updated: 0L
+                }
+            ],
+            Player: [I; -436824159, -1786886871, -1660619107, 1097505998]
+        }
+    ],
+    Posts: [],
+    Towns: [
+        {
+            Builds: [],
+            Fleet: [
+                {
+                    Domain: "land",
+                    Harvests: 0b,
+                    Id: [I; -833365475, -1920118806, -1731172610, 87006118],
+                    Name: "Gone off"
+                }
+            ],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 2077790104, 702237712, -1687812792, -900214779],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; -928391671, 212681324, -1761174588, 435694361],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [
+                {
+                    Cargo: [],
+                    Code: "v2|Test|cart|wheels@under,cargo_crate@deck|9c6b3c|e8dcc0|1|",
+                    Day: 0L,
+                    Dim: "minecraft:overworld",
+                    How: "Test was slain by test-mock-player",
+                    Id: [I; -1790869739, -1307227054, -1545408061, 1214047551],
+                    Plate: {
+                        Built: 0L,
+                        Far: 0.0d,
+                        Fights: 1,
+                        Loads: 0,
+                        Rebuilt: 0
+                    },
+                    Pos: [I; -7697470, -20, 7758938]
+                }
+            ],
+            Shelf: [],
+            Town: [I; -922823080, 2031109381, -1711597947, -965652660],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [
+                {
+                    Cargo: [
+                        "3 Wheat"
+                    ],
+                    Code: "v3|m1|Hauler|9c6b3c,e8dcc0||v_beam=202,204;v_wheel=1034,303;v_bed=203;v_crate=213;v_bench=214",
+                    Day: 0L,
+                    Dim: "minecraft:overworld",
+                    How: "Hauler was killed",
+                    Id: [I; 42514897, -603765558, -1726041168, -143546994],
+                    Plate: {
+                        Built: 0L,
+                        Far: 0.0d,
+                        Fights: 0,
+                        Loads: 0,
+                        Rebuilt: 0
+                    },
+                    Pos: [I; -7697518, -20, 7759016]
+                },
+                {
+                    Cargo: [],
+                    Code: "v3|m1|Hauler|9c6b3c,e8dcc0||v_beam=202,204;v_wheel=1034,303;v_bed=203;v_crate=213;v_bench=214",
+                    Day: 0L,
+                    Dim: "minecraft:overworld",
+                    How: "Hauler was killed",
+                    Id: [I; 1723222695, 1579305756, -2011286490, -1526655894],
+                    Plate: {
+                        Built: 0L,
+                        Far: 0.0d,
+                        Fights: 0,
+                        Loads: 0,
+                        Rebuilt: 0
+                    },
+                    Pos: [I; -7697518, -20, 7759016]
+                },
+                {
+                    Cargo: [
+                        "40 Wheat"
+                    ],
+                    Code: "v3|m1|Hauler|9c6b3c,e8dcc0||v_beam=202,204;v_wheel=1034,303;v_bed=203;v_crate=213;v_bench=214",
+                    Day: 0L,
+                    Dim: "minecraft:overworld",
+                    How: "Hauler was killed",
+                    Id: [I; -746863592, -642168073, -1449490741, 330670949],
+                    Plate: {
+                        Built: 0L,
+                        Far: 0.0d,
+                        Fights: 0,
+                        Loads: 0,
+                        Rebuilt: 0
+                    },
+                    Pos: [I; -7697518, -20, 7759016]
+                }
+            ],
+            Shelf: [],
+            Town: [I; 690696713, 852643038, -1956708484, -205870243],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; -399575272, -964081737, -2127992405, -51137818],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 1370611487, -424325205, -1096561858, 624738738],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 1357498324, -1196535844, -1784735707, -778696143],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 688139610, -2055321444, -1802438915, -484302893],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; -1624760624, 505627332, -2051283557, 2143977048],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; -129940601, 851857261, -1306382090, 788528634],
+            Wrecks: []
+        }
+    ]
+}

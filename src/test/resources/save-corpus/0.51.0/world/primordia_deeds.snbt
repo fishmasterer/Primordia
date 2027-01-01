@@ -1,0 +1,261 @@
+{
+    DataVersion: 3,
+    Leaned: [],
+    Players: {
+        11612991-c438-4e0c-8039-a13e6019c6d8: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        27a32742-5afa-4e68-bf43-742055ad575e: {
+            Paid: {
+                crown_lands: 1
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                crown_lands: 1,
+                parts_found: 6
+            }
+        },
+        2884e18a-deb1-4195-b134-d76ea8149d90: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        2bc31e37-24ee-49f6-b254-933e331bcc65: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        4f1baf13-45fb-4bc3-9585-75cc139120a2: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                empire_met: [
+                    "primordia:vashti"
+                ]
+            },
+            Sums: {
+                job_done: 1,
+                parts_found: 6
+            }
+        },
+        56ebacaa-9ce7-4350-a2a3-34eeff7096bf: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        6b6eb6e6-8c8b-4df1-b99d-1d540e8dfdec: {
+            Paid: {
+                tribe_size: 2
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                huts_built: 2,
+                parts_found: 6,
+                tribe_size: 12
+            }
+        },
+        7418f08b-6e0b-4a55-ad89-b76edc89b1a1: {
+            Paid: {
+                crown_lands: 1
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                crown_lands: 1,
+                parts_found: 6
+            }
+        },
+        8c0e623e-ee36-472f-9479-01269c8dc119: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        8ce24b61-9892-4b5f-989e-d9d35283dadc: {
+            Paid: {
+                crown_lands: 1
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                crown_lands: 1,
+                parts_found: 8
+            }
+        },
+        91d092f5-c610-41a3-b2e0-03fa50cf1971: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        9b1eeba7-e5d5-4898-9367-93fc13ae83a5: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        9bacbd47-7909-4a84-b419-0fb3fd99ab75: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        a015c759-cc57-4fbd-9ae6-e2b4361c20d9: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        a10212c1-fe36-4393-92fd-aa2d57872d9e: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        acf7ac3d-5590-431b-87c2-265eff98772a: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        af08883b-10fd-4ea9-ae29-4c6499d33030: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        af1c0f31-3ad9-4457-9a52-66454d3686a9: {
+            Paid: {
+                gloam_beaten: 1
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                gloam_beaten: 1,
+                huts_built: 2,
+                parts_found: 6
+            }
+        },
+        b928387b-5adb-4486-b786-6d978a6f4432: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        be809f41-640b-4cb4-82b2-dcd3d25a820b: {
+            Paid: {
+                fossils_dug: 1
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                fossils_dug: 1,
+                parts_found: 7
+            }
+        },
+        c7c40ccb-66a7-4019-a8c8-af35de51f469: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        da2ce4c2-315d-4c2f-b945-91e8e123ed02: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        f6d26c5c-524d-4549-925f-6c8facff6f03: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        }
+    }
+}

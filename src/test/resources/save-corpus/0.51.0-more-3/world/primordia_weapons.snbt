@@ -1,0 +1,217 @@
+{
+    DataVersion: 2,
+    Books: {
+        17a4f0a1-6b63-4b21-a394-5680bda760dc: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "long_hook.100/plain_cuff.100/forearm.100/no_spur.100",
+                    From: "test",
+                    Id: [I; 1950730713, 723405273, -1671001050, 1619571341],
+                    Quality: "plain",
+                    Wearer: [I; 396685473, 1801669409, -1550559616, -1113104164],
+                    Won: 1b
+                }
+            ]
+        },
+        415f2442-ee61-41ac-8f68-120fb5ea7da0: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "fang_spike.100/plain_cuff.100/forearm.100/no_spur.100",
+                    From: "test",
+                    Id: [I; 1128054727, 1771520854, -1398058262, 1877729577],
+                    Quality: "plain",
+                    Wearer: [I; 1096754242, -295616084, -1889005041, -1242923616],
+                    Won: 1b
+                }
+            ]
+        },
+        45d4a247-8bc2-4540-98c8-d8661dcd547f: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "nippers.93/wrapped_brow.105/broad_jaw.109/stub_hinge.108",
+                    From: "Foeholm",
+                    Id: [I; -817175072, 1512590870, -1225634639, -987203369],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        45f2704d-51f0-46cb-a6f0-b50bed35bb9c: {
+            Designs: [
+                "giant_claws.100/plain_cuff.100/forearm.100/no_spur.100"
+            ],
+            Points: {
+                horn_ring: 6.2d
+            },
+            Stamina: 110.0d,
+            Weapons: []
+        },
+        5c1832c0-cac7-4dba-86e1-d5fd6544a3de: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "fin_blade.100/plain_collar.100/whip_tail.100/plain_root.100",
+                    From: "test",
+                    Id: [I; 502470284, 668944667, -1267980104, 1183849457],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        7a4c0455-dd36-401f-aaa8-302eca5d4f23: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "sting.100/plain_collar.100/whip_tail.100/plain_root.100",
+                    From: "test",
+                    Id: [I; -1838829275, -710590172, -2090564862, -1377074535],
+                    Quality: "plain",
+                    Wearer: [I; 2051802197, -583647201, -1431818194, -899854557],
+                    Won: 1b
+                }
+            ]
+        },
+        9d1a2c34-6990-4736-8309-1f3d821197b0: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: []
+        },
+        c0fea3bf-ad39-4edb-8cfb-096ebb9e399c: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "pellet.96/plain_muzzle.110/reed_barrel.90/plain_sac.99",
+                    From: "Paisash of Foeholm",
+                    Id: [I; -1363629271, -601013666, -1848524232, 996873812],
+                    Quality: "inferior",
+                    Won: 1b
+                },
+                {
+                    Design: "grinders.107/wrapped_brow.105/broad_jaw.97/stub_hinge.101",
+                    From: "Paisash of Foeholm",
+                    Id: [I; 1451367704, 2117287969, -1761715173, -606367824],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "nippers.106/wrapped_brow.99/broad_jaw.101/plain_hinge.102",
+                    From: "Paisash of Foeholm",
+                    Id: [I; 1604480915, 986398781, -2137729036, -803914855],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "fang_spike.95/wrapped_cuff.102/short_bone.109/no_spur.97",
+                    From: "Paisash of Foeholm",
+                    Id: [I; 1732049830, 1052525650, -1335410817, 1137294686],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "thorn_dart.92/plain_muzzle.94/reed_barrel.109/small_sac.105",
+                    From: "Paisash of Foeholm",
+                    Id: [I; 26809275, 610486635, -1398482306, 659222047],
+                    Quality: "inferior",
+                    Won: 1b
+                },
+                {
+                    Design: "needle_teeth.100/wrapped_brow.98/short_jaw.99/plain_hinge.110",
+                    From: "Paisash of Foeholm",
+                    Id: [I; 1764373326, -867285530, -1539107617, -1852691444],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        ca037535-6694-4ab0-8cdf-c58a68d6f0ae: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "tail_knot.100/plain_collar.100/whip_tail.100/plain_root.100",
+                    From: "test",
+                    Id: [I; 781221899, -671791650, -1265615152, 1382722814],
+                    Quality: "plain",
+                    Wearer: [I; -905743051, 1720994480, -1931491958, 1758916782],
+                    Won: 1b
+                }
+            ]
+        },
+        e936414a-7a90-46f7-bf8a-2c68a8e5f41d: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "fin_blade.100/plain_collar.100/whip_tail.100/plain_root.100",
+                    From: "test",
+                    Id: [I; -244657098, -2032318451, -1547202378, -626725176],
+                    Quality: "plain",
+                    Wearer: [I; 318436697, -2121514814, -1359707860, 1991893487],
+                    Won: 1b
+                },
+                {
+                    Design: "long_hook.100/plain_cuff.100/forearm.100/no_spur.100",
+                    From: "test",
+                    Id: [I; -561592418, -389921010, -1600088862, -1746309402],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        ebb00946-356d-47aa-ad99-7c82356bab4d: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "fin_blade.100/plain_collar.100/whip_tail.100/plain_root.100",
+                    From: "test",
+                    Id: [I; -1638598720, -977581009, -2104101198, -422744319],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "long_hook.100/plain_cuff.100/forearm.100/no_spur.100",
+                    From: "test",
+                    Id: [I; -579253183, 1884045994, -1421775701, -702071729],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        fe536fb4-b4ed-40fb-83ac-370cbcec418d: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "giant_knuckle.100/plain_collar.100/whip_tail.100/plain_root.100",
+                    From: "test",
+                    Id: [I; 77251104, -814266834, -2071887567, 1134211993],
+                    Quality: "plain",
+                    Wearer: [I; -28086348, -1259519749, -2085865716, -1125367411],
+                    Won: 1b
+                }
+            ]
+        }
+    },
+    Chiefs: []
+}

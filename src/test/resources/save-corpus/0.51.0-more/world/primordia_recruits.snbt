@@ -1,0 +1,65 @@
+{
+    DataVersion: 1,
+    Beaten: [
+        {
+            By: [I; 260746363, 2132297982, -2052528413, 1076678804],
+            Day: 0L,
+            Id: [I; 1925542622, -577421064, -1124162059, 2063927095]
+        },
+        {
+            By: [I; 1728025116, 1210532032, -1787545219, 736695154],
+            Day: 0L,
+            Id: [I; -2053396879, -1761130322, -1810233273, 761584574]
+        }
+    ],
+    Called: [
+        {
+            Count: 1,
+            Day: 0L,
+            Id: [I; -1186049990, -410238453, -1789823644, 1340332228]
+        }
+    ],
+    Places: [
+        {
+            Day: 0L,
+            Forced: -1L,
+            Place: [I; -635017426, -528138072, -1221606341, -284389679],
+            Voices: [
+                {
+                    Id: "chief",
+                    Slots: [
+                        {
+                            Age: 2,
+                            Troop: "shellbacks"
+                        },
+                        {
+                            Age: 0,
+                            Troop: "platebearers"
+                        },
+                        {
+                            Age: 1,
+                            Troop: "platebearers"
+                        }
+                    ]
+                },
+                {
+                    Id: "captain",
+                    Slots: [
+                        {
+                            Age: 2,
+                            Troop: "meadow_levy"
+                        },
+                        {
+                            Age: 0,
+                            Troop: "domehead"
+                        },
+                        {
+                            Age: 1,
+                            Troop: "domehead"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
