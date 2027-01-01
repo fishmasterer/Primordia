@@ -69,12 +69,15 @@ public final class CreatureLook {
 
     public record Mesh(List<OrientedBox> boxes, Frame head, double headHalfW, double headHalfH, double headHalfL,
                        Set<Integer> drawnPlacements, List<Integer> owners, int headFrom, int headTo, Map<Integer, List<Mount>> mounts, int bodyBoxes,
-                       OrganSeat.Rest rest) {
+                       OrganSeat.Rest rest, Throat throat) {
         /** The plain head box, on whose surface {@link #headSurface} places what rides the head. */
         public OrientedBox headBox() {
             return new OrientedBox(head.o(), head.x(), head.y(), head.z(), headHalfW, headHalfH, headHalfL, OrientedBox.Paint.BASE);
         }
     }
+
+    /** The boxes of a body's own neck, and how a spot on them is told as a place along the spine and an angle around it: null for the tip of a mane or a flare, which is no place for a part. */
+    public record Throat(int from, int to, java.util.function.Function<Vec3, dev.primordia.core.genome.EditorGeometry.Surface> at) {}
 
     /** How a part follows a drag in the editor. */
     public enum Hold {
@@ -1633,7 +1636,7 @@ public final class CreatureLook {
             clothe(out);
             own(owners, out, -1);
         }
-        return new Mesh(out, headFrame, hw, hh, hl, drawn, owners, headFrom, headTo, mounts, posedAt.get()[0], rest);
+        return new Mesh(out, headFrame, hw, hh, hl, drawn, owners, headFrom, headTo, mounts, posedAt.get()[0], rest, nape == null ? null : throat(out, nape, napeFrom, napeTo));
     }
 
     /** Which part each leg of the rig is, in the order the rig counts them. */
@@ -2566,6 +2569,15 @@ public final class CreatureLook {
         return clamp((seg - neck.s0) / (neck.s1 - neck.s0), 0, 1);
     }
 
+    private Throat throat(List<OrientedBox> out, Nape nape, int from, int to) {
+        double s0 = piece(Kind.NECK).s0, s1 = piece(Kind.NECK).s1, chest = piece(Kind.CHEST).s1;
+        return new Throat(from, to, p -> {
+            double[] on = nape.place(p);
+            if (onHide(out, from, to, nape.surface(on[0], on[1])).o().distanceTo(p) > 2 * PX) return null;
+            return new dev.primordia.core.genome.EditorGeometry.Surface(clamp(s0 + on[0] * (s1 - s0), chest + 1e-4, s1 - 1e-4), on[1]);
+        });
+    }
+
     /** A bent neck: the frame and the reach it would have if it were straight, and the curve it is laid along in a few stiff lengths. */
     private record Nape(Frame at, double reach, Neck neck, double length, double turn) {
         int lengths() {
@@ -2587,6 +2599,22 @@ public final class CreatureLook {
         Vec3 bend(int k, Vec3 v) {
             double off = 1 - 2 * (k + 0.5) / lengths();
             return BodyMesher.rotate(BodyMesher.rotate(v, at.x(), -Math.toRadians(neck.bow()) * off), at.y(), -0.5 * turn * off);
+        }
+
+        /** The other way round from {@link #surface}: how far along the neck a point is, and at what angle around it, 0 to 360. */
+        double[] place(Vec3 p) {
+            double[] best = null;
+            double off = Double.MAX_VALUE;
+            for (int k = 0; k < lengths(); k++) {
+                Vec3 d = p.sub(middle(k));
+                double along = d.dot(bend(k, at.z())) / reach, past = Math.max(0, Math.abs(along) - 0.5 / lengths());
+                double across = d.dot(bend(k, at.x())), up = d.dot(bend(k, at.y()));
+                if (past >= off) continue;
+                off = past;
+                double angle = Math.toDegrees(Math.atan2(across, up));
+                best = new double[]{(k + 0.5) / lengths() + clamp(along, -0.5 / lengths(), 0.5 / lengths()), angle < 0 ? angle + 360 : angle};
+            }
+            return best;
         }
 
         /** Where a part stands: on the neck's middle line, facing out of it at the angle (0 = top, 90 = right), stiff with the length it is on. */
