@@ -113,6 +113,17 @@ public final class HoldingTests {
                 }
             }
         }
+        // A body that eats before anything else of it is known, with each arm there is.
+        for (var part : RealParts.ALL.values()) if (part.slot().is(dev.primordia.core.part.PartSlot.ARM)) {
+            Genome of = RealParts.species(2, 3, 2);
+            var parts = new java.util.ArrayList<>(of.parts());
+            parts.removeIf(p -> PARTS.get(p.partId()).orElseThrow().slot().is(dev.primordia.core.part.PartSlot.ARM));
+            parts.add(new dev.primordia.core.genome.PartPlacement(part.id(), 0.72, 100, Vec3.ZERO, 1, true));
+            of = of.withParts(parts);
+            CreatureRig rig = new CreatureRig(of, PARTS);
+            double[] to = Grasp.toMouth(of, PARTS, rig, CreatureLook.build(of, PARTS, rig, RealParts.art()), HandMoves.EATS);
+            check(to != null && to.length == 5, part.id() + " reaches the mouth");
+        }
         int fingers = 0;
         for (String id : new String[]{"claw", "claw_2", "claw_3", "grasper", "grasper_2", "grasper_3"}) fingers += wrapped("primordia:arm_" + id);
         check(fingers == 18, "Every finger goes round the handle it holds, and not past it: " + fingers);
