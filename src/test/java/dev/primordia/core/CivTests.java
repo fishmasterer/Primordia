@@ -203,6 +203,7 @@ public final class CivTests {
         CarryTests.run();
         MarchTests.run();
         PactTests.run();
+        ChainTests.run();
         PeopleTests.run();
         ScoutTests.run();
         TradePactTests.run();

@@ -574,6 +574,26 @@
     "school_dry": 1.2,
     "roar": 8
   },
+  "chain": {
+    "to_hunter": -20,
+    "to_prey": -10,
+    "to_rival": -10,
+    "to_apart": 10,
+    "fear": 1.25,
+    "pack_enough": 0.8,
+    "pack_eyes": 2,
+    "remembers": 10,
+    "herd_dislike": 40,
+    "herd_rival": 100,
+    "herd_tires": 0.7,
+    "tank_sits": 20,
+    "stalker_chance": 0.5,
+    "greet_liked": 3,
+    "greet_weak": 1,
+    "greet_disliked": -3,
+    "greet_days": 3,
+    "gift_favourite": 2
+  },
   "skill": {
     "level_1": 0.10,
     "level_2": 0.25,

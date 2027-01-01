@@ -21,6 +21,7 @@ final class PeopleWords {
     static List<String> more(CompoundTag people) {
         List<String> out = new ArrayList<>();
         out.add(Tidepool.tr("its_people.respects", Tidepool.tr("its_people.contest." + people.getString("Contest"))));
+        if (people.contains("Chain")) out.add(Tidepool.tr("its_people.chain." + people.getString("Chain")));
         if (!people.contains("Likes")) {
             out.add(Tidepool.tr("its_people.unknown"));
             return out;

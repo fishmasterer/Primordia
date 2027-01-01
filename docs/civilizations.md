@@ -38,7 +38,8 @@ wins the cities one by one. Rules: `core/civ/rival/CivilizationRules` and `Civil
 - **Standing** is one number from -100 to 100 between a town and a whole civilization, kept by the civilization's id, so that it stays
   when the capital moves. What a town does to one of its cities all of them know, and it counts once. A city in none, or one that a town
   holds, has its own: it starts from what the civilization it left thought. Read and change it only through `neoforge/civ/rival/Opinions`.
-  What a single city adds, such as its trait, comes on top (`RivalCities.standing`). In a world from before (0.45) a civilization starts
+  What a single city adds, such as its trait, comes on top (`RivalCities.standing`).
+  So does what the town's people and the city's are to each other in the food chain, which is never saved ([peoples.md](peoples.md#the-food-chain)). In a world from before (0.45) a civilization starts
   at the average of what its cities thought, those the town never met left out.
 - **Union**: a treaty with the ruler covers all its cities, but each must also be Friendly (relation 30) to count as an ally.
 
@@ -59,7 +60,8 @@ The town sheet has a War map page under Your town. It opens the Atlas (`docs/atl
   parties, and red banners where a siege or raid is due. The rival lords, armies and robbers that the town can see, and the sieges
   at cities it has met, stand there too (`docs/atlas.md`, "Whom the town sees"). Tribes, wellsprings and Claim Posts stand back.
 - **In words**: what is due, up to three lines at the top right. A city you pick names its civilization: its ruler's city, its other
-  cities, those it lost, whom it is at war with and how it stands to you. A city you haven't met is counted but never named.
+  cities, those it lost, whom it is at war with and how it stands to you.
+  Then what its people are like in war, such as "Tank: never starts a war, and never ends one early" ([wars.md](wars.md#by-way-of-life)). A city you haven't met is counted but never named.
 - **Plans**: press Pin a plan, click the land and write up to 40 letters. Any member may, 12 to a town. Members who are on hear of it at once,
   the others when they log in, until they have looked at the map. Whoever pinned a plan picks it and takes it down, and so may the leader, stewards and the Marshal.
 - It orders nothing. Rules: `core/civ/rival/WarMap`; world side: `neoforge/civ/rival/WarMaps`, saved in `primordia_war_maps`.

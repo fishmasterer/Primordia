@@ -76,3 +76,30 @@ doesn't send it, and a line says that it isn't known yet.
 
 - **Battles**: how each people holds and breaks, and its hours ([battle-ai.md](battle-ai.md), "Bodies, ground and hour").
 - **What a city asks for**: a people asks for what its home, senses and way of life keep it from doing itself (`docs/city-missions.md`, "What its own people can't do").
+- **The food chain**: what two peoples are to each other moves what they think of each other ([below](#the-food-chain)).
+- **War and peace**: who begins a war, with whom, and how long it is fought ([wars.md](wars.md#by-way-of-life)).
+- **A talk** opens with what your body says, by what they like and dislike ([city-dealings.md](city-dealings.md#before-a-talk)).
+- **A gift** of their favourite food counts double, and one they can't eat counts for nothing ([city-dealings.md](city-dealings.md#a-gift-of-food)).
+
+## The food chain
+
+What one people is to another, by the two bodies. The first line that fits is the one. Rules: `core/people/Chain`, tested by `ChainTests`; world side:
+`neoforge/civ/rival/CityChain`. Numbers: the `chain` part of `data/primordia/civ_tuning.json` (`ChainTuning`).
+
+| The other is | When | They think of it | The line on the city's sheet |
+| --- | --- | --- | --- |
+| A rival | each could prey on the other | -10 | You want the same land. |
+| Prey | they could prey on it | -10 | They see your kind as prey. |
+| Their hunter | it could prey on them | -20 | They fear your kind. |
+| One that lives apart | one lives on land (or in the air over it), the other in the sea or the caves | +10 | You live apart and want different things. |
+| A rival | both eat the same: meat, plants or both | -10 | You want the same land. |
+| Nothing much | otherwise | 0 | none |
+
+- **Who could prey on whom** is the wild hunter's own test (`FoodChain.takesOn`): it eats only meat, and its health is enough for the other's. A Hunting pack counts 1.5 times its health. Nobody preys on a Tank.
+- **It is never saved.** It is added each time a Standing is read, so Standing on the sheet is with it, and its reasons name it. Change the body and it changes.
+- **Between two civilizations** it goes by the people of each one's capital, and counts in the grudge of a war and in what allies think of each other. A people fears its hunter as if it were 1.25 times as strong ([alliances.md](alliances.md)).
+- **Between a town and a city** it goes by the body of the town's leader: their Fighter body if they shaped one, else their own. It is worked out once a dawn and holds for the day.
+  Of several towns on one side, the one they are most afraid of counts. A city the town holds thinks nothing of it.
+- It shuts nobody out: the most it takes is 20 of 100, and a greeting, gifts and words make up for that.
+- Between two towns of players it does nothing. Whether they may fight is the setting `hostility`'s alone.
+- Of 20,000 pairs of land peoples drawn as the game draws them, 9% are prey, 9% hunters, 43% rivals and 39% nothing much.

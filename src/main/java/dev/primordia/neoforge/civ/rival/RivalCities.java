@@ -843,6 +843,7 @@ public final class RivalCities {
             int springs = RivalMinds.springs(server, t);
             out.add(new RivalCityRules.Modifier("You hold " + (cities == 1 ? "a city" : cities + " cities") + (springs == 0 ? "" : springs == 1 ? " and a wellspring" : " and " + springs + " wellsprings"), resent));
         }
+        CityChain.modifier(server, c, t).ifPresent(out::add);
         out.addAll(Demands.modifiers(server, c, t));
         TownNames.modifier(server, c, t).ifPresent(out::add);
         int without = RivalCityRules.relation(Opinions.of(server, c.id(), t.id()), out);
@@ -1118,7 +1119,17 @@ public final class RivalCities {
         RivalCityData data = RivalCityData.get(server);
         long online = TownSavedData.get(server).onlineDays(town);
         data.put(data.standing(city, town, online).attackedNow());
+        putProgress(server, city, town, STRUCK, STRUCK, (int) WorldClock.day(server) + 1);
         Dealings.attacked(server, city, town);
+    }
+
+    /** What {@link #struck} keeps its day under. */
+    private static final String STRUCK = "struck";
+
+    /** Whether the town raided or besieged this city within so many dawns. */
+    public static boolean struck(MinecraftServer server, UUID city, UUID town, int within) {
+        int kept = progress(server, city, town, STRUCK, STRUCK);
+        return kept > 0 && WorldClock.day(server) <= kept - 1 + within;
     }
 
     /** No visitors come to the town until this online day (after a siege). */

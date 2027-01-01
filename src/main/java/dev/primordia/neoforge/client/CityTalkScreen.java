@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.anim.BodyTalk;
 import dev.primordia.core.anim.GatePoses;
 import dev.primordia.core.civ.rival.ChiefTalk;
 import dev.primordia.core.civ.rival.CityFront;
@@ -149,10 +150,24 @@ public class CityTalkScreen extends WordsScreen {
                 c.staged(GatePoses.rules(CityFront.Kind.values()[talk.manner()], talk.relation() <= ChiefTalk.HOSTILE, age++ / 20.0));
         }
         if (you != null) stand(cast, now, "you", you, look.you(), speaker == null ? eye : look.yours(), TroopYardScreen.whole(you) * look.size());
+        // What either says with their body before the talk, mood and answer.
+        cast.replaceAll(s -> s.body() == you ? says(s, ClientForms.talk(minecraft.player), ClientForms.talkTicks(minecraft.player)) : s.body() == speaker ? says(s, s.body().talk(), s.body().talkTicks()) : s);
         for (Entity e : minecraft.level.entitiesForRendering())
             if (e != speaker && e instanceof CreatureEntity && (e.position().closerThan(look.you(), 1.4) || e.position().closerThan(look.feet(), 0.8))) out.add(e.getId());
         cast(cast, now, out, eye);
         CampView.ghost(List.of());
+    }
+
+    private static CampView.Stands says(CampView.Stands s, BodyTalk what, int ticks) {
+        if (what == BodyTalk.NONE) return s;
+        int legs = s.body().genome().map(g -> legs(g)).orElse(4);
+        long at = net.minecraft.Util.getMillis();
+        return s.showing(() -> new CampView.Shows(what.pose(ticks + (net.minecraft.Util.getMillis() - at) / 50.0, legs), null, 0));
+    }
+
+    private static int legs(dev.primordia.core.genome.Genome g) {
+        return g.parts().stream().filter(p -> dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(p.partId()).filter(d -> d.slot().is(dev.primordia.core.part.PartSlot.LEG)).isPresent())
+                .mapToInt(dev.primordia.core.genome.PartPlacement::instances).sum();
     }
 
     @Override

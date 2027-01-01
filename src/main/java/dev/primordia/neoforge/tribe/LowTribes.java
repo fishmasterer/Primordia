@@ -109,7 +109,7 @@ public final class LowTribes {
     }
 
     /** The layer a player's tribe lives in, by where its Totem stands. */
-    static Dwelling home(ServerLevel level, Tribe t) {
+    public static Dwelling home(ServerLevel level, Tribe t) {
         return SeaCamp.at(level, t) ? Dwelling.WATER : dev.primordia.neoforge.nest.NestPlaces.at(level, Tribes.totemPos(t)) == Dwelling.UNDERGROUND ? Dwelling.UNDERGROUND : Dwelling.LAND;
     }
 

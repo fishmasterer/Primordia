@@ -317,6 +317,9 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Its people (of a city); awake | What a rival or held city's species is like, grown up: its way of life, what it respects, when it is awake, and what it likes (`docs/peoples.md`) | race, culture |
 | Herd, Hunting pack, Hidden hunter, Tank, Wing, Burrower, Scrounger, School | The eight ways of life of a city's people, by their body. Not the Pack that follows you, the Stalker mark of the Tide Pool or the Scavenger of a rich planet, which are `pack`, `stalker` and `scavenger` only in code here | class, archetype, trait |
 | Respects (of a city's people) | The contest its way of life would put a stranger to: a fight, a race in the air, and so on. Only shown so far | challenge, quest |
+| Food chain (of peoples); prey, hunter, rival, apart | What the bodies of two peoples make them to each other. It moves Standing and is never saved (`docs/peoples.md`) | race relations, natural enemy |
+| Greeting | The display a talk with a ruler, a governor or a lord on the road opens with, once in 3 days (`docs/city-dealings.md`) | handshake, minigame |
+| Favourite food (of a city's people) | The food their kind likes best; as a gift it counts double | luxury, preferred gift |
 | Free tribe | A tribe that was in the world before you and is nobody's rival yet; once your tribe settles near, it is a rival like any other | neutral tribe, wild tribe, early tribe |
 | Contract (for a tribe); messenger | One piece of work a rival city pays your tribe for: walk a cart, clear a lair, hold a waystation or conquer a camp; whoever brings the offer to your Totem | job, quest, mercenary, runner |
 | Name | What people say of a town because of its deeds: merciful or harsh, honest or faithless, generous or greedy, brave or cowardly (`docs/town-name.md`). Not "reputation" or "renown" |

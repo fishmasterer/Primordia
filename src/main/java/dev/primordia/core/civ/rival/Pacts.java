@@ -134,6 +134,11 @@ public final class Pacts {
         boolean war(UUID a, UUID b);
 
         boolean trade(UUID a, UUID b);
+
+        /** How many times as strong as it is the second looks to the first: more, if it could prey on it. */
+        default double fear(UUID us, UUID them) {
+            return 1;
+        }
     }
 
     public record Event(boolean made, UUID a, UUID b) {}
@@ -147,10 +152,15 @@ public final class Pacts {
 
     /** Whom a side fears the most, if anybody enough. */
     public static Optional<Threat> feared(Side us, List<Side> all, ToDoubleBiFunction<UUID, UUID> border) {
+        return feared(us, all, border, (a, b) -> 1);
+    }
+
+    /** The same, each other side looking {@code fear} times as strong as it is. */
+    public static Optional<Threat> feared(Side us, List<Side> all, ToDoubleBiFunction<UUID, UUID> border, ToDoubleBiFunction<UUID, UUID> fear) {
         Threat most = null;
         for (Side o : all) {
             if (o.id().equals(us.id())) continue;
-            double size = threat(border.applyAsDouble(us.id(), o.id()), us.strength(), o.strength());
+            double size = threat(border.applyAsDouble(us.id(), o.id()), us.strength(), o.strength() * fear.applyAsDouble(us.id(), o.id()));
             if (size >= FEARS && (most == null || size > most.size())) most = new Threat(o.id(), size);
         }
         return Optional.ofNullable(most);
@@ -158,7 +168,7 @@ public final class Pacts {
 
     /** What an alliance between two is worth, or less than nothing if either has nobody to fear, or fears the other. */
     public static double worth(Side a, Side b, List<Side> all, World w) {
-        Threat fa = feared(a, all, w::border).orElse(null), fb = feared(b, all, w::border).orElse(null);
+        Threat fa = feared(a, all, w::border, w::fear).orElse(null), fb = feared(b, all, w::border, w::fear).orElse(null);
         if (fa == null || fb == null || fa.by().equals(b.id()) || fb.by().equals(a.id())) return Double.NEGATIVE_INFINITY;
         double sum = THREAT * (fa.size() + fb.size()) + LIKING * Math.min(w.opinion(a.id(), b.id()), w.opinion(b.id(), a.id()));
         if (fa.by().equals(fb.by())) sum += SAME_THREAT;
