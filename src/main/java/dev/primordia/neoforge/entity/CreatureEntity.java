@@ -1045,6 +1045,8 @@ public class CreatureEntity extends TamableAnimal {
             if (swimPace > 0 && input.z > 0 && isControlledByLocalInstance() && isInWater())
                 moveRelative((float) Math.max(0, swimPace / 20 / 5 - 0.02 * Math.min(1, input.length())), new net.minecraft.world.phys.Vec3(0, 0, 1));
             super.travel(input);
+            // One who climbs goes straight up: what sped it along the wall would take it under whatever hangs over beside it.
+            if (scrambles && !onGround() && horizontalCollision) setDeltaMovement(0, getDeltaMovement().y, 0);
         }
     }
 
@@ -1308,7 +1310,13 @@ public class CreatureEntity extends TamableAnimal {
             @Override
             public boolean canContinueToUse() { return followsOwner() && holdAt == null && !elements.waits() && super.canContinueToUse(); }
         });
-        goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0)); // herd members head home
+        goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0) { // herd members head home
+            @Override
+            public boolean canUse() { return !marches() && super.canUse(); }
+
+            @Override
+            public boolean canContinueToUse() { return !marches() && super.canContinueToUse(); }
+        });
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.RoamGoal(this));
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.DriftGoal(this));
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.UnderGoal(this));
@@ -2124,8 +2132,16 @@ public class CreatureEntity extends TamableAnimal {
 
     /** One who climbs with something over its head would slide along under it, into a cave: it lets go, and looks for another way from the ground. */
     private void letGo() {
-        if (scrambles && !onGround() && horizontalCollision && !level().noBlockCollision(this, getBoundingBox().move(0, 0.3, 0))) scrambles = false;
+        if (scrambles && !onGround() && horizontalCollision && !level().noBlockCollision(this, getBoundingBox().deflate(0.01).move(0, 0.3, 0))) scrambles = false; // a hair slimmer, or the wall it climbs may count
     }
+
+    /** Until when it is on the march. Not saved. */
+    private int marchesUntil = -1;
+
+    /** Said at every look by whoever leads it on a march ({@code ArmyWalk}), who alone says where it walks: its own way home would take it straight there, through a cave. */
+    public void onTheMarch() { marchesUntil = tickCount + 20; }
+
+    private boolean marches() { return tickCount <= marchesUntil; }
 
     /** Whether it climbs what it walks against, as a spider does, and whether a way is being looked for that leads over such ledges. Not saved. */
     private boolean scrambles, looksUp;
