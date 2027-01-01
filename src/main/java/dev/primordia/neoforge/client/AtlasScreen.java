@@ -1203,6 +1203,7 @@ public class AtlasScreen extends Screen implements Slides {
             nation(c).lines().forEach(s -> card.add("  " + s));
         }
         line(f, place == null ? picked.line() : place.line(), EDGE, 36, w * 0.6, SOFT, card);
+        if (!c.people().isEmpty()) line(f, Tidepool.tr("its_people") + ": " + PeopleWords.lives(c.people()), EDGE, 48, w * 0.6, SOFT, PeopleWords.more(c.people()));
         double y = waysY();
         if (walking()) {
             Bar b = WALK.get(walk);
