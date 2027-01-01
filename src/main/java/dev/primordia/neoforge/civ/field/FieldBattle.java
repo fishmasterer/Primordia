@@ -10,6 +10,7 @@ import dev.primordia.core.battle.Blows;
 import dev.primordia.core.battle.Fighter;
 import dev.primordia.core.battle.Ground;
 import dev.primordia.core.battle.Group;
+import dev.primordia.core.battle.Hour;
 import dev.primordia.core.battle.Impact;
 import dev.primordia.core.battle.Order;
 import dev.primordia.core.battle.Shape;
@@ -174,9 +175,10 @@ final class FieldBattle {
     /**
      * @param leaders the players of each side, the one who has the say first, for the sides that have any
      * @param seed    the dice: a battle drawn up anew because a friend came is the same one
+     * @param met     where at home the two sides met: a people fights best near where it lives
      * @param places  how many troops, of both sides together, may stand on the field at once
      */
-    FieldBattle(FieldLevel level, FieldPlan plan, int middle, FieldSize size, Ground ground, Map<FieldSide, FieldForce> sides, Map<FieldSide, List<ServerPlayer>> leaders, int places, long seed) {
+    FieldBattle(FieldLevel level, FieldPlan plan, int middle, FieldSize size, Ground ground, Map<FieldSide, FieldForce> sides, Map<FieldSide, List<ServerPlayer>> leaders, int places, long seed, Vec3 met) {
         this.level = level;
         this.plan = plan;
         this.middle = middle;
@@ -200,7 +202,7 @@ final class FieldBattle {
             owners.put(army, Owner.settlement(UUID.randomUUID()));
             for (FieldForce.Unit u : force.units()) {
                 CreatureEntity one = create(army, new Soldier(u)); // only to measure
-                built.put(u, FightBodies.body(one, Armies.madeHere(one) ? u.troop() : null));
+                built.put(u, FightBodies.body(one, Armies.madeHere(one) ? u.troop() : null).as(force.breed(level.getServer(), u, one.genome().orElse(force.body()))));
                 Armies.forget(one);
                 waiting.put(u, u.count());
             }
@@ -215,23 +217,29 @@ final class FieldBattle {
                 if (u == null) continue;
                 withHero.add(u);
                 CreatureEntity one = create(army, new Soldier(u, h)); // only to measure
-                Fighter f = battle.hero(groups.get(u), u.troop(), h.tier(), FightBodies.body(one, null));
+                Fighter f = battle.hero(groups.get(u), u.troop(), h.tier(), FightBodies.body(one, null).as(built.get(u).breed()));
                 Armies.forget(one);
                 troops.add(f);
                 soldiers.put(f, new Soldier(u, h));
             }
+            // Most of a side have to be near where they live for it to fight as at home.
+            if (force.units().stream().filter(u -> force.home(level.getServer(), u).filter(x -> x.near(met.x, met.z)).isPresent()).mapToInt(FieldForce.Unit::count).sum() * 2 > force.count()) battle.atHome(army);
             for (FieldForce.Unit u : there) battle.hearten(groups.get(u), force.nerve(level.getServer(), u));
             for (ServerPlayer leader : leaders.getOrDefault(side, List.of())) {
                 led.add(army);
                 Fighter f = battle.leader(army, new Battle.Body(leader.getMaxHealth(), leader.getAttributeValue(Attributes.ATTACK_DAMAGE), 0.2, 2.5, leader.getBbWidth()));
                 f.played = true;
-                Forms.genome(leader).ifPresent(g -> f.bulk = FightBodies.bulk(g));
+                Forms.genome(leader).ifPresent(g -> {
+                    f.bulk = FightBodies.bulk(g);
+                    f.breed = dev.primordia.core.battle.Breed.of(g, dev.primordia.core.dwell.Dwelling.LAND, g, PartDataLoader.INSTANCE);
+                });
                 names.put(leader.getUUID(), leader.getGameProfile().getName());
                 fighters.put(leader.getUUID(), f);
                 bodies.put(f, leader);
             }
         }
         for (FieldForce force : forces.values()) for (FieldForce.Unit u : force.units()) readyBefore.put(u, force.ready(level.getServer(), u));
+        battle.hour(Hour.at(level.getDayTime()));
         battle.deploy();
     }
 
@@ -320,6 +328,7 @@ final class FieldBattle {
         if (s.hero() != null && c.hasCustomName()) c.setCustomNameVisible(true); // whoever has a name is found by it
         var health = c.getAttribute(Attributes.MAX_HEALTH);
         health.setBaseValue(health.getBaseValue() * f.whole / health.getValue());
+        if (f.breed.swims()) c.getAttribute(Attributes.WATER_MOVEMENT_EFFICIENCY).setBaseValue(1); // it walks the bed of a ford as it does land
         c.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0.8); // or a line would be pushed apart by the first blows
         c.setHealth(c.getMaxHealth());
         c.setPersistenceRequired();
@@ -360,6 +369,7 @@ final class FieldBattle {
 
     void tick() {
         for (var e : bodies.entrySet()) see(e.getKey(), e.getValue());
+        if (battle.now() % 20 == 0) battle.hour(Hour.at(level.getDayTime())); // dusk may fall on them
         battle.tick();
         for (Fighter f : troops) if (f.staked > 0) staked(f);
         sounds.tick();
@@ -564,7 +574,7 @@ final class FieldBattle {
             drawn.remove(f);
             ready.put(f, now + (int) ((SHOT + luck.nextInt(20)) * Skill.takes(f.tier)));
             by.swing(InteractionHand.MAIN_HAND);
-            ThrownSpear.launchFar(by, to, f.damage, Skill.strays(f.tier));
+            ThrownSpear.launchFar(by, to, f.damage, battle.strays(f));
             battle.loosed(f);
         } else if (f.lands) strike(f, by, f.foe, to, now);
     }
@@ -696,7 +706,7 @@ final class FieldBattle {
                 mob.yBodyRot = turn;
                 mob.yHeadRot = turn;
             }
-            double go = Math.hypot(f.goX, f.goZ), walk = goes && go > 1e-6 ? f.pace * f.speed / go * (battle.wades(f) ? FieldWork.WADES : 1) : 0, push = Math.hypot(f.pushX, f.pushZ), pressed = goes && push > 0.005 ? Math.min(1, FightBodies.PRESSED / push) : 0;
+            double go = Math.hypot(f.goX, f.goZ), walk = goes && go > 1e-6 ? f.pace * f.speed / go * (battle.wades(f) ? FieldWork.WADES : 1) * battle.sinks(f) : 0, push = Math.hypot(f.pushX, f.pushZ), pressed = goes && push > 0.005 ? Math.min(1, FightBodies.PRESSED / push) : 0;
             double wayX = f.goX * walk + f.pushX * pressed, wayZ = f.goZ * walk + f.pushZ * pressed, pace = Math.hypot(wayX, wayZ);
             mob.setSpeed((float) (pace / FightBodies.DRAG));
             if (pace < 1e-6) {

@@ -69,3 +69,7 @@ For a city that was met, held or rival, and never for one only heard of:
 
 What they respect is told at once. What they like is told only while the town knows the city's numbers (`CitySheet.known`, `docs/city-sheet.md`); until then the server
 doesn't send it, and a line says that it isn't known yet.
+
+## What goes by it
+
+- **Battles**: how each people holds and breaks, and its hours ([battle-ai.md](battle-ai.md), "Bodies, ground and hour").

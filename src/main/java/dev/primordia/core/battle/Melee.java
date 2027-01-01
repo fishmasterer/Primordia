@@ -326,7 +326,7 @@ final class Melee {
         boolean charge = by.has(Troop.Trait.FAST) && run >= Blows.RUN_LEAST && kind == null;
         by.run = 0;
         if (charge && Blows.stops(to, by)) return new Battle.Blow(Battle.Met.STOPPED, 1.5, false);
-        double times = Blows.blow(by, to, run) * (0.8 + 0.4 * luck.nextDouble()) * (kind == null ? 1 : kind.times) * hits(by, to);
+        double times = Blows.blow(by, to, run) * (0.8 + 0.4 * luck.nextDouble()) * (kind == null ? 1 : kind.times) * hits(by, to) * by.vigour;
         if (to.steps(now) && to.stepsFrom == by) {
             open(by, now);
             return new Battle.Blow(Battle.Met.DODGED, 0, false);
@@ -365,7 +365,7 @@ final class Melee {
     /** What comes of a sweep to those beside the one it was meant for: they can only guard it, and only if their guard is up. */
     Battle.Blow sweeps(Fighter by, Fighter to, int now) {
         if (guards(by, to, now)) return new Battle.Blow(Battle.Met.GUARDED, 0, false);
-        return new Battle.Blow(Battle.Met.HIT, Blows.blow(by, to, 0) * (0.8 + 0.4 * luck.nextDouble()) * SWEEP.times * hits(by, to), false);
+        return new Battle.Blow(Battle.Met.HIT, Blows.blow(by, to, 0) * (0.8 + 0.4 * luck.nextDouble()) * SWEEP.times * hits(by, to) * by.vigour, false);
     }
 
     /** What comes of a player's blow, which nobody sees wound up: whoever faces them and has a hand free may still turn it aside, and then hits back. */

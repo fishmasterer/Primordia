@@ -74,6 +74,11 @@ public final class Army {
         return all == 0 ? 0 : n / all;
     }
 
+    /** Whether it fights beside its own city or town. */
+    boolean defendsHome;
+    /** Whether the fight has gone neither way for so long that a pack tires of it. */
+    boolean tired;
+
     /** How many of it still wait off the field, and what the two sides' strength adds to everyone's courage at the start. */
     int waiting;
     double odds;
@@ -95,7 +100,7 @@ public final class Army {
 
     /** Whether anyone of it holds yet, beside who leads it. */
     boolean stands() {
-        for (Group g : groups) if (g.fights() || !g.coming.isEmpty()) return true;
+        for (Group g : groups) if (g.fights() || !g.coming.isEmpty() || !g.slipped.isEmpty()) return true;
         return waiting > 0;
     }
 
@@ -103,7 +108,7 @@ public final class Army {
     double gone() {
         double here = waiting, came = waiting;
         for (Group g : groups) {
-            here += g.count() + g.coming.size();
+            here += g.count() + g.coming.size() + g.slipped.size();
             came += g.came();
         }
         return came == 0 ? 0 : 1 - here / came;

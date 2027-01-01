@@ -26,6 +26,16 @@ public final class Fights {
         return new BattleSim(battle, seed);
     }
 
+    /** The same with a people on each side, at an hour. */
+    public static BattleSim of(Ground ground, Side a, Battle.Body as, Side b, Battle.Body bs, Hour hour, long seed) {
+        Battle battle = new Battle(ground, FieldSize.of(count(a) + count(b)), seed);
+        battle.hour(hour);
+        bring(battle, battle.army(FieldSide.SOUTH, a.attacks, Plan.Nature.city(a.level)), a.troops, as);
+        bring(battle, battle.army(FieldSide.NORTH, b.attacks, Plan.Nature.city(b.level)), b.troops, bs);
+        battle.deploy();
+        return new BattleSim(battle, seed);
+    }
+
     static int count(Side s) {
         int n = 0;
         for (String t : s.troops.split(" ")) n += Integer.parseInt(t.split(":")[1]);
@@ -38,11 +48,14 @@ public final class Fights {
     }
 
     static void bring(Battle battle, Army a, String troops) {
+        bring(battle, a, troops, BattleSim.BODY);
+    }
+
+    static void bring(Battle battle, Army a, String troops, Battle.Body b) {
         for (String t : troops.split(" ")) {
             Troop troop = Troop.byId(t.split(":")[0]).orElseThrow();
-            Battle.Body b = BattleSim.BODY;
             double wide = troop.tier() >= 5 ? 1.7 : b.wide() + (troop.role().has(Troop.Trait.HEAVY) ? 0.3 : 0);
-            battle.group(a, troop, Integer.parseInt(t.split(":")[1]), new Battle.Body(b.health(), b.damage(), b.speed(), b.reach(), wide), true);
+            battle.group(a, troop, Integer.parseInt(t.split(":")[1]), new Battle.Body(b.health(), b.damage(), b.speed(), b.reach(), wide, Math.max(wide, b.deep()), b.breed()), true);
         }
         battle.leader(a, BattleSim.LEADER);
     }
