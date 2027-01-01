@@ -25,7 +25,7 @@ The scene that plays right after the win, 10 seconds long, or shorter if skipped
 - **Who.** Up to four of those who earned the move (there at the end, with a quarter share) are stood on marks before the apex. Anyone else in the arena stays put and sees it
   happen. One scene for everybody, not one each. Those sent home earlier earn nothing.
 - **The Nether's apex** has no arena, so its scene is held on level ground within 16 blocks of it, and only those who earned it are safe. With no such ground the move is only named above the hotbar.
-- **Clear.** Tall wheat and bushes on the stage are taken away in an arena that is won. The reef's is held under water.
+- **Clear.** The place is chosen for a clear view: everything between each camera and those it shows, and where their bodies are, is looked at (`GrantBeats.sight`). In an arena that is won, tall wheat and bushes are taken away round the stage, and so is anything left in that space, such as a cactus. The reef's scene is held under water. In the Nether nothing is taken away.
 - **Seen.** A beaten apex lies across the picture, on the ground and clear of the player (`GrantBeats.lies`). It is drawn at the last tick of its death for as long as it lies there (`GrantPoses.fallen`), and is quite still. `./gradlew grantSight --args="out.png hart mantis"` draws the scenes without the game and tells how much of a small, middling and large player is hidden; the tests hold every apex to it.
 - **Safe.** From the win until the scene ends nothing in the arena can be hurt (`neoforge/arena/Grants`).
 - **Three beats.** The apex gives, its light flows across and lands in you, you do the move with the apex's spirit behind you, and the card comes up.

@@ -54,7 +54,7 @@ public final class Grants {
         /** Who gets in the way of a fighting move. */
         List<Genome> kin();
 
-        GrantBeats.Stage stage(ApexMove move, ServerPlayer near);
+        GrantBeats.Stage stage(ApexMove move, ServerPlayer near, int players);
 
         /** The height of the ground there as it is now, or {@code none}. */
         double top(int x, int z, double none);
@@ -146,7 +146,7 @@ public final class Grants {
     private static void begin(Run r) {
         List<ServerPlayer> there = r.where.players(), cast = r.earned.stream().filter(p -> there.contains(p) && p.isAlive() && !p.isSpectator() && !Forms.isDowned(p)).limit(GrantBeats.MOST).toList();
         if (cast.isEmpty()) return;
-        r.stage = r.where.stage(r.move, r.earned.get(0));
+        r.stage = r.where.stage(r.move, r.earned.get(0), cast.size());
         if (r.stage == null) {
             say(r, cast);
             return;
@@ -160,6 +160,7 @@ public final class Grants {
                 if (p.distToCenterSqr(mid[0], p.getY() + 0.5, mid[2]) < far * far && state.getBlock() instanceof net.minecraft.world.level.block.BushBlock && state.getFluidState().isEmpty())
                     r.arena.change(p.immutable(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
             }
+            clear(r, cast.size());
         }
         double[][] marks = GrantBeats.marks(cast.size());
         for (int i = 0; i < cast.size(); i++) {
@@ -200,11 +201,10 @@ public final class Grants {
         public List<Genome> kin() { return a.challenge.kin(); }
 
         @Override
-        public GrantBeats.Stage stage(ApexMove move, ServerPlayer near) {
+        public GrantBeats.Stage stage(ApexMove move, ServerPlayer near, int players) {
             var from = a.apex() != null ? a.apex().position() : a.inPlan(near.position()).horizontalDistance() < 50 ? near.position() : a.at(0.0, 0.0, 0.0);
             double grown = GrantBeats.grown(move.body, a.apex == null ? 2 : a.apex.getScale());
-            boolean sea = a.challenge.land() == dev.primordia.neoforge.progress.ApexDesigns.Lair.REEF;
-            GrantBeats.Stage s = GrantBeats.find(ground(this, sea), from.x, from.z, a.middle(), 0, 40, grown, new double[1]);
+            GrantBeats.Stage s = GrantBeats.find(ground(this, sea(a)), GrantBeats.sight(move.body, move.helpful, players), from.x, from.z, a.middle(), 0, 40, grown, new double[1]);
             return s != null ? s : new GrantBeats.Stage(from.x, from.y, from.z, 0, grown);
         }
 
@@ -241,10 +241,10 @@ public final class Grants {
         public List<Genome> kin() { return List.of(Presets.ALL.get("hexapod").apply(apex.getUUID()), Presets.ALL.get("starter").apply(apex.getUUID())); }
 
         @Override
-        public GrantBeats.Stage stage(ApexMove move, ServerPlayer near) {
+        public GrantBeats.Stage stage(ApexMove move, ServerPlayer near, int players) {
             double[] cost = new double[1];
-            GrantBeats.Stage s = GrantBeats.find(ground(this, false), apex.getX(), apex.getZ(), apex.getX(), apex.getZ(), NETHER_NEAR, GrantBeats.grown(move.body, apex.getScale()), cost);
-            return cost[0] < 60 ? s : null; // a scene in a wall of rock is no scene
+            GrantBeats.Stage s = GrantBeats.find(ground(this, false), GrantBeats.sight(move.body, move.helpful, players), apex.getX(), apex.getZ(), apex.getX(), apex.getZ(), NETHER_NEAR, GrantBeats.grown(move.body, apex.getScale()), cost);
+            return cost[0] < 120 ? s : null; // a scene in a wall of rock is no scene
         }
 
         @Override
@@ -259,6 +259,36 @@ public final class Grants {
         }
     }
 
+    /** Takes away what even the best place has before the view or where a body lies: a cactus, all of it, or dripstone. The fight there is over. */
+    private static void clear(Run r, int players) {
+        ServerLevel level = r.where.level();
+        GrantBeats.Ground open = ground(r.where, sea(r.arena));
+        for (double[] q : GrantBeats.sight(r.move.body, r.move.helpful, players)) {
+            double[] p = r.stage.at(q[0], q[1], q[2]);
+            if (open.open(p[0], p[1], p[2])) continue;
+            BlockPos at = BlockPos.containing(p[0], p[1], p[2]);
+            var what = level.getBlockState(at).getBlock();
+            for (BlockPos up = at; up.getY() < at.getY() + 12 && level.getBlockState(up).is(what); up = up.above()) gone(r, up); // from the top of it down to the ground
+            for (BlockPos down = at.below(); down.getY() >= r.stage.y() && level.getBlockState(down).is(what); down = down.below()) gone(r, down);
+        }
+    }
+
+    private static void gone(Run r, BlockPos at) {
+        r.arena.change(at.immutable(), (sea(r.arena) ? net.minecraft.world.level.block.Blocks.WATER : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState());
+    }
+
+    private static boolean sea(Arena a) { return a != null && a.challenge.land() == dev.primordia.neoforge.progress.ApexDesigns.Lair.REEF; }
+
+    /** For tests: how much of what has to be seen in this scene is hidden. */
+    public static int forTestsHidden(Object apexOrArena, int players) {
+        int n = 0;
+        for (Run r : RUNS.get()) if (r.stage != null && (r.arena == apexOrArena || r.where.apex() == apexOrArena)) for (double[] q : GrantBeats.sight(r.move.body, r.move.helpful, players)) {
+            double[] p = r.stage.at(q[0], q[1], q[2]);
+            if (!ground(r.where, sea(r.arena)).open(p[0], p[1], p[2])) n++;
+        }
+        return n;
+    }
+
     private static GrantBeats.Ground ground(Where w, boolean sea) {
         return new GrantBeats.Ground() {
             @Override
@@ -267,10 +297,13 @@ public final class Grants {
             @Override
             public boolean open(double x, double y, double z) {
                 var state = w.level().getBlockState(BlockPos.containing(x, y, z));
-                return state.isAir() || sea && state.is(net.minecraft.world.level.block.Blocks.WATER); // a bush right before the view hides the whole scene
+                return state.isAir() || low(state) || sea && state.is(net.minecraft.world.level.block.Blocks.WATER); // a bush right before the view hides the whole scene
             }
         };
     }
+
+    /** Snow no higher than a doormat hides nothing. */
+    private static boolean low(net.minecraft.world.level.block.state.BlockState s) { return s.is(net.minecraft.world.level.block.Blocks.SNOW) && s.getValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS) <= 2; }
 
     private static boolean free(ServerLevel level, BlockPos at) { return level.getBlockState(at).getCollisionShape(level, at).isEmpty(); }
 
