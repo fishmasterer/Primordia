@@ -224,7 +224,12 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
     private static final java.util.Map<CreatureLook, java.util.Map<String, double[]>> KNOWN = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
     private static double[] known(CreatureLook look, String what, java.util.function.Function<String, double[]> find) {
-        return KNOWN.computeIfAbsent(look, l -> new java.util.concurrent.ConcurrentHashMap<>()).computeIfAbsent(what, find);
+        var of = KNOWN.computeIfAbsent(look, l -> new java.util.concurrent.ConcurrentHashMap<>());
+        double[] is = of.get(what);
+        if (is != null) return is;
+        is = find.apply(what); // not inside the map's own computeIfAbsent: finding the one may ask for another
+        double[] was = of.putIfAbsent(what, is);
+        return was == null ? is : was;
     }
 
     /** Where the lips are on the head: to the side, up, ahead, and how much muzzle there is behind them. */
