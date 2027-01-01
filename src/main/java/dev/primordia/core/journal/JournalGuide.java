@@ -873,7 +873,7 @@ public final class JournalGuide {
                     "Your troops go in by themselves. To lead them, hold [key:orders]: 1 to 7 pick a kind of troop and 0 everyone, then left click sends them where you look. Q is follow me, E charge, R hold and F fall back.",
                     "Click a gate, a place where yours climb, a siege tower or a broken wall and they go in there. Only creatures that climb can go up the wall. A guard at the top throws them down after 6 seconds, unless somebody stops it.",
                     "C tells them to shoot or hold fire, and G lets them think for themselves again. Hold F for a second and your party leaves the assault.",
-                    "Those who ram take turns at the gate, four at a time. A blow on the way spoils their charge, so keep the guards off them. Four troops bring each siege tower to the wall, and two work each catapult. Use the driver's seat to steer one yourself.",
+                    "Those who ram charge the gate, four at a time. A blow on the way spoils a charge, so keep the guards off them. Four troops bring each siege tower to the wall and two work each catapult. Take the driver's seat to steer one yourself.",
                     "Try this: if your own body climbs, walk into the wall during the assault and go up. If it rams, sprint at the gate and strike.")),
             new Page("siege_ends", "Assault, hunger or a sally", List.of(
                     "The defenders are its real garrison. Up to 100 fight at a time, and others step in as they fall. Use your War Banner twice to call an assault off. If one fails, those you beat are missing next time.",
@@ -921,7 +921,7 @@ public final class JournalGuide {
                     "Machines break what is built and people take what is held, so bring both. Each machine makes your soldiers count for more, but with no soldiers it takes nothing. The city's card says how many soldiers to bring.",
                     "Open the siege camp with your War Banner. Its four plots each hold a siege tower, a catapult, a war vehicle from your blueprints or one you brought. It also says how many of your troops climb and ram. More troops in the camp build faster.",
                     "Keep 4 of your own on foot close beside a vehicle. With fewer, guards climb on, beat its crew and wreck it. Your soldiers do the same to theirs. A war vehicle with seats and no engine carries a squad to the wall.",
-                    "A catapult hits engines, then gates. A siege tower takes those who can't climb over to the winch. A ram on wheels does nothing to a city's gate: creatures break it. When no defender is left, break the Hall's doors with those who ram, stones or blows.",
+                    "A catapult hits engines, then gates. A siege tower takes those who can't climb to the winch. A ram on wheels does nothing to a city's gate: creatures break it. With no defender left, break the Hall's doors with rammers, stones or blows.",
                     "The city's engines pick vehicles before people. One hit from a crewed catapult silences an engine for 8 seconds, three knock it out. A war vehicle at the wall brings out the city's war wagon, once.",
                     "A vehicle beaten in a siege is only knocked out and is towed home, unless your War Banner falls: then it is a wreck. Mend it by a Vehicle Workshop for a quarter of its cost. In your own town it mends free.")),
             new Page("last_stand", "A city's last stand", List.of(

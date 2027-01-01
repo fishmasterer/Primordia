@@ -41,15 +41,14 @@ public record Limbs(int climb, int ram, boolean heavy, boolean both) {
         return e instanceof CreatureEntity c && !c.isDowned() ? c.genome().map(g -> of(g, c.abilityLevel(Abilities.CLIMB), c.abilityLevel(Abilities.RAM))).orElse(NONE) : NONE;
     }
 
-    /** Whether a player's body climbs, on their own game too. Asked every tick, so it is worked out once for a body. */
+    /** Whether a player's body climbs, on their own game too. Asked only of those at a wall that is being climbed. */
     static boolean climbs(Player p) {
         Genome g = (p.level().isClientSide ? seen.apply(p) : Forms.genome(p)).orElse(null);
-        return g != null && CLIMBS.computeIfAbsent(g, x -> of(x).climb > 0);
+        return g != null && of(g).climb > 0;
     }
 
     /** The body a player is seen with on this game, which the client alone knows there. */
     public static java.util.function.Function<Player, java.util.Optional<Genome>> seen = p -> java.util.Optional.empty();
-    private static final Map<Genome, Boolean> CLIMBS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
     /** Of the troops of a stack. */
     static Limbs of(MinecraftServer server, Squad stack) {
