@@ -213,6 +213,24 @@ public final class MobPowerGameTests {
         helper.assertTrue(fall.getDistance() == 0, "That fall is free: " + fall.getDistance());
         helper.assertTrue(NeoForge.EVENT_BUS.post(new LivingFallEvent(p, 20, 1)).getDistance() > 10, "The next is not");
         MobPowers.forTestsReset(p);
+        p.setOnGround(true);
+        MobPowers.press(p);
+        ticks(p, MobPower.FUSE_FULL);
+        MobPowers.release(p);
+        helper.runAfterDelay(12, () -> leavesTheGroundLate(helper, p));
+    }
+
+    /** Their own game says that they are up a moment late. */
+    private static void leavesTheGroundLate(GameTestHelper helper, ServerPlayer p) {
+        double y = p.getY();
+        p.setOnGround(true);
+        ticks(p, 1);
+        p.setOnGround(false);
+        p.setPos(p.getX(), y + 6, p.getZ());
+        ticks(p, 1);
+        p.setPos(p.getX(), y, p.getZ());
+        helper.assertTrue(NeoForge.EVENT_BUS.post(new LivingFallEvent(p, 6, 1)).getDistance() == 0, "A slow line costs them nothing");
+        MobPowers.forTestsReset(p);
         p.setOnGround(false);
         p.setDeltaMovement(0, -0.3, 0);
         MobPowers.press(p);
@@ -417,6 +435,17 @@ public final class MobPowerGameTests {
         p.hurt(p.damageSources().generic(), 1);
         helper.assertTrue(!MobPowers.busy(p) && MobPowers.restLeft(p) == MobPower.DEAD_SPOILT, "Struck as they drop, it is off for a short wait");
         MobPowers.forTestsReset(p);
+        MobPowers.press(p);
+        ticks(p, MobPower.DEAD_TELL + 5);
+        p.setPos(p.getX() + MobPower.DEAD_DRIFT + 0.5, p.getY(), p.getZ());
+        ticks(p, 1);
+        helper.assertTrue(!MobPowers.busy(p) && MobPowers.restLeft(p) == MobPower.PLAY_DEAD.rests, "Whoever gets about isn't dead");
+        MobPowers.forTestsReset(p);
+        MobPowers.press(p);
+        ticks(p, 3);
+        NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(p, p.damageSources().generic()));
+        helper.assertTrue(!MobPowers.busy(p) && MobPowers.restLeft(p) > 0, "Death ends it, and the wait begins");
+        MobPowers.forTestsReset(p);
         p.setOnGround(false);
         helper.assertFalse(MobPowers.press(p), "Not in the air");
         done(helper, p);
@@ -493,6 +522,7 @@ public final class MobPowerGameTests {
         o.getAttribute(Attributes.MAX_HEALTH).setBaseValue(60);
         o.setHealth(o.getMaxHealth());
         boolean pvp = p.server.isPvpAllowed();
+        helper.runAfterDelay(45, () -> p.server.setPvpAllowed(pvp)); // also if it fails
         p.server.setPvpAllowed(false);
         MobPowers.press(p);
         ticks(p, MobPower.WHIRL_TELL);
@@ -502,6 +532,13 @@ public final class MobPowerGameTests {
         helper.assertTrue(a.getOwner() == o && !a.isRemoved(), "Without PvP it is let be");
         a.discard();
         p.server.setPvpAllowed(true);
+        var trident = new net.minecraft.world.entity.projectile.ThrownTrident(helper.getLevel(), o, new ItemStack(Items.TRIDENT));
+        trident.setPos(p.getBoundingBox().getCenter().add(o.position().subtract(p.position()).normalize().scale(2)));
+        trident.setDeltaMovement(p.position().subtract(o.position()).normalize());
+        helper.getLevel().addFreshEntity(trident);
+        ticks(p, 1);
+        helper.assertTrue(trident.getOwner() == o && !trident.isRemoved(), "A trident stays theirs");
+        trident.discard();
         arrow(helper, o, p, 6);
         helper.onEachTick(() -> { if (MobPowers.busy(p)) MobPowers.tick(p); });
         helper.runAfterDelay(14, () -> arrow(helper, o, p, 6));

@@ -6,12 +6,18 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
 
 /** Axolotl gills: you drop, whoever hunted you loses interest, and you heal while you lie there. A blow ends it, and nothing great is fooled. */
 final class PlayDead extends MobPowers.Run {
     private boolean spoilt, hurt;
 
-    private PlayDead(ServerPlayer p) { super(p, MobPower.PLAY_DEAD); }
+    private final Vec3 lay;
+
+    private PlayDead(ServerPlayer p) {
+        super(p, MobPower.PLAY_DEAD);
+        lay = p.position();
+    }
 
     static MobPowers.Run start(ServerPlayer p) {
         String why = p.isPassenger() ? "riding" : p.isOnFire() || p.isInLava() ? "on_fire" : !p.onGround() && !p.isInWater() ? "in_the_air" : null;
@@ -45,6 +51,7 @@ final class PlayDead extends MobPowers.Run {
     @Override
     boolean tick() {
         int d = down();
+        if (p.position().subtract(lay).horizontalDistance() > MobPower.DEAD_DRIFT) return false; // whoever gets about isn't dead
         if (d < 0) return true;
         if (d == 0) for (Mob m : level.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(MobPower.DEAD_ROUND),
                 m -> m.getTarget() == p && !ApexPowers.great(m) && MobPowers.apart(p.getBoundingBox(), m.getBoundingBox()) <= MobPower.DEAD_ROUND)) MobPowers.turn(m, null);

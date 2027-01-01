@@ -85,7 +85,7 @@ final class Fuse extends MobPowers.Run {
         if (p.onGround() && !p.isInWater() && !ApexPowers.fixed(level)) {
             p.setDeltaMovement(p.getDeltaMovement().x, MobPower.fuseJump(k), p.getDeltaMovement().z);
             p.hurtMarked = true;
-            RISES.get().put(p.getUUID(), new double[]{p.getY(), p.getY(), MobPowers.now(p)});
+            RISES.get().put(p.getUUID(), new double[]{p.getY(), p.getY(), MobPowers.now(p), 0});
         }
         MobPowers.spend(p, power, power.rests);
         ApexPowers.show(level, ApexFx.BURST, at, 0.8 + 0.6 * k);
@@ -110,7 +110,7 @@ final class Fuse extends MobPowers.Run {
 
     // ---- up, and down again ------------------------------------------------------------------------------------------------
 
-    /** Who was thrown up by their own burst: where from, how high so far, and when. */
+    /** Who was thrown up by their own burst: where from, how high so far, when, and whether they have left the ground (their game says so, a moment late). */
     private static final ServerScoped<Map<UUID, double[]>> RISES = ServerScoped.perPlayer(HashMap::new); // memory-only: seconds long
 
     static void risen(ServerPlayer p) {
@@ -118,7 +118,8 @@ final class Fuse extends MobPowers.Run {
         if (r == null) return;
         r[1] = Math.max(r[1], p.getY());
         double ticks = MobPowers.now(p) - r[2];
-        if (ticks > MobPower.FUSE_FALL_TICKS || ticks > 5 && p.onGround()) RISES.get().remove(p.getUUID());
+        if (!p.onGround()) r[3] = 1;
+        if (ticks > MobPower.FUSE_FALL_TICKS || r[3] == 1 && ticks > 5 && p.onGround()) RISES.get().remove(p.getUUID());
     }
 
     static void falls(LivingFallEvent e) {

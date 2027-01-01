@@ -98,7 +98,7 @@ public enum MobPower {
     // ---- Play Dead -----------------------------------------------------------------------------------------------------
 
     public static final int DEAD_TELL = 10, DEAD_LASTS = 80, DEAD_LEAST = 20, DEAD_HEALS = 13, DEAD_GRACE = 20, DEAD_SPOILT = 200;
-    public static final double DEAD_ROUND = 24;
+    public static final double DEAD_ROUND = 24, DEAD_DRIFT = 3;
 
     /** Whether this tick of lying there heals 1. */
     public static boolean heals(int down) { return down > 0 && down <= DEAD_LASTS && down % DEAD_HEALS == 0; }

@@ -155,11 +155,13 @@ public final class MobPowers {
     public static void register() {
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> { if (e.getEntity() instanceof ServerPlayer p) tick(p); });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) stop(p); });
+        // At once, or a quick respawn would copy what is kept before the wait is in it.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) stop(p); });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) arrives(p); });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) arrives(p); });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) arrives(p); });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.StartTracking e) -> {
-            if (e.getEntity() instanceof ServerPlayer by && e.getTarget() instanceof ServerPlayer p && (bare(p) != 0 || busy(p))) Net.send(by, look(p));
+            if (e.getEntity() instanceof ServerPlayer by && e.getTarget() instanceof ServerPlayer p) Net.send(by, look(p));
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, MobPowers::blowBegins);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, MobPowers::blowLands);
@@ -415,11 +417,14 @@ public final class MobPowers {
         private final Map<Integer, Float> by = new HashMap<>();
     }
 
+    /** What a player has taken of their own shots since then. */
+    private record Returned(float had, long since) {}
+
     private static boolean striking, hushed;
     /** The blow a power deals just now, and the most it may come to before armour. */
     private static DamageContainer blow;
     private static float most;
-    private static final ServerScoped<Map<UUID, float[]>> RETURNED = ServerScoped.of(HashMap::new); // memory-only: what a player took from their own shots these five seconds, and when that began
+    private static final ServerScoped<Map<UUID, Returned>> RETURNED = ServerScoped.of(HashMap::new); // memory-only: what a player took from their own shots these five seconds, and when that began
 
     /** Hits a foe for as much as one use may still do to it, half to a greater one. Nobody is set alight, thrown or hushed by it. */
     static boolean hit(ServerPlayer p, LivingEntity e, float damage, Done done) {
@@ -458,19 +463,24 @@ public final class MobPowers {
         float n = Math.min(e.getAmount(), most);
         if (e.getEntity() instanceof Player o) {
             long now = WorldClock.now(o.getServer());
-            RETURNED.get().values().removeIf(b -> now - (long) b[1] >= WeaponRules.CAP_TICKS);
-            float[] had = RETURNED.get().computeIfAbsent(o.getUUID(), k -> new float[]{0, now});
-            n = Math.min(n, WeaponRules.PLAYER_CAP - had[0]);
+            RETURNED.get().values().removeIf(b -> now - b.since() >= WeaponRules.CAP_TICKS);
+            Returned had = RETURNED.get().getOrDefault(o.getUUID(), new Returned(0, now));
+            n = Math.min(n, WeaponRules.PLAYER_CAP - had.had());
             if (n <= 0) {
                 e.setCanceled(true);
                 return;
             }
-            had[0] += n;
+            RETURNED.get().put(o.getUUID(), new Returned(had.had() + n, had.since()));
         }
         e.setAmount(n);
     }
 
     private static void impact(ProjectileImpactEvent e) {
+        if (e.getProjectile() instanceof net.minecraft.world.entity.projectile.SmallFireball f && Whirl.turned(f) && e.getRayTraceResult() instanceof net.minecraft.world.phys.BlockHitResult) {
+            e.setCanceled(true); // it would light the block
+            f.discard();
+            return;
+        }
         if (!(e.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult hit) || e.getProjectile().level().isClientSide) return;
         if (hit.getEntity() instanceof ServerPlayer p && RUNS.get().get(p.getUUID()) instanceof Whirl w && w.catches(e.getProjectile(), true)) {
             e.setCanceled(true); // too quick to be met on its way

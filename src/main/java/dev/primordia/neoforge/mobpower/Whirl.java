@@ -23,6 +23,7 @@ import net.minecraft.world.entity.projectile.ShulkerBullet;
 import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.entity.projectile.ThrownEgg;
 import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 
@@ -59,6 +60,7 @@ final class Whirl extends MobPowers.Run {
         Entity by = x.getOwner();
         if (by == p || by instanceof CreatureEntity c && (c.isOwnedBy(p) || c.isAlliedTo(p))) return false;
         if (by instanceof ServerPlayer o && (!p.canHarmPlayer(o) || Teams.allied(p.server, p.getUUID(), o.getUUID()))) return false;
+        if (by instanceof Player && x instanceof ThrownTrident) return false; // it is somebody's own, and would fly home to them
         caught++;
         if (by instanceof LivingEntity l && l.isAlive() && l.level() == level && l.distanceTo(p) <= MobPower.WHIRL_FAR && returns(l)) back(x, l, Math.max(MobPower.WHIRL_SPEED, v.length()));
         else {
