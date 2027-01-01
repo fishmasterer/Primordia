@@ -17,10 +17,11 @@ Gliding, and skidding on water at the end of one, has its own page (`gliding.md`
 - **Feet keep clear of one another** (`core/anim/FootLanes`; Sky, 31 Dec 2026): feet that would swing past one another on one side go in two lanes, one nearer the
   middle and one further out, and those that share a lane swing together and stand a foot's length and a bit apart along the body. `CreatureLook.stand` measures the drawn
   feet once, when the look is made, and tells the rig (`CreatureRig.stand`). The shift never changes, so feet on the ground stay put. Where two feet abreast would stand
-  too wide they are drawn smaller, down to 0.6. With lanes a drawn knee stands over its foot, and feet follow only a fifth of the body's curve and heading in a turn.
+  too wide they are drawn smaller, down to 0.6, and where feet pass one another their toes are held together (`CreatureLook.TOES_IN`), so the legs go down under the body
+  and not out to the sides (Sky, 1 Jan 2027: wide raptor legs look funny). With lanes a drawn knee stands over its foot, and feet follow only a fifth of the body's curve and heading in a turn.
   With more than four legs every other one on a side swings together, as an insect's do (`GaitPlanner`). Ways, hitboxes, speed and reach know nothing of it, and
   apexes keep their sculpted stance.
-- `./gradlew footClearTests` walks every kind of leg on many bodies through 18 acts and counts how often a foot is more than half a pixel into another leg: 45% of the time before, 0.3% now.
+- `./gradlew footClearTests` walks every kind of leg on many bodies through 18 acts and counts how often a foot is more than half a pixel into another leg: 45% of the time before, 0.8% now, and 0.07% on home bodies with four legs.
   What is left is crowded: four or five pairs of big mixed legs on a short body, or huge webbed feet on a tiny one. `FootClearTests` tells how to list them and how to print one body.
 - **Backing up:** the legs step backwards (`RigAnimator.Move.ahead`).
 - **Climbing:** on a ladder or a vine a player's body turns to it, tips up and walks up it (`CreatureRig.hang`), steps down coming down, and holds still when it

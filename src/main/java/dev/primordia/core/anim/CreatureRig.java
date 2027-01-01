@@ -113,9 +113,16 @@ public final class CreatureRig {
      * How far out each leg's foot stands from where it would, and how far ahead, by the leg's index: what {@link FootLanes} found for the feet this
      * body is drawn with. The look sets it when it is built, before the body is first posed; null for none. Nothing but the drawn legs heeds it.
      */
-    public void stand(Vec3[] feet) { this.stand = feet; }
+    public void stand(FootLanes.Stance stance) {
+        fold = stance == null ? 0 : stance.fold();
+        stand = stance == null ? null : stance.feet();
+    }
 
     private volatile Vec3[] stand;
+    private volatile double fold;
+
+    /** How far the toes of its feet are held together, 0 to 1. */
+    public double footFold() { return fold; }
 
     /** How big a leg's foot is drawn, of its size, to have room beside the others. */
     public double footSize(int leg) {
