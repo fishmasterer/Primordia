@@ -11,6 +11,7 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.core.part.MovePower;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.progress.StageGoals;
+import dev.primordia.core.skill.Talent;
 import dev.primordia.core.tribe.ApexMove;
 import dev.primordia.core.voyage.GearRules;
 import dev.primordia.neoforge.client.ui.Tidepool;
@@ -211,8 +212,11 @@ public final class Moves {
         return null;
     }
 
+    /** The Heavy move while nothing is behind them, as the server picks it ({@code PlayerHeavy.moveFor}). */
     @Nullable
-    private static MoveRules.Kind heavy() { return ClientForms.self().map(f -> HeavyMoves.of(MoveRules.Body.of(f.genome, PartDataLoader.INSTANCE), false)).orElse(null); }
+    private static MoveRules.Kind heavy() {
+        return ClientForms.self().map(f -> HeavyMoves.of(MoveRules.Body.of(f.genome, PartDataLoader.INSTANCE), false, false, ClientSkills.sheet().talents().contains(Talent.SKID_SLAM))).orElse(null);
+    }
 
     /** Whether the player can do it with the body and the gear they have now. */
     static boolean has(String m) {

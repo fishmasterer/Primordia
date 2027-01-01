@@ -175,8 +175,9 @@ final class AllyMoves {
         else t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 9));
     }
 
-    /** Thrown and landed spent: a creature drops its move and is open; anything else is slowed. */
+    /** Thrown and landed spent: a creature drops its move and is open; anything else is slowed. One that is down for longer stays down. */
     static void spend(LivingEntity t, int ticks) {
+        if (t instanceof CreatureEntity ce && ce.combat().stunLeft() > ticks) return;
         if (t instanceof CreatureEntity ce) ce.combat().spend(ticks);
         else t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 3));
     }

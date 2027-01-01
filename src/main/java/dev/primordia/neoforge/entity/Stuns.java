@@ -35,7 +35,7 @@ import java.util.UUID;
 public final class Stuns {
     private Stuns() {}
 
-    /** A player's blow with a part of their body. Otherwise it is the source it was made from. */
+    /** A blow with a part of the body, a player's or a creature's. Otherwise it is the source it was made from. */
     private static class Blow extends DamageSource {
         /** The move it was; null for a shot. */
         @org.jetbrains.annotations.Nullable final Kind kind;
@@ -105,6 +105,12 @@ public final class Stuns {
     /** A blow of this kind from a player's own body: it remembers the move, which decides whether it kills in a battle. */
     public static DamageSource playerBlow(ServerPlayer p, Kind k) {
         DamageSource base = p.damageSources().playerAttack(p);
+        return WeaponRules.MELEE.contains(k) ? blow(base, k) : new Blow(base, k);
+    }
+
+    /** A blow of this kind from a creature's body, its own in every way: it remembers the move. */
+    public static DamageSource creatureBlow(CreatureEntity c, Kind k) {
+        DamageSource base = c.damageSources().mobAttack(c);
         return WeaponRules.MELEE.contains(k) ? blow(base, k) : new Blow(base, k);
     }
 

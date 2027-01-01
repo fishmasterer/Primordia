@@ -5,11 +5,14 @@ import dev.primordia.neoforge.weapon.GiantBones;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillParts;
 import dev.primordia.core.skill.SkillRules;
+import dev.primordia.core.skill.Talent;
+import dev.primordia.core.skill.TechniqueRules;
 import dev.primordia.core.part.MovePower;
 import dev.primordia.core.part.MovePower.Grade;
 import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.skill.BodySkills;
+import dev.primordia.neoforge.skill.Techniques;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.core.companion.HeavyMoves;
@@ -36,8 +39,10 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -45,6 +50,7 @@ import java.util.UUID;
  * creature's or an ally's has. Pressing it locks your aim; after {@link HeavyMoves#WINDUP_TICKS} the move lands
  * along that aim, so it is a commitment best spent on an opening. {@link HeavyMoves#COOLDOWN_TICKS} to recharge, and less
  * with a better part: {@link MovePower} says what its tier and a pair of arms add, except with a crafted tail.
+ * What the techniques of Tail and horns change about it (docs/skills.md, "Techniques") is in {@link TechniqueRules}.
  */
 public final class PlayerHeavy {
     private PlayerHeavy() {}
@@ -61,7 +67,7 @@ public final class PlayerHeavy {
     /** A charge under way: ticks left, the way it runs, and for a giant's whom it has met, so that it hits each once. */
     private static final class Run {
         int left;
-        final float yaw;
+        float yaw;
         final boolean giant;
         final Grade grade;
         final java.util.Set<UUID> met = new java.util.HashSet<>();
@@ -69,6 +75,15 @@ public final class PlayerHeavy {
         Run(int left, float yaw, boolean giant, Grade grade) { this.left = left; this.yaw = yaw; this.giant = giant; this.grade = grade; }
     }
 
+    /** Moves that follow each other as links: those made so far, the last that landed with the way it went, and until when another may follow. */
+    private static final class Chain {
+        final Set<Kind> made = EnumSet.noneOf(Kind.class);
+        Kind landed;
+        float yaw;
+        long until;
+    }
+
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Chain>> chains = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: a second or two long
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Windup>> windups = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: a move being wound up
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> readyAt = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: cooldowns
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Run>> charging = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: a charge in progress
@@ -82,7 +97,7 @@ public final class PlayerHeavy {
     /** The heavy move for this player now (a tail slam when something is behind them), or null. */
     public static Kind moveFor(ServerPlayer p) {
         var body = Forms.fight(p);
-        return HeavyMoves.of(body, somethingBehind(p, body), dev.primordia.neoforge.entity.Stuns.holdsBack(p));
+        return HeavyMoves.of(body, somethingBehind(p, body), Stuns.holdsBack(p), Techniques.has(p, Talent.SKID_SLAM));
     }
 
     /** Out of a fight a block is worked on by the part that is for it: the first of the body's Heavy moves that does, and otherwise the usual one. */
@@ -97,21 +112,41 @@ public final class PlayerHeavy {
         return Forms.genome(p).map(g -> MovePower.grade(g, PartDataLoader.INSTANCE, k)).filter(g -> g.count() > 0).orElse(Grade.ONE);
     }
 
+    /** The move that pressing the key makes at once, as a link from the one that just landed or the charge under way, or null. */
+    private static Kind follows(ServerPlayer p, long now) {
+        Chain c = chains.get().get(p.getUUID());
+        return c == null || now > c.until ? null : TechniqueRules.follows(c.landed, Techniques.own(p), Set.copyOf(Forms.fight(p).moves()), c.made).orElse(null);
+    }
+
+    /** A move that others may follow landed, or a charge began: until {@code until} the next may come. */
+    private static void opens(ServerPlayer p, Kind k, float yaw, long until) {
+        Chain c = chains.get().computeIfAbsent(p.getUUID(), id -> new Chain());
+        c.made.add(k);
+        c.landed = k;
+        c.yaw = yaw;
+        c.until = until;
+    }
+
     /** Returns true if the wind-up started. */
-    public static boolean use(ServerPlayer p) {
+    public static boolean use(ServerPlayer p) { return use(p, p.level().getGameTime()); }
+
+    /** The same at a given time (also called by tests). */
+    public static boolean use(ServerPlayer p, long now) {
         if (!Forms.isEvolved(p) || Forms.isDowned(p) || p.isSpectator()
                 || !dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.ACTIVE_ABILITIES)) return false;
         UUID id = p.getUUID();
-        if (windups.get().containsKey(id) || charging.get().containsKey(id) || seconds.get().containsKey(id)) return false;
-        var at = WorkStrikes.aim(p);
-        Kind k = onBlock(p, moveFor(p), at);
+        if (windups.get().containsKey(id) || seconds.get().containsKey(id)) return false;
+        Kind next = follows(p, now);
+        boolean linked = next != null;
+        if (!linked && charging.get().containsKey(id)) return false;
+        var at = linked ? null : WorkStrikes.aim(p); // a link is part of a fight, and no work on a block
+        Kind k = linked ? next : onBlock(p, moveFor(p), at);
         if (k == null) {
             p.displayClientMessage(Notify.text("form.player_heavy.body_has_no_heavy"), true);
             return false;
         }
-        long now = p.level().getGameTime();
         long left = readyAt.get().getOrDefault(id, 0L) - now;
-        if (left > 0) {
+        if (left > 0 && !linked) {
             Notify.bar(p, Notify.Tone.NOTE, "form.player_heavy.heavy_move_ready_in", (left + 19) / 20);
             return false;
         }
@@ -125,10 +160,26 @@ public final class PlayerHeavy {
         }
         Grade grade = grade(p, k);
         double quicker = SkillParts.TAIL.contains(k) ? SkillRules.heavy(BodySkills.value(p, Skill.TAIL)) : 1;
-        int recharge = (int) Math.round(quicker * (tail == null ? MovePower.rest(k, grade) : tail.tail().recharge())), windup = (int) Math.round(quicker * HeavyMoves.WINDUP_TICKS);
-        readyAt.get().put(id, now + recharge);
-        Net.send(p, new CombatFeedbackPayload(0, SLOT, recharge));
-        windups.get().put(id, new Windup(k, p.getYRot(), now + windup, tail, GiantBones.awake(p) && GiantBone.carries(k), grade, at));
+        int windup = linked ? TechniqueRules.LINK_WINDUP_TICKS : (int) Math.round(quicker * HeavyMoves.WINDUP_TICKS);
+        float yaw = p.getYRot();
+        if (linked) {
+            Chain c = chains.get().get(id);
+            Run run = charging.get().remove(id);
+            if (run != null) {
+                c.yaw = run.yaw;
+                slows(p);
+                p.hurtMarked = true;
+            }
+            if (k == Kind.TAIL_SLAM) yaw = c.yaw + 180; // the body skids round, so that what was ahead of it is behind it
+            c.until = Long.MIN_VALUE; // nothing follows until this one lands
+        } else {
+            chains.get().remove(id);
+            double sooner = SkillParts.TAIL.contains(k) ? SkillRules.rest(BodySkills.value(p, Skill.TAIL)) : 1;
+            int recharge = (int) Math.round(sooner * (tail == null ? MovePower.rest(k, grade) : tail.tail().recharge()));
+            readyAt.get().put(id, now + recharge);
+            Net.send(p, new CombatFeedbackPayload(0, SLOT, recharge));
+        }
+        windups.get().put(id, new Windup(k, yaw, now + windup, tail, GiantBones.awake(p) && GiantBone.carries(k), grade, at));
         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, windup, 3, false, false));
         dev.primordia.neoforge.voice.Voices.say(p, dev.primordia.core.voice.Voice.Utterance.GROWL);
         Stealth.reveal(p, dev.primordia.core.companion.StealthRules.Reveal.ABILITY);
@@ -143,8 +194,9 @@ public final class PlayerHeavy {
     /** Runs a player's wind-up and charge (also called by tests, whose mock players don't tick). */
     public static void tick(ServerPlayer p, long now) {
         UUID id = p.getUUID();
+        Techniques.tick(p);
         Run run = charging.get().get(id);
-        if (run != null) { chargeTick(p, run); return; }
+        if (run != null) { chargeTick(p, run, now); return; }
         Second s = seconds.get().get(id);
         if (s != null) {
             boolean gone = Forms.isDowned(p) || !p.isAlive();
@@ -155,7 +207,7 @@ public final class PlayerHeavy {
         }
         Windup w = windups.get().get(id);
         if (w == null) return;
-        if (Forms.isDowned(p) || !p.isAlive()) { windups.get().remove(id); return; }
+        if (Forms.isDowned(p) || !p.isAlive()) { windups.get().remove(id); chains.get().remove(id); return; }
         if (now < w.strikeAt()) {
             if (now % 3 == 0) p.serverLevel().sendParticles(ParticleTypes.CRIT, p.getX(), p.getY(0.5), p.getZ(), 2, 0.3, 0.2, 0.3, 0);
             return;
@@ -166,10 +218,16 @@ public final class PlayerHeavy {
         if (w.kind() == Kind.CHARGE) {
             charging.get().put(id, new Run((int) Math.round(HeavyMoves.CHARGE_TICKS * MovePower.run(w.grade().tier()) * (w.giant() ? GiantBone.RUN : 1)), w.yaw(), w.giant(), w.grade()));
             p.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.0f, 1.0f);
+            opens(p, Kind.CHARGE, w.yaw(), Long.MAX_VALUE); // as long as it runs
+            Techniques.wedge(p, w.yaw());
             return;
         }
         java.util.Set<UUID> met = new java.util.HashSet<>();
-        area(p, w.kind(), w.yaw(), w.tail(), w.giant(), w.grade(), 0, met);
+        int hits = area(p, w.kind(), w.yaw(), w.tail(), w.giant(), w.grade(), 0, met);
+        if (w.kind() == Kind.TAIL_SLAM && hits > 0) {
+            opens(p, Kind.TAIL_SLAM, w.yaw(), now + TechniqueRules.LINK_TICKS);
+            Techniques.stomp(p);
+        } else chains.get().remove(id);
         if (w.kind() == Kind.DOUBLE_SWIPE && MovePower.swipes(w.grade()) == 2)
             seconds.get().put(id, new Second(w.yaw(), now + MoveRules.SWIPE_GAP_TICKS, w.giant(), w.grade(), met));
     }
@@ -183,18 +241,20 @@ public final class PlayerHeavy {
      */
     private static int area(ServerPlayer p, Kind k, float yaw, @org.jetbrains.annotations.Nullable Weapon tail, boolean giant, Grade grade, int swipe, java.util.Set<UUID> met) {
         var plain = tail == null ? further(MoveRules.shape(k), MovePower.reach(grade.tier())) : tail.tail().shape();
-        double far = plain.reach() + (giant ? GiantBone.REACH : 0), r = p.getBbWidth() / 2;
+        double shake = shake(p, k), far = plain.reach() + shake + (giant ? GiantBone.REACH : 0), r = p.getBbWidth() / 2;
+        boolean trips = TechniqueRules.TRIPS.contains(k) && Techniques.has(p, Talent.TRIP);
         int hits = 0;
         var source = tail == null ? Stuns.playerBlow(p, k) : new Stuns.Slam(p.damageSources().playerAttack(p), tail);
-        var near = p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r + far + 1, 2, r + far + 1), e -> foe(p, e));
-        if (tail != null) near.sort(java.util.Comparator.comparingDouble(p::distanceToSqr)); // a blunt one knocks out the nearest
-        for (LivingEntity e : near) {
+        var about = p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r + far + 1, 2, r + far + 1), e -> foe(p, e));
+        if (tail != null) about.sort(java.util.Comparator.comparingDouble(p::distanceToSqr)); // a blunt one knocks out the nearest
+        for (LivingEntity e : about) {
             var shape = tail == null ? plain : TailBlows.shape(tail, e);
             double over = giant ? GiantBones.shape(shape, e).damage() / shape.damage() : 1;
             if (giant) shape = GiantBones.shape(shape, e);
             double dmg = attack(p) * (k == Kind.DOUBLE_SWIPE ? over * MovePower.swipe(grade, swipe) : tail == null ? shape.damage() * MovePower.damage(k, grade) : shape.damage());
             double dx = e.getX() - p.getX(), dz = e.getZ() - p.getZ();
-            if (!MoveRules.hits(shape, k, yaw, dx, dz, e.getY() - p.getY(), r, e.getBbWidth() / 2, e.onGround())) continue;
+            boolean near = MoveRules.hits(shape, k, yaw, dx, dz, e.getY() - p.getY(), r, e.getBbWidth() / 2, e.onGround());
+            if (!near && (shake == 0 || !MoveRules.hits(further(shape, shake), k, yaw, dx, dz, e.getY() - p.getY(), r, e.getBbWidth() / 2, e.onGround()))) continue;
             if (shape.breaksShield() && k == Kind.HAMMER && e instanceof Player o && o.isBlocking()) o.disableShield();
             if (!e.hurt(source, (float) dmg)) continue;
             hits++;
@@ -206,6 +266,8 @@ public final class PlayerHeavy {
             e.knockback(shape.knockback(), -away.x, -away.z);
             if (shape.lift() > 0) e.setDeltaMovement(e.getDeltaMovement().add(0, shape.lift(), 0));
             e.hurtMarked = true;
+            if (trips) Techniques.trip(p, e);
+            if (!near) Stuns.slow(e, TechniqueRules.SHAKE_SLOW_TICKS);
         }
         if (giant) GiantBones.shown(p, r + far);
         p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
@@ -221,11 +283,27 @@ public final class PlayerHeavy {
         return hits;
     }
 
-    private static MoveRules.Shape further(MoveRules.Shape s, double by) {
+    /** How much further this move of theirs reaches by what they know. */
+    private static double shake(ServerPlayer p, Kind k) {
+        return TechniqueRules.SHAKES.contains(k) && Techniques.has(p, Talent.GROUND_SHAKE) ? TechniqueRules.SHAKE_REACH : 0;
+    }
+
+    /** A move's shape, reaching so many blocks further. */
+    public static MoveRules.Shape further(MoveRules.Shape s, double by) {
         return new MoveRules.Shape(s.area(), s.angle(), s.reach() + by, s.damage(), s.knockback(), s.lift(), s.breaksShield(), s.blockable());
     }
 
-    private static void chargeTick(ServerPlayer p, Run run) {
+    /** A charge is over: what is left of its speed. */
+    private static void slows(ServerPlayer p) { p.setDeltaMovement(p.getDeltaMovement().multiply(0.2, 1, 0.2)); }
+
+    private static void ends(ServerPlayer p, Run run, long now) {
+        charging.get().remove(p.getUUID());
+        slows(p);
+        opens(p, Kind.CHARGE, run.yaw, now + TechniqueRules.LINK_TICKS);
+    }
+
+    private static void chargeTick(ServerPlayer p, Run run, long now) {
+        if (Techniques.has(p, Talent.TURNING_CHARGE)) run.yaw = TechniqueRules.turned(run.yaw, p.getYRot());
         double yaw = Math.toRadians(run.yaw), fx = -Math.sin(yaw), fz = Math.cos(yaw);
         p.setDeltaMovement(fx * MoveRules.CHARGE_RUN_SPEED, p.getDeltaMovement().y, fz * MoveRules.CHARGE_RUN_SPEED);
         p.hurtMarked = true;
@@ -247,15 +325,11 @@ public final class PlayerHeavy {
                 e.setDeltaMovement(e.getDeltaMovement().add(aside.x, shape.lift(), aside.z));
                 continue;
             }
-            charging.get().remove(p.getUUID());
-            p.setDeltaMovement(p.getDeltaMovement().multiply(0.2, 1, 0.2));
+            ends(p, run, now);
             return;
         }
         if (run.giant && run.left % 2 == 0) GiantBones.trail(p);
-        if (--run.left <= 0) {
-            charging.get().remove(p.getUUID());
-            p.setDeltaMovement(p.getDeltaMovement().multiply(0.2, 1, 0.2));
-        }
+        if (--run.left <= 0) ends(p, run, now);
     }
 
     private static double attack(ServerPlayer p) {
@@ -263,7 +337,7 @@ public final class PlayerHeavy {
     }
 
     /** Anything you could hit with a sword, except your own pack, your team and, without PvP, other players. */
-    private static boolean foe(ServerPlayer p, LivingEntity e) {
+    public static boolean foe(ServerPlayer p, LivingEntity e) {
         if (e == p || !e.isAlive() || e.isSpectator() || !e.isAttackable()) return false;
         if (e instanceof CreatureEntity c && (c.isOwnedBy(p) || dev.primordia.neoforge.ownership.Ownership.allied(c, p))) return false;
         if (e instanceof Player o) return p.canHarmPlayer(o) && !dev.primordia.neoforge.team.Teams.allied(p, o);
@@ -272,7 +346,7 @@ public final class PlayerHeavy {
 
     private static boolean somethingBehind(ServerPlayer p, MoveRules.Body body) {
         if (!body.has(Kind.TAIL_SLAM)) return false;
-        double reach = TailBlows.of(p).map(w -> w.tail().shape()).orElseGet(() -> further(MoveRules.shape(Kind.TAIL_SLAM), MovePower.reach(grade(p, Kind.TAIL_SLAM).tier()))).reach() + p.getBbWidth() / 2;
+        double reach = TailBlows.of(p).map(w -> w.tail().shape()).orElseGet(() -> further(MoveRules.shape(Kind.TAIL_SLAM), MovePower.reach(grade(p, Kind.TAIL_SLAM).tier()))).reach() + shake(p, Kind.TAIL_SLAM) + p.getBbWidth() / 2;
         for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(reach + 1),
                 e -> e instanceof net.minecraft.world.entity.Mob && foe(p, e)))
             if (MoveRules.zone(p.getYRot(), e.getX() - p.getX(), e.getZ() - p.getZ()) == MoveRules.Zone.REAR) return true;
@@ -289,6 +363,7 @@ public final class PlayerHeavy {
         readyAt.get().remove(id);
         charging.get().remove(id);
         seconds.get().remove(id);
+        chains.get().remove(id);
     }
 
     /** Test hook. */

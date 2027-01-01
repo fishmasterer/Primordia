@@ -4,6 +4,7 @@ import dev.primordia.core.skill.Growth;
 import dev.primordia.core.skill.Sheet;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillBook;
+import dev.primordia.core.skill.Talent;
 import dev.primordia.core.skill.TalentRules;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.rival.Markets;
@@ -12,6 +13,7 @@ import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.network.SkillsPayload;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.weapon.Weapons;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -30,7 +32,11 @@ public final class Skills {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> adopt(e.getServer()));
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) send(p); });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
+            if (!(e.getEntity() instanceof ServerPlayer p)) return;
+            send(p);
+            if (techniqueWaits(p)) Notify.Toast.of("skill_technique").title("skill.technique.waits").detail(Notify.text("skill.technique.waits.where", Component.keybind("key.primordia.skills"))).send(p);
+        });
         Learning.register();
     }
 
@@ -65,9 +71,15 @@ public final class Skills {
             p.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.5f, 1.2f);
         }
         for (Skill s : Skill.values()) if (Learning.open(p, s) && TalentRules.opens(s, was.level(s), now.level(s)))
-            Notify.Toast.of("skill_talent").title("skill.talent", Notify.text("skill." + s.id()), now.level(s)).detail(Notify.text("skill.talent.choose")).send(p);
+            Notify.Toast.of("skill_talent").title("skill.talent", Notify.text("skill." + s.id()), now.level(s)).detail(Notify.text(Talent.techniques(s) ? "skill.technique.choose" : "skill.talent.choose")).send(p);
         Markets.ranked(p, was.value(Skill.TRADING), now.value(Skill.TRADING));
         if (was.level(Skill.CLAWS) != now.level(Skill.CLAWS) || was.level(Skill.RUNNING) != now.level(Skill.RUNNING) || !now.talents().equals(was.talents())) Forms.applyStats(p);
+    }
+
+    /** Whether a player has a technique to choose now: they are told at login, also those whose old talents were handed back (docs/skills.md). */
+    public static boolean techniqueWaits(ServerPlayer p) {
+        Sheet s = of(p.server, p.getUUID());
+        return TalentRules.open(Talents.offers(p), s::level, false, s.talents()).stream().anyMatch(o -> o.getFirst().technique());
     }
 
     private static boolean placed(Growth was, Growth now) {

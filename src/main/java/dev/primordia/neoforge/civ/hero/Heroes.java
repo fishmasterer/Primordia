@@ -422,7 +422,7 @@ public final class Heroes {
         Hero now = grow(server, taught);
         ServerPlayer p = server.getPlayerList().getPlayer(h.owner());
         if (p != null && TalentRules.opens(skill, h.level(skill), now.level(skill)))
-            Notify.event(p, "town", "civ.heroes.choice", h.name(), Notify.text("civ.heroes.skill." + skill.id()), now.level(skill));
+            Notify.event(p, "town", Talent.techniques(skill) ? "civ.heroes.choice.technique" : "civ.heroes.choice", h.name(), Notify.text("civ.heroes.skill." + skill.id()), now.level(skill));
         if (p != null && now.sheet().growth().byHand() && now.sheet().growth().level() > h.sheet().growth().level())
             Notify.event(p, "town", "civ.heroes.level", h.name(), now.sheet().growth().level());
     }
@@ -585,6 +585,11 @@ public final class Heroes {
     /** What a hero's own talents and points do for the body they stand in now; nothing for anybody else. */
     public static double own(CreatureEntity c, Boon b) {
         return known(c).map(h -> HeroRules.gives(h, b)).orElse(0.0);
+    }
+
+    /** Whether this is a hero who has learnt a technique, and has the part for it if it is one for their own body; never anybody else. */
+    public static boolean knows(CreatureEntity c, Talent t) {
+        return known(c).filter(h -> h.sheet().talents().contains(t)).isPresent() && (t.kind == Talent.Kind.TAUGHT || SkillParts.has(t.skill, c.fight()));
     }
 
     /** The player whose hero this is, if both are here. */

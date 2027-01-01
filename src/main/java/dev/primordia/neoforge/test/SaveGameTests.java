@@ -492,6 +492,65 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /** A sheet as it was before techniques: far along in Tail and horns and in Leading, with talents of both. */
+    private static CompoundTag sheetBeforeTechniques(int tail, String... talents) {
+        CompoundTag sheet = new CompoundTag(), skills = new CompoundTag();
+        skills.putDouble("tail", tail + 0.5);
+        skills.putDouble("leading", 61.25);
+        net.minecraft.nbt.ListTag chosen = new net.minecraft.nbt.ListTag();
+        for (String t : talents) chosen.add(net.minecraft.nbt.StringTag.valueOf(t));
+        sheet.put("Skills", skills);
+        sheet.put("Talents", chosen);
+        return sheet;
+    }
+
+    /** primordia_skills v2 to v3: the old talents of Tail and horns are handed back, and nothing else changes. */
+    @GameTest(template = "floor", batch = "save")
+    public static void playersTailTalentsAreHandedBack(GameTestHelper helper) {
+        var in = helper.getLevel().registryAccess();
+        var loader = dev.primordia.neoforge.skill.SkillsData.FACTORY.deserializer();
+        java.util.UUID who = new java.util.UUID(4, 1), other = new java.util.UUID(4, 2);
+        CompoundTag sheets = new CompoundTag(), book = new CompoundTag();
+        sheets.put(who.toString(), sheetBeforeTechniques(300, dev.primordia.core.skill.Talent.BEFORE_TAIL_TECHNIQUES.stream().filter(t -> !t.equals("broad_back")).toArray(String[]::new)));
+        sheets.getCompound(who.toString()).getList("Talents", Tag.TAG_STRING).add(net.minecraft.nbt.StringTag.valueOf("stand_firm"));
+        CompoundTag plain = new CompoundTag();
+        plain.put("Skills", new CompoundTag());
+        sheets.put(other.toString(), plain);
+        book.put("Sheets", sheets);
+        book.putBoolean("Adopted", true);
+        book.putInt(Versioned.TAG, 2);
+        var data = loader.apply(book, in);
+        var sheet = data.get().of(who);
+        helper.assertTrue(sheet.talents().equals(java.util.Set.of(dev.primordia.core.skill.Talent.STAND_FIRM)), "Only the one of Leading is left: " + sheet.talents());
+        helper.assertTrue(sheet.value(Skill.TAIL) == 300 && sheet.value(Skill.LEADING) == 61.25 && data.get().adopted() && data.get().sheets().containsKey(other), "All else is as it was: " + sheet);
+        var open = dev.primordia.core.skill.TalentRules.open(Skill.TAIL, sheet.level(Skill.TAIL), false, sheet.talents());
+        helper.assertTrue(open.stream().map(o -> o.getFirst().at).toList().equals(dev.primordia.core.skill.Talent.LEVELS) && open.stream().allMatch(o -> o.stream().allMatch(dev.primordia.core.skill.Talent::technique)), "Every level is open again: " + open);
+        CompoundTag now = data.save(new CompoundTag(), in);
+        helper.assertTrue(now.getInt(Versioned.TAG) == 3 && dev.primordia.core.skill.Talent.BEFORE_TAIL_TECHNIQUES.stream().noneMatch(now.toString()::contains), "Saved without them: " + now);
+        helper.assertTrue(loader.apply(now.copy(), in).get().equals(data.get()), "and read back the same");
+        helper.succeed();
+    }
+
+    /** primordia_heroes v6 to v7: the same for a hero's. */
+    @GameTest(template = "floor", batch = "save")
+    public static void heroesTailTalentsAreHandedBack(GameTestHelper helper) throws Exception {
+        var in = helper.getLevel().registryAccess();
+        var loader = dev.primordia.neoforge.civ.hero.Heroes.Data.FACTORY.deserializer();
+        CompoundTag file = SaveCorpus.read(SaveCorpus.root().resolve("0.50.0/world/primordia_heroes.snbt"));
+        helper.assertTrue(file.getInt(Versioned.TAG) == 6 && !file.getList("Heroes", Tag.TAG_COMPOUND).isEmpty(), "A file of before, with a hero");
+        int heroes = loader.apply(file.copy(), in).get().heroes().size();
+        CompoundTag hero = file.getList("Heroes", Tag.TAG_COMPOUND).getCompound(0);
+        hero.put("Sheet", sheetBeforeTechniques(160, "broad_back", "ground_shaker", "big_name", "stand_firm"));
+        var data = loader.apply(file, in);
+        var h = data.get().heroes().values().stream().filter(x -> x.level(Skill.TAIL) == 160).findFirst().orElseThrow();
+        helper.assertTrue(data.get().heroes().size() == heroes && h.sheet().talents().equals(java.util.Set.of(dev.primordia.core.skill.Talent.STAND_FIRM)) && h.sheet().value(Skill.TAIL) == 160.5 && h.sheet().value(Skill.LEADING) == 61.25,
+                "Their points and the talent of Leading are kept: " + h);
+        var open = dev.primordia.core.skill.TalentRules.open(Skill.TAIL, h.level(Skill.TAIL), true, h.sheet().talents());
+        helper.assertTrue(open.stream().map(o -> o.getFirst().at).toList().equals(java.util.List.of(50, 100, 150)), "Three to choose again: " + open);
+        helper.assertTrue(data.save(new CompoundTag(), in).getInt(Versioned.TAG) == 7, "Saved as the version of today");
+        helper.succeed();
+    }
+
     /** The first start after the move brings the old skills in and leaves them where they were; the next one, with the sheets read back, clears them. */
     @GameTest(template = "floor", batch = "save_skills")
     public static void oldSkillsAreBroughtInOnce(GameTestHelper helper) {
