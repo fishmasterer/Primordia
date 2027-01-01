@@ -111,6 +111,28 @@ public final class MobParts {
         return BOSSES.contains(entityId) && !bossTaken ? 1.0 : SAMPLE_CHANCE;
     }
 
+    /**
+     * Parts that are one Minecraft mob's own though fossils or chests hold them too: the Sniffer's snout and the Ender Dragon's wings. Plain
+     * insect, feathered and skin wings aren't here: a beetle or a bird of any world has those.
+     */
+    private static final java.util.Set<String> ALSO_MOBS = java.util.Set.of(p("mouth_snuffler"), p("wing_dragon"));
+
+    /**
+     * Whether a part, of any tier, is a Minecraft mob's own. No wild creature wears one, on any world, and no creature or species that
+     * wears one teaches it, a player's included: each player earns it from the mob.
+     */
+    public static boolean isMobs(String partId, dev.primordia.core.part.PartLookup parts) {
+        String base = dev.primordia.core.part.PartTiers.baseOf(partId);
+        return ALSO_MOBS.contains(base) || parts.get(base).filter(d -> d.unlock().type() == UnlockRule.Type.MOB).isPresent();
+    }
+
+    /** A body without the parts that are a Minecraft mob's own: what a kept creature goes wild with. The same body if it wears none. */
+    public static dev.primordia.core.genome.Genome without(dev.primordia.core.genome.Genome body, dev.primordia.core.part.PartLookup parts) {
+        for (int i = body.parts().size() - 1; i >= 0; i--)
+            if (isMobs(body.parts().get(i).partId(), parts)) body = dev.primordia.core.genome.GenomeEdits.removePart(body, i);
+        return body;
+    }
+
     /** The parts this mob is known for (empty for mobs with none). */
     public static List<String> of(String entityId) {
         return BY_MOB.getOrDefault(entityId, List.of());

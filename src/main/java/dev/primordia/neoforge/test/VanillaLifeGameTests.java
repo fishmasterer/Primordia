@@ -151,6 +151,34 @@ public class VanillaLifeGameTests {
         helper.succeed();
     }
 
+    /** A Minecraft mob's part is earned from the mob: a creature that wears one teaches its other parts only, and loses it when it goes wild. */
+    @GameTest(template = "floor", batch = "mob_parts_stay")
+    public static void aMobsPartIsNotCopiedFromABody(GameTestHelper helper) {
+        var parts = dev.primordia.neoforge.data.PartDataLoader.INSTANCE;
+        String horns = "primordia:warden_horns", spikes = "primordia:spikes_back";
+        var p = CreatureGameTests.playerNear(helper);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID())));
+        var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID());
+        for (String id : List.of(horns, spikes)) body = dev.primordia.core.genome.GenomeEdits.addPart(body, parts.get(id).orElseThrow());
+        var c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 2, 3));
+        c.setGenome(body);
+        c.befriendBy(p);
+        var known = dev.primordia.neoforge.data.Evolution.get(p).unlockedParts();
+        helper.assertTrue(c.isOwnedBy(p) && known.contains(spikes), "A friend teaches what it wears");
+        helper.assertTrue(!known.contains(horns), "but not a Warden's horns");
+        // Another player's species, beaten as a rival: it teaches the part that is its own, never the Warden's.
+        var theirs = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID());
+        theirs = dev.primordia.core.genome.GenomeEdits.addPart(theirs, parts.get(horns).orElseThrow());
+        dev.primordia.neoforge.species.SpeciesRegistry.get(helper.getLevel().getServer()).ensureWild(theirs, "Hornwalker");
+        for (int i = 0; i < 6; i++) dev.primordia.neoforge.tribe.TribeUpgradeData.rivalSample(p, theirs.id());
+        helper.assertTrue(!dev.primordia.neoforge.data.Evolution.get(p).unlockedParts().contains(horns), "Nor does a beaten rival's species");
+        c.dropMobParts();
+        helper.assertTrue(c.genome().orElseThrow().parts().stream().noneMatch(x -> x.partId().equals(horns))
+                && c.genome().orElseThrow().parts().stream().anyMatch(x -> x.partId().equals(spikes)), "Gone wild, it has lost the horns and only those");
+        c.discard();
+        helper.succeed();
+    }
+
     private static void breed(GameTestHelper helper, EntityType<? extends net.minecraft.world.entity.animal.Animal> kind, net.minecraft.server.level.ServerPlayer by) {
         var a = helper.spawn(kind, new BlockPos(2, 2, 2));
         var b = helper.spawn(kind, new BlockPos(5, 2, 5));

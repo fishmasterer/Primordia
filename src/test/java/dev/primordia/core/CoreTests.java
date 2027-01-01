@@ -219,6 +219,7 @@ public final class CoreTests {
         wildDesignsAreValidAndVaried();
         wildSpeciesGrowByGeneration();
         playerDesignsLiveWild();
+        mobPartsStayWithTheMob();
         companionRules();
         bodyRules();
         animatorMatchesOldBehaviour();
@@ -2866,6 +2867,27 @@ public final class CoreTests {
         legacy.nextDouble();
         legacy.nextDouble();
         check("species keep their id from before body plans", old.id().equals(new UUID(legacy.nextLong(), legacy.nextLong())));
+    }
+
+    /** Sky, 1 Jan 2027: no wild creature wears a Minecraft mob's part, and nobody copies one from another player's species. */
+    static void mobPartsStayWithTheMob() {
+        var parts = RealParts.PARTS;
+        List<PartDefinition> mobs = RealParts.ALL.values().stream().filter(d -> dev.primordia.core.progress.MobParts.isMobs(d.id(), parts)).toList();
+        check("every part a mob has of its own counts as the mob's, in every tier (" + mobs.size() + ")", RealParts.ALL.values().stream()
+                .filter(d -> d.unlock().type() == dev.primordia.core.progress.UnlockRule.Type.MOB).allMatch(d -> mobs.containsAll(List.of(d, RealParts.ALL.getOrDefault(d.id() + "_2", d), RealParts.ALL.getOrDefault(d.id() + "_3", d))))
+                && mobs.stream().anyMatch(d -> d.id().equals("primordia:wing_dragon_2")) && mobs.stream().anyMatch(d -> d.id().equals("primordia:mouth_snuffler")));
+        check("plain wings are nobody's own", java.util.stream.Stream.of("wing_insect", "wing_feather", "wing_membrane").noneMatch(w -> dev.primordia.core.progress.MobParts.isMobs("primordia:" + w, parts)));
+        check("no wild creature may wear a mob's part, of any tier", mobs.stream().noneMatch(d -> dev.primordia.core.wild.PlayerDesigns.wildPart(d, parts)));
+        Set<String> worn = new java.util.TreeSet<>();
+        for (int row = 0; row < WildSheet.BIOMES.length; row++) for (int i = 0; i < 12; i++)
+            RealParts.species(7, row, i).parts().forEach(p -> { if (dev.primordia.core.progress.MobParts.isMobs(p.partId(), parts)) worn.add(p.partId()); });
+        check("no wild species wears one: " + worn, worn.isEmpty());
+        Genome own = RealParts.species(7, 0, 0);
+        Genome horned = dev.primordia.core.genome.GenomeEdits.addPart(dev.primordia.core.genome.GenomeEdits.addPart(own, RealParts.ALL.get("primordia:blaze_rods_2")), RealParts.ALL.get("primordia:woolly_fleece"));
+        check("what goes wild leaves them behind, and nothing else", dev.primordia.core.progress.MobParts.without(horned, parts).parts().equals(own.parts())
+                && dev.primordia.core.progress.MobParts.without(own, parts) == own);
+        var cousin = dev.primordia.core.wild.PlayerDesigns.wildBody(dev.primordia.core.species.Species.founded(java.util.UUID.randomUUID(), horned, "Hornwalker", dev.primordia.core.stage.Stage.CREATURE), parts);
+        check("a player's species in the wild leaves them off", cousin.isEmpty() || cousin.get().parts().stream().noneMatch(p -> dev.primordia.core.progress.MobParts.isMobs(p.partId(), parts)));
     }
 
     static void playerDesignsLiveWild() {

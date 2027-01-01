@@ -896,7 +896,7 @@ public class CreatureEntity extends TamableAnimal {
         getNavigation().stop();
         level().broadcastEntityEvent(this, (byte) 7);
         playSound(PrimordiaSounds.REWARD_CHIME.get(), 0.8f, 1.2f);
-        for (var p : genome.parts()) if (!apexOnly(p.partId())) Progression.unlockPart(player, p.partId());
+        for (var p : genome.parts()) if (Progression.bodiesTeach(p.partId())) Progression.unlockPart(player, p.partId());
         Progression.learnPattern(player, genome());
         if (full) dev.primordia.neoforge.nest.WhoRests.ask(player, this);
         else dev.primordia.neoforge.util.Notify.event(player, "pack", genome(), Notify.text("entity.creature_entity.has_befriended", getName().getString()).withStyle(net.minecraft.ChatFormatting.GREEN));
@@ -1169,11 +1169,6 @@ public class CreatureEntity extends TamableAnimal {
     /** What the hunting goal asks: a threat in range that it either never warns or has already warned. */
     private boolean attacksNow(LivingEntity e) {
         return attacksOnSight(e) && elements.hunts(e) && e instanceof ServerPlayer p && (!warnsBeforeAttacking(p) || provokedBy(p));
-    }
-
-    /** A part only a planet's apex gives up ({@code SurveyRules.apexOnly}): joining your pack doesn't unlock it. */
-    private static boolean apexOnly(String partId) {
-        return dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(partId).map(dev.primordia.core.voyage.SurveyRules::apexOnly).orElse(false);
     }
 
     /** True if this wild creature's species is Dominated by that player (alphas and apexes don't back down). */
@@ -1600,6 +1595,13 @@ public class CreatureEntity extends TamableAnimal {
     /** A body of its own in its species' colours. */
     dev.primordia.core.genome.Genome uncoated(dev.primordia.core.genome.Genome g) {
         return alphaPaint == null ? g : dev.primordia.core.genome.GenomeEdits.withPaint(g, alphaPaint);
+    }
+
+    /** It goes wild: it loses what it wears of a Minecraft mob's own, which no wild creature has ({@link dev.primordia.core.progress.MobParts#isMobs}). */
+    public void dropMobParts() {
+        if (genome == null) return;
+        var wild = dev.primordia.core.progress.MobParts.without(genome, dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
+        if (wild != genome) setGenome(wild);
     }
 
     /** Its species' body: its own, without the extra part and the coat of an alpha. */
@@ -4296,7 +4298,7 @@ public class CreatureEntity extends TamableAnimal {
             setTarget(null);
             getNavigation().stop();
             level().broadcastEntityEvent(this, (byte) 7);
-            for (var p : genome.parts()) if (!apexOnly(p.partId())) Progression.unlockPart(player, p.partId());
+            for (var p : genome.parts()) if (Progression.bodiesTeach(p.partId())) Progression.unlockPart(player, p.partId());
             if (!full) dev.primordia.neoforge.util.Notify.event(player, "pack", genome(), Notify.text("entity.creature_entity.has_befriended", getName().getString())
                     .withStyle(net.minecraft.ChatFormatting.GREEN));
             dev.primordia.neoforge.social.Social.impressed(player, this); // the gift route pays like the display route

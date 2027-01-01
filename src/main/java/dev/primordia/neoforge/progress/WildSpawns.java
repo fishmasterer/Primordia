@@ -221,7 +221,7 @@ public final class WildSpawns {
         if (mouths.isEmpty()) // none in this biome's pool: any mouth wild life may carry (starter and fossil parts)
             for (PartDefinition d : PartDataLoader.INSTANCE.all().values())
                 if (d.slot().is(dev.primordia.core.part.PartSlot.MOUTH) && diets.contains(d.diet().id())
-                        && dev.primordia.core.wild.PlayerDesigns.wildPart(d)) mouths.add(d);
+                        && dev.primordia.core.wild.PlayerDesigns.wildPart(d, PartDataLoader.INSTANCE)) mouths.add(d);
         if (mouths.isEmpty()) return g;
         mouths.sort(java.util.Comparator.comparing(PartDefinition::id));
         PartDefinition mouth = mouths.get(Math.floorMod(seed, mouths.size()));

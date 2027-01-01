@@ -385,7 +385,7 @@ public class EggBlockEntity extends BlockEntity implements GameEventListener.Pro
         Genome shaped = build == null ? body : build.shape(body, PartDataLoader.INSTANCE);
         EggBuild grew = shaped.equals(body) ? null : build;
         if (grew != null) LandGifts.markBuild(c.getPersistentData(), body.maxRadius());
-        body = shaped;
+        body = theirs ? dev.primordia.core.progress.MobParts.without(shaped, PartDataLoader.INSTANCE) : shaped; // wild from here on
         c.setGenome(body);
         Genome grown = body;
         String called = calling().filter(j -> canDo(grown, j)).orElse(null);
@@ -412,7 +412,7 @@ public class EggBlockEntity extends BlockEntity implements GameEventListener.Pro
         if (owner != null) {
             // Its parents' parts only: what the land gave is a part they have found already, which would be refined for nothing.
             for (PartPlacement p : d.genome().parts())
-                if (!PartDataLoader.INSTANCE.get(p.partId()).map(dev.primordia.core.voyage.SurveyRules::apexOnly).orElse(false))
+                if (Progression.bodiesTeach(p.partId()))
                     Progression.unlockPart(owner, p.partId());
             Notify.event(owner, "pack", Optional.of(body), "breeding.egg_block_entity.hatchling_has_hatched_fragile", d.genome().name());
             if (took != null) Notify.event(owner, "pack", Optional.of(body), "breeding.land." + took.id + (d.lines().contains(took.id) ? ".true" : ".hatched"));

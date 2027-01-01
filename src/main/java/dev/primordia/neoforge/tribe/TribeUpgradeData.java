@@ -170,7 +170,7 @@ public final class TribeUpgradeData extends SavedData {
         var species = dev.primordia.neoforge.species.SpeciesRegistry.get(chief.server).find(rivalSpecies);
         if (species.isEmpty()) return Optional.empty();
         var have = Evolution.get(chief).unlockedParts();
-        List<String> missing = species.get().body().parts().stream().map(pl -> pl.partId()).filter(id -> !have.contains(id)).distinct().toList();
+        List<String> missing = species.get().body().parts().stream().map(pl -> pl.partId()).filter(id -> !have.contains(id) && dev.primordia.neoforge.progress.Progression.bodiesTeach(id)).distinct().toList();
         if (missing.isEmpty()) return Optional.empty();
         String part = missing.get(chief.getRandom().nextInt(missing.size()));
         dev.primordia.neoforge.progress.Samples.give(chief, part, null);
