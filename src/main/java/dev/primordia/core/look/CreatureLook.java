@@ -10,6 +10,7 @@ import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.BodyBuild;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.PartPlacement;
+import dev.primordia.core.genome.PartShape;
 import dev.primordia.core.part.PartTiers;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartLookup;
@@ -418,6 +419,77 @@ public final class CreatureLook {
         this.lidless = sea || body != null && LIDLESS.contains(body);
         this.alien = body != null && !dev.primordia.core.part.HomeBodies.isHome(body) && !body.contains(":kit_apex_");
     }
+
+    /**
+     * The shape of the same creature with its parts put elsewhere, for the editor to try a place, a size or a turn on: {@code g} has this
+     * one's body and parts, in the same order. Its paint is this one's, so only the boxes are to be used, and it costs next to nothing.
+     *
+     * @param moved the one part that is not where it was, the only one to be drawn on the body (eyes with the mouth, which they look for), or -1 for all of them
+     */
+    public CreatureLook tried(Genome g, int moved) {
+        CreatureLook to = new CreatureLook(g, pieces, atlas, glow, pupilRow, seed, headRaisePx, anyGlow, sea);
+        to.only = moved;
+        to.sheetAt.putAll(sheetAt);
+        to.arts.putAll(arts);
+        to.anyGlowParts = anyGlowParts;
+        to.kit = kit;
+        to.troop = troop;
+        to.joined = joined;
+        to.shrunk.addAll(shrunk);
+        to.lift = lift;
+        return to;
+    }
+
+    /** The one part drawn on the body, or -1 for every one ({@link #tried}). */
+    private int only = -1;
+
+    /** The same body in the same pose, whose boxes a tried look takes as they are, or null. */
+    private Mesh known;
+
+    /** As {@link #tried}, for one pose only: {@code body} is what this look drew in it. */
+    public CreatureLook tried(Genome g, int moved, Mesh body) {
+        CreatureLook to = tried(g, moved);
+        if (kit != null) to.known = body;
+        PartArt art = moved < 0 || moved >= g.parts().size() ? null : arts.get(g.parts().get(moved).partId());
+        if (art != null && OrganMotion.organ(art)) to.grownOn = body;
+        return to;
+    }
+
+    /** The same body and limbs in the same pose, for the one organ that is drawn on them, or null. */
+    private Mesh grownOn;
+
+    /** Takes the places parts were given on the body at rest from another look at the same creature: a pose in mid stride is no time to find them. */
+    public CreatureLook seatedAs(CreatureLook other) {
+        seats.putAll(other.seats);
+        draped.putAll(other.draped);
+        organs.putAll(other.organs);
+        return this;
+    }
+
+    public boolean organ(int part) {
+        PartArt art = arts.get(genome.parts().get(part).partId());
+        return art != null && OrganMotion.organ(art);
+    }
+
+    /** The part an organ grew on, -1 for the body, or -2 if the part isn't one. */
+    public int grewOn(int part) {
+        OrganSeat.Hold hold = organs.get(2 * part);
+        return hold == null ? -2 : hold.owner();
+    }
+
+    /** Where this body's feet stand, as {@link CreatureRig#stand} takes it: for another rig of the same creature. */
+    public Vec3[] feet() { return feet; }
+
+    private volatile Vec3[] feet;
+
+    /** Which way is out of the skin for a part that stands on it, as it is drawn. */
+    public static Vec3 out(Mount m, PartPlacement p, boolean mirrored) {
+        if (HeadPieces.CHEST.equals(p.partId())) return m.at().z();
+        PartShape s = HeadPieces.is(p.partId()) ? HeadPieces.shape(p) : p.shape();
+        return turned(m.at(), mirrored ? s.mirrored() : s).y();
+    }
+
+    boolean leftOut(int part) { return only >= 0 && part != only; }
 
     public Img atlas() { return atlas; }
 
@@ -1112,8 +1184,14 @@ public final class CreatureLook {
                 groups.clear();
                 while (groups.size() < posedAt.get()[1]) groups.add(null);
             }
+            if (known != null) {
+                out.addAll(known.boxes().subList(0, known.bodyBoxes()));
+                headFrom = known.headFrom();
+                headTo = known.headTo();
+            }
             for (Sculpted s : sculpted) {
                 groupAt.put(s.group(), s.at());
+                if (known != null) continue;
                 if (s.group().equals("head")) headFrom = headTo = out.size();
                 if (!kit.has(s.group())) continue;
                 double[] own = kit.reach(s.group());
@@ -1171,6 +1249,7 @@ public final class CreatureLook {
             if (art == null || def == null) continue;
             if ((kit == null || mouthAt != null) && i == mouth && !mouthModel) {
                 mouthModel = true;
+                if (leftOut(i) && !parts.get(placements.get(only).partId()).map(d -> d.slot().is(PartSlot.EYES)).orElse(false)) { drawn.add(i); continue; }
                 // The jaw hangs just under the head like a chin, leaving room for low, friendly eyes.
                 Vec3 mo = mouthAt == null ? null : mouthAt.pivot().scale(kit.headSize());
                 Frame socket = new Frame(mo == null ? headFrame.at(0, -head.h / 2.0 + (sea ? 0 : MOUTH_UP), -head.d / 2.0) : headFrame.at(mo.x(), mo.y(), mo.z()), hRight, hy, hz);
@@ -1223,6 +1302,7 @@ public final class CreatureLook {
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (art == null || def == null) continue;
             if (def.slot().is(PartSlot.EYES)) {
+                if (leftOut(i)) { drawn.add(i); continue; }
                 Quirks.Eye expr = face.downed() ? Quirks.Eye.CLOSED
                         : life.hurt() > 0.4 || life.rest() > 0.7 || life.stunned() > 0.5 ? Quirks.Eye.CLOSED
                         : attack > 0 || life.windup() > 0.3 || fights ? Quirks.Eye.ANGRY
@@ -1394,6 +1474,7 @@ public final class CreatureLook {
                 drawn.add(i);
                 continue;
             }
+            if (leftOut(i)) { drawn.add(i); continue; }
             if (TroopParts.onMouth(p.partId())) { // on a sculpted head whose mouth is its own: at the front of it, moving with its bite
                 Vec3 nose = kit == null ? new Vec3(0, -head.h / 2.0, -head.d / 2.0) : new Vec3(0, -2, kit.reach("head")[0] + 3).scale(kit.headSize());
                 double jaw = Math.max(0.7 * (threat ? biteCurve(attack) : 0), 0.3 * cheer + 0.95 * yawn) + Math.max(0, fight.get(FightPose.Ch.JAW));
@@ -1521,6 +1602,7 @@ public final class CreatureLook {
             GeoModel.Bone at = kit == null ? null : kit.art().geo().bone(armPairs == 0 ? "at_arm" : "at_arm" + armPairs).orElse(null);
             Frame on = at == null ? null : groupAt.get(kit.groupOf(at));
             armPairs++;
+            if (leftOut(i)) { drawn.add(i); continue; }
             double right = Math.sin(Math.toRadians(p.angleDeg())) >= 0 ? 1 : -1;
             List<Mount> held = new ArrayList<>();
             for (int k = 0; k < p.instances(); k++) {
@@ -1554,6 +1636,7 @@ public final class CreatureLook {
         int nth = 0;
         for (CreatureRig.LegPose leg : pose.legs()) {
             int idx = leg.leg().index(), first = out.size(), owner = idx < legOwners.size() ? legOwners.get(idx) : -1;
+            if (only >= 0 && (owner < 0 || leftOut(owner))) { nth++; continue; }
             leg = leg(out, parts, rig, pose, spine, leg, owner);
             // An apex's feet are so big that they stand in one another: each leg is a hair bigger than the last, they don't flicker through one another.
             if (apex) for (int b = first; b < out.size(); b++) out.set(b, bigger(out.get(b), nth * LEG_HAIR));
@@ -1569,20 +1652,24 @@ public final class CreatureLook {
             PartArt art = arts.get(p.partId());
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (art == null || def == null || !def.slot().is(PartSlot.DETAIL) || !OrganMotion.organ(art)) continue;
+            if (leftOut(i)) { drawn.add(i); continue; }
+            if (rest == null && grownOn != null) rest = grownOn.rest();
             if (rest == null) rest = new OrganSeat.Rest(List.copyOf(out.subList(0, owners.size())), List.copyOf(owners), List.copyOf(pose.spine()));
             int partFrom = out.size();
             Map<String, Vec3> bp = new HashMap<>(), swell = new HashMap<>();
             if (!face.downed()) OrganMotion.add(bp, swell, art, t, life.windup(), threat ? attack : 0, life.rest(), seed ^ i);
             double grow = LocomotionLook.size(p.scale()) * size(p.partId(), false) * inProportion(art, p.seg() >= HEAD_SEG); // a higher tier has more to it, and is no bigger
             List<Mount> held = new ArrayList<>();
+            List<OrientedBox> on = grownOn != null ? grownOn.boxes() : out;
+            List<Integer> whose = grownOn != null ? grownOn.owners() : owners;
             for (int k = 0; k < p.instances(); k++) {
                 OrganSeat.Hold hold = organs.get(2 * i + k);
                 if (hold == null) {
-                    hold = organ(out.subList(0, owners.size()), owners, parts, spine, p, k == 0 ? p.angleDeg() : 360 - p.angleDeg(), headFrame, head, skullFrom, skullTo);
+                    hold = organ(on.subList(0, whose.size()), whose, parts, spine, p, k == 0 ? p.angleDeg() : 360 - p.angleDeg(), headFrame, head, skullFrom, skullTo);
                     if (hold == null) continue;
                     organs.put(2 * i + k, hold);
                 }
-                Frame f = OrganSeat.now(hold, out, owners);
+                Frame f = OrganSeat.now(hold, on, whose);
                 if (f == null) continue;
                 held.add(new Mount(Hold.ANYWHERE, f, k == 0 ? 1 : -1, 1, f.o()));
                 double fit = Math.max(0.65, Math.min(1, 1.1 * Math.min(hold.across(), hold.along()) / (width(art) * grow))); // no wider than the limb or the tail it is on
@@ -1648,8 +1735,9 @@ public final class CreatureLook {
     }
 
     /** Finds where this body's feet stand to keep clear of one another, and tells the rig. An apex's are part of its sculpture. */
-    private void stand(PartLookup parts, CreatureRig rig) {
+    public void stand(PartLookup parts, CreatureRig rig) {
         rig.stand(null);
+        feet = null;
         if (apex || rig.plan().legs().size() < 2) return;
         List<FootLanes.Foot> feet = new ArrayList<>();
         for (LegBoxes l : legBoxes(parts, rig, rig.pose(new CreatureRig.Motion(0, 0, 0, 0), CreatureRig.FLAT))) {
@@ -1669,7 +1757,8 @@ public final class CreatureLook {
             }
             feet.add(new FootLanes.Foot(l.leg().leg().index(), side, Math.abs(at.x()), l.leg().hip().z(), in, out, front, back, l.leg().leg().reach(), Math.abs(l.leg().hip().x())));
         }
-        rig.stand(FootLanes.find(feet, rig.plan().stepLength() * RigAnimator.MAX_STRIDE));
+        this.feet = FootLanes.find(feet, rig.plan().stepLength() * RigAnimator.MAX_STRIDE);
+        rig.stand(this.feet);
     }
 
     public record LegBoxes(CreatureRig.LegPose leg, List<OrientedBox> shin, List<OrientedBox> foot) {}

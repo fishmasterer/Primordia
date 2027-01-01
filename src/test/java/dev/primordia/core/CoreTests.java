@@ -243,6 +243,7 @@ public final class CoreTests {
         meshLod();
         LookTests.run();
         EditorDragTests.run();
+        NoClipTests.run();
         GroundedBodyTests.run();
         KeepClearTests.run();
         EditorFeelTests.run();
