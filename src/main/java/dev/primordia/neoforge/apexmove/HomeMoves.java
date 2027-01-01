@@ -132,7 +132,7 @@ final class HomeMoves {
             double far = ApexMove.SCYTHE_REACH, half = p.getBbWidth() / 2;
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(far, 1.5, far), e -> ApexPowers.foe(p, e, true))) {
                 Vec3 way = e.position().subtract(p.position()).multiply(1, 0, 1);
-                if (!ApexMove.swept(p.getYRot(), way.x, way.z, e.getBbWidth() / 2, half, far, ApexMove.SCYTHE_ARC) || !p.hasLineOfSight(e) || !FightingMoves.strikes(p, e, ApexMove.SCYTHE_DAMAGE)) continue;
+                if (!ApexMove.swept(p.getYRot(), way.x, way.z, e.getBbWidth() / 2, half, far, ApexMove.SCYTHE_ARC) || !p.hasLineOfSight(e) || !FightingMoves.strikes(p, e, ApexMove.SCYTHE_DAMAGE, ApexMove.SCYTHE_TIMES)) continue;
                 ApexPowers.down(e, ApexMove.SCYTHE_DOWN);
                 if (way.lengthSqr() > 1e-4) ApexPowers.carry(e, way.normalize().scale(ApexMove.SCYTHE_THROW), 5);
             }
@@ -214,7 +214,7 @@ final class HomeMoves {
             if (age < BLOW) return true;
             if (e.distanceTo(p) > ApexMove.TOSS_REACH + 3 + (e.getBbWidth() + p.getBbWidth()) / 2) return false; // it got away
             ApexPowers.show(level, ApexFx.LEAF_BURST, Dye.LEAF, e.position(), 1.2);
-            if (!ApexPowers.hit(p, e, ApexMove.TOSS_DAMAGE) || !e.isAlive()) return false;
+            if (!ApexPowers.land(p, e, ApexPowers.blow(p, e, ApexMove.TOSS_DAMAGE, ApexMove.TOSS_TIMES)) || !e.isAlive()) return false;
             if (ApexPowers.great(e)) ApexPowers.shake(e);
             else if (ApexPowers.control(e)) {
                 ApexPowers.down(e, ApexMove.TOSS_DOWN); // it is in the air for half of it
@@ -289,7 +289,8 @@ final class HomeMoves {
                 if (!ApexMove.ripped(yaw, e.getX() - from.x, e.getZ() - from.z, e.getBbWidth() / 2, 0, to) || !sees(level, e)) continue;
                 hit.add(e.getUUID());
                 boolean great = ApexPowers.great(e);
-                if (!ApexPowers.hit(p, e, great ? ApexMove.GRASS_FIRE_DAMAGE * ApexMove.GREAT_TAKES : ApexMove.GRASS_FIRE_DAMAGE) || !e.isAlive()) continue;
+                float burn = ApexPowers.blow(p, e, ApexMove.GRASS_FIRE_DAMAGE, ApexMove.GRASS_FIRE_TIMES);
+                if (!ApexPowers.land(p, e, great ? burn * ApexMove.GREAT_TAKES : burn) || !e.isAlive()) continue;
                 if (great) ApexPowers.shake(e);
                 else e.igniteForTicks(ApexMove.GRASS_FIRE_BURNS);
             }

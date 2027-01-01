@@ -690,6 +690,9 @@ public class CreatureEntity extends TamableAnimal {
 
     public boolean isApex() { return rank() == dev.primordia.core.progress.StageGoals.Rank.APEX; }
 
+    /** How far outside its long body these feet are, blocks; negative inside it ({@link BodyBlock}). */
+    public double bodyGap(LivingEntity e) { return BodyBlock.gap(this, e); }
+
     /**
      * A Nether native: immune to fire and lava and unafraid of them, with stats from the alpha floor (Nether
      * integration). Decided per creature, since every wild creature shares one entity type.

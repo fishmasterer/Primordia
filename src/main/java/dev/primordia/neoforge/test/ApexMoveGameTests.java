@@ -249,6 +249,40 @@ public final class ApexMoveGameTests {
         done(helper, p);
     }
 
+    /** A fighting move is worth several of its player's own blows, and no more than before to an apex. */
+    @GameTest(template = "floor", batch = "apex_move_blow")
+    public static void aMoveHitsAsHardAsItsPlayer(GameTestHelper helper) {
+        ServerPlayer p = with(helper, ApexMove.FURROW);
+        var attack = net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE;
+        aim(helper, p, new Vec3(4.5, UP + p.getEyeHeight(), 14));
+        CreatureEntity wild = creature(helper, 4.5, 9);
+        wild.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(400);
+        wild.setHealth(wild.getMaxHealth());
+        helper.assertTrue(ApexPowers.use(p), "Ripped");
+        ticks(p, 24);
+        double weak = lost(wild), plain = p.getAttributeValue(attack);
+        ApexPowers.forTestsReset(p);
+        wild.setHealth(wild.getMaxHealth());
+        wild.moveTo(helper.absoluteVec(new Vec3(4.5, UP, 9)));
+        p.getAttribute(attack).addOrUpdateTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "test_strong"), plain, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+        helper.assertTrue(ApexPowers.use(p), "Again, twice as strong");
+        ticks(p, 24);
+        double strong = lost(wild);
+        helper.assertTrue(weak >= ApexMove.FURROW_DAMAGE * 0.5 && strong > weak * 1.5, "A stronger player's move hits harder: " + weak + " then " + strong);
+        ApexPowers.forTestsReset(p);
+        wild.discard();
+        CreatureEntity apex = creature(helper, 4.5, 9);
+        apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
+        apex.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(400);
+        apex.setHealth(apex.getMaxHealth());
+        helper.assertTrue(ApexPowers.use(p), "At an apex");
+        ticks(p, 24);
+        helper.assertTrue(lost(apex) > 0 && lost(apex) <= ApexMove.FURROW_DAMAGE * ApexMove.GREAT_TAKES + 0.01, "An apex takes what it always did: " + lost(apex));
+        p.getAttribute(attack).removeModifier(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "test_strong"));
+        done(helper, p);
+    }
+
     /** The line throws the wild aside, and touches no other player and nobody's companion. */
     @GameTest(template = "floor", batch = "apex_move_furrow")
     public static void furrowThrowsTheWildAside(GameTestHelper helper) {

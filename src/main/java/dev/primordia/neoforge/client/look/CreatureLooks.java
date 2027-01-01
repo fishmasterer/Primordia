@@ -28,7 +28,7 @@ import java.util.Map;
  */
 public final class CreatureLooks {
     /** What bodies are drawn with: every part, and those only troops grow. */
-    private static final dev.primordia.core.part.PartLookup PARTS = dev.primordia.core.look.WeaponLook.with(dev.primordia.core.look.TroopParts.with(PartDataLoader.INSTANCE));
+    public static final dev.primordia.core.part.PartLookup PARTS = dev.primordia.core.look.WeaponLook.with(dev.primordia.core.look.TroopParts.with(PartDataLoader.INSTANCE));
 
     private CreatureLooks() {}
 
@@ -91,7 +91,7 @@ public final class CreatureLooks {
         return e;
     }
 
-    static ResourceLocation register(String path, Img img) {
+    public static ResourceLocation register(String path, Img img) {
         NativeImage n = new NativeImage(img.w(), img.h(), true);
         for (int y = 0; y < img.h(); y++) {
             for (int x = 0; x < img.w(); x++) {
@@ -119,6 +119,7 @@ public final class CreatureLooks {
             CACHE.clear();
             evictions++;
             dev.primordia.neoforge.client.CreatureMeshes.clear();
+            dev.primordia.neoforge.client.ArmourRenderer.clear();
         });
     }
 }

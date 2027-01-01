@@ -73,24 +73,6 @@ public final class RemainsRules {
         public static Zone ofSeg(double seg) {
             return seg >= 2.0 / 3 ? HEAD : seg <= 1.0 / 3 ? REAR : MIDDLE;
         }
-
-        /**
-         * The zone under the crosshair. {@code along} is where the look hit along the body's facing, from -1 (the
-         * tail end) to 1 (the nose).
-         */
-        public static Zone ofAlong(double along) {
-            return along > 1.0 / 3 ? HEAD : along < -1.0 / 3 ? REAR : MIDDLE;
-        }
-
-        /**
-         * Where a point lies along a body facing Minecraft yaw {@code yawDeg}: -1 at the tail end to 1 at the nose.
-         * {@code dx}, {@code dz} are the point's offset from the body's centre, {@code halfLength} half its length.
-         */
-        public static double along(float yawDeg, double dx, double dz, double halfLength) {
-            double r = Math.toRadians(yawDeg);
-            double t = (dx * -Math.sin(r) + dz * Math.cos(r)) / Math.max(0.1, halfLength);
-            return Math.max(-1, Math.min(1, t));
-        }
     }
 
     /** How big a creature was, which sets how many takes its body gives. */

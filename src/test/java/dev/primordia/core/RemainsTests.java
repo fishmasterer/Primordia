@@ -45,6 +45,30 @@ final class RemainsTests {
 
     static PartDefinition def(String id) { return PARTS.get("primordia:" + id).orElseThrow(); }
 
+    /** A dead body is aimed at where it is seen to lie, over on its flank, and not where it stood. */
+    private static void lying() {
+        for (Genome g : BonesSheet.bodies()) for (float yaw : new float[]{0, 90, 217}) {
+            var rig = new dev.primordia.core.anim.CreatureRig(g, BonesSheet.PARTS);
+            var body = dev.primordia.core.remains.LyingBody.plain(g, BonesSheet.PARTS, rig, false, 1.5, yaw);
+            var mid = body.middle();
+            double r = Math.toRadians(yaw);
+            var nose = new dev.primordia.core.anim.Vec3(-Math.sin(r), 0, Math.cos(r));
+            var side = new dev.primordia.core.anim.Vec3(-Math.cos(r), 0, -Math.sin(r));
+            check("lying: it lies to its right side of where it stood", mid.dot(side) > 0.5 * 1.5 * rig.bodyHeight());
+            var box = body.bounds();
+            check("lying: on the ground, lower than it is long", box[0].y() > -1 && mid.y() < 1.5 * (g.maxRadius() + 0.3));
+            var up = new dev.primordia.core.anim.Vec3(0, 9, 0);
+            var met = body.meets(mid.add(up), mid.sub(up));
+            check("lying: a look down at its middle touches it", met != null && met.y() > mid.y());
+            check("lying: its middle is its middle", Zone.ofSeg(body.seg(met)) == Zone.MIDDLE);
+            double half = 1.5 * g.spineLength() * 0.45;
+            check("lying: its head end is the head", Zone.ofSeg(body.seg(mid.add(nose.scale(half)))) == Zone.HEAD);
+            check("lying: its tail end is the rear", Zone.ofSeg(body.seg(mid.sub(nose.scale(half)))) == Zone.REAR);
+            var off = side.scale(-1.5 * rig.bodyHeight() - 4);
+            check("lying: a look at bare ground goes by", body.meets(off.add(up), off.sub(up)) == null);
+        }
+    }
+
     /** Old bones: any body leaves some, on the ground, of its own size, and the same ones each time. */
     private static void skeletons() {
         for (Genome g : BonesSheet.bodies()) {
@@ -60,6 +84,7 @@ final class RemainsTests {
 
     static void run() {
         skeletons();
+        lying();
         // Used up (playtest: emptied and fed-on bodies stayed)
         check("remains: taken and fed on crumbles", RemainsRules.spent(0, RemainsRules.BITES - 1));
         check("remains: eaten clean with no takes crumbles", RemainsRules.spent(0, 0));
@@ -124,13 +149,6 @@ final class RemainsTests {
                 && hz.get(Zone.HEAD).equals("primordia:leg_stout") && hz.get(Zone.REAR).equals("primordia:detail_tail_club"));
         check("remains: a body with no known parts has no zones", RemainsRules.zoneParts(genome(List.of(place("addon:mystery", 0.5, 0, 1, false))), PARTS).isEmpty());
 
-        // Looking along the body: yaw 0 faces +z, yaw 90 faces -x (Minecraft).
-        check("remains: looking at the nose end is the head", Zone.ofAlong(Zone.along(0, 0, 0.9, 1)) == Zone.HEAD);
-        check("remains: looking at the tail end is the rear", Zone.ofAlong(Zone.along(0, 0, -0.9, 1)) == Zone.REAR);
-        check("remains: the side of the body is the middle", Zone.ofAlong(Zone.along(0, 0.9, 0.1, 1)) == Zone.MIDDLE);
-        check("remains: zones turn with the body", Zone.ofAlong(Zone.along(90, -0.9, 0, 1)) == Zone.HEAD
-                && Zone.ofAlong(Zone.along(90, 0.9, 0, 1)) == Zone.REAR);
-        check("remains: a look past the ends stays in range", Zone.along(0, 0, 50, 1) == 1 && Zone.along(0, 0, -50, 1) == -1);
 
         pieces();
         balance();

@@ -748,7 +748,7 @@ public final class Hud {
         var move = ApexMoveClient.ready();
         if (move != null && ApexMoveClient.mine.unlocked()) {
             int left = ApexMoveClient.restLeft(now);
-            out.add(new Power(ApexMoveClient.glyph(move), PlayerFormClient.APEX_MOVE, left / (double) move.rests(), (left + 19) / 20, true, ApexMoveClient.mine.busy(), -1, "", ApexMoveClient.name(move)));
+            out.add(new Power(ApexMoveClient.glyph(move), PlayerFormClient.APEX_MOVE, Math.min(1, left / (double) move.rests()), (left + 19) / 20, true, ApexMoveClient.mine.busy(), -1, "", ApexMoveClient.name(move)));
         }
         var power = MobPowerClient.ready();
         if (power != null) {
