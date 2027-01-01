@@ -43,7 +43,7 @@ public final class MobParts {
             Map.entry("minecraft:salmon", List.of(p("fin_tail"), p("fin_dorsal"))),
             Map.entry("minecraft:tropical_fish", List.of(p("fin_dorsal"), p("fin_side"))),
             Map.entry("minecraft:pufferfish", List.of(p("puffer_spines"), p("detail_quills"), p("fin_side"))),
-            Map.entry("minecraft:squid", List.of(p("squid_arms"), p("fin_jet"), p("eyes_basic"))),
+            Map.entry("minecraft:squid", List.of(p("squid_arms"), p("fin_jet"), p("eyes_basic"), p("eyes_cuttle"))),
             Map.entry("minecraft:glow_squid", List.of(p("squid_arms"), p("fin_jet"), p("eyes_glow"))),
             Map.entry("minecraft:dolphin", List.of(p("fin_dorsal"), p("fin_tail"), p("mouth_beak"))),
             Map.entry("minecraft:guardian", List.of(p("guardian_spikes"), p("eyes_turret"), p("fin_tail"))),

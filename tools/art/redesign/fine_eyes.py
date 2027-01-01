@@ -239,5 +239,23 @@ def eyes_masked():
     end(s, "eyes_masked", 0.12, angle=20)
 
 
+
+def eyes_compound():
+    """An insect's: a smooth, glossy dome in two steps, one rich colour from a light middle to a dark foot. It has no pupil and never blinks."""
+    s = begin("eyes_compound"); s.bone("hues", "socket"); s.bone("dome", "socket")
+    s.p.box("dome", [-3, -2.5, -1.6], [6, 5, 2], iris_of(["322223", "211112", "322223", "433334", "444444"]))
+    s.p.box("dome", [-2, -1.5, -2.5], [4, 3, 1], iris_of(["1g11", "2112", "3223"]))
+    s.box("socket", (-3.5, -3, -0.8), (7, 6, 1))
+    end(s, "eyes_compound", 0.15, angle=40)
+
+
+def eyes_cuttle():
+    """A cuttlefish's: wide and bright, with one solid pupil that droops in the middle, under a low lid."""
+    s = begin("eyes_cuttle", "smooth", 31)
+    big_eye(s, (-3, -2, -1), (6, 4, 1), ["322223", "211112", "110011", "210012"], [(-2.3, -0.2, 4.6, 1.7), (-1.3, -1.3, 2.6, 1.3)])
+    s.box("socket", (-3.5, 1.7, -1.6), (7, 1, 2), rot=(0, 0, -6), pivot=(0, 1.7, 0))
+    end(s, "eyes_cuttle", 0.12, angle=30)
+
+
 ALL = [eyes_slit, eyes_cluster, eyes_turret, eyes_stalk, eyes_almond, eyes_dot, eyes_orb, eyes_beads, eyes_lantern, eyes_lidded, eyes_glow,
-       eyes_goat, eyes_doe, eyes_owl, eyes_gecko, eyes_frog, eyes_hawk, eyes_masked]
+       eyes_goat, eyes_doe, eyes_owl, eyes_gecko, eyes_frog, eyes_hawk, eyes_masked, eyes_compound, eyes_cuttle]

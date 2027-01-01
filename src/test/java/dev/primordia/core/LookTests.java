@@ -481,7 +481,7 @@ final class LookTests {
         ArtLookup art = RealParts.art();
         // Small eyes made of moving pieces (LivingEye), picked by Sky on 27 Dec 2026.
         for (String id : List.of("eyes_basic", "eyes_slit", "eyes_cluster", "eyes_turret", "eyes_stalk",
-                "eyes_almond", "eyes_dot", "eyes_orb", "eyes_beads", "eyes_lantern", "eyes_lidded", "eyes_glow", "eyes_goat", "eyes_doe", "eyes_owl", "eyes_gecko", "eyes_frog", "eyes_hawk", "eyes_masked")) {
+                "eyes_almond", "eyes_dot", "eyes_orb", "eyes_beads", "eyes_lantern", "eyes_lidded", "eyes_glow", "eyes_goat", "eyes_doe", "eyes_owl", "eyes_gecko", "eyes_frog", "eyes_hawk", "eyes_masked", "eyes_cuttle")) {
             Genome with = LookPreview.starter(Paint.DEFAULT);
             with = with.withParts(with.parts().stream().map(p -> p.partId().contains(":eyes_") ? new PartPlacement("primordia:" + id, p.seg(), p.angleDeg(), p.offset(), p.scale(), p.mirror(), p.shape()) : p).toList());
             CreatureRig rig = new CreatureRig(with, RealParts.PARTS);
@@ -558,6 +558,35 @@ final class LookTests {
         check("wild species wear many kinds of eyes (" + worn.size() + ")", worn.size() >= 10);
         check("no wild species of home has another planet's eyes", home);
         check("a biome's new eyes leave its species as they were", same);
+
+        // One animal in a great many has another kind's eyes, and is the same animal otherwise.
+        int born = 0, odd = 0;
+        boolean homely = true, alone = true;
+        Set<String> strange = new java.util.HashSet<>();
+        for (int row = 0; row < WildSheet.BIOMES.length; row++) for (int i = 0; i < 4; i++) {
+            Genome g = RealParts.species(3, row, i);
+            if (g.parts().stream().noneMatch(p -> p.partId().contains(":eyes_"))) continue;
+            for (long roll = 0; roll < 3000; roll++) {
+                Genome one = dev.primordia.core.wild.WildDesigns.oddEyed(g, roll * 0x9E3779B97F4A7C15L + row * 31L + i, RealParts.PARTS);
+                born++;
+                if (one.equals(g)) continue;
+                odd++;
+                for (int k = 0; k < g.parts().size(); k++) {
+                    String was = g.parts().get(k).partId(), is = one.parts().get(k).partId();
+                    if (was.equals(is)) continue;
+                    strange.add(is);
+                    alone &= was.contains(":eyes_") && is.contains(":eyes_");
+                    var how = RealParts.PARTS.get(is).orElseThrow().unlock().type();
+                    homely &= how != dev.primordia.core.progress.UnlockRule.Type.ALIEN && how != dev.primordia.core.progress.UnlockRule.Type.MOB;
+                }
+                alone &= one.id().equals(g.id()) && one.parts().size() == g.parts().size() && dev.primordia.core.wild.WildDesigns.valid(one, RealParts.PARTS);
+            }
+        }
+        double share = (double) born / Math.max(1, odd);
+        check("about one wild animal in " + dev.primordia.core.wild.WildDesigns.ODD_EYED + " has another kind's eyes (one in " + Math.round(share) + ")",
+                share > 0.8 * dev.primordia.core.wild.WildDesigns.ODD_EYED && share < 1.3 * dev.primordia.core.wild.WildDesigns.ODD_EYED);
+        check("odd eyes are of many kinds (" + strange.size() + "), none a mob's own or another planet's", strange.size() >= 10 && homely);
+        check("odd eyes change nothing else of the animal", alone);
     }
 
     /** Wild species' muzzles, legs and tails are sized to their bodies, and that changes no trait and breaks no limit. */
