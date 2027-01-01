@@ -25,10 +25,13 @@ import java.util.Set;
  *                   use the slot's (see {@link dev.primordia.core.remains.RemainsRules#familyOf})
  * @param blunt      a player's blows with it knock out in a battle instead of killing, from the JSON {@code "blunt"} field (see
  *                   {@link dev.primordia.core.companion.KnockoutRules})
+ * @param work       what a player can do to blocks with it and no tool, from the JSON {@code "work"} list (see
+ *                   {@link dev.primordia.core.work.BodyWork})
  */
 public record PartDefinition(String id, PartSlot slot, int complexity, int cost, Stats stats,
                              Set<String> abilities, double reach, Diet diet, UnlockRule unlock, PartDisplay display,
-                             java.util.List<String> moves, dev.primordia.core.companion.MoveRules.Guard guard, String family, boolean blunt) {
+                             java.util.List<String> moves, dev.primordia.core.companion.MoveRules.Guard guard, String family, boolean blunt,
+                             Set<dev.primordia.core.work.BodyWork.Kind> work) {
     public PartDefinition {
         if (family == null) family = "";
         abilities = Set.copyOf(abilities);
@@ -37,6 +40,13 @@ public record PartDefinition(String id, PartSlot slot, int complexity, int cost,
         if (display == null) display = PartDisplay.NONE;
         moves = moves == null ? java.util.List.of() : java.util.List.copyOf(moves);
         if (guard == null) guard = dev.primordia.core.companion.MoveRules.Guard.NONE;
+        work = work == null ? Set.of() : Set.copyOf(work);
+    }
+
+    public PartDefinition(String id, PartSlot slot, int complexity, int cost, Stats stats,
+                          Set<String> abilities, double reach, Diet diet, UnlockRule unlock, PartDisplay display,
+                          java.util.List<String> moves, dev.primordia.core.companion.MoveRules.Guard guard, String family, boolean blunt) {
+        this(id, slot, complexity, cost, stats, abilities, reach, diet, unlock, display, moves, guard, family, blunt, Set.of());
     }
 
     public PartDefinition(String id, PartSlot slot, int complexity, int cost, Stats stats,

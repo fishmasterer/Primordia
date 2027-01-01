@@ -21,7 +21,7 @@ public final class Modules {
     private static final String NAMESPACE = "primordia:";
 
     /** The mod's own modules that aren't marks of a line. */
-    private static final List<String> OWN = List.of("cockpit", "cab", "bridge", "cabin", "bay_door", "hold", "deep_hold", "pen",
+    private static final List<String> OWN = List.of("cockpit", "pod_cockpit", "cab", "bridge", "great_cockpit", "cabin", "bay_door", "hold", "deep_hold", "pen",
             "reactor", "twin_reactor", "star_drive", "sprint_drive", "far_drive", "deep_drive", "wormhole_key", "rift_drive", "heart_drive", "ember_engine", "twin_ember",
             "gale_engine", "tank", "long_tank", "light_tank", "ward_shield", "hardpoint", "tool_mount", "landing_gear", "wing", "fin", "nose",
             "plate", "truss", "plating", "afterburner", "fuel_scoop", "cargo_magnet", "floodlight", "turret",

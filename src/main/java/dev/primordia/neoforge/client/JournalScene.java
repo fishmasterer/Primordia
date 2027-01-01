@@ -64,6 +64,11 @@ final class JournalScene implements AutoCloseable {
     record Marks(double[] tail, double[] shoots, double[] jaws, double[] feet) {}
 
     Marks marks() { return marks; }
+
+    /** Where each part it wears is, by the part's id: of a pair, the one nearer to whoever looks. */
+    private final java.util.Map<String, double[]> worn = new java.util.HashMap<>();
+
+    java.util.Map<String, double[]> worn() { return worn; }
     private Genome was;
     private CreatureRig rig;
 
@@ -130,6 +135,7 @@ final class JournalScene implements AutoCloseable {
         float scale = (float) (high * 0.85 / size * close);
         stage.dark(who.dark());
         if (!boxes.isEmpty()) marks = marks(w, h, view(g, x + dx, feet + dy, scale, yaw), body, built, Math.max(1, look.look() == null ? boxes.size() : look.look().bodyBoxes()));
+        if (!boxes.isEmpty()) worn(w, h, view(g, x + dx, feet + dy, scale, yaw), body, built);
         stage.draw(g, w, h, view(g, x + dx, feet + dy, scale, yaw), scale, yaw, PITCH, size, false, 0, 0, place.hour(), boxes, look, body, time, null);
         RenderSystem.clear(256, Minecraft.ON_OSX); // the country is as deep as it is wide: what is drawn over it starts from a clean slate
     }
@@ -162,6 +168,31 @@ final class JournalScene implements AutoCloseable {
             n++;
         }
         return n == 0 ? null : new float[]{sx / n, sy / n};
+    }
+
+    private void worn(int w, int h, Matrix4f view, Genome body, BodyMesher.Built built) {
+        double[][] sum = new double[body.parts().size()][4];
+        for (int i = 0; i < built.boxes().size() && i < built.owners().size(); i++) {
+            int owner = built.owners().get(i);
+            if (owner < 0 || owner >= sum.length) continue;
+            var c = built.boxes().get(i).center();
+            double[] s = sum[owner];
+            s[0] += c.x();
+            s[1] += c.y();
+            s[2] += c.z();
+            s[3]++;
+        }
+        worn.clear();
+        java.util.Map<String, Float> near = new java.util.HashMap<>();
+        for (int i = 0; i < sum.length; i++) {
+            double[] s = sum[i];
+            if (s[3] == 0) continue;
+            float z = view.transformPosition(new Vector3f((float) (s[0] / s[3]), (float) (s[1] / s[3]), (float) (s[2] / s[3]))).z;
+            String id = body.parts().get(i).partId();
+            if (near.containsKey(id) && near.get(id) >= z) continue;
+            near.put(id, z);
+            worn.put(id, on(w, h, view, new double[]{s[0] / s[3], s[1] / s[3], s[2] / s[3]}));
+        }
     }
 
     private static Marks marks(int w, int h, Matrix4f view, Genome body, BodyMesher.Built built, int bodyBoxes) {

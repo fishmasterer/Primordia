@@ -35,6 +35,8 @@ public final class PartDataLoader implements PartLookup {
         loaded.forEach((id, p) -> {
             for (String a : p.abilities())
                 if (!Abilities.REGISTRY.contains(a)) problems.add(id + ": unknown ability " + a + " (kept, but nothing uses it)");
+            for (String w : p.work())
+                if (dev.primordia.core.work.BodyWork.Kind.parse(w).isEmpty()) problems.add(id + ": unknown work " + w + " (left out)");
             if (PartTiers.tierOf(id) > 1) problems.add(id + ": a part file name ending in _2 or _3 clashes with tier names");
             // "tiers": 3 also makes <id>_t2 and <id>_t3 (PartTiers), drawn with the same model.
             PartTiers.expand(p.toDefinition(id), p.tiers()).forEach((tierId, def) -> {

@@ -142,6 +142,7 @@ public final class RoamGameTests {
         RivalCity city = new RivalCity(UUID.randomUUID(), name, species, 0, RivalTrait.BUILDER, helper.getLevel().dimension().location().toString(), c.getX(), c.getY(), c.getZ(), 2, 2, 12,
                 List.of(TownBuilding.HOUSE), Stockpile.of(Map.of(Resource.FOOD, 100L), Stockpile.DEFAULT_CAP), 0, -1, List.of(LEATHER), "minecraft:clay_ball", 0, Long.MAX_VALUE, true);
         RivalCityData.get(helper.getLevel().getServer()).put(city);
+        dev.primordia.neoforge.civ.rival.CityPeople.forTestsPlain(city.id());
         return city;
     }
 

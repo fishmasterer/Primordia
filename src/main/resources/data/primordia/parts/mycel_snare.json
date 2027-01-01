@@ -17,5 +17,8 @@
  "display": {
   "type": "primordia:flare",
   "power": 2
- }
+ },
+ "work": [
+  "wood"
+ ]
 }

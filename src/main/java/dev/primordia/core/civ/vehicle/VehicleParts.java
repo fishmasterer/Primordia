@@ -133,9 +133,9 @@ public final class VehicleParts {
         return !named(p.id()) || spec(p).map(s -> s.ways().allows(p.turn())).orElse(true);
     }
 
-    /** The seat a vehicle is driven from: the front bench, or the higher of two there. */
+    /** The seat a vehicle is driven from: the front bench, or the higher of two there. Only one with nothing but harnesses is driven from one. */
     public static Optional<Placed> helm(ShipLayout l) {
         return l.modules().stream().filter(p -> named(p.id()) && spec(p).map(s -> s.seats() > 0).orElse(false))
-                .max(Comparator.comparingInt(Placed::z).thenComparingInt(Placed::y).thenComparingInt(p -> -Math.abs(p.x() - ShipLayout.MIDDLE)));
+                .max(Comparator.comparing((Placed p) -> !spec(p).orElseThrow().harness()).thenComparingInt(Placed::z).thenComparingInt(Placed::y).thenComparingInt(p -> -Math.abs(p.x() - ShipLayout.MIDDLE)));
     }
 }

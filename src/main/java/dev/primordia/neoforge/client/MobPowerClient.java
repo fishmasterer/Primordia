@@ -9,6 +9,7 @@ import dev.primordia.neoforge.network.MobPowerAskPayload;
 import dev.primordia.neoforge.network.MobPowerLookPayload;
 import dev.primordia.neoforge.network.MobPowersPayload;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -25,6 +26,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -33,20 +35,16 @@ import java.util.Map;
 
 /**
  * The mobs' powers on the player's side ({@link MobPower}): what the server said of them, their button, and what every player's body shows of one.
- * A tap does the one that is ready and holding opens the ring of those you have; a Fuse that is ready is held itself, and crouching opens the ring instead.
+ * A press does one, and a Fuse burns for as long as its button is held.
  */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
 public final class MobPowerClient {
     private MobPowerClient() {}
 
-    /** Ticks the button is held for the ring to open. */
-    private static final int HOLD = 6;
-
     static MobPowersPayload mine = MobPowersPayload.NONE;
-    private static long restsUntil;
-    private static int held = -1;
-    /** The button is down for a Fuse; and for one from the wheel, when it lets go by itself. */
-    private static boolean fusing;
+    private static long restsUntil, fleeceUntil;
+    /** The button that is down for a Fuse, or null; and for one from the wheel, when it lets go by itself. */
+    private static KeyMapping fusing;
     private static long letsGo = -1;
     /** Where the camera was before they lay down, or null. */
     private static CameraType was;
@@ -59,6 +57,7 @@ public final class MobPowerClient {
         mine = msg;
         var level = Minecraft.getInstance().level;
         restsUntil = level == null ? 0 : level.getGameTime() + msg.rests();
+        fleeceUntil = level == null ? 0 : level.getGameTime() + msg.fleece();
     }
 
     public static void seen(MobPowerLookPayload msg) {
@@ -75,15 +74,14 @@ public final class MobPowerClient {
 
     // ---- which ----------------------------------------------------------------------------------------------------------------
 
-    static MobPower ready() { return mine.ready() < 0 || mine.ready() >= MobPower.values().length ? null : MobPower.values()[mine.ready()]; }
-
     static List<MobPower> has() {
         List<MobPower> out = new ArrayList<>();
         for (MobPower m : MobPower.values()) if ((mine.has() & 1 << m.ordinal()) != 0) out.add(m);
         return out;
     }
 
-    static int restLeft(long now) { return (int) Math.max(0, restsUntil - now); }
+    /** Ticks until this one works again: a shed fleece may take longer to grow than they all rest. */
+    static int restLeft(MobPower m, long now) { return (int) Math.max(0, (m == MobPower.SHED ? Math.max(restsUntil, fleeceUntil) : restsUntil) - now); }
 
     public static String name(MobPower m) { return Tidepool.tr("mob_power." + m.id()); }
 
@@ -93,53 +91,14 @@ public final class MobPowerClient {
 
     private static void ask(int what, int of) { PacketDistributor.sendToServer(new MobPowerAskPayload(what, of)); }
 
-    static void choose(MobPower m) { ask(MobPowerAskPayload.READY, m.ordinal()); }
-
-    /** From the action wheel, where nothing can be held: a Fuse burns to its full strength by itself. */
-    static void use() {
-        ask(MobPowerAskPayload.PRESS, 0);
+    /** {@code by}: the button it is held with, or null for the action wheel, where nothing can be: a Fuse then burns to its full strength by itself. */
+    static void use(MobPower m, @Nullable KeyMapping by) {
         var level = Minecraft.getInstance().level;
-        if (ready() != null && ready().held() && level != null) letsGo = level.getGameTime() + MobPower.FUSE_FULL;
-    }
-
-    // ---- the button -----------------------------------------------------------------------------------------------------------
-
-    /** With no screen open, once a tick. */
-    static void keys(Minecraft mc) {
-        var key = PlayerFormClient.MOB_POWER;
-        boolean fresh = false;
-        while (key.consumeClick()) fresh = true;
-        if (ClientForms.self().isEmpty() || ShipPowerClient.aboard() || RhythmClient.active()) {
-            held = -1;
-            return;
-        }
-        MobPower m = ready();
-        boolean several = has().size() > 1;
-        if (fresh && held < 0 && !fusing) {
-            if (several && mc.player.isCrouching() && !mine.busy()) {
-                mc.setScreen(new MobPowerScreen(true));
-                return;
-            }
-            if (m != null && m.held() && restLeft(mc.level.getGameTime()) == 0) {
-                fusing = true;
-                ask(MobPowerAskPayload.PRESS, 0);
-                return;
-            }
-            if (!several || mine.busy()) { // there is nothing to choose, so it doesn't wait to see whether this is a hold
-                ask(MobPowerAskPayload.PRESS, 0);
-                return;
-            }
-            held = 0;
-        }
-        if (held < 0) return;
-        if (key.isDown()) {
-            if (++held < HOLD) return;
-            held = -1;
-            mc.setScreen(new MobPowerScreen(true));
-            return;
-        }
-        held = -1;
-        ask(MobPowerAskPayload.PRESS, 0);
+        if (level == null) return;
+        ask(MobPowerAskPayload.PRESS, m.ordinal());
+        if (!m.held() || restLeft(m, level.getGameTime()) > 0) return;
+        if (by != null) fusing = by;
+        else letsGo = level.getGameTime() + MobPower.FUSE_FULL;
     }
 
     @SubscribeEvent
@@ -147,8 +106,8 @@ public final class MobPowerClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
         long now = mc.level.getGameTime();
-        if (fusing && (mc.screen != null || !PlayerFormClient.MOB_POWER.isDown())) { // also when a screen takes the button away
-            fusing = false;
+        if (fusing != null && (mc.screen != null || !fusing.isDown())) { // also when a screen takes the button away
+            fusing = null;
             ask(MobPowerAskPayload.RELEASE, 0);
         }
         if (letsGo >= 0 && now >= letsGo) {
@@ -176,9 +135,8 @@ public final class MobPowerClient {
         was = null;
         mine = MobPowersPayload.NONE;
         LOOKS.clear();
-        held = -1;
         letsGo = -1;
-        fusing = false;
+        fusing = null;
     }
 
     // ---- the bodies -----------------------------------------------------------------------------------------------------------

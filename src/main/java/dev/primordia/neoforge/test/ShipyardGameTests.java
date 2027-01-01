@@ -1121,4 +1121,27 @@ public final class ShipyardGameTests {
         }
         helper.succeed();
     }
+
+    /** docs/shipyard.md, "Built around your body": a pilot too tall for the cockpit flies all the same, and a bigger cockpit holds them. */
+    @GameTest(template = "floor", batch = "shipyard_cockpits", timeoutTicks = 100, skyAccess = true)
+    public static void aCockpitIsBuiltForABody(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        ShipEntity ship = ShipTools.forTestsShip(p, helper.getLevel(), helper.absolutePos(new BlockPos(3, 20, 3)), ShipLayout.starter(dev.primordia.core.voyage.Hull.DART));
+        try {
+            NestBlock.hatch(p);
+            dev.primordia.neoforge.stage.Stages.markCompleted(p, dev.primordia.core.stage.Stage.CIVILIZATION);
+            p.startRiding(ship, true);
+            helper.assertTrue(ship.getControllingPassenger() == p && !dev.primordia.core.craft.CraftRules.cramped(ship.pilotFit()), "A small body fits a plain cockpit: " + ship.pilotFit());
+            dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(dev.primordia.core.genome.GenomeEdits.reshape(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()), 2.6, 0.6).withParts(List.of(
+                    new dev.primordia.core.genome.PartPlacement("primordia:leg_fast", 0.5, 90, dev.primordia.core.anim.Vec3.ZERO, 3, true)))));
+            double high = dev.primordia.neoforge.form.Movement.drawnHeight(p);
+            helper.assertTrue(ship.getControllingPassenger() == p && dev.primordia.core.craft.CraftRules.cramped(ship.pilotFit()), "One " + high + " tall is hunched in it, and still flies: " + ship.pilotFit());
+            ship.forTestsDress(dev.primordia.core.voyage.ship.CockpitFit.built(ship.design(), high));
+            helper.assertTrue(!dev.primordia.core.craft.CraftRules.cramped(ship.pilotFit()), "One built for them holds them: " + ship.pilotFit() + " " + ship.design().encode());
+        } finally {
+            p.stopRiding();
+            ship.discard();
+        }
+        helper.succeed();
+    }
 }

@@ -287,8 +287,8 @@ public final class WorldTouch {
     @SubscribeEvent
     static void powers(ClientTickEvent.Post e) {
         if (!PhoneBridge.connected()) return;
-        boolean any = PlayerFormClient.HEAVY.isDown() || PlayerFormClient.STYLE_ABILITY.isDown() || held == null && Minecraft.getInstance().options.keyAttack.isDown();
-        for (KeyMapping k : PlayerFormClient.ABILITY) any |= k.isDown();
+        boolean any = held == null && Minecraft.getInstance().options.keyAttack.isDown();
+        for (KeyMapping k : Moves.KEYS) any |= k.isDown();
         if (any) crossUntil = Util.getMillis() + CROSS;
     }
 

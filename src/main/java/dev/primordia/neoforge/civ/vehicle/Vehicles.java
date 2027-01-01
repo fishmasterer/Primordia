@@ -313,7 +313,12 @@ public final class Vehicles {
         }
         String status = unpaidToday(p.server, keeper) ? "Vehicle upkeep was short today: no new builds until it is paid." : "";
         return new WorkshopPayloads.Open(pos, start.encode(), cards(data.garage(p.getUUID()), VehicleRules.GARAGE_SIZE, built, e -> true),
-                cards(data.shelf(town), VehicleRules.SHELF_SIZE, built, e -> mayChange(p, t, e)), leads, lost, says, building, left, status, mine((ServerLevel) p.level(), pos, keeper), own ? ownFleet(p.server, keeper) : fleet(p.server, keeper), air(p.server, town), pad, own, !own && data.count(keeper, false) + data.count(keeper, true) == 0 && !dev.primordia.neoforge.civ.CivLessons.done(p, dev.primordia.core.civ.CivLesson.VEHICLE), own ? Money.balance(p) : Money.reach(p, keeper));
+                cards(data.shelf(town), VehicleRules.SHELF_SIZE, built, e -> mayChange(p, t, e)), leads, lost, says, building, left, status, mine((ServerLevel) p.level(), pos, keeper), own ? ownFleet(p.server, keeper) : fleet(p.server, keeper), air(p.server, town), pad, own, !own && data.count(keeper, false) + data.count(keeper, true) == 0 && !dev.primordia.neoforge.civ.CivLessons.done(p, dev.primordia.core.civ.CivLesson.VEHICLE), own ? Money.balance(p) : Money.reach(p, keeper), crew(p, t));
+    }
+
+    /** The body of whoever takes the other seats: the Workers of the town's people. */
+    private static Optional<dev.primordia.core.genome.Genome> crew(ServerPlayer p, Town t) {
+        return dev.primordia.neoforge.form.Forms.genome(p).map(g -> t == null ? g : dev.primordia.neoforge.tribe.JobBodyData.of(p.server, t.id()).body(Optional.of(dev.primordia.core.tribe.JobBodies.Plan.WORKER), g));
     }
 
     private static List<WorkshopPayloads.Card> cards(List<DesignEntry> all, int most, Map<UUID, Integer> built, java.util.function.Predicate<DesignEntry> may) {

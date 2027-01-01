@@ -44,7 +44,7 @@ import org.jetbrains.annotations.Nullable;
 public final class ShotClient {
     private ShotClient() {}
 
-    /** The Spit key, among the ability keys. */
+    /** The shot, among the abilities. */
     static final int KEY = 3;
     private static final int MARK_TICKS = 8;
     /** Use let go sooner than this was a tap: you stay aimed until the next one. */
@@ -76,7 +76,7 @@ public final class ShotClient {
 
     static boolean on() { return on; }
 
-    /** The Spit key was pressed: false if this body has nothing to shoot. */
+    /** The shot's key was pressed: false if this body has nothing to shoot. */
     static boolean toggle(Minecraft mc) {
         Shot s = mine();
         if (s == null || mc.player == null) return false;
@@ -86,7 +86,7 @@ public final class ShotClient {
         useHeld = -1;
         Tidepool.click();
         mc.player.displayClientMessage(on
-                ? Component.translatable("primordia.ui.ranged.on", mc.options.keyAttack.getTranslatedKeyMessage(), mc.options.keyUse.getTranslatedKeyMessage(), PlayerFormClient.ABILITY[KEY].getTranslatedKeyMessage())
+                ? Component.translatable("primordia.ui.ranged.on", mc.options.keyAttack.getTranslatedKeyMessage(), mc.options.keyUse.getTranslatedKeyMessage(), java.util.Optional.ofNullable(Moves.keyOf(dev.primordia.core.companion.MoveKeys.SHOT)).orElse(PlayerFormClient.GLOW).getTranslatedKeyMessage())
                 : Component.translatable("primordia.ui.ranged.off"), true);
         return true;
     }

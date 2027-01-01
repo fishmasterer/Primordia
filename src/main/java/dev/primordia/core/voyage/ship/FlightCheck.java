@@ -26,7 +26,9 @@ public final class FlightCheck {
         MISSING(true), TOO_MANY(true), CLASS(true), LOOSE(true), OUTSIDE(true), OVERLAP(true), GEAR(true), ENERGY(true), LOCKED(true), UNKNOWN(true), BELT(true), DECK(true),
         POWER(false), SEATS(false), BLOCKED(false), SHIELD(false), CARGO(false),
         /** A room that can't be walked to from a bay door, so does nothing ({@link RoomKind}). */
-        ROOM(false);
+        ROOM(false),
+        /** A cockpit too small for whoever flies it ({@link CockpitFit}): only the Shipyard says it, who knows the pilot. */
+        CRAMPED(false);
 
         public final boolean error;
 

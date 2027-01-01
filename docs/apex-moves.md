@@ -4,8 +4,9 @@ Dealing with an apex teaches the player its own move: a helpful one if they befr
 https://claude.ai/artifact/5P7fUdDnUVUPNfJ9uXzZAA. All thirteen teach theirs, and each has its two scenes.
 
 - **When.** Won with the apex, at any time. Locked until the player founds (or joins) a tribe or becomes King of creatures. The server says once that all of them are ready.
-- **Which.** Worked out from `Hunts.befriended` and `Hunts.defeated`; only the ready one, the end of the shared rest and "was told" are saved (`Hunts.move`).
+- **Which.** Worked out from `Hunts.befriended` and `Hunts.defeated`; only the end of the shared rest, "was told" and, from before the Moves page, the one that was ready are saved (`Hunts.move`).
   A land that is only `dealt` (an old save) is asked about once on the Trophies page, and the player is told so once a visit.
+- **Keys.** Each is a move that goes on any of the six move keys (`docs/moves.md`), so several can be had at hand. They share one rest. An Anchor may lie while another is used, but while a Clamp holds something nothing else can be.
 - **Numbers and pure rules**: `core/tribe/ApexMove`. **Who may, and what all moves share**: `neoforge/apexmove/ApexPowers`. **What each does**: `HelpfulMoves`, `FightingMoves`, `HomeMoves`, `FarMoves`, `Clamped`, `DeepMoves`, and `client/ClickSight` for what Click shows.
 - **How hard.** A fighting move is worth so many of its player's own plain blows, weapon and all (`ApexMove.*_TIMES`: 2 for Bone Hands up to 8 for Sting, 10 on the great),
   and never less than its fixed number. Whoever lands one feels it: their screen kicks and dust bursts from whoever it struck (`ApexPowers.land`).

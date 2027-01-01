@@ -18,6 +18,23 @@ Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it the
 - [ ] Save, quit and load again after trying the new systems.
   - **Should happen:** Nothing is lost.
 
+### Working without tools
+
+Dig, gnaw, cut and break stone with your own body, with no tool in hand.
+
+**Set it up:** A Survival body with claws, biting jaws and ram horns, and dirt, logs, stone, iron ore and gold ore in front of you.
+
+- [ ] With an empty hand, break the dirt and the logs.
+  - **Should happen:** The dirt goes as fast as with a stone shovel, the logs as with a wooden axe.
+- [ ] Break the stone and the iron ore.
+  - **Should happen:** You get cobblestone and raw iron. Your head swings at the block.
+- [ ] Break the gold ore.
+  - **Should happen:** It breaks slowly and drops nothing.
+- [ ] Hold the wooden pickaxe and break stone.
+  - **Should happen:** The tool does the work, as it always did.
+- [ ] Use the Nest and open the editor.
+  - **Should happen:** The panel at the left says what your body does to earth, wood and stone.
+
 ### Your body over the hotbar
 
 Your own creature shows your health, hunger and armour, and dying is a scene of its own.
@@ -2160,8 +2177,8 @@ A city makes and uses goods every day. What it is short of is dear, and every sa
 
 **Set it up:** You in a friendly city with a trade route to it, 4 crates of something it wants, three won weapons and money to spend.
 
-- [ ] Use the market keeper, by the stall, with an empty hand. Press Open the market, click a crate on your cart, then + a few times.
-  - **Should happen:** The price drops with each crate, and the lines at the bottom say what it is now and after.
+- [ ] Use the market keeper, by the stall. Press Open the market, pick a crate and press + a few times. Then click wheat and beef.
+  - **Should happen:** The price drops with each crate. If its people eat only one of wheat and beef, a line under the price says so.
 - [ ] Click Weapons, then a weapon, and press Put it in the trade. Then press Trade.
   - **Should happen:** It is compared with what you fight with now. The city paid what it said, and the weapon is gone from Yours in the Shape view.
 - [ ] Press Next dawn, then open the market again.

@@ -23,7 +23,8 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
 - A Trade Post also sells 4 lots a day of its own planet's spice.
 - As in Spore, each post buys only three spices, never its own, each at one of ten steps from 0.6 to 3 times its
   worth, and draws all three again every day from the world seed (`SpiceRules.wants`): the same for everyone, so nobody
-  can reroll it. 4% less for each lot sold there lately (floor 40% at 15 lots, half of it clearing each dawn), which is ours
+  can reroll it. The draw leans to what grows on worlds unlike the post's own (`Spice.unlike`: heat, water, air and life), so the
+  hot world's post wants the cold moon's spice more often than any other, though any may come up. 4% less for each lot sold there lately (floor 40% at 15 lots, half of it clearing each dawn), which is ours
   because several towns sell to one post; a quarter more for an ally. A post asks half its spice's worth for its own
   spice. What an empire craves counts for gifts only.
 - A colony's route may be set to any post but its own spice's. It sells on the dawns that post buys the spice; until

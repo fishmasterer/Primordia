@@ -9,6 +9,7 @@ import dev.primordia.core.civ.vehicle.FrameStats;
 import dev.primordia.core.civ.vehicle.Mount;
 import dev.primordia.core.civ.vehicle.PartSection;
 import dev.primordia.core.civ.vehicle.VehicleBook;
+import dev.primordia.core.civ.vehicle.SeatFit;
 import dev.primordia.core.civ.vehicle.Terrain;
 import dev.primordia.core.civ.vehicle.VehicleCheck;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
@@ -19,17 +20,24 @@ import dev.primordia.core.civ.vehicle.VehiclePartSpec.Group;
 import dev.primordia.core.civ.vehicle.VehicleParts;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.vehicle.VehicleTuning;
+import dev.primordia.core.craft.CraftRules;
+import dev.primordia.core.craft.Rider;
+import dev.primordia.core.genome.Genome;
 import dev.primordia.core.voyage.ship.ShipCost;
 import dev.primordia.core.voyage.ship.ShipFixes;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.ShipLayout.Placed;
 import dev.primordia.core.voyage.ship.Snap;
+import dev.primordia.neoforge.civ.vehicle.Riders;
 import dev.primordia.neoforge.civ.vehicle.WorkshopPayloads;
 import dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Action;
 import dev.primordia.neoforge.client.ui.CardRow;
 import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.FinePress;
 import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.form.Movement;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.language.I18n;
@@ -226,8 +234,59 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
                 new ShipFixes.Fix(ShipFixes.How.ADD, part, null, null, Tidepool.tr("vehicle.first.fit", Entry.of(part).title().toLowerCase(Locale.ROOT))))));
         if (mine != null && FrameStats.domain(l) != FrameStats.domain(from)) out.add(new Line(VehicleRules.refitProblems(was, made(), air()).get(0), true, null, null, null, false, "", Optional::empty));
         if (open.own()) l.modules().stream().filter(p -> armed(VehicleParts.spec(p).orElse(null))).findFirst().ifPresent(p -> out.add(new Line(Tidepool.tr("vehicle.editor.unarmed.line"), true, p, null, null, false, "", Optional::empty)));
-        for (VehicleCheck.Issue i : VehicleCheck.of(l, air())) out.add(new Line(i.text(), i.error(), i.where(), null, null, false, "", () -> VehicleCheck.fix(i, l)));
+        Rider me = driver(), mate = crew();
+        for (VehicleCheck.Issue i : VehicleCheck.of(l, air(), me, mate)) out.add(new Line(i.text(), i.error(), i.where(), null, null, false, "", () -> VehicleCheck.fix(i, l, me, mate)));
         return out;
+    }
+
+    // ---- who sits in it ---------------------------------------------------------------------------------------
+
+    /** Who builds it is who drives it, as big as they are now. */
+    private static Rider driver() {
+        var me = net.minecraft.client.Minecraft.getInstance().player;
+        return me == null ? Rider.PERSON : Riders.of(me).tall(Movement.drawnHeight(me));
+    }
+
+    /** Whoever takes the other seats. */
+    private Rider crew() {
+        return open.crew().map(Riders::of).orElse(Rider.PERSON);
+    }
+
+    /** What the bodies in the seats are drawn by: nobody who is in the world. */
+    @Nullable
+    private CreatureEntity stand;
+
+    /** The player in the driver's seat and their Workers in the others, each as big as they are. */
+    @Override
+    java.util.function.Consumer<com.mojang.blaze3d.vertex.PoseStack> pilot(float partialTick) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.level == null || mc.player == null || deck >= 0) return null;
+        Genome me = Forms.genome(mc.player).orElse(null), mate = open.crew().orElse(me);
+        if (me == null) return null;
+        List<FrameStats.Place> seats = FrameStats.seats(design);
+        if (seats.isEmpty()) return null;
+        if (stand == null || stand.level() != mc.level) stand = dev.primordia.neoforge.Primordia.CREATURE.get().create(mc.level);
+        if (stand == null) return null;
+        float[] o = dev.primordia.core.voyage.ShipMesh.model(design).origin();
+        double size = FrameStats.size(design);
+        Rider one = driver(), other = crew();
+        return pose -> {
+            for (int i = 0; i < seats.size(); i++) {
+                FrameStats.Place at = seats.get(i);
+                Rider r = i == 0 ? one : other;
+                if (r.rig() == null) continue;
+                Genome g = i == 0 ? me : mate;
+                double time = net.minecraft.Util.getMillis() / 1000.0 + i * 1.7; // not all in one breath
+                float scale = (float) (r.own() / r.raw());
+                pose.pushPose();
+                pose.translate(at.x() / size - o[0] / ShipLayout.WIDE, at.y() / size - o[1] / ShipLayout.HIGH, at.z() / size - o[2] / ShipLayout.WIDE);
+                pose.scale((float) (1 / size), (float) (1 / size), (float) (1 / size));
+                var cam = mc.gameRenderer.getMainCamera().getPosition();
+                VehicleFeel.show(at, i == 0, () -> CreatureRenderer.renderBody(stand, g, r.rig(), new dev.primordia.core.anim.CreatureRig.Motion(0, time, 0, 0), 0, 0, 90 * at.turn(), false, scale, cam.x, cam.y, cam.z,
+                        cam, false, pose, mc.renderBuffers().bufferSource(), net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY));
+                pose.popPose();
+            }
+        };
     }
 
     /** What keeps the Workshop from starting, with the design as it should be; or "". */
@@ -528,6 +587,7 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         give(out, "lift", s.wing() + s.bag());
         give(out, "pull", s.pull());
         give(out, "seats", s.seats());
+        SeatFit.place(e.module()).filter(at -> !at.stands()).ifPresent(at -> out.add(Tidepool.tr(CraftRules.cramped(driver().share(at)) ? "vehicle.editor.gives.small" : "vehicle.editor.gives.fits")));
         give(out, "cargo", s.cargo());
         if (s.armour() > 0) out.add(Tidepool.tr("vehicle.editor.gives.armour", s.armour()));
         give(out, "sail", s.sail());

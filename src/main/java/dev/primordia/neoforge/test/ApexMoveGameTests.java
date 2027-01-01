@@ -104,12 +104,11 @@ public final class ApexMoveGameTests {
         won(p, h);
         stage(p, Stage.TRIBE);
         helper.assertTrue(ApexPowers.unlocked(p) && ApexPowers.ready(p) == ApexMove.FURROW, "So does a tribe, and the first is ready");
-        helper.assertFalse(ApexPowers.choose(p, ApexMove.ROLL), "Not one they never won");
-        helper.assertTrue(ApexPowers.choose(p, ApexMove.SHELL) && ApexPowers.ready(p) == ApexMove.SHELL, "Another is ready");
-        helper.assertTrue(ApexPowers.use(p) && !ApexPowers.choose(p, ApexMove.FURROW), "No change while one is under way");
+        helper.assertFalse(ApexPowers.use(p, ApexMove.ROLL), "Not one they never won");
+        helper.assertTrue(ApexPowers.use(p, ApexMove.SHELL) && !ApexPowers.use(p, ApexMove.FURROW), "Any of theirs, and one at a time");
         ticks(p, ApexMove.SHELL_LASTS + 1);
         helper.assertTrue(!ApexPowers.forTestsBusy(p) && ApexPowers.restLeft(p) == ApexMove.FIGHTING_WAIT, "Then it rests: " + ApexPowers.restLeft(p));
-        helper.assertTrue(ApexPowers.choose(p, ApexMove.FURROW) && !ApexPowers.use(p), "And so does every other");
+        helper.assertTrue(!ApexPowers.use(p, ApexMove.FURROW), "And so does every other");
         won(p, new Hunts(java.util.Set.of("COAST"), ""));
         helper.assertTrue(ApexPowers.ready(p) == null, "An old save's apex, and nobody knows how it ended");
         helper.assertTrue(ApexPowers.untold(p), "So they are asked");

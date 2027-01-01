@@ -16,6 +16,7 @@ import dev.primordia.core.voyage.ship.ModuleVariant;
 import dev.primordia.core.voyage.ship.Modules;
 import dev.primordia.core.voyage.ship.ShipClass;
 import dev.primordia.core.voyage.ship.ShipCost;
+import dev.primordia.core.voyage.ship.CockpitFit;
 import dev.primordia.core.voyage.ship.ShipFixes;
 import dev.primordia.core.voyage.ship.ShipGoals;
 import dev.primordia.core.voyage.ship.ShipLayout;
@@ -610,7 +611,7 @@ public abstract class ShipEditorScreen extends Screen implements Slides {
     }
 
     /** What a module gives, the main thing first: "+6 thrust". Nearly everything gives some hull, so that comes last. */
-    private static final List<String> GIVES = List.of("make", "ring", "thrust", "turn", "seats", "cargo", "pens", "energy", "turret", "belt", "carry", "shield", "refill", "mend", "throw", "spool", "found", "em", "lock", "aim", "hull", "stations");
+    private static final List<String> GIVES = List.of("make", "ring", "thrust", "turn", "seats", "cargo", "pens", "energy", "turret", "belt", "carry", "shield", "refill", "mend", "throw", "spool", "found", "em", "lock", "aim", "hull", "stations", "fits");
 
     List<String> gives(Entry e) {
         ModuleVariant v = e.variant();
@@ -627,6 +628,7 @@ public abstract class ShipEditorScreen extends Screen implements Slides {
             if (by == 0) continue;
             // Against the plain part: "+30% repair speed". A drive says what mass it throws.
             if (key.equals("throw")) out.add(Tidepool.tr("voyage.editor.gives.throw", by));
+            else if (key.equals("fits")) out.add(Tidepool.tr("voyage.editor.gives.fits", String.format(Locale.ROOT, "%.1f", by / 10.0)));
             else if (key.equals("stations")) out.add(Tidepool.tr("voyage.editor.gives.stations", by - 1));
             else if (key.equals("mend") || key.equals("spool") || key.equals("refill") || key.equals("found") || key.equals("em") || key.equals("lock") || key.equals("aim")) {
                 if (by != 100) out.add((by > 100 ? "+" : "\u2212") + Math.abs(by - 100) + "% " + Tidepool.tr("voyage.editor.gives." + key));
@@ -1080,6 +1082,10 @@ public abstract class ShipEditorScreen extends Screen implements Slides {
         for (FlightCheck.Issue i : FlightCheck.of(l, found, was, aboard))
             out.add(new Line(i.text(), i.error(), i.where(), i.kind(), i.kind() != null ? Sort.of(i.kind()) : i.code() == FlightCheck.Code.BELT ? Sort.WEAPONS : null, false,
                     ShipFixes.why(i), () -> ShipFixes.of(i, l, found, was)));
+        // Whoever builds it is who flies it: a cockpit too small for them costs them some of its turning.
+        var me = Minecraft.getInstance().player;
+        double high = me == null ? 0 : dev.primordia.neoforge.form.Movement.drawnHeight(me);
+        CockpitFit.issue(l, high).ifPresent(i -> out.add(new Line(i.text(), false, i.where(), i.kind(), Sort.of(i.kind()), false, ShipFixes.why(i), () -> CockpitFit.fix(i, l, high, found, was))));
         // The deck comes after what is wrong with the ship and before the warnings.
         String deck = dev.primordia.core.voyage.ship.DeckRules.says(l.shipClass(), deckState());
         if (!deck.isEmpty()) out.add((int) out.stream().filter(Line::error).count(), new Line(deck, true, null, null, null, true, dev.primordia.core.voyage.ship.DeckRules.why(l), java.util.Optional::empty));
@@ -2050,7 +2056,7 @@ public abstract class ShipEditorScreen extends Screen implements Slides {
             pose.translate(room.x() + 0.5, room.y() + 0.12, room.z() + 0.5);
             float block = 16f / ShipLayout.WIDE;
             pose.scale(block, 16f / ShipLayout.HIGH, block);
-            HelmClient.sitFor(me, pose, partialTick);
+            HelmClient.sitFor(me, pose, partialTick, CockpitFit.room(design));
         };
     }
 
