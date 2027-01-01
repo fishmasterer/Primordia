@@ -4,6 +4,7 @@ import dev.primordia.core.companion.BossMoves;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
 import dev.primordia.core.companion.MoveRules.Weight;
+import dev.primordia.core.companion.PackHeart;
 import dev.primordia.core.companion.ThreatRules;
 import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.progress.StageGoals.Rank;
@@ -92,6 +93,26 @@ public final class BossBrainGameTests {
     }
 
     private static boolean near(double a, double b) { return Math.abs(a - b) < 0.05; }
+
+    /** An apex takes a pack's blows in full only while their owner has harmed it a moment ago. */
+    @GameTest(template = "floor", batch = "brainHeart", timeoutTicks = 400)
+    public static void aPackLosesHeartWhileItsOwnerHangsBack(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity apex = boss(a, Rank.APEX);
+        ServerPlayer p = fighter(a, 0, 20);
+        CreatureEntity pet = ally(a, p, 1, 1.8);
+        helper.assertTrue(hit(apex, pet, 20) > 0 && apex.heart().inHeart(p.getUUID()), "A fight begins in good heart");
+        helper.runAfterDelay(PackHeart.LASTS_TICKS + 5, () -> {
+            helper.assertTrue(hit(apex, pet, 20) > 0 && !apex.heart().inHeart(p.getUUID()), "With its owner idle the pack has lost heart");
+            helper.assertTrue(hit(apex, p, 5) > 0 && apex.heart().inHeart(p.getUUID()), "The owner strikes, and it is itself again");
+            // Blows in one tick, so it stands the same way for each.
+            double full = hit(apex, pet, 20);
+            apex.heart().forTestsIdle(p.getUUID(), PackHeart.LASTS_TICKS + 1);
+            double faint = hit(apex, pet, 20);
+            helper.assertTrue(full > 0 && Math.abs(faint - full * PackHeart.FAINT) < 0.1, "Faint of heart it does much less: " + faint + " for " + full);
+            helper.succeed();
+        });
+    }
 
     @GameTest(template = "floor", batch = "brainThreat", timeoutTicks = 300)
     public static void bossGoesForWhoeverHurtsItMost(GameTestHelper helper) {
