@@ -34,6 +34,13 @@ public final class ArenaPlan {
             this.seed = seed;
         }
 
+        /** Where the apex goes at the start of its second phase, and of its third: see {@link GroundRules}. */
+        final List<int[]> grounds = new ArrayList<>();
+
+        void ground(int x, int z) {
+            grounds.add(new int[]{x, z});
+        }
+
         void add(ArenaThing.Kind kind, int x, int y, int z, int reach, int turn, int from) {
             things.add(new ArenaThing(kind, x, y, z, reach, turn, from));
         }
@@ -45,6 +52,7 @@ public final class ArenaPlan {
     private final List<Spot> starts = new ArrayList<>();
     private final List<List<Spot>> packs = new ArrayList<>();
     private final Spot apex;
+    private final List<Spot> grounds;
 
     private ArenaPlan(ArenaLand land, long seed) {
         this.land = land;
@@ -60,6 +68,7 @@ public final class ArenaPlan {
             packs.add(List.copyOf(pack));
         }
         apex = foot(l.apexX, l.apexZ);
+        grounds = l.grounds.stream().map(g -> foot(g[0], g[1])).toList();
     }
 
     public static ArenaPlan of(ArenaLand land, long seed) {
@@ -106,6 +115,11 @@ public final class ArenaPlan {
 
     public Spot apex() {
         return apex;
+    }
+
+    /** The grounds its apex takes as the fight goes on: the first for its second phase, the next for its third. None where it fights in one place. */
+    public List<Spot> grounds() {
+        return grounds;
     }
 
     public List<ArenaThing> things() {

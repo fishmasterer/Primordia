@@ -2053,6 +2053,11 @@ public class CreatureEntity extends TamableAnimal {
     /** Whom it can't be hurt by, as it has no way to them. */
     public ClosedHide closedHide() { return closedHide; }
 
+    private final BossGround ground = new BossGround(this);
+
+    /** The ground an apex has taken in its arena. */
+    public BossGround ground() { return ground; }
+
     private final AlphaLeash leash = new AlphaLeash(this);
 
     /** What brings an alpha back to its herd. */
@@ -2195,6 +2200,7 @@ public class CreatureEntity extends TamableAnimal {
             closedHide.tick();
             weakness.tick();
             phase.tick();
+            ground.tick();
             brain.tick();
             if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 20)) Bonds.tick(this, 20);
             if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 40)) growWithOwner();
@@ -2989,6 +2995,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!level().isClientSide && dev.primordia.neoforge.tidepool.TidePool.protectedFromGroups(this, target)) return false;
         if (target instanceof CreatureEntity out && (out.isKnockedOut() || out.yielded)) return false;
         if (ownerIsWooing(target) || leash.returning()) return false;
+        if (!level().isClientSide && !ground.minds(target)) return false; // it holds its ground in its arena
         if (!level().isClientSide && arena != null && arena.trial() != null && !arena.trial().tests(target)) return false;
         if (!dev.primordia.neoforge.PrimordiaConfig.creaturePvp() && isTame()) {
             if (target instanceof Player) return false;
@@ -3552,7 +3559,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!level().isClientSide && source.getEntity() != null && !thing && moves.isDodging()
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         if (!level().isClientSide) {
-            if (!thing && closedHide.turns(source)) return false;
+            if (!thing && (closedHide.turns(source) || ground.turns(source))) return false;
             double sea = dev.primordia.neoforge.wild.FoodChains.lands(this, source.getEntity());
             if (sea <= 0) return false; // one of a ball of fish: the bite found nothing
             amount *= (float) sea;
