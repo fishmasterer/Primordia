@@ -1,0 +1,100 @@
+package dev.primordia.core.wild;
+
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.GenomeEdits;
+import dev.primordia.core.genome.PartPlacement;
+import dev.primordia.core.part.PartDefinition;
+import dev.primordia.core.part.PartLookup;
+import dev.primordia.core.part.PartSlot;
+import dev.primordia.core.part.PartTiers;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * The parts wild species and empires' peoples are drawn from: those there were on 31 Dec 2026 (0.48.0), and no later one.
+ *
+ * <p>A species is drawn from its seed again each time, and a draw from a longer list comes out as another animal. So a part added to a
+ * biome's fossils, to the starter parts or to any other would change the species of every world already being played. Leave this list
+ * as it is when a part is added: players find the part all the same. To have wild species wear a new one, give it out after the draw
+ * and from the species' own number, as {@link WildDesigns#eyed} does with eyes. {@code WildPoolTests} holds the species to what they were.
+ */
+public final class WildPool {
+    private WildPool() {}
+
+    /** The names of the parts, and how many tiers each had where it had more than one. */
+    private static final String THEN = "abyssal_hide abyssal_jaws abyssal_paddles abyssal_ribbons acid_sac*3 aerial_beak aerial_plumes aerial_sails aerial_talons antennae "
+            + "arm_ape arm_breaker*3 arm_claw*3 arm_edge*3 arm_grasper*3 arm_monkey arm_pincer*3 arm_raptor arm_scythe*3 arm_shock*3 arm_tentacle "
+            + "arm_walker back_ridge*3 beam_organ*3 body_fur*3 body_plates*3 body_shell*3 brow_ridges*3 cheek_spines*3 chin_barbels cilia*3 "
+            + "cinder_hide*3 detail_antennae detail_antlers*3 detail_crest*3 detail_frill*3 detail_horns*3 detail_quills*3 detail_sail*3 "
+            + "detail_tail_club*3 detail_tail_spikes*3 ear_plates ears_long ears_pointed ears_round eyes_almond eyes_basic eyes_beads "
+            + "eyes_cluster eyes_compound eyes_dot eyes_glow eyes_lantern eyes_lidded eyes_orb eyes_slit eyes_stalk eyes_turret fin_dorsal*3 "
+            + "fin_flipper fin_jet*3 fin_side*3 fin_tail*3 fungal_maw*3 gill_slits head_casque head_cowl head_dome head_jowls hollow_bones*3 "
+            + "horn_single*3 horns_ram*3 ink_sac*3 kit_ape kit_browser kit_brute kit_centaur kit_crawler kit_crownback kit_drifter kit_glider "
+            + "kit_harvester kit_hauler kit_home_ant kit_home_ape kit_home_beetle kit_home_bounder kit_home_brute kit_home_crawler "
+            + "kit_home_critter kit_home_glypto kit_home_grazer kit_home_hopper kit_home_longneck kit_home_moa kit_home_newt kit_home_otter "
+            + "kit_home_runner kit_home_sabrecat kit_home_skitter kit_home_stalker kit_home_strider kit_home_swimmer kit_home_tallneck "
+            + "kit_home_tank kit_home_walker kit_home_woolly kit_hopper kit_jetter kit_lurer kit_monkey kit_prowler kit_raptor kit_rearer "
+            + "kit_serpent kit_strutter kit_train kit_walker leg_ape leg_armored*3 leg_browser leg_centaur leg_crawler leg_fast*3 leg_hopper "
+            + "leg_insect*3 leg_jumper*3 leg_monkey leg_padded*3 leg_paddle*3 leg_peg leg_pillar leg_prowler leg_raptor leg_stilt leg_stout*3 "
+            + "leg_strider*3 leg_talon*3 leg_tentacle leg_walker lithic_lantern lithic_maw lithic_shell lithic_stilts lung_sac lure_light "
+            + "magma_treads*3 mammoth_horn mammoth_pelt mammoth_pillars mammoth_tusks mouth_basic*3 mouth_beak*3 mouth_crusher*3 mouth_fangs*3 "
+            + "mouth_filter*3 mouth_grazer*3 mouth_grin mouth_mandibles*3 mouth_muzzle mouth_petals mouth_proboscis*3 mouth_ring mouth_siphon "
+            + "mouth_small mouth_spitter*3 mouth_sucker*3 mouth_tendrils mouth_tusks*3 mycel_creepers mycel_lures mycel_mantle mycel_snare "
+            + "old_ones_crest*3 quill_back*3 rail_spine*3 scoria_crust scoria_grinder scoria_striders scoria_vents shock_fan*3 shock_horn*3 "
+            + "shoulder_spurs*3 side_line slag_plates*3 slime_skin snout_barb*3 soul_howl*3 spark_gland*3 spikes_back*3 stun_gland*3 tail_blade*3 "
+            + "tail_fins*3 thermal_sails*3 torso_belly torso_hump torso_keel torso_ruff torso_segments torso_shell warp_gland*3 wing_feather*3 "
+            + "wing_membrane*3 wing_stub*3";
+
+    private static final Set<String> IDS = ids();
+
+    private static Set<String> ids() {
+        Set<String> out = new HashSet<>();
+        for (String s : THEN.split(" ")) {
+            String[] w = s.split("\\*");
+            // As PartTiers.expand: a part with all its found tiers has the last one too.
+            int tiers = w.length == 1 ? 1 : Integer.parseInt(w[1]) >= PartTiers.FOUND_MAX ? PartTiers.MAX : Integer.parseInt(w[1]);
+            for (int t = 1; t <= tiers; t++) out.add(PartTiers.id("primordia:" + w[0], t));
+        }
+        return Set.copyOf(out);
+    }
+
+    /** Whether the draws know a part. One from a data pack is its author's to answer for. */
+    public static boolean has(String partId) { return !partId.startsWith("primordia:") || IDS.contains(partId); }
+
+    /** These parts without the ones younger than the species, in the same order. */
+    public static List<PartDefinition> of(Collection<PartDefinition> parts) { return parts.stream().filter(d -> has(d.id())).toList(); }
+
+    /**
+     * Where a part went in 0.48.0: any fin at the tail, and a higher tier by its slot alone. A pair fills two places of its slot and a
+     * fin at the tail leaves no room for a tail end, so where a part goes decides what else the draw gives.
+     */
+    private static PartPlacement then(PartDefinition def, Genome g) {
+        return def.slot().is(PartSlot.FIN) || PartTiers.tierOf(def.id()) > 1 ? GenomeEdits.slotPlacement(def, g) : GenomeEdits.defaultPlacement(def, g);
+    }
+
+    /** As {@link GenomeEdits#addPart}, for a draw. {@link #placed} sets the parts right once it is over. */
+    static Genome add(Genome g, PartDefinition def) {
+        List<PartPlacement> parts = new ArrayList<>(g.parts());
+        parts.add(then(def, g));
+        return g.withParts(parts);
+    }
+
+    /** A drawn species with each part that still is where the draw put it moved to its place of today, if the body has room for it there. */
+    static Genome placed(Genome g, PartLookup lookup) {
+        for (int i = 0; i < g.parts().size(); i++) {
+            PartPlacement p = g.parts().get(i);
+            PartDefinition def = lookup.get(p.partId()).orElse(null);
+            if (def == null || def.slot().is(PartSlot.LEG)) continue; // a leg's place is by the legs there are
+            PartPlacement was = then(def, g), now = GenomeEdits.defaultPlacement(def, g);
+            if (was.equals(now) || p.seg() != was.seg() || p.angleDeg() != was.angleDeg() || p.mirror() != was.mirror()) continue;
+            Genome moved = GenomeEdits.setPart(g, i, new PartPlacement(p.partId(), now.seg(), now.angleDeg(), p.offset(), p.scale(), now.mirror(),
+                    p.shape().withRoll(now.shape().roll())));
+            if (WildDesigns.valid(moved, lookup)) g = moved;
+        }
+        return g;
+    }
+}
