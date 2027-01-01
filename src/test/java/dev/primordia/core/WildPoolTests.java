@@ -9,6 +9,7 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartSlot;
+import dev.primordia.core.progress.MobParts;
 import dev.primordia.core.progress.UnlockRule;
 import dev.primordia.core.wild.BodyPlan;
 import dev.primordia.core.wild.Climate;
@@ -151,7 +152,7 @@ public final class WildPoolTests {
         }
         empires(WildPool.SECOND, RealParts.ALL.values()).forEach(g -> g.parts().forEach(p -> worn.add(p.partId())));
         for (String id : wild) if (WildPool.SECOND.has(id) && !WildPool.FIRST.has(id)) check("a species of a new world wears " + id, worn.contains(id));
-        for (PartDefinition d : RealParts.ALL.values()) if (d.unlock().type() == UnlockRule.Type.MOB)
+        for (PartDefinition d : RealParts.ALL.values()) if (MobParts.isMobs(d.id(), RealParts.PARTS))
             check("no list has a mob's own part: " + d.id(), !WildPool.FIRST.has(d.id()) && !WildPool.SECOND.has(d.id()));
     }
 

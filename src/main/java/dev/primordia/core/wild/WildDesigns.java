@@ -324,7 +324,7 @@ public final class WildDesigns {
             "mammal", List.of("eyes_doe", "eyes_goat", "eyes_basic", "eyes_masked"),
             "reptile", List.of("eyes_lidded", "eyes_gecko", "eyes_slit", "eyes_turret"),
             "bird", List.of("eyes_owl", "eyes_hawk", "eyes_basic"),
-            "amphibian", List.of("eyes_frog", "eyes_gecko", "eyes_basic", "eyes_stalk"),
+            "amphibian", List.of("eyes_frog", "eyes_gecko", "eyes_basic", "eyes_stalk", "eyes_cuttle"),
             "insect", List.of("eyes_compound", "eyes_cluster"));
 
     /** The species with eyes of its kind of animal ({@link #EYES}), its own for good. If they would break a limit, it keeps those it had. */
@@ -335,6 +335,31 @@ public final class WildDesigns {
         long seed = g.id().getMostSignificantBits() ^ g.id().getLeastSignificantBits();
         String id = "primordia:" + of.get((int) (own(seed, 9) * of.size()));
         if (lookup.get(id).isEmpty()) return g;
+        return withEyes(g, id, lookup);
+    }
+
+    /** One wild animal in this many is born with the eyes of another kind of animal. */
+    public static final int ODD_EYED = 150;
+
+    /**
+     * One animal of a wild species as it is born: nearly always with its species' own eyes, and very rarely with those of another kind, an
+     * owl's on a lizard. Only that animal has them, and its species stays as it is.
+     *
+     * @param roll the animal's own number
+     */
+    public static Genome oddEyed(Genome g, long roll, PartLookup lookup) {
+        if (own(roll, 11) >= 1.0 / ODD_EYED) return g;
+        String kit = g.parts().stream().map(PartPlacement::partId).filter(id -> id.contains(":" + dev.primordia.core.look.BodyKit.PREFIX + "home_")).findFirst().orElse(null);
+        if (kit == null) return g;
+        String kind = kindOf(kit);
+        java.util.Set<String> mine = new java.util.HashSet<>(EYES.get(kind));
+        if (kind.equals("mammal")) mine.addAll(EYES.get("hunter"));
+        List<String> odd = EYES.values().stream().flatMap(List::stream).distinct().filter(e -> !mine.contains(e)).sorted().toList();
+        String id = "primordia:" + odd.get((int) (own(roll, 12) * odd.size()));
+        return lookup.get(id).isEmpty() ? g : withEyes(g, id, lookup);
+    }
+
+    private static Genome withEyes(Genome g, String id, PartLookup lookup) {
         Genome out = g.withParts(g.parts().stream().map(p -> lookup.get(p.partId()).filter(d -> d.slot().is(PartSlot.EYES)).isEmpty() ? p
                 : new PartPlacement(id, p.seg(), p.angleDeg(), p.offset(), p.scale(), p.mirror(), p.shape())).toList());
         return valid(out, lookup) ? out : g;

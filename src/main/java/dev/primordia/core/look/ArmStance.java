@@ -26,9 +26,10 @@ public record ArmStance(double shoulder, double elbow, double wide, double in, d
     private record Pair(ArmStance calm, ArmStance ready) {}
 
     private static final Map<String, Pair> OF = Map.ofEntries(
-            Map.entry("claw", new Pair(new ArmStance(-14, 54, 5, 14, 0, 8), new ArmStance(36, 44, 14, 16, 0, -4))),
-            Map.entry("pincer", new Pair(new ArmStance(-14, 44, 10, 18, 40, 0), new ArmStance(4, 60, 20, 42, 76, 0))),
-            Map.entry("scythe", new Pair(new ArmStance(10, 52, 8, -6, 0, 0), new ArmStance(42, 58, 18, -16, 0, 0))),
+            Map.entry("claw", new Pair(new ArmStance(-36, 50, 8, 4, 0, -14), new ArmStance(36, 44, 14, 16, 0, -4))),
+            Map.entry("claw_low", new Pair(new ArmStance(-44, 46, 8, 0, 0, -16), new ArmStance(36, 44, 14, 16, 0, -4))),
+            Map.entry("pincer", new Pair(new ArmStance(-22, 40, 14, 12, 40, 0), new ArmStance(4, 60, 20, 42, 76, 0))),
+            Map.entry("scythe", new Pair(new ArmStance(24, 56, 10, -8, 0, 0), new ArmStance(42, 58, 18, -16, 0, 0))),
             Map.entry("ape", new Pair(new ArmStance(-4, 20, 6, 6, 0, 0), new ArmStance(40, 56, 24, 10, 0, 0))),
             Map.entry("monkey", new Pair(new ArmStance(-10, 62, 4, 18, 0, 2), new ArmStance(46, 34, 26, 0, 0, -10))),
             Map.entry("raptor", new Pair(new ArmStance(-16, 58, 6, 8, 0, 0), new ArmStance(14, 50, 26, 0, 20, 0))),

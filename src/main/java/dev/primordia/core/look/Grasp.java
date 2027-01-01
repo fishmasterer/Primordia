@@ -101,7 +101,7 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
         if (mount != null && !sculpted) shoulder = mount.drawn().sub(radial.scale(1.5 * PX)).add(p.offset());
         BodyMesher.ArmJoints j = BodyMesher.armJoints(shoulder, fwd, radial, def.reach() * p.reachScale(), motion, attack, side, p.shape().bend());
         boolean floats = floats(look.art(p.partId()));
-        ArmStance.Held held = ArmStance.carried(p.partId(), j, radial, p.shape().bend(), motion, attack, side, floats);
+        ArmStance.Held held = ArmStance.carried(look.stanceOf(p.partId()), j, radial, p.shape().bend(), motion, attack, side, floats);
         j = held.joints();
         Vec3 along = held.handDir(), palm = BodyMesher.rotate(along, held.handLateral(), -Math.PI / 2);
         Vec3 out = palm.cross(along).normalize();

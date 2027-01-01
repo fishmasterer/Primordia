@@ -19,6 +19,10 @@ final class CoatPattern {
     private final double[] line;
     private final double length, thick, unit, hip, eyeY, eyeZ;
     private final long seed;
+    /** A wild species' own way of wearing its pattern: how big the marks are, whether they are pale and not dark, and a second, small marking. */
+    private final boolean wild, pale;
+    private final double grain;
+    private final int also;
 
     /** Set by {@link #at}: steps of shade on top (below 0 is darker), and whether the place gives light. */
     double shade;
@@ -26,12 +30,17 @@ final class CoatPattern {
 
     private double along, high, turn;
 
-    private CoatPattern(String kind, List<Vec3> spine, double thick, double hip, List<Vec3> eyes, long seed) {
+    private CoatPattern(String kind, List<Vec3> spine, double thick, double hip, List<Vec3> eyes, long species, boolean wild, int one) {
         this.kind = kind;
         this.thick = Math.max(0.05, thick);
-        this.unit = Math.max(0.26, thick);
+        this.wild = wild;
+        grain = wild ? (0.8 + 0.6 * Quirks.hash(species, 950, 0, 0)) * (1 + 0.05 * (one % 3 - 1)) : 1;
+        pale = wild && PALE.contains(kind) && Quirks.hash(species, 951, 0, 0) < 0.25;
+        int second = (int) (Quirks.hash(species, 952, 0, 0) * 8);
+        also = wild && ROOM.contains(kind) && second < 6 ? second : 0;
+        this.unit = Math.max(0.26, thick) * grain;
         this.hip = Math.max(0.05, hip);
-        this.seed = seed;
+        this.seed = species + one * 0x632BE59BD9B4E019L; // each animal of a species has its marks in other places
         line = new double[(spine.size() - 1) * 8];
         double far = 0;
         for (int i = 0, k = 0; i + 1 < spine.size(); i++) {
@@ -46,30 +55,38 @@ final class CoatPattern {
         eyeZ = z;
     }
 
+    /** Patterns whose marks may be pale on a wild species, and those that leave room for a second marking. */
+    private static final java.util.Set<String> PALE = java.util.Set.of("stripes", "spots", "speckles", "brindle", "streaks", "chevrons", "blots", "bands", "ridge", "dorsal", "marbled", "rosettes"),
+            ROOM = java.util.Set.of("stripes", "spots", "speckles", "brindle", "streaks", "chevrons", "blots", "ridge", "saddle", "cape", "dipped", "collar", "dapple", "rosettes",
+                    "diamonds", "scales", "belt", "lines", "mottled", "frosted");
+
     /** The pattern's own name: a calm one ({@link BodyPainter#calm}) is drawn like the one it is called after. */
     static String kind(String pattern) {
-        if (pattern == null || pattern.equals("calm")) return "solid";
-        return pattern.startsWith("calm_") ? pattern.substring(5) : pattern;
+        return dev.primordia.core.genome.CoatPatterns.kind(pattern);
     }
 
     /** The marking of a pattern, or null for one that has none. */
     static CoatPattern of(String pattern, List<Vec3> spine, double thick, double hip, List<Vec3> eyes, long seed) {
         String kind = kind(pattern);
+        boolean wild = BodyPainter.calm(pattern);
+        int one = dev.primordia.core.genome.CoatPatterns.individual(pattern);
         return switch (kind) {
-            case "gradient", "belly", "stripes", "bands", "lines", "spots", "dapple", "rosettes", "patches", "net", "scales", "mottled", "saddle", "belt",
-                 "ridge", "banded_tail", "mask", "warning", "eyespots", "glow_spots" -> spine.size() < 2 ? null : new CoatPattern(kind, spine, thick, hip, eyes, seed);
+            case "speckles", "brindle", "socks", "points", "cape", "dipped", "blaze", "frosted", "blots", "dorsal", "flank", "collar", "okapi", "chevrons", "streaks",
+                 "marbled", "diamonds", "cheetah",
+                 "gradient", "belly", "stripes", "bands", "lines", "spots", "dapple", "rosettes", "patches", "net", "scales", "mottled", "saddle", "belt",
+                 "ridge", "banded_tail", "mask", "warning", "eyespots", "glow_spots" -> spine.size() < 2 ? null : new CoatPattern(kind, spine, thick, hip, eyes, seed, wild, one);
             default -> null;
         };
     }
 
     /** Whether it goes right round the body, over the pale belly too. */
     boolean round() {
-        return switch (kind) { case "bands", "warning", "patches", "belt", "mask", "banded_tail" -> true; default -> false; };
+        return switch (kind) { case "bands", "warning", "patches", "belt", "mask", "banded_tail", "socks", "points", "dipped", "collar", "okapi", "marbled" -> true; default -> false; };
     }
 
     /** Whether its marks are many and small enough to be drawn pale on a dark shell or cape. One big dark mark just joins it. */
     boolean many() {
-        return switch (kind) { case "stripes", "bands", "spots", "rosettes", "patches", "net", "scales", "glow_spots" -> true; default -> false; };
+        return switch (kind) { case "stripes", "bands", "spots", "rosettes", "patches", "net", "scales", "glow_spots", "speckles", "brindle", "chevrons", "streaks", "marbled", "diamonds", "cheetah", "okapi" -> true; default -> false; };
     }
 
     /** Whether the last place asked about is on the back or the upper flank, short of the head: pale marks drawn on a sheet there are no belly. */
@@ -81,6 +98,26 @@ final class CoatPattern {
      * @param limb whether it is on a leg
      */
     int at(Vec3 p, boolean limb) {
+        int c = drawn(p, limb);
+        if (!wild) return c;
+        if (pale && c != BASE) return c == DETAIL ? ACCENT : DETAIL;
+        if (c != BASE || shade != 0) return c;
+        double up = p.y() / hip;
+        switch (also) {
+            case 1 -> { if (limb ? up < 0.3 : high < -0.1) return ACCENT; }
+            case 2 -> { if (limb ? up < 0.3 : along < 0.08 * length) return DETAIL; }
+            case 3 -> { if (limb ? up < 0.26 : along < 0.08 * length) return ACCENT; }
+            case 4 -> shade = limb ? 0 : high > 0.55 ? -1.5 : high > 0.3 ? -0.8 : 0;
+            case 5 -> { if (!limb && !Double.isNaN(eyeY) && p.z() > eyeZ - 0.12 && Math.abs(p.y() - eyeY) < 0.1) return DETAIL; }
+            default -> { }
+        }
+        return BASE;
+    }
+
+    /** How big a mark is: by the body, but never too small to be drawn. */
+    private double size(double least, double by) { return Math.max(Math.max(0.19, least * grain), by * unit); }
+
+    private int drawn(Vec3 p, boolean limb) {
         shade = 0;
         lit = false;
         where(p);
@@ -100,7 +137,7 @@ final class CoatPattern {
                 shade = limb ? 0 : e > 0.5 ? -1.6 : e > 0.28 ? -0.8 : 0;
             }
             case "stripes" -> {
-                double wide = Math.max(0.33, 0.62 * u);
+                double wide = size(0.33, 0.62);
                 if (low) return ring(p.y() + 0.25 * x, Math.max(0.25, wide * 0.7), 0.4) ? DETAIL : BASE;
                 double s = a + 0.3 * u * h + 0.3 * wide * (soft(p, 2.2 / u) - 0.5);
                 int i = (int) Math.floor(s / wide);
@@ -110,11 +147,11 @@ final class CoatPattern {
             }
             case "bands" -> {
                 if (low) return up < 0.24 || up > 0.38 && up < 0.52 ? DETAIL : BASE;
-                double wide = Math.max(0.5, 1.05 * u), s = (a + 0.1 * u * (soft(p, 3 / u) - 0.5)) / wide;
+                double wide = size(0.5, 1.05), s = (a + 0.1 * u * (soft(p, 3 / u) - 0.5)) / wide;
                 if (s - Math.floor(s) < 0.48) return DETAIL;
             }
             case "warning" -> { // two broad rings with a thin pale one between
-                double wide = Math.max(1.0, 1.7 * u), s = low ? p.y() / Math.max(0.6, wide * 0.7) + 0.02 : a / wide;
+                double wide = size(1.0, 1.7), s = low ? p.y() / Math.max(0.6, wide * 0.7) + 0.02 : a / wide;
                 s = s - Math.floor(s);
                 if (s < 0.38) return DETAIL;
                 if (s < 0.5 || s > 0.88) return ACCENT;
@@ -127,17 +164,17 @@ final class CoatPattern {
             }
             case "spots" -> {
                 if (h < -0.45 && !limb) return BASE;
-                if (cell(limb ? p : spread(), Math.max(0.27, 0.46 * u), 0.62, !limb) && near < 0.27 + 0.13 * id) return DETAIL;
+                if (cell(limb ? p : spread(), size(0.27, 0.46), 0.62, !limb) && near < 0.27 + 0.13 * id) return DETAIL;
             }
             case "dapple" -> {
                 if (limb ? up < 0.7 : h < -0.15) return BASE;
-                if (cell(p, Math.max(0.24, 0.36 * u), 0.7, false) && near < 0.3 + 0.08 * id) return ACCENT;
+                if (cell(p, size(0.24, 0.36), 0.7, false) && near < 0.3 + 0.08 * id) return ACCENT;
                 if (h > 0.5) shade = -0.8;
             }
             case "rosettes" -> {
                 if (h < -0.5 && !limb) return BASE;
-                if (low || head) return cell(p, Math.max(0.24, 0.36 * u), 0.6, false) && near < 0.3 ? DETAIL : BASE;
-                if (!cell(limb ? p : spread(), Math.max(0.42, 0.62 * u), 0.8, !limb)) return BASE;
+                if (low || head) return cell(p, size(0.24, 0.36), 0.6, false) && near < 0.3 ? DETAIL : BASE;
+                if (!cell(limb ? p : spread(), size(0.42, 0.62), 0.8, !limb)) return BASE;
                 if (near < 0.2) shade = -1.6;
                 else if (near < 0.45 && soft(p, 9 / u) > 0.3) return DETAIL;
             }
@@ -147,12 +184,12 @@ final class CoatPattern {
             }
             case "net" -> {
                 if (low && up < 0.3 || h < -0.55 && !limb) return BASE;
-                cell(limb ? p : spread(), Math.max(0.46, 0.72 * u), 0.8, !limb);
+                cell(limb ? p : spread(), size(0.46, 0.72), 0.8, !limb);
                 return next - near > 0.17 ? DETAIL : ACCENT; // big dark panes with a pale net between
             }
             case "scales" -> {
                 if (limb && low) return ring(p.y(), 0.19, 0.34) ? DETAIL : BASE;
-                double w = Math.max(0.25, 0.3 * u), r = turn * Math.PI * thick * 1.1 / (w * 0.75);
+                double w = size(0.25, 0.3), r = turn * Math.PI * thick * 1.1 / (w * 0.75);
                 int row = (int) Math.floor(r);
                 double c = a / w + (row & 1) * 0.5, dc = c - Math.floor(c) - 0.5, dr = r - row;
                 if (h > -0.4 && dr > 0.95 - 0.55 * (4 * dc * dc)) return h > 0.15 ? DETAIL : BASE;
@@ -175,19 +212,19 @@ final class CoatPattern {
             }
             case "belt" -> {
                 double e = Math.abs(a - 0.5 * length + 0.12 * u * h);
-                if (e < Math.max(0.16, 0.42 * u)) return ACCENT;
-                if (!limb && e < Math.max(0.16, 0.42 * u) + 0.13) return DETAIL;
+                if (e < size(0.16, 0.42)) return ACCENT;
+                if (!limb && e < size(0.16, 0.42) + 0.13) return DETAIL;
                 if (low && up < 0.3) return ACCENT;
             }
             case "ridge" -> {
                 if (limb) return BASE;
-                double w = Math.max(0.36, 0.5 * u), s = a / w - Math.floor(a / w), tooth = 1 - Math.abs(2 * s - 1);
+                double w = size(0.36, 0.5), s = a / w - Math.floor(a / w), tooth = 1 - Math.abs(2 * s - 1);
                 if (h > 0 && turn < 0.13 + 0.2 * tooth) return DETAIL;
             }
             case "banded_tail" -> {
                 if (low) return up < 0.16 || up > 0.28 && up < 0.42 ? DETAIL : BASE;
                 double end = 0.3 * length;
-                if (!limb && a < end && ring(a, Math.max(0.27, 0.42 * u), 0.5)) return DETAIL;
+                if (!limb && a < end && ring(a, size(0.27, 0.42), 0.5)) return DETAIL;
                 if (!limb && a < end) return ACCENT;
                 if (head && Math.abs(p.y() - eyeY) < 0.06 && p.z() < eyeZ + 0.1) return DETAIL;
             }
@@ -200,7 +237,7 @@ final class CoatPattern {
             case "eyespots" -> {
                 if (limb) return BASE;
                 // One big one on the flank, clear of the legs, and one on the rump.
-                double r = Math.max(0.24, 0.52 * u), dh = (h - 0.12) * thick;
+                double r = size(0.24, 0.52), dh = (h - 0.12) * thick;
                 double best = Math.min(Math.hypot(a - length * 0.45, dh) / r, Math.hypot(a - length * 0.45 + 1.75 * r, dh) / (0.7 * r));
                 if (x < 0.4 * thick) return BASE;
                 if (best < 0.52) return DETAIL;
@@ -209,10 +246,103 @@ final class CoatPattern {
             }
             case "glow_spots" -> {
                 if (low || head) return BASE;
-                double w = Math.max(0.34, 0.5 * u), s = a / w - Math.floor(a / w) - 0.5, r = Math.max(0.065, 0.13 * u);
+                double w = size(0.34, 0.5), s = a / w - Math.floor(a / w) - 0.5, r = size(0.065, 0.13);
                 double d = Math.min(Math.hypot(s * w, (h - 0.35) * thick), Math.hypot((Math.abs(s) - 0.5) * w, (h + 0.05) * thick) * 1.35);
                 if (x > 0.3 * thick && d < r) { lit = true; shade = 1.4; return DETAIL; }
                 if (d < r * 1.8) shade = -1.2;
+            }
+            case "speckles" -> {
+                if (limb ? up < 0.4 : h < -0.35) return BASE;
+                if (cell(limb ? p : spread(), size(0.2, 0.24), 0.75, !limb) && near < 0.2 + 0.12 * id) return DETAIL;
+            }
+            case "brindle" -> { // thin streaks down the sides, each broken where it likes
+                if (h < -0.6 && !limb) return BASE;
+                double s = low ? p.y() + 0.5 * x : a + 0.22 * u * h + 0.16 * u * (soft(p, 5 / u) - 0.5);
+                if (ring(s, size(0.21, 0.3), 0.36) && soft(new Vec3(x + 3, p.y(), p.z()), 4.5 / u) > 0.42) return DETAIL;
+            }
+            case "socks" -> {
+                if (limb) return up < 0.46 + 0.14 * (soft(p, 6 / u) - 0.5) ? DETAIL : BASE;
+                if (a < 0.1 * length) return DETAIL;
+            }
+            case "points" -> { // a Siamese cat's: dark where it is thin, and fading into the body
+                double e = limb ? up / 0.42 : head ? (eyeZ + 0.3 - p.z()) / 0.34 : a / (0.2 * length);
+                e += 0.25 * (soft(p, 6 / u) - 0.5);
+                if (e < 1) return DETAIL;
+                shade = e < 1.3 ? -1.8 : e < 1.6 ? -0.9 : 0;
+            }
+            case "cape" -> {
+                double e = a / length + 0.1 * (soft(p, 4 / u) - 0.5) - 0.1 * h;
+                if (!head && (limb ? up > 0.75 : h > -0.45) && e > 0.56) return DETAIL;
+                if (!head && !limb && h > -0.45 && e > 0.5) shade = -1.5;
+            }
+            case "dipped" -> {
+                double e = a / length + 0.14 * (soft(p, 4 / u) - 0.5);
+                if (e < 0.4) return DETAIL;
+                if (e < 0.47) return ACCENT;
+            }
+            case "blaze" -> {
+                if (limb) return up < 0.24 ? ACCENT : BASE;
+                if (head && x < 0.085) return ACCENT;
+                if (a > 0.58 * length && h < 0.25 + 0.15 * (soft(p, 5 / u) - 0.5)) return ACCENT;
+            }
+            case "frosted" -> {
+                if (limb) return BASE;
+                double e = h + 0.5 * (soft(p, 9 / u) - 0.5);
+                if (!head && e > 0.5) return ACCENT;
+                if (h < 0) shade = -0.8;
+            }
+            case "blots" -> {
+                if (low) return BASE;
+                if (cell(p, size(0.6, 1.05), 0.5, false) && near + 0.3 * (soft(p, 6 / u) - 0.5) < 0.38) return DETAIL;
+            }
+            case "dorsal" -> {
+                if (low) return up > 0.26 && up < 0.35 || up > 0.44 && up < 0.53 ? DETAIL : BASE;
+                if (limb) return BASE;
+                if (h > 0 && x < Math.max(0.07, 0.24 * thick) || a < 0.07 * length) return DETAIL;
+            }
+            case "flank" -> {
+                if (limb) return BASE;
+                double e = h + 0.1 * (soft(p, 4 / u) - 0.5);
+                if (!head && a > 0.14 * length && e > -0.12 && e < 0.2) return DETAIL;
+                if (e <= -0.12) return ACCENT;
+            }
+            case "collar" -> {
+                if (limb) return BASE;
+                double e = Math.abs(a - 0.72 * length);
+                if (e < size(0.07, 0.2)) return ACCENT;
+                if (e < size(0.07, 0.2) + 0.09) return DETAIL;
+                if (a < 0.1 * length) return ACCENT;
+            }
+            case "okapi" -> {
+                if (limb) return ring(p.y() + 0.2 * x, size(0.22, 0.3), 0.46) ? DETAIL : ACCENT;
+                double s = a + 0.35 * u * h;
+                if (s < 0.34 * length && h < 0.75 && ring(s, size(0.24, 0.34), 0.46)) return DETAIL;
+            }
+            case "chevrons" -> {
+                if (limb || h < -0.1) return BASE;
+                if (ring(a + 1.5 * turn * Math.PI * thick * 0.5, size(0.3, 0.5), 0.38)) return DETAIL;
+            }
+            case "streaks" -> {
+                if (limb || h < -0.4) return BASE;
+                if (cell(new Vec3(2.1 * turn * Math.PI * thick, 0, 0.75 * a), size(0.3, 0.42), 0.7, true) && near < 0.27 + 0.08 * id) return DETAIL;
+            }
+            case "marbled" -> {
+                double n = soft(p, 2.4 / u) + 0.25 * (soft(p, 6 / u) - 0.5), line = Math.abs(n - 0.5);
+                if (line < 0.055) return DETAIL;
+                if (n > 0.68) return ACCENT;
+            }
+            case "diamonds" -> {
+                if (limb) return low && ring(p.y(), 0.3, 0.35) ? DETAIL : BASE;
+                double w = size(0.5, 0.8), s = a / w - Math.floor(a / w), e = Math.abs(2 * s - 1) + turn / 0.36;
+                if (e < 0.5) return ACCENT;
+                if (e < 1) return DETAIL;
+                if (e < 1.2) shade = -1.3;
+            }
+            case "cheetah" -> {
+                if (head) return p.y() < eyeY && p.y() > eyeY - 0.3 && Math.abs(p.z() - eyeZ - 0.06) < 0.07 ? DETAIL : BASE;
+                if (!limb && a < 0.16 * length) return ring(a, 0.26, 0.5) ? DETAIL : ACCENT;
+                if (h < -0.5 && !limb) return ACCENT;
+                if (cell(limb ? p : spread(), size(0.24, 0.34), 0.95, !limb) && near < 0.3) return DETAIL;
             }
             default -> { }
         }

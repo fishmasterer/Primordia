@@ -125,7 +125,7 @@ public final class FirstNeighbours {
             CreatureEntity c = Primordia.CREATURE.get().create(level);
             if (c == null) continue;
             c.moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, rng.nextFloat() * 360, 0);
-            c.setGenome(design);
+            c.setGenome(dev.primordia.core.genome.CoatPatterns.individual(design, i));
             c.finalizeSpawn(level, level.getCurrentDifficultyAt(spot), MobSpawnType.EVENT, null);
             c.setHealth(c.getMaxHealth());
             c.setPersistenceRequired();
