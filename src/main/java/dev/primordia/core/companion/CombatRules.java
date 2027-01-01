@@ -143,9 +143,9 @@ public final class CombatRules {
         return (int) Math.round(4 + 8 * clamp(strength, 0, 1));
     }
 
-    /** Camera kick in degrees for a shake strength, fading out over its duration (age 0 = full). */
+    /** Camera kick in degrees for a shake strength, fading out over its duration (age 0 = full). None before it began: a server that lags sets the client's clock back. */
     public static double shakeDegrees(double strength, int age, int duration) {
-        if (duration <= 0 || age >= duration) return 0;
+        if (duration <= 0 || age < 0 || age >= duration) return 0;
         double fade = 1 - (double) age / duration;
         return 2.0 * clamp(strength, 0, 1) * fade * fade;
     }
