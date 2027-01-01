@@ -161,6 +161,7 @@ final class Assault {
         }
         Ways ways = Ways.of(level, s, g, n, now);
         n.stormers.muster(level, t, attackers);
+        SiegeAllies.muster(level, s, t, n.stormers);
         if (retreating >= 0) n.stormers.runAll();
         List<CreatureEntity> up = CityGuards.fighting(level, n);
         int waits = n.reserves.left();

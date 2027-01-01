@@ -614,6 +614,7 @@ public final class Sieges {
     /** No assault outlives the world's closing: it is as if the besiegers had pulled back. */
     private static void callOff(MinecraftServer server, Siege s) {
         Assault.toCamp(server, s);
+        SiegeAllies.home(server, s.city);
         s.gathers = 0;
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dim)));
         Night n = nights.get().remove(s.city);
@@ -625,6 +626,7 @@ public final class Sieges {
 
     /** The world has opened: each saved night goes on, with a fresh garrison and the gates still open shut again. */
     public static void restore(MinecraftServer server) {
+        SiegeAllies.restore(server);
         for (Siege s : Data.get(server).all()) if (s.fighting() && Storm.on(server, s)) callOff(server, s); // it was saved in the middle of an assault
         for (var e : Nights.get(server).get().entrySet()) {
             Optional<Siege> s = Data.get(server).on(e.getKey());
@@ -1162,6 +1164,7 @@ public final class Sieges {
         if (!n.spawned && loaded && !attackers.isEmpty()) {
             if (storm) {
                 n.stormers.muster(level, t, attackers);
+                SiegeAllies.muster(level, s, t, n.stormers);
                 n.besiegers = attackers.size() + n.stormers.waiting(level);
             }
             CityGuards.garrison(server, level, s, c, g, n);
@@ -1489,6 +1492,7 @@ public final class Sieges {
 
     /** The bell rope held: the city joins as Occupied, and the town says what becomes of it and of its beaten troops ({@link HeldCities}). */
     static void win(MinecraftServer server, ServerLevel level, Siege s, RivalCity was, Town t, Geo g) {
+        if (SiegeAllies.won(server, level, s, was, t)) return; // stormed beside lords: it is their side's
         RealmWars.count(server, was.id(), t.id(), 0, 1, 0); // a city taken counts for the war, if they are at war
         CityGuards.settle(level, s.city, night(s, was), WorldClock.day(server) + 1); // whoever fell here is on their feet tomorrow
         RivalCity c = RivalCityData.get(server).get(s.city).orElse(was);
@@ -1606,6 +1610,7 @@ public final class Sieges {
 
     /** Stands the city down: guards home, gates open, the bar gone. The saved siege stays (dawn) or goes (end). */
     static void stand(MinecraftServer server, Siege s) {
+        SiegeAllies.home(server, s.city);
         Night n = nights.get().remove(s.city);
         Optional<RivalCity> c = RivalCityData.get(server).get(s.city);
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dim)));

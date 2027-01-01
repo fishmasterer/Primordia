@@ -17,6 +17,7 @@ import dev.primordia.neoforge.nest.Raids;
 import dev.primordia.neoforge.network.FieldGroupsPayload;
 import dev.primordia.neoforge.network.FieldOrderPayload;
 import dev.primordia.neoforge.network.Net;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -210,6 +211,16 @@ final class Stormers {
         began = Math.max(began, count() + waiting(level));
     }
 
+    /** A lord's troops storm with the town's (SiegeAllies): a party like the others, that nobody of the town leads. */
+    void lend(MinecraftServer server, Party p) {
+        if (parties.put(p.id(), p) == null) came += Armies.number(server, p);
+    }
+
+    /** One of a party's stack, to step out: a lord's troops come in his side's colours. */
+    private static CreatureEntity fighter(ServerLevel level, Party party, Squad stack) {
+        return (SiegeAllies.lent(party.id()) ? SiegeAllies.fighter(level, party, stack) : Armies.fighter(level, party, stack.id())).orElse(null);
+    }
+
     /** How many troops all the parties had as they came. */
     int came() {
         return came;
@@ -365,7 +376,7 @@ final class Stormers {
                 party = p;
                 next = u;
             }
-        CreatureEntity c = next == null ? null : Armies.fighter(level, party, next.squad().id()).orElse(null);
+        CreatureEntity c = next == null ? null : fighter(level, party, next.squad());
         if (c == null) return false;
         Vec3 at = comesUp(level, s, g, bodies.size());
         if (at == null) {
@@ -434,7 +445,7 @@ final class Stormers {
                     party = p;
                     next = u;
                 }
-            CreatureEntity c = next == null ? null : Armies.fighter(level, party, next.squad().id()).orElse(null);
+            CreatureEntity c = next == null ? null : fighter(level, party, next.squad());
             if (c == null) return;
             enters(level, party, next.squad(), c, spots.attacker(level, from + i), spots.yaw());
         }

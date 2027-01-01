@@ -1483,7 +1483,7 @@ public final class Roamers {
                 Roamer begins = sa >= sb ? a : b, other = begins == a ? b : a;
                 double own = Math.max(sa, sb), theirs = Math.min(sa, sb);
                 if (!UnseenFight.dares(own, theirs)) continue; // neither dares: they pass each other by
-                if (dev.primordia.neoforge.civ.field.LordMeetings.inBattle(a.id()) || dev.primordia.neoforge.civ.field.LordMeetings.inBattle(b.id()) || waits(w, a, b)) continue; // players have a part in it
+                if (dev.primordia.neoforge.civ.field.LordMeetings.inBattle(a.id()) || dev.primordia.neoforge.civ.field.LordMeetings.inBattle(b.id()) || SiegeAllies.lent(a.id()) || SiegeAllies.lent(b.id()) || waits(w, a, b)) continue; // players have a part in it
                 UnseenFight fight = UnseenFight.of(own, theirs, begins.roster().fit(w.day), other.roster().fit(w.day), server.overworld().getRandom().nextDouble());
                 Roamer won = fight.won() ? begins : other, lost = fight.won() ? other : begins;
                 int wonFell = fight.won() ? fight.own() : fight.foes(), lostFell = fight.won() ? fight.foes() : fight.own();

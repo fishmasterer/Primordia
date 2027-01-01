@@ -2,8 +2,8 @@
 
 When two rival lords at war are about to fight and a town is at war with one of them, its players near may fight beside the other. It
 is then a battle on a battlefield (`docs/battlefields.md`) with both lords in it in person (`docs/leaders.md`, "On the field"). This
-is part of a larger plan (https://claude.ai/artifact/BGCJg7oZnqnbSsHq9ETqTR): sieges come later. None of the numbers is
-playtested.
+is part of a larger plan (https://claude.ai/artifact/BGCJg7oZnqnbSsHq9ETqTR): defending a city beside its garrison comes
+later. None of the numbers is playtested.
 
 Code: `Roamers.clash` and `Roamers.waits` (the wait), `LordMeetings.offer`, `join` and `sides` (who may, and the battle),
 `LordMeetings.rides` (another town coming to it), `FieldLedger.Allied` and `FieldForce.with` (one side of two kinds of army),
@@ -66,7 +66,34 @@ Once one player has taken a side, the battle is open to others near until the ho
 - **A beaten enemy leader** who went down and lives is the town's captive. The lord fought beside, beaten, goes home or into hiding
   as after any lost fight.
 
+## A siege
+
+A town can besiege a city that rival lords besiege too (`docs/sieges.md`, "Lords who besiege"), if it is not at war with those
+lords. Code: `SiegeAllies`, with `LordSieges.may` (both camps stand), `Stormers.lend` (their troops in the assault) and
+`Sieges.win` (whose the city is). Game test: `SiegeGameTests.lordsStormBesideATown`.
+
+- **Both camps stand.** The town plants its War Banner and builds its camp as in any siege of its own. The lords' camp stays
+  where it is, and lords may come to a city the town already besieges. Before this, a town's siege sent the lords away.
+- **The town's assault.** When the town sounds it, every lord before the city sends his troops in with the town's. They are
+  real bodies in their side's colours, run by themselves like a party whose leader is not there, and they share the places of
+  the assault with the town's (`docs/sieges.md`, "Reserves"). The town is told who storms with it, and with how many.
+- **Meanwhile** those lords do nothing else: their own assault by the sums stops, nothing is built or weighed at their camp, and
+  no other lord fights them on the road.
+- **Who falls** in it is the lord's loss, some for good and some hurt, as in any fight of his, and counts for his war with the city.
+- **Called off or beaten off,** the lords have their troops again and both camps stand.
+- **Won,** the city is the lords' side's, as if they had taken it themselves (`docs/sieges.md`, "Taken"). The town has no say in
+  what becomes of it. It gets a part of the spoils first: a fifth of the city's stock and purse, times the share of all who
+  stormed that were the town's own. The lord's city and his ruler's think 8 to 20 better of the town, by that same share. It
+  counts as a city taken in the town's own war, and as a siege won.
+- **If the lords storm by themselves** while the town is in camp and take the city, the town's siege is over and it is told so.
+  The lords decide that by their own weighing, as ever; the town can be first by sounding its assault.
+- If no lord is left before the city when the walls are won, it is the town's, as after any siege of its own.
+- A restart calls the assault off, as it does any, and the lords have their troops as they were.
+
+Not in it yet: the lord himself on the walls, orders for his troops, and the lords' engines in the town's assault.
+
 ## Not built yet
 
-Joining alone without troops, a share of the loot that the lord carries home in his pack, and sieges. The rule for players'
+Joining alone without troops, a share of the loot that the lord carries home in his pack, and defending a city that lords
+besiege beside its garrison. The rule for players'
 blows is tested only between towns that are not at war.
