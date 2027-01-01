@@ -870,6 +870,22 @@ public final class BossPhaseGameTests {
         });
     }
 
+    @GameTest(template = "floor", batch = "tyrantBody", timeoutTicks = 300)
+    public static void nobodyStandsInsideTheTyrant(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = design(a, ApexDesigns.DESERT);
+        boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity middle = stands(a, p, boss, 0.3, 0.2), end = stands(a, p, boss, 0.2, 1.5);
+        for (var c : List.of(middle, end)) loose(c);
+        double[] began = {boss.bodyGap(middle), boss.bodyGap(end)};
+        helper.assertTrue(began[0] < -0.2 && began[1] < -0.2, "They began outside it: " + began[0] + " and " + began[1]);
+        helper.runAfterDelay(60, () -> {
+            if (boss.bodyGap(middle) < -0.15 || boss.bodyGap(end) < -0.15) helper.fail("Still inside it: " + boss.bodyGap(middle) + " and " + boss.bodyGap(end) + ", " + a.where(boss));
+            a.done(boss, middle, end);
+        });
+    }
+
     @GameTest(template = "floor", batch = "tyrantScythe", timeoutTicks = 600)
     public static void theTyrantsWaveOfSandReachesWhoeverKeepsAway(GameTestHelper helper) {
         var a = BossStuckGameTests.Arena.make(helper);

@@ -121,6 +121,7 @@ final class DunestingMoves {
             case STING -> {
                 if (combat.aim() != null) target(level, StalkerMoves.ground(level, inReach(combat.aim().position())));
             }
+            case CLAMP -> jawsMark();
             case SAND_SWIM, UPHEAVAL -> { if (boss.tickCount % 6 == 0) ApexShow.once(boss, ApexFx.BURST, ApexShow.ground(boss), boss.position(), 1.5); }
             case SINKHOLE -> ApexShow.lasts(boss, 1, ApexFx.REACH, ApexShow.ground(boss), boss.position(), boss.getBbWidth() / 2 + ApexMoves.SINK_REACH, 0, 0, 0);
             case SAND_SCYTHE -> ApexShow.lasts(boss, 1, ApexFx.REACH, ApexShow.ground(boss), boss.position(), boss.getBbWidth() / 2 + ApexMoves.SCYTHE_REACH, combat.lockedYaw(), ApexMoves.SCYTHE_ANGLE, 0);
@@ -195,7 +196,13 @@ final class DunestingMoves {
         for (int s = -1; s <= 1; s += 2) ApexShow.slash(boss, ApexFx.SLASH, Dye.STEEL, MoveRules.shape(Kind.CLAMP).reach(), 85 * s, 4 * s, 8 * s, 0.4, wide);
     }
 
+    /** Where its jaws will shut, on the ground: seen from beside its legs too. */
+    private void jawsMark() {
+        ApexShow.lasts(boss, 1, ApexFx.REACH, ApexShow.ground(boss), boss.position(), boss.getBbWidth() / 2 + ApexMoves.CLAMP_REACH, boss.combat().lockedYaw(), MoveRules.shape(Kind.CLAMP).angle(), 0);
+    }
+
     private void clamps() {
+        if (untilClamp % 3 == 0) jawsMark();
         LivingEntity t = boss.combat().aim();
         if (t != null && untilClamp > MoveRules.AIM_LOCK_HEAVY) boss.combat().aimAgain(t, ApexMoves.CLAMP_TURN / (ApexMoves.CLAMP_GAP_TICKS - MoveRules.AIM_LOCK_HEAVY));
         if (t != null && untilClamp > MoveRules.AIM_LOCK_HEAVY) { // and comes on after whoever backed away
@@ -274,6 +281,26 @@ final class DunestingMoves {
     /** It has struck someone. */
     void struck() { denials = 0; }
 
+    /**
+     * The Tyrant's horns, and the sand it bursts out of, throw towards the nearest quicksand pit of its temple, if one is
+     * near enough: the pits are its ground, and whoever lands in one is slow to get out from under its sting.
+     */
+    void threw(LivingEntity e, Kind k) {
+        if (k != Kind.GORE_SWEEP && k != Kind.SAND_SWIM || boss.arena() == null || !"dune".equals(boss.apexBody()) || Evade.steady(e)) return;
+        Vec3 pit = null;
+        for (var t : boss.arena().plan().things()) {
+            if (t.kind() != dev.primordia.core.arena.ArenaThing.Kind.QUICKSAND) continue;
+            Vec3 at = boss.arena().at((double) t.x(), t.y(), t.z());
+            if (pit == null || at.subtract(e.position()).horizontalDistance() < pit.subtract(e.position()).horizontalDistance()) pit = at;
+        }
+        if (pit == null) return;
+        Vec3 to = pit.subtract(e.position()).multiply(1, 0, 1);
+        if (to.length() > dev.primordia.core.companion.CloseFight.PIT_RANGE || to.length() < 1) return;
+        to = to.normalize().scale(dev.primordia.core.companion.CloseFight.PIT_THROW);
+        e.setDeltaMovement(to.x, Math.max(e.getDeltaMovement().y, dev.primordia.core.companion.CloseFight.PIT_LIFT), to.z);
+        e.hurtMarked = true;
+    }
+
     private void still() { boss.setDeltaMovement(0, Math.min(0, boss.getDeltaMovement().y), 0); }
 
     // ---- the wave of sand -----------------------------------------------------------------------------------
@@ -283,7 +310,7 @@ final class DunestingMoves {
         wave += ApexMoves.SCYTHE_SPEED;
         double front = boss.getBbWidth() / 2 + Math.min(wave, ApexMoves.SCYTHE_REACH);
         boss.partMoves().area(Kind.SAND_SCYTHE, e -> Math.hypot(e.getX() - boss.getX(), e.getZ() - boss.getZ()) - e.getBbWidth() / 2 > front || !passed.add(e)
-                || Evade.slips(e) || !e.onGround() && e.getY() - boss.getY() >= MoveRules.STOMP_JUMP_CLEARANCE);
+                || !e.onGround() && e.getY() - boss.getY() >= MoveRules.STOMP_JUMP_CLEARANCE);
         if (wave < ApexMoves.SCYTHE_REACH) return;
         wave = -1;
         boss.combat().strikeDone();
@@ -299,7 +326,7 @@ final class DunestingMoves {
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, boss.getBoundingBox().inflate(ApexMoves.SINK_REACH, 1, ApexMoves.SINK_REACH), boss.partMoves()::isFoe)) {
                 Vec3 to = boss.position().subtract(e.position()).multiply(1, 0, 1);
                 if (Evade.slips(e) || !e.onGround() || !loose(level, e.position()) || to.length() > r) continue;
-                if (to.length() < (boss.getBbWidth() + e.getBbWidth()) / 2 + 0.6) continue; // up to its jaws, not through them
+                if (to.length() < (boss.getBbWidth() + e.getBbWidth()) / 2 + 0.6 || BodyBlock.gap(boss, e) < 0.6) continue; // up to its jaws, not through them
                 to = to.normalize().scale(ApexMoves.SINK_PULL * (e instanceof ServerPlayer p && Evade.isBracing(p) ? 0.5 : 1));
                 e.setDeltaMovement(to.x, e.getDeltaMovement().y, to.z);
                 e.hurtMarked = true;

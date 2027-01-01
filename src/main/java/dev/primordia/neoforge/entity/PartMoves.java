@@ -255,6 +255,7 @@ final class PartMoves {
             any = true;
             hit.add(e);
             push(e, k, shape);
+            if (c.isApex()) c.brain().kit().threw(e, k);
             if (tail != null) dev.primordia.neoforge.weapon.TailBlows.landed(tail, e, false);
             if (giant) dev.primordia.neoforge.weapon.GiantBones.landed(e);
             if (e instanceof ServerPlayer p && k.weight != MoveRules.Weight.LIGHT && !c.isTame()) BondFights.cover(p, c); // Trusted allies step in

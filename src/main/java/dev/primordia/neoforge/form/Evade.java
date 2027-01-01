@@ -71,6 +71,8 @@ public final class Evade {
         final EvadeRules.Stamina stamina = new EvadeRules.Stamina();
         boolean bracing;
         long bracedAt = NEVER, untouchableUntil = NEVER, hopUntil = NEVER, showUntil = NEVER, heldAt = NEVER;
+        /** The sidestep ({@link #untouchableUntil}) that has had its reward from an apex it went through. */
+        long steppedThrough = NEVER;
         /** Whether this hold may parry: false when it came straight after another that didn't. */
         boolean mayParry = true, parried;
         int help;
@@ -297,6 +299,11 @@ public final class Evade {
             if (c != null) {
                 fighting(p);
                 Prompts.done(p, Prompt.SIDESTEP);
+                // Once a sidestep, however many blows it went through.
+                if (struck && !over && s.steppedThrough != s.untouchableUntil) {
+                    s.steppedThrough = s.untouchableUntil;
+                    c.addStagger(c.staggerCapacity() * dev.primordia.core.companion.CloseFight.sidestepStagger(c.apexBody()));
+                }
             }
             return;
         }
@@ -363,7 +370,7 @@ public final class Evade {
             Prompts.done(p, Prompt.PARRY);
             if (direct && c instanceof CreatureEntity foe) { // a spat glob is only knocked aside: its spitter is too far off to feel it
                 foe.parried(EvadeRules.PARRY_REST_TICKS);
-                foe.addStagger(foe.staggerCapacity() * EvadeRules.PARRY_STAGGER);
+                foe.addStagger(foe.staggerCapacity() * dev.primordia.core.companion.CloseFight.parryStagger(foe.apexBody()));
                 if (b.horned()) {
                     c.knockback(EvadeRules.PARRY_THROW, -away.x, -away.z);
                     c.hurtMarked = true;
