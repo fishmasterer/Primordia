@@ -58,7 +58,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /** What an apex's move does for whoever befriended it ({@link ApexPowers}): Long Tongue, Ram, Slates and Anchor. */
-final class HelpfulMoves {
+public final class HelpfulMoves {
     private HelpfulMoves() {}
 
     static boolean use(ServerPlayer p, ApexMove m) {
@@ -80,7 +80,7 @@ final class HelpfulMoves {
     }
 
     /** Whether they could break this block by hand, as far as whose land it is goes. */
-    static boolean may(ServerPlayer p, BlockPos b) {
+    public static boolean may(ServerPlayer p, BlockPos b) {
         return p.mayBuild() && p.level().mayInteract(p, b) && Claims.may(p, p.level().dimension(), b, ClaimAction.BREAK) && !SiegeGround.locked(p.level(), b);
     }
 

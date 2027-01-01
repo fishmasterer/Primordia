@@ -42,6 +42,8 @@ public final class PrimordiaClient {
         event.registerEntityRenderer(Primordia.MICRO_SWIMMER.get(), microRenderer());
         event.registerEntityRenderer(Primordia.REMAINS.get(), RemainsClient.Renderer::new);
         event.registerEntityRenderer(Primordia.OLD_BONES_ENTITY.get(), OldBonesClient.Renderer::new);
+        event.registerEntityRenderer(Primordia.DECOY.get(), MobPowerRenderers.DecoyRenderer::new);
+        event.registerEntityRenderer(Primordia.THROWN_ROD.get(), MobPowerRenderers.RodRenderer::new);
         event.registerEntityRenderer(Primordia.SPIT.get(), net.minecraft.client.renderer.entity.LlamaSpitRenderer::new);
         event.registerEntityRenderer(Primordia.QUILL.get(), QuillRenderer::new);
         event.registerEntityRenderer(Primordia.BOLT.get(), BoltRenderer::new);

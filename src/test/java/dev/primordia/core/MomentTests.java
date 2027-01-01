@@ -651,6 +651,8 @@ public final class MomentTests {
             check("every moment of the " + body + (friend ? " befriended" : " beaten") + " can be drawn, " + most + " sides at most", fine && most > 50);
         }
         for (var e : GrantSight.apexes().entrySet()) {
+            double shakes = GrantSight.shakes(e.getValue(), e.getKey());
+            check(e.getKey() + " lies still when it is beaten: " + shakes, shakes < 0.001);
             double under = GrantSight.lies(e.getValue(), e.getKey())[0];
             check(e.getKey() + " lies on the ground when it is beaten and not in it: " + under, under < 0.2);
             for (boolean friend : new boolean[]{true, false}) for (double high : GrantSight.HEIGHTS) for (double t : new double[]{2.4, 4, 8.5}) {

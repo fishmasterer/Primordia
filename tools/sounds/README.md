@@ -11,11 +11,12 @@ Primordia plays only its own sound events (`primordia:*`), defined in `src/main/
   `places.py` the world's background beds and far-off lives, `rooms.py` the rooms of a ship, `opening.py` the ship opening, `sleep.py` the long sleep, `dsp.py` what they share.
   `synth.py` renders them all, on every processor core.
 - `grants.py` makes the ten-second piece an apex's move is given to a tune of, one for each apex befriended and one for each beaten, on the beats of `core/moment/GrantBeats.java`.
+- `victory.py` makes the tune that plays once an apex's arena is won, in three lengths (`core/crown/VictoryTune`, `VictoryMusic`).
 - `moments.py` makes the sounds of Civilization's big moments (`docs/city-moments.md`), all in D, so that they sit over any town's anthem.
 - `voyage_moments.py` makes the space stage's (`docs/space-moments.md`), on the same notes.
 - `apexes.py` and `apex_beasts.py` make each apex's own voice, warnings and blows, no two of them in the same way. `core/voice/ApexVoice.java`
   says when each is heard; the warnings (`light`, `heavy`) are never used for anything else, because players dodge by them.
-- `sounds/music/*.ogg` are Sky's own tracks, streamed: `menu` on the menus, `journal` in the creature journal, `editor` in
+- The other `sounds/music/*.ogg` are Sky's own tracks, streamed: `menu` on the menus, `journal` in the creature journal, `editor` in
   the creature editor, `space1` and `space2` in turn in space (`PrimordiaMusic`). They are not made by `synth.py`.
 - `pool.py` renders what a Spawnling hears and the Tide Pool's music: six 32-second loops that start together, one more
   heard with each growth step (`PoolMusic`).

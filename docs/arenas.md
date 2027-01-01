@@ -85,3 +85,10 @@ the apex behind it. Players' names and the rings they stand in have their own co
 
 1. Write its `lay` beside the others, with the brushes in `ArenaCanvas`, and add it to `ArenaLand`.
 2. `./gradlew arenaTests` checks that everyone can stand, walk to each other and to the apex, and that the apex has room.
+
+## The victory tune
+
+Once an arena is won everyone has 30 seconds (`ArenaRules.WON`) before they are taken home, and a tune of the mod's own plays for them in the Music channel.
+It starts when the apex's scene is over or skipped, or as soon as the apex has fallen or bowed if there is no scene. `VictoryTune.pick` takes the longest
+of its three lengths (13, 17 and 23 seconds) that ends before they go. The server only says that it is won and how long is left (`ArenaWonPayload`);
+`client/VictoryMusic` does the rest. Leaving early stops it. To change the tune, edit `tools/sounds/victory.py`. After a change to `WON`, a death's length or the scene's, `arenaTests` says if none fits any more.

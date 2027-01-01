@@ -56,6 +56,19 @@ public final class ClientForms {
             return shown;
         }
 
+        private Shown without;
+        private int lacks;
+
+        /** The same without the parts that a mob's power has spent for now, a bit for each ({@link dev.primordia.core.companion.MobPower}). */
+        Shown shown(int bare) {
+            if (bare == 0) return shown();
+            if (without != null && lacks == bare) return without;
+            lacks = bare;
+            java.util.Set<String> gone = new java.util.HashSet<>();
+            for (var m : dev.primordia.core.companion.MobPower.values()) if ((bare & 1 << m.ordinal()) != 0) gone.add(m.part);
+            return without = Shown.of(genome.withParts(genome.parts().stream().filter(x -> !gone.contains(x.partId())).toList()), weapon);
+        }
+
         public CreatureRig rig() {
             if (rig == null) rig = new CreatureRig(genome, PartDataLoader.INSTANCE);
             return rig;
@@ -134,7 +147,7 @@ public final class ClientForms {
      */
     static RigAnimator.Cues cues(Player p, RigAnimator.Combat move, boolean does) {
         boolean eating = !does && p.isUsingItem() && p.getUseItem().get(net.minecraft.core.component.DataComponents.FOOD) != null;
-        return new RigAnimator.Cues(p.hurtTime, p.isSleeping() || curledUp(p) ? dev.primordia.core.anim.Activity.REST : dev.primordia.core.anim.Activity.NONE,
+        return new RigAnimator.Cues(p.hurtTime, p.isSleeping() || curledUp(p) || MobPowerClient.lies(p) ? dev.primordia.core.anim.Activity.REST : dev.primordia.core.anim.Activity.NONE,
                 eating, false, p.getHealth() / Math.max(1, p.getMaxHealth()), false, false, false, move == RigAnimator.Combat.NONE ? HandsClient.cue(p) : move);
     }
 

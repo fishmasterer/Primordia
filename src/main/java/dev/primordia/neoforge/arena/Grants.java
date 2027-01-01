@@ -113,7 +113,15 @@ public final class Grants {
         RUNS.get().add(new Run(null, new InNether(apex, earned), move, body, earned, starts(p.getServer(), move)));
     }
 
-    private static long starts(MinecraftServer server, ApexMove move) { return WorldClock.now(server) + (move.helpful ? HEARTS : DeathMotion.ticks(move.body, true) + 2); }
+    private static long starts(MinecraftServer server, ApexMove move) { return WorldClock.now(server) + settles(move); }
+
+    private static int settles(ApexMove move) { return move.helpful ? HEARTS : DeathMotion.ticks(move.body, true) + 2; }
+
+    /** Ticks from the win until the apex has fallen or its hearts are seen, which is when a scene begins if there is one. */
+    static int settles(Arena a) {
+        ApexMove move = a.challenge == null ? null : ApexMove.of(a.challenge.land().name(), a.befriending);
+        return move == null ? HEARTS : settles(move);
+    }
 
     /** Without a scene it is only said. */
     private static void say(Run r, List<ServerPlayer> to) {

@@ -202,6 +202,7 @@ public final class SaveFiles {
         player("left_things", SaveFormats.LEFT_THINGS, dev.primordia.neoforge.moment.LeftThings.CODEC);
         player("old_bones", SaveFormats.OLD_BONES, dev.primordia.neoforge.remains.OldBones.CODEC);
         player("clamped", SaveFormats.CLAMPED, dev.primordia.neoforge.apexmove.Clamped.CODEC);
+        player("mob_powers", SaveFormats.MOB_POWERS, dev.primordia.neoforge.mobpower.MobPowers.Kept.CODEC);
         player("party_goods", SaveFormats.PARTY_GOODS, dev.primordia.neoforge.civ.war.GoodsStore.CODEC);
         player("eaten", SaveFormats.EATEN, dev.primordia.neoforge.voyage.Galleys.EATEN);
         player("captain_gear", SaveFormats.CAPTAIN_GEAR, dev.primordia.neoforge.voyage.CaptainGear.WORN_CODEC);

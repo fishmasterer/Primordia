@@ -7,6 +7,34 @@ If something else happens, press U, then **Broken** beside the step, then **Writ
 
 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
 
+## 0.50.0
+
+### Every time
+
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
+
+### Mob powers
+
+Six parts bred from a Minecraft mob carry its trick now, all on one button, M.
+
+**Set it up:** You with all six parts on, and nothing to wait for.
+
+- [ ] Crouch and press M and pick Fuse. Hold M beside some monsters for a second and a half and let go.
+  - **Should happen:** You swell, burst and fly up, and land unhurt. The monsters are thrown. No block is broken.
+- [ ] Pick Swap, look at a monster across a flat field and press M. Then try one beside lava.
+  - **Should happen:** You trade places. Beside lava it says why it won't.
+- [ ] Pick Rod Ring and press M, then press it four more times at a monster.
+  - **Should happen:** Rods circle you, and each press throws one. Nothing is set alight.
+- [ ] Let a monster hunt you and use Shed. Another time use Play Dead.
+  - **Should happen:** It goes for the fleece you left. When you lie still it loses you, and you heal.
+- [ ] Use Whirl as a skeleton shoots.
+  - **Should happen:** Its arrows fly back to it.
+
 ## 0.48.0
 
 ### Every time

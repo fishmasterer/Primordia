@@ -952,7 +952,7 @@ public final class RivalCityGameTests {
     @GameTest(template = "floor", batch = "rival_camp_taper")
     public static void aTribeCampSlopesIntoTheLand(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        BlockPos c = helper.absolutePos(new BlockPos(3, 0, 3)).offset(21000, 0, 0);
+        BlockPos c = helper.absolutePos(new BlockPos(3, 0, 3)).offset(21000, 0, -5000); // clear of the town that TownLookGameTests founds 21000 out
         for (int x = (c.getX() - 40) >> 4; x <= (c.getX() + 40) >> 4; x++)
             for (int z = (c.getZ() - 40) >> 4; z <= (c.getZ() + 40) >> 4; z++) level.getChunk(x, z);
         int land = top(level, c.getX(), c.getZ());

@@ -1,4 +1,4 @@
-"""The apexes' own moves as 16 by 16 pictures (core/tribe/ApexMove), and what stands for an apex on the Trophies page: a skull or a garland.
+"""The apexes' own moves and the mobs' powers as 16 by 16 pictures (core/tribe/ApexMove, core/companion/MobPower), and what stands for an apex on the Trophies page: a skull or a garland.
 Run from the repo root: python3 tools/art/make_apex_moves.py"""
 from PIL import Image
 
@@ -416,6 +416,106 @@ TROPHIES = {
     ],
 }
 
+POWERS = {
+    "fuse": [
+        "......y..y......",
+        "....y..ee..y....",
+        "......eooe......",
+        "...XX..oX..XX...",
+        "..XGGX.X..XGGX..",
+        ".XGWGGXXXXGGGGX.",
+        ".XGGGGGGGGGGGGX.",
+        "..XGXXGGGGXXGX..",
+        "..XGXXGGGGXXGX..",
+        "..XGGGXXXXGGGX..",
+        "..XGGXXXXXXGGX..",
+        "..XGGXGXXGXGGX..",
+        "...XXXXXXXXXX...",
+    ],
+    "swap": [
+        "................",
+        "....mmmmmm......",
+        "..mmMMMMMMm.m...",
+        ".mMm......mmMm..",
+        ".mm........mMMm.",
+        "..........mmmmm.",
+        "..XX......XX....",
+        ".XWWX....XRRX...",
+        ".XWWX....XRRX...",
+        "..XX......XX....",
+        ".mmmmm..........",
+        ".mMMm........mm.",
+        "..mMmm......mMm.",
+        "...m.mMMMMMMmm..",
+        "......mmmmmm....",
+    ],
+    "rod_ring": [
+        ".......XX.......",
+        "......XyoX......",
+        "......XeoX......",
+        "..o...XyoX...o..",
+        "...o...XX...o...",
+        ".XXXX......XXXX.",
+        "XeyeyX.ss.XeyeyX",
+        "XooooX.ss.XooooX",
+        ".XXXX......XXXX.",
+        "...o...XX...o...",
+        "..o...XyoX...o..",
+        "......XeoX......",
+        "......XyoX......",
+        ".......XX.......",
+    ],
+    "shed": [
+        "................",
+        "...XXXXXXX......",
+        "..XWWwWWwWXX....",
+        ".XWwWWWWWWWWX...",
+        ".XWWWWwWWwWWXXX.",
+        ".XwWWwWWWWWXAAX.",
+        ".XWWWWWWwWWXXAX.",
+        ".XWwWWwWWWWXAAX.",
+        "..XWWWWWWwXXXX..",
+        "..XXXXXXXXX.....",
+        "...X3X..X3X..w..",
+        "...X3X..X3X.w.w.",
+        "...XXX..XXX..w..",
+        ".w..............",
+    ],
+    "play_dead": [
+        "................",
+        "..........PP.PP.",
+        ".........PRRPRRP",
+        ".........PRRRRRP",
+        "..........PRRRP.",
+        "...........PRP..",
+        ".p.p........P...",
+        "..pXXX..........",
+        ".pXPPPXXXXXXX...",
+        "..XXPXPPPPPPPXX.",
+        "..XPPPPPPPPPPPPX",
+        ".pXXXXXXXXXXXXX.",
+        "..p.Xp.XpX......",
+        ".p...X..X.......",
+    ],
+    "whirl": [
+        "................",
+        "...NNNNNNNNN....",
+        "..NLLWWWWLLLN...",
+        "...NNNNNNNLLN...",
+        "....LLWWLLLN..X.",
+        "....NNNNNNN..XwX",
+        ".....NLWWLN.XwX.",
+        ".....NNNNN.XAX..",
+        "......LWN.XAX...",
+        "......NNNXAX.X..",
+        ".......LX.XXXX..",
+        ".......N..XXX...",
+        "......N..XXXX...",
+        "................",
+    ],
+}
+COLOURS.update({"m": "7A3FC0", "M": "D9A6FF"})
+
 
 def draw(name, rows):
     im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
@@ -430,5 +530,7 @@ def draw(name, rows):
 
 for n, r in MOVES.items():
     draw("move_" + n, r)
+for n, r in POWERS.items():
+    draw("power_" + n, r)
 for n, r in TROPHIES.items():
     draw(n, r)
