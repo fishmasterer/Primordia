@@ -3,7 +3,7 @@
 # "Primordia" instance (making that instance if needed) and starts the game.
 # Double-click to run. Every launch checks for a new build automatically.
 
-BUILDS_REPO="fishmasterer/primordia-builds"   # public repo: latest.txt + builds/*.jar
+BUILDS_REPO="fishmasterer/primordia-builds"   # public repo: latest.txt, and the jars in its releases
 NEOFORGE_VERSION="21.1.268"                   # used only when the instance is created
 MC_VERSION="1.21.1"
 
@@ -20,18 +20,24 @@ echo "=== Play Primordia ==="
 
 # 1. Download the newest build, if there is one we don't have yet.
 #    latest.txt in the builds repo holds the jar's file name on line 1 and
-#    optional "what's new" notes on the lines after it.
+#    optional "what's new" notes on the lines after it. The jar is a file of the
+#    release v<version>. builds/ in the repo is where it was before; now a small jar
+#    lies there that fetches the real one when the game starts, so it does as a spare.
 echo "Checking for a new build..."
 RAW="https://raw.githubusercontent.com/$BUILDS_REPO/main"
+RELEASES="https://github.com/$BUILDS_REPO/releases/download"
+# The small jar is a few KB and the real one about 100 MB.
+is_small() { [ "$(wc -c < "$1")" -lt 1000000 ]; }
+get_jar() { curl -fL --max-time 900 --progress-bar -o "$CACHE/$NAME.part" "$1" && unzip -tq "$CACHE/$NAME.part" >/dev/null 2>&1; }
 LATEST="$(curl -fsSL --max-time 15 "$RAW/latest.txt?t=$(date +%s)" 2>/dev/null)"
 NAME="$(printf '%s\n' "$LATEST" | head -n 1 | tr -d '\r[:space:]')"
 if [[ "$NAME" =~ ^primordia-[A-Za-z0-9._-]+\.jar$ ]]; then
-  if [ -s "$CACHE/$NAME" ]; then
+  VERSION="${NAME#primordia-}"; VERSION="${VERSION%.jar}"
+  if [ -s "$CACHE/$NAME" ] && ! is_small "$CACHE/$NAME"; then
     echo "You already have the newest build ($NAME)."
   else
     echo "Downloading $NAME..."
-    if curl -fL --max-time 300 --progress-bar -o "$CACHE/$NAME.part" "$RAW/builds/$NAME" \
-       && unzip -tq "$CACHE/$NAME.part" >/dev/null 2>&1; then
+    if get_jar "$RELEASES/v$VERSION/$NAME" || get_jar "$RAW/builds/$NAME"; then
       mv "$CACHE/$NAME.part" "$CACHE/$NAME"
       for old in "$CACHE"/primordia-*.jar; do [ "$old" != "$CACHE/$NAME" ] && rm -f "$old"; done
       NOTES="$(printf '%s\n' "$LATEST" | tail -n +2)"
@@ -115,7 +121,7 @@ elif [ -d "$BASE/.minecraft" ]; then GAME="$BASE/.minecraft"
 else GAME="$BASE/minecraft"; fi
 MODS="$GAME/mods"
 mkdir -p "$MODS"
-if [ ! -e "$MODS/$(basename "$JAR")" ]; then
+if ! cmp -s "$JAR" "$MODS/$(basename "$JAR")"; then
   for old in "$MODS"/primordia-*.jar; do
     [ -e "$old" ] || continue
     echo "Removing old version: $(basename "$old")"

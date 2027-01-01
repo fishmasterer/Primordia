@@ -485,9 +485,9 @@ public final class CreatureLook {
     }
 
     /** Where this body's feet stand, as {@link CreatureRig#stand} takes it: for another rig of the same creature. */
-    public Vec3[] feet() { return feet; }
+    public FootLanes.Stance feet() { return feet; }
 
-    private volatile Vec3[] feet;
+    private volatile FootLanes.Stance feet;
 
     /** Which way is out of the skin for a part that stands on it, as it is drawn. */
     public static Vec3 out(Mount m, PartPlacement p, boolean mirrored) {
@@ -1747,7 +1747,7 @@ public final class CreatureLook {
         else {
             LegSeat seat = seat(art, pose.legs(), leg, spine, rig, p.scale(), p.shape().width());
             leg = seat.pose();
-            LocomotionLook.leg(out, art, at, leg, spine, seat.size(), p.shape().width(), seat.stout(), rig.footSize(leg.leg().index()), rig.toward(spine.tangentAt(leg.leg().seg()).flatDir()));
+            LocomotionLook.leg(out, art, at, leg, spine, seat.size(), p.shape().width(), seat.stout(), rig.footSize(leg.leg().index()), rig.footFold(), rig.toward(spine.tangentAt(leg.leg().seg()).flatDir()));
         }
         return leg;
     }
@@ -1778,26 +1778,39 @@ public final class CreatureLook {
         rig.stand(null);
         feet = null;
         if (apex || rig.plan().legs().size() < 2) return;
+        double step = rig.plan().stepLength() * RigAnimator.MAX_STRIDE;
+        FootLanes.Stance found = new FootLanes.Stance(FootLanes.find(drawnFeet(parts, rig), step), 0);
+        if (FootLanes.passes(found.feet())) { // with its toes together a foot takes less room, and the legs go the straighter down
+            rig.stand(new FootLanes.Stance(null, TOES_IN));
+            found = new FootLanes.Stance(FootLanes.find(drawnFeet(parts, rig), step), TOES_IN);
+        }
+        feet = found;
+        rig.stand(found);
+    }
+
+    /** Where a body's feet are drawn at rest, and how big. */
+    private List<FootLanes.Foot> drawnFeet(PartLookup parts, CreatureRig rig) {
         List<FootLanes.Foot> feet = new ArrayList<>();
         for (LegBoxes l : legBoxes(parts, rig, rig.pose(new CreatureRig.Motion(0, 0, 0, 0), CreatureRig.FLAT))) {
             if (l.foot().isEmpty()) continue;
             int side = l.leg().leg().side();
             Vec3 at = l.leg().foot();
-            double in = 0, out = 0, front = 0, back = 0;
+            double in = 0, out = 0, front = 0, back = 0, shin = 0;
             for (List<OrientedBox> boxes : List.of(l.foot(), l.shin())) for (OrientedBox b : boxes) {
                 double x = Math.abs(b.ax().x()) * b.hx() + Math.abs(b.ay().x()) * b.hy() + Math.abs(b.az().x()) * b.hz(), z = Math.abs(b.ax().z()) * b.hx() + Math.abs(b.ay().z()) * b.hy() + Math.abs(b.az().z()) * b.hz();
                 double dx = (b.center().x() - at.x()) * (side < 0 ? -1 : 1), dz = b.center().z() - at.z();
-                if (boxes == l.shin()) dx = dz = 0; // it leans in and out, forward and back
+                if (boxes == l.shin()) { // it leans in and out, forward and back
+                    shin = Math.max(shin, x);
+                    continue;
+                }
                 in = Math.max(in, x - dx);
                 out = Math.max(out, x + dx);
-                if (boxes == l.shin()) continue;
                 front = Math.max(front, z + dz);
                 back = Math.max(back, z - dz);
             }
-            feet.add(new FootLanes.Foot(l.leg().leg().index(), side, Math.abs(at.x()), l.leg().hip().z(), in, out, front, back, l.leg().leg().reach(), Math.abs(l.leg().hip().x())));
+            feet.add(new FootLanes.Foot(l.leg().leg().index(), side, Math.abs(at.x()), l.leg().hip().z(), in, out, front, back, shin, l.leg().leg().reach(), Math.abs(l.leg().hip().x())));
         }
-        this.feet = FootLanes.find(feet, rig.plan().stepLength() * RigAnimator.MAX_STRIDE);
-        rig.stand(this.feet);
+        return feet;
     }
 
     public record LegBoxes(CreatureRig.LegPose leg, List<OrientedBox> shin, List<OrientedBox> foot) {}
@@ -1864,6 +1877,8 @@ public final class CreatureLook {
 
     /** How far a drawn knee stands out of the line from hip to foot, of how far the walk bends it: any more and front and hind thighs fold into one another. */
     private static final double KNEE_OUT = 0.5;
+    /** How far toes that stand apart are held together where feet have to pass one another. */
+    private static final double TOES_IN = 0.7;
     /** How far a drawn knee goes sideways to stand right over its foot, of the way there. */
     private static final double KNEE_OVER = 1;
     /** The most of the room to the next leg on its side that a thigh takes up, and the most of the body's width. */
@@ -2398,7 +2413,7 @@ public final class CreatureLook {
         z = z.sub(y.scale(z.dot(y))).normalize();
         Vec3 x = z.cross(y).normalize();
         if (x.dot(radial) < 0) x = x.scale(-1);
-        double haft = motion == null || floats ? 0 : motion.life().fight(side == 0 ? FightPose.Ch.HAFT : FightPose.Ch.HAFT_LEFT);
+        double haft = motion == null || floats ? 0 : motion.life().fight(side == 0 ? FightPose.Ch.HAFT : FightPose.Ch.HAFT_LEFT) * (1 - Grasp.pinch(art, motion, side));
         if (haft != 0) {
             x = Grasp.thumbUp(x, held.handDir(), radial, haft);
             z = Grasp.thumbUp(z, held.handDir(), radial, haft);

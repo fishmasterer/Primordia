@@ -155,6 +155,7 @@ planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, t
   `fine_faces_more.py`) and two plans, `stinger` and `rearer`, after the first twelve (`BodyPlan.FIRST`, `WildPool.plans()`). A new body goes in
   `WildDesigns.MORE_BODIES` or a new plan at the end of `BodyPlan.ALL`, with the list that brings it; the editor offers every body at once
   (`HomeBodies.ALL`). `WildPoolTests print new new` prints the third list's numbers.
+  Worlds already being played get it on newcomers, species added beside their own (`docs/habitats.md`).
 - **Eyes of wild species** are of their kind of animal (`WildDesigns.eyed`): owl and hawk eyes on birds, frog eyes on amphibians. A new eye goes into
   `EYES` there. One animal in 150 is born with another kind's eyes (`WildDesigns.oddEyed`, Sky, 1 Jan 2027: "a very rare occurrence"); its species keeps its own.
 - **Iris colours** are an animal's ambers, browns, greens and greys. The eyes that are mostly iris (a bone `hues`) have fuller ones too: blue, jade, violet, red.

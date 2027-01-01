@@ -41,26 +41,26 @@ public final class UpdaterTests {
         try {
             SITE.put("phone/mods.txt", new byte[0]);
             byte[] one = jar(1), two = jar(2), extra = jar(3);
-            SITE.put("builds/primordia-1.0.jar", one);
+            SITE.put("releases/v1.0/primordia-1.0.jar", one);
             SITE.put("latest.txt", "primordia-1.0.jar\nWhat is new".getBytes());
             expect("a first start gets the mod", run(site, folder), "primordia-1.0.jar");
             expect("a second start gets nothing again", run(site, folder), "primordia-1.0.jar");
             check("only one download", jarsSent == 1);
             expect("no internet keeps the version", run("http://127.0.0.1:1", folder), "primordia-1.0.jar");
 
-            SITE.put("builds/primordia-1.1.jar", two);
+            SITE.put("releases/v1.1/primordia-1.1.jar", two);
             SITE.put("latest.txt", "primordia-1.1.jar".getBytes());
-            cut = "builds/primordia-1.1.jar";
+            cut = "releases/v1.1/primordia-1.1.jar";
             expect("a download cut short keeps the old version", run(site, folder), "primordia-1.0.jar");
             cut = "";
             byte[] bad = two.clone();
             bad[bad.length / 2] ^= 1;
-            SITE.put("builds/primordia-1.1.jar", bad);
+            SITE.put("releases/v1.1/primordia-1.1.jar", bad);
             expect("a damaged file without a checksum keeps the old version", run(site, folder), "primordia-1.0.jar");
-            SITE.put("builds/primordia-1.1.jar", extra);
+            SITE.put("releases/v1.1/primordia-1.1.jar", extra);
             SITE.put("phone/mods.txt", line(two, "builds/primordia-1.1.jar"));
             expect("a whole file with another checksum keeps the old version", run(site, folder), "primordia-1.0.jar");
-            SITE.put("builds/primordia-1.1.jar", two);
+            SITE.put("releases/v1.1/primordia-1.1.jar", two);
             expect("the new version", run(site, folder), "primordia-1.1.jar");
             check("the old version is deleted", names(folder).equals(List.of("have.txt", "primordia-1.1.jar")));
 
@@ -68,6 +68,10 @@ public final class UpdaterTests {
             SITE.put("phone/mods.txt", (new String(line(one, "builds/primordia-1.0.jar")) + new String(line(extra, "phone/helper-2.jar"))
                     + "0".repeat(64) + "  ../outside.jar\n" + "0".repeat(64) + "  phone/../../outside.jar\n").getBytes());
             expect("another mod comes along, an older Primordia in the list and odd paths don't", run(site, folder), "primordia-1.1.jar", "helper-2.jar");
+            expect("a computer leaves the phones' mods out", run(site, folder.resolveSibling("computer"), false), "primordia-1.1.jar");
+            SITE.put("builds/primordia-1.2.jar", jar(4));
+            SITE.put("latest.txt", "primordia-1.2.jar".getBytes());
+            expect("the small jar in the repository is never taken for the version", run(site, folder), "primordia-1.1.jar", "helper-2.jar");
             SITE.put("latest.txt", "../../evil.jar".getBytes());
             expect("an odd name in latest.txt changes nothing", run(site, folder), "primordia-1.1.jar", "helper-2.jar");
             SITE.put("latest.txt", "primordia-1.1.jar".getBytes());
@@ -84,7 +88,11 @@ public final class UpdaterTests {
     }
 
     private static List<String> run(String site, Path folder) {
-        return new Updater(site, folder, 2_000, line -> System.out.println("  " + line)).update().stream().map(p -> p.getFileName().toString()).toList();
+        return run(site, folder, true);
+    }
+
+    private static List<String> run(String site, Path folder, boolean extras) {
+        return new Updater(site, site + "/releases", extras, folder, 2_000, line -> System.out.println("  " + line)).update().stream().map(p -> p.getFileName().toString()).toList();
     }
 
     private static List<String> names(Path folder) throws Exception {

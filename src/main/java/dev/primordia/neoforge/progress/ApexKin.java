@@ -21,6 +21,7 @@ import java.util.stream.Collectors;
 /**
  * The species an apex answers for: those that really live round its lair, so a player can meet and befriend them. On land they
  * are the biome's own four. The sea's and the caves' are the swimmers and the cave dwellers, since the four never live there.
+ * Newcomers are never among them: whose friend a player must be stays as it was.
  */
 public final class ApexKin {
     private ApexKin() {}
@@ -31,7 +32,7 @@ public final class ApexKin {
     /** Each of them, as it is born. {@code land} is null for the Nether's apex, which goes by its biome. */
     public static List<Genome> of(ServerLevel level, Holder<Biome> biome, @Nullable ApexDesigns.Lair land) {
         String id = SpawnProbe.biomeId(biome);
-        List<Niche> live = NicheSpecies.resolve(level, biome).niches().stream().filter(n -> lives(n, land)).sorted(Comparator
+        List<Niche> live = NicheSpecies.resolve(level, biome).niches().stream().filter(n -> !n.newcomer() && lives(n, land)).sorted(Comparator
                 // The biome's own four first, then those that need no rare block near them, then the commonest.
                 .<Niche>comparingInt(n -> n.slot() >= 0 ? 0 : 1).thenComparingInt(n -> n.where().nearBlocks().isEmpty() ? 0 : 1)
                 .thenComparing(Niche::bucket).thenComparing(n -> -n.weight()).thenComparing(Niche::id)).limit(MOST).toList();

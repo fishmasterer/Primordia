@@ -1,0 +1,46 @@
+{
+  "biomes": [
+    "#c:is_birch_forest"
+  ],
+  "ground": [
+    "#minecraft:animals_spawnable_on",
+    "#minecraft:sand",
+    "#minecraft:terracotta",
+    "#minecraft:base_stone_overworld"
+  ],
+  "merge": true,
+  "niches": [
+    {
+      "id": "bark_sippers",
+      "since": 2,
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 2,
+      "herd": [
+        3,
+        5
+      ],
+      "time": [
+        "dawn",
+        "day",
+        "dusk"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "critter",
+          "skitter"
+        ],
+        "parts": [
+          "primordia:mouth_tube"
+        ],
+        "diet": [
+          "omnivore"
+        ]
+      }
+    }
+  ]
+}

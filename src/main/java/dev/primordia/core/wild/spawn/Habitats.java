@@ -101,6 +101,7 @@ public final class Habitats {
             if (n.id().isBlank()) problem.accept("a niche has no id");
             if (!ids.add(n.id())) problem.accept(where + "id used twice");
             if (n.slot() < -1 || n.slot() > 3) problem.accept(where + "slot must be 0 to 3");
+            if (n.since() < 0 || n.newcomer() && n.slot() >= 0) problem.accept(where + "since must be 0 or more, and a newcomer has no slot");
             if (n.weight() <= 0) problem.accept(where + "weight must be above 0");
             if (n.herdMin() < 1 || n.herdMax() < n.herdMin() || n.herdMax() > 16)
                 problem.accept(where + "herd must be [min, max] with 1 <= min <= max <= 16");

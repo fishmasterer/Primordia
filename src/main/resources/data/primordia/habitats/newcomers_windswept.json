@@ -1,0 +1,45 @@
+{
+  "biomes": [
+    "#c:is_windswept"
+  ],
+  "ground": [
+    "#minecraft:animals_spawnable_on",
+    "#minecraft:sand",
+    "#minecraft:terracotta",
+    "#minecraft:base_stone_overworld"
+  ],
+  "merge": true,
+  "niches": [
+    {
+      "id": "great_wings",
+      "since": 2,
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 2,
+      "herd": [
+        1,
+        2
+      ],
+      "time": [
+        "dawn",
+        "day",
+        "dusk"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "runner",
+          "strider",
+          "stalker",
+          "longneck"
+        ],
+        "parts": [
+          "primordia:wing_great"
+        ]
+      }
+    }
+  ]
+}

@@ -112,7 +112,7 @@ public final class FarHerdSender {
     private static Design shoal(ServerLevel level, Holder<Biome> biome, int seed) {
         String id = SpawnProbe.biomeId(biome);
         var kinds = dev.primordia.core.wild.spawn.Habitats.resolve(id, SpawnProbe.biomeTags(biome)).niches().stream()
-                .filter(n -> n.slot() < 0 && n.context() != dev.primordia.core.wild.spawn.Niche.Context.LAND && n.context() != dev.primordia.core.wild.spawn.Niche.Context.CAVE && n.herdMin() >= 3
+                .filter(n -> n.slot() < 0 && !n.newcomer() && n.context() != dev.primordia.core.wild.spawn.Niche.Context.LAND && n.context() != dev.primordia.core.wild.spawn.Niche.Context.CAVE && n.herdMin() >= 3
                         && (dev.primordia.core.wild.SeaLife.of(n.id()) == dev.primordia.core.wild.SeaLife.Way.GRAZE || dev.primordia.core.wild.SeaLife.of(n.id()) == dev.primordia.core.wild.SeaLife.Way.SCHOOL)).toList();
         if (kinds.isEmpty()) return new Design(0, null);
         var niche = kinds.get(Math.floorMod(seed, kinds.size()));
