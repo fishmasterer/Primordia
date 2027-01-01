@@ -100,6 +100,7 @@ public final class Forms {
         NeoForge.EVENT_BUS.addListener((LivingEntityUseItemEvent.Start e) -> { if (e.getEntity() instanceof Player p && downedHere(p)) e.setCanceled(true); });
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, (PlayerEvent.BreakSpeed e) -> { if (downedHere(e.getEntity())) e.setCanceled(true); });
         Movement.register();
+        BareWork.register();
     }
 
     // ---- state -------------------------------------------------------------------------------------------
@@ -476,18 +477,16 @@ public final class Forms {
         }
     }
 
-    /** Hands matter but never lock you out: see {@link CompanionRules#mineSpeed}. */
+    /** Hands matter but never lock you out, and a bare body works by its parts: see {@link dev.primordia.core.work.BodyWork#mineSpeed}. */
     private static void breakSpeed(PlayerEvent.BreakSpeed e) {
         Player p = e.getEntity();
         Optional<Genome> g = genome(p);
         if (g.isEmpty()) return;
         boolean graspers = g.get().parts().stream().anyMatch(pl -> PartDataLoader.INSTANCE.get(pl.partId())
                 .map(d -> d.slot().is(dev.primordia.core.part.PartSlot.ARM)).orElse(false));
-        boolean tool = p.getMainHandItem().get(DataComponents.TOOL) != null;
         double attack = StatCalculator.profile(g.get(), PartDataLoader.INSTANCE).stats().attack();
         boolean dig = has(p, Abilities.DIG);
-        boolean soft = e.getState().is(net.minecraft.tags.BlockTags.MINEABLE_WITH_SHOVEL);
-        e.setNewSpeed((float) (e.getNewSpeed() * CompanionRules.mineSpeed(graspers, tool, attack, dig, soft)));
+        e.setNewSpeed((float) (e.getNewSpeed() * dev.primordia.core.work.BodyWork.mineSpeed(graspers, BareWork.holdsTool(p), attack, dig, BareWork.of(p), BareWork.kinds(e.getState()))));
     }
 
     private static void fall(LivingFallEvent e) {

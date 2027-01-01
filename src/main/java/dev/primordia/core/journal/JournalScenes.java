@@ -147,6 +147,11 @@ public final class JournalScenes {
                     step("[key:ability1] lunges and bites.", "With a bite part.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability1", Spot.ABOVE_LEFT), glyph("ability_lunge", Spot.ABOVE_MID)),
                     step("[key:ability2] roars.", "Intimidate scares enemies away.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability2", Spot.ABOVE_LEFT), glyph("ability_roar", Spot.ABOVE_MID)),
                     step("Check your abilities.", "Status, on the journal's You page, shows stats and cooldowns.", you(Spot.MID), key("journal", Spot.ABOVE_MID)))),
+            new Scene("body_work", List.of(
+                    step("Hold no tool.", "Your parts do the work.", you(Spot.MID)),
+                    step("Dig with claws, gnaw with jaws.", "Earth and wood, each by its own part.", you(Spot.LEFT), item("minecraft:dirt", Spot.MID), item("minecraft:oak_log", Spot.RIGHT)),
+                    step("Break stone with horns or a club.", "You get what a stone pickaxe would.", you(Spot.LEFT), item("minecraft:cobblestone", Spot.MID), item("minecraft:raw_iron", Spot.ABOVE_MID)),
+                    step("Craft a pickaxe for the rest.", "Gold and diamonds are too hard for a body.", you(Spot.LEFT), item("minecraft:iron_pickaxe", Spot.ABOVE_LEFT), item("minecraft:diamond", Spot.RIGHT)))),
             new Scene("social", List.of(
                     step("Walk up to a wild creature.", "Not too fast: running scares it.", you(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Press [key:stance] for social stance.", "Your ability keys become displays.", you(Spot.MID), wild(Spot.RIGHT), key("stance", Spot.ABOVE_MID), glyph("stance_social", Spot.ABOVE_LEFT)),

@@ -109,6 +109,9 @@ don't: ships, vehicles, outfits and buildings a player came near.
 Ties to vanilla Minecraft (menu setting, c: tags, smelting, redstone, chest finds, the wandering trader, ship keys): `docs/vanilla-ties.md`.
 Bridges borrowed from other mods (vanilla prey, wolves and foxes, grazing, c: biome tags, and more as they are built): `docs/vanilla-bridges.md`.
 
+With no tool in hand a player's body does a tool's work by its parts (the `"work"` list of a part file): `docs/body-work.md`, `core/work/BodyWork`,
+`neoforge/form/BareWork`.
+
 Adventures (`docs/adventures.md`) are data-driven missions on foot, taken as an empire's job or found at a relic site.
 
 The Atlas is a painted map of the land a town has explored (`docs/atlas.md`, `core/civ/rival/AtlasLand` and `AtlasPainter`, `neoforge/civ/rival/AtlasLands`, world data `primordia_atlas_land`). Every city runs on one sheet of Food, Order, Garrison and Militia; rival garrisons are squads: `docs/city-sheet.md`. Cities make, use and trade real stock, and prices follow it: `docs/city-prices.md` (world data `primordia_city_markets`; ask `CityMarket`, move stock with `Markets.move`).

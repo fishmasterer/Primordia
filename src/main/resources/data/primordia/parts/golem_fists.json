@@ -14,5 +14,8 @@
  "unlock": {
   "type": "mob",
   "mob": "minecraft:iron_golem"
- }
+ },
+ "work": [
+  "stone"
+ ]
 }

@@ -7,6 +7,34 @@ If something else happens, press U, then **Broken** beside the step, then **Writ
 
 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
 
+## 0.51.0
+
+### Every time
+
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
+
+### Working without tools
+
+Dig, gnaw, cut and break stone with your own body, with no tool in hand.
+
+**Set it up:** A Survival body with claws, biting jaws and ram horns, and dirt, logs, stone, iron ore and gold ore in front of you.
+
+- [ ] With an empty hand, break the dirt and the logs.
+  - **Should happen:** The dirt goes as fast as with a stone shovel, the logs as with a wooden axe.
+- [ ] Break the stone and the iron ore.
+  - **Should happen:** You get cobblestone and raw iron. Your head swings at the block.
+- [ ] Break the gold ore.
+  - **Should happen:** It breaks slowly and drops nothing.
+- [ ] Hold the wooden pickaxe and break stone.
+  - **Should happen:** The tool does the work, as it always did.
+- [ ] Use the Nest and open the editor.
+  - **Should happen:** The panel at the left says what your body does to earth, wood and stone.
+
 ## 0.50.0
 
 ### Every time
