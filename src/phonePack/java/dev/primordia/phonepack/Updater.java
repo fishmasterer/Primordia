@@ -30,7 +30,8 @@ import java.util.zip.ZipFile;
  * Keeps the mods of a phone's Primordia the newest ones (docs/phone-pack.md). Knows nothing of the game, so it is tested by itself.
  *
  * <p>The builds repository says what to have: the first line of {@code latest.txt} is Primordia's jar, and {@code phone/mods.txt}
- * gives checksums and any mod a phone needs besides. A new set is only used once all of it is here and whole. Until then, and
+ * gives checksums and any mod a phone needs besides. The jar itself is on that repository's GitHub Releases, each version under its own tag,
+ * {@code v<version>}: what lies at its path in the repository is only {@link DesktopModLocator}'s small jar. A new set is only used once all of it is here and whole. Until then, and
  * whenever there is no internet, the last whole set stays in use.
  */
 public final class Updater {
@@ -45,12 +46,21 @@ public final class Updater {
     private static final long MOST = 512L << 20;
 
     private final String from;
+    private final String releases;
+    private final boolean extras;
     private final Path folder;
     private final int timeoutMs;
     private final Consumer<String> log;
 
-    public Updater(String from, Path folder, int timeoutMs, Consumer<String> log) {
+    /**
+     * @param from the files of the builds repository
+     * @param releases where its releases' files are
+     * @param extras also the mods only phones need
+     */
+    public Updater(String from, String releases, boolean extras, Path folder, int timeoutMs, Consumer<String> log) {
         this.from = from.endsWith("/") ? from : from + "/";
+        this.releases = releases.endsWith("/") ? releases : releases + "/";
+        this.extras = extras;
         this.folder = folder;
         this.timeoutMs = timeoutMs;
         this.log = log;
@@ -82,7 +92,7 @@ public final class Updater {
         mods.put("builds/" + jar, new Mod("builds/" + jar, ""));
         for (Mod mod : parse(text("phone/mods.txt"))) {
             // An older Primordia's line only means the list is behind: latest.txt decides which one is played.
-            if (!JAR.matcher(mod.file()).matches() || mods.containsKey(mod.path())) mods.put(mod.path(), mod);
+            if (mods.containsKey(mod.path()) || extras && !JAR.matcher(mod.file()).matches()) mods.put(mod.path(), mod);
         }
         return List.copyOf(mods.values());
     }
@@ -121,13 +131,19 @@ public final class Updater {
         Files.move(part, folder.resolve(HAVE), StandardCopyOption.REPLACE_EXISTING);
     }
 
+    private String address(Mod mod) {
+        String file = mod.file();
+        if (!JAR.matcher(file).matches()) return from + mod.path();
+        return releases + "v" + file.substring("primordia-".length(), file.length() - ".jar".length()) + "/" + file;
+    }
+
     private Mod fetch(Mod mod, List<Mod> have) throws IOException {
         for (Mod old : have) {
             if (old.path().equals(mod.path()) && (mod.sha256().isEmpty() || mod.sha256().equals(old.sha256()))) return old;
         }
         log.accept("Getting " + mod.file());
         Path part = folder.resolve(mod.file() + ".part");
-        HttpURLConnection line = open(mod.path());
+        HttpURLConnection line = open(address(mod));
         long size = line.getContentLengthLong();
         if (size > MOST) throw new IOException(mod.file() + " is too big");
         try (InputStream in = line.getInputStream()) {
@@ -172,7 +188,7 @@ public final class Updater {
     }
 
     private String text(String path) throws IOException {
-        HttpURLConnection line = open(path);
+        HttpURLConnection line = open(from + path);
         try (InputStream in = line.getInputStream()) {
             return new String(in.readNBytes(1 << 20), StandardCharsets.UTF_8);
         } finally {
@@ -180,14 +196,14 @@ public final class Updater {
         }
     }
 
-    private HttpURLConnection open(String path) throws IOException {
-        HttpURLConnection line = (HttpURLConnection) URI.create(from + path).toURL().openConnection();
+    private HttpURLConnection open(String address) throws IOException {
+        HttpURLConnection line = (HttpURLConnection) URI.create(address).toURL().openConnection();
         line.setConnectTimeout(timeoutMs);
         line.setReadTimeout(timeoutMs);
         line.setUseCaches(false);
         if (line.getResponseCode() != 200) {
             line.disconnect();
-            throw new IOException(path + " answered " + line.getResponseCode());
+            throw new IOException(address + " answered " + line.getResponseCode());
         }
         return line;
     }

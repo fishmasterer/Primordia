@@ -74,11 +74,12 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
 - The owner prefers being handed a finished .jar; they don't want to run build scripts or give screen control.
   Chat can't deliver .jar files, so copy jars into ~/Projects (the desktop app's folder access).
 - Playtesters (the owner's brother) get builds automatically: after each release, run
-  `tools/play/publish-build.sh build/libs/primordia-<version>.jar "short what's-new line"`.
-  It pushes the jar to the public repo fishmasterer/primordia-builds (builds/ + latest.txt);
-  `tools/play/Play Primordia.command` downloads the newest one on every launch.
-  Android phones with the phone pack do the same (`docs/phone-pack.md`). A release PR made by hand there changes
-  `phone/mods.txt` too: the new jar's sha256, two spaces, `builds/<jar>`.
+  `./gradlew desktopUpdaterJar`, then `tools/play/publish-build.sh hand-over build/libs/primordia-<version>.jar "what's new"`, wait for
+  the Release job in the public repo fishmasterer/primordia-builds, and run the same with `publish`. Set `BRANCH` if you may only push
+  one branch. Then merge a pull request from that branch there. The jar itself is a file of the GitHub release `v<version>`, never
+  in git again (git takes no file over 100 MiB); `latest.txt` names the newest, and `tools/play/Play Primordia.command` gets it on every
+  launch. Android phones with the phone pack do the same. What lies in `builds/` since 0.50.0 is a small jar for old copies of
+  Play Primordia, which fetches the real one (`docs/phone-pack.md`, "Old copies").
 
 ## Status
 All four earlier stages are built and on main: Tide Pool, Creature, Tribe and Civilization. Voyage is being built

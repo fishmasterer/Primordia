@@ -1,0 +1,46 @@
+{
+  "biomes": [
+    "#c:is_desert"
+  ],
+  "ground": [
+    "#minecraft:animals_spawnable_on",
+    "#minecraft:sand",
+    "#minecraft:terracotta",
+    "#minecraft:base_stone_overworld"
+  ],
+  "merge": true,
+  "niches": [
+    {
+      "id": "horn_bills",
+      "since": 2,
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 2,
+      "herd": [
+        2,
+        4
+      ],
+      "time": [
+        "dawn",
+        "day",
+        "dusk"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "runner",
+          "strider"
+        ],
+        "parts": [
+          "primordia:mouth_horn_beak"
+        ],
+        "diet": [
+          "herbivore"
+        ]
+      }
+    }
+  ]
+}

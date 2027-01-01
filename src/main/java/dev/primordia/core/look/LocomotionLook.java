@@ -408,15 +408,15 @@ final class LocomotionLook {
     }
 
     static void leg(List<OrientedBox> out, PartArt art, int[] at, CreatureRig.LegPose leg, BodyMesher.Spine spine, double k, double thick) {
-        leg(out, art, at, leg, spine, k, thick, 1, 1, spine.tangentAt(leg.leg().seg()).flatDir());
+        leg(out, art, at, leg, spine, k, thick, 1, 1, 0, spine.tangentAt(leg.leg().seg()).flatDir());
     }
 
     /**
      * As above, with the bones {@code thick} times as thick (the leg's Width slider); the foot keeps its size. {@code stout} is how
      * much thicker thigh and shin are made for the body they carry: the haunch is sized to it already, and the foot grows a third as much,
-     * and is drawn {@code small} of its size. Knee and foot point {@code flat}.
+     * and is drawn {@code small} of its size, with its toes held together by {@code fold}. Knee and foot point {@code flat}.
      */
-    static void leg(List<OrientedBox> out, PartArt art, int[] at, CreatureRig.LegPose leg, BodyMesher.Spine spine, double k, double thick, double stout, double small, Vec3 flat) {
+    static void leg(List<OrientedBox> out, PartArt art, int[] at, CreatureRig.LegPose leg, BodyMesher.Spine spine, double k, double thick, double stout, double small, double fold, Vec3 flat) {
         GeoModel.Bone upper = art.geo().bone("ik_upper").orElse(null);
         GeoModel.Bone lower = art.geo().bone("ik_lower").orElse(null);
         GeoModel.Bone foot = art.geo().bone("ik_foot").orElse(null);
@@ -434,8 +434,8 @@ final class LocomotionLook {
         // What the foot does of its own takes the ankle with it: the heel comes up over the ball of the foot.
         Vec3 outward = Vec3.UP.cross(flat).normalize().scale(side);
         List<GeoModel.Bone> pieces = art.geo().bones().stream().filter(FootMotion::onFoot).toList();
-        boolean still = leg.tread() == dev.primordia.core.anim.Tread.FLAT || leg.trail() >= 1;
-        java.util.Map<String, FootMotion.Turn> tread = still ? java.util.Map.of() : FootMotion.pose(pieces, leg.tread(), PX * s, bottom);
+        boolean still = fold <= 0 && leg.tread() == dev.primordia.core.anim.Tread.FLAT || leg.trail() >= 1;
+        java.util.Map<String, FootMotion.Turn> tread = still ? java.util.Map.of() : FootMotion.pose(pieces, leg.tread(), PX * s, bottom, fold);
         Vec3 stood = new Vec3(0, bottom + ankleH / (PX * s), 0), up = tread.getOrDefault("ik_foot", FootMotion.Turn.NONE).at(stood).sub(stood).scale(PX * s);
         Vec3 raised = map(up, outward, Vec3.UP, flat).scale(1 - leg.trail()), ankle = leg.foot().add(new Vec3(0, ankleH, 0)).add(raised);
         boolean held = leg.knee().y() < leg.foot().y() + footH; // a foot held up over its knee stands on nothing: raised, it would only go up and up

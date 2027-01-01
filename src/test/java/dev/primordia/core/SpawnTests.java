@@ -398,6 +398,14 @@ public final class SpawnTests {
     }
 
     static void nativeSlots() {
+        Niche came = new Niche("came", -1, Context.LAND, Bucket.COMMON, 9, 2, 4, Set.of(), Set.of(), Niche.Where.ANY, Niche.Rhythm.DIURNAL, Niche.Body.ANY, 2);
+        check("a newcomer stays one when its ground or slot is set", came.newcomer() && came.withGround(List.of("#minecraft:dirt")).since() == 2 && came.withSlot(1).since() == 2);
+        var slotted = dev.primordia.core.wild.spawn.NativeSlots.assign(List.of(came, bodied("old", List.of(), List.of(), -1)), Set.of("came", "old"),
+                List.of(new dev.primordia.core.wild.spawn.NativeSlots.Traits("grazer", "herbivore")));
+        check("an original species never goes to a newcomer's niche", slotted.get(0).slot() == -1 && slotted.get(1).slot() == 0);
+        List<String> wrong = new ArrayList<>();
+        Habitats.validate(new Habitat(List.of("minecraft:plains"), 1, true, false, List.of(came.withSlot(1))), wrong::add);
+        check("a newcomer with a slot is a mistake", wrong.size() == 1);
         var natives = List.of(new dev.primordia.core.wild.spawn.NativeSlots.Traits("stalker", "carnivore"),
                 new dev.primordia.core.wild.spawn.NativeSlots.Traits("grazer", "herbivore"),
                 new dev.primordia.core.wild.spawn.NativeSlots.Traits("critter", "omnivore"),

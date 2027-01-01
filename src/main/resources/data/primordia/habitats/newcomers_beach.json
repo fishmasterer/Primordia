@@ -1,0 +1,46 @@
+{
+  "biomes": [
+    "#minecraft:is_beach"
+  ],
+  "ground": [
+    "#minecraft:animals_spawnable_on",
+    "#minecraft:sand",
+    "#minecraft:terracotta",
+    "#minecraft:base_stone_overworld"
+  ],
+  "merge": true,
+  "niches": [
+    {
+      "id": "sand_probers",
+      "since": 2,
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 2,
+      "herd": [
+        3,
+        5
+      ],
+      "time": [
+        "dawn",
+        "day",
+        "dusk"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "runner",
+          "strider"
+        ],
+        "parts": [
+          "primordia:mouth_long_bill"
+        ],
+        "diet": [
+          "omnivore"
+        ]
+      }
+    }
+  ]
+}

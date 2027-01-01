@@ -106,6 +106,88 @@ public final class WildSpawnGameTests {
         helper.succeed();
     }
 
+    /**
+     * Newcomers (habitat files {@code newcomers_*}) live in every world, begun before their parts or since, and are the same there. Each
+     * wears its part by the draw, on a kind of animal it suits, and can walk. Nobody's species are picked from among them, so an old
+     * world's apexes ask for the friends they always did.
+     */
+    @GameTest(template = "floor")
+    public static void newcomersComeToOldWorlds(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var parts = dev.primordia.neoforge.data.PartDataLoader.INSTANCE;
+        java.util.Map<String, String> seen = new java.util.TreeMap<>();
+        long number = 1469598103934665603L;
+        boolean was = dev.primordia.neoforge.progress.WildLooks.era() > 0;
+        try {
+            for (var biome : level.registryAccess().registryOrThrow(Registries.BIOME).holders().sorted(java.util.Comparator.comparing(h -> h.key().location().toString())).toList()) {
+                String id = SpawnProbe.biomeId(biome);
+                var all = dev.primordia.neoforge.wild.spawn.NicheSpecies.resolve(level, biome).niches();
+                var newcomers = all.stream().filter(Niche::newcomer).toList();
+                if (newcomers.isEmpty()) continue;
+                for (long world : new long[]{42, 7, -7788123L}) {
+                    java.util.Set<java.util.UUID> others = new java.util.HashSet<>();
+                    for (int i = 0; i < 4; i++) others.add(dev.primordia.neoforge.progress.WildSpawns.designFor(world, id, biome, i).id());
+                    for (Niche n : all) if (!n.newcomer()) others.add(dev.primordia.neoforge.progress.WildSpawns.designForNiche(world, id, biome, n).id());
+                    for (Niche n : newcomers) {
+                        String who = id + " " + n.id() + " in world " + world;
+                        dev.primordia.neoforge.progress.WildLooks.force(false);
+                        var g = dev.primordia.neoforge.progress.WildSpawns.designForNiche(world, id, biome, n);
+                        dev.primordia.neoforge.progress.WildLooks.force(true);
+                        helper.assertTrue(g.equals(dev.primordia.neoforge.progress.WildSpawns.designForNiche(world, id, biome, n)), who + " is the same in an old world and a new one");
+                        helper.assertTrue(others.add(g.id()), who + " is a species of its own");
+                        var worn = g.parts().stream().map(dev.primordia.core.genome.PartPlacement::partId).toList();
+                        helper.assertTrue(worn.containsAll(n.body().parts()), who + " wears its part: " + worn);
+                        helper.assertTrue(worn.stream().noneMatch(p -> dev.primordia.core.progress.MobParts.isMobs(p, parts)), who + " has no mob's part: " + worn);
+                        helper.assertTrue(dev.primordia.core.wild.WildDesigns.valid(g, parts) && dev.primordia.core.part.StatCalculator.profile(g, parts).canMove(), who + " is a whole animal that walks: " + worn);
+                        helper.assertTrue(n.body().parts().get(0).contains("wing_") || dev.primordia.core.wild.WildDesigns.faceSuits(g, parts), who + " is an animal its mouth belongs to: " + worn);
+                        String diet = dev.primordia.core.progress.Diet.of(g, parts).id();
+                        helper.assertTrue(n.body().diet().isEmpty() || n.body().diet().contains(diet), who + " eats " + diet);
+                        String kit = worn.stream().filter(p -> p.contains("kit_home_")).findFirst().orElse("none");
+                        seen.merge(n.id(), kit.replaceAll(".*home_", ""), (a, b) -> a.contains(b) ? a : a + " " + b);
+                        for (char c : (who + g.id() + g.name() + worn + g.paint().base()).toCharArray()) number = (number ^ c) * 1099511628211L;
+                    }
+                }
+                var ids = new java.util.HashSet<java.util.UUID>();
+                for (Niche n : newcomers) ids.add(dev.primordia.neoforge.progress.WildSpawns.designForNiche(level, id, biome, n).id());
+                for (var land : dev.primordia.neoforge.progress.ApexDesigns.Lair.values())
+                    for (var kin : dev.primordia.neoforge.progress.ApexKin.of(level, biome, land)) helper.assertTrue(!ids.contains(kin.id()), id + ": an apex asks for no newcomer");
+            }
+        } finally {
+            dev.primordia.neoforge.progress.WildLooks.force(was);
+        }
+        org.slf4j.LoggerFactory.getLogger("primordia").info("Newcomers, by body: {}, number {}", seen, Long.toHexString(number));
+        helper.assertTrue(seen.keySet().equals(java.util.Set.of("bill_dabblers", "sand_probers", "wide_gapers", "horn_bills", "stag_jaws", "bark_sippers", "great_wings", "flower_wings")), "Newcomers: " + seen);
+        // Worlds have them since 0.50.0. If this fails they would get others: mend what changed them, and do not write the number anew.
+        helper.assertTrue(Long.toHexString(number).equals("141ff5b401024bb1"), "The newcomers are as they were: " + Long.toHexString(number));
+        helper.succeed();
+    }
+
+    /** The spawner puts a herd of newcomers down in an old world, in the body its niche says. */
+    @GameTest(template = "floor")
+    public static void newcomersSpawnInHerds(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(3, 1, 3));
+        var point = SpawnProbe.points(level, at.getX(), at.getZ(), at.getY() - 2, at.getY() + 2).stream().filter(p -> p.context() == Niche.Context.LAND).findFirst().orElseThrow();
+        Niche n = Habitats.REGISTRY.all().get("primordia:newcomers_floral").niches().get(0);
+        boolean was = dev.primordia.neoforge.progress.WildLooks.era() > 0;
+        List<CreatureEntity> herd;
+        try {
+            dev.primordia.neoforge.progress.WildLooks.force(false);
+            herd = WildSpawner.spawnHerd(level, new SpawnRules.Pick(n, point, 3), new BlockPos(at.getX(), point.y(), at.getZ()), 4242);
+        } finally {
+            dev.primordia.neoforge.progress.WildLooks.force(was);
+        }
+        herd.forEach(c -> c.setNoAi(true));
+        helper.assertTrue(!herd.isEmpty(), "A herd came");
+        for (var c : herd) {
+            helper.assertTrue(c.wildMark().niche.equals("flower_wings") && c.genome().orElseThrow().id().equals(herd.get(0).genome().orElseThrow().id()), "One species, marked");
+            helper.assertTrue(c.genome().orElseThrow().parts().stream().anyMatch(p -> p.partId().equals("primordia:wing_insect")), "With insect wings");
+            helper.assertTrue(dev.primordia.neoforge.species.SpeciesRegistry.get(level.getServer()).find(c.genome().orElseThrow().id().toString()).isPresent(), "The journal can name it");
+        }
+        herd.forEach(net.minecraft.world.entity.Entity::discard);
+        helper.succeed();
+    }
+
     /** The probe finds the floor as a land point, and a pool as water and surface points. */
     @GameTest(template = "floor")
     public static void probeFindsGroundAndWater(GameTestHelper helper) {
