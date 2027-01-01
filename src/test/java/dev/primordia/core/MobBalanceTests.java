@@ -65,6 +65,7 @@ final class MobBalanceTests {
         for (PartDefinition m : mobs) {
             String mob = m.unlock().where();
             if (m.id().equals(MobParts.bred(mob))) gentle &= MobParts.hint(m).startsWith("Breed two ") && MobParts.hint(m).contains("Hunt a");
+            else if (m.id().equals(MobParts.mended(mob))) gentle &= MobParts.hint(m).startsWith("Mend a hurt ") && MobParts.hint(m).contains("Hunt a");
             else gentle &= MobParts.hint(m).startsWith("Hunt a");
             List<String> list = MobParts.of(mob);
             own &= MobParts.ownFirst(list, m.id()::equals).equals(List.of(m.id()));

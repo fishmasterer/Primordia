@@ -12,6 +12,8 @@ How any body holds Minecraft's items. All of it is drawing: nothing here changes
   bends at each of its joints until it lies against the handle. It is worked out from the arm's model, so a new arm needs a `hand` bone, fingers `grip_0_0`,
   `grip_0_1`... with a bone for each joint, and a thumb `grip_9_0` if it has one. An arm may say it itself: a bone `hold` at the middle
   of the handle, and a clip `hold` that shuts the fingers. A hand without fingers has the handle right through it.
+- **Afloat**: an arm whose model has a bone `float` on its palm (the ender arms) never closes on a thing. It hangs in the air before the open hand, as far off as it takes
+  to clear the palm (`ItemHold.afloat`), and the arm keeps its own stance.
 - A tool turns with the fist, so it follows the forearm in a blow.
 - **Fingers**: `FightPose.Ch.GRIP` and `GRIP_LEFT` shut a hand: `BodyMesher.HELD` is how far.
 - A tribe's sculpted tools are still placed by `ToolHold`, now from the drawn hand.

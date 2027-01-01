@@ -2372,7 +2372,8 @@ public final class CreatureLook {
         Vec3 shoulder = sculptedShoulder != null ? sculptedShoulder : shoulderAt.o().sub(radial.scale(1.5 * PX)).add(p.offset());
         BodyMesher.ArmJoints j = BodyMesher.armJoints(shoulder, fwd, radial, reach, motion, attack, side, p.shape().bend());
         double full = ArmStance.busy(motion, side);
-        ArmStance.Held held = ArmStance.carried(art.partId(), j, radial, p.shape().bend(), motion, attack, side);
+        boolean floats = Grasp.floats(art);
+        ArmStance.Held held = ArmStance.carried(art.partId(), j, radial, p.shape().bend(), motion, attack, side, floats);
         Vec3 hangs = j.lateral();
         j = held.joints();
         int[] at = sheetOrWarn(this, art.partId());
@@ -2390,7 +2391,7 @@ public final class CreatureLook {
         z = z.sub(y.scale(z.dot(y))).normalize();
         Vec3 x = z.cross(y).normalize();
         if (x.dot(radial) < 0) x = x.scale(-1);
-        double haft = motion == null ? 0 : motion.life().fight(side == 0 ? FightPose.Ch.HAFT : FightPose.Ch.HAFT_LEFT);
+        double haft = motion == null || floats ? 0 : motion.life().fight(side == 0 ? FightPose.Ch.HAFT : FightPose.Ch.HAFT_LEFT);
         if (haft != 0) {
             x = Grasp.thumbUp(x, held.handDir(), radial, haft);
             z = Grasp.thumbUp(z, held.handDir(), radial, haft);
@@ -2398,8 +2399,8 @@ public final class CreatureLook {
         // The hand bone's pivot lands on the wrist.
         Vec3 hp = hand.pivot();
         Vec3 o = j.wrist().sub(x.scale(hp.x() * PX)).sub(y.scale(hp.y() * PX)).add(z.scale(hp.z() * PX));
-        Map<String, Vec3> pose = ArmGrip.pose(art.anim(), j.angles().grip(), 0.25, attack, (motion == null ? 0 : motion.timeSeconds()) + ArmGrip.start(seed, side),
-                motion == null ? 1 : 1 - motion.moving(), full, Math.abs(haft));
+        Map<String, Vec3> pose = ArmGrip.pose(art.anim(), floats ? j.angles().grip() * (1 - full) : j.angles().grip(), 0.25, floats && full > 0.5 ? 0 : attack, (motion == null ? 0 : motion.timeSeconds()) + ArmGrip.start(seed, side),
+                motion == null ? 1 : 1 - motion.moving(), floats ? 0 : full, Math.abs(haft)); // a hand with something before it stays open under it
         if (haft != 0) add(pose, Grasp.fist(this, art).bends(), Math.abs(haft));
         posePart(out, art, new Frame(o, x, y, z), pose, b -> art.geo().under(b, "hand"));
     }

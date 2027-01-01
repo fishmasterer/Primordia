@@ -13,6 +13,7 @@ beside what Primordia already has, and none removes or weakens a Spore mechanic.
 | A Minecraft mob's own part is never on a wild creature, on any world, and no creature or species that wears one teaches it, another player's included. The Snuffler snout and the Dragon wings count as the mob's; plain insect, feathered and skin wings do not | `MobParts.isMobs`, `Progression.bodiesTeach`, `PlayerDesigns.wildPart`, `CreatureEntity.dropMobParts` | Each player earns it from the mob; what goes wild loses it |
 | The Ender Dragon, the Wither and the Warden always leave a sample the first time | `MobParts.BOSSES`, `Progression.mobSample`, journal tally `boss_sample:<mob>` | Once per boss per player |
 | Breeding two sniffers teaches the Snuffler snout | `MobParts.bred`, `Progression.bred`, `mixin/SnifferBreedMixin` | Only while you lack it; its upgrades are found as any other's |
+| Mending a hurt iron golem with an iron ingot teaches the Golem fists | `MobParts.mended`, `Progression.onMended` | Only while you lack them |
 | Fishing can bring up a sea part's sample | `core/progress/FishingParts`, `Progression.onFished` | 3% a catch, only for sea parts you lack |
 | Nether and End goods in a Town Chest: quartz, blackstone, end stone, purpur, blaze rods, ghast tears, shulker shells, netherite scrap | `data/primordia/data_maps/item/town_goods.json` | Priced at or below iron and gold for the effort; the Town Chest's daily caps still apply |
 

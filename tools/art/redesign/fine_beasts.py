@@ -137,7 +137,29 @@ def hoglin_mane():
     fine_part(s, "DETAIL", 0.4, 0.6, 0, False)
 
 
-ALL = [creeper_pods, ravager_horns, squid_arms, breeze_coil, puffer_spines, woolly_fleece, strider_bristles, hoglin_mane]
+def shulker_lid():
+    """A shulker's shell: one low dome in two halves that lock on a notched seam, close against the hide like a limpet. It lifts to show a small pale head
+    with two lit eyes."""
+    s = Sculpt("shulker_lid", limb("scales", 71)); s.bone("base"); f = s.bone("face"); l = s.bone("lid", pivot=(0, 3, 6.5))
+
+    def rim(c): return (c.tone * 0.8 + (0.9 if c.fy == 0 else 0) + (-0.8 if c.fy == c.fh - 1 and abs(c.n[1]) < 0.5 else 0), A if abs(c.n[1]) < 0.5 and c.fy == c.fh - 1 else B)
+
+    def dome(c):
+        r = math.hypot(c.x, c.z); ring = fl(r * 0.8 + c.y * 0.5) % 3 == 0
+        return (min(4, c.tone + (1.1 if ring else 0) - (0.5 if r < 2.5 else 0)), D if r < 2 and c.n[1] > 0.5 else B)
+
+    for j, (w, d) in enumerate(((13, 9), (11, 12), (8, 14))): s.box("base", (-w / 2, -2 + 0.02 * j, -d / 2), (w, 4, d), mat=rim)
+    for i in range(3): s.box("base", (-4.5 + 4 * i - 0.5, 1.6, -7.05), (2, 2, 2), mat=rim)
+    for k in (1, -1):
+        for i in range(2): s.box("base", (min(k * 5, k * 6.55), 1.63, -3.4 + 4 * i), (2, 2, 2), mat=rim)
+    s.box(f, (-3.5, 0, -4.9), (7, 5, 8), mat=lambda c: ("lit", (255, 244, 170), 255) if c.n[2] < -0.5 and 1 <= abs(c.x) < 2.6 and 2.2 <= c.y < 4.2 else ramp(BONE, 1.4 + 0.6 * c.tone))
+    for j, (w, d) in enumerate(((13, 9), (11, 12), (8, 14))): s.box(l, (-w / 2, 2.4 + 0.02 * j, -d / 2), (w, 3, d), mat=dome)
+    for i in range(2): s.box(l, (-2.5 + 4 * i - 0.5, 1.4, -7.02), (2, 2, 2), mat=dome)
+    for w, d, y in ((10, 8, 5.2), (7, 10, 5.17), (6, 6, 7.0)): s.box(l, (-w / 2, y, -d / 2), (w, 2 if y < 6 else 1, d), mat=dome)
+    fine_part(s, "DETAIL", 0.4, 0.55, 0, False, glow=True, min_w=64)
+
+
+ALL = [creeper_pods, ravager_horns, squid_arms, breeze_coil, puffer_spines, woolly_fleece, strider_bristles, hoglin_mane, shulker_lid]
 
 if __name__ == "__main__":
     want = set(sys.argv[1:])

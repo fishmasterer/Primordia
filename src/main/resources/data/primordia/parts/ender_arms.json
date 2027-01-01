@@ -1,0 +1,16 @@
+{
+ "model": "primordia:parts/ender_arms",
+ "slot": "arm",
+ "socket": "side",
+ "complexity": 10,
+ "cost": 75,
+ "reach": 0.6,
+ "stats": {
+  "attack": 3,
+  "perception": 1
+ },
+ "unlock": {
+  "type": "mob",
+  "mob": "minecraft:enderman"
+ }
+}

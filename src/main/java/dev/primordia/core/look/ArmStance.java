@@ -36,6 +36,8 @@ public record ArmStance(double shoulder, double elbow, double wide, double in, d
             Map.entry("tentacle", new Pair(new ArmStance(0, 14, 8, 0, 0, 0), new ArmStance(20, 60, 16, 0, 0, 0))),
             Map.entry("edge", new Pair(new ArmStance(-6, 10, 6, 0, 0, 0), new ArmStance(20, 56, 14, 8, 20, 0))),
             Map.entry("breaker", new Pair(new ArmStance(-6, 16, 6, 8, 0, 0), new ArmStance(-16, 90, 18, 10, 0, 0))),
+            Map.entry("ender_arms", new Pair(new ArmStance(0, 70, 12, 6, 0, -14), new ArmStance(40, 62, 24, 4, 0, -40))),
+            Map.entry("golem_fists", new Pair(new ArmStance(-4, 12, 8, 4, 0, 0), new ArmStance(30, 62, 24, 12, 0, 0))),
             Map.entry("shock", new Pair(new ArmStance(-10, 26, 8, 12, 60, 0), new ArmStance(8, 60, 18, 20, 70, 0))));
 
     /**
@@ -53,10 +55,15 @@ public record ArmStance(double shoulder, double elbow, double wide, double in, d
 
     private static double mix(double a, double b, double k) { return a + (b - a) * k; }
 
-    /** The joints of an arm as it is carried in this motion, from how it hangs. {@link Grasp} finds what is in the hand by the same. */
-    static Held carried(String partId, BodyMesher.ArmJoints j, Vec3 radial, double bend, CreatureRig.Motion motion, double attack, int side) {
+    /**
+     * The joints of an arm as it is carried in this motion, from how it hangs. {@link Grasp} finds what is in the hand by the same.
+     *
+     * @param floats what it holds hangs in the air before its palm ({@link Grasp#floats}), so it keeps its stance with something there
+     */
+    static Held carried(String partId, BodyMesher.ArmJoints j, Vec3 radial, double bend, CreatureRig.Motion motion, double attack, int side, boolean floats) {
         FightPose f = motion == null ? FightPose.NONE : motion.life().fight();
-        return of(partId, Math.max(f.get(FightPose.Ch.ROUSED), f.get(FightPose.Ch.ON))).at(j, radial, bend, shown(attack, f, busy(motion, side)));
+        double full = floats ? Math.max(0, Math.min(1, f.get(FightPose.Ch.OWN))) : busy(motion, side);
+        return of(partId, Math.max(f.get(FightPose.Ch.ROUSED), f.get(FightPose.Ch.ON))).at(j, radial, bend, shown(attack, f, full));
     }
 
     /** How far an arm has something to do: what it holds, or a job that says where it goes. 0 to 1. */

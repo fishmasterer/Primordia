@@ -1,0 +1,18 @@
+{
+ "model": "primordia:parts/golem_fists",
+ "slot": "arm",
+ "blunt": true,
+ "socket": "side",
+ "complexity": 12,
+ "cost": 85,
+ "reach": 0.6,
+ "stats": {
+  "attack": 4,
+  "defence": 2,
+  "speed": -0.005
+ },
+ "unlock": {
+  "type": "mob",
+  "mob": "minecraft:iron_golem"
+ }
+}
