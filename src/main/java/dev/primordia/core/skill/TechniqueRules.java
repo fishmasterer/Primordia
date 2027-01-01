@@ -152,6 +152,83 @@ public final class TechniqueRules {
     /** {@link Talent#FOLLOW_ME_IN}: how fast those of theirs leap at what a Lunge or a drop bite of their player landed on, in blocks a tick along and up. */
     public static final double FOLLOW_LEAP = 0.9, FOLLOW_UP = 0.35;
 
+    // ---- Shooting -----------------------------------------------------------------------------------------------------
+
+    /** {@link Talent#STEADY_BREATH}: standing still or sneaking, a shot doesn't stray. Slower than this along the ground, in blocks a tick, is still. */
+    public static final double STILL = 0.03;
+
+    /** {@link Talent#MARK}: how long what a shot of theirs hurt glows, in ticks, so that it is seen through grass and walls. */
+    public static final int MARK_TICKS = 100;
+
+    /**
+     * {@link Talent#SPOIL}: a shot that hurts somebody who is winding up a move spoils the move, if they go by {@link Yields#FALLS}; a stagger bar
+     * fills by this share instead, and a boss without one goes on.
+     */
+    public static final double SPOIL_STAGGER_SHARE = 0.15;
+
+    /** {@link Talent#LONG_EYE}: how many times as fast and as far a shot flies that is aimed. It hits no harder. */
+    public static final double LONG_EYE = 1.5;
+
+    /** {@link Talent#HEADS_DOWN}: what their own creatures near them take of anything shot or thrown at them while their player's part is warm from shooting. */
+    public static final double HEADS_DOWN_TAKES = 0.7;
+
+    /** {@link Talent#PIN_DOWN}: how long somebody who shoots can't after a shot of theirs or of their creatures hurt them, in ticks; no more often than {@code Stuns.slow} lets a foe be slowed. */
+    public static final int PIN_DOWN_TICKS = 40;
+
+    /** {@link Talent#COVER_ME}, {@link Talent#BACK_ME_UP}, {@link Talent#STAND_OVER_ME}: how long a foe that was after their player keeps to the creature that drew it off, in ticks. */
+    public static final int DRAWN_OFF_TICKS = 80;
+
+    // ---- Running ------------------------------------------------------------------------------------------------------
+
+    /** {@link Talent#LONG_SLIDE}: how many times as far a slide goes. */
+    public static final double SLIDE_FURTHER = 1.5;
+
+    /** {@link Talent#RUNNING_LEAP}: what a jump out of a sprint of at least so many ticks adds along the ground, in blocks a tick. */
+    public static final int LEAP_AFTER_TICKS = 20;
+    public static final double LEAP_PUSH = 0.25;
+
+    /** {@link Talent#ROLL}: how many blocks of a fall don't count for somebody who lands running. */
+    public static final double ROLL_BLOCKS = 4;
+
+    /** What a fall counts for with a roll. */
+    public static double rolled(double fallen, boolean running) { return running ? Math.max(0, fallen - ROLL_BLOCKS) : fallen; }
+
+    /**
+     * {@link Talent#SHOULDER}: after so many ticks of sprinting, whoever is in the way and goes by {@link Yields#FALLS} is put aside, so far to the side
+     * in blocks a tick, unhurt, and each no more often than every so many ticks.
+     */
+    public static final int SHOULDER_AFTER_TICKS = 20, SHOULDER_EVERY_TICKS = 20;
+    public static final double SHOULDERED = 0.6;
+
+    /** {@link Talent#SLIDE_SPRING}: how many times as far a pounce out of a slide goes. */
+    public static final double SPRING = 1.3;
+
+    /** {@link Talent#SECOND_WIND_RUN}: sprinting makes nobody hungry whom nothing is after. */
+
+    /** {@link Talent#KEEP_UP}: how much faster their own creatures near them are while their player sprints, as Minecraft's speed modifier (a share of the base). */
+    public static final double KEEP_UP = 0.3;
+
+    /** {@link Talent#OVER_THE_LEDGE}: how many blocks higher their own creatures near them step. */
+    public static final double STEP_UP = 1;
+
+    /** {@link Talent#SOFT_FEET}: falls of up to so many blocks don't hurt their own creatures near them. */
+    public static final double SOFT_FALL = 6;
+
+    // ---- Evading ------------------------------------------------------------------------------------------------------
+
+    /** {@link Talent#RIPOSTE}, {@link Talent#SHOVE_BACK}: a plain bite within a link's time on whoever was parried, or whose blow a brace met. A shove throws this far. */
+    public static final double SHOVED = 1.5;
+
+    /** {@link Talent#SLIP_BEHIND}: a sidestep toward a foe no further than this, in blocks, ends this far behind it. */
+    public static final double SLIP_WITHIN = 3, SLIP_PAST = 1;
+
+    /** {@link Talent#SCATTER}: how fast their own creatures near them hop away from a wide move their player sidesteps, in blocks a tick along and up. */
+    public static final double SCATTER_HOP = 0.6, SCATTER_UP = 0.3;
+
+    /** {@link Talent#WATCH_MY_BACK}: a blow from behind is taken by one of theirs within so many blocks of their player, and {@link Talent#TURN_ASIDE}: a shot at one of theirs misses. Each no more often than so many ticks a creature. */
+    public static final double BACK_WITHIN = 3;
+    public static final int GUARD_EVERY_TICKS = 100;
+
     // ---- taught -----------------------------------------------------------------------------------------------------
 
     /** How near their own creatures have to be for what they were taught, in blocks, and how many of them do a thing at once. */

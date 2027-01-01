@@ -12,8 +12,7 @@ public final class SkillRules {
      */
     public static double damage(Skill fighting, double value) {
         return switch (fighting) {
-            case CLAWS, TAIL -> PRACTISED;
-            case SHOOTING -> 0.0011 * value;
+            case CLAWS, TAIL, SHOOTING -> PRACTISED;
             default -> 0;
         };
     }
@@ -42,6 +41,12 @@ public final class SkillRules {
      * ({@code TechniqueTests}). At 300 the rest is three fifths of what it was.
      */
     public static double rest(double points) { return 1 / (1 + 0.0021 * points); }
+
+    /**
+     * How long a shot takes to wind up and the part waits before the next, as a share of what it did. Ours: 0.08% a point, so that at no level
+     * a shooter does less over a fight than with the 0.11% damage a point there was ({@code TechniqueTests}). How hot the part gets is as it was.
+     */
+    public static double reload(double shooting) { return 1 / (1 + 0.0008 * shooting); }
 
     /** How far shots stray, as a share of what they did. */
     public static double spread(double shooting) { return 1 - 0.0009 * shooting; }

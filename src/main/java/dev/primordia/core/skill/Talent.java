@@ -49,41 +49,44 @@ public enum Talent {
     STOMP_WITH_ME(Skill.TAIL, 250, Kind.TAUGHT),
     GROUND_SHAKE(Skill.TAIL, 300, Kind.LAST),
 
-    WEAK_POINTS(Skill.SHOOTING, 50, Boon.FINISH, 0.08),
-    LOOKOUT(Skill.SHOOTING, 50, Boon.SIGHT, 8),
-    SHOT_FOR_SHOT(Skill.SHOOTING, 100, Boon.SHELL, 0.08),
-    TARGET_PRACTICE(Skill.SHOOTING, 100, Boon.LEARN, 0.05),
-    HARD_SPIT(Skill.SHOOTING, 150, Boon.DAMAGE, 0.10),
-    GOOD_COMPANY(Skill.SHOOTING, 150, Boon.TROOPS, 5),
-    FROM_THE_BACK(Skill.SHOOTING, 200, Boon.EDGE, 0.08),
-    COVERING_FIRE(Skill.SHOOTING, 200, Boon.COVER, 0.05),
-    PIERCING_SHOTS(Skill.SHOOTING, 250, Boon.DAMAGE, 0.15),
-    FAMOUS_AIM(Skill.SHOOTING, 250, Boon.HIRE, 0.10),
-    NEVER_MISSES(Skill.SHOOTING, 300, Boon.FINISH, 0.12),
+    // Shooting: techniques.
+    STEADY_BREATH(Skill.SHOOTING, 50, Kind.TWIST),
+    POINT(Skill.SHOOTING, 50, Kind.TAUGHT),
+    STEP_AND_SHOOT(Skill.SHOOTING, 100, Kind.LINK),
+    VOLLEY(Skill.SHOOTING, 100, Kind.TAUGHT),
+    MARK(Skill.SHOOTING, 150, Kind.HABIT),
+    COVER_ME(Skill.SHOOTING, 150, Kind.TAUGHT),
+    FOLLOW_THE_SHOT(Skill.SHOOTING, 200, Kind.LINK),
+    HEADS_DOWN(Skill.SHOOTING, 200, Kind.TAUGHT),
+    SPOIL(Skill.SHOOTING, 250, Kind.TWIST),
+    PIN_DOWN(Skill.SHOOTING, 250, Kind.TAUGHT),
+    LONG_EYE(Skill.SHOOTING, 300, Kind.LAST),
 
-    LIGHT_FEET(Skill.RUNNING, 50, Boon.SPEED, 0.02),
-    RUN_TOGETHER(Skill.RUNNING, 50, Boon.PACK, 0.05),
-    LONG_WIND(Skill.RUNNING, 100, Boon.TIRELESS, 0.25),
-    SMALL_MEALS(Skill.RUNNING, 100, Boon.FOOD, 0.05),
-    FIRM_STEP(Skill.RUNNING, 150, Boon.FOOTING, 0.15),
-    WALK_IT_AWAY(Skill.RUNNING, 150, Boon.MEND, 0.10),
-    SOFT_LANDING(Skill.RUNNING, 200, Boon.FALL, 0.25),
-    WORTH_FOLLOWING(Skill.RUNNING, 200, Boon.TROOPS, 5),
-    NEVER_TIRED(Skill.RUNNING, 250, Boon.TIRELESS, 0.25),
-    LIGHT_PACKS(Skill.RUNNING, 250, Boon.LIGHT, 0.20),
-    LIKE_THE_WIND(Skill.RUNNING, 300, Boon.SPEED, 0.02),
+    // Running: techniques, most of them habits.
+    LONG_SLIDE(Skill.RUNNING, 50, Kind.HABIT),
+    KEEP_UP(Skill.RUNNING, 50, Kind.TAUGHT),
+    RUNNING_LEAP(Skill.RUNNING, 100, Kind.HABIT),
+    OVER_THE_LEDGE(Skill.RUNNING, 100, Kind.TAUGHT),
+    ROLL(Skill.RUNNING, 150, Kind.HABIT),
+    SOFT_FEET(Skill.RUNNING, 150, Kind.TAUGHT),
+    SHOULDER(Skill.RUNNING, 200, Kind.TWIST),
+    MAKE_WAY(Skill.RUNNING, 200, Kind.TAUGHT),
+    SLIDE_SPRING(Skill.RUNNING, 250, Kind.LINK),
+    SWIM_WITH_ME(Skill.RUNNING, 250, Kind.TAUGHT),
+    SECOND_WIND_RUN(Skill.RUNNING, 300, Kind.LAST),
 
-    EASY_STEPS(Skill.EVADING, 50, Boon.EVADE, 0.05),
-    WATCH_OUT(Skill.EVADING, 50, Boon.COVER, 0.05),
-    DUCK(Skill.EVADING, 100, Boon.SHELL, 0.10),
-    KEEP_YOUR_HEAD(Skill.EVADING, 100, Boon.SPARE, 0.05),
-    SECOND_BREATH(Skill.EVADING, 150, Boon.PARRY, 0.25),
-    CALM_NERVES(Skill.EVADING, 150, Boon.MORALE, 5),
-    SLIPPERY(Skill.EVADING, 200, Boon.EVADE, 0.08),
-    STAY_LOW(Skill.EVADING, 200, Boon.SPARE, 0.10),
-    TURN_THE_BLOW(Skill.EVADING, 250, Boon.PARRY, 0.50),
-    GUARDIAN(Skill.EVADING, 250, Boon.COVER, 0.10),
-    HARD_TO_HIT(Skill.EVADING, 300, Boon.EVADE, 0.12),
+    // Evading: techniques, most of them links.
+    RIPOSTE(Skill.EVADING, 50, Kind.LINK),
+    SCATTER(Skill.EVADING, 50, Kind.TAUGHT),
+    STEP_IN(Skill.EVADING, 100, Kind.LINK),
+    WATCH_MY_BACK(Skill.EVADING, 100, Kind.TAUGHT),
+    MOVING_BRACE(Skill.EVADING, 150, Kind.TWIST),
+    TURN_ASIDE(Skill.EVADING, 150, Kind.TAUGHT),
+    SHOVE_BACK(Skill.EVADING, 200, Kind.LINK),
+    BACK_ME_UP(Skill.EVADING, 200, Kind.TAUGHT),
+    SLIP_BEHIND(Skill.EVADING, 250, Kind.TWIST),
+    STAND_OVER_ME(Skill.EVADING, 250, Kind.TAUGHT),
+    SEND_IT_BACK(Skill.EVADING, 300, Kind.LAST),
 
     GOOD_CUSTOMER(Skill.TRADING, 50, Boon.BUY, 0.10),
     FAIR_WAGES(Skill.TRADING, 50, Boon.WAGES, 0.05),
@@ -211,11 +214,19 @@ public enum Talent {
     public static final List<String> BEFORE_CLAWS_TECHNIQUES = List.of("clean_kill", "pack_hunter", "cornered", "show_them_how", "hard_hitter", "thick_hide", "no_escape",
             "lead_the_hunt", "champion", "unbroken", "last_one_up");
 
+    public static final List<String> BEFORE_SHOOTING_TECHNIQUES = List.of("weak_points", "lookout", "shot_for_shot", "target_practice", "hard_spit", "good_company", "from_the_back",
+            "covering_fire", "piercing_shots", "famous_aim", "never_misses");
+    public static final List<String> BEFORE_RUNNING_TECHNIQUES = List.of("light_feet", "run_together", "long_wind", "small_meals", "firm_step", "walk_it_away", "soft_landing",
+            "worth_following", "never_tired", "light_packs", "like_the_wind");
+    public static final List<String> BEFORE_EVADING_TECHNIQUES = List.of("easy_steps", "watch_out", "duck", "keep_your_head", "second_breath", "calm_nerves", "slippery", "stay_low",
+            "turn_the_blow", "guardian", "hard_to_hit");
+
     /**
      * Techniques that only somebody at the keys can do: a link is made with a key, and a wall is caught with a jump. A hero is not offered
      * them ({@code HeroRules.open}), so at their levels a hero has only what they teach.
      */
-    public static final java.util.Set<Talent> NOT_FOR_HEROES = java.util.EnumSet.of(RAKE, WALL_CATCH, DROP_BITE, OLD_HUNTER, SWEEP_AND_GORE, SKID_SLAM);
+    public static final java.util.Set<Talent> NOT_FOR_HEROES = java.util.EnumSet.of(RAKE, WALL_CATCH, DROP_BITE, OLD_HUNTER, SWEEP_AND_GORE, SKID_SLAM,
+            STEADY_BREATH, STEP_AND_SHOOT, FOLLOW_THE_SHOT, LONG_EYE);
 
     /** The levels of a skill at which there is something to choose. */
     public static final List<Integer> LEVELS = List.of(50, 100, 150, 200, 250, 300);

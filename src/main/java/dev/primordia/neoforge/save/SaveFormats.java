@@ -1309,6 +1309,8 @@ public final class SaveFormats {
             .step(6, tag -> heroesWithout(tag, dev.primordia.core.skill.Talent.BEFORE_TAIL_TECHNIQUES))
             // v8 (techniques): the same for Claws and jaws. A hero had one way of fighting, so with v7 this lets go of all a hero chose in a fight.
             .step(7, tag -> heroesWithout(tag, dev.primordia.core.skill.Talent.BEFORE_CLAWS_TECHNIQUES))
+            // v9 (techniques): and for Shooting. Heroes don't learn Running or Evading.
+            .step(8, tag -> heroesWithout(tag, dev.primordia.core.skill.Talent.BEFORE_SHOOTING_TECHNIQUES))
             .build();
 
     /** World data {@code primordia_skills} (SkillsData): what each player has learnt. */
@@ -1322,6 +1324,9 @@ public final class SaveFormats {
             .step(2, tag -> sheetsWithout(tag, dev.primordia.core.skill.Talent.BEFORE_TAIL_TECHNIQUES))
             // v4 (techniques): the same for Claws and jaws.
             .step(3, tag -> sheetsWithout(tag, dev.primordia.core.skill.Talent.BEFORE_CLAWS_TECHNIQUES))
+            // v5 (techniques): and for Shooting, Running and Evading, which are all the skills of the body.
+            .step(4, tag -> sheetsWithout(sheetsWithout(sheetsWithout(tag, dev.primordia.core.skill.Talent.BEFORE_SHOOTING_TECHNIQUES),
+                    dev.primordia.core.skill.Talent.BEFORE_RUNNING_TECHNIQUES), dev.primordia.core.skill.Talent.BEFORE_EVADING_TECHNIQUES))
             .build();
 
     /** World data {@code primordia_roamers} (Roamers): the lords and robbers on the roads, what each is about, and what lords know of trouble on them. */
