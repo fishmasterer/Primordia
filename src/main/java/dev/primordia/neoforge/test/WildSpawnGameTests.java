@@ -811,6 +811,31 @@ public final class WildSpawnGameTests {
         helper.succeed();
     }
 
+    /** A head up on its neck is out of the hitbox, and can be aimed at and shot all the same; the air over its back can't. */
+    @GameTest(template = "floor", batch = "pack_tactics")
+    public static void aHeadOnItsNeckCanBeHit(GameTestHelper helper) {
+        var p = TestPlayers.mock(helper);
+        CreatureEntity c = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(3, 2, 3));
+        c.setNoAi(true);
+        c.setGenome(dev.primordia.core.part.HomeBodies.wear(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID()),
+                "primordia:kit_home_strider", dev.primordia.neoforge.data.PartDataLoader.INSTANCE));
+        var head = c.headBox();
+        helper.assertTrue(head != null, "A deer's head is on a neck");
+        var at = head.getCenter();
+        helper.assertTrue(at.y > c.getBoundingBox().maxY, "Its head is over its hitbox: " + at + " " + c.getBoundingBox());
+        var from = at.add(2, 0, 0);
+        var to = at.add(-2, 0, 0);
+        var near = new net.minecraft.world.phys.AABB(from, to).inflate(1);
+        var aimed = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(p, from, to, near, e -> e == c, 100);
+        helper.assertTrue(aimed != null && aimed.getEntity() == c, "Aimed at, the head is hit");
+        var shot = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(c.level(), p, from, to, near, e -> e == c, 0);
+        helper.assertTrue(shot != null && shot.getEntity() == c, "And so it is by a shot");
+        var tail = c.position().subtract(at).multiply(1, 0, 1).scale(1.5);
+        helper.assertTrue(net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(c.level(), p, from.add(tail), to.add(tail), near.expandTowards(tail), e -> e == c, 0) == null,
+                "As high over its tail there is nothing to hit");
+        helper.succeed();
+    }
+
     // ---- your own creatures fit through doors ---------------------------------------------------------------
 
     /** The same body is too wide for a door while wild and slim enough once it is yours; turned wild again, wide again. */

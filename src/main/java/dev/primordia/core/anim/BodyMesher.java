@@ -399,7 +399,7 @@ public final class BodyMesher {
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (def == null) continue;
             if (def.slot().is(PartSlot.ARM)) {
-                double seg = clamp01(p.seg());
+                double seg = rig.armSeg(p.seg());
                 // Use the right-hand copy when mirrored, so items sit in the right "hand" like vanilla.
                 double angle = p.mirror() && p.angleDeg() > 180 ? 360 - p.angleDeg() : p.angleDeg();
                 Vec3 fwd = spine.tangentAt(seg);

@@ -24,7 +24,8 @@
     "CropLightMixin",
     "CropStandsMixin",
     "FarmlandGiftMixin",
-    "GrowthGiftMixin"
+    "GrowthGiftMixin",
+    "HeadHitMixin"
   ],
   "client": [
     "AbstractButtonMixin",

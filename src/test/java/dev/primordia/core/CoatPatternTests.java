@@ -82,10 +82,9 @@ public final class CoatPatternTests {
     }
 
     private static void tiers() {
-        check("nine are open to all", CoatPatterns.of(Bucket.COMMON).size() == 9);
+        check("three are open to all, and all three are common", CoatPatterns.known(Set.of()).equals(CoatPatterns.OPEN) && CoatPatterns.OPEN.size() == 3
+                && CoatPatterns.of(Bucket.COMMON).containsAll(CoatPatterns.OPEN));
         check("each is in one tier", CoatPatterns.all().size() == 21 && new HashSet<>(CoatPatterns.all()).size() == 21);
-        for (String p : List.of("solid", "gradient", "stripes", "spots", "saddle", "ridge", "mottled", "banded_tail"))
-            check(p + " was anybody's before there were tiers, and still is", CoatPatterns.free(p));
         check("a wild coat's pattern goes by its own name", CoatPatterns.kind("calm_glow_spots").equals("glow_spots") && CoatPatterns.tier("calm_glow_spots") == Bucket.VERY_RARE);
         check("no pattern, a wild plain coat and an unknown one are plain", CoatPatterns.free(null) && CoatPatterns.kind("calm").equals("solid") && CoatPatterns.free("no_such"));
         check("a pattern learnt is not counted as a part", CoatPatterns.parts(List.of("primordia:leg_stout", CoatPatterns.unlockId("net"))) == 1);
@@ -102,7 +101,11 @@ public final class CoatPatternTests {
     }
 
     private static void locks() {
-        check("a common one can be put on by anybody", !locked("solid", "stripes", Set.of()));
+        check("an open one can be put on by anybody", !locked("solid", "stripes", Set.of()));
+        check("but not every common one", locked("solid", "saddle", Set.of()) && !locked("solid", "saddle", Set.of(CoatPatterns.unlockId("saddle"))));
+        Paint mine = new Paint(1, 2, 3, "spots"), theirs = new Paint(4, 5, 6, "saddle");
+        check("a scheme gives its colours without a pattern not learnt", CoatPatterns.allowed(mine, theirs, Set.of()).equals(new Paint(4, 5, 6, "spots"))
+                && CoatPatterns.allowed(mine, theirs, Set.of(CoatPatterns.unlockId("saddle"))).equals(theirs));
         check("a rare one can't", locked("solid", "rosettes", Set.of()));
         check("until it is learnt", !locked("solid", "rosettes", Set.of(CoatPatterns.unlockId("rosettes"))));
         check("and learning one opens no other", locked("solid", "net", Set.of(CoatPatterns.unlockId("rosettes"))));

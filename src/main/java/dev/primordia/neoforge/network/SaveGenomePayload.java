@@ -112,6 +112,9 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
         var paid = data.spend(cost);
         if (paid.isEmpty()) return new Validated(new Result(false, "Not enough DNA: this body costs " + cost + ".", 0), null);
         Evolution.set(player, paid.get());
+        // A pattern worn until now stays this player's to put back on.
+        if (before != null && before.paint() != null && !dev.primordia.core.genome.CoatPatterns.known(before.paint().pattern(), data.unlockedParts()))
+            Evolution.set(player, Evolution.get(player).unlock(dev.primordia.core.genome.CoatPatterns.unlockId(before.paint().pattern())));
         Genome base = before != null ? before : proposed;
         Genome result = new Genome(base.format(), base.id(), dev.primordia.core.genome.GenomeEdits.cleanName(proposed.name(), before != null ? before.name() : "Creature"), base.author(),
                 proposed.segments(), proposed.spineLength(), proposed.parts(),

@@ -78,6 +78,7 @@ The phone sends one finger as it is (`b` 0, at once), and the game tells what it
 - **Two quick taps on a slot** send the stack across.
 - **In the creature editor** a drag takes hold of what the mouse would (`EditorScreen.clicked` decides for both, with more room round a handle for a finger),
   a swipe goes along the shelf, a slide up off it carries the part, and in the test pen one finger walks and a tap jumps.
+  No clipping works the same under a finger; what is in the way is named beside it.
 - `cancel` never clicks. With no finger down the pointer waits off the screen, so nothing looks pointed at.
 - **A wheel** opens while its key is down. Slide to an order and lift, or tap the key and then tap the order.
 

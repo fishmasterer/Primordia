@@ -46,6 +46,11 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
         return right == null || plain.inMouth() ? plain : new BodyMesher.Hold(right.at, right.along, false);
     }
 
+    /** The same on a body whose neck turns its head aside: a tool in its mouth goes with the head. */
+    public BodyMesher.Hold hold(BodyMesher.Hold plain, CreatureRig rig) {
+        return plain.inMouth() && rig.neck() != null ? new BodyMesher.Hold(jaws.at.add(jaws.along.scale(jaws.room)), jaws.along, true) : hold(plain);
+    }
+
     /** Where {@link ToolHold} has a tool in this pose, for pictures and checks of a body that isn't being drawn. */
     public static BodyMesher.Hold hold(Genome g, PartLookup parts, CreatureRig rig, CreatureRig.Pose pose, CreatureRig.Motion motion, double attack, CreatureLook look) {
         BodyMesher.Hold plain = BodyMesher.holdPoint(g, parts, rig, pose, motion, attack);
@@ -80,7 +85,7 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
     }
 
     private static Spot hand(BodyMesher.Spine spine, CreatureRig rig, PartPlacement p, PartDefinition def, int side, CreatureRig.Motion motion, double attack, CreatureLook look, double[] fist, CreatureLook.Mount mount) {
-        double seg = Math.max(0, Math.min(1, p.seg())), angle = side == 0 ? p.angleDeg() : 360 - p.angleDeg();
+        double seg = rig.armSeg(p.seg()), angle = side == 0 ? p.angleDeg() : 360 - p.angleDeg();
         Vec3 fwd = spine.tangentAt(seg), radial = BodyMesher.radialDir(fwd, angle);
         boolean sculpted = mount != null && mount.hold() == CreatureLook.Hold.SOCKET;
         Vec3 shoulder = sculpted ? mount.drawn() : spine.pointAt(seg).add(radial.scale(rig.radiusAt(seg) - 1.5 * PX)).add(p.offset());

@@ -185,11 +185,14 @@ colours. A sculpted hide in the body colour takes the pattern by itself. Eyes, t
 
 | Tier | Patterns | Who may wear them |
 | --- | --- | --- |
-| Common | Plain, dark back, pale belly, stripes, spots, saddle, ridge, mottled, banded tail | Everybody |
+| Common | Plain, stripes, spots | Everybody, from the start |
+| Common | Dark back, pale belly, saddle, ridge, mottled, banded tail | Whoever learnt them |
 | Uncommon | Bands, long lines, dapples, patches, belt | Whoever learnt them |
 | Rare | Rosettes, giraffe patches, scales, mask and socks | Whoever learnt them |
 | Very rare | Warning rings, eyespots, glow spots | Whoever learnt them |
 
+- Sky, 1 Jan 2027: "don't make them open from the start, at most 3 open from the start". A body keeps the pattern it has on, and a player who changes it in the
+  editor keeps the old one as learnt. Colour schemes give their colours without a pattern that isn't learnt.
 - `core/genome/CoatPatterns` holds the tiers. Learnt ones are saved with a player's unlocked parts as `pattern:<kind>`. `GenomeValidator` refuses one that isn't
   learnt, unless the body wore it already. The editor lets you try any on, and says how to get it.
 - **Learning one:** `Progression.learnPattern`, for befriending a creature that wears it, being taken in by its herd, or bonding with its species (Allied or Dominated).
@@ -228,3 +231,11 @@ teaches it for sure (`MobParts.bred`). `MobBalanceTests` compares each with ever
 - another part, or two others together, give the same or more for the same price and complexity;
 - it gives the same or more than a part that was worth having, for the same price or less;
 - it buys more of any stat per point of complexity than today's best detail or body part, since those can be stacked.
+
+## Necks
+
+Each kind of home body has a neck of its own (`Neck`): how long, how steep, how bent and how thick. Heavy bodies, shells, toads and insects have short ones or none, hunters' just clear the shoulders, and grazers, deer and tall birds hold their heads high. Each species' is up to 15% longer or shorter than its kind's, by its id. It is read from the body when a creature is drawn and never saved.
+
+- The body's size, hitbox, eye height and seat go by `CreatureRig.bodyPoint`, as if the head sat at the spine's end. Only what is drawn goes by `spinePoint`.
+- Parts between 0.74 and 0.84 of the spine stand on the neck and turn with it; from 0.84 they ride the head. Arms are held at 0.75 at most (`CreatureRig.armSeg`), and hides stop at the shoulders.
+- The head is out of the hitbox, so `CreatureEntity.headBox` is what a blow or a shot at it hits (`HeadHitMixin`). It is where the head is at rest: it doesn't follow a head that is down to eat.
