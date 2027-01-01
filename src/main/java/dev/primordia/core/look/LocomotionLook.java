@@ -77,6 +77,7 @@ final class LocomotionLook {
             PartArt art = look.art(p.partId());
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (art == null || def == null) continue;
+            if (look.leftOut(i)) { drawn.add(i); continue; }
             if (tailEnd(art)) {
                 Map<String, Vec3> pose = new HashMap<>();
                 // Follow-through: the tip trails the tail's wag by a beat, and swings wider while swimming.

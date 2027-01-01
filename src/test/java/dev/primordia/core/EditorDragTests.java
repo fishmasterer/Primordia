@@ -50,6 +50,8 @@ final class EditorDragTests {
     static PartLookup parts;
     private static ArtLookup art;
 
+    static ArtLookup art() { return art; }
+
     /** One creature as the editor draws it. */
     record Shown(Genome g, List<Vec3> spine, BodyMesher.Built drawn, int body, Img atlas) {
         static Shown of(Genome g) {
@@ -105,7 +107,7 @@ final class EditorDragTests {
         homeBodyFollowsTheSpine();
     }
 
-    private static void load() {
+    static void load() {
         Map<String, PartDefinition> defs = new HashMap<>();
         Map<String, PartArt> arts = new HashMap<>();
         List<String> kits = new ArrayList<>(HomeBodies.ALL);
@@ -120,9 +122,9 @@ final class EditorDragTests {
             }
         }
         PartLookup worn = PartLookup.of(defs);
-        parts = id -> worn.get(id).or(() -> LookPreview.PARTS.get(id));
-        ArtLookup plain = LookPreview.classpathArt();
-        art = id -> Optional.ofNullable(arts.get(id)).or(() -> plain.get(id));
+        parts = id -> worn.get(id).or(() -> LookPreview.PARTS.get(id)).or(() -> Optional.ofNullable(RealParts.ALL.get(id)));
+        ArtLookup plain = LookPreview.classpathArt(), organ = LookPreview.classpathArt(List.of("spark_gland"));
+        art = id -> Optional.ofNullable(arts.get(id)).or(() -> plain.get(id)).or(() -> organ.get(id));
     }
 
     private static Genome creature(String kit) {

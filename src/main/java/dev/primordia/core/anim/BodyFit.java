@@ -39,7 +39,7 @@ public record BodyFit(double height, double width, double eyeHeight, double scal
     public static BodyFit of(Genome g, CreatureRig rig) {
         // An upright torso can reach above the usual body height: the hitbox covers the top of the spine too.
         double top = rig.bodyHeight() + g.maxRadius();
-        for (int i = 0; i <= 16; i++) top = Math.max(top, rig.spinePoint(i / 16.0).y() + rig.radiusAt(i / 16.0));
+        for (int i = 0; i <= 16; i++) top = Math.max(top, rig.bodyPoint(i / 16.0).y() + rig.radiusAt(i / 16.0));
         double raw = Math.max(0.2, top);
         double height = clamp(raw, MIN_HEIGHT, MAX_HEIGHT);
         double k = height / raw;
@@ -55,7 +55,7 @@ public record BodyFit(double height, double width, double eyeHeight, double scal
         double meanReach = legs == 0 ? 0 : reachSum / legs;
         double width = clamp(span * k, MIN_WIDTH, MAX_WIDTH);
 
-        Vec3 head = rig.spinePoint(1);
+        Vec3 head = rig.bodyPoint(1);
         double eye = clamp((head.y() + rig.radiusAt(1) * 0.4) * k, 0.3 * height, 0.95 * height);
 
         // Leg length against half the body length; stockiness is thickness against length.
@@ -74,7 +74,7 @@ public record BodyFit(double height, double width, double eyeHeight, double scal
         double wide = 2 * g.maxRadius(), from = 1e9, to = -1e9;
         for (GaitPlanner.LegPhase lp : rig.plan().legs()) wide = Math.max(wide, 2 * (rig.radiusAt(lp.leg().seg()) * 0.8 + rig.splay() * lp.leg().reach()));
         for (int i = 0; i <= 16; i++) {
-            double z = rig.spinePoint(i / 16.0).z(), r = rig.radiusAt(i / 16.0);
+            double z = rig.bodyPoint(i / 16.0).z(), r = rig.radiusAt(i / 16.0);
             from = Math.min(from, z - r);
             to = Math.max(to, z + r);
         }

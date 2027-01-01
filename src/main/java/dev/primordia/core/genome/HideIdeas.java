@@ -24,11 +24,15 @@ public final class HideIdeas {
             new Idea("deep", new Paint(0x2D4A6B, 0xC7D6DF, 0x0F1B2A, "gradient")),
             new Idea("warning", new Paint(0x2B2B33, 0xE8C21E, 0xD8462B, "saddle")));
 
-    /** Patterns a rolled scheme may get: those open to everybody, but not plain, which wastes the third colour. */
-    private static final List<String> ROLLED = PaintColours.PATTERNS.stream().filter(p -> CoatPatterns.free(p) && !p.equals("solid")).toList();
+    /** A new scheme from {@code random} in one of the patterns everybody has. */
+    public static Paint surprise(Random random) { return surprise(random, CoatPatterns.OPEN); }
 
-    /** A new scheme from {@code random}: one hue for body and belly, and a dark or bright pattern colour. */
-    public static Paint surprise(Random random) {
+    /**
+     * A new scheme from {@code random}: one hue for body and belly, and a dark or bright pattern colour, in one of the patterns the player
+     * {@code knows}, but never plain, which wastes the third colour.
+     */
+    public static Paint surprise(Random random, List<String> knows) {
+        List<String> rolled = knows.stream().filter(p -> !p.equals("solid")).toList();
         double hue = random.nextDouble();
         double s = 0.35 + random.nextDouble() * 0.4, v = 0.42 + random.nextDouble() * 0.28;
         int base = PaintColours.fromHsv(hue, s, v);
@@ -38,7 +42,7 @@ public final class HideIdeas {
                 ? PaintColours.fromHsv(hue + 0.5 + (random.nextDouble() - 0.5) * 0.15, 0.7 + random.nextDouble() * 0.2, 0.75 + random.nextDouble() * 0.15)
                 // Or the body's hue, far darker.
                 : PaintColours.fromHsv(hue + (random.nextDouble() - 0.5) * 0.06, Math.min(1, s + 0.15), v * (0.25 + random.nextDouble() * 0.2));
-        return new Paint(base, belly, detail, ROLLED.get(random.nextInt(ROLLED.size())));
+        return new Paint(base, belly, detail, rolled.get(random.nextInt(rolled.size())));
     }
 
     /** How bright a colour looks, 0..1 (Rec. 601 weights). */

@@ -785,7 +785,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
             if (id.getNamespace().equals(dev.primordia.neoforge.Primordia.MODID) && dev.primordia.core.look.KinWear.SCULPTED.contains(id.getPath()))
                 renderSculpted(entity, stack, dev.primordia.core.look.KinWear.toolSize(genome.maxRadius()),
-                        grip(genome, rig, look, id.getPath(), grasp.hold(BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack)), pose, motion), poseStack, buffers, light);
+                        grip(genome, rig, look, id.getPath(), grasp.hold(BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack), rig), pose, motion), poseStack, buffers, light);
             else HeldItems.draw(entity, stack, false, grasp, genome.maxRadius(), motion, poseStack, buffers, light);
         }
         if (!other.isEmpty()) HeldItems.draw(entity, other, true, grasp, genome.maxRadius(), motion, poseStack, buffers, light);
@@ -794,7 +794,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     /** Where its tool is: in the hand it is drawn with, or before its mouth. */
     private static BodyMesher.Hold held(dev.primordia.core.look.Grasp grasp, Genome genome, CreatureRig rig, CreatureRig.Pose pose, CreatureRig.Motion motion, double attack) {
         BodyMesher.Hold plain = BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack);
-        return grasp == null ? plain : grasp.hold(plain);
+        return grasp == null ? plain : grasp.hold(plain, rig);
     }
 
     /** What a creature is seen to carry: its tool, unless its clothes have it already, and a rival's fighter the arms of its trade. */

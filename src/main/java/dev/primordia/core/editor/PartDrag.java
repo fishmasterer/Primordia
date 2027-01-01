@@ -1,6 +1,7 @@
 package dev.primordia.core.editor;
 
 import dev.primordia.core.anim.BodyMesher;
+import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.EditorGeometry;
@@ -100,12 +101,13 @@ public final class PartDrag {
             body = new ArrayList<>(body);
             body.subList(mesh.headFrom(), mesh.headTo()).clear();
         }
+        List<Vec3> back = mesh == null || mesh.throat() == null ? spine : trunk(spine);
         EditorGeometry.Hit hit = EditorGeometry.raycast(origin, dir, body);
         if (rides && hit != null && mesh != null && hit.box() >= mesh.headFrom() && hit.box() < mesh.headTo() && overhangs(hit.point(), mesh)) {
             // A crest or a plume that streams back over the shoulders is no place on the head: the drag goes to the body under it.
             body = new ArrayList<>(body);
             body.subList(mesh.headFrom(), mesh.headTo()).clear();
-            return EditorGeometry.moveTo(p, slot, EditorGeometry.surfaceAt(under(origin, dir, body, spine), spine), oneSide);
+            return EditorGeometry.moveTo(p, slot, onBody(under(origin, dir, body, back), spine, back), oneSide);
         }
         if (rides && hit != null && mesh != null && hit.box() >= mesh.headFrom() && hit.box() < mesh.headTo()) {
             // On the head: horns and frills go over the head's own surface, and eyes back into the face.
@@ -114,9 +116,33 @@ public final class PartDrag {
             return new PartPlacement(p.partId(), surf.seg(), surf.angleDeg() > 180 && !oneSide ? 360 - surf.angleDeg() : surf.angleDeg(),
                     p.offset(), p.scale(), !oneSide, p.shape());
         }
+        // A neck of its own is bent and held its own way: how far up it a spot is, the neck says.
+        if (rides && hit != null && mesh != null && mesh.throat() != null && hit.box() >= mesh.throat().from() && hit.box() < mesh.throat().to()) {
+            EditorGeometry.Surface on = mesh.throat().at().apply(hit.point());
+            if (on != null) return EditorGeometry.moveTo(p, slot, on, oneSide);
+            // The end of a mane that stands over the back: the drag goes to the body under it, as with a crest.
+            body = new ArrayList<>(body);
+            body.subList(mesh.throat().from(), mesh.headTo()).clear();
+            return EditorGeometry.moveTo(p, slot, onBody(under(origin, dir, body, back), spine, back), oneSide);
+        }
         // Off the body the part keeps following: aim at the spine point nearest the mouse ray.
         Vec3 point = hit != null ? hit.point() : EditorGeometry.nearestOnRay(origin, dir, spine);
-        return EditorGeometry.moveTo(p, slot, EditorGeometry.surfaceAt(point, spine), oneSide);
+        return EditorGeometry.moveTo(p, slot, hit == null ? EditorGeometry.surfaceAt(point, spine) : onBody(point, spine, back), oneSide);
+    }
+
+    /** Where a spot on the body is: along the spine or along the trunk, whichever has it further back. */
+    private static EditorGeometry.Surface onBody(Vec3 point, List<Vec3> spine, List<Vec3> trunk) {
+        EditorGeometry.Surface a = EditorGeometry.surfaceAt(point, spine), b = EditorGeometry.surfaceAt(point, trunk);
+        return b.seg() < a.seg() ? b : a;
+    }
+
+    /** The spine as if it ran straight on from the shoulders: what is on the back belongs to the back, though a steep neck may be nearer. */
+    private static List<Vec3> trunk(List<Vec3> spine) {
+        int last = spine.size() - 1, from = (int) Math.round(CreatureRig.NECK_FROM * last);
+        List<Vec3> out = new ArrayList<>(spine.subList(0, from + 1));
+        Vec3 step = spine.get(from).sub(spine.get(from - 1));
+        for (int i = from + 1; i <= last; i++) out.add(out.get(i - 1).add(step));
+        return out;
     }
 
     /** An organ on whatever is under the mouse: the body, the head, the tail or a limb. It keeps to the middle line where it is near it. */

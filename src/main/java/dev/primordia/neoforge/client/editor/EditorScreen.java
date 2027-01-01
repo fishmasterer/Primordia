@@ -58,6 +58,7 @@ import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.TidepoolButton;
 import net.minecraft.client.gui.components.Checkbox;
 import net.minecraft.client.gui.components.AbstractWidget;
+import dev.primordia.core.editor.NoClip;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -277,6 +278,7 @@ public class EditorScreen extends Screen implements Slides {
             buildShelf();
             buildTools();
             buildProblems();
+            buildTangled();
         }
         if (padTools) focusTools();
     }
@@ -401,6 +403,7 @@ public class EditorScreen extends Screen implements Slides {
         List<Hide.Press> bar = new ArrayList<>();
         if (paintSlot < 0 && !pen) {
             bar.add(word("editor.walk", () -> walking = !walking).on(() -> walking).tip(Tidepool.tr("editor.walk.tip")));
+            bar.add(word("editor.clear", this::toggleClear).on(EditorRoom::on).tip(Tidepool.tr("editor.clear.tip")));
             bar.add(word("editor.silhouette", this::toggleSilhouette).on(() -> silhouette).tip(Tidepool.tr("editor.silhouette.tip")));
         }
         if (paintSlot < 0 && !pen) bar.add(word("editor.picture", this::togglePosing).tip(Tidepool.tr("editor.picture.tip")));
@@ -684,12 +687,12 @@ public class EditorScreen extends Screen implements Slides {
         for (int i = 0; i < ideas; i++) {
             var idea = dev.primordia.core.genome.HideIdeas.IDEAS.get(i);
             var chip = new HideChip(left + i % cols * (cw + 4), y + i / cols * (ch + 4), cw, ch, Component.literal(Tidepool.tr("editor.hide." + idea.key())), idea.paint(),
-                    () -> idea.paint().equals(draft.paint()), () -> wearScheme(idea.paint()));
+                    () -> mine(idea.paint()).equals(draft.paint()), () -> wearScheme(idea.paint()));
             chip.setTooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.hide.tip", chip.getMessage().getString()))));
             addRenderableWidget(chip);
             hideChips.add(chip);
         }
-        addRenderableWidget(button("editor.hide.surprise", () -> wearScheme(dev.primordia.core.genome.HideIdeas.surprise(new java.util.Random())))
+        addRenderableWidget(button("editor.hide.surprise", () -> wearScheme(dev.primordia.core.genome.HideIdeas.surprise(new java.util.Random(), CoatPatterns.known(ClientState.unlocked()))))
                 .at(left, y + 44).tip(Tidepool.tr("editor.hide.surprise.tip")));
     }
 
@@ -700,8 +703,12 @@ public class EditorScreen extends Screen implements Slides {
     /** The colour scheme chips now on the paint card (none while it is shut). */
     private final List<HideChip> hideChips = new ArrayList<>();
 
+    /** Somebody's colours on this creature: with their pattern if the player has learnt it, else with the one it has on. */
+    private Paint mine(Paint paint) { return CoatPatterns.allowed(draft.paint(), paint, ClientState.unlocked()); }
+
     /** Puts on a whole colour scheme inside the open paint card, so Revert and Done treat it like any colour. */
-    private void wearScheme(Paint paint) {
+    private void wearScheme(Paint scheme) {
+        Paint paint = mine(scheme);
         if (paint.equals(draft.paint())) return;
         rememberColour();
         draft = GenomeEdits.withPaint(draft, paint);
@@ -1236,6 +1243,7 @@ public class EditorScreen extends Screen implements Slides {
         if (def.slot().kind() == dev.primordia.core.part.PartSlot.Kind.MOUTH) callOut(def.id());
         mood.react(cueFor(def));
         selected = draft.parts().size() - 1;
+        makeRoom(selected, false);
         turnToSee(selected);
         vertebra = -1;
         rebuildWidgets();
@@ -1268,6 +1276,8 @@ public class EditorScreen extends Screen implements Slides {
         moved = true;
         drag = Drag.PART;
         grabX = grabY = 0;
+        room.done();
+        if (keepsClear(selected)) room.fresh();
         mouseDragged(mx, my, 0, 0, 0);
         ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 1f);
         if (def.slot().kind() == dev.primordia.core.part.PartSlot.Kind.MOUTH) callOut(def.id());
@@ -1677,8 +1687,10 @@ public class EditorScreen extends Screen implements Slides {
         if (g == draft) return;
         history.record(draft);
         pressSnapshot = null; // recorded here, so a click on the button doesn't record it again
+        boolean before = liesIn(selected);
         draft = g;
         selected = draft.parts().size() - 1;
+        makeRoom(selected, before);
         ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 1.15f);
         mood.react(EditorMood.Cue.ADDED);
         rebuildWidgets();
@@ -1929,8 +1941,10 @@ public class EditorScreen extends Screen implements Slides {
         if (g == draft) return;
         history.record(draft);
         pressSnapshot = null; // recorded here, so a click on a button doesn't record it again
+        boolean before = liesIn(selected);
         draft = g;
         selected = Math.max(0, Math.min(selectAfter, draft.parts().size() - 1));
+        makeRoom(selected, before);
         ui(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.2f);
         rebuildWidgets();
     }
@@ -1942,8 +1956,130 @@ public class EditorScreen extends Screen implements Slides {
         else pairEdit(g -> dev.primordia.core.genome.PairEdits.joinPair(g, selected), dev.primordia.core.genome.PairEdits.indexAfterJoin(draft, selected));
     }
 
+    /** The selected part sized, turned or moved by a slider or a handle: with No clipping on, as far as there is room. */
     private void updateSelected(PartPlacement p) {
-        draft = GenomeEdits.setPart(draft, selected, p);
+        if (keepsClear(selected)) {
+            draft = room.with(draft, room.toward(p));
+            againstUntil = room.against() == NoClip.NOTHING ? 0 : Util.getMillis() + 900;
+        } else draft = GenomeEdits.setPart(draft, selected, p);
+    }
+
+    // ---- no clipping ----------------------------------------------------------------------------------------
+
+    private final EditorRoom room = new EditorRoom();
+    /** The parts of the draft that lie in something, and until when they are pointed out. */
+    private Set<Integer> tangled = Set.of();
+    private long tangledShownUntil;
+    /** Until when what stopped the wheel or a slider is pointed out: there may be no press under way that shows it. */
+    private long againstUntil;
+    /** How many of them the line about it was built for. */
+    private int tangledShown;
+    private Button tangledButton;
+
+    /** Whether the part is to be kept clear, and ready for it. */
+    private boolean keepsClear(int part) { return EditorRoom.on() && part >= 0 && room.ready(draft, dressed(), part); }
+
+    private void toggleClear() {
+        room.done();
+        EditorRoom.set(!EditorRoom.on());
+        note(EditorRoom.on() ? "editor.clear.on" : "editor.clear.off");
+        rebuildWidgets();
+    }
+
+    /** Finds a part that was just put on, or changed all at once, the nearest clear place; one that lay in something already is left alone. */
+    private void makeRoom(int part, boolean before) {
+        if (!keepsClear(part)) return;
+        PartPlacement p = draft.parts().get(part);
+        if (before || !room.troubled(p)) return;
+        PartPlacement to = room.settle(p);
+        if (room.troubled(to)) note("editor.clear.no_room");
+        if (!to.equals(p)) draft = room.with(draft, to);
+        else room.done();
+    }
+
+    /** Whether the part lies in something as it is. */
+    private boolean liesIn(int part) { return keepsClear(part) && room.troubled(draft.parts().get(part)); }
+
+    /** Where the drag has got to, for the frames after it in which there is more to look at. */
+    private double dragX, dragY;
+    private boolean waits;
+
+    /** The part under the mouse, with No clipping on. */
+    private void dragClear(double mx, double my, PartDefinition def, boolean oneSide) {
+        dragX = mx;
+        dragY = my;
+        waits = PartDrag.mounts(lastDrawn, selected).isEmpty();
+        if (waits) return; // just off the shelf: it has to be drawn once to know what holds it
+        boolean homeless = room.homeless();
+        if (room.turns(oneSide)) {
+            room.done();
+            if (!keepsClear(selected)) return;
+            if (homeless) room.fresh();
+        }
+        room.hold(view, lastScale, lastDrawn, bodyBoxes, lastPose.spine(), current(), oneSide, mx + grabX, my + grabY);
+        boolean guides = !hasControlDown() && PartDrag.hold(lastDrawn, selected) == dev.primordia.core.look.CreatureLook.Hold.SURFACE;
+        dev.primordia.core.genome.EditorSnap.Result[] on = new dev.primordia.core.genome.EditorSnap.Result[1];
+        PartPlacement p = room.drag(mx + grabX, my + grabY, def.slot(), sculpted(), !guides ? null : q -> {
+            on[0] = dev.primordia.core.genome.EditorSnap.snap(draft, selected, q, def.slot(), PartDataLoader.INSTANCE);
+            return on[0].snapped() ? on[0].placement() : null;
+        });
+        if (on[0] != null && on[0].snapped() && p.equals(on[0].placement())) snapped(p, def);
+        else snap = null;
+        if (!p.equals(current())) draft = room.with(draft, p);
+    }
+
+    /** "2 parts overlap" and "Make room" just over the shelf, while No clipping is on and something lies in something. */
+    private void buildTangled() {
+        tangledButton = null;
+        tangledShown = 0;
+        if (!EditorRoom.on() || pen || paintSlot >= 0 || tangled.isEmpty()) return;
+        tangledShown = tangled.size();
+        tangledButton = Hide.button(Tidepool.tr(tangledShown == 1 ? "editor.clear.one" : "editor.clear.some", tangledShown), this::showTangled).tip(Tidepool.tr("editor.clear.some.tip"));
+        var fix = Hide.button(Tidepool.tr(room.clearing() ? "editor.clear.fixing" : "editor.clear.fix"), () -> {
+            room.untangle(draft, dressed());
+            rebuildWidgets();
+        }).tip(Tidepool.tr("editor.clear.fix.tip"));
+        // Left of the light and the view like the problems, over them if there are any or if there is no room for it there.
+        int w = tangledButton.getWidth() + 2 + fix.getWidth(), x = Math.min((width - w) / 2, viewX - 6 - w);
+        int y = problemsButton != null || x < EDGE ? shelfY - 49 : shelfY - 33;
+        x = Math.max(EDGE, x);
+        tangledButton.setX(x);
+        tangledButton.setY(y);
+        addRenderableWidget(tangledButton);
+        addRenderableWidget(fix.at(x + tangledButton.getWidth() + 2, y));
+    }
+
+    /** Points the overlapping parts out for a while, and selects the next of them. */
+    private void showTangled() {
+        tangledShownUntil = Util.getMillis() + 4000;
+        int next = -1;
+        for (int k = 1; k <= draft.parts().size() && next < 0; k++) {
+            int i = Math.floorMod(selected + k, draft.parts().size());
+            if (tangled.contains(i) && !isBody(i)) next = i;
+        }
+        if (next < 0) return;
+        selected = next;
+        vertebra = -1;
+        tool = "";
+        turnToSee(next);
+        rebuildWidgets();
+    }
+
+    /** Between edits: what lies in what now, and the parts that have been moved clear. */
+    private void lookForTangles() {
+        if (!EditorRoom.on() || mouseHeld || drag != Drag.NONE || pen || paintSlot >= 0) return;
+        Genome clear = room.untangled(draft);
+        if (clear != null) {
+            if (clear == draft) note("editor.clear.no_room");
+            else {
+                history.record(draft);
+                draft = clear;
+                ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 1.1f);
+                note("editor.clear.fixed");
+            }
+            tangledShown = -1;
+        }
+        tangled = room.tangled(draft, dressed());
     }
 
     /** Species whose whole body you know: their colours are yours to wear. */
@@ -1964,11 +2100,8 @@ public class EditorScreen extends Screen implements Slides {
     /** Puts on the next known species' paint and pattern. */
     private void wearNext(List<dev.primordia.core.genome.Genome> worn) {
         int idx = -1;
-        for (int i = 0; i < worn.size(); i++) if (worn.get(i).paint().equals(draft.paint())) idx = i;
-        Paint next = worn.get((idx + 1) % worn.size()).paint();
-        // A pattern not learnt yet stays theirs; the colours are anybody's.
-        if (!CoatPatterns.known(next.pattern(), ClientState.unlocked())) next = new Paint(next.base(), next.accent(), next.detail(), draft.paint().pattern());
-        draft = GenomeEdits.withPaint(draft, next);
+        for (int i = 0; i < worn.size(); i++) if (mine(worn.get(i).paint()).equals(draft.paint())) idx = i;
+        draft = GenomeEdits.withPaint(draft, mine(worn.get((idx + 1) % worn.size()).paint()));
         ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PAINT.get(), 1.2f);
         mood.react(EditorMood.Cue.PAINTED);
     }
@@ -2061,6 +2194,8 @@ public class EditorScreen extends Screen implements Slides {
             saveButton.active = canSave();
             saveButton.setMessage(Component.literal(saveLabel()));
         }
+        lookForTangles();
+        if (!pen && paintSlot < 0 && !posing && !confirmLeave && !mouseHeld && !(getFocused() instanceof EditBox) && (EditorRoom.on() ? tangled.size() : 0) != tangledShown) rebuildWidgets();
         // The problems chip follows the draft; rebuilt between presses, never in the middle of a drag or typing.
         if (!pen && paintSlot < 0 && !confirmLeave && !mouseHeld && !(getFocused() instanceof EditBox) && (problems().size() != problemsShown || !ClientState.unlocked().equals(unlockedShown) || weaponsShown != ClientWeapons.changes())) rebuildWidgets();
         // Wheel and arrow-key nudges don't rebuild the screen, so keep Undo and Redo current here.
@@ -2674,6 +2809,7 @@ public class EditorScreen extends Screen implements Slides {
     }
 
     private void renderPreview(GuiGraphics g) {
+        if (drag == Drag.PART && moved && lastDrawn != null && (waits || room.more())) mouseDragged(dragX, dragY, 0, 0, 0);
         Genome dressed = dressed();
         if (rig == null || rigFor != dressed) {
             rig = new CreatureRig(dressed, WeaponDrawing.PARTS);
@@ -3102,13 +3238,15 @@ public class EditorScreen extends Screen implements Slides {
                                 net.minecraft.client.renderer.MultiBufferSource buffers, PoseStack.Pose last) {
         int sel = vertebra >= 0 ? -1 : selected;
         int hov = drag == Drag.NONE ? hovered : -2;
-        if (sel < 0 && hov < 0) return;
+        int against = mouseHeld || Util.getMillis() < againstUntil ? room.against() : NoClip.NOTHING;
+        boolean point = tangledButton != null && (tangledButton.isHovered() || Util.getMillis() < tangledShownUntil);
+        if (sel < 0 && hov < 0 && !point) return;
         List<OrientedBox> boxes = new ArrayList<>();
         List<Integer> colours = new ArrayList<>();
         for (int i = bodyBoxes; i < drawn.boxes().size(); i++) {
             int owner = drawn.owners().get(i);
             if (owner < 0 || owner >= draft.parts().size()) continue;
-            int colour = owner == sel ? SELECTED_GLOW
+            int colour = owner == against || point && tangled.contains(owner) ? AGAINST_GLOW : owner == sel ? SELECTED_GLOW
                     : owner == hov && PartDrag.copyOf(drawn, i, draft.parts().get(owner).instances()) == hoveredCopy ? HOVER_GLOW : 0;
             if (colour == 0) continue;
             // A hair bigger than the box, so the glow sits just over its surface.
@@ -3125,7 +3263,7 @@ public class EditorScreen extends Screen implements Slides {
             CreatureRenderer.drawSkinned(skinned, last, boxes.get(i), look.width(), look.height(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, colours.get(i));
     }
 
-    private static final int SELECTED_GLOW = 0x60FFD040, HOVER_GLOW = 0x60FFFFFF;
+    private static final int SELECTED_GLOW = 0x60FFD040, HOVER_GLOW = 0x60FFFFFF, AGAINST_GLOW = 0x70FF6A3C;
     private static final double GLOW_GAP = 0.005;
 
     /** Back to the starting angle, zoom and centre (middle-click, or double-click empty space). */
@@ -3181,6 +3319,7 @@ public class EditorScreen extends Screen implements Slides {
 
     /** Esc while the mouse is down: put back what this press changed (a drag in the preview, a slider) and stop it. */
     private void cancelPress() {
+        room.done();
         drag = Drag.NONE;
         carried = null;
         carriedWeapon = null;
@@ -3461,6 +3600,7 @@ public class EditorScreen extends Screen implements Slides {
             String label = snapLabel(snap.along() != null ? snap.along() : snap.around());
             g.drawString(font, label, mouseX + 8, mouseY - 4, 0xFF9FE8FF, true);
         }
+        if ((drag == Drag.PART || drag == Drag.HANDLE || drag == Drag.KNEE || Util.getMillis() < againstUntil) && room.against() != NoClip.NOTHING) g.drawString(font, againstLabel(room.against()), mouseX + 8, mouseY - 4, 0xFFFFB08A, true);
         if (!inPreview(mouseX, mouseY)) hovered = -2;
         if (inPreview(mouseX, mouseY) && drag == Drag.NONE) {
             int box = boxAt(mx, my);
@@ -3476,6 +3616,12 @@ public class EditorScreen extends Screen implements Slides {
             if (kh != null && onOwn(kh, mx, my)) label = Tidepool.tr("editor.hover.knee");
             if (label != null) g.drawString(font, label, mouseX + 8, mouseY - 4, 0xFFFFE0A0, true);
         }
+    }
+
+    /** What the part under the mouse has come up against. */
+    private String againstLabel(int against) {
+        return against == NoClip.BODY ? Tidepool.tr("editor.clear.against_body") : against == NoClip.TWIN || against >= draft.parts().size() ? Tidepool.tr("editor.clear.against_twin")
+                : Tidepool.tr("editor.clear.against", prettyName(draft.parts().get(against).partId()));
     }
 
     private String snapLabel(dev.primordia.core.genome.EditorSnap.Guide guide) {
@@ -3564,6 +3710,7 @@ public class EditorScreen extends Screen implements Slides {
         }
         mouseHeld = true;
         snap = null;
+        room.done();
         pressSnapshot = draft;
         if (super.mouseClicked(mx, my, button)) return true;
         if (!inPreview(mx, my)) return false;
@@ -3683,11 +3830,15 @@ public class EditorScreen extends Screen implements Slides {
                 PartPlacement began = selected < dragStart.parts().size() ? dragStart.parts().get(selected) : p;
                 boolean oneSide = hasAltDown() || !began.mirror() && began.angleDeg() != 0 && began.angleDeg() != 180
                         && !def.slot().is(PartSlot.MOUTH);
+                if (keepsClear(selected)) {
+                    dragClear(mx, my, def, oneSide);
+                    break;
+                }
                 Vec3[] ray = ray(mx + grabX, my + grabY);
                 PartPlacement placed = PartDrag.to(lastDrawn, bodyBoxes, lastPose.spine(), selected, p, def.slot(), sculpted(), ray[0], ray[1], oneSide);
                 // The guides are for places along and around the body; what a head or shoulder holds has none.
                 if (PartDrag.hold(lastDrawn, selected) == dev.primordia.core.look.CreatureLook.Hold.SURFACE) placed = snapped(placed, def);
-                updateSelected(placed);
+                draft = GenomeEdits.setPart(draft, selected, placed);
             }
             case HANDLE -> {
                 if (handleFrom == null || selected < 0) break;
@@ -3749,6 +3900,9 @@ public class EditorScreen extends Screen implements Slides {
     public boolean mouseReleased(double mx, double my, int button) {
         mouseHeld = false;
         snap = null;
+        waits = false;
+        if (drag == Drag.PART && room.homeless() && selected >= 0) makeRoom(selected, false); // let go before it had a place
+        room.done();
         if (cueOnRelease != null) {
             mood.react(cueOnRelease);
             cueOnRelease = null;
@@ -3814,7 +3968,7 @@ public class EditorScreen extends Screen implements Slides {
         if (owner >= 0) {
             selected = owner;
             PartPlacement p = inHand(draft.parts().get(owner));
-            draft = GenomeEdits.setPart(draft, owner, GenomeEdits.withScale(p, p.scale() * k));
+            updateSelected(GenomeEdits.withScale(p, p.scale() * k));
         } else if (owner == -1) {
             EditorGeometry.Hit hit = pick(mx, my, true);
             if (hit != null) draft = dev.primordia.core.part.HomeBodies.refit(GenomeEdits.scaleRadiusAt(draft, EditorGeometry.surfaceAt(hit.point(), lastPose.spine()).seg(), k));
