@@ -1,0 +1,109 @@
+{
+    DataVersion: 5,
+    Buildings: [
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 0,
+            Kind: "barracks",
+            Level: 1,
+            Order: [I; -1064483217, 743721996, -1173659730, 398667711],
+            Quarter: "SOUTH_WEST",
+            Town: [I; 1879598753, 1307004596, -1342689081, -1937975748]
+        }
+    ],
+    Ledgers: [],
+    Looks: {},
+    Moods: [
+        {
+            Angry: 0,
+            Civic: 0,
+            CivicCount: 0,
+            Low: 0,
+            Mood: 32.3616d,
+            Promise: {
+                Day: 7L,
+                Source: "FOOD",
+                Value: -20
+            },
+            Timed: {
+                FestivalDay: -1L,
+                FestivalStars: 0,
+                PartyDay: -1L,
+                RaidBeaten: 0b,
+                RaidDay: -1L
+            },
+            Town: [I; 1017605101, -1745206841, -1295538148, -1735098860],
+            Unrest: {
+                Cause: "FOOD",
+                Days: 0,
+                Held: 0b,
+                Kind: "CALM",
+                Since: -1L,
+                Value: 0
+            }
+        }
+    ],
+    OnlineDays: {
+        3ca76bed-97fa-41c7-b2c7-a81c98947e14: 7L
+    },
+    Posts: [],
+    Towns: [
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697519, -59, 7758800],
+            Id: [I; 960717102, 1530348976, -1138805410, -1832826889],
+            Leader: [I; -1116704421, -1852093186, -2114893417, 1062391736],
+            Level: 0,
+            Name: "Bedwick",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697519, -59, 7758839],
+            Id: [I; 1879598753, 1307004596, -1342689081, -1937975748],
+            Leader: [I; 965297752, 1215122183, -1244281020, -1679051572],
+            Level: 0,
+            Name: "Feastford",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 3L,
+            Hall: [I; -7697483, -59, 7758865],
+            Id: [I; 802672590, -454734893, -1744411267, -317594126],
+            Leader: [I; -1268921811, 171393750, -1476068402, -1337386785],
+            Level: 0,
+            Name: "Saltmere",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697471, -59, 7758865],
+            Id: [I; 687621048, 545997819, -1674798966, -2093781985],
+            Leader: [I; -929534858, -1640935689, -1501350758, 121178133],
+            Level: 0,
+            Name: "Brackwater",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697519, -59, 7758878],
+            Id: [I; 1017605101, -1745206841, -1295538148, -1735098860],
+            Leader: [I; 1546798120, -1012381790, -1608322207, 160524983],
+            Level: 0,
+            Name: "Moodhold",
+            Style: "MERCANTILE"
+        }
+    ],
+    Version: 2
+}

@@ -1,0 +1,16 @@
+{
+    DataVersion: 1,
+    Places: {
+        3d5d7eff-192c-4703-be4c-31f465d55d2a: 1
+    },
+    Villages: [
+        {
+            Carted: 0L,
+            City: [I; 1029537535, 422332163, -1102302732, 1708481834],
+            Good: "minecraft:wheat",
+            Lost: 1b,
+            Raided: -1L,
+            Tribe: [I; -492622137, 1838370757, -1601637644, 572855054]
+        }
+    ]
+}

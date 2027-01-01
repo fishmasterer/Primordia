@@ -1,0 +1,110 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 431,
+        lifetime_dna: 331,
+        stages: {
+            creature: {
+                goals: {
+                    apex_dealt: 1b,
+                    hunts: {
+                        clawed: [
+                            "BADLANDS"
+                        ],
+                        dealt: [
+                            "BADLANDS"
+                        ],
+                        defeated: [
+                            "BADLANDS"
+                        ]
+                    }
+                },
+                predator_acts: 1
+            }
+        },
+        unlocked: [
+            "primordia:detail_horns",
+            "primordia:eyes_basic",
+            "primordia:ears_long",
+            "primordia:leg_stout",
+            "primordia:ears_pointed",
+            "primordia:ears_round",
+            "primordia:spikes_back",
+            "primordia:mouth_basic"
+        ]
+    },
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "986c5baa-c4da-49ce-86f1-d4e45ada65e8",
+                    evolution: {
+                        dnaSpent: 90,
+                        generation: 2
+                    },
+                    format: 1,
+                    id: "ccbe96a0-b0e1-4fa5-9992-09a34b5c6863",
+                    name: "test-mock-player",
+                    paint: {
+                        accent: "#EF99BD",
+                        base: "#BD409E",
+                        detail: "#2D1B29",
+                        pattern: "spots"
+                    },
+                    parts: [
+                        {
+                            part: "primordia:fin_tail",
+                            scale: 0.9821662401449718d,
+                            seg: 0.0d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            scale: 1.0636906460836655d,
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 25.09313157996596d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            scale: 1.005512329790471d,
+                            seg: 0.8971516359630989d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:fin_side",
+                            seg: 0.6d
+                        }
+                    ],
+                    spine: {
+                        length: 0.7800970921017021d,
+                        segments: [
+                            {
+                                radius: 0.144d,
+                                t: 0.0d
+                            },
+                            {
+                                radius: 0.232d,
+                                t: 0.5d
+                            },
+                            {
+                                radius: 0.199d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        book_given: 1b,
+        data_version: 3,
+        dna_by_source: {
+            other: 28
+        },
+        extras: {
+            tallies: {
+                stat.since: -1
+            }
+        }
+    }
+}

@@ -1,0 +1,227 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: 0,
+    Air: 300s,
+    ArmorDropChances: [
+        0.085f,
+        0.085f,
+        0.085f,
+        0.085f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {}
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    CustomName: '"Peth"',
+    DeathTime: 0s,
+    FallDistance: 0.0f,
+    FallFlying: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    HandDropChances: [
+        0.085f,
+        0.085f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 24.0f,
+    HurtByTimestamp: 0,
+    HurtTime: 0s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 0b,
+    Motion: [
+        0.04194992318966525d,
+        -0.0784000015258789d,
+        0.03553720867998361d
+    ],
+    NeoForgeData: {
+        PrimordiaBodyPlan: "worker",
+        PrimordiaPractice: {
+            builder: 600L
+        },
+        PrimordiaPracticeAt: 65323L,
+        PrimordiaServedDay: 2L
+    },
+    OnGround: 1b,
+    PersistenceRequired: 1b,
+    PortalCooldown: 0,
+    Pos: [
+        -7697540.849200364d,
+        -59.0d,
+        7765301.2032505805d
+    ],
+    PrimordiaCreature: {
+        bond: {
+            favourite: "minecraft:chicken",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 78716L, 0L, 0L, -9223372036854775808L, 0L]
+        },
+        colour_variant: -1,
+        data_version: 2,
+        genome: {
+            author: "0e51fcdf-0d6c-4a19-9fcc-6bce195535a8",
+            evolution: {
+                generation: 2
+            },
+            format: 1,
+            id: "b54c579f-614f-4616-a6f0-2af8eaf20ee2",
+            name: "test-mock-player",
+            paint: {
+                accent: "#73B7FA",
+                base: "#6CC76C",
+                detail: "#121E12"
+            },
+            parts: [
+                {
+                    part: "primordia:fin_tail",
+                    scale: 1.2822539001903508d,
+                    seg: 0.0d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    scale: 1.0760314530876818d,
+                    seg: 1.0d
+                },
+                {
+                    angle: 59.27781423160347d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    scale: 0.8848822199243783d,
+                    seg: 0.8463904261061128d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.3d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.7d
+                },
+                {
+                    part: "primordia:creeper_pods",
+                    seg: 0.5d
+                },
+                {
+                    angle: 100.0d,
+                    mirror: 1b,
+                    part: "primordia:ender_arms",
+                    seg: 0.75d
+                },
+                {
+                    part: "primordia:blaze_rods",
+                    seg: 0.8d
+                },
+                {
+                    part: "primordia:woolly_fleece",
+                    seg: 0.46d
+                },
+                {
+                    angle: 84.0d,
+                    mirror: 1b,
+                    part: "primordia:axolotl_gills",
+                    seg: 0.86d
+                },
+                {
+                    part: "primordia:breeze_coil",
+                    seg: 0.5d
+                },
+                {
+                    part: "primordia:detail_tail_club",
+                    seg: 0.0d
+                },
+                {
+                    part: "primordia:acid_sac",
+                    seg: 0.62d
+                }
+            ],
+            spine: {
+                length: 0.7553979562352634d,
+                segments: [
+                    {
+                        radius: 0.138d,
+                        t: 0.0d
+                    },
+                    {
+                        radius: 0.259d,
+                        t: 0.5d
+                    },
+                    {
+                        radius: 0.196d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        group_owner: "settlement:a436ce8b-8b25-428a-bf26-0bbc4d1e97e9",
+        order: "follow",
+        tribe_tool: "tribe_mallet",
+        work: {
+            job: "builder",
+            post: [I; -7697555, -60, 7765294]
+        }
+    },
+    PrimordiaGivenName: "Peth",
+    Rotation: [
+        310.34183f,
+        0.0f
+    ],
+    Sitting: 0b,
+    UUID: [I; 1208221426, 1948729901, -1354163472, 104641637],
+    attributes: [
+        {
+            base: 24.0d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 0.27d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 15.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 0.5399999999999999d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 8.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 14.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        }
+    ],
+    id: "primordia:creature"
+}

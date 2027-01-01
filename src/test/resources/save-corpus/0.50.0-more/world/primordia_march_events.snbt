@@ -1,0 +1,13 @@
+{
+    DataVersion: 1,
+    Players: {
+        5b265705-c3e9-4f96-b1b5-b5fd08e05784: {
+            Asks: "hunt",
+            Last: {
+                hunt: 0L
+            },
+            Next: 2L,
+            Since: 0L
+        }
+    }
+}

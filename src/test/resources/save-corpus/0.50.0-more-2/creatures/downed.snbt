@@ -1,0 +1,244 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: 0,
+    Air: 300s,
+    ArmorDropChances: [
+        0.085f,
+        0.085f,
+        0.085f,
+        1.0f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {
+            components: {
+                "minecraft:damage": 3
+            },
+            count: 1,
+            id: "minecraft:iron_helmet"
+        }
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    CustomName: '"Yarix"',
+    DeathTime: 0s,
+    FallDistance: 0.0f,
+    FallFlying: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    HandDropChances: [
+        0.085f,
+        0.085f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 1.0f,
+    HurtByTimestamp: 0,
+    HurtTime: 9s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 0b,
+    Motion: [
+        0.0d,
+        -0.0784000015258789d,
+        0.3640000159144403d
+    ],
+    NeoForgeData: {
+        PrimordiaBattle: 1,
+        PrimordiaBattleHealer: 0b,
+        PrimordiaBattleMade: 1b,
+        PrimordiaOut: 1200
+    },
+    OnGround: 0b,
+    PersistenceRequired: 1b,
+    PortalCooldown: 0,
+    Pos: [
+        -7697457.5d,
+        -59.0d,
+        7758881.900000006d
+    ],
+    PrimordiaCreature: {
+        colour_variant: 497,
+        data_version: 2,
+        genome: {
+            author: "00000000-0000-0000-0000-000000000000",
+            build: {
+                depth: 1.0602782799769193d,
+                head_tall: 1.1226433001209168d,
+                head_wide: 1.2439089326207557d
+            },
+            format: 1,
+            id: "4f96ee85-6f48-2a62-df91-0f02d13787e1",
+            name: "Yarix",
+            paint: {
+                accent: "#E9DEC0",
+                base: "#97874B",
+                detail: "#5E3A1E",
+                pattern: "calm_lines~3"
+            },
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.7049173463338729d,
+                    seg: 0.75d,
+                    shape: {
+                        length: 1.3193036103264228d
+                    }
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    scale: 0.6719264199311963d,
+                    seg: 1.0d,
+                    shape: {
+                        length: 1.0761097477800907d,
+                        width: 0.9264436788970752d
+                    }
+                },
+                {
+                    angle: 48.78109829229777d,
+                    mirror: 1b,
+                    part: "primordia:eyes_turret",
+                    scale: 0.7216765918813693d,
+                    seg: 0.92d,
+                    shape: {
+                        width: 1.3d
+                    }
+                },
+                {
+                    part: "primordia:kit_home_stalker",
+                    scale: 0.5940871868216073d,
+                    seg: 0.5d,
+                    shape: {
+                        width: 0.975569332452029d
+                    }
+                }
+            ],
+            spine: {
+                length: 1.2178787329842948d,
+                segments: [
+                    {
+                        pitch: 7.4000357675926205d,
+                        radius: 0.030731760229189033d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: 4.54781893953589d,
+                        radius: 0.06819079628326974d,
+                        t: 0.2d
+                    },
+                    {
+                        pitch: 1.8279548109931172d,
+                        radius: 0.12577192999451423d,
+                        t: 0.4d
+                    },
+                    {
+                        pitch: -1.9103926022578461d,
+                        radius: 0.2381005269764623d,
+                        t: 0.6d
+                    },
+                    {
+                        pitch: 16.268019715561913d,
+                        radius: 0.2434207609116609d,
+                        t: 0.8d
+                    },
+                    {
+                        pitch: -15.104701478594858d,
+                        radius: 0.19084209485015463d,
+                        t: 0.9d
+                    },
+                    {
+                        pitch: -15.104701478594858d,
+                        radius: 0.18428129773951535d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        order: "follow",
+        wild: {
+            memory: {
+                90cdfbf6-4c95-4c81-bf5e-676fd6ab0f07: -30
+            }
+        }
+    },
+    Rotation: [
+        0.90012014f,
+        0.0f
+    ],
+    Sitting: 0b,
+    UUID: [I; -951707328, 397495227, -2017341815, 1487140081],
+    attributes: [
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 2.0d,
+            id: "minecraft:generic.armor",
+            modifiers: [
+                {
+                    amount: -1.0d,
+                    id: "primordia:guard_gear_armour",
+                    operation: "add_value"
+                }
+            ]
+        },
+        {
+            base: 30.800000000000004d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.armor_toughness"
+        },
+        {
+            base: 0.22d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 2.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 16.0d,
+            id: "minecraft:generic.follow_range",
+            modifiers: [
+                {
+                    amount: 0.03836222121692828d,
+                    id: "minecraft:random_spawn_bonus",
+                    operation: "add_multiplied_base"
+                }
+            ]
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.knockback_resistance"
+        },
+        {
+            base: 0.45999999999999996d,
+            id: "minecraft:generic.jump_strength"
+        }
+    ],
+    id: "primordia:creature",
+    "neoforge:spawn_type": "NATURAL"
+}

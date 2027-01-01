@@ -1,0 +1,42 @@
+{
+    DataVersion: 1,
+    Bonds: {
+        "fb64e9e1-44f1-4b49-a418-396e92b1bd89|primordia:realm_1": "partnership"
+    },
+    Capitals: [],
+    Commissions: {
+        "fb64e9e1-44f1-4b49-a418-396e92b1bd89|primordia:realm_1": [I; 2, 100, 0, 29]
+    },
+    Hired: {},
+    Lots: {
+        "fb64e9e1-44f1-4b49-a418-396e92b1bd89|primordia:realm_1": [I; 0, 2]
+    },
+    NoPlace: [],
+    Owed: {},
+    Received: {
+        "fb64e9e1-44f1-4b49-a418-396e92b1bd89|primordia:realm_1": 0L
+    },
+    Since: 0L,
+    Stations: [
+        {
+            Empire: "primordia:realm_1",
+            Kind: "builder",
+            Room: [I; -108, -76, -96, 108, 92, 96],
+            Star: 239,
+            X: 324083,
+            Y: -33,
+            Z: 45999
+        },
+        {
+            Empire: "primordia:tessellate",
+            Kind: "builder",
+            Room: [I; -108, -76, -96, 108, 92, 96],
+            Star: 244,
+            X: 37506,
+            Y: 47,
+            Z: 53672
+        }
+    ],
+    Trained: [],
+    Used: {}
+}

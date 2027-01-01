@@ -1,0 +1,182 @@
+{
+    DataVersion: 13,
+    Atlas: {},
+    Castles: [],
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house",
+                "house",
+                "house",
+                "house",
+                "house",
+                "house",
+                "house",
+                "house",
+                "market",
+                "granary",
+                "barracks",
+                "watchtower",
+                "temple",
+                "workshop"
+            ],
+            Citizens: 40,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/3a4485d6-734f-449d-98e9-f8417e4ffa04",
+                    Hurt: [L;],
+                    Id: [I; -913244371, 949367518, -1732424542, -1408295429],
+                    Rank: "VETERAN",
+                    Size: 8,
+                    Species: [I; 2134910933, -891728774, -1746121542, 1143904779],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/3a4485d6-734f-449d-98e9-f8417e4ffa04",
+                    Hurt: [L;],
+                    Id: [I; 669115030, -1735641278, -1419888887, -594393374],
+                    Rank: "VETERAN",
+                    Size: 8,
+                    Species: [I; 2134910933, -891728774, -1746121542, 1143904779],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/3a4485d6-734f-449d-98e9-f8417e4ffa04",
+                    Hurt: [L;],
+                    Id: [I; -320176756, -1331940513, -1487668819, -1087854567],
+                    Rank: "VETERAN",
+                    Size: 6,
+                    Species: [I; 2134910933, -891728774, -1746121542, 1143904779],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Ground: {
+                Open: "WALLED",
+                Shape: "HARBOUR_FORT",
+                Turn: 1
+            },
+            GuardBonus: 0,
+            Id: [I; 977569238, 1934574749, -1729497023, 2119170564],
+            LastDay: 0L,
+            LastDefeat: -1L,
+            Level: 4,
+            Met: 0b,
+            Name: "Testholm",
+            Pos: [I; -7606882, -61, 7759178],
+            RingLevel: 4,
+            Speciality: "minecraft:wheat",
+            Species: [I; 2134910933, -891728774, -1746121542, 1143904779],
+            StockFOOD: 720L,
+            StockFUEL: 0L,
+            StockMATERIALS: 80L,
+            StockWEALTH: 20L,
+            Trait: "MARTIAL",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "sly",
+                        "grasping"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "generous",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "loyal",
+                        "fierce"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "gentle",
+                        "loyal"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    Conquest: [],
+    Far: {},
+    FarCastles: [],
+    FarOn: 1b,
+    GarrisonSize: 2,
+    Halves: {
+        3a4485d6-734f-449d-98e9-f8417e4ffa04: [I; 100, 153]
+    },
+    Lords: {},
+    MetTowns: {
+        4d40c230-f3cb-436c-b7ea-418c904c8a2a: [
+            "d9f709ea-c1ff-48da-acea-748768de5e6a"
+        ],
+        5b12dc11-0916-474b-abed-47b30a2a169a: [
+            "d9f709ea-c1ff-48da-acea-748768de5e6a",
+            "4d40c230-f3cb-436c-b7ea-418c904c8a2a"
+        ]
+    },
+    MopUp: {},
+    Nodes: {},
+    Races: [],
+    RacesMoved: {},
+    Rings: "WIDE",
+    Settled: [],
+    Shelves: {},
+    Shown: {
+        3a4485d6-734f-449d-98e9-f8417e4ffa04: [I; 0, 3, 5]
+    },
+    Standings: [
+        {
+            Attacked: 0b,
+            City: [I; 977569238, 1934574749, -1729497023, 2119170564],
+            CutSince: -1L,
+            Events: [],
+            Held: {
+                Kind: "OCCUPIED",
+                OwnWin: 1b,
+                Seat: 1b,
+                Since: 0L
+            },
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: -1L,
+            Loyalty: 100,
+            Met: 0b,
+            NoVisitorsUntil: -1L,
+            Progress: {},
+            Town: [I; -1807419822, -680113390, -1263959496, -1074812642],
+            Treaty: 0b
+        }
+    ],
+    Version: 1,
+    Works: {
+        3a4485d6-734f-449d-98e9-f8417e4ffa04: {
+            Due: -1L,
+            From: "martial:spruce",
+            Kept: [L;],
+            Part: 0,
+            Read: 0b
+        }
+    }
+}

@@ -1,0 +1,53 @@
+{
+    DataVersion: 6,
+    Begun: [],
+    Heroes: [
+        {
+            Id: [I; 51554983, 990857798, -1386840350, -1850329273],
+            Kind: "COMPANION",
+            Name: "Pan",
+            Owner: [I; -455184657, 1640580700, -1692880656, 2091395009],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        scouting: 1,
+                        tactics: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 354.0d
+                },
+                Skills: {
+                    claws: 11.837864077669904d,
+                    scouting: 0.63d,
+                    tactics: 11.896709816612729d
+                },
+                Today: {
+                    Day: 0L,
+                    Learnt: {
+                        claws: 101,
+                        scouting: 3,
+                        tactics: 250
+                    }
+                }
+            },
+            Unpaid: 0
+        }
+    ],
+    Hired: {}
+}

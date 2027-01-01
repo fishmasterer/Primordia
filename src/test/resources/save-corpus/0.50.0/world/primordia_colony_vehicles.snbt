@@ -1,0 +1,29 @@
+{
+    DataVersion: 1,
+    Colonies: [
+        {
+            Colony: "primordia:galaxy/gametest-boltham/0",
+            Town: [I; -1418905476, 2104377567, -1335528678, -1474422817],
+            Vehicles: [
+                {
+                    Armed: 1b,
+                    Id: [I; 888439324, -1537391480, -1580615739, 1324688733],
+                    Job: "SPICE",
+                    Slots: 9
+                }
+            ]
+        },
+        {
+            Colony: "primordia:galaxy/gametest-wheelwick/0",
+            Town: [I; 1859152214, 1229276506, -1702633491, 838059034],
+            Vehicles: [
+                {
+                    Armed: 0b,
+                    Id: [I; -1468897021, 1878017503, -2001800860, 1861803120],
+                    Job: "SPICE",
+                    Slots: 18
+                }
+            ]
+        }
+    ]
+}

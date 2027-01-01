@@ -1,0 +1,220 @@
+{
+    DataVersion: 3,
+    Parties: [
+        {
+            Dim: "minecraft:overworld",
+            Food: 100,
+            Hungry: 0,
+            Id: [I; 1307669710, -196591573, -1235293722, 1649366228],
+            Leader: [I; 320038784, 1094271351, -1186935853, -1151200017],
+            LedBy: "PLAYER",
+            Spirit: 0,
+            Stacks: [
+                {
+                    Home: "settlement/88a13fce-ac26-4372-90b6-b81aa22b231b",
+                    Hurt: [L;],
+                    Id: [I; -340821592, -1736881962, -2125303479, 470001210],
+                    Rank: "GUARD",
+                    Size: 12,
+                    Species: [I; -541601577, -939047284, -2082111968, -1455340235],
+                    Troop: "frillneck",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            State: "MARCH",
+            Town: [I; -2002698290, -1406778510, -1867073510, -1574231269],
+            X: -7648117.5d,
+            Z: 7758790.5d
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Hungry: 0,
+            Id: [I; 1730203, -1358019835, -1740689407, -1595534125],
+            Leader: [I; 427258497, 1597918974, -1756217870, 1313153264],
+            LedBy: "PLAYER",
+            Spirit: 0,
+            Stacks: [
+                {
+                    Home: "city/28e974ad-bb0c-430b-98ba-7783f480cbd0",
+                    Hurt: [L;],
+                    Id: [I; -1812808021, 151080723, -1859704262, 2008542931],
+                    Rank: "ELITE",
+                    Size: 6,
+                    Species: [I; 1650071791, 1634025571, -1874015651, -1976087042],
+                    Troop: "maul_tail",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            State: "MARCH",
+            Town: [I; -1135232598, 1416906106, -1838564285, -1424577889],
+            X: -7697446.0d,
+            Z: 7758879.0d
+        },
+        {
+            Captives: [
+                {
+                    Home: "city/92164767-bfe6-3d91-7e69-b9f3d85428fe",
+                    Hurt: [L;],
+                    Id: [I; 448040179, 130304102, -2142645605, -2023362968],
+                    Rank: "GUARD",
+                    Size: 3,
+                    Species: [I; -2073683837, -106646990, 725348188, -1284683229],
+                    Troop: "domehead",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Dim: "minecraft:overworld",
+            Food: 100,
+            Hungry: 0,
+            Id: [I; -1510594523, -374125427, -1885969281, 1891030957],
+            Leader: [I; -68763470, -1777516444, -1399228757, 1908340882],
+            LedBy: "PLAYER",
+            Spirit: 0,
+            Stacks: [
+                {
+                    Home: "settlement/fc7454e2-5083-4c4f-a162-862ab71d56b3",
+                    Hurt: [L;],
+                    Id: [I; 1811536247, 1070482398, -1288759440, 1707731287],
+                    Rank: "GUARD",
+                    Size: 12,
+                    Species: [I; -1781838434, 1878148604, -2130463258, -1405317032],
+                    Troop: "frillneck",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            State: "MARCH",
+            Town: [I; -59484958, 1350782031, -1587378646, -1222814029],
+            X: -7662901.5d,
+            Z: 7759052.5d
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 396,
+            Hungry: 0,
+            Id: [I; -995428692, -180599598, -1418111902, -1259853377],
+            Leader: [I; -1429862616, -1507242930, -1282841471, 1681875070],
+            LedBy: "PLAYER",
+            Spirit: 0,
+            Stacks: [
+                {
+                    Home: "city/b1cbe5aa-37bf-4d69-b094-fa0f6be9e876",
+                    Hurt: [L;],
+                    Id: [I; -1945369003, -679066174, -1759820034, 1846281093],
+                    Rank: "LEVY",
+                    Size: 6,
+                    Species: [I; 992581394, 20859119, -1751638754, -830558340],
+                    Troop: "shellbacks",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/b1cbe5aa-37bf-4d69-b094-fa0f6be9e876",
+                    Hurt: [L;],
+                    Id: [I; 1851436134, 1575568756, -1574836629, -1675140945],
+                    Rank: "GUARD",
+                    Size: 6,
+                    Species: [I; 992581394, 20859119, -1751638754, -830558340],
+                    Troop: "platebearers",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/b1cbe5aa-37bf-4d69-b094-fa0f6be9e876",
+                    Hurt: [L;],
+                    Id: [I; 2044661826, 306924955, -1759820688, -869461735],
+                    Rank: "LEVY",
+                    Size: 6,
+                    Species: [I; 992581394, 20859119, -1751638754, -830558340],
+                    Troop: "meadow_levy",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/b1cbe5aa-37bf-4d69-b094-fa0f6be9e876",
+                    Hurt: [L;],
+                    Id: [I; -1281762252, 855723903, -1741644029, 1810828115],
+                    Rank: "GUARD",
+                    Size: 12,
+                    Species: [I; 992581394, 20859119, -1751638754, -830558340],
+                    Troop: "domehead",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            State: "MARCH",
+            Town: [I; -1004902352, -1001962562, -1670475965, -648485963],
+            X: -7697518.0d,
+            Z: 7759087.0d
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 100,
+            Hungry: 0,
+            Id: [I; 882569873, -546812445, -1963930139, 7263700],
+            Leader: [I; 1658551633, 948978019, -1520379360, -805030265],
+            LedBy: "PLAYER",
+            Spirit: 0,
+            Stacks: [
+                {
+                    Home: "settlement/4cff7964-31b0-40e4-8baf-c2ac2edeea1d",
+                    Hurt: [L;],
+                    Id: [I; 2326652, -107918342, -2024127961, -582544829],
+                    Rank: "GUARD",
+                    Size: 8,
+                    Species: [I; 1396072984, -698528461, -1991994930, 28026353],
+                    Troop: "frillneck",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            State: "MARCH",
+            Town: [I; 1291811172, 833634532, -1951415636, 786360861],
+            X: -7646881.5d,
+            Z: 7759040.5d
+        },
+        {
+            Captives: [
+                {
+                    Home: "city/e8576a62-0a90-4937-9835-5e4ce99d7ccc",
+                    Hurt: [L;],
+                    Id: [I; 131155493, -1533915477, -1133165350, 1379134264],
+                    Rank: "LEVY",
+                    Size: 1,
+                    Species: [I; 382452620, -523088184, -1284852227, 1098196136],
+                    Troop: "shellbacks",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Hungry: 0,
+            Id: [I; 439151474, -293975079, -1410106826, 18995817],
+            Leader: [I; 2070488800, 2137738994, -1117892388, 1604974312],
+            LedBy: "PLAYER",
+            Spirit: 0.7805112112493247d,
+            Stacks: [
+                {
+                    Home: "settlement/cf74982b-00be-474c-a08d-72d3c2d7cb69",
+                    Hurt: [L;],
+                    Id: [I; 1944424156, -1510127632, -1349508575, 353488497],
+                    Rank: "LEVY",
+                    Size: 8,
+                    Species: [I; -1494864926, -1817489432, -1590237691, 1349318568],
+                    Troop: "prongs",
+                    Unpaid: 0,
+                    Xp: 21
+                }
+            ],
+            State: "MARCH",
+            Town: [I; -814442453, 12470092, -1601342765, -1026045079],
+            X: -7697439.5d,
+            Z: 7759116.5d
+        }
+    ]
+}

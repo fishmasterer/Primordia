@@ -1,0 +1,22 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 19615,
+        lifetime_dna: 20015,
+        stages: {
+            creature: {
+                goals: {
+                    style: "ADAPTIVE"
+                }
+            }
+        },
+        unlocked: [
+            "primordia:leg_stout",
+            "primordia:ears_round",
+            "primordia:ears_long",
+            "primordia:eyes_basic",
+            "primordia:ears_pointed",
+            "primordia:mouth_basic"
+        ]
+    }
+}

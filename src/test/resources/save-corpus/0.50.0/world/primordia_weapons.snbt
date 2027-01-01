@@ -1,0 +1,235 @@
+{
+    DataVersion: 2,
+    Books: {
+        0e51fcdf-0d6c-4a19-9fcc-6bce195535a8: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "knob.96/plain_cuff.97/forearm.108/no_spur.105",
+                    From: "Redcrag",
+                    Id: [I; 903328288, 1044531858, -1578864445, 773661886],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "long_hook.90/wrapped_cuff.101/short_bone.105/thorn_spur.91",
+                    From: "Redcrag",
+                    Id: [I; 948782052, -1226751326, -1128943889, -132324194],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "hooked_rake.107/wrapped_cuff.109/short_bone.96/stub_spur.101",
+                    From: "Redcrag",
+                    Id: [I; 14755334, 693847475, -1986366581, 1779149137],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "barbed_spike.90/plain_cuff.91/forearm.96/thorn_spur.106",
+                    From: "Redcrag",
+                    Id: [I; -549586610, 1983925588, -1320815121, -1161436452],
+                    Quality: "fine",
+                    Won: 1b
+                },
+                {
+                    Design: "fang_spike.100/plain_cuff.93/short_bone.107/stub_spur.96",
+                    From: "Redcrag",
+                    Id: [I; -1704074795, 150225176, -2095314037, 538988013],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "barbed_spike.101/plain_cuff.98/short_bone.104/no_spur.96",
+                    From: "Redcrag",
+                    Id: [I; -432468825, 876760337, -1076334302, 1136421372],
+                    Quality: "poor",
+                    Won: 1b
+                },
+                {
+                    Design: "scythe_tail.108/ring_collar.92/slim_tail.106/fin_root.108",
+                    From: "Redcrag",
+                    Id: [I; -844523575, 2077049820, -1175676884, -1873215691],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "hooked_rake.90/plain_cuff.92/short_bone.107/no_spur.91",
+                    From: "Redcrag",
+                    Id: [I; -1449136400, -1790096813, -1630201265, -2135162915],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "barbed_spike.102/wrapped_cuff.102/slim_bone.94/stub_spur.96",
+                    From: "Redcrag",
+                    Id: [I; -422170694, 236798553, -2007761851, -774650519],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "shears.102/horn_brow.104/slim_jaw.106/thorn_hinge.98",
+                    From: "Redcrag",
+                    Id: [I; -1803455983, -1775418568, -2067499285, 380252064],
+                    Quality: "fine",
+                    Won: 1b
+                },
+                {
+                    Design: "fang_spike.97/plain_cuff.108/short_bone.106/stub_spur.109",
+                    From: "Redcrag",
+                    Id: [I; -1808829115, 1880573529, -1339144004, -1411331920],
+                    Quality: "inferior",
+                    Won: 1b
+                },
+                {
+                    Design: "ram_fist.91/ridge_cuff.93/stout_bone.105/thorn_spur.98",
+                    From: "Redcrag",
+                    Id: [I; -972211707, -1354874769, -1554628093, 1232810632],
+                    Quality: "inferior",
+                    Won: 1b
+                },
+                {
+                    Design: "barbed_dart.104/ridge_muzzle.98/short_barrel.106/round_sac.106",
+                    From: "Redcrag",
+                    Id: [I; -2130494730, -1184674725, -1821993806, -208384739],
+                    Quality: "inferior",
+                    Won: 1b
+                },
+                {
+                    Design: "hooked_rake.97/plain_cuff.110/short_bone.109/stub_spur.109",
+                    From: "Redcrag",
+                    Id: [I; -2141886662, 253183321, -1746809119, 1501668586],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "ram_fist.101/horn_ring.94/stout_bone.104/disc_spur.109",
+                    From: "Redcrag",
+                    Id: [I; 466512192, 799165731, -1717428503, 263814358],
+                    Quality: "fine",
+                    Won: 1b
+                },
+                {
+                    Design: "maul_fist.105/cross_spurs.95/slim_bone.110/hook_spur.91",
+                    From: "Redcrag",
+                    Id: [I; 693315362, -822261401, -1439447145, -1885764211],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "scythe_tail.100/ring_collar.100/stout_tail.100/fin_root.100",
+                    From: "Redcrag",
+                    Id: [I; 738482892, 1594638417, -1320875016, 1794500328],
+                    Quality: "fine",
+                    Won: 1b
+                },
+                {
+                    Design: "sting.93/plain_collar.108/whip_tail.92/stub_root.96",
+                    From: "Redcrag",
+                    Id: [I; 1587099518, 1584679840, -1885455330, 1906623662],
+                    Quality: "inferior",
+                    Won: 1b
+                },
+                {
+                    Design: "ram_fist.103/horn_ring.92/short_bone.100/thorn_spur.109",
+                    From: "Redcrag",
+                    Id: [I; -2043833999, 1336559862, -1682980301, -1406552813],
+                    Quality: "fine",
+                    Won: 1b
+                },
+                {
+                    Design: "scythe_tail.100/ring_collar.100/stout_tail.100/fin_root.100",
+                    From: "Redcrag",
+                    Id: [I; -475236430, -178438021, -1394920176, -1529088037],
+                    Quality: "fine",
+                    Won: 1b
+                },
+                {
+                    Design: "knob.108/wrapped_cuff.104/forearm.101/no_spur.91",
+                    From: "Redcrag",
+                    Id: [I; 1232747590, 671760564, -1768359464, -64095289],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "ram_fist.103/plain_cuff.106/short_bone.102/no_spur.90",
+                    From: "Redcrag",
+                    Id: [I; 114065538, 83378772, -1953883775, 1139523574],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "fang_spike.101/plain_cuff.106/short_bone.94/no_spur.95",
+                    From: "Redcrag",
+                    Id: [I; 199816734, 1300448705, -1578605063, -918968735],
+                    Quality: "fine",
+                    Won: 1b
+                },
+                {
+                    Design: "long_hook.106/ridge_cuff.102/short_bone.94/disc_spur.107",
+                    From: "Redcrag",
+                    Id: [I; -1488945071, -1899869341, -1799942434, -1830354733],
+                    Quality: "inferior",
+                    Won: 1b
+                },
+                {
+                    Design: "scythe_tail.100/ring_collar.100/stout_tail.100/fin_root.100",
+                    From: "Redcrag",
+                    Id: [I; -1105634673, 1149913319, -1428292018, -2014749518],
+                    Quality: "fine",
+                    Won: 1b
+                },
+                {
+                    Design: "tail_knot.102/wrapped_collar.98/short_tail.96/plain_root.92",
+                    From: "Redcrag",
+                    Id: [I; -1072837141, -705999476, -2084316288, 1208780032],
+                    Quality: "inferior",
+                    Won: 1b
+                },
+                {
+                    Design: "shears.110/ridge_brow.110/slim_jaw.110/disc_hinge.110",
+                    From: "Redcrag",
+                    Id: [I; 876100865, -1324004057, -1998177630, -1875568420],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        6197b672-ded9-4ccc-aa7a-035078c1031e: {
+            Designs: [
+                "hooked_rake.100/plain_cuff.100/forearm.100/no_spur.100"
+            ],
+            Points: {
+                barbed_spike: 4.0d
+            },
+            Stamina: 120.0d,
+            Weapons: [
+                {
+                    Design: "hooked_rake.100/plain_cuff.100/forearm.100/no_spur.100",
+                    From: "test-survivor",
+                    Id: [I; -858821506, -1796846480, -1852736951, 1563742581],
+                    Quality: "plain",
+                    Wearer: [I; 1637332594, -556184372, -1434844336, 2025915166]
+                }
+            ]
+        },
+        b928387b-5adb-4486-b786-6d978a6f4432: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "twin_sickle.100/cross_spurs.100/long_bone.100/weight_spur.100",
+                    From: "test",
+                    Id: [I; 1322832755, -115391228, -1968648891, -840506216],
+                    Quality: "plain",
+                    Wearer: [I; -1188546437, 1524319366, -1215926889, -1972419534],
+                    Won: 1b
+                }
+            ]
+        }
+    },
+    Chiefs: []
+}
