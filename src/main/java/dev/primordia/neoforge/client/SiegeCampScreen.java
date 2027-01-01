@@ -10,7 +10,6 @@ import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.war.AssaultRules;
 import dev.primordia.core.civ.war.CampGround;
 import dev.primordia.core.civ.war.CampWork;
-import dev.primordia.core.civ.war.MachineRules;
 import dev.primordia.core.civ.war.YardRanks;
 import dev.primordia.core.tribe.CampShots;
 import dev.primordia.neoforge.civ.vehicle.Vehicles;
@@ -88,7 +87,7 @@ public class SiegeCampScreen extends WordsScreen {
     private void take(SiegeCamp.Open m) {
         msg = m;
         choices = new ArrayList<>();
-        if (m.storm()) for (CampWork w : CampWork.values()) choices.add(new Choice(w, null));
+        if (m.storm()) for (CampWork w : CampWork.offered()) choices.add(new Choice(w, null));
         for (String s : m.book()) VehicleDesign.decode(s).ifPresent(d -> choices.add(new Choice(null, d)));
         opened = net.minecraft.Util.getMillis();
     }
@@ -110,11 +109,8 @@ public class SiegeCampScreen extends WordsScreen {
 
     private int left(SiegeCamp.Plot p) { return Math.max(0, p.left() - gone()); }
 
-    private boolean rack(SiegeCamp.Plot p) { return msg.storm() && p.design().isEmpty() && p.left() <= 0; }
-
-    /** A rack of ladders that are made gives way to anything new. */
     private boolean full() {
-        return msg.plots().stream().filter(p -> !rack(p)).count() >= (msg.storm() ? AssaultRules.PLOTS : SiegeHooks.WAR_PARTY_VEHICLES);
+        return msg.plots().size() >= (msg.storm() ? AssaultRules.PLOTS : SiegeHooks.WAR_PARTY_VEHICLES);
     }
 
     /** The plots that something can be built on now. A vehicle that went elsewhere still counts as one of the camp's. */
@@ -369,17 +365,7 @@ public class SiegeCampScreen extends WordsScreen {
     /** What is thought of for a plot, standing on it with its front to the gate. */
     private void standing(Choice c, PoseStack pose, MultiBufferSource buffers, int light) {
         VehicleDesign d = c.looks();
-        if (d == null) {
-            for (dev.primordia.core.civ.war.CampModels.Part x : dev.primordia.core.civ.war.CampModels.of(CampWork.LADDERS)) {
-                pose.pushPose();
-                pose.translate(x.aside(), x.up(), -x.ahead());
-                pose.mulPose(Axis.XP.rotation((float) Math.atan(x.tilt())));
-                block(pose, buffers, light, net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace(x.block())).defaultBlockState(),
-                        -x.width() / 2, -x.height() / 2, -x.length() / 2, x.width(), x.height(), x.length());
-                pose.popPose();
-            }
-            return;
-        }
+        if (d == null) return;
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(180));
         float size = (float) dev.primordia.core.civ.vehicle.FrameStats.size(d);
@@ -427,10 +413,6 @@ public class SiegeCampScreen extends WordsScreen {
             PacketDistributor.sendToServer(new SiegeCamp.Lift(msg.banner()));
             leave();
         });
-        else if (on() != null && rack(on()) && free().isEmpty() && !full()) {
-            int at = msg.ground().plots().indexOf(on().at());
-            if (at >= 0) gold = FinePress.gold(Tidepool.tr("siege.build.over"), () -> build(at));
-        }
         lay(words, right, gold, says());
     }
 
@@ -453,10 +435,25 @@ public class SiegeCampScreen extends WordsScreen {
         List<Said> says = new ArrayList<>();
         says.add(new Said((c.work() != null ? Tidepool.tr("camp.work." + c.work().id + ".tip") + " " : "") + Tidepool.tr("siege.takes", time), WHITE));
         says.add(new Said(cost(c), stop.equals("cost") ? BAD : SOFT));
-        VehicleDesign looks = c.looks();
         if (!stop.isEmpty()) says.add(new Said(Tidepool.tr("siege.stop." + stop), BAD));
-        else if (msg.state().ramShort() && looks != null && looks.has(dev.primordia.core.civ.vehicle.VehiclePart.RAM) && !MachineRules.plated(looks)) says.add(new Said(Tidepool.tr("siege.ram_short"), BAD));
         lay(words, right, gold, says);
+    }
+
+    /** What the bodies of the party's troops are good for at this city. */
+    private static String bodies(SiegeCamp.State s) {
+        List<String> out = new ArrayList<>();
+        if (s.climb() > 0) out.add(Tidepool.tr("siege.bodies.climb"));
+        if (s.breaks() > 0) out.add(Tidepool.tr("siege.bodies.ram", time(s.breaks() * 20)));
+        return out.isEmpty() ? Tidepool.tr("siege.bodies.none") : String.join(" ", out);
+    }
+
+    /** What each species of them does, and what a body needs for it. */
+    private static List<String> kinds(SiegeCamp.State s) {
+        List<String> out = new ArrayList<>();
+        for (SiegeCamp.Kind k : s.kinds())
+            out.add(Tidepool.tr("siege.kind." + (k.climb() > 0 && k.ram() > 0 ? "both" : k.climb() > 0 ? "climb" : k.ram() > 0 ? "ram" : "neither"), k.name(), k.many()) + (k.heavy() && k.climb() > 0 ? " " + Tidepool.tr("siege.kind.slow") : ""));
+        out.add(Tidepool.tr("siege.bodies.tip"));
+        return out;
     }
 
     /** What is said about whatever is chosen. */
@@ -469,7 +466,7 @@ public class SiegeCampScreen extends WordsScreen {
                 String how = !msg.refusal().isEmpty() ? msg.refusal() : !s.walled() ? "open" : s.walls() <= 0 ? "breach" : s.gate() <= 0 ? "gate_down" : s.gate() <= 40 ? "gate_nearly" : "ready";
                 yield List.of(new Said(Tidepool.tr("siege.assault.how") + " " + String.join(" ", s.force()), WHITE),
                         new Said(Tidepool.tr("siege.storm." + how, time(Math.max(0, msg.onFoot() - gone()))), msg.refusal().isEmpty() ? SOFT : BAD),
-                        new Said(Tidepool.tr("siege.storm.banner"), SOFT));
+                        s.walled() && s.troops() > 0 && !List.of("breach", "gate_down").contains(how) ? new Said(bodies(s), SOFT) : new Said(Tidepool.tr("siege.storm.banner"), SOFT));
             }
             case "send" -> {
                 boolean nobody = s.sent() == SiegeCamp.State.NOBODY;
@@ -543,6 +540,7 @@ public class SiegeCampScreen extends WordsScreen {
                 () -> List.of(Tidepool.tr("siege.stat.party.tip"), s.hurt() > 0 ? Tidepool.tr("siege.stat.hurt.tip") : ""));
         double x = say(f, Tidepool.tr("siege.party.morale", s.morale()), w - EDGE, y + 13, true, SOFT, () -> List.of(Tidepool.tr("party.morale", s.morale())));
         say(f, Tidepool.tr("siege.food.now", s.pack()), x, y + 13, true, s.pack() < 2 ? BAD : SOFT, List::of);
+        if (msg.storm() && s.troops() > 0) say(f, Tidepool.tr("siege.bodies.now", s.climb(), s.ram(), s.neither()), w - EDGE, y + 26, true, SOFT, () -> kinds(s));
     }
 
     // ---- for pictures ------------------------------------------------------------------------------------------------
@@ -552,7 +550,7 @@ public class SiegeCampScreen extends WordsScreen {
         SiegeCampScreen s = new SiegeCampScreen(msg);
         if (building) {
             s.plot = msg.ground().free().getFirst();
-            s.choice = CampWork.CATAPULT.ordinal();
+            s.choice = CampWork.offered().indexOf(CampWork.CATAPULT);
         }
         Minecraft.getInstance().setScreen(s);
     }

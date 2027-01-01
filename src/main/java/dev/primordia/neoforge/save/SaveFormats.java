@@ -1386,7 +1386,29 @@ public final class SaveFormats {
     /** World data {@code primordia_lord_sieges} (LordSieges): the camps of rival lords before enemy cities (docs/sieges.md, "Lords who besiege"). */
     public static final Migrations<CompoundTag> LORD_SIEGES = Versioned.nbt("lord_sieges")
             .step(0, Versioned.introduced())
+            // v2 (creatures ram by themselves): no rams in a camp's plan.
+            .step(1, SaveFormats::lordsCampsHaveNoRams)
             .build();
+
+    /** What a camp still has of its rams is gone, and whatever it was making comes next. One that had nothing else makes a catapult. */
+    static CompoundTag lordsCampsHaveNoRams(CompoundTag in) {
+        for (net.minecraft.nbt.Tag x : in.getList("Camps", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag t = (CompoundTag) x;
+            var plan = t.getList("Plan", net.minecraft.nbt.Tag.TAG_STRING);
+            var kept = new net.minecraft.nbt.ListTag();
+            int made = Math.max(0, t.getInt("Built") - 1), gone = 0;
+            for (int i = 0; i < plan.size(); i++) {
+                if (!plan.getString(i).equals("ram")) kept.add(plan.get(i).copy());
+                else if (i < made) gone++;
+                else if (i == made) t.putInt("Work", 0);
+            }
+            if (kept.size() == plan.size()) continue;
+            if (kept.isEmpty()) kept.add(net.minecraft.nbt.StringTag.valueOf("catapult"));
+            t.putInt("Built", t.getInt("Built") - gone);
+            t.put("Plan", kept);
+        }
+        return in;
+    }
 
     /** World data {@code primordia_fiefs} (Fiefs): the places a town's leader gave to its members (docs/castles.md). */
     public static final Migrations<CompoundTag> FIEFS = Versioned.nbt("fiefs")
@@ -1791,7 +1813,19 @@ public final class SaveFormats {
             .step(3, SaveFormats::siegesHaveNoSallyDay)
             // v5: an assault has no time limit and its defenders no waves. One that was being fought begins again.
             .step(4, SaveFormats::siegesHaveNoWaves)
+            // v6 (creatures climb by themselves): the town is owed the materials of each ladder it had at a wall.
+            .step(5, SaveFormats::siegesHaveNoLadders)
             .build();
+
+    static CompoundTag siegesHaveNoLadders(CompoundTag in) {
+        for (net.minecraft.nbt.Tag x : in.getList("Sieges", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag t = (CompoundTag) x;
+            int ladders = t.getList("Ladders", net.minecraft.nbt.Tag.TAG_COMPOUND).size();
+            if (ladders > 0) t.putInt("Owed", 5 * ladders);
+            t.remove("Ladders");
+        }
+        return in;
+    }
 
     static CompoundTag siegesHaveNoWaves(CompoundTag in) {
         for (net.minecraft.nbt.Tag t : in.getList("Sieges", net.minecraft.nbt.Tag.TAG_COMPOUND)) for (String k : java.util.List.of("Assault", "Wave")) ((CompoundTag) t).remove(k);

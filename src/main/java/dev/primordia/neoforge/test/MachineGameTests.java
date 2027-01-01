@@ -163,17 +163,15 @@ public final class MachineGameTests {
         });
     }
 
-    /** A ram that got to the Hall early does nothing there, and once the walls are won it breaks the doors, which is the last of the town's Force. */
+    /** Those who ram and got to the Hall early do nothing there, and once the walls are won they break the doors, which is the last of the town's Force. */
     @GameTest(template = "floor", batch = "siege_doors", timeoutTicks = 300)
     public static void theHallsDoorsFallOnlyOnceTheWallsAreWon(GameTestHelper helper) {
         SiegeGameTests.Field f = SiegeGameTests.Field.of(helper, 56200);
         helper.runAfterDelay(5, () -> {
             open(f, 24);
             Vec3 step = Storm.forTestsDoorstep(f.level(), f.city(), false);
-            VehicleEntity ram = f.vehicle(BlockPos.containing(step), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.RAM);
-            ram.setInvulnerable(true);
-            helper.assertTrue(Sieges.inParty(f.level(), ram), "It belongs to the siege");
-            f.p().startRiding(ram, true);
+            CreatureEntity rams = companion(f, BlockPos.containing(step));
+            rams.setGenome(SiegeGameTests.body("horns_ram"));
             for (int i = 0; i < 4; i++) f.night();
             helper.assertTrue(Storm.forTestsDoors(f.city()).isEmpty() && f.siege().fighting(), "Its defenders still hold");
             helper.assertTrue(!first(f).startsWith("Break the doors of "), "So nothing sends them to the doors: " + first(f));
@@ -184,10 +182,10 @@ public final class MachineGameTests {
             for (int i = 0; i < 20; i++) f.night();
             helper.assertTrue(first(f).startsWith("Break the doors of "), "The tracker's first line is the doors now: " + first(f));
             left = Storm.forTestsDoors(f.city()).orElse(-1);
-            helper.assertTrue(left == 200 && force(f) >= 75 && force(f) <= 80, "Ten blows of a ram are half of them: " + left + ", Force " + force(f));
+            helper.assertTrue(left == 400 - 5 * 16 && force(f) > 60 && force(f) < 80, "Five charges in 20 seconds: " + left + ", Force " + force(f));
             f.timeUp();
             helper.assertTrue(force(f) == 0, "Called off, it falls back: " + force(f));
-            ram.discard();
+            rams.discard();
             f.done();
             helper.succeed();
         });
@@ -219,29 +217,22 @@ public final class MachineGameTests {
         });
     }
 
-    /** The gate is down and nobody defends the city any more: the ram's crew drives it in and beats the Hall's doors down. It takes 1,600 to 2,200 ticks, and now and then more. */
+    /** The gate is down and nobody defends the city any more: those who ram walk in and beat the Hall's doors down. */
     @GameTest(template = "floor", batch = "siege_rolls_in", timeoutTicks = 3600)
-    public static void aRamRollsInOnceTheGateIsHeld(GameTestHelper helper) {
+    public static void thoseWhoRamBreakTheHallsDoors(GameTestHelper helper) {
         SiegeGameTests.Field f = SiegeGameTests.Field.of(helper, 57000);
         seconds(helper, f);
         helper.runAfterDelay(5, () -> {
-            VehicleEntity ram = f.vehicle(f.before(24), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.RAM);
-            ram.setInvulnerable(true);
-            helper.assertTrue(Sieges.inParty(f.level(), ram), "It belongs to the siege");
             f.p().setInvulnerable(true);
             f.p().moveTo(f.before(24).getX() + 8.5, f.before(24).getY(), f.before(24).getZ() + 0.5);
-            SiegeGameTests.party(f, 24);
+            SiegeGameTests.party(f, 24, "horns_ram");
             f.night();
             f.night();
-            Vec3 step = Storm.forTestsDoorstep(f.level(), f.city(), false);
             Sieges.forTestsOpenGate(f.level(), f.city(), SiegeRules.Gate.NORTH);
             f.down();
-            boolean[] came = new boolean[1];
             helper.succeedWhen(() -> {
-                came[0] |= Math.hypot(ram.getX() - step.x, ram.getZ() - step.z) <= ram.getBbWidth() / 2 + 4 && ram.getY() < step.y + 1; // at the doors, and on no roof
                 boolean fell = RivalCities.holder(f.server(), f.city()).equals(java.util.Optional.of(f.town().id()));
-                helper.assertTrue(came[0] && fell, "It drives in: " + came[0] + " at " + ram.position() + " to " + step + ", doors " + Storm.forTestsDoors(f.city()) + ", taken " + fell + ", defenders " + Sieges.forTestsDefenders(f.level(), f.city()).size() + " and " + Storm.forTestsReserve(f.city()) + ", troops " + Sieges.forTestsStormers(f.city()).size() + ", crew " + ram.getPassengers().size());
-                ram.discard();
+                helper.assertTrue(fell, "They take it: doors " + Storm.forTestsDoors(f.city()) + ", defenders " + Sieges.forTestsDefenders(f.level(), f.city()).size() + " and " + Storm.forTestsReserve(f.city()) + ", troops " + Sieges.forTestsStormers(f.city()).size());
                 f.done();
             });
         });

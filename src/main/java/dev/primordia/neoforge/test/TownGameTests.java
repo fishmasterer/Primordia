@@ -1486,7 +1486,7 @@ public final class TownGameTests {
             dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, lord.at(hx + 5000, hz));
             helper.assertTrue(dev.primordia.neoforge.civ.war.WorldSight.of(server, town).parties().stream().noneMatch(s -> s.name().equals(known.name())), "Nobody sees that far");
 
-            var plan = java.util.List.of(dev.primordia.core.civ.war.CampWork.RAM);
+            var plan = java.util.List.of(dev.primordia.core.civ.war.CampWork.TOWER);
             dev.primordia.neoforge.civ.war.LordSieges.forTestsCamp(server, new dev.primordia.neoforge.civ.war.LordSieges.Camp(met.id(), stranger.id(), plan, 1, 0, 0, 0));
             var siege = dev.primordia.neoforge.civ.war.WorldSight.of(server, town).sieges();
             helper.assertTrue(siege.size() == 1 && siege.get(0).x() == met.x() && siege.get(0).line().contains(met.name()) && !siege.get(0).line().contains(stranger.name()), "It hears of the siege, by somebody it hasn't met: " + siege);

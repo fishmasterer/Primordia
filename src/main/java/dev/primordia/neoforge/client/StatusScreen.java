@@ -192,7 +192,8 @@ public class StatusScreen extends Screen {
         }
         int cx = ax, cy = ry + 5;
         for (String passive : p.abilities()) {
-            String kind = passive.endsWith("glide") ? "glide" : passive.endsWith("swim") ? "swim" : passive.endsWith("dig") ? "dig" : null;
+            String kind = passive.endsWith("glide") ? "glide" : passive.endsWith("swim") ? "swim" : passive.endsWith("dig") ? "dig"
+                    : passive.equals(dev.primordia.core.companion.Abilities.CLIMB) ? "climb" : passive.equals(dev.primordia.core.companion.Abilities.RAM) ? "ram" : null;
             String[] chip = kind == null ? null : new String[]{Tidepool.tr("passive." + kind), Tidepool.tr("passive." + kind + ".tip")};
             if (chip == null) continue;
             any = true;

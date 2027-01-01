@@ -118,12 +118,11 @@ public final class Sieges {
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 e.accept(WAR_BANNER_ITEM.get());
-                e.accept(SiegeLadders.ITEM.get());
             }
         });
         CityEngines.register(modBus);
         SiegeCamp.register(modBus);
-        SiegeLadders.register();
+        Climbs.register();
         SiegeGround.register();
         Storm.register();
         Stormers.register();
@@ -132,9 +131,9 @@ public final class Sieges {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Sieges::chiefYields);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CityGuards::softenBlow);
         NeoForge.EVENT_BUS.addListener(Sieges::breakBanner);
-        // The vehicles: a crewed ram at a gate, a catapult stone on a wall post.
+        // The vehicles: a crewed ram at a gate in a war between towns, a boat's at a harbour chain, a catapult stone on a wall post.
         NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.VehicleEvent.RamAtGate e) -> {
-            if (e.getVehicle().getServer() != null) ramAtGate(e.getVehicle().getServer(), e.getCity(), e.getGate(), dev.primordia.neoforge.civ.vehicle.Drivers.ramming(e.getVehicle()));
+            if (e.getVehicle().getServer() != null && rams(e.getVehicle(), e.getCity())) ramAtGate(e.getVehicle().getServer(), e.getCity(), e.getGate(), dev.primordia.neoforge.civ.vehicle.Drivers.ramming(e.getVehicle()));
         });
         NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.VehicleEvent.CatapultHit e) -> {
             if (e.getVehicle().level() instanceof ServerLevel l) catapultHit(l, e.getCity(), e.getPost(), e.getVehicle().getFirstPassenger() instanceof LivingEntity crew ? crew : null);
@@ -210,8 +209,10 @@ public final class Sieges {
             return "walls " + walls + ", food " + food + " of " + holds + ", empty " + empty + ", bombard " + bombard + (breach == null ? "" : ", a breach by the " + breach.gate() + " gate") + (sally == null ? ", no sally" : ", a sally");
         }
 
-        /** The ladders against the wall now. */
-        final List<SiegeLadders.Ladder> ladders = new ArrayList<>();
+        /** Where its wall is climbed in this assault (memory-only). */
+        final List<Climbs.Climb> climbs = new ArrayList<>();
+        /** Materials the town still gets back for the ladders it had at the wall, from before creatures climbed by themselves. */
+        int owed;
 
         EngineRules.State engine(String key) {
             return engines.getOrDefault(key, EngineRules.State.FRESH);
@@ -350,7 +351,7 @@ public final class Sieges {
                 if (s.more > 0) t.putDouble("More", s.more);
                 if (s.sally != null) t.putUUID("Sally", s.sally);
                 if (s.led != null) t.putUUID("Led", s.led);
-                t.put("Ladders", SiegeLadders.save(s.ladders));
+                if (s.owed > 0) t.putInt("Owed", s.owed);
                 if (s.surveyed) t.putIntArray("Harbour", s.harbour == null ? new int[0] : new int[]{s.harbour.gate().ordinal(), s.harbour.docks(), s.harbour.quay()});
                 l.add(t);
             }
@@ -416,7 +417,7 @@ public final class Sieges {
                 s.more = Math.max(0, Math.min(1, t.getDouble("More")));
                 if (t.hasUUID("Sally")) s.sally = t.getUUID("Sally");
                 if (t.hasUUID("Led")) s.led = t.getUUID("Led");
-                s.ladders.addAll(SiegeLadders.load(t.getList("Ladders", Tag.TAG_COMPOUND)));
+                s.owed = t.getInt("Owed");
                 s.surveyed = t.contains("Harbour", Tag.TAG_INT_ARRAY);
                 int[] h = t.getIntArray("Harbour");
                 if (h.length == 3) s.harbour = new dev.primordia.core.civ.war.HarbourRules.Harbour(SiegeRules.Gate.values()[Math.floorMod(h[0], 4)], h[1], h[2]);
@@ -448,8 +449,10 @@ public final class Sieges {
         final long[] ramUntil = new long[4];
         /** How much harder than usual each gate is rammed, for who drives the ram. Not saved: the next blow tells it again. */
         final double[] ramHarder = new double[4];
-        /** Ticks a ram has been at each gate without a break (memory-only). */
+        /** Ticks a charmed giant has been at each gate without a break (memory-only). */
         final int[] ramFor = new int[4];
+        /** Those who beat at each gate, and then at each inner one (memory-only). */
+        final Charges[] charges = java.util.stream.Stream.generate(Charges::new).limit(8).toArray(Charges[]::new);
         /** The assault, in a siege on a city no other town holds (memory-only: the world closing calls it off), and how many besiegers there are as the garrison takes its lines. */
         @javax.annotation.Nullable
         Assault fight;
@@ -596,7 +599,7 @@ public final class Sieges {
         for (Siege s : Data.get(server).all()) if (s.fighting() && Storm.on(server, s)) callOff(server, s);
         Nights.get(server).sync(nights.get());
         for (Siege s : Data.get(server).all()) {
-            SiegeLadders.clear(server, s, true); // no ladder is left in the world's save
+            Climbs.clear(server, s); // nothing of it is left in the world's save
             CampFrames.clear(s.city);
             Night n = nights.get().get(s.city);
             if (n == null) continue;
@@ -699,7 +702,7 @@ public final class Sieges {
             return line.innerRing();
         }
 
-        /** Whether the square can't be fought for yet, though someone stands in it. A second gate behind the first only bars the way: a breach or a ladder goes round it. */
+        /** Whether the square can't be fought for yet, though someone stands in it. A second gate behind the first only bars the way: a breach or a climb goes round it. */
         boolean innerHolds(RivalCity c, Night n) {
             return !oneGate() && SiegeRules.innerHolds(c.trait(), walled(), anyOpen(n.innerOpen));
         }
@@ -737,6 +740,7 @@ public final class Sieges {
         /** Whether someone works a gate's winch or its lever: on foot, not from a vehicle whose front reaches through the bars. */
         boolean atWinch(Entity a, SiegeRules.Gate g, int r) {
             if (a.getVehicle() instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity) return false;
+            if (r == ring() && out(a.getX() - x() - 0.5, a.getZ() - z() - 0.5) >= 0) return false; // nobody reaches it through the bars
             Vec3 w = winch(g, r), l = lever(g, r);
             return (Math.abs(a.getY() - w.y) <= 3 && flat(a.position(), w) <= SiegeRules.AT_WINCH)
                     || (Math.abs(a.getY() - l.y) <= 2 && flat(a.position(), l) <= SiegeRules.AT_WINCH);
@@ -1127,7 +1131,6 @@ public final class Sieges {
         RivalCities.putProgress(server, s.city, s.town, AtlasView.FORCE, AtlasView.KEPT, (int) Math.round(kept * 100));
         java.util.Arrays.fill(s.gates, 0);
         s.camp = 0;
-        SiegeLadders.clear(server, s, true);
         java.util.Arrays.fill(s.open, false);
         Data.get(server).setDirty();
         after(server, s);
@@ -1222,7 +1225,7 @@ public final class Sieges {
             n.innerWinch[i] = atWinch ? n.innerWinch[i] + SECOND : 0;
             if (!n.innerOpen[i] && (n.inner[i] >= 1 || n.innerWinch[i] >= SiegeRules.WINCH)) openInner(level, s, c, t, g, n, gate);
         }
-        if (storm) SiegeLadders.tick(level, s, g, n, t, attackers);
+        if (storm) Climbs.tick(level, s, g, n, attackers);
         Data.get(server).setDirty();
         if (storm) {
             n.fight.end(server, level, s, c, t, g, n, attackers.stream().filter(ServerPlayer.class::isInstance).toList());
@@ -1610,6 +1613,7 @@ public final class Sieges {
 
     /** Stands the city down: guards home, gates open, the bar gone. The saved siege stays (dawn) or goes (end). */
     static void stand(MinecraftServer server, Siege s) {
+        Climbs.clear(server, s);
         SiegeAllies.home(server, s.city);
         Night n = nights.get().remove(s.city);
         Optional<RivalCity> c = RivalCityData.get(server).get(s.city);
@@ -1631,7 +1635,6 @@ public final class Sieges {
 
     static void end(MinecraftServer server, Siege s) {
         stand(server, s);
-        SiegeLadders.clear(server, s, true);
         SiegeCamp.abandon(server, s);
         Breaches.mend(server, s);
         long today = WorldClock.day(server);
@@ -1745,6 +1748,14 @@ public final class Sieges {
     }
 
     // ---- the vehicles' hooks ----------------------------------------------------------------------------------------------
+
+    /** Whether a vehicle's ram does anything there. A city no town holds is stormed by creatures, whose gates no cart breaks: its driver is told so. A boat still breaks a harbour's chain. */
+    private static boolean rams(Entity vehicle, UUID city) {
+        Siege s = Data.get(vehicle.getServer()).on(city).orElse(null);
+        if (s == null || !Storm.on(vehicle.getServer(), s) || !(vehicle instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v) || v.design().chassis().domain != dev.primordia.core.civ.vehicle.VehiclePart.Domain.LAND) return true;
+        if (v.getFirstPassenger() instanceof ServerPlayer p) Notify.bar(p, Notify.Tone.DANGER, "civ.storm.cart_ram");
+        return false;
+    }
 
     /** A ram is working a city's gate: the gate it touches fills at the ram's rate for the next 2 seconds. */
     public static void ramAtGate(MinecraftServer server, UUID city, BlockPos at) {
@@ -1868,7 +1879,7 @@ public final class Sieges {
             if (!s.town.equals(v.town()) || !ground(level.getServer(), s, v)) continue;
             if (s.party.contains(v.getUUID())) return true;
             int places = places(level.getServer(), s);
-            if (party(level, s) < places || SiegeCamp.clearRack(level, s)) return s.party.add(v.getUUID());
+            if (party(level, s) < places) return s.party.add(v.getUUID());
             for (Entity p : v.getPassengers()) if (p instanceof ServerPlayer sp)
                 Notify.bar(sp, Notify.Tone.HINT, "civ.sieges.party_full", places);
             return false;
@@ -2018,6 +2029,15 @@ public final class Sieges {
         d.on(city).ifPresent(s -> d.put(Data.load(d.save(new CompoundTag(), server.registryAccess()), server.registryAccess()).sieges.get(city)));
     }
 
+    /** The siege as it comes back from a save of an older version, in which {@code change} was made to it. */
+    public static void forTestsReload(MinecraftServer server, UUID city, int version, java.util.function.Consumer<CompoundTag> change) {
+        Data d = Data.get(server);
+        CompoundTag saved = d.save(new CompoundTag(), server.registryAccess());
+        saved.putInt(dev.primordia.neoforge.save.Versioned.TAG, version);
+        for (Tag x : saved.getList("Sieges", Tag.TAG_COMPOUND)) if (((CompoundTag) x).getUUID("City").equals(city)) change.accept((CompoundTag) x);
+        d.put(Data.load(saved, server.registryAccess()).sieges.get(city));
+    }
+
     /** One siege out of a saved file. */
     public static Siege forTestsLoad(CompoundTag saved, HolderLookup.Provider registries, UUID city) {
         return Data.load(saved, registries).on(city).orElseThrow();
@@ -2129,7 +2149,7 @@ public final class Sieges {
         return nights.get().get(city).stormers.sentIn();
     }
 
-    /** The way in that a defender holds: "gate/NORTH", "breach", "ladder/..", "tower/..", or nothing. */
+    /** The way in that a defender holds: "gate/NORTH", "breach", "climb/..", "tower/..", or nothing. */
     public static BlockPos forTestsPost(CreatureEntity guard) {
         return CityGuards.postOf(guard);
     }
