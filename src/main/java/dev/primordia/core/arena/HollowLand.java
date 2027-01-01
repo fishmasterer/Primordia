@@ -2,7 +2,10 @@ package dev.primordia.core.arena;
 
 import dev.primordia.core.arena.ArenaThing.Kind;
 
-/** The Drowned Hollow: islands and lily pads in dark water, held back by an old dam. */
+/**
+ * The Drowned Hollow: islands and lily pads in dark water, held back by an old dam. Most of it is shallows a block deep, with mud
+ * flats at the water's edge, so that it is fought on foot; only the pools round the apex and the run to the dam are deep.
+ */
 final class HollowLand {
     private HollowLand() {}
 
@@ -12,13 +15,17 @@ final class HollowLand {
     private static final int[][] PADS = {{8, 14, 3}, {-10, 5, 4}, {12, 3, 4}, {-7, -12, 4}, {10, -12, 3}, {-30, 3, 4}, {29, 4, 3}, {-13, -22, 3}, {17, -21, 4}, {-9, 14, 3}};
     private static final int[][] VENTS = {{17, 6}, {-16, 4}, {5, -17}, {-24, -17}};
     private static final int[][] TREES = {{-24, -13}, {25, -12}, {-39, 14}, {37, 10}, {-20, 33}, {25, 31}};
+    /** The deep pools round the apex, each under a lily pad: where, and how wide. */
+    private static final int[][] POOLS = {{-10, 5, 6}, {12, 3, 6}, {-7, -12, 6}, {10, -12, 5}};
     private static final int DAM_Z = -40;
 
     static void lay(ArenaCanvas c, ArenaPlan.Layout out) {
         out.startZ = 35;
         out.apexZ = -1;
         c.land((x, z) -> {
-            double d = Math.hypot(x, z), h = -4.5 + c.noise(x, z, 0.1, 1) * 2.4;
+            // Shallows a block deep, with a mud flat here and there that lies level with the water.
+            double d = Math.hypot(x, z), h = -2 + (c.noise(x, z, 0.1, 1) - 0.56) * 2.2;
+            for (int[] p : POOLS) h = Math.min(h, -4.6 + Math.pow(Math.hypot(x - p[0], z - p[1]) / p[2], 4) * 3);
             for (int[] i : ISLES) h = Math.max(h, 0.4 + c.noise(x, z, 0.2, 2) - Math.pow(Math.hypot(x - i[0], z - i[1]) / i[2], 4) * 1.6);
             h = Math.max(h, Math.min(0.4 + c.noise(x, z, 0.2, 2), (d - 38) * 0.6 - 3)); // the bank all round
             h = Math.max(h, 0.6 - Math.pow(Math.hypot(x / 2.4, z - out.startZ) / 7, 4));

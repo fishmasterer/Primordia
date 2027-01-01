@@ -292,7 +292,13 @@ public final class MoveRules {
         /** Screeback: a wave of rocks all round it. Hide behind a boulder. */
         LANDSLIDE(Weight.HEAVY, Pose.REAR_UP),
         /** Dunesting Tyrant: its tail blade cuts low and a wave of sand runs out from it. Jump it, brace, or get behind a pillar. */
-        SAND_SCYTHE(Weight.HEAVY, Pose.TAIL_HIGH);
+        SAND_SCYTHE(Weight.HEAVY, Pose.TAIL_HIGH),
+        /** Tidecrown Elder: it draws the water down a line into its mouth, and bites whoever comes with it. Swim out of the line, to either side or up or down. */
+        RIPTIDE(Weight.HEAVY, Pose.HEAD_LOW),
+        /** Tidecrown Elder: it rises over you and comes down where you were. Swim out from under it. */
+        CROWN_DIVE(Weight.HEAVY, Pose.REAR_UP),
+        /** Tidecrown Elder: three rings run out from it, each further, at its own depth. Swim over or under them. */
+        TIDE_RING(Weight.HEAVY, Pose.TAIL_HIGH);
 
         public final Weight weight;
         public final Pose pose;
@@ -423,6 +429,9 @@ public final class MoveRules {
             case SLATES -> new Shape(Area.RING, 360, ApexMoves.SLATE_RADIUS, 0.9, 0.4, 0, false); // each slate
             case DIG -> new Shape(Area.CONE, 90, 2.6, 1.7, 0.6, 0, false);
             case LANDSLIDE -> new Shape(Area.RING, 360, ApexMoves.SLIDE_REACH, 1.6, 1.0, 0.4, true, false);
+            case RIPTIDE -> new Shape(Area.CONE, 90, ApexMoves.RIP_BITE, 1.2, 0.4, 0, true, false);
+            case CROWN_DIVE -> new Shape(Area.RING, 360, ApexMoves.DIVE_RADIUS, 1.5, 1.0, 0.3, true, false);
+            case TIDE_RING -> new Shape(Area.RING, 360, ApexMoves.RING_REACH, 0.7, 0.8, 0, true, false); // each ring
             case BLACKOUT, FADE, WHITEOUT, FALSE_LIGHTS, REFORGE, SINKHOLE, OLD_GROWTH, HIGH_NOON, SNUFF, ABANDON, HOMEWARD -> new Shape(Area.RING, 360, 0, 0, 0, 0, false);
             case PIN -> new Shape(Area.CONE, 90, 1.2, 0.5, 0, 0, false);
             case GUARD -> new Shape(Area.CONE, 360, 6.0, 0, 0, 0, false);
@@ -438,7 +447,7 @@ public final class MoveRules {
             case GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, STOMP, QUAKE, CHARGE, FURY, PULL, CLEAVE, STUN_SWEEP, FURROW, WHIRL, DROP, SNARE, RAKE, AVALANCHE, REAP,
                     STILTS, LANTERN, DUST_STEP, TAIL_WAVE, EMBERS, LAVA_TRAIL, SHELL_DROP, ERUPT, PLOUGH, BLAST, HEAVY_STOMP, HERD,
                     LURE, SPORES, GALE, FEATHERS, HAMMERS, FORGE_LINE, QUENCH, STING, CLAMP, SAND_SWIM, TOSS, ROOT_ROWS, LEAF_FALL, TONGUE, FLOP, BUBBLES, CROAK, MOW, HUSK, UPHEAVAL, SWAT, PRIDE, GRASS_FIRE,
-                    DOOR_SHUT, ANCHOR, BROADSIDE, SCUTTLE, ROLL_UP, SLATES, DIG, LANDSLIDE, SAND_SCYTHE -> true;
+                    DOOR_SHUT, ANCHOR, BROADSIDE, SCUTTLE, ROLL_UP, SLATES, DIG, LANDSLIDE, SAND_SCYTHE, RIPTIDE, CROWN_DIVE, TIDE_RING -> true;
             default -> false;
         };
     }
@@ -505,7 +514,7 @@ public final class MoveRules {
     public static final Set<Kind> MELEE_PART_MOVES = java.util.EnumSet.of(Kind.CRUNCH, Kind.GORE_SWEEP, Kind.DOUBLE_SWIPE,
             Kind.TAIL_SLAM, Kind.STOMP, Kind.CLEAVE, Kind.HAMMER, Kind.STUN_JAB, Kind.STUN_SWEEP, Kind.WHIRL, Kind.FURROW, Kind.SNARE, Kind.RAKE, Kind.AVALANCHE, Kind.HUG, Kind.REAP,
             Kind.STILTS, Kind.LANTERN, Kind.TAIL_WAVE, Kind.DEATH_ROLL, Kind.LAVA_TRAIL, Kind.SHELL_DROP, Kind.PLOUGH, Kind.BLAST, Kind.HEAVY_STOMP,
-            Kind.HOOD, Kind.GALE, Kind.FEATHERS, Kind.HAMMERS, Kind.FORGE_LINE, Kind.QUENCH, Kind.STING, Kind.CLAMP, Kind.TOSS, Kind.ROOT_ROWS, Kind.LEAF_FALL, Kind.TONGUE, Kind.SCYTHE, Kind.MOW, Kind.HUSK, Kind.SWAT, Kind.DOOR_SHUT, Kind.ANCHOR, Kind.SLATES, Kind.DIG);
+            Kind.HOOD, Kind.GALE, Kind.FEATHERS, Kind.HAMMERS, Kind.FORGE_LINE, Kind.QUENCH, Kind.STING, Kind.CLAMP, Kind.TOSS, Kind.ROOT_ROWS, Kind.LEAF_FALL, Kind.TONGUE, Kind.SCYTHE, Kind.MOW, Kind.HUSK, Kind.SWAT, Kind.DOOR_SHUT, Kind.ANCHOR, Kind.SLATES, Kind.DIG, Kind.TIDE_RING);
 
     /** The creature stops turning this many ticks before a light strike: its aim is locked. */
     public static final int AIM_LOCK_LIGHT = 4;

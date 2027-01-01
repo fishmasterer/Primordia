@@ -93,6 +93,7 @@ final class MireMoves {
     }
 
     void tick(ServerLevel level) {
+        Wading.hers(boss, level, "mire", ApexMoves.MIRE_SWIMS);
         CombatState combat = boss.combat();
         Kind now = combat.phase() == Phase.STRIKE ? combat.kind() : null;
         if (held != null) {

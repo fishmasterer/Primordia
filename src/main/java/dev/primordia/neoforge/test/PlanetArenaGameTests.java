@@ -104,7 +104,7 @@ public final class PlanetArenaGameTests {
         a.done();
     }
 
-    /** It keeps to the water, and uses each of its three attacks on a swimmer. */
+    /** It keeps to the water, and uses each of its own moves and its surge on a swimmer. */
     @GameTest(template = "floor", batch = "reefFight", timeoutTicks = 1500)
     public static void theElderFightsInTheWater(GameTestHelper helper) {
         Arena a = reef(helper, () -> {});
@@ -121,9 +121,38 @@ public final class PlanetArenaGameTests {
             if (helper.getTick() > 20 && !boss.isInWater()) dry[0]++;
         });
         helper.succeedWhen(() -> {
-            helper.assertTrue(made.containsAll(java.util.List.of(Kind.TAIL_WAVE, Kind.BUBBLES, Kind.CHARGE)), "So far " + made + ", " + a.where(boss));
+            helper.assertTrue(made.containsAll(java.util.List.of(Kind.RIPTIDE, Kind.CROWN_DIVE, Kind.TIDE_RING, Kind.CHARGE)), "So far " + made + ", " + a.where(boss));
             if (dry[0] > 40) helper.fail("Out of the water for " + dry[0] + " ticks");
             a.done(boss, foe);
+        });
+    }
+
+    /** It goes down after whoever is deep, as no land animal does, and a companion that can swim goes down after it. */
+    @GameTest(template = "floor", batch = "reefDive", timeoutTicks = 900)
+    public static void theElderAndASwimmerGoUnder(GameTestHelper helper) {
+        Arena a = Arena.make(helper);
+        a.fill(-23, -10, -23, 23, -1, 23, Blocks.WATER);
+        CreatureEntity boss = apex(a, ApexDesigns.REEF, 0, -1, 0);
+        boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.3);
+        var p = a.player(0, 0, 20);
+        CreatureEntity foe = BossBrainGameTests.ally(a, p, 0, 10), swimmer = BossBrainGameTests.ally(a, p, 6, 0);
+        foe.setNoGravity(true);
+        swimmer.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("crawler").apply(java.util.UUID.randomUUID()));
+        helper.assertTrue(swimmer.has(dev.primordia.core.companion.Abilities.SWIM), "The swimmer has no swim part");
+        swimmer.setNoAi(false);
+        swimmer.moveTo(swimmer.getX(), swimmer.getY() - 1, swimmer.getZ());
+        double top = a.mid().getY();
+        helper.onEachTick(() -> {
+            foe.moveTo(a.mid().getX() + 0.5, top - 9, a.mid().getZ() + 10.5);
+            foe.setHealth(foe.getMaxHealth());
+            swimmer.setHealth(swimmer.getMaxHealth());
+            swimmer.setTarget(boss);
+            if (helper.getTick() % 20 == 5) BossBrainGameTests.hit(boss, foe, 5);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(boss.dives() && boss.getY() < top - 5, "The Elder is still up: " + (boss.getY() - top) + ", " + a.where(boss));
+            helper.assertTrue(swimmer.dives() && swimmer.getY() < top - 3.5, "The swimmer is still up: " + swimmer.dives() + ", " + (swimmer.getY() - top));
+            a.done(boss, foe, swimmer);
         });
     }
 
@@ -133,7 +162,7 @@ public final class PlanetArenaGameTests {
         surge(helper, reef(helper, () -> {}), ApexDesigns.REEF, -1, 4, 13, 4, 10.6);
     }
 
-    /** Beached once, it blows bubbles at whoever stands on a sandbar, until it has struck someone. */
+    /** Beached once, it neither surges nor dives at whoever stands on a sandbar, and draws them off it with its riptide, until it has struck someone. */
     @GameTest(template = "floor", batch = "reefWary", timeoutTicks = 900)
     public static void theElderIsNotBeachedTwiceRunning(GameTestHelper helper) {
         Arena a = reef(helper, () -> {});
@@ -152,18 +181,20 @@ public final class PlanetArenaGameTests {
                 if (helper.getTick() > 20 && boss.combatKind() == Kind.CHARGE && boss.combatPhase() == Phase.RECOVERY) beached[0] = true;
                 return;
             }
+            boss.spendMoves(Kind.TIDE_RING); // its rings reach a sandbar, and a blow that lands would end its caution
             if (boss.combatPhase() == Phase.NONE) boss.moveTo(a.mid().getX() - 0.5, a.mid().getY() - 1.5, a.mid().getZ() + 4.5); // off the bar, out of its bite
             if (helper.getTick() % 30 == 0) BossBrainGameTests.hit(boss, foe, 5);
             Kind now = boss.combatPhase() == Phase.TELL ? boss.combatKind() : null;
             if (now != was[0]) {
                 if (now == Kind.CHARGE) again[0]++;
-                if (now == Kind.BUBBLES) bubbles[0]++;
+                if (now == Kind.RIPTIDE) bubbles[0]++;
+                if (now == Kind.CROWN_DIVE) again[0]++;
             }
             was[0] = now;
         });
         helper.succeedWhen(() -> {
-            if (again[0] > 0) helper.fail("It surged at them again");
-            helper.assertTrue(beached[0] && bubbles[0] > 0 && helper.getTick() > 500, "Beached " + beached[0] + ", bubbles " + bubbles[0] + ", " + a.where(boss));
+            if (again[0] > 0) helper.fail("It surged or dived at them again");
+            helper.assertTrue(beached[0] && bubbles[0] > 0 && helper.getTick() > 500, "Beached " + beached[0] + ", riptides " + bubbles[0] + ", " + a.where(boss));
             a.done(boss, foe);
         });
     }
@@ -256,8 +287,8 @@ public final class PlanetArenaGameTests {
         CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), foeX, z);
         int[] rest = {0};
         boolean[] off = {false};
-        helper.runAfterDelay(20, () -> { // afloat by now
-            helper.assertTrue(y(a, boss) > -2 && y(a, boss) < 0.5, "Setup: afloat, " + a.where(boss));
+        helper.runAfterDelay(20, () -> { // afloat by now, or where it was put: the Elder swims at any depth and doesn't bob up
+            helper.assertTrue(y(a, boss) >= -2 && y(a, boss) < 0.5, "Setup: afloat, " + a.where(boss));
             boss.moveTo(a.mid().getX() + 0.5 + fromX, a.mid().getY() - 0.6, a.mid().getZ() + 0.5 + z);
             boss.chargeForTest(foe);
         });

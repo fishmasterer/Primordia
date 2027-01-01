@@ -165,10 +165,18 @@ The **Tidecrown Elder** (`apex/reef.json`, a kin of the Tide Pool's Old One) is 
 ones. A lair map leads there only somebody who can breathe under water, and only somebody who can breathe air is sent
 ashore. Its lair is a reef (`ReefArena`): a ring of coral and bone 14 blocks out, up to the surface, with four gaps, water
 4 deep inside and four sandbars. Columns that are claimed or built on stay as they are. It has the numbers of every other
-apex, and four moves: a surge that a sandbar stops, a wave off its tail that does not reach who stands on dry ground,
-bubbles that burst at a touch or a blow, and, below a third of its health, a pull, a wave and a surge in a row.
-That pull takes people off a sandbar, braced or not. Once a sandbar has stranded it, it surges at nobody on dry ground until
-it has struck someone, and blows bubbles instead.
+apex, and moves of its own (`ElderMoves`), each of which is left upward or downward as well as aside: a **riptide** that draws
+everyone in a line 14 blocks long to its mouth and bites whoever comes all the way; a **dive** from up to 5 blocks over
+whom it fights, down on where they were, which leaves it stunned if that was dry ground; and three **rings** that run out at
+its own depth, 4, 7.5 and 11 blocks, and pass over or under whoever is more than 1.6 blocks off it. It also has its surge,
+which a sandbar stops, and, below a third of its health, a pull, a wave off its tail and a surge in a row.
+That pull takes people off a sandbar, braced or not. Once a sandbar has stranded it, it neither surges nor dives at anybody on
+dry ground until it has struck someone, and draws them off with its riptide instead.
+
+It swims at any depth, as no other apex does (`CreatureEntity.dives`): it goes down after whom it fights and comes level with
+them between two moves. A companion with a swim part goes under after a boss that has been under water, and holds its breath
+for that fight. Whoever it fights, or the Miremother or the Wreckback fights, moves through the water as with Depth Strider
+(`Wading`): over its bed as over land, and half as well swimming.
 
 ## Caves
 

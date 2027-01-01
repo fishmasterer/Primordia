@@ -52,6 +52,7 @@ public final class ApexKit {
     private final DunestingMoves dunesting;
     private final HartMoves hart;
     private final MireMoves mire;
+    private final ElderMoves elder;
     private final ReapMoves reap;
     private final BellowMoves bellow;
     private final SunMoves sun;
@@ -73,6 +74,7 @@ public final class ApexKit {
         dunesting = new DunestingMoves(boss);
         hart = new HartMoves(boss);
         mire = new MireMoves(boss);
+        elder = new ElderMoves(boss);
         reap = new ReapMoves(boss);
         bellow = new BellowMoves(boss);
         sun = new SunMoves(boss);
@@ -106,7 +108,7 @@ public final class ApexKit {
                 return stalker.strikes(k) || colossus.strikes(k) || ribwalker.strikes(k) || stillwarden.strikes(k) || undertow.strikes(k)
                         || cinderback.strikes(k) || oldRime.strikes(k) || gloamjaw.strikes(k) || highwing.strikes(k) || keeper.strikes(k)
                         || dunesting.strikes(k) || hart.strikes(k) || mire.strikes(k) || reap.strikes(k) || bellow.strikes(k) || sun.strikes(k)
-                        || wreck.strikes(k) || scree.strikes(k);
+                        || wreck.strikes(k) || scree.strikes(k) || elder.strikes(k);
             }
         }
         return true;
@@ -134,6 +136,7 @@ public final class ApexKit {
         dunesting.tick(level);
         hart.tick(level);
         mire.tick(level);
+        elder.tick(level);
         reap.tick(level);
         bellow.tick();
         sun.tick(level);

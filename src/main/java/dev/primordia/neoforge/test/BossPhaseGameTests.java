@@ -1152,6 +1152,31 @@ public final class BossPhaseGameTests {
         });
     }
 
+    /** Whoever she fights goes through her water as over land, and no longer once she is gone; another apex gives nobody that. */
+    @GameTest(template = "floor", batch = "mireWade", timeoutTicks = 600)
+    public static void thoseTheMiremotherFightsWade(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.SWAMP, Kind.TONGUE, Kind.FLOP, Kind.BUBBLES);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 8);
+        var water = net.minecraft.world.entity.ai.attributes.Attributes.WATER_MOVEMENT_EFFICIENCY;
+        double before = foe.getAttributeValue(water);
+        helper.assertTrue(!dev.primordia.neoforge.entity.Wading.wades(foe), "It wades before the fight");
+        BossBrainGameTests.hit(boss, foe, 5);
+        int[] gone = {-1};
+        helper.onEachTick(() -> {
+            if (gone[0] < 0 && dev.primordia.neoforge.entity.Wading.wades(foe)) {
+                helper.assertTrue(foe.getAttributeValue(water) >= 1, "It wades, and is no quicker in the water");
+                boss.discard();
+                gone[0] = 0;
+            } else if (gone[0] >= 0) gone[0]++;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(gone[0] > ApexMoves.WADE_TICKS + 12, "She is not long gone yet: " + gone[0]);
+            helper.assertTrue(!dev.primordia.neoforge.entity.Wading.wades(foe) && foe.getAttributeValue(water) == before, "It wades on without her");
+            a.done(foe);
+        });
+    }
+
     @GameTest(template = "floor", batch = "mireFlop", timeoutTicks = 600)
     public static void theMiremotherLandsWhereItsShadowIs(GameTestHelper helper) {
         var a = BossStuckGameTests.Arena.make(helper);
@@ -1231,6 +1256,61 @@ public final class BossPhaseGameTests {
             helper.assertTrue(w.over, "No croak yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
             if (w.at[0] < 0 || w.at[1] <= w.at[0] || w.at[2] >= 0) helper.fail("The near one first, the far one last, the dry one never: " + w);
             a.done(boss, close, far, dry);
+        });
+    }
+
+    /** Its riptide draws whoever is in its line to its mouth and bites them; one beside the line stays where it is. */
+    @GameTest(template = "floor", batch = "elderRip", timeoutTicks = 600)
+    public static void theEldersRiptideDrawsDownItsLine(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.REEF, Kind.CROWN_DIVE, Kind.TIDE_RING, Kind.CHARGE);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity foe = stands(a, p, boss, 0, 9), beside = stands(a, p, boss, 6, 6);
+        loose(foe);
+        loose(beside);
+        BossBrainGameTests.hit(boss, foe, 5);
+        float full = foe.getHealth();
+        Vec3 was = beside.position();
+        double[] near = {99};
+        helper.onEachTick(() -> { if (boss.combatKind() == Kind.RIPTIDE) near[0] = Math.min(near[0], foe.distanceTo(boss)); });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(boss.combatKind() == Kind.RIPTIDE && boss.combatPhase() == Phase.RECOVERY, "No riptide yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (near[0] > 4 || foe.getHealth() >= full || beside.position().distanceTo(was) > 1) helper.fail("Drawn to " + near[0] + " blocks, " + full + " to " + foe.getHealth() + ", the other moved " + beside.position().distanceTo(was));
+            a.done(boss, foe, beside);
+        });
+    }
+
+    /** Its dive comes down where its target was when it set off. */
+    @GameTest(template = "floor", batch = "elderDive", timeoutTicks = 600)
+    public static void theElderDivesOnWhereItsTargetWas(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.REEF, Kind.RIPTIDE, Kind.TIDE_RING, Kind.CHARGE);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity foe = stands(a, p, boss, 0, 8), far = stands(a, p, boss, 7, 8);
+        BossBrainGameTests.hit(boss, foe, 5);
+        var w = new HurtBy(helper, boss, Kind.CROWN_DIVE, foe, far);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over, "No dive yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (w.at[0] < ApexMoves.DIVE_TICKS - 2 || w.at[1] >= 0 || boss.distanceTo(foe) > 2.5) helper.fail("Landed on one and not the other: " + w + ", " + boss.distanceTo(foe) + " off, " + a.where(boss));
+            a.done(boss, foe, far);
+        });
+    }
+
+    /** Its rings run out at its own depth: the near one is struck first, the far one last, and whoever is over them never. */
+    @GameTest(template = "floor", batch = "elderRing", timeoutTicks = 600)
+    public static void theEldersRingsPassUnderWhoeverIsOverThem(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.REEF, Kind.RIPTIDE, Kind.CROWN_DIVE, Kind.CHARGE);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity close = stands(a, p, boss, 0, 4), far = stands(a, p, boss, 0, -10), over = stands(a, p, boss, 6, 0);
+        over.setNoGravity(true);
+        over.moveTo(over.position().add(0, 5, 0));
+        BossBrainGameTests.hit(boss, close, 5);
+        var w = new HurtBy(helper, boss, Kind.TIDE_RING, close, far, over);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over, "No rings yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (w.at[0] < 0 || w.at[1] <= w.at[0] || w.at[2] >= 0) helper.fail("The near one first, the far one last, the one over them never: " + w);
+            a.done(boss, close, far, over);
         });
     }
 

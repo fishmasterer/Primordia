@@ -55,7 +55,7 @@ public record ThingRule(Set<Touch> by, int hits, int warn, int act, int rest, Sh
         /** Thaws. */ WARM, /** Carries up. */ LIFT, /** Drags down. */ SINK, /** Carries along its turn. */ CARRY,
         /** Throws up. */ BOUNCE, /** Hides whoever crouches. */ HIDE, /** Puts out a fire. */ QUENCH, /** Keeps the heat off. */ COOL,
         /** Gives air. */ BREATHE, /** Keeps what digs from coming up. */ FLOOR, /** Burns. */ BURN, /** Heals the apex. */ HEAL,
-        /** Draws the apex to it. */ LURE, /** Takes riders round. */ RIDE, /** Gives the apex speed, and others deep water. */ FLOOD, /** Leaves no water to hide in. */ DRAIN
+        /** Draws the apex to it. */ LURE, /** Takes riders round. */ RIDE, /** Gives the apex speed, and others water to wade in, deep only in the dips. */ FLOOD, /** Leaves no water to hide in. */ DRAIN
     }
 
     public enum When { /** Until it has been used up. */ READY, /** Only while it is acting. */ ACTING, /** From when it was used up. */ SPENT }

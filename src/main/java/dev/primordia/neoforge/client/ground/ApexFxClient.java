@@ -202,7 +202,7 @@ public final class ApexFxClient {
             RenderSystem.setShaderFogStart(Float.MAX_VALUE / 2);
             RenderSystem.setShaderFogEnd(Float.MAX_VALUE);
         }
-        laidOut(mc.level, e.getCamera(), e.getPartialTick().getGameTimeDeltaPartialTick(false)).blocks.forEach((block, all) -> put(buffers, RenderType.entityCutout(texture(block)), all));
+        laidOut(mc.level, e.getCamera(), e.getPartialTick().getGameTimeDeltaPartialTick(false)).blocks.forEach((block, all) -> put(buffers, RenderType.entityCutout(texture(block)), all, Dye.isWater(block) ? net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(mc.level, e.getCamera().getBlockPosition()) : -1));
         RenderSystem.setShaderFogStart(fog);
         RenderSystem.setShaderFogEnd(fogEnds);
     }
@@ -211,10 +211,11 @@ public final class ApexFxClient {
 
     private static boolean inTheDark(Minecraft mc) { return mc.player != null && mc.player.hasEffect(MobEffects.DARKNESS); }
 
-    private static void put(MultiBufferSource.BufferSource buffers, RenderType type, List<Pen.Piece> all) {
+    /** @param dye the colour all of it is dyed, as water is, or -1 */
+    private static void put(MultiBufferSource.BufferSource buffers, RenderType type, List<Pen.Piece> all, int dye) {
         VertexConsumer vc = buffers.getBuffer(type);
         for (Pen.Piece q : all) for (int i = 0; i < 4; i++)
-            vc.addVertex(q.p[i * 3], q.p[i * 3 + 1], q.p[i * 3 + 2]).setColor(q.argb).setUv(i < 2 ? q.u0 : q.u1, i == 0 || i == 3 ? q.v0 : q.v1)
+            vc.addVertex(q.p[i * 3], q.p[i * 3 + 1], q.p[i * 3 + 2]).setColor(dye == -1 ? q.argb : net.minecraft.util.FastColor.ARGB32.multiply(q.argb, dye | 0xFF000000)).setUv(i < 2 ? q.u0 : q.u1, i == 0 || i == 3 ? q.v0 : q.v1)
                     .setOverlay(OverlayTexture.NO_OVERLAY).setLight(q.light).setNormal(0, 1, 0);
         buffers.endBatch(type);
     }
@@ -222,7 +223,7 @@ public final class ApexFxClient {
     /** How far over and under an effect the ground may be that it moves, blocks. */
     private static final int GROUND_NEAR = 2;
     /** What the top of water is lifted as. */
-    private static final String WATER = "minecraft:block/blue_ice";
+    private static final String WATER = "minecraft:block/" + Dye.WATER_ITSELF;
 
     /** The file of a block's texture, which may be another mod's. */
     private static ResourceLocation texture(String block) { return ResourceLocation.parse(block).withPath(p -> "textures/" + p + ".png"); }

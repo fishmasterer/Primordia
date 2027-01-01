@@ -303,8 +303,8 @@ public final class FoundationSystemsTests {
         check("each clears a crowd in its own way", BossMoves.next(fight(cinder, -1, 3, true, false, 2, null), k -> true).move() == Kind.SHELL_DROP && BossMoves.next(fight(rime, -1, 3, true, false, 2, null), k -> true).move() == Kind.HEAVY_STOMP
                 && BossMoves.next(fight(undertow, -1, 3, true, false, 2, null), k -> true).move() == Kind.TAIL_WAVE);
         var elder = ApexMoves.moves(Signature.OLD_TIDE, List.of(Kind.SNAP, Kind.CHARGE, Kind.CRUNCH));
-        check("the Tidecrown Elder sweeps, blows bubbles and surges", elder.equals(List.of(Kind.TAIL_WAVE, Kind.BUBBLES, Kind.SNAP, Kind.CHARGE, Kind.CRUNCH)) && ApexMoves.charges(Signature.OLD_TIDE)
-                && BossMoves.next(fight(elder, -1, 3, true, false, 2, null), k -> true).move() == Kind.TAIL_WAVE);
+        check("the Tidecrown Elder draws in, dives, rings and surges", elder.equals(List.of(Kind.RIPTIDE, Kind.CROWN_DIVE, Kind.TIDE_RING, Kind.SNAP, Kind.CHARGE, Kind.CRUNCH)) && ApexMoves.charges(Signature.OLD_TIDE)
+                && BossMoves.next(fight(elder, -1, 3, true, false, 2, null), k -> true).move() == Kind.TIDE_RING);
         check("it ends as the Old One does: a pull, a sweep and a surge", Signature.OLD_TIDE.moves(elder).equals(List.of(Kind.PULL, Kind.TAIL_WAVE, Kind.CHARGE)));
         int bars = 0, shut = 0;
         for (int x = -ArenaRules.RADIUS; x <= ArenaRules.RADIUS; x++) for (int z = -ArenaRules.RADIUS; z <= ArenaRules.RADIUS; z++) {
