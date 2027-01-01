@@ -1,6 +1,9 @@
 package dev.primordia.neoforge.remains;
 
+import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.anim.MeshLod;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.remains.LyingBody;
 import dev.primordia.core.remains.RemainsRules;
 import dev.primordia.core.remains.RemainsRules.Rank;
 import dev.primordia.core.remains.RemainsRules.Zone;
@@ -57,6 +60,9 @@ public class RemainsEntity extends Entity {
     private static final EntityDataAccessor<Boolean> BURNED = SynchedEntityData.defineId(RemainsEntity.class, EntityDataSerializers.BOOLEAN);
 
     private static final EntityDataAccessor<Boolean> APEX = SynchedEntityData.defineId(RemainsEntity.class, EntityDataSerializers.BOOLEAN);
+    /** How far the body was moved from where its feet were, to lie in the middle of itself: east and south. */
+    private static final EntityDataAccessor<Float> EAST = SynchedEntityData.defineId(RemainsEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> SOUTH = SynchedEntityData.defineId(RemainsEntity.class, EntityDataSerializers.FLOAT);
 
     /** What the kill handler knows at death, kept on the dying creature until its death animation ends. */
     public record Pending(UUID maker, Rank rank, boolean clean, boolean burned) {
@@ -87,8 +93,12 @@ public class RemainsEntity extends Entity {
     /** Players who took their one piece from Remains they didn't make. */
     private final Set<UUID> finders = new HashSet<>();
 
+    private final RemainsTouch[] touch;
+
     public RemainsEntity(EntityType<? extends RemainsEntity> type, Level level) {
         super(type, level);
+        touch = new RemainsTouch[]{new RemainsTouch(this)};
+        setId(ENTITY_COUNTER.getAndAdd(2) + 1); // the touch has the number after it, on both sides
     }
 
     /** Lays the body of {@code dead} down as Remains. Called when its death animation ends. */
@@ -112,8 +122,27 @@ public class RemainsEntity extends Entity {
         r.entityData.set(APEX, dead.isApex());
         r.refreshDimensions();
         r.moveTo(dead.getX(), dead.getY(), dead.getZ(), dead.yBodyRot, 0);
+        r.settle();
         trimNear(level, r.position());
         level.addFreshEntity(r);
+    }
+
+    /**
+     * It toppled over sideways from its feet: this moves it to the middle of where it lies, so its shadow and what falls from it are
+     * there too. Less far, or not at all, where a wall is or the ground ends.
+     */
+    private void settle() {
+        LyingBody b = lying();
+        if (b == null) return;
+        var mid = b.middle();
+        for (double k = 1; k > 0; k -= 0.25) {
+            AABB there = getBoundingBox().move(mid.x() * k, 0, mid.z() * k).deflate(1e-3);
+            if (!level().noCollision(this, there) || level().noCollision(this, there.expandTowards(0, -1.5, 0))) continue;
+            entityData.set(EAST, (float) (mid.x() * k));
+            entityData.set(SOUTH, (float) (mid.z() * k));
+            setPos(position().subtract(feet()));
+            return;
+        }
     }
 
     /** Keeps at most {@link RemainsRules#MAX_NEAR} bodies around a spot, removing the oldest. */
@@ -136,6 +165,8 @@ public class RemainsEntity extends Entity {
         b.define(BITES, RemainsRules.BITES);
         b.define(BURNED, false);
         b.define(APEX, false);
+        b.define(EAST, 0f);
+        b.define(SOUTH, 0f);
     }
 
     @Override
@@ -159,9 +190,9 @@ public class RemainsEntity extends Entity {
     public int bitesLeft() { return entityData.get(BITES); }
 
     /** Client: the body's mesh, built once per detail tier since Remains never move. */
-    private final dev.primordia.core.anim.MeshLod.TickCache meshCache = new dev.primordia.core.anim.MeshLod.TickCache();
+    private final MeshLod.TickCache meshCache = new MeshLod.TickCache();
 
-    public dev.primordia.core.anim.MeshLod.TickCache meshCache() { return meshCache; }
+    public MeshLod.TickCache meshCache() { return meshCache; }
 
     /** Whether an apex lies here, as its own death left it. */
     public boolean apex() { return entityData.get(APEX); }
@@ -175,9 +206,59 @@ public class RemainsEntity extends Entity {
         return Optional.ofNullable(genome);
     }
 
+    /** From here to where its feet were, which it is drawn from. */
+    public Vec3 feet() { return new Vec3(-entityData.get(EAST), 0, -entityData.get(SOUTH)); }
+
+    private LyingBody lying;
+    /** What {@link #lying} was made of: the design, or the boxes it is drawn with. */
+    private Object lyingOf;
+    private float lyingYaw;
+
+    /** The body as it lies. On the client, once it has been drawn from near, exactly as it is drawn. Null while its design isn't known. */
+    private LyingBody lying() {
+        Genome g = genome().orElse(null);
+        if (g == null) return null;
+        MeshLod.Posed drawn = meshCache.still(MeshLod.Tier.FULL);
+        Object of = drawn != null ? drawn : g;
+        if (lying != null && lyingOf == of && lyingYaw == getYRot()) return lying;
+        CreatureRig rig = level().isClientSide ? dev.primordia.neoforge.species.ClientGenomes.rig(genomeKey(), g) : new CreatureRig(g, PartDataLoader.INSTANCE);
+        lying = drawn != null ? new LyingBody(rig, LyingBody.motion(g, apex()), drawn.pose(), drawn.boxes(), bodyScale(), getYRot())
+                : LyingBody.plain(g, PartDataLoader.INSTANCE, rig, apex(), bodyScale(), getYRot());
+        lyingOf = of;
+        lyingYaw = getYRot();
+        seen = null;
+        return lying;
+    }
+
+    /** Round all that is seen of it, from its feet. Goes with {@link #lying}. */
+    private AABB seen;
+
+    /** The box round all that is seen of it. */
+    AABB seenBox() {
+        LyingBody b = lying();
+        if (b == null) return getBoundingBox();
+        if (seen == null) {
+            var at = b.bounds();
+            seen = new AABB(at[0].x(), at[0].y(), at[0].z(), at[1].x(), at[1].y(), at[1].z()).inflate(0.05);
+        }
+        return seen.move(position().add(feet()));
+    }
+
+    /** Where a look from one point to another meets the body that is seen. */
+    Optional<Vec3> meets(Vec3 from, Vec3 to) {
+        LyingBody b = lying();
+        if (b == null) return Optional.empty();
+        Vec3 at = position().add(feet());
+        var hit = b.meets(core(from.subtract(at)), core(to.subtract(at)));
+        return hit == null ? Optional.empty() : Optional.of(at.add(hit.x(), hit.y(), hit.z()));
+    }
+
+    private static dev.primordia.core.anim.Vec3 core(Vec3 v) { return new dev.primordia.core.anim.Vec3(v.x, v.y, v.z); }
+
     /** The zone under a look that hit this body at {@code hit} (world position). */
     public Zone zoneAt(Vec3 hit) {
-        return Zone.ofAlong(RemainsRules.Zone.along(getYRot(), hit.x - getX(), hit.z - getZ(), getBbWidth() / 2));
+        LyingBody b = lying();
+        return b == null ? Zone.MIDDLE : Zone.ofSeg(b.seg(core(hit.subtract(position().add(feet())))));
     }
 
     /** The part a look at {@code zone} would take, if the body's parts are known. */
@@ -195,6 +276,7 @@ public class RemainsEntity extends Entity {
         v = v.multiply(0.6, 0.98, 0.6);
         setDeltaMovement(v);
         move(MoverType.SELF, v);
+        touch[0].follow();
         if (!level().isClientSide && ++age > RemainsRules.LIFETIME_TICKS) discard();
     }
 
@@ -204,8 +286,30 @@ public class RemainsEntity extends Entity {
         dev.primordia.neoforge.species.GenomeSync.ensureSent(player, genomeKey(), genomeTag);
     }
 
+    /** Only its {@link RemainsTouch} is looked at. */
     @Override
-    public boolean isPickable() { return isAlive(); }
+    public boolean isPickable() { return false; }
+
+    @Override
+    public void setId(int id) {
+        super.setId(id);
+        if (touch != null) touch[0].setId(id + 1);
+    }
+
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        touch[0].follow();
+    }
+
+    @Override
+    public boolean isMultipartEntity() { return true; }
+
+    @Override
+    public RemainsTouch[] getParts() { return touch; }
+
+    @Override
+    public AABB getBoundingBoxForCulling() { return seenBox(); }
 
     @Override
     public boolean isAttackable() { return false; }
@@ -303,6 +407,8 @@ public class RemainsEntity extends Entity {
         entityData.set(BITES, tag.getInt("Bites"));
         entityData.set(BURNED, tag.getBoolean("Burned"));
         entityData.set(APEX, rank == Rank.APEX);
+        entityData.set(EAST, tag.getFloat("East"));
+        entityData.set(SOUTH, tag.getFloat("South"));
         var list = tag.getList("Finders", net.minecraft.nbt.Tag.TAG_INT_ARRAY);
         for (var t : list) finders.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
         refreshDimensions();
@@ -318,6 +424,8 @@ public class RemainsEntity extends Entity {
         tag.putFloat("Width", entityData.get(WIDTH));
         tag.putFloat("Height", entityData.get(HEIGHT));
         tag.putFloat("Scale", bodyScale());
+        tag.putFloat("East", entityData.get(EAST));
+        tag.putFloat("South", entityData.get(SOUTH));
         tag.putInt("Takes", takesLeft());
         tag.putInt("Bites", bitesLeft());
         tag.putBoolean("Burned", burned());

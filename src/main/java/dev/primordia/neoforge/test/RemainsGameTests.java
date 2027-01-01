@@ -2,6 +2,7 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.core.progress.StudyLadder;
 import dev.primordia.core.remains.BodyPieces;
+import dev.primordia.core.remains.RemainsRules.Zone;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.data.Journals;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -19,6 +20,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -42,7 +44,7 @@ public final class RemainsGameTests {
         ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(GameType.SURVIVAL);
         dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
-        CreatureEntity wild = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 1, 2));
+        CreatureEntity wild = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 2, 3));
         wild.setGenome(Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()));
         wild.setNoAi(true);
         wild.hurt(p.damageSources().playerAttack(p), 10_000);
@@ -56,16 +58,28 @@ public final class RemainsGameTests {
                 helper.assertTrue(r.genome().isPresent(), "The Remains keep the creature's design");
                 int takes = r.takesLeft();
                 helper.assertTrue(takes >= 1 && takes <= 2, "An ordinary creature gives 1 take, 2 on a clean kill: " + takes);
-                // Look at the nose end and take.
+                // It fell over sideways, so it lies beside where it stood, and its own place is under it.
+                helper.assertTrue(r.feet().horizontalDistance() > 0.2, "It is in the middle of where it lies: " + r.feet());
                 double yaw = Math.toRadians(r.getYRot());
-                Vec3 nose = new Vec3(-Math.sin(yaw), 0.2, Math.cos(yaw)).scale(r.getBbWidth() * 0.45);
-                r.interactAt(p, nose, InteractionHand.MAIN_HAND);
+                Vec3 nose = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw)).scale(r.genome().get().spineLength() * r.bodyScale() * 0.45);
+                helper.assertTrue(lookDown(p, r, r.position()) == Zone.MIDDLE, "Its middle is where it is seen");
+                helper.assertTrue(lookDown(p, r, r.position().subtract(nose)) == Zone.REAR, "And its rear");
+                helper.assertTrue(lookDown(p, r, r.position().add(nose)) == Zone.HEAD, "And its head");
+                helper.assertTrue(lookDown(p, r, r.position().add(r.feet().scale(3))) == null, "There is nothing beyond where it stood");
+                r.getParts()[0].interactAt(p, nose.add(0, 0.2, 0), InteractionHand.MAIN_HAND);
                 helper.assertTrue(r.takesLeft() == takes - 1, "A take uses one up");
             }
             var items = helper.getLevel().getEntitiesOfClass(ItemEntity.class, area);
             helper.assertTrue(items.stream().anyMatch(i -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i.getItem().getItem()).getNamespace().equals("minecraft")),
                     "The take gave vanilla items");
         });
+    }
+
+    /** What a look straight down at a place touches of a body, or null. */
+    private static Zone lookDown(ServerPlayer p, RemainsEntity r, Vec3 at) {
+        Vec3 from = at.add(0, 3, 0), to = at.add(0, -0.5, 0);
+        var hit = ProjectileUtil.getEntityHitResult(p, from, to, new AABB(from, to).inflate(1), e -> e.isPickable() && e.is(r), 100);
+        return hit == null ? null : r.zoneAt(hit.getLocation());
     }
 
     /** Step 2: every part of a species you learn fills its body outline and pays "Know its body", with no item for it. */
