@@ -4,12 +4,16 @@ import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.sense.Senses;
 import dev.primordia.core.skill.Boon;
+import dev.primordia.core.skill.ScoutRules;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillRules;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.neoforge.civ.hero.Heroes;
+import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.ownership.Ownership;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.util.ServerScoped;
@@ -43,6 +47,21 @@ public final class PartySkills {
         return Math.max(p == null ? 0 : own(p, s), Heroes.with(server, party).stream().mapToDouble(h -> h.value(s)).max().orElse(0));
     }
 
+    /** What a player's own body sees, hears, smells and feels; an ordinary one's for somebody who has none yet. */
+    public static Senses senses(ServerPlayer p) {
+        return Forms.genome(p).map(g -> Senses.of(g, PartDataLoader.INSTANCE)).orElse(ScoutRules.ORDINARY);
+    }
+
+    /** What a party has of these: the best of whoever leads it and the heroes with them. How it is seen goes by its leader alone. */
+    public static Senses senses(MinecraftServer server, @Nullable ServerPlayer p, Collection<Hero> with) {
+        Senses all = p == null ? null : senses(p);
+        for (Hero h : with) {
+            Senses one = Heroes.body(server, h).map(g -> Senses.of(g, PartDataLoader.INSTANCE)).orElse(null);
+            if (one != null) all = all == null ? one : all.and(one);
+        }
+        return all == null ? ScoutRules.ORDINARY : all;
+    }
+
     private static double own(ServerPlayer p, Skill s) {
         return Learning.open(p, s) ? Skills.value(p.server, p.getUUID(), s) : 0;
     }
@@ -71,7 +90,7 @@ public final class PartySkills {
 
     /** The player at the head of a party, if they are on. */
     @Nullable
-    private static ServerPlayer leader(MinecraftServer server, Party party) {
+    static ServerPlayer leader(MinecraftServer server, Party party) {
         return party.leader().kind() == Party.Leader.Kind.PLAYER ? server.getPlayerList().getPlayer(party.leader().id()) : null;
     }
 

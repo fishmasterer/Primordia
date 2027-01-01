@@ -100,7 +100,7 @@ final class PeopleTests {
     }
 
     /** People {@code i} of a row of {@link WildSheet#BIOMES}, drawn as WildSpawns.designForCity draws a rival city's. */
-    private static Genome people(long world, int row, int i, WildPool era) {
+    static Genome people(long world, int row, int i, WildPool era) {
         String biome = WildSheet.BIOMES[row][1];
         Land land = WildLandTests.land(row);
         Climate climate = land == Land.SNOW ? Climate.COLD : land == Land.DESERT || land == Land.JUNGLE || biome.equals("minecraft:savanna") ? Climate.HOT : Climate.TEMPERATE;

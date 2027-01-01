@@ -119,7 +119,7 @@ A lord whose troops are inside the player's own town can't be fought on the road
 
 ### Whom a lord goes for, and whom they run from
 
-At war, a lord weighs everybody they meet within 72 blocks at every step (`Roamers.weigh`), by the rules Bannerlord's lords go by and a player's
+At war, a lord weighs everybody they meet within 72 blocks (less or more by the hour if theirs is a people of the night or of dusk, and by how large a player's body is: [scouting](scouting.md#who-notices-you)) at every step (`Roamers.weigh`), by the rules Bannerlord's lords go by and a player's
 captains here too (`PartyWits`, `docs/heroes.md`): enemy lords and players' armies alike, each with the friends beside it. This comes before
 the plan of the "What a lord does" table, which they take up again afterwards.
 

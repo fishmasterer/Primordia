@@ -925,7 +925,7 @@ public class AtlasScreen extends Screen implements Slides {
                 case MEMBER -> Models.Token.MEMBER;
                 case BAND -> Models.Token.TENT;
                 case SIEGE -> Models.Token.SIEGE;
-                case PARTY -> switch (party.kind()) { case LORD, PATROL -> Models.Token.LORD; case ARMY -> Models.Token.ARMY; case ROBBERS -> Models.Token.ROBBERS; case CARAVAN -> Models.Token.CARAVAN; case TRACKS -> Models.Token.STOP; case HIDEOUT -> Models.Token.TENT; };
+                case PARTY -> switch (party.kind()) { case LORD, PATROL -> Models.Token.LORD; case ARMY -> Models.Token.ARMY; case ROBBERS -> Models.Token.ROBBERS; case CARAVAN -> Models.Token.CARAVAN; case TRACKS -> Models.Token.STOP; case HIDEOUT -> Models.Token.TENT; case HEARD -> Models.Token.RING; };
                 default -> Models.Token.STOP;
             };
             int colour = switch (t.is()) {

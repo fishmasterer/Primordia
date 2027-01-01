@@ -24,5 +24,6 @@
  },
  "moves": [
   "primordia:gore_sweep"
- ]
+ ],
+ "senses": ["nose"]
 }

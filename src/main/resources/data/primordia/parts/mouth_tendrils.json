@@ -15,5 +15,6 @@
   "diet": "carnivore",
   "unlock": {
     "type": "alien"
-  }
+  },
+  "senses": ["nose"]
 }

@@ -31,11 +31,17 @@ public final class PartyWits {
     /**
      * Another party: how strong it is, how fast, and whether it is coming to the place this one keeps, so that nobody has to catch it.
      *
-     * @param looms from how many times as far off as others it is noticed and run from: 1, and more for an army ({@link #looms})
+     * @param looms from how many times as far off as others it is noticed and run from: 1, more for an army ({@link #looms}), and by
+     *              who looks and how large the other's leader is ({@link dev.primordia.core.skill.ScoutRules})
      */
     public record Other(UUID id, double x, double z, double strength, double pace, boolean comes, double looms) {
         public Other(UUID id, double x, double z, double strength, double pace, boolean comes) {
             this(id, x, z, strength, pace, comes, 1);
+        }
+
+        /** As somebody sees it who sees so many times as far as others. */
+        public Other seen(double eyes) {
+            return eyes == 1 ? this : new Other(id, x, z, strength, pace, comes, looms * eyes);
         }
 
         /** As an army sees it, which turns aside for nobody sooner than it has to. */

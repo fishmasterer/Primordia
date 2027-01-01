@@ -6,6 +6,8 @@ import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.core.battle.Plan;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.skill.Boon;
+import dev.primordia.core.skill.ScoutRules;
+import dev.primordia.core.skill.Skill;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
@@ -29,6 +31,7 @@ import dev.primordia.neoforge.entity.BattleFallEvent;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.CityTalkPayload;
 import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.skill.PartySkills;
 import dev.primordia.neoforge.skill.Tracks;
 import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.neoforge.util.Notify;
@@ -93,6 +96,7 @@ public final class Meetings {
     private static final ServerScoped<Map<UUID, SmallFight>> fights = ServerScoped.of(HashMap::new); // memory-only: a restart ends the fight; who fell is written down already
     private static final ServerScoped<Map<Pair, Long>> parted = ServerScoped.of(HashMap::new); // memory-only: until when two armies leave each other alone
     private static final ServerScoped<Set<Pair>> seen = ServerScoped.of(HashSet::new); // memory-only: whom a player was told of
+    private static final ServerScoped<Set<Pair>> heard = ServerScoped.of(HashSet::new); // memory-only: and whom they were told that they hear
 
     static void register() {
         WorldClock.every(SmallFight.LOOK, Meetings::tick);
@@ -154,14 +158,16 @@ public final class Meetings {
         if (busy(p.getUUID())) return;
         Party own = ready(p).orElse(null);
         if (own == null) return;
-        double sight = Tracks.sight(p);
-        List<RivalArmies.Army> near = RivalArmies.near(p.serverLevel(), p.getX(), p.getZ(), sight + MeetingRules.LOST - MeetingRules.SEEN).stream().filter(a -> hostile(p.server, own, a)).toList();
-        seen.get().removeIf(s -> s.player.equals(p.getUUID()) && near.stream().noneMatch(a -> a.id().equals(s.army)));
+        ScoutRules.Look look = Tracks.view(p);
+        List<RivalArmies.Army> near = RivalArmies.near(p.serverLevel(), p.getX(), p.getZ(), look.most() + MeetingRules.LOST - MeetingRules.SEEN).stream().filter(a -> hostile(p.server, own, a)).toList();
+        for (var known : List.of(seen.get(), heard.get())) known.removeIf(s -> s.player.equals(p.getUUID()) && near.stream().noneMatch(a -> a.id().equals(s.army)));
         RivalArmies.Army nearest = null;
         for (RivalArmies.Army a : near) {
             Pair pair = new Pair(p.getUUID(), a.id());
             double far = far(p, a);
-            if (Tracks.shows(p.serverLevel(), a.x(), a.z(), number(p.server, a), sight, far) && seen.get().add(pair)) sighted(p, a, far);
+            ScoutRules.Notice notice = Tracks.notices(p.serverLevel(), a.x(), a.z(), number(p.server, a), look, far);
+            if (notice == ScoutRules.Notice.SEEN && seen.get().add(pair)) sighted(p, a, far);
+            else if (notice == ScoutRules.Notice.HEARD && !seen.get().contains(pair) && heard.get().add(pair)) heard(p, a, far);
             if (!parted.get().containsKey(pair) && !taken(a.id()) && (nearest == null || far < far(p, nearest))) nearest = a;
         }
         // Nobody marches into a cave after someone, and a leader inside is met when they come out.
@@ -195,6 +201,11 @@ public final class Meetings {
             Notify.news(p, Notify.Tone.DANGER, "civ.meeting.sighted", c.name(), number(p.server, a), (int) Math.round(far), Notify.text("civ.meeting.way." + way(a.x() - p.getX(), a.z() - p.getZ())));
             p.playNotifySound(SoundEvents.RAID_HORN.value(), SoundSource.NEUTRAL, 32, 0.9f);
         });
+    }
+
+    /** Somebody who is heard and not seen: that they are there, and about how many. Who it is, is told once they are seen. */
+    private static void heard(ServerPlayer p, RivalArmies.Army a, double far) {
+        Notify.news(p, Notify.Tone.DANGER, "civ.meeting.heard", Tracks.about(PartySkills.best(p, Skill.SCOUTING), number(p.server, a), a.id()), (int) Math.round(far), Notify.text("civ.meeting.way." + way(a.x() - p.getX(), a.z() - p.getZ())));
     }
 
     private static String way(double x, double z) {
@@ -476,6 +487,13 @@ public final class Meetings {
     /** Whether a player is being asked what to do about an army, and who speaks. */
     public static Optional<Integer> forTestsSpeaker(ServerPlayer p) {
         return Optional.ofNullable(meetings.get().get(p.getUUID())).filter(m -> m.told).map(m -> m.speaker);
+    }
+
+    /** What a player with an army knows of another after a look round now. */
+    public static ScoutRules.Notice forTestsKnown(ServerPlayer p, UUID army) {
+        look(p, p.serverLevel().getGameTime());
+        Pair pair = new Pair(p.getUUID(), army);
+        return seen.get().contains(pair) ? ScoutRules.Notice.SEEN : heard.get().contains(pair) ? ScoutRules.Notice.HEARD : ScoutRules.Notice.NONE;
     }
 
     /** A rival army as it would stand in a fight. */

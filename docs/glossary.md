@@ -162,7 +162,9 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Attribute | Strength, Toughness, Cunning, Charm or Wits: what three skills each come from. 2 to 10 | stat, characteristic |
 | Focus (point) | A point put into one skill, 5 at most: it is learned faster and further | specialisation, skill point |
 | Level | How far you or a hero have come in all, 1 to 50. Not the evolution level, which is called that in full | XP level, rank |
-| Tracks | What lords, robbers and traders leave on the ground; a scout reads them | trail, footprints (for the thing you read) |
+| Tracks | What lords, robbers and traders leave on their way; a scout finds them by their **prints** or by their **scent**, and reads them | trail, footprints (for the thing you read) |
+| Sense (of a scout) | What a body notices others by, from its parts (`docs/scouting.md`): **Eyes**, a **Nose**, **Ears** and a feel for **Heat**. The Senses number in the editor is how sharp they are | perception, smell, hearing (as names) |
+| Heard | Of somebody on the roads: near enough to hear and not seen, so that only about where and how many is known | spotted, detected, unknown contact |
 | Skill | One of fifteen things you or a hero learn by doing, 0 to 300: Claws and jaws, Tail and horns, Shooting, Running, Evading, Carving, Scouting, Tactics, Looting, Befriending, Leading, Trading, Building, Providing, Healing. A hero learns six so far | level, stat, XP |
 | Talent | One of two things you or a hero can choose at every 50 points of a skill, for good, and one more at 300 | perk, trait |
 | Captain (hero) | A hero who leads a party of their own | lieutenant, commander |

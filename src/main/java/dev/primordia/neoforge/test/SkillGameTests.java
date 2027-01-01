@@ -262,6 +262,62 @@ public final class SkillGameTests {
         helper.succeed();
     }
 
+    /** The starter's body with one more part on it. */
+    static Genome with(ServerPlayer p, String part) {
+        Genome g = Presets.ALL.get("starter").apply(p.getUUID());
+        List<dev.primordia.core.genome.PartPlacement> parts = new java.util.ArrayList<>(g.parts());
+        parts.add(new dev.primordia.core.genome.PartPlacement("primordia:" + part, 0.9, 60, null, 1, true));
+        return g.withParts(parts);
+    }
+
+    /** Night, and no rain, for as long as a test looks. */
+    static void atNight(net.minecraft.server.level.ServerLevel level, Runnable test) {
+        long was = level.getDayTime();
+        float rain = level.getRainLevel(1);
+        try {
+            level.setDayTime(Math.floorDiv(was, 24_000L) * 24_000L + 18_000);
+            level.setRainLevel(0);
+            test.run();
+        } finally {
+            level.setDayTime(was);
+            level.setRainLevel(rain);
+        }
+    }
+
+    /** At night eyes miss a track that a nose finds, and it is a scent to whoever smelt it. */
+    @GameTest(template = "floor", batch = "skill_scent", timeoutTicks = 200)
+    public static void aNoseFindsTracksAtNight(GameTestHelper helper) {
+        ServerPlayer eyes = TestPlayers.survival(helper), nose = TestPlayers.survival(helper), owl = TestPlayers.survival(helper);
+        Forms.set(eyes, Optional.of(Presets.ALL.get("starter").apply(eyes.getUUID())));
+        Forms.set(nose, Optional.of(with(nose, "chin_barbels")));
+        Forms.set(owl, Optional.of(with(owl, "eyes_owl")));
+        for (ServerPlayer who : List.of(eyes, nose, owl)) {
+            TestPlayers.ready(who);
+            dev.primordia.neoforge.stage.Stages.markCompleted(who, dev.primordia.core.stage.Stage.CIVILIZATION);
+            Skills.set(who.server, who.getUUID(), Skill.SCOUTING, 160);
+        }
+        String dim = eyes.level().dimension().location().toString();
+        var none = new java.util.UUID(0, 0);
+        var squad = new dev.primordia.core.civ.war.Squad(java.util.UUID.randomUUID(), dev.primordia.core.civ.war.Squad.Rank.GUARD, Optional.empty(), 40, List.of(), none, dev.primordia.core.claim.Claimant.player(none), 0, 0);
+        var robbers = new dev.primordia.core.civ.roam.Roamer(java.util.UUID.randomUUID(), dev.primordia.core.civ.roam.Roamer.Kind.BAND, none, "", new dev.primordia.core.civ.war.Roster(List.of(squad)),
+                new dev.primordia.core.civ.roam.Roamer.Purpose(dev.primordia.core.civ.roam.Roamer.Goal.HOME, none, eyes.getX(), eyes.getZ(), 0), dim, eyes.getX(), eyes.getZ(), eyes.getX(), eyes.getZ(), 0, 0, 0, 0, Optional.empty());
+        try {
+            atNight(helper.getLevel(), () -> {
+                Tracks.forTestsTrack(eyes.server, robbers, eyes.getX() + 5, eyes.getZ(), 3_000);
+                for (ServerPlayer who : List.of(eyes, nose, owl)) Tracks.forTestsLook(who);
+                helper.assertTrue(Tracks.found(eyes, dim).isEmpty(), "The dark hides prints");
+                var smelt = Tracks.found(nose, dim);
+                helper.assertTrue(smelt.size() == 1 && smelt.get(0).name().equals("Scent") && smelt.get(0).line().startsWith("By scent: ") && smelt.get(0).line().contains("hours ago"), "and not their scent: " + smelt);
+                var read = Tracks.found(owl, dim);
+                helper.assertTrue(read.size() == 1 && read.get(0).line().startsWith("By its prints: "), "Night eyes read the prints: " + read);
+                helper.assertTrue(value(nose, Skill.SCOUTING) >= 160 && value(owl, Skill.SCOUTING) >= 160 && Skills.of(nose.server, nose.getUUID()).growth().raw() == Skills.of(owl.server, owl.getUUID()).growth().raw(), "A track teaches the same by nose as by eye");
+            });
+        } finally {
+            Tracks.forTestsForget();
+        }
+        helper.succeed();
+    }
+
     /** What is behind a player gives points once, by the path they took, and they place the rest themselves. */
     @GameTest(template = "floor", batch = "skill_growth")
     public static void thePastGivesPointsAndTheRestIsPlaced(GameTestHelper helper) {

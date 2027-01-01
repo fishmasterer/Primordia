@@ -891,7 +891,7 @@ public final class LordMeetings {
             Party own = Meetings.ready(p).orElse(null);
             boolean open = !Meetings.busy(p.getUUID()) && !met.get().containsKey(p.getUUID()) && p.serverLevel().canSeeSky(p.blockPosition().above());
             out.add(new Army(p.getUUID(), own == null ? p.getUUID() : own.id(), RivalCities.townOf(server, p.getUUID()).orElse(null), p.level().dimension().location().toString(), p.getX(), p.getZ(),
-                    own == null ? alone(p) : Meetings.ours(p, own), dev.primordia.core.civ.war.PartyRules.WALK * (own == null ? p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) / 0.1 : Armies.pace(server, own)), open));
+                    own == null ? alone(p) : Meetings.ours(p, own), dev.primordia.core.civ.war.PartyRules.WALK * (own == null ? p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) / 0.1 : Armies.pace(server, own)), open, dev.primordia.neoforge.skill.Tracks.shown(p)));
         }
         return out;
     }
@@ -931,8 +931,9 @@ public final class LordMeetings {
      * @param strength with the captains who go along, and with what its troops' bodies bring; {@link #scale} makes it a lord's own measure
      * @param pace     blocks a second
      * @param open     whether anybody could come after it now: it is under the open sky, and neither speaks nor fights
+     * @param shown    how far off it is noticed, as a share of how far one is with an ordinary body at its head ({@link dev.primordia.core.skill.ScoutRules#shown})
      */
-    public record Army(UUID player, UUID party, Town town, String dim, double x, double z, double strength, double pace, boolean open) {}
+    public record Army(UUID player, UUID party, Town town, String dim, double x, double z, double strength, double pace, boolean open, double shown) {}
 
     /** The armies players have with them now. */
     public static List<Army> armies(MinecraftServer server) {
@@ -944,7 +945,7 @@ public final class LordMeetings {
             if (t == null) continue;
             boolean open = !Meetings.busy(p.getUUID()) && !met.get().containsKey(p.getUUID()) && p.serverLevel().canSeeSky(p.blockPosition().above()) && !dev.primordia.neoforge.civ.war.Sieges.assaults(p); // nobody breaks into an assault
             out.add(new Army(p.getUUID(), own.id(), t, p.level().dimension().location().toString(), p.getX(), p.getZ(), Meetings.ours(p, own),
-                    dev.primordia.core.civ.war.PartyRules.WALK * Armies.pace(server, own), open));
+                    dev.primordia.core.civ.war.PartyRules.WALK * Armies.pace(server, own), open, dev.primordia.neoforge.skill.Tracks.shown(p)));
         }
         return out;
     }
