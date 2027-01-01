@@ -204,6 +204,7 @@ public final class CivTests {
         MarchTests.run();
         PactTests.run();
         PeopleTests.run();
+        ScoutTests.run();
         TradePactTests.run();
         hallGate();
         ownPlans();

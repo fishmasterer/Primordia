@@ -47,7 +47,8 @@ plan, and to choose where a captain stands guard.
 ## Whom the town sees
 
 `WorldSight.of(server, town)` decides it, and only reads. A lord, an army, robbers or a caravan is on the Atlas while within 200 blocks of
-the Hall or a city or castle the town holds, or while a member or a party of the town sees it ([scouting](scouting.md)). Tracks and hideouts are there
+the Hall or a city or castle the town holds, or while a member or a party of the town sees it ([scouting](scouting.md)). One they only hear is a ring, "Somebody, heard", with
+about how many they are and nothing else (`Kind.HEARD`). Tracks and hideouts are there
 only for the player who found them. Lords who joined an army are counted with whoever leads it. A siege
 by rival lords shows if the town has met the city. A city the town hasn't met is never named: its lord is "a lord from afar". It is
 as things stood when the Atlas was opened. Where a party is going is only sent if the town has met that place; else only which way it heads.

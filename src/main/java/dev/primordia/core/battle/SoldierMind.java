@@ -101,7 +101,7 @@ final class SoldierMind {
 
     private void rank(Fighter f, int now) {
         Group g = f.group;
-        if (f.runs || g.stance == Group.Stance.RUN) {
+        if (f.runs || f.slips || g.stance == Group.Stance.RUN) {
             f.foe = null;
             flee(f, g);
             return;
@@ -190,7 +190,7 @@ final class SoldierMind {
     /** Home, each by its own line, and by a way round only where there is something in the way. */
     private void flee(Fighter f, Group g) {
         double hx = f.x + f.army.home.x * 12, hz = f.z + f.army.home.z * 12;
-        if (battle.ground.wet(hx, hz) && g.way != null && !g.standing.isEmpty()) {
+        if (!f.breed.swims() && battle.ground.wet(hx, hz) && g.way != null && !g.standing.isEmpty()) {
             double[] to = g.way[Math.min(g.wayAt, g.way.length - 1)];
             while (g.wayAt < g.way.length - 1 && g.off(to[0], to[1]) < 8) to = g.way[++g.wayAt];
             go(f, to[0], to[1], 1.5);
@@ -229,7 +229,7 @@ final class SoldierMind {
             default -> 4 + f.strikes();
         };
         Group want = g.order.target();
-        Fighter best = null;
+        Fighter mark = marked(f), best = null;
         double least = 1e9;
         for (Group e : f.army.enemy.groups) {
             if (e.off(f.x, f.z) > far + 26) continue;
@@ -249,6 +249,7 @@ final class SoldierMind {
                     if (e == want) c -= 1.5;
                     if (f.tier >= 3) c -= (Blows.front(o, f.x, f.z) ? 0 : 1.6) + 1.4 * (1 - o.health / o.whole);
                 }
+                if (o == mark) c -= MARKED + (o.foes >= CROWD && range <= 0 ? 7 : 0);
                 if (o == f.foe) c -= 1.2;
                 if (c < least) {
                     least = c;
@@ -263,6 +264,16 @@ final class SoldierMind {
         return best;
     }
 
+    /** How much nearer one seems whom the player who leads strikes at, for how many ticks, and from how near that player is followed. */
+    private static final double MARKED = 5, FOLLOWED = 16;
+    private static final int MARKS = 120;
+
+    /** Whom the player who leads its side has just struck, if it is one of those near them: a pack goes for what its alpha goes for. */
+    private Fighter marked(Fighter f) {
+        for (Fighter l : f.army.leaders) if (l.played && l.up() && l.marks != null && l.marks.up() && battle.now() - l.markedAt < MARKS && l.off(f) < FOLLOWED) return l.marks;
+        return null;
+    }
+
     /** The middles of two bodies when one can just strike the other. */
     static double gap(Fighter f, Fighter to) {
         return f.reach - f.body / 2 + f.half(to.x, to.z) + to.half(f.x, f.z);
@@ -274,7 +285,10 @@ final class SoldierMind {
         face(f, e);
         if (d <= gap(f, e)) return;
         double x = e.x, z = e.z;
-        if (e.foes > CROWD && d < 6) { // round to where there is room
+        if (d < 6 && f.breed.known() && e == marked(f) && Blows.front(e, f.x, f.z)) { // the leader has its face: round to its soft side
+            x -= e.faceX * 1.6 + e.faceZ * f.hand * 1.2;
+            z -= e.faceZ * 1.6 - e.faceX * f.hand * 1.2;
+        } else if (e.foes > CROWD && d < 6) { // round to where there is room
             double dx = f.x - e.x, dz = f.z - e.z;
             x += -dz * f.hand * 0.9 + dx * 0.4;
             z += dx * f.hand * 0.9 + dz * 0.4;
@@ -331,7 +345,7 @@ final class SoldierMind {
         }
         if (now % 5 == 0 || f.foe != null && !f.foe.up()) {
             f.foe = null;
-            double least = c.met && f.health > f.whole * 0.4 ? 15 : 6; // into it when the lines meet, and out again when hurt
+            double least = c.met && f.health > f.whole * 0.4 && !f.breed.is(dev.primordia.core.people.WayOfLife.HERD) ? 15 : 6; // into it when the lines meet, and out again when hurt. A herd needs its leader: that one stays back
             for (Fighter e : f.army.enemy.fighters) if (e.up() && f.off(e) < least) {
                 least = f.off(e);
                 f.foe = e;

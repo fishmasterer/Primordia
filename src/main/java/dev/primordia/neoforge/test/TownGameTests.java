@@ -1505,6 +1505,44 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** Whoever is heard at night and not seen is on the Atlas as somebody, and about how many; once in sight they are who they are. */
+    @GameTest(template = "floor", batch = "town_atlas_heard", timeoutTicks = 200)
+    public static void theAtlasShowsWhoIsOnlyHeard(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var met = data.get(dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0)).orElseThrow();
+        data.put(data.standing(met.id(), town.id(), 0).metNow());
+        var was = p.position();
+        int x = town.hall().x(), z = town.hall().z() + 1_500; // far from the Hall, which sees for itself
+        var body = dev.primordia.neoforge.form.Forms.genome(p);
+        try {
+            p.setPos(x + 0.5, p.getY(), z + 0.5);
+            var lord = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, met.id(), x + 55, z);
+            java.util.function.Supplier<List<dev.primordia.neoforge.civ.war.WorldSight.Seen>> there = () -> dev.primordia.neoforge.civ.war.WorldSight.of(server, town).parties().stream().filter(s -> Math.abs(s.z() - z) < 3 && Math.abs(s.x() - x) < 60).toList();
+            SkillGameTests.atNight(helper.getLevel(), () -> {
+                dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID())));
+                helper.assertTrue(there.get().isEmpty(), "Without ears nobody knows of them: " + there.get());
+                dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(SkillGameTests.with(p, "ears_round")));
+                var heard = there.get();
+                helper.assertTrue(heard.size() == 1 && heard.get(0).kind() == dev.primordia.neoforge.civ.war.WorldSight.Kind.HEARD && !heard.get(0).name().contains(met.name()) && !heard.get(0).line().contains(met.name())
+                        && heard.get(0).line().startsWith("Heard, not seen") && heard.get(0).troops() == 0 && !heard.get(0).way(), "With ears somebody is there: " + heard);
+                dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, lord.at(x + 20, z));
+                var seen = there.get();
+                helper.assertTrue(seen.size() == 1 && seen.get(0).kind() == dev.primordia.neoforge.civ.war.WorldSight.Kind.LORD && seen.get(0).name().contains(met.name()), "And nearer by it is their lord: " + seen);
+            });
+        } finally {
+            dev.primordia.neoforge.form.Forms.set(p, body);
+            p.setPos(was);
+            dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, java.util.Set.of(met.id()));
+            cleanUp(helper, tribe);
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "town_trade", timeoutTicks = 200)
     public static void aTradeRouteCarriesCratesByGrade(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);

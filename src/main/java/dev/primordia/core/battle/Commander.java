@@ -472,6 +472,16 @@ public final class Commander {
         faceZ = fz;
     }
 
+    /** What share of the enemy water slows: nobody waits behind a river for those who swim. */
+    private double slowed() {
+        double n = 0, all = 0;
+        for (Group e : army.enemy.groups) if (e.fights()) {
+            all += e.count();
+            if (!e.breed().swims()) n += e.count();
+        }
+        return all == 0 ? 1 : n / all;
+    }
+
     /** The best ground to stand on near the line's own place, the enemy coming from where they are. */
     private double[] stand(Group mid) {
         double dx = enemyX - mid.x, dz = enemyZ - mid.z, d = Math.max(1, Math.hypot(dx, dz)), most = -1e9;
@@ -479,7 +489,7 @@ public final class Commander {
         for (int ahead = -8; ahead <= 40; ahead += 6) for (int aside = -36; aside <= 36; aside += 6) {
             double x = mid.x + dx / d * ahead - dz / d * aside, z = mid.z + dz / d * ahead + dx / d * aside;
             if (Math.max(Math.abs(x), Math.abs(z)) > battle.size.half() - 14 || Math.hypot(x - enemyX, z - enemyZ) < 45) continue;
-            double w = battle.ground.worth(x, z, dx / d, dz / d, 24) - Math.abs(aside) * 0.012 - Math.abs(ahead - 10) * 0.012;
+            double w = battle.ground.worth(x, z, dx / d, dz / d, 24, slowed(), army.groups.stream().filter(Group::fights).allMatch(g -> g.breed().swims())) - Math.abs(aside) * 0.012 - Math.abs(ahead - 10) * 0.012;
             if (w > most) {
                 most = w;
                 best = new double[]{x, z};

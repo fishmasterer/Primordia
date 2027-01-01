@@ -1348,6 +1348,7 @@ public class JournalScreen extends Screen implements Slides, Busy {
             var q = h.left("does", Tidepool.tr("journal.parts.does")).brief(3);
             q.words(net.minecraft.client.resources.language.I18n.exists(blurbKey) ? net.minecraft.client.resources.language.I18n.get(blurbKey) : JournalPages.blurb(def));
             dev.primordia.core.companion.SenseRules.of(def).ifPresent(s -> q.words(Tidepool.tr(s.key())));
+            for (var s : dev.primordia.core.sense.Sense.of(def).stream().sorted().toList()) q.words(Tidepool.tr("editor.scouts." + s.id()));
             abilities(q, def.abilities(), true);
             if (!def.display().isNone()) {
                 String d = def.display().type();

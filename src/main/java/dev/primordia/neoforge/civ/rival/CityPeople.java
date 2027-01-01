@@ -1,12 +1,15 @@
 package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.roam.Roamer;
+import dev.primordia.core.dwell.Dwelling;
+import dev.primordia.core.genome.Genome;
 import dev.primordia.core.people.BodyNeeds;
 import dev.primordia.core.people.People;
+import dev.primordia.core.skill.ScoutRules;
+import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.species.SpeciesRegistry;
-import dev.primordia.core.dwell.Dwelling;
-import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -24,7 +27,7 @@ import java.util.UUID;
 
 /**
  * What a rival city's people are like ({@link People}, docs/peoples.md), worked out from their species' body and never saved. Its market goes by it
- * ({@link BodyNeeds}, docs/city-prices.md).
+ * ({@link BodyNeeds}, docs/city-prices.md), and so does when a party of theirs sees far ({@link #eyes}).
  */
 public final class CityPeople {
     private CityPeople() {}
@@ -34,9 +37,9 @@ public final class CityPeople {
         return SpeciesRegistry.get(server).find(c.species()).map(s -> People.of(s.body(), PartDataLoader.INSTANCE, c.dwelling()));
     }
 
-    private record Known(UUID species, Dwelling home, int x, int z, long day, BodyNeeds needs) {}
+    private record Needs(UUID species, Dwelling home, int x, int z, long day, BodyNeeds needs) {}
 
-    private static final ServerScoped<Map<UUID, Known>> NEEDS = ServerScoped.of(HashMap::new); // memory-only: worked out again from each city's species and land, once a day
+    private static final ServerScoped<Map<UUID, Needs>> NEEDS = ServerScoped.of(HashMap::new); // memory-only: worked out again from each city's species and land, once a day
 
     private static final ServerScoped<java.util.Set<UUID>> PLAIN = ServerScoped.of(java.util.HashSet::new); // memory-only: cities that a game test wants to be nobody's in particular
 
@@ -50,9 +53,9 @@ public final class CityPeople {
     public static BodyNeeds needs(MinecraftServer server, RivalCity c) {
         if (PLAIN.get().contains(c.id())) return BodyNeeds.ANYBODY;
         long today = WorldClock.day(server);
-        Known k = NEEDS.get().get(c.id());
+        Needs k = NEEDS.get().get(c.id());
         if (k == null || k.day() != today || !k.species().equals(c.species()) || k.home() != c.dwelling() || k.x() != c.x() || k.z() != c.z())
-            NEEDS.get().put(c.id(), k = new Known(c.species(), c.dwelling(), c.x(), c.z(), today, SpeciesRegistry.get(server).find(c.species())
+            NEEDS.get().put(c.id(), k = new Needs(c.species(), c.dwelling(), c.x(), c.z(), today, SpeciesRegistry.get(server).find(c.species())
                     .map(s -> BodyNeeds.of(s.body(), PartDataLoader.INSTANCE, c.dwelling(), cold(server, c))).orElse(BodyNeeds.ANYBODY)));
         return k.needs();
     }
@@ -64,6 +67,37 @@ public final class CityPeople {
     /** Whether people without a coat are cold there. */
     static boolean cold(Holder<Biome> b) {
         return b.is(Tags.Biomes.IS_COLD_OVERWORLD);
+    }
+
+    // ---- how far their parties see (docs/scouting.md) ---------------------------------------------------------------
+
+    private record Kind(UUID species, Dwelling home) {}
+    private record Known(Genome body, People people) {}
+    private static final ServerScoped<Map<Kind, Known>> KNOWN = ServerScoped.of(HashMap::new); // memory-only: asked for each party at every step, and worked out again after a restart
+
+    /** The species of who walks in a party: its city's, but robbers are a tribe's or outcasts. */
+    public static UUID species(MinecraftServer server, Roamer r) {
+        Optional<UUID> city = r.band() ? Optional.empty() : RivalCityData.get(server).get(r.city()).map(RivalCity::species);
+        return city.orElseGet(() -> r.roster().stacks().isEmpty() ? new UUID(0, 0) : r.roster().stacks().getFirst().species());
+    }
+
+    /** How far a party sees now, as a share of what one of a people of the day does ({@link ScoutRules#rival}). */
+    public static double eyes(MinecraftServer server, Roamer r) {
+        return eyes(server, species(server, r), RivalCityData.get(server).get(r.city()).map(RivalCity::dwelling).orElse(Dwelling.LAND));
+    }
+
+    /** The same for a city's raiders. */
+    public static double eyes(MinecraftServer server, RivalCity c) {
+        return eyes(server, c.species(), c.dwelling());
+    }
+
+    private static double eyes(MinecraftServer server, UUID species, Dwelling home) {
+        Genome body = SpeciesRegistry.get(server).find(species).map(s -> s.body()).orElse(null);
+        if (body == null) return 1;
+        Kind kind = new Kind(species, home);
+        Known k = KNOWN.get().get(kind);
+        if (k == null || k.body != body) KNOWN.get().put(kind, k = new Known(body, People.of(body, PartDataLoader.INSTANCE, home)));
+        return ScoutRules.rival(k.people.waking(), WorldClock.dayTime(server), WorldClock.isNight(server));
     }
 
     /**

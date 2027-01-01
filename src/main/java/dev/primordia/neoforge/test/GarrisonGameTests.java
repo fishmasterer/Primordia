@@ -1464,6 +1464,27 @@ public final class GarrisonGameTests {
         helper.assertTrue(Armies.of(at.p).isEmpty(), "Their army is gone with their town");
     }
 
+    /** At night a leader with ears is warned of somebody they only hear, and told who it is once they see them. */
+    @GameTest(template = "floor", batch = "meeting_heard", timeoutTicks = 400)
+    public static void aLeaderHearsAnArmyAtNight(GameTestHelper helper) {
+        Place at = place(helper, "Hearwall", 0, 0);
+        UUID foes = meet(helper, at, 5, 4, 55);
+        var server = at.p.server;
+        var body = dev.primordia.neoforge.form.Forms.genome(at.p);
+        var none = dev.primordia.core.skill.ScoutRules.Notice.NONE;
+        SkillGameTests.atNight(helper.getLevel(), () -> {
+            dev.primordia.neoforge.form.Forms.set(at.p, java.util.Optional.of(Presets.ALL.get("starter").apply(at.p.getUUID())));
+            helper.assertTrue(dev.primordia.neoforge.civ.field.Meetings.forTestsKnown(at.p, foes) == none, "Too dark to see them from there");
+            dev.primordia.neoforge.form.Forms.set(at.p, java.util.Optional.of(SkillGameTests.with(at.p, "ears_round")));
+            helper.assertTrue(dev.primordia.neoforge.civ.field.Meetings.forTestsKnown(at.p, foes) == dev.primordia.core.skill.ScoutRules.Notice.HEARD, "Ears hear them");
+            dev.primordia.neoforge.form.Forms.set(at.p, java.util.Optional.of(SkillGameTests.with(at.p, "eyes_owl")));
+            helper.assertTrue(dev.primordia.neoforge.civ.field.Meetings.forTestsKnown(at.p, foes) == dev.primordia.core.skill.ScoutRules.Notice.SEEN, "and night eyes see them");
+        });
+        dev.primordia.neoforge.form.Forms.set(at.p, body);
+        unmeet(helper, at);
+        helper.succeed();
+    }
+
     /** Two small armies meet: their leader is asked first, and up to eight a side fight where they stand. Who falls has fallen on both sides. */
     @GameTest(template = "floor", batch = "meeting_small", timeoutTicks = 4800)
     public static void smallArmiesFightWhereTheyMeet(GameTestHelper helper) {
@@ -1992,6 +2013,9 @@ public final class GarrisonGameTests {
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(dev.primordia.neoforge.civ.field.Meetings.forTestsSpeaker(at.p).isPresent(), "They talk"))
                 .thenExecute(() -> {
                     helper.assertTrue(before == 30 && there >= 8, before + " against " + there);
+                    FieldForce them = dev.primordia.neoforge.civ.field.Meetings.forTestsFoes(server, foes).orElseThrow();
+                    List<String> told = dev.primordia.neoforge.civ.field.Outlook.forTestsNotes(at.p, FieldForce.of(at.p, them.body(), 0x3F6FD8).orElseThrow(), them);
+                    helper.assertTrue(told.stream().anyMatch(s -> s.startsWith("The hour: ")) && told.stream().anyMatch(s -> s.startsWith("They are ")), "They are told of the hour and of who they fight: " + told);
                     dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, dev.primordia.neoforge.civ.field.Meetings.forTestsSpeaker(at.p).orElseThrow(), "fight!");
                     helper.assertTrue(Fields.phase(at.p).isPresent(), "They go to a battlefield");
                 }).thenWaitUntil(() -> helper.assertTrue(at.p.level() instanceof FieldLevel, "Brought there")).thenExecuteAfter(20, () -> Fields.soundHorn(at.p))

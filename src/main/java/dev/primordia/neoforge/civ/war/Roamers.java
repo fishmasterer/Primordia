@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.core.skill.ScoutRules;
 import dev.primordia.core.util.Ids;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -39,6 +40,7 @@ import dev.primordia.core.species.GivenNames;
 import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.rival.Caravans;
+import dev.primordia.neoforge.civ.rival.CityPeople;
 import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.civ.rival.RivalActs;
@@ -743,15 +745,16 @@ public final class Roamers {
                 }
                 case HUNT -> { // nobody is where they were seen
                     UUID band = now.purpose().target();
-                    if (!w.out.containsKey(band) || w.out.get(band).from(now.x(), now.z()) > RoamRules.SEES) w.trouble.removeIf(t -> t.band().filter(band::equals).isPresent());
+                    if (!w.out.containsKey(band) || w.out.get(band).from(now.x(), now.z()) > RoamRules.SEES * CityPeople.eyes(server, now)) w.trouble.removeIf(t -> t.band().filter(band::equals).isPresent());
                     think = true;
                 }
                 default -> {}
             }
         }
         // Robbers a lord sees are known to every lord.
+        double sees = RoamRules.SEES * CityPeople.eyes(server, now);
         for (Roamer o : w.out.values())
-            if (o.band() && o.from(now.x(), now.z()) <= RoamRules.SEES) {
+            if (o.band() && o.from(now.x(), now.z()) <= sees) {
                 if (!now.purpose().same(Goal.HUNT, o.id())) think = true; // seen this step: nobody waits for the next look to go for them
                 w.report(o.city(), RivalActs.Data.get(server).partner(o.city()).orElse(o.city()), o.id(), o.x(), o.z());
             }
@@ -806,17 +809,17 @@ public final class Roamers {
     private static PartyWits.Act weigh(Work w, Roamer r, RivalCity home) {
         MinecraftServer server = w.server;
         if (!RealmWars.atWar(server, r.city())) return PartyWits.NOTHING;
-        double look = 2 * PartyWits.SEES;
+        double eyes = CityPeople.eyes(server, r), look = 2 * PartyWits.SEES * eyes;
         boolean army = LordArmies.joined(server, r.city()) > 0;
         List<PartyWits.Other> foes = new ArrayList<>(), friends = new ArrayList<>();
         Map<UUID, LordMeetings.Army> players = new HashMap<>();
         for (Roamer o : w.out.values())
-            if (o.lord() && !o.inside(w.now) && o.dim().equals(r.dim()) && o.from(r.x(), r.z()) <= look && RealmWars.atWar(server, r.city(), o.city())) foes.add(army ? other(server, o).plain() : other(server, o));
+            if (o.lord() && !o.inside(w.now) && o.dim().equals(r.dim()) && o.from(r.x(), r.z()) <= look && RealmWars.atWar(server, r.city(), o.city())) foes.add((army ? other(server, o).plain() : other(server, o)).seen(eyes));
         for (LordMeetings.Army a : w.armies()) {
             double far = r.from(a.x(), a.z());
-            if (!a.dim().equals(r.dim()) || far > look || !RealmWars.atWar(server, r.city(), a.town().id()) || TownRaids.lordAt(a.town().id(), r.id())) continue;
+            if (!a.dim().equals(r.dim()) || far > look * a.shown() || !RealmWars.atWar(server, r.city(), a.town().id()) || TownRaids.lordAt(a.town().id(), r.id())) continue;
             players.put(a.party(), a);
-            foes.add(new PartyWits.Other(a.party(), a.x(), a.z(), a.strength() / LordMeetings.scale(server, r), a.pace(), far <= MeetingRules.CALL)); // this near, an army is met however fast it is
+            foes.add(new PartyWits.Other(a.party(), a.x(), a.z(), a.strength() / LordMeetings.scale(server, r), a.pace(), far <= MeetingRules.CALL, eyes * a.shown())); // this near, an army is met however fast it is
         }
         if (foes.isEmpty()) return PartyWits.NOTHING;
         // Nobody is chased for ever.
@@ -826,8 +829,9 @@ public final class Roamers {
         for (Roamer o : w.out.values())
             if (o.lord() && !o.id().equals(r.id()) && !o.inside(w.now) && o.dim().equals(r.dim()) && o.from(r.x(), r.z()) <= PartyWits.SEES && ours(w.server, realm, o)) friends.add(other(server, o));
         int valour = home.trait() == RivalTrait.MARTIAL ? 1 : 0, mercy = Math.max(0, TargetRules.mercy(home.trait()));
-        return PartyWits.decide(other(server, r), friends, friends, foes, r.x(), r.z(), PartyWits.SEES, true, r.purpose().goal() == Goal.FLEE,
-                PartyWits.nerve(valour, mercy) * turnsAside(w, r), f -> !gaveUp(r.id(), f.id(), w.now) && (!players.containsKey(f.id()) || mayHunt(w, r, players.get(f.id()))));
+        return PartyWits.decide(other(server, r), friends, friends, foes, r.x(), r.z(), look * ScoutRules.LARGE, true, r.purpose().goal() == Goal.FLEE,
+                PartyWits.nerve(valour, mercy) * turnsAside(w, r), f -> r.from(f.x(), f.z()) <= PartyWits.SEES * eyes * (players.containsKey(f.id()) ? players.get(f.id()).shown() : 1)
+                        && !gaveUp(r.id(), f.id(), w.now) && (!players.containsKey(f.id()) || mayHunt(w, r, players.get(f.id()))));
     }
 
     static PartyWits.Other other(MinecraftServer server, Roamer r) {
@@ -949,11 +953,12 @@ public final class Roamers {
             if (o.kind() == RoadParties.Kind.TRADE && realm.contains(o.from()) && o.at() != null)
                 out.add(new Want(Goal.ESCORT, o.from(), o.at().x(), o.at().z(), RoamRules.escort(RoamRules.far(r.from(o.at().x(), o.at().z()), w.gap), w.troubleAgo(o.from(), o.to()))));
         }
+        double sees = 2 * RoamRules.SEES * CityPeople.eyes(server, r);
         // Robbers somebody saw on a road of their ruler's.
         for (Trouble t : w.trouble) {
             Roamer band = t.band().map(w.out::get).orElse(null);
             if (band == null || !realm.contains(t.a()) && !realm.contains(t.b())) continue;
-            boolean seen = band.from(r.x(), r.z()) <= RoamRules.SEES * 2;
+            boolean seen = band.from(r.x(), r.z()) <= sees;
             double x = seen ? band.x() : t.x(), z = seen ? band.z() : t.z();
             long chased = r.purpose().same(Goal.HUNT, band.id()) ? w.now - r.purpose().since() : 0;
             out.add(new Want(Goal.HUNT, band.id(), x, z, RoamRules.hunt(own, strength(server, band), RoamRules.far(r.from(x, z), w.gap), seen ? 0 : w.now - t.tick(), chased, pace / (pace(band) * FLEES))));
@@ -962,7 +967,7 @@ public final class Roamers {
         // In a war: enemy lords in sight, enemy cities to raid, and their own that an enemy lord is making for.
         for (Roamer o : w.out.values()) {
             if (!o.lord() || o.inside(w.now) || !o.dim().equals(r.dim()) || !RealmWars.atWar(server, r.city(), o.city())) continue;
-            if (o.from(r.x(), r.z()) <= RoamRules.SEES * 2 && !gaveUp(r.id(), o.id(), w.now)) {
+            if (o.from(r.x(), r.z()) <= sees && !gaveUp(r.id(), o.id(), w.now)) {
                 long chased = chased(w, r, o.id(), o.from(r.x(), r.z()));
                 out.add(new Want(Goal.HUNT, o.id(), o.x(), o.z(), RoamRules.huntLord(own + friends(w, r, false), strength(server, o) + RoamRules.THEIR_FRIENDS * friends(w, o, false),
                         RoamRules.far(o.from(r.x(), r.z()), w.gap), chased, pace / Math.max(0.01, pace(o)))));
@@ -1185,16 +1190,16 @@ public final class Roamers {
     private static Roamer band(Work w, Roamer r) {
         MinecraftServer server = w.server;
         if (r.loot().isEmpty() && w.now >= r.until() || r.from(r.hx(), r.hz()) > RoamRules.GONE) return null;
-        double own = strength(server, r);
+        double own = strength(server, r), eyes = CityPeople.eyes(server, r);
         Roamer lord = w.out.values().stream().filter(o -> (o.lord() || o.guards()) && !o.inside(w.now) && o.dim().equals(r.dim()) && strength(server, o) > own)
                 .min(Comparator.comparingDouble(o -> o.from(r.x(), r.z()))).orElse(null);
         // Traders in sight of where it hides, with no lord or patrol beside them.
-        RivalRoads.Out traders = java.util.stream.Stream.concat(w.roads.stream(), w.wagons.stream()).filter(o -> o.kind() == RoadParties.Kind.TRADE && o.at() != null && Math.hypot(o.at().x() - r.hx(), o.at().z() - r.hz()) <= RoamRules.SPIES * cart(w, o).map(c -> Caravans.body(server, c).seen()).orElse(1.0)
+        RivalRoads.Out traders = java.util.stream.Stream.concat(w.roads.stream(), w.wagons.stream()).filter(o -> o.kind() == RoadParties.Kind.TRADE && o.at() != null && Math.hypot(o.at().x() - r.hx(), o.at().z() - r.hz()) <= RoamRules.SPIES * eyes * cart(w, o).map(c -> Caravans.body(server, c).seen()).orElse(1.0)
                         && w.city(o.from()).filter(c -> c.dim().equals(r.dim())).isPresent() && answers(server, o.to())
                         && cart(w, o).map(c -> c.dim().equals(r.dim()) && UnseenFight.dares(own, strength(server, c) * Caravans.body(server, c).looks())).orElse(true)
                         && w.out.values().stream().noneMatch(l -> (l.lord() || l.guards()) && !l.inside(w.now) && l.from(o.at().x(), o.at().z()) <= RoamRules.GUARDED))
                 .min(Comparator.comparingDouble(o -> Math.hypot(o.at().x() - r.hx(), o.at().z() - r.hz()))).orElse(null);
-        Goal goal = RoamRules.band(r.loot().isPresent(), lord == null ? Double.MAX_VALUE : lord.from(r.x(), r.z()), traders == null ? Double.MAX_VALUE : 0);
+        Goal goal = RoamRules.band(r.loot().isPresent(), lord == null ? Double.MAX_VALUE : lord.from(r.x(), r.z()) / eyes, traders == null ? Double.MAX_VALUE : 0);
         Roamer now = r;
         Roamer turned = goal == Goal.FLEE || goal == Goal.CARRY ? null : wary(w, r); // a lord comes first, and what it took goes home
         if (turned != null) return go(w, turned);
@@ -1239,20 +1244,21 @@ public final class Roamers {
     @Nullable
     private static Roamer wary(Work w, Roamer r) {
         MinecraftServer server = w.server;
+        double eyes = CityPeople.eyes(server, r);
         List<PartyWits.Other> foes = new ArrayList<>();
         Map<UUID, LordMeetings.Army> players = new HashMap<>();
         for (LordMeetings.Army a : w.travellers()) {
             double far = r.from(a.x(), a.z());
-            if (!a.dim().equals(r.dim()) || far > 2 * PartyWits.SEES) continue;
+            if (!a.dim().equals(r.dim()) || far > 2 * PartyWits.SEES * eyes * a.shown()) continue;
             players.put(a.party(), a);
-            foes.add(new PartyWits.Other(a.party(), a.x(), a.z(), a.strength() / LordMeetings.scale(server, r), a.pace(), far <= MeetingRules.CALL));
+            foes.add(new PartyWits.Other(a.party(), a.x(), a.z(), a.strength() / LordMeetings.scale(server, r), a.pace(), far <= MeetingRules.CALL, eyes * a.shown()));
         }
         if (foes.isEmpty()) return null;
         Purpose was = r.purpose();
         if (was.goal() == Goal.HUNT && w.now - was.since() > RoamRules.CHASE && players.containsKey(was.target())) GAVE_UP.get().put(new Chase(r.id(), was.target()), w.now + MeetingRules.PARTED); // nobody is chased for ever
-        PartyWits.Act act = PartyWits.decide(other(server, r), List.of(), List.of(), foes, r.hx(), r.hz(), RoamRules.SPIES, true, was.goal() == Goal.FLEE, 1, f -> {
+        PartyWits.Act act = PartyWits.decide(other(server, r), List.of(), List.of(), foes, r.hx(), r.hz(), RoamRules.SPIES * eyes * ScoutRules.LARGE, true, was.goal() == Goal.FLEE, 1, f -> {
             LordMeetings.Army a = players.get(f.id());
-            if (!a.open() || gaveUp(r.id(), f.id(), w.now) || LordMeetings.spared(a.player(), r)) return false;
+            if (!a.open() || Math.hypot(a.x() - r.hx(), a.z() - r.hz()) > RoamRules.SPIES * eyes * a.shown() || gaveUp(r.id(), f.id(), w.now) || LordMeetings.spared(a.player(), r)) return false;
             return was.same(Goal.HUNT, f.id()) || a.town() == null || !a.town().hall().dim().equals(a.dim()) || Math.hypot(a.town().hall().x() - a.x(), a.town().hall().z() - a.z()) >= RoamRules.HALL;
         });
         if (act.what() == PartyWits.What.CARRY_ON) return null;
@@ -1353,7 +1359,8 @@ public final class Roamers {
      */
     @Nullable
     static double[] shelter(Work w, Roamer r) {
-        List<PartyWits.Other> foes = w.out.values().stream().filter(o -> (o.band() && o.purpose().goal() == Goal.AMBUSH || r.cart() && o.lord() && !o.inside(w.now) && RealmWars.atWar(w.server, o.city(), r.city())) && o.dim().equals(r.dim()) && o.from(r.x(), r.z()) <= PartyWits.SEES * (o.lord() ? PartyWits.LOOMS : 1)).map(o -> other(w.server, o)).toList();
+        double eyes = CityPeople.eyes(w.server, r);
+        List<PartyWits.Other> foes = w.out.values().stream().filter(o -> (o.band() && o.purpose().goal() == Goal.AMBUSH || r.cart() && o.lord() && !o.inside(w.now) && RealmWars.atWar(w.server, o.city(), r.city())) && o.dim().equals(r.dim()) && o.from(r.x(), r.z()) <= PartyWits.SEES * eyes * (o.lord() ? PartyWits.LOOMS : 1)).map(o -> other(w.server, o).seen(eyes)).toList();
         if (foes.isEmpty()) return null;
         PartyWits.Other own = other(w.server, r);
         List<PartyWits.Other> help = w.out.values().stream().filter(o -> (o.lord() || o.guards()) && !o.inside(w.now) && o.dim().equals(r.dim()) && o.from(r.x(), r.z()) <= PartyWits.SEES && !RealmWars.atWar(w.server, o.city(), r.city())).map(o -> other(w.server, o)).toList();

@@ -19,5 +19,6 @@
   },
   "unlock": {
     "type": "alien"
-  }
+  },
+  "senses": ["nose"]
 }
