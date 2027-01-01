@@ -41,7 +41,7 @@ public final class JournalGuide {
                     "Eat. The icon by your hunger bar shows if your mouth takes plants, meat or both. Put spare food in the Nest by right-clicking it: that feeds the creatures who live there.",
                     "Meet the creatures nearby. Press [key:stance] close to one and answer what it asks for with [key:ability1], [key:ability2], [key:ability3] or [key:display4], and it becomes a friend that follows you.",
                     "With some DNA, right-click your Nest again to change your body. A better mouth, legs or horns make everything after it easier.",
-                    "Monsters still come out at night. Stay by your Nest with your friends, or shut yourself in as you would in any Minecraft world.")),
+                    "Monsters come out at night. Until you hatch nothing hunts you in the ship's light on the shore. After that, stay by your Nest with your friends, or shut yourself in as in any Minecraft world.")),
             new Page("keys", "Keys to know", List.of(
                     "[key:journal] opens this journal. [key:stance] turns the social stance on and off, and calls a mate in the Tide Pool. Tap [key:evade] to step aside from a blow, or hold it to brace.",
                     "[key:ability1], [key:ability2] and [key:ability3] use your body's moves, and [key:ability4] turns shooting on. In the social stance they are your displays. [key:heavy] is a heavier blow, and [key:style] your play-style ability.",

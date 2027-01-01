@@ -247,7 +247,9 @@ public final class TidePool {
     public static boolean startInSea(ServerPlayer p, BlockPos nest) {
         Optional<BlockPos> pool = seaSpot(p, nest);
         if (pool.isEmpty()) return false;
-        Genome g = SwimParts.starter(p.getUUID(), p.getName().getString());
+        var habit = Forms.isEvolved(p) ? Optional.<dev.primordia.core.start.Habit>empty() : dev.primordia.neoforge.moment.Watching.habit(p);
+        Genome plain = SwimParts.starter(p.getUUID(), p.getName().getString());
+        Genome g = habit.map(h -> dev.primordia.core.genome.GenomeEdits.withPaint(plain, h.coat)).orElse(plain);
         p.setData(Primordia.FORM, new PlayerForm(Optional.of(g), Stage.TIDE_POOL, Optional.of(g.id()), Optional.of(g), dev.primordia.core.dwell.Dwelling.LAND));
         set(p, SpawnlingData.NONE.withPool(Optional.of(GlobalPos.of(p.serverLevel().dimension(), pool.get()))));
         EvolutionData d = Evolution.get(p);
@@ -260,6 +262,7 @@ public final class TidePool {
         syncProgress(p);
         swimTo(p, pool.get());
         p.serverLevel().playSound(null, pool.get(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 1.6f);
+        habit.ifPresent(h -> dev.primordia.neoforge.progress.Progression.unlockPart(p, h.part, dev.primordia.core.journal.PartFind.HUMAN));
         if (!dev.primordia.neoforge.moment.Openings.taken(p)) firstWords(p); // the ship's opening says them at its end
         return true;
     }
@@ -269,6 +272,7 @@ public final class TidePool {
         dev.primordia.neoforge.util.Notify.news(p, Notify.text("tidepool.tide_pool.hatched_as_spawnling_eat")
                 .append(Keys.stance()).append(") and swim to it. Stay in the water: you dry out on land.")
                 .withStyle(ChatFormatting.AQUA));
+        dev.primordia.neoforge.moment.Watching.tell(p);
     }
 
     // ---- a new generation ----------------------------------------------------------------------------------------
