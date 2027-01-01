@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.neoforge.civ.rival.CityPeople;
 import dev.primordia.core.util.Ids;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.CityArmy;
@@ -23,6 +24,7 @@ import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.nest.Raids;
+import dev.primordia.neoforge.skill.Tracks;
 import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.util.Notify;
@@ -404,8 +406,9 @@ public final class RivalArmies {
         if (now < PEACE.get().getOrDefault(a.id(), Long.MIN_VALUE) || since > CHASE && since < CHASE + REST) return Optional.empty();
         List<UUID> members = RivalCities.members(server, t);
         int number = c.roster().away(WorldClock.day(server));
+        double sees = SEES * CityPeople.eyes(server, c);
         Optional<ServerPlayer> seen = level.players().stream()
-                .filter(p -> members.contains(p.getUUID()) && p.isAlive() && !p.isCreative() && !p.isSpectator() && !Stages.isSpawnling(p) && a.from(p.getX(), p.getZ()) <= SEES
+                .filter(p -> members.contains(p.getUUID()) && p.isAlive() && !p.isCreative() && !p.isSpectator() && !Stages.isSpawnling(p) && a.from(p.getX(), p.getZ()) <= sees * Tracks.shown(p)
                         && Claims.ownerAt(server, level.dimension(), p.blockPosition()).isEmpty() && Armies.with(p).map(x -> Armies.number(server, x)).orElse(0) <= number)
                 .min(java.util.Comparator.comparingDouble(p -> a.from(p.getX(), p.getZ())));
         if (seen.isPresent() && since > CHASE) CHASES.get().put(a.id(), now);

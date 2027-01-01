@@ -23,7 +23,7 @@ changing what anybody knows. Beside it is what the day played has taught, for th
 | Evading (player) | A step, hop or brace costs 0.1% less stamina |
 | Befriending | 0.5% more standing from each deed that pleases a species, a tribe or a city |
 | Leading | 0.1 morale a point, and one more troop for each 4 points, 170 at most |
-| Scouting | Their party sees 0.48 blocks further a point, finds tracks and reads more from them ([scouting](scouting.md)) |
+| Scouting | Their party sees 0.48 blocks and hears 0.24 blocks further a point, finds tracks by eye or by nose and reads more from them, sooner with the sense for it. How far it sees to begin with, and what it hears and smells, comes from the bodies in it ([scouting](scouting.md)) |
 | Tactics | A party's troops hit 0.03% harder on a battlefield, and a party led by a hero, or sent to fight without its player, does 0.13% better |
 | Looting | 0.25% more money, food and goods after a won fight |
 | Providing | Food goes 0.1% further on the road; loyalty and income in the place a hero governs, or in a player's own town while nobody else governs it |
@@ -53,7 +53,7 @@ sheet as one change. The numbers are Bannerlord's where it has them; the rest ar
 | Running | 2 a block run, swum, climbed or glided with something after you | 0.5 a block without |
 | Evading | A sidestep that a blow missed by 40, a brace 25, a parry 60 | The same, against Minecraft's mobs |
 | Befriending | 40 for each point of standing won | Taming an animal, 200; curing a villager, 750 |
-| Scouting | Tracks and hideouts found, an hour on the road with a party, a city met ([scouting](scouting.md)) | Land nobody has lived near, 10 a chunk; a structure on it, 100; an empty map used, 50 |
+| Scouting | Tracks and hideouts found, by whichever sense, an hour on the road with a party, a city met ([scouting](scouting.md)) | Land nobody has lived near, 10 a chunk; a structure on it, 100; an empty map used, 50 |
 | Leading | A dawn on the road, 2,400 with 16 troops; each shipmate who eats aboard, 100, up to 600 a day; a fight won, 500; each recruit and each troop made better, 40 | None: it needs followers |
 | Tactics | A fight of a party of theirs won, 1,000, or not, 500 | A pillager raid beaten, 1,000 |
 | Looting | Each credit found after a fight, 1; each captive taken or sold, 40 | A structure's chest nobody had opened, 150 |

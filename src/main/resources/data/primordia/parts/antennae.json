@@ -19,5 +19,6 @@
  "display": {
   "type": "primordia:dance",
   "power": 1
- }
+ },
+ "senses": ["nose"]
 }

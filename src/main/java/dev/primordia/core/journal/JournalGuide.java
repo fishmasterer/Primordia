@@ -659,8 +659,8 @@ public final class JournalGuide {
                     "Every 50 points a skill offers two talents, and one last talent at 300. The first helps you, the second your people. Pick the skill, press Choose a talent and take one, for good.")),
             new Page("tracks", "Tracks", List.of(
                     "Lords, robbers and traders leave tracks on their way. A party with a good scout finds them, and only you see what yours has found.",
-                    "They show as footprints on the ground, and on the Atlas. Stand by them to read what they tell: more with every 25 points.",
-                    "A good scout also sees further, and spots the hideouts of robbers. At night, and in the woods, everybody sees less.",
+                    "They show as footprints on the ground, or as a ribbon of scent if your nose found them, and on the Atlas. Stand by them to read what they tell: more with every 25 points, and sooner with the sense for it.",
+                    "Your body decides what you notice. Keen eyes see further, and night eyes as well by night. Ears hear others you can't see. A nose finds scent in the dark, but not in rain. A feel for heat shows who is near at night.",
                     "Your Scouting grows with each track and hideout you find, on the road with a party, and as you walk new land. The best of you and the heroes beside you counts.")),
             new Page("evade", "Evade", List.of(
                     "Tap [key:evade] to sidestep the way you are moving, or backwards if you stand still. Hits pass through you for a moment.",

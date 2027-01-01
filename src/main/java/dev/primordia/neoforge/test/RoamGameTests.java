@@ -1685,6 +1685,38 @@ public final class RoamGameTests {
         helper.succeed();
     }
 
+    /** A lord of a night people sees further by night than by day, and one of a day people as far at any hour. */
+    @GameTest(template = "floor", batch = "roam_night_lords")
+    public static void aNightPeoplesLordSeesByNight(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        for (boolean owls : new boolean[]{true, false}) {
+            Land at = land(helper, p, AWAY + 7_000, owls ? 7 : 8, owls ? SkillGameTests.with(p, "eyes_owl") : Presets.ALL.get("starter").apply(p.getUUID()));
+            Set<UUID> both = Set.of(at.a.id(), at.b.id());
+            var level = helper.getLevel();
+            long was = level.getDayTime(), day = Math.floorDiv(was, 24_000L) * 24_000L;
+            try {
+                RealmWars.forTestsWar(at.server, at.a.id(), at.b.id());
+                for (int far : new int[]{90, 150}) for (boolean night : new boolean[]{false, true}) {
+                    level.setDayTime(day + (night ? 18_000 : 6_000));
+                    Roamer strong = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 150, at.a.z());
+                    Roamers.forTestsPut(at.server, strong.with(new Roster(List.of(Squad.levies(UUID.randomUUID(), 30, at.a.species(), strong.roster().stacks().get(0).home())))));
+                    Roamer weak = Roamers.forTestsLord(at.server, at.b.id(), at.a.x() + 150, at.a.z() + far);
+                    Roamers.forTestsPut(at.server, weak.withInside(0).with(new Roster(List.of(Squad.levies(UUID.randomUUID(), 12, at.b.species(), weak.roster().stacks().get(0).home()))))
+                            .with(new Roamer.Purpose(Goal.HOME, at.b.id(), at.b.x() + 0.5, at.b.z() + 0.5, 0)));
+                    Roamers.forTestsLook(at.server);
+                    boolean goes = at.get(strong).purpose().same(Goal.HUNT, weak.id()), should = owls ? night : far == 90; // in sight to plan by: 128 blocks for a people of the day
+                    helper.assertTrue(goes == should, (owls ? "A night" : "A day") + " people's lord, somebody " + far + " blocks off by " + (night ? "night" : "day") + ": " + at.get(strong).purpose());
+                    Roamers.forTestsForget(at.server, both);
+                }
+            } finally {
+                level.setDayTime(was);
+                RealmWars.forTestsForget(at.server, both);
+                at.leave();
+            }
+        }
+        helper.succeed();
+    }
+
     /** In a war lords go for each other and for the other side's cities, and the weaker runs for home. */
     @GameTest(template = "floor", batch = "roam_war_lords")
     public static void lordsFightAWar(GameTestHelper helper) {

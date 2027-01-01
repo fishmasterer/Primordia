@@ -60,7 +60,7 @@ final class RealParts {
                 new Stats(of(s, "health"), of(s, "speed"), of(s, "attack"), of(s, "defence"), of(s, "perception"), of(s, "jump")), Set.copyOf(names(json, "abilities")),
                 json.has("reach") ? json.get("reach").getAsDouble() : 0.5, json.has("diet") ? Diet.parse(json.get("diet").getAsString()).orElseThrow() : Diet.NONE,
                 starter ? new UnlockRule(UnlockRule.Type.STARTER, "", 0) : unlock != null && unlock.has("mob") ? new UnlockRule(UnlockRule.Type.MOB, unlock.get("mob").getAsString(), 0) : UnlockRule.NONE, null, names(json, "moves"), null, "", false,
-                dev.primordia.core.work.BodyWork.Kind.parse(names(json, "work")));
+                dev.primordia.core.work.BodyWork.Kind.parse(names(json, "work")), dev.primordia.core.sense.Sense.parse(names(json, "senses")));
     }
 
     private static double of(JsonObject stats, String name) {
