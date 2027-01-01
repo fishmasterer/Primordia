@@ -69,6 +69,7 @@ What a city uses and makes also goes by the bodies of its people ([peoples.md](p
   string; Burrowers clay and coal; Scroungers leather and string. Below the land what a city makes goes by its home alone ([doors.md](doors.md)).
 - **Fear.** Where the people eat no meat, a player whose own body eats only meat pays 2 points more of the keeper's cut each way, and 3 if it can frighten. It fades as the city comes to like their town and is gone at 30 (Friendly).
   A city the player's own town holds never asks it. Nobody is ever kept out for what they are.
+- **Home markets.** Wing people and burrowers trade without a toll outside their city, and with one in its streets: "Home markets on the land" in [doors.md](doors.md).
 - The screen says why under the price of a good chosen ("They eat no meat."), and "They fear your kind" under the player's Trading.
 - A city from before this gets beef and porkchops on its shelves the next time anybody looks, and its stock drifts to the new prices over some weeks.
 

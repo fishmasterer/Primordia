@@ -2171,6 +2171,23 @@ A city makes and uses goods every day. What it is short of is dear, and every sa
 - [ ] Use the governor, by the bell, then pick News.
   - **Should happen:** After the news comes one line about prices in the cities you have met.
 
+### Roost and Burrow markets
+
+Wing people and burrowers trade at home outside their city, where there is no toll.
+
+**Set it up:** You in a friendly city with a trade route to it, 4 crates of something it wants, and money to spend.
+
+- [ ] Press Roost, then look up.
+  - **Should happen:** A tower with three perches and a striped roof. Its floor is 16 blocks up.
+- [ ] Fly up from perch to perch, on wings or in creative mode. Use the keeper.
+  - **Should happen:** It says that there is no toll up here. Note what a crate pays.
+- [ ] Press City, then use the market keeper there.
+  - **Should happen:** A crate pays about a tenth less, and a line says where the Roost market is.
+- [ ] Press Burrow. Dig in between the two lanterns, and use the keeper.
+  - **Should happen:** A lit room under a mound, and no toll. Claws that dig go through twice as fast.
+- [ ] Walk 30 blocks away, wait 2 seconds and come back.
+  - **Should happen:** The way in is stopped up with earth again.
+
 ### Rival civilizations
 
 Rival cities stand in groups of two or three under one ruler.

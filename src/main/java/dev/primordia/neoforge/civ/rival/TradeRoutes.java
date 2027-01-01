@@ -117,6 +117,7 @@ public final class TradeRoutes {
         TradeRoute.Grade g = grade(server, c.id(), town);
         out.add("Route: " + TradeRoute.describe(g, doneToday(server, c.id(), town.id()), Doors.more(server, c.id())) + ".");
         if (LowCities.is(c)) out.add("  " + Doors.line(server, c, town.id()).getString());
+        HomeMarkets.book(server, c).ifPresent(x -> out.add("  " + x.getString()));
         if (g != TradeRoute.Grade.RAIL)
             out.add("  Raise it: ride to the city along a road (" + TradeRoute.Grade.ROAD.perDay + " a day) or a rail (" + TradeRoute.Grade.RAIL.perDay + " a day).");
         OptionalDouble gap = dev.primordia.neoforge.civ.travel.Waystations.gap(server, town, c);
@@ -207,26 +208,30 @@ public final class TradeRoutes {
 
     /** As {@link #deliver(MinecraftServer, UUID, Town, String)}, with {@code extra} more allowed today (a crewed vehicle's). To a city below it goes by its door. */
     public static Optional<Delivered> deliver(MinecraftServer server, UUID cityId, Town town, String item, int extra) {
-        return deliver(server, cityId, town, item, extra, true);
+        return deliver(server, cityId, town, item, extra, through(server, cityId, town.id()));
     }
 
-    private static Optional<Delivered> deliver(MinecraftServer server, UUID cityId, Town town, String item, int extra, boolean door) {
-        return isOpen(server, cityId, town.id()) ? deliver(server, cityId, town, item, extra, door, 1) : Optional.empty();
+    /** The toll on what a crew brings by itself: that of a low city's door. A land city's people see to what comes by the road. */
+    private static double through(MinecraftServer server, UUID city, UUID town) {
+        return RivalCityData.get(server).get(city).map(c -> Doors.toll(server, c, town)).orElse(0.0);
+    }
+
+    private static Optional<Delivered> deliver(MinecraftServer server, UUID cityId, Town town, String item, int extra, double toll) {
+        return isOpen(server, cityId, town.id()) ? deliver(server, cityId, town, item, extra, toll, 1) : Optional.empty();
     }
 
     /** Without asking for an open route, which a hero needs only at a city the town doesn't hold. {@code size} is what it is worth beside a crate of a cart's. */
-    private static Optional<Delivered> deliver(MinecraftServer server, UUID cityId, Town town, String item, int extra, boolean door, double size) {
+    private static Optional<Delivered> deliver(MinecraftServer server, UUID cityId, Town town, String item, int extra, double toll, double size) {
         Optional<RivalCity> c = RivalCityData.get(server).get(cityId);
         if (c.isEmpty() || dev.primordia.neoforge.civ.war.Sieges.shut(server, cityId)) return Optional.empty(); // besieged, nothing gets in
         int done = doneToday(server, cityId, town.id());
         if (TradeRoute.left(grade(server, cityId, town), done, Doors.more(server, cityId) + extra) <= 0) return Optional.empty();
-        CityMarket market = CityMarket.of(server, c.get(), town.id());
-        if (door) market = market.tolled(town.id());
+        CityMarket market = CityMarket.of(server, c.get(), town.id()).with(toll);
         int paid = (int) Math.round(market.pays(item) * size);
         Delivered d = count(server, c.get(), town, item, market.band(item), paid, size);
         market.moved(item, 1);
         Money.earnFund(server, town.id(), paid, MoneyRules.CRATES);
-        Doors.passed(server, c.get(), 1, door && Doors.toll(server, c.get(), town.id()) > 0 ? dev.primordia.core.civ.rival.DoorRules.toll(paid) : 0);
+        Doors.passed(server, c.get(), 1, toll > 0 ? dev.primordia.core.civ.rival.DoorRules.toll(paid) : 0);
         return Optional.of(d);
     }
 
@@ -284,7 +289,7 @@ public final class TradeRoutes {
         if (l == null) return Optional.empty();
         var bar = dev.primordia.core.civ.rival.Bar.TRADE;
         int was = Races.stands(server, c.id(), town.id(), bar);
-        if (deliver(server, c.id(), town, l.item, 0, true, crates / CART).isEmpty()) return Optional.empty();
+        if (deliver(server, c.id(), town, l.item, 0, through(server, c.id(), town.id()), crates / CART).isEmpty()) return Optional.empty();
         take(marketStores(server, town), l.item, l.n);
         return Optional.of(Races.stands(server, c.id(), town.id(), bar) - was);
     }
@@ -304,6 +309,9 @@ public final class TradeRoutes {
         return TradeRoute.describe(grade(server, c.id(), t), doneToday(server, c.id(), t.id()), Doors.more(server, c.id()));
     }
 
+    /** Test hook: a crate from the player's hand, wherever they stand. */
+    public static void forTestsHand(ServerPlayer p, RivalCity c) { handOver(p, c, p.getMainHandItem()); }
+
     /** The player hands the keeper a crate from their hand. */
     static void handOver(ServerPlayer p, RivalCity c, ItemStack held) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
@@ -321,7 +329,7 @@ public final class TradeRoutes {
             Notify.bar(p, Notify.Tone.DANGER, "civ.trade_routes.has_carried_all_can", grade(p.server, c.id(), t.get()).displayName.toLowerCase(), c.name());
             return;
         }
-        Optional<Delivered> d = deliver(p.server, c.id(), t.get(), item, 0, Doors.at(p, c));
+        Optional<Delivered> d = deliver(p.server, c.id(), t.get(), item, 0, Doors.due(p, c, t.get().id()));
         if (d.isEmpty()) return;
         held.shrink(TradeRoute.CRATE);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRADE_DEAL.get(), SoundSource.NEUTRAL, 1, 1);
