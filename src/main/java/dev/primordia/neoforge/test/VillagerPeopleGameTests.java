@@ -275,6 +275,31 @@ public final class VillagerPeopleGameTests {
                 .thenSucceed();
     }
 
+    /** Walking back between the shoves wins nothing: the ground a shove took stays given. */
+    @GameTest(template = "floor", batch = "villagers_walked_back", timeoutTicks = 400)
+    public static void walkingBackDoesNotWinIt(GameTestHelper helper) {
+        open(helper);
+        ServerPlayer p = body(helper, 20, "primordia:mouth_grazer");
+        Villager v = villager(helper, 8.5, 8.5);
+        wary(v, p);
+        IronGolem g = golem(helper, 4.5, 1.5);
+        Vec3[] began = new Vec3[1];
+        helper.startSequence()
+                .thenExecute(() -> {
+                    began[0] = p.position();
+                    p.interactOn(g, InteractionHand.MAIN_HAND);
+                    helper.assertTrue(VillagerPeople.contestForTest(p), "It takes the player up on it");
+                })
+                .thenExecuteAfter(Villagers.FIRST_SHOVE + 5, () -> at(helper, p, 1.5 - 4.5, 1.5))
+                .thenExecuteAfter(5, () -> p.teleportTo(began[0].x, began[0].y, began[0].z))
+                .thenWaitUntil(() -> helper.assertFalse(VillagerPeople.contestForTest(p), "Not over yet"))
+                .thenExecute(() -> {
+                    helper.assertTrue(p.position().distanceTo(began[0]) < 0.5, "Back where it began: " + p.position());
+                    stands(helper, v, p, -Villagers.FEAR, "As before");
+                })
+                .thenSucceed();
+    }
+
     /** By day they run as for their bell, those who know a bed, and the golem stands in the way without a blow. */
     @GameTest(template = "floor", batch = "villagers_alarm", timeoutTicks = 500)
     public static void theHerdRunsAndTheGolemStandsBetween(GameTestHelper helper) {

@@ -89,7 +89,26 @@ public final class VillagerPeople {
     }
 
     /** One player's contest with a golem. */
-    private record Trial(UUID golem, ResourceKey<Level> level, Vec3 from, long began, Place place) {}
+    private record Trial(UUID golem, ResourceKey<Level> level, Ground ground, long began, Place place) {}
+
+    /** The ground a player gives in a contest: the farthest each shove took them from where it found them, so walking back wins nothing. */
+    private static final class Ground {
+        private Vec3 at, way;
+        private double far, given;
+
+        void shoved(Vec3 at, Vec3 way) {
+            given += far;
+            far = 0;
+            this.at = at;
+            this.way = way;
+        }
+
+        void moved(Vec3 now) {
+            if (at != null) far = Math.max(far, Villagers.given(now.x - at.x, now.z - at.z, way.x, way.z));
+        }
+
+        double given() { return given + far; }
+    }
 
     /** A golem that stands in a player's way. */
     private record Guard(UUID player, long until) {}
@@ -289,7 +308,7 @@ public final class VillagerPeople {
         }
         place.contested = today;
         GUARDS.get().remove(g.getUUID());
-        TRIALS.get().put(p.getUUID(), new Trial(g.getUUID(), p.level().dimension(), p.position(), now, place));
+        TRIALS.get().put(p.getUUID(), new Trial(g.getUUID(), p.level().dimension(), new Ground(), now, place));
         Notify.bar(p, Notify.Tone.HINT, "vanilla.villagers.contest.begins");
         return true;
     }
@@ -309,10 +328,14 @@ public final class VillagerPeople {
                 continue;
             }
             long ticks = now - t.began();
-            if (Villagers.shoveAt(ticks) >= 0) shove(g, p);
+            t.ground().moved(p.position());
+            if (Villagers.shoveAt(ticks) >= 0) {
+                t.ground().shoved(p.position(), p.position().subtract(g.position()).multiply(1, 0, 1));
+                shove(g, p);
+            }
             if (ticks < Villagers.DECIDED) continue;
             i.remove();
-            if (Villagers.held(p.position().subtract(t.from()).horizontalDistance())) held(p, g);
+            if (Villagers.held(t.ground().given())) held(p, g);
             else Notify.bar(p, Notify.Tone.NOTE, "vanilla.villagers.contest.lost");
         }
     }

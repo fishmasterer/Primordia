@@ -97,7 +97,9 @@ public final class VillagersTests {
         int n = 0;
         for (int t = 0; t <= 400; t++) if (Villagers.shoveAt(t) >= 0) check(n < 3 && t == at[n] && Villagers.shoveAt(t) == n++, "a shove at " + t);
         check(n == 3 && Villagers.DECIDED == 130, "three of them, then it is decided");
-        check(Villagers.held(4) && !Villagers.held(4.01), "within four blocks");
+        check(Villagers.held(4) && !Villagers.held(4.01), "four blocks of ground given");
+        check(Math.abs(Villagers.given(-3, 0, -2, 0) - 3) < 1e-9 && Villagers.given(3, 0, -2, 0) == 0, "ground given is the way of the shove, and none the other way");
+        check(Math.abs(Villagers.given(-3, 4, -1, 0) - 3) < 1e-9 && Math.abs(Villagers.given(3, 4, 0, 0) - 5) < 1e-9, "a step aside is no ground given, and on top of the golem any way is");
         check(Villagers.offers(-1) && Villagers.offers(-99) && !Villagers.offers(0) && !Villagers.offers(-100), "only the Wary ask for it");
         for (int was = -50; was < 0; was++) {
             int after = was + Villagers.HELD_GOSSIP;

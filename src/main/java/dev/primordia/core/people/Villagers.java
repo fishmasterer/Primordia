@@ -110,7 +110,7 @@ public final class Villagers {
     public static final int SHOVES = 3, FIRST_SHOVE = 20, SHOVE_EVERY = 40, SETTLES = 30;
     /** A knockback's strength that moves a human-sized body without any resistance about three blocks over flat ground. */
     public static final double SHOVE = 0.56;
-    /** How near where they began a player has to be when it is over. */
+    /** How much ground a player may give to the three shoves together. Ground walked back afterwards doesn't count. */
     public static final double HELD = 4;
     /** What it is worth with every villager there: minor positive gossip, and at most this much of their minor negative gossip forgotten. */
     public static final int HELD_GOSSIP = 25, HELD_FORGETS = 25;
@@ -127,7 +127,14 @@ public final class Villagers {
     /** How hard a shove is before the body's own resistance to knockback, which Minecraft takes off. */
     public static double shove(boolean bracing) { return bracing ? SHOVE * EvadeRules.HALVED : SHOVE; }
 
-    public static boolean held(double fromStart) { return fromStart <= HELD; }
+    /** How far a body has gone the way it was shoved, from where the shove found it. Going the other way is no ground given. */
+    public static double given(double dx, double dz, double wayX, double wayZ) {
+        double len = Math.sqrt(wayX * wayX + wayZ * wayZ);
+        return len < 1e-6 ? Math.sqrt(dx * dx + dz * dz) : Math.max(0, (dx * wayX + dz * wayZ) / len);
+    }
+
+    /** Whether a body kept its ground: by the farthest each shove took it, added up. */
+    public static boolean held(double given) { return given <= HELD; }
 
     /** Only the Wary put a player to it: nobody else has anything to settle, and the Hostile fight. */
     public static boolean offers(double standing) { return band(standing) == Band.WARY; }

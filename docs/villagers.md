@@ -32,7 +32,8 @@ A line says the band when you come within 32 blocks of villagers you have been a
   iron golem within 48 blocks stands between you and the nearest villager for 20 seconds, facing you. It strikes no blow: what angers a golem is Minecraft's affair.
 - **Stand your ground.** While a place is Wary of you, use a calm golem there with an empty hand. It shoves you 3 times, 2 seconds apart, without harm: a knockback of
   0.56, about 3 blocks for a human-sized body, less your resistance to knockback, and half while you brace. A second and a half after the last you have
-  held if you are within 4 blocks of where you began. Then every villager within 48 blocks gives you 25 minor positive gossip and, where that
+  held if the three shoves together took no more than 4 blocks of ground from you: for each, the farthest it carried you from where it found you, the
+  way it pushed. Walking back between shoves wins nothing. Then every villager within 48 blocks gives you 25 minor positive gossip and, where that
   doesn't reach Neutral, forgets up to 25 of its minor negative gossip. Pushed out, nothing is lost. Once in 20 minutes played for each place.
 - **Their food.** Sneak and use the food of their land on a villager: one is taken, for 2 minor positive gossip, 4 times in 20 minutes played for each villager, whoever
   gives. Not while it trades or sleeps. Any other food, and any click without sneaking, is Minecraft's.
@@ -62,7 +63,6 @@ A line says the band when you come within 32 blocks of villagers you have been a
 
 - Being away, alarms, contests and nights are kept in memory only: a restart forgets them. What a villager saved itself (`primordia_villagers` in its data: whom it
   sized up, and the day's gifts) goes with it.
-- Who walks back between the shoves has as good a chance as who doesn't move at all. Only where you are at the end counts.
 - `Chain.prey` takes the size of the pack, so that other peoples can ask it too. Villagers ask it for one.
 - In words players read, a village is a small city. Minecraft's place has no name there: "these villagers" ([glossary](glossary.md)).
 - The Journal page is How villagers see you. To try it: the same name in the Test menu, or `/primordia test villagers`.

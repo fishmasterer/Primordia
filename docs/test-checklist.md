@@ -95,9 +95,9 @@ Minecraft's villagers fear a big meat-eater, and come round if you stand your gr
 - [ ] Walk up to the villagers.
   - **Should happen:** You read that they are Wary of you. The bell rings, they run to their beds, and the golem stands between you without striking.
 - [ ] Right-click the golem with an empty hand, and hold Evade while it shoves you.
-  - **Should happen:** It shoves you 3 times, without damage. End within 4 blocks of where you began, and it steps aside and your standing goes up.
-- [ ] Press Villagers anew, and face the golem without bracing or walking back.
-  - **Should happen:** It pushes you out, about 3 blocks each time. Asked again, it waits until tomorrow.
+  - **Should happen:** It shoves you 3 times, without damage. Give up no more than 4 blocks in all, and it steps aside and your standing goes up.
+- [ ] Press Villagers anew, and face the golem without bracing, and walk back between the shoves.
+  - **Should happen:** It pushes you out, though you end where you began. Asked again, it waits until tomorrow.
 - [ ] Sneak and right-click a farmer with their food, five times. Then right-click without sneaking.
   - **Should happen:** It takes four, with hearts. The fifth stays in your hand. Without sneaking, you trade as ever.
 - [ ] Press Allied.
