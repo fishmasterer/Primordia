@@ -45,9 +45,9 @@ final class NewShots {
     private static final Logger LOG = LogUtils.getLogger();
     private static final TreeMap<String, Integer> HEARD = new TreeMap<>();
     private static final int Y = -60, HIGH = 5;
-    /** {@code SHOT_ONLY=ramp}: only the parked ship. */
-    private static final boolean ONLY_RAMP = "ramp".equals(System.getenv("SHOT_ONLY"));
-    private static int part, from;
+    /** {@code SHOT_ONLY=ramp}: only the parked ship; {@code moves}: only the keys and the Moves page. */
+    private static final boolean ONLY_RAMP = "ramp".equals(System.getenv("SHOT_ONLY")), ONLY_MOVES = "moves".equals(System.getenv("SHOT_ONLY"));
+    private static int part = ONLY_MOVES ? 2 : 0, from;
 
     @SubscribeEvent
     static void heard(PlaySoundEvent e) {
@@ -62,7 +62,7 @@ final class NewShots {
         switch (part) {
             case 0 -> { if (ramp(mc, t)) { if (ONLY_RAMP) mc.stop(); next(tick); } }
             case 1 -> { if (doors(mc, t)) next(tick); }
-            case 2 -> { if (moves(mc, t)) next(tick); }
+            case 2 -> { if (moves(mc, t)) { if (ONLY_MOVES) mc.stop(); next(tick); } }
             case 3 -> { if (PartyShots.run(mc, t)) next(tick); }
             case 4 -> {
                 if (t == 0) {
@@ -86,19 +86,47 @@ final class NewShots {
 
     // ---- the apexes' moves ---------------------------------------------------------------------------------------------
 
-    /** The ring of moves and the Trophies page, with one apex of an old save among them. */
+    /** A body with many moves, its keys beside the hotbar, the Moves page with each set, and the Trophies page. */
     private static boolean moves(Minecraft mc, int t) {
-        if (t == 5) {
-            List<dev.primordia.neoforge.network.ApexMovesPayload.Won> won = new java.util.ArrayList<>();
-            for (var l : dev.primordia.core.crown.Crown.Land.values()) won.add(new dev.primordia.neoforge.network.ApexMovesPayload.Won(l.name(), l.ordinal() == 5 ? 0 : 1 + l.ordinal() % 2));
-            ApexMoveClient.told(new dev.primordia.neoforge.network.ApexMovesPayload(won, 0, true, 400, false));
-            mc.setScreen(new ApexMoveScreen(false));
+        var server = mc.getSingleplayerServer();
+        if (server == null) return false;
+        var me = mc.player.getUUID();
+        mc.getToasts().clear();
+        if (t == 5) server.execute(() -> {
+            ServerPlayer p = server.getPlayerList().getPlayer(me);
+            var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(me);
+            for (String part : List.of("primordia:mouth_crusher", "primordia:detail_frill", "primordia:horns_ram", "primordia:acid_sac", "primordia:creeper_pods", "primordia:breeze_coil"))
+                body = dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(part).isEmpty() ? body : dev.primordia.core.genome.GenomeEdits.addPart(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(part).get());
+            dev.primordia.neoforge.form.Forms.set(p, Optional.of(body));
+            p.setData(Primordia.FORM, dev.primordia.neoforge.form.Forms.get(p).withStage(dev.primordia.core.stage.Stage.TRIBE));
+            var hunts = dev.primordia.neoforge.stage.CreatureProgress.Goals.Hunts.NONE;
+            for (var l : dev.primordia.core.crown.Crown.Land.values()) hunts = hunts.withDealt(l.name(), l.ordinal() % 2 == 0);
+            var d = dev.primordia.neoforge.data.Evolution.get(p);
+            dev.primordia.neoforge.data.Evolution.set(p, d.withGoals(d.goals().withApexDealt().withHunts(hunts)));
+        });
+        if (t == 50) LOG.info("Shots: moves: on keys {}, of the body {}, learnt {}", Moves.keys, Moves.body(), Moves.learnt());
+        if (t == 60) Moves.press(mc, 3, false);
+        if (t == 66) DevShots.shot(mc, "moves-1-hud");
+        if (t == 70) Moves.put(dev.primordia.core.companion.MoveKeys.EXPLORE, 0, Moves.learnt().isEmpty() ? "" : Moves.learnt().getLast());
+        if (t == 80) Moves.open();
+        if (t == 95) for (int i = 0; i < 2; i++) mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_TAB, 0, 0);
+        if (t == 105) DevShots.shot(mc, "moves-2-page");
+        if (t == 110) mc.setScreen(null);
+        if (t == 112) Moves.next();
+        if (t == 116) Moves.open();
+        if (t == 130) DevShots.shot(mc, "moves-3-explore");
+        if (t == 133) mc.setScreen(null);
+        if (t == 135) Moves.next();
+        if (t == 142) DevShots.shot(mc, "moves-4-social-hud");
+        if (t == 145) Moves.open();
+        if (t == 158) DevShots.shot(mc, "moves-5-social");
+        if (t == 160) mc.setScreen(new TrophiesScreen(null));
+        if (t == 175) DevShots.shot(mc, "moves-6-trophies");
+        if (t == 178) {
+            mc.setScreen(null);
+            Moves.next();
         }
-        if (t == 25) DevShots.shot(mc, "moves-1-ring");
-        if (t == 30) mc.setScreen(new TrophiesScreen(null));
-        if (t == 50) DevShots.shot(mc, "moves-2-trophies");
-        if (t == 55) mc.setScreen(null);
-        return t > 60;
+        return t > 185;
     }
 
     // ---- a parked ship -------------------------------------------------------------------------------------------------

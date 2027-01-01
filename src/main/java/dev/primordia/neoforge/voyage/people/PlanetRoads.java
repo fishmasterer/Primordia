@@ -138,6 +138,12 @@ public final class PlanetRoads {
 
     // ---- vehicles ---------------------------------------------------------------------------------------------
 
+    /** What this planet's people build round their own bodies. */
+    private static VehicleDesign design(dev.primordia.core.genome.Genome body, boolean war, String colour) {
+        int paint = net.minecraft.world.item.DyeColor.byName(colour, net.minecraft.world.item.DyeColor.WHITE).getTextureDiffuseColor() & 0xFFFFFF;
+        return dev.primordia.neoforge.civ.rival.CityCraft.cart(body, war ? dev.primordia.core.civ.rival.RoadParties.Kind.RAID : dev.primordia.core.civ.rival.RoadParties.Kind.TRADE, paint);
+    }
+
     private static VehicleDesign design(boolean war, boolean ram, String colour) {
         int paint = net.minecraft.world.item.DyeColor.byName(colour, net.minecraft.world.item.DyeColor.WHITE).getTextureDiffuseColor() & 0xFFFFFF;
         VehicleLooks looks = new VehicleLooks(0x9C6B3C, paint, false, List.of());
@@ -167,7 +173,8 @@ public final class PlanetRoads {
             VehicleEntity v = Vehicles.VEHICLE.get().create(level);
             if (v == null) continue;
             float yaw = CrewOrders.yawTowards(at.dx(), at.dz());
-            v.setDesign(design(war, i % 2 == 0, colour), null, true);
+            int nth = i;
+            v.setDesign(PeopleMembers.body(level).filter(b -> !war || nth % 2 == 1).map(b -> design(b, war, colour)).orElseGet(() -> design(war, nth % 2 == 0, colour)), null, true);
             v.moveTo(stand.x, stand.y, stand.z, yaw, 0);
             v.setYBodyRot(yaw);
             v.setYHeadRot(yaw);

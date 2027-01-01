@@ -126,4 +126,67 @@ public final class AdventureRules {
         for (int[] t : taken) if (Math.hypot(t[0] - x, t[1] - z) < by) return false;
         return true;
     }
+
+    // ---- three ways in (docs/adventures.md) --------------------------------------------------------------------
+
+    /** DNA the first time a player goes through each kind of way. */
+    public static final int WAY_DNA = 20;
+    /** Adventures finished on worlds whose hunter wears a part, before it is learnt. */
+    public static final int PART_STEPS = 2;
+    /** How near a shut way a friend has to be, and for how many seconds, to go in and open it from the far side. */
+    public static final double FRIEND_NEAR = 10;
+    public static final int FRIEND_OPENS = 5;
+    /** Seconds of keeping low: to work a way open from inside, to take up what is kept, and to get somebody on one's back. */
+    public static final int WORK = 2;
+    /** How much slower the old stone of a site is to break, and how far from its middle. */
+    public static final double OLD_STONE = -0.8, STONE_RANGE = 24;
+    /** How near a thing has to come to a hollow to be put in it. */
+    public static final double TUCK = 1.8;
+    /** From this height on, a body can carry somebody on its back. */
+    public static final double BEARS = 1.5;
+    /** With this many arms, one pair holds what is carried and the rest still fight. */
+    public static final int SPARE_ARMS = 3;
+
+    /** What is left of a heavy door's weight after a second of these pushing at it. */
+    public static double pushed(double left, List<Way.Body> by) {
+        for (Way.Body b : by) left -= b.strong() ? 2 * b.strength() : b.strength() / 2;
+        return Math.max(0, left);
+    }
+
+    /** How many roars it takes to drive a foe off: one if it is no bigger than who roars, up to three. */
+    public static int nerve(double foeHealth, double roarerHealth) {
+        double r = foeHealth / Math.max(1, roarerHealth);
+        return r <= 1.25 ? 1 : r <= 3 ? 2 : 3;
+    }
+
+    /**
+     * How far off a foe that is looking notices whoever carries something off.
+     *
+     * @param low    keeping low
+     * @param hidden faded from sight by its own padded feet
+     */
+    public static double notices(boolean low, boolean hidden, double height) {
+        return hidden ? 2.5 : (low ? 6 : 16) * Math.max(0.6, Math.min(1.4, height / 1.8));
+    }
+
+    /**
+     * Where a thing that is kept is: on its stand ({@code hollow} -1) or in one of two hollows, and how many waves have come since it
+     * was put there. A hollow is good against one wave. The next one finds it, unless it was moved.
+     */
+    public record Hiding(int hollow, int waves) {
+        public static final Hiding STAND = new Hiding(-1, 0);
+
+        public static Hiding in(int hollow) { return new Hiding(hollow, 0); }
+
+        /** Another wave has come. */
+        public Hiding wave() { return hollow < 0 ? this : new Hiding(hollow, waves + 1); }
+
+        /** Whether what comes for it can't find it. */
+        public boolean hidden() { return hollow >= 0 && waves <= 1; }
+    }
+
+    /** How many steps to a part are done once one more is. */
+    public static int step(int before) {
+        return Math.min(PART_STEPS, before + 1);
+    }
 }

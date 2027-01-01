@@ -95,7 +95,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.run == 'true' && needs.plan.outputs.of != '0'
     runs-on: ubuntu-latest
-    timeout-minutes: 15 # about 5; a hung run shouldn't cost an hour
+    timeout-minutes: 20 # about 10, and once 4 more to fetch the cache; a hung run shouldn't cost an hour
     strategy:
       fail-fast: false # one run shows every failure
       matrix:

@@ -175,6 +175,8 @@ public class ShipEntity extends LivingEntity implements Decked {
 
     private ShipLayout design = ShipLayout.starter(Hull.DART);
     private ShipStats stats = ShipStats.of(design);
+    /** How tall a body its cockpit holds, and how much room is under the glass beside a plain one ({@link dev.primordia.core.voyage.ship.CockpitFit}). */
+    private double holds = dev.primordia.core.voyage.ship.CockpitFit.tall(design), glass = dev.primordia.core.voyage.ship.CockpitFit.room(design);
     private ShipMesh.Model model = ShipMesh.model(design);
     private ShipBody body = ShipBody.of(design);
     private PowerRules.Sharing wants = PowerRules.wants(design);
@@ -346,6 +348,8 @@ public class ShipEntity extends LivingEntity implements Decked {
         refreshDimensions();
     }
 
+    public void forTestsDress(ShipLayout d) { dress(d); }
+
     private void setDesign(ShipLayout d) {
         PowerRules.Sharing wanted = wants;
         show(d);
@@ -357,6 +361,8 @@ public class ShipEntity extends LivingEntity implements Decked {
     private void show(ShipLayout d) {
         design = d;
         stats = ShipStats.of(d);
+        holds = dev.primordia.core.voyage.ship.CockpitFit.tall(d);
+        glass = dev.primordia.core.voyage.ship.CockpitFit.room(d);
         model = ShipMesh.model(d);
         body = ShipBody.of(d);
         hull = null;
@@ -1262,7 +1268,35 @@ public class ShipEntity extends LivingEntity implements Decked {
 
     /** The most it turns in a tick, in degrees, with the power the engines have now. */
     private double turnCap() {
-        return stats.turn() * powered().speed() / 20 * (crippled() ? dev.primordia.core.voyage.ShipRules.CRIPPLED_TURN : 1);
+        return stats.turn() * powered().speed() / 20 * (crippled() ? dev.primordia.core.voyage.ShipRules.CRIPPLED_TURN : 1) * dev.primordia.core.craft.CraftRules.turn(pilotFit());
+    }
+
+    /** How whoever flies it sits in its cockpit, as a share of their size: 1 with nobody at the helm. */
+    public double pilotFit() {
+        return getControllingPassenger() instanceof Player p ? dev.primordia.core.craft.CraftRules.inCockpit(dev.primordia.neoforge.form.Movement.drawnHeight(p), holds) : 1;
+    }
+
+    /** How much room is under its glass, beside a plain cockpit's. */
+    public double glass() {
+        return glass;
+    }
+
+    /** What the body at the helm can do, or empty with nobody there. */
+    public java.util.Optional<dev.primordia.core.craft.Rider> pilotBody() {
+        return java.util.Optional.ofNullable(getControllingPassenger()).map(dev.primordia.neoforge.civ.vehicle.Riders::of);
+    }
+
+    /** Whoever watches the map: who sits at the engine station, and the pilot who has a hand to spare for it, or no one else to do it. */
+    public java.util.List<dev.primordia.core.craft.Rider> watchers() {
+        java.util.List<dev.primordia.core.craft.Rider> out = new java.util.ArrayList<>();
+        if (works(stationSeat())) for (Entity e : getPassengers()) if (e != getControllingPassenger() && seatOf(e) == stationSeat()) out.add(dev.primordia.neoforge.civ.vehicle.Riders.of(e));
+        pilotBody().filter(r -> out.isEmpty() || r.jobs() > 1).ifPresent(out::add);
+        return out;
+    }
+
+    /** How far they see, as a share of the plain reach. */
+    public double sight() {
+        return watchers().stream().mapToDouble(r -> dev.primordia.core.craft.CraftRules.sight(r.perception())).max().orElse(1);
     }
 
     /** The pilot's game says where the ship points; the server holds that to what the ship can do. */

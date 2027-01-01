@@ -11,9 +11,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/** Client → server: the button of the mobs' powers goes down or up, or another power is to be the ready one. The server checks it all. */
+/** Client → server: the button of the mobs' powers goes down ({@code of} says whose) or up. The server checks it all. */
 public record MobPowerAskPayload(int what, int of) implements CustomPacketPayload {
-    public static final int PRESS = 0, RELEASE = 1, READY = 2;
+    public static final int PRESS = 0, RELEASE = 1;
     public static final Type<MobPowerAskPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "mob_power_ask"));
     public static final StreamCodec<ByteBuf, MobPowerAskPayload> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, MobPowerAskPayload::what, ByteBufCodecs.VAR_INT, MobPowerAskPayload::of, MobPowerAskPayload::new);
 
@@ -24,9 +24,8 @@ public record MobPowerAskPayload(int what, int of) implements CustomPacketPayloa
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer p)) return;
             switch (msg.what) {
-                case PRESS -> MobPowers.press(p);
+                case PRESS -> { if (msg.of >= 0 && msg.of < MobPower.values().length) MobPowers.press(p, MobPower.values()[msg.of]); }
                 case RELEASE -> MobPowers.release(p);
-                case READY -> { if (msg.of >= 0 && msg.of < MobPower.values().length) MobPowers.choose(p, MobPower.values()[msg.of]); }
                 default -> {}
             }
         });

@@ -231,12 +231,13 @@ public final class Autopilot {
             Trip t = e.getValue();
             ShipEntity ship = Jumps.find(server, e.getKey()).orElse(null);
             if (ship == null) {
-                if (++t.gone > GRACE) trips.get().remove(e.getKey());
+                // One that has just climbed out of a sky may take longer to load than that: it is waited for as long as its riders are.
+                if (!Jumps.awaited(e.getKey()) && ++t.gone > GRACE) trips.get().remove(e.getKey());
                 continue;
             }
             t.gone = 0;
             ServerPlayer p = flier(ship, t).orElse(null);
-            t.away = p == null ? t.away + 1 : 0;
+            t.away = p != null ? 0 : Jumps.awaited(e.getKey()) ? t.away : t.away + 1;
             if (p == null) {
                 if (t.away > GRACE) stop(ship, "nobody", Notify.Tone.NOTE);
                 continue;

@@ -301,6 +301,11 @@ public final class Jumps {
         remounts.get().removeIf(m -> m.rider().equals(rider.getUUID()));
     }
 
+    /** Whether anyone is still on their way to a seat of this ship, which may not have loaded yet itself. */
+    static boolean awaited(UUID ship) {
+        return remounts.get().stream().anyMatch(m -> m.ship().equals(ship));
+    }
+
     /** How many are on their way to a seat of this ship. */
     static int expected(ShipEntity ship) {
         return (int) remounts.get().stream().filter(m -> m.ship().equals(ship.getUUID()) && ship.getPassengers().stream().noneMatch(e -> e.getUUID().equals(m.rider()))).count();

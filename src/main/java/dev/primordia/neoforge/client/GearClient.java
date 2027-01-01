@@ -65,10 +65,22 @@ public final class GearClient {
         return e == null ? Map.of() : WORN.getOrDefault(e.getId(), Map.of());
     }
 
-    /** Whether the player wears a helper, so the power key uses it on foot. */
-    static boolean helper() {
-        return worn(Minecraft.getInstance().player).keySet().stream().anyMatch(k -> k.slot == Slot.HELPER);
+    /** The helper the player wears, or null: it is one of their moves ({@link Moves}). */
+    @org.jetbrains.annotations.Nullable
+    static Kind helperWorn() {
+        for (Kind k : worn(Minecraft.getInstance().player).keySet()) if (k.slot == Slot.HELPER) return k;
+        return null;
     }
+
+    static net.minecraft.network.chat.Component helperName() { return stack(helperWorn(), worn(Minecraft.getInstance().player).get(helperWorn())).getHoverName(); }
+
+    /** Ticks it rests after use, and how many are left. */
+    static int helperRests() {
+        Kind k = helperWorn();
+        return k == null ? 0 : GearRules.rest(k, worn(Minecraft.getInstance().player).get(k));
+    }
+
+    static int helperLeft() { return rest * 20; }
 
     /** Whether a press of Jump in the air is a worn pack's. */
     static boolean takesJump(LocalPlayer p) { return CaptainGear.moves(p) && worn(p).containsKey(Kind.JUMP_PACK); }

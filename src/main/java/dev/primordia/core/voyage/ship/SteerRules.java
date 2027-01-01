@@ -98,7 +98,12 @@ public final class SteerRules {
 
     /** What part of their size a body is drawn at in a seat, so it fits under the glass. */
     public static double seated(double wide, double high, double length) {
-        return Math.min(Math.min(1, LONG / Math.max(0.1, length)), Math.min(HIGH / Math.max(0.1, high), WIDE / Math.max(0.1, wide)));
+        return seated(wide, high, length, 1);
+    }
+
+    /** The same under glass of another size: {@code room} times as high and long as a plain cockpit's. */
+    public static double seated(double wide, double high, double length, double room) {
+        return Math.min(Math.min(1, LONG * room / Math.max(0.1, length)), Math.min(HIGH * room / Math.max(0.1, high), WIDE * room / Math.max(0.1, wide)));
     }
 
     /** The most a seated body is drawn, in blocks: the room under a class A cockpit's glass. */

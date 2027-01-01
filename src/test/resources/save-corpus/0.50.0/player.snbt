@@ -766,6 +766,28 @@
         data_version: 1,
         rests: 12354L
     },
+    "primordia:move_keys": {
+        data_version: 1,
+        explore: [
+            "mob:SHED",
+            "",
+            "",
+            "",
+            "",
+            ""
+        ],
+        fight: [
+            "apex:RAM",
+            "style",
+            "mob:FUSE",
+            "lunge",
+            "roar",
+            "heavy"
+        ],
+        off: [
+            "apex:FURROW"
+        ]
+    },
     "primordia:nest_progress": {
         data_version: 1,
         issued_at: 11691L,

@@ -1,0 +1,27 @@
+{
+  "kind": "structure",
+  "name": "Broad seat",
+  "description": "Seats 1 body of any breadth. Hold it to your size: a smaller seat weighs less.",
+  "mass": 5,
+  "cost": {"#minecraft:planks": 7, "#minecraft:wool": 2},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 6,
+  "size": [2, 1, 1],
+  "vehicle": {"group": "seats", "kin": "seat", "hull": 6, "seats": 1, "ways": "along"},
+  "boxes": [
+    [1, 0, 2.4, 4, 5, 5.4, "wood"],
+    [28, 0, 2.4, 31, 5, 5.4, "wood"],
+    [1, 0, 10, 4, 5, 13, "wood"],
+    [28, 0, 10, 31, 5, 13, "wood"],
+    [14, 0, 3, 18, 5, 12, "wood"],
+    [0.6, 5, 2, 31.4, 7, 13, "wood"],
+    [3, 7, 3.6, 29, 8.4, 12.8, "cloth"],
+    [1, 7, 1, 31, 19, 3, "hull"],
+    [3, 9, 3, 29, 17.5, 3.9, "cloth"],
+    [0.6, 18.6, 0.6, 31.4, 20.4, 3.4, "trim"],
+    [0.6, 7, 3, 3, 12, 13, "wood"],
+    [29, 7, 3, 31.4, 12, 13, "wood"],
+    [0.2, 12, 2.6, 3.4, 13, 13.4, "trim"],
+    [28.6, 12, 2.6, 31.8, 13, 13.4, "trim"]
+  ]
+}

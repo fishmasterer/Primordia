@@ -876,6 +876,14 @@ tasks.register('seatedTests', JavaExec) {
     mainClass = 'dev.primordia.core.SeatedTests'
 }
 tasks.named('check') { dependsOn 'seatedTests' }
+
+tasks.register('craftTests', JavaExec) {
+    group = 'verification'
+    description = 'Checks that machines are built round the body inside them.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.CraftTests'
+}
+tasks.named('check') { dependsOn 'craftTests' }
 tasks.register('troopMoveTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of how troops move in a fight.'

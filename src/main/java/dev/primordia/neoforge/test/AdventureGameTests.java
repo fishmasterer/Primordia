@@ -2,6 +2,8 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.voyage.EmpireJob;
+import dev.primordia.core.voyage.adventure.SitePlan;
+import dev.primordia.core.voyage.adventure.Way;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -279,5 +281,112 @@ public final class AdventureGameTests {
                     "The first time gives a jump pack");
             finish(helper, level, site);
         }).thenWaitUntil(() -> closed(helper, level)).thenSucceed();
+    }
+
+    /**
+     * Three ways in: a strong body pushes the heavy door, the sluice of the flooded way is worked from inside, and the front's guard is
+     * won over. Then the heart is handed to a pack member and brought out. When it is over the ground is as it was, water and all.
+     */
+    @GameTest(template = "floor", batch = "adventure_ways", timeoutTicks = PATIENCE)
+    public static void threeWaysIntoARuin(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetLevel level = planet(helper, "adventure-ways");
+        String planet = level.recipe().id().dimension();
+        ServerPlayer p = lands(helper, level);
+        helper.assertTrue(Adventures.forTestsStart(p, p.getUUID(), "primordia:glass_heart", ""), "There is room for it");
+        SitePlan plan = new SitePlan(List.of(new SitePlan.Piece(Way.GUARDED, 0), new SitePlan.Piece(Way.DOOR, 0), new SitePlan.Piece(Way.FLOODED, 1)), 1);
+        Adventures.forTestsPlan(server, p.getUUID(), planet, plan);
+        BlockPos site = run(p, level).site(), end = run(p, level).end();
+        hold(level, site, 32, true);
+        hold(level, end, 32, true);
+        p.teleportTo(level, 0.5, 200, 600.5, 0, 0);
+        List<Map<BlockPos, BlockState>> was = new ArrayList<>();
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ready(level, site) && ready(level, end), "Waiting for the site's chunks")).thenExecute(() -> {
+            was.add(wide(level, site));
+            int[] door = plan.in(1, 14, 0), out = plan.mouth(1), by = plan.in(2, 5, 0);
+            BlockPos shut = site.offset(plan.in(1, 12, 0)[0], 0, plan.in(1, 12, 0)[1]), pool = site.offset(plan.in(2, 9, 0)[0], -2, plan.in(2, 9, 0)[1]);
+            p.teleportTo(level, site.getX() + out[0] + 0.5, site.getY(), site.getZ() + out[1] + 0.5, 0, 0);
+            Adventures.forTestsSecond(server);
+            helper.assertTrue(run(p, level).raised() && run(p, level).goal() == 0, "It stands, and being at its door isn't being in it");
+            helper.assertTrue(!level.getBlockState(shut).isAir() && !level.getFluidState(pool).isEmpty(), "The door is shut and the other way is under water");
+            CreatureEntity guard = (CreatureEntity) level.getEntity(Adventures.forTestsGuard(server, p.getUUID(), planet).orElseThrow());
+            helper.assertTrue(guard != null, "Somebody keeps the front");
+            p.teleportTo(level, site.getX() + door[0] + 0.5, site.getY(), site.getZ() + door[1] + 0.5, 0, 0);
+            p.setShiftKeyDown(true);
+            int pushed = 0;
+            while (Adventures.forTestsOpen(server, p.getUUID(), planet) == 0 && pushed < 60) {
+                Adventures.forTestsSecond(server);
+                pushed++;
+            }
+            helper.assertTrue(pushed > 1 && pushed < 60 && level.getBlockState(shut).isAir(), "Pushed for " + pushed + " seconds, the door is open");
+            helper.assertTrue(Adventures.learned(p, "door") == 1, "And that way is learnt");
+            p.teleportTo(level, site.getX() + by[0] + 0.5, site.getY(), site.getZ() + by[1] + 0.5, 0, 0);
+            Adventures.forTestsSecond(server);
+            helper.assertTrue(run(p, level).goal() == 1, "Inside is the first goal");
+            for (int i = 0; i < 3; i++) Adventures.forTestsSecond(server);
+            p.setShiftKeyDown(false);
+            helper.assertTrue(Adventures.forTestsOpen(server, p.getUUID(), planet) == 0b110, "The flooded way is opened from inside");
+            guard.tame(p);
+            Adventures.forTestsSecond(server);
+            helper.assertTrue(Adventures.forTestsOpen(server, p.getUUID(), planet) == 0b111 && Adventures.learned(p, "green") == 1, "A guard won over lets everybody by");
+            p.teleportTo(level, site.getX() + 0.5, site.getY(), site.getZ() + 0.5, 0, 0);
+            Adventures.forTestsSecond(server);
+            helper.assertTrue(p.getUUID().equals(run(p, level).carrier()) && !run(p, level).foes().isEmpty(), "The heart is taken up, and something comes");
+            helper.assertTrue(Adventures.forTestsHand(p, guard) && guard.getUUID().equals(run(p, level).carrier()), "It is handed to a friend");
+            to(p, level, end);
+            guard.teleportTo(end.getX() + 1.5, p.getY(), end.getZ() + 0.5);
+            Adventures.forTestsSecond(server);
+            helper.assertTrue(Adventures.forTestsFinished(p, "primordia:glass_heart") == 1 && Adventures.learned(p, "blue") == 1, "At the light it is done, from hand to hand");
+            guard.discard();
+            p.teleportTo(level, 0.5, 200, 600.5, 0, 0);
+            Adventures.forTestsSecond(server);
+            helper.assertTrue(!Adventures.forTestsGround(server, planet), "The ruin is taken away");
+            Map<BlockPos, BlockState> now = wide(level, site);
+            for (var e : was.getFirst().entrySet()) helper.assertTrue(now.get(e.getKey()).equals(e.getValue()), "The ground is as it was at " + e.getKey() + ": " + e.getValue() + ", now " + now.get(e.getKey()));
+            finish(helper, level, site, end);
+        }).thenWaitUntil(() -> closed(helper, level)).thenSucceed();
+    }
+
+    /** What is kept is lifted, and hidden from a wave: the wave finds nothing to gnaw at, and the goal is met by wit. */
+    @GameTest(template = "floor", batch = "adventure_hide", timeoutTicks = PATIENCE)
+    public static void theLampIsHidden(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetLevel level = planet(helper, "adventure-hide");
+        String planet = level.recipe().id().dimension();
+        ServerPlayer p = lands(helper, level);
+        helper.assertTrue(Adventures.forTestsStart(p, p.getUUID(), "primordia:cold_lamp", ""), "There is room for it");
+        BlockPos site = run(p, level).site();
+        hold(level, site, 32, true);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ready(level, site), "Waiting for the site's chunks")).thenExecute(() -> {
+            SitePlan plan = Adventures.forTestsPlan(server, p.getUUID(), planet).orElseThrow();
+            p.teleportTo(level, site.getX() + 0.5, site.getY(), site.getZ() + 0.5, 0, 0);
+            Adventures.forTestsSecond(server); // it goes up round them
+            p.teleportTo(level, site.getX() + 0.5, site.getY(), site.getZ() + 0.5, 0, 0);
+            if (run(p, level).goal() == 0) Adventures.forTestsSecond(server);
+            p.setShiftKeyDown(true);
+            for (int i = 0; i < 3 && run(p, level).carrier() == null; i++) Adventures.forTestsSecond(server);
+            p.setShiftKeyDown(false);
+            helper.assertTrue(p.getUUID().equals(run(p, level).carrier()), "Keeping low at it takes it up");
+            int[] hollow = plan.hollow(0);
+            p.teleportTo(level, site.getX() + hollow[0] + 0.5, site.getY(), site.getZ() + hollow[1] + 0.5, 0, 0);
+            Adventures.forTestsSecond(server);
+            helper.assertTrue(run(p, level).carrier() == null, "In the hollow it is out of hand");
+            int left = run(p, level).left();
+            CreatureEntity foe = run(p, level).foes().stream().map(level::getEntity).filter(CreatureEntity.class::isInstance).map(CreatureEntity.class::cast).findFirst().orElseThrow();
+            foe.teleportTo(site.getX() + 0.5, site.getY(), site.getZ() + 0.5);
+            Adventures.forTestsSecond(server);
+            helper.assertTrue(run(p, level).left() == left, "What comes to its stand finds nothing to gnaw at");
+            double reach = 32;
+            for (int i = 0; i < 3; i++) Adventures.roared(p, reach);
+            for (int i = 0; i < 7; i++) Adventures.forTestsSecond(server);
+            helper.assertTrue(level.getEntity(foe.getUUID()) == null, "And roared at, it runs and is gone");
+            finish(helper, level, site);
+        }).thenWaitUntil(() -> closed(helper, level)).thenSucceed();
+    }
+
+    private static Map<BlockPos, BlockState> wide(PlanetLevel level, BlockPos site) {
+        Map<BlockPos, BlockState> out = new HashMap<>();
+        for (BlockPos b : BlockPos.betweenClosed(site.offset(-22, -13, -22), site.offset(22, 24, 22))) out.put(b.immutable(), level.getBlockState(b));
+        return out;
     }
 }

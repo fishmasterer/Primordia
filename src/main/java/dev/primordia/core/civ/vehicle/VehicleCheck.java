@@ -29,7 +29,7 @@ public final class VehicleCheck {
         SHIP_PART(true), UNKNOWN(true), TOO_MANY(true), LIMIT(true), LOCKED(true), BENCH(true), OUTSIDE(true), OVERLAP(true), LOOSE(true), FACING(true),
         MIXED(true), WHEELS_AND_LEGS(true), RAIL_WHEELS(true), WINGS_AND_BAGS(true), WRONG_KIND(true), NO_MOVER(true), NO_OARS(true), OFF_GROUND(true), CARRY(true), FLOAT(true), ENGINE(true),
         BURNER(true), PROPELLER(true), TAIL(true), LANDING(true), LIFT(true), TAKE_OFF(true), ON_BED(true), ONE_SIEGE_JOB(true), TOWER(true), ONE_PURPOSE(true), ONE_WORK(true), BLOCKED(true),
-        SLOW(false), LARGE_BODY(false), CRATES(false), RAILS(false), OARS_SEAT(false), NO_PURPOSE(false), PLATE(false), HORN(false);
+        CRAMPED(false), CRAMPED_CREW(false), SLOW(false), LARGE_BODY(false), CRATES(false), RAILS(false), OARS_SEAT(false), NO_PURPOSE(false), PLATE(false), HORN(false);
 
         public final boolean error;
 
@@ -152,6 +152,19 @@ public final class VehicleCheck {
         return List.copyOf(out);
     }
 
+    /** The same, with what is said of seats too small for the one who builds it or for its crew ({@link SeatFit}). */
+    public static List<Issue> of(ShipLayout l, boolean air, dev.primordia.core.craft.Rider driver, dev.primordia.core.craft.Rider crew) {
+        List<Issue> out = new ArrayList<>(of(l, air));
+        out.addAll(SeatFit.issues(l, driver, crew));
+        out.sort(java.util.Comparator.comparing(Issue::code));
+        return List.copyOf(out);
+    }
+
+    /** What the editor offers for a line, with seats that fit these two. */
+    public static Optional<Fix> fix(Issue i, ShipLayout l, dev.primordia.core.craft.Rider driver, dev.primordia.core.craft.Rider crew) {
+        return i.code() == Code.CRAMPED || i.code() == Code.CRAMPED_CREW ? SeatFit.fix(i, l, driver, crew) : fix(i, l);
+    }
+
     /** The first thing that stops this vehicle from being built, if anything does. */
     public static Optional<Issue> error(List<Issue> issues) {
         return issues.stream().filter(Issue::error).findFirst();
@@ -189,7 +202,7 @@ public final class VehicleCheck {
             case BLOCKED -> go(i, "Clear the space ahead of it.");
             case WINGS_AND_BAGS, ONE_SIEGE_JOB, TOWER, ONE_PURPOSE, ONE_WORK, HORN -> go(i, "Take one of them off.");
             case PLATE -> go(i, "Add another beside it, or one on the other side.");
-            case LOCKED, CRATES, RAILS, NO_PURPOSE -> Optional.empty();
+            case LOCKED, CRATES, RAILS, NO_PURPOSE, CRAMPED, CRAMPED_CREW -> Optional.empty();
         };
     }
 

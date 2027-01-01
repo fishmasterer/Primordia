@@ -91,10 +91,13 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | The Old One | The Tide Pool's optional boss: a giant swimmer that passes as a shadow from step 3 and can be fought from step 4. Leaves the Old One's crest (a swim part) | dragon, boss cell, epic |
 | Remains | The body a creature leaves: take a part from it or feed on it | corpse, carcass |
 | Old bones | The skeleton a player leaves where they died, with what they carried, for them alone to dig up | grave, gravestone, death chest |
-| Apex move | An apex's own move, learnt by dealing with it: a helpful one if you befriended it, a fighting one if you defeated it. One is **ready** at a time, and all share one rest. Yours to use once you found a tribe or become King of creatures. They are: Long Tongue, Tongue Lash, Ram, Furrow, Slates, Roll, Anchor, Shell, Mow, Scythe, Fell, Toss, Pride Call, Grass Fire, Clamp, Sting, Snow Ramp, Boulder, Vine, Drop, Click, Snuff, Bubble, Wave, Grasp, Bone Hands | apex power, spell, skill |
+| Move | Anything a player does with one of the six move keys: a part's (Lunge, a shot, the Heavy move), the play-style ability, an apex move, a mob power or the gear helper | skill, spell |
+| Set (of moves) | Which moves the six keys have now: Fight, Explore or Social. Fight and Explore are the player's to fill | loadout, bar, page |
+| Moves page | Where the player puts moves on keys, opened by holding the stance key | ability menu, ring |
+| Apex move | An apex's own move, learnt by dealing with it: a helpful one if you befriended it, a fighting one if you defeated it. All share one rest. Yours to use once you found a tribe or become King of creatures. They are: Long Tongue, Tongue Lash, Ram, Furrow, Slates, Roll, Anchor, Shell, Mow, Scythe, Fell, Toss, Pride Call, Grass Fire, Clamp, Sting, Snow Ramp, Boulder, Vine, Drop, Click, Snuff, Bubble, Wave, Grasp, Bone Hands | apex power, spell, skill |
 | Granting | The scene right after an apex is defeated or befriended, where its move passes to you | cutscene, unlock |
-| Mob power | The own trick of a Minecraft mob, in the part bred from it: Fuse, Swap, Rod Ring, Shed, Play Dead and Whirl. One is **ready** at a time, and all share one wait | mob ability, signature power |
-| Trophies | The page of every apex you have dealt with: a skull for one defeated, a garland for one befriended, and the move it taught. Opened from the Totem and from the ring of apex moves. The page and its marks only, never an item | bestiary |
+| Mob power | The own trick of a Minecraft mob, in the part bred from it: Fuse, Swap, Rod Ring, Shed, Play Dead and Whirl. All share one wait | mob ability, signature power |
+| Trophies | The page of every apex you have dealt with: a skull for one defeated, a garland for one befriended, and the move it taught. Opened from the Totem and from the Moves page. The page and its marks only, never an item | bestiary |
 | Body piece | A part of a species you know, shown in its journal outline. Never an item | keepsake, trophy, creature-part loot |
 | Pack | Wild creatures you befriended that follow you (Creature stage) | followers, pets, minions |
 | Companion | One creature in your pack | pet |
@@ -232,6 +235,9 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Rail car; Rail truck | A vehicle that runs on rails; the wheels that make it one | train, locomotive, bogie |
 | Railway (of a wellspring) | A track home from it that a member has ridden with a load, so less is lost | rail line, supply line |
 | Boring wagon; Bore head | A vehicle that digs tunnels; the part that does it | drill, mole, tunneler |
+| Cramped; hunched | Sitting in a seat or cockpit too small for your body: slower to turn, and you see less. Never forbidden | stuck, blocked |
+| Harness | The part on the front of a land vehicle in which somebody walks and pulls it | yoke, reins |
+| Pod; Broad seat; Great seat | Seats for a small, a broad and a very big body; **Pod cockpit** and **Great cockpit** are a ship's | small seat, XL seat |
 | Vehicle check | The list of what stops a vehicle from being built, with Fix, Add or Go beside each line | flight check (that is a ship's) |
 | Weight; Pull; Holds up | What a vehicle weighs, what its crew and engine move at full speed, and what its wheels, hull or wings keep up | mass, thrust, capacity |
 | Starter | A whole vehicle or ship to begin from | preset, template |
@@ -544,6 +550,8 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Kindling | The Forgeheart's gift: a belt tool that raises a planet to Living in one use, 42 uses for a town, for good (name is a placeholder) | staff, wand |
 | Relic; set | A rare thing found on a planet, one of a set of five; a team finds each spot's once. A finished set pays once (names are placeholders) | artifact, collectible |
 | Adventure; party, site | A small mission on foot; the town or lone player it belongs to; the ruin or ship put out for it | quest, dungeon, instance |
+| Way; flooded way, way over a drop, low hole, dark way, burning or frozen way, way of bad air, heavy door, guarded front | One of the three ways into an adventure's site, each easy for a different body. Code says arm, heart and piece | route, entrance, lane |
+| Guard (of a front); hollow | The hunter that watches a site's front; a place in its back wall to hide what is kept | sentry; stash |
 | Captain's gear; Shield Band, Jump Pack, Glider, Striders, Mender, Pack Caller | What a captain wears on foot beside armour, one piece each in the shield, movement and helper slots, in tiers I to III | equipment, gadget, implant |
 | Catalogue; card | The part of the Journal's Story with a card for everything a player has met or made; one card is one creature, outfit, hut, building, vehicle, ship, planet, star, empire or relic | Sporepedia, encyclopedia, collection |
 | Shared shelf | The Catalogue's list of designs players on this server chose to share | gallery, market |
@@ -612,17 +620,12 @@ Name keys with `[key:<id>]` so the player's own binding shows.
 
 | Key | Id | Does |
 | --- | --- | --- |
-| Z X C | `ability1` to `ability3` | Abilities; displays in social stance |
-| G | `display4` | Ability 4; the Glow display in social stance |
-| V | `stance` | Switch stance |
-| Y | `heavy` | Heavy move |
-| R | `style_ability` | Play-style ability |
-| ` | `apex_move` | Apex move: tap to do the one that is ready, hold for the ring of those you have |
-| M | `mob_power` | Mob power: tap to use the one that is ready, hold for Fuse, crouch and press for the ring of those your body has. At a ship's helm M is the galaxy map |
+| ` R G over Z X C | `apex_move`, `style_ability`, `display4`, `ability1` to `ability3` | The six move keys, as they stand on a keyboard: each uses the move that is on it in the set that is out. In the social set Z X C G are the displays. The ids are older than the rows, so they say nothing of what is on them |
+| V | `stance` | Tap: the next set that has a move in it (Fight, Explore, Social). Hold: the Moves page. In the Tide Pool it calls a mate |
 | Left Alt | `evade` | Evade: tap to sidestep, hold to brace, hold just in time to parry |
 | J | `journal` | The journal |
 | H | `orders` | The order wheel, held with the Bone Whistle in hand: pack orders in every stage, tribe orders in Tribe, and in Civilization any crew of the town: who on the inner ring, the order on the outer one. In a fight it opens without the whistle for the fight commands, and a tap is Focus |
-| (none) | `actions` | The action wheel, held: journal, stance, play-style ability, heavy move, apex move, mob power, team, camera. For controllers, which have too few buttons; the keyboard has a key for each |
+| (none) | `actions` | The action wheel, held: journal, next set, the moves on ` and R, the Moves page, team, camera. For controllers, which have too few buttons; the keyboard has a key for each |
 
 Status and the Swim Editor open from the Journal's You page, and the team sits at the end of the companions there; they had
 keys B and K before 0.24.0.
@@ -630,9 +633,8 @@ keys B and K before 0.24.0.
 Key ids are saved in players' options files: rename labels, never ids.
 
 With Controlify, every key above has a controller binding under "Primordia" in its controls, with these defaults
-(`assets/controlify/controllers/default_bind/default.json`): X ability 1, B ability 2, d-pad down ability 3, d-pad
-left ability 4, d-pad up the order wheel (hold), left bumper Evade, View/Back the action wheel (hold), so stance, play-style ability,
-heavy move, journal, team and camera are on the action wheel. Wheels point with either stick and give on letting go,
+(`assets/controlify/controllers/default_bind/default.json`): X, B, d-pad down and d-pad left the moves on Z, X, C and G, d-pad up the order wheel (hold), left bumper Evade, View/Back the action wheel (hold), so the next set, the moves on ` and R,
+the Moves page, journal, team and camera are on the action wheel. Wheels point with either stick and give on letting go,
 or A; B closes. In a ship's crew seat d-pad left swaps the tool belt and your own hotbar instead (`swap_belt`), and the
 bumpers pick a tool (`belt_back` is the left one there); either bumper goes round the whole belt. Evade takes the left bumper from
 Controlify's "previous slot", so on foot the right bumper goes round the hotbar. Chat moves to Controlify's own radial menu (d-pad right), where it already is.

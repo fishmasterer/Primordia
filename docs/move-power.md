@@ -55,6 +55,8 @@ Only Creeper pods, Blaze rods and the Breeze coil have tiers, so the other power
 
 ## For the Moves page
 
+Shown by `client/Moves.worth`: the tier and the recharge, and under them what a second arm or else the next tier would add.
+
 - `grade(genome, parts, kind or power)`: the tiers and the number of the parts that give it.
 - `sheet(kind, grade)`: tier, number of parts, whether a second arm is missing, damage as times your attack, recharge in ticks, reach in blocks, swipes. Don't show the reach for a charge; show `run(tier)`.
 - `next(genome, parts, kind)`: the same with every part that gives it one tier better. Empty when the best has no better tier.

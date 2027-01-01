@@ -144,9 +144,9 @@ public final class JournalScenes {
                     step("Sneak past a blind hunter.", "It hears steps. Stand still and it loses you.", you(Spot.LEFT), wild(Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)))),
             new Scene("abilities", List.of(
                     step("Parts give abilities.", "Bite, roar, sprint and spit come from parts.", you(Spot.MID), glyph("ability_lunge", Spot.ABOVE_MID)),
-                    step("[key:ability1] lunges and bites.", "With a bite part.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability1", Spot.ABOVE_LEFT), glyph("ability_lunge", Spot.ABOVE_MID)),
-                    step("[key:ability2] roars.", "Intimidate scares enemies away.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability2", Spot.ABOVE_LEFT), glyph("ability_roar", Spot.ABOVE_MID)),
-                    step("Check your abilities.", "Status, on the journal's You page, shows stats and cooldowns.", you(Spot.MID), key("journal", Spot.ABOVE_MID)))),
+                    step("A lunge bites what it hits.", "With a bite part.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability1", Spot.ABOVE_LEFT), glyph("ability_lunge", Spot.ABOVE_MID)),
+                    step("A roar.", "Intimidate scares enemies away.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability2", Spot.ABOVE_LEFT), glyph("ability_roar", Spot.ABOVE_MID)),
+                    step("See all your moves.", "Hold [key:stance] for the Moves page.", you(Spot.MID), key("stance", Spot.ABOVE_MID)))),
             new Scene("social", List.of(
                     step("Walk up to a wild creature.", "Not too fast: running scares it.", you(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Press [key:stance] for social stance.", "Your ability keys become displays.", you(Spot.MID), wild(Spot.RIGHT), key("stance", Spot.ABOVE_MID), glyph("stance_social", Spot.ABOVE_LEFT)),
@@ -469,7 +469,7 @@ public final class JournalScenes {
             new Scene("style", List.of(
                     step("Befriend or hunt.", "Each act counts toward your lean.", you(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Your lean gives an ability.", "Late in the Creature stage.", you(Spot.MID), glyph("ability_style", Spot.ABOVE_MID)),
-                    step("Press [key:style] to use it.", "It locks when the stage ends.", you(Spot.MID), key("style", Spot.ABOVE_MID)))),
+                    step("Hold [key:stance] to see its key.", "It locks when the stage ends.", you(Spot.MID), key("stance", Spot.ABOVE_MID)))),
             new Scene("downed", List.of(
                     step("A teammate is near.", "A killing blow downs you instead.", you(Spot.LEFT), you(Spot.RIGHT)),
                     step("They feed you.", "You get back up.", you(Spot.MID), item("minecraft:apple", Spot.ABOVE_MID)),
@@ -772,10 +772,14 @@ public final class JournalScenes {
                     step("Take one under Missions.", "Or find it by a relic.", you(Spot.LEFT), item("primordia:journal", Spot.ABOVE_MID)),
                     step("Follow the way to its site.", "The bar says what to do.", you(Spot.LEFT), item("minecraft:compass", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Finish it together.", "Everyone there is paid.", you(Spot.LEFT), kin(Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_MID)))),
+            new Scene("adventure_ways", List.of(
+                    step("Each way suits a body.", "Chat names all three.", you(Spot.LEFT), item("minecraft:water_bucket", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Crouch to push or open.", "Then anybody walks through.", you(Spot.LEFT), item("minecraft:copper_door", Spot.ABOVE_MID)),
+                    step("Bring the body you lack.", "A friend opens it for you.", you(Spot.LEFT), kin(Spot.RIGHT), item("minecraft:copper_door", Spot.ABOVE_MID)))),
             new Scene("gear", List.of(
                     step("Earn a badge on foot.", "It gives a piece of gear.", you(Spot.LEFT), item("primordia:gear_jump_pack", Spot.ABOVE_MID), glyph("gem_dna", Spot.RIGHT)),
                     step("Use it to put it on.", "It sits beside your armour.", you(Spot.LEFT), item("primordia:gear_shield_band", Spot.ABOVE_MID), item("minecraft:iron_chestplate", Spot.RIGHT)),
-                    step("Press [key:power] on foot.", "Your helper gets to work.", you(Spot.LEFT), key("power", Spot.ABOVE_LEFT), item("primordia:gear_mender", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
+                    step("Use it from its key.", "Your helper gets to work.", you(Spot.LEFT), key("stance", Spot.ABOVE_LEFT), item("primordia:gear_mender", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("catalogue", List.of(
                     step("Go near what you want to keep.", "It gets a card by itself.", you(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Look under Story.", "Type anywhere to find one.", you(Spot.LEFT), item("primordia:journal", Spot.ABOVE_MID)),
@@ -828,7 +832,7 @@ public final class JournalScenes {
                     step("Charge at your pad.", "Or slowly, in daylight.", item("primordia:launch_pad", Spot.LEFT), you(Spot.MID), item("minecraft:daylight_detector", Spot.RIGHT)))),
             new Scene("space_weapons", List.of(
                     step("Shoot down ships, or strip hulks.", "They teach weapon parts for your body.", item("primordia:launch_pad", Spot.LEFT), item("primordia:genetic_sample", Spot.ABOVE_MID), you(Spot.RIGHT)),
-                    step("[key:ability4], then attack to fire.", "Blue parts stun and never kill.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability4", Spot.ABOVE_LEFT), glyph("ability_stun", Spot.ABOVE_MID)),
+                    step("Ranged mode, then attack to fire.", "Blue parts stun and never kill.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability4", Spot.ABOVE_LEFT), glyph("ability_stun", Spot.ABOVE_MID)),
                     step("At 1 health it is knocked out.", "It lies there for a minute.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.05, Spot.ABOVE_RIGHT)),
                     step("Greet it and win it over.", "Displays and food, as usual.", you(Spot.MID), wild(Spot.RIGHT), glyph("display_dance", Spot.ABOVE_MID), glyph("rapport", Spot.ABOVE_RIGHT)))),
             new Scene("colonies", List.of(

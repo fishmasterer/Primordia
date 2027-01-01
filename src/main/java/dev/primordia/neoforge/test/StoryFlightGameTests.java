@@ -168,6 +168,7 @@ public final class StoryFlightGameTests {
             } finally {
                 end.run();
             }
-        }).thenSucceed();
+        }).thenWaitUntil(() -> helper.assertTrue(RuntimePlanets.recipe(r.p.server, id.dimension()).isEmpty(), "Waiting for the planet to close: other tests use this star"))
+                .thenSucceed();
     }
 }

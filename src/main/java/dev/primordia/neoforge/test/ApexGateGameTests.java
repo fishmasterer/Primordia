@@ -352,7 +352,7 @@ public final class ApexGateGameTests {
         p.interactOn(apex, InteractionHand.MAIN_HAND);
         ask(p, Act.BEFRIEND, null);
         ask(p, Act.READY, null);
-        int[] seen = new int[2];
+        int[] seen = new int[2], idle = new int[2];
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(Arenas.phase(p).orElse(null) == Arena.Phase.FIGHT, "In the arena")).thenExecute(() -> {
             CreatureEntity it = Arenas.forTestsArena(p).apex();
             p.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
@@ -369,6 +369,11 @@ public final class ApexGateGameTests {
             // A leap can come down on somebody who stands still, and leave them in a hollow under it, out of its sight. A player steps out of there.
             if (t != null && t.fights() && !mine.apex().midMove() && !mine.apex().getSensing().hasLineOfSight(p))
                 beside(p, mine.apex(), 5);
+            // It may see them and have no way to them, and then it waits until time is up. They are told to come out, and a player does: now on one side, now on the other.
+            boolean waits = t != null && t.fights() && !mine.apex().midMove() && mine.apex().brain().made() == idle[1];
+            idle[0] = waits ? idle[0] + 1 : 0;
+            if (t != null) idle[1] = mine.apex().brain().made();
+            if (waits && idle[0] % 400 == 0) beside(p, mine.apex(), idle[0] % 800 == 0 ? 5 : -5);
             if (t != null && t.asks() != null) {
                 seen[1]++;
                 helper.assertTrue(mine.apex().getTarget() == null && !mine.apex().canAttack(p), "It holds still for an answer");

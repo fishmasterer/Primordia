@@ -5,6 +5,9 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.galaxy.PlanetSites;
 import dev.primordia.core.galaxy.Site;
 import dev.primordia.core.galaxy.SiteShapes;
+import dev.primordia.core.voyage.adventure.SitePieces.At;
+import dev.primordia.core.voyage.adventure.SitePieces.Cell;
+import dev.primordia.core.voyage.adventure.SitePieces.Mat;
 import dev.primordia.neoforge.save.WorldCodecs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -100,6 +103,59 @@ public final class SiteBuilder {
                 want.put(under, block);
             }
         });
+        return put(level, site.x(), site.z(), want);
+    }
+
+    /** Puts up an adventure's own site (docs/adventures.md, "Three ways in"). Every chunk it reaches has to be loaded. */
+    public static Undo raise(PlanetLevel level, Map<At, Cell> site, int x, int foot, int z) {
+        PlanetSites.Blocks with = PlanetSites.builders(level.recipe());
+        Map<BlockPos, BlockState> want = new LinkedHashMap<>();
+        site.forEach((at, cell) -> {
+            BlockPos pos = new BlockPos(x + at.x(), foot + at.y(), z + at.z());
+            if (!free(level, pos)) return;
+            want.put(pos, block(with, cell));
+            if (cell.mat() != Mat.FOOTING) return;
+            for (int down = 1; down <= DEEPEST; down++) {
+                BlockPos under = pos.below(down);
+                if (site.containsKey(new At(at.x(), at.y() - down, at.z())) || !level.getBlockState(under).canBeReplaced() || !free(level, under)) return;
+                want.put(under, block(with, cell));
+            }
+        });
+        return put(level, x, z, want);
+    }
+
+    private static boolean free(PlanetLevel level, BlockPos pos) {
+        BlockState now = level.getBlockState(pos);
+        return pos.getY() > level.getMinBuildHeight() && pos.getY() < level.getMaxBuildHeight() && !now.is(Blocks.BEDROCK) && !now.hasBlockEntity();
+    }
+
+    /** Changes some of a site that stands, as when a way is opened. What a player has put there stays. Returns what to put back now. */
+    public static Undo change(PlanetLevel level, Undo u, Map<At, Cell> to, int x, int foot, int z) {
+        PlanetSites.Blocks with = PlanetSites.builders(level.recipe());
+        List<BlockState> blocks = new ArrayList<>(u.blocks());
+        Map<BlockState, Integer> index = new LinkedHashMap<>();
+        for (int i = 0; i < blocks.size(); i++) index.putIfAbsent(blocks.get(i), i);
+        List<Long> at = new ArrayList<>(u.at());
+        List<Integer> was = new ArrayList<>(u.was()), put = new ArrayList<>(u.put());
+        Map<Long, Integer> known = new java.util.HashMap<>();
+        for (int i = 0; i < at.size(); i++) known.put(at.get(i), i);
+        PlanetChanges.byItself(level, () -> to.forEach((spot, cell) -> {
+            BlockPos pos = new BlockPos(x + spot.x(), foot + spot.y(), z + spot.z());
+            BlockState now = level.getBlockState(pos), block = block(with, cell);
+            if (now == block || !free(level, pos)) return;
+            Integer i = known.get(pos.asLong());
+            if (i != null && !now.isAir() && now.getFluidState().isEmpty() && !now.is(blocks.get(put.get(i)).getBlock())) return;
+            if (i == null) {
+                at.add(pos.asLong());
+                was.add(index(index, blocks, now));
+                put.add(index(index, blocks, block));
+            } else put.set(i, index(index, blocks, block));
+            level.setBlock(pos, block, FLAGS);
+        }));
+        return new Undo(u.x(), u.z(), blocks, at, was, put);
+    }
+
+    private static Undo put(PlanetLevel level, int x, int z, Map<BlockPos, BlockState> want) {
         List<BlockState> blocks = new ArrayList<>();
         Map<BlockState, Integer> index = new LinkedHashMap<>();
         List<Long> at = new ArrayList<>();
@@ -112,7 +168,7 @@ public final class SiteBuilder {
             put.add(index(index, blocks, block));
             level.setBlock(pos, block, FLAGS);
         }));
-        return new Undo(site.x(), site.z(), blocks, at, was, put);
+        return new Undo(x, z, blocks, at, was, put);
     }
 
     private static int index(Map<BlockState, Integer> index, List<BlockState> blocks, BlockState s) {
@@ -141,7 +197,13 @@ public final class SiteBuilder {
             for (int i = u.at().size() - 1; i >= 0; i--) {
                 BlockPos pos = BlockPos.of(u.at().get(i));
                 BlockState now = level.getBlockState(pos), ours = u.blocks().get(u.put().get(i));
-                if (now.isAir() || now.is(ours.getBlock())) level.setBlock(pos, u.blocks().get(u.was().get(i)), FLAGS);
+                if (!now.isAir() && !now.is(ours.getBlock()) && now.getFluidState().isEmpty()) continue;
+                level.setBlock(pos, u.blocks().get(u.was().get(i)), FLAGS);
+                // Water somebody let out of it by breaking a wall dries up.
+                if (ours.is(Blocks.WATER)) for (Direction d : Direction.values()) {
+                    var beside = level.getFluidState(pos.relative(d));
+                    if (!beside.isEmpty() && !beside.isSource()) level.scheduleTick(pos.relative(d), beside.getType(), 5);
+                }
             }
         });
     }
@@ -164,6 +226,41 @@ public final class SiteBuilder {
             case GLASS -> Blocks.TINTED_GLASS.defaultBlockState();
             case AIR -> Blocks.AIR.defaultBlockState();
             default -> null; // chests, water, ore and plants: none of the ruins adventures use has more than a chest
+        };
+    }
+
+    private static BlockState block(PlanetSites.Blocks with, Cell cell) {
+        return switch (cell.mat()) {
+            case WALL, FOOTING -> StampPaintFeature.block(with.wall());
+            case TRIM -> StampPaintFeature.block(with.trim());
+            case LIGHT -> StampPaintFeature.block(with.light());
+            case STEP -> StampPaintFeature.block(with.stairs()).setValue(StairBlock.FACING, side(cell.face()));
+            case LADDER -> Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, side(cell.face()));
+            case HULL -> Blocks.WHITE_CONCRETE.defaultBlockState();
+            case BAND -> Blocks.CYAN_CONCRETE.defaultBlockState();
+            case GLASS -> Blocks.TINTED_GLASS.defaultBlockState();
+            case BONE -> Blocks.BONE_BLOCK.defaultBlockState();
+            case METAL -> Blocks.WAXED_OXIDIZED_CUT_COPPER.defaultBlockState();
+            case EARTH -> Blocks.COARSE_DIRT.defaultBlockState();
+            case ROOTS -> Blocks.ROOTED_DIRT.defaultBlockState();
+            case WATER -> Blocks.WATER.defaultBlockState();
+            case MAGMA -> Blocks.MAGMA_BLOCK.defaultBlockState();
+            case ICE -> Blocks.PACKED_ICE.defaultBlockState();
+            case SPORES -> Blocks.WARPED_WART_BLOCK.defaultBlockState();
+            case GATE -> Blocks.WAXED_WEATHERED_COPPER.defaultBlockState();
+            case BOULDER -> Blocks.SMOOTH_BASALT.defaultBlockState();
+            case LAMP -> Blocks.WAXED_COPPER_BULB.defaultBlockState();
+            case LAMP_LIT -> Blocks.WAXED_COPPER_BULB.defaultBlockState().setValue(net.minecraft.world.level.block.CopperBulbBlock.LIT, true);
+            case AIR -> Blocks.AIR.defaultBlockState();
+        };
+    }
+
+    private static Direction side(int quarter) {
+        return switch (quarter) {
+            case 0 -> Direction.EAST;
+            case 1 -> Direction.SOUTH;
+            case 2 -> Direction.WEST;
+            default -> Direction.NORTH;
         };
     }
 }

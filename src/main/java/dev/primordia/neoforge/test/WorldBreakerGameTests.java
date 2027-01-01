@@ -45,8 +45,10 @@ public final class WorldBreakerGameTests {
         ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart(ShipPart.WORLD_BREAKER));
         MinecraftServer server = r.p.server;
         ServerLevel deep = Deep.level(server);
+        // The towns of earlier tests keep their jobs, and a planet that one of those is about may not be broken.
         Star star = Galaxies.galaxy(server).stars().stream().filter(s -> s.role() == Star.Role.NONE && s.planets().size() >= 3 && !Galaxies.galaxy(server).gloam(s)
-                && !EmpireRealms.forTestsLand(server).containsKey(s.address())).findFirst().orElseThrow();
+                && !EmpireRealms.forTestsLand(server).containsKey(s.address())
+                && !WorldBreaker.forTestsRefusal(r.p, s, Deep.layout(server, s).bodies().stream().filter(b -> b.index() == 1).findFirst().orElseThrow().id()).equals(java.util.Optional.of("job"))).findFirst().orElseThrow();
         SystemLayout before = Deep.layout(server, star);
         SystemLayout.Body ball = before.bodies().stream().filter(b -> b.index() == 1).findFirst().orElseThrow();
         String planet = ball.id();
