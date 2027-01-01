@@ -684,12 +684,12 @@ public class EditorScreen extends Screen implements Slides {
         for (int i = 0; i < ideas; i++) {
             var idea = dev.primordia.core.genome.HideIdeas.IDEAS.get(i);
             var chip = new HideChip(left + i % cols * (cw + 4), y + i / cols * (ch + 4), cw, ch, Component.literal(Tidepool.tr("editor.hide." + idea.key())), idea.paint(),
-                    () -> idea.paint().equals(draft.paint()), () -> wearScheme(idea.paint()));
+                    () -> mine(idea.paint()).equals(draft.paint()), () -> wearScheme(idea.paint()));
             chip.setTooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.hide.tip", chip.getMessage().getString()))));
             addRenderableWidget(chip);
             hideChips.add(chip);
         }
-        addRenderableWidget(button("editor.hide.surprise", () -> wearScheme(dev.primordia.core.genome.HideIdeas.surprise(new java.util.Random())))
+        addRenderableWidget(button("editor.hide.surprise", () -> wearScheme(dev.primordia.core.genome.HideIdeas.surprise(new java.util.Random(), CoatPatterns.known(ClientState.unlocked()))))
                 .at(left, y + 44).tip(Tidepool.tr("editor.hide.surprise.tip")));
     }
 
@@ -700,8 +700,12 @@ public class EditorScreen extends Screen implements Slides {
     /** The colour scheme chips now on the paint card (none while it is shut). */
     private final List<HideChip> hideChips = new ArrayList<>();
 
+    /** Somebody's colours on this creature: with their pattern if the player has learnt it, else with the one it has on. */
+    private Paint mine(Paint paint) { return CoatPatterns.allowed(draft.paint(), paint, ClientState.unlocked()); }
+
     /** Puts on a whole colour scheme inside the open paint card, so Revert and Done treat it like any colour. */
-    private void wearScheme(Paint paint) {
+    private void wearScheme(Paint scheme) {
+        Paint paint = mine(scheme);
         if (paint.equals(draft.paint())) return;
         rememberColour();
         draft = GenomeEdits.withPaint(draft, paint);
@@ -1964,11 +1968,8 @@ public class EditorScreen extends Screen implements Slides {
     /** Puts on the next known species' paint and pattern. */
     private void wearNext(List<dev.primordia.core.genome.Genome> worn) {
         int idx = -1;
-        for (int i = 0; i < worn.size(); i++) if (worn.get(i).paint().equals(draft.paint())) idx = i;
-        Paint next = worn.get((idx + 1) % worn.size()).paint();
-        // A pattern not learnt yet stays theirs; the colours are anybody's.
-        if (!CoatPatterns.known(next.pattern(), ClientState.unlocked())) next = new Paint(next.base(), next.accent(), next.detail(), draft.paint().pattern());
-        draft = GenomeEdits.withPaint(draft, next);
+        for (int i = 0; i < worn.size(); i++) if (mine(worn.get(i).paint()).equals(draft.paint())) idx = i;
+        draft = GenomeEdits.withPaint(draft, mine(worn.get((idx + 1) % worn.size()).paint()));
         ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PAINT.get(), 1.2f);
         mood.react(EditorMood.Cue.PAINTED);
     }

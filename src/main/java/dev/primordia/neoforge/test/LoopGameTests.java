@@ -276,7 +276,9 @@ public final class LoopGameTests {
         helper.assertTrue(locked.getAsBoolean(), "Rosettes can't be worn before they are learnt");
         Genome g = Presets.ALL.get("hexapod").apply(UUID.randomUUID());
         Social.impressed(p, wild(helper, wearing.apply(g, "stripes"), 2));
-        helper.assertTrue(Evolution.get(p).unlockedParts().stream().noneMatch(dev.primordia.core.genome.CoatPatterns::isUnlock), "A common pattern is nothing to learn");
+        helper.assertTrue(Evolution.get(p).unlockedParts().stream().noneMatch(dev.primordia.core.genome.CoatPatterns::isUnlock), "A pattern everybody has is nothing to learn");
+        Social.impressed(p, wild(helper, wearing.apply(g, "saddle"), 4));
+        helper.assertTrue(Evolution.get(p).unlockedParts().contains("pattern:saddle"), "A common one is learnt like any other");
         Social.impressed(p, wild(helper, wearing.apply(g, "rosettes"), 3));
         helper.assertTrue(Evolution.get(p).unlockedParts().contains("pattern:rosettes"), "Befriending one with rosettes teaches them");
         helper.assertFalse(locked.getAsBoolean(), "And now they can be worn");
