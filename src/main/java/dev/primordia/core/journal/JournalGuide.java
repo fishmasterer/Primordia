@@ -44,7 +44,7 @@ public final class JournalGuide {
                     "Monsters come out at night. Until you hatch nothing hunts you in the ship's light on the shore. After that, stay by your Nest with your friends, or shut yourself in as in any Minecraft world.")),
             new Page("keys", "Keys to know", List.of(
                     "[key:journal] opens this journal. [key:stance] changes what your keys do: fight, explore or social. In the Tide Pool it calls a mate. Tap [key:evade] to step aside from a blow, or hold it to brace.",
-                    "Your moves are on six keys: [key:apex], [key:style], [key:ability4], and under them [key:ability1], [key:ability2], [key:ability3]. Hold [key:stance] for the Moves page, where you choose which move is on which key.",
+                    "Your moves are on six keys: [key:apex], [key:style], [key:ability4], and under them [key:ability1], [key:ability2], [key:ability3]. Hold [key:stance] for the Moves page, where you choose what goes where.",
                     "Hold [key:orders] for the order wheel: your pack, your kin, your guards or your army. Out of a fight you need a Bone Whistle in your hand. In a fight you don't, and a tap sends everyone at what you look at.",
                     "[key:team] opens the team menu, and in a town [key:party] your party. To sneak and use something means to hold [key:sneak] and right-click it.",
                     "Ships have keys of their own: Flying your ship and The galaxy map and warps say which.",
@@ -1054,7 +1054,7 @@ public final class JournalGuide {
             new Page("space_weapons", "Weapon parts from space", List.of(
                     "Ships that fight back sometimes teach you a weapon part when you shoot them down. Stripping a hulk always does, until you know them all. Add them to your creature in the editor like any other part.",
                     "Four are made to kill: the Beam organ and Rail spine shoot, the Arm edge cuts and the Arm breaker knocks shields aside. Four only stun and glow blue: the Stun gland and Shock fan shoot, the Arm shock jabs and the Shock horn sweeps.",
-                    "Your shooting key, [key:ability4] at first, turns ranged mode on. Then attack fires and use aims. The Beam organ is automatic, the others fire once a click, and the Rail spine winds up until you let go. Firing heats the part. Blows are your heavy move.",
+                    "Your shooting move turns ranged mode on: attack fires and use aims. The Beam organ is automatic, the others fire once a click, and the Rail spine winds up until you let go. Firing heats the part. Blows are your heavy move.",
                     "A stun never kills. A wild creature you beat with one drops to 1 health and lies knocked out for a minute. Greet it and win it over with displays and food before it wakes. For the first 20 seconds only your team may try.",
                     "Even a kind that hates you can be won over this way, but it takes half as much again. An alpha takes twice as much, and gives you one try a day.",
                     "With a stunning part on, your bare blows and your pack's are held back while you are in social stance: half the damage, and they never kill. Giants, apexes and champions can't be knocked out.")),
