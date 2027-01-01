@@ -15,4 +15,8 @@ What an apex's lair in the Overworld looks like, and how the apex lives in it. T
 - **A lair is found again by its ring's bones** (`LairSites.ringNear`), so they stay the top of their columns, and the four gaps stay open. `LairHomeTests` checks both for every land.
 - **Older saves.** An apex with no ring, or with the small one of 7 blocks, is housed (`Dens.house`) when a player who still has to deal with it comes near. One found outside its ring walks home, and after 20 seconds it is put there.
 - **Seen from further off.** A lair is made from 96 blocks away if the land about it is loaded already (`StageGoals.LAIR_SEEN_RANGE`), else from 48 as before.
+- **Old bones are no lair.** The small old ring has bones at two spots only, so its stones must stand as well (`LairSites.isRing`). Without that, the great
+  bones of a start valley were taken for one, and the apex moved in there with no ground laid.
+- **Whole on any ground.** A lair is laid within 40 blocks of its mark, where there is least it would have to leave standing, and the ground is made level: a slope
+  is cut and filled, and water filled in. Two lands' lairs near each other each get their own.
 - **Settings.** All of the drawing goes with `creatureGraphics`. A shader pack keeps only the eyes. The roar's shake follows `screenShake`. Nothing flashes: the glow swells once in four seconds.

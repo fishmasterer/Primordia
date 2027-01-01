@@ -4,6 +4,7 @@ import dev.primordia.core.arena.LairDen;
 import dev.primordia.core.companion.ArenaRules;
 import dev.primordia.core.progress.StageGoals.Rank;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.progress.ApexDesigns;
 import dev.primordia.neoforge.progress.Arenas;
@@ -121,5 +122,84 @@ public final class LairHomeGameTests {
         helper.assertTrue(lair.equals(apex.bossUnstick().lair()), "It is housed once");
         a.fill(-24, 0, -24, 24, LairDen.HIGH + 8, 24, Blocks.AIR); // higher than others clear
         a.done(apex);
+    }
+
+    /** Every lair map somebody carries leads to a lair, not only the newest, and also once that land is dealt with. */
+    @GameTest(template = "floor", batch = "lairCarried", timeoutTicks = 400)
+    public static void anOlderLairMapStillLeadsToItsLair(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(a.awake(), "Waiting for the arena to load")).thenExecute(() -> {
+            ServerPlayer p = a.player(0, 0, 4);
+            var d = Evolution.get(p);
+            var hunts = d.goals().hunts().withDealt("PLAINS").to("SNOWY"); // since sent somewhere else, far off
+            Evolution.set(p, d.withGoals(d.goals().withApexDealt().withLair(a.mid().getX() + 5000, a.mid().getZ()).withHunts(hunts)));
+            java.util.function.Supplier<java.util.List<CreatureEntity>> here = () -> a.level().getEntitiesOfClass(CreatureEntity.class,
+                    new net.minecraft.world.phys.AABB(a.mid()).inflate(40), c -> c.isApex() && c.land() == ApexDesigns.Lair.PLAINS);
+            Goals.tick(p);
+            helper.assertTrue(here.get().isEmpty(), "Nothing comes without the map");
+            p.getInventory().setItem(20, dev.primordia.neoforge.progress.LairMaps.create(a.level(), a.mid(), ApexDesigns.Lair.PLAINS));
+            Goals.tick(p);
+            Goals.tick(p);
+            var found = here.get();
+            helper.assertTrue(found.size() == 1 && found.get(0).presence() && found.get(0).bossUnstick().ring().ring() == ArenaRules.RADIUS, "One apex in its ring: " + found);
+            a.fill(-24, 0, -24, 24, LairDen.HIGH + 8, 24, Blocks.AIR); // higher than others clear
+            a.done(found.get(0));
+        }).thenSucceed();
+    }
+
+    /** In the middle of a land with a lair, the map still leads somewhere else, and not always to the same side. */
+    @GameTest(template = "floor", batch = "lairWalk", timeoutTicks = 100)
+    public static void aLairMapLeadsAWalkAway(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        BlockPos at = helper.absolutePos(new BlockPos(2, 1, 2));
+        p.moveTo(Vec3.atBottomCenterOf(at));
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID())));
+        helper.assertTrue(ApexDesigns.Lair.of(helper.getLevel().getBiome(at)) != null, "An apex's land is right here: " + helper.getLevel().getBiome(at));
+        java.util.Set<BlockPos> sides = new java.util.HashSet<>();
+        int least = dev.primordia.core.progress.StageGoals.LAIR_MAP_LEAST;
+        for (int i = 0; i < 8; i++) {
+            p.getInventory().clearContent();
+            helper.assertTrue(Goals.giveLairMap(p), "There is a map");
+            var g = Evolution.get(p).goals();
+            BlockPos lair = new BlockPos(g.lairX(), 0, g.lairZ());
+            double far = Math.hypot(lair.getX() - p.getX(), lair.getZ() - p.getZ());
+            helper.assertTrue(far >= least - 1 && far < 2 * least, "A walk away: " + far);
+            sides.add(lair);
+        }
+        helper.assertTrue(sides.size() > 1, "Not always the same way: " + sides);
+        helper.succeed();
+    }
+
+    /** A skeleton in the land isn't taken for an old lair, and a lair beside one is laid clear of it, with its whole ring and a level floor. */
+    @GameTest(template = "floor", batch = "lairBones", timeoutTicks = 400)
+    public static void oldBonesAreNoLair(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        a.fill(-21, 0, -11, -21, 6, -11, Blocks.BONE_BLOCK); // just where a small old ring would have its two
+        a.fill(-11, 0, -21, -11, 6, -21, Blocks.BONE_BLOCK);
+        whole(helper, a, Goals.lair(a.level(), a.mid().getX(), a.mid().getZ()), "near a skeleton");
+
+        a.fill(-24, 0, -24, 24, LairDen.HIGH + 8, 24, Blocks.AIR);
+        a.fill(-24, -14, -24, 24, -1, 24, Blocks.STONE);
+        a.fill(-22, 0, -10, -20, 6, 10, Blocks.BONE_BLOCK);
+        for (int step = 1; step <= 4; step++) a.fill(-16, 0, -24 + step * 4, 24, step, -21 + step * 4, Blocks.STONE); // and the ground is a slope, with a river
+        a.fill(-16, -3, 12, 24, -1, 15, Blocks.WATER);
+        whole(helper, a, Goals.lair(a.level(), a.mid().getX() - 12, a.mid().getZ()), "with its mark in one");
+        for (int z = -10; z <= 10; z++) for (int y = 0; y <= 6; y++) helper.assertTrue(a.level().getBlockState(a.at(-20, y, z)).is(Blocks.BONE_BLOCK), "The skeleton is left alone");
+        a.fill(-24, 0, -24, 24, LairDen.HIGH + 8, 24, Blocks.AIR); // higher than others clear
+        a.done();
+    }
+
+    private static void whole(GameTestHelper helper, BossStuckGameTests.Arena a, Goals.Lair lair, String where) {
+        helper.assertTrue(lair.ring() == ArenaRules.RADIUS, where + ": a real lair");
+        BlockPos floor = lair.centre().below();
+        for (int x = -ArenaRules.RADIUS; x <= ArenaRules.RADIUS; x++) for (int z = -ArenaRules.RADIUS; z <= ArenaRules.RADIUS; z++) {
+            double d = Math.hypot(x, z);
+            if (d > ArenaRules.RADIUS + 0.5) continue;
+            BlockPos p = floor.offset(x, 0, z);
+            String at = where + ", at " + x + " " + z + " of " + floor.subtract(a.mid());
+            helper.assertTrue(a.level().getBlockState(p).isCollisionShapeFullBlock(a.level(), p), "A floor " + at);
+            if (d <= ArenaRules.RADIUS - 1 || Math.abs(x) <= 2 || Math.abs(z) <= 2) continue;
+            for (int y = 1; y <= ArenaRules.RING_HEIGHT; y++) helper.assertFalse(a.level().getBlockState(p.above(y)).isAir(), "The ring stands " + at);
+        }
     }
 }
