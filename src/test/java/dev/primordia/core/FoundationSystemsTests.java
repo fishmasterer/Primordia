@@ -358,9 +358,11 @@ public final class FoundationSystemsTests {
         check("the bend shows in time to walk off it", ApexMoves.CRACK_SHOWS / ApexMoves.CRACK_SPEED * walk > ApexMoves.CRACK_HALF_WIDTH + 0.3);
         // The first of the other Overworld lands.
         var tyrant = ApexMoves.moves(Signature.SINKHOLE, List.of(Kind.SNAP, Kind.ROAR, Kind.STOMP, Kind.GORE_SWEEP, Kind.CHARGE, Kind.TAIL_SLAM));
-        check("the Dunesting Tyrant stings, clamps and swims, and doesn't charge", tyrant.equals(List.of(Kind.STING, Kind.CLAMP, Kind.SAND_SWIM, Kind.SNAP, Kind.GORE_SWEEP, Kind.TAIL_SLAM)) && !ApexMoves.charges(Signature.SINKHOLE));
+        check("the Dunesting Tyrant stings, clamps, swims and cuts a wave of sand, and doesn't charge", tyrant.equals(List.of(Kind.STING, Kind.CLAMP, Kind.SAND_SWIM, Kind.SAND_SCYTHE, Kind.SNAP, Kind.GORE_SWEEP, Kind.TAIL_SLAM)) && !ApexMoves.charges(Signature.SINKHOLE));
         check("from ten blocks off it swims up, and shooters get the same", BossMoves.next(fight(tyrant, -1, 1, false, false, 10, null), k -> true).move() == Kind.SAND_SWIM && BossMoves.answer(tyrant, 10, k -> true) == Kind.SAND_SWIM);
-        check("there is time to walk out from under the sting", ApexMoves.STING_HANGS * walk > ApexMoves.STING_RADIUS + 0.3);
+        check("there is time to walk out from under the sting once it stops following", ApexMoves.STING_LOCKS * walk > ApexMoves.STING_RADIUS + 0.3 && ApexMoves.STING_LOCKS < ApexMoves.STING_HANGS);
+        check("its sting and its jaws reach past arm's length, and its wave of sand much further", ApexMoves.STING_REACH >= 4 && MoveRules.shape(Kind.CLAMP).reach() >= 3 && ApexMoves.SCYTHE_REACH > ApexMoves.STING_REACH + 6);
+        check("from seven blocks off with its swim spent it cuts a wave of sand, which can be braced", BossMoves.next(fight(tyrant, -1, 1, false, false, 7, Kind.SAND_SWIM), k -> true).move() == Kind.SAND_SCYTHE && !BossPhases.red(Kind.SAND_SCYTHE) && ApexMoves.lasts(Kind.SAND_SCYTHE) + 4 < MoveRules.LEAP_TIMEOUT_TICKS);
         check("its second snap comes after the first has stopped protecting", ApexMoves.CLAMP_GAP_TICKS > 10 && ApexMoves.CLAMP_GAP_TICKS > MoveRules.AIM_LOCK_HEAVY);
         check("nobody waits for ever for it to come up", ApexMoves.lasts(Kind.SAND_SWIM) + 4 < MoveRules.LEAP_TIMEOUT_TICKS && ApexMoves.lasts(Kind.SINKHOLE) + 4 < MoveRules.LEAP_TIMEOUT_TICKS);
         check("running, one can outpace the sliding sand", ApexMoves.SINK_PULL / (1 - 0.546) / ApexMoves.SINK_EVERY_TICKS < 0.2);

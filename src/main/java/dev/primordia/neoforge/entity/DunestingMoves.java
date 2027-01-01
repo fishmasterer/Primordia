@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Server side: the Dunesting Tyrant's own moves ({@link ApexMoves}): its sting comes down over its head, its jaws snap
- * twice, and it swims under loose ground. Rock is safe from that, and from its sinkhole. A Burrowing Giant goes under in
+ * twice, its tail blade sends a wave of sand along the ground, and it swims under loose ground. Rock is safe from that, and from its sinkhole. A Burrowing Giant goes under in
  * the same way, through anything the ground made: what people have laid is safe from it. Not saved.
  */
 final class DunestingMoves {
@@ -39,6 +39,9 @@ final class DunestingMoves {
     private int denials;
     /** Ticks its sinkhole has run, or negative. */
     private int sink = -1;
+    /** How far its wave of sand has run, blocks, or negative; and whom it has reached. */
+    private double wave = -1;
+    private final java.util.Set<LivingEntity> passed = new java.util.HashSet<>();
 
     DunestingMoves(CreatureEntity boss) { this.boss = boss; }
 
@@ -75,6 +78,15 @@ final class DunestingMoves {
                 sink = 0;
                 boss.playSound(PrimordiaSounds.APEX_DUNE_SAND.get(), 2.5f, 1);
             }
+            case SAND_SCYTHE -> {
+                wave = 0;
+                passed.clear();
+                double body = boss.getBbWidth() / 2;
+                ApexShow.slash(boss, ApexFx.SLASH, Dye.STEEL, 2.6, 150, -150, 0, 0.25, 1.2);
+                ApexShow.once(boss, ApexFx.WAVE, ApexShow.ground(boss), boss.position(), body, body + ApexMoves.SCYTHE_REACH, ApexMoves.SCYTHE_REACH / ApexMoves.SCYTHE_SPEED, boss.combat().lockedYaw(), ApexMoves.SCYTHE_ANGLE, 1.1);
+                boss.playSound(PrimordiaSounds.SWING.get(), 1.6f, 0.5f);
+                boss.playSound(PrimordiaSounds.APEX_DUNE_SAND.get(), 2, 1.3f);
+            }
             default -> { return false; }
         }
         return true;
@@ -100,6 +112,10 @@ final class DunestingMoves {
             if (now == Kind.SINKHOLE) slides(level);
             else sink = -1;
         }
+        if (wave >= 0) {
+            if (now == Kind.SAND_SCYTHE) runs();
+            else wave = -1;
+        }
         if (combat.phase() != Phase.TELL || boss.tickCount % 3 != 0) return;
         switch (combat.kind()) {
             case STING -> {
@@ -107,6 +123,7 @@ final class DunestingMoves {
             }
             case SAND_SWIM, UPHEAVAL -> { if (boss.tickCount % 6 == 0) ApexShow.once(boss, ApexFx.BURST, ApexShow.ground(boss), boss.position(), 1.5); }
             case SINKHOLE -> ApexShow.lasts(boss, 1, ApexFx.REACH, ApexShow.ground(boss), boss.position(), boss.getBbWidth() / 2 + ApexMoves.SINK_REACH, 0, 0, 0);
+            case SAND_SCYTHE -> ApexShow.lasts(boss, 1, ApexFx.REACH, ApexShow.ground(boss), boss.position(), boss.getBbWidth() / 2 + ApexMoves.SCYTHE_REACH, combat.lockedYaw(), ApexMoves.SCYTHE_ANGLE, 0);
             default -> {}
         }
     }
@@ -147,7 +164,14 @@ final class DunestingMoves {
 
     private void hangs(ServerLevel level) {
         if (++sting < ApexMoves.STING_HANGS) {
-            if (sting % 3 == 1) target(level, spot);
+            int left = ApexMoves.STING_HANGS - sting;
+            LivingEntity t = boss.combat().aim();
+            if (left > ApexMoves.STING_LOCKS && t != null) { // its shadow comes after them
+                Vec3 want = StalkerMoves.ground(level, inReach(t.position())), go = want.subtract(spot);
+                spot = go.length() <= ApexMoves.STING_FOLLOW ? want : StalkerMoves.ground(level, spot.add(go.normalize().scale(ApexMoves.STING_FOLLOW)));
+            }
+            if (left == ApexMoves.STING_LOCKS) boss.combat().glint();
+            if (left > ApexMoves.STING_LOCKS || sting % 3 == 1) target(level, spot);
             Vec3 to = spot.subtract(boss.position()).multiply(1, 0, 1);
             if (ApexMoves.STING_HANGS - sting <= ApexMoves.STING_LUNGES && to.length() > boss.getBbWidth() / 2 + ApexMoves.STING_NEAR) {
                 to = to.normalize().scale(ApexMoves.STING_LUNGE);
@@ -161,7 +185,7 @@ final class DunestingMoves {
         ApexShow.once(boss, ApexFx.SPLASH, ApexShow.ground(level, spot), spot, ApexMoves.STING_RADIUS, ApexMoves.STING_RADIUS + 1.4);
         level.playSound(null, spot.x, spot.y, spot.z, PrimordiaSounds.APEX_DUNE_STING.get(), boss.getSoundSource(), 2, 1);
         if (hit) boss.combat().strikeDone();
-        else boss.combat().stun(ApexMoves.STUCK_TICKS); // stuck in the ground
+        else boss.combat().stun(loose(level, spot) ? ApexMoves.STUCK_LOOSE_TICKS : ApexMoves.STUCK_TICKS); // stuck in the ground, and rock holds it longest
     }
 
     // ---- the jaws -------------------------------------------------------------------------------------------
@@ -174,6 +198,14 @@ final class DunestingMoves {
     private void clamps() {
         LivingEntity t = boss.combat().aim();
         if (t != null && untilClamp > MoveRules.AIM_LOCK_HEAVY) boss.combat().aimAgain(t, ApexMoves.CLAMP_TURN / (ApexMoves.CLAMP_GAP_TICKS - MoveRules.AIM_LOCK_HEAVY));
+        if (t != null && untilClamp > MoveRules.AIM_LOCK_HEAVY) { // and comes on after whoever backed away
+            Vec3 to = t.position().subtract(boss.position()).multiply(1, 0, 1);
+            if (to.length() > (boss.getBbWidth() + t.getBbWidth()) / 2 + ApexMoves.CLAMP_NEAR) {
+                to = to.normalize().scale(ApexMoves.CLAMP_LUNGE);
+                boss.setDeltaMovement(to.x, boss.getDeltaMovement().y, to.z);
+                boss.hurtMarked = true;
+            }
+        }
         if (untilClamp == MoveRules.AIM_LOCK_HEAVY) boss.combat().glint();
         if (--untilClamp > 0) return;
         boss.partMoves().area(Kind.CLAMP, e -> false, ApexMoves.CLAMP_HARDER);
@@ -228,7 +260,7 @@ final class DunestingMoves {
         if (++stopped < (giant ? ApexMoves.HEAVE_WAITS : ApexMoves.SWIM_WAITS)) return;
         swim = -1;
         hide(false);
-        boss.partMoves().area(under);
+        boss.partMoves().area(under, e -> !giant && !loose(level, e.position())); // the sand it throws up leaves rock alone
         if (denied) boss.partMoves().shakesOff(e -> !dug(level, e.position()));
         denials = denied ? denials + 1 : 0;
         if (giant) boss.playSound(PrimordiaSounds.STOMP.get(), 1.4f, 0.8f);
@@ -243,6 +275,19 @@ final class DunestingMoves {
     void struck() { denials = 0; }
 
     private void still() { boss.setDeltaMovement(0, Math.min(0, boss.getDeltaMovement().y), 0); }
+
+    // ---- the wave of sand -----------------------------------------------------------------------------------
+
+    /** Its crest runs out: whoever it reaches it reaches once, whether it caught them or they jumped it. */
+    private void runs() {
+        wave += ApexMoves.SCYTHE_SPEED;
+        double front = boss.getBbWidth() / 2 + Math.min(wave, ApexMoves.SCYTHE_REACH);
+        boss.partMoves().area(Kind.SAND_SCYTHE, e -> Math.hypot(e.getX() - boss.getX(), e.getZ() - boss.getZ()) - e.getBbWidth() / 2 > front || !passed.add(e)
+                || Evade.slips(e) || !e.onGround() && e.getY() - boss.getY() >= MoveRules.STOMP_JUMP_CLEARANCE);
+        if (wave < ApexMoves.SCYTHE_REACH) return;
+        wave = -1;
+        boss.combat().strikeDone();
+    }
 
     // ---- the sinkhole ---------------------------------------------------------------------------------------
 
