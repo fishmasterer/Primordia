@@ -702,6 +702,16 @@ public final class RoamGameTests {
             RivalRoads.forTestsTick(at.server);
             var cart = RivalRoads.forTestsVehicle(RoadParties.Kind.TRADE, at.a.id()).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("A caravan near a player is there to be seen"));
             helper.assertTrue(cart.getPassengers().size() == 2 && cart.getFirstPassenger().getName().getString().contains(at.b.name()), "Its crew say where it is going: " + cart.getFirstPassenger().getName().getString());
+            // What it carries stands on it, and more once it has bought more where it can be seen.
+            helper.assertTrue(cart.design().encode().equals(dev.primordia.neoforge.civ.rival.CityCraft.forTestsCaravan(at.server, at.a, caravan).encode()), "Its cart shows its load");
+            String three = cart.design().encode();
+            Caravans.forTestsTrade(at.server, caravan.id(), Map.of(), 100, 0);
+            RivalRoads.forTestsTick(at.server);
+            String none = cart.design().encode();
+            Caravans.forTestsTrade(at.server, caravan.id(), Map.of(LEATHER, 99), 100, 0);
+            RivalRoads.forTestsTick(at.server);
+            helper.assertTrue(!none.contains("crate") && three.contains("crate") && cart.design().encode().contains("great_crate") && cart.getPassengers().size() == 2, "Empty, its bed is bare, and full, it bears the biggest crate: " + none);
+            Caravans.forTestsTrade(at.server, caravan.id(), Map.of(LEATHER, 3), 100, 0);
             // It is a party: its master rides under a flag with the count of all its guards, and some of them walk beside the cart.
             CreatureEntity master = (CreatureEntity) cart.getFirstPassenger();
             int all = Roamers.number(at.server, caravan);

@@ -33,6 +33,24 @@ keeps its good by its place in that list, so new goods go at its end.
 
 `/primordia sites water|underground grow_gate` sends enough crates through for it to grow. Test guide: `low_cities`.
 
+## Home markets on the land
+
+Two ways of life ([peoples.md](peoples.md)) have a market of their own outside the city, where others don't easily get: wing people a **Roost market**, burrowers a **Burrow market**.
+Rules: `core/civ/HomeShape`, tested by `./gradlew lowCityTests`. World side: `neoforge/civ/rival/HomeMarkets`, tested by `LowCityGameTests`. Its place is saved with the gates in `primordia_doors`.
+
+- **Roost:** a floor 16 blocks up round a trunk, with three perches on the way. Each is 4 blocks over the last: more than a jump, and less than the three beats of the smallest wings (1.6 each, [gliding.md](gliding.md)).
+- **Burrow:** a room in a mound of earth. Its way in is stopped up with 4 blocks of coarse dirt between two lanterns. Claws open it at a block in half a second; anybody can dig by hand, only slower.
+  Nothing built stands within 3 blocks of it, as burrowing stops there. Once nobody is within 14 blocks it is stopped up again.
+- **Toll:** at home there is none. Once a home market stands, trading anywhere else in that city costs a player the gates' toll of a tenth, and the town that holds the city pays none and has everybody else's.
+  A city without one has no toll. Route crews and caravans never pay it. So nobody is locked out: a body that can't get there pays, flies a vehicle up or digs.
+- **Where:** one of 8 spots off to the side of the gates, 46 blocks past the city's edge, tried one a second while somebody is within 160 blocks of the city. The ground has to be dry, nobody's, with nothing built on it and no more than 4 blocks
+  of rise and fall. A city with no such spot has no home market. It is levelled once, put right when somebody left, and looked for anew if somebody claims its ground.
+- Its keeper does all that a market keeper does. Both keepers and the Atlas's Trade page say where it is. Castles have none.
+
+`/primordia sites roost|burrow` gives the nearest city one, whoever its people are. Test guide: `home_markets`.
+
 ## Still to come
+
+Whole roosts and burrows to live in (only the market stands), and a hero with wings or claws who goes there for a player that can't.
 
 Doors that a town builds or finds, one between the sea and the caves, ways of their own for the sea and the caves (lit buoys, tunnels, currents, canals), and Atlas sheets.

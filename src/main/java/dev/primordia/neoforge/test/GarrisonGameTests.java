@@ -1992,6 +1992,9 @@ public final class GarrisonGameTests {
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(dev.primordia.neoforge.civ.field.Meetings.forTestsSpeaker(at.p).isPresent(), "They talk"))
                 .thenExecute(() -> {
                     helper.assertTrue(before == 30 && there >= 8, before + " against " + there);
+                    FieldForce them = dev.primordia.neoforge.civ.field.Meetings.forTestsFoes(server, foes).orElseThrow();
+                    List<String> told = dev.primordia.neoforge.civ.field.Outlook.forTestsNotes(at.p, FieldForce.of(at.p, them.body(), 0x3F6FD8).orElseThrow(), them);
+                    helper.assertTrue(told.stream().anyMatch(s -> s.startsWith("The hour: ")) && told.stream().anyMatch(s -> s.startsWith("They are ")), "They are told of the hour and of who they fight: " + told);
                     dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, dev.primordia.neoforge.civ.field.Meetings.forTestsSpeaker(at.p).orElseThrow(), "fight!");
                     helper.assertTrue(Fields.phase(at.p).isPresent(), "They go to a battlefield");
                 }).thenWaitUntil(() -> helper.assertTrue(at.p.level() instanceof FieldLevel, "Brought there")).thenExecuteAfter(20, () -> Fields.soundHorn(at.p))

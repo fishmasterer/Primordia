@@ -136,6 +136,50 @@ are beside it. Those who wait count in the balance and in what is gone, and whil
 **Getting stuck.** Whoever walks for three seconds and gets nowhere steps out of its corner and goes round the other way. Someone knocked out is out of
 the fight as someone dead is.
 
+## Bodies, ground and hour
+
+A people is its wild species, grown up ([peoples.md](peoples.md)), and it fights like it. Each soldier has a `Breed`: how its people lives and when it is awake, from its
+species' body, and whether it swims, has night eyes or frightens, from its own body with what its line has grown. Every figure is in the `peoples` section of `civ_tuning.json`
+(`BreedTuning`). A troop of no people (`Breed.NONE`), as the tests and tables above use, goes by none of it.
+
+- **Hour** (`Hour`). It is the overworld's, and may change during a battle. By day, by night or in between, each is in its hours, half out of them or out. Out of them one sees half
+  as far, loses 20% more by all that costs courage, and its shots stray 30% more. Half out is half of that. Night eyes see and aim as well at any hour.
+- **Water** doesn't slow those who swim. Whoever else stands in it strikes at 0.85. Groups that swim go straight through, and commanders don't wait behind a river for them.
+- **Mud** leaves a heavy body (3 blocks or more, width times length) 0.6 of its pace, and any other 0.9.
+- **Woods** hide a small body (up to 0.6): it is seen there from 8 blocks and not 16.
+- **Roar.** A player whose body frightens in the wild costs each foe within 12 blocks 8 courage, times how much bigger they are (0.5 to 2), divided by tier as all else. Once for each foe.
+- **Marked.** Troops of a people who stand within 16 blocks of the player who leads go for whoever that player struck in the last 6 seconds, and round to its back.
+
+| People | What a loss costs it, of what it costs anybody | Besides |
+|---|---|---|
+| Herd | 0.7 with three friends within 3 blocks, else 1.1 | Who leads the side falls: all lose 35% of what they came with. A captain: the group loses 10%. One who runs costs the rest 1.25 times as much. Within 256 blocks of its own hall none of this, and it never runs |
+| Hunting pack | 1 | Gains 1.5 times as much by a foe brought down. After 45 seconds of a fight in which both lost alike, each loses 0.7 a second and mends nothing |
+| Tank | 1 | Never runs. Under 45% of its courage it strikes at 0.65 |
+| Hidden hunter | 0.6 for 20 seconds if its group was in sight for 6 seconds or less at its first blows, else 1.2 | Under 40% of its courage it slips away, once, and is back within 15 seconds with 70% |
+| Wing | 0.85, but 1.4 under trees or with two foes on it | |
+| Burrower | 0.9 on earth and sand, 1.2 on stone or in water | |
+| Scrounger | 1.3 while its side has lost more than the other | Gains 1.4 times as much while the other has lost more |
+| School | 0.7 in water, 1.2 on land | |
+
+Before a battle on a battlefield, the talk says what the ground is, how awake both sides are and how the others hold (`Outlook`).
+
+**What it is worth**, 128 battles of 48 a side for each, the sides changed, the same troops on both (`battleTables` with `-Ptables="ways ground"`). About 4 points either way is chance.
+
+| Against troops of no people | Wins | | Like against like | Wins |
+|---|---|---|---|---|
+| Herd | 45% | | In its hours against out of them | 66% |
+| Herd at home | 64% | | In half light | 50% |
+| Herd whose leader falls after 20 seconds | 13% | | Swims, at a river | 59% |
+| Hunting pack | 43% | | Swims, in a marsh | 55% |
+| Tank | 61% | | | |
+| Hidden hunter | 59% | | | |
+| Wing | 47% | | | |
+| Burrower | 56% | | | |
+| Scrounger | 45% | | | |
+| School, on land | 38% | | | |
+
+Numbers still count for more: a herd of 42 in its hours and at home wins 46% against 48 out of theirs, and 36 win 10%.
+
 ## Skill
 
 How well a soldier fights goes by one number, its level, as in Bannerlord (`Skill`; the `skill` section of `civ_tuning.json`).
