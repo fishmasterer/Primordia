@@ -140,7 +140,9 @@ public final class TownSheetGameTests {
         ServerPlayer p = at.p();
         Town t = at.town();
         var data = RivalCityData.get(p.server);
-        RivalCity c = CivilizationGameTests.city(helper, t, "Farholm", 0, 12);
+        var body = dev.primordia.neoforge.civ.rival.RivalCities.people(helper.getLevel(), helper.getLevel().getBiome(helper.absolutePos(net.minecraft.core.BlockPos.ZERO)), 7);
+        RivalCity c = CivilizationGameTests.city(helper, t, "Farholm", 0, 12).withSpecies(body.id());
+        data.put(c);
         try {
             helper.assertTrue(CitySheets.view(p, t, UUID.randomUUID()).isEmpty(), "No sheet for a city it never met");
             CityStanding met = data.existing(c.id(), t.id()).orElseThrow();
@@ -150,10 +152,16 @@ public final class TownSheetGameTests {
             CompoundTag seen = CitySheets.view(p, t, c.id()).orElseThrow();
             helper.assertTrue(seen.getString("Kind").equals("rival") && !seen.getBoolean("Known"), "It is a rival it has only seen: " + seen);
             helper.assertTrue(SheetTags.rows(seen).size() == 4 && SheetTags.rows(seen).stream().allMatch(r -> !r.word().isEmpty() && r.row().value() == 0 && r.row().causes().isEmpty()), "And no number is sent: " + seen);
+            CompoundTag folk = seen.getCompound("Folk");
+            helper.assertTrue(!folk.getString("Way").isEmpty() && !folk.getString("Contest").isEmpty() && !folk.getString("Waking").isEmpty() && !folk.contains("Likes") && !folk.contains("Dislikes") && !folk.contains("Food"), "How its people live, and not what they like: " + seen);
+            var atlas = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow().cities().stream().filter(x -> x.name().equals("Farholm")).findFirst().orElseThrow();
+            helper.assertTrue(atlas.people().equals(folk), "The Atlas says the same: " + atlas.people());
             data.put(met.withLoyalty(60).withHeld(Optional.of(new CityStanding.Held(HeldKind.KINDRED, 0, false, true))));
             CompoundTag held = CitySheets.view(p, t, c.id()).orElseThrow();
             helper.assertTrue(held.getString("Kind").equals("held") && held.getBoolean("Known") && held.getList("Places", Tag.TAG_COMPOUND).size() == 2, "Held, with arrows back to the town: " + held);
             helper.assertTrue(SheetTags.rows(held).stream().allMatch(r -> r.word().isEmpty()) && SheetTags.rows(held).get(2).row().value() == 60, "All of its numbers: " + held);
+            CompoundTag theirs = held.getCompound("Folk");
+            helper.assertTrue(theirs.getString("Way").equals(folk.getString("Way")) && theirs.getList("Likes", Tag.TAG_STRING).size() == 2 && !theirs.getString("Dislikes").isEmpty() && !theirs.getString("Food").isEmpty(), "And what its people like: " + held);
             helper.assertTrue(SheetTags.rows(held).get(3).row().value() == dev.primordia.neoforge.civ.war.Defences.ofCity(p.server, c.id()), "Its Defenders are those Force goes by: " + held);
             RivalCity other = CivilizationGameTests.city(helper, t, "Goldmere", 6, 12);
             var lead = new dev.primordia.core.civ.rival.CityRace.Lead(other.id(), 1_500);

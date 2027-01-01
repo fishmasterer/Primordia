@@ -203,6 +203,7 @@ public final class CivTests {
         CarryTests.run();
         MarchTests.run();
         PactTests.run();
+        PeopleTests.run();
         TradePactTests.run();
         hallGate();
         ownPlans();
@@ -3814,7 +3815,7 @@ public final class CivTests {
         check("shields stop a light charge, spears any", SquadRules.stopsCharge(shield, fast) && !SquadRules.stopsCharge(shield, heavy) && SquadRules.stopsCharge(brace, heavy) && !SquadRules.stopsCharge(bow, fast));
     }
 
-    private static final String LANG;
+    static final String LANG;
 
     static {
         try (var in = CivTests.class.getResourceAsStream("/assets/primordia/lang/en_us.json")) {
