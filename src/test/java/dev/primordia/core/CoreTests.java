@@ -750,8 +750,8 @@ public final class CoreTests {
 
     static void homeBodies() {
         var HB = dev.primordia.core.part.HomeBodies.class;
-        check("32 home bodies to pick from (" + dev.primordia.core.part.HomeBodies.ALL.size() + ")",
-                dev.primordia.core.part.HomeBodies.ALL.size() == 32 && HB != null);
+        check("24 home bodies to pick from (" + dev.primordia.core.part.HomeBodies.ALL.size() + ")",
+                dev.primordia.core.part.HomeBodies.ALL.size() == 24 && HB != null);
         Genome plain = gravelback();
         String woolly = "primordia:kit_home_woolly", ant = "primordia:kit_home_ant";
         Genome worn = dev.primordia.core.part.HomeBodies.wear(plain, woolly, PARTS);

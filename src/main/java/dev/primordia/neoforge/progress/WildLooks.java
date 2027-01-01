@@ -23,7 +23,7 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 public final class WildLooks extends SavedData {
     public static final String NAME = "primordia_wild_looks";
     public static final Factory<WildLooks> FACTORY = new Factory<>(WildLooks::new, WildLooks::load, null);
-    /** The newest way of making species: 1 is with lands, 2 with the parts of 0.49.0 too, and 3 with the bodies of 0.50.0. 0 is how every world before them was made. */
+    /** The newest way of making species: 1 is with lands, 2 with the parts of 0.49.0 too, and 3 with the body plans of 0.50.0 too. 0 is how every world before them was made. */
     public static final int NEWEST = 3;
 
     private static volatile int now;

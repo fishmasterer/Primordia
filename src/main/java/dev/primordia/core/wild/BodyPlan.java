@@ -63,13 +63,20 @@ public record BodyPlan(String name, double[] radii, double[] pitches, double min
             // A light, tall body on long legs with a short tail and an alert head: a deer or emu.
             new BodyPlan("strider", new double[]{0.08, 0.22, 0.28, 0.24, 0.16}, new double[]{-10, -5, 5, 30, 45},
                     1.1, 1.5, 1, 2, 0.05, 0.6, 1.05, 1.3),
-            // From here on: plans only the species of worlds begun in 0.50.0 or later take (WildPool.plans).
-            // Low and broad with its weight behind, under a tail carried up over the back: a scorpion, a squirrel or a chameleon.
-            new BodyPlan("stinger", new double[]{0.12, 0.3, 0.34, 0.28, 0.2}, new double[]{-6, -2, 0, 3, 8},
-                    1.1, 1.5, 2, 3, 0.05, 0.5, 0.85, 1.1),
+            // From here on: plans only the species of worlds begun in 0.50.0 or later take (WildPool.plans). They have no body
+            // sculpted for them: each is a new shape for bodies there already were (WildDesigns.kitsOf).
+            // Low and broad, with a long tail carried straight up behind it: a scorpion.
+            new BodyPlan("stinger", new double[]{0.07, 0.11, 0.24, 0.32, 0.3, 0.22}, new double[]{-104, -112, -30, 0, 2, 6},
+                    1.5, 1.85, 3, 3, 0.0, 0.5, 0.85, 1.05),
             // Hindquarters level and the front half reared up, head held high over them: a mantis or a frilled lizard.
             new BodyPlan("rearer", new double[]{0.08, 0.2, 0.28, 0.24, 0.16, 0.14}, new double[]{-6, 4, 40, 100, 100, 40},
-                    1.5, 2.0, 2, 2, 0.05, 0.6, 0.9, 1.15));
+                    1.2, 1.55, 2, 2, 0.05, 0.6, 0.8, 1.0),
+            // A high arched back over long legs, the neck dipping and rising again: a camel.
+            new BodyPlan("humpback", new double[]{0.1, 0.3, 0.52, 0.42, 0.2, 0.17}, new double[]{-40, -30, 10, 40, 70, 10},
+                    1.7, 2.2, 2, 2, 0.05, 0.4, 1.0, 1.2),
+            // A great head and a deep chest level over two legs, balanced by a heavy tail: a tyrant lizard.
+            new BodyPlan("tyrant", new double[]{0.05, 0.12, 0.24, 0.4, 0.42, 0.34}, new double[]{8, 4, 0, 0, 14, -12},
+                    1.8, 2.3, 1, 1, 0.0, 0.7, 1.05, 1.3));
 
     /** How many plans there were before 0.50.0: the first of {@link #ALL}, which the species of older worlds are drawn from. */
     public static final int FIRST = 12;
