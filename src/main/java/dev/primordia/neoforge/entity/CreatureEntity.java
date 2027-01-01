@@ -4016,10 +4016,22 @@ public class CreatureEntity extends TamableAnimal {
         return animator.cyclePhase(partialTick);
     }
 
-    /** Where a wild longneck's head is in the world, facing {@code yawDeg}: up on its neck, or out in front with the neck {@code level}. Null for any other body. */
+    /** Where a head on a long neck is in the world, facing {@code yawDeg}: up on its neck, or out in front with the neck {@code level}. Null for any other body. */
     @Nullable
     public net.minecraft.world.phys.Vec3 longNeckHead(float yawDeg, boolean level) {
-        if (genome == null || !rig().longNeck()) return null;
+        if (genome == null || !rig().longNeck() && (rig().neck() == null || !rig().neck().high())) return null;
+        return headAt(yawDeg, level);
+    }
+
+    /** What can be hit of a head that a neck holds out of the hitbox, where it is at rest: a cube about the skull. Null for a body without a neck, and for one that is down. */
+    @Nullable
+    public net.minecraft.world.phys.AABB headBox() {
+        if (genome == null || rig().neck() == null || isDowned() || isKnockedOut() || isDeadOrDying()) return null;
+        double r = Math.max(0.15, rig().radiusAt(1)) * getScale() * getAgeScale();
+        return net.minecraft.world.phys.AABB.ofSize(headAt(yBodyRot, false), 2 * r, 2 * r, 2 * r);
+    }
+
+    private net.minecraft.world.phys.Vec3 headAt(float yawDeg, boolean level) {
         var at = rig().headPoint(level);
         double k = getScale() * getAgeScale(), yaw = Math.toRadians(yawDeg);
         return new net.minecraft.world.phys.Vec3(getX() - Math.sin(yaw) * at.z() * k, getY() + at.y() * k, getZ() + Math.cos(yaw) * at.z() * k);
@@ -4042,7 +4054,7 @@ public class CreatureEntity extends TamableAnimal {
     public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
         var box = super.getBoundingBoxForCulling();
         if (armyFlag() > 0) box = box.inflate(1.5, 0, 1.5).expandTowards(0, 5, 0); // the flag stands far above it
-        return genome != null && rig().longNeck() ? box.inflate(genome.spineLength() * getScale()) : box;
+        return genome != null && rig().neck() != null ? box.inflate((rig().longNeck() ? genome.spineLength() : rig().neckLength()) * getScale()) : box;
     }
 
     /** Hitbox follows the design: wider and taller bodies get bigger boxes (validator caps them). */
