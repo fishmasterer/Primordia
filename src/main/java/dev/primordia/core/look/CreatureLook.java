@@ -406,7 +406,7 @@ public final class CreatureLook {
     /** Whether it wears the face of a small swimmer ({@link SeaFace}). */
     private final boolean sea;
     /** Whether it wears an apex's sculpted body. */
-    private final boolean apex;
+    private final boolean apex, lowFaced;
 
     private CreatureLook(Genome genome, List<Piece> pieces, Img atlas, Img glow, int pupilRow, long seed, int headRaisePx, boolean anyGlow, boolean sea) {
         this.genome = genome;
@@ -419,6 +419,7 @@ public final class CreatureLook {
         this.anyGlow = anyGlow;
         String body = dev.primordia.core.part.HomeBodies.body(genome);
         this.apex = ApexLook.of(genome) != null;
+        this.lowFaced = "primordia:kit_home_ant".equals(body);
         this.sea = sea;
         this.lidless = sea || body != null && LIDLESS.contains(body);
         this.alien = body != null && !dev.primordia.core.part.HomeBodies.isHome(body) && !body.contains(":kit_apex_");
@@ -2356,6 +2357,12 @@ public final class CreatureLook {
     }
 
     /**
+     * The part whose {@link ArmStance} an arm takes: an apex's sculpted arms are drawn in the pose they hang in, whatever part they stand for. An ant's eyes are as low as
+     * its hands, so it carries its claws lower.
+     */
+    String stanceOf(String partId) { return apex ? "" : lowFaced && partId.startsWith("primordia:arm_claw") ? "primordia:arm_claw_low" : partId; }
+
+    /**
      * One arm from its art: ik_upper and ik_lower stretch between the shoulder, elbow and wrist that
      * {@link BodyMesher#armJoints} swings; the hand bone (with any grip_* fingers) is placed at the wrist, its -Y
      * along the forearm and its front (-Z) toward the palm. How the arm is carried is {@link ArmStance}'s, and how the hand moves is {@link ArmGrip}'s. A sculpted body
@@ -2372,7 +2379,7 @@ public final class CreatureLook {
         Vec3 shoulder = sculptedShoulder != null ? sculptedShoulder : shoulderAt.o().sub(radial.scale(1.5 * PX)).add(p.offset());
         BodyMesher.ArmJoints j = BodyMesher.armJoints(shoulder, fwd, radial, reach, motion, attack, side, p.shape().bend());
         double full = ArmStance.busy(motion, side);
-        ArmStance.Held held = ArmStance.carried(art.partId(), j, radial, p.shape().bend(), motion, attack, side);
+        ArmStance.Held held = ArmStance.carried(stanceOf(art.partId()), j, radial, p.shape().bend(), motion, attack, side);
         Vec3 hangs = j.lateral();
         j = held.joints();
         int[] at = sheetOrWarn(this, art.partId());
