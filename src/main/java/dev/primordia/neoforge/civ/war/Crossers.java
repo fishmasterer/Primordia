@@ -83,10 +83,10 @@ public final class Crossers {
     private final Map<UUID, Long> rests = new HashMap<>(), nets = new HashMap<>();
     private final Set<Word> told = EnumSet.noneOf(Word.class);
     /** Cities whose people a game test chose. */
-    private static final Map<UUID, WayOfLife> TESTS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, WayOfLife>> TESTS = dev.primordia.neoforge.util.ServerScoped.of(HashMap::new); // memory-only: game tests
 
     public static void forTestsPeople(UUID city, WayOfLife way) {
-        TESTS.put(city, way);
+        TESTS.get().put(city, way);
     }
 
     /** How a stack's troops cross, or null. */
@@ -111,7 +111,7 @@ public final class Crossers {
     @Nullable
     private static WayOfLife way(ServerLevel level, @Nullable UUID city) {
         if (city == null) return null;
-        if (TESTS.containsKey(city)) return TESTS.get(city);
+        if (TESTS.get().containsKey(city)) return TESTS.get().get(city);
         RivalCity c = RivalCityData.get(level.getServer()).get(city).orElse(null);
         return c == null ? null : CityPeople.of(level.getServer(), c).map(p -> p.way()).orElse(null);
     }
