@@ -1,0 +1,48 @@
+{
+  "biomes": [
+    "#c:is_swamp"
+  ],
+  "ground": [
+    "#minecraft:animals_spawnable_on",
+    "#minecraft:sand",
+    "#minecraft:terracotta",
+    "#minecraft:base_stone_overworld"
+  ],
+  "merge": true,
+  "niches": [
+    {
+      "id": "wide_gapers",
+      "since": 2,
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 2,
+      "herd": [
+        1,
+        3
+      ],
+      "time": [
+        "dusk",
+        "night",
+        "dawn"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "crepuscular",
+      "body": {
+        "plans": [
+          "hopper",
+          "crawler",
+          "tank"
+        ],
+        "parts": [
+          "primordia:mouth_gape"
+        ],
+        "diet": [
+          "carnivore"
+        ],
+        "move": "amphibious"
+      }
+    }
+  ]
+}

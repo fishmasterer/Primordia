@@ -1,0 +1,47 @@
+{
+  "biomes": [
+    "#minecraft:is_river"
+  ],
+  "ground": [
+    "#minecraft:animals_spawnable_on",
+    "#minecraft:sand",
+    "#minecraft:terracotta",
+    "#minecraft:base_stone_overworld"
+  ],
+  "merge": true,
+  "niches": [
+    {
+      "id": "bill_dabblers",
+      "since": 2,
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 2,
+      "herd": [
+        2,
+        4
+      ],
+      "time": [
+        "dawn",
+        "day",
+        "dusk"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "runner",
+          "strider"
+        ],
+        "parts": [
+          "primordia:mouth_duck_bill"
+        ],
+        "diet": [
+          "herbivore"
+        ],
+        "move": "amphibious"
+      }
+    }
+  ]
+}

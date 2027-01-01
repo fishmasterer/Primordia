@@ -34,9 +34,10 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
      * @param room  how far the fingers or lips go on past {@code at}
      * @param haft  the way a handle in it goes, out past the thumb, if there is one: as long as the hand is closed round it, 0 to 1
      * @param floats what it has hangs in the air, {@code room} away from {@code at} the way {@code palm} goes: before its palm, or before its fingers at work
+     * @param tips  {@code at} is where the two tips of a pincer meet
      */
-    public record Spot(Vec3 at, Vec3 along, Vec3 palm, Vec3 out, double room, Vec3 haft, boolean floats) {
-        Spot(Vec3 at, Vec3 along, Vec3 palm, Vec3 out, double room, Vec3 haft) { this(at, along, palm, out, room, haft, false); }
+    public record Spot(Vec3 at, Vec3 along, Vec3 palm, Vec3 out, double room, Vec3 haft, boolean floats, boolean tips) {
+        Spot(Vec3 at, Vec3 along, Vec3 palm, Vec3 out, double room, Vec3 haft) { this(at, along, palm, out, room, haft, false, false); }
 
         /** Where the grip of a thing is, for what knows nothing of floating. */
         public Vec3 grip() { return floats ? at.add(palm.scale(room + 2 * PX)) : at; }
@@ -46,6 +47,17 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
     static boolean floats(PartArt art) { return art != null && art.geo().bone("float").isPresent(); }
 
     private static final double PX = CreatureLook.PX;
+
+    /** Whether this arm ends in two jaws, one over the other. */
+    static boolean pincer(GeoModel geo) {
+        GeoModel.Bone over = geo.bone("grip_0_0").orElse(null), under = geo.bone("grip_1_0").orElse(null);
+        return over != null && under != null && over.pivot().z() - under.pivot().z() > 2;
+    }
+
+    /** How far a pincer has something between its tips now, and not in its fist: 0 to 1. */
+    static double pinch(PartArt art, CreatureRig.Motion motion, int side) {
+        return art == null || motion == null || !pincer(art.geo()) ? 0 : Math.max(0, Math.min(1, motion.life().fight(side == 0 ? FightPose.Ch.PINCH : FightPose.Ch.PINCH_LEFT)));
+    }
 
     /** The hand that holds what is in the main hand, or null for a body that takes it in its jaws. */
     public Spot hand() { return right; }
@@ -113,10 +125,16 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
             double own = motion == null ? 0 : Math.max(0, Math.min(1, motion.life().fight(FightPose.Ch.OWN))); // at work it goes before the fingers, and neither into the ground nor overhead
             Vec3 before = new Vec3(along.x(), Math.max(0.15, Math.min(0.4, along.y())), along.z()).normalize(), way = palm.scale(1 - own).add(before.scale(own)).normalize();
             Vec3 rest = along.scale(from.y() - on.y()).add(palm.scale(from.z() - on.z())), ahead = before.scale(FINGERS);
-            return new Spot(j.wrist().add(rest.scale(1 - own).add(ahead.scale(own)).scale(PX)), along, way, out, (1.6 + bob) * PX, Vec3.ZERO, true);
+            return new Spot(j.wrist().add(rest.scale(1 - own).add(ahead.scale(own)).scale(PX)), along, way, out, (1.6 + bob) * PX, Vec3.ZERO, true, false);
         }
-        double haft = motion == null ? 0 : motion.life().fight(side == 0 ? FightPose.Ch.HAFT : FightPose.Ch.HAFT_LEFT), at = fist[0], off = fist[1], slide = 0;
+        double haft = motion == null ? 0 : motion.life().fight(side == 0 ? FightPose.Ch.HAFT : FightPose.Ch.HAFT_LEFT), pinch = pinch(look.art(p.partId()), motion, side), at = fist[0], off = fist[1], slide = 0;
         Vec3 thumb = Vec3.ZERO;
+        haft *= 1 - pinch;
+        if (pinch > 0) {
+            double[] tips = known(look, "tips " + p.partId(), k -> Fist.tips(look.art(p.partId())));
+            at += (tips[0] - at) * pinch;
+            off += (tips[1] - off) * pinch;
+        }
         if (haft != 0) {
             PartArt art = look.art(p.partId());
             Fist round = art == null ? new Fist(at, 0, java.util.Map.of()) : fist(look, art);
@@ -126,7 +144,7 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
             at += (round.along() - at) * Math.abs(haft);
             off += (round.palm() - off) * Math.abs(haft);
         }
-        return new Spot(j.wrist().add(along.scale(at * PX)).add(palm.scale(off * PX)).add(thumb.scale(slide * PX)), along, palm, out, fist[2] * PX, thumb);
+        return new Spot(j.wrist().add(along.scale(at * PX)).add(palm.scale(off * PX)).add(thumb.scale(slide * PX)), along, palm, out, fist[2] * PX, thumb, false, pinch > 0.5);
     }
 
     /** How far past the wrist a thing floats that an open hand works with, in the model's pixels. */
@@ -149,7 +167,7 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
             double least = 1e9;
             for (double head = 0; head < 0.7; head += 0.15) {
                 double[] v = {0.4, 0, 0.8, 0.4};
-                FightPose at = body.with(FightPose.Ch.OWN, 1).with(FightPose.Ch.GRIP, 1).with(FightPose.Ch.HAFT, 1).plus(FightPose.Ch.HEAD, head);
+                FightPose at = body.with(FightPose.Ch.OWN, 1).with(FightPose.Ch.GRIP, 1).with(FightPose.Ch.HAFT, 1).with(FightPose.Ch.PINCH, 1).plus(FightPose.Ch.HEAD, head);
                 CreatureRig.Motion m = as(at);
                 CreatureRig.Pose pose = rig.pose(m, CreatureRig.FLAT, look.lift());
                 CreatureLook.Mesh mesh = look.mesh(parts, rig, pose, m, 0, FaceInput.NONE);
@@ -216,10 +234,10 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
         }
         double tip = Math.max(1, Math.min(7, wrist - end));
         GeoModel.Bone ball = geo.bone("grip_8_0").orElse(null), coil = geo.bone("grip_0_5").isPresent() ? geo.bone("grip_0_3").orElse(null) : null;
-        GeoModel.Bone over = geo.bone("grip_0_0").orElse(null), under = geo.bone("grip_1_0").orElse(null);
         if (ball != null) return new double[]{wrist - ball.pivot().y(), 0, 3}; // between two prongs, where their charge is
         if (coil != null) return new double[]{wrist - coil.pivot().y(), 2, 2}; // in the coil of a tentacle
-        if (over != null && under != null && over.pivot().z() - under.pivot().z() > 2) // between the two jaws of a pincer
+        GeoModel.Bone over = geo.bone("grip_0_0").orElse(null), under = geo.bone("grip_1_0").orElse(null);
+        if (pincer(geo)) // between the two jaws
             return new double[]{wrist - over.pivot().y() + 3, -(over.pivot().z() + under.pivot().z()) / 2, tip};
         double at = n > 0 ? wrist - knuckles / n : 0.6 * (wrist - end);
         at = Math.max(1, Math.min(at, 7)); // a sickle's edge begins at the wrist: it is held there, not out along the blade

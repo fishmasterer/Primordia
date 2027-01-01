@@ -69,7 +69,9 @@ public record FightPose(double[] of, int key) {
         /** How far that is a handle: the hand is turned thumb up and its fingers go round it. 0 to 1; below 0 the palm stays down, as for a bucket's. */
         HAFT, HAFT_LEFT,
         /** How roused it is against a foe, with its free arms up: 0 to 1. */
-        ROUSED
+        ROUSED,
+        /** How far that is a thing a pincer takes between its two tips, as it does all but handles ({@link dev.primordia.core.look.ItemHold#pinched}): 0 to 1. Other hands don't mind it. */
+        PINCH, PINCH_LEFT
     }
 
     private static final int N = Ch.values().length;

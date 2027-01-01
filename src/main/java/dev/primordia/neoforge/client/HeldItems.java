@@ -66,9 +66,15 @@ final class HeldItems {
         FightPose now = m.life().fight();
         double right = now.get(FightPose.Ch.GRIP), left = now.get(FightPose.Ch.GRIP_LEFT);
         FightPose p = now;
-        if (right > 0.01) p = p.with(FightPose.Ch.HAFT, right * (tool ? 1 : haft(who.getMainHandItem(), who)));
-        if (left > 0.01) p = p.with(FightPose.Ch.HAFT_LEFT, left * haft(who.getOffhandItem(), who));
+        if (right > 0.01) p = p.with(FightPose.Ch.HAFT, right * (tool ? 1 : haft(who.getMainHandItem(), who))).with(FightPose.Ch.PINCH, tool ? 0 : right * pinch(who.getMainHandItem(), who));
+        if (left > 0.01) p = p.with(FightPose.Ch.HAFT_LEFT, left * haft(who.getOffhandItem(), who)).with(FightPose.Ch.PINCH_LEFT, left * pinch(who.getOffhandItem(), who));
         return p == now ? m : m.withLife(m.life().fighting(p, m.life().kit()));
+    }
+
+    private static int pinch(ItemStack stack, LivingEntity who) {
+        if (stack.isEmpty()) return 0;
+        ItemHold.Kind k = kind(stack, who);
+        return k != null && ItemHold.pinched(k) ? 1 : 0;
     }
 
     private static int haft(ItemStack stack, LivingEntity who) {

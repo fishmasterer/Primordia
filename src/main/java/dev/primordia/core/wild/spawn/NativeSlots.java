@@ -25,7 +25,7 @@ public final class NativeSlots {
         for (int i = 0; i < niches.size(); i++) {
             Niche n = niches.get(i);
             if (n.slot() >= 0 && n.slot() < taken.length) taken[n.slot()] = true;
-            else if (n.slot() < 0 && n.context() == Niche.Context.LAND && baseIds.contains(n.id())) eligible.add(i);
+            else if (n.slot() < 0 && !n.newcomer() && n.context() == Niche.Context.LAND && baseIds.contains(n.id())) eligible.add(i);
         }
         int[] best = new int[eligible.size()];
         java.util.Arrays.fill(best, -1);
