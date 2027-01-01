@@ -7,6 +7,7 @@ import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.genome.PartShape;
 import dev.primordia.core.look.CreatureLook;
+import dev.primordia.core.look.OrganSeat;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartLookup;
 import dev.primordia.core.part.PartSlot;
@@ -31,6 +32,12 @@ public final class NoClip {
     private static final double GRID = 1.5 * PX, FAR = 1.6;
     /** The most places looked at in one go, for each of the two ways of looking; what is left is for the next frame. */
     private final int slides, hops;
+    /** And how long one go may take, in nanoseconds: a drag stays smooth on a slow computer, and gets there a few frames later. */
+    private static final long GO = 6_000_000;
+    private long began;
+
+    private boolean spent(int from, int most) { return looked - from >= most || looked > from && System.nanoTime() - began > GO; }
+
 
     private final Genome g;
     private final PartLookup parts;
@@ -38,7 +45,7 @@ public final class NoClip {
     private final CreatureLook look;
     private final int part;
     private final PartSlot slot;
-    private final boolean leg, arm;
+    private final boolean leg, arm, organ;
     /** The creature without the part's own copies: standing, then in each moment of a stride. */
     private final Clearance.Scene[] rest = new Clearance.Scene[1 + Clearance.WALK.size()];
     private final CreatureRig.Pose[] poses = new CreatureRig.Pose[rest.length];
@@ -63,17 +70,18 @@ public final class NoClip {
         this.slot = parts.get(now.partId()).map(PartDefinition::slot).orElse(null);
         this.leg = slot != null && slot.is(PartSlot.LEG);
         this.arm = slot != null && slot.is(PartSlot.ARM);
-        boolean slow = leg || arm || slot != null && (slot.is(PartSlot.WING) || slot.is(PartSlot.BODY)); // many boxes, laid over the back, or looked at in each moment of a stride
+        this.organ = look.organ(part);
+        boolean slow = leg || arm || organ || slot != null && (slot.is(PartSlot.WING) || slot.is(PartSlot.BODY)); // many boxes, laid over the back, or looked at in each moment of a stride
         this.slides = slow ? 10 : 24;
         this.hops = slow ? 7 : 14;
         for (int k = 0; k < rest.length; k++) {
             poses[k] = rig.pose(motion(k), CreatureRig.FLAT, look.lift());
             rest[k] = Clearance.scene(g, parts, rig, look, motion(k));
-            rest[k].copies.removeIf(c -> c.part == part);
+            rest[k].copies.removeIf(c -> c.part == part || c.organ && look.grewOn(c.part) == part); // what grows on it goes with it
             if (k == 0) continue;
             Vec3 by = Clearance.back(poses[0]).sub(Clearance.back(poses[k]));
             List<Clearance.Copy> limbs = new ArrayList<>();
-            for (Clearance.Copy c : rest[k].copies) if (c.limb()) limbs.add(c.by(by));
+            for (Clearance.Copy c : rest[k].copies) if (c.limb() || c.organ) limbs.add(c.by(by));
             passing.add(limbs);
         }
         this.nowDepth = depth(now, null);
@@ -145,6 +153,7 @@ public final class NoClip {
             // A leg moved lifts the body, and the other legs with it: they are looked at anew, and the rest goes along with the back.
             CreatureRig r = new CreatureRig(h, parts);
             CreatureLook tried = look.tried(h, -1);
+            tried.stand(parts, r);
             for (int k = 0; k < rest.length; k++) {
                 CreatureRig.Pose pose = r.pose(motion(k), CreatureRig.FLAT, look.lift());
                 Clearance.Scene all = Clearance.scene(h, parts, r, tried, pose, motion(k), Clearance.Scene.LEGS);
@@ -160,10 +169,11 @@ public final class NoClip {
             }
             return d;
         }
-        for (int k = 0; k < (arm ? rest.length : 1); k++) {
-            Clearance.Scene own = Clearance.one(h, parts, rig, look, poses[k], motion(k), part, rest[k]);
+        CreatureLook[] atRest = new CreatureLook[1];
+        for (int k = 0; k < (arm || organ ? rest.length : 1); k++) {
+            Clearance.Scene own = Clearance.one(h, parts, rig, look, poses[k], motion(k), part, rest[k], atRest);
             if (!into(d, most, k, own, own.copies, rest[k].copies, false)) return null;
-            if (!arm) for (List<Clearance.Copy> limbs : passing) if (!into(d, most, 1, own, own.copies, limbs, true)) return null;
+            if (!arm && !organ) for (List<Clearance.Copy> limbs : passing) if (!into(d, most, 1, own, own.copies, limbs, true)) return null;
         }
         return d;
     }
@@ -226,7 +236,7 @@ public final class NoClip {
     /** How far one placement is from another on the body, in blocks. */
     private double far(PartPlacement a, PartPlacement b) {
         double turn = Math.abs(((b.angleDeg() - a.angleDeg()) % 360 + 540) % 360 - 180);
-        return Math.hypot((a.seg() - b.seg()) * g.spineLength(), Math.toRadians(turn) * rig.radiusAt((a.seg() + b.seg()) / 2)) + a.offset().distanceTo(b.offset());
+        return Math.hypot((a.seg() - b.seg()) * g.spineLength(), Math.toRadians(turn) * rig.radiusAt((a.seg() + b.seg()) / 2)) + a.offset().distanceTo(b.offset()) * (organ ? OrganSeat.REACH : 1);
     }
 
     /**
@@ -235,9 +245,14 @@ public final class NoClip {
      * @param snapped where the guides would put it, or null for no guides: if there is room there it goes there
      */
     public PartPlacement drag(double x, double y, Spot spot, PartPlacement snapped) {
-        boolean again = x == askedX && y == askedY;
-        if (again && !more) return now;
+        boolean same = x == askedX && y == askedY;
+        if (same && !more) return now;
+        if (!same) {
+            again = 0;
+            slid = false;
+        }
         more = false;
+        began = System.nanoTime();
         if (snapped != null && clear(snapped)) {
             held = false;
             against = NOTHING;
@@ -247,7 +262,7 @@ public final class NoClip {
         }
         askedX = x;
         askedY = y;
-        waited = again ? waited + 1 : 0;
+        waited = same ? waited + 1 : 0;
         PartPlacement here = spot.at(x, y);
         // A gap it only just fits in isn't jumped into while the mouse passes over it, only once it rests there.
         boolean fits = wanted(here), jump = fits && held && !leg && far(now, here) > 3 * PX;
@@ -262,7 +277,7 @@ public final class NoClip {
             return put(here);
         }
         if (leg) return along(here);
-        slide(x, y, spot);
+        if (!slid) slide(x, y, spot);
         // Past the middle of what is in the way there may be room on its other side.
         double left = far(now, here);
         double[] over = left < 3 * PX ? null : hop(x, y, here, 0.7 * left, spot);
@@ -271,6 +286,7 @@ public final class NoClip {
             atX = over[0];
             atY = over[1];
             put(spot.at(atX, atY));
+            again = 0;
             slide(x, y, spot);
         }
         return now;
@@ -288,7 +304,7 @@ public final class NoClip {
             if (Math.abs(seg - wish.seg()) >= Math.abs(now.seg() - wish.seg())) break search;
             Boolean known = grid.get(at + way * far);
             if (known == null) {
-                if (looked - from >= hops) {
+                if (spent(from, hops)) {
                     more = true;
                     return now;
                 }
@@ -308,17 +324,24 @@ public final class NoClip {
         return clear == now.seg() ? now : put(GenomeEdits.withSeg(wish, clear));
     }
 
+    /** The step a slide that ran out of time goes on with, or 0. */
+    private double again;
+    /** It has slid as far toward the mouse as it can. */
+    private boolean slid;
+
     /** From where the part is, as near the mouse as it gets without ever going away from it. */
     private void slide(double x, double y, Spot spot) {
-        double step = Math.hypot(x - atX, y - atY);
+        double step = again > 0 ? again : Math.hypot(x - atX, y - atY);
+        again = 0;
         int from = looked;
         while (step >= FINE) {
-            if (looked - from >= slides) {
+            if (spent(from, slides)) {
                 more = true;
+                again = step;
                 return;
             }
             double dx = x - atX, dy = y - atY, left = Math.hypot(dx, dy);
-            if (left < FINE) return;
+            if (left < FINE) break;
             step = Math.min(step, left);
             boolean went = false;
             for (int k = 0; k < 5 && !went; k++) {
@@ -334,6 +357,7 @@ public final class NoClip {
             }
             if (!went) step /= 2;
         }
+        slid = true;
     }
 
     /** The nearest clear spot to the mouse on the grid that puts the part nearer than {@code within} to where it is wanted, or null. */
@@ -353,7 +377,7 @@ public final class NoClip {
             if (known != null && !known && !(tight == null && gaps.contains(key))) continue;
             PartPlacement p = spot.at(q[0] * GRID, q[1] * GRID);
             if (far(p, wish) >= within) continue;
-            if (known == null && looked - from >= hops) {
+            if (known == null && spent(from, hops)) {
                 more = true;
                 return null;
             }
@@ -383,7 +407,7 @@ public final class NoClip {
             if (shut.contains(key)) continue;
             PartPlacement p = spot.at(q[0] * step, q[1] * step);
             if (far(p, wish) >= within) continue;
-            if (looked - from >= hops) {
+            if (spent(from, hops)) {
                 more = true;
                 return null;
             }
@@ -566,6 +590,7 @@ public final class NoClip {
         for (int step = 0; step < 24; step++) {
             CreatureRig rig = new CreatureRig(g, parts);
             CreatureLook on = look.tried(g, -1);
+            on.stand(parts, rig);
             Clearance.Clash worst = null;
             for (Clearance.Clash c : Clearance.clashes(g, parts, rig, on)) if (!gaveUp.contains(key(c))) {
                 worst = c;

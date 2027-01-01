@@ -1,0 +1,20 @@
+{
+ "model": "primordia:parts/axolotl_gills",
+ "slot": "detail",
+ "family": "gland",
+ "socket": "surface",
+ "complexity": 8,
+ "cost": 120,
+ "reach": 0.4,
+ "abilities": [
+  "primordia:gills"
+ ],
+ "unlock": {
+  "type": "mob",
+  "mob": "minecraft:axolotl"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 1
+ }
+}

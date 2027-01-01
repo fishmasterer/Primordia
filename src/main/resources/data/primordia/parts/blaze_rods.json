@@ -1,0 +1,24 @@
+{
+ "model": "primordia:parts/blaze_rods",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 7,
+ "cost": 50,
+ "reach": 0.6,
+ "stats": {
+  "attack": 1,
+  "defence": 1
+ },
+ "unlock": {
+  "type": "mob",
+  "mob": "minecraft:blaze"
+ },
+ "display": {
+  "type": "primordia:glow",
+  "power": 3
+ },
+ "tiers": 3,
+ "abilities": [
+  "primordia:heatproof"
+ ]
+}

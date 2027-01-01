@@ -3,11 +3,14 @@ package dev.primordia.core.look;
 import dev.primordia.core.anim.BodyMesher;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.FightPose;
+import dev.primordia.core.anim.FootLanes;
 import dev.primordia.core.anim.OrientedBox;
+import dev.primordia.core.anim.RigAnimator;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.BodyBuild;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.PartPlacement;
+import dev.primordia.core.genome.PartShape;
 import dev.primordia.core.part.PartTiers;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartLookup;
@@ -65,7 +68,8 @@ public final class CreatureLook {
     }
 
     public record Mesh(List<OrientedBox> boxes, Frame head, double headHalfW, double headHalfH, double headHalfL,
-                       Set<Integer> drawnPlacements, List<Integer> owners, int headFrom, int headTo, Map<Integer, List<Mount>> mounts, int bodyBoxes) {
+                       Set<Integer> drawnPlacements, List<Integer> owners, int headFrom, int headTo, Map<Integer, List<Mount>> mounts, int bodyBoxes,
+                       OrganSeat.Rest rest) {
         /** The plain head box, on whose surface {@link #headSurface} places what rides the head. */
         public OrientedBox headBox() {
             return new OrientedBox(head.o(), head.x(), head.y(), head.z(), headHalfW, headHalfH, headHalfL, OrientedBox.Paint.BASE);
@@ -74,6 +78,8 @@ public final class CreatureLook {
 
     /** How a part follows a drag in the editor. */
     public enum Hold {
+        /** On whatever spot of the hide it is put, limbs and tail too: an organ ({@link OrganSeat}). */
+        ANYWHERE,
         /** Over the body, by its place along the spine and its angle around it. */
         SURFACE,
         /** From a place the head or body gives it, by the placement's offset (eyes, mouths, arms with a drawn shoulder). */
@@ -444,7 +450,43 @@ public final class CreatureLook {
     public CreatureLook tried(Genome g, int moved, Mesh body) {
         CreatureLook to = tried(g, moved);
         if (kit != null) to.known = body;
+        PartArt art = moved < 0 || moved >= g.parts().size() ? null : arts.get(g.parts().get(moved).partId());
+        if (art != null && OrganMotion.organ(art)) to.grownOn = body;
         return to;
+    }
+
+    /** The same body and limbs in the same pose, for the one organ that is drawn on them, or null. */
+    private Mesh grownOn;
+
+    /** Takes the places parts were given on the body at rest from another look at the same creature: a pose in mid stride is no time to find them. */
+    public CreatureLook seatedAs(CreatureLook other) {
+        seats.putAll(other.seats);
+        draped.putAll(other.draped);
+        organs.putAll(other.organs);
+        return this;
+    }
+
+    public boolean organ(int part) {
+        PartArt art = arts.get(genome.parts().get(part).partId());
+        return art != null && OrganMotion.organ(art);
+    }
+
+    /** The part an organ grew on, -1 for the body, or -2 if the part isn't one. */
+    public int grewOn(int part) {
+        OrganSeat.Hold hold = organs.get(2 * part);
+        return hold == null ? -2 : hold.owner();
+    }
+
+    /** Where this body's feet stand, as {@link CreatureRig#stand} takes it: for another rig of the same creature. */
+    public Vec3[] feet() { return feet; }
+
+    private volatile Vec3[] feet;
+
+    /** Which way is out of the skin for a part that stands on it, as it is drawn. */
+    public static Vec3 out(Mount m, PartPlacement p, boolean mirrored) {
+        if (HeadPieces.CHEST.equals(p.partId())) return m.at().z();
+        PartShape s = HeadPieces.is(p.partId()) ? HeadPieces.shape(p) : p.shape();
+        return turned(m.at(), mirrored ? s.mirrored() : s).y();
     }
 
     boolean leftOut(int part) { return only >= 0 && part != only; }
@@ -515,7 +557,7 @@ public final class CreatureLook {
 
     /** @param sea whether it wears the face of a small swimmer ({@link SeaFace}) */
     public static CreatureLook build(Genome g, PartLookup parts, CreatureRig rig, ArtLookup landArt, TroopBody troop, boolean sea) {
-        ArtLookup art = sea ? SeaFace.art(landArt) : landArt;
+        ArtLookup art = sea ? SeaFace.art(landArt) : HomeFace.art(landArt, g);
         double len = g.spineLength();
         // The body build: a deeper torso is taller and narrower for the same girth; the head scales on its own.
         BodyBuild form = g.build();
@@ -679,6 +721,7 @@ public final class CreatureLook {
         look.carryHide(ramps);
         look.joined = joined;
         look.fitWorn((rig.spinePoint(SHOULDER).y() + rig.radiusAt(SHOULDER)));
+        look.stand(parts, rig);
         look.lift = look.lift(parts, rig); // before it is dressed: the cloth round its feet would count as the body's
         if (!sea || look.kit != null) { // small swimmers keep theirs until they have a new shape
             CreatureRig.Motion still = new CreatureRig.Motion(0, 0, 0, 0);
@@ -747,18 +790,36 @@ public final class CreatureLook {
     public double lift() { return lift; }
 
     private double lift(PartLookup parts, CreatureRig rig) {
+        boolean lies = rig.plan().legs().isEmpty();
+        double low = lowest(parts, rig, 0);
+        if (low == Double.MAX_VALUE) return 0;
+        double up = lies ? -low : Math.max(0, -low);
+        // A tail end or a wing turns up only as far as the ground makes it (LocomotionLook.offGround), so it hangs otherwise once the body is moved.
+        for (int i = 0; i < 4 && up != 0; i++) {
+            double left = lowest(parts, rig, up);
+            if (left > -1e-9) break;
+            up -= left;
+        }
+        return up;
+    }
+
+    /** The lowest of all but the legs at rest, held {@code up} higher than its spine alone asks for. */
+    private double lowest(PartLookup parts, CreatureRig rig, double up) {
         CreatureRig.Motion rest = new CreatureRig.Motion(0, 0, 0, 0);
-        BodyMesher.Built all = BodyMesher.built(genome, parts, rig, rig.pose(rest, CreatureRig.FLAT), rest, 0, this, FaceInput.NONE);
+        BodyMesher.Built all = BodyMesher.built(genome, parts, rig, rig.pose(rest, CreatureRig.FLAT, up), rest, 0, this, FaceInput.NONE);
         double low = Double.MAX_VALUE;
         for (int i = 0; i < all.boxes().size(); i++) {
             int of = i < all.owners().size() ? all.owners().get(i) : -1;
-            // Feet are on the ground already.
-            if (of >= 0 && of < genome.parts().size() && parts.get(genome.parts().get(of).partId()).filter(d -> d.slot().is(PartSlot.LEG)).isPresent()) continue;
+            // Feet are on the ground already, and what grows on one goes where it goes.
+            if (leg(parts, of) || organs.containsKey(2 * of) && leg(parts, organs.get(2 * of).owner())) continue;
             OrientedBox b = all.boxes().get(i);
             low = Math.min(low, b.center().y() - Math.abs(b.ax().y()) * b.hx() - Math.abs(b.ay().y()) * b.hy() - Math.abs(b.az().y()) * b.hz());
         }
-        if (low == Double.MAX_VALUE) return 0;
-        return rig.plan().legs().isEmpty() ? -low : Math.max(0, -low);
+        return low;
+    }
+
+    private boolean leg(PartLookup parts, int of) {
+        return of >= 0 && of < genome.parts().size() && parts.get(genome.parts().get(of).partId()).filter(d -> d.slot().is(PartSlot.LEG)).isPresent();
     }
 
     /** Paints and clothes the body as it stands at rest. */
@@ -1032,6 +1093,11 @@ public final class CreatureLook {
         }
         double graze = life.npc() && grazer && !face.downed() ? Quirks.graze(seed, t) * still * (1 - busy) * (1 - acting) : 0;
         double eatDip = Math.max(life.eat(), graze);
+        // How this mouth eats, if it has a way of its own: a beak pecks, a cat tugs. Its clip moves the head too.
+        int eater = mouthShown(genome, parts, arts::containsKey);
+        PartAnim.Clip eatClip = eater < 0 || eatDip <= 0 ? null : arts.get(genome.parts().get(eater).partId()).anim().clip("eat");
+        Map<String, Vec3> eating = eatClip == null ? Map.of() : eatClip.sample(t);
+        Vec3 eatHead = eating.getOrDefault(HomeFace.HEAD, Vec3.ZERO).scale(eatDip * Math.PI / 180);
         // Work: a peck or chop in time with the body's dip.
         double chop = Math.pow(Math.max(0, Math.sin(2 * Math.PI * 1.1 * t)), 2) * life.work();
         // From here on the neck and what rides it are placed along the posed neck; the body behind it is untouched.
@@ -1040,7 +1106,7 @@ public final class CreatureLook {
         double hurtToss = life.hurt() * Math.sin(Math.PI * Math.min(1, life.hurt() * 1.2));
         double cheer = life.celebrate() * (0.25 + 0.12 * Math.sin(2 * Math.PI * 1.8 * t));
         double pitch = clamp(face.lookPitch(), -0.5, 0.5) * (1 - eatDip) * (1 - life.rest()) + 0.35 * sniff + (face.downed() ? 0.3 : 0)
-                + 0.7 * eatDip + 0.5 * chop - 0.55 * hurtToss - cheer + 0.4 * life.rest()
+                + 0.7 * eatDip - eatHead.x() + 0.5 * chop - 0.55 * hurtToss - cheer + 0.4 * life.rest()
                 // Idle acts: a yawn tips the head back, a stretch and a look-around lift it, a scratch leans it in.
                 - 0.6 * yawn - 0.25 * stretch - 0.15 * lookAround - 0.1 * sit + 0.15 * scratch
                 // Asleep the head nods a little with each slow breath.
@@ -1064,11 +1130,11 @@ public final class CreatureLook {
                 // Looking around: one way, then the other; a scratch turns the head toward the itch.
                 + 0.8 * Math.sin(2 * Math.PI * life.actT()) * lookAround + 0.45 * sleepSide * scratch
                 + 0.3 * life.stunned() * Math.sin(2 * Math.PI * 1.2 * t) // dazed: the head wobbles
-                + fight.get(FightPose.Ch.YAW);
+                + eatHead.y() + fight.get(FightPose.Ch.YAW);
         Vec3 hz = BodyMesher.rotate(fwd, Vec3.UP, yaw); // positive turns toward +x, the right
         Vec3 hRight = hz.upAcross().cross(hz).normalize(); // world up x forward, even when the neck points straight up
         hz = BodyMesher.rotate(hz, hRight, pitch).normalize(); // positive pitch looks down
-        double tipped = fight.get(FightPose.Ch.ROLL);
+        double tipped = fight.get(FightPose.Ch.ROLL) + eatHead.z();
         if (tipped != 0) hRight = BodyMesher.rotate(hRight, hz, tipped).normalize();
         Vec3 hy = hz.cross(hRight).normalize();
         double breathe = (0.5 + 0.5 * life.rest()) * PX * Math.sin(2 * Math.PI * (0.25 - 0.1 * life.rest()) * (t - 0.2));
@@ -1194,7 +1260,7 @@ public final class CreatureLook {
                 Map<String, Vec3> bp = new HashMap<>();
                 PartAnim.Clip biteClip = art.anim().clip("bite"), idleClip = art.anim().clip("idle");
                 double jaw = (face.downed() ? 0.25 : 0) + 0.06 * sniff
-                        + 0.25 * eatDip * (0.5 - 0.5 * Math.cos(2 * Math.PI * 2.5 * t)) + 0.3 * cheer
+                        + (eatClip != null ? 0 : 0.25 * eatDip * (0.5 - 0.5 * Math.cos(2 * Math.PI * 2.5 * t))) + 0.3 * cheer
                         // Jaws open as it rears back to bite; a spent body pants with its mouth open.
                         + 0.35 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK)
                         + 0.2 * life.spent() * (0.5 + 0.5 * Math.sin(2 * Math.PI * 2.5 * t))
@@ -1212,10 +1278,11 @@ public final class CreatureLook {
                 } else if (def.diet() == Diet.HERBIVORE && attack <= 0) {
                     jaw += 0.12 * Quirks.chew(seed, t) * (1 - moving);
                 }
+                add(bp, eating, eatDip);
                 add(bp, Map.of("jaw", new Vec3(-Math.toDegrees(jaw), 0, 0)), 1);
                 // On a sculpted head the mouth is sized to the skull, whatever size the species gave it, until a player sizes it.
                 Vec3 mouthBy = stretch(p.shape(), def.slot(), false).scale(mouthAt != null ? 0.85 * kit.headSize() * (p.inHand() ? LocomotionLook.size(p.scale()) : 1) : LocomotionLook.size(p.scale()));
-                if (kit != null) mouthBy = mul(mouthBy, muzzle(kit.art().partId()));
+                if (kit != null && !HomeFace.is(art)) mouthBy = mul(mouthBy, muzzle(kit.art().partId()));
                 Frame mouthIn = turned(socket, p.shape());
                 pose(out, art, mouthIn, bp, 0, 0, b -> joined.keySet().stream().noneMatch(id -> b.name().startsWith(joint(id))), mouthBy);
                 for (String id : joined.keySet()) {
@@ -1421,6 +1488,39 @@ public final class CreatureLook {
                 drawn.add(i);
                 continue;
             }
+            if (HeadPieces.CHEST.equals(p.partId()) || HeadPieces.is(p.partId())) {
+                double alarm = Math.max(threat ? HeadPieces.alarm(attack) : 0, Math.max(life.windup(), 0.8 * life.hurt()));
+                mounts.put(i, HeadPieces.CHEST.equals(p.partId())
+                        ? wardenChest(out, art, p, spine, headFrame, head, kit == null ? 0 : posedAt.get()[1], kit == null ? headFrom : skullFrom, 2 * i, HeadPieces.beat(t, moving, alarm, seed ^ i))
+                        : headPiece(out, art, p, spine, headFrame, head, skullFrom, skullTo, 2 * i, t, face.downed() ? 0 : alarm, moving, life.rest(), motion == null ? 0 : rig.flight(motion), life.celebrate()));
+                own(owners, out, i);
+                drawn.add(i);
+                continue;
+            }
+            if (MobPieces.is(p.partId())) {
+                boolean onHead = p.seg() >= HEAD_SEG;
+                int key = MOB_SEATS + 64 * i;
+                double alarm = face.downed() ? 0 : Math.max(threat ? HeadPieces.alarm(attack) : 0, Math.max(life.windup(), 0.8 * life.hurt()));
+                Frame middle = headFrame;
+                if (!onHead) {
+                    Vec3 ahead = spine.tangentAt(p.seg()), up = BodyMesher.radialDir(ahead, 0);
+                    middle = new Frame(spine.pointAt(p.seg()), up.cross(ahead).normalize(), up, ahead);
+                }
+                mounts.put(i, MobPieces.draw(this, out, art, p, (seg, angle, nth) -> {
+                    if (MobPieces.FUSE.equals(dev.primordia.core.part.PartTiers.baseOf(p.partId())) && !onHead && seg > 0.7 && Math.cos(Math.toRadians(angle)) < -0.8) { // under the front of the body it is on the breast, and looks ahead
+                        Frame under = surface(spine, 0.8, 180);
+                        Vec3 up = under.y().scale(-1);
+                        Frame breast = new Frame(under.o().add(up.scale(3 * PX)), up.cross(under.z()).normalize(), under.z(), under.y());
+                        return kit == null ? breast : seat(key + nth, breast, () -> onHide(out, posedAt.get()[1], skullFrom, breast));
+                    }
+                    Frame at = onHead ? headSurface(headFrame, head, seg, angle) : surface(spine, seg, angle);
+                    return kit == null ? at : seat(key + nth, at, () -> onHead ? onSkull(out, skullFrom, skullTo, at, headFrame) : onHide(out, posedAt.get()[1], posedAt.get()[2], at));
+                }, middle, new MobPieces.Mood(t, alarm, moving, life.rest(), life.celebrate()), kit == null ? 1 : clamp(across("chest") / (15 * PX), 0.7, 1.45),
+                        stretch(p.shape(), PartSlot.DETAIL, false), seed ^ i));
+                own(owners, out, i);
+                drawn.add(i);
+                continue;
+            }
             if (troop.worn().get(p.partId()) == TroopBody.Fit.SHIELD && headTo > headFrom) {
                 Vec3 ahead = new Vec3(hz.x(), 0, hz.z()).normalize();
                 int from = out.size();
@@ -1467,6 +1567,7 @@ public final class CreatureLook {
                 Frame at = f;
                 f = seat(2 * i, f, () -> onHead ? onSkull(out, skullFrom, skullTo, at, headFrame) : onBack(out, at, p.partId()));
             }
+            if (OrganMotion.organ(art)) continue; // grown on last, when the limbs it may be on are there
             double grow = LocomotionLook.size(p.scale()) * size(p.partId(), def.slot().is(PartSlot.DETAIL)) * (TroopParts.is(p.partId()) ? TroopMotion.swell(p.partId(), fight) : 1) * inProportion(art, onHead);
             List<Mount> held = new ArrayList<>(List.of(new Mount(Hold.SURFACE, f, 1, 1, f.o())));
             int partFrom = out.size();
@@ -1526,55 +1627,197 @@ public final class CreatureLook {
         LocomotionLook.attach(this, out, parts, spine, tailTip, motion, attack, drawn, owners, mounts);
 
         // Legs with art.
-        List<PartPlacement> legParts = new ArrayList<>();
-        List<Integer> legOwners = new ArrayList<>();
-        for (int i = 0; i < placements.size(); i++) {
-            PartPlacement p = placements.get(i);
-            PartDefinition def = parts.get(p.partId()).orElse(null);
-            if (def == null || !def.slot().is(PartSlot.LEG)) continue;
-            for (int k = 0; k < p.instances(); k++) {
-                legParts.add(p);
-                legOwners.add(i);
-            }
-        }
         for (int i = 0; i < placements.size(); i++) {
             PartPlacement p = placements.get(i);
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (def != null && def.slot().is(PartSlot.LEG) && arts.containsKey(p.partId())) drawn.add(i);
         }
+        List<Integer> legOwners = legOwners(parts);
         int nth = 0;
         for (CreatureRig.LegPose leg : pose.legs()) {
-            int idx = leg.leg().index();
-            if (only >= 0 && (idx >= legOwners.size() || legOwners.get(idx) != only)) { nth++; continue; }
-            PartPlacement lp = idx < legParts.size() ? legParts.get(idx) : null;
-            String id = lp == null ? null : lp.partId();
-            PartArt art = id == null ? null : arts.get(id);
-            PartDefinition def = id == null ? null : parts.get(id).orElse(null);
-            int[] at = art == null || def == null ? null : sheetOrWarn(this, id);
-            int first = out.size();
-            if (at == null) BodyMesher.plainLeg(out, leg, spine);
-            else if (apex) LocomotionLook.leg(out, art, at, leg, spine, lp.scale(), lp.shape().width());
-            else {
-                LegSeat seat = seat(art, pose.legs(), leg, spine, rig, lp.scale(), lp.shape().width());
-                leg = seat.pose();
-                LocomotionLook.leg(out, art, at, leg, spine, seat.size(), lp.shape().width(), seat.stout());
-            }
+            int idx = leg.leg().index(), first = out.size(), owner = idx < legOwners.size() ? legOwners.get(idx) : -1;
+            if (only >= 0 && (owner < 0 || leftOut(owner))) { nth++; continue; }
+            leg = leg(out, parts, rig, pose, spine, leg, owner);
             // An apex's feet are so big that they stand in one another: each leg is a hair bigger than the last, they don't flicker through one another.
             if (apex) for (int b = first; b < out.size(); b++) out.set(b, bigger(out.get(b), nth * LEG_HAIR));
             nth++;
-            int owner = lp == null ? -1 : legOwners.get(idx);
             own(owners, out, owner);
-            if (lp == null) continue;
+            if (owner < 0) continue;
             Vec3 hip = leg.hip();
             mounts.computeIfAbsent(owner, k -> new ArrayList<>()).add(new Mount(Hold.SURFACE, new Frame(hip, hRight, hy, hz), 1, 1, hip));
         }
         own(owners, out, -1);
+        for (int i = 0; i < placements.size(); i++) {
+            PartPlacement p = placements.get(i);
+            PartArt art = arts.get(p.partId());
+            PartDefinition def = parts.get(p.partId()).orElse(null);
+            if (art == null || def == null || !def.slot().is(PartSlot.DETAIL) || !OrganMotion.organ(art)) continue;
+            if (leftOut(i)) { drawn.add(i); continue; }
+            if (rest == null && grownOn != null) rest = grownOn.rest();
+            if (rest == null) rest = new OrganSeat.Rest(List.copyOf(out.subList(0, owners.size())), List.copyOf(owners), List.copyOf(pose.spine()));
+            int partFrom = out.size();
+            Map<String, Vec3> bp = new HashMap<>(), swell = new HashMap<>();
+            if (!face.downed()) OrganMotion.add(bp, swell, art, t, life.windup(), threat ? attack : 0, life.rest(), seed ^ i);
+            double grow = LocomotionLook.size(p.scale()) * size(p.partId(), false) * inProportion(art, p.seg() >= HEAD_SEG); // a higher tier has more to it, and is no bigger
+            List<Mount> held = new ArrayList<>();
+            List<OrientedBox> on = grownOn != null ? grownOn.boxes() : out;
+            List<Integer> whose = grownOn != null ? grownOn.owners() : owners;
+            for (int k = 0; k < p.instances(); k++) {
+                OrganSeat.Hold hold = organs.get(2 * i + k);
+                if (hold == null) {
+                    hold = organ(on.subList(0, whose.size()), whose, parts, spine, p, k == 0 ? p.angleDeg() : 360 - p.angleDeg(), headFrame, head, skullFrom, skullTo);
+                    if (hold == null) continue;
+                    organs.put(2 * i + k, hold);
+                }
+                Frame f = OrganSeat.now(hold, on, whose);
+                if (f == null) continue;
+                held.add(new Mount(Hold.ANYWHERE, f, k == 0 ? 1 : -1, 1, f.o()));
+                double fit = Math.max(0.65, Math.min(1, 1.1 * Math.min(hold.across(), hold.along()) / (width(art) * grow))); // no wider than the limb or the tail it is on
+                pose(out, art, turned(f, k == 0 ? p.shape() : p.shape().mirrored()), bp, 0, 0, b -> true, stretch(p.shape(), def.slot(), false).scale(grow * fit), swell);
+            }
+            if (troop.worn().containsKey(p.partId())) seated.put(p.partId(), new int[]{partFrom, out.size()});
+            mounts.put(i, held);
+            own(owners, out, i);
+            drawn.add(i);
+        }
         settle(out, owners, seated, parts, headFrame);
         if (dressed != null) {
             clothe(out);
             own(owners, out, -1);
         }
-        return new Mesh(out, headFrame, hw, hh, hl, drawn, owners, headFrom, headTo, mounts, posedAt.get()[0]);
+        return new Mesh(out, headFrame, hw, hh, hl, drawn, owners, headFrom, headTo, mounts, posedAt.get()[0], rest);
+    }
+
+    /** Which part each leg of the rig is, in the order the rig counts them. */
+    private List<Integer> legOwners(PartLookup parts) {
+        List<Integer> owners = new ArrayList<>();
+        for (int i = 0; i < genome.parts().size(); i++) {
+            PartPlacement p = genome.parts().get(i);
+            if (parts.get(p.partId()).filter(d -> d.slot().is(PartSlot.LEG)).isPresent()) for (int k = 0; k < p.instances(); k++) owners.add(i);
+        }
+        return owners;
+    }
+
+    /** Draws a leg, the genome's part {@code owner}, and says how it stands as drawn. */
+    private CreatureRig.LegPose leg(List<OrientedBox> out, PartLookup parts, CreatureRig rig, CreatureRig.Pose pose, BodyMesher.Spine spine, CreatureRig.LegPose leg, int owner) {
+        PartPlacement p = owner < 0 ? null : genome.parts().get(owner);
+        PartArt art = p == null ? null : arts.get(p.partId());
+        int[] at = art == null ? null : sheetOrWarn(this, p.partId());
+        if (at == null) BodyMesher.plainLeg(out, leg, spine);
+        else if (apex) LocomotionLook.leg(out, art, at, leg, spine, p.scale(), p.shape().width());
+        else {
+            LegSeat seat = seat(art, pose.legs(), leg, spine, rig, p.scale(), p.shape().width());
+            leg = seat.pose();
+            LocomotionLook.leg(out, art, at, leg, spine, seat.size(), p.shape().width(), seat.stout(), rig.footSize(leg.leg().index()), rig.toward(spine.tangentAt(leg.leg().seg()).flatDir()));
+        }
+        return leg;
+    }
+
+    /** The boxes of each leg's shin and of its foot in a pose, in the order of the pose's legs: for checking that they keep clear of one another. Empty for a leg with no art. */
+    public List<LegBoxes> legBoxes(PartLookup parts, CreatureRig rig, CreatureRig.Pose pose) {
+        BodyMesher.Spine spine = new BodyMesher.Spine(pose.spine());
+        List<Integer> owners = legOwners(parts);
+        List<LegBoxes> all = new ArrayList<>();
+        for (CreatureRig.LegPose leg : pose.legs()) {
+            int owner = leg.leg().index() < owners.size() ? owners.get(leg.leg().index()) : -1;
+            PartArt art = owner < 0 ? null : arts.get(genome.parts().get(owner).partId());
+            List<OrientedBox> out = new ArrayList<>();
+            CreatureRig.LegPose drawn = leg(out, parts, rig, pose, spine, leg, owner);
+            if (art == null) {
+                all.add(new LegBoxes(drawn, List.of(), List.of()));
+                continue;
+            }
+            int foot = art.geo().bones().stream().filter(FootMotion::onFoot).mapToInt(b -> b.cubes().size()).sum(), thigh = art.geo().bone("ik_upper").map(b -> b.cubes().size()).orElse(0);
+            int shin = art.geo().bone("ik_lower").map(b -> b.cubes().size()).orElse(0);
+            all.add(new LegBoxes(drawn, out.subList(thigh, thigh + shin), out.subList(out.size() - foot, out.size())));
+        }
+        return all;
+    }
+
+    /** Finds where this body's feet stand to keep clear of one another, and tells the rig. An apex's are part of its sculpture. */
+    public void stand(PartLookup parts, CreatureRig rig) {
+        rig.stand(null);
+        feet = null;
+        if (apex || rig.plan().legs().size() < 2) return;
+        List<FootLanes.Foot> feet = new ArrayList<>();
+        for (LegBoxes l : legBoxes(parts, rig, rig.pose(new CreatureRig.Motion(0, 0, 0, 0), CreatureRig.FLAT))) {
+            if (l.foot().isEmpty()) continue;
+            int side = l.leg().leg().side();
+            Vec3 at = l.leg().foot();
+            double in = 0, out = 0, front = 0, back = 0;
+            for (List<OrientedBox> boxes : List.of(l.foot(), l.shin())) for (OrientedBox b : boxes) {
+                double x = Math.abs(b.ax().x()) * b.hx() + Math.abs(b.ay().x()) * b.hy() + Math.abs(b.az().x()) * b.hz(), z = Math.abs(b.ax().z()) * b.hx() + Math.abs(b.ay().z()) * b.hy() + Math.abs(b.az().z()) * b.hz();
+                double dx = (b.center().x() - at.x()) * (side < 0 ? -1 : 1), dz = b.center().z() - at.z();
+                if (boxes == l.shin()) dx = dz = 0; // it leans in and out, forward and back
+                in = Math.max(in, x - dx);
+                out = Math.max(out, x + dx);
+                if (boxes == l.shin()) continue;
+                front = Math.max(front, z + dz);
+                back = Math.max(back, z - dz);
+            }
+            feet.add(new FootLanes.Foot(l.leg().leg().index(), side, Math.abs(at.x()), l.leg().hip().z(), in, out, front, back, l.leg().leg().reach(), Math.abs(l.leg().hip().x())));
+        }
+        this.feet = FootLanes.find(feet, rig.plan().stepLength() * RigAnimator.MAX_STRIDE);
+        rig.stand(this.feet);
+    }
+
+    public record LegBoxes(CreatureRig.LegPose leg, List<OrientedBox> shin, List<OrientedBox> foot) {}
+
+    /** A head piece, upright on the skull, and its mirror image on the other side ({@link HeadPieces}). */
+    private List<Mount> headPiece(List<OrientedBox> out, PartArt art, PartPlacement p, BodyMesher.Spine spine, Frame headFrame, Piece head, int from, int to, int key, double t, double threat, double moving, double rest, double fly, double cheer) {
+        Map<String, Vec3> bp = new HashMap<>();
+        HeadPieces.move(bp, p.partId(), t, threat, moving, rest, fly, cheer, seed ^ key);
+        OrientedBox skull = HeadPieces.skull(out, from, to);
+        double fit = HeadPieces.fit(skull == null ? 0 : skull.hx()), wild = inProportion(art, true);
+        double grow = LocomotionLook.size(p.scale()) * PartTiers.lookScale(p.partId(), false) * (wild == 1 ? fit : Math.min(fit, wild));
+        List<Mount> held = new ArrayList<>();
+        for (int k = 0; k < (p.mirror() ? 2 : 1); k++) {
+            double angle = k == 0 ? p.angleDeg() : 360 - p.angleDeg(), side = Math.sin(Math.toRadians(angle)) < -1e-6 ? -1 : 1;
+            boolean onHead = p.seg() >= HEAD_SEG;
+            Frame at = onHead ? headSurface(headFrame, head, p.seg(), angle) : surface(spine, p.seg(), angle);
+            Frame on = kit == null && !onHead ? at : seat(key + k, at, () -> {
+                if (!onHead) return onHide(out, posedAt.get()[1], posedAt.get()[2], at);
+                List<OrientedBox> bone = HeadPieces.seats(out, from, to);
+                Frame hit = onHide(bone, 0, bone.size(), at);
+                return hit != at ? hit : onFace(bone, 0, bone.size(), at.o(), headFrame);
+            });
+            Frame f = HeadPieces.stand(new Frame(on.o(), at.x(), at.y(), at.z()), p.partId(), side);
+            held.add(new Mount(Hold.SURFACE, f, 1, 1, f.o()));
+            pose(out, art, turned(f, k == 0 ? HeadPieces.shape(p) : HeadPieces.shape(p).mirrored()), bp, 0, 0, b -> true, stretch(p.shape(), PartSlot.DETAIL, false).scale(grow));
+        }
+        return held;
+    }
+
+    /**
+     * The warden's chest. Put under the front of the body it is on the breast, looking ahead, and the ribs down each flank are lit as well;
+     * anywhere else the open ribs and the heart lie on the hide there, on both sides if it is worn as a pair.
+     */
+    private List<Mount> wardenChest(List<OrientedBox> out, PartArt art, PartPlacement p, BodyMesher.Spine spine, Frame headFrame, Piece head, int from, int to, int key, double beat) {
+        double grow = LocomotionLook.size(p.scale()) * clamp(across("chest") / (15 * PX), 0.75, 1.5);
+        Vec3 size = stretch(p.shape(), PartSlot.DETAIL, false).scale(grow);
+        boolean onHead = p.seg() >= HEAD_SEG, breast = !onHead && p.seg() > 0.7 && Math.cos(Math.toRadians(p.angleDeg())) < -0.8;
+        List<Mount> held = new ArrayList<>();
+        for (int k = 0; k < (p.mirror() && !breast ? 2 : 1); k++) {
+            double angle = k == 0 ? p.angleDeg() : 360 - p.angleDeg();
+            Frame skin = onHead ? headSurface(headFrame, head, p.seg(), angle) : surface(spine, breast ? 0.8 : p.seg(), breast ? 180 : angle), at;
+            if (breast) {
+                Vec3 up = skin.y().scale(-1);
+                at = new Frame(skin.o().add(up.scale(2 * PX * grow)), up.cross(skin.z()).normalize(), skin.z(), up.scale(-1));
+            } else at = skin;
+            Frame on = kit == null ? at : seat(key + k, at, () -> onHide(out, posedAt.get()[1], onHead ? posedAt.get()[2] : to, at));
+            Vec3 n = at.y(), up = Vec3.UP.sub(n.scale(Vec3.UP.dot(n)));
+            up = up.length() < 0.5 ? skin.z().sub(n.scale(skin.z().dot(n))).normalize() : up.normalize();
+            Frame f = turned(new Frame(on.o().add(n.scale((breast ? 1.4 : 0.7) * PX * grow)), up.cross(n).normalize(), up, n), k == 0 ? p.shape() : p.shape().mirrored());
+            pose(out, art, f, Map.of(), 0, 0, b -> b.name().equals("front"), size);
+            pose(out, art, f, Map.of(), 0, 0, b -> b.name().equals("heart"), size.scale(beat));
+            held.add(new Mount(Hold.SURFACE, f, 1, 1, f.o()));
+        }
+        if (breast) for (int side = 1; side >= -1; side -= 2) {
+            Frame flank = surface(spine, 0.46, side > 0 ? 90 : 270);
+            Frame by = kit == null ? flank : seat(-1 - 2 * key - (side > 0 ? 0 : 1), flank, () -> onHide(out, from, to, flank));
+            pose(out, art, new Frame(by.o(), by.y(), Vec3.UP.sub(by.z().scale(Vec3.UP.dot(by.z()))).normalize(), by.z()), Map.of(), 0, 0, b -> b.name().equals("flank"), size);
+        }
+        return held;
     }
 
     /** A leg as it is drawn on this body, the size of its art, and how much thicker than that its bones are so that they look able to carry the body. */
@@ -1582,6 +1825,8 @@ public final class CreatureLook {
 
     /** How far a drawn knee stands out of the line from hip to foot, of how far the walk bends it: any more and front and hind thighs fold into one another. */
     private static final double KNEE_OUT = 0.5;
+    /** How far a drawn knee goes sideways to stand right over its foot, of the way there. */
+    private static final double KNEE_OVER = 1;
     /** The most of the room to the next leg on its side that a thigh takes up, and the most of the body's width. */
     private static final double THIGH_ROOM = 0.68, THIGH_ACROSS = 0.42;
     /** How much of a thigh's width stands out of the flank it grows from. */
@@ -1606,7 +1851,7 @@ public final class CreatureLook {
             room = Math.min(room, Math.abs(other.leg().seg() - seg) * genome.spineLength());
         double size = thigh(w, d, room, wide, k, thick);
         double stout = stout(art, thigh(w, d, room, wide, 1, 1), wide, room); // for a leg nobody has sized: what a player sets comes on top
-        Vec3 outward = Vec3.UP.cross(spine.tangentAt(seg).flatDir()).normalize().scale(leg.leg().side() >= 0 ? 1 : -1);
+        Vec3 outward = Vec3.UP.cross(rig.toward(spine.tangentAt(seg).flatDir())).normalize().scale(leg.leg().side() >= 0 ? 1 : -1);
         double in = clamp(wide / 2 - (0.5 - THIGH_OUT) * w * size * thick - r * 0.8, -0.6 * r, 0.3 * r);
         Vec3 by = outward.scale(in), hip = leg.hip().add(by).add(new Vec3(0, THIGH_UP * r, 0)), foot = leg.foot().add(by);
         Vec3 line = foot.sub(leg.hip().add(by)), knee = leg.knee().add(by);
@@ -1614,8 +1859,9 @@ public final class CreatureLook {
         if (l2 > 1e-9) {
             Vec3 on = leg.hip().add(by).add(line.scale(clamp(knee.sub(leg.hip().add(by)).dot(line) / l2, 0, 1)));
             knee = on.add(knee.sub(on).scale(KNEE_OUT));
+            knee = knee.add(outward.scale(KNEE_OVER * foot.sub(knee).dot(outward))); // over the foot, so that shins keep to their feet's lanes
         }
-        return new LegSeat(new CreatureRig.LegPose(leg.leg(), leg.shoulder(), hip, knee, foot, leg.planted(), leg.trail()), size, stout);
+        return new LegSeat(new CreatureRig.LegPose(leg.leg(), leg.shoulder(), hip, knee, foot, leg.planted(), leg.trail(), leg.tread()), size, stout);
     }
 
     /** How big a leg {@code k} times its size and {@code thick} times as thick is drawn, for its thigh to fit the body. */
@@ -1859,7 +2105,7 @@ public final class CreatureLook {
             for (GeoModel.Bone b : art.geo().bones()) for (GeoModel.Cube c : b.cubes()) if (Math.min(c.size().x(), Math.min(c.size().y(), c.size().z())) > 0)
                 for (int i = 0; i < 3; i++) part[i] += i == 0 ? c.size().y() * c.size().z() : i == 1 ? c.size().x() * c.size().z() : c.size().x() * c.size().y();
             double most = Math.max(part[0], Math.max(part[1], part[2]));
-            return most <= 0 || body <= 0 ? by : Math.min(by, Math.sqrt((onHead ? HEAD_SHARE : BACK_SHARE) * body / most));
+            return most <= 0 || body <= 0 ? by : Math.min(by, Math.sqrt((onHead ? HEAD_SHARE : BACK_SHARE) * body / most) / Math.pow(PartTiers.lookScale(art.partId(), false), 1.25)); // a better tier is drawn bigger, and spreads wider still
         });
     }
 
@@ -2211,6 +2457,9 @@ public final class CreatureLook {
         return new Frame(f.o().add(f.y().scale(best)), f.x(), f.y(), f.z());
     }
 
+    /** Where the seats of {@link MobPieces} begin in {@link #seats}: they may have many each. */
+    private static final int MOB_SEATS = 1 << 20;
+
     /** How far each part that stands on a sculpted body is from its frame, along the frame's axes: by twice its place in the list, and one more for its mirror image. */
     private final Map<Integer, Vec3> seats = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -2226,6 +2475,34 @@ public final class CreatureLook {
         return new Frame(f.o().add(f.x().scale(by.x())).add(f.y().scale(by.y())).add(f.z().scale(by.z())), f.x(), f.y(), f.z());
     }
 
+    /** What each organ grew on, by twice its place in the list, and one more for its mirror image. Found once, on the body at rest, as {@link #seats} are. */
+    private final Map<Integer, OrganSeat.Hold> organs = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The body the organs were seated on, null on one without any. */
+    private volatile OrganSeat.Rest rest;
+
+    private OrganSeat.Hold organ(List<OrientedBox> out, List<Integer> owners, PartLookup parts, BodyMesher.Spine spine, PartPlacement p, double angle,
+                                 Frame headFrame, Piece head, int headFrom, int headTo) {
+        boolean[] limb = new boolean[out.size()], hide = new boolean[out.size()];
+        for (int i = 0; i < out.size(); i++) {
+            int owner = owners.get(i);
+            String id = owner < 0 ? null : genome.parts().get(owner).partId();
+            PartDefinition def = id == null ? null : parts.get(id).orElse(null);
+            limb[i] = def != null && (def.slot().is(PartSlot.LEG) || def.slot().is(PartSlot.ARM) || arts.get(id) != null && LocomotionLook.tailEnd(arts.get(id)));
+            hide[i] = limb[i] || owner < 0 || BodyKit.is(id);
+        }
+        Vec3 ahead = spine.tangentAt(p.seg()), way = BodyMesher.radialDir(ahead, angle), spot;
+        if (p.moved()) spot = OrganSeat.spot(spine, p, angle); // it was put on the hide, so the nearest hide is its place
+        else {
+            boolean onHead = p.seg() >= HEAD_SEG;
+            Frame f = onHead ? headSurface(headFrame, head, p.seg(), angle) : surface(spine, p.seg(), angle);
+            if (kit != null) f = onHead ? onSkull(out, headFrom, headTo, f, headFrame) : angle > 60 && angle < 300 ? onHide(out, posedAt.get()[1], posedAt.get()[2], f) : onBack(out, f, p.partId());
+            way = f.y();
+            spot = OrganSeat.clear(out, i -> limb[i], f.o(), way); // a shoulder or a thigh over the flank: it grows on that
+        }
+        return OrganSeat.on(out, owners, i -> hide[i], spot, way, ahead);
+    }
+
     /** Is this point inside the body's solid hide? */
     private boolean inHide(List<OrientedBox> out, Vec3 p) {
         for (int i = posedAt.get()[1]; i < posedAt.get()[2] && i < out.size(); i++) {
@@ -2239,7 +2516,7 @@ public final class CreatureLook {
 
     /** The same for what stands on the back. On a wild creature it doesn't perch on a ridge or a hump narrower than it: it goes down to the back under it, if there is room. */
     private Frame onBack(List<OrientedBox> out, Frame f, String partId) {
-        boolean wild = (dev.primordia.core.wild.WildDesigns.WILD.equals(genome.author()) || arts.get(partId) != null && HideMotion.has(arts.get(partId))) && !TroopParts.is(partId); // a hide lies on the back itself, whoever wears it
+        boolean wild = (dev.primordia.core.wild.WildDesigns.WILD.equals(genome.author()) || arts.get(partId) != null && (HideMotion.has(arts.get(partId)) || OrganMotion.has(arts.get(partId)))) && !TroopParts.is(partId); // a hide lies on the back itself, whoever wears it
         double gap = TroopParts.is(partId) ? Double.POSITIVE_INFINITY : 2 * PX;
         Frame on = wild ? onHide(out, posedAt.get()[1], posedAt.get()[2], f, 0.25 * across("chest"), gap) : f;
         Frame top = onHide(out, posedAt.get()[1], posedAt.get()[2], f, seated(partId), gap);

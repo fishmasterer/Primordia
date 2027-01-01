@@ -218,16 +218,26 @@ public final class Progression {
         return missing;
     }
 
+    /** Two animals had young by this player's hand: some kinds teach a part for that, for sure, until it is known ({@link dev.primordia.core.progress.MobParts#bred}). */
+    public static void bred(ServerPlayer player, String mob) {
+        String part = dev.primordia.core.progress.MobParts.bred(mob);
+        if (part == null || !dev.primordia.neoforge.form.Forms.isEvolved(player) || Evolution.get(player).unlockedParts().contains(part)) return;
+        Samples.give(player, part, null);
+    }
+
     /** Ordinary animals and monsters teach parts too (0.25.6): now and then one leaves a sample of a part it's known for. */
     static void mobSample(ServerPlayer player, LivingEntity victim) {
         String mob = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString();
         List<String> known = dev.primordia.core.progress.MobParts.of(mob);
         if (known.isEmpty()) return;
-        List<String> missing = findable(player, known);
+        List<String> missing = dev.primordia.core.progress.MobParts.ownFirst(findable(player, known), id -> dev.primordia.core.part.PartTiers.tierOf(id) == 1
+                && !Evolution.get(player).unlockedParts().contains(id)
+                && PartDataLoader.INSTANCE.get(id).filter(d -> d.unlock().type() == UnlockRule.Type.MOB).isPresent());
         String tally = dev.primordia.core.progress.MobParts.bossTally(mob);
         boolean boss = dev.primordia.core.progress.MobParts.BOSSES.contains(mob);
         double chance = dev.primordia.core.progress.MobParts.chance(mob, boss && dev.primordia.neoforge.data.Journals.get(player).extras().tally(tally) > 0);
-        String part = dev.primordia.core.progress.MobParts.pick(missing, victim.getRandom().nextDouble(), victim.getRandom().nextInt(Math.max(1, missing.size())), chance);
+        boolean sure = chance >= 1; // what a boss is known for first
+        String part = dev.primordia.core.progress.MobParts.pick(missing, victim.getRandom().nextDouble(), sure ? 0 : victim.getRandom().nextInt(Math.max(1, missing.size())), chance);
         if (part == null) return;
         Samples.give(player, part, victim);
         if (boss) dev.primordia.neoforge.data.Journals.tally(player, tally);

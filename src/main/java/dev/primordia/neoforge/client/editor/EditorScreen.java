@@ -2676,7 +2676,7 @@ public class EditorScreen extends Screen implements Slides {
         List<String> lines = new ArrayList<>();
         if (made != null) madeLines(made, lines);
         else if (part == null) lines.add(body.tip());
-        else if (locked) lines.add(Tidepool.tr("editor.locked", part.unlock().hint()));
+        else if (locked) lines.add(Tidepool.tr("editor.locked", dev.primordia.core.progress.MobParts.hint(part)));
         else {
             if (swimEditor()) {
                 String water = dev.primordia.core.tidepool.SwimParts.waterTipKey(part.id());

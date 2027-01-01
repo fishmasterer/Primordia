@@ -111,6 +111,9 @@ public final class Clearance {
             this.slot = slot;
         }
 
+        /** An organ grows on a limb or a tail end as it does on the body, and goes with it. */
+        boolean organ;
+
         boolean limb() { return slot.is(PartSlot.LEG) || slot.is(PartSlot.ARM); }
 
         private void add(Vec3 p, boolean plane) {
@@ -149,6 +152,7 @@ public final class Clearance {
             c.reach = reach;
             c.mount = mount.add(d);
             c.out = out;
+            c.organ = organ;
             return c;
         }
 
@@ -234,7 +238,8 @@ public final class Clearance {
                         two[k].mount = m.drawn();
                         CreatureLook.Frame f = CreatureLook.turned(m.at(), k == 1 ? p.shape().mirrored() : p.shape());
                         if (!two[k].limb()) two[k].out = def.slot().is(PartSlot.WING) ? m.at().y() : def.slot().is(PartSlot.EYES) || def.slot().is(PartSlot.MOUTH) ? f.z()
-                                : m.hold() == CreatureLook.Hold.FIXED ? f.z() : f.y();
+                                : m.hold() == CreatureLook.Hold.FIXED ? f.z() : CreatureLook.out(m, p, k == 1);
+                        two[k].organ = m.hold() == CreatureLook.Hold.ANYWHERE;
                     }
                     two[k].solids.add(new Solid(own.get(b)));
                     fill(two[k], own.get(b), step);
@@ -316,7 +321,7 @@ public final class Clearance {
             List<Solid> near = near(b.solids, a.x, a.y, a.z, a.r);
             if (near.isEmpty()) return 0;
             // What stands on the back comes up through a hide that lies over it there.
-            boolean rooted = b.slot.is(PartSlot.BODY) && !a.slot.is(PartSlot.EYES) && !a.slot.is(PartSlot.MOUTH), under = a.slot.is(PartSlot.BODY);
+            boolean rooted = b.slot.is(PartSlot.BODY) && !a.slot.is(PartSlot.EYES) && !a.slot.is(PartSlot.MOUTH) || a.organ, under = a.slot.is(PartSlot.BODY) || b.organ;
             double over = rooted && a.out != null ? over(near, a) : 0;
             double sum = 0;
             for (int q = 0; q < a.balls.size(); q++) {
@@ -380,9 +385,12 @@ public final class Clearance {
     /** The middle of the back, which a body that stands higher or bobs with its stride takes everything on it along with. */
     static Vec3 back(CreatureRig.Pose pose) { return pose.spine().get(pose.spine().size() / 2); }
 
-    /** One part put somewhere on a body that stays as it is in {@code on}. */
-    static Scene one(Genome g, PartLookup parts, CreatureRig rig, CreatureLook look, CreatureRig.Pose pose, CreatureRig.Motion motion, int part, Scene on) {
-        return new Scene(BodyMesher.built(g, parts, rig, pose, motion, 0, look.tried(g, part, on.drawn.mesh()), FaceInput.NONE), g, parts, look.atlas(), part, on);
+    /** One part put somewhere on a body that stays as it is in {@code on}. {@code atRest} keeps its look from the first pose, at rest, for the others. */
+    static Scene one(Genome g, PartLookup parts, CreatureRig rig, CreatureLook look, CreatureRig.Pose pose, CreatureRig.Motion motion, int part, Scene on, CreatureLook[] atRest) {
+        CreatureLook tried = look.tried(g, part, on.drawn.mesh());
+        if (atRest[0] != null) tried.seatedAs(atRest[0]);
+        else atRest[0] = tried;
+        return new Scene(BodyMesher.built(g, parts, rig, pose, motion, 0, tried, FaceInput.NONE), g, parts, look.atlas(), part, on);
     }
 
     private static boolean face(Copy c) { return c.slot.is(PartSlot.EYES) || c.slot.is(PartSlot.MOUTH); }

@@ -67,7 +67,10 @@ public final class CreatureLooks {
     public static Entry get(Genome genome, CreatureRig rig, TroopBody troop, boolean sea) {
         Key key = new Key(genome, troop, sea);
         Entry e = CACHE.get(key);
-        if (e != null) return e;
+        if (e != null) {
+            rig.stand(e.look().feet()); // the look was built with another rig of this creature
+            return e;
+        }
         CreatureLook look = CreatureLook.build(genome, PARTS, rig, PartArtLoader.INSTANCE.lookup(), troop, sea);
         int id = counter++;
         LivingSkin skin = Grounding.on() ? LivingSkin.of(look, look.mesh(PARTS, rig, rig.pose(REST, CreatureRig.FLAT, look.lift()), REST, 0, FaceInput.NONE)) : null;

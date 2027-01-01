@@ -62,26 +62,6 @@ def lithic_lantern():
 
 # ------------------------------------------------------------------------------------------------ Lithic Stilts
 
-def lithic_stilts():
-    """A long thin leg of jointed stone for low gravity: a slate knee cap, a shin with one lit seam, and a wide
-    three-toed pad with crystal tips that grips dust."""
-    p = Part("lithic_stilts")
-
-    def shin(face, x, y, fw, fh):
-        if face == "north" and x == fw // 2 and y % 3 != 2:
-            return lit(GLINT, 190)
-        return None
-
-    k = leg_bones(p, (3, 8, 3), (2, 9, 2), up_paint=mat(MOONSTONE), lo_paint=mat(SLATE, shin))
-    p.box("ik_upper", [-2, -3, -2], [4, 3, 4], sh(BASE))
-    p.box("ik_lower", [-1.5, k - 1.5, -2], [3, 3, 3], mat(SLATE))
-    p.box("ik_foot", [-2.5, 0, -2.5], [5, 1, 5], mat(MOONSTONE, lambda f, x, y, fw, fh: lit(GLINT_LO, 150) if f == "down" else None))
-    for x in (-2, 0, 2):
-        p.box("ik_foot", [x - 0.5, 0, -5], [1, 1, 3], mat(SLATE, lambda f, xx, y, fw, fh: lit(GLINT_HI, 230) if f == "north" else None),
-              rotation=[0, -x * 9, 0], pivot=[x, 0, -2])
-    finish(p, "LEG", 1.0, "hush", view="nleg", glow=True)
-
-
 # ------------------------------------------------------------------------------------------------ Lithic Maw
 
 def lithic_maw():
@@ -117,7 +97,7 @@ def lithic_maw():
     finish(p, "MOUTH", 0.3, "hush", view="nmouth", diet="OMNIVORE", min_w=64, glow=True)
 
 
-ALL = [lithic_lantern, lithic_stilts, lithic_maw]
+ALL = [lithic_lantern, lithic_maw]
 
 if __name__ == "__main__":
     os.makedirs(kit.OUT, exist_ok=True)

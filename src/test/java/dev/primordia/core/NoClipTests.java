@@ -54,8 +54,9 @@ final class NoClipTests {
     }
 
     static void run() {
-        for (String kit : new String[]{null, HomeBodies.ALL.get(0), HomeBodies.ALL.get(3)}) for (String id : new String[]{"detail_horns", "arm_claw", "leg_stout"}) dragged(kit, id);
+        for (String kit : new String[]{null, HomeBodies.ALL.get(0), HomeBodies.ALL.get(3)}) for (String id : new String[]{"detail_horns", "arm_claw", "leg_stout", "spark_gland"}) dragged(kit, id);
         sizedAndTurned();
+        organOnALeg();
         builtStaysPut();
         madeRoom();
     }
@@ -88,7 +89,7 @@ final class NoClipTests {
             x += (tx - x) / 6;
             y += (ty - y) / 6;
             PartPlacement p = edit.drag(x, y, spot, null);
-            for (int f = 0; f < 8 && edit.more(); f++) p = edit.drag(x, y, spot, null);
+            for (int f = 0; f < 200 && edit.more(); f++) p = edit.drag(x, y, spot, null);
             if (p.equals(spot.at(x, y))) free++;
             else {
                 held++;
@@ -120,6 +121,22 @@ final class NoClipTests {
                 check(id + " turned " + turn + " is clear", edit.trouble(p) == 0);
             }
         }
+    }
+
+    /** An organ may grow on a leg and goes with it: that is no overlap, standing or walking, and it doesn't hold the leg. */
+    private static void organOnALeg() {
+        Genome g = add(body(HomeBodies.ALL.get(0), "leg_stout", "mouth_basic", "eyes_basic"), "spark_gland");
+        int i = g.parts().size() - 1, leg = find(g, "leg_stout");
+        Set s = Set.of(g);
+        var pose = s.rig.pose(STILL, CreatureRig.FLAT, s.look.lift());
+        var drawn = BodyMesher.built(g, EditorDragTests.parts, s.rig, pose, STILL, 0, s.look, FaceInput.NONE);
+        Vec3 shin = null;
+        for (int b = 0; b < drawn.boxes().size() && shin == null; b++) if (drawn.owners().get(b) == leg && drawn.boxes().get(b).center().x() > 0 && drawn.boxes().get(b).center().y() < 0.45 * pose.spine().get(0).y()) shin = drawn.boxes().get(b).center();
+        PartPlacement on = PartDrag.to(drawn, s0(drawn), pose.spine(), i, g.parts().get(i), EditorDragTests.parts.get("primordia:spark_gland").orElseThrow().slot(), true, shin.add(new Vec3(6, 0, 0)), new Vec3(-1, 0, 0), false);
+        s = Set.of(GenomeEdits.setPart(g, i, on));
+        check("the organ is on the leg", s.look.grewOn(i) == leg);
+        check("an organ on a leg is clear of it: " + s.clashes(), s.clashes().stream().noneMatch(c -> c.part() == i || c.other() == i));
+        check("and can be put there", s.edit(i).trouble(on) == 0);
     }
 
     /** Two horns in one place: neither moves by itself, one can stay or come out, and neither goes deeper. */
