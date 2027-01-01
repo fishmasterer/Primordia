@@ -331,6 +331,7 @@ public final class LordMeetings {
             acts.add(act(FIGHT, "fight", can, can ? "" : inTown ? "_town" : foes == null ? "_none" : "_no"));
             if (can) friends(p, here, there, notes, acts);
             FieldForce ours = can ? ours(p, foes) : null;
+            if (ours != null && MeetingRules.battlefield(here, there)) notes.addAll(Outlook.notes(p, ours, foes));
             acts.add(new CityTalkPayload.Action(SEND, Notify.text("civ.meeting.act.send").getString(), ours != null ? SentTroops.hint(p, ours, foes).getString() : Notify.text("civ.lord_talk.act.fight.hint" + (inTown ? "_town" : foes == null ? "_none" : "_no")).getString(), ours != null));
             if (!caught) acts.add(act(YIELD, "yield", yields, yields ? "" : own == null ? "_none" : "_no"));
             else {
@@ -529,6 +530,7 @@ public final class LordMeetings {
                 Notify.text(lone ? "civ.band_talk.act.fight.hint_alone" : can ? "civ.band_talk.act.fight.hint" : "civ.band_talk.act.hint" + why).getString(), can || lone));
         if (can) friends(p, here, there, notes, acts);
         FieldForce ours = can ? ours(p, foes) : null;
+        if (ours != null && MeetingRules.battlefield(here, there)) notes.addAll(Outlook.notes(p, ours, foes));
         acts.add(new CityTalkPayload.Action(SEND, Notify.text("civ.meeting.act.send").getString(), ours != null ? SentTroops.hint(p, ours, foes).getString() : Notify.text("civ.band_talk.act.hint" + why).getString(), ours != null));
         if (caught) { // they came for money: there is nothing to ask of them
             int price = MeetingRules.toll(own == null ? alone(p) : Meetings.ours(p, own), strength(server, r), dev.primordia.neoforge.money.Money.balance(p));
@@ -757,6 +759,11 @@ public final class LordMeetings {
 
     /** Where a garrison that came out to fight beside a player is written down: whoever falls is the city's loss, at once. */
     private record Sally(UUID city, String name, Genome body, int colour, Map<UUID, Squad> squads) implements FieldLedger {
+        @Override
+        public Optional<FieldLedger.Home> home(MinecraftServer server, @Nullable UUID squad) {
+            return Clans.home(server, city).map(FieldLedger.Home::of);
+        }
+
         @Override
         public Optional<CreatureEntity> made(ServerLevel level, FieldForce.Unit unit) {
             Squad s = squads.get(unit.squad());
@@ -1074,6 +1081,11 @@ public final class LordMeetings {
      * @param there the cities whose lord or ruler stood on the field in person, and {@code down} those of them who went down there
      */
     private record Lord(UUID party, UUID city, Genome body, int colour, Map<UUID, Squad> squads, Map<UUID, UUID> of, Map<UUID, Integer> had, Map<UUID, Integer> dead, java.util.Set<UUID> there, java.util.Set<UUID> down) implements FieldLedger {
+        @Override
+        public Optional<FieldLedger.Home> home(MinecraftServer server, @Nullable UUID squad) {
+            return Roamers.get(server, party).filter(Roamer::lord).flatMap(r -> Clans.home(server, city)).map(FieldLedger.Home::of);
+        }
+
         @Override
         public void dress(MinecraftServer server, FieldForce.Lead lead, CreatureEntity c) {
             if (lead.leads() == null) return;

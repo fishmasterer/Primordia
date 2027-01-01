@@ -23,6 +23,8 @@ public final class Battle {
     public static final int LONGEST = 14_400;
     /** Ticks without a blow or a shot after which an army of which nobody holds any more has got away, wherever its last ones are. */
     private static final int QUIET = 400;
+    /** Ticks a group may have been in sight at its first blows and still come as a surprise. */
+    private static final int SURPRISE = 120;
     public final Ground ground;
     public final FieldSize size;
     final List<Army> armies = new ArrayList<>();
@@ -62,7 +64,7 @@ public final class Battle {
         if (armies.size() == 2) throw new IllegalStateException("A battle has two sides");
         Army a = new Army(armies.size(), home, attacks, nature, mob);
         a.commander = new Commander(this, a);
-        a.sight = new Sight(a, ground);
+        a.sight = new Sight(a, ground, this);
         armies.add(a);
         if (armies.size() == 2) {
             armies.get(0).enemy = a;
@@ -72,7 +74,15 @@ public final class Battle {
     }
 
     /** What a troop's body is on the field: its species' health, blow and pace a tick, how far it strikes, how wide it is and how long. */
-    public record Body(double health, double damage, double speed, double reach, double wide, double deep) {
+    public record Body(double health, double damage, double speed, double reach, double wide, double deep, Breed breed) {
+        public Body(double health, double damage, double speed, double reach, double wide, double deep) {
+            this(health, damage, speed, reach, wide, deep, Breed.NONE);
+        }
+
+        public Body as(Breed b) {
+            return new Body(health, damage, speed, reach, wide, deep, b);
+        }
+
         public Body(double health, double damage, double speed, double reach, double wide) {
             this(health, damage, speed, reach, wide, wide);
         }
@@ -167,6 +177,7 @@ public final class Battle {
         Fighter f = new Fighter(nextFighter++, g.army, troop.role(), tier, SquadTuning.now().fieldHealth() * body.health * troop.health() * (led ? 1.6 : 1), body.damage * troop.damage() * (led ? 1.3 : 1),
                 body.speed * troop.role().speed(), body.reach + arms.reach(), body.wide, body.deep);
         f.group = g;
+        f.breed = body.breed;
         f.arms = arms;
         f.knows = kit.kinds();
         f.captain = led;
@@ -186,6 +197,7 @@ public final class Battle {
     /** One who leads a side: a rival leader, or a player. Friends who fight together all do, and the first of them comes first. */
     public Fighter leader(Army a, Body body) {
         Fighter f = new Fighter(nextFighter++, a, null, 5, body.health, body.damage, body.speed, body.reach, body.wide, body.deep);
+        f.breed = body.breed;
         a.leaders.add(f);
         a.fighters.add(f);
         return f;
@@ -198,6 +210,48 @@ public final class Battle {
         f.lands = false;
         f.foe = null;
         f.army.leaders.remove(f);
+    }
+
+    // ---- hour and home -------------------------------------------------------------------------------------------
+
+    private Hour hour = Hour.DAY;
+
+    /** What hour it is now. It may change as a battle goes on. */
+    public void hour(Hour h) {
+        hour = h;
+    }
+
+    public Hour hour() {
+        return hour;
+    }
+
+    /** A side fights beside its own city or town: a herd never breaks there. Before the first tick. */
+    public void atHome(Army a) {
+        a.defendsHome = true;
+    }
+
+    /** How far somebody sees beside what it does in its own hours. */
+    double sight(Fighter f) {
+        return f.breed.nightEyes() ? 1 : 1 - (1 - BreedTuning.now(BreedTuning.Key.SIGHT_OFF)) * hour.off(f.breed.waking());
+    }
+
+    /** How far its shots go astray: by its skill, and by the hour. */
+    public double strays(Fighter f) {
+        return Skill.strays(f.tier) * (f.breed.nightEyes() ? 1 : 1 + BreedTuning.now(BreedTuning.Key.STRAYS_OFF) * hour.off(f.breed.waking()));
+    }
+
+    /** What the ground leaves of its pace. */
+    public double pace(Fighter f) {
+        return ground.pace(f.x, f.z, f.breed, f.bulk());
+    }
+
+    /** What mud alone leaves of it: the game's own water slows whoever it slows. */
+    public double sinks(Fighter f) {
+        return ground.sinks(f.x, f.z, f.breed, f.bulk());
+    }
+
+    private void vigour(Fighter f) {
+        f.vigour = (f.worn ? BreedTuning.now(BreedTuning.Key.TANK_WORN) : 1) * (f.breed.known() && !f.breed.swims() && ground.wet(f.x, f.z) ? BreedTuning.now(BreedTuning.Key.WADES) : 1);
     }
 
     /** Forms both sides up in their zones. Fighters' places say where to make their creatures. */
@@ -312,6 +366,7 @@ public final class Battle {
         for (Army a : armies) for (Group g : a.groups) {
             arrive(g);
             g.middle();
+            if (g.surprises < 0 && g.engaged(now)) g.surprises = now - a.enemy.sight.of(g).since <= SURPRISE ? now + (int) (20 * BreedTuning.now(BreedTuning.Key.STALKER_LASTS)) : 0;
             if (a.mob) continue;
             minds.get(g.id).tick(now);
             drills.get(g.id).tick(now);
@@ -321,6 +376,7 @@ public final class Battle {
             for (Army a : armies) for (Fighter f : a.fighters) if (f.up() && f.foe != null && !f.shoots) f.foe.foes++;
         }
         for (Army a : armies) for (Fighter f : a.fighters) if (f.up() && !f.played) {
+            if (now % 5 == f.thinkAt % 5) vigour(f);
             soldier.tick(f, now);
             melee.tick(f, now);
             stakes(f);
@@ -334,6 +390,13 @@ public final class Battle {
 
     /** Newcomers find their way to their group, and take their places in it once they are there. */
     private void arrive(Group g) {
+        for (Fighter f : List.copyOf(g.slipped)) if (now >= f.slipsUntil || now > f.slipsUntil - 20 * BreedTuning.now(BreedTuning.Key.STALKER_BACK) / 2 && clear(f)) {
+            f.slips = false;
+            fear.returns(f);
+            g.slipped.remove(f);
+            g.coming.add(f);
+            g.comeMade = -10_000;
+        }
         if (g.coming.isEmpty()) return;
         for (Fighter f : List.copyOf(g.coming)) if (g.standing.isEmpty() || f.off(g.x, g.z) < 8 + g.wide / 2) {
             g.coming.remove(f);
@@ -341,9 +404,15 @@ public final class Battle {
         }
         if (g.coming.isEmpty() || now - g.comeMade < 100 || !mayFind()) return;
         Fighter first = g.coming.getFirst();
-        g.comeWay = ground.way(first.x, first.z, g.x, g.z, null);
+        g.comeWay = ground.way(first.x, first.z, g.x, g.z, null, g.breed().swims());
         g.comeMade = now;
         for (Fighter f : g.coming) f.comeAt = 0;
+    }
+
+    /** Whether no foe is near enough to have followed it. */
+    private boolean clear(Fighter f) {
+        for (Group g : f.army.enemy.groups) for (Fighter e : g.standing) if (f.off(e) < 20) return false;
+        return true;
     }
 
     /** Presses apart those who stand in one another, friend or foe. */
@@ -408,6 +477,8 @@ public final class Battle {
 
     /** What comes of a blow by a player, who strikes when they like. One that is guarded leaves them unable to strike for a moment: see {@link #mayStrike}. */
     public Blow played(Fighter by, Fighter to) {
+        by.marks = to;
+        by.markedAt = now;
         return melee.played(by, to, now);
     }
 
@@ -440,11 +511,12 @@ public final class Battle {
     private static final double ROAR = 12, STEADIES = 25;
     private static final int ROARS = 900;
 
-    /** A player roars. False if it is too soon for it to steady anyone. */
+    /** A player roars: their own take heart, and foes who hear it lose some if the roar is one that frightens. False if it is too soon for either. */
     public boolean roar(Fighter player) {
         if (over || !player.up() || now - player.roaredAt < ROARS) return false;
         player.roaredAt = now;
         fear.roar(player, ROAR, STEADIES);
+        if (player.breed.frightens()) fear.frighten(player, ROAR);
         return true;
     }
 
@@ -498,6 +570,7 @@ public final class Battle {
         Group g = f.group;
         g.leaves(f);
         g.coming.remove(f);
+        g.slipped.remove(f);
         fear.fell(f, f.by);
         if (f.captain) notes.add(new Note(now, a, g, "captain", "Captain down"));
         ran(g);
@@ -573,6 +646,7 @@ public final class Battle {
             if (f.group != null) {
                 f.group.standing.remove(f);
                 f.group.coming.remove(f);
+                f.group.slipped.remove(f);
             }
         }
     }

@@ -1,5 +1,8 @@
 package dev.primordia.core.battle;
 
+import dev.primordia.core.battle.BreedTuning.Key;
+import dev.primordia.core.people.WayOfLife;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
@@ -18,6 +21,11 @@ final class Fear {
     private static final double MOUNTED = 1.2, HERO = 1.5;
     /** Near a player who leads their side, friends lose this much of what they would. */
     private static final double STEADIED = 0.5;
+
+    /** How near what the two sides have lost is, as shares, for a fight to be even. */
+    private static final double EVEN = 0.1;
+    /** Under how much of its courage a tank is worn down. */
+    private static final double WORN = 0.45;
 
     private final Battle battle;
     private final SplittableRandom luck;
@@ -73,8 +81,48 @@ final class Fear {
         return 1 + tier / 2.0;
     }
 
+    /** What something that costs courage costs this one, of what it would anybody: by the hour, and by how its people hold (docs/battle-ai.md). */
+    private double costs(Fighter f) {
+        if (!f.breed.known()) return 1;
+        double n = 1 + BreedTuning.now(Key.WARY_OFF) * battle.hour().off(f.breed.waking());
+        Ground g = battle.ground;
+        Key way = switch (f.breed.way()) {
+            case HERD -> close(f) ? Key.HERD_CLOSE : Key.HERD_ALONE;
+            case STALKER -> battle.now() < f.group.surprises ? Key.STALKER_SURPRISE : Key.STALKER_LATER;
+            case WING -> f.foes >= 2 || g.wooded(f.x, f.z) ? Key.WING_PINNED : Key.WING_FREE;
+            case BURROWER -> g.diggable(f.x, f.z) ? Key.BURROWER_EARTH : Key.BURROWER_STONE;
+            case SCHOOL -> g.wet(f.x, f.z) ? Key.SCHOOL_WATER : Key.SCHOOL_DRY;
+            case SCAVENGER -> f.army.gone() > f.army.enemy.gone() ? Key.SCAVENGER_BEHIND : null;
+            case PACK, TANK -> null;
+        };
+        return way == null ? n : n * BreedTuning.now(way);
+    }
+
+    /** How many times as much it gains by what gives heart. */
+    private double gains(Fighter f) {
+        return f.breed.is(WayOfLife.PACK) ? BreedTuning.now(Key.PACK_GAINS) : f.breed.is(WayOfLife.SCAVENGER) && f.army.gone() < f.army.enemy.gone() ? BreedTuning.now(Key.SCAVENGER_AHEAD) : 1;
+    }
+
+    /** Whether one of a herd stands shoulder to shoulder: three friends within three blocks. */
+    private static boolean close(Fighter f) {
+        int n = 0;
+        for (Fighter o : f.group.standing) if (o != f && o.off(f) < 3 && ++n == 3) return true;
+        return false;
+    }
+
+    /** Who leads a herd is down, and it is as if the ground went from under all of them, but not where they live. */
+    private void headless(Group g, Key much) {
+        if (!g.breed().is(WayOfLife.HERD) || g.army.defendsHome) return;
+        for (Fighter o : g.standing) if (feels(o)) {
+            o.nerve -= o.heart * BreedTuning.now(much);
+            if (o.nerve <= 0) o.breaking = true;
+        }
+    }
+
     /** Someone fell, to somebody's blow or shot. */
     void fell(Fighter f, Fighter by) {
+        if (f.leader()) for (Group g : f.army.groups) headless(g, Key.HERD_LEADER);
+        else if (f.captain) headless(f.group, Key.HERD_CAPTAIN);
         CourageTuning t = CourageTuning.now();
         double n = matters(f);
         lose(f, n * (f.byShot ? t.shotLoses() : t.fallLoses()));
@@ -83,6 +131,7 @@ final class Fear {
 
     /** The lord or ruler of a side fell among their troops: everyone of theirs loses what those beside a fall do, and the other side takes as much heart. */
     void leaderFell(Fighter f) {
+        for (Group g : f.army.groups) headless(g, Key.HERD_LEADER);
         CourageTuning t = CourageTuning.now();
         double n = matters(f.tier, f.group != null && f.group.riders(), true, false);
         for (Group g : f.army.groups) for (Fighter o : List.copyOf(g.standing)) if (o != f && feels(o)) shake(o, n * t.fallLoses());
@@ -151,8 +200,42 @@ final class Fear {
     }
 
     private void shake(Fighter f, double n) {
-        f.nerve = Math.min(MOST, f.nerve - n * weighs(f.group.came()) / resists(f));
-        if (f.nerve <= 0) f.breaking = true; // it turns at the next look, and its neighbours after it
+        f.nerve = Math.min(MOST, f.nerve - n * (n > 0 ? costs(f) : gains(f)) * weighs(f.group.came()) / resists(f));
+        empties(f);
+    }
+
+    /** What becomes of one who has little courage left, or none: it turns at the next look, and its neighbours after it. */
+    private void empties(Fighter f) {
+        if (f.breed.is(WayOfLife.STALKER) && !f.slipped && f.nerve <= f.heart * BreedTuning.now(Key.STALKER_SLIPS)) f.slips = true;
+        else if (f.nerve > 0) return;
+        else if (f.breed.is(WayOfLife.TANK)) f.nerve = 0;
+        else if (f.breed.is(WayOfLife.HERD) && f.army.defendsHome) f.nerve = 1;
+        else f.breaking = true;
+    }
+
+    /** One that slipped away comes back, with its heart in it again. */
+    void returns(Fighter f) {
+        f.nerve = Math.max(f.nerve, f.heart * BreedTuning.now(Key.STALKER_HEART));
+    }
+
+    /** A roar that frightens, and the more so the bigger who roars is beside who hears it. */
+    void frighten(Fighter by, double far) {
+        for (Group g : by.army.enemy.groups) for (Fighter f : g.standing) if (feels(f) && !f.frightened && f.off(by) < far) {
+            f.frightened = true; // once: then it knows that voice
+            f.nerve -= BreedTuning.now(Key.ROAR) * costs(f) * Math.max(0.5, Math.min(2, by.bulk() / f.bulk())) / resists(f);
+            empties(f);
+        }
+    }
+
+    /** A pack tires of a fight that goes neither way. */
+    private void tires(Army a) {
+        a.tired = false;
+        if (battle.now() - battle.metAt() < 20 * BreedTuning.now(Key.PACK_EVEN_AFTER) || Math.abs(a.gone() - a.enemy.gone()) > EVEN) return;
+        a.tired = true;
+        for (Group g : a.groups) if (g.breed().is(WayOfLife.PACK) && g.engaged(battle.now())) for (Fighter f : g.standing) if (feels(f)) {
+            f.nerve -= BreedTuning.now(Key.PACK_EVEN) / 5 / resists(f);
+            empties(f);
+        }
     }
 
     /** A player's roar: their own who hear it take heart, all but those who already run. */
@@ -166,17 +249,27 @@ final class Fear {
     /** Five times a second: who turns to run, and who finds a little heart again. */
     void tick() {
         CourageTuning t = CourageTuning.now();
+        for (Army a : battle.armies) tires(a);
         for (Army a : battle.armies) for (Group g : a.groups) for (Fighter f : List.copyOf(g.standing)) {
+            if (f.slips && !f.breaking) { // away while it can, and back when nobody looks
+                f.slipped = true;
+                f.landsAt = -1;
+                f.slipsUntil = battle.now() + (int) (20 * BreedTuning.now(Key.STALKER_BACK));
+                g.leaves(f);
+                g.slipped.add(f);
+                continue;
+            }
+            f.worn = f.breed.is(WayOfLife.TANK) && f.nerve < f.heart * WORN;
             if (f.breaking) {
                 f.runs = true;
                 f.landsAt = -1;
                 double n = matters(f);
                 g.leaves(f);
-                lose(f, n * t.routLoses());
+                lose(f, n * t.routLoses() * (f.breed.is(WayOfLife.HERD) ? BreedTuning.now(Key.HERD_RUNS) : 1));
                 f.breaking = false;
                 gain(f, null, n * t.routGains());
                 battle.ran(g);
-            } else if (f.nerve < f.heart / 2) f.nerve = Math.min(f.heart / 2, f.nerve + t.mends() / 5);
+            } else if (f.nerve < f.heart / 2 && !(a.tired && f.breed.is(WayOfLife.PACK))) f.nerve = Math.min(f.heart / 2, f.nerve + t.mends() / 5);
         }
     }
 }

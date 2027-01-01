@@ -475,6 +475,7 @@ tasks.register('battleTables', JavaExec) {
     description = 'Prints how long battles last, what better troops are worth and what the minds cost (docs/battle-ai.md).'
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.primordia.core.battle.BattleTables'
+    args = (project.findProperty('tables') ?: '').toString().split(' ').findAll { it }
 }
 // ./gradlew battleReplay -Pout=battle.mp4 [-Pfight=push]   (needs ffmpeg)
 tasks.register('battleReplay', JavaExec) {

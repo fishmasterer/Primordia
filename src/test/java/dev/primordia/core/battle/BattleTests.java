@@ -10,6 +10,8 @@ import dev.primordia.core.field.FieldPlan;
 import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.FieldSize;
 import dev.primordia.core.field.FieldWork;
+import dev.primordia.core.people.WayOfLife;
+import dev.primordia.core.wild.spawn.Niche.Rhythm;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -45,6 +47,9 @@ public final class BattleTests {
         shots();
         works();
         leaderFalls();
+        hours();
+        footing();
+        peoples();
         List<Ground> grounds = List.of(Fights.place(FieldLand.MEADOW, 0.3, true, 0.3, 21), Fights.place(FieldLand.FOREST, 0.5, false, 0.8, 5),
                 Fights.place(FieldLand.SWAMP, 0.2, true, 0.4, 8), Fights.place(FieldLand.SNOW, 0.6, false, 0.2, 3)).parallelStream().map(p -> Ground.of(FieldPlan.of(p), FieldSize.LARGE)).toList();
         plans(grounds);
@@ -138,6 +143,157 @@ public final class BattleTests {
 
     /** A battle is the same each time from the same start, so a fault in one can be looked at again. */
     /** A lord or ruler who fights among their troops, and falls (docs/leaders.md, "On the field"). */
+    private static Battle.Body of(WayOfLife way, Rhythm waking, boolean swims, double wide, double deep) {
+        Battle.Body b = BattleSim.BODY;
+        return new Battle.Body(b.health(), b.damage(), b.speed(), b.reach(), wide, deep, new Breed(way, waking, false, swims, true));
+    }
+
+    private static Battle.Body of(WayOfLife way) {
+        return of(way, Rhythm.DIURNAL, false, 0.9, 0.9);
+    }
+
+    /** Who is awake when, and what being out of one's hours does to eyes and aim. */
+    private static void hours() {
+        check("noon is day, and midnight night, on any day", Hour.at(6000) == Hour.DAY && Hour.at(18000) == Hour.NIGHT && Hour.at(24_000L * 7 + 18000) == Hour.NIGHT);
+        check("dusk and dawn are neither", Hour.at(12500) == Hour.TWILIGHT && Hour.at(23500) == Hour.TWILIGHT && Hour.at(100) == Hour.TWILIGHT);
+        check("each has its own hours", Hour.DAY.off(Rhythm.DIURNAL) == 0 && Hour.DAY.off(Rhythm.NOCTURNAL) == 1 && Hour.NIGHT.off(Rhythm.NOCTURNAL) == 0 && Hour.NIGHT.off(Rhythm.DIURNAL) == 1 && Hour.TWILIGHT.off(Rhythm.CREPUSCULAR) == 0);
+        Duel d = new Duel(LEVEL, of(WayOfLife.HERD), BattleSim.BODY);
+        double day = d.b.sight(d.one), aim = d.b.strays(d.one);
+        d.b.hour(Hour.NIGHT);
+        check("out of its hours one sees half as far and shoots worse", day == 1 && d.b.sight(d.one) == 0.5 && d.b.strays(d.one) > aim);
+        check("nobody in particular doesn't care what hour it is", d.b.sight(d.two) == 1);
+        d.one.breed = new Breed(WayOfLife.HERD, Rhythm.DIURNAL, true, false, false);
+        check("nor do night eyes", d.b.sight(d.one) == 1);
+    }
+
+    /** Two groups of twelve, and one of each. */
+    private static final class Duel {
+        final Battle b;
+        final Army a, e;
+        final Group ours, theirs;
+        final Fighter one, two;
+
+        Duel(Ground g, Battle.Body x, Battle.Body y) {
+            b = new Battle(g, FieldSize.LARGE, 1);
+            a = b.army(FieldSide.SOUTH, true, Plan.Nature.city(5));
+            e = b.army(FieldSide.NORTH, false, Plan.Nature.city(5));
+            Troop line = Troop.byId("maulers").orElseThrow();
+            ours = b.group(a, line, 12, x, true);
+            theirs = b.group(e, line, 12, y, true);
+            b.leader(a, x);
+            b.leader(e, y);
+            b.deploy();
+            one = ours.members().get(5);
+            two = theirs.members().get(5);
+        }
+
+        /** What a friend's fall costs the one beside it. */
+        double fall() {
+            double was = one.nerve;
+            Fighter f = ours.members().get(6);
+            f.x = one.x + 1;
+            f.z = one.z;
+            b.fell(f, true);
+            return was - one.nerve;
+        }
+    }
+
+    /** Water, mud and trees, by body. */
+    private static void footing() {
+        Ground g = Ground.of(FieldPlan.of(Fights.place(FieldLand.SWAMP, 0.2, true, 0.4, 8)), FieldSize.LARGE);
+        Breed walks = new Breed(WayOfLife.HERD, Rhythm.DIURNAL, false, false, false), swims = new Breed(WayOfLife.HERD, Rhythm.DIURNAL, false, true, false);
+        int wet = 0, mud = 0, dug = 0;
+        boolean free = true, slowed = true, heavy = true, plain = true;
+        for (int x = -90; x < 90; x++) for (int z = -90; z < 90; z++) {
+            if (g.wet(x, z)) {
+                wet++;
+                free &= g.pace(x, z, swims, 1) == 1;
+                slowed &= g.pace(x, z, walks, 1) < 1;
+            } else if (g.muddy(x, z)) {
+                mud++;
+                heavy &= g.pace(x, z, walks, 4) < g.pace(x, z, walks, 1);
+                plain &= g.pace(x, z, Breed.NONE, 4) == g.pace(x, z);
+            }
+            if (g.diggable(x, z)) dug++;
+        }
+        check("a marsh has water, mud and earth: " + wet + ", " + mud + ", " + dug, wet > 100 && mud > 100 && dug > 100);
+        check("water slows who walks and not who swims", free && slowed);
+        check("mud holds a heavy body more than a light one, and nobody in particular", heavy && plain);
+        double[][] by = {{-80, -60, 80, 60}, {-80, 60, 80, -60}, {0, -85, 0, 85}};
+        double swum = 0, walked = 0;
+        for (double[] w : by) {
+            swum += wades(g, w, true);
+            walked += wades(g, w, false);
+        }
+        check("those who swim go straight through water: " + swum + " against " + walked, swum > walked);
+    }
+
+    private static double wades(Ground g, double[] w, boolean swims) {
+        double n = 0, x = w[0], z = w[1];
+        for (double[] to : g.way(w[0], w[1], w[2], w[3], null, swims)) {
+            double d = Math.hypot(to[0] - x, to[1] - z);
+            for (double s = 0; s < d; s++) if (g.wet(x + (to[0] - x) * s / d, z + (to[1] - z) * s / d)) n++;
+            x = to[0];
+            z = to[1];
+        }
+        return n;
+    }
+
+    /** How each people holds and breaks. */
+    private static void peoples() {
+        // A herd runs as one when its leader falls, and never where it lives.
+        for (boolean home : new boolean[]{false, true}) {
+            Duel d = new Duel(LEVEL, of(WayOfLife.HERD), BattleSim.BODY);
+            if (home) d.b.atHome(d.a);
+            d.b.tick();
+            double was = d.one.nerve;
+            d.b.fell(d.a.leader(), true);
+            check("a herd far from its leader " + (home ? "holds at home" : "feels its fall"), home ? d.one.nerve > was * 0.8 : d.one.nerve < was * 0.8);
+            d.one.nerve = 0.01;
+            d.fall();
+            for (int i = 0; i < 4; i++) d.b.tick();
+            check("out of courage a herd runs, but not at home: " + home, d.one.runs() != home);
+        }
+        Duel plain = new Duel(LEVEL, BattleSim.BODY, BattleSim.BODY), night = new Duel(LEVEL, of(WayOfLife.PACK), BattleSim.BODY), day = new Duel(LEVEL, of(WayOfLife.PACK), BattleSim.BODY);
+        night.b.hour(Hour.NIGHT);
+        check("a fall costs a pack what it costs anybody, and more out of its hours", Math.abs(day.fall() - plain.fall()) < 1e-9 && night.fall() > 0 && new Duel(LEVEL, of(WayOfLife.PACK), BattleSim.BODY).fall() < nightFall());
+
+        Duel tank = new Duel(LEVEL, of(WayOfLife.TANK), BattleSim.BODY);
+        tank.b.tick();
+        tank.one.nerve = 0.01;
+        tank.fall();
+        for (int i = 0; i < 8; i++) tank.b.tick();
+        check("a tank doesn't run, and strikes weaker", !tank.one.runs() && tank.one.vigour < 1 && tank.two.vigour == 1);
+
+        Duel hides = new Duel(LEVEL, of(WayOfLife.STALKER), BattleSim.BODY);
+        hides.b.tick();
+        hides.one.nerve = hides.one.heart * 0.41;
+        hides.fall();
+        for (int i = 0; i < 4; i++) hides.b.tick();
+        check("a hidden hunter slips away early, and hasn't run", hides.one.slips && !hides.one.runs() && !hides.ours.standing.contains(hides.one) && hides.a.stands());
+        for (int i = 0; i < 20 * 16; i++) hides.b.tick();
+        check("and comes back with heart, once", !hides.one.slips && hides.one.slipped && hides.ours.standing.contains(hides.one) && hides.one.nerve >= hides.one.heart * 0.69);
+
+        Duel roar = new Duel(LEVEL, of(WayOfLife.PACK, Rhythm.DIURNAL, false, 2, 3), BattleSim.BODY);
+        roar.b.tick();
+        Fighter lead = roar.a.leader();
+        lead.played = true;
+        lead.x = roar.two.x + 3;
+        lead.z = roar.two.z;
+        double before = roar.two.nerve;
+        roar.b.roar(lead);
+        double after = roar.two.nerve;
+        lead.roaredAt = -10_000;
+        roar.b.roar(lead);
+        check("a big one's roar frightens a foe, once", after < before && roar.two.nerve == after);
+    }
+
+    private static double nightFall() {
+        Duel d = new Duel(LEVEL, of(WayOfLife.PACK), BattleSim.BODY);
+        d.b.hour(Hour.NIGHT);
+        return d.fall();
+    }
+
     private static void leaderFalls() {
         Battle b = new Battle(Ground.level(FieldSize.LARGE), FieldSize.LARGE, 1);
         Army a = b.army(FieldSide.SOUTH, true, Plan.Nature.city(5)), d = b.army(FieldSide.NORTH, false, Plan.Nature.city(5));
