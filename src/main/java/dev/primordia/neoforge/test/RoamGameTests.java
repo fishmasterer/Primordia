@@ -2155,6 +2155,39 @@ public final class RoamGameTests {
         }).thenSucceed();
     }
 
+    /** A leader struck down on the road by a player in Creative, whom alone nothing keeps from it, is dead: they lie where they fell, and don't walk on. */
+    @GameTest(template = "floor", batch = "roam_leader_struck", timeoutTicks = 300)
+    public static void aLeaderStruckDownStaysDown(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        Land at = land(helper, p, 400, 13);
+        BlockPos by = helper.absolutePos(new BlockPos(2, 1, 2));
+        p.teleportTo(helper.getLevel(), by.getX() + 0.5, by.getY() + 3, by.getZ() + 0.5, 0, 0);
+        Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 30, at.a.z());
+        Roamers.forTestsPut(at.server, lord.at(by.getX() + 8.5, by.getZ() + 0.5));
+        CreatureEntity[] old = new CreatureEntity[2];
+        net.minecraft.world.phys.Vec3[] lay = new net.minecraft.world.phys.Vec3[1];
+        helper.startSequence().thenExecute(() -> ticks(at, 1)).thenIdle(25).thenExecute(() -> {
+            old[0] = Roamers.bearer(lord.id()).orElseThrow();
+            helper.assertTrue(old[0].hurt(p.damageSources().playerAttack(p), 1e6f) && old[0].isDeadOrDying(), "Struck down");
+            old[1] = Roamers.bearer(lord.id()).orElseThrow();
+            helper.assertTrue(old[1] != old[0] && old[1].isAlive() && old[1].dress() == 0 && old[1].armyFlag() > 0 && old[0].armyFlag() == 0, "One of their soldiers has the banner at once");
+            helper.assertTrue(!Leaders.of(at.server, at.a.id()).orElseThrow().name().equals(lord.name()), "Another leads the city");
+        }).thenIdle(40).thenExecute(() -> lay[0] = old[0].position()).thenIdle(80).thenExecute(() -> {
+            ticks(at, 1);
+            helper.assertTrue(!old[0].isRemoved() && old[0].isDeadOrDying() && old[0].position().distanceTo(lay[0]) < 0.1, "The body lies still: " + lay[0] + ", " + old[0].position());
+            CreatureEntity next = Roamers.bearer(lord.id()).orElseThrow();
+            helper.assertTrue(next.isAlive() && next.dress() == 0 && next.getCustomName().getString().contains("without a leader"), "The dead leader doesn't come back: " + next.getCustomName().getString());
+            // Whoever took up the banner can be struck down as well, and the next has it.
+            helper.assertTrue(next.hurt(p.damageSources().playerAttack(p), 1e6f) && next.isDeadOrDying(), "Struck down too");
+            helper.assertTrue(Roamers.bearer(lord.id()).filter(c -> c == next).isEmpty(), "And bears it no more");
+            old[0].discard();
+            next.discard();
+            Leaders.forTestsForget(at.server, Set.of(at.a.id(), at.b.id()));
+            at.leave();
+        }).thenSucceed();
+    }
+
     /** Whoever takes a city has it until the lords of their side have voted. */
     @GameTest(template = "floor", batch = "roam_war_vote")
     public static void lordsVoteOnAPlace(GameTestHelper helper) {
