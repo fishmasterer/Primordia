@@ -271,6 +271,8 @@ public final class ShipTools {
         var t = ship.design().tool(part);
         int cooldown = t.weapon() ? Math.max(1, (int) Math.round(t.cooldown() * ship.powered().cooldown())) : t.cooldown();
         if (t.weapon()) cooldown = dev.primordia.core.voyage.fight.AimRules.cooldown(cooldown, Marks.aimOf(ship)); // aimed at a system: 70% of the rate
+        boolean gunner = Berths.pips(ship, dev.primordia.core.voyage.ship.CrewWork.Job.GUNNER) > 0 || ship.getPassengers().size() > 1;
+        cooldown = Math.max(1, (int) Math.round(cooldown * ship.pilotBody().map(r -> dev.primordia.core.craft.CraftRules.toolWait(r.armed(), r.jobs(), gunner)).orElse(1.0)));
         setEnergy(ship, energy(ship) - cost(ship, part));
         switch (part) { // a tool for a city's people is no fright to it
             case SMALL_CHEER_RAY, CHEER_RAY, GRAND_CHEER_RAY, FIREWORKS, CROP_CIRCLER, MIND_WIPE, WORLD_WIPE -> { }
@@ -368,7 +370,8 @@ public final class ShipTools {
             ship.heal(ship.getMaxHealth() * dev.primordia.core.voyage.StagePower.MEND_PER_SECOND / 100f);
         if (port && now - had >= BeltRules.UNIT && ship.getControllingPassenger() instanceof ServerPlayer p)
             Notify.bar(p, Notify.Tone.NEWS, "voyage.ship.charged", rec.get().stats().tank());
-        boolean manned = ship.stationSeat() >= 0 && ship.works(ship.stationSeat()) && ship.getPassengers().stream().anyMatch(e -> e instanceof ServerPlayer && ship.seatOf(e) == ship.stationSeat());
+        boolean manned = ship.stationSeat() >= 0 && ship.works(ship.stationSeat()) && ship.getPassengers().stream().anyMatch(e -> e instanceof ServerPlayer && ship.seatOf(e) == ship.stationSeat())
+                || ship.stationSeat() >= 0 && ship.pilotBody().filter(r -> dev.primordia.core.craft.CraftRules.engineHand(r.jobs())).isPresent(); // a pilot with an arm to spare sees to the engines too
         int engineer = Berths.pips(ship, dev.primordia.core.voyage.ship.CrewWork.Job.ENGINEER);
         // A raised Ward shield's pool refills after a quiet spell, shorter with someone good at the engines, by the power the SHIELD system runs on.
         if (ship.wardUp() && ship.shieldPool() < ship.shieldMax() && ship.tickCount - ship.lastHit > Combat.calmSeconds(manned || engineer >= dev.primordia.core.voyage.ship.CrewWork.STEADIES) * 20) {

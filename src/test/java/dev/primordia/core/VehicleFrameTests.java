@@ -413,7 +413,8 @@ public final class VehicleFrameTests {
         fires(Code.HORN, with(wagon, at("v_horn", 2, 1, 1), at("v_ram", 2, 0, 5)), false);
         Set<Code> all = EnumSet.allOf(Code.class);
         all.removeAll(fired);
-        check("every line of the check fires for something: " + all, all.equals(EnumSet.of(Code.LOCKED)));
+        // The two of a body too big for its seat need a body: CraftTests.editor.
+        check("every line of the check fires for something: " + all, all.equals(EnumSet.of(Code.LOCKED, Code.CRAMPED, Code.CRAMPED_CREW)));
     }
 
     private static final Set<Code> fired = EnumSet.noneOf(Code.class);

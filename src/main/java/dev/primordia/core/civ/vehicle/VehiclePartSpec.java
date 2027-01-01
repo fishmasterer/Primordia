@@ -82,6 +82,11 @@ public record VehiclePartSpec(Group group, String is, String kin, int hull, int 
         return top > 0;
     }
 
+    /** Whether it is a harness: whoever takes it walks ahead and pulls. */
+    public boolean harness() {
+        return seats > 0 && pull > 0;
+    }
+
     /** Reads the object. Anything wrong throws {@link IllegalArgumentException} with what and where. */
     static VehiclePartSpec read(JsonObject o) {
         for (String k : o.keySet()) if (!KEYS.contains(k)) throw new IllegalArgumentException("\"vehicle\" has no \"" + k + "\"");

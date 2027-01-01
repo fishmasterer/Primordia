@@ -317,6 +317,9 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         final MeshLod.Tier tier;
         final float pt;
         final dev.primordia.core.anim.Seated.Sitting seated;
+        /** Where its seat is from where it stands, and how far the seat's front edge is from its middle, in blocks. */
+        private net.minecraft.world.phys.Vec3 seat;
+        private double edge;
         final dev.primordia.neoforge.client.look.CreatureLooks.Entry look;
         /** The ground a caller gave ({@link #renderStill}, {@link #renderOn}), as it was when this body came. */
         final CreatureRig.GroundHeight given;
@@ -360,6 +363,8 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                 scale *= (float) seated.size();
                 stepOffset = pitch = 0;
                 bodyYaw = VehicleFeel.faces(entity, pt);
+                seat = VehicleFeel.seat(entity);
+                edge = VehicleFeel.edge(entity);
             }
             if ((species == null || seated != null) && tier == MeshLod.Tier.KEYFRAME) tier = MeshLod.Tier.REDUCED;
             if (!downed) bodyYaw += (float) CreatureRig.spin(motion); // a troop that whirls round with its club, or turns its flank
@@ -412,9 +417,8 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             PoseStack poseStack = stack;
             poseStack.translate(0, stepOffset, 0);
             if (seated != null) { // a rider's own place may be under the seat, by as much as its feet would be
-                var up = entity.getVehicleAttachmentPoint(entity.getVehicle());
-                double over = scale * dev.primordia.core.anim.Seated.over(boxes, posed.bodyBoxes(), VehicleFeel.edge(entity) / scale);
-                poseStack.translate(up.x, up.y - over, up.z);
+                double over = scale * dev.primordia.core.anim.Seated.over(boxes, posed.bodyBoxes(), edge / scale);
+                poseStack.translate(seat.x, seat.y - over, seat.z);
             }
             // Rig space has +z forward; Minecraft yaw 0 faces +z, so rotate by -yaw.
             poseStack.mulPose(Axis.YP.rotationDegrees(-bodyYaw));

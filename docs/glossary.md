@@ -229,6 +229,9 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Rail car; Rail truck | A vehicle that runs on rails; the wheels that make it one | train, locomotive, bogie |
 | Railway (of a wellspring) | A track home from it that a member has ridden with a load, so less is lost | rail line, supply line |
 | Boring wagon; Bore head | A vehicle that digs tunnels; the part that does it | drill, mole, tunneler |
+| Cramped; hunched | Sitting in a seat or cockpit too small for your body: slower to turn, and you see less. Never forbidden | stuck, blocked |
+| Harness | The part on the front of a land vehicle in which somebody walks and pulls it | yoke, reins |
+| Pod; Broad seat; Great seat | Seats for a small, a broad and a very big body; **Pod cockpit** and **Great cockpit** are a ship's | small seat, XL seat |
 | Vehicle check | The list of what stops a vehicle from being built, with Fix, Add or Go beside each line | flight check (that is a ship's) |
 | Weight; Pull; Holds up | What a vehicle weighs, what its crew and engine move at full speed, and what its wheels, hull or wings keep up | mass, thrust, capacity |
 | Starter | A whole vehicle or ship to begin from | preset, template |

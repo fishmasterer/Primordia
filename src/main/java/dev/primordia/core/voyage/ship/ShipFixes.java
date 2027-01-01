@@ -55,6 +55,7 @@ public final class ShipFixes {
             case OVERLAP -> go(i, "Move it, or take one of them off.");
             case BLOCKED -> go(i, "Clear the space at its open side.");
             case ROOM -> go(i, "Join it to a room you can walk to from the bay door.");
+            case CRAMPED -> Optional.empty(); // {@link CockpitFit#fix}, which knows who is to sit in it
             case DECK -> Optional.empty(); // the Shipyard has its own button for it
             case LOCKED, UNKNOWN -> i.where() == null ? Optional.empty() : go(i, "Take it off, or put another in its place.");
         };
@@ -87,6 +88,7 @@ public final class ShipFixes {
             case POWER -> "It flies, but everything runs slower. A bigger reactor helps.";
             case SEATS -> "Somebody would have to stay behind. Cabins have seats.";
             case BLOCKED -> "It needs open space in front to work.";
+            case CRAMPED -> "It flies. A bigger cockpit gives you room.";
             case SHIELD -> "It flies, but every hit lands on the hull.";
             case CARGO -> "Empty it first, or add a hold.";
             case ROOM -> "A room works only when you can walk to it from the bay door.";

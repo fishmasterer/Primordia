@@ -2860,4 +2860,60 @@ public final class VehicleGameTests {
     public static void aStoutTreeStopsIt(GameTestHelper helper) {
         course(helper, starter(dev.primordia.core.civ.vehicle.VehicleStarter.CREW_WAGON), "a stout tree", false, at -> tree(at, 12));
     }
+
+    /** A body as big as they come, with these besides its legs. */
+    private static dev.primordia.core.genome.Genome big(ServerPlayer p, String... arms) {
+        List<dev.primordia.core.genome.PartPlacement> parts = new ArrayList<>(List.of(new dev.primordia.core.genome.PartPlacement("primordia:leg_fast", 0.5, 90, dev.primordia.core.anim.Vec3.ZERO, 3, true)));
+        for (String a : arms) parts.add(new dev.primordia.core.genome.PartPlacement(a, 0.8, 90, dev.primordia.core.anim.Vec3.ZERO, 1, true));
+        return dev.primordia.core.genome.GenomeEdits.reshape(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()), 2.6, 0.6).withParts(parts);
+    }
+
+    /** docs/vehicles.md, "Built around your body": a seat too small is cramped, never shut, until it is swapped for one that fits. */
+    @GameTest(template = "floor", timeoutTicks = 100)
+    public static void aBodyTooBigForItsSeatIsCrampedAndDrivesAllTheSame(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        VehicleEntity v = driven(helper, p, starter(dev.primordia.core.civ.vehicle.VehicleStarter.CART_STARTER));
+        helper.assertTrue(v.fit(p) == 1, "Somebody with no creature's body fits: " + v.fit(p));
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(big(p)));
+        p.stopRiding();
+        helper.assertTrue(p.startRiding(v, true) && v.getControllingPassenger() == p, "A big body still drives it");
+        helper.assertTrue(dev.primordia.core.craft.CraftRules.cramped(v.fit(p)), "But sits hunched: " + v.fit(p));
+        var rider = dev.primordia.neoforge.civ.vehicle.Riders.of(p);
+        var i = dev.primordia.core.civ.vehicle.VehicleCheck.of(v.design().layout(), false, rider, rider).stream().filter(x -> x.code() == dev.primordia.core.civ.vehicle.VehicleCheck.Code.CRAMPED).findFirst().orElseThrow();
+        helper.assertTrue(!i.error(), "The Workshop says so, and builds it");
+        v.setDesign(dev.primordia.core.civ.vehicle.PeopleCraft.cart(dev.primordia.core.civ.rival.RoadParties.Kind.TRADE, dev.primordia.core.people.WayOfLife.TANK, rider, 0), null, true);
+        helper.assertTrue(!dev.primordia.core.craft.CraftRules.cramped(v.fit(p)), "One with a seat for it fits: " + v.fit(p));
+        p.stopRiding();
+        v.discard();
+        helper.succeed();
+    }
+
+    /** Whoever is thrown from a wreck gets away as their body can: one that digs goes to ground. */
+    @GameTest(template = "floor", timeoutTicks = 100)
+    public static void aDiggerGoesToGroundFromAWreck(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper), plain = TestPlayers.mock(helper);
+        for (ServerPlayer who : List.of(p, plain)) {
+            dev.primordia.neoforge.form.Forms.set(who, java.util.Optional.of(who == p ? big(who, "primordia:arm_claw") : big(who)));
+            VehicleEntity v = driven(helper, who, starter(dev.primordia.core.civ.vehicle.VehicleStarter.CART_STARTER));
+            v.die(helper.getLevel().damageSources().generic());
+            helper.assertTrue(who.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY) == (who == p), "Only the digger is out of sight: " + who.getActiveEffects());
+            v.discard();
+        }
+        helper.succeed();
+    }
+
+    /** One in the harness of a cart is on its own feet before it, and doesn't steer. */
+    @GameTest(template = "floor", timeoutTicks = 100)
+    public static void aKinPullsInTheHarness(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var d = dev.primordia.core.civ.vehicle.PeopleCraft.cart(dev.primordia.core.civ.rival.RoadParties.Kind.TRADE, dev.primordia.core.people.WayOfLife.HERD, dev.primordia.core.craft.Rider.PERSON, 0);
+        VehicleEntity v = driven(helper, p, d);
+        v.setOnGround(true);
+        var kin = crew(helper.getLevel(), p, v);
+        helper.assertTrue(v.getPassengers().size() == 2 && v.getControllingPassenger() == p && v.place(kin).pull() > 0 && v.walks(kin) && !v.walks(p), "The player steers, and the kin pulls on foot: " + v.getPassengers());
+        p.stopRiding();
+        kin.discard();
+        v.discard();
+        helper.succeed();
+    }
 }

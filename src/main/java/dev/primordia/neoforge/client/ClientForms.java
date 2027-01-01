@@ -229,7 +229,7 @@ public final class ClientForms {
                 f.animator.does(does);
                 var move = ApexMoveClient.borrow(p, f.animator);
                 f.animator.tick(f.rig().plan(), f.genome.spineLength(), new RigAnimator.Move(
-                        p.getX() - p.xo, p.getZ() - p.zo, p.getY() - p.yo, p.onGround(), Mth.wrapDegrees(p.yBodyRot - p.yBodyRotO),
+                        p.getX() - p.xo, p.getZ() - p.zo, p.getY() - p.yo, p.onGround() || p.getVehicle() instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v && v.walks(p), Mth.wrapDegrees(p.yBodyRot - p.yBodyRotO),
                         f.drawScale(p), p.isInWater(), p.isCrouching(), glides,
                         RigAnimator.Move.ahead(p.getX() - p.xo, p.getZ() - p.zo, p.yBodyRot), climbs || scrambles),
                         cues(p, move, f.does));

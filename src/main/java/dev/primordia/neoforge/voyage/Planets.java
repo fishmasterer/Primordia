@@ -252,7 +252,7 @@ public final class Planets {
         double cover = cover(p, planet);
         boolean deep = Deep.is(p.level());
         double after = hz.isEmpty() ? 0 : PlanetRules.expose(before, cover, sheltered(p) && !Deep.scorched(p) ? PlanetRules.Shelter.FULL
-                        : !deep && (before > 0 || cover < 1) && enclosed(p) ? PlanetRules.Shelter.ENCLOSED : PlanetRules.Shelter.NONE,
+                        : !deep && (before > 0 || cover < 1) && (p.getVehicle() instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v && v.encloses(p) || enclosed(p)) ? PlanetRules.Shelter.ENCLOSED : PlanetRules.Shelter.NONE,
                 Galleys.pace(p, planet) * (deep ? PlanetRules.DEEP_PACE : Climates.stageAt(p.serverLevel()).exposure * dev.primordia.neoforge.worldgen.PlanetWeathers.hazardPace(p)));
         meters.get().put(p.getUUID(), after);
         String worst = "";

@@ -173,6 +173,7 @@ playthrough is measured against them before anything is tuned.
 | (next) | Civilization, complete wards (`docs/planner.md`): a ward with all four plots finished and suited gets a name, a sign and a help by its purpose | Built, passes core and game tests, not yet played |
 | (next) | Civilization, newcomers (`docs/townsfolk.md`): people come to live in empty Houses by themselves, more to a happy town with comfortable Houses; five days at a job make them skilled, and a level 3 building helps its own kind of work. In place of families that were bought | Built, passes core and game tests, not yet seen in the client |
 | (next) | Sound, voices, fights and places (`docs/ambience.md`): new voices for all seven land mouths with their own hurt, death and happy sounds, a bite for each mouth, blows that sound like claws, shells and bone, and background sound for 17 kinds of place with far-off animals | Built, passes core and game tests, not yet heard in the game |
+| (next) | Vehicles and ships built around the body inside (`docs/vehicles.md`, `docs/shipyard.md`): seats and cockpits in sizes, with your creature and a Worker in them while you build; a bad fit turns slower and never stops you. Spare arms work more stations, sharp eyes and echo sense show more on a ship's map, a kin can pull a cart in a harness, and gliders, swimmers and diggers get out of a wreck their own way. Each people's carts, boats and ships follow its body | Built, passes core and game tests, not yet seen in the game |
 
 Later stages get version numbers when they start.
 
