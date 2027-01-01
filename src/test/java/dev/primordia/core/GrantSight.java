@@ -14,7 +14,6 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.core.look.ArtLookup;
 import dev.primordia.core.look.CreatureLook;
 import dev.primordia.core.look.FaceInput;
-import dev.primordia.core.moment.Ease;
 import dev.primordia.core.moment.GrantBeats;
 import dev.primordia.core.moment.View;
 import dev.primordia.core.wild.ApexDesign;
@@ -77,8 +76,10 @@ public final class GrantSight {
             anim.tick(rig.plan(), g.spineLength(), new RigAnimator.Move(0, 0, 0, true, 0, 1, false, false, false));
         }
 
-        List<OrientedBox> at(double[] at, double yaw, double scale) {
-            CreatureRig.Motion m = anim.motion(1);
+        List<OrientedBox> at(double[] at, double yaw, double scale) { return at(at, yaw, scale, 1); }
+
+        List<OrientedBox> at(double[] at, double yaw, double scale, float pt) {
+            CreatureRig.Motion m = anim.motion(pt);
             CreatureRig.Pose pose = rig.pose(m, CreatureRig.FLAT, look.lift());
             double turn = Math.toRadians(-(yaw + CreatureRig.spin(m))), s = Math.sin(turn), c = Math.cos(turn), keel = Math.toRadians(CreatureRig.keel(m)), ks = Math.sin(keel), kc = Math.cos(keel);
             java.util.function.UnaryOperator<Vec3> as = v -> {
@@ -106,10 +107,7 @@ public final class GrantSight {
         for (int i = 0; i < 6; i++) {
             if (friend) a.anim.staged(GrantPoses.apex(body, t));
             else if (done) a.anim.staged(GrantPoses.spirit(body, t));
-            else {
-                int lands = DeathMotion.lands(body, true), all = DeathMotion.ticks(body, true);
-                a.anim.dies(lands + (int) Math.round((all - lands) * Ease.soft(0.6, GrantBeats.LANDS - 0.4, t)), true);
-            }
+            else a.anim.dies(GrantPoses.fallen(body), true);
             a.tick();
             p.anim.staged(GrantPoses.player(body, friend, t));
             p.tick();
@@ -151,6 +149,23 @@ public final class GrantSight {
         for (int i = 0; i < w * h; i++) if (one.depth[i] < Float.MAX_VALUE && one.depth[i] < all.depth[i]) seen++;
         for (float d : wide.depth) if (d < Float.MAX_VALUE) whole++;
         return whole == 0 ? 1 : 1 - (double) seen / whole;
+    }
+
+    /** The furthest any corner of a beaten apex moves from one frame to the next while it lies there, 120 frames a second, in blocks. */
+    static double shakes(Genome g, String body) {
+        Actor a = new Actor(g, body);
+        List<OrientedBox> was = null;
+        double most = 0;
+        for (int tick = -6; tick < (int) (GrantBeats.LANDS * 20); tick++) {
+            a.anim.dies(GrantPoses.fallen(body), true);
+            a.tick();
+            for (int sub = 0; sub < 6; sub++) {
+                List<OrientedBox> now = a.at(new double[3], 0, 2, sub / 6f);
+                if (was != null && tick >= 0) for (int i = 0; i < now.size(); i++) for (int k = 0; k < 8; k += 7) most = Math.max(most, now.get(i).corner(k).sub(was.get(i).corner(k)).length());
+                was = now;
+            }
+        }
+        return most;
     }
 
     /** How a fallen apex lies: the share of its bulk that is under the ground, and how far above it its lowest point is, in blocks. */
