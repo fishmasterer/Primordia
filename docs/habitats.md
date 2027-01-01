@@ -274,6 +274,16 @@ land whose fossils hold a new part, the same lands where the species of new worl
 | Windswept hills | Great wings | Great wings |
 | Flowers | Flower wings | Insect wings |
 
+The four `newshapes_<land>.json` files do the same for the body shapes of 0.50.0 (`BodyPlan`, `docs/creature-graphics.md`), with `"since": 3` and
+one plan each, so worlds begun before it meet them too:
+
+| Land | Newcomers | Shape |
+| --- | --- | --- |
+| Desert and badlands | Tail raisers | Stinger |
+| Jungle | Tall standers | Rearer |
+| Plains and savanna | Hump backs | Humpback |
+| Forest and taiga | Two-leg tyrants | Tyrant |
+
 - **`"since": 2`** on the niche makes its species the way number 2 of `WildLooks` says (with lands, and the parts of 0.49.0) in every world,
   whenever it was begun. `body.parts` is then asked of the draw like a diet: up to 24 designs are tried for one that wears it.
 - **To add more** (parts, or bodies with a `WildLooks` number of their own): write a merge file with a niche `id` no habitat has and `since` that number.
