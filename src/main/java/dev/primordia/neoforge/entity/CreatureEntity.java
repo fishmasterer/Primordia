@@ -289,6 +289,8 @@ public class CreatureEntity extends TamableAnimal {
     private int shyTicks;
     /** Downed near a fight with an alpha, giant or apex: it gets up when the clock runs out instead of dying (not saved). */
     private boolean bossDown;
+    /** How often it has gone down in the apex's arena it stands in (not saved: it is gone when that fight is). */
+    private int arenaDowns;
     /** Its part in the wild food chain: what it hunts or runs from ({@link dev.primordia.neoforge.wild.FoodChains}). */
     private final dev.primordia.neoforge.wild.FoodChains.State foodChain = new dev.primordia.neoforge.wild.FoodChains.State();
 
@@ -1041,6 +1043,7 @@ public class CreatureEntity extends TamableAnimal {
             move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
             setDeltaMovement(getDeltaMovement().scale(0.9));
         } else {
+            letGo();
             // What it falls short of its pace: water keeps four fifths of a push each tick, so that a steady one carries it five times as far.
             if (swimPace > 0 && input.z > 0 && isControlledByLocalInstance() && isInWater())
                 moveRelative((float) Math.max(0, swimPace / 20 / 5 - 0.02 * Math.min(1, input.length())), new net.minecraft.world.phys.Vec3(0, 0, 1));
@@ -2019,6 +2022,20 @@ public class CreatureEntity extends TamableAnimal {
 
     public BossCoop coop() { return coop; }
 
+    /** How much heart each player's pack has against it, as an apex ({@link BossHeart}). */
+    private final BossHeart heart = new BossHeart(this);
+
+    public BossHeart heart() { return heart; }
+
+    /** The share of the blow being struck now that a faint-hearted pack gets through ({@link BossHeart#takes}). */
+    private double heartTakes = 1;
+
+    /** After its armour, not before: armour turns a weak blow better than a strong one, and the share should be what it says. */
+    @Override
+    protected float getDamageAfterArmorAbsorb(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return super.getDamageAfterArmorAbsorb(source, amount) * (float) heartTakes;
+    }
+
     /** A player hurts this wild event creature by about so much: it grows tougher for each one after the first who does it real harm, as a boss does. */
     public void struckByPlayer(net.minecraft.world.entity.player.Player p, float amount) { coop.struck(p, amount); }
 
@@ -2101,6 +2118,11 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public boolean onClimbable() {
         return crowd == null && (scrambles && horizontalCollision || super.onClimbable());
+    }
+
+    /** One who climbs with something over its head would slide along under it, into a cave: it lets go, and looks for another way from the ground. */
+    private void letGo() {
+        if (scrambles && !onGround() && horizontalCollision && !level().noBlockCollision(this, getBoundingBox().move(0, 0.3, 0))) scrambles = false;
     }
 
     /** Whether it climbs what it walks against, as a spider does, and whether a way is being looked for that leads over such ledges. Not saved. */
@@ -2196,7 +2218,7 @@ public class CreatureEntity extends TamableAnimal {
             if (canBeImpressed()) {
                 impress.tick(this);
                 if (impress.active() && dev.primordia.neoforge.util.Ticks.every(this, 20)) remember();
-                if (dev.primordia.neoforge.util.Ticks.every(this, 20) && !isApex() && !isGiant()) dev.primordia.neoforge.wild.FirstNeighbours.idleChat(this);
+                if (isAlive() && dev.primordia.neoforge.util.Ticks.every(this, 20) && !isApex() && !isGiant()) dev.primordia.neoforge.wild.FirstNeighbours.idleChat(this);
             }
             if ((isApex() || champion.on()) && !isTame() && isAlive()) {
                 if (dev.primordia.neoforge.util.Ticks.every(this, 10)) apexBarTick();
@@ -3256,8 +3278,20 @@ public class CreatureEntity extends TamableAnimal {
     /** Whether it dies as a body does ({@link dev.primordia.core.anim.DeathMotion}): not a troop, which falls in its own way, nor one that lay there already. */
     public boolean fallsDead() { return deathTime > 0 && squadMarks() == 0 && !isDowned(); }
 
+    private boolean laid;
+    private float wasFaded, isFaded;
+
+    /** Client: lies there dead in a scene, at a tick of its death, with so much of its colour gone. Told every tick. */
+    public void laid(int tick, double faded) {
+        wasFaded = laid ? isFaded : (float) faded;
+        isFaded = (float) faded;
+        laid = true;
+        deathTime = tick;
+    }
+
     /** Client: how far its colour and its light have gone out of it as it dies, 0 to 1. */
     public float faded(float pt) {
+        if (laid) return net.minecraft.util.Mth.lerp(pt, wasFaded, isFaded);
         if (deathTime <= 0) return 0;
         String body = apexBody();
         double from = dev.primordia.core.anim.DeathMotion.lands(body, isApex()), to = dev.primordia.core.anim.DeathMotion.ticks(body, isApex());
@@ -3458,6 +3492,11 @@ public class CreatureEntity extends TamableAnimal {
                 Bonds.heldOn(this);
                 return;
             }
+            // In an apex's arena it is got up as often as a player is: once. The next time it falls, it is out of the fight.
+            if (arenaCopy() && arenaDowns++ >= dev.primordia.core.crown.ArenaRules.PACK_REVIVES) {
+                dev.primordia.neoforge.arena.ArenaPacks.fell(this);
+                return;
+            }
             entityData.set(DOWNED, true);
             downedTicks = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) * 20;
             setTarget(null);
@@ -3465,7 +3504,7 @@ public class CreatureEntity extends TamableAnimal {
             bossDown = isTame() && spared();
             temper.knockedOut(source);
             if (getOwner() instanceof ServerPlayer owner) {
-                Notify.alert(owner, Notify.text(bossDown ? "entity.creature_entity.down_gets_up_in_seconds" : "entity.creature_entity.down_feed_within_seconds", getName().getString(), downedTicks / 20).withStyle(net.minecraft.ChatFormatting.RED));
+                Notify.alert(owner, Notify.text(bossDown ? "entity.creature_entity.down_gets_up_in_seconds" : arenaCopy() ? "entity.creature_entity.down_feed_once_within_seconds" : "entity.creature_entity.down_feed_within_seconds", getName().getString(), downedTicks / 20).withStyle(net.minecraft.ChatFormatting.RED));
             }
             return;
         }
@@ -3525,6 +3564,7 @@ public class CreatureEntity extends TamableAnimal {
             double lands = packFight.braced(source);
             if (lands <= 0) return false;
             amount *= (float) (lands * coop.takes());
+            heartTakes = heart.takes(source);
         }
         // Where the hit came from: armoured sides take less, the soft side more, and a spent or stunned creature
         // is open, guards off. Each has its own sound so you learn a body by fighting it.
@@ -3562,9 +3602,11 @@ public class CreatureEntity extends TamableAnimal {
             if (source.getDirectEntity() instanceof dev.primordia.neoforge.form.SpitGlob g && g.rapid()) lastBlow(0); // each of a player's shots counts
         }
         boolean hurt = super.hurt(source, amount);
+        heartTakes = 1;
         if (side != null) bossSides.after(side);
         if (hurt && !onField()) HitSides.feedback(this, hit, source);
         if (hurt && !level().isClientSide) {
+            if (source.getEntity() instanceof ServerPlayer leader) heart.struck(leader);
             combat.hurt(amount);
             brain.kit().hurt(source, amount);
         }

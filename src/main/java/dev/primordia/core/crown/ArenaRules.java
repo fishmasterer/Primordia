@@ -63,6 +63,8 @@ public final class ArenaRules {
     public static final float ONE_BLOW = 0.85f;
     /** How often a player can be got up again in one challenge. The next time they fall, they are out of it. */
     public static final int REVIVES = 1;
+    /** The same for each companion: fed back up once, and out of the fight the next time it falls. */
+    public static final int PACK_REVIVES = 1;
     /** What beating an apex again pays, once a day for each land. */
     public static final int AGAIN_DNA = 20;
     /** Whoever did this much of an even share of the harm, themselves or through their pack, has beaten it too. */

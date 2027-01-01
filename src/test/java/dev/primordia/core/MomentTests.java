@@ -612,9 +612,10 @@ public final class MomentTests {
                 @Override
                 public boolean open(double x, double y, double z) {
                     String b = plan.block((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
-                    return b.equals("air") || b.equals("water") && e.getKey().equals("elder") || b.contains("grass") && !b.contains("block") || b.contains("fern") || b.contains("flower") || b.contains("vine");
+                    return b.equals("air") || b.equals("water") && e.getKey().equals("elder") || b.contains("grass") && !b.contains("block") || b.contains("fern") || b.contains("flower") || b.contains("vine")
+                            || b.contains("wheat") || b.contains("bush") || b.equals("snow[layers=1]") || b.equals("snow[layers=2]"); // low, or taken away
                 }
-            }, at.x(), at.z(), 0, 0, 40, GrantBeats.grown(e.getKey(), 2), cost);
+            }, GrantBeats.sight(e.getKey(), false, 1), at.x(), at.z(), 0, 0, 40, GrantBeats.grown(e.getKey(), 2), cost);
             check("a place for the " + e.getKey() + "'s scene, seed " + seed + ": " + cost[0], stage != null && cost[0] < 30);
         }
         var flat = new GrantBeats.Stage(10, 64, -5, 90, 1.3);
@@ -651,6 +652,8 @@ public final class MomentTests {
             check("every moment of the " + body + (friend ? " befriended" : " beaten") + " can be drawn, " + most + " sides at most", fine && most > 50);
         }
         for (var e : GrantSight.apexes().entrySet()) {
+            double shakes = GrantSight.shakes(e.getValue(), e.getKey());
+            check(e.getKey() + " lies still when it is beaten: " + shakes, shakes < 0.001);
             double under = GrantSight.lies(e.getValue(), e.getKey())[0];
             check(e.getKey() + " lies on the ground when it is beaten and not in it: " + under, under < 0.2);
             for (boolean friend : new boolean[]{true, false}) for (double high : GrantSight.HEIGHTS) for (double t : new double[]{2.4, 4, 8.5}) {

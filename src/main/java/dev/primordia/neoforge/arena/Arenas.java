@@ -9,6 +9,8 @@ import dev.primordia.neoforge.civ.field.FieldTrip;
 import dev.primordia.neoforge.civ.field.Fields;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.network.ArenaWonPayload;
+import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.Util;
@@ -368,6 +370,7 @@ public final class Arenas {
         a.to(Arena.Phase.OVER);
         a.ticks = won ? -ArenaRules.WON : -BEATEN;
         if (a.challenge != null) Challenges.over(server(a), a, won);
+        if (won) for (ServerPlayer p : a.players()) Net.send(p, new ArenaWonPayload(Grants.settles(a), ArenaRules.WON));
         a.started = false;
         a.handler.end(a);
     }

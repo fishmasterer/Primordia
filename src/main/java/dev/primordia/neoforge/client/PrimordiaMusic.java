@@ -55,7 +55,7 @@ public final class PrimordiaMusic {
 
     /** The track that fits what the player is doing, or null to leave it to the game. */
     private static Track wanted(Minecraft mc) {
-        if (mc.level == null || mc.player == null) return null;
+        if (mc.level == null || mc.player == null || VictoryMusic.holds()) return null;
         if (mc.screen instanceof JournalScreen) return JOURNAL;
         if (mc.screen instanceof EditorScreen) return EDITOR;
         return inSpace(mc) ? SPACE : null;
@@ -89,7 +89,7 @@ public final class PrimordiaMusic {
     public static void music(SelectMusicEvent e) {
         boolean ours = wanted(Minecraft.getInstance()) != null;
         for (Track t : ALL) ours |= t.heard();
-        ours |= PoolMusic.holds(Minecraft.getInstance());
+        ours |= VictoryMusic.holds() || PoolMusic.holds(Minecraft.getInstance());
         if (!ours) return;
         if (hush == null) hush = new Music(Holder.direct(SoundEvents.EMPTY), 6000, 12000, true);
         e.setMusic(hush);

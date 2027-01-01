@@ -10,6 +10,11 @@ import dev.primordia.core.arena.Gathering;
 import dev.primordia.core.arena.LairGround;
 import dev.primordia.core.arena.LairStage;
 import dev.primordia.core.arena.LairMapArt;
+import dev.primordia.core.anim.DeathMotion;
+import dev.primordia.core.crown.ArenaRules;
+import dev.primordia.core.crown.VictoryTune;
+import dev.primordia.core.moment.GrantBeats;
+import dev.primordia.core.tribe.ApexMove;
 import dev.primordia.core.tribe.CampShots;
 
 import java.util.ArrayDeque;
@@ -33,6 +38,7 @@ public final class ArenaTests {
         rules();
         works();
         lairMaps();
+        victory();
         System.out.println("Arena tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -263,6 +269,27 @@ public final class ArenaTests {
     }
 
     /** Every kind has a rule, whatever hurts gives time to get away, and nothing takes more than a tenth of an apex. */
+    /** After a scene or without one, a whole tune fits before they go home, and the files are as long as they are said to be. */
+    private static void victory() {
+        int scene = (int) Math.round(GrantBeats.LENGTH * 20), late = 10;
+        for (ApexMove m : ApexMove.values()) {
+            int left = ArenaRules.WON - late - (m.helpful ? 30 : DeathMotion.ticks(m.body, true) + 2);
+            int after = ArenaRules.WON - scene - (m.helpful ? 30 : DeathMotion.ticks(m.body, true) + 2);
+            check(VictoryTune.ticks(VictoryTune.pick(left)) <= left, m + ": a tune fits without a scene");
+            check(VictoryTune.ticks(VictoryTune.pick(after)) <= after, m + ": a tune fits after its scene");
+        }
+        check(VictoryTune.pick(50) < 0, "With next to no time left nothing starts");
+        for (int i = 0; i < VictoryTune.lengths(); i++) try (var in = ArenaTests.class.getResourceAsStream("/assets/primordia/sounds/music/victory" + (i + 1) + ".ogg")) {
+            byte[] all = in.readAllBytes();
+            int page = all.length - 4;
+            while (all[page] != 'O' || all[page + 1] != 'g' || all[page + 2] != 'g' || all[page + 3] != 'S') page--;
+            long samples = java.nio.ByteBuffer.wrap(all).order(java.nio.ByteOrder.LITTLE_ENDIAN).getLong(page + 6); // the last page says how many there are
+            check(Math.abs(samples / 44100.0 * 20 - VictoryTune.ticks(i)) < 1, "Tune " + (i + 1) + " is as long as it is said to be: " + samples / 44100.0 * 20);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     private static void rules() {
         for (ArenaThing.Kind k : ArenaThing.Kind.values()) {
             ThingRule r = ThingRule.of(k);

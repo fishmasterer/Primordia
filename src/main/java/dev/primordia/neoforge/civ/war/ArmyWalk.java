@@ -42,6 +42,9 @@ final class ArmyWalk {
     /** Looks until it looks for a way over ledges again, after that led no nearer either. */
     private static final int UP_AGAIN = 6;
     private int upWait;
+    /** Looks one may hang on a ledge: three blocks take it two or three. After that it is caught under something, and lets go. */
+    private static final int HANGS = 6;
+    private int hangs;
 
     private final CreatureEntity creature;
     /** A player's own, which has to keep up with them and doesn't wait to be out of sight. */
@@ -218,7 +221,14 @@ final class ArmyWalk {
      */
     private void go(ServerLevel l, double x, double y, double z, double speed, Vec3 to, boolean level) {
         // Halfway up a ledge no way can be looked for, and it would let go.
-        if (creature.scrambles() && !creature.onGround() && !creature.isInLiquid() && creature.getNavigation().isInProgress()) return;
+        if (creature.scrambles() && !creature.onGround() && !creature.isInLiquid() && creature.getNavigation().isInProgress()) {
+            if (++hangs <= HANGS) return; // three blocks take it two or three looks
+            creature.setScrambles(false);
+            creature.getNavigation().stop();
+            upWait = UP_AGAIN;
+        }
+        hangs = 0;
+        if (!creature.onGround() && !creature.isInLiquid()) creature.setScrambles(false); // it has come to the end of its way in the air
         var nav = creature.getNavigation();
         // One who follows goes down only after a bearer who is down there: its own place behind them may lie in the rock beside the way.
         if (led || level && (bearer != null ? under(l, bearer.blockPosition()) : under(l, BlockPos.containing(to)))) {
@@ -269,12 +279,24 @@ final class ArmyWalk {
         if (walks.canReach() || upWait > 0 && upWait-- > 0) return walks;
         nav.stop(); // it would give the way it is on again
         net.minecraft.world.level.pathfinder.Path climbs = creature.wayUp(() -> nav.createPath(x, y, z, 1));
-        if (climbs == null || !climbs.canReach() && climbs.getDistToTarget() > walks.getDistToTarget() - 1 || under(l, climbs)) {
+        if (climbs == null || !climbs.canReach() && climbs.getDistToTarget() > walks.getDistToTarget() - 1 || under(l, climbs) || !headroom(l, climbs)) {
             upWait = UP_AGAIN;
             return walks;
         }
         creature.setScrambles(true);
         return climbs;
+    }
+
+    /** Whether there is room over every ledge on a way to climb it. Minecraft's path finding looks one block up, which is as high as anybody else goes, and would lead up under the roof of a cave's mouth. */
+    private boolean headroom(ServerLevel l, net.minecraft.world.level.pathfinder.Path path) {
+        double half = creature.getBbWidth() / 2 - 0.01;
+        for (int i = Math.max(1, path.getNextNodeIndex()); i < path.getNodeCount(); i++) {
+            BlockPos from = path.getNodePos(i - 1), to = path.getNodePos(i);
+            if (to.getY() - from.getY() < 2) continue;
+            double x = from.getX() + 0.5, z = from.getZ() + 0.5;
+            if (!l.noBlockCollision(creature, new net.minecraft.world.phys.AABB(x - half, from.getY() + 1, z - half, x + half, to.getY() + creature.getBbHeight(), z + half))) return false;
+        }
+        return true;
     }
 
     /** The nearest way up into the open for one who is under ground, or null. */

@@ -261,6 +261,13 @@ public final class Leaders {
         return Fate.DOWN;
     }
 
+    /** A player has struck down a city's leader on the road. */
+    static void struckDown(MinecraftServer server, UUID city, net.minecraft.network.chat.Component by) {
+        RivalCity c = Clans.home(server, city).orElse(null);
+        Leader l = c == null ? null : of(server, city).orElse(null);
+        if (l != null) fall(server, c, l, by, server.overworld().getRandom()::nextDouble);
+    }
+
     /** A leader is dead. Whoever follows leads at once, from home, while the party of the dead one goes back without a leader; towns keep most of what they thought of the city, and an heir who isn't kin brings their own temperament. */
     private static void fall(MinecraftServer server, RivalCity c, Leader fallen, net.minecraft.network.chat.Component by, DoubleSupplier luck) {
         if (Clans.of(server, c.id()).isPresent()) { // nobody follows them where there is nothing to have

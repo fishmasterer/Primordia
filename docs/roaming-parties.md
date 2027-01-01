@@ -18,7 +18,7 @@ A party is a record with a roster of stacks (`docs/squads.md`), a place and a pu
 anyone is there. Bodies, a banner bearer and a short column, stand only within 112 blocks of a player and are put away beyond 136, and
 are drawn from as far (other creatures only to 64), so that a party is seen coming. They never come into the world before a player's
 eyes: nearer than 96 blocks they walk up from behind a hill or a wall up to 64 blocks off, never from inside a city or a town, or wait
-until the player looks away (`Roamers.unseen`). They are never saved, and nobody can hurt them yet. With nobody on the server nothing moves.
+until the player looks away (`Roamers.unseen`). They are never saved, and nobody can hurt them yet but a player in Creative, who can strike down whoever bears the banner (`Roamers.struckDown`). With nobody on the server nothing moves.
 
 - At most **24** parties in a world besides caravans: **one lord** for each city, the one home longest first, up to 12 of a civilization, and **2 bands**
   of robbers. At most one sets out every 10 seconds.
@@ -308,6 +308,7 @@ a city's, and is a trade cart like theirs. The limit is the player's heroes; the
   playtest a ruler on his way to a raid stood below the banks of a badlands river. So where a body can't get to its next point on its feet, a way
   that climbs ledges of two and three blocks is looked for, and it climbs them as a spider does, out of the water too, whoever looks on. A
   player's own troops don't: they are put on at once.
+  A ledge is climbed only with open space over it, and one whose head meets a roof, or who hangs for 3 seconds, lets go and looks again from the ground.
 - **Above ground** (`ArmyWalk.go`, `ArmyWalk.under`). The way is planned over the open ground, but each stretch of it is walked with
   Minecraft's own path finding, which takes a cave or a tunnel when that is the flatter way: in the 0.44.0 playtest a ruler on his way to a raid
   stood in a cleft. A spot is under ground when it lies 3 or more below the open ground there with rock or earth overhead (a branch, a gate's

@@ -36,6 +36,12 @@ The windmill's sails are not blocks, because they turn: whoever runs the arena d
 The colosseums' fights have grounds made the same way, in a second world of the same kind (`docs/championships.md`). `ArenaLevel.is` is the apexes'
 world alone, where a body and its weapons are held to the Creature stage. `ArenaLevel.borrowed` is either: nothing lives, follows or stays there. `ColosseumTests` lists who may ask for the first.
 
+## Blows through plants
+
+A small body's eyes are down in the wheat, so the attack button strikes through plants to whoever is behind, everywhere and not only in arenas
+(`ThroughPlants`, `PlantBlows`). Through grass, ferns and the like it strikes anybody but friends and villagers. Through crops, flowers, saplings and sugar
+cane outside an arena it strikes only who fights, so harvesting beside a herd hurts nobody. Walls still stop a blow, and the use button still goes to the plant.
+
 ## The things in it
 
 `ArenaThing` is something the apex, the players and their companions can all use: what it is, where, how far it reaches,
@@ -85,3 +91,10 @@ the apex behind it. Players' names and the rings they stand in have their own co
 
 1. Write its `lay` beside the others, with the brushes in `ArenaCanvas`, and add it to `ArenaLand`.
 2. `./gradlew arenaTests` checks that everyone can stand, walk to each other and to the apex, and that the apex has room.
+
+## The victory tune
+
+Once an arena is won everyone has 30 seconds (`ArenaRules.WON`) before they are taken home, and a tune of the mod's own plays for them in the Music channel.
+It starts when the apex's scene is over or skipped, or as soon as the apex has fallen or bowed if there is no scene. `VictoryTune.pick` takes the longest
+of its three lengths (13, 17 and 23 seconds) that ends before they go. The server only says that it is won and how long is left (`ArenaWonPayload`);
+`client/VictoryMusic` does the rest. Leaving early stops it. To change the tune, edit `tools/sounds/victory.py`. After a change to `WON`, a death's length or the scene's, `arenaTests` says if none fits any more.

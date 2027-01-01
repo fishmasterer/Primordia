@@ -74,16 +74,18 @@ public final class LairSites {
 
     /**
      * As {@link #near(ServerLevel, int, int, int, int)}; with {@code clearing} the trees on it will be felled, so they
-     * don't count against it, and what people built or claimed counts double.
+     * don't count against it, and what the lair has to leave standing counts double: what people built or claimed, and old bones.
      */
     static BlockPos near(ServerLevel level, int x, int z, int reach, int radius, boolean clearing) {
+        java.util.Map<Long, Boolean> seen = new java.util.HashMap<>(); // the spots looked at share most of their ground
+        int all = radius + SKIRT;
         BlockPos best = new BlockPos(x, height(level, x, z, clearing), z);
-        double most = score(level, best, radius, clearing);
+        double most = score(level, best, radius, clearing, seen);
         for (int ring = 4; ring <= reach && most < LEVEL; ring += 4) {
             for (int dx = -ring; dx <= ring; dx += 4) for (int dz = -ring; dz <= ring; dz += 4) {
-                if (Math.max(Math.abs(dx), Math.abs(dz)) != ring || !level.hasChunkAt(new BlockPos(x + dx, 0, z + dz))) continue;
+                if (Math.max(Math.abs(dx), Math.abs(dz)) != ring || !level.hasChunksAt(x + dx - all, z + dz - all, x + dx + all, z + dz + all)) continue;
                 BlockPos at = new BlockPos(x + dx, height(level, x + dx, z + dz, clearing), z + dz);
-                double s = score(level, at, radius, clearing);
+                double s = score(level, at, radius, clearing, seen);
                 if (s > most) {
                     most = s;
                     best = at;
@@ -95,14 +97,14 @@ public final class LairSites {
 
     /** How level the ground round {@code at} is, up to 1: water counts against it, and a deep drop counts double. */
     public static double score(ServerLevel level, BlockPos at, int radius) {
-        return score(level, at, radius, false);
+        return score(level, at, radius, false, new java.util.HashMap<>());
     }
 
     private static int height(ServerLevel level, int x, int z, boolean clearing) {
         return clearing ? ground(level, x, z) + 1 : top(level, x, z);
     }
 
-    private static double score(ServerLevel level, BlockPos at, int radius, boolean clearing) {
+    private static double score(ServerLevel level, BlockPos at, int radius, boolean clearing, java.util.Map<Long, Boolean> seen) {
         int r = radius + AROUND, all = 0;
         double good = 0;
         for (int x = -r; x <= r; x += 2) for (int z = -r; z <= r; z += 2) {
@@ -111,7 +113,7 @@ public final class LairSites {
             BlockPos p = at.offset(x, 0, z);
             if (!level.hasChunkAt(p)) continue;
             int dy = height(level, p.getX(), p.getZ(), clearing) - at.getY();
-            boolean taken = clearing && (RivalCityWorld.made(level.getBlockState(new BlockPos(p.getX(), top(level, p.getX(), p.getZ()) - 1, p.getZ())))
+            boolean taken = clearing && seen.computeIfAbsent(p.atY(0).asLong(), k -> !wild(level, p.getX(), p.getZ())
                     || Claims.ownerAt(level.getServer(), level.dimension(), p).isPresent());
             if (taken || dy < -BossStuck.MAX_DROP) good -= 2;
             else if (Math.abs(dy) <= 2 && level.getFluidState(new BlockPos(p.getX(), at.getY() + dy - 1, p.getZ())).isEmpty()) good++;
@@ -161,13 +163,20 @@ public final class LairSites {
     }
 
     private static boolean isRing(ServerLevel level, int cx, int cz, int r) {
-        int bones = 0, all = 0;
+        int bones = 0, boneSpots = 0, stones = 0, stoneSpots = 0;
+        // The small old ring has bones at two spots only, and any skeleton in the land has two bones: its stones must be there as well.
+        boolean small = r < dev.primordia.core.companion.ArenaRules.RADIUS;
         for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
-            if (!ring(x, z, r) || !bone(x, z) || gap(x, z)) continue;
-            all++;
-            if (level.getBlockState(new BlockPos(cx + x, top(level, cx + x, cz + z) - 1, cz + z)).is(Blocks.BONE_BLOCK)) bones++;
+            if (!ring(x, z, r) || gap(x, z) || !small && !bone(x, z)) continue;
+            boolean bone = bone(x, z);
+            if (bone) boneSpots++;
+            else stoneSpots++;
+            if (!level.hasChunkAt(new BlockPos(cx + x, 0, cz + z))) continue;
+            BlockState top = level.getBlockState(new BlockPos(cx + x, top(level, cx + x, cz + z) - 1, cz + z));
+            if (bone && top.is(Blocks.BONE_BLOCK)) bones++;
+            else if (!bone && Arenas.ringStone(top)) stones++;
         }
-        return bones * 2 >= all;
+        return bones * 2 >= boneSpots && (!small || stones * 2 >= stoneSpots);
     }
 
     /**

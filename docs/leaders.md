@@ -49,6 +49,8 @@ Somebody follows at once, with a new id, a name of their own and their own look.
   new, drops out of an army or a siege, and can still be attacked on the way. Once it is back and has rested, the heir sets out with their own.
 - Somebody there to see it sees the leader fall. The body lies there for 20 seconds (`Armies.dies`) and leaves nothing, and the next in
   the column takes up the banner.
+- A player in Creative can strike a leader down on the road (`Roamers.struckDown`); nobody else can hurt them there. That leader is dead in the same way. With
+  `leadersFallInBattle` off the blow does nothing.
 - The towns that know the city hear who fell, against whom, and who leads now.
 - **A capital's heir rules until the next dawn.** Then the lords of the side choose one of the strongest three, as in Bannerlord, and the capital
   may move to another city (`docs/clans.md`, "Who rules").

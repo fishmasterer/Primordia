@@ -150,6 +150,11 @@ planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, t
 - **Parts of wild species** come from the list of the release their world was begun in (`WildPool`, `WildLooks`), so a new part never changes
   the animals of a world already being played. A new part for wild life goes on the newest list while that release is not out (then write
   `wild-species-<release>.txt` anew with `WildPoolTests print new`); once it is out, it needs a list and a number of its own.
+  Body plans are held back the same way: 0.50.0's third list (`WildPool.THIRD`, wild looks number 3) has no new part, but deals four more plans
+  after the first twelve (`BodyPlan.FIRST`, `WildPool.plans()`): `stinger`, `rearer`, `humpback` and `tyrant`. Nothing was modelled for them (Sky,
+  1 Jan 2027: "it should be using parts we already have"): each wears bodies the older plans have (`WildDesigns.CAST`) on a spine of another shape,
+  and keeps its pose when it must shrink. A new plan goes at the end of `BodyPlan.ALL` with the list that brings it.
+  `WildPoolTests print new new` prints the third list's numbers.
   Worlds already being played get it on newcomers, species added beside their own (`docs/habitats.md`).
 - **Eyes of wild species** are of their kind of animal (`WildDesigns.eyed`): owl and hawk eyes on birds, frog eyes on amphibians. A new eye goes into
   `EYES` there. One animal in 150 is born with another kind's eyes (`WildDesigns.oddEyed`, Sky, 1 Jan 2027: "a very rare occurrence"); its species keeps its own.

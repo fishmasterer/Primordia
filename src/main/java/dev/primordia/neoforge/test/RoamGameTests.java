@@ -114,6 +114,13 @@ public final class RoamGameTests {
         });
     }
 
+    private static final Map<Integer, Integer> USED = new java.util.HashMap<>();
+
+    /** How far off a test that builds a hill goes when it is run again ({@code gameTestRepeat}): onto ground of its own, not among the houses of the cities before. */
+    private static int again(int row) {
+        return (USED.merge(row, 1, Integer::sum) - 1) * 1000;
+    }
+
     private static Land land(GameTestHelper helper, ServerPlayer p, int x, int row) {
         return land(helper, p, x, row, Presets.ALL.get("starter").apply(p.getUUID()));
     }
@@ -1187,7 +1194,7 @@ public final class RoamGameTests {
     @GameTest(template = "floor", batch = "roam_ledges", timeoutTicks = 1200)
     public static void aPartyGetsOverAHillOfLedges(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
-        Land at = land(helper, p, AWAY, 18);
+        Land at = land(helper, p, AWAY + again(18), 18);
         var level = helper.getLevel();
         int ground = level.getChunk(new BlockPos(at.a.x() + 48, 0, at.a.z())).getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.a.x() + 48, at.a.z()) + 1;
         BlockPos foot = new BlockPos(at.a.x() + 48, ground, at.a.z());
@@ -1249,7 +1256,7 @@ public final class RoamGameTests {
     public static void aPartyKeepsOutOfACave(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         // Far from every other test: the hill and the party would stand on the ground of the tests beside this one, and did, in CI.
-        Land at = land(helper, p, AWAY, 16);
+        Land at = land(helper, p, AWAY + again(16), 16);
         var level = helper.getLevel();
         // The hill stands on the ground there, which lies lower than a test's own floor: one that hangs a block over it cannot be climbed at all.
         int ground = level.getChunk(new BlockPos(at.a.x() + 48, 0, at.a.z())).getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.a.x() + 48, at.a.z()) + 1;
@@ -2211,6 +2218,39 @@ public final class RoamGameTests {
             helper.assertTrue(next.dress() == 0 && next.getCustomName().getString().contains("without a leader") && next.isAlive(), "The rest go home: " + next.getCustomName().getString());
             helper.assertTrue(helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, old[0].getBoundingBox().inflate(4)).isEmpty(), "It leaves nothing");
             old[0].discard();
+            Leaders.forTestsForget(at.server, Set.of(at.a.id(), at.b.id()));
+            at.leave();
+        }).thenSucceed();
+    }
+
+    /** A leader struck down on the road by a player in Creative, whom alone nothing keeps from it, is dead: they lie where they fell, and don't walk on. */
+    @GameTest(template = "floor", batch = "roam_leader_struck", timeoutTicks = 300)
+    public static void aLeaderStruckDownStaysDown(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        Land at = land(helper, p, 400, 13);
+        BlockPos by = helper.absolutePos(new BlockPos(2, 1, 2));
+        p.teleportTo(helper.getLevel(), by.getX() + 0.5, by.getY() + 3, by.getZ() + 0.5, 0, 0);
+        Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 30, at.a.z());
+        Roamers.forTestsPut(at.server, lord.at(by.getX() + 8.5, by.getZ() + 0.5));
+        CreatureEntity[] old = new CreatureEntity[2];
+        net.minecraft.world.phys.Vec3[] lay = new net.minecraft.world.phys.Vec3[1];
+        helper.startSequence().thenExecute(() -> ticks(at, 1)).thenIdle(25).thenExecute(() -> {
+            old[0] = Roamers.bearer(lord.id()).orElseThrow();
+            helper.assertTrue(old[0].hurt(p.damageSources().playerAttack(p), 1e6f) && old[0].isDeadOrDying(), "Struck down");
+            old[1] = Roamers.bearer(lord.id()).orElseThrow();
+            helper.assertTrue(old[1] != old[0] && old[1].isAlive() && old[1].dress() == 0 && old[1].armyFlag() > 0 && old[0].armyFlag() == 0, "One of their soldiers has the banner at once");
+            helper.assertTrue(!Leaders.of(at.server, at.a.id()).orElseThrow().name().equals(lord.name()), "Another leads the city");
+        }).thenIdle(40).thenExecute(() -> lay[0] = old[0].position()).thenIdle(80).thenExecute(() -> {
+            ticks(at, 1);
+            helper.assertTrue(!old[0].isRemoved() && old[0].isDeadOrDying() && old[0].position().distanceTo(lay[0]) < 0.1, "The body lies still: " + lay[0] + ", " + old[0].position());
+            CreatureEntity next = Roamers.bearer(lord.id()).orElseThrow();
+            helper.assertTrue(next.isAlive() && next.dress() == 0 && next.getCustomName().getString().contains("without a leader"), "The dead leader doesn't come back: " + next.getCustomName().getString());
+            // Whoever took up the banner can be struck down as well, and the next has it.
+            helper.assertTrue(next.hurt(p.damageSources().playerAttack(p), 1e6f) && next.isDeadOrDying(), "Struck down too");
+            helper.assertTrue(Roamers.bearer(lord.id()).filter(c -> c == next).isEmpty(), "And bears it no more");
+            old[0].discard();
+            next.discard();
             Leaders.forTestsForget(at.server, Set.of(at.a.id(), at.b.id()));
             at.leave();
         }).thenSucceed();
