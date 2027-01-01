@@ -27,4 +27,4 @@ primordia:is_soul_sand_valley c23cc221752a4db9
 primordia:is_warped_forest a93295838752d0d8
 no_fossils f878723590ad8000
 planets 714557301fa7c5d8
-empires 7c167785232e66f9
+empires 48d447d81642aff6

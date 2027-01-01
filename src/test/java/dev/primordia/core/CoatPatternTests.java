@@ -84,7 +84,7 @@ public final class CoatPatternTests {
     private static void tiers() {
         check("three are open to all, and all three are common", CoatPatterns.known(Set.of()).equals(CoatPatterns.OPEN) && CoatPatterns.OPEN.size() == 3
                 && CoatPatterns.of(Bucket.COMMON).containsAll(CoatPatterns.OPEN));
-        check("each is in one tier", CoatPatterns.all().size() == 21 && new HashSet<>(CoatPatterns.all()).size() == 21);
+        check("each is in one tier", CoatPatterns.all().size() == 39 && new HashSet<>(CoatPatterns.all()).size() == 39);
         check("a wild coat's pattern goes by its own name", CoatPatterns.kind("calm_glow_spots").equals("glow_spots") && CoatPatterns.tier("calm_glow_spots") == Bucket.VERY_RARE);
         check("no pattern, a wild plain coat and an unknown one are plain", CoatPatterns.free(null) && CoatPatterns.kind("calm").equals("solid") && CoatPatterns.free("no_such"));
         check("a pattern learnt is not counted as a part", CoatPatterns.parts(List.of("primordia:leg_stout", CoatPatterns.unlockId("net"))) == 1);
@@ -113,7 +113,7 @@ public final class CoatPatternTests {
         check("also when it was a wild one's", !locked("calm_glow_spots", "glow_spots", Set.of()));
     }
 
-    private static void wild() {
+    private static void wild() throws IOException {
         for (String kind : List.of("mammal", "reptile", "bird", "amphibian", "insect")) {
             Map<Bucket, Integer> n = new EnumMap<>(Bucket.class);
             Random random = new Random(9);
@@ -136,6 +136,19 @@ public final class CoatPatternTests {
         check("species of one body differ: " + seen, seen.size() > 6 && seen.contains("solid"));
         Genome soft = WildPatterns.wear(wearing(body, "calm").withId(new UUID(0, 1)), null);
         check("a wild coat stays a soft one under its marking: " + soft.paint().pattern(), soft.paint().pattern().startsWith("calm"));
+        Genome herd = wearing(body, "calm_spots");
+        Set<Paint> paints = new HashSet<>();
+        for (int i = 0; i < CoatPatterns.INDIVIDUALS; i++) {
+            Genome one = CoatPatterns.individual(herd, i);
+            paints.add(one.paint());
+            check("animal " + i + " of a herd is of its species and wears its pattern", one.id().equals(herd.id()) && CoatPatterns.kind(one.paint().pattern()).equals("spots")
+                    && CoatPatterns.individual(one.paint().pattern()) == i && one.paint().accent() == herd.paint().accent());
+            check("and is made an individual once", CoatPatterns.individual(one, i + 1) == one || i == 0);
+            if (i > 0) check("animal " + i + " looks unlike the first", differs(atlas(herd), atlas(one)) > 0.05);
+        }
+        check("the animals of a herd differ", paints.size() == CoatPatterns.INDIVIDUALS);
+        Genome players = wearing(body, "spots");
+        check("a player's design is the same on everybody", CoatPatterns.individual(players, 2) == players);
         Genome native_ = wearing(body, "calm_glow_spots");
         check("another planet's native keeps its own coat", WildPatterns.wear(native_, Land.GRASS) == native_);
         Genome bare = wearing(LookPreview.starter(Paint.DEFAULT), "solid");
