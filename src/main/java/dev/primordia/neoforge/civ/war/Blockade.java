@@ -28,6 +28,19 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.sounds.SoundEvents;
+import dev.primordia.core.battle.Hour;
+import dev.primordia.core.civ.war.Larder;
+import dev.primordia.core.civ.war.Party;
+import dev.primordia.core.civ.war.WallCross;
+import dev.primordia.core.companion.Abilities;
+import dev.primordia.core.part.StatCalculator;
+import dev.primordia.core.wild.spawn.Niche;
+import dev.primordia.neoforge.civ.rival.CityPeople;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.form.Forms;
 
 import java.util.Comparator;
 import java.util.UUID;
@@ -43,6 +56,7 @@ final class Blockade {
         if (manned) s.manned += Sieges.SECOND;
         Sieges.Data.get(server).setDirty();
         if (manned) bombard(server, level, s, c, t);
+        if (s.tunnel && manned) digs(server, level, s, c, t);
         if (Breaches.open(server, level, s, Sieges.Geo.of(server, c))) {
             PartySkills.together(server, t.leader(), Skill.BUILDING, SkillRules.BREACHED);
             Sieges.tell(server, t, Notify.text(s.breach2 == null ? "civ.siege.walls_down" : "civ.siege.walls_down_again", c.name(), s.breach.gate().name().toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GOLD));
@@ -51,6 +65,31 @@ final class Blockade {
         long now = WorldClock.now(server) / Sieges.SECOND;
         if (!manned || AssaultRules.wait(0, s.camp) > 0 || now % RELIEF_LOOKS != 0) return;
         if ((now % LOOKS == 0 || relief(level, s, c)) && comesOut(level, s, c)) sally(level, s, c, t);
+    }
+
+    // ---- the tunnel ------------------------------------------------------------------------------------------------
+
+    /** Somebody in the camp who digs looks for the tunnel a people of burrowers brings its food in by, and comes on it after a while. */
+    private static void digs(MinecraftServer server, ServerLevel level, Sieges.Siege s, RivalCity c, Town t) {
+        if (!digger(level, s) || (s.dug += Sieges.SECOND) < Larder.FINDS) return;
+        s.tunnel = false;
+        Vec3 at = Sieges.Geo.of(server, c).face(gate(s, Sieges.Geo.of(server, c)), 8);
+        if (level.isLoaded(BlockPos.containing(at))) {
+            level.playSound(null, BlockPos.containing(at), SoundEvents.ROOTED_DIRT_BREAK, SoundSource.BLOCKS, 3, 0.5f);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DIRT.defaultBlockState()), at.x, at.y, at.z, 60, 1.5, 0.4, 1.5, 0.1);
+        }
+        Sieges.tell(server, t, Notify.text("civ.siege.tunnel_found", c.name()).withStyle(ChatFormatting.GOLD));
+    }
+
+    /** Whether somebody of the besiegers' town in the camp digs: a player by the body they wear, a companion, or troops of theirs who are fit. */
+    private static boolean digger(ServerLevel level, Sieges.Siege s) {
+        MinecraftServer server = level.getServer();
+        for (ServerPlayer p : SiegeCamp.besiegers(level, s)) if (Forms.has(p, Abilities.DIG)) return true;
+        for (Party a : Armies.all(server)) if (a.town().equals(s.town) && Armies.within(a, s.dim, s.banner.getX(), s.banner.getZ(), SiegeTuning.now().campRange()))
+            for (Armies.Unit u : Armies.units(server, a)) if (u.fit() > 0 && (Crossers.how(u.squad()) == WallCross.How.UNDER
+                    || Garrisons.look(server, u.squad()).filter(g -> StatCalculator.profile(g, PartDataLoader.INSTANCE).abilities().contains(Abilities.DIG)).isPresent())) return true;
+        return level.isLoaded(s.banner) && !level.getEntitiesOfClass(CreatureEntity.class, new AABB(s.banner).inflate(SiegeTuning.now().campRange()),
+                x -> x.isTame() && !x.isDowned() && x.abilityLevel(Abilities.DIG) > 0 && x.getOwner() instanceof ServerPlayer p && RivalCities.townOf(server, p.getUUID()).filter(t -> t.id().equals(s.town)).isPresent()).isEmpty();
     }
 
     // ---- the catapults ---------------------------------------------------------------------------------------------
@@ -161,7 +200,17 @@ final class Blockade {
         if (ours <= 0 || c.roster().army().isPresent()) return false;
         double friends = friends(level, s, c).stream().flatMap(a -> RivalArmies.units(server, a.id()).stream()).mapToDouble(u -> u.fit() * u.squad().rank().strength()).sum()
                 + lords(level, s, c).stream().mapToDouble(r -> Roamers.strength(server, r)).sum();
-        return BlockadeRules.sally(c.guards(WorldClock.day(server)), CityTroops.strength(server, c) + friends, ours + players(level, s), relief(level, s, c));
+        return BlockadeRules.sally(c.guards(WorldClock.day(server)), CityTroops.strength(server, c) + friends, ours + players(level, s), relief(level, s, c), dares(server, c));
+    }
+
+    /** How much it takes to bring it out at this hour: a people of the night comes out in the dark. */
+    private static double dares(MinecraftServer server, RivalCity c) {
+        return CityPeople.waking(server, c).map(w -> Larder.dares(w, Hour.at(server.overworld().getDayTime()))).orElse(1.0);
+    }
+
+    /** Whether its people are awake at night. */
+    static boolean night(MinecraftServer server, RivalCity c) {
+        return CityPeople.waking(server, c).filter(w -> w == Niche.Rhythm.NOCTURNAL).isPresent();
     }
 
     /** The whole garrison sets out for the War Banner. Whoever leads a party there meets it as they meet any army. */
@@ -173,7 +222,7 @@ final class Blockade {
         Sieges.Data.get(server).setDirty();
         if (s.sally == null) return false;
         level.playSound(null, BlockPos.containing(out), PrimordiaSounds.SIEGE_DRUM.get(), SoundSource.HOSTILE, 4, 0.8f);
-        for (ServerPlayer p : level.players()) if (SiegeCamp.inCamp(s, p)) Notify.alert(p, "civ.siege.sally", c.name(),
+        for (ServerPlayer p : level.players()) if (SiegeCamp.inCamp(s, p)) Notify.alert(p, night(server, c) && Hour.at(server.overworld().getDayTime()) == Hour.NIGHT ? "civ.siege.sally_dark" : "civ.siege.sally", c.name(),
                 RivalCityData.get(server).get(c.id()).map(x -> x.roster().away(WorldClock.day(server))).orElse(0));
         return true;
     }

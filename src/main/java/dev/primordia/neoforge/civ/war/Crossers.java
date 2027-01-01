@@ -1,11 +1,13 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.core.battle.Breed;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.civ.war.SiegeTuning;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.WallCross;
 import dev.primordia.core.people.WayOfLife;
+import dev.primordia.core.wild.spawn.Niche;
 import dev.primordia.neoforge.civ.rival.CityPeople;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -33,6 +35,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -87,6 +90,11 @@ public final class Crossers {
 
     public static void forTestsPeople(UUID city, WayOfLife way) {
         TESTS.get().put(city, way);
+    }
+
+    /** The way of life a game test chose for a city, for one awake by day. */
+    static Optional<Breed> tested(UUID city) {
+        return Optional.ofNullable(TESTS.get().get(city)).map(w -> new Breed(w, Niche.Rhythm.DIURNAL, false, false, false));
     }
 
     /** How a stack's troops cross, or null. */

@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.core.battle.Breed;
+import dev.primordia.core.battle.Hour;
 import dev.primordia.core.battle.Nerves;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.RivalCity;
@@ -8,6 +10,8 @@ import dev.primordia.core.civ.war.AssaultEnd;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.civ.war.Squad;
+import dev.primordia.neoforge.civ.rival.CityPeople;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -201,14 +205,18 @@ final class Assault {
     /** Everybody's place is told, whoever fell since is felt, and those who have had enough turn and run. */
     private void feel(ServerLevel level, Sieges.Siege s, Sieges.Geo g, Sieges.Night n) {
         double morale = AssaultEnd.morale(s.empty);
+        nerves.hour(Hour.at(level.getServer().overworld().getDayTime()));
+        Breed theirs = Crossers.tested(s.city).or(() -> RivalCityData.get(level.getServer()).get(s.city).flatMap(c -> CityPeople.holds(level.getServer(), c)).map(Hearts::of)).orElse(Breed.NONE);
         for (CreatureEntity e : CityGuards.all(level, n)) {
             UUID id = e.getUUID();
             if (e.isDowned() || running.containsKey(id)) continue;
             if (known.add(id)) {
                 Squad who = n.who.get(id);
-                nerves.join(id, false, who == null ? CityGuards.isMilitia(e) ? 0 : 1 : who.rank().tier(), false, morale);
+                nerves.join(id, false, who == null ? CityGuards.isMilitia(e) ? 0 : 1 : who.rank().tier(), false, morale, theirs);
             }
             nerves.at(id, CityGuards.placeOf(n, e), e.getX(), e.getY(), e.getZ());
+            Hearts.under(nerves, e);
+            Hearts.worn(nerves, e);
         }
         n.stormers.feel(level, nerves, known);
         for (Stormers.Fall f : n.stormers.fallen()) {
@@ -245,6 +253,11 @@ final class Assault {
     void forTestsBreak(ServerLevel level, Sieges.Night n, Sieges.Geo g, int many) {
         CityGuards.fighting(level, n).stream().filter(e -> !CityGuards.isMilitia(e)).limit(many).toList().forEach(e -> breaks(g, e));
     }
+
+    /** Takes all their heart from the defenders. */
+    void forTestsShake() { nerves.hearten(false, -1000); }
+
+    int forTestsRunning() { return running.size(); }
 
     private static Vec3 refuge(Sieges.Geo g) {
         return Vec3.atBottomCenterOf(g.stand());

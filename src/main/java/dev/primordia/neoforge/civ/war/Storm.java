@@ -394,6 +394,16 @@ public final class Storm {
         Sieges.nights().get(city).fight.forTestsBreak(level, Sieges.nights().get(city), Sieges.Geo.of(level.getServer(), RivalCityData.get(level.getServer()).get(city).orElseThrow()), many);
     }
 
+    /** Takes all their heart from a city's defenders. */
+    public static void forTestsShake(UUID city) {
+        Sieges.nights().get(city).fight.forTestsShake();
+    }
+
+    /** How many of them are running now. */
+    public static int forTestsRunning(UUID city) {
+        return Sieges.nights().get(city).fight.forTestsRunning();
+    }
+
     public static boolean forTestsSecondBell(UUID city) {
         Sieges.Night n = Sieges.nights().get(city);
         return n != null && n.secondBell;

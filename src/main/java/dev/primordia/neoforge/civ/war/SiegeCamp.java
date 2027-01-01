@@ -289,7 +289,7 @@ public final class SiegeCamp {
                 troops, party == null ? 0 : Armies.most(p, s.town), party == null ? 0 : troops - party.roster().fit(Garrisons.day(p.server, s.town)), party == null ? 0 : Armies.days(p.server, party, party.food()),
                 party == null ? 0 : RosterRules.morale(Armies.morale(p.server, party)),
                 sent.map(dev.primordia.core.civ.war.LordSiegeRules.Forecast::outlook).orElse(State.NOBODY), sent.map(dev.primordia.core.civ.war.LordSiegeRules.Forecast::fall).orElse(0),
-                door.lines(), can.climb(), can.ram(), can.neither(), can.breaks(g.wall() == dev.primordia.core.civ.rival.RivalCityLayout.Wall.STONE), party == null ? List.of() : kinds(p.server, party));
+                door.lines(), can.climb(), can.ram(), can.neither(), can.breaks(g.wall() == dev.primordia.core.civ.rival.RivalCityLayout.Wall.STONE), party == null ? List.of() : kinds(p.server, party), s.larder.ordinal(), s.tunnel, Blockade.night(p.server, c));
     }
 
     /** What each species of a party's fit troops does, the most of them first. */
@@ -678,26 +678,29 @@ public final class SiegeCamp {
      * party: its troops, how many it may have (0 without a party), the hurt, days of food and morale. {@code sent}: how it looks
      * if they storm without the player, as {@code outlook} or {@link #NOBODY}, and {@code fall}: about how many of them would fall.
      * {@code force}: how the party and the camp's machines stand against its Defenders ({@link ForceDoor#lines}). Then how many of the party's fit troops climb, ram and do
-     * neither, the seconds their charges would take to break the gate, 0 for too few, and what each species does.
+     * neither, the seconds their charges would take to break the gate, 0 for too few, and what each species does. {@code eats}: what the city lives on
+     * ({@link dev.primordia.core.civ.war.Larder}), {@code tunnel} whether its tunnel is still open, and {@code night} whether its people are awake at night.
      */
     public record State(int day, boolean walled, int walls, int gate, int food, int holds, int inside, int militia, int outlook, boolean sally,
                         int troops, int most, int hurt, int pack, int morale, int sent, int fall,
-                        List<String> force, int climb, int ram, int neither, int breaks, List<Kind> kinds) {
+                        List<String> force, int climb, int ram, int neither, int breaks, List<Kind> kinds, int eats, boolean tunnel, boolean night) {
         /** There is nobody to send. */
         public static final int NOBODY = 5;
         static final StreamCodec<ByteBuf, State> STREAM_CODEC = StreamCodec.of((buf, m) -> {
             buf.writeBoolean(m.walled);
             buf.writeBoolean(m.sally);
+            buf.writeBoolean(m.tunnel);
+            buf.writeBoolean(m.night);
             LINES.encode(buf, m.force);
             KINDS.encode(buf, m.kinds);
-            for (int i : new int[]{m.day, m.walls, m.gate, m.food, m.holds, m.inside, m.militia, m.outlook, m.troops, m.most, m.hurt, m.pack, m.morale, m.sent, m.fall, m.climb, m.ram, m.neither, m.breaks}) ByteBufCodecs.VAR_INT.encode(buf, i);
+            for (int i : new int[]{m.day, m.walls, m.gate, m.food, m.holds, m.inside, m.militia, m.outlook, m.troops, m.most, m.hurt, m.pack, m.morale, m.sent, m.fall, m.climb, m.ram, m.neither, m.breaks, m.eats}) ByteBufCodecs.VAR_INT.encode(buf, i);
         }, buf -> {
-            boolean walled = buf.readBoolean(), sally = buf.readBoolean();
+            boolean walled = buf.readBoolean(), sally = buf.readBoolean(), tunnel = buf.readBoolean(), night = buf.readBoolean();
             List<String> force = LINES.decode(buf);
             List<Kind> kinds = KINDS.decode(buf);
-            int[] n = new int[19];
+            int[] n = new int[20];
             for (int i = 0; i < n.length; i++) n[i] = ByteBufCodecs.VAR_INT.decode(buf);
-            return new State(n[0], walled, n[1], n[2], n[3], n[4], n[5], n[6], n[7], sally, n[8], n[9], n[10], n[11], n[12], n[13], n[14], force, n[15], n[16], n[17], n[18], kinds);
+            return new State(n[0], walled, n[1], n[2], n[3], n[4], n[5], n[6], n[7], sally, n[8], n[9], n[10], n[11], n[12], n[13], n[14], force, n[15], n[16], n[17], n[18], kinds, n[19], tunnel, night);
         });
     }
 

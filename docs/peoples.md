@@ -75,5 +75,5 @@ doesn't send it, and a line says that it isn't known yet.
 ## What goes by it
 
 - **Battles**: how each people holds and breaks, and its hours ([battle-ai.md](battle-ai.md), "Bodies, ground and hour").
-- **Sieges**: what a city has against wings, and whether it feels somebody dig ([sieges.md](sieges.md), "Over the wall and under it").
+- **Sieges**: what a city has against wings, whether it feels somebody dig ([sieges.md](sieges.md), "Over the wall and under it"), how long its food lasts, when it comes out ("What it eats"), and how each side holds in an assault ("Courage").
 - **What a city asks for**: a people asks for what its home, senses and way of life keep it from doing itself (`docs/city-missions.md`, "What its own people can't do").
