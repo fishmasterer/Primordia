@@ -117,6 +117,8 @@ public final class CoreTests {
         check("its hint names the mob", RealParts.PARTS.get("primordia:axolotl_gills").orElseThrow().unlock().hint().startsWith("Hunt an axolotl")
                 && RealParts.PARTS.get("primordia:horns_goat").orElseThrow().unlock().hint().startsWith("Hunt a goat"));
         MobBalanceTests.run();
+        MoveKeysTests.run();
+        MovePowerTests.run();
         check("a first warden always leaves a sample", dev.primordia.core.progress.MobParts.chance("minecraft:warden", false) == 1);
         check("a vanilla mob has parts", !dev.primordia.core.progress.MobParts.of("minecraft:spider").isEmpty());
         check("no sample on a high roll", dev.primordia.core.progress.MobParts.pick(java.util.List.of("primordia:leg_insect"), 0.99, 0) == null);
@@ -2711,7 +2713,12 @@ public final class CoreTests {
                 valid &= dev.primordia.core.wild.WildDesigns.valid(g, lookup);
                 oneLine &= g.id().equals(design.id()) && g.name().equals(design.name());
                 grows &= g.parts().size() >= before;
-                flies &= StatCalculator.profile(g, lookup).abilities().equals(StatCalculator.profile(design, lookup).abilities());
+                // What its parts give. Ramming by weight alone is not one of them: an earlier generation is a smaller animal (SiegeBody).
+                var has = new java.util.HashSet<>(StatCalculator.profile(g, lookup).abilities());
+                var had = new java.util.HashSet<>(StatCalculator.profile(design, lookup).abilities());
+                has.remove(dev.primordia.core.companion.Abilities.RAM);
+                had.remove(dev.primordia.core.companion.Abilities.RAM);
+                flies &= has.equals(had);
                 before = g.parts().size();
             }
             if (dev.primordia.core.wild.Generations.at(design, 1, lookup).parts().size() <= design.parts().size() - 2) grew++;
@@ -3840,7 +3847,8 @@ public final class CoreTests {
                 dev.primordia.core.companion.Shot.STUN.ability, dev.primordia.core.companion.Shot.SPARKS.ability,
                 dev.primordia.core.companion.Abilities.STUN_TOUCH, dev.primordia.core.companion.EarthThrow.ABILITY,
                 dev.primordia.core.companion.Abilities.GILLS, dev.primordia.core.companion.Abilities.LUNGS, dev.primordia.core.companion.Abilities.SLIME_SKIN,
-                dev.primordia.core.companion.Abilities.LIDDED_EYES, dev.primordia.core.companion.Abilities.GLOW, dev.primordia.core.companion.Abilities.SIDE_LINE, dev.primordia.core.companion.Abilities.ECHO);
+                dev.primordia.core.companion.Abilities.LIDDED_EYES, dev.primordia.core.companion.Abilities.GLOW, dev.primordia.core.companion.Abilities.SIDE_LINE, dev.primordia.core.companion.Abilities.ECHO,
+                dev.primordia.core.companion.Abilities.CLIMB, dev.primordia.core.companion.Abilities.RAM);
         boolean allKnown = true;
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             for (var f : files.toList()) {

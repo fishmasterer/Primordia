@@ -6,11 +6,13 @@ import dev.primordia.core.companion.MobPower;
 import dev.primordia.core.companion.StealthRules;
 import dev.primordia.core.companion.WeaponRules;
 import dev.primordia.core.genome.PartPlacement;
+import dev.primordia.core.part.MovePower;
 import dev.primordia.core.stage.StageRules;
 import dev.primordia.core.tribe.ApexMove;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.apexmove.ApexPowers;
 import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.form.Stealth;
 import dev.primordia.neoforge.network.MobPowerLookPayload;
@@ -76,12 +78,15 @@ public final class MobPowers {
         final ServerPlayer p;
         final MobPower power;
         final ServerLevel level;
+        /** Of the part that gives it, as it began. */
+        final int tier;
         int age;
 
         Run(ServerPlayer p, MobPower power) {
             this.p = p;
             this.power = power;
             this.level = p.serverLevel();
+            this.tier = Forms.genome(p).map(g -> MovePower.grade(g, PartDataLoader.INSTANCE, power).tier()).filter(t -> t > 0).orElse(1);
         }
 
         /** Once a tick; false when it is over. */
@@ -97,7 +102,10 @@ public final class MobPowers {
         void release() {}
 
         /** Ticks they all rest when it ends. */
-        int rests() { return power.rests; }
+        int rests() { return rest(); }
+
+        /** The wait after a proper use, shorter with a better part. */
+        final int rest() { return MovePower.mobRest(power, tier); }
 
         /** Whether it takes up the whole body: no blow, no shot, no heavy move. */
         boolean takesAll() { return false; }
@@ -115,7 +123,7 @@ public final class MobPowers {
     /**
      * What is kept of it with the player, also over a death or a visit's end, so that nobody gets out of a wait.
      *
-     * @param ready the power chosen last
+     * @param ready the power that was ready in a save from before each had a key of its own
      * @param rests when one may be used again
      * @param bare  the parts that are spent for now, by power: when they are back
      * @param shed  when the fleece was shed
@@ -213,7 +221,7 @@ public final class MobPowers {
 
     static void keep(ServerPlayer p, Kept k) { p.setData(Primordia.MOB_POWERS, k); }
 
-    /** The one that is ready, resting or not; null with none. */
+    /** The first of them, or the one an old save had ready: it is the first to get a key ({@code PlayerMoves}). Null with none. */
     @Nullable
     public static MobPower ready(ServerPlayer p) { return MobPower.ready(has(p), kept(p).ready()); }
 
@@ -243,14 +251,14 @@ public final class MobPowers {
         send(p);
     }
 
-    /** Tells their game what they have, what is ready and for how long it still rests, and everybody what is to be seen; only when it changed. */
+    /** Tells their game what they have, which is under way and for how long they still rest, and everybody what is to be seen; only when it changed. */
     public static void send(ServerPlayer p) {
-        MobPower m = ready(p);
         int mask = 0;
         for (MobPower h : has(p)) mask |= 1 << h.ordinal();
-        int left = m == null ? 0 : Math.max(restLeft(p), m == MobPower.SHED ? bareLeft(p, m) : 0);
-        MobPowersPayload had = TOLD.get().get(p.getUUID()), msg = new MobPowersPayload(mask, m == null ? -1 : m.ordinal(), now(p) + left, left, busy(p));
-        boolean same = had != null && had.has() == msg.has() && had.ready() == msg.ready() && had.busy() == msg.busy() && (left == 0 ? had.until() <= now(p) : had.until() == msg.until());
+        Run r = RUNS.get().get(p.getUUID());
+        int left = restLeft(p), fleece = (mask & 1 << MobPower.SHED.ordinal()) == 0 ? 0 : bareLeft(p, MobPower.SHED);
+        MobPowersPayload had = TOLD.get().get(p.getUUID()), msg = new MobPowersPayload(mask, r == null ? -1 : r.power.ordinal(), now(p) + left, left, now(p) + fleece, fleece);
+        boolean same = had != null && had.has() == msg.has() && had.at() == msg.at() && ends(p, had.until(), msg.until(), left) && ends(p, had.fleeceUntil(), msg.fleeceUntil(), fleece);
         if (!same) {
             TOLD.get().put(p.getUUID(), msg);
             Net.send(p, msg);
@@ -258,6 +266,9 @@ public final class MobPowers {
         int bare = bare(p);
         if (SEEN.get().getOrDefault(p.getUUID(), 0) != bare) show(p);
     }
+
+    /** Whether a wait ends when their game was told it would. */
+    private static boolean ends(ServerPlayer p, long told, long is, int left) { return left == 0 ? told <= now(p) : told == is; }
 
     private static MobPowerLookPayload look(ServerPlayer p) {
         Run r = RUNS.get().get(p.getUUID());
@@ -286,13 +297,15 @@ public final class MobPowers {
 
     public static boolean liesDown(ServerPlayer p) { return RUNS.get().get(p.getUUID()) instanceof PlayDead; }
 
-    /** The button goes down: does the power that is ready, or says why not. True if something came of it. */
-    public static boolean press(ServerPlayer p) {
+    /** As {@link #press(ServerPlayer, MobPower)}, for whoever has only one: the tests do. */
+    public static boolean press(ServerPlayer p) { return press(p, ready(p)); }
+
+    /** Its button goes down: does this power of theirs, or says why not. True if something came of it. */
+    public static boolean press(ServerPlayer p, @Nullable MobPower m) {
         if (!Forms.isEvolved(p) || p.isSpectator() || !p.isAlive() || Forms.isDowned(p) || p.isSleeping()) return false;
         Run r = RUNS.get().get(p.getUUID());
-        if (r != null) return r.press();
-        MobPower m = ready(p);
-        if (m == null) return refuse(p, "none");
+        if (r != null) return r.power == m ? r.press() : refuse(p, "under_way");
+        if (m == null || !has(p).contains(m)) return refuse(p, "none");
         if (!Stages.allows(p, StageRules.Feature.ACTIVE_ABILITIES)) return false;
         if (ApexPowers.busy(p)) return refuse(p, "apex_under_way");
         int left = restLeft(p);
@@ -318,17 +331,6 @@ public final class MobPowers {
     public static void release(ServerPlayer p) {
         Run r = RUNS.get().get(p.getUUID());
         if (r != null) r.release();
-    }
-
-    /** Makes another of their powers the one that is ready. */
-    public static boolean choose(ServerPlayer p, MobPower m) {
-        if (!has(p).contains(m) || m == ready(p)) return false;
-        if (busy(p)) return refuse(p, "under_way");
-        if (!ApexPowers.calm(p)) return refuse(p, "fighting", ApexMove.CALM / 20);
-        keep(p, kept(p).withReady(m.name()));
-        Notify.bar(p, Notify.Tone.NEWS, "mob_power.chosen", name(m));
-        send(p);
-        return true;
     }
 
     // ---- while one is under way ---------------------------------------------------------------------------------------
@@ -412,8 +414,12 @@ public final class MobPowers {
 
     // ---- blows -----------------------------------------------------------------------------------------------------------
 
-    /** What a power does: whoever it hits, by entity id, and how much so far. */
+    /** What a power does: whoever it hits, by entity id, and how much so far, with a part of this tier. */
     static final class Done {
+        private final double more;
+
+        Done(int tier) { more = MovePower.mobDamage(tier); }
+
         private final Map<Integer, Float> by = new HashMap<>();
     }
 
@@ -428,7 +434,7 @@ public final class MobPowers {
 
     /** Hits a foe for as much as one use may still do to it, half to a greater one. Nobody is set alight, thrown or hushed by it. */
     static boolean hit(ServerPlayer p, LivingEntity e, float damage, Done done) {
-        float had = done.by.getOrDefault(e.getId(), 0f), now = MobPower.under(had, damage);
+        float had = done.by.getOrDefault(e.getId(), 0f), now = MobPower.under(had, (float) (damage * done.more), done.more);
         if (now <= 0) return false;
         done.by.put(e.getId(), had + now);
         int spared = e.invulnerableTime;

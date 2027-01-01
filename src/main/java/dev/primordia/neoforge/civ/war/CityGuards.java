@@ -74,7 +74,7 @@ final class CityGuards {
         boolean retakes;
         /** Come from an ally: no part of the city's own first wave. */
         boolean relief;
-        /** Where it stood before it was sent to a ladder's top, or null. */
+        /** Where it stood before it was sent to the top of a climb, or null. */
         BlockPos home;
         /** Crew of one of the city's engines: stays by it, and shoots its own bow only while the engine has no work. */
         boolean engine;
@@ -252,7 +252,7 @@ final class CityGuards {
         GuardPosts.forgetKit(id);
     }
 
-    /** How many stand on a line, those included who have gone from it to a ladder or a way in. */
+    /** How many stand on a line, those included who have gone from it to the top of a climb or a way in. */
     static int on(ServerLevel level, Sieges.Night n, GuardRules.Line line) {
         int up = 0;
         for (CreatureEntity e : standing(level, n)) {
@@ -627,9 +627,9 @@ final class CityGuards {
         d.retakes = retakes;
     }
 
-    // ---- ladders ----------------------------------------------------------------------------------------------------
+    // ---- where somebody climbs --------------------------------------------------------------------------------------
 
-    /** The guard on the wall nearest a ladder's top, within {@code reach} of it, on its feet and no engine's crew. */
+    /** The guard on the wall nearest the top of a climb, within {@code reach} of it, on its feet and no engine's crew. */
     static Optional<CreatureEntity> onWall(ServerLevel level, Sieges.Night n, Vec3 top, double reach) {
         return standing(level, n).stream().filter(e -> {
             Duty d = duties.get().get(e.getUUID());
@@ -637,8 +637,8 @@ final class CityGuards {
         }).min(java.util.Comparator.comparingDouble(e -> e.position().distanceToSqr(top)));
     }
 
-    /** Sends a wall guard to stand at {@code at}, by a ladder's top. */
-    static void toLadder(CreatureEntity e, BlockPos at) {
+    /** Sends a wall guard to stand at {@code at}, by the top of a climb. */
+    static void toTop(CreatureEntity e, BlockPos at) {
         Duty d = duties.get().get(e.getUUID());
         if (d == null || d.charge || d.home != null) return;
         d.home = d.post;
@@ -652,8 +652,8 @@ final class CityGuards {
         d.engine = d.charge = false;
     }
 
-    /** The ladder is gone: the guard sent to it goes back to its post. */
-    static void fromLadder(UUID guard) {
+    /** Nobody climbs there any more: the guard sent to it goes back to its post. */
+    static void fromTop(UUID guard) {
         Duty d = guard == null ? null : duties.get().get(guard);
         if (d == null || d.home == null) return;
         d.post = d.home;

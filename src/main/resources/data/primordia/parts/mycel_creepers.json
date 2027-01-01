@@ -11,6 +11,7 @@
   "perception": 1
  },
  "abilities": [
+  "primordia:climb",
   "primordia:stealth"
  ],
  "unlock": {

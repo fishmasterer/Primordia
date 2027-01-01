@@ -14,7 +14,7 @@ public final class AssaultLanes {
     private AssaultLanes() {}
 
     /** What a way in is worth to both sides: one that is open to walk through, and else each thing that is there to open it. */
-    public static final int OPEN = 60, RAM = 25, TOWER = 20, LADDER = 8;
+    public static final int OPEN = 60, RAM = 25, TOWER = 20, CLIMB = 8;
     /** So many attackers at an open way in with fewer defenders than that there have taken it. */
     public static final int TAKEN = 4;
     /** So many attackers on its side make it one that the defenders hold in force. */
@@ -27,8 +27,8 @@ public final class AssaultLanes {
     /**
      * One way in.
      *
-     * @param open   whether somebody can get in there now: an open gate, a breach, a ladder that stands, a tower that has docked
-     * @param coming whether a ram or a tower is still on its way there
+     * @param open   whether somebody can get in there now: an open gate, a breach, a place where climbers are at the wall, a tower that has docked
+     * @param coming whether those who ram or a tower are still on their way there
      * @param breach whether it is a gap in the wall
      */
     public record Lane(String id, int worth, boolean open, boolean coming, boolean breach) {
@@ -41,8 +41,8 @@ public final class AssaultLanes {
     // ---- the attackers ---------------------------------------------------------------------------------------------
 
     /**
-     * The ways in that a party takes, the best first: all it can use, though none by ladders alone where the wall is broken, nothing but the gaps where it
-     * is broken twice, and only the best if it is small. A small one doesn't wait for a ram at a shut gate while a ladder stands: the best is then
+     * The ways in that a party takes, the best first: all it can use, though none by climbing alone where the wall is broken, nothing but the gaps where it
+     * is broken twice, and only the best if it is small. A small one doesn't wait for a ram at a shut gate while others climb: the best is then
      * the best of those that are open. Empty if there is none.
      *
      * @param began how many it was as the assault began: it doesn't change its mind as they fall
@@ -51,12 +51,12 @@ public final class AssaultLanes {
         long gaps = lanes.stream().filter(Lane::breach).count();
         Comparator<Lane> best = Comparator.comparingInt(Lane::worth).reversed();
         if (began <= ONE_WAY) best = Comparator.comparing(Lane::open).reversed().thenComparing(best);
-        return lanes.stream().filter(l -> l.usable() && (gaps == 0 || l.breach || gaps == 1 && l.worth >= TOWER && !l.id.startsWith("ladder"))).sorted(best).limit(began > ONE_WAY ? MOST : 1).toList();
+        return lanes.stream().filter(l -> l.usable() && (gaps == 0 || l.breach || gaps == 1 && l.worth >= TOWER && !l.id.startsWith("climb"))).sorted(best).limit(began > ONE_WAY ? MOST : 1).toList();
     }
 
     /**
-     * Whether the waiting is over, everywhere at once: the first ram or tower has come up, a ladder stands or a gate is open, or nothing is
-     * on its way. A breach alone doesn't end it while a ram is still coming.
+     * Whether the waiting is over, everywhere at once: the first who ram are at their gate or a tower has come up, enough of them climb or a gate is open, or nothing is
+     * on its way. A breach alone doesn't end it while those who ram are still coming.
      */
     public static boolean goIn(boolean arrived, boolean opened, boolean coming) {
         return arrived || opened || !coming;
@@ -108,7 +108,7 @@ public final class AssaultLanes {
         for (int i = 0; i < n; i++) {
             if (stands.get(i) == Stand.TOKEN) quiet++;
             else if (stands.get(i) != Stand.UNUSED) {
-                double w = Math.max(LADDER, lanes.get(i).worth);
+                double w = Math.max(CLIMB, lanes.get(i).worth);
                 full += w;
                 least = Math.min(least, w);
             }
@@ -122,7 +122,7 @@ public final class AssaultLanes {
         }
         if (full > 0 && (foot - aside) * least / full <= TAKEN) aside = Math.min(foot, quiet * foot * 0.1);
         for (int i = 0; i < n; i++) want[i] = stands.get(i) == Stand.UNUSED ? 0
-                : stands.get(i) == Stand.TOKEN ? aside / quiet : (foot - aside) * Math.max(LADDER, lanes.get(i).worth) / full;
+                : stands.get(i) == Stand.TOKEN ? aside / quiet : (foot - aside) * Math.max(CLIMB, lanes.get(i).worth) / full;
         return whole(want, foot);
     }
 

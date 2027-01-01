@@ -12,8 +12,8 @@ final class KeyLearning {
 
     static final int SHOWS = 3;
     static final long TICKS = 40;
-    /** Slots 0 to 3 are the abilities, 4 to 7 the displays. */
-    static final int SLOTS = 8;
+    /** Slots 0 to 3 are the abilities, 4 to 7 the displays, then heavy, play-style (and gear), apex and mob. */
+    static final int SLOTS = 12;
 
     private static final long[] until = new long[SLOTS];
     private static int[] counts;

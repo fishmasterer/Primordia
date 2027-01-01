@@ -50,6 +50,7 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
   through the galaxy map (all of `-Pshots=galaxy`), the Tide Pool at three sizes and crawling out (`PoolShots`, alone with `-Pshots=pool`), the ready-made vehicles driven and stood on, a Workshop's pad (nobody has seen it drawn yet: go through "To look at" in `docs/vehicles.md` before the release after 0.41.0 goes out), the Test menu, travel between Nests, ranged parts, planet creatures, talks with empires, flying, the body editor, the Shipyard, money, boss fights (a picture every 12 ticks, with each move in the log), a rival city that is played to and besieged (`VehicleShots`), and a ship's rooms and windows.
   What the release itself added is not all in there: put its new screens in `NewShots` (`-Pshots=new`, on flat land; it also walks a big body through a door and up a ladder with the real keys and logs which of the mod's sounds played) and look at a new world with `-Pshots=valley`. Put last release's `primordia-client.toml`
   in `run/config` first, to see that old settings still start the game.
+- `-Pshots=tour` (`client/TourShots`) is the list of scenes for a release's one run: add yours to `SCENES`, one method each. `SHOT_ONLY=bar,death` plays only those.
 - Owed to the release after 0.42.0: a full-size battle, 130 a side with 200 on the field, which nobody has seen drawn yet.
   `-Pshots=battle` fights it second; read "frames a second" in the log for `battle-crowd-*` beside the first battle's 32 a side
   (a machine without a graphics card is slow at both, so compare them), and look at the count of those waiting. Take this line out once it is done.
@@ -100,11 +101,15 @@ under five attributes for players and heroes alike, a lineage mark from every st
 Your past page: `core/lineage/YourPast`), one word for how anyone sees you (standing, in five bands: `docs/glossary.md`), land claims and the world clock.
 
 A player who dies leaves their old bones, which keep what they carried until they dig them up (`docs/old-bones.md`, `neoforge/remains/OldBones`, player data `old_bones`).
+A hatched player's health, hunger, armour and air are drawn as their own creature over the hotbar (`docs/body-bar.md`, `client/BodyHud`), and their death is a scene of its own
+(`docs/death-scene.md`, `client/death`). The numbers stay Minecraft's.
 
 The Journal's Your records page has numbers of every stage (`docs/records.md`, `core/journal/LifeStats`, `neoforge/progress/PlayerStats`).
 
 The Journal's Catalogue (`docs/catalogue.md`) reads what the other systems keep and writes down only what they
 don't: ships, vehicles, outfits and buildings a player came near.
+
+What a body is to the seat it sits in (fit, hands, senses, wrecks), for vehicles and ships alike: `core/craft`, described in `docs/vehicles.md` and `docs/shipyard.md`, "Built around your body".
 
 Ties to vanilla Minecraft (menu setting, c: tags, smelting, redstone, chest finds, the wandering trader, ship keys): `docs/vanilla-ties.md`.
 Bridges borrowed from other mods (vanilla prey, wolves and foxes, grazing, c: biome tags, and more as they are built): `docs/vanilla-bridges.md`.
@@ -112,7 +117,7 @@ Bridges borrowed from other mods (vanilla prey, wolves and foxes, grazing, c: bi
 With no tool in hand a player's body does a tool's work by its parts (the `"work"` list of a part file): `docs/body-work.md`, `core/work/BodyWork`,
 `neoforge/form/BareWork`.
 
-Adventures (`docs/adventures.md`) are data-driven missions on foot, taken as an empire's job or found at a relic site.
+Adventures (`docs/adventures.md`) are data-driven missions on foot, taken as an empire's job or found at a relic site. Each site is a closed ruin with three ways in (`core/voyage/adventure/Way`, `SitePlan`, `SitePieces`, `neoforge/voyage/AdventureWays`).
 
 The Atlas is a painted map of the land a town has explored (`docs/atlas.md`, `core/civ/rival/AtlasLand` and `AtlasPainter`, `neoforge/civ/rival/AtlasLands`, world data `primordia_atlas_land`). Every city runs on one sheet of Food, Order, Garrison and Militia; rival garrisons are squads: `docs/city-sheet.md`. Cities make, use and trade real stock, and prices follow it: `docs/city-prices.md` (world data `primordia_city_markets`; ask `CityMarket`, move stock with `Markets.move`).
 
@@ -152,6 +157,7 @@ Captain's gear (`docs/captains-gear.md`) is worn on foot in three slots beside a
 
 Weapons for the arms (`docs/weapon-parts.md`, `core/weapon`, `neoforge/weapon`) are made of four pieces in the editor's Shape view (`client/editor/ShapeScreen`),
 won from raiders and rival chiefs, and taken apart to learn from. Saved per player in `primordia_weapons`. Pictures: `-Pshots=shape`, or all pieces without the game: `./gradlew weaponSheet`.
+What a part's tier and a pair of arms add to a Heavy move or mob power: `docs/move-power.md` (`core/part/MovePower`).
 Championships (`docs/championships.md`, `core/contest`, `neoforge/contest`): three bouts at the Totem for a weapon on show. Saved per chief in `primordia_contests`.
 
 Tests: the plain core suites run in `./gradlew build` (see `build.gradle` for the list), and about 400 game tests
@@ -198,7 +204,7 @@ recap card at each stage change.
 - A town's big moments (`docs/city-moments.md`, `core/moment/LightRing`, `core/moment/CityBeats`, `neoforge/civ/rival/CityMoments`): the ring of light, the card,
   and the scenes for a city won or lost. They only look on: the city is won and saved first. Reuse `RingPayload.run` and `MomentCard` for a new moment.
 - Sieges (`docs/sieges.md`, `core/civ/war/AssaultRules`, `neoforge/civ/war/Storm`): a rival city no other town holds is stormed on the town's
-  own signal, with gate health and ladders, and won once every defender is down or has run (`Assault`, `core/civ/war/AssaultEnd`, `core/battle/Nerves`). Its troops form up first, hear their leader (`StormOrders`, sent by `Fields.order` and `Storm.order`) and work the engines (`EngineCrews`). A war between towns keeps `SiegeRules`' night. Anything new in a siege asks `Storm.on` which it is.
+  own signal, with gate health, and creatures that climb the wall or ram the gate by their own parts (`core/part/SiegeBody`, `Climbs`, `Charges`), and won once every defender is down or has run (`Assault`, `core/civ/war/AssaultEnd`, `core/battle/Nerves`). Its troops form up first, hear their leader (`StormOrders`, sent by `Fields.order` and `Storm.order`) and work the engines (`EngineCrews`). A war between towns keeps `SiegeRules`' night. Anything new in a siege asks `Storm.on` which it is.
 - War parties (`Sieges.inParty`, `SiegeCamp`, `Sortie`): four vehicles with a siege job or plating count in a siege (three in a war
   between towns), first come. The camp at the War Banner builds them (saved with the siege); before the siege opens the engines' crews shoot at
   vehicles and at what the camp builds only. Anything new that a vehicle does in a siege asks `Sieges.inParty` first. The city's war wagon is a

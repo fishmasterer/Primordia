@@ -24,7 +24,7 @@ final class PadNames {
     private PadNames() {}
 
     /** Keys the action wheel stands in for when they have no button of their own. */
-    private static final Set<KeyMapping> WHEEL = Set.of(PlayerFormClient.JOURNAL, PlayerFormClient.STANCE, PlayerFormClient.STYLE_ABILITY, PlayerFormClient.HEAVY, PlayerFormClient.APEX_MOVE, PlayerFormClient.MOB_POWER,
+    private static final Set<KeyMapping> WHEEL = Set.of(PlayerFormClient.JOURNAL, PlayerFormClient.STANCE, PlayerFormClient.STYLE_ABILITY, PlayerFormClient.APEX_MOVE,
             PlayerFormClient.TEAM, PlayerFormClient.SHIP_POWER, DeepClient.MAP, HelmClient.CUT, HelmClient.AUTO, ShipPowerClient.SEAT, ShipPowerClient.INSIDE, ShipPowerClient.DOCK);
 
     /** The button for a key, or empty to leave the key's name: on keyboard and mouse, or for another mod's key without a button. */

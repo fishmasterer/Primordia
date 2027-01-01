@@ -35,7 +35,9 @@ public final class StatCalculator {
         }
         // How the body is built adds a little on top of what its parts bring (BodyTraits).
         total = total.plus(BodyTraits.bonus(BodyTraits.of(genome, parts)));
-        return new CreatureProfile(total.clamped(), abilities, complexity, canMove, PartTiers.abilityLevels(used));
+        Map<String, Integer> levels = PartTiers.abilityLevels(used);
+        SiegeBody.apply(genome, parts, abilities, levels);
+        return new CreatureProfile(total.clamped(), abilities, complexity, canMove, levels);
     }
 
     /**

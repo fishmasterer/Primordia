@@ -158,6 +158,13 @@ final class EarlyTests {
             case "found_tribe" -> Stages.leadsTribe(p) ? NO + "you lead a tribe already. Use Start as a new player" : SkipToTribe.run(p) == 1 ? "You are ready to found a tribe, and carry what it takes" : NO + "the Creature stage could not be finished here";
             case "kin" -> then(tribe(p), () -> kin(p));
             case "mob_powers" -> powers(p);
+            case "body_bar" -> then(nest(p), () -> {
+                give(p, Items.IRON_CHESTPLATE, 1);
+                give(p, Items.GOLDEN_HELMET, 1);
+                give(p, Items.COOKED_BEEF, 8);
+                give(p, Items.BREAD, 8);
+                return "You have a Nest, armour to put on, and meat and bread";
+            });
             case "apex_moves" -> then(tribe(p), () -> {
                 ApexTests.moves(p, ApexTests.FRIEND);
                 give(p, Items.WHEAT_SEEDS, 16);

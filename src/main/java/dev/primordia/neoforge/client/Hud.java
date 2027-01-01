@@ -282,12 +282,14 @@ public final class Hud {
         return level != null && dev.primordia.neoforge.civ.field.FieldLevel.is(level.dimension());
     }
 
-    /** Before hatching (0.17.2): only the goal line, so a new player knows to craft and place a Nest. */
+    /** Before hatching: only the goals, a Nest before dark and the next step to it, with what is left of the day between them. */
     static void renderUnhatched(GuiGraphics g, Minecraft mc) {
         if (mc.player.isSpectator()) return;
         if (Touch.on() && !battling()) bossBottom = CompassHud.render(g, Tidepool.font(), mc, bossBottom);
         var list = ClientState.hud.goals();
-        if (!list.isEmpty() && !battling() && !covered(mc)) goalsAside(g, null, list.get(0));
+        if (list.isEmpty() || battling() || covered(mc)) return;
+        boolean home = mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD;
+        goalsAside(g, ClientState.hud.stage(), list.get(0), home ? dev.primordia.core.moment.Watch.dayLeft(mc.level.getDayTime()) : 0);
     }
 
     /** The creature HUD replaces the vanilla XP bar with its DNA strand, and a Spawnling's with its growth. */
@@ -404,10 +406,10 @@ public final class Hud {
         g.pose().popPose();
     }
 
-    /** Where your own face stands, left of the hotbar. */
+    /** Where your own face stands, left of the hotbar; or would, when your whole body isn't over it ({@link BodyHud}) with its face. */
     private static double youLeft(Fine f, Minecraft mc) {
         boolean offhandLeft = !mc.player.getOffhandItem().isEmpty() && mc.player.getMainArm() == HumanoidArm.RIGHT;
-        return f.w / 2 - 91 / f.unit - (offhandLeft ? 29 / f.unit : 0) - 8 - Fine.MEDAL;
+        return f.w / 2 - 91 / f.unit - (offhandLeft ? 29 / f.unit : 0) - (BodyHud.on() ? 4 : 8 + Fine.MEDAL);
     }
 
     /** How far right the bottom left corner is free: up to the DNA and the level's bare number. */
@@ -419,7 +421,7 @@ public final class Hud {
     /** Left of the hotbar: your own face, with your level or size over the DNA you can spend. {@code brief} is for where the words don't fit. */
     static void you(Fine f, Minecraft mc, String words, String brief, int colour) {
         double x = youLeft(f, mc), taken = CivCorner.right(cornerFree(f, mc));
-        ClientForms.self().ifPresent(s -> f.medal(FaceStills.Who.of(s.genome), x, f.h - 21, false));
+        if (!BodyHud.on()) ClientForms.self().ifPresent(s -> f.medal(FaceStills.Who.of(s.genome), x, f.h - 21, false));
         String count = Tidepool.number(ClientState.dna());
         f.say(Component.literal(Tidepool.font().width(words) > x - 6 - taken ? brief : words), x - 4, f.h - 23, colour, 1); // half a splitscreen has no room for words
         float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
@@ -500,6 +502,11 @@ public final class Hud {
     }
 
     private static void goalsAside(GuiGraphics g, @org.jetbrains.annotations.Nullable HudStatePayload.Goal stage, @org.jetbrains.annotations.Nullable HudStatePayload.Goal next) {
+        goalsAside(g, stage, next, 0);
+    }
+
+    /** @param day what is left of the day, 1 to 0, as a thin line under the stage's goal; 0 for none */
+    private static void goalsAside(GuiGraphics g, @org.jetbrains.annotations.Nullable HudStatePayload.Goal stage, @org.jetbrains.annotations.Nullable HudStatePayload.Goal next, double day) {
         int w = g.guiWidth(), y = asideTop(), room = Math.min(GOALS_W, w - 2 * ROSTER_X - TRIBE_W - 14);
         if (bossBottom > 0) { // beside what hangs from the top, or under it where the screen is too narrow for both
             if (w / 2 - 110 >= 110) room = Math.min(room, w / 2 - 110);
@@ -512,6 +519,9 @@ public final class Hud {
                 at = goal(f, stage, at, wide, 0xFFFFFAEA);
                 if (stage.need() > 0) {
                     f.bar(3, f.w - 6 - 80, at, 80, Fine.GOLD, counted(stage).shown());
+                    at += 7;
+                } else if (day > 0) {
+                    f.bar(3, f.w - 6 - 80, at, 80, Fine.GOLD, day);
                     at += 7;
                 }
             }
@@ -640,13 +650,7 @@ public final class Hud {
 
     /** Whether any ability isn't ready yet. */
     private static boolean cooling(Minecraft mc) {
-        long now = mc.level.getGameTime();
-        Set<String> has = PlayerFormClient.selfAbilities();
-        for (int i = 0; i < PlayerFormClient.ABILITY.length; i++) {
-            ActiveAbility a = ActiveAbility.slot(i, has).orElse(null);
-            if (a != null && a.availableWith(has) && a.cooldownLeft(PlayerFormClient.lastUsed[i], now) > 0) return true;
-        }
-        return now < PlayerFormClient.heavyUsed + PlayerFormClient.heavyTicks || ShotClient.on();
+        return !ClientState.socialStance && Moves.powers(mc.level.getGameTime()).stream().anyMatch(p -> p.left() > 0 || p.lit());
     }
 
     /** What stands right of the hotbar: a picture with its key, how much of its wait is left (0 to 1) and the seconds, and its pips (-1 for none).
@@ -659,33 +663,48 @@ public final class Hud {
     private static final double POWER_STEP = 25, POWER_LEAST = 22.5, POWER_ROW = 33;
 
     /**
-     * The stance in a round ring, then a thin square for each ability you have (one your body lacks isn't there), or for each display in the
-     * social stance. Where they don't fit beside the hotbar they stand closer, then in a second row above.
+     * Your moves as their keys stand on a keyboard, three over three, with the set that is out in a round ring left of them: a thin square
+     * for each key with a move on it, or for each display in the social stance.
      */
     static void strip(GuiGraphics g, Minecraft mc) {
         if (mc.level == null) return;
-        long now = mc.level.getGameTime();
-        boolean social = ClientState.socialStance;
-        strip(g, mc, social ? displays(mc, now) : abilities(now), social ? "stance_social" : "stance_combat");
-    }
-
-    /** {@code stance}: the picture in the ring before them, or null for no ring. */
-    static void strip(GuiGraphics g, Minecraft mc, java.util.List<Power> all, @org.jetbrains.annotations.Nullable String stance) {
         if (PhoneBridge.connected()) return; // its own buttons stand there, and tell the same (PhoneButtons)
         long now = mc.level.getGameTime();
-        int ring = stance == null ? 0 : 1;
-        boolean aside = !mc.player.getOffhandItem().isEmpty() && mc.player.getMainArm() == HumanoidArm.LEFT || mc.options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR;
+        var all = ClientState.socialStance ? displays(mc, now) : Moves.powers(now);
         try (Fine f = Fine.open(g)) {
-            double left = Math.round(f.w / 2 + (91 + 7 + (aside ? 23 : 0)) / f.unit), room = f.w - 3 - left, top = f.h - 29;
-            int n = all.size() + ring, row = Math.max(2, (int) Math.floor((room + 3) / POWER_LEAST));
-            double step = Math.min(POWER_STEP, Math.max(POWER_LEAST, (room + 3) / Math.min(n, row)));
-            if (ring > 0) {
-                f.sprite("ring_us", left, top + 1, 38, 40);
-                f.box(left + 2.5, top + 3.5, 12, 12, 0x78140D0B);
-                Tidepool.glyph(g, stance, (int) left + 1, (int) Math.round(top) + 2);
-                cap(f, key(PlayerFormClient.STANCE), left + 8.5, top + 16);
+            double left = beside(f, mc), room = f.w - 3 - left, top = f.h - 29, step = Math.min(POWER_STEP, Math.max(POWER_LEAST, (room + 3) / 4));
+            f.sprite("ring_us", left, top + 1, 38, 40);
+            f.box(left + 2.5, top + 3.5, 12, 12, 0x78140D0B);
+            Tidepool.glyph(g, Moves.glyphOf(Moves.set()), (int) left + 1, (int) Math.round(top) + 2);
+            cap(f, key(PlayerFormClient.STANCE), left + 8.5, top + 16);
+            for (boolean names : new boolean[]{false, true}) for (Power p : all) {
+                int k = java.util.Arrays.asList(Moves.KEYS).indexOf(p.of);
+                double x = left + (1 + k % 3) * step, y = top - (k < 3 ? POWER_ROW : 0);
+                if (names) name(f, p, x, top - POWER_ROW); // over both rows, so that it hides no key
+                else power(f, p, x, y, now);
             }
-            for (int i = 0; i < all.size(); i++) power(f, all.get(i), left + (i + ring) % row * step, top - (i + ring) / row * POWER_ROW, now);
+        }
+    }
+
+    /** Where what stands right of the hotbar begins. */
+    private static double beside(Fine f, Minecraft mc) {
+        boolean aside = !mc.player.getOffhandItem().isEmpty() && mc.player.getMainArm() == HumanoidArm.LEFT || mc.options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR;
+        return Math.round(f.w / 2 + (91 + 7 + (aside ? 23 : 0)) / f.unit);
+    }
+
+    /** The same place for a body with other powers, in a row: where they don't fit they stand closer, then in a second row above. */
+    static void strip(GuiGraphics g, Minecraft mc, java.util.List<Power> all) {
+        if (PhoneBridge.connected()) return;
+        long now = mc.level.getGameTime();
+        try (Fine f = Fine.open(g)) {
+            double left = beside(f, mc), room = f.w - 3 - left, top = f.h - 29;
+            int n = all.size(), row = Math.max(2, (int) Math.floor((room + 3) / POWER_LEAST));
+            double step = Math.min(POWER_STEP, Math.max(POWER_LEAST, (room + 3) / Math.min(n, row)));
+            for (int i = 0; i < n; i++) {
+                double x = left + i % row * step, y = top - i / row * POWER_ROW;
+                power(f, all.get(i), x, y, now);
+                name(f, all.get(i), x, y);
+            }
         }
     }
 
@@ -703,10 +722,14 @@ public final class Hud {
             f.frame("hot", px, py);
         }
         f.alpha(1);
-        if (p.seconds > 0) f.say(Component.literal(String.valueOf(p.seconds)), px + Fine.FRAME / 2.0 + 0.5, py + 6, 0xFFFFE7A3, 0.5);
+        if (p.seconds > 0) f.say(Component.literal(String.valueOf(p.seconds)), px + Fine.FRAME / 2.0 + 0.5, py - 3, 0xFFFFE7A3, 0.5); // on the edge, so the picture is still seen
         if (p.pips >= 0) f.pips(p.pips, SocialRules.MAX_POWER, Fine.GOLD, px + (Fine.FRAME - SocialRules.MAX_POWER * 5) / 2.0 + 0.5, py - 5);
         cap(f, p.key(), px + Fine.FRAME / 2.0, py + 17);
-        if (!p.name.isEmpty()) f.say(Component.literal(p.name), Math.min(px + Fine.FRAME / 2.0, f.w - 3 - Tidepool.font().width(p.name) / 2.0), py - (p.pips >= 0 ? 16 : 11), 0xFFFFFAEA, 0.5);
+    }
+
+    private static void name(Fine f, Power p, double x, double y) {
+        int px = (int) Math.round(x), py = (int) Math.round(y);
+        if (!p.name.isEmpty()) f.say(Component.literal(p.name), Math.min(px + Fine.FRAME / 2.0, f.w - 3 - Tidepool.font().width(p.name) / 2.0), py - (p.pips >= 0 || p.seconds > 0 ? 16 : 11), 0xFFFFFAEA, 0.5);
     }
 
     /** A key with its middle at x; nothing for one with no name to show. */
@@ -729,36 +752,6 @@ public final class Hud {
         return out;
     }
 
-    static java.util.List<Power> abilities(long now) {
-        var out = new java.util.ArrayList<Power>();
-        Set<String> has = PlayerFormClient.selfAbilities();
-        for (int i = 0; i < PlayerFormClient.ABILITY.length; i++) {
-            ActiveAbility a = ActiveAbility.slot(i, has).orElse(null);
-            if (a == null || !a.availableWith(has)) continue;
-            boolean runsHot = i == ShotClient.KEY && ShotClient.mine() != null; // a shot heats up instead
-            int left = runsHot ? ShotClient.strain.left(now) : a.cooldownLeft(PlayerFormClient.lastUsed[i], now);
-            out.add(new Power(StatusScreen.glyph(i, has), PlayerFormClient.ABILITY[i], left / (double) Math.max(1, runsHot ? ShotClient.strain.coolTicks() : a.cooldownTicks), (left + 19) / 20,
-                    true, i == ShotClient.KEY && ShotClient.on(), -1, KeyLearning.showing(i, now) ? a.displayName : "", a.displayName));
-        }
-        var self = ClientForms.self().orElse(null);
-        if (self != null && PlayerFormClient.hasHeavy(self.genome)) { // the Heavy key (plan C3), only for a body with a heavy part move
-            int wait = PlayerFormClient.heavyTicks, left = (int) Math.max(0, PlayerFormClient.heavyUsed + wait - now);
-            out.add(new Power("ability_heavy", PlayerFormClient.HEAVY, left / (double) wait, (left + 19) / 20, true, false, -1, "", ""));
-        }
-        var move = ApexMoveClient.ready();
-        if (move != null && ApexMoveClient.mine.unlocked()) {
-            int left = ApexMoveClient.restLeft(now);
-            out.add(new Power(ApexMoveClient.glyph(move), PlayerFormClient.APEX_MOVE, Math.min(1, left / (double) move.rests()), (left + 19) / 20, true, ApexMoveClient.mine.busy(), -1, "", ApexMoveClient.name(move)));
-        }
-        var power = MobPowerClient.ready();
-        if (power != null) {
-            int left = MobPowerClient.restLeft(now);
-            out.add(new Power(MobPowerClient.glyph(power), PlayerFormClient.MOB_POWER, Math.min(1, left / (double) power.rests), (left + 19) / 20, true, MobPowerClient.mine.busy(), -1, "", MobPowerClient.name(power)));
-        }
-        if (ClientState.style() != StageGoals.Style.NONE) out.add(new Power("ability_style", PlayerFormClient.STYLE_ABILITY, 0, 0, true, false, -1, "", ""));
-        return out;
-    }
-
     /** The display the creature you are impressing wishes for, if its wish is a display (not food). */
     static java.util.Optional<Display> wishedDisplay(Minecraft mc) {
         HudStatePayload hud = ClientState.hud;
@@ -778,7 +771,7 @@ public final class Hud {
     // ---- diet beside the hunger bar ------------------------------------------------------------------------
 
     static void diet(GuiGraphics g, Minecraft mc, int w, int h) {
-        if (mc.gameMode == null || !mc.gameMode.canHurtPlayer()) return;
+        if (mc.gameMode == null || !mc.gameMode.canHurtPlayer() || BodyHud.on()) return; // the belly shows what it is filled with
         var form = ClientForms.self().orElse(null);
         if (form == null) return;
         String icon = switch (Diet.of(form.genome, PartDataLoader.INSTANCE)) {
@@ -790,7 +783,7 @@ public final class Hud {
         if (icon != null) Tidepool.icon(g, icon, w / 2 + 91 + 2, h - 39);
     }
 
-    private static String key(KeyMapping k) {
+    static String key(KeyMapping k) {
         return PadKeys.cap(k);
     }
 }

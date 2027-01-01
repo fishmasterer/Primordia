@@ -61,7 +61,7 @@ A phone that does so says `"card":true` in its `view`; until then a Spawnling's 
 
 ### The buttons
 
-`buttons`, while there is a player, has the keys whose job changes (`client/PhoneButtons`): the four abilities, Heavy, Style, Stance and Rear up (`key.primordia.lookout`, held: `on` while the body can, `lit` while it is up). `name` is what the button
+`buttons`, while there is a player, has the keys whose job changes (`client/PhoneButtons`): the six move keys, Stance and Rear up (`key.primordia.lookout`, held: `on` while the body can, `lit` while it is up). `name` is what the button
 says now; without it, its name from the hello. `on` is false while it does nothing, so it may be hidden or dim. `lit` marks the one that is asked for, or a mode
 that is on, and is left out when false. `wait` is the seconds until it works again, left out at none. The HUD's own dials right of the hotbar are not drawn while
 a phone is connected, so its buttons are the only place these show.

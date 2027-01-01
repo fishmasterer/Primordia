@@ -12,6 +12,7 @@
  },
  "diet": "herbivore",
  "abilities": [
+  "primordia:ram",
   "primordia:intimidate"
  ],
  "unlock": {

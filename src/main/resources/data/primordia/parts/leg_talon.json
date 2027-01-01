@@ -11,6 +11,7 @@
   "jump": 0.03
  },
  "abilities": [
+  "primordia:climb",
   "primordia:pounce"
  ],
  "unlock": {

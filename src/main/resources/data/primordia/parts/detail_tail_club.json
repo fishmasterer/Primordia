@@ -22,6 +22,7 @@
   "power": 1
  },
  "abilities": [
+  "primordia:ram",
   "primordia:tail_swipe"
  ],
  "moves": [

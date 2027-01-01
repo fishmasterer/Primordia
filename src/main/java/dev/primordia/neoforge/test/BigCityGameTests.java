@@ -546,7 +546,7 @@ public final class BigCityGameTests {
         helper.assertTrue(wet > 100 && spilt == 0, "Pools lie by it and none runs off: " + wet + ", " + spilt);
     }
 
-    /** A siege of a big city from its camp to its keep: one gate, ladders and a breach beside it, a barred quay, the waves in the square, and the last stand up in the keep. */
+    /** A siege of a big city from its camp to its keep: one gate, climbers and a breach beside it, a barred quay, the waves in the square, and the last stand up in the keep. */
     @GameTest(template = "floor", batch = "big_city_siege", timeoutTicks = 6000)
     public static void aBigCityIsBesiegedAndTaken(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);

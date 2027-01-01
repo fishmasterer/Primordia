@@ -15,10 +15,10 @@ public final class LayerGoods {
             CAVES = List.of("minecraft:iron_ingot", "minecraft:copper_ingot", "minecraft:coal", "minecraft:cobblestone", "minecraft:redstone", "minecraft:amethyst_shard");
     /** No tree or field grows under water, and nothing burns there. */
     private static final List<String> SEA_LACKS = List.of("minecraft:oak_log", "minecraft:spruce_log", "minecraft:wheat", "minecraft:leather", "minecraft:white_wool", "minecraft:pumpkin",
-            "minecraft:glass", "minecraft:iron_ingot", "minecraft:copper_ingot", "minecraft:coal", "minecraft:amethyst_shard");
+            "minecraft:glass", "minecraft:iron_ingot", "minecraft:copper_ingot", "minecraft:coal", "minecraft:amethyst_shard", "minecraft:beef", "minecraft:porkchop");
     /** No sun, and no water to speak of. */
     private static final List<String> CAVES_LACK = List.of("minecraft:oak_log", "minecraft:spruce_log", "minecraft:wheat", "minecraft:leather", "minecraft:white_wool", "minecraft:pumpkin",
-            "minecraft:sugar_cane", "minecraft:cod", "minecraft:prismarine_shard", "minecraft:ink_sac");
+            "minecraft:sugar_cane", "minecraft:cod", "minecraft:prismarine_shard", "minecraft:ink_sac", "minecraft:beef", "minecraft:porkchop");
     private static final List<String> LAND_LACKS = List.of("minecraft:prismarine_shard", "minecraft:amethyst_shard");
 
     /** What a city of the sea or the caves makes. On land that goes by the biome. */

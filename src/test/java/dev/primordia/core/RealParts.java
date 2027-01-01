@@ -90,7 +90,14 @@ final class RealParts {
     }
 
     /** The art of every part and tier; a tier with none of its own wears its part's. */
-    static ArtLookup art() {
+    static ArtLookup art() { return Read.ART; }
+
+    /** Read once, and only by who asks: it is every picture of every part, which takes seconds. */
+    private static final class Read {
+        static final ArtLookup ART = read();
+    }
+
+    private static ArtLookup read() {
         Map<String, PartArt> map = new HashMap<>();
         for (String id : ALL.keySet()) {
             PartArt a = art(id, id);

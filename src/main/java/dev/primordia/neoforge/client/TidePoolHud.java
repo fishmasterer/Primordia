@@ -40,13 +40,13 @@ public final class TidePoolHud {
             MateMark.render(f, mc, mc.getTimer().getGameTimeDeltaPartialTick(false));
         }
         g.pose().popPose();
-        if (mc.gameMode != null && mc.gameMode.canHurtPlayer()) Tidepool.icon(g, switch (new FoodLog(s.plant(), s.meat()).diet()) {
+        if (mc.gameMode != null && mc.gameMode.canHurtPlayer() && !BodyHud.on()) Tidepool.icon(g, switch (new FoodLog(s.plant(), s.meat()).diet()) {
             case HERBIVORE -> "diet_plant";
             case CARNIVORE -> "diet_meat";
             default -> "diet_omni";
         }, g.guiWidth() / 2 + 91 + 2, g.guiHeight() - 39);
         var powers = powers(mc);
-        if (!powers.isEmpty()) Hud.strip(g, mc, powers, null);
+        if (!powers.isEmpty()) Hud.strip(g, mc, powers);
     }
 
     /** What to do next, in the middle over the hotbar: with DNA enough the key that calls a mate, and at full size the way out. */

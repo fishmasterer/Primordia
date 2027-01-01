@@ -1,14 +1,11 @@
 package dev.primordia.neoforge.progress;
 
-import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.progress.CreatureGoals;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.data.Journals;
 import dev.primordia.neoforge.form.Forms;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -18,10 +15,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import java.util.List;
 
 /**
- * The first minutes (0.17.2): before you hatch there was no message, no journal and no HUD, and the Nest needed an
- * egg and a hay block. Now the journal and the Nest recipe come on joining, and the goal line says "Craft a Nest"
- * until you have one, then "Place your Nest" until you hatch. Cobblemon asks you to pick a starter straight away;
- * this is the same idea.
+ * The first minutes: the journal and the Nest recipe come on joining, and the goal lines lead to a Nest. The lines themselves, and what
+ * hangs in the sky meanwhile, are in {@link dev.primordia.neoforge.moment.Watching}.
  */
 public final class Onboarding {
     private Onboarding() {}
@@ -34,20 +29,16 @@ public final class Onboarding {
         });
     }
 
-    /** On joining as an unhatched player: the journal (once), the Nest recipe and, the first time, a short hello. */
+    /** On joining as an unhatched player: the Nest recipe and, once, the journal. */
     public static void welcome(ServerPlayer p) {
         if (Forms.isEvolved(p)) return;
         p.server.getRecipeManager().byKey(NEST_RECIPE).ifPresent(r -> p.awardRecipes(List.of(r)));
         if (!Journals.giveBookOnce(p)) return;
-        dev.primordia.neoforge.util.Notify.news(p, Notify.text("progress.onboarding.are_not_yet_creature").withStyle(ChatFormatting.GOLD)
-                .append(Notify.text("progress.onboarding.craft_nest_from_2").withStyle(ChatFormatting.GRAY)));
         p.playNotifySound(PrimordiaSounds.INSTINCT_CHIME.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
     }
 
-    /** The goal line before hatching. */
+    /** The goal lines before hatching, the next thing to do first. */
     public static List<CreatureGoals.Goal> goals(ServerPlayer p) {
-        boolean hasNest = FoundingSteps.count(p, s -> s.is(Primordia.NEST_ITEM.get())) > 0;
-        return List.of(hasNest ? new CreatureGoals.Goal("Place your Nest by water and right-click it to hatch", 0, 0)
-                : new CreatureGoals.Goal("Craft a Nest: 2 sticks and 2 seeds", 0, 0));
+        return dev.primordia.neoforge.moment.Watching.steps(p);
     }
 }

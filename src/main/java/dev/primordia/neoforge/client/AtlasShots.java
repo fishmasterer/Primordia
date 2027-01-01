@@ -123,7 +123,7 @@ final class AtlasShots {
             int n = cities.size();
             boolean yours = c.held().isEmpty();
             cities.add(!c.met() ? c : new OpenAtlasPayload.City(c.name(), true, c.x(), c.z(), c.ring(), c.size(), c.relation(), c.loyalty(), c.loyaltyCap(), c.bars(), c.held(), c.colour(), c.card(), c.feeling(), c.progress(),
-                    List.of(new AtlasRace.Lead(Bar.values()[n % 3], 70 - 20 * (n % 3), yours ? a.town() : "Marrowmere", yours ? 0xE8B838 : COLOURS[0], yours)), n % 2 == 0 ? "" : "Restless"));
+                    List.of(new AtlasRace.Lead(Bar.values()[n % 3], 70 - 20 * (n % 3), yours ? a.town() : "Marrowmere", yours ? 0xE8B838 : COLOURS[0], yours)), n % 2 == 0 ? "" : "Restless", c.people()));
         }
         return with(a, a.radius(), cities, a.tribes(), new WorldSight.Sight(out, sieges));
     }
@@ -154,7 +154,7 @@ final class AtlasShots {
         List<OpenAtlasPayload.City> cities = new ArrayList<>(a.cities());
         String[] sizes = {"village", "town", "city"};
         while (cities.size() < 53) cities.add(new OpenAtlasPayload.City("Farhaven " + cities.size(), cities.size() % 4 != 0, a.hallX() + luck.nextInt(-wide, wide), a.hallZ() + luck.nextInt(-wide, wide), 200,
-                sizes[cities.size() % 3], luck.nextInt(-80, 80), 0, 100, like.bars(), "", COLOURS[cities.size() % COLOURS.length], like.card(), like.feeling(), like.progress(), like.leads(), ""));
+                sizes[cities.size() % 3], luck.nextInt(-80, 80), 0, 100, like.bars(), "", COLOURS[cities.size() % COLOURS.length], like.card(), like.feeling(), like.progress(), like.leads(), "", like.people()));
         List<OpenAtlasPayload.TribeMark> tribes = new ArrayList<>(a.tribes());
         while (tribes.size() < 273) tribes.add(new OpenAtlasPayload.TribeMark("Tribe " + tribes.size(), a.hallX() + luck.nextInt(-wide, wide), a.hallZ() + luck.nextInt(-wide, wide), COLOURS[tribes.size() % COLOURS.length], "calm", "A free tribe."));
         for (int i = 0; i < 67; i++) tribes.add(new OpenAtlasPayload.TribeMark("Castle " + i, a.hallX() + luck.nextInt(-wide, wide), a.hallZ() + luck.nextInt(-wide, wide), COLOURS[i % COLOURS.length], dev.primordia.core.civ.rival.AtlasView.CASTLE, "It stands alone."));

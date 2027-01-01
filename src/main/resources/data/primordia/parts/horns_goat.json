@@ -1,5 +1,8 @@
 {
  "model": "primordia:parts/horns_goat",
+ "abilities": [
+  "primordia:ram"
+ ],
  "slot": "detail",
  "blunt": true,
  "family": "horn",

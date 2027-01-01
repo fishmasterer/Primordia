@@ -159,15 +159,15 @@ final class Assault {
                 sound(level, g, attackers);
             }
         }
-        Ways ways = Ways.of(level, s, g, n, now);
         n.stormers.muster(level, t, attackers);
         SiegeAllies.muster(level, s, t, n.stormers);
+        Ways ways = Ways.of(level, s, g, n, now); // who of them ram is known first
         if (retreating >= 0) n.stormers.runAll();
         List<CreatureEntity> up = CityGuards.fighting(level, n);
         int waits = n.reserves.left();
         int[] room = AssaultEnd.places(people + n.stormers.count() + n.stormers.waiting(level), up.size() + running.size() + waits);
         n.stormers.tick(level, s, g, n, attackers, ways, Math.max(0, room[0] - people), this);
-        if (doors != null && !doors.struck()) doors.held(level, s);
+        if (doors != null && !doors.struck()) doors.held();
         SiegeCamp.mend(level, s);
         if (n.spawned && !still) {
             n.reserves.tick(level, c, g, n, room[1] - running.size());
@@ -351,7 +351,7 @@ final class Assault {
                 Sieges.tell(server, t, Notify.text("civ.storm.doors", c.name()).withStyle(ChatFormatting.GOLD));
                 level.playSound(null, g.stand(), PrimordiaSounds.SIEGE_DRUM.get(), SoundSource.HOSTILE, 3, 0.8f);
             }
-            if (doors.second(level, s, atDoors(n, attackers))) quiet = 0;
+            if (doors.second(level, atDoors(level, n, attackers))) quiet = 0;
             if (troops == 0 && players == 0 && away >= AssaultEnd.LOST) end = AssaultEnd.End.LOST;
             else end = away >= AssaultEnd.LEFT || quiet >= AssaultEnd.QUIET ? AssaultEnd.End.CALLED_OFF : AssaultEnd.End.NONE;
             if (doors.down()) level.playSound(null, g.stand(), SoundEvents.RAID_HORN.value(), SoundSource.PLAYERS, 4, 1.2f);
@@ -365,9 +365,10 @@ final class Assault {
         }
     }
 
-    private static List<LivingEntity> atDoors(Sieges.Night n, List<LivingEntity> players) {
+    private static List<LivingEntity> atDoors(ServerLevel level, Sieges.Night n, List<LivingEntity> players) {
         List<LivingEntity> out = new ArrayList<>(players);
         out.addAll(n.stormers.fighting());
+        for (java.util.UUID id : n.attackers) if (!n.stormers.has(id) && level.getEntity(id) instanceof CreatureEntity companion) out.add(companion);
         return out;
     }
 

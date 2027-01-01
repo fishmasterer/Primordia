@@ -13,14 +13,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The action wheel: the keys a controller has no button left for (journal, stance, play-style ability, heavy move, apex move,
- * team menu, camera) on one held button, drawn as the order wheel is. Point with the stick or mouse and let go; letting
+ * The action wheel: the keys a controller has no button left for (journal, stance, the moves
+ * on the two keys without a button, team menu, camera) on one held button, drawn as the order wheel is. Point with the stick or mouse and let go; letting
  * go in the middle does nothing. The game doesn't pause. The keyboard keeps a key for each, so this is unbound there.
  */
 public class ActionWheelScreen extends Screen implements PadWheel {
     static final int RING = 72, DEAD = 18, DISC = RING + 17;
 
-    enum Action { JOURNAL, STANCE, STYLE, HEAVY, APEX_MOVE, CHANGE_MOVE, MOB_POWER, CHANGE_POWER, EVADE, SHIP_POWER, PARTY, TEAM, ORDERS, CAMERA, MAP, CUT, AUTO, SEAT, INSIDE, DOCK, HAIL, BELT, DARK, SLEEP, COOK, CRAFT }
+    enum Action { JOURNAL, STANCE, MOVE_1, MOVE_2, MOVES, EVADE, SHIP_POWER, PARTY, TEAM, ORDERS, CAMERA, MAP, CUT, AUTO, SEAT, INSIDE, DOCK, HAIL, BELT, DARK, SLEEP, COOK, CRAFT }
 
     private final List<Action> entries = new ArrayList<>();
     private final PadWheel.Aim aim = new PadWheel.Aim();
@@ -36,16 +36,12 @@ public class ActionWheelScreen extends Screen implements PadWheel {
         boolean aboard = ShipPowerClient.aboard(), formed = ClientForms.self().isPresent() && !aboard;
         entries.add(Action.JOURNAL);
         if (formed || !aboard && mc.player != null && dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) entries.add(Action.STANCE);
-        if (formed) entries.add(Action.STYLE);
-        if (formed && !ClientState.socialStance && PlayerFormClient.hasHeavy(ClientForms.self().get().genome)) entries.add(Action.HEAVY);
-        if (formed && ApexMoveClient.mine.unlocked() && ApexMoveClient.ready() != null) entries.add(Action.APEX_MOVE);
-        if (formed && ApexMoveClient.changes()) entries.add(Action.CHANGE_MOVE);
-        if (formed && MobPowerClient.ready() != null) entries.add(Action.MOB_POWER);
-        if (formed && MobPowerClient.has().size() > 1) entries.add(Action.CHANGE_POWER);
+        if (formed && !Moves.on(0).isEmpty()) entries.add(Action.MOVE_1);
+        if (formed && !Moves.on(1).isEmpty()) entries.add(Action.MOVE_2);
+        if (formed) entries.add(Action.MOVES);
         if (mc.player != null && EvadeClient.usable(mc.player)) entries.add(Action.EVADE);
         if (mc.player != null && mc.player.getVehicle() instanceof dev.primordia.neoforge.voyage.ShipEntity s && s.getControllingPassenger() == mc.player
                 && (s.crippled() || !ShipClient.deeds().philosophy().isEmpty())
-                || mc.player != null && !mc.player.isPassenger() && GearClient.helper()
                 || mc.player != null && mc.player.getVehicle() instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v && v.stats().voice() > 0) entries.add(Action.SHIP_POWER);
         if (mc.player != null && dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.form.Forms.get(mc.player).stage())) entries.add(Action.PARTY);
         entries.add(Action.TEAM);
@@ -111,10 +107,11 @@ public class ActionWheelScreen extends Screen implements PadWheel {
         return switch (a) {
             case STANCE -> mc.player != null && dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)
                     ? Tidepool.tr("actions.call_mate")
-                    : Tidepool.tr(ClientState.socialStance ? "actions.stance_combat" : "actions.stance_social");
+                    : Moves.nextName();
             case MAP -> Tidepool.tr(BattleOrdersClient.on() ? "actions.battle_map" : "actions.map");
             case AUTO -> Tidepool.tr(DeepClient.auto() ? "actions.auto_off" : "actions.auto_on");
-            case MOB_POWER -> MobPowerClient.name(MobPowerClient.ready());
+            case MOVE_1 -> Moves.name(Moves.on(0));
+            case MOVE_2 -> Moves.name(Moves.on(1));
             default -> Tidepool.tr("actions." + a.name().toLowerCase(java.util.Locale.ROOT));
         };
     }
@@ -133,12 +130,10 @@ public class ActionWheelScreen extends Screen implements PadWheel {
             case HAIL -> g.renderItem(new ItemStack(Items.BELL), x, y);
             case DARK -> g.renderItem(new ItemStack(Items.LANTERN), x, y);
             case BELT -> g.renderItem(new ItemStack(Items.IRON_PICKAXE), x, y);
-            case STANCE -> Tidepool.glyph(g, ClientState.socialStance ? "stance_combat" : "stance_social", x, y);
-            case STYLE -> Tidepool.glyph(g, "ability_style", x, y);
-            case HEAVY -> Tidepool.glyph(g, "ability_heavy", x, y);
-            case APEX_MOVE -> Tidepool.glyph(g, ApexMoveClient.glyph(ApexMoveClient.ready()), x, y);
-            case CHANGE_MOVE -> Tidepool.glyph(g, "trophy_skull", x, y);
-            case MOB_POWER, CHANGE_POWER -> Tidepool.glyph(g, MobPowerClient.glyph(MobPowerClient.ready()), x, y);
+            case STANCE -> Tidepool.glyph(g, Moves.nextGlyph(), x, y);
+            case MOVE_1 -> Tidepool.glyph(g, Moves.glyph(Moves.on(0)), x, y);
+            case MOVE_2 -> Tidepool.glyph(g, Moves.glyph(Moves.on(1)), x, y);
+            case MOVES -> Tidepool.glyph(g, "ability_style", x, y);
             case EVADE -> Tidepool.glyph(g, "ability_dash", x, y);
             case SHIP_POWER -> Tidepool.glyph(g, "display_glow", x, y);
             case PARTY -> g.renderItem(new ItemStack(Items.WHITE_BANNER), x, y);
@@ -226,12 +221,9 @@ public class ActionWheelScreen extends Screen implements PadWheel {
         switch (a) {
             case JOURNAL -> PlayerFormClient.openJournal();
             case STANCE -> PlayerFormClient.toggleStance();
-            case STYLE -> PlayerFormClient.useStyleAbility();
-            case HEAVY -> PlayerFormClient.useHeavy();
-            case APEX_MOVE -> ApexMoveClient.use();
-            case CHANGE_MOVE -> Minecraft.getInstance().setScreen(new ApexMoveScreen(false));
-            case MOB_POWER -> MobPowerClient.use();
-            case CHANGE_POWER -> Minecraft.getInstance().setScreen(new MobPowerScreen(false));
+            case MOVE_1 -> Moves.press(Minecraft.getInstance(), 0, true);
+            case MOVE_2 -> Moves.press(Minecraft.getInstance(), 1, true);
+            case MOVES -> Moves.open();
             case EVADE -> { if (Minecraft.getInstance().player != null) EvadeClient.step(Minecraft.getInstance().player); }
             case SHIP_POWER -> {
                 var me = Minecraft.getInstance().player;

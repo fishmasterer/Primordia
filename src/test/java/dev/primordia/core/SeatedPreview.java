@@ -24,14 +24,14 @@ public final class SeatedPreview {
     static void rider(LookPreview r, LookPreview.Cam c, Genome g, FrameStats.Place at, double size, boolean sits, Seated.Ride ride) {
         CreatureRig rig = new CreatureRig(g, SeatedTests.PARTS);
         CreatureLook look = CreatureLook.build(g, SeatedTests.PARTS, rig, SeatedTests.ART);
-        double scale = SeatedTests.scale(g, rig);
+        double scale = SeatedTests.scale(g, rig) * Double.parseDouble(System.getProperty("tall", "1.8")) / 1.8;
         CreatureRig.Motion m = new CreatureRig.Motion(0, 1, 0, 0);
-        var sat = Seated.sit(rig, m, new Seated.Seat(0.28 * size, at.floor(), at.room(), at.wide()), scale, ride, g, SeatedTests.PARTS);
+        var sat = Seated.sit(rig, m, at.seat(), scale, ride, g, SeatedTests.PARTS);
         m = Seated.still(m, ride);
         CreatureRig.Pose pose = sits && !at.stands() ? sat.pose() : rig.pose(m, CreatureRig.FLAT);
         double k = sits && !at.stands() ? scale * sat.size() : scale, turn = -at.turn() * Math.PI / 2;
         List<OrientedBox> boxes = BodyMesher.build(g, SeatedTests.PARTS, rig, pose, m, 0, look, FaceInput.NONE);
-        double over = sits && !at.stands() ? k * Seated.over(boxes, look.bodyBoxes(), 0.28 * size / k) : 0;
+        double over = sits && !at.stands() ? k * Seated.over(boxes, look.bodyBoxes(), at.edge() / k) : 0;
         if (sits && sat.helm() != null) {
             var h = sat.helm();
             boxes = new ArrayList<>(boxes);
@@ -78,6 +78,10 @@ public final class SeatedPreview {
         String[] seats = System.getProperty("seats", "v_bench,v_chair,v_sofa").split(",");
         int cw = Integer.getInteger("cell", 420), ch = cw * 38 / 42;
         LookPreview r = new LookPreview(cw * bodies.size(), ch * seats.length);
+        if (System.getProperty("peoples") != null) {
+            peoples(args[0], bodies.get(Integer.getInteger("body", 1)), cw, ch);
+            return;
+        }
         for (int row = 0; row < seats.length; row++) {
             ShipLayout l = SeatedTests.cart(seats[row]);
             List<FrameStats.Place> at = FrameStats.seats(l);
@@ -91,5 +95,24 @@ public final class SeatedPreview {
             }
         }
         r.save(args[0]);
+    }
+
+    /** What every people drives, a row each, with one of its own aboard. */
+    private static void peoples(String file, Genome g, int cw, int ch) throws Exception {
+        var ways = dev.primordia.core.people.WayOfLife.values();
+        var kinds = dev.primordia.core.civ.rival.RoadParties.Kind.values();
+        var body = dev.primordia.core.craft.Rider.of(g, RealParts.PARTS);
+        body = new dev.primordia.core.craft.Rider(body.rig(), body.raw(), Double.parseDouble(System.getProperty("tall", "1.8")), body.arms(), body.longArms(), body.perception(), body.abilities());
+        LookPreview r = new LookPreview(cw * 4, ch * ways.length);
+        for (int row = 0; row < ways.length; row++) for (int i = 0; i < 4; i++) {
+            VehicleDesign d = i < 3 ? dev.primordia.core.civ.vehicle.PeopleCraft.cart(kinds[i], ways[row], body, 0x4E8BBF) : dev.primordia.core.civ.vehicle.PeopleCraft.boat(ways[row], body, 0x4E8BBF);
+            ShipLayout l = d.layout();
+            LookPreview.Cam c = LookPreview.Cam.orbit(new Vec3(0, 1.1, 0.4), 222, 16, 12, i * cw, row * ch, cw, ch);
+            r.clear(0x9CC7F0, 0xD7E8F7, c);
+            r.ground(c);
+            vehicle(r, c, l);
+            rider(r, c, g, FrameStats.seats(l).get(0), FrameStats.size(l), true, new Seated.Ride(FrameStats.seats(l).get(0).pull() == 0, 0, 0, 0));
+        }
+        r.save(file);
     }
 }

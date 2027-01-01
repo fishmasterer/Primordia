@@ -19,6 +19,7 @@
   "power": 2
  },
  "abilities": [
+  "primordia:ram",
   "primordia:intimidate"
  ],
  "moves": [

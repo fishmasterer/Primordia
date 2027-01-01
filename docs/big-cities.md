@@ -152,7 +152,7 @@ A siege asks `Walls.of(ground, size)` for everything about a wall: gates, winche
 it can be climbed and broken, and where the last stand is made. There are three kinds: the square, a castle, and a big city
 on its plan. Before it is a city a planned one has a square fence or palisade with four gates, and today's siege.
 
-- **One side is stormed**, at the great gate with a second gate 12 blocks behind it. Ladders and siege towers go on that stretch only, and
+- **One side is stormed**, at the great gate with a second gate 12 blocks behind it. Climbers and siege towers go on that stretch only, and
   the breach opens in one of its two weak stretches. The side gates are left alone, and are no way for the besiegers to win.
 - **The quay and the drop are barred** while a siege is on: whoever crosses that edge is set back where they stood
   (`SiegeGround.bar`). No defender stands within 32 blocks of open water, and a blow from far outside the locked ground does nothing.

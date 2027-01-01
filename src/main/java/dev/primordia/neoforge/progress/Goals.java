@@ -417,6 +417,8 @@ public final class Goals {
         return player instanceof ServerPlayer sp ? Evolution.get(sp).goals().parsedStyle() : Style.NONE;
     }
 
+    /** What the play-style ability is called when its wait is told, as an ability's key is. */
+    public static final int STYLE_SLOT = 10;
     private static final String STYLE_COOLDOWN = "style_ability";
 
     /** The play-style ability. Returns false if there is none yet or it is cooling down. */
@@ -429,9 +431,11 @@ public final class Goals {
         long left = dev.primordia.neoforge.clock.WorldClock.cooldownLeft(p.server, STYLE_COOLDOWN, p.getUUID());
         if (left > 0) {
             p.displayClientMessage(Notify.text("progress.goals.ready_in", s.ability, left / 20), true);
+            dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.CombatFeedbackPayload(0, STYLE_SLOT, (int) left));
             return false;
         }
         dev.primordia.neoforge.clock.WorldClock.tryCooldown(p.server, STYLE_COOLDOWN, p.getUUID(), StageGoals.ABILITY_COOLDOWN_TICKS);
+        dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.CombatFeedbackPayload(0, STYLE_SLOT, StageGoals.ABILITY_COOLDOWN_TICKS));
         Prompts.done(p, dev.primordia.core.journal.InstinctPrompts.Prompt.STYLE);
         ServerLevel level = p.serverLevel();
         AABB area = p.getBoundingBox().inflate(StageGoals.ABILITY_RADIUS);

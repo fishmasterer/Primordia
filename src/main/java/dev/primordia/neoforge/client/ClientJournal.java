@@ -96,13 +96,13 @@ public final class ClientJournal {
             case "giveup" -> GiveUpClient.GIVE_UP;
             case "stance" -> PlayerFormClient.STANCE;
             case "team" -> PlayerFormClient.TEAM;
-            case "heavy" -> PlayerFormClient.HEAVY;
             case "burrow" -> PlayerFormClient.BURROW;
             case "testmenu" -> PlayerFormClient.TEST_MENU;
             case "ability1" -> PlayerFormClient.ABILITY[0];
             case "ability2" -> PlayerFormClient.ABILITY[1];
             case "ability3" -> PlayerFormClient.ABILITY[2];
             case "ability4", "display4" -> PlayerFormClient.GLOW;
+            case "apex" -> PlayerFormClient.APEX_MOVE;
             case "style" -> PlayerFormClient.STYLE_ABILITY;
             case "map" -> DeepClient.MAP;
             case "jump" -> net.minecraft.client.Minecraft.getInstance().options.keyJump;

@@ -139,7 +139,7 @@ public final class ApexPowers {
         return ApexMove.earned(friends, beaten);
     }
 
-    /** The move that is ready, resting or not; null before the first is won. */
+    /** The first of their moves, or the one an old save had ready: it is the first to get a key ({@code PlayerMoves}). Null before one is won. */
     @Nullable
     public static ApexMove ready(ServerPlayer p) { return ApexMove.ready(earned(p), Evolution.get(p).goals().hunts().move().ready()); }
 
@@ -153,7 +153,7 @@ public final class ApexPowers {
     /** From now on it rests, as every other of theirs does. */
     static void rest(ServerPlayer p, ApexMove m) {
         Move had = Evolution.get(p).goals().hunts().move();
-        save(p, new Move(had.ready(), now(p) + m.rests(ArenaLevel.borrowed(p.level())), had.told()));
+        save(p, new Move(had.ready(), Math.max(had.rests(), now(p) + m.rests(ArenaLevel.borrowed(p.level()))), had.told()));
         send(p);
     }
 
@@ -167,7 +167,7 @@ public final class ApexPowers {
         save(p, new Move(m.ready(), m.rests(), true));
         var names = Component.empty();
         for (int i = 0; i < all.size(); i++) names.append(i == 0 ? "" : ", ").append(name(all.get(i)));
-        Notify.event(p, "creature", all.size() == 1 ? "apex_move.unlocked_one" : "apex_move.unlocked", names, Component.keybind("key.primordia.apex_move"));
+        Notify.event(p, "creature", all.size() == 1 ? "apex_move.unlocked_one" : "apex_move.unlocked", names, dev.primordia.neoforge.progress.Keys.stance());
         send(p);
     }
 
@@ -176,22 +176,22 @@ public final class ApexPowers {
         if (!unlocked(p) || !ASKED.get().add(p.getUUID())) return;
         Hunts h = Crowns.hunts(p);
         long old = h.dealt().stream().filter(l -> !h.befriended().contains(l) && !h.defeated().contains(l) && ApexMove.of(l, true) != null).count();
-        if (old > 0) Notify.event(p, "creature", "apex_move.old", old, Component.keybind("key.primordia.apex_move"));
+        if (old > 0) Notify.event(p, "creature", "apex_move.old", old, dev.primordia.neoforge.progress.Keys.stance());
     }
 
     public static Component name(ApexMove m) { return Component.translatable("primordia.ui.apex_move." + m.id()); }
 
-    /** Tells their game what they have won, what is ready and for how long it still rests. */
+    /** Tells their game what they have won, which are under way and for how long they still rest. */
     public static void send(ServerPlayer p) {
         Hunts h = Crowns.hunts(p);
-        ApexMove m = ready(p);
         Run r = RUNS.get().get(p.getUUID());
         var nether = Evolution.get(p).goals().nether();
         List<ApexMovesPayload.Won> won = new ArrayList<>();
         for (var l : dev.primordia.core.crown.Crown.Land.values()) if (h.dealt().contains(l.name()))
             won.add(new ApexMovesPayload.Won(l.name(), h.befriended().contains(l.name()) ? ApexMovesPayload.FRIEND : h.defeated().contains(l.name()) ? ApexMovesPayload.BEATEN : ApexMovesPayload.UNKNOWN));
         if (nether.dealt()) won.add(new ApexMovesPayload.Won(ApexMovesPayload.NETHER, nether.calmed() ? ApexMovesPayload.FRIEND : ApexMovesPayload.BEATEN));
-        Net.send(p, new ApexMovesPayload(won, m == null ? -1 : m.ordinal(), unlocked(p), restLeft(p), r != null || HelpfulMoves.anchored(p) || Clamped.holds(p)));
+        int at = (r == null ? 0 : 1 << r.move.ordinal()) | (HelpfulMoves.anchored(p) ? 1 << ApexMove.ANCHOR.ordinal() : 0) | (Clamped.holds(p) ? 1 << ApexMove.CLAMP.ordinal() : 0);
+        Net.send(p, new ApexMovesPayload(won, at, unlocked(p), restLeft(p)));
     }
 
     // ---- asked for --------------------------------------------------------------------------------------------------
@@ -207,17 +207,19 @@ public final class ApexPowers {
         return h.dealt().stream().anyMatch(l -> !h.befriended().contains(l) && !h.defeated().contains(l) && ApexMove.of(l, true) != null);
     }
 
-    /** Does the move that is ready, or says why not. True if it began. */
-    public static boolean use(ServerPlayer p) {
+    /** As {@link #use(ServerPlayer, ApexMove)}, for whoever has only one: the tests do. */
+    public static boolean use(ServerPlayer p) { return use(p, ready(p)); }
+
+    /** Does this move of theirs, or says why not. True if it began. */
+    public static boolean use(ServerPlayer p, @Nullable ApexMove m) {
         if (!Forms.isEvolved(p) || p.isSpectator() || !p.isAlive() || Forms.isDowned(p) || RUNS.get().containsKey(p.getUUID())) return false;
-        ApexMove m = ready(p);
-        if (m == null) return untold(p) ? refuse(p, "none_told", Component.keybind("key.primordia.apex_move")) : refuse(p, "none");
+        if (m == null || !earned(p).contains(m)) return untold(p) ? refuse(p, "none_told", dev.primordia.neoforge.progress.Keys.stance()) : refuse(p, "none");
         if (!unlocked(p)) return refuse(p, "locked");
         if (!Stages.allows(p, StageRules.Feature.ACTIVE_ABILITIES) || p.isSleeping()) return false;
         if (p.isPassenger()) return refuse(p, "riding");
         if (dev.primordia.neoforge.mobpower.MobPowers.busy(p)) return refuse(p, "power_under_way");
         if ((m.staysOut() || Clamped.holds(p)) && fixed(p.level())) return refuse(p, "not_here", name(m));
-        if (Clamped.holds(p)) return Clamped.drop(p);
+        if (Clamped.holds(p)) return m == ApexMove.CLAMP ? Clamped.drop(p) : refuse(p, "under_way");
         if (m == ApexMove.ANCHOR && HelpfulMoves.anchored(p)) return HelpfulMoves.haul(p);
         int left = restLeft(p);
         if (left > 0) return refuse(p, "rests", name(m), (left + 19) / 20);
@@ -226,19 +228,6 @@ public final class ApexPowers {
 
     /** Ground nobody may change, or leave by a move. */
     public static boolean fixed(Level level) { return ArenaLevel.borrowed(level) || level instanceof FieldLevel || level.dimension() == Interiors.KEY; }
-
-    /** Makes another of their moves the one that is ready. */
-    public static boolean choose(ServerPlayer p, ApexMove m) {
-        if (!earned(p).contains(m) || m == ready(p)) return false;
-        if (RUNS.get().containsKey(p.getUUID()) || Clamped.holds(p)) return refuse(p, "under_way");
-        if (!calm(p)) return refuse(p, "fighting", ApexMove.CALM / 20);
-        if (HelpfulMoves.anchored(p)) HelpfulMoves.dropped(p);
-        Move had = Evolution.get(p).goals().hunts().move();
-        save(p, new Move(m.land, had.rests(), had.told()));
-        Notify.bar(p, Notify.Tone.NEWS, "apex_move.chosen", name(m));
-        send(p);
-        return true;
-    }
 
     /** An old save's apex, which nobody wrote down the end of: its player says once whether it was befriended or defeated. */
     public static void tell(ServerPlayer p, String land, boolean befriended) {

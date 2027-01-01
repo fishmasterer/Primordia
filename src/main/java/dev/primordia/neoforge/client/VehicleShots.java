@@ -34,7 +34,7 @@ import dev.primordia.neoforge.civ.vehicle.PreachSongs;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.civ.vehicle.Vehicles;
 import dev.primordia.neoforge.civ.war.SiegeCamp;
-import dev.primordia.neoforge.civ.war.SiegeLadders;
+import dev.primordia.neoforge.civ.war.Climbs;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.civ.war.Storm;
 import dev.primordia.neoforge.rhythm.Songs;
@@ -42,7 +42,6 @@ import dev.primordia.neoforge.tribe.RivalMusic;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
@@ -603,17 +602,13 @@ final class VehicleShots {
         return p.server.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.x() + (int) dx, c.z() + (int) dz);
     }
 
-    private static void ladder(ServerPlayer p) {
+    /** The troops climb beside the gate. */
+    private static void climb(ServerPlayer p) {
         RivalCity c = rival(p);
-        ServerLevel level = p.serverLevel();
-        for (int x = 8; x < RING; x++) for (int z = -RING - 5; z <= -RING + 1; z++) {
-            BlockPos at = new BlockPos(c.x() + x, ground(p, c, x, -RING - 7) + 1, c.z() + z);
-            if (level.getBlockState(at).isAir() || !level.getBlockState(at.north()).isAir() || !SiegeLadders.forTestsRaise(p, at, Direction.NORTH)) continue;
-            LOG.info("Shots: a ladder is up {} east of the gate, at {}", x, at.north());
-            from(p, x + 5, 3, z - 9, x, 3, z);
-            return;
-        }
-        LOG.warn("Shots: no place on the wall took a ladder");
+        Vec3[] l = Climbs.forTestsClimb(p.serverLevel(), c.id(), new Vec3(c.x() + 16.5, ground(p, c, 16, -RING - 5), c.z() - RING - 4.5));
+        LOG.info("Shots: they climb at {}", l[0]);
+        double x = l[0].x - c.x(), z = l[0].z - c.z();
+        from(p, x + 5, 3, z - 9, x, 3, z);
     }
 
     /** Everyone who still holds the walls goes down. */
@@ -874,9 +869,9 @@ final class VehicleShots {
             banner = at;
             from(p, 9, 5, -RING - 38, 0, 1, -RING - 26);
             LOG.info("Shots: a siege is declared: {}", Sieges.declare(p, at, true));
-            for (CampWork w : List.of(CampWork.LADDERS, CampWork.RAM, CampWork.CATAPULT)) LOG.info("Shots: {} ordered: {}", w, SiegeCamp.forTestsOrder(p, at, w));
+            for (CampWork w : List.of(CampWork.TOWER, CampWork.CATAPULT)) LOG.info("Shots: {} ordered: {}", w, SiegeCamp.forTestsOrder(p, at, w));
         }));
-        s.step(50, "siege-02-frames-half", () -> server(mc, p -> SiegeCamp.forTestsWork(p.server, rival(p).id(), CampWork.LADDERS.ticks() - 200)));
+        s.step(50, "siege-02-frames-half", () -> server(mc, p -> SiegeCamp.forTestsWork(p.server, rival(p).id(), CampWork.TOWER.ticks() - 200)));
         s.step(20, "siege-03-camp-screen", () -> server(mc, p -> PacketDistributor.sendToPlayer(p, SiegeCamp.forTestsView(p, banner))));
         s.step(50, "siege-04-camp-ready", () -> {
             mc.setScreen(null);
@@ -894,7 +889,7 @@ final class VehicleShots {
             LOG.info("Shots: the north gate has lost {}", siege.gate(dev.primordia.core.civ.war.SiegeRules.Gate.NORTH));
             from(p, 1, 1, -RING - 8, 0, 2, -RING);
         }));
-        s.step(40, "siege-07-ladder", () -> server(mc, VehicleShots::ladder));
+        s.step(40, "siege-07-climb", () -> server(mc, VehicleShots::climb));
         s.step(100, "siege-08-square", () -> server(mc, p -> from(p, 7, 3, 9, 0, 1, 0)));
         s.step(60, "siege-09-running", () -> server(mc, p -> Storm.forTestsBreak(p.serverLevel(), rival(p).id(), 8)));
         s.step(260, null, () -> { });

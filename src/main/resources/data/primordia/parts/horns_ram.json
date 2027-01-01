@@ -12,6 +12,7 @@
   "defence": 2
  },
  "abilities": [
+  "primordia:ram",
   "primordia:intimidate"
  ],
  "unlock": {

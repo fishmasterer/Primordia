@@ -331,6 +331,11 @@ public final class Primordia {
             () -> AttachmentType.builder(() -> dev.primordia.neoforge.mobpower.MobPowers.Kept.NONE)
                     .serialize(dev.primordia.neoforge.mobpower.MobPowers.Kept.CODEC, k -> !k.none()).copyOnDeath().build());
 
+    /** Which of a player's moves is on which of their keys ({@code neoforge.moves.PlayerMoves}). */
+    public static final Supplier<AttachmentType<dev.primordia.core.companion.MoveKeys>> MOVE_KEYS = ATTACHMENTS.register("move_keys",
+            () -> AttachmentType.builder(() -> dev.primordia.core.companion.MoveKeys.NONE)
+                    .serialize(dev.primordia.neoforge.moves.PlayerMoves.CODEC, k -> !k.equals(dev.primordia.core.companion.MoveKeys.NONE)).copyOnDeath().build());
+
     /** What lies in a player's old bones, and where ({@code neoforge.remains.OldBones}). */
     public static final Supplier<AttachmentType<java.util.List<dev.primordia.neoforge.remains.OldBones.Bones>>> OLD_BONES = ATTACHMENTS.register("old_bones",
             () -> AttachmentType.<java.util.List<dev.primordia.neoforge.remains.OldBones.Bones>>builder(() -> java.util.List.of())
@@ -412,11 +417,13 @@ public final class Primordia {
         dev.primordia.neoforge.form.Forms.register();
         dev.primordia.neoforge.form.OffHand.register();
         dev.primordia.neoforge.remains.OldBones.register(modBus);
+        dev.primordia.neoforge.death.Deaths.register(modBus);
         dev.primordia.neoforge.dwell.PlayerElements.register();
         dev.primordia.neoforge.entity.Handling.register();
         dev.primordia.neoforge.stage.Stages.register();
         dev.primordia.neoforge.tidepool.TidePool.register();
         dev.primordia.neoforge.moment.Openings.register();
+        dev.primordia.neoforge.moment.Watching.register();
         dev.primordia.neoforge.form.ActiveAbilities.register();
         dev.primordia.neoforge.skill.Skills.register();
         dev.primordia.neoforge.weapon.Weapons.register();
@@ -426,6 +433,7 @@ public final class Primordia {
         dev.primordia.neoforge.form.PlayerHeavy.register();
         dev.primordia.neoforge.apexmove.ApexPowers.register();
         dev.primordia.neoforge.mobpower.MobPowers.register();
+        dev.primordia.neoforge.moves.PlayerMoves.register();
         dev.primordia.neoforge.form.Evade.register();
         dev.primordia.neoforge.form.OwnHands.register();
         dev.primordia.neoforge.form.PlayerShots.register();
@@ -716,6 +724,9 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.instinctPrompt(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.UseDisplayPayload.TYPE, dev.primordia.neoforge.network.UseDisplayPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.UseDisplayPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.PutMovePayload.TYPE, dev.primordia.neoforge.network.PutMovePayload.STREAM_CODEC, dev.primordia.neoforge.network.PutMovePayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.MoveKeysPayload.TYPE, dev.primordia.neoforge.network.MoveKeysPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.Moves.told(msg)));
         r.playToServer(dev.primordia.neoforge.network.MobPowerAskPayload.TYPE, dev.primordia.neoforge.network.MobPowerAskPayload.STREAM_CODEC, dev.primordia.neoforge.network.MobPowerAskPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.MobPowersPayload.TYPE, dev.primordia.neoforge.network.MobPowersPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.MobPowerClient.told(msg)));
@@ -997,6 +1008,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.PushShellPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.SleepPayload.TYPE, dev.primordia.neoforge.network.SleepPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.SleepClient.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.WatchPayload.TYPE, dev.primordia.neoforge.network.WatchPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.WatchClient.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.OpeningPayload.TYPE, dev.primordia.neoforge.network.OpeningPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.OpeningClient.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.OpenHatchChoicePayload.TYPE, dev.primordia.neoforge.network.OpenHatchChoicePayload.STREAM_CODEC,

@@ -153,6 +153,7 @@ public class CreatureEntity extends TamableAnimal {
 
     // Server-side M4 state.
     private Set<String> abilities = Set.of();
+    private java.util.Map<String, Integer> abilityLevels = java.util.Map.of();
     private Order order = Order.FOLLOW;
     /** Job, work spot and a gatherer's load (0.12.0). */
     public final dev.primordia.neoforge.work.WorkState work = new dev.primordia.neoforge.work.WorkState();
@@ -1481,6 +1482,7 @@ public class CreatureEntity extends TamableAnimal {
 
     private void applyStats(CreatureProfile p) {
         abilities = Set.copyOf(p.abilities());
+        abilityLevels = p.abilityLevels();
         if (genome != null) fight = dev.primordia.core.companion.MoveRules.Body.of(genome, PartDataLoader.INSTANCE);
         setPathfindingMalus(PathType.WATER, has(Abilities.SWIM) || isAmphibious() ? 0.0f : 8.0f);
         shunLand();
@@ -2151,6 +2153,15 @@ public class CreatureEntity extends TamableAnimal {
         return crowd == null && (scrambles && horizontalCollision || super.onClimbable());
     }
 
+    /** Whether it is seen going straight up a wall that it faces, hand over hand. Only for how it looks. */
+    private boolean upAWall() {
+        double up = getY() - yo;
+        if (onGround() || isInLiquid() || isGliding() || isPassenger() || up < 0.03 || up > 0.35 || Math.hypot(getX() - xo, getZ() - zo) > 0.06) return false;
+        net.minecraft.world.phys.Vec3 on = net.minecraft.world.phys.Vec3.directionFromRotation(0, yBodyRot).scale(getBbWidth() / 2 + 0.5);
+        net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.containing(getX() + on.x, getY() + 0.3, getZ() + on.z);
+        return !level().getBlockState(at).getCollisionShape(level(), at).isEmpty();
+    }
+
     /** One who climbs with something over its head would slide along under it, into a cave: it lets go, and looks for another way from the ground. */
     private void letGo() {
         if (scrambles && !onGround() && horizontalCollision && !level().noBlockCollision(this, getBoundingBox().deflate(0.01).move(0, 0.3, 0))) scrambles = false; // a hair slimmer, or the wall it climbs may count
@@ -2660,6 +2671,9 @@ public class CreatureEntity extends TamableAnimal {
     public boolean has(String ability) {
         return abilities.contains(ability);
     }
+
+    /** How good it is at one, from 1, or 0 without it. */
+    public int abilityLevel(String ability) { return has(ability) ? abilityLevels.getOrDefault(ability, 1) : 0; }
 
     /** The passive abilities its parts give it. */
     public Set<String> abilities() { return abilities; }
@@ -4034,8 +4048,8 @@ public class CreatureEntity extends TamableAnimal {
         if (isGliding() && getY() - yo > 0.08 && !animator.flapping()) animator.flap(); // it climbs by its wings
         if (isGliding()) animator.landing(getY() < yo && !level().noCollision(this, getBoundingBox().expandTowards(0, -2, 0)));
         animator.tick(r.plan(), genome.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(getX() - xo, getZ() - zo, getY() - yo,
-                onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), isShiftKeyDown(), isGliding(),
-                dev.primordia.core.anim.RigAnimator.Move.ahead(getX() - xo, getZ() - zo, yBodyRot), false),
+                onGround() || getVehicle() instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v && v.walks(this), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), isShiftKeyDown(), isGliding(),
+                dev.primordia.core.anim.RigAnimator.Move.ahead(getX() - xo, getZ() - zo, yBodyRot), upAWall()),
                 new dev.primordia.core.anim.RigAnimator.Cues(hurtTime, activity(), eatTicks > 0, celebrateTicks > 0,
                         getHealth() / Math.max(1, getMaxHealth()), happy, night && !isAggressive() && !isDowned(), true, combatCue()));
         if (animator.struck()) plucked = WorkFx.land(this, animator.toil());

@@ -168,8 +168,9 @@ public class StatusScreen extends Screen {
         for (int i = 0; i < PlayerFormClient.ABILITY.length; i++) {
             ActiveAbility a = ActiveAbility.slot(i, p.abilities()).orElse(null);
             if (a == null || !a.availableWith(p.abilities())) continue;
+            var key = a.effect.equals(ActiveAbility.DASH.effect) ? EvadeClient.EVADE : Moves.keyOf(new String[]{"lunge", "roar", "third", "shot"}[i]);
             any = true;
-            plate(g, ax, ry, glyph(i, p.abilities()), PadKeys.cap(PlayerFormClient.ABILITY[i]));
+            plate(g, ax, ry, glyph(i, p.abilities()), key == null ? "" : PadKeys.cap(key));
             if (mouseX >= ax && mouseX < ax + 22 && mouseY >= ry && mouseY < ry + 22) {
                 int abilityLv = Math.max(1, p.level(a.requires));
                 var hot = i == ShotClient.KEY ? dev.primordia.core.companion.Shot.of(p.abilities()).orElse(null) : null;
@@ -177,14 +178,15 @@ public class StatusScreen extends Screen {
                 int cd = (int) Math.round((hot != null ? fires.coolTicks() : a.cooldownTicks) * dev.primordia.core.part.PartTiers.cooldownShare(abilityLv));
                 tip = List.of(Tidepool.tr("status.ability.level", a.displayName, abilityLv, dev.primordia.core.part.PartTiers.MAX), a.effect.equals(ActiveAbility.DASH.effect)
                                 ? Tidepool.tr("status.ability.stamina", (int) dev.primordia.core.companion.EvadeRules.Step.DASH.cost) : hot != null ? Tidepool.tr("ranged.mode." + fires.mode().id()) + " " + Tidepool.tr("status.ability.overheats", fires.shots(), (cd + 19) / 20) : Tidepool.tr("cooldown", (cd + 19) / 20),
-                        Tidepool.tr("key", PlayerFormClient.ABILITY[i].getTranslatedKeyMessage().getString()));
+                        key == null ? Tidepool.tr("moves.no_key") : Tidepool.tr("key", key.getTranslatedKeyMessage().getString()));
             }
             ax += 25;
         }
         var style = ClientState.style();
         if (style != StageGoals.Style.NONE) {
             any = true;
-            plate(g, ax, ry, "ability_style", PadKeys.cap(PlayerFormClient.STYLE_ABILITY));
+            var key = Moves.keyOf(dev.primordia.core.companion.MoveKeys.STYLE);
+            plate(g, ax, ry, "ability_style", key == null ? "" : PadKeys.cap(key));
             if (mouseX >= ax && mouseX < ax + 22 && mouseY >= ry && mouseY < ry + 22) {
                 tip = List.of(style.ability, style.effect, Tidepool.tr("status.style", style.displayName));
             }
@@ -192,7 +194,8 @@ public class StatusScreen extends Screen {
         }
         int cx = ax, cy = ry + 5;
         for (String passive : p.abilities()) {
-            String kind = passive.endsWith("glide") ? "glide" : passive.endsWith("swim") ? "swim" : passive.endsWith("dig") ? "dig" : null;
+            String kind = passive.endsWith("glide") ? "glide" : passive.endsWith("swim") ? "swim" : passive.endsWith("dig") ? "dig"
+                    : passive.equals(dev.primordia.core.companion.Abilities.CLIMB) ? "climb" : passive.equals(dev.primordia.core.companion.Abilities.RAM) ? "ram" : null;
             String[] chip = kind == null ? null : new String[]{Tidepool.tr("passive." + kind), Tidepool.tr("passive." + kind + ".tip")};
             if (chip == null) continue;
             any = true;

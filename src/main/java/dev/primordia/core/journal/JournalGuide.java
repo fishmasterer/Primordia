@@ -23,7 +23,7 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "jump", "swaphands", "evade", "style", "orders", "party", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "mark", "hail", "look", "cut", "boost", "giveup", "team", "skills", "heavy", "burrow", "testmenu");
+            "sneak", "jump", "swaphands", "evade", "style", "orders", "party", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "mark", "hail", "look", "cut", "boost", "giveup", "team", "skills", "apex", "burrow", "testmenu");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -41,10 +41,10 @@ public final class JournalGuide {
                     "Eat. The icon by your hunger bar shows if your mouth takes plants, meat or both. Put spare food in the Nest by right-clicking it: that feeds the creatures who live there.",
                     "Meet the creatures nearby. Press [key:stance] close to one and answer what it asks for with [key:ability1], [key:ability2], [key:ability3] or [key:display4], and it becomes a friend that follows you.",
                     "With some DNA, right-click your Nest again to change your body. A better mouth, legs or horns make everything after it easier.",
-                    "Monsters still come out at night. Stay by your Nest with your friends, or shut yourself in as you would in any Minecraft world.")),
+                    "Monsters come out at night. Until you hatch nothing hunts you in the ship's light on the shore. After that, stay by your Nest with your friends, or shut yourself in as in any Minecraft world.")),
             new Page("keys", "Keys to know", List.of(
-                    "[key:journal] opens this journal. [key:stance] turns the social stance on and off, and calls a mate in the Tide Pool. Tap [key:evade] to step aside from a blow, or hold it to brace.",
-                    "[key:ability1], [key:ability2] and [key:ability3] use your body's moves, and [key:ability4] turns shooting on. In the social stance they are your displays. [key:heavy] is a heavier blow, and [key:style] your play-style ability.",
+                    "[key:journal] opens this journal. [key:stance] changes what your keys do: fight, explore or social. In the Tide Pool it calls a mate. Tap [key:evade] to step aside from a blow, or hold it to brace.",
+                    "Your moves are on six keys: [key:apex], [key:style], [key:ability4], and under them [key:ability1], [key:ability2], [key:ability3]. Hold [key:stance] for the Moves page, where you choose what goes where.",
                     "Hold [key:orders] for the order wheel: your pack, your kin, your guards or your army. Out of a fight you need a Bone Whistle in your hand. In a fight you don't, and a tap sends everyone at what you look at.",
                     "[key:team] opens the team menu, and in a town [key:party] your party. To sneak and use something means to hold [key:sneak] and right-click it.",
                     "Ships have keys of their own: Flying your ship and The galaxy map and warps say which.",
@@ -172,8 +172,8 @@ public final class JournalGuide {
                     "Light is a choice. A Lure light or a torch lifts the dark, but the hunters of the caves that have eyes see you in it from twice as far.")),
             new Page("abilities", "Abilities", List.of(
                     "Parts give you passive abilities: glide, swim, bite, sprint and intimidate. On wings, look down to dive and up to climb, press Jump in the air for up to three wingbeats, walk back to brake and sneak to drop.",
-                    "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes for stamina.",
-                    "With a shooting part, [key:ability4] turns ranged mode on: attack fires and use aims. Press it again to bite and use things as before. A spitter mouth spits venom that poisons, slows and knocks flyers out of the air.",
+                    "A bite part lunges at your target and intimidate roars to scare enemies away. Each move goes on one of six keys. Hold [key:stance] for the Moves page: it shows them all, and you can put any move on any key.",
+                    "A shooting part's key, [key:ability4] at first, turns ranged mode on: attack fires and use aims. Press it again to bite as before. A spitter mouth spits venom that poisons, slows and knocks flyers out of the air.",
                     "A Quill back looses a fan of quills, best up close, and an Acid sac lobs acid that leaves a pool. Every shot heats the part. Too many in a row and it overheats, so give it a breath now and then.",
                     "Each active ability has a short cooldown. The Status link on the journal's You page shows your stats and abilities.")),
             new Page("body_work", "Working without tools", List.of(
@@ -183,7 +183,7 @@ public final class JournalGuide {
                     "It is hungry work: each block costs five times the hunger it would with a tool.",
                     "Hold a tool and the tool does the work. Without arms you use it in your jaws, about a third slower.")),
             new Page("social", "Social stance", List.of(
-                    "Press [key:stance] to switch to social stance. Your ability keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
+                    "Press [key:stance] until the social stance is out. Your keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
                     "Stand still near a wild creature until its body shows a mood. A bow asks for a Dance, rearing up for a Flare, a song for a Call, a swelling light for a Glow, sniffing for food. If shy, crouch and keep still. Right answers bring it closer.",
                     "Miss three times in a row and it walks off for a day. Walking away or leaving social stance ends the encounter.",
                     "Teammates can join in: each of you may answer the same wish, and every answer counts. Crouching near it together calms it faster. A player from another team can't spoil your encounter.",
@@ -688,7 +688,7 @@ public final class JournalGuide {
                     "Hungry hunters may track you in the open: howls from two sides, then hunters from both. A storm sends herds to cover. And when you are losing a fight, an Allied herd close by may come to help, once a day.")),
             new Page("style", "Play style", List.of(
                     "The Status screen counts your friendly acts and your hunts. Late in the Creature stage, the way you lean gives you a play-style ability.",
-                    "Press [key:style] to use it. It follows your lean until the stage ends, then stays.")),
+                    "It goes on a key by itself, and the Moves page (hold [key:stance]) says which. It follows your lean until the stage ends, then stays.")),
             new Page("downed", "Going down", List.of(
                     "With a teammate close by, or a Loyal packmate that stands over you, a blow that would kill you knocks you down instead. You have a short while.",
                     "A teammate revives you by feeding you, and a packmate standing over you gets you up if it holds. Within 16 blocks of a Nest you may use, you get up by yourself in 10 seconds.",
@@ -868,19 +868,19 @@ public final class JournalGuide {
                     "[key:map] opens the battle map, where you can see every group you know of. A small map shows while you hold [key:orders].",
                     "Try this: hold your shields in front with R, send one group round the side, and press E for all when the foe turns to face it.")),
             new Page("siege", "Laying siege", List.of(
-                    "To take a rival city by force, plant a War Banner by day within 64 blocks of its gate. Use it to build ladders and engines, then to sound the assault. It has no time limit: the city is yours once every defender is down or has run.",
+                    "To take a rival city by force, plant a War Banner by day within 64 blocks of its gate. Use it to build engines, then to sound the assault. It has no time limit: the city is yours once every defender is down or has run.",
                     "Its defenders wind up each blow, so step aside. Only two at a time strike at one of you while the others try to get behind you. One can dodge or brace against a companion's signature move, at most once in 8 seconds.",
-                    "Your troops wait out of range until a ram or tower is at the wall, then go in by every way there is, ladders too. Defenders move to where you come in. Anyone on either side who loses heart runs.",
+                    "Bodies open a city. Grasping arms, clawed feet or six legs climb its wall. Horns, tusks, clubs or a big heavy body ram its gate. Bring both kinds of creature, and they go to their work by themselves. Anyone who loses heart runs.",
                     "A walled city has siege engines: ballistae on its gatehouses and corners, and in a full city catapults behind the wall and fire pots over the gates. Each falls silent if its crew goes down. Siege vehicles says how to break them.",
                     "A city with open water by a gate has a harbour there: a chain, two ballistae and patrol skiffs. A boat with a ram on the chain opens the gate. Get off a barge at the quay and your party steps onto the docks.",
-                    "While a War Banner stands, nobody breaks, places, burns or blows up blocks in the city or within 24 blocks of it. Nobody glides or flies over it either. The way in is a gate or your ladders, rams and towers.")),
+                    "While a War Banner stands, nobody breaks, places, burns or blows up blocks in the city or within 24 blocks of it. Nobody glides or flies over it either. The way in is over the wall, through a gate or up a siege tower.")),
             new Page("siege_orders", "Leading an assault", List.of(
                     "With troops you both form up first, for up to a minute, and nobody shoots. Hold [key:orders] and press B to blow the horn and begin at once.",
                     "Your troops go in by themselves. To lead them, hold [key:orders]: 1 to 7 pick a kind of troop and 0 everyone, then left click sends them where you look. Q is follow me, E charge, R hold and F fall back.",
-                    "Click a gate, a ladder, a siege tower or a broken wall and they go in there. You can send your shields up the ladders and everyone else to the gate.",
+                    "Click a gate, a place where yours climb, a siege tower or a broken wall and they go in there. Only creatures that climb can go up the wall. A guard at the top throws them down after 6 seconds, unless somebody stops it.",
                     "C tells them to shoot or hold fire, and G lets them think for themselves again. Hold F for a second and your party leaves the assault.",
-                    "Four troops bring each ram to a gate and each siege tower to the wall. If the driver falls another takes over. Use the driver's seat to steer it yourself. Two work each catapult.",
-                    "Try this: have your archers hold where they can see the wall while the ram goes in, then charge when the gate falls.")),
+                    "Those who ram charge the gate, four at a time. A blow on the way spoils a charge, so keep the guards off them. Four troops bring each siege tower to the wall and two work each catapult. Take the driver's seat to steer one yourself.",
+                    "Try this: if your own body climbs, walk into the wall during the assault and go up. If it rams, sprint at the gate and strike.")),
             new Page("siege_ends", "Assault, hunger or a sally", List.of(
                     "The defenders are its real garrison. Up to 100 fight at a time, and others step in as they fall. Use your War Banner twice to call an assault off. If one fails, those you beat are missing next time.",
                     "Hunger wears them down. Each day that somebody keeps your camp, the city eats a day of its food, 4 to 8 in all. With none left, a tenth of its troops grow too weak to fight each dawn. The gates stay shut, so you still have to assault it.",
@@ -925,10 +925,10 @@ public final class JournalGuide {
                     "If lords took a city from you and it rises, your leader can ask its governor within 30 days to have it back. That is war with that ruler. A city you took by force can rise against you too, unless enough of your troops guard it.")),
             new Page("siege_vehicles", "Siege vehicles", List.of(
                     "Machines break what is built and people take what is held, so bring both. Each machine makes your soldiers count for more, but with no soldiers it takes nothing. The city's card says how many soldiers to bring.",
-                    "Open the siege camp with your War Banner. Its four plots each hold ladders, a ram, a siege tower, a catapult, a war vehicle from your blueprints or one you brought. More troops in the camp build faster.",
+                    "Open the siege camp with your War Banner. Its four plots each hold a siege tower, a catapult, a war vehicle from your blueprints or one you brought. It also says how many of your troops climb and ram. More troops in the camp build faster.",
                     "Keep 4 of your own on foot close beside a vehicle. With fewer, guards climb on, beat its crew and wreck it. Your soldiers do the same to theirs. A war vehicle with seats and no engine carries a squad to the wall.",
-                    "A ram breaks a gate, and a catapult hits engines, then gates. A siege tower takes you over to the winch. Once people hold the gate, rams drive in. When no defender is left, break the Hall's doors with a ram, stones or blows.",
-                    "The city's engines pick vehicles before people. One hit from a crewed catapult silences an engine for 8 seconds, three knock it out. A ram or tower at the wall brings out the city's war wagon, once.",
+                    "A catapult hits engines, then gates. A siege tower takes those who can't climb to the winch. A ram on wheels does nothing to a city's gate: creatures break it. With no defender left, break the Hall's doors with rammers, stones or blows.",
+                    "The city's engines pick vehicles before people. One hit from a crewed catapult silences an engine for 8 seconds, three knock it out. A war vehicle at the wall brings out the city's war wagon, once.",
                     "A vehicle beaten in a siege is only knocked out and is towed home, unless your War Banner falls: then it is a wreck. Mend it by a Vehicle Workshop for a quarter of its cost. In your own town it mends free.")),
             new Page("last_stand", "A city's last stand", List.of(
                     "Defenders who lose heart run to the Hall. If a tenth of the garrison got there, their governor leads them in a last fight there. You go in with up to 11 of yours, against 16 at the most. Beat them all and the city is yours.",
@@ -1060,7 +1060,7 @@ public final class JournalGuide {
             new Page("space_weapons", "Weapon parts from space", List.of(
                     "Ships that fight back sometimes teach you a weapon part when you shoot them down. Stripping a hulk always does, until you know them all. Add them to your creature in the editor like any other part.",
                     "Four are made to kill: the Beam organ and Rail spine shoot, the Arm edge cuts and the Arm breaker knocks shields aside. Four only stun and glow blue: the Stun gland and Shock fan shoot, the Arm shock jabs and the Shock horn sweeps.",
-                    "Press [key:ability4] for ranged mode, then attack to fire and use to aim. The Beam organ is automatic, the others fire once a click, and the Rail spine winds up until you let go. Firing heats the part. Blows are your heavy move.",
+                    "Your shooting move turns ranged mode on: attack fires and use aims. The Beam organ is automatic, the others fire once a click, and the Rail spine winds up until you let go. Firing heats the part. Blows are your heavy move.",
                     "A stun never kills. A wild creature you beat with one drops to 1 health and lies knocked out for a minute. Greet it and win it over with displays and food before it wakes. For the first 20 seconds only your team may try.",
                     "Even a kind that hates you can be won over this way, but it takes half as much again. An alpha takes twice as much, and gives you one try a day.",
                     "With a stunning part on, your bare blows and your pack's are held back while you are in social stance: half the damage, and they never kill. Giants, apexes and champions can't be knocked out.")),
@@ -1198,17 +1198,24 @@ public final class JournalGuide {
             new Page("adventures", "Adventures", List.of(
                     "An adventure is a small mission on foot. An empire may ask your town for one under Missions, on a planet it names. Taking the relic of a ruin sometimes starts one close by.",
                     "It begins when you land there. Follow the way on the screen to a site of its own, put up for your party. The bar at the top says what to do and how it goes.",
-                    "There are five kinds of goal: get there, keep something safe, walk somebody home, beat a beast with a name, or carry something fragile. What you carry takes every blow you take.",
-                    "Some are aboard a ship that came down. Use it to go in by its Bay door, on foot. If you fall inside you wake outside, and can go back in once.",
-                    "Your whole party shares the goals, and everyone there is paid: DNA, a badge, and often a piece of captain's gear the first time. After that it pays a third, once a day.",
+                    "There are five kinds of goal: get inside, keep something safe, walk somebody home, beat a beast with a name, or carry something fragile. What you carry takes every blow you take.",
+                    "Some are aboard a ship that came down. Use it on foot at its Bay door, its jammed hatch or the torn seam in its side. If you fall inside you wake outside, and can go back in once.",
+                    "Everyone of your party there is paid: DNA, a badge, and often captain's gear the first time. After that it pays a third, once a day. Two adventures also teach a part that world's hunter wears.",
                     "You have a few days to finish, and only days one of you plays count. If it fails, an empire's adventure can be tried again the next day. Hand a finished one in where you took it.")),
+            new Page("adventure_ways", "Three ways in", List.of(
+                    "Every site has three ways in, and chat names them as you come near. The front is always guarded: fight the guard, stun it, win it over, or keep low and slip past.",
+                    "The other two each suit some bodies: water for fins, a drop for wings, a low hole for small bodies and diggers, the dark for night eyes, bad air for a hide made for it, a heavy door for strength.",
+                    "No way is shut to you, only slower. Hold your breath, jump from ledge to ledge, dig the loose earth over a hole, or crouch against a heavy door to push.",
+                    "Crouch by a way from inside to open it for everybody. Or stand by it with a friend or pack member whose body it suits: they go in and open it for you.",
+                    "Keeping something safe? Fight, roar what comes away, or crouch to lift the thing and hide it in the back wall. Walking somebody home? A big body can crouch to take them on its back.",
+                    "Carrying something? Use a friend with it to hand it on, or keep low and slip out unseen. A beast can be killed, stunned or won over. Every path pays the same.")),
             new Page("gear", "Captain's gear", List.of(
                     "Captain's gear is worn on foot beside your armour: one shield, one piece to move with and one helper. Use a piece to put it on, or press the three slots left of your armour in the inventory. It stays on when you die.",
                     "Badges give it as you explore: surveying species and planets, landing, taking Waymarks' marks, dealing with apexes and finishing relic sets. Each badge tier gives that tier of its piece. Your Journal says which, under Space.",
                     "An empire that likes your town sells the first two tiers. You can also craft them, from minerals in a planet's cave walls, cliffs and sea floor: six pieces for the first, three each of two kinds for the second. The third is only earned.",
                     "A Shield Band takes a few hits, then fills again after 10 quiet seconds. It doesn't stop hunger or magic, nor another player's hits unless the server lets creatures fight players.",
                     "Press Jump in the air with a Jump Pack, or hold it with a Glider to sail. Striders make you sprint faster. None of the three works inside a ship.",
-                    "Press [key:power] on foot to use your helper. A Mender heals you and the friends beside you. A Pack Caller brings your pack to you, quick and tough for a while. Then it rests.")),
+                    "A helper is a move like any other: hold [key:stance] to see its key. A Mender heals you and the friends beside you. A Pack Caller brings your pack to you, quick and tough for a while. Then it rests.")),
             new Page("catalogue", "The Catalogue", List.of(
                     "Your Journal keeps a card for everything you have met or made, under Story: creatures, outfits, huts, buildings, vehicles, ships, planets, stars, empires and relics. Go near one you can see and it is written down.",
                     "Turn through the kinds with the word above the shelf, or type a name, a maker or a place. Mark the cards you like as favourites: those are never dropped when a kind gets too long.",
@@ -1379,7 +1386,7 @@ public final class JournalGuide {
             new Chapter("voyage",
                     new Group("first", "voyage", "flight", "first_flights", "deep", "galaxy", "planets"),
                     new Group("ship", "shipyard", "dry_dock", "ship_power", "ship_inside", "docking", "ship_tools", "ship_makers"),
-                    new Group("ground", "small_finds", "sickness", "planet_tools", "gear", "space_weapons", "terraforming", "adventures"),
+                    new Group("ground", "small_finds", "sickness", "planet_tools", "gear", "space_weapons", "terraforming", "adventures", "adventure_ways"),
                     new Group("peoples", "tribes", "planet_cities", "planet_peoples", "friendly_tools"),
                     new Group("trade", "colonies", "world_gifts", "colony_soldiers", "colony_vehicles", "gloam_raids", "empires", "empire_jobs", "money"),
                     new Group("empires", "hailing", "diplomacy", "star_war", "raiders", "boarding"),

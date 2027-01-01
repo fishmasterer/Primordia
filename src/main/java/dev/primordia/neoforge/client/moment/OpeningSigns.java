@@ -16,8 +16,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /**
- * Something is up there before the ship comes: while the player is still human, one warm star moves among the others, and now
- * and then the sky hums. Only for players who would see the ship.
+ * Something is up there before the ship comes, in a world with no start valley for it to watch ({@link WatchClient}): while the player is still
+ * human and has no Nest, one warm star moves among the others, and now and then the sky hums. Only for players who would see the ship.
  */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
 public final class OpeningSigns {
@@ -29,7 +29,7 @@ public final class OpeningSigns {
     private static int human;
 
     private static boolean on(Minecraft mc) {
-        return mc.level != null && mc.player != null && mc.level.dimension() == Level.OVERWORLD && OpeningClient.shows().isEmpty() && SleepClient.shows().isEmpty()
+        return !WatchClient.there() && mc.level != null && mc.player != null && mc.level.dimension() == Level.OVERWORLD && OpeningClient.shows().isEmpty() && SleepClient.shows().isEmpty()
                 && MomentPlayer.length() != Opening.Length.OFF && !mc.player.isSpectator() && ClientForms.self().isEmpty();
     }
 

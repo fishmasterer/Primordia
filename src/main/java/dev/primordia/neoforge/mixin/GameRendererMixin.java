@@ -33,4 +33,10 @@ public abstract class GameRendererMixin {
         float even = ShaderPack.evenLight(who);
         if (even >= 0) cir.setReturnValue(even);
     }
+
+    /** The view of a creature's last scene stands by itself: it doesn't tip over with the body ({@code client.death.DeathView}). */
+    @Inject(method = "bobHurt", at = @At("HEAD"), cancellable = true)
+    private void primordia$lastScene(com.mojang.blaze3d.vertex.PoseStack pose, float partial, CallbackInfo ci) {
+        if (dev.primordia.neoforge.client.death.DeathView.stands()) ci.cancel();
+    }
 }

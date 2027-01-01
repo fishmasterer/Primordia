@@ -234,6 +234,7 @@ public final class PlayerStats {
         deed(p, b, Stat.GLOAM, DeedEvent.GLOAM_BEATEN);
         deed(p, b, Stat.HULKS, DeedEvent.HULK_CLAIMED);
         deed(p, b, Stat.ADVENTURES, DeedEvent.ADVENTURE_DONE);
+        for (Stat s : Stat.values()) if (s.id().startsWith("adventure_")) b.put(s, dev.primordia.neoforge.voyage.Adventures.learned(p, s.id().substring("adventure_".length())));
         deed(p, b, Stat.RELIC_SETS, DeedEvent.RELIC_SET);
     }
 

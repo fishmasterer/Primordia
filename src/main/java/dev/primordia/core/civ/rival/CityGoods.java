@@ -1,6 +1,7 @@
 package dev.primordia.core.civ.rival;
 
 import dev.primordia.core.civ.IncomeTuning;
+import dev.primordia.core.people.BodyNeeds;
 
 import java.util.Collection;
 import java.util.Map;
@@ -21,7 +22,7 @@ public final class CityGoods {
             Map.entry("minecraft:copper_ingot", 140), Map.entry("minecraft:leather", 150), Map.entry("minecraft:white_wool", 110), Map.entry("minecraft:glass", 110),
             Map.entry("minecraft:clay_ball", 80), Map.entry("minecraft:cod", 100), Map.entry("minecraft:sugar_cane", 80), Map.entry("minecraft:pumpkin", 90),
             Map.entry("minecraft:honeycomb", 160), Map.entry("minecraft:redstone", 140), Map.entry("minecraft:coal", 120), Map.entry("minecraft:string", 90),
-            Map.entry("minecraft:prismarine_shard", 170), Map.entry("minecraft:ink_sac", 110), Map.entry("minecraft:amethyst_shard", 160));
+            Map.entry("minecraft:prismarine_shard", 170), Map.entry("minecraft:beef", 110), Map.entry("minecraft:porkchop", 110), Map.entry("minecraft:ink_sac", 110), Map.entry("minecraft:amethyst_shard", 160));
     /** What a crate of anything a market doesn't deal in is worth. */
     private static final int ODD = 50;
 
@@ -36,6 +37,11 @@ public final class CityGoods {
         return t.keep() + Math.max(0, citizens) / t.citizens();
     }
 
+    /** The same of one good, by what its people's bodies ask for. */
+    public static double need(int citizens, String item, BodyNeeds who) {
+        return need(citizens) * who.uses(item);
+    }
+
     /** Crates of a good it uses a day while it holds what it needs. It uses less of what is scarce and more of what is plentiful. */
     public static double uses(int citizens) {
         return need(citizens) * MarketTuning.now().uses();
@@ -45,6 +51,26 @@ public final class CityGoods {
     public static double share(RivalCity c, String item, Collection<String> land) {
         MarketTuning t = MarketTuning.now();
         return item.equals(c.speciality()) ? t.speciality() : c.wants().contains(item) || LayerGoods.lacks(c.dwelling()).contains(item) ? t.want() : land.contains(item) ? t.land() : t.other();
+    }
+
+    /** How many times what reaches a city its people use of a good at most: past that the price brings more traders. So no good rests at over about 3 times its usual price. */
+    static final double CALLS = 2.2;
+
+    /** The same with whose bodies live there: traders bring little of what they have no use for, and more of what they can't do without. */
+    public static double share(RivalCity c, String item, Collection<String> land, BodyNeeds who) {
+        double share = share(c, item, land), uses = who.uses(item);
+        if (uses < 1 && !land.contains(item) && !item.equals(c.speciality())) share = Math.min(share, MarketTuning.now().want());
+        return uses > 1 ? Math.max(share, uses / CALLS) : share;
+    }
+
+    public static double makes(RivalCity c, String item, Collection<String> land, BodyNeeds who) {
+        return share(c, item, land, who) * uses(c.citizens());
+    }
+
+    /** What it settles at, with whose bodies live there. */
+    public static double rest(RivalCity c, String item, Collection<String> land, BodyNeeds who) {
+        MarketTuning t = MarketTuning.now();
+        return need(c.citizens(), item, who) * Math.pow(share(c, item, land, who) / who.uses(item), 1 / (t.power() * (1 - t.spends())));
     }
 
     /** Crates of a good that reach it a day: made there, or brought by passing traders. */
@@ -82,8 +108,12 @@ public final class CityGoods {
      * the city needs of it, however much of it its land gives, so that a new board of wants never leaves the shelves short by itself.
      */
     public static double enoughFood(RivalCity c, Collection<String> foods, Collection<String> land) {
-        double need = need(c.citizens());
-        return ENOUGH * foods.stream().mapToDouble(f -> Math.min(need, rest(c, f, land))).sum();
+        return enoughFood(c, foods, land, BodyNeeds.ANYBODY);
+    }
+
+    /** The same of the foods these people eat. */
+    public static double enoughFood(RivalCity c, Collection<String> foods, Collection<String> land, BodyNeeds who) {
+        return ENOUGH * foods.stream().filter(who::wants).mapToDouble(f -> Math.min(need(c.citizens(), f, who), rest(c, f, land, who))).sum();
     }
 
     /** How much of what its people would buy to eat they find, 0 to 1, with so many crates of food on the shelves. */
@@ -101,6 +131,11 @@ public final class CityGoods {
             case MATERIALS -> events.contains(CityPrices.Event.WAR) ? t.trouble() : 1;
             case OTHER -> 1;
         };
+    }
+
+    /** The same of one good: nothing that happens to a city makes its people need what their bodies have no use for. */
+    public static double urge(CityPrices.Kind kind, Set<CityPrices.Event> events, String item, BodyNeeds who) {
+        return who.wants(item) ? urge(kind, events) : 1;
     }
 
     /** The price as a share of the usual one, where what a city has now is what it is used to. */

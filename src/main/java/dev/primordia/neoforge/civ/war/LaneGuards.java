@@ -137,7 +137,7 @@ final class LaneGuards {
         there.forEach((id, who) -> {
             Ways.Way w = ways.of(id);
             Lines l = mind.lines.get(id);
-            if (l == null || time >= l.until() || l.of() < who.size()) mind.lines.put(id, l = new Lines(lines(level, w.hold(), w.kind() == Ways.Kind.LADDER, w.side(), who, who.size()), who.size(), time + LOOKS));
+            if (l == null || time >= l.until() || l.of() < who.size()) mind.lines.put(id, l = new Lines(lines(level, w.hold(), w.kind() == Ways.Kind.CLIMB, w.side(), who, who.size()), who.size(), time + LOOKS));
             List<BlockPos> places = l.places();
             Map<UUID, CreatureEntity> by = new HashMap<>();
             who.forEach(c -> by.put(c.getUUID(), c));

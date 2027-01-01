@@ -20,6 +20,8 @@ import dev.primordia.core.civ.rival.DryLand;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.people.BodyNeeds;
+import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.neoforge.civ.TownChests;
@@ -515,7 +517,8 @@ public final class RivalCities {
         Genome body = people(level, biome, seed);
         RivalCityRules.Start start = RivalCityRules.start(ringLevel);
         UUID id = idOf(seed);
-        RivalCityRules.Board board = RivalCityRules.board(seed, today / RivalCityRules.WANTS_ROTATE, local(biome));
+        BodyNeeds who = BodyNeeds.of(body, PartDataLoader.INSTANCE, dev.primordia.core.dwell.Dwelling.LAND, CityPeople.cold(biome));
+        RivalCityRules.Board board = RivalCityRules.board(seed, today / RivalCityRules.WANTS_ROTATE, who.makes(local(biome)), dev.primordia.core.dwell.Dwelling.LAND, who);
         return new RivalCity(id, RivalCityRules.name(seed), body.id(), body.paint().base(), RivalCityRules.trait(seed),
                 level.dimension().location().toString(), xz[0], RivalCity.UNPLACED, xz[1], ringLevel, ringLevel, start.citizens(),
                 start.buildings(), start.stock(), 0, -1, board.wants(), board.speciality(), today, today, false);
@@ -562,10 +565,10 @@ public final class RivalCities {
         return out;
     }
 
-    /** What the land round a city gives. */
+    /** What a city makes: what the land round it gives, and what its people do ({@link BodyNeeds#makes}). */
     static List<String> landGoods(MinecraftServer server, RivalCity c) {
         if (LowCities.is(c)) return dev.primordia.core.civ.rival.LayerGoods.made(c.dwelling());
-        return level(server, c.dim()).map(l -> local(l.getBiome(new BlockPos(c.x(), 64, c.z())))).orElse(List.of());
+        return CityPeople.needs(server, c).makes(level(server, c.dim()).map(l -> local(l.getBiome(new BlockPos(c.x(), 64, c.z())))).orElse(List.of()));
     }
 
     // ---- meeting ----------------------------------------------------------------------------------------------
@@ -644,7 +647,7 @@ public final class RivalCities {
         if (today - next.wantsDay() >= RivalCityRules.WANTS_ROTATE) {
             List<String> local = landGoods(server, c);
             long seed = c.id().getMostSignificantBits();
-            RivalCityRules.Board b = RivalCityRules.board(seed, today / RivalCityRules.WANTS_ROTATE, local, c.dwelling());
+            RivalCityRules.Board b = RivalCityRules.board(seed, today / RivalCityRules.WANTS_ROTATE, local, c.dwelling(), CityPeople.needs(server, c));
             next = next.withWants(b.wants(), b.speciality(), today);
         }
         double safe = Safety.of(server, c);
@@ -660,6 +663,7 @@ public final class RivalCities {
     private static void townDawn(MinecraftServer server, Town t) {
         RivalCityData data = RivalCityData.get(server);
         TownSavedData towns = TownSavedData.get(server);
+        dev.primordia.neoforge.civ.BodyGoods.dawn(server, t); // before the crews, who may sell it the same day
         TradeRoutes.crews(server, t);
         dev.primordia.neoforge.civ.road.Roads.dawn(server, t); // the Earthworks crew paves on (roads design)
         long online = towns.onlineDays(t.id());

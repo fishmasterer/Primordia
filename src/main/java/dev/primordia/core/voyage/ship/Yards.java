@@ -74,6 +74,11 @@ public final class Yards {
      * last is class B, all in the empire's colour.
      */
     public static List<ShipLayout> offers(long seed, String empire, String maker, int colour) {
+        return offers(seed, empire, maker, colour, dev.primordia.core.craft.CraftRules.PLAIN);
+    }
+
+    /** The same for an empire whose people stand this tall: the cockpits are theirs, so one you buy may be too small for you, or far too big. */
+    public static List<ShipLayout> offers(long seed, String empire, String maker, int colour, double tall) {
         Random r = new Random(seed * 31 + empire.hashCode());
         List<String> names = new ArrayList<>(Makers.get(maker).map(Maker::ships).orElse(List.of()));
         java.util.Collections.shuffle(names, r);
@@ -83,7 +88,7 @@ public final class Yards {
         for (int i = 0; i < OFFERS - 1; i++) plain.add(fitted(ShipLayout.starter(hulls.get(i)), ShipPart.WARD_SHIELD, r.nextBoolean() ? ShipPart.PLATING : ShipPart.FUEL_SCOOP));
         plain.add(GUNSHIP);
         List<ShipLayout> out = new ArrayList<>();
-        for (ShipLayout l : plain) out.add(built(l, maker, r).withName(names.isEmpty() ? l.name() : names.get(out.size() % names.size())).withPaint(plates(maker), colour));
+        for (ShipLayout l : plain) out.add(CockpitFit.built(built(l, maker, r), tall).withName(names.isEmpty() ? l.name() : names.get(out.size() % names.size())).withPaint(plates(maker), colour));
         return out;
     }
 

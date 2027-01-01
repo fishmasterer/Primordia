@@ -1,0 +1,24 @@
+{
+  "kind": "structure",
+  "name": "Pilot's pod",
+  "description": "Seats 1 small body, snug, under glass. Hardly weighs a thing.",
+  "mass": 1,
+  "cost": {"minecraft:copper_ingot": 2, "minecraft:glass": 2},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 6,
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "BC6E48", "glow": "FFB040"},
+  "vehicle": {"group": "seats", "kin": "seat", "hull": 2, "seats": 1},
+  "boxes": [
+    [3, 0, 1, 13, 1.5, 13, "engine"],
+    [1.5, 1.5, 0.6, 14.5, 5, 14, "hull"],
+    [3, 2, 14, 13, 4.6, 15.6, "trim"],
+    [4, 5, 3, 12, 6, 11, "cloth"],
+    [3, 5, 0.6, 13, 13, 2.6, "hull"],
+    [4, 6, 2.6, 12, 11.6, 3.4, "cloth"],
+    [2, 5, 2.6, 14, 13, 9, "glass"],
+    [3, 13, 2, 13, 16, 8, "glass"],
+    [2.6, 5, 9, 13.4, 10.5, 13.4, "glass"],
+    [1.4, 4.4, 0.4, 14.6, 5.6, 14.2, "trim"],
+    [7.4, 15.4, 1, 8.6, 17, 8.4, "engine"]
+  ]
+}
