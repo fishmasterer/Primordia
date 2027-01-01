@@ -93,6 +93,35 @@ public record Fist(double along, double palm, Map<String, Vec3> bends) {
         return new Fist(along, palm, bends);
     }
 
+    /** Where the tips of a pincer meet when it is shut on something: how far past the wrist, and how far out of the palm. */
+    static double[] tips(PartArt art) {
+        GeoModel geo = art.geo();
+        PartAnim.Clip grip = art.anim().clip("grip");
+        Map<String, Vec3> shut = grip == null ? Map.of() : grip.sampleFraction(HELD);
+        double wrist = geo.bone("hand").orElseThrow().pivot().y(), far = 1e9, off = 0;
+        for (String root : new String[]{"grip_0_0", "grip_1_0"}) {
+            GeoModel.Bone b = geo.bone(root).orElseThrow();
+            double a = wrist - b.pivot().y(), p = -b.pivot().z(), turned = 0;
+            while (b != null) {
+                GeoModel.Bone next = null;
+                for (GeoModel.Bone n : geo.bones()) if (b.name().equals(n.parent()) && n.name().startsWith("grip")) next = n;
+                double length = 0;
+                if (next != null) length = b.pivot().y() - next.pivot().y();
+                else for (GeoModel.Cube c : b.cubes()) length = Math.max(length, b.pivot().y() - c.origin().y());
+                turned += Math.toRadians(toward(b.rotation().x() + shut.getOrDefault(b.name(), Vec3.ZERO).x()));
+                a += length * Math.cos(turned);
+                p += length * Math.sin(turned);
+                b = next;
+            }
+            far = Math.min(far, a);
+            off += p / 2;
+        }
+        return new double[]{far - 0.5, off};
+    }
+
+    /** How far shut a hand is round what it has. */
+    private static final double HELD = 0.8;
+
     /** A model's turn about its x axis that takes a finger toward the palm is a positive one; and the other way round. */
     private static double toward(double degrees) { return degrees * SIGN; }
 

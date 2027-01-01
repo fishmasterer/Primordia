@@ -66,7 +66,7 @@ public final class ItemHold {
     public static Put of(Kind k, Grasp.Spot s, Where where, double radius, double tipped, double raised) {
         double size = size(k, radius);
         Put p = switch (where) {
-            case HAND -> s.floats() ? afloat(k, hand(k, s, size, raised), s) : hand(k, s, size, raised);
+            case HAND -> s.tips() && pinched(k) ? tips(k, s, size) : s.floats() ? afloat(k, hand(k, s, size, raised), s) : hand(k, s, size, raised);
             case JAWS -> jaws(k, s, size);
             case FLANK -> flank(k, s, size, raised);
         };
@@ -126,6 +126,19 @@ public final class ItemHold {
             case TOOL, ROD, STEM, SMALL, BOW, TRIDENT -> 1;
             case HANGS -> -1;
             case CROSSBOW, SHIELD, BLOCK -> 0;
+        };
+    }
+
+    /** Whether a pincer has it between its tips; what has a handle, or is aimed, it takes in its fist. */
+    public static boolean pinched(Kind k) { return k == Kind.SMALL || k == Kind.BLOCK || k == Kind.HANGS; }
+
+    /** Out ahead of the two tips of a pincer, which have it by its near edge. */
+    private static Put tips(Kind k, Grasp.Spot s, double size) {
+        Vec3 up = s.palm().scale(-1);
+        return switch (k) {
+            case BLOCK -> new Put(s.at(), up.cross(s.along()).normalize(), up, s.along(), new Vec3(8, 8, 1.5), size);
+            case HANGS -> hand(k, s, size, 0);
+            default -> new Put(s.at(), s.along(), up, s.along().cross(up).normalize(), new Vec3(3, 8, 8), size);
         };
     }
 
