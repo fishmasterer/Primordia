@@ -146,7 +146,9 @@ For a player's army there is more (`Roamers.mayHunt`, `LordMeetings.Army`):
 
 After any of these that party leaves that player alone for five minutes.
 
-Not built yet: winning a lord over, serving a ruler, taking a beaten leader captive, and the leader's own body on the field.
+The lord fights on a battlefield in person: `docs/leaders.md`, "On the field".
+
+Not built yet: winning a lord over, serving a ruler, and taking a beaten leader captive.
 
 ## Speaking to robbers
 

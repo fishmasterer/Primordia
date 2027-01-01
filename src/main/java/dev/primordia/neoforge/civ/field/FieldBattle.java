@@ -152,6 +152,8 @@ final class FieldBattle {
     private final Map<Group, UUID> whose = new HashMap<>();
     /** What the troops of each player's who stood on the field are worth, those who came later too. */
     private final Map<UUID, Double> stood = new HashMap<>();
+    /** The parties of the lords who fight beside players, each known by its id as a player is by theirs. */
+    private final Set<UUID> lords = new HashSet<>();
     /** What the players are called, those who have left too. */
     private final Map<UUID, String> names = new HashMap<>();
     /** The tier of each foe a player brought down with their own blows. */
@@ -160,6 +162,9 @@ final class FieldBattle {
     private final Set<Army> led = new HashSet<>();
 
     /** One of a unit, or with {@code hero} somebody with a name who fights among it. */
+    /** The cloth and banner of a hero, whatever their town's colour: gold, so that they are found among its troops. */
+    static final int NAMED = 0xFFC83C;
+
     private record Soldier(FieldForce.Unit unit, @Nullable FieldForce.Lead hero) {
         Soldier(FieldForce.Unit unit) {
             this(unit, null);
@@ -251,8 +256,13 @@ final class FieldBattle {
                 g = battle.group(army, u.troop(), come[i], built.get(u), u.captain());
                 if (late) battle.hearten(g, forces.get(army).nerve(level.getServer(), u));
                 groups.put(u, g);
-                UUID player = forces.get(army).own(u).map(FieldLedger.Own::leader).orElse(null);
+                UUID player = forces.get(army).whose(u);
                 if (player != null) whose.put(g, player);
+                String lord = player == null ? "" : forces.get(army).lord(level.getServer(), u);
+                if (!lord.isEmpty()) { // a lord's own beside players: nobody's to order, and theirs in the telling
+                    names.putIfAbsent(player, lord);
+                    lords.add(player);
+                }
                 who = List.copyOf(g.members());
             } else who = battle.join(g, u.troop(), come[i], built.get(u));
             if (whose.containsKey(g)) stood.merge(whose.get(g), come[i] * Squad.Rank.at(u.troop().tier()).strength(), Double::sum);
@@ -278,12 +288,15 @@ final class FieldBattle {
 
     private CreatureEntity create(Army army, Soldier s) {
         FieldForce force = forces.get(army);
-        CreatureEntity known = s.hero() != null ? HeroFights.copy(level, owners.get(army).id(), s.hero()).orElse(null) : force.made(level, s.unit()).orElse(null);
-        if (known != null) return known;
-        CreatureEntity c = Primordia.CREATURE.get().create(level);
-        c.setGroupOwner(owners.get(army));
-        c.setGenome(force.body());
-        Armies.ownHealth(c);
+        boolean leads = s.hero() != null && s.hero().leads() != null; // a lord or ruler: one of their own people, in their own cloak
+        CreatureEntity c = s.hero() != null && !leads ? HeroFights.copy(level, owners.get(army).id(), s.hero()).orElse(null) : force.made(level, s.unit()).orElse(null);
+        if (c == null) {
+            c = Primordia.CREATURE.get().create(level);
+            c.setGroupOwner(owners.get(army));
+            c.setGenome(force.body());
+            Armies.ownHealth(c);
+        }
+        if (leads) force.dress(level.getServer(), s.hero(), c);
         return c;
     }
 
@@ -302,7 +315,9 @@ final class FieldBattle {
         Soldier s = soldiers.get(f);
         CreatureEntity c = create(f.army, s);
         Group g = f.group();
-        c.setSquadMarks(SquadMarks.of(forces.get(f.army).colour(), g.members().getFirst() == f || s.hero() != null, s.unit().troop()));
+        boolean hero = s.hero() != null && s.hero().leads() == null;
+        c.setSquadMarks(SquadMarks.of(hero ? NAMED : forces.get(f.army).colour(), g.members().getFirst() == f || s.hero() != null, s.unit().troop()));
+        if (s.hero() != null && c.hasCustomName()) c.setCustomNameVisible(true); // whoever has a name is found by it
         var health = c.getAttribute(Attributes.MAX_HEALTH);
         health.setBaseValue(health.getBaseValue() * f.whole / health.getValue());
         c.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0.8); // or a line would be pushed apart by the first blows
@@ -941,10 +956,28 @@ final class FieldBattle {
         return x == null || y == null ? Optional.empty() : Optional.of(x.army != y.army);
     }
 
+    /** Whether this is a battle between two lords that players took sides in. */
+    private boolean sidesTaken() {
+        return forces.values().stream().anyMatch(f -> f.ledger() instanceof FieldLedger.Allied);
+    }
+
+    /** Whether two players are of towns that are at war with each other, on a server that lets players harm each other. */
+    private boolean atWar(Entity a, Entity b) {
+        if (!(a instanceof ServerPlayer x) || !(b instanceof ServerPlayer y) || !level.getServer().isPvpAllowed()) return false;
+        UUID one = dev.primordia.neoforge.civ.rival.RivalCities.townOf(level.getServer(), x.getUUID()).map(dev.primordia.core.civ.Town::id).orElse(null);
+        UUID other = dev.primordia.neoforge.civ.rival.RivalCities.townOf(level.getServer(), y.getUUID()).map(dev.primordia.core.civ.Town::id).orElse(null);
+        return one != null && other != null && !one.equals(other) && dev.primordia.neoforge.civ.Diplomacy.rivalsEitherWay(level.getServer(), one, other);
+    }
+
     /** Before a blow lands: nothing before the horn or after the end, nothing from one's own side, nothing to or from a leader who has fallen, and a shot counts for what it hits. */
     void struck(LivingIncomingDamageEvent e) {
         Fighter to = fighters.get(e.getEntity().getUUID()), by = by(e.getSource().getEntity());
         if (!fighting || battle.over() || by != null && by.army == to.army && by != to || out(to) || by != null && out(by)) {
+            e.setCanceled(true);
+            return;
+        }
+        // Where towns took sides between two lords, their players harm each other only if the towns themselves are at war (docs/joining-battles.md).
+        if (by != null && by != to && by.played && to.played && sidesTaken() && !atWar(bodies.get(by), bodies.get(to))) {
             e.setCanceled(true);
             return;
         }
@@ -1051,7 +1084,7 @@ final class FieldBattle {
 
     /** Whether a unit is a player's, whether or not any of it came to the field. */
     private boolean leads(Fighter l, FieldForce.Unit u) {
-        UUID player = forces.get(l.army).own(u).map(FieldLedger.Own::leader).orElse(null);
+        UUID player = forces.get(l.army).whose(u);
         return player == null ? l.army.leader() == l : bodies.get(l) instanceof ServerPlayer p && p.getUUID().equals(player);
     }
 
@@ -1127,14 +1160,17 @@ final class FieldBattle {
         if (lives) hurt.add(f);
         fell.add(f);
         if (by != null && by.leader() && by.army != f.army && f.group() != null && bodies.get(by) instanceof ServerPlayer p) {
-            if (soldiers.get(f).hero() == null && forces.get(f.army).leaves()) byHand.computeIfAbsent(p.getUUID(), k -> new ArrayList<>()).add(soldiers.get(f).unit().troop().tier());
+            if (soldiers.get(f).hero() == null && forces.get(f.army).leaves(soldiers.get(f).unit())) byHand.computeIfAbsent(p.getUUID(), k -> new ArrayList<>()).add(soldiers.get(f).unit().troop().tier());
             Net.send(p, new FieldNewsPayload(FieldNewsPayload.What.FELLED, f.group().type, felled.merge(by, 1, Integer::sum)));
         }
         for (Army a : battle.armies()) for (Fighter l : a.leaders()) if (l != f && (by == null || by != l || by.army == f.army) && f.group() != null && bodies.get(l) instanceof ServerPlayer p) // their own are told under the bar
             Net.send(p, new FieldFeedPayload(Optional.ofNullable(by).filter(x -> x.group() != null).map(x -> who(x, l)), who(f, l)));
         if (by != null && by.army != f.army) teach(by, f, 0, true);
         Soldier s = soldiers.get(f);
-        if (s != null && s.hero() != null) HeroFights.fell(level.getServer(), s.hero().id());
+        if (s != null && s.hero() != null && s.hero().leads() != null) {
+            battle.leaderFell(f);
+            forces.get(f.army).leaderFell(level.getServer(), s.hero());
+        } else if (s != null && s.hero() != null) HeroFights.fell(level.getServer(), s.hero().id());
         else if (s != null) forces.get(f.army).fell(level.getServer(), s.unit(), !lives);
     }
 
@@ -1172,12 +1208,13 @@ final class FieldBattle {
         ranks();
         for (Army a : forces.keySet()) if (outcome(a) == Outcome.WON) {
             Map<UUID, Double> worth = new HashMap<>(stood);
-            worth.keySet().retainAll(here);
+            worth.keySet().removeIf(k -> !here.contains(k) && !lords.contains(k)); // a lord who fought beside them has his part
             byHand.keySet().retainAll(here);
             firstOnThisLand(a, worth);
             AfterBattle.won(level.getServer(), forces.get(a), beaten(a, false), beaten(a, true), worth, byHand);
         }
-        for (var e : forces.entrySet()) for (var foe : forces.entrySet()) if (foe.getKey() != e.getKey()) e.getValue().fought(level.getServer(), outcome(e.getKey()), foe.getValue());
+        boolean left = battle.won() == null && !battle.over();
+        for (var e : forces.entrySet()) for (var foe : forces.entrySet()) if (foe.getKey() != e.getKey()) e.getValue().fought(level.getServer(), outcome(e.getKey()), foe.getValue(), left);
     }
 
     /** Whoever led a real army that beat another real one learns something of the land ({@code CivFirsts}): of friends, each who had a part in it. */

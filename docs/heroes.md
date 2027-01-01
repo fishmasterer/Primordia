@@ -175,7 +175,8 @@ Others read them by `Heroes.errand`, `canSend` and `guarding`.
 
 `neoforge/civ/hero/HeroFights`. The heroes beside a player, and the captains of parties that join them, fight along on a big battlefield. Each is one of
 the captains of the biggest group that has no hero yet, with that group's arms, as a troop of tier 1 to 5 by how well they fight. They aren't
-counted among the troops.
+counted among the troops. So that they are found there, their cloth and banner are gold whatever the town's colour (`FieldBattle.NAMED`), and their
+name stands over them.
 
 Who fights there is a copy with an id of its own that carries the hero's (`CreatureEntity.standFor`, `knownAs`), so the hero's talents and own weapon
 count and the hero learns from its blows. Whatever becomes of the copy is none of the hero's, but whoever is knocked out there is hurt for a day once

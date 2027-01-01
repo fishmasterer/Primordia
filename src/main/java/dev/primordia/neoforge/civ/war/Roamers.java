@@ -1483,6 +1483,7 @@ public final class Roamers {
                 Roamer begins = sa >= sb ? a : b, other = begins == a ? b : a;
                 double own = Math.max(sa, sb), theirs = Math.min(sa, sb);
                 if (!UnseenFight.dares(own, theirs)) continue; // neither dares: they pass each other by
+                if (dev.primordia.neoforge.civ.field.LordMeetings.inBattle(a.id()) || dev.primordia.neoforge.civ.field.LordMeetings.inBattle(b.id()) || SiegeAllies.lent(a.id()) || SiegeAllies.lent(b.id()) || waits(w, a, b)) continue; // players have a part in it
                 UnseenFight fight = UnseenFight.of(own, theirs, begins.roster().fit(w.day), other.roster().fit(w.day), server.overworld().getRandom().nextDouble());
                 Roamer won = fight.won() ? begins : other, lost = fight.won() ? other : begins;
                 int wonFell = fight.won() ? fight.own() : fight.foes(), lostFell = fight.won() ? fight.foes() : fight.own();
@@ -1517,6 +1518,47 @@ public final class Roamers {
                         if (heard.add(t.id())) RivalActs.tell(server, t, Notify.text("civ.war.beat", winner, loser).withStyle(ChatFormatting.GRAY));
             }
         }
+    }
+
+    /** Two lords who are about to fight, the one with the lesser id first. */
+    public record Facing(UUID a, UUID b) {}
+
+    private static final ServerScoped<Map<Facing, Long>> FACING = ServerScoped.of(HashMap::new); // memory-only: until when two lords wait for a player to take a side; after a restart they fight at once, or ask again
+    /** For how long two lords who are about to fight wait for a player near who may take a side, and for how long after that they ask nobody again. */
+    public static final int WAITS = dev.primordia.core.field.MeetingRules.ANSWER, ASKED = dev.primordia.core.field.MeetingRules.PARTED;
+
+    /**
+     * Whether two lords who would fight now wait with it (docs/joining-battles.md): a player near may take a side, and was told so. They wait
+     * once; when the time is up, or the battle players joined was not fought out, it is settled as ever.
+     */
+    private static boolean waits(Work w, Roamer a, Roamer b) {
+        Map<Facing, Long> facing = FACING.get();
+        facing.values().removeIf(until -> w.now > until + ASKED);
+        Facing f = new Facing(a.id(), b.id());
+        Long until = facing.get(f);
+        if (until != null) return w.now < until;
+        if (!a.lord() || !b.lord() || !dev.primordia.neoforge.civ.field.LordMeetings.offer(w.server, a, b)) return false;
+        facing.put(f, w.now + WAITS);
+        hold(a.id(), w.now + WAITS);
+        hold(b.id(), w.now + WAITS);
+        return true;
+    }
+
+    /** The lords who wait for a player to take a side now. */
+    public static List<Facing> facing(MinecraftServer server) {
+        long now = WorldClock.now(server);
+        return FACING.get().entrySet().stream().filter(e -> now < e.getValue()).map(Map.Entry::getKey).toList();
+    }
+
+    /** The lord another is about to fight, while they wait for a player to take a side. */
+    public static Optional<UUID> faces(MinecraftServer server, UUID id) {
+        return facing(server).stream().filter(f -> f.a().equals(id) || f.b().equals(id)).map(f -> f.a().equals(id) ? f.b() : f.a()).findFirst();
+    }
+
+    /** A player has taken a side between two lords: the waiting is over, and nobody is asked again for a while. */
+    public static void joined(MinecraftServer server, UUID one, UUID other) {
+        Facing f = one.compareTo(other) < 0 ? new Facing(one, other) : new Facing(other, one);
+        FACING.get().put(f, WorldClock.now(server));
     }
 
     /** The strength of a party's friends near enough to count in its fight: lords of the same ruler for a lord, other robbers for robbers. */
@@ -2107,7 +2149,7 @@ public final class Roamers {
                 : Notify.text("civ.roam.lord", Leaders.name(server, city), c.map(x -> Clans.of(server, x)).orElse("?"));
     }
 
-    private static boolean rules(MinecraftServer server, UUID city) {
+    public static boolean rules(MinecraftServer server, UUID city) {
         return Civilizations.isSeat(server, city) && realm(server, city).size() > 1;
     }
 
@@ -2508,13 +2550,18 @@ public final class Roamers {
      * A party that is broken, or whose leader went down, is off the roads; any other makes for home.
      */
     public static Leaders.Fate beaten(MinecraftServer server, UUID id, int had, Component by) {
+        return beaten(server, id, had, by, null);
+    }
+
+    /** The same, and with {@code down} not null their leader fought in person and was seen to go down, or not to: then that is not left to chance. */
+    public static Leaders.Fate beaten(MinecraftServer server, UUID id, int had, Component by, @javax.annotation.Nullable Boolean down) {
         Roamer r = get(server, id).filter(Roamer::lord).orElse(null);
         if (r == null) return Leaders.Fate.UNHURT;
         MET.get().remove(id);
         var luck = server.overworld().getRandom();
         int left = r.roster().size();
         boolean broken = left < RoamRules.BROKEN;
-        Leaders.Fate fate = Leaders.fought(server, r, true, had, left, broken, by, luck::nextDouble);
+        Leaders.Fate fate = down == null ? Leaders.fought(server, r, true, had, left, broken, by, luck::nextDouble) : down ? Leaders.wentDown(server, r, true, by, luck::nextDouble) : Leaders.Fate.UNHURT;
         if (broken || fate != Leaders.Fate.UNHURT) change(server, k -> {
             Map<UUID, Long> rested = new HashMap<>(k.rested());
             rested.put(r.city(), k.day());

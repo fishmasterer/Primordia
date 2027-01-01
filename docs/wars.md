@@ -79,7 +79,7 @@ A lord's list (`docs/roaming-parties.md`) has more in it while their side is at 
   together, worth a tenth less while they are still too weak. Once those who are nearer have 1.1 times the enemy's strength, the others stay away. At the place,
   whoever threatens it is what they came for. In 30 days of a conquest what stands at a besieged city is 0.94 of what it takes on average, and over 1.5 in 8 of 100 looks.
 - Nobody breaks into an assault on a city: a lord nearby speaks to no player who is in one.
-- Two enemy lords within 12 blocks of each other fight if the stronger dares, by `UnseenFight`, friends counted. The fallen are counted
+- Two enemy lords within 12 blocks of each other fight if the stronger dares, by `UnseenFight`, friends counted. With a player near whose town is at war with one of them, they wait half a minute first, and that player may fight beside the other on a battlefield: `docs/joining-battles.md`. The fallen are counted
   for the war. The loser runs for home; with fewer than 6 left they are off the roads and their city sends nobody for a day. The
   towns that know either city hear who beat whom.
 - **Which place** (`TargetRules`, `Targets`). As in Bannerlord, what a raid or a siege is worth also goes by:

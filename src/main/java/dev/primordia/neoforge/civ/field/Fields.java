@@ -212,9 +212,14 @@ public final class Fields {
 
     /** Has a friend come to a player's battle, on that player's side. {@link RideIn} says who may. False once it is too late. */
     static boolean ride(ServerPlayer p, UUID host) {
+        return ride(p, host, true);
+    }
+
+    /** The same, or with {@code beside} false on the other side: where towns take sides between two lords ({@link LordMeetings}). */
+    static boolean ride(ServerPlayer p, UUID host, boolean beside) {
         Stand s = stands.get().stream().filter(x -> x.open && host.equals(x.host)).findFirst().orElse(null);
         if (s == null || stand(p.getUUID()) != null || s.been.contains(p.getUUID())) return false;
-        s.sides.put(p.getUUID(), FieldSide.NORTH);
+        s.sides.put(p.getUUID(), beside ? FieldSide.NORTH : FieldSide.SOUTH);
         return true;
     }
 

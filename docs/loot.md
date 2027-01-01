@@ -25,6 +25,7 @@ of thing one at a time to whoever is furthest behind their share, the best first
 
 - **The share** is what the troops of theirs who stood on the field were worth, never a head each, and only for those still there at the end. Troops who only waited don't count.
 - **The money** is the town's, as always, and isn't split.
+- **A lord they fought beside** (`docs/joining-battles.md`) has his part of everything, the money too, by the same measure. It is gone with him.
 - **By hand:** the foes a player brought down with their own blows count for that player's weapons and nobody else's. One who came with no troops has those weapon pieces
   at once, and nothing of the rest. So has a friend in a fight on the spot.
 

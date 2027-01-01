@@ -37,6 +37,21 @@ is broken, else with a chance of the share of their own troops who fell, squared
 - A beaten leader who is still up goes free with what is left of their party. Bannerlord captures one in four of those.
 - Fights with robbers and raiders don't bring a leader down yet.
 
+## On the field
+
+When a player fights a lord's party on a battlefield (`docs/battlefields.md`), each lord and ruler in it fights there in person
+(`LordMeetings.foes`, `FieldForce.Lead.leads`): one of their own people, in their cloak and a ruler's crown, as big as on the road,
+under their name, with the banner of the biggest group of their own troops. They are as strong as a Champion or a Paragon and fight
+with the arms of a troop of tier 5. They are none of their party's number, and leave nothing.
+
+- **When one falls**, everyone of their side who still stands loses as much heart as those beside any fall do, however far off, and
+  the other side takes heart (`Battle.leaderFell`). The battle's feed names them.
+- **Afterwards nothing is left to chance about going down.** One who fell there went down; one who stood or ran did not. The rest is
+  as above: one who went down may die, a beaten one who lives is the town's captive ("Captive leaders"), and one who went down but
+  whose side won stays with their party.
+- In a fight on the spot, and when troops are sent to fight alone, nobody sees the leader and the chances above decide.
+- A rival city's own army on its way to a raid (`Meetings`) is led by nobody with a name, and has nobody such on the field.
+
 ## Who follows
 
 Somebody follows at once, with a new id, a name of their own and their own look.

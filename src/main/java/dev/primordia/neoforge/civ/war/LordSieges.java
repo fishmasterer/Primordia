@@ -165,7 +165,7 @@ public final class LordSieges {
     static boolean may(MinecraftServer server, RivalCity home, RivalCity c) {
         Long lifted = LIFTED.get().get(new Lifted(c.id(), RealmWars.side(server, home.id())));
         if (lifted != null && WorldClock.now(server) - lifted < LordSiegeRules.AGAIN) return false;
-        if (!Roamers.foe(server, home, c) || !RealmWars.atWar(server, home.id(), c.id()) || Sieges.on(server, c.id()).isPresent() || FreeCities.is(server, c.id())
+        if (!Roamers.foe(server, home, c) || !RealmWars.atWar(server, home.id(), c.id()) || Sieges.on(server, c.id()).filter(s -> !SiegeAllies.joint(server, home.id(), s)).isPresent() || FreeCities.is(server, c.id())
                 || dev.primordia.neoforge.civ.rival.BigCityWorld.building(server, c)) return false;
         if (on(server, c.id()).filter(x -> !RealmWars.side(server, x.by()).equals(RealmWars.side(server, home.id()))).isPresent()) return false;
         if (c.castle()) return true; // it is nobody's last city, and makes no side bigger
@@ -265,6 +265,8 @@ public final class LordSieges {
             LIFTED.get().put(new Lifted(c.id(), RealmWars.side(server, by.id())), WorldClock.now(server));
             return null;
         }
+        if (SiegeAllies.fighting(c.id())) return was; // their troops are in a town's assault: nothing is weighed or built meanwhile
+        if (lords.stream().anyMatch(o -> dev.primordia.neoforge.civ.field.LordMeetings.inBattle(o.id()))) return was; // nor while a player fights them on a field
         Storm on = STORMS.get().get(c.id());
         if (on != null) return HELD.get().contains(c.id()) ? was : storm(w, was, on, c, by, lords);
         Camp camp = was.later(PartyRules.STEP);
@@ -316,6 +318,22 @@ public final class LordSieges {
     /** The assault on a city, while it is fought. */
     static Optional<Storm> storm(UUID city) {
         return Optional.ofNullable(STORMS.get().get(city));
+    }
+
+    /** A town storms the city with them: their own assault, if one goes on, is that one from now on. */
+    static void stormOff(UUID city) {
+        STORMS.get().remove(city);
+    }
+
+    /** The lords before a city have won it in a town's assault (SiegeAllies). */
+    static void takenWith(MinecraftServer server, UUID city, UUID by) {
+        Roamers.Work w = new Roamers.Work(server);
+        RivalCity c = w.city(city).orElse(null), home = w.city(by).orElse(null);
+        if (c == null || home == null) return;
+        STORMS.get().remove(city);
+        LordCamps.taken(city);
+        take(w, c, home, besiegers(w, c, by));
+        w.keep();
     }
 
     /** Whether a lord is in the thick of an assault: they think of nothing else until it is over. */
@@ -421,6 +439,7 @@ public final class LordSieges {
             RivalCities.leave(server, c.id(), t.id(), 0, "taken by " + by.name(), dev.primordia.neoforge.civ.rival.Races.nation(server, by.id()), dev.primordia.core.civ.rival.Bar.FORCE);
             RivalActs.tell(server, t, Notify.text("civ.lord_siege.lost", c.name(), lords.isEmpty() ? net.minecraft.network.chat.Component.literal(by.name()) : Roamers.who(server, lords.get(0))).withStyle(ChatFormatting.RED));
         });
+        SiegeAllies.takenByLords(server, c, by); // a town that besieged it beside them goes home
         RivalCity now = data.get(c.id()).orElseThrow();
         if (how.levels > 0 && !c.castle()) now = now.grown(Math.max(1, now.level() - how.levels), now.citizens(), now.buildings(), now.stock());
         now = now.withGarrison(Garrisons.of(now, Roster.NONE, w.day)).beaten(w.day);

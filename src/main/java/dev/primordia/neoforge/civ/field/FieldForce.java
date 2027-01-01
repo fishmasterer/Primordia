@@ -34,8 +34,13 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
      * @param as   their creature as it is saved, of which a copy goes to the battle
      * @param tier how good a fighter they are, as a troop of that tier
      * @param with the stacks they may be among
+     * @param leads the rival city whose lord or ruler this is, who fights as one of their own people in their own cloak; null for a hero
      */
-    public record Lead(UUID id, UUID owner, net.minecraft.nbt.CompoundTag as, int tier, java.util.Set<UUID> with) {}
+    public record Lead(UUID id, UUID owner, net.minecraft.nbt.CompoundTag as, int tier, java.util.Set<UUID> with, @Nullable UUID leads) {
+        public Lead(UUID id, UUID owner, net.minecraft.nbt.CompoundTag as, int tier, java.util.Set<UUID> with) {
+            this(id, owner, as, tier, with, null);
+        }
+    }
 
     public FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit> units, @Nullable FieldLedger ledger) {
         this(body, colour, nature, units, ledger, List.of());
@@ -125,7 +130,36 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
         named.addAll(friend.heroes);
         List<FieldLedger.Own> owns = new ArrayList<>(owns());
         owns.addAll(friend.owns());
-        return new FieldForce(body, colour, nature, all, owns.isEmpty() ? ledger : new FieldLedger.Joint(owns), named);
+        FieldLedger both = owns.isEmpty() ? ledger : new FieldLedger.Joint(owns);
+        if (!players(ledger) || !players(friend.ledger)) { // a lord's party is among them: each part keeps its own record
+            List<FieldLedger> parts = new ArrayList<>();
+            for (FieldLedger l : new FieldLedger[]{ledger, friend.ledger}) {
+                if (l instanceof FieldLedger.Allied a) parts.addAll(a.parts());
+                else if (l != null) parts.add(l);
+            }
+            both = parts.size() == 1 ? parts.getFirst() : parts.isEmpty() ? null : new FieldLedger.Allied(parts);
+        }
+        return new FieldForce(body, colour, nature, all, both, named);
+    }
+
+    private static boolean players(@Nullable FieldLedger l) {
+        return l == null || l instanceof FieldLedger.Own || l instanceof FieldLedger.Joint;
+    }
+
+    /**
+     * Whose a unit is among those who fight side by side: the player's who leads its army, or the party's of a lord who fights beside players.
+     * Null where the whole side is one army's, or nobody's.
+     */
+    @Nullable
+    UUID whose(Unit unit) {
+        UUID player = own(unit).map(FieldLedger.Own::leader).orElse(null);
+        if (player != null || !(ledger instanceof FieldLedger.Allied a)) return player;
+        return a.of(unit.squad()).flatMap(FieldLedger::onRoads).orElse(null);
+    }
+
+    /** What the lord is called whose unit this is, where one fights beside players; "" otherwise. */
+    String lord(MinecraftServer server, Unit unit) {
+        return ledger instanceof FieldLedger.Allied a ? a.of(unit.squad()).filter(l -> l.owns().isEmpty()).map(l -> l.from(server)).orElse("") : "";
     }
 
     /** The players' armies in it. */
@@ -140,7 +174,12 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
 
     /** Whether this is an enemy army that is more than its battle, whose fallen leave something: between players there is only what was theirs. */
     boolean leaves() {
-        return ledger != null && ledger.owns().isEmpty();
+        return ledger != null && (ledger.owns().isEmpty() || ledger instanceof FieldLedger.Allied a && a.parts().stream().anyMatch(l -> l.owns().isEmpty()));
+    }
+
+    /** The same for one unit of it: a player's troops beside a lord's leave nothing, the lord's do. */
+    boolean leaves(Unit unit) {
+        return leaves() && own(unit).isEmpty();
     }
 
     // ---- what is written down of an army ----------------------------------------------------------------------
@@ -157,6 +196,16 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
     /** Whether somebody tends the fallen of a unit: whoever came with it. */
     boolean healer(MinecraftServer server, Unit unit) {
         return own(unit).map(o -> o.healer(server)).orElseGet(() -> healer(server));
+    }
+
+    /** Whoever leads them in person takes their own look. */
+    void dress(MinecraftServer server, Lead lead, CreatureEntity body) {
+        if (ledger != null) ledger.dress(server, lead, body);
+    }
+
+    /** Whoever leads them in person is down. */
+    void leaderFell(MinecraftServer server, Lead lead) {
+        if (ledger != null) ledger.leaderFell(server, lead);
     }
 
     /** One of them has fallen. Only an army remembers. */
@@ -179,7 +228,12 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
     }
 
     void fought(MinecraftServer server, Armies.Outcome how, FieldForce foes) {
-        if (ledger != null) ledger.fought(server, how, dev.primordia.core.civ.war.RosterRules.won(power(), foes.power(), dev.primordia.core.civ.war.RosterRules.IN_THE_FIELD));
+        fought(server, how, foes, false);
+    }
+
+    /** @param left it was not fought out: the players of one side went */
+    void fought(MinecraftServer server, Armies.Outcome how, FieldForce foes, boolean left) {
+        if (ledger != null) ledger.fought(server, how, dev.primordia.core.civ.war.RosterRules.won(power(), foes.power(), dev.primordia.core.civ.war.RosterRules.IN_THE_FIELD), left);
     }
 
     private double power() {

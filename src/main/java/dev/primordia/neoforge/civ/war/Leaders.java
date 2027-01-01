@@ -253,6 +253,20 @@ public final class Leaders {
         Leader l = lord.lord() && !Roamers.leaderless(server, lord) ? of(server, lord.city()).orElse(null) : null;
         RivalCity c = l == null ? null : Clans.home(server, lord.city()).orElse(null);
         if (c == null || !LeaderRules.down(had, left, broken && lost, luck.getAsDouble())) return Fate.UNHURT;
+        return went(server, c, l, lost, by, luck);
+    }
+
+    /**
+     * A lord or ruler went down where somebody saw it: on a battlefield, among their own troops (docs/leaders.md, "On the field"). What
+     * becomes of them is as after any fight: they may die of it, and one who lives and lost goes into hiding.
+     */
+    public static Fate wentDown(MinecraftServer server, Roamer lord, boolean lost, net.minecraft.network.chat.Component by, DoubleSupplier luck) {
+        Leader l = lord.lord() && !Roamers.leaderless(server, lord) ? of(server, lord.city()).orElse(null) : null;
+        RivalCity c = l == null ? null : Clans.home(server, lord.city()).orElse(null);
+        return c == null ? Fate.UNHURT : went(server, c, l, lost, by, luck);
+    }
+
+    private static Fate went(MinecraftServer server, RivalCity c, Leader l, boolean lost, net.minecraft.network.chat.Component by, DoubleSupplier luck) {
         if (canFall() && luck.getAsDouble() < LeaderRules.dies(Clans.of(server, c.id()).map(Clan::level).orElse(c.level()))) {
             fall(server, c, l, by, luck);
             return Fate.FELL;

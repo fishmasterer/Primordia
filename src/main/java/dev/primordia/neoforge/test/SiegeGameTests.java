@@ -1823,6 +1823,71 @@ public final class SiegeGameTests {
         });
     }
 
+    /**
+     * A town besieges a city that lords it is not at war with besiege too (docs/joining-battles.md, "A siege"). As it sounds the assault their
+     * troops storm with its own, in their own bodies. Who falls is the lord's loss, and the city they win together is his side's.
+     */
+    @GameTest(template = "floor", batch = "siege_allies", timeoutTicks = 200)
+    public static void lordsStormBesideATown(GameTestHelper helper) {
+        Field f = Field.of(helper, 64600);
+        helper.runAfterDelay(5, () -> {
+            var data = RivalCityData.get(f.server);
+            RivalCity c = data.get(f.city).orElseThrow();
+            RivalCity by = data.atlas(f.town.id()).stream().filter(id -> !id.equals(f.city)).map(id -> data.get(id).orElseThrow()).findFirst().orElseThrow();
+            java.util.Set<UUID> all = java.util.Set.of(c.id(), by.id());
+            try {
+                dev.primordia.neoforge.civ.war.RealmWars.forTestsWar(f.server, by.id(), c.id());
+                BlockPos gate = f.before(4);
+                var lord = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(f.server, by.id(), gate.getX() + 0.5, gate.getZ() + 0.5);
+                var home = lord.roster().stacks().get(0).home();
+                var troops = new dev.primordia.core.civ.war.Roster(List.of(new dev.primordia.core.civ.war.Squad(UUID.randomUUID(), dev.primordia.core.civ.war.Squad.Rank.VETERAN, java.util.Optional.empty(), 30, List.of(), by.species(), home, 0, 0)));
+                dev.primordia.neoforge.civ.war.Roamers.forTestsPut(f.server, lord.with(troops).with(new dev.primordia.core.civ.roam.Roamer.Purpose(dev.primordia.core.civ.roam.Roamer.Goal.BESIEGE, c.id(), gate.getX() + 0.5, gate.getZ() + 0.5, 0)));
+                dev.primordia.neoforge.civ.war.LordSieges.forTestsCamp(f.server, new dev.primordia.neoforge.civ.war.LordSieges.Camp(c.id(), by.id(), List.of(), 1, 0, 0, 0));
+                int thought = RivalCities.relation(f.server, by, f.town);
+                at(f, f.before(20));
+                party(f, 40);
+                for (int i = 0; i < 24; i++) f.night();
+                helper.assertTrue(dev.primordia.neoforge.civ.war.SiegeAllies.forTestsLent(lord.id()), "The lord's troops are in the town's assault");
+                var with = Sieges.forTestsStormers(f.city);
+                helper.assertTrue(with.size() == 40 + 30, "Forty of the town's and thirty of the lord's stand before the wall: " + with.size());
+                var guard = Sieges.forTestsDefenders(f.level, f.city).getFirst();
+                helper.assertTrue(with.stream().allMatch(e -> Sieges.fightable(f.server, guard, e) && Sieges.together(e, with.getFirst())), "They fight the defenders, and not each other");
+                // Those of the lord's who fall are his to lose.
+                for (CreatureEntity e : with) {
+                    if (Armies.get(f.server, lord.id()).map(a -> Armies.number(f.server, a)).orElse(0) < 30) break;
+                    e.invulnerableTime = 0;
+                    e.hurt(f.level.damageSources().mobAttack(guard), 100000);
+                }
+                helper.assertTrue(Armies.get(f.server, lord.id()).map(a -> Armies.number(f.server, a)).orElse(0) == 29, "One of the lord's fell");
+                f.timeUp();
+                long day = WorldClock.day(f.server);
+                int fit = dev.primordia.neoforge.civ.war.Roamers.get(f.server, lord.id()).map(r -> r.roster().fit(day)).orElse(0);
+                helper.assertTrue(!dev.primordia.neoforge.civ.war.SiegeAllies.forTestsLent(lord.id()) && Armies.get(f.server, lord.id()).isEmpty() && fit == 29, "Called off, he has them again but for that one: " + fit);
+                helper.assertTrue(dev.primordia.neoforge.civ.war.LordSieges.on(f.server, f.city).isPresent() && Sieges.on(f.server, f.city).isPresent(), "Both camps stand");
+                for (int i = 0; i < 24; i++) f.night();
+                helper.assertTrue(dev.primordia.neoforge.civ.war.SiegeAllies.forTestsLent(lord.id()), "They storm with the town again the next time");
+                Sieges.forTestsWin(f.level, f.city);
+                helper.assertTrue(Sieges.on(f.server, f.city).isEmpty(), "The siege is over");
+                helper.assertTrue(!dev.primordia.neoforge.civ.war.SiegeAllies.forTestsLent(lord.id()) && Armies.get(f.server, lord.id()).isEmpty(), "The lord has his troops again");
+                helper.assertTrue(RivalCities.holder(f.server, f.city).isEmpty(), "The city is not the town's");
+                helper.assertTrue(dev.primordia.neoforge.civ.war.RealmWars.side(f.server, f.city).equals(dev.primordia.neoforge.civ.war.RealmWars.side(f.server, by.id())), "It is the lord's side's");
+                int now = RivalCities.relation(f.server, by, f.town);
+                helper.assertTrue(now >= thought + dev.primordia.neoforge.civ.war.SiegeAllies.THANKS_LEAST, "And his city thinks better of the town: " + thought + " to " + now);
+            } finally {
+                dev.primordia.neoforge.civ.war.Roamers.forTestsForget(f.server, all);
+                dev.primordia.neoforge.civ.war.LordSieges.forTestsForget(f.server, all);
+                dev.primordia.neoforge.civ.war.RealmWars.forTestsForget(f.server, all);
+                if (Sieges.on(f.server, f.city).isPresent()) f.done();
+                else {
+                    TownSavedData.get(f.server).remove(f.town.id());
+                    for (UUID x : data.atlas(f.town.id())) RivalCityWorld.forget(f.server, x);
+                    data.forgetTown(f.town.id());
+                }
+            }
+            helper.succeed();
+        });
+    }
+
     /** A garrison comes out for the War Banner. Beaten, it goes home with whoever is left; left alone, it tears the banner down. */
     @GameTest(template = "floor", batch = "siege_sally", timeoutTicks = 200)
     public static void aGarrisonComesOutAgainstTheCamp(GameTestHelper helper) {
