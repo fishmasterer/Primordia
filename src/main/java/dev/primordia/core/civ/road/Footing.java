@@ -39,7 +39,8 @@ public final class Footing {
     public record Spot(int x, int z) {}
 
     /** Walls this much higher, no farther off than {@link #WIDE}, shut a column in; and a step up of more than {@link #STEEP} is a wall and no slope. */
-    static final int DEEP = 10, WIDE = 24, STEEP = 3;
+    static final int DEEP = 10, WIDE = 24;
+    public static final int STEEP = 3;
     /** On this many of eight sides. A ravine is open at both its ends. */
     static final int SIDES = 5;
     private static final int[][] WAYS = {{1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}};
