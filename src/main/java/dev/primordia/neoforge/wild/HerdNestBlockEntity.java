@@ -196,7 +196,7 @@ public class HerdNestBlockEntity extends BlockEntity {
             CreatureEntity c = Primordia.CREATURE.get().create(level);
             if (c == null) return null;
             c.moveTo(x + 0.5, y, z + 0.5, rng.nextFloat() * 360, 0);
-            c.setGenome(design);
+            c.setGenome(dev.primordia.core.genome.CoatPatterns.individual(design, rng.nextInt(64)));
             c.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.STRUCTURE, null);
             c.setHomeNest(worldPosition);
             // A nest's herd shares one colour morph (its own shade aside).
