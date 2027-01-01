@@ -152,6 +152,7 @@ final class EarlyTests {
             case "stage_badges" -> then(creature(p, 1), () -> badges(p, 1));
             case "found_tribe" -> Stages.leadsTribe(p) ? NO + "you lead a tribe already. Use Start as a new player" : SkipToTribe.run(p) == 1 ? "You are ready to found a tribe, and carry what it takes" : NO + "the Creature stage could not be finished here";
             case "kin" -> then(tribe(p), () -> kin(p));
+            case "mob_powers" -> powers(p);
             case "apex_moves" -> then(tribe(p), () -> {
                 dev.primordia.neoforge.apexmove.ApexPowers.teachAll(p, true);
                 give(p, Items.WHEAT_SEEDS, 16);
@@ -196,6 +197,18 @@ final class EarlyTests {
         if ((!Forms.isEvolved(p) || Stages.isSpawnling(p)) && StageSkip.run(p, Stage.CREATURE) == 0) return NO + "the Creature stage could not be reached here";
         if (!Stages.leadsTribe(p)) CivTests.toOpen(p); // a tribe's player stays by their own people
         return Evolution.get(p).level() < level ? TestTools.level(p, level) : "";
+    }
+
+    /** Puts every part with a mob's power on them, rested. */
+    static String powers(ServerPlayer p) {
+        return then(creature(p, 1), () -> {
+            var g = Forms.genome(p).orElseThrow();
+            for (var m : dev.primordia.core.companion.MobPower.values())
+                if (g.parts().stream().noneMatch(x -> x.partId().equals(m.part))) g = dev.primordia.core.genome.GenomeEdits.addPart(g, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(m.part).orElseThrow());
+            Forms.set(p, Optional.of(g));
+            dev.primordia.neoforge.mobpower.MobPowers.rested(p);
+            return "Your body wears all six parts with a mob's power, rested. Hold the mob power key to change which one is ready";
+        });
     }
 
     private static String nest(ServerPlayer p) {

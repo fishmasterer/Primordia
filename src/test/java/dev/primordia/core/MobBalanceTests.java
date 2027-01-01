@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.companion.MobPower;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.core.part.GenomeValidator;
@@ -30,7 +31,25 @@ final class MobBalanceTests {
 
     private static final List<ToDoubleFunction<Stats>> STATS = List.of(Stats::health, Stats::speed, Stats::attack, Stats::defence, Stats::perception, Stats::jump);
 
+    /** The mobs' powers, as docs/mob-powers.md sets them. */
+    private static void powers() {
+        for (var m : MobPower.values()) check(m + " is on a real part", RealParts.ALL.containsKey(m.part) && m.rests >= 600 && m.rests <= MobPower.LONGEST_REST);
+        var all = MobPower.of(Set.of("primordia:breeze_coil", "primordia:creeper_pods", "primordia:eyes"));
+        check("a body has the powers of its parts", all.equals(List.of(MobPower.FUSE, MobPower.WHIRL)));
+        check("the one chosen is ready while it is worn, or else the first", MobPower.ready(all, "WHIRL") == MobPower.WHIRL
+                && MobPower.ready(all, "SWAP") == MobPower.FUSE && MobPower.ready(List.of(), "SWAP") == null);
+        check("one use does eight to one foe at most", MobPower.under(0, 2) == 2 && MobPower.under(7, 2) == 1 && MobPower.under(8, 2) == 0);
+        check("a fuse bursts from ten ticks on and is full at thirty", MobPower.fuse(9) < 0 && MobPower.fuse(10) == 0 && MobPower.fuse(20) == 0.5 && MobPower.fuse(40) == 1);
+        check("a burst does eight in the middle and half at the rim", MobPower.fuseDamage(1, 0) == 8 && MobPower.fuseDamage(1, 4) == 4 && MobPower.fuseDamage(0, 0) == 4 && MobPower.fuseDamage(0, 2.5) == 2);
+        check("grass brings a fleece back at once, never before twenty seconds", MobPower.fleeceBack(0, 100) == 400 && MobPower.fleeceBack(0, 500) == 500 && MobPower.fleeceBack(0, 1300) == 1200);
+        int healed = 0;
+        for (int i = 0; i <= MobPower.DEAD_LASTS; i++) if (MobPower.heals(i)) healed++;
+        check("lying dead heals six", healed == 6);
+        check("what flies past near enough is caught, however quick", MobPower.passes(0, 2, -8, 0, 0, 10) == 2 && MobPower.passes(0, 2, -8, 0, 0, 1) > 7);
+    }
+
     static void run() {
+        powers();
         List<PartDefinition> first = RealParts.ALL.values().stream().filter(d -> PartTiers.tierOf(d.id()) == 1 && d.cost() > 0).toList();
         List<PartDefinition> mobs = first.stream().filter(d -> d.unlock().type() == UnlockRule.Type.MOB).toList();
         List<PartDefinition> others = first.stream().filter(d -> d.unlock().type() != UnlockRule.Type.MOB && !d.id().contains(":kit_")).toList();

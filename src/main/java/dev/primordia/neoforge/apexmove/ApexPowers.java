@@ -225,6 +225,7 @@ public final class ApexPowers {
         if (!unlocked(p)) return refuse(p, "locked");
         if (!Stages.allows(p, StageRules.Feature.ACTIVE_ABILITIES) || p.isSleeping()) return false;
         if (p.isPassenger()) return refuse(p, "riding");
+        if (dev.primordia.neoforge.mobpower.MobPowers.busy(p)) return refuse(p, "power_under_way");
         if ((m.staysOut() || Clamped.holds(p)) && fixed(p.level())) return refuse(p, "not_here", name(m));
         if (Clamped.holds(p)) return Clamped.drop(p);
         if (m == ApexMove.ANCHOR && HelpfulMoves.anchored(p)) return HelpfulMoves.haul(p);
@@ -234,7 +235,7 @@ public final class ApexPowers {
     }
 
     /** Ground nobody may change, or leave by a move. */
-    private static boolean fixed(Level level) { return ArenaLevel.borrowed(level) || level instanceof FieldLevel || level.dimension() == Interiors.KEY; }
+    public static boolean fixed(Level level) { return ArenaLevel.borrowed(level) || level instanceof FieldLevel || level.dimension() == Interiors.KEY; }
 
     /** Makes another of their moves the one that is ready. */
     public static boolean choose(ServerPlayer p, ApexMove m) {
@@ -260,7 +261,7 @@ public final class ApexPowers {
     }
 
     /** Whether no blow was given or taken lately. */
-    static boolean calm(ServerPlayer p) { return now(p) - BLOWS.get().getOrDefault(p.getUUID(), Long.MIN_VALUE / 2) >= ApexMove.CALM; }
+    public static boolean calm(ServerPlayer p) { return now(p) - BLOWS.get().getOrDefault(p.getUUID(), Long.MIN_VALUE / 2) >= ApexMove.CALM; }
 
     // ---- while one is under way ---------------------------------------------------------------------------------------
 
@@ -276,6 +277,9 @@ public final class ApexPowers {
         Net.send(p, msg);
         Net.watching(p, msg);
     }
+
+    /** Whether one is under way: no mob's power then ({@link dev.primordia.neoforge.mobpower.MobPowers}). */
+    public static boolean busy(ServerPlayer p) { return RUNS.get().containsKey(p.getUUID()); }
 
     /** Once a tick (also called by tests, whose mock players don't tick). */
     public static void tick(ServerPlayer p) {
@@ -316,11 +320,11 @@ public final class ApexPowers {
 
     private static int shown;
 
-    static void show(ServerLevel level, ApexFx what, Vec3 at, double... v) { show(level, what, ApexShow.ground(level, at), at, v); }
+    public static void show(ServerLevel level, ApexFx what, Vec3 at, double... v) { show(level, what, ApexShow.ground(level, at), at, v); }
 
-    static void show(ServerLevel level, ApexFx what, Dye dye, Vec3 at, double... v) { ApexFxPayload.show(level, what, dye, ++shown & 0xFFFF, at, v); }
+    public static void show(ServerLevel level, ApexFx what, Dye dye, Vec3 at, double... v) { ApexFxPayload.show(level, what, dye, ++shown & 0xFFFF, at, v); }
 
-    static void cry(ServerPlayer p, SoundEvent s, float loud, float pitch) { p.level().playSound(null, p.getX(), p.getY(), p.getZ(), s, SoundSource.PLAYERS, loud, pitch); }
+    public static void cry(ServerPlayer p, SoundEvent s, float loud, float pitch) { p.level().playSound(null, p.getX(), p.getY(), p.getZ(), s, SoundSource.PLAYERS, loud, pitch); }
 
     private static void incoming(LivingIncomingDamageEvent e) {
         var s = e.getSource();
@@ -344,7 +348,7 @@ public final class ApexPowers {
      * to a town: there is no fight yet that two tribes declare on each other. {@code wide} also leaves alone whoever only stands about
      * and never asked for it: folk, farm animals, and the people of a rival who is won.
      */
-    static boolean foe(ServerPlayer p, LivingEntity e, boolean wide) {
+    public static boolean foe(ServerPlayer p, LivingEntity e, boolean wide) {
         if (e == p || !e.isAlive() || e.isSpectator() || !e.isAttackable() || e instanceof Player) return false;
         boolean after = e instanceof Mob m && m.getTarget() == p;
         if (e instanceof CreatureEntity c) {
@@ -359,14 +363,14 @@ public final class ApexPowers {
     }
 
     /** A rival chief, an alpha, a giant or an apex, or another mod's or the game's own boss: no move throws one about. */
-    static boolean great(LivingEntity e) {
+    public static boolean great(LivingEntity e) {
         return Stuns.boss(e) || e instanceof CreatureEntity c && (c.isAlpha() || RivalCamps.isChief(c)) || e.getType().is(Tags.EntityTypes.BOSSES);
     }
 
     /** One that doesn't move from its spot for anybody. */
-    static boolean rooted(LivingEntity e) { return e instanceof CreatureEntity c && (c.isGiant() || c.isApex()) || e.getType().is(Tags.EntityTypes.BOSSES); }
+    public static boolean rooted(LivingEntity e) { return e instanceof CreatureEntity c && (c.isGiant() || c.isApex()) || e.getType().is(Tags.EntityTypes.BOSSES); }
 
-    static boolean hit(ServerPlayer p, LivingEntity e, float damage) {
+    public static boolean hit(ServerPlayer p, LivingEntity e, float damage) {
         e.invulnerableTime = 0;
         return e.hurt(new WeaponBlows.ByOtherMeans(p.damageSources().playerAttack(p)), damage);
     }
@@ -377,22 +381,29 @@ public final class ApexPowers {
     }
 
     /** Whether a move may hold, pull, throw or knock this one down now. If so, no other may for a while. */
-    static boolean control(LivingEntity e) {
+    public static boolean control(LivingEntity e) {
         long now = WorldClock.now(e.getServer());
         SPARED.get().values().removeIf(until -> until <= now);
-        var slowed = e.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
-        if (slowed != null && slowed.getAmplifier() >= SNARED) return false; // a Pit Snare has it, or something like it
+        if (snared(e)) return false; // a Pit Snare has it, or something like it
         return SPARED.get().putIfAbsent(e.getUUID(), now + ApexMove.SPARED) == null;
     }
 
     /** How slow whoever a snare holds is. */
     private static final int SNARED = 6;
 
+    private static boolean snared(LivingEntity e) {
+        var slowed = e.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        return slowed != null && slowed.getAmplifier() >= SNARED;
+    }
+
+    /** What {@link #control} would say, without taking hold. */
+    public static boolean controllable(LivingEntity e) { return !snared(e) && !handled(e); }
+
     /** Whether a move had hold of it lately: a snare then doesn't. */
     public static boolean handled(LivingEntity e) { return SPARED.get().getOrDefault(e.getUUID(), 0L) > WorldClock.now(e.getServer()); }
 
     /** It lies there, or stands there spent, for so long. */
-    static void down(LivingEntity e, int ticks) {
+    public static void down(LivingEntity e, int ticks) {
         if (e instanceof CreatureEntity c) c.knockDown(ticks);
         else e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 9, false, false));
     }

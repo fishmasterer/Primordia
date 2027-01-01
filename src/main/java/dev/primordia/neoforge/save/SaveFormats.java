@@ -77,6 +77,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** Player attachment {@code primordia:mob_powers}: the mob's power that is ready, and how long they all rest. */
+    public static final Migrations<Dynamic<?>> MOB_POWERS = Versioned.dynamic("mob_powers")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** Player attachment {@code primordia:party_goods}: what the player's party carries. */
     public static final Migrations<Dynamic<?>> PARTY_GOODS = Versioned.dynamic("party_goods")
             .step(0, Versioned.introduced())

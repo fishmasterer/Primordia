@@ -5,7 +5,7 @@ public enum Dye {
     MUD, EARTH, CLAY, SAND, SNOW, DUST, WATER, MAGMA, ASH,
     LEAF, RED_LEAF, STRAW, FEATHER,
     ROOT, VINE, ICE,
-    STEEL, GOLD, SOUL, BLOOD, GREEN, FIRE;
+    STEEL, GOLD, SOUL, BLOOD, GREEN, FIRE, ENDER, WIND;
 
     /** The game's own blocks it is broken out of, commonest first; of what shines, from its hottest to its darkest. */
     private String[] blocks() {
@@ -32,6 +32,8 @@ public enum Dye {
             case BLOOD -> new String[]{"redstone_block", "red_concrete"};
             case GREEN -> new String[]{"lime_concrete_powder", "verdant_froglight_side", "green_concrete_powder"};
             case FIRE -> new String[]{"ochre_froglight_side", "shroomlight", "orange_wool", "red_wool"};
+            case ENDER -> new String[]{"purple_concrete_powder", "obsidian", "purple_wool"};
+            case WIND -> new String[]{"light_blue_wool", "white_wool", "packed_ice"};
         };
     }
 
@@ -51,5 +53,5 @@ public enum Dye {
     boolean covers() { return this == WATER || this == SNOW || this == MAGMA; }
 
     /** It gives light of its own. */
-    public boolean bright() { return this == GOLD || this == SOUL || this == GREEN || this == FIRE || this == MAGMA; }
+    public boolean bright() { return this == GOLD || this == SOUL || this == GREEN || this == FIRE || this == MAGMA || this == ENDER || this == WIND; }
 }

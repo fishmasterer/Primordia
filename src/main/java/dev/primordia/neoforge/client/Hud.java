@@ -750,6 +750,11 @@ public final class Hud {
             int left = ApexMoveClient.restLeft(now);
             out.add(new Power(ApexMoveClient.glyph(move), PlayerFormClient.APEX_MOVE, left / (double) move.rests(), (left + 19) / 20, true, ApexMoveClient.mine.busy(), -1, "", ApexMoveClient.name(move)));
         }
+        var power = MobPowerClient.ready();
+        if (power != null) {
+            int left = MobPowerClient.restLeft(now);
+            out.add(new Power(MobPowerClient.glyph(power), PlayerFormClient.MOB_POWER, Math.min(1, left / (double) power.rests), (left + 19) / 20, true, MobPowerClient.mine.busy(), -1, "", MobPowerClient.name(power)));
+        }
         if (ClientState.style() != StageGoals.Style.NONE) out.add(new Power("ability_style", PlayerFormClient.STYLE_ABILITY, 0, 0, true, false, -1, "", ""));
         return out;
     }

@@ -117,6 +117,16 @@ public final class Primordia {
             () -> EntityType.Builder.<dev.primordia.neoforge.form.EarthClod>of(dev.primordia.neoforge.form.EarthClod::new, MobCategory.MISC)
                     .sized(0.8f, 0.8f).clientTrackingRange(4).updateInterval(10).build("earth_clod"));
 
+    /** One blaze rod of a player's ring on its way (mobpower.RodRing). */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.mobpower.ThrownRod>> THROWN_ROD = ENTITIES.register("thrown_rod",
+            () -> EntityType.Builder.<dev.primordia.neoforge.mobpower.ThrownRod>of(dev.primordia.neoforge.mobpower.ThrownRod::new, MobCategory.MISC)
+                    .sized(0.25f, 0.25f).noSave().noSummon().fireImmune().clientTrackingRange(4).updateInterval(10).build("thrown_rod"));
+
+    /** The fleece a player shed, standing in their shape (mobpower.Shed). */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.mobpower.Decoy>> DECOY = ENTITIES.register("decoy",
+            () -> EntityType.Builder.<dev.primordia.neoforge.mobpower.Decoy>of(dev.primordia.neoforge.mobpower.Decoy::new, MobCategory.MISC)
+                    .sized(0.6f, 1.8f).noSave().noSummon().clientTrackingRange(8).build("decoy"));
+
     public static final DeferredBlock<NestBlock> NEST = BLOCKS.register("nest",
             () -> new NestBlock(BlockBehaviour.Properties.of().strength(0.8f, 1200.0f).sound(SoundType.GRASS).noOcclusion()));
     public static final DeferredItem<BlockItem> NEST_ITEM = ITEMS.registerSimpleBlockItem("nest", NEST);
@@ -311,6 +321,11 @@ public final class Primordia {
             () -> AttachmentType.builder(() -> dev.primordia.neoforge.apexmove.Clamped.Chest.NONE)
                     .serialize(dev.primordia.neoforge.apexmove.Clamped.CODEC, c -> !c.none()).copyOnDeath().build());
 
+    /** The mob's power a player has ready, and how long they all rest ({@code neoforge.mobpower.MobPowers}). */
+    public static final Supplier<AttachmentType<dev.primordia.neoforge.mobpower.MobPowers.Kept>> MOB_POWERS = ATTACHMENTS.register("mob_powers",
+            () -> AttachmentType.builder(() -> dev.primordia.neoforge.mobpower.MobPowers.Kept.NONE)
+                    .serialize(dev.primordia.neoforge.mobpower.MobPowers.Kept.CODEC, k -> !k.none()).copyOnDeath().build());
+
     /** What lies in a player's old bones, and where ({@code neoforge.remains.OldBones}). */
     public static final Supplier<AttachmentType<java.util.List<dev.primordia.neoforge.remains.OldBones.Bones>>> OLD_BONES = ATTACHMENTS.register("old_bones",
             () -> AttachmentType.<java.util.List<dev.primordia.neoforge.remains.OldBones.Bones>>builder(() -> java.util.List.of())
@@ -404,6 +419,7 @@ public final class Primordia {
         dev.primordia.neoforge.contest.ColosseumFights.register();
         dev.primordia.neoforge.form.PlayerHeavy.register();
         dev.primordia.neoforge.apexmove.ApexPowers.register();
+        dev.primordia.neoforge.mobpower.MobPowers.register();
         dev.primordia.neoforge.form.Evade.register();
         dev.primordia.neoforge.form.OwnHands.register();
         dev.primordia.neoforge.form.PlayerShots.register();
@@ -597,11 +613,12 @@ public final class Primordia {
 
     private static void attributes(EntityAttributeCreationEvent e) {
         e.put(CREATURE.get(), CreatureEntity.createAttributes().build());
+        e.put(DECOY.get(), dev.primordia.neoforge.mobpower.Decoy.attributes().build());
         e.put(MICRO_SWIMMER.get(), CreatureEntity.createAttributes().build());
     }
 
     private static void payloads(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("17");
+        var r = e.registrar("18");
         r.playToServer(dev.primordia.neoforge.network.EditorClosedPayload.TYPE, dev.primordia.neoforge.network.EditorClosedPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.EditorClosedPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.EditorStatusPayload.TYPE, dev.primordia.neoforge.network.EditorStatusPayload.STREAM_CODEC,
@@ -693,6 +710,11 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.instinctPrompt(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.UseDisplayPayload.TYPE, dev.primordia.neoforge.network.UseDisplayPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.UseDisplayPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.MobPowerAskPayload.TYPE, dev.primordia.neoforge.network.MobPowerAskPayload.STREAM_CODEC, dev.primordia.neoforge.network.MobPowerAskPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.MobPowersPayload.TYPE, dev.primordia.neoforge.network.MobPowersPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.MobPowerClient.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.MobPowerLookPayload.TYPE, dev.primordia.neoforge.network.MobPowerLookPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.MobPowerClient.seen(msg)));
         r.playToServer(dev.primordia.neoforge.network.ApexMoveAskPayload.TYPE, dev.primordia.neoforge.network.ApexMoveAskPayload.STREAM_CODEC, dev.primordia.neoforge.network.ApexMoveAskPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.ApexMovesPayload.TYPE, dev.primordia.neoforge.network.ApexMovesPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ApexMoveClient.told(msg)));

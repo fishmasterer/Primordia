@@ -683,6 +683,16 @@
             }
         ]
     },
+    "primordia:mob_powers": {
+        bare: {
+            FUSE: 51200L,
+            SHED: 51600L
+        },
+        data_version: 1,
+        ready: "WHIRL",
+        rests: 51100L,
+        shed: 50400L
+    },
     "primordia:old_bones": {
         bones: [
             {

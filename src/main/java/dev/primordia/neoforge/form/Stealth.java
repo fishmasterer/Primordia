@@ -80,6 +80,7 @@ public final class Stealth {
 
     /** Breaks stealth for a reason other than standing up (an ability key, an ambush, a hit). */
     public static void reveal(ServerPlayer p, Reveal why) {
+        dev.primordia.neoforge.mobpower.MobPowers.acted(p);
         StealthRules.State s = states.get().get(p.getUUID());
         if (s == null) return;
         if (s.reveal(why, p.level().getGameTime())) revealed(p, why);

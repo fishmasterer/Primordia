@@ -116,6 +116,7 @@ public final class Evade {
     public static boolean allowed(ServerPlayer p) {
         return Forms.isEvolved(p) && Stages.allows(p, StageRules.Feature.ACTIVE_ABILITIES) && !Forms.isDowned(p) && p.isAlive()
                 && !p.isSpectator() && !p.isPassenger() && !p.isSleeping()
+                && !dev.primordia.neoforge.mobpower.MobPowers.liesDown(p)
                 && !PlayerShots.charging(p); // between two shots you may still dodge
     }
 
