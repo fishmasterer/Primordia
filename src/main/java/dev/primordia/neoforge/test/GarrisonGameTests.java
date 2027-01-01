@@ -892,6 +892,72 @@ public final class GarrisonGameTests {
         }
     }
 
+    /**
+     * A town fights a lord who besieges a city it is not at war with (docs/joining-battles.md, "Defending a city"): the garrison comes out and
+     * fights beside the town's army on a battlefield, and whoever of it falls is the city's loss.
+     */
+    @GameTest(template = "floor", batch = "join_lords_sally", timeoutTicks = 60000)
+    public static void aGarrisonComesOutBesideATown(GameTestHelper helper) {
+        Place at = place(helper, "Sallywall", 0, 0);
+        var foe = foeholm(helper, at, 10, 4);
+        var server = at.p.server;
+        UUID species = UUID.randomUUID();
+        dev.primordia.neoforge.species.SpeciesRegistry.get(server).player(UUID.randomUUID(), species, Presets.ALL.get("starter").apply(species), Presets.ALL.get("starter").apply(species), "Friends", "civilization");
+        var friend = new dev.primordia.core.civ.rival.RivalCity(UUID.randomUUID(), "Friendholm", species, 0x3AC832, dev.primordia.core.civ.rival.RivalTrait.BUILDER, helper.getLevel().dimension().location().toString(),
+                (int) at.p.getX() + 30, (int) at.p.getY(), (int) at.p.getZ(), 1, 1, 4, List.of(TownBuilding.HOUSE), dev.primordia.core.sim.Stockpile.EMPTY, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
+        var cities = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        cities.put(friend);
+        var all = java.util.Set.of(foe.id(), friend.id(), at.town.id());
+        Runnable over = () -> {
+            dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, all);
+            dev.primordia.neoforge.civ.war.LordSieges.forTestsForget(server, all);
+            dev.primordia.neoforge.civ.war.RealmWars.forTestsForget(server, all);
+            cities.forgetCity(friend.id());
+            unmeet(helper, at);
+        };
+        try {
+            dev.primordia.neoforge.civ.war.RealmWars.forTestsWar(server, foe.id(), at.town.id());
+            dev.primordia.neoforge.civ.war.RealmWars.forTestsWar(server, foe.id(), friend.id());
+            var one = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, foe.id(), at.p.getX() + 8, at.p.getZ());
+            var siege = new dev.primordia.core.civ.roam.Roamer.Purpose(dev.primordia.core.civ.roam.Roamer.Goal.BESIEGE, friend.id(), one.x(), one.z(), 0);
+            var lord = one.with(new Roster(List.of(one.roster().stacks().getFirst().withSize(8)))).with(siege);
+            dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, lord);
+            dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
+            var bearer = dev.primordia.neoforge.civ.war.Roamers.bearer(lord.id()).orElseThrow();
+            dev.primordia.neoforge.civ.war.LordSieges.forTestsCamp(server, new dev.primordia.neoforge.civ.war.LordSieges.Camp(friend.id(), foe.id(), List.of(), 1, 0, 0, 0));
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, lord.id()).flatMap(r -> dev.primordia.neoforge.civ.war.SiegeAllies.besieges(server, r)).isPresent(), "The lord besieges the city: "
+                    + dev.primordia.neoforge.civ.war.Roamers.get(server, lord.id()).map(r -> r.purpose().toString()).orElse("gone"));
+            int garrison = dev.primordia.neoforge.civ.war.SiegeAllies.garrison(server, friend).stream().mapToInt(d -> d.fit()).sum();
+            helper.assertTrue(garrison > 0, "which has a garrison");
+            helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.open(at.p, lord, bearer), "He speaks");
+            dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).orElse(-1), "lord:fight!");
+            helper.startSequence().thenWaitUntil(() -> helper.assertTrue(at.p.level() instanceof FieldLevel, "Brought to a battlefield: phase " + Fields.phase(at.p) + ", fights here " + dev.primordia.neoforge.civ.field.Meetings.forTestsFightsHere(at.p)
+                    + ", fights him " + dev.primordia.neoforge.civ.field.LordMeetings.fights(at.p.getUUID()) + ", bearer " + (bearer.isRemoved() ? "gone" : String.valueOf((int) bearer.distanceTo(at.p)))
+                    + ", war " + dev.primordia.neoforge.civ.war.TownSides.war(server, foe, at.town).isPresent() + ", army " + Armies.with(at.p).isPresent() + ", foes " + dev.primordia.neoforge.civ.field.LordMeetings.forTestsFoes(server, lord.id()).isPresent())).thenExecuteAfter(40, () -> {
+                try {
+                    int bodies = 0;
+                    for (var e : ((FieldLevel) at.p.level()).getAllEntities()) if (e instanceof CreatureEntity c && Armies.madeHere(c)) bodies++;
+                    helper.assertTrue(bodies == 10 + garrison + 8 + 1, "Ten of the town's, the garrison's " + garrison + ", eight foes and their lord: " + bodies);
+                    Fields.soundHorn(at.p);
+                } catch (RuntimeException e) {
+                    over.run();
+                    throw e;
+                }
+            }).thenWaitUntil(() -> helper.assertTrue(Fields.decided(at.p) && Fields.leave(at.p), "It ends")).thenExecute(() -> {
+                try {
+                    int now = dev.primordia.neoforge.civ.war.SiegeAllies.garrison(server, cities.get(friend.id()).orElseThrow()).stream().mapToInt(d -> d.fit()).sum();
+                    helper.assertTrue(now <= garrison, "Who fell of the garrison is the city's loss: " + garrison + " to " + now);
+                    helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, lord.id()).map(r -> r.roster().size() < 8).orElse(true), "Ten and the garrison beat eight");
+                } finally {
+                    over.run();
+                }
+            }).thenSucceed();
+        } catch (RuntimeException e) {
+            over.run();
+            throw e;
+        }
+    }
+
     /** A party of so many of a town at its Hall, its leader beside it, and a rival city's army {@code far} off on its way to that town. */
     static UUID meet(GameTestHelper helper, Place at, int own, int citizens, int far) {
         var city = foeholm(helper, at, own, citizens);

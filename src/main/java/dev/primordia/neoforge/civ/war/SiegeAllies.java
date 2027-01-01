@@ -175,6 +175,31 @@ public final class SiegeAllies {
         else Sieges.end(server, s);
     }
 
+    // ---- the other side: a town that fights the besiegers -------------------------------------------------------------
+
+    /** Those of one squad of a city's garrison who are at home and can fight. */
+    public record Defender(Squad squad, int fit) {}
+
+    /**
+     * The city a lord has come to besiege or raid and is near, the one that thanks whoever beats him ({@link Roamers#threatens}). He may have
+     * turned to face the player, or to run from them: what he came for counts.
+     */
+    public static Optional<RivalCity> besieges(MinecraftServer server, Roamer r) {
+        if (!r.lord()) return Optional.empty();
+        return Roamers.threatens(server, r).stream().filter(s -> s.kind() == dev.primordia.core.civ.rival.Thanks.Kind.CITY).findFirst().flatMap(s -> RivalCityData.get(server).get(s.city()));
+    }
+
+    /** A city's troops at home who can fight, squad by squad: they come out when a town fights the lords before their walls. */
+    public static List<Defender> garrison(MinecraftServer server, RivalCity c) {
+        long today = WorldClock.day(server);
+        return c.roster().garrison().stream().filter(s -> !c.roster().out(s.id()) && s.fit(today) > 0).map(s -> new Defender(RivalArmies.trooped(server, c, s), s.fit(today))).toList();
+    }
+
+    /** One of them fell out there: dead, or hurt for as long as after a siege. */
+    public static void garrisonFell(MinecraftServer server, UUID city, UUID squad, boolean killed) {
+        CityTroops.fell(server, city, squad, killed, WorldClock.day(server) + RivalArmies.HEALED);
+    }
+
     /** The world has opened: no assault goes on, so whatever a crash left of lords' troops among the parties is put away. They are all with their lords still. */
     public static void restore(MinecraftServer server) {
         LENT.get().clear();

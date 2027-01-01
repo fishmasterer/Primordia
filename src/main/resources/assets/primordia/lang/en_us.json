@@ -11230,6 +11230,7 @@
   "primordia.msg.civ.join.siege.won": "%s has fallen. You stormed it beside %s, so it is their side's. They think %s better of your town.",
   "primordia.msg.civ.join.siege.won_loot": "%s has fallen. You stormed it beside %s, so it is their side's. They think %s better of your town. Your part of the spoils: %s.",
   "primordia.msg.civ.join.siege.theirs": "%s has fallen to the lords of %s, who besieged it beside you. Your siege is over.",
+  "primordia.msg.civ.join.sally": "The garrison of %s comes out to fight beside you, %s strong.",
   "primordia.msg.civ.join.offer": "%s and %s are about to fight, %s against %s. You are at war with the second, so you may fight beside the first.",
   "primordia.msg.civ.join.click": "[Fight beside %s] with your army. They wait %s seconds.",
   "primordia.msg.civ.join.click.hover": "You can also speak to that lord's banner bearer.",

@@ -266,6 +266,7 @@ public final class LordSieges {
             return null;
         }
         if (SiegeAllies.fighting(c.id())) return was; // their troops are in a town's assault: nothing is weighed or built meanwhile
+        if (lords.stream().anyMatch(o -> dev.primordia.neoforge.civ.field.LordMeetings.inBattle(o.id()))) return was; // nor while a player fights them on a field
         Storm on = STORMS.get().get(c.id());
         if (on != null) return HELD.get().contains(c.id()) ? was : storm(w, was, on, c, by, lords);
         Camp camp = was.later(PartyRules.STEP);

@@ -720,9 +720,84 @@ public final class LordMeetings {
         m.beside = Roamers.beside(server, r).stream().map(Roamer::id).toList();
         Roamers.hold(r.id(), WorldClock.now(server) + FIGHTS);
         for (UUID o : m.beside) Roamers.hold(o, WorldClock.now(server) + FIGHTS);
+        // Before a city they besiege, its garrison comes out to fight beside the player (docs/joining-battles.md, "Defending a city"). It takes a battlefield.
+        FieldForce out = sally(p, r).orElse(null), both = out == null ? null : own.with(out);
+        if (both != null && RideIn.field(p, both, foes, alone, Roamers.who(server, r))) {
+            Notify.chat(p, Notify.Tone.HINT, "civ.join.sally", out.ledger().from(server), out.count());
+            return;
+        }
         if (RideIn.field(p, own, foes, alone, Roamers.who(server, r))) return;
         m.formed = m.fought = true; // they fight once
         here(p, party, r, own, foes);
+    }
+
+    /**
+     * The garrison of the city a lord besieges, as it comes out to fight him beside a player: every one of its troops at home who can fight.
+     * Empty if he besieges none, or the player's town is at war with that city itself.
+     */
+    private static Optional<FieldForce> sally(ServerPlayer p, Roamer r) {
+        MinecraftServer server = p.server;
+        if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.JOIN_BATTLES)) return Optional.empty();
+        RivalCity c = dev.primordia.neoforge.civ.war.SiegeAllies.besieges(server, r).orElse(null);
+        Town t = RivalCities.townOf(server, p.getUUID()).orElse(null);
+        Genome body = c == null ? null : SpeciesRegistry.get(server).find(c.species()).map(s -> s.body()).orElse(null);
+        if (t == null || body == null || fights(server, c, t)) return Optional.empty();
+        Map<UUID, Squad> squads = new HashMap<>();
+        List<FieldForce.Unit> units = new ArrayList<>();
+        for (var d : dev.primordia.neoforge.civ.war.SiegeAllies.garrison(server, c)) {
+            Squad q = d.squad();
+            Troop troop = q.troop().or(() -> FieldForce.best(Troop.Group.LINE, q.rank().tier())).orElse(null);
+            if (troop == null) continue;
+            squads.put(q.id(), q.troop().isPresent() ? q : new Squad(q.id(), q.rank(), Optional.of(troop), q.size(), q.hurt(), q.species(), q.home(), q.xp(), q.unpaid()));
+            units.add(new FieldForce.Unit(troop, d.fit(), d.fit() >= FieldForce.CAPTAINED, q.id()));
+        }
+        int colour = Civilizations.colour(server, c);
+        return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, colour, Plan.Nature.city(Math.min(5, c.level())), units, new Sally(c.id(), c.name(), body, colour, squads)));
+    }
+
+    /** Where a garrison that came out to fight beside a player is written down: whoever falls is the city's loss, at once. */
+    private record Sally(UUID city, String name, Genome body, int colour, Map<UUID, Squad> squads) implements FieldLedger {
+        @Override
+        public Optional<CreatureEntity> made(ServerLevel level, FieldForce.Unit unit) {
+            Squad s = squads.get(unit.squad());
+            return s == null ? Optional.empty() : Armies.fighter(level, city, s, body, colour);
+        }
+
+        @Override
+        public boolean healer(MinecraftServer server) {
+            return false;
+        }
+
+        @Override
+        public void fell(MinecraftServer server, FieldForce.Unit unit, boolean killed) {
+            dev.primordia.neoforge.civ.war.SiegeAllies.garrisonFell(server, city, unit.squad(), killed);
+        }
+
+        @Override
+        public Optional<Squad> squad(UUID squad) {
+            return Optional.ofNullable(squads.get(squad)).map(s -> new Squad(s.id(), s.rank(), s.troop(), s.size(), s.hurt(), body.id(), s.home(), s.xp(), s.unpaid()));
+        }
+
+        @Override
+        public String from(MinecraftServer server) {
+            return name;
+        }
+
+        @Override
+        public Optional<UUID> onRoads() {
+            return Optional.of(city);
+        }
+
+        @Override
+        public Optional<Squad> captured(MinecraftServer server, UUID squad, int n) {
+            return Optional.empty();
+        }
+
+        @Override
+        public void learnt(MinecraftServer server, UUID squad, double xp, double worth) {}
+
+        @Override
+        public void fought(MinecraftServer server, Armies.Outcome how, double pride) {}
     }
 
     /** One with nobody beside them fights robbers where they stand: lost if they die, and nobody's if they get away. */

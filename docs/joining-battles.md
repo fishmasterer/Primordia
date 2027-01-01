@@ -2,8 +2,7 @@
 
 When two rival lords at war are about to fight and a town is at war with one of them, its players near may fight beside the other. It
 is then a battle on a battlefield (`docs/battlefields.md`) with both lords in it in person (`docs/leaders.md`, "On the field"). This
-is part of a larger plan (https://claude.ai/artifact/BGCJg7oZnqnbSsHq9ETqTR): defending a city beside its garrison comes
-later. None of the numbers is playtested.
+is part of a larger plan (https://claude.ai/artifact/BGCJg7oZnqnbSsHq9ETqTR). None of the numbers is playtested.
 
 Code: `Roamers.clash` and `Roamers.waits` (the wait), `LordMeetings.offer`, `join` and `sides` (who may, and the battle),
 `LordMeetings.rides` (another town coming to it), `FieldLedger.Allied` and `FieldForce.with` (one side of two kinds of army),
@@ -92,8 +91,30 @@ lords. Code: `SiegeAllies`, with `LordSieges.may` (both camps stand), `Stormers.
 
 Not in it yet: the lord himself on the walls, orders for his troops, and the lords' engines in the town's assault.
 
+## Defending a city
+
+A town that fights a lord who has come to besiege or raid a city has that city's garrison beside it, if the town is not at war
+with the city itself. Code: `LordMeetings.start` and `sally` (the garrison as a force, its record `Sally`),
+`SiegeAllies.besieges` and `garrison`. Game test: `GarrisonGameTests.aGarrisonComesOutBesideATown`.
+
+- It begins as any fight with a lord does (`docs/roaming-parties.md`): the town is at war with him, and the player speaks to
+  him and chooses to fight, or he comes at them. He counts as before the city while he is within its reach and came for it,
+  also when he has turned to face the player or to run from them.
+- **Everybody of the garrison at home who can fight comes out,** in the city's own bodies and colours, and is one side with
+  the player's army. The player is told how many. Their captains run them; the player orders only their own.
+- **It takes a battlefield** (six a side, sixteen in all, and room for one). A fight too small for one is fought where they
+  stand, without the garrison, as before.
+- **Who falls of the garrison** is the city's loss at once: dead, or hurt for 2 days.
+- **Loot** is shared by what each one's troops were worth; the garrison's part is the city's and not handed out.
+- **Won,** the lord goes home beaten, so his camp is lifted if he was the last before the city, and the city thanks the town
+  as it does anybody who beats a lord that threatened it (`Thanks`, `docs/roaming-parties.md`).
+- While a player fights the lords of a camp, nothing is weighed or built there and no assault of theirs goes on.
+
+Not in it: standing on the walls while the lords storm them. Their own assault is still settled by the sums
+(`docs/sieges.md`, "Lords who besiege"), so a town defends a city by beating the besiegers in the field.
+
 ## Not built yet
 
-Joining alone without troops, a share of the loot that the lord carries home in his pack, and defending a city that lords
-besiege beside its garrison. The rule for players'
+Joining alone without troops, a share of the loot that the lord carries home in his pack, and fighting on the walls of a
+city that lords storm. The rule for players'
 blows is tested only between towns that are not at war.
