@@ -26,9 +26,10 @@ public final class CoatPatterns {
     private static final Map<String, Bucket> TIERS = new LinkedHashMap<>();
 
     static {
-        tier(Bucket.COMMON, "solid", "gradient", "belly", "stripes", "spots", "saddle", "ridge", "mottled", "banded_tail");
-        tier(Bucket.UNCOMMON, "bands", "lines", "dapple", "patches", "belt");
-        tier(Bucket.RARE, "rosettes", "net", "scales", "mask");
+        tier(Bucket.COMMON, "solid", "gradient", "belly", "stripes", "spots", "saddle", "ridge", "mottled", "banded_tail", "speckles", "brindle", "streaks",
+                "chevrons", "blots", "cape", "dipped", "socks", "points", "blaze", "collar", "dorsal", "flank", "okapi", "frosted");
+        tier(Bucket.UNCOMMON, "bands", "lines", "dapple", "patches", "belt", "marbled", "diamonds");
+        tier(Bucket.RARE, "rosettes", "net", "scales", "mask", "cheetah");
         tier(Bucket.VERY_RARE, "warning", "eyespots", "glow_spots");
     }
 
@@ -50,8 +51,30 @@ public final class CoatPatterns {
     /** A paint's pattern by its own name: "calm_spots" (a wild coat) is spots, and one no painter knows is plain. */
     public static String kind(String pattern) {
         if (pattern == null) return "solid";
+        int one = pattern.indexOf('~');
+        if (one >= 0) pattern = pattern.substring(0, one);
         String kind = pattern.startsWith("calm_") ? pattern.substring(5) : pattern;
         return TIERS.containsKey(kind) ? kind : "solid";
+    }
+
+    /** How many different looks the animals of one wild species have. */
+    public static final int INDIVIDUALS = 4;
+
+    /** Which of its species' looks an animal has ("calm_spots~2"); 0 is the species' own, and a player's design has only that. */
+    public static int individual(String pattern) {
+        int at = pattern == null ? -1 : pattern.indexOf('~');
+        return at < 0 || at + 2 != pattern.length() ? 0 : Math.floorMod(pattern.charAt(at + 1) - '0', INDIVIDUALS);
+    }
+
+    /** One animal of a wild species: its marks sit elsewhere than on the next one, and its coat is a little lighter, darker or warmer. */
+    public static Genome individual(Genome species, long roll) {
+        Paint p = species.paint();
+        int n = (int) Math.floorMod(roll, (long) INDIVIDUALS);
+        if (n == 0 || p == null || p.pattern() == null || !p.pattern().startsWith("calm") || p.pattern().indexOf('~') >= 0) return species;
+        double[] hsv = PaintColours.toHsv(p.base());
+        int base = PaintColours.fromHsv(hsv[0] + (n == 3 ? 0.03 : n == 1 ? -0.02 : 0.008), Math.min(1, hsv[1] * (n == 2 ? 0.66 : n == 1 ? 1.1 : 0.95)),
+                Math.min(1, hsv[2] * (n == 1 ? 0.68 : n == 2 ? 1.28 : 0.86)));
+        return GenomeEdits.withPaint(species, new Paint(base, p.accent(), p.detail(), p.pattern() + "~" + n));
     }
 
     public static Bucket tier(String pattern) {

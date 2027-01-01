@@ -19,31 +19,34 @@ import java.util.Map;
  * land what is likely: stripes and nets in tall grass, dapples and masks in a forest, plain and dark-backed coats on snow, warning rings
  * where it is wet and green. How rare it is ({@link CoatPatterns}) is drawn first, with the odds rare species have, so a very rare one
  * is on very few species anywhere. All of it is drawn from the species' own number, so a species keeps it.
+ *
+ * <p>Once 0.49.0 is out these lists are fixed: a pattern added to one moves the pick of species that players know. A later one needs a
+ * way for worlds begun before it to keep theirs.
  */
 public final class WildPatterns {
     private WildPatterns() {}
 
     /** Some of each kind stay plain, so that a marked one stands out. */
     private static final Map<String, List<String>> KINDS = Map.of(
-            "mammal", List.of("solid", "gradient", "belly", "stripes", "spots", "rosettes", "patches", "dapple", "saddle", "banded_tail", "mask", "lines", "belt", "net"),
-            "reptile", List.of("solid", "bands", "scales", "net", "lines", "ridge", "mottled", "stripes", "warning", "eyespots", "gradient"),
-            "bird", List.of("solid", "belly", "mask", "bands", "dapple", "saddle", "gradient", "scales", "eyespots"),
-            "amphibian", List.of("solid", "spots", "warning", "mottled", "lines", "eyespots", "patches", "belly", "net"),
-            "insect", List.of("solid", "bands", "warning", "spots", "eyespots", "ridge", "net"));
+            "mammal", List.of("solid", "gradient", "belly", "stripes", "spots", "saddle", "banded_tail", "speckles", "brindle", "blots", "cape", "dipped", "socks", "points", "blaze", "collar", "dorsal", "flank", "okapi", "frosted", "rosettes", "patches", "dapple", "mask", "lines", "belt", "net", "marbled", "cheetah"),
+            "reptile", List.of("solid", "gradient", "belly", "stripes", "ridge", "mottled", "banded_tail", "speckles", "streaks", "chevrons", "blots", "dorsal", "flank", "dipped", "bands", "scales", "net", "lines", "diamonds", "marbled", "warning", "eyespots"),
+            "bird", List.of("solid", "belly", "gradient", "saddle", "speckles", "streaks", "chevrons", "cape", "dipped", "collar", "flank", "points", "frosted", "mask", "bands", "dapple", "scales", "belt", "eyespots"),
+            "amphibian", List.of("solid", "spots", "mottled", "belly", "blots", "speckles", "dorsal", "streaks", "flank", "dipped", "lines", "patches", "marbled", "bands", "warning", "eyespots", "net"),
+            "insect", List.of("solid", "spots", "ridge", "speckles", "chevrons", "streaks", "dipped", "cape", "collar", "blots", "dorsal", "bands", "diamonds", "marbled", "warning", "eyespots", "net"));
 
     private static final Map<Land, List<String>> LANDS = Map.of(
-            Land.GRASS, List.of("stripes", "net", "spots", "patches", "belly", "dapple", "lines", "scales"),
-            Land.FOREST, List.of("dapple", "mask", "banded_tail", "lines", "mottled", "gradient", "stripes"),
-            Land.DARK, List.of("eyespots", "ridge", "mottled", "bands", "belt", "mask", "gradient"),
-            Land.DESERT, List.of("belly", "saddle", "lines", "bands", "net", "scales"),
-            Land.JUNGLE, List.of("stripes", "rosettes", "warning", "eyespots", "spots", "bands"),
-            Land.SNOW, List.of("solid", "gradient", "mask", "rosettes", "banded_tail", "belly"),
-            Land.SWAMP, List.of("mottled", "warning", "spots", "bands", "scales", "ridge"),
-            Land.SHORE, List.of("belly", "mottled", "eyespots", "belt", "bands", "saddle"),
-            Land.HILLS, List.of("rosettes", "patches", "saddle", "belt", "gradient", "belly"));
+            Land.GRASS, List.of("stripes", "net", "spots", "patches", "belly", "dapple", "lines", "scales", "flank", "okapi", "blaze", "cheetah", "streaks"),
+            Land.FOREST, List.of("dapple", "mask", "banded_tail", "lines", "mottled", "gradient", "stripes", "brindle", "chevrons", "okapi", "dorsal", "diamonds"),
+            Land.DARK, List.of("eyespots", "ridge", "mottled", "bands", "belt", "mask", "gradient", "cape", "points", "dipped", "marbled"),
+            Land.DESERT, List.of("belly", "saddle", "lines", "bands", "net", "scales", "speckles", "dorsal", "flank", "diamonds", "streaks", "cheetah"),
+            Land.JUNGLE, List.of("stripes", "rosettes", "warning", "eyespots", "spots", "bands", "brindle", "chevrons", "collar", "marbled"),
+            Land.SNOW, List.of("gradient", "mask", "rosettes", "banded_tail", "belly", "frosted", "points", "socks", "speckles"),
+            Land.SWAMP, List.of("mottled", "warning", "spots", "bands", "scales", "ridge", "blots", "streaks", "dorsal", "marbled"),
+            Land.SHORE, List.of("belly", "mottled", "eyespots", "belt", "bands", "saddle", "speckles", "dipped", "collar", "flank"),
+            Land.HILLS, List.of("rosettes", "patches", "saddle", "belt", "gradient", "belly", "cape", "blots", "blaze", "socks", "frosted"));
 
     /** How much likelier a marking is in a land it suits. */
-    private static final int AT_HOME = 5;
+    private static final int AT_HOME = 4;
 
     /** The markings of one tier a kind of animal may have in a land, each with how likely it is. */
     public static Map<String, Integer> likely(String kind, Land land, Niche.Bucket tier) {
