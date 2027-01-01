@@ -43,9 +43,9 @@ public final class SiegeAllies {
     private record Lent(UUID city, int fit) {}
 
     /** Memory-only: a restart calls every assault off (Sieges.restore), and {@link #restore} puts away what a crash left. */
-    private static final ServerScoped<Map<UUID, Lent>> LENT = ServerScoped.of(HashMap::new);
+    private static final ServerScoped<Map<UUID, Lent>> LENT = ServerScoped.of(HashMap::new); // memory-only: a restart calls every assault off, and restore() puts away what a crash left
     /** How much of all who stormed a city were the town's own, as the lords joined. */
-    private static final ServerScoped<Map<UUID, Double>> SHARE = ServerScoped.of(HashMap::new);
+    private static final ServerScoped<Map<UUID, Double>> SHARE = ServerScoped.of(HashMap::new); // memory-only: gone with the assault it is for
 
     public static final int THANKS_LEAST = 8, THANKS_MOST = 20;
 
