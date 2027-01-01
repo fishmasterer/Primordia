@@ -46,7 +46,25 @@ final class NeckTests {
             double still = gap(kind, 0, 0), turned = gap(kind, 0.9, -0.4);
             if (Math.abs(still - turned) > 0.05) loose.append(' ').append(kind).append(still).append("->").append(turned);
         }
+        check("a part tried on the neck goes where it is drawn (" + tried() + " off)", tried() < 1e-6);
         check("gills on the neck stay on it when the head turns:" + loose, loose.isEmpty());
+    }
+
+    /** How far gills moved up the neck are, tried on the body drawn without them, from where they are on a body drawn with them. */
+    private static double tried() {
+        Genome g = body("strider", 1);
+        List<PartPlacement> low = new ArrayList<>(g.parts()), high = new ArrayList<>(low);
+        low.add(new PartPlacement("primordia:gill_slits", 0.5, 60, Vec3.ZERO, 1, true));
+        high.add(new PartPlacement("primordia:gill_slits", 0.8, 60, Vec3.ZERO, 1, true));
+        Genome from = g.withParts(low), to = g.withParts(high);
+        int part = high.size() - 1;
+        CreatureRig rig = new CreatureRig(from, RealParts.PARTS);
+        CreatureLook look = CreatureLook.build(from, RealParts.PARTS, rig, RealParts.art(), TroopBody.NONE), whole = CreatureLook.build(to, RealParts.PARTS, rig, RealParts.art(), TroopBody.NONE);
+        var still = new CreatureRig.Motion(0, 0, 0, 0);
+        var pose = rig.pose(still, CreatureRig.FLAT, look.lift());
+        var body = look.mesh(RealParts.PARTS, rig, pose, still, 0, FaceInput.NONE);
+        Vec3 a = look.tried(to, part, body).mesh(RealParts.PARTS, rig, pose, still, 0, FaceInput.NONE).mounts().get(part).get(0).drawn();
+        return a.distanceTo(whole.mesh(RealParts.PARTS, rig, pose, still, 0, FaceInput.NONE).mounts().get(part).get(0).drawn());
     }
 
     /** How far gills on the neck are from the nearest of the neck's boxes. */

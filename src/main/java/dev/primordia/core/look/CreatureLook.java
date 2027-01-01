@@ -441,6 +441,8 @@ public final class CreatureLook {
         to.joined = joined;
         to.shrunk.addAll(shrunk);
         to.lift = lift;
+        to.muzzle = muzzle;
+        to.chin = chin;
         return to;
     }
 
@@ -1213,9 +1215,14 @@ public final class CreatureLook {
                 out.addAll(known.boxes().subList(0, known.bodyBoxes()));
                 headFrom = known.headFrom();
                 headTo = known.headTo();
+                if (known.throat() != null) {
+                    napeFrom = known.throat().from();
+                    napeTo = known.throat().to();
+                }
             }
             for (Sculpted s : sculpted) {
                 groupAt.put(s.group(), s.at());
+                if (s.group().equals("neck") && rig.neck() != null && kit.has("neck")) nape = new Nape(s.at(), s.reach(), rig.neck(), rig.neckLength(), neckTurn);
                 if (known != null) continue;
                 if (s.group().equals("head")) headFrom = headTo = out.size();
                 if (!kit.has(s.group())) continue;
@@ -1224,8 +1231,7 @@ public final class CreatureLook {
                 Vec3 st = kit.scale(s.group(), longer);
                 int cut = out.size();
                 pose(out, kit.art(), s.at(), bp, 0, 0, b -> kit.has(b.name()) && kit.art().geo().under(b, s.group()) && !(fight.get(FightPose.Ch.BARE) > 0 && ApexParts.shell(kit.art(), b)), st);
-                if (s.group().equals("neck") && rig.neck() != null) {
-                    nape = new Nape(s.at(), s.reach(), rig.neck(), rig.neckLength(), neckTurn);
+                if (s.group().equals("neck") && nape != null) {
                     curve(out, cut, nape, longer);
                     napeFrom = cut;
                     napeTo = out.size();
