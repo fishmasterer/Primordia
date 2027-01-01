@@ -133,11 +133,8 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         key(api, category, "stance", PlayerFormClient.STANCE, "stance_social");
         bind(api, category, "glow", PlayerFormClient.GLOW, iconId("display_glow"), NOT_ABOARD);
         icon(api, "ability_heavy");
-        key(api, category, "heavy", PlayerFormClient.HEAVY, "ability_heavy");
         icon(api, "trophy_skull");
         key(api, category, "apex_move", PlayerFormClient.APEX_MOVE, "trophy_skull");
-        icon(api, "power_fuse");
-        key(api, category, "mob_power", PlayerFormClient.MOB_POWER, "power_fuse");
         bind(api, category, "burrow", PlayerFormClient.BURROW, iconId("ability_heavy"), NOT_ABOARD);
         key(api, category, "team_menu", PlayerFormClient.TEAM, "team");
         key(api, category, "ship_power", PlayerFormClient.SHIP_POWER, "display_glow");
@@ -204,8 +201,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         ScreenProcessorProvider.registerProvider(dev.primordia.neoforge.client.BattleWheelScreen.class, s -> new WheelScreenProcessor<>(s, orders));
         ScreenProcessorProvider.registerProvider(ActionWheelScreen.class, s -> new WheelScreenProcessor<>(s, actions));
         ScreenProcessorProvider.registerProvider(JobWheelScreen.class, s -> new WheelScreenProcessor<>(s, null));
-        ScreenProcessorProvider.registerProvider(dev.primordia.neoforge.client.ApexMoveScreen.class, s -> new WheelScreenProcessor<>(s, null)); // opened from the action wheel
-        ScreenProcessorProvider.registerProvider(dev.primordia.neoforge.client.MobPowerScreen.class, s -> new WheelScreenProcessor<>(s, null));
+        pointer(dev.primordia.neoforge.client.MovesScreen.class);
         pointer(AtlasScreen.class);
         for (Class<? extends Screen> c : java.util.List.of(CreaturesScreen.class, NestScreen.class, NestsScreen.class, NestWorkScreen.class, PlannerScreen.class,
                 MoneyScreen.class, TownHallScreen.class, AnthemScreen.class, CityTalkScreen.class, dev.primordia.neoforge.client.CityTakenScreen.class, dev.primordia.neoforge.client.ActRowScreen.class, dev.primordia.neoforge.client.MarketScreen.class, dev.primordia.neoforge.client.TribeTradeScreen.class, dev.primordia.neoforge.client.BargainScreen.class, dev.primordia.neoforge.client.CityOfferScreen.class, SiegeCampScreen.class, WalkListScreen.class, TestMenuScreen.class)) pointer(c);

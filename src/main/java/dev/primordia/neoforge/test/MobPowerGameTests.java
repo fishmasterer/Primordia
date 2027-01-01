@@ -125,25 +125,22 @@ public final class MobPowerGameTests {
         helper.succeed();
     }
 
-    /** Whoever wears the part has its power, one is ready, and all wait together; nobody gets out of that wait. */
+    /** Whoever wears the part has its power, one runs at a time, and all wait together; nobody gets out of that wait. */
     @GameTest(template = "floor", batch = "mob_power_rules")
-    public static void onePowerIsReadyAndAllWait(GameTestHelper helper) {
+    public static void onePowerAtATimeAndAllWait(GameTestHelper helper) {
         ServerPlayer p = with(helper, MobPower.WHIRL, MobPower.FUSE);
         helper.assertTrue(MobPowers.has(p).equals(java.util.List.of(MobPower.FUSE, MobPower.WHIRL)) && MobPowers.ready(p) == MobPower.FUSE, "Two, and the first is ready");
-        helper.assertFalse(MobPowers.choose(p, MobPower.SWAP), "Not one they don't wear");
-        helper.assertTrue(MobPowers.choose(p, MobPower.WHIRL) && MobPowers.press(p), "Another, and it begins");
-        helper.assertTrue(!MobPowers.choose(p, MobPower.FUSE) && !ApexPowers.use(p), "Nothing else meanwhile");
+        helper.assertFalse(MobPowers.press(p, MobPower.SWAP), "Not one they don't wear");
+        helper.assertTrue(MobPowers.press(p, MobPower.WHIRL), "Another, and it begins");
+        helper.assertTrue(!MobPowers.press(p, MobPower.FUSE) && !ApexPowers.use(p), "Nothing else meanwhile");
         ticks(p, MobPower.WHIRL_TELL + MobPower.WHIRL_LASTS);
         helper.assertTrue(!MobPowers.busy(p) && MobPowers.restLeft(p) == MobPower.WHIRL.rests, "It rests from its end: " + MobPowers.restLeft(p));
-        helper.assertTrue(MobPowers.choose(p, MobPower.FUSE) && !MobPowers.press(p), "And so does the other");
+        helper.assertTrue(!MobPowers.press(p, MobPower.FUSE), "And so does the other");
         var codec = MobPowers.Kept.CODEC;
         var ops = net.minecraft.nbt.NbtOps.INSTANCE;
         p.setData(Primordia.MOB_POWERS, codec.parse(ops, codec.encodeStart(ops, p.getData(Primordia.MOB_POWERS)).getOrThrow()).getOrThrow());
-        helper.assertTrue(MobPowers.ready(p) == MobPower.FUSE && MobPowers.restLeft(p) == MobPower.WHIRL.rests, "A save keeps both");
+        helper.assertTrue(MobPowers.restLeft(p) == MobPower.WHIRL.rests, "A save keeps it");
         MobPowers.forTestsRested(p);
-        CreatureEntity c = creature(helper, 4.5, 6.5);
-        ApexPowers.hit(p, c, 1);
-        helper.assertFalse(MobPowers.choose(p, MobPower.WHIRL), "No change in a fight");
         var g = Forms.genome(p).orElseThrow();
         Forms.set(p, Optional.of(g.withParts(g.parts().stream().filter(x -> !x.partId().equals(MobPower.FUSE.part)).toList())));
         helper.assertTrue(MobPowers.ready(p) == MobPower.WHIRL, "Without the part there is no power");
@@ -267,23 +264,21 @@ public final class MobPowerGameTests {
     @GameTest(template = "floor", batch = "mob_power_swap")
     public static void swapTradesPlaces(GameTestHelper helper) {
         ServerPlayer p = with(helper, MobPower.SWAP, MobPower.FUSE);
-        helper.assertTrue(MobPowers.choose(p, MobPower.SWAP), "Swap is ready");
         ItemEntity item = new ItemEntity(helper.getLevel(), p.getX(), p.getY(), p.getZ() + 1, new ItemStack(Items.BONE), 0, 0, 0);
         helper.getLevel().addFreshEntity(item);
         item.setPos(helper.absoluteVec(new Vec3(4.5, UP, 10.5)));
         aim(p, item);
         Vec3 mine = p.position(), its = item.position();
-        helper.assertTrue(MobPowers.press(p), "An item will do");
+        helper.assertTrue(MobPowers.press(p, MobPower.SWAP), "An item will do");
         ticks(p, MobPower.SWAP_TELL);
         helper.assertTrue(p.position().distanceTo(its) < 0.1 && item.isAlive() && item.position().distanceTo(mine) < 0.1, "And it is where they were");
         item.discard();
         MobPowers.forTestsReset(p);
-        helper.assertTrue(MobPowers.choose(p, MobPower.SWAP), "Swap again");
         CreatureEntity c = creature(helper, 4.5, 14.5);
         aim(p, c);
         mine = p.position();
         its = c.position();
-        helper.assertTrue(MobPowers.press(p), "It has hold of it");
+        helper.assertTrue(MobPowers.press(p, MobPower.SWAP), "It has hold of it");
         ticks(p, MobPower.SWAP_TELL - 1);
         helper.assertTrue(p.position().equals(mine), "Not yet");
         ticks(p, 1);
@@ -292,7 +287,7 @@ public final class MobPowerGameTests {
         MobPowers.forTestsReset(p);
         c.setPos(p.position().add(1, 0, 0));
         c.setDeltaMovement(Vec3.ZERO);
-        MobPowers.press(p);
+        MobPowers.press(p, MobPower.FUSE);
         ticks(p, MobPower.FUSE_FULL);
         MobPowers.release(p);
         helper.assertTrue(lost(c) > 5 && c.getDeltaMovement().length() < 0.01, "A burst hurts it and doesn't throw it: " + lost(c) + " " + c.getDeltaMovement());

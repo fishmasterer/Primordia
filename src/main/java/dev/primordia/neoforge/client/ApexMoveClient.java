@@ -24,13 +24,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** The apexes' own moves on the player's side: what the server said of them, the key (a tap does the one that is ready, holding it opens the ring), and every player's body in one. */
+/** The apexes' own moves on the player's side: what the server said of them, how one is asked for, and every player's body in one. */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
 public final class ApexMoveClient {
     private ApexMoveClient() {}
 
-    /** Ticks the key is held for the ring to open. */
-    private static final int HOLD = 6;
     /** Ticks a body takes to come out of a move. */
     private static final int EASE = 8;
     /** The Wreckback's own clip throws the door open so many ticks after it shut it. */
@@ -38,7 +36,6 @@ public final class ApexMoveClient {
 
     static ApexMovesPayload mine = ApexMovesPayload.NONE;
     private static long restsUntil;
-    private static int held = -1;
 
     private record Pose(ApexMove move, long from, long until) {}
 
@@ -68,8 +65,6 @@ public final class ApexMoveClient {
 
     // ---- which --------------------------------------------------------------------------------------------------------------
 
-    static ApexMove ready() { return mine.ready() < 0 || mine.ready() >= ApexMove.values().length ? null : ApexMove.values()[mine.ready()]; }
-
     /** Those they have, in their order. */
     static List<ApexMove> earned() {
         List<ApexMove> out = new ArrayList<>();
@@ -83,41 +78,15 @@ public final class ApexMoveClient {
 
     public static String does(ApexMove m) { return Tidepool.tr("apex_move." + m.id() + ".does"); }
 
-    /** When the moves can be used: which key does it, or what is still to be done for them. */
-    public static String when() { return mine.unlocked() ? Tidepool.tr("apex_move.yours", PlayerFormClient.APEX_MOVE.getTranslatedKeyMessage().getString()) : Tidepool.tr("apex_move.waits"); }
+    /** When the moves can be used: where they are put on keys, or what is still to be done for them. */
+    public static String when() { return mine.unlocked() ? Tidepool.tr("apex_move.yours", PlayerFormClient.STANCE.getTranslatedKeyMessage().getString()) : Tidepool.tr("apex_move.waits"); }
 
     public static String glyph(ApexMove m) { return "move_" + m.id(); }
 
-    static void use() { PacketDistributor.sendToServer(new ApexMoveAskPayload(ApexMoveAskPayload.USE, "")); }
+    static void use(ApexMove m) { PacketDistributor.sendToServer(new ApexMoveAskPayload(ApexMoveAskPayload.USE, m.name())); }
 
-    static void choose(ApexMove m) { PacketDistributor.sendToServer(new ApexMoveAskPayload(ApexMoveAskPayload.READY, m.name())); }
-
-    /** Whether the wheel offers to change it: there is something to change to, or an apex whose end nobody wrote down. */
-    static boolean changes() { return mine.unlocked() && earned().size() > 1 || mine.won().stream().anyMatch(w -> w.way() == ApexMovesPayload.UNKNOWN); }
-
-    // ---- the key ------------------------------------------------------------------------------------------------------------
-
-    /** With no screen open, once a tick. */
-    static void keys(Minecraft mc) {
-        var key = PlayerFormClient.APEX_MOVE;
-        boolean fresh = false;
-        while (key.consumeClick()) fresh = true;
-        if (ClientForms.self().isEmpty() || ShipPowerClient.aboard() || RhythmClient.active()) {
-            held = -1;
-            return;
-        }
-        if (fresh && held < 0) held = 0;
-        if (held < 0) return;
-        if (key.isDown()) {
-            if (++held < HOLD) return;
-            held = -1;
-            if (mine.won().isEmpty()) use(); // the server says how one is won
-            else mc.setScreen(new ApexMoveScreen(true));
-            return;
-        }
-        held = -1;
-        use();
-    }
+    /** Whether there is an apex whose end nobody wrote down, which only its player can say. */
+    static boolean asks() { return mine.won().stream().anyMatch(w -> w.way() == ApexMovesPayload.UNKNOWN); }
 
     // ---- the bodies -----------------------------------------------------------------------------------------------------------
 
@@ -183,6 +152,5 @@ public final class ApexMoveClient {
         was = null;
         mine = ApexMovesPayload.NONE;
         POSES.clear();
-        held = -1;
     }
 }

@@ -50,9 +50,7 @@ final class PhoneButtons {
         Map<KeyMapping, Button> out = new LinkedHashMap<>();
         if (mc.level == null || mc.player == null) return out;
         Button none = new Button("", false, false, 0);
-        for (KeyMapping k : PlayerFormClient.ABILITY) out.put(k, none);
-        out.put(PlayerFormClient.HEAVY, none);
-        out.put(PlayerFormClient.STYLE_ABILITY, none);
+        for (KeyMapping k : Moves.KEYS) out.put(k, none);
         out.put(LookoutClient.LOOKOUT, new Button("", LookoutClient.usable(mc), LookoutClient.up(), 0));
         if (RhythmClient.active()) {
             for (var i : MusicRules.Instrument.values()) out.put(PlayerFormClient.ABILITY[i.ordinal()], new Button(tr(i.name()), true, false, 0));
@@ -60,7 +58,7 @@ final class PhoneButtons {
         }
         boolean young = dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player), social = ClientState.socialStance;
         long tick = mc.level.getGameTime();
-        List<Hud.Power> all = young ? TidePoolHud.powers(mc) : social ? Hud.displays(mc, tick) : Hud.abilities(tick);
+        List<Hud.Power> all = young ? TidePoolHud.powers(mc) : social ? Hud.displays(mc, tick) : Moves.powers(tick);
         for (Hud.Power p : all) {
             // The displays' dials show no seconds, only how much is left.
             int wait = social && !young ? (int) Math.ceil(p.left() * dev.primordia.core.social.SocialRules.DISPLAY_COOLDOWN_TICKS / 20) : p.seconds();
@@ -71,7 +69,7 @@ final class PhoneButtons {
             for (int i = 0; i < offered; i++) out.put(PlayerFormClient.ABILITY[PartOffers.FIRST_KEY + i], new Button(Tidepool.tr("phone.offer", i + 1), true, true, 0));
             boolean mate = ClientState.dna() >= dev.primordia.core.tidepool.TidePoolRules.MATE_CALL_DNA;
             out.put(PlayerFormClient.STANCE, new Button(tr("mate"), mate, mate && MateMark.mine(mc) == null, 0));
-        } else out.put(PlayerFormClient.STANCE, new Button("", true, social, 0));
+        } else out.put(PlayerFormClient.STANCE, new Button(Moves.setName(Moves.set()), true, social, 0));
         return out;
     }
 

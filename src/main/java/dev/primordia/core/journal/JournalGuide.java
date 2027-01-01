@@ -23,7 +23,7 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "jump", "swaphands", "evade", "style", "orders", "party", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "mark", "hail", "look", "cut", "boost", "giveup", "team", "skills", "heavy", "burrow", "testmenu");
+            "sneak", "jump", "swaphands", "evade", "style", "orders", "party", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "mark", "hail", "look", "cut", "boost", "giveup", "team", "skills", "apex", "burrow", "testmenu");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -43,8 +43,8 @@ public final class JournalGuide {
                     "With some DNA, right-click your Nest again to change your body. A better mouth, legs or horns make everything after it easier.",
                     "Monsters come out at night. Until you hatch nothing hunts you in the ship's light on the shore. After that, stay by your Nest with your friends, or shut yourself in as in any Minecraft world.")),
             new Page("keys", "Keys to know", List.of(
-                    "[key:journal] opens this journal. [key:stance] turns the social stance on and off, and calls a mate in the Tide Pool. Tap [key:evade] to step aside from a blow, or hold it to brace.",
-                    "[key:ability1], [key:ability2] and [key:ability3] use your body's moves, and [key:ability4] turns shooting on. In the social stance they are your displays. [key:heavy] is a heavier blow, and [key:style] your play-style ability.",
+                    "[key:journal] opens this journal. [key:stance] changes what your keys do: fight, explore or social. In the Tide Pool it calls a mate. Tap [key:evade] to step aside from a blow, or hold it to brace.",
+                    "Your moves are on six keys: [key:apex], [key:style], [key:ability4], and under them [key:ability1], [key:ability2], [key:ability3]. Hold [key:stance] for the Moves page, where you choose what goes where.",
                     "Hold [key:orders] for the order wheel: your pack, your kin, your guards or your army. Out of a fight you need a Bone Whistle in your hand. In a fight you don't, and a tap sends everyone at what you look at.",
                     "[key:team] opens the team menu, and in a town [key:party] your party. To sneak and use something means to hold [key:sneak] and right-click it.",
                     "Ships have keys of their own: Flying your ship and The galaxy map and warps say which.",
@@ -172,12 +172,12 @@ public final class JournalGuide {
                     "Light is a choice. A Lure light or a torch lifts the dark, but the hunters of the caves that have eyes see you in it from twice as far.")),
             new Page("abilities", "Abilities", List.of(
                     "Parts give you passive abilities: glide, swim, bite, sprint and intimidate. On wings, look down to dive and up to climb, press Jump in the air for up to three wingbeats, walk back to brake and sneak to drop.",
-                    "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes for stamina.",
-                    "With a shooting part, [key:ability4] turns ranged mode on: attack fires and use aims. Press it again to bite and use things as before. A spitter mouth spits venom that poisons, slows and knocks flyers out of the air.",
+                    "A bite part lunges at your target and intimidate roars to scare enemies away. Each move goes on one of six keys. Hold [key:stance] for the Moves page: it shows them all, and you can put any move on any key.",
+                    "A shooting part's key, [key:ability4] at first, turns ranged mode on: attack fires and use aims. Press it again to bite as before. A spitter mouth spits venom that poisons, slows and knocks flyers out of the air.",
                     "A Quill back looses a fan of quills, best up close, and an Acid sac lobs acid that leaves a pool. Every shot heats the part. Too many in a row and it overheats, so give it a breath now and then.",
                     "Each active ability has a short cooldown. The Status link on the journal's You page shows your stats and abilities.")),
             new Page("social", "Social stance", List.of(
-                    "Press [key:stance] to switch to social stance. Your ability keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
+                    "Press [key:stance] until the social stance is out. Your keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
                     "Stand still near a wild creature until its body shows a mood. A bow asks for a Dance, rearing up for a Flare, a song for a Call, a swelling light for a Glow, sniffing for food. If shy, crouch and keep still. Right answers bring it closer.",
                     "Miss three times in a row and it walks off for a day. Walking away or leaving social stance ends the encounter.",
                     "Teammates can join in: each of you may answer the same wish, and every answer counts. Crouching near it together calms it faster. A player from another team can't spoil your encounter.",
@@ -682,7 +682,7 @@ public final class JournalGuide {
                     "Hungry hunters may track you in the open: howls from two sides, then hunters from both. A storm sends herds to cover. And when you are losing a fight, an Allied herd close by may come to help, once a day.")),
             new Page("style", "Play style", List.of(
                     "The Status screen counts your friendly acts and your hunts. Late in the Creature stage, the way you lean gives you a play-style ability.",
-                    "Press [key:style] to use it. It follows your lean until the stage ends, then stays.")),
+                    "It goes on a key by itself, and the Moves page (hold [key:stance]) says which. It follows your lean until the stage ends, then stays.")),
             new Page("downed", "Going down", List.of(
                     "With a teammate close by, or a Loyal packmate that stands over you, a blow that would kill you knocks you down instead. You have a short while.",
                     "A teammate revives you by feeding you, and a packmate standing over you gets you up if it holds. Within 16 blocks of a Nest you may use, you get up by yourself in 10 seconds.",
@@ -1054,7 +1054,7 @@ public final class JournalGuide {
             new Page("space_weapons", "Weapon parts from space", List.of(
                     "Ships that fight back sometimes teach you a weapon part when you shoot them down. Stripping a hulk always does, until you know them all. Add them to your creature in the editor like any other part.",
                     "Four are made to kill: the Beam organ and Rail spine shoot, the Arm edge cuts and the Arm breaker knocks shields aside. Four only stun and glow blue: the Stun gland and Shock fan shoot, the Arm shock jabs and the Shock horn sweeps.",
-                    "Press [key:ability4] for ranged mode, then attack to fire and use to aim. The Beam organ is automatic, the others fire once a click, and the Rail spine winds up until you let go. Firing heats the part. Blows are your heavy move.",
+                    "Your shooting move turns ranged mode on: attack fires and use aims. The Beam organ is automatic, the others fire once a click, and the Rail spine winds up until you let go. Firing heats the part. Blows are your heavy move.",
                     "A stun never kills. A wild creature you beat with one drops to 1 health and lies knocked out for a minute. Greet it and win it over with displays and food before it wakes. For the first 20 seconds only your team may try.",
                     "Even a kind that hates you can be won over this way, but it takes half as much again. An alpha takes twice as much, and gives you one try a day.",
                     "With a stunning part on, your bare blows and your pack's are held back while you are in social stance: half the damage, and they never kill. Giants, apexes and champions can't be knocked out.")),
@@ -1202,7 +1202,7 @@ public final class JournalGuide {
                     "An empire that likes your town sells the first two tiers. You can also craft them, from minerals in a planet's cave walls, cliffs and sea floor: six pieces for the first, three each of two kinds for the second. The third is only earned.",
                     "A Shield Band takes a few hits, then fills again after 10 quiet seconds. It doesn't stop hunger or magic, nor another player's hits unless the server lets creatures fight players.",
                     "Press Jump in the air with a Jump Pack, or hold it with a Glider to sail. Striders make you sprint faster. None of the three works inside a ship.",
-                    "Press [key:power] on foot to use your helper. A Mender heals you and the friends beside you. A Pack Caller brings your pack to you, quick and tough for a while. Then it rests.")),
+                    "A helper is a move like any other: hold [key:stance] to see its key. A Mender heals you and the friends beside you. A Pack Caller brings your pack to you, quick and tough for a while. Then it rests.")),
             new Page("catalogue", "The Catalogue", List.of(
                     "Your Journal keeps a card for everything you have met or made, under Story: creatures, outfits, huts, buildings, vehicles, ships, planets, stars, empires and relics. Go near one you can see and it is written down.",
                     "Turn through the kinds with the word above the shelf, or type a name, a maker or a place. Mark the cards you like as favourites: those are never dropped when a kind gets too long.",

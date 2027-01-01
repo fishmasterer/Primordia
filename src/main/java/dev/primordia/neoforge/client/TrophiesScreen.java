@@ -18,7 +18,7 @@ import java.util.Locale;
 
 /**
  * Every apex this player has dealt with: a skull for one defeated, a garland for one befriended, and the move it taught. It chooses no
- * move (the ring does); only an apex from an old save, whose end nobody wrote down, is asked about here, once.
+ * move (that is the {@link MovesScreen}'s); only an apex from an old save, whose end nobody wrote down, is asked about here, once.
  */
 public final class TrophiesScreen extends Screen {
     private static final int W = 420, H = 232, ROW = 25, ROWS = 7;
@@ -90,7 +90,7 @@ public final class TrophiesScreen extends Screen {
             String name = tr("apex." + w.land().toLowerCase(Locale.ROOT));
             g.drawString(font, Tidepool.fit(font, name, wide - (known ? 48 : 132)), x + (known ? 26 : 8), y + (known ? 3 : 8), Hide.CREAM, false);
             if (!known) continue;
-            g.drawString(font, Tidepool.fit(font, m == null ? tr("no_move") : ApexMoveClient.name(m), wide - 48), x + 26, y + 13, m == null ? Hide.FAINT : m == ApexMoveClient.ready() ? Hide.GOLD : Hide.DIM, false);
+            g.drawString(font, Tidepool.fit(font, m == null ? tr("no_move") : ApexMoveClient.name(m), wide - 48), x + 26, y + 13, m == null ? Hide.FAINT : Hide.DIM, false);
             if (m == null) continue;
             Tidepool.glyph(g, ApexMoveClient.glyph(m), x + wide - 21, y + 3);
             if (mx >= x && mx < x + wide && my >= y && my < y + ROW - 2) foot = ApexMoveClient.does(m);
