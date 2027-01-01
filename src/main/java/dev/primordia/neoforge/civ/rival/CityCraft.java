@@ -2,6 +2,7 @@ package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RoadParties;
+import dev.primordia.core.civ.roam.Roamer;
 import dev.primordia.core.civ.vehicle.PeopleCraft;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.craft.Rider;
@@ -23,6 +24,22 @@ public final class CityCraft {
     public static VehicleDesign cart(MinecraftServer server, RivalCity c, RoadParties.Kind kind) {
         int colour = Civilizations.colour(server, c);
         return body(server, c).map(b -> PeopleCraft.cart(kind, way(b, c.dwelling()), Riders.of(b), colour)).orElseGet(() -> RoadParties.design(kind, colour));
+    }
+
+    /** A caravan's cart, with as much on it as it carries. That of a player is built round their town's workers, who walk with it. */
+    static VehicleDesign caravan(MinecraftServer server, RivalCity c, Roamer r) {
+        int colour = Civilizations.colour(server, c);
+        var theirs = Caravans.workers(server, r.id());
+        WayOfLife way = theirs.map(b -> way(b, Dwelling.LAND)).or(() -> body(server, c).map(b -> way(b, c.dwelling()))).orElse(WayOfLife.SCAVENGER);
+        return PeopleCraft.cart(RoadParties.Kind.GOODS, way, theirs.or(() -> body(server, c)).map(Riders::of).orElse(Rider.PERSON), colour, load(server, r));
+    }
+
+    public static VehicleDesign forTestsCaravan(MinecraftServer server, RivalCity c, Roamer r) { return caravan(server, c, r); }
+
+    /** How full a caravan's cart is. */
+    static PeopleCraft.Load load(MinecraftServer server, Roamer r) {
+        Caravans.Trade t = Caravans.trade(server, r.id());
+        return PeopleCraft.Load.of(t.crates().values().stream().mapToInt(Integer::intValue).sum(), Caravans.body(server, r).room(t.room()));
     }
 
     /** The boat of a harbour's patrol. */

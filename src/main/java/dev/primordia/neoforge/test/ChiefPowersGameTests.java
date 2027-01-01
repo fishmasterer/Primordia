@@ -168,12 +168,18 @@ public final class ChiefPowersGameTests {
         Tribe t = ledAloft(helper, p, Diet.OMNIVORE);
         helper.assertFalse(ChiefPowers.use(p, DIET), "No water, no fish");
         for (int x = 2; x < 6; x++) for (int z = 2; z < 5; z++) helper.setBlock(new BlockPos(x, ALOFT - 1, z), Blocks.WATER);
-        helper.assertTrue(ChiefPowers.use(p, DIET), "Twelve open sources will do");
-        int fish = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(8), e -> e.getItem().is(Items.COD) || e.getItem().is(Items.SALMON))
-                .stream().mapToInt(e -> e.getItem().getCount()).sum();
-        helper.assertTrue(fish == 8 && now(p, t).food() == 50, "8 fish ashore and 40 food stored: " + fish + ", " + now(p, t).food());
-        for (int x = 2; x < 6; x++) for (int z = 2; z < 5; z++) helper.setBlock(new BlockPos(x, ALOFT - 1, z), Blocks.AIR);
-        done(helper, t);
+        // The light is worked out beside the game's own thread, so the sky over new water may take a moment to show.
+        helper.startSequence().thenWaitUntil(() -> {
+            for (int x = 2; x < 6; x++) for (int z = 2; z < 5; z++)
+                helper.assertTrue(helper.getLevel().canSeeSky(helper.absolutePos(new BlockPos(x, ALOFT, z))), "The water is not under the open sky yet");
+        }).thenExecute(() -> {
+            helper.assertTrue(ChiefPowers.use(p, DIET), "Twelve open sources will do");
+            int fish = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(8), e -> e.getItem().is(Items.COD) || e.getItem().is(Items.SALMON))
+                    .stream().mapToInt(e -> e.getItem().getCount()).sum();
+            helper.assertTrue(fish == 8 && now(p, t).food() == 50, "8 fish ashore and 40 food stored: " + fish + ", " + now(p, t).food());
+            for (int x = 2; x < 6; x++) for (int z = 2; z < 5; z++) helper.setBlock(new BlockPos(x, ALOFT - 1, z), Blocks.AIR);
+            done(helper, t);
+        });
     }
 
     /** The snare holds and hurts wild creatures, kills a giant for no DNA, and leaves pets, kin and players alone. */

@@ -78,7 +78,7 @@ public final class CityMarket {
         CityMarket m = of(p.server, c, town);
         CityMarket theirs = new CityMarket(p.server, c, m.events, dev.primordia.core.civ.rival.TradeRank.cut(m.markUp, PartySkills.best(p, Skill.TRADING)) * (1 - PartySkills.gift(p, Boon.BUY)));
         theirs = new CityMarket(p.server, c, m.events, theirs.markUp + fear(p, c, town));
-        return Doors.at(p, c) ? theirs.tolled(town) : theirs;
+        return theirs.with(Doors.due(p, c, town));
     }
 
     /** What its keeper adds to the cut for a player of a kind its people fear ({@link KeeperFear}): nothing in a city their town holds, or one that trusts it. */
@@ -102,7 +102,11 @@ public final class CityMarket {
 
     /** The same prices at the city's door, with the toll this town pays there ({@link Doors}). */
     CityMarket tolled(UUID town) {
-        double toll = Doors.toll(server, city, town);
+        return with(Doors.toll(server, city, town));
+    }
+
+    /** The same prices with this toll. */
+    CityMarket with(double toll) {
         return toll == 0 ? this : new CityMarket(server, city, events, markUp + toll);
     }
 
