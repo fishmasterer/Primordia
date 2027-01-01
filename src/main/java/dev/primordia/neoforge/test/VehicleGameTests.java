@@ -2888,8 +2888,8 @@ public final class VehicleGameTests {
         helper.succeed();
     }
 
-    /** Whoever is thrown from a wreck gets away as their body can: one that digs goes to ground. */
-    @GameTest(template = "floor", timeoutTicks = 100)
+    /** Whoever is thrown from a wreck gets away as their body can: one that digs goes to ground. Alone, as a hauler next door would come for what the wrecks drop. */
+    @GameTest(template = "floor", batch = "vehicle_wreck_escape", timeoutTicks = 100)
     public static void aDiggerGoesToGroundFromAWreck(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper), plain = TestPlayers.mock(helper);
         for (ServerPlayer who : List.of(p, plain)) {
