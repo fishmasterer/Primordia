@@ -1,5 +1,6 @@
 package dev.primordia.core.moment;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -144,17 +145,60 @@ public final class GrantBeats {
 
     /** Where feet have to be. */
     private static final double[][] FEET = {{0, 0}, {1.6, 0}, {-1.6, 0}, {0, 1.8}, {0, -1.8}, {0, 4.9}, {0, 3.4}, {-1.5, 4.9}, {1.5, 4.9}, {2.8, 0}, {4.1, 2.4}, {3, -1.4}, {-3.1, 4.8}, {3.1, 4.8}, {0, 7}, {2, 8}, {0, 4.1}, {1, 5.8}, {-1, 4.1}, {2.6, 5.4}, {4, 5.6}};
-    /** Lines nothing may stand in: from each place the view has to what it looks at. */
-    private static final double[][] LINES = {{6.8, 1.7, 6.4, 0, 1.5, 2}, {6.8, 1.7, 6.4, 0, 1.2, 4.9}, {5.8, 1.6, 6.2, 0, 1.2, 1}, {1.6, 1.5, 13.3, 0, 1.2, 5}, {1.6, 1.5, 13.3, 3, 2, 0}, {2, 1.5, 13.3, 5, 1.5, 6},
-            {2, 1.5, 13.3, -3.5, 1.5, 6}, {6.8, 1.7, 6.4, 0, 0.5, 5.3}, {1.6, 1.5, 13.3, 0, 0.4, 5.6}, {0.6, 2.5, 14.2, 0, 2, 1}, {0, 3.4, 0.8, 0, 3.4, -0.8}, {6.8, 1.7, 6.4, 1.6, 1.2, -0.6}, {6.8, 1.7, 6.4, 0.4, 3, 0}, {1.6, 1.5, 13.3, 4.4, 2, 0.4}, {0, 1, 5, 0, 1, 0}, {-1.2, 1, 3.4, 2.4, 1, 1}, {2.2, 1, 5, 2.2, 1, -2}, {-1.8, 1, 4.6, -1.8, 1, -1}};
+    /** What has to be seen in a scene, before and after the move: middle and half sizes over x and z, and how high, on the stage. */
+    private record Seen(double x, double z, double rx, double rz, double high) {}
+
+    private static final Map<String, double[][]> SIGHTS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Every place on the stage, half a block apart, that has to be empty: all that is between each view and those it shows, and where their bodies
+     * are. A cactus is one block wide, so a few lines here and there would miss it. Those right before a view come first, with a 1 behind them.
+     */
+    public static double[][] sight(String body, boolean friend, int players) {
+        return SIGHTS.computeIfAbsent(body + friend + Math.clamp(players, 1, MOST), k -> {
+            java.util.Set<List<Integer>> near = new java.util.LinkedHashSet<>(), far = new java.util.LinkedHashSet<>();
+            double[][] marks = marks(players);
+            double[] lies = friend ? new double[3] : lies(body);
+            for (double[] mark : marks) for (double t : new double[]{0, FLOWS, LANDS}) {
+                List<Seen> seen = new java.util.ArrayList<>();
+                if (t < LANDS) {
+                    for (double[] m : marks) seen.add(new Seen(m[0], m[1], 1, 1.1, 2.2));
+                    seen.add(new Seen(lies[0], lies[1], 2.1, 1.9, 2.6));
+                } else {
+                    double[] b = beside(body, friend);
+                    seen.add(new Seen(mark[0], mark[1], 1, 1.1, 2.2));
+                    seen.add(new Seen(mark[0] + b[0], mark[1] + b[1], 1.6, 1.5, 3.2));
+                    seen.add(new Seen(mark[0] + b[0] / 2, mark[1] + b[1] / 2, 1.4, 1, 1.6)); // foes, and what the move does
+                }
+                double[] eye = shot(friend, mark, players, t).eye;
+                for (Seen s : seen) for (double x = -1; x <= 1.01; x += 0.25) for (double z = -1; z <= 1.01; z += 0.25) for (double y = 0.7; y <= s.high; y += 0.5) {
+                    double[] to = {s.x + x * s.rx, y, s.z + z * s.rz};
+                    double long_ = Math.hypot(to[0] - eye[0], to[2] - eye[2]);
+                    for (double u = 0; u <= 1; u += 0.35 / long_) {
+                        List<Integer> at = new java.util.ArrayList<>(3);
+                        for (int i = 0; i < 3; i++) at.add((int) Math.round(2 * (eye[i] + (to[i] - eye[i]) * u)));
+                        (u * long_ < 2.5 ? near : far).add(at);
+                    }
+                }
+            }
+            far.removeAll(near);
+            List<List<Integer>> rest = new java.util.ArrayList<>(far);
+            java.util.Collections.shuffle(rest, new java.util.Random(7)); // so that a bad place is soon known to be one
+            List<double[]> out = new java.util.ArrayList<>();
+            for (var a : near) out.add(new double[]{a.get(0) / 2.0, a.get(1) / 2.0, a.get(2) / 2.0, 1});
+            for (var a : rest) out.add(new double[]{a.get(0) / 2.0, a.get(1) / 2.0, a.get(2) / 2.0, 0});
+            return out.toArray(new double[0][]);
+        });
+    }
 
     /**
      * The best place for one within {@code far} of here: flat, with nothing before the view, and near. Null if nowhere will do; the best of what
      * there is comes with how bad it is in {@code cost[0]}.
+     * @param sight what has to be empty ({@link #sight})
      */
-    public static Stage find(Ground g, double x, double z, double cx, double cz, double far, double grown, double[] cost) {
+    public static Stage find(Ground g, double[][] sight, double x, double z, double cx, double cz, double far, double grown, double[] cost) {
         Stage best = null;
-        double least = 90;
+        double least = 400;
         for (int dx = -36; dx <= 36; dx += 2) for (int dz = -36; dz <= 36; dz += 2) {
             double sx = Math.floor(x) + dx + 0.5, sz = Math.floor(z) + dz + 0.5, away = 0.1 * Math.hypot(dx, dz);
             if (Math.hypot(sx - cx, sz - cz) > far || away >= least) continue;
@@ -168,13 +212,9 @@ public final class GrantBeats {
                     double h = g.top((int) Math.floor(p[0]), (int) Math.floor(p[2]));
                     bad += Double.isNaN(h) ? 9 : Math.min(9, 2 * Math.abs(h - y) * Math.max(1, Math.abs(h - y)));
                 }
-                for (int i = 0; i < LINES.length && bad < least; i++) {
-                    double[] l = LINES[i], a = s.at(l[0], l[1], l[2]), b = s.at(l[3], l[4], l[5]);
-                    int n = (int) Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 0.6);
-                    for (int k = 0; k <= n && bad < least; k++) {
-                        double u = (double) k / n;
-                        if (!g.open(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u)) bad += k < 5 ? 12 : 4; // right before the view is worst
-                    }
+                for (int i = 0; i < sight.length && bad < least; i++) {
+                    double[] p = s.at(sight[i][0], sight[i][1], sight[i][2]);
+                    if (!g.open(p[0], p[1], p[2])) bad += sight[i][3] > 0 ? 6 : 2; // right before the view is worst
                 }
                 if (bad < least) {
                     least = bad;

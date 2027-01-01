@@ -690,6 +690,9 @@ public class CreatureEntity extends TamableAnimal {
 
     public boolean isApex() { return rank() == dev.primordia.core.progress.StageGoals.Rank.APEX; }
 
+    /** How far outside its long body these feet are, blocks; negative inside it ({@link BodyBlock}). */
+    public double bodyGap(LivingEntity e) { return BodyBlock.gap(this, e); }
+
     /**
      * A Nether native: immune to fire and lava and unafraid of them, with stats from the alpha floor (Nether
      * integration). Decided per creature, since every wild creature shares one entity type.
@@ -1040,10 +1043,13 @@ public class CreatureEntity extends TamableAnimal {
             move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
             setDeltaMovement(getDeltaMovement().scale(0.9));
         } else {
+            letGo();
             // What it falls short of its pace: water keeps four fifths of a push each tick, so that a steady one carries it five times as far.
             if (swimPace > 0 && input.z > 0 && isControlledByLocalInstance() && isInWater())
                 moveRelative((float) Math.max(0, swimPace / 20 / 5 - 0.02 * Math.min(1, input.length())), new net.minecraft.world.phys.Vec3(0, 0, 1));
             super.travel(input);
+            // One who climbs goes straight up: what sped it along the wall would take it under whatever hangs over beside it.
+            if (scrambles && !onGround() && horizontalCollision) setDeltaMovement(0, getDeltaMovement().y, 0);
         }
     }
 
@@ -1307,7 +1313,13 @@ public class CreatureEntity extends TamableAnimal {
             @Override
             public boolean canContinueToUse() { return followsOwner() && holdAt == null && !elements.waits() && super.canContinueToUse(); }
         });
-        goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0)); // herd members head home
+        goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0) { // herd members head home
+            @Override
+            public boolean canUse() { return !marches() && super.canUse(); }
+
+            @Override
+            public boolean canContinueToUse() { return !marches() && super.canContinueToUse(); }
+        });
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.RoamGoal(this));
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.DriftGoal(this));
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.UnderGoal(this));
@@ -2052,6 +2064,11 @@ public class CreatureEntity extends TamableAnimal {
     /** Whom it can't be hurt by, as it has no way to them. */
     public ClosedHide closedHide() { return closedHide; }
 
+    private final BossGround ground = new BossGround(this);
+
+    /** The ground an apex has taken in its arena. */
+    public BossGround ground() { return ground; }
+
     private final AlphaLeash leash = new AlphaLeash(this);
 
     /** What brings an alpha back to its herd. */
@@ -2115,6 +2132,19 @@ public class CreatureEntity extends TamableAnimal {
     public boolean onClimbable() {
         return crowd == null && (scrambles && horizontalCollision || super.onClimbable());
     }
+
+    /** One who climbs with something over its head would slide along under it, into a cave: it lets go, and looks for another way from the ground. */
+    private void letGo() {
+        if (scrambles && !onGround() && horizontalCollision && !level().noBlockCollision(this, getBoundingBox().deflate(0.01).move(0, 0.3, 0))) scrambles = false; // a hair slimmer, or the wall it climbs may count
+    }
+
+    /** Until when it is on the march. Not saved. */
+    private int marchesUntil = -1;
+
+    /** Said at every look by whoever leads it on a march ({@code ArmyWalk}), who alone says where it walks: its own way home would take it straight there, through a cave. */
+    public void onTheMarch() { marchesUntil = tickCount + 20; }
+
+    private boolean marches() { return tickCount <= marchesUntil; }
 
     /** Whether it climbs what it walks against, as a spider does, and whether a way is being looked for that leads over such ledges. Not saved. */
     private boolean scrambles, looksUp;
@@ -2189,6 +2219,7 @@ public class CreatureEntity extends TamableAnimal {
             closedHide.tick();
             weakness.tick();
             phase.tick();
+            ground.tick();
             brain.tick();
             if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 20)) Bonds.tick(this, 20);
             if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 40)) growWithOwner();
@@ -2983,6 +3014,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!level().isClientSide && dev.primordia.neoforge.tidepool.TidePool.protectedFromGroups(this, target)) return false;
         if (target instanceof CreatureEntity out && (out.isKnockedOut() || out.yielded)) return false;
         if (ownerIsWooing(target) || leash.returning()) return false;
+        if (!level().isClientSide && !ground.minds(target)) return false; // it holds its ground in its arena
         if (!level().isClientSide && arena != null && arena.trial() != null && !arena.trial().tests(target)) return false;
         if (!dev.primordia.neoforge.PrimordiaConfig.creaturePvp() && isTame()) {
             if (target instanceof Player) return false;
@@ -3546,7 +3578,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!level().isClientSide && source.getEntity() != null && !thing && moves.isDodging()
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         if (!level().isClientSide) {
-            if (!thing && closedHide.turns(source)) return false;
+            if (!thing && (closedHide.turns(source) || ground.turns(source))) return false;
             double sea = dev.primordia.neoforge.wild.FoodChains.lands(this, source.getEntity());
             if (sea <= 0) return false; // one of a ball of fish: the bite found nothing
             amount *= (float) sea;
@@ -3841,6 +3873,9 @@ public class CreatureEntity extends TamableAnimal {
     public void stunForTest(int ticks) { combat.stun(ticks); }
 
     public void strikeDoneForTest() { combat.strikeDone(); }
+
+    /** Tests: it fights as the apex of a land this hard does, outside an arena. */
+    public void temperForTest(dev.primordia.core.companion.BossPhases.Temper t) { phase.temperForTest(t); }
 
     /** Tests: winds up {@code k}, which does nothing when it strikes. */
     public void tellForTest(dev.primordia.core.companion.MoveRules.Kind k) { combat.tell(k, combat::strikeDone); }

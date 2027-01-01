@@ -7,6 +7,7 @@ import dev.primordia.core.nest.RaidRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.MovedNest;
 import dev.primordia.neoforge.entity.NestBlock;
 import dev.primordia.neoforge.entity.NestBlockEntity;
 import dev.primordia.neoforge.entity.Nests;
@@ -858,6 +859,93 @@ public final class NestGameTests {
         helper.assertTrue(first.above().equals(p.getRespawnPosition()), "Breaking it falls back to the first: " + p.getRespawnPosition());
         NestBlockEntity home = Nests.home(p);
         helper.assertTrue(home != null && home.getBlockPos().equals(first), "And the first is home again");
+        helper.succeed();
+    }
+
+    /** Breaks the Nest at {@code at} by hand and takes what it dropped. */
+    private static net.minecraft.world.item.ItemStack pickUp(GameTestHelper helper, ServerPlayer p, BlockPos at) {
+        helper.assertTrue(p.gameMode.destroyBlock(at), "Broken");
+        var drops = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(at).inflate(3), i -> i.getItem().is(Primordia.NEST_ITEM.get()));
+        helper.assertTrue(drops.size() == 1 && drops.get(0).getItem().getCount() == 1, "One Nest drops: " + drops.size());
+        var stack = drops.get(0).getItem().copy();
+        drops.get(0).discard();
+        return stack;
+    }
+
+    private static NestBlockEntity putDown(GameTestHelper helper, ServerPlayer p, BlockPos rel, net.minecraft.world.item.ItemStack stack) {
+        helper.setBlock(rel, Primordia.NEST.get());
+        BlockPos at = helper.absolutePos(rel);
+        var state = helper.getLevel().getBlockState(at);
+        state.getBlock().setPlacedBy(helper.getLevel(), at, state, p, stack);
+        return (NestBlockEntity) helper.getLevel().getBlockEntity(at);
+    }
+
+    /** Uses {@code stack} on the floor under {@code rel}, as a right-click does. */
+    private static boolean useOnFloor(GameTestHelper helper, ServerPlayer p, BlockPos rel, net.minecraft.world.item.ItemStack stack) {
+        BlockPos floor = helper.absolutePos(rel).below();
+        helper.getLevel().setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), net.minecraft.core.Direction.UP, floor, false);
+        stack.useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+        return helper.getLevel().getBlockState(helper.absolutePos(rel)).is(Primordia.NEST.get());
+    }
+
+    /** A Nest that is moved keeps its level, for its owner alone, within what their evolution and home allow. */
+    @GameTest(template = "floor", batch = "nest")
+    public static void aMovedNestKeepsItsLevel(GameTestHelper helper) {
+        int dna = 0;
+        for (int l = 1; l < 5; l++) dna += dev.primordia.core.progress.DnaRewards.nextLevelDna(l);
+        ServerPlayer p = creature(helper, dna);
+        helper.assertTrue(Evolution.get(p).level() >= 5, "Evolved: " + Evolution.get(p).level());
+        var grown = Evolution.get(p);
+        NestBlockEntity home = nest(helper, p);
+        home.setNestLevel(5);
+        NestBlockEntity outpost = putDown(helper, p, new BlockPos(5, 1, 5), new net.minecraft.world.item.ItemStack(Primordia.NEST.get()));
+        outpost.setNestLevel(4);
+
+        var stack = pickUp(helper, p, home.getBlockPos());
+        var moved = MovedNest.of(stack);
+        helper.assertTrue(moved != null && moved.level() == 5 && moved.home() && moved.owner().equals(p.getUUID()), "It carries its level: " + moved);
+        helper.assertTrue(Nests.isHome(p, outpost), "The other Nest is home meanwhile");
+        ServerPlayer stranger = TestPlayers.mock(helper);
+        stranger.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var lent = stack.copy();
+        helper.assertTrue(!useOnFloor(helper, stranger, new BlockPos(1, 1, 1), lent) && lent.getCount() == 1, "Nobody else can place it");
+        helper.assertTrue(useOnFloor(helper, stranger, new BlockPos(1, 1, 1), new net.minecraft.world.item.ItemStack(Primordia.NEST.get())), "A plain one they can");
+        helper.setBlock(new BlockPos(1, 1, 1), Blocks.AIR);
+
+        home = putDown(helper, p, new BlockPos(1, 1, 1), stack);
+        helper.assertTrue(home.nestLevel() == 5 && Nests.isHome(p, home) && outpost.nestLevel() == 4, "Level 5 and home again: " + home.nestLevel());
+
+        // An outpost stays below the home, but what it earned isn't lost.
+        home.setNestLevel(2);
+        stack = pickUp(helper, p, outpost.getBlockPos());
+        helper.assertTrue(MovedNest.of(stack).level() == 4 && !MovedNest.of(stack).home(), "The outpost's level");
+        outpost = putDown(helper, p, new BlockPos(5, 1, 5), stack);
+        helper.assertTrue(outpost.nestLevel() == 1 && outpost.earnedLevel() == 4 && Nests.isHome(p, home), "Held below the home: " + outpost.nestLevel());
+        var copy = new NestBlockEntity(outpost.getBlockPos(), outpost.getBlockState());
+        copy.loadWithComponents(outpost.saveWithFullMetadata(helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
+        helper.assertTrue(copy.nestLevel() == 1 && copy.earnedLevel() == 4, "What it earned saves");
+        dev.primordia.neoforge.nest.NestUpgrades.makeHome(p, outpost);
+        NestBlock.openScreen(p, outpost);
+        helper.assertTrue(outpost.nestLevel() == 4, "As the home it rises: " + outpost.nestLevel());
+
+        // Placed by hand with no other Nest near, by an owner who isn't that far evolved.
+        stack = pickUp(helper, p, outpost.getBlockPos());
+        pickUp(helper, p, home.getBlockPos());
+        Evolution.set(p, new dev.primordia.neoforge.data.EvolutionData(0, grown.unlockedParts()));
+        BlockPos rel = new BlockPos(5, 1, 1); // clear of their own body
+        helper.assertTrue(useOnFloor(helper, p, rel, stack) && stack.isEmpty(), "Placed, and the item is used up");
+        NestBlockEntity again = (NestBlockEntity) helper.getBlockEntity(rel);
+        helper.assertTrue(again.nestLevel() == 1 && again.earnedLevel() == 4, "Never past its owner's evolution level: " + again.nestLevel());
+        Evolution.set(p, grown);
+        helper.assertTrue(dev.primordia.neoforge.nest.NestUpgrades.upgrade(p, again).isEmpty() && again.nestLevel() == 4
+                && Evolution.get(p).dna() == grown.dna(), "Evolved, it gets its level back for free");
+
+        again.setNestLevel(1);
+        again.earn(1);
+        helper.assertTrue(MovedNest.of(pickUp(helper, p, again.getBlockPos())) == null, "A level 1 Nest drops a plain one");
         helper.succeed();
     }
 

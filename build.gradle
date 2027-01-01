@@ -756,6 +756,13 @@ tasks.register('outfitTests', JavaExec) {
     mainClass = 'dev.primordia.core.OutfitTests'
 }
 tasks.named('check') { dependsOn 'outfitTests' }
+tasks.register('bardingTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of worn armour: every home body, in every style.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.BardingTests'
+}
+tasks.named('check') { dependsOn 'bardingTests' }
 tasks.register('relationTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free relations ledger and loyalty tests.'

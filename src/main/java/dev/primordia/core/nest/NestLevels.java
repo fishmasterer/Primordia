@@ -114,6 +114,20 @@ public final class NestLevels {
         return level;
     }
 
+    /**
+     * The level a Nest that earned {@code earned} stands at: never past its owner's evolution level, and an outpost stays
+     * below the home. What it earned is kept, so it rises again once it may.
+     */
+    public static int standing(int earned, int evolutionLevel, boolean home, int homeLevel) {
+        int most = Math.min(clamp(evolutionLevel), home ? MAX : clamp(homeLevel - 1));
+        return Math.min(clamp(earned), most);
+    }
+
+    /** True if a moved Nest that was the home takes that place back: only from a lower one, so moving several keeps the best. */
+    public static boolean homeAgain(boolean wasHome, int earned, int homeLevel) {
+        return wasHome && earned > homeLevel;
+    }
+
     /** How close two of one player's Nests may stand, in blocks across the ground. */
     public static final int MIN_SPACING = 32;
 

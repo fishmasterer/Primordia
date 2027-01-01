@@ -68,7 +68,30 @@ public final class CrownTests {
 
     /** A harder land's apex is harder for the body the arenas are set for, one with no gear and three companions. */
     private static void steps() throws java.io.IOException {
-        double[] heavy = {.33, .4, .5, .6}, before = new double[2];
+        double[] heavy = {.33, .42, .54, .66}, before = new double[2];
+        double was = -1, rests = 9;
+        for (Step s : Step.values()) {
+            check(s.temper.comesOn() > was && s.temper.rest() < rests, s + " comes on faster and rests less than the step before");
+            was = s.temper.comesOn();
+            rests = s.temper.rest();
+        }
+        check(Step.HOME.temper.comesOn() == 0, "a home land's apex stands where it is, so a step back clears it");
+        check(Step.FAR.temper.comesOn() < dev.primordia.core.companion.BossPhases.WALK && Step.FAR.temper.comesOn() > 0.9 * dev.primordia.core.companion.BossPhases.WALK,
+                "a far land's apex all but keeps up with a walk backwards");
+        check(Step.DEEP.temper.comesOn() > dev.primordia.core.companion.BossPhases.WALK && Step.DEEP.temper.comesOn() < dev.primordia.core.companion.BossPhases.SPRINT,
+                "a deep land's apex out-walks anyone, and never out-runs a sprint");
+        var rake = dev.primordia.core.companion.MoveRules.Kind.RAKE;
+        check(dev.primordia.core.companion.BossPhases.comesOn(Step.DEEP.temper, rake, 3) == Step.DEEP.temper.comesOn()
+                && Math.abs(dev.primordia.core.companion.BossPhases.comesOn(Step.DEEP.temper, rake, dev.primordia.core.companion.BossPhases.COMES_NEAR + 0.1) - 0.1) < 1e-9
+                && dev.primordia.core.companion.BossPhases.comesOn(Step.DEEP.temper, rake, 0.2) == 0, "it stops short of whoever it comes after");
+        check(dev.primordia.core.companion.BossPhases.comesOn(Step.DEEP.temper, dev.primordia.core.companion.MoveRules.Kind.TAIL_SLAM, 3) == 0
+                && dev.primordia.core.companion.BossPhases.comesOn(Step.DEEP.temper, dev.primordia.core.companion.MoveRules.Kind.STOMP, 3) == 0, "only with a close blow in front of it");
+        // Whoever walks straight back from a blow that reaches 1.8 blocks, begun with a block between them:
+        for (Step s : Step.values()) {
+            double gap = 1;
+            for (int i = 0; i < 24; i++) gap += dev.primordia.core.companion.BossPhases.WALK - dev.primordia.core.companion.BossPhases.comesOn(s.temper, rake, gap);
+            check(gap > 1.8 == (s.ordinal() < Step.FAR.ordinal()), s + ": walking back leaves " + gap + " blocks");
+        }
         var pack = new dev.primordia.core.companion.PackPlaces.Place[] {dev.primordia.core.companion.PackPlaces.Place.FRONT, dev.primordia.core.companion.PackPlaces.Place.FLANK,
                 dev.primordia.core.companion.PackPlaces.Place.FLANK};
         for (Step s : Step.values()) {

@@ -43,6 +43,7 @@ public class TestMenuScreen extends Screen implements Busy {
     /** What a tool's page says over its buttons, by its title. */
     private static final Map<String, String> TOOLS = Map.of("Jump to a stage", "Press one and you are there, with what that stage starts with.",
             "Bosses and raids", "Press one and it comes to you. If it needs a town or a tribe, you get one first.",
+            "King and apex moves", "Press a move to get it, again to lose it. Each apex gives one or the other. Without a tribe, you must be King to use them.",
             "Go somewhere", "Press one and you are taken there. If it needs a town, you get one first.",
             "Change your town", "Press one and your town changes. Without a town, a size gives you one.",
             "Give me things", "Press one and it is yours.", "Time and weather", "Night and the next dawn are at the bottom.",

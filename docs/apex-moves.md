@@ -7,9 +7,12 @@ https://claude.ai/artifact/5P7fUdDnUVUPNfJ9uXzZAA. All thirteen teach theirs, an
 - **Which.** Worked out from `Hunts.befriended` and `Hunts.defeated`; only the ready one, the end of the shared rest and "was told" are saved (`Hunts.move`).
   A land that is only `dealt` (an old save) is asked about once on the Trophies page, and the player is told so once a visit.
 - **Numbers and pure rules**: `core/tribe/ApexMove`. **Who may, and what all moves share**: `neoforge/apexmove/ApexPowers`. **What each does**: `HelpfulMoves`, `FightingMoves`, `HomeMoves`, `FarMoves`, `Clamped`, `DeepMoves`, and `client/ClickSight` for what Click shows.
+- **How hard.** A fighting move is worth so many of its player's own plain blows, weapon and all (`ApexMove.*_TIMES`: 2 for Bone Hands up to 8 for Sting, 10 on the great),
+  and never less than its fixed number. Whoever lands one feels it: their screen kicks and dust bursts from whoever it struck (`ApexPowers.land`).
+- **Rest.** One rest for all of a player's moves: 60 seconds after a helpful one, 45 after a fighting one, and 90 after a fighting one in an apex's arena.
 - **No stacking.** Nobody a move held, pulled, threw or knocked down can be again for 10 seconds, whoever does it, and a Pit Snare and a move don't add up.
 - **Whom.** The wild, monsters, rivals and raiders. Never a player or anything that belongs to one: no two tribes can declare a fight on each other yet.
-- **Against an apex** the moves are weaker, so that they decide no fight: it is never moved or knocked down, takes half of a wide blow, its stagger bar fills by a
+- **Against an apex** the moves are weaker, so that they decide no fight: it takes only a move's fixed number, is never moved or knocked down, takes half of a wide blow, its stagger bar fills by a
   tenth and not a quarter, Roll softens none of its blows and Shell lets 35% through.
 - **Blocks.** Ram, Slates, Mow and Fell break only what the player could break there by hand. Fighting moves change no block. Snow and vines go only where the player could build, into air, and are gone after a while
   (their blocks see to that themselves, after a restart too). Ram, Anchor, Clamp, Snow Ramp, Vine and Bubble don't work in arenas, battlefields or ship rooms.
@@ -25,7 +28,7 @@ The scene that plays right after the win, 10 seconds long, or shorter if skipped
 - **Who.** Up to four of those who earned the move (there at the end, with a quarter share) are stood on marks before the apex. Anyone else in the arena stays put and sees it
   happen. One scene for everybody, not one each. Those sent home earlier earn nothing.
 - **The Nether's apex** has no arena, so its scene is held on level ground within 16 blocks of it, and only those who earned it are safe. With no such ground the move is only named above the hotbar.
-- **Clear.** Tall wheat and bushes on the stage are taken away in an arena that is won. The reef's is held under water.
+- **Clear.** The place is chosen for a clear view: everything between each camera and those it shows, and where their bodies are, is looked at (`GrantBeats.sight`). In an arena that is won, tall wheat and bushes are taken away round the stage, and so is anything left in that space, such as a cactus. The reef's scene is held under water. In the Nether nothing is taken away.
 - **Seen.** A beaten apex lies across the picture, on the ground and clear of the player (`GrantBeats.lies`). It is drawn at the last tick of its death for as long as it lies there (`GrantPoses.fallen`), and is quite still. `./gradlew grantSight --args="out.png hart mantis"` draws the scenes without the game and tells how much of a small, middling and large player is hidden; the tests hold every apex to it.
 - **Safe.** From the win until the scene ends nothing in the arena can be hurt (`neoforge/arena/Grants`).
 - **Three beats.** The apex gives, its light flows across and lands in you, you do the move with the apex's spirit behind you, and the card comes up.

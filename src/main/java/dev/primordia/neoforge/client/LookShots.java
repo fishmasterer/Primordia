@@ -36,7 +36,7 @@ import java.util.function.Consumer;
 
 /**
  * {@code -Pshots=looks}, and a part of the release ones: how creatures look. The player's own body with each pair of arms, holding, digging, eating,
- * drawing a bow and behind a shield; the wild species of sixteen lands; four herds; animals with another kind's eyes; every new part on a plain body; arms raised at a foe.
+ * drawing a bow and behind a shield; the wild species of sixteen lands; four herds; animals with another kind's eyes; every new part on a plain body; arms raised at a foe; worn armour of every make.
  */
 final class LookShots {
     private LookShots() {}
@@ -59,6 +59,17 @@ final class LookShots {
             List.of("eyes_compound", "eyes_cuttle", "eyes_doe", "eyes_frog", "eyes_gecko", "eyes_goat", "eyes_hawk", "eyes_masked", "eyes_owl"),
             List.of("acid_sac", "beam_organ", "spark_gland", "stun_gland", "ink_sac", "warp_gland"),
             List.of("body_fur", "body_plates", "body_shell", "torso_shell", "slime_skin", "cinder_hide"));
+
+    /** What the last two rows wear, helmet first. */
+    private static final List<List<Item>> ARMOUR = List.of(
+            List.of(Items.LEATHER_HELMET, Items.LEATHER_CHESTPLATE, Items.LEATHER_LEGGINGS, Items.LEATHER_BOOTS),
+            List.of(Items.CHAINMAIL_HELMET, Items.CHAINMAIL_CHESTPLATE, Items.CHAINMAIL_LEGGINGS, Items.CHAINMAIL_BOOTS),
+            List.of(Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS),
+            List.of(Items.GOLDEN_HELMET, Items.GOLDEN_CHESTPLATE, Items.GOLDEN_LEGGINGS, Items.GOLDEN_BOOTS),
+            List.of(Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS),
+            List.of(Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS));
+    private static final List<net.minecraft.world.entity.EquipmentSlot> WORN = List.of(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+            net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET);
 
     private static final List<CreatureEntity> there = new ArrayList<>();
     private static volatile boolean laid;
@@ -104,7 +115,7 @@ final class LookShots {
             });
         }
         int n = t / ROW, at = t % ROW;
-        int rows = LANDS.size() + 4 + 1 + PARTS.size() + 2;
+        int rows = LANDS.size() + 4 + 1 + PARTS.size() + 2 + 2;
         if (n >= rows) {
             if (n == rows && at == 0) {
                 mc.options.hideGui = false;
@@ -124,7 +135,7 @@ final class LookShots {
         if (n < LANDS.size()) return "wild-" + LANDS.get(n);
         n -= LANDS.size();
         if (n < 4) return "herd-" + LANDS.get(n);
-        return n == 4 ? "odd-eyes" : n < 5 + PARTS.size() ? "parts-" + (n - 4) : "roused-" + (n - 4 - PARTS.size());
+        return n == 4 ? "odd-eyes" : n < 5 + PARTS.size() ? "parts-" + (n - 4) : n < 7 + PARTS.size() ? "roused-" + (n - 4 - PARTS.size()) : "armour-" + (n - 6 - PARTS.size());
     }
 
     private static void lay(ServerPlayer p) {
@@ -229,6 +240,7 @@ final class LookShots {
                 }
             }
         }
+        else if (k >= 7 + PARTS.size()) for (int i = 0; i < ARMOUR.size(); i++) who.add(wild(level, LANDS.get(i + ARMOUR.size() * (k - 7 - PARTS.size())), 0));
         else if (k >= 5 + PARTS.size()) for (String arm : ARMS.subList((k - 5 - PARTS.size()) * 7, (k - 4 - PARTS.size()) * 7))
             who.add(GenomeEdits.addPart(Presets.ALL.get("biped").apply(new UUID(51, k)), PartDataLoader.INSTANCE.get("primordia:" + arm).orElseThrow()));
         else for (String id : PARTS.get(k - 5)) {
@@ -246,10 +258,15 @@ final class LookShots {
             c.setGenome(who.get(i));
             c.setNoAi(true);
             c.setInvulnerable(true);
-            c.setAggressive(k >= 5 + PARTS.size()); // a foe about: its arms come up
+            c.setAggressive(k == 5 + PARTS.size() || k == 6 + PARTS.size()); // a foe about: its arms come up
             c.moveTo(left + i * gap, Y, Z, -35, 0);
             c.setYHeadRot(-35);
             c.setYBodyRot(-35);
+            if (k >= 7 + PARTS.size()) for (int s = 0; s < 4; s++) {
+                ItemStack worn = new ItemStack(ARMOUR.get(i).get(s));
+                if (s == 1) worn.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, i == 4);
+                c.setItemSlot(WORN.get(s), worn);
+            }
             level.addFreshEntity(c);
             there.add(c);
         }

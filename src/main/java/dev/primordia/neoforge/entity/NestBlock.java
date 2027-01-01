@@ -153,6 +153,7 @@ public class NestBlock extends BaseEntityBlock implements net.minecraft.world.le
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof NestBlockEntity nest) {
+            nest.leaving();
             nest.dropHerd();
             nest.dropFood(); // the store spills as bread (0.16.4), like a chest's contents when broken
             if (level instanceof ServerLevel sl) {
@@ -163,10 +164,35 @@ public class NestBlock extends BaseEntityBlock implements net.minecraft.world.le
         super.onRemove(state, level, pos, newState, moved);
     }
 
+    /** The Nest that drops keeps its level ({@link MovedNest}). */
+    @Override
+    protected java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder params) {
+        var drops = super.getDrops(state, params);
+        if (params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY) instanceof NestBlockEntity nest) {
+            if (!nest.isRemoved()) nest.leaving(); // some ways of breaking it ask for the drops first
+            for (ItemStack s : drops) if (s.is(asItem())) MovedNest.mark(s, nest);
+        }
+        return drops;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext ctx, java.util.List<Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+        super.appendHoverText(stack, ctx, lines, flag);
+        MovedNest moved = MovedNest.of(stack);
+        if (moved == null) return;
+        lines.add(Component.translatable("primordia.ui.nest.level.heading", moved.level()).withStyle(ChatFormatting.GREEN));
+        lines.add(Component.translatable("primordia.ui.nest.moved.owner", moved.name()).withStyle(ChatFormatting.GRAY));
+    }
+
     /** Your own Nests stand at least 32 blocks apart, and you own one plus one per evolution level. */
     @Nullable
     @Override
     public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext ctx) {
+        if (ctx.getPlayer() instanceof ServerPlayer p && MovedNest.of(ctx.getItemInHand()) instanceof MovedNest moved && !moved.owner().equals(p.getUUID())) {
+            Notify.bar(p, Notify.Tone.DANGER, "nest.moved.not_yours", moved.name());
+            resyncHeld(p);
+            return null;
+        }
         if (ctx.getPlayer() instanceof ServerPlayer p && ctx.getLevel() instanceof ServerLevel level && refused(p, level, ctx.getClickedPos())) {
             resyncHeld(p);
             return null;
@@ -198,7 +224,10 @@ public class NestBlock extends BaseEntityBlock implements net.minecraft.world.le
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (placer instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof NestBlockEntity nest) claim(sp, nest);
+        if (placer instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof NestBlockEntity nest) {
+            claim(sp, nest);
+            if (MovedNest.of(stack) instanceof MovedNest moved) moved.settle(sp, nest);
+        }
     }
 
     /**
@@ -306,6 +335,7 @@ public class NestBlock extends BaseEntityBlock implements net.minecraft.world.le
 
     /** Sends the Nest screen with what this Nest holds. False if the client can't show it. */
     public static boolean openScreen(ServerPlayer sp, NestBlockEntity nest) {
+        MovedNest.rise(sp, nest); // its owner evolved, or raised their home, since it was moved
         return dev.primordia.neoforge.network.Net.send(sp, new dev.primordia.neoforge.network.OpenNestPayload(nest.getBlockPos(),
                 nest.ownerName(), nest.food(), NestBlockEntity.FOOD_CAPACITY,
                 dev.primordia.neoforge.nest.CreatureStorage.get(sp.server).size(sp.getUUID()), nest.residentCount(),

@@ -114,6 +114,13 @@ public final class RoamGameTests {
         });
     }
 
+    private static final Map<Integer, Integer> USED = new java.util.HashMap<>();
+
+    /** How far off a test that builds a hill goes when it is run again ({@code gameTestRepeat}): onto ground of its own, not among the houses of the cities before. */
+    private static int again(int row) {
+        return (USED.merge(row, 1, Integer::sum) - 1) * 1000;
+    }
+
     private static Land land(GameTestHelper helper, ServerPlayer p, int x, int row) {
         return land(helper, p, x, row, Presets.ALL.get("starter").apply(p.getUUID()));
     }
@@ -1187,7 +1194,7 @@ public final class RoamGameTests {
     @GameTest(template = "floor", batch = "roam_ledges", timeoutTicks = 1200)
     public static void aPartyGetsOverAHillOfLedges(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
-        Land at = land(helper, p, AWAY, 18);
+        Land at = land(helper, p, AWAY + again(18), 18);
         var level = helper.getLevel();
         int ground = level.getChunk(new BlockPos(at.a.x() + 48, 0, at.a.z())).getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.a.x() + 48, at.a.z()) + 1;
         BlockPos foot = new BlockPos(at.a.x() + 48, ground, at.a.z());
@@ -1249,7 +1256,7 @@ public final class RoamGameTests {
     public static void aPartyKeepsOutOfACave(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         // Far from every other test: the hill and the party would stand on the ground of the tests beside this one, and did, in CI.
-        Land at = land(helper, p, AWAY, 16);
+        Land at = land(helper, p, AWAY + again(16), 16);
         var level = helper.getLevel();
         // The hill stands on the ground there, which lies lower than a test's own floor: one that hangs a block over it cannot be climbed at all.
         int ground = level.getChunk(new BlockPos(at.a.x() + 48, 0, at.a.z())).getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.a.x() + 48, at.a.z()) + 1;

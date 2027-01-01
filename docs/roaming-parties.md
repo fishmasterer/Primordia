@@ -310,6 +310,9 @@ a city's, and is a trade cart like theirs. The limit is the player's heroes; the
   playtest a ruler on his way to a raid stood below the banks of a badlands river. So where a body can't get to its next point on its feet, a way
   that climbs ledges of two and three blocks is looked for, and it climbs them as a spider does, out of the water too, whoever looks on. A
   player's own troops don't: they are put on at once.
+  A ledge is climbed only with open space over it, and one whose head meets a roof, or who hangs for 3 seconds, lets go and looks again from the ground.
+  It climbs straight up, not along the wall. While it is on the march only `ArmyWalk` says where it walks (`CreatureEntity.onTheMarch`): a creature's own way
+  home led parties straight through a cave.
 - **Above ground** (`ArmyWalk.go`, `ArmyWalk.under`). The way is planned over the open ground, but each stretch of it is walked with
   Minecraft's own path finding, which takes a cave or a tunnel when that is the flatter way: in the 0.44.0 playtest a ruler on his way to a raid
   stood in a cleft. A spot is under ground when it lies 3 or more below the open ground there with rock or earth overhead (a branch, a gate's

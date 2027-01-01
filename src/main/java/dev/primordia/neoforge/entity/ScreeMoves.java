@@ -44,6 +44,14 @@ final class ScreeMoves {
     ScreeMoves(CreatureEntity boss) { this.boss = boss; }
 
     /** Whether there are gaps between its slates, or cracks in them. */
+    /** Whether it is a ball in the air, on its way to new ground. */
+    private boolean carried;
+
+    void carried(boolean on) {
+        carried = on;
+        if (on && !hidden) hide(true);
+    }
+
     boolean gaps() { return boss.tickCount < gapsUntil; }
 
     boolean strikes(Kind k) {
@@ -99,7 +107,8 @@ final class ScreeMoves {
             if (now == Kind.ROLL_UP) rolls(level);
             else roll = -1; // knocked out of it
         }
-        if (hidden && roll < 0) hide(false);
+        if (carried && boss.tickCount % 2 == 0) seen(ApexMoves.BALL_SPEED);
+        if (hidden && roll < 0 && !carried) hide(false);
         if (slates >= 0) {
             if (now == Kind.SLATES) scatter(level);
             else slates = -1;

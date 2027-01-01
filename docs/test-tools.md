@@ -36,6 +36,7 @@ Under the tests. Press a button and it happens to you. If it needs a Nest, a tri
 |---|---|
 | Jump to a stage | The Tide Pool, Creature, Nest, Tribe, Town or Space stage, set up to play, from where you are or as a new player. Evolution level 1 to 5. A Nest at level 1 to 5 with food, beds and creatures, and its food. What element your species is born to, breath and wet. Starting over |
 | Bosses and raids | A fight with any of the twelve apexes in its own arena ([below](#fights-in-the-apexes-arenas)), every boss, every raid, Corsairs, war with any empire, an empire's ship at your side |
+| King and apex moves | King of creatures by friendship, by force or by both, or not king. Every apex's move, befriended or defeated, one at a time or all at once. An apex gives one or the other, as in the game |
 | Go somewhere | Your town, your ship, the nearest cities, your War Banner, the valley the world began in, the nearest empire's headquarters that is a station and that is a city (at the helm of your ship, liked by that empire), every story planet, generated planets and stars near you, space events |
 | Change your town | Its size, full stores, newcomers arriving, how cities see you and how they feel |
 | Give me things | DNA, parts, money, companions, town goods, ship fuel and drives, spice, Voyage ranks and badges, any item |
@@ -75,6 +76,8 @@ All start with `/primordia test`.
 | `boss <boss>` | `alpha`, `giant`, or an apex by where it lives |
 | `apex <land>` | Fight that land's apex in its own arena: `badlands`, `jungle`, `reef` and so on |
 | `apex <companions, invite name, now or off>` | Whether companions come to those fights, who else is asked along, start without waiting for the answers, or call it off |
+| `moves <friend, beaten, none or a move>` | Every move an apex teaches when befriended, or when defeated, or none. Or one by its name, such as `grass_fire`: again takes it away ([apex-moves.md](apex-moves.md)) |
+| `king <friend, beaten, both or off>` | Be King of creatures, with every apex you haven't met befriended, defeated or half of each. `off` takes the crown away ([crowns.md](crowns.md)) |
 | `raid <nest, eggs, tribe, learnt, prowlers or town>` | That raid comes now; `eggs` is a Nest raid with one that is after an egg (one is set down for you); `learnt` is a rival tribe beaten twice at a drum, which comes another way. You get the Nest, tribe or town it needs |
 | `roam <lord, robbers, hideout, cart or scores>` | The nearest city's lord sets out a few steps before you, or robbers hide there by its road, or the cart of one of its tribes goes by. `hideout` has them settle 25 blocks ahead. `robbed` is another robbery on the nearest city's roads, `cleared` robbers beaten there. `scores` lists what the nearest lord could do and what each is worth |
 | `dealing <tribute, embargo or enemy>` | Sets rival cities near your town up so that you can demand tribute, ask for an embargo or name an enemy, and says which chief to visit |
@@ -101,7 +104,7 @@ Under **Bosses and raids**, pick an apex and you are brought to its arena (`aren
 - **Another player's name** lit: they are asked when you pick an apex, up to three of them, wherever they are in the overworld. They answer with Join or
   Not now in chat (`/apexfight join` and `no`), which needs no operator rights and works with a tap on a phone. It starts when all have answered, or after a minute
   with those who said yes. You needn't be a team: in there you are on one side.
-- **Nothing counts.** No DNA, crown, skill or wait after losing. Everyone gets back their things, health, food and game mode as they were, and
+- **Nothing counts.** No DNA, crown, apex move (**King and apex moves** gives those), skill or wait after losing. Everyone gets back their things, health, food and game mode as they were, and
   nothing happens to their companions, even if the game crashes in the middle of one. In Creative you fight in Survival. In the sea arena everyone can breathe.
 - You need a hatched body. The apexes of the Nether and of other planets have no arena: call those with a boss button where you stand.
 

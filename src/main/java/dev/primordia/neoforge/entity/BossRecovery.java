@@ -143,6 +143,14 @@ public final class BossRecovery {
         playerFought = false;
     }
 
+    /** It holds its ground in its arena ({@link BossGround}): the fight isn't over because nobody has got to it yet. */
+    void kept() {
+        if (fighters.isEmpty()) return;
+        long now = boss.level().getGameTime();
+        lastBlow = now;
+        fighters.replaceAll((f, at) -> now);
+    }
+
     /** Whether it hit something in the last few seconds: whatever it is fighting, it can reach. */
     boolean landedLately() {
         return lastLanded != Long.MIN_VALUE && boss.level().getGameTime() - lastLanded < RecoveryRules.LANDED_TICKS;

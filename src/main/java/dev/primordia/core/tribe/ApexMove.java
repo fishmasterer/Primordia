@@ -50,7 +50,21 @@ public enum ApexMove {
         this.body = body;
     }
 
-    public static final int HELPFUL_WAIT = 60 * 20, FIGHTING_WAIT = 90 * 20;
+    public static final int HELPFUL_WAIT = 60 * 20, FIGHTING_WAIT = 45 * 20;
+    /** A fighting move rests this long in an apex's arena, where it must not decide the fight. No rest is longer. */
+    public static final int ARENA_WAIT = 90 * 20;
+
+    /**
+     * How many of its player's own plain blows each fighting move is worth (playtest, Jan 2027: as fixed numbers they were less than
+     * one blow of a grown body with a weapon). The fixed numbers beside them are the least a move does, and all it does to an apex.
+     */
+    public static final double LASH_TIMES = 3, FURROW_TIMES = 4, ROLL_TIMES = 3, SHELL_TIMES = 4, SCYTHE_TIMES = 4, TOSS_TIMES = 4,
+            GRASS_FIRE_TIMES = 2.5, STING_TIMES = 8, STING_GREAT_TIMES = 10, BOULDER_TIMES = 3, DROP_TIMES = 5, WAVE_TIMES = 2.5, HANDS_TIMES = 2;
+    /** How hard the screen of whoever lands a move kicks ({@code CombatRules.shakeTicks}). */
+    public static final double LANDS_SHAKE = 0.45;
+
+    /** What a move does: so many of its player's plain blows, never less than {@code least}, and to an apex only that. */
+    public static float blow(float least, double times, double plain, boolean apex) { return apex ? least : (float) Math.max(least, plain * times); }
     /** No switching, and no haul, this soon after a blow given or taken. */
     public static final int CALM = 5 * 20;
     /** Nobody a move held, pulled, threw or knocked down can be again for this long, whoever does it. */
@@ -137,6 +151,9 @@ public enum ApexMove {
     public static final float APEX_THROUGH_SHELL = 0.35f;
 
     public int rests() { return helpful ? HELPFUL_WAIT : FIGHTING_WAIT; }
+
+    /** How long it rests when it was used in an apex's arena or not. */
+    public int rests(boolean arena) { return arena && !helpful ? ARENA_WAIT : rests(); }
 
     public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
 

@@ -116,7 +116,7 @@ public final class WildSpawnGameTests {
         var level = helper.getLevel();
         var parts = dev.primordia.neoforge.data.PartDataLoader.INSTANCE;
         java.util.Map<String, String> seen = new java.util.TreeMap<>();
-        long number = 1469598103934665603L;
+        long number = 1469598103934665603L, shapes = 1469598103934665603L;
         boolean was = dev.primordia.neoforge.progress.WildLooks.era() > 0;
         try {
             for (var biome : level.registryAccess().registryOrThrow(Registries.BIOME).holders().sorted(java.util.Comparator.comparing(h -> h.key().location().toString())).toList()) {
@@ -139,12 +139,19 @@ public final class WildSpawnGameTests {
                         helper.assertTrue(worn.containsAll(n.body().parts()), who + " wears its part: " + worn);
                         helper.assertTrue(worn.stream().noneMatch(p -> dev.primordia.core.progress.MobParts.isMobs(p, parts)), who + " has no mob's part: " + worn);
                         helper.assertTrue(dev.primordia.core.wild.WildDesigns.valid(g, parts) && dev.primordia.core.part.StatCalculator.profile(g, parts).canMove(), who + " is a whole animal that walks: " + worn);
-                        helper.assertTrue(n.body().parts().get(0).contains("wing_") || dev.primordia.core.wild.WildDesigns.faceSuits(g, parts), who + " is an animal its mouth belongs to: " + worn);
+                        helper.assertTrue(n.body().parts().isEmpty() || n.body().parts().get(0).contains("wing_") || dev.primordia.core.wild.WildDesigns.faceSuits(g, parts), who + " is an animal its mouth belongs to: " + worn);
                         String diet = dev.primordia.core.progress.Diet.of(g, parts).id();
                         helper.assertTrue(n.body().diet().isEmpty() || n.body().diet().contains(diet), who + " eats " + diet);
                         String kit = worn.stream().filter(p -> p.contains("kit_home_")).findFirst().orElse("none");
                         seen.merge(n.id(), kit.replaceAll(".*home_", ""), (a, b) -> a.contains(b) ? a : a + " " + b);
-                        for (char c : (who + g.id() + g.name() + worn + g.paint().base()).toCharArray()) number = (number ^ c) * 1099511628211L;
+                        if (n.since() >= 3) {
+                            // A newcomer of 0.50.0 is one of its body shapes, in a body that shape wears.
+                            var plan = dev.primordia.core.wild.BodyPlan.ALL.stream().filter(b -> b.name().equals(n.body().plans().get(0))).findFirst().orElseThrow();
+                            helper.assertTrue(dev.primordia.core.wild.BodyPlan.ALL.indexOf(plan) >= dev.primordia.core.wild.BodyPlan.FIRST && dev.primordia.core.wild.WildDesigns.kitsOf(plan).contains(kit), who + " is a " + plan.name() + ": " + worn);
+                            for (char c : (who + g.id() + g.name() + worn + g.paint().base()).toCharArray()) shapes = (shapes ^ c) * 1099511628211L;
+                        } else {
+                            for (char c : (who + g.id() + g.name() + worn + g.paint().base()).toCharArray()) number = (number ^ c) * 1099511628211L;
+                        }
                     }
                 }
                 var ids = new java.util.HashSet<java.util.UUID>();
@@ -155,10 +162,12 @@ public final class WildSpawnGameTests {
         } finally {
             dev.primordia.neoforge.progress.WildLooks.force(was);
         }
-        org.slf4j.LoggerFactory.getLogger("primordia").info("Newcomers, by body: {}, number {}", seen, Long.toHexString(number));
-        helper.assertTrue(seen.keySet().equals(java.util.Set.of("bill_dabblers", "sand_probers", "wide_gapers", "horn_bills", "stag_jaws", "bark_sippers", "great_wings", "flower_wings")), "Newcomers: " + seen);
+        org.slf4j.LoggerFactory.getLogger("primordia").info("Newcomers, by body: {}, number {}, shapes {}", seen, Long.toHexString(number), Long.toHexString(shapes));
+        helper.assertTrue(seen.keySet().equals(java.util.Set.of("bill_dabblers", "sand_probers", "wide_gapers", "horn_bills", "stag_jaws", "bark_sippers", "great_wings", "flower_wings",
+                "tail_raisers", "tall_standers", "hump_backs", "two_leg_tyrants")), "Newcomers: " + seen);
         // Worlds have them since 0.50.0. If this fails they would get others: mend what changed them, and do not write the number anew.
         helper.assertTrue(Long.toHexString(number).equals("141ff5b401024bb1"), "The newcomers are as they were: " + Long.toHexString(number));
+        helper.assertTrue(Long.toHexString(shapes).equals("b55b92719fb3bc7c"), "The newcomers of the new shapes are as they were: " + Long.toHexString(shapes));
         helper.succeed();
     }
 
