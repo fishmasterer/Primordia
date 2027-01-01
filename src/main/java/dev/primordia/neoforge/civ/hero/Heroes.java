@@ -584,6 +584,11 @@ public final class Heroes {
         return known(c).map(h -> HeroRules.gives(h, b)).orElse(0.0);
     }
 
+    /** Whether this is a hero who has learnt a technique, and has the part for it if it is one for their own body; never anybody else. */
+    public static boolean knows(CreatureEntity c, Talent t) {
+        return known(c).filter(h -> h.sheet().talents().contains(t)).isPresent() && (t.kind == Talent.Kind.TAUGHT || SkillParts.has(t.skill, c.fight()));
+    }
+
     /** The player whose hero this is, if both are here. */
     @Nullable
     public static ServerPlayer player(CreatureEntity c) {
