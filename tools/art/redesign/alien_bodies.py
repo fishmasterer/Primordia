@@ -153,16 +153,6 @@ def kit_walker():
     k.finish(glow=True)
 
 
-def arm_walker():
-    """A strider's arm: long and lean, a round shoulder, a dark glove from the elbow fin down and three long fingers."""
-    m = limb_material(lambda c: c.bone in ("ik_lower", "hand") or c.bone.startswith("grip"))
-    s = arm("arm_walker", m, (3, 8, 3), (3, 8, 3))
-    s.box("ik_upper_plus", (-2, -3, -2), (4, 3, 4))
-    s.plane("ik_lower_plus", (0, s.elbow - 5, 1.5), (0, 6, 3), ["mm.", "mam", "mam", "mm.", "m..", "m.."], {"m": (2.5, D), "a": (1.5, A)})
-    fingers(s, 3, 4)
-    arm_done(s, 0.6)
-
-
 def eyes_lantern():
     """Slanted and lit from inside, with no white: the outer corner stands higher than the inner one."""
     p = eye_part("eyes_lantern", 8)
@@ -255,22 +245,6 @@ def kit_ape():
     k.finish()
 
 
-def arm_ape():
-    """A knuckle-walker's arm: a boulder of a shoulder, a forearm thicker than the upper arm with a fringe of long
-    hair, and a dark fist it walks on."""
-    m = limb_material(None, furry)
-    s = arm("arm_ape", m, (5, 9, 6), (6, 9, 6))
-    s.box("ik_upper_plus", (-3.5, -5, -3.5), (7, 5, 7))
-    s.box("ik_lower_plus", (-3.5, s.elbow - 6, -3.5), (7, 5, 7))
-    s.plane("ik_lower_plus", (3.6, s.elbow - 9, -3), (0, 7, 6), ["bbbbbb", "bsbbsb", "bsbbsb", "s.bs.b", "s.s..s", "..s..s", ".....s"], PL)
-    w = s.wrist
-    s.box("hand", (-2.5, w - 3, -3), (5, 3, 6), "dark", mat=lambda c: ramp(DARK, c.tone - 1.5))
-    for z in (-2.5, -1, 0.5, 2):
-        s.box("hand", (-3, w - 3.5, z), (3, 2, 1), "dark", mat=lambda c: ramp(DARK, c.tone - 0.5))
-    s.box("hand", (2, w - 2.5, -4), (1, 2, 2), "dark")
-    arm_done(s, 0.6)
-
-
 # ================================================================================================ monkey
 # A ringtail: a small body, a big round head with a pale heart of a face, great dark eyes, ears like dishes and a
 # long ringed tail with a brush at the end.
@@ -333,15 +307,6 @@ def kit_monkey():
         k.box(w, (s * 7 - 0.5, 4.5, -1), (1, 4, 1), "mark")
     k.bone("altA2_plain", g)
     k.finish()
-
-
-def arm_monkey():
-    """A monkey's arm: thin and long, pale down the inside, with a small dark hand."""
-    m = limb_material(None, furry)
-    s = arm("arm_monkey", m, (2, 6, 2), (2, 6, 2))
-    s.box("ik_upper_plus", (-1.5, -2, -1.5), (3, 2, 3))
-    fingers(s, 3, 2, palm=(2, 2, 2), tag="dark", tip="dark")
-    arm_done(s, 0.6)
 
 
 def eyes_orb():
@@ -777,15 +742,6 @@ def scutes(c):
     if c.bone in ("ik_lower", "ik_foot") and c.tag in ("skin", "shin"):
         return (c.tone + (0.5 if int(math.floor(c.y)) % 2 == 0 else 0), A)
     return None
-
-
-def arm_raptor():
-    """A small folded arm with a fringe of long feathers from the elbow, and two hooked fingers."""
-    m = limb_material(None)
-    s = arm("arm_raptor", m, (2, 5, 2), (2, 5, 2))
-    s.plane("ik_lower_plus", (0, s.elbow - 6, 1), (0, 7, 5), ["mmm..", "mdmm.", "mmmmd", "mdmmg", "mmmd.", ".mmg.", "..d.."], PL)
-    fingers(s, 2, 2, palm=(2, 2, 2), tag="belly", tip="claw", thumb=False)
-    arm_done(s, 0.6, glow=True)
 
 
 # ================================================================================================ crawler
@@ -1495,8 +1451,7 @@ def kit_jetter():
 KITS = [kit_walker, kit_ape, kit_monkey, kit_centaur, kit_harvester, kit_rearer, kit_hauler, kit_prowler, kit_raptor, kit_crawler, kit_browser,
         kit_hopper, kit_strutter, kit_brute, kit_train,
         kit_lurer, kit_serpent, kit_drifter, kit_glider, kit_jetter]
-LIMBS = [arm_walker, eyes_lantern, arm_ape, arm_monkey, eyes_orb,
-         arm_raptor]
+LIMBS = [eyes_lantern, eyes_orb]
 
 if __name__ == "__main__":
     for fn in KITS + LIMBS:

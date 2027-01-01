@@ -88,62 +88,9 @@ def shock_horn(t):
     finish(p, "DETAIL", 0.45, "space_weapons", 0.2, 0, False, min_w=64, glow=True)
 
 
-def arm_edge(t):
-    """A long straight steel blade grown from the wrist, its edge toward the palm. II: a lit spine. III: a second,
-    shorter blade."""
-    p = Part(name("arm_edge", t))
-    w = arm_bones(p, (4, 5, 4), (3, 6, 3), BASE, ACCENT)
-    cuff(p, w, DETAIL)
-    p.box("hand", [-1.5, w - 2, -2], [3, 2, 4], mat(STEEL))
-
-    def blade(face, x, y, fw, fh):
-        if face == "north" or (face == "east" and x >= fw - 1) or (face == "west" and x == 0):
-            return fix(EDGE)
-        return lit(CORAL, power(t)) if t >= 2 and face == "south" else None
-
-    chain(p, "grip_0_", "hand", (0, w - 1.5, 0), [(7, 1, 3, [-14, 0, 0]), (6, 1, 2, [6, 0, 0]), (3 + (t > 1), 1, 1, [8, 0, 0])],
-          lambda i, n: mat(STEEL, blade), sign=-1)
-    if t >= 3:
-        chain(p, "grip_1_", "hand", (0, w - 1, 2), [(5, 1, 2, [10, 0, 0]), (3, 1, 1, [-8, 0, 0])], lambda i, n: mat(STEEL, blade), sign=-1)
-    p.clip("grip", 1.0, {"grip_0_0": [(0, [0, 0, 0]), (1.0, [34, 0, 0])]})
-    finish(p, "ARM", 0.8, "space_weapons", 0.8, 105, True, view="side", glow=t >= 2)
-
-
-def arm_breaker(t):
-    """A fist swollen into a hammer head, steel-faced toward the palm. II: a spike behind. III: coral seams."""
-    p = Part(name("arm_breaker", t))
-    w = arm_bones(p, (4, 5, 4), (4, 5, 4), BASE, BASE)
-    cuff(p, w, ACCENT)
-    b = p.bone("grip_0_0", parent="hand", pivot=(0, w, 0))
-    p.box(b, [-3, w - 5, -2.5], [6, 5, 5], sh(ACCENT, seam(CORAL, power(t)) if t >= 3 else None))
-    p.box(b, [-2.5, w - 4.5, -4.5], [5, 4, 2], mat(STEEL))
-    for x in (-2, 1):
-        p.box(b, [x, w - 3, -5.5], [1, 1, 1], horn())
-    if t >= 2:
-        p.box(b, [-1, w - 3.5, 2.5], [2, 2, 2], mat(STEEL))
-        p.box(b, [-0.5, w - 3, 4.5], [1, 1, 2], horn())
-    p.clip("grip", 1.0, {"grip_0_0": [(0, [0, 0, 0]), (1.0, [30, 0, 0])]})
-    finish(p, "ARM", 0.55, "space_weapons", 0.8, 105, True, view="side", glow=t >= 3)
-
-
-def arm_shock(t):
-    """A jabbing hand: two horn prongs with a blue charge held between them. II: a lit coil on the wrist. III: a third
-    prong."""
-    p = Part(name("arm_shock", t))
-    w = arm_bones(p, (4, 5, 4), (3, 6, 3), BASE, BASE)
-    cuff(p, w)
-    p.box("hand", [-2, w - 3, -1.5], [4, 3, 3], sh(DETAIL, seam(VOLT, power(t)) if t >= 2 else None))
-    for i, x in enumerate((-1.5, 1.5) if t < 3 else (-1.5, 1.5, 0)):
-        chain(p, f"grip_{i}_", "hand", (x, w - 3, 1 if i == 2 else -0.5), [(3, 1, 1, [0, 0, 0]), (3, 1, 1, [10, 0, x * 8])],
-              lambda j, n: sh(ACCENT) if j == 0 else horn(), sign=-1)
-    p.box("hand", [-1, w - 6, -1], [2, 2, 1], sh(BASE, glow_all(VOLT_HI, power(t))))
-    p.clip("grip", 1.0, {"grip_0_0": [(0, [0, 0, 0]), (1.0, [14, 0, 0])], "grip_1_0": [(0, [0, 0, 0]), (1.0, [14, 0, 0])]})
-    finish(p, "ARM", 0.6, "space_weapons", 0.8, 105, True, view="side", glow=True)
-
-
 if __name__ == "__main__":
     os.makedirs(kit.OUT, exist_ok=True)
-    for fn in (rail_spine, shock_fan, shock_horn, arm_edge, arm_breaker, arm_shock):
+    for fn in (rail_spine, shock_fan, shock_horn):
         for tier in (1, 2, 3):
             fn(tier)
     kit.write_manifest()

@@ -18,57 +18,6 @@ def cuff(p, w, ch=ACCENT):
     p.box("hand", [-2, w - 1, -2], [4, 2, 4], sh(ch))
 
 
-def arm_claw():
-    """A raking hand: a wrist cuff, a narrow palm and three two-jointed fingers ending in long hooked claws."""
-    p = Part("arm_claw")
-    w = arm_bones(p, (4, 5, 4), (3, 6, 3), BASE, BASE)
-    cuff(p, w)
-    p.box("hand", [-2.5, w - 3, -1.5], [5, 2, 3], under(BASE, ACCENT))
-    for i, x in enumerate((-2, 0, 2)):
-        chain(p, f"grip_{i}_", "hand", (x, w - 3, 0),
-              [(3, 1, 2, [12, 0, -x * 6]), (3, 1, 1, [35, 0, 0]), (2, 1, 1, [40, 0, 0])],
-              lambda j, n: sh(BASE) if j == 0 else horn(), sign=-1)
-    p.clip("grip", 1.0, {f"grip_{i}_0": [(0, [0, 0, 0]), (1.0, [45, 0, 0])] for i in range(3)})
-    finish(p, "ARM", 0.7, "arms", 0.8, 105, True)
-
-
-def arm_pincer():
-    """A crusher claw: a swollen fist, a thick hooked upper finger and a thin lower one, toothed along the inside."""
-    p = Part("arm_pincer")
-    w = arm_bones(p, (4, 5, 4), (3, 5, 3), BASE, ACCENT)
-    cuff(p, w, DETAIL)
-    p.box("hand", [-2, w - 5, -2.5], [4, 4, 5], rings(ACCENT, DETAIL, 3, 1))
-    up = chain(p, "grip_0_", "hand", (0, w - 5, 1), [(4, 3, 3, [-10, 0, 0]), (3, 2, 2, [22, 0, 0]), (2, 1, 1, [35, 0, 0])],
-               lambda j, n: sh(ACCENT) if j == 0 else horn(), sign=-1)
-    chain(p, "grip_1_", "hand", (0, w - 5, -1.5), [(4, 2, 2, [14, 0, 0]), (3, 1, 1, [-22, 0, 0])],
-          lambda j, n: sh(ACCENT) if j == 0 else horn(), sign=-1)
-    p.clip("grip", 1.0, {"grip_0_0": [(0, [-8, 0, 0]), (1.0, [18, 0, 0])], "grip_1_0": [(0, [0, 0, 0]), (1.0, [-20, 0, 0])]})
-    finish(p, "ARM", 0.6, "arms", 0.8, 105, True)
-
-
-def arm_scythe():
-    """New. A striking blade: a hinged wrist and a long three-step blade that hooks toward the palm, barbed down its back."""
-    p = Part("arm_scythe")
-    w = arm_bones(p, (3, 6, 4), (2, 6, 3), BASE, ACCENT)
-    cuff(p, w, DETAIL)
-
-    def blade(j, n):
-        def o(face, x, y, fw, fh):
-            if face == "north":
-                return fix(TOOTH)                                               # the cutting edge
-            if face in ("east", "west"):
-                front = x >= fw - 1 if face == "east" else x == 0
-                return fix(TOOTH) if front else fix(HORN_SH) if j == n - 1 else grey(MID if y % 3 else SHADOW, DETAIL)
-            return None
-        return sh(DETAIL, o)
-    chain(p, "grip_0_", "hand", (0, w - 1, 0), [(6, 1, 4, [-28, 0, 0]), (6, 1, 3, [24, 0, 0]), (4, 1, 2, [26, 0, 0]),
-                                                (3, 1, 1, [26, 0, 0])], blade, sign=-1)
-    for i, y in enumerate((w - 3, w - 6)):
-        p.box("grip_0_0", [-0.5, y - 2, 1.5], [1, 2, 2], horn(), rotation=[40, 0, 0], pivot=[0, y, 2])  # barbs
-    p.clip("grip", 1.0, {"grip_0_0": [(0, [0, 0, 0]), (1.0, [48, 0, 0])]})
-    finish(p, "ARM", 0.8, "arms", 0.8, 105, True)
-
-
 # ------------------------------------------------------------------------------------------------ wings
 # +X runs out along the wing, -Z is the leading edge. A wing is drawn spread, every joint at its place in the spread
 # wing, so no bone has a turn of its own: LocomotionLook.wingPose turns wing_arm (shoulder), wing_fore (elbow),
@@ -120,4 +69,4 @@ def hem(edges, dip):
     return far
 
 
-ALL = [arm_claw, arm_pincer, arm_scythe]
+ALL = []

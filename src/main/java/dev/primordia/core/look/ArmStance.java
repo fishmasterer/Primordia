@@ -24,10 +24,18 @@ public record ArmStance(double shoulder, double elbow, double wide, double in, d
     /** How it is carried at peace, and with a foe about. */
     private record Pair(ArmStance calm, ArmStance ready) {}
 
-    private static final Map<String, Pair> OF = Map.of(
-            "claw", new Pair(new ArmStance(-14, 54, 5, 14, 0, 8), new ArmStance(-10, 80, 14, 18, 0, -8)),
-            "pincer", new Pair(new ArmStance(-14, 44, 10, 18, 40, 0), new ArmStance(4, 60, 20, 42, 76, 0)),
-            "scythe", new Pair(new ArmStance(10, 52, 8, -6, 0, 0), new ArmStance(42, 58, 18, -16, 0, 0)));
+    private static final Map<String, Pair> OF = Map.ofEntries(
+            Map.entry("claw", new Pair(new ArmStance(-14, 54, 5, 14, 0, 8), new ArmStance(36, 44, 14, 16, 0, -4))),
+            Map.entry("pincer", new Pair(new ArmStance(-14, 44, 10, 18, 40, 0), new ArmStance(4, 60, 20, 42, 76, 0))),
+            Map.entry("scythe", new Pair(new ArmStance(10, 52, 8, -6, 0, 0), new ArmStance(42, 58, 18, -16, 0, 0))),
+            Map.entry("ape", new Pair(new ArmStance(-4, 20, 6, 6, 0, 0), new ArmStance(40, 56, 24, 10, 0, 0))),
+            Map.entry("monkey", new Pair(new ArmStance(-10, 62, 4, 18, 0, 2), new ArmStance(46, 34, 26, 0, 0, -10))),
+            Map.entry("raptor", new Pair(new ArmStance(-16, 58, 6, 8, 0, 0), new ArmStance(14, 50, 26, 0, 20, 0))),
+            Map.entry("walker", new Pair(new ArmStance(-10, 54, 4, 24, 20, 0), new ArmStance(8, 68, 14, 18, 0, 0))),
+            Map.entry("tentacle", new Pair(new ArmStance(0, 14, 8, 0, 0, 0), new ArmStance(20, 60, 16, 0, 0, 0))),
+            Map.entry("edge", new Pair(new ArmStance(-6, 10, 6, 0, 0, 0), new ArmStance(20, 56, 14, 8, 20, 0))),
+            Map.entry("breaker", new Pair(new ArmStance(-6, 16, 6, 8, 0, 0), new ArmStance(-16, 90, 18, 10, 0, 0))),
+            Map.entry("shock", new Pair(new ArmStance(-10, 26, 8, 12, 60, 0), new ArmStance(8, 60, 18, 20, 70, 0))));
 
     /**
      * The stance of an arm part, the same at every tier.
