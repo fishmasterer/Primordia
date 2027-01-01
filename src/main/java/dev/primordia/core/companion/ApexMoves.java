@@ -242,7 +242,7 @@ public final class ApexMoves {
     /** Its tail blade's wave of sand: from how far off, how far past its body it runs, blocks a tick, and how wide, degrees. */
     public static final double SCYTHE_MIN = 3, SCYTHE_REACH = 13, SCYTHE_SPEED = 0.65, SCYTHE_ANGLE = 100;
     /** Its sinkhole: how far past its body the ground slides, how hard, blocks a tick, for how long and how often, ticks. */
-    public static final double SINK_REACH = 11, SINK_PULL = 0.38;
+    public static final double SINK_REACH = 11, SINK_PULL = 0.36;
     public static final int SINK_TICKS = 32, SINK_EVERY_TICKS = 4;
 
     // ---- the Rootcrown Hart ---------------------------------------------------------------------------------
