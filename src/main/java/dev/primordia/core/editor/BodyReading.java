@@ -29,7 +29,7 @@ public record BodyReading(int survives, int kills, double runs, double sees, dou
      * @param growth health from levels gained, on top of the body's
      */
     public static BodyReading player(Stats s, BodyFit fit, double growth) {
-        double health = clamp(s.health() + growth, 8, 60);
+        double health = playerHealth(s, growth);
         double attack = 1 + CombatRules.playerBodyAttack(s.attack() - 1);
         double speed = WALK * clamp(s.speed() * fit.speedMultiplier() / WALK_SPEED, 0.6, 1.6);
         double jump = 0.42 + clamp(s.jump() + fit.jumpBonus() - 0.42, -0.1, 0.5);
@@ -58,4 +58,7 @@ public record BodyReading(int survives, int kills, double runs, double sees, dou
     }
 
     private static double clamp(double v, double lo, double hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    /** The health this body gives the player, as {@code Forms} sets it. */
+    public static double playerHealth(Stats s, double growth) { return clamp(s.health() + growth, 8, 60); }
 }
