@@ -17,5 +17,8 @@
   "unlock": {
     "type": "alien"
   },
+  "work": [
+    "graze"
+  ],
   "senses": ["nose"]
 }

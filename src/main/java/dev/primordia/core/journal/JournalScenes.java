@@ -148,9 +148,9 @@ public final class JournalScenes {
                     step("A roar.", "Intimidate scares enemies away.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability2", Spot.ABOVE_LEFT), glyph("ability_roar", Spot.ABOVE_MID)),
                     step("See all your moves.", "Hold [key:stance] for the Moves page.", you(Spot.MID), key("stance", Spot.ABOVE_MID)))),
             new Scene("body_work", List.of(
-                    step("Hold no tool.", "Your parts do the work.", you(Spot.MID)),
-                    step("Dig with claws, gnaw with jaws.", "Earth and wood, each by its own part.", you(Spot.LEFT), item("minecraft:dirt", Spot.MID), item("minecraft:oak_log", Spot.RIGHT)),
-                    step("Break stone with horns or a club.", "You get what a stone pickaxe would.", you(Spot.LEFT), item("minecraft:cobblestone", Spot.MID), item("minecraft:raw_iron", Spot.ABOVE_MID)),
+                    step("Hold no tool.", "Claws dig, jaws gnaw, horns break stone.", you(Spot.LEFT), item("minecraft:dirt", Spot.MID), item("minecraft:oak_log", Spot.RIGHT), item("minecraft:cobblestone", Spot.ABOVE_MID)),
+                    step("Use a move on a block.", "Jaws fell a tree, horns crack stone, blades reap.", you(Spot.LEFT), glyph("ability_lunge", Spot.ABOVE_LEFT), item("minecraft:oak_log", Spot.MID), item("minecraft:stone", Spot.RIGHT), item("minecraft:wheat", Spot.ABOVE_RIGHT)),
+                    step("Graze with an empty hand.", "Hold right-click on grass. It is thin food.", you(Spot.LEFT), item("minecraft:short_grass", Spot.MID), item("minecraft:oak_leaves", Spot.RIGHT)),
                     step("Craft a pickaxe for the rest.", "Gold and diamonds are too hard for a body.", you(Spot.LEFT), item("minecraft:iron_pickaxe", Spot.ABOVE_LEFT), item("minecraft:diamond", Spot.RIGHT)))),
             new Scene("social", List.of(
                     step("Walk up to a wild creature.", "Not too fast: running scares it.", you(Spot.LEFT), wild(Spot.RIGHT)),
