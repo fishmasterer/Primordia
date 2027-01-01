@@ -75,6 +75,7 @@ public final class GrantGameTests {
             helper.assertTrue(c.position().distanceTo(stood[0]) < 3, "and the one who only looked on left where they were");
             helper.assertTrue(!hurts(a) && !hurts(b) && !hurts(c), "Nothing hurts them in it");
             helper.assertTrue(ApexPowers.earned(a).equals(List.of(ApexMove.TONGUE_LASH)) && ApexPowers.earned(b).equals(List.of(ApexMove.TONGUE_LASH)) && ApexPowers.earned(c).isEmpty(), "Those who fought have her move");
+            helper.assertTrue(Grants.forTestsHidden(in[0], 2) == 0, "Nothing hides them: " + Grants.forTestsHidden(in[0], 2));
             helper.assertTrue(!ApexPowers.unlocked(a), "which waits for the Tribe stage");
             Arenas.leave(b);
         }).thenExecuteAfter(SCENE + 12, () -> {
@@ -99,6 +100,31 @@ public final class GrantGameTests {
             var apex = in[0].apex();
             helper.assertTrue(apex != null && Math.hypot(apex.getX() - s.x(), apex.getZ() - s.z()) < 1.5, "and it is where it was seen to bow");
             helper.assertTrue(ApexPowers.earned(a).equals(List.of(ApexMove.ANCHOR)), "Its anchor is theirs");
+            Arenas.leave(a);
+        }).thenSucceed();
+    }
+
+    /** Cacti all over the Badlands' arena: the scene is held there, and none of them stands before the view or in a body. */
+    @GameTest(template = "floor", batch = "grantView", timeoutTicks = PATIENCE)
+    public static void aGrantIsSeenWhole(GameTestHelper helper) {
+        ServerPlayer a = visitor(helper, 4.5);
+        var land = ApexDesigns.Lair.BADLANDS;
+        helper.assertTrue(Grants.forTestsBegin(List.of(a), land, ApexDesigns.load(helper.getLevel(), land.design), List.of(), false) == Arenas.Answer.COMING, "They may go");
+        Arena[] in = new Arena[1];
+        helper.startSequence().thenWaitUntil(() -> there(helper, List.of(a))).thenExecuteAfter(ArenaRules.READY + 5, () -> {
+            in[0] = Arenas.forTestsArena(a);
+            var level = in[0].level();
+            var mid = in[0].apex().blockPosition();
+            for (int x = -44; x <= 44; x += 4) for (int z = -44; z <= 44; z += 4) {
+                var at = new net.minecraft.core.BlockPos.MutableBlockPos(mid.getX() + x, mid.getY() + 6, mid.getZ() + z);
+                while (at.getY() > mid.getY() - 6 && level.getBlockState(at.below()).isAir()) at.move(0, -1, 0);
+                for (int y = 0; y < 3; y++) if (level.getBlockState(at.above(y)).isAir()) level.setBlock(at.above(y), net.minecraft.world.level.block.Blocks.CACTUS.defaultBlockState(), 18);
+            }
+            Grants.forTestsWin(List.of(a));
+        }).thenExecuteAfter(DeathMotion.ticks("ravager", true) + 8, () -> {
+            var s = Grants.forTestsStage(in[0]);
+            helper.assertTrue(s != null && onMark(a, s, GrantBeats.marks(1)[0]), "They stand before it: " + a.position() + " at " + s);
+            helper.assertTrue(Grants.forTestsHidden(in[0], 1) == 0, "and nothing hides them or it: " + Grants.forTestsHidden(in[0], 1));
             Arenas.leave(a);
         }).thenSucceed();
     }
