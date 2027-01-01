@@ -64,9 +64,12 @@ public enum Land {
     }
 
     /** How well a body plan suits this land: the better liked of the kinds its sculpted bodies are. */
-    public double likes(BodyPlan plan) {
+    public double likes(BodyPlan plan) { return likes(plan, WildPool.FIRST); }
+
+    /** The same, by the bodies the plan has in a world whose species are drawn from {@code era}. */
+    public double likes(BodyPlan plan, WildPool era) {
         double best = 0;
-        for (String kit : WildDesigns.kitsOf(plan)) best = Math.max(best, likes(WildDesigns.kindOf(kit)));
+        for (String kit : WildDesigns.kitsOf(plan, era)) best = Math.max(best, likes(WildDesigns.kindOf(kit)));
         return best;
     }
 

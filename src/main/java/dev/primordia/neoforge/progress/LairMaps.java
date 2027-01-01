@@ -59,6 +59,23 @@ public final class LairMaps {
         return map;
     }
 
+    /** Where a map leads, and to whose land; null where only the biome at the spot tells. */
+    record Mark(int x, int z, @javax.annotation.Nullable ApexDesigns.Lair land) {}
+
+    /** Where the lair maps this player carries lead, in the world they are in. */
+    static java.util.List<Mark> carried(net.minecraft.server.level.ServerPlayer player) {
+        java.util.List<Mark> out = new java.util.ArrayList<>();
+        var pack = player.getInventory();
+        for (int i = 0; i < pack.getContainerSize(); i++) {
+            ItemStack map = pack.getItem(i);
+            String name = map.get(Primordia.LAIR_MAP.get());
+            ApexDesigns.Lair land = name == null ? null : ApexDesigns.Lair.byName(name);
+            MapItemSavedData data = land == null ? null : net.minecraft.world.item.MapItem.getSavedData(map, player.level());
+            if (data != null && data.dimension == player.level().dimension()) out.add(new Mark(data.centerX, data.centerZ, land));
+        }
+        return out;
+    }
+
     /** What the pixels of a map are, or null while they are still on their way to this client. */
     @javax.annotation.Nullable
     public static Ground[] ground(MapItemSavedData data) {

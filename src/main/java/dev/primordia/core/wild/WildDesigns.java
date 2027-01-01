@@ -100,7 +100,7 @@ public final class WildDesigns {
         UUID id = new UUID(rng.nextLong(), rng.nextLong());
         String name = name(rng);
         RandomGenerator v = new SplittableRandom(rng.nextLong());
-        BodyPlan body = BodyPlan.ALL.get(plan >= 0 ? plan % BodyPlan.ALL.size() : v.nextInt(BodyPlan.ALL.size()));
+        BodyPlan body = BodyPlan.ALL.get(plan >= 0 ? plan % BodyPlan.ALL.size() : v.nextInt(era.plans()));
 
         double length = range(v, body.minLength(), body.maxLength());
         double girth = range(v, 0.85, 1.15);
@@ -181,9 +181,14 @@ public final class WildDesigns {
         g = g.withParts(scaled);
         g = g.withBuild(build(v, body));
         // Too big for the limits: shrink the body and parts a few times before dropping extras.
-        for (int i = 0; i < 4 && !valid(g, lookup); i++) g = shrunk(g);
+        // A plan of 0.50.0 is its pose: it shrinks only when it is too big, and keeps its arch when it does.
+        if (CAST.containsKey(body.name())) {
+            for (int i = 0; i < 6 && problems(g, lookup).stream().anyMatch(p -> p.code().equals(GenomeValidator.TOO_BIG)); i++) g = sized(g, 0.9, 0.9, 1);
+        } else {
+            for (int i = 0; i < 4 && !valid(g, lookup); i++) g = shrunk(g);
+        }
         while (!valid(g, lookup) && g.parts().size() > 1) g = g.withParts(g.parts().subList(0, g.parts().size() - 1));
-        Genome out = WildPool.placed(sculpted(g, body, climate, land, lookup, pool), lookup);
+        Genome out = WildPool.placed(sculpted(g, body, climate, land, era, lookup, pool), lookup);
         return land == null ? out : small(out, land, lookup);
     }
 
@@ -210,11 +215,33 @@ public final class WildDesigns {
             java.util.Map.entry("hopper", "bounder"), java.util.Map.entry("longneck", "tallneck"), java.util.Map.entry("swimmer", "otter"),
             java.util.Map.entry("critter", "beetle"), java.util.Map.entry("skitter", "ant"), java.util.Map.entry("strider", "moa"));
 
-    /** The ids of the sculpted bodies drawn for a plan's species (tools/art/redesign/home_bodies.py): the plan's own, then its second. */
+    /**
+     * The bodies of the plans new in 0.50.0 ({@link BodyPlan#FIRST}): none was sculpted for them. Each wears bodies the older plans
+     * have, on a spine of another shape, so a beetle's shell rides a scorpion's back and a newt stands up on its hind legs.
+     */
+    private static final java.util.Map<String, List<String>> CAST = java.util.Map.of(
+            "stinger", List.of("beetle", "ant", "crawler"), "rearer", List.of("newt", "stalker", "ant"),
+            "humpback", List.of("woolly", "grazer", "tallneck"),
+            "tyrant", List.of("stalker", "sabrecat", "brute"));
+
+    /** The ids of the sculpted bodies drawn for a plan's species: the plan's own, then its second; for a plan of 0.50.0, the older bodies it wears. */
     public static List<String> kitsOf(BodyPlan body) {
         String prefix = "primordia:" + dev.primordia.core.look.BodyKit.PREFIX + "home_";
+        List<String> out = new ArrayList<>();
+        List<String> cast = CAST.get(body.name());
+        if (cast != null) {
+            for (String name : cast) out.add(prefix + name);
+            return List.copyOf(out);
+        }
+        out.add(prefix + body.name());
         String second = SECOND_BODY.get(body.name());
-        return second == null ? List.of(prefix + body.name()) : List.of(prefix + body.name(), prefix + second);
+        if (second != null) out.add(prefix + second);
+        return List.copyOf(out);
+    }
+
+    /** As {@link #kitsOf(BodyPlan)}: the bodies of a plan are the same whichever list a world draws from. */
+    public static List<String> kitsOf(BodyPlan body, WildPool era) {
+        return kitsOf(body);
     }
 
     private static final java.util.Set<String> LONG_NECKS = java.util.Set.copyOf(kitsOf(
@@ -279,7 +306,12 @@ public final class WildDesigns {
 
     /** The sculpted body one species of a plan wears, its own for good: the one its mouth and legs suit best, and by its id when they suit both alike. */
     public static String kitOf(BodyPlan body, Genome g, PartLookup lookup) {
-        List<String> kits = kitsOf(body);
+        return kitOf(body, g, WildPool.FIRST, lookup);
+    }
+
+    /** The same, of the bodies the plan has in a world whose species are drawn from {@code era}. */
+    public static String kitOf(BodyPlan body, Genome g, WildPool era, PartLookup lookup) {
+        List<String> kits = kitsOf(body, era);
         String best = kits.get(Math.floorMod(g.id().hashCode() >> 7, kits.size()));
         for (String kit : kits) if (suits(kit, g, lookup) > suits(best, g, lookup)) best = kit;
         return best;
@@ -291,12 +323,23 @@ public final class WildDesigns {
      * a forest has both. Where the land likes neither kind, the one its id gives.
      */
     public static String kitOf(BodyPlan body, Genome g, Land land) {
-        List<String> kits = kitsOf(body);
+        return kitOf(body, g, land, WildPool.FIRST);
+    }
+
+    /** The same, of the bodies the plan has in a world whose species are drawn from {@code era}: of three, each as often as the land likes its kind. */
+    public static String kitOf(BodyPlan body, Genome g, Land land, WildPool era) {
+        List<String> kits = kitsOf(body, era);
         String byId = kits.get(Math.floorMod(g.id().hashCode() >> 7, kits.size()));
-        if (kits.size() != 2) return byId;
-        double a = land.likes(kindOf(kits.get(0))), b = land.likes(kindOf(kits.get(1)));
-        if (a + b <= 0) return byId;
-        return own(g.id().getMostSignificantBits() ^ g.id().getLeastSignificantBits(), 7) < a / (a + b) ? kits.get(0) : kits.get(1);
+        if (kits.size() < 2) return byId;
+        double all = 0;
+        for (String kit : kits) all += land.likes(kindOf(kit));
+        if (all <= 0) return byId;
+        double at = own(g.id().getMostSignificantBits() ^ g.id().getLeastSignificantBits(), 7) * all;
+        for (String kit : kits.subList(0, kits.size() - 1)) {
+            at -= land.likes(kindOf(kit));
+            if (at < 0) return kit;
+        }
+        return kits.get(kits.size() - 1);
     }
 
     /**
@@ -386,11 +429,11 @@ public final class WildDesigns {
      * It is drawn for the plan's middle length and girth, and sized to this species from there.
      */
     static Genome sculpted(Genome g, BodyPlan body, Climate climate, PartLookup lookup, List<PartDefinition> pool) {
-        return sculpted(g, body, climate, null, lookup, pool);
+        return sculpted(g, body, climate, null, WildPool.FIRST, lookup, pool);
     }
 
-    static Genome sculpted(Genome g, BodyPlan body, Climate climate, Land land, PartLookup lookup, List<PartDefinition> pool) {
-        PartDefinition kit = lookup.get(land == null ? kitOf(body, g, lookup) : kitOf(body, g, land)).orElse(null);
+    static Genome sculpted(Genome g, BodyPlan body, Climate climate, Land land, WildPool era, PartLookup lookup, List<PartDefinition> pool) {
+        PartDefinition kit = lookup.get(land == null ? kitOf(body, g, era, lookup) : kitOf(body, g, land, era)).orElse(null);
         if (kit == null) return g;
         if (land != null) g = suited(g, kindOf(kit.id()), pool, lookup);
         double length = (body.minLength() + body.maxLength()) / 2, radius = 0;
@@ -495,13 +538,14 @@ public final class WildDesigns {
     }
 
     /** Plans whose heads stay heavy and broad, with the classic eyes. */
-    private static final java.util.Set<String> HEAVY = java.util.Set.of("grazer", "tank", "longneck", "brute");
+    private static final java.util.Set<String> HEAVY = java.util.Set.of("grazer", "tank", "longneck", "brute", "humpback");
 
     /** The eye set that suits each plan's head, worn by about half of its species. */
-    private static final java.util.Map<String, String> PLAN_EYES = java.util.Map.of(
-            "swimmer", "primordia:eyes_slit", "runner", "primordia:eyes_slit", "stalker", "primordia:eyes_slit",
-            "strider", "primordia:eyes_slit", "crawler", "primordia:eyes_cluster", "critter", "primordia:eyes_cluster",
-            "skitter", "primordia:eyes_cluster", "hopper", "primordia:eyes_turret");
+    private static final java.util.Map<String, String> PLAN_EYES = java.util.Map.ofEntries(
+            java.util.Map.entry("swimmer", "primordia:eyes_slit"), java.util.Map.entry("runner", "primordia:eyes_slit"), java.util.Map.entry("stalker", "primordia:eyes_slit"),
+            java.util.Map.entry("strider", "primordia:eyes_slit"), java.util.Map.entry("crawler", "primordia:eyes_cluster"), java.util.Map.entry("critter", "primordia:eyes_cluster"),
+            java.util.Map.entry("skitter", "primordia:eyes_cluster"), java.util.Map.entry("hopper", "primordia:eyes_turret"), java.util.Map.entry("stinger", "primordia:eyes_cluster"),
+            java.util.Map.entry("rearer", "primordia:eyes_slit"), java.util.Map.entry("tyrant", "primordia:eyes_slit"));
 
     /**
      * Body build per plan, {lowest, highest} for torso depth, head width and head height: low and flat crawlers and
@@ -519,7 +563,11 @@ public final class WildDesigns {
             java.util.Map.entry("longneck", new double[][]{{1.1, 1.3}, {0.9, 1.05}, {0.95, 1.1}}),
             java.util.Map.entry("brute", new double[][]{{1.2, 1.45}, {1.0, 1.2}, {1.05, 1.25}}),
             java.util.Map.entry("skitter", new double[][]{{0.7, 0.9}, {0.95, 1.1}, {0.85, 0.95}}),
-            java.util.Map.entry("strider", new double[][]{{0.9, 1.1}, {0.85, 1.0}, {0.9, 1.05}}));
+            java.util.Map.entry("strider", new double[][]{{0.9, 1.1}, {0.85, 1.0}, {0.9, 1.05}}),
+            java.util.Map.entry("stinger", new double[][]{{0.6, 0.78}, {1.0, 1.2}, {0.8, 0.95}}),
+            java.util.Map.entry("rearer", new double[][]{{0.8, 1.0}, {0.9, 1.1}, {0.9, 1.05}}),
+            java.util.Map.entry("humpback", new double[][]{{1.15, 1.4}, {0.85, 1.0}, {0.95, 1.1}}),
+            java.util.Map.entry("tyrant", new double[][]{{1.0, 1.2}, {1.05, 1.25}, {1.1, 1.3}}));
 
     private static dev.primordia.core.genome.BodyBuild build(RandomGenerator v, BodyPlan body) {
         double[][] r = PLAN_BUILD.getOrDefault(body.name(), new double[][]{{1, 1}, {1, 1}, {1, 1}});
@@ -556,7 +604,15 @@ public final class WildDesigns {
             java.util.Map.entry("skitter", new String[][]{{"antennae", "cheek_spines"}, {"detail_quills", "spikes_back"},
                     {"tail_blade"}, {"torso_segments", "torso_shell"}}),
             java.util.Map.entry("strider", new String[][]{{"detail_antlers", "ear_plates", "detail_crest"}, {"back_ridge"},
-                    {"tail_fins"}, {"torso_ruff", "head_dome"}}));
+                    {"tail_fins"}, {"torso_ruff", "head_dome"}}),
+            java.util.Map.entry("stinger", new String[][]{{"antennae", "cheek_spines", "brow_ridges"}, {"body_plates", "shoulder_spurs", "spikes_back"},
+                    {"tail_blade", "detail_tail_spikes"}, {"arm_pincer", "torso_segments"}}),
+            java.util.Map.entry("rearer", new String[][]{{"antennae", "detail_crest", "detail_frill", "brow_ridges"}, {"back_ridge", "shoulder_spurs", "detail_sail"},
+                    {"tail_blade", "tail_fins"}, {"arm_scythe", "head_cowl", "torso_keel"}}),
+            java.util.Map.entry("humpback", new String[][]{{"ear_plates", "horns_ram", "detail_horns", "detail_antlers"}, {"back_ridge", "body_plates"},
+                    {"detail_tail_club"}, {"torso_hump"}}),
+            java.util.Map.entry("tyrant", new String[][]{{"brow_ridges", "detail_horns", "cheek_spines", "horn_single"}, {"back_ridge", "spikes_back", "detail_sail"},
+                    {"tail_blade", "detail_tail_spikes"}, {"arm_claw", "head_jowls", "head_casque"}}));
 
     /** The most defence and health that dressing may add to a wild species. */
     static final double DRESS_DEFENCE = 1, DRESS_HEALTH = 3;
