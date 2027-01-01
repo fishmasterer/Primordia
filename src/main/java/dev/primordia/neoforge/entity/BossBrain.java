@@ -318,6 +318,7 @@ public final class BossBrain {
         return switch (k) {
             case SNAP -> true;
             case CHARGE -> way && boss.chargeReady() && boss.rush().chargesAt(t);
+            case CROWN_DIVE -> way && boss.partMoves().ready(k) && (t.isInWater() || boss.rush().chargesAt(t)); // beached once, it doesn't come down on a sandbar
             case POUNCE -> way && boss.pounceReady(t);
             case LUNGE -> way && boss.moves().ready(k, t);
             case SPIT, QUILL_FAN, ACID_LOB, BEAM, RAIL, STUN_BOLT, STUN_FAN, ROAR -> boss.moves().ready(k, t);

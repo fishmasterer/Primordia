@@ -36,11 +36,11 @@ public final class BossMoves {
     public static final int SLOW_DIVISOR = 2;
 
     /** What it answers a crowd with, best first. */
-    private static final List<Kind> AREA = List.of(Kind.WHIRL, Kind.ANCHOR, Kind.SLATES, Kind.LEAF_FALL, Kind.QUENCH, Kind.GALE, Kind.AVALANCHE, Kind.SNARE, Kind.SHELL_DROP, Kind.HEAVY_STOMP, Kind.TAIL_WAVE, Kind.STOMP, Kind.ROAR, Kind.GORE_SWEEP, Kind.TAIL_SLAM);
+    private static final List<Kind> AREA = List.of(Kind.WHIRL, Kind.ANCHOR, Kind.SLATES, Kind.LEAF_FALL, Kind.QUENCH, Kind.GALE, Kind.AVALANCHE, Kind.SNARE, Kind.SHELL_DROP, Kind.HEAVY_STOMP, Kind.TIDE_RING, Kind.TAIL_WAVE, Kind.STOMP, Kind.ROAR, Kind.GORE_SWEEP, Kind.TAIL_SLAM);
     /** What it closes in with or throws from a distance, best first. */
     private static final List<Kind> FROM_AFAR = List.of(Kind.DUST_KICK, Kind.CHARGE, Kind.DROP, Kind.POUNCE, Kind.FURROW, Kind.BOULDER, Kind.GRASP, Kind.AVALANCHE,
             Kind.DUST_STEP, Kind.LANTERN, Kind.EMBERS, Kind.STILTS, Kind.PLOUGH, Kind.LAVA_TRAIL, Kind.BLAST, Kind.HEAVY_STOMP,
-            Kind.SAND_SWIM, Kind.UPHEAVAL, Kind.STING, Kind.ROOT_ROWS, Kind.LEAF_FALL, Kind.FLOP, Kind.TONGUE, Kind.BUBBLES, Kind.HUSK, Kind.TAIL_WAVE, Kind.PRIDE, Kind.GRASS_FIRE, Kind.ROLL_UP, Kind.BROADSIDE, Kind.SLATES, Kind.ANCHOR, Kind.LURE, Kind.SPORES, Kind.HOOD, Kind.FEATHERS, Kind.GALE, Kind.FORGE_LINE, Kind.SPIT, Kind.QUILL_FAN, Kind.ACID_LOB, Kind.RAIL, Kind.BEAM, Kind.STUN_BOLT, Kind.STUN_FAN, Kind.LUNGE);
+            Kind.SAND_SWIM, Kind.UPHEAVAL, Kind.STING, Kind.ROOT_ROWS, Kind.LEAF_FALL, Kind.FLOP, Kind.TONGUE, Kind.BUBBLES, Kind.HUSK, Kind.CROWN_DIVE, Kind.RIPTIDE, Kind.TIDE_RING, Kind.TAIL_WAVE, Kind.PRIDE, Kind.GRASS_FIRE, Kind.ROLL_UP, Kind.BROADSIDE, Kind.SLATES, Kind.ANCHOR, Kind.LURE, Kind.SPORES, Kind.HOOD, Kind.FEATHERS, Kind.GALE, Kind.FORGE_LINE, Kind.SPIT, Kind.QUILL_FAN, Kind.ACID_LOB, Kind.RAIL, Kind.BEAM, Kind.STUN_BOLT, Kind.STUN_FAN, Kind.LUNGE);
 
     /** What carries it to someone, best first. */
     private static final List<Kind> CLOSERS = List.of(Kind.CHARGE, Kind.POUNCE, Kind.LUNGE);
@@ -113,6 +113,9 @@ public final class BossMoves {
             case SAND_SWIM -> ApexMoves.SWIM_MAX;
             case ROOT_ROWS -> ApexMoves.ROOT_REACH;
             case FLOP -> ApexMoves.FLOP_MAX;
+            case RIPTIDE -> ApexMoves.RIP_REACH;
+            case CROWN_DIVE -> ApexMoves.DIVE_MAX;
+            case TIDE_RING -> ApexMoves.RING_REACH;
             case BUBBLES -> ApexMoves.BUBBLE_RANGE;
             case HUSK -> ApexMoves.HOP_MAX;
             case PRIDE -> ApexMoves.PRIDE_MAX;
@@ -144,6 +147,9 @@ public final class BossMoves {
             case LANTERN -> d <= ApexMoves.BEAM_REACH;
             case DUST_STEP -> d >= ApexMoves.STEP_MIN && d <= ApexMoves.STEP_MAX;
             case TAIL_WAVE -> d <= ApexMoves.WAVE_REACH;
+            case RIPTIDE -> d <= ApexMoves.RIP_REACH;
+            case CROWN_DIVE -> d >= ApexMoves.DIVE_MIN && d <= ApexMoves.DIVE_MAX;
+            case TIDE_RING -> d <= ApexMoves.RING_REACH;
             case EMBERS -> d <= ApexMoves.EMBER_RANGE;
             case LAVA_TRAIL -> d <= ApexMoves.TRAIL_SPEED * ApexMoves.TRAIL_TICKS;
             case PLOUGH -> d <= ApexMoves.PLOUGH_SPEED * ApexMoves.PLOUGH_TICKS;

@@ -883,7 +883,8 @@ public final class ApexMotion {
             case "ribwalker" -> RIBWALKER.get(k);
             case "warden" -> WARDEN.get(k);
             case "undertow" -> UNDERTOW.get(k);
-            case "elder" -> k == Kind.BUBBLES ? MIRE.get(k) : k == Kind.DEATH_ROLL ? null : UNDERTOW.get(k); // it swims as Undertow does
+            // It swims as Undertow does. Its rings go out from a sweep of its tail, and it gapes for its riptide as the Miremother does to blow.
+            case "elder" -> k == Kind.BUBBLES || k == Kind.RIPTIDE ? MIRE.get(Kind.BUBBLES) : k == Kind.TIDE_RING ? UNDERTOW.get(Kind.TAIL_WAVE) : k == Kind.DEATH_ROLL ? null : UNDERTOW.get(k);
             case "cinder" -> CINDER.get(k);
             case "rime" -> RIME.get(k);
             case "gloam" -> GLOAM.get(k);

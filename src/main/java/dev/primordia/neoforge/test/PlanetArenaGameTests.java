@@ -104,7 +104,7 @@ public final class PlanetArenaGameTests {
         a.done();
     }
 
-    /** It keeps to the water, and uses each of its three attacks on a swimmer. */
+    /** It keeps to the water, and uses each of its own moves and its surge on a swimmer. */
     @GameTest(template = "floor", batch = "reefFight", timeoutTicks = 1500)
     public static void theElderFightsInTheWater(GameTestHelper helper) {
         Arena a = reef(helper, () -> {});
@@ -121,7 +121,7 @@ public final class PlanetArenaGameTests {
             if (helper.getTick() > 20 && !boss.isInWater()) dry[0]++;
         });
         helper.succeedWhen(() -> {
-            helper.assertTrue(made.containsAll(java.util.List.of(Kind.TAIL_WAVE, Kind.BUBBLES, Kind.CHARGE)), "So far " + made + ", " + a.where(boss));
+            helper.assertTrue(made.containsAll(java.util.List.of(Kind.RIPTIDE, Kind.CROWN_DIVE, Kind.TIDE_RING, Kind.CHARGE)), "So far " + made + ", " + a.where(boss));
             if (dry[0] > 40) helper.fail("Out of the water for " + dry[0] + " ticks");
             a.done(boss, foe);
         });
@@ -162,7 +162,7 @@ public final class PlanetArenaGameTests {
         surge(helper, reef(helper, () -> {}), ApexDesigns.REEF, -1, 4, 13, 4, 10.6);
     }
 
-    /** Beached once, it blows bubbles at whoever stands on a sandbar, until it has struck someone. */
+    /** Beached once, it neither surges nor dives at whoever stands on a sandbar, and draws them off it with its riptide, until it has struck someone. */
     @GameTest(template = "floor", batch = "reefWary", timeoutTicks = 900)
     public static void theElderIsNotBeachedTwiceRunning(GameTestHelper helper) {
         Arena a = reef(helper, () -> {});
@@ -181,18 +181,20 @@ public final class PlanetArenaGameTests {
                 if (helper.getTick() > 20 && boss.combatKind() == Kind.CHARGE && boss.combatPhase() == Phase.RECOVERY) beached[0] = true;
                 return;
             }
+            boss.spendMoves(Kind.TIDE_RING); // its rings reach a sandbar, and a blow that lands would end its caution
             if (boss.combatPhase() == Phase.NONE) boss.moveTo(a.mid().getX() - 0.5, a.mid().getY() - 1.5, a.mid().getZ() + 4.5); // off the bar, out of its bite
             if (helper.getTick() % 30 == 0) BossBrainGameTests.hit(boss, foe, 5);
             Kind now = boss.combatPhase() == Phase.TELL ? boss.combatKind() : null;
             if (now != was[0]) {
                 if (now == Kind.CHARGE) again[0]++;
-                if (now == Kind.BUBBLES) bubbles[0]++;
+                if (now == Kind.RIPTIDE) bubbles[0]++;
+                if (now == Kind.CROWN_DIVE) again[0]++;
             }
             was[0] = now;
         });
         helper.succeedWhen(() -> {
-            if (again[0] > 0) helper.fail("It surged at them again");
-            helper.assertTrue(beached[0] && bubbles[0] > 0 && helper.getTick() > 500, "Beached " + beached[0] + ", bubbles " + bubbles[0] + ", " + a.where(boss));
+            if (again[0] > 0) helper.fail("It surged or dived at them again");
+            helper.assertTrue(beached[0] && bubbles[0] > 0 && helper.getTick() > 500, "Beached " + beached[0] + ", riptides " + bubbles[0] + ", " + a.where(boss));
             a.done(boss, foe);
         });
     }

@@ -27,6 +27,9 @@ import java.util.Set;
  *
  * <p>Undertow: {@link Kind#TAIL_WAVE} and {@link Kind#DEATH_ROLL}, and its surge ({@link WaterAndAir}) starts under water.
  *
+ * <p>Tidecrown Elder: {@link Kind#RIPTIDE}, {@link Kind#CROWN_DIVE} and {@link Kind#TIDE_RING}, each of which is got out of by
+ * swimming up or down as well as aside, and the Old One's pull, sweep and surge at the end.
+ *
  * <p>Cinderback: {@link Kind#EMBERS}, {@link Kind#LAVA_TRAIL} and {@link Kind#SHELL_DROP}, and {@link Kind#ERUPT} at the end.
  *
  * <p>Old Rime: {@link Kind#PLOUGH}, {@link Kind#BLAST} and {@link Kind#HEAVY_STOMP}, and {@link Kind#HERD} at the end.
@@ -279,6 +282,21 @@ public final class ApexMoves {
     /** How far past its body its {@code n}th croak reaches, from 0. */
     public static double croakReach(int n) { return CROAK_FIRST + n * (CROAK_REACH - CROAK_FIRST) / (CROAKS - 1); }
 
+    // ---- the Tidecrown Elder --------------------------------------------------------------------------------
+
+    /** Its riptide: how far it reaches and half how wide, how fast it draws in, blocks a tick, how long, and how near its mouth it bites. */
+    public static final double RIP_REACH = 14, RIP_WIDE = 1.8, RIP_PULL = 0.3, RIP_BITE = 2.2;
+    public static final int RIP_TICKS = 30;
+    /** Its dive: how near and far, how high it rises first and how fast, how long it takes down, how wide it lands past its body and how far over and under, and how long it lies stunned if that was dry ground. */
+    public static final double DIVE_MIN = 3, DIVE_MAX = 13, DIVE_RISE = 5, DIVE_RISES = 0.2, DIVE_RADIUS = 1.4, DIVE_TALL = 2.5;
+    public static final int DIVE_TICKS = 24, DIVE_BEACHED_TICKS = 50;
+    /** Its rings: how many, ticks between two, how far past its body the first and the last reach, and how far over and under its middle they are felt. */
+    public static final int RINGS = 3, RING_EVERY_TICKS = 11;
+    public static final double RING_FIRST = 4, RING_REACH = 11, RING_TALL = 1.6;
+
+    /** How far past its body its {@code n}th ring reaches, from 0. */
+    public static double ringReach(int n) { return RING_FIRST + n * (RING_REACH - RING_FIRST) / (RINGS - 1); }
+
     // ---- Goldenreap -----------------------------------------------------------------------------------------
 
     /** Its mowing: how many cuts, ticks between two, and how fast it steps forward, blocks a tick. */
@@ -411,7 +429,7 @@ public final class ApexMoves {
             case DEATH_GLIDE -> with(body, NOT_RIBWALKER, Kind.REAP, Kind.GRASP, Kind.SHROUD);
             case LIGHTS_OUT -> with(body, NOT_STILLWARDEN, Kind.STILTS, Kind.LANTERN, Kind.DUST_STEP);
             case PULL_BITE -> with(body, NOT_UNDERTOW, Kind.DEATH_ROLL, Kind.TAIL_WAVE);
-            case OLD_TIDE -> with(body, NOT_ELDER, Kind.TAIL_WAVE, Kind.BUBBLES);
+            case OLD_TIDE -> with(body, NOT_ELDER, Kind.RIPTIDE, Kind.CROWN_DIVE, Kind.TIDE_RING);
             case ERUPTION -> with(body, NOT_CINDERBACK, Kind.SHELL_DROP, Kind.LAVA_TRAIL, Kind.EMBERS);
             case HERD_MEMORY -> with(body, NOT_OLD_RIME, Kind.HEAVY_STOMP, Kind.PLOUGH, Kind.BLAST);
             case FALSE_LIGHTS -> with(body, NOT_GLOAMJAW, Kind.HOOD, Kind.SPORES, Kind.LURE);
@@ -506,6 +524,9 @@ public final class ApexMoves {
             case SLATES -> (int) Math.ceil(SLATE_REACH / SLATE_SPEED);
             case LANDSLIDE -> (int) Math.ceil(SLIDE_REACH / SLIDE_SPEED);
             case CROAK -> CROAKS * CROAK_EVERY_TICKS;
+            case RIPTIDE -> RIP_TICKS;
+            case CROWN_DIVE -> DIVE_TICKS;
+            case TIDE_RING -> RINGS * RING_EVERY_TICKS;
             default -> 1;
         };
     }
@@ -516,8 +537,8 @@ public final class ApexMoves {
             case WHIRL -> 200;
             case FURROW -> 160;
             case DUST_KICK -> 400;
-            case DROP, BOULDER, LANTERN, EMBERS, LAVA_TRAIL, PLOUGH, SPORES, GALE, SAND_SWIM, UPHEAVAL, LEAF_FALL, BUBBLES, HUSK, PRIDE, DOOR_SHUT, BROADSIDE, ROLL_UP -> 200;
-            case SNARE, AVALANCHE, GRASP, DUST_STEP, TAIL_WAVE, SHELL_DROP, BLAST, FEATHERS, FORGE_LINE, STING, ROOT_ROWS, TONGUE, FLOP, SLATES -> 160;
+            case DROP, BOULDER, LANTERN, EMBERS, LAVA_TRAIL, PLOUGH, SPORES, GALE, SAND_SWIM, UPHEAVAL, LEAF_FALL, BUBBLES, HUSK, PRIDE, DOOR_SHUT, BROADSIDE, ROLL_UP, RIPTIDE -> 200;
+            case SNARE, AVALANCHE, GRASP, DUST_STEP, TAIL_WAVE, SHELL_DROP, BLAST, FEATHERS, FORGE_LINE, STING, ROOT_ROWS, TONGUE, FLOP, SLATES, CROWN_DIVE, TIDE_RING -> 160;
             case REAP, STILTS, HEAVY_STOMP, HOOD, HAMMERS, CLAMP, TOSS, MOW, SWAT, ANCHOR, DIG -> 120;
             case SCYTHE -> 60;
             case GRASS_FIRE -> 320;
